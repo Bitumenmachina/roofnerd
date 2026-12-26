@@ -1,0 +1,1897 @@
+diff --git a/crates/cli/src/drawing.rs b/crates/cli/src/drawing.rs
+index d5de98d..037c7bc 100644
+--- a/crates/cli/src/drawing.rs
++++ b/crates/cli/src/drawing.rs
+@@ -305,6 +305,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+             format!("{made}: system {name:?}")
+         }
+         ("wall", [storey, type_path]) => {
++            let type_path = &ed::type_tag(&mut job, type_path, Kind::Wall)?;
+             let (status, source) = how(&status, &source)?;
+             let pts = points(&need(flag("--points"), "--points", "\"0,0 20,0 20,10\" (feet)")?)?;
+             let (height, top, closed) = (flag("--height"), flag("--top"), flag("--closed").is_some());
+@@ -416,6 +417,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+             format!("{made}: a pad footing")
+         }
+         ("door" | "window" | "opening", [wall, type_path]) => {
++            let type_path = &ed::type_tag(&mut job, type_path, kind_of(cmd)?)?;
+             let (status, source) = how(&status, &source)?;
+             let (offset, at) = (flag("--offset"), flag("--at"));
+             let point = at.as_deref().map(points).transpose()?;
+@@ -482,6 +484,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+             said
+         }
+         ("run", [storey, what, type_path]) => {
++            let type_path = &ed::type_tag(&mut job, type_path, kind_of(what)?)?;
+             let (status, source) = how(&status, &source)?;
+             let pts = points(&need(flag("--points"), "--points", "\"2,2 14,2 14,7\" (feet)")?)?;
+             // A riser: one piece standing upright at one point, from its height up to --rises-to.
+diff --git a/crates/cli/src/main.rs b/crates/cli/src/main.rs
+index 19255bd..9e73c54 100644
+--- a/crates/cli/src/main.rs
++++ b/crates/cli/src/main.rs
+@@ -167,7 +167,7 @@ fn carried_said(path: &str, was: &mut buildos_world::Job, report: &file::LoadRep
+ }
+ 
+ fn usage() -> String {
+-    format!("usage:\n  {WORD} sample <file>\n  {WORD} house <file>\n  {WORD} sixteen <file>   (the sample whole house with a made-up price on everything, in all sixteen divisions)\n  {WORD} sixteen <file> --assembled   (the same house priced as a job is: the starter's assemblies, and a made-up price list of three made-up yards and the estimator's own)\n  {WORD} show <file> [<thing>]   (a thing alone, with its rows; a wall also says what stands on it and what it stands on)\n  {WORD} set <file> <path> <field> <value|unknown> --status <Known|Assumed|Unknown> --source \"<where from>\" [--line \"<cost line>\"] [--with \"name=value\"]\n  {WORD} set <file> <item or material, by its name> price <$/unit|unknown> [--supplier \"<name>\"] --status <Known|Assumed|Unknown> --source \"<where from>\"   (the estimator's price, or a named supplier's with --supplier (a supplier new to the job is added); unknown: no price, never $0.00; it says the lines the price prices, on how many things, and the job cost before and after; the same price again changes nothing; a material by its path goes by the same road)\n  {WORD} set <file> <thing> made_of \"<material>\" --line \"<line>\"   (the line is priced from that material of the price list, its own price and \"ordered at\" dropped; a price or an \"ordered at\" set on the line makes them its own again)\n  {WORD} set <file> <item> priced_as \"<assembly>\"|unknown   (what an item is priced as: an assembly that goes on its kind, which each of it set down takes, those already set down following; unknown: priced as nothing, and what came by it comes off; no --status or --source: it is a name)\n  {WORD} set <file> \"<wall, floor, door or window type>\" priced_as \"<assembly>\"|unknown   (what each drawn of the type is priced as: those drawn take it, and each drawn after; one given its own is left; unknown: what came by it comes off)\n  {WORD} set <file> <rooms|roofs|roof planes|eaves|rakes|hips|ridges|valleys|low-slope areas> priced_as \"<assembly>\"|unknown   (the same, for a kind of thing that has no type)\n  {WORD} check <file>\n  {WORD} lines <file>\n  {WORD} takeoff <file>\n  {WORD} drawings <file>\n  {WORD} clashes <file> [--clearance \"2 in\"]\n  {WORD} vif <file>   (what is still to be verified in the field, and the dollars riding on each)\n  {WORD} trim <file> [--pieces]   (--pieces: where each piece of outside trim lies, one by one, drawn only where a cost line prices it, with each kind's total beside what its lines price; the outside trim's figures, worked from what is drawn and priced by nothing here: each eave's and rake's length and how far it overhangs the wall under it, each wall's outside corners and the corner board they take, each window's and door's casing; a cost line names the figure it is priced by, like \"true_length * overhang\")\n  {WORD} gable <file>   (each wall that rises to the roof under a rake or the high edge of a shed roof: the gable's area, which a line prices as \"outside_net_area + gable_area\", and the wall's top as points, how far along the wall and how high; a wall under an eave, or with no roof over it, has none and says so; the frame of a gable is not counted)\n  {WORD} finishes <file>   (what each wall, roof plane, window and door is finished with, read from what is priced on it)\n  {WORD} price <file> [list]   (list: the price list, a row for each material of the job and each item a line is made of or that has a price; what a line waits on is first, what no line is made of last: its unit, the estimator's price and each supplier's, how sure and where from, the lines it prices, the things they are on and the dollars riding)\n  {WORD} estimate <file> [by-item]   (every line under the thing it is on; by-item: each item once, with its places, division by division)\n  {WORD} priced <file>\n  {WORD} material <file> \"<name>\" <unit it is bought by: lb, sheet, SF>\n  {WORD} proposal <file> [--good-until <2027-01-31>]   (the homeowner's page, as export owner writes it)\n  {WORD} line <file> <path> \"<description>\" <quantity, or a measure like \"60 SF\" with --status and --source> [--cost-type <material|labor|...>] [--division <1 to 16>] [--of-material]\n  {WORD} remove-line <file> <path> \"<cost line>\"   (takes that one line off the thing)\n  {WORD} division <file> <path> <1 to 16, or its title> [--line \"<cost line>\"]\n  {WORD} trade <file> <path> <1 to 16, its title, or a trade of your own like Painter> [--line \"<cost line>\"]   (whose crew does a labor line, where it is not its division's)\n  {WORD} crew <file>   (each trade: its labor lines, their hours, its rate an hour and what they come to)\n  {WORD} crew <file> <trade> <$/hr|unknown> --status <Known|Assumed> --source \"<where from>\"   (what an hour of that trade costs: it prices every labor line of the trade; a rate on a line stands over it)\n  {WORD} export crew-rates <file> <out.csv|out.xlsx>   (the crew rates, a row a trade, to fill in and bring back)\n  {WORD} import crew-rates <file> <a table of crew rates: CSV or XLSX> [--sheet \"<name>\"]\n  {WORD} cost-type <file> <path> <material|labor|fabrication|supervision|subcontract|general> [--line \"<cost line>\"]\n  {WORD} labor <file> <path> <on|off> [--line \"<cost line>\"]\n  {WORD} apply <file> <path> <assembly> --source \"<who says>\" [--change]   (--change: in place of the assembly it has; lines the two share keep their prices, and take the new assembly's quantity where nobody changed it by hand; each is named with what it was and what it is)\n  {WORD} apply <file> <walls|doors|windows|floors|rooms|roof planes|eaves|hips|ridges|...> <assembly> [--source \"<who says>\"]   (once, now, on every one of the kind that has no assembly; one that has one is left; nothing is held for what is drawn after: that is priced_as)\n  {WORD} export <prices|assemblies> <file> <out.csv|out.xlsx>\n  {WORD} export estimate <file> <out.xlsx|out.csv>   (.xlsx: a workbook whose amounts, recap and price are formulas; .csv: the lines as values)\n  {WORD} export ifc <file> <out.ifc>   (the building as an IFC4 model, for another trade or a designer)\n  {WORD} export gltf <file> <out.glb>   (the house as one file to look at in a browser, on a phone or in any 3D program, in metres, each wall, floor, roof plane and thing a named part coloured by what it is finished in; what it does not carry is said)\n  {WORD} export page <file> <out.html> --for <owner|architect|supplier|subcontractor|pm> [--division <1 to 16>] [--good-until <2027-01-31>]   (the job as one page that party opens in a browser, on a phone, with nothing installed: the house in 3D with a switch for each trade, and what that party is given; none of our prices where its sheet has none)\n  {WORD} export bcf <file> <out.bcfzip> [--holes]   (the clashes as an issue list another program opens, each naming its two things as the IFC file does; --holes adds each hole to cut)\n  {WORD} export <supplier|subcontractor|pm> <file> <out.xlsx|out.csv> [--division <1 to 16>] [--system \"<name>\"]   (--division and --system cut the subcontractor's list to one trade's or one system's scope; one lens on the estimate: what to quote, with an empty Price column for the yard to fill; the bid request, with a Unit price and an Amount to fill, of every line of the division or system it is cut to, or uncut of the lines of cost type Subcontract; the lines, budget and what is to verify)\n  {WORD} import prices <file> <a price list, or the sheet to quote filled in: CSV or XLSX> [--sheet \"<name>\"] [--supplier \"<whose prices>\"] [--add] [--take-far] [--status <Known|Assumed> --source \"<where from>\"]\n  {WORD} import assemblies <file> <an assembly library this program wrote: CSV or XLSX> [--sheet \"<name>\"]\n  {WORD} import assemblies <file> starter   (the starter library the program ships with: whole assemblies for walls, floors, rooms, roofs, openings and runs, a line in every division, each material line made of a material of the price list, no prices)\n  {WORD} import items <file> <an item library: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (the things that can be placed, by trade: each row an item, its kind, what it is drawn as and its sizes; a row whose item the job has changes it)\n  {WORD} export owner <file> <out.pdf> [--good-until <2027-01-31>]   (the homeowner's page: the Price, the work by part, the allowances, what is not included and what is still to be checked; no cost, quantity, overhead or profit on it)\n  {WORD} export items <file> <out.csv>   (the job's items as that table, to open, change and bring back in)\n  {WORD} export vif <file> <out.xlsx|out.csv>   (what is to verify in the field, as a sheet to print and take to the job: a box to tick, the dollars riding, where, what, what to do, and a blank for what was found)\n  {WORD} export field-sheet <file> <out.xlsx|out.csv>   (the same list as a sheet to fill on site: a row for each value to measure, the most dollars first, each with a reference of its own and what the job has now; fill As found, Measured by and On)\n  {WORD} import field-sheet <file> <filled.xlsx|filled.csv> [--anyway]   (each row with something As found sets that value Known, as a typed measurement does; all of it or none of it, a refusal named by its row; --anyway puts a row over a value changed or measured since the sheet went out)\n  {WORD} export database <file> <my database.xlsx, or a folder>   (every table of the job, items, shapes, where the items connect, assemblies and prices, one tab each, to keep or to take to another program)\n  {WORD} import database <file> <my database.xlsx, a folder of tables, or starter>   (each tab by its own table, whole or not at all; a tab or a column it does not know is named and left alone)\n  {WORD} export shapes <file> <out.csv>   (the shapes the job's items are drawn as, one row a block: each figure a formula in width, depth and height, such as min(100 mm, 0.14 * height); across from the middle, back from the back, up from the foot; the rest of the tool chest with the items)\n  {WORD} export cabinet-rules <file> <out.csv|out.xlsx>   (how the codes of cabinets are read, one row a rule: the letters (B, SB, W), what it is, how its number reads, its width, depth and height, where it stands, what it is drawn as and the widths stocked, each Assumed; to open, change and bring back in)\n  {WORD} import cabinet-rules <file> <a table of cabinet rules: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (a code the tool chest has not is made by its rule when a run asks for it; boxes already made keep their sizes)\n  {WORD} import shapes <file> <a shape table: CSV or XLSX> [--sheet \"<name>\"]   (shapes of your own, for items to be drawn as; bring them in before the items that name them; a shape that cannot be worked is not used and says which block and which figure)\n  {WORD} items <file> [\"<item>\"]   (the job's items, trade by trade, each with how many connections it has and, after them, how many of the starter items have none; with an item's name, its shape's blocks and its connections at its sizes, each between its figures)\n  {WORD} connection <file> \"<item>\" add \"<name>\" --takes <pipe|duct|conduit|power> [--carries <cold|hot|waste|vent|storm|gas>] [--goes <in|out|both>] --across \"-4 in\" --back \"0\" --up \"height - 12 in\" [--faces <back|front|left|right|up|down>] [--size \"1/2 in\"] --status Assumed --source \"<where from>\"   (a place on the item where a pipe, a duct, a conduit or power meets it: across from the middle, back from the back, up from the foot, each a formula in width, depth and height, and on or inside the item at its own size; every thing set down from the item has it, and it says how many)\n  {WORD} connection <file> \"<item>\" set \"<name>\" <takes|carries|goes|across|back|up|faces|size> \"<value>\" [--status Assumed --source \"<where from>\", for a size]   (one thing about a connection changed; a size typed with nothing else says it was typed at the command line; the things set down from the item follow, and a run left standing off its connection is counted)\n  {WORD} connection <file> \"<item>\" take \"<name>\"   (a connection taken away from the item and from what is set down from it)\n  {WORD} export connections <file> <out.csv>   (where the job's items connect, one row a connection, to open, change and bring back in)\n  {WORD} import connections <file> <a connections table: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (an item that has connections already keeps them when the starter ones come in; one that is not in the job is not used)\n  {WORD} shape <file> [\"<shape>\"]   (the job's own shapes; with a name, its blocks, and the items drawn as it)\n  {WORD} shape <file> keep \"<item>\" \"<new name>\"   (the shape the item is drawn as is copied into the job under a new name, and the item is drawn as the copy)\n  {WORD} shape <file> add \"<shape>\" [--made timber|worktop|porcelain|fabric|steel|enamel]   (a block the whole size of the item)\n  {WORD} shape <file> set \"<shape>\" <block> \"<across from|across to|back from|back to|up from|up to|made of|form|there when>\" \"<value>\"   (form: box or round; there when: none for always; a figure is a formula in width, depth and height)\n  {WORD} shape <file> take \"<shape>\" <block>   (a block taken away; the others are numbered again; a starter shape is never changed: keep it first)\n  {WORD} import prior <file> <an estimate made before: CSV or XLSX> [--sheet \"<name>\"] [--name \"<what to call it>\"] --status <Known|Assumed> --source \"<where from>\"\n  {WORD} import bid <file> <the bid request filled in: CSV or XLSX> --from \"<whose bid>\" [--tab \"<name>\"]   (a subcontractor's bid, by the row or one Total, kept beside the estimate and in none of its figures; a second from the same name on the same scope takes the first's place)\n  {WORD} bids <file> [--division <1 to 16>]   (the bids on the job, each beside the Estimate for the same lines)\n  {WORD} import scan <file> <a scan: a PLY, LAS, LAZ or E57 point cloud> --level <level> [--units m|ft] [--up z|y] [--cut \"4 ft\"]   (a scan of the building, cut above its floor into a sheet to trace over: to scale, in the scan's own place, Assumed; taken as meters with z up unless said, or unless a LAS or LAZ file says its own unit, which is then said; a LAZ or E57 that cannot be read is said so and what to save it as)\n  {WORD} find-walls <file> <a scan: a PLY point cloud> --level <level> [--units m|ft] [--up z|y] [--by-ceiling] [--lay [--outside \"<wall type>\"] [--take <n>] [--anyway]]   (the walls, doors and windows a scan shows, said in full and not laid; --by-ceiling finds them by the points near the ceiling, where furniture does not reach: the dense parts of those points laid on the plan, their outlines made straight, opposite faces paired into walls; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the scan: two faces make a wall and give its thickness, a wall seen from one side is laid as the wall type named with --outside, and not laid without one; what stood short of the ceiling is not a wall, and what is not seen behind something is taken as wall, both said)\n  {WORD} find-walls <file> <a drawing of the job, scaled> [--plan <n>] [--within \"x,y\" \"x,y\"] [--dimensions] [--scale-by <n> [--anyway]] [--lay [--take <n>] [--doors \"<head>\"] [--windows \"<sill>\" \"<head>\"]]   (the walls, doors and windows a drawn plan shows, said in full and not laid; a sheet of more than one drawing of like size (a plan and a roof plan), or where the wall found outside the largest drawing is half of it or more, says so and lays none until --plan <n> (the drawings are numbered, largest first; it takes that drawing's walls and no others) or --within (two corners, in feet on the plan; it says which walls it cuts) says which is the plan; walls within 8 ft of one another are one drawing, and a gap in a wall wider than 8 ft is an opening only where something is drawn in it, else two walls; a wall drawn with its faces twice is found once, and says how many pairs of lines were joined; lines inside a wall with a room on both sides and its faces running on past them (a shower's glass) are no window, and a tag is no opening; where the page holds its dimensions as words, --dimensions lists each string with where it is and the line it stands by, and the scale most of them give, and says which do not agree, and --scale-by <n> scales the sheet by one (Assumed, its source the string; nothing else is changed, and what was traced or laid at the scale it had is named as not moved; a scale that is Known is not replaced unless you say --anyway; a lone string is said to be alone; a string of no length, inches alone or metric is counted and not used); the drawing is a PDF with lines of its own, and must have its scale; two lines a wall's thickness apart make a wall and give its thickness, a line across ends it, evenly spaced lines (treads, boards) are not walls, a pair that meets nothing is in doubt and laid only with --take; a break in both lines is a door, or a window if lines are drawn across it inside the wall, and a pier between two openings is part of its wall however short; a wall drawn in its layers (several lines a side) is one wall, a line already a wall's face is no second wall, and a house drawn with one line a wall is told so; a wall's lines are solid, so dashed lines (a beam, cabinets above, a property line, a wall to be demolished) are never walls and are said as what they may be; where part of the sheet is a picture, or a clip or the page's edge cuts the lines off, it says so and the walls are not said to close; a scale no drawing is made at is cautioned, with the nearest; a sheet not lined up with the job says where it lays the walls; a plan gives no head or sill, so --doors and --windows say them (each above the floor, a head above its sill) and an opening they do not say is not laid, the walls then standing across it; dimension lines, lettering, the border, the title block and the key are left out and counted, and what could not be told is said with where; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the sheet, and a second laying from the same sheet is refused)\n  {WORD} import spec <file> <a maker's sheet: PDF> [--page <n>] [--as <equipment|fixture|furnishing>] [--name \"<what it is called>\"]   (an item to place: its name, maker, model, width, depth, height and weight read off the sheet, each Assumed and sourced to its line; what is not there is Unknown)\n  {WORD} import maker-model <file> <a maker's model: IFC2x3 or IFC4> [--as <equipment|fixture|furnishing>]   (items to place, one for each kind of thing in a maker's own model, which needs no building and no level and sets nothing down: its sizes are the extent of its body, its maker and model are read off the model's manufacturer information, where it connects is read off its connection points; each Assumed and sourced to the file, what the model does not say Unknown; an item is drawn as a box of its sizes, and the body's own shape is not kept; a thing of no stated kind is left out and named unless --as says what such things are; a name the tool chest has is refused for that item and the rest come in)\n  {WORD} import maker-model <file> <a maker's OBJ, STEP or DWG file> --as <equipment|fixture|furnishing> [--unit <in|ft|mm|cm|m>] [--up y] [--name \"<name>\"]   (one item, sized by the extent of its body; the file does not say what the thing is, so --as does; an OBJ file states no unit and without --unit its sizes are Unknown; --up y is for a file that stands on y; the body is read apart, under a limit of 60 s and 2 GB)\n  {WORD} import ifc <file> <a model: IFC2x3 or IFC4> --status <Known|Assumed> --source \"<where from>\" [--only runs]   (--only runs: of a model another trade made of the same building, only its runs and what they serve: ducts, pipes, conduit and cable, their fittings, every fixture and piece of equipment, whether a run reaches it or not (an air handler is wanted before its ducts are drawn), their systems and what is connected to what; its walls, floors, roofs, footings, doors, windows and rooms are not asked for and are counted as that; no level is added, a run on a level at a height the job does not have goes on the job's level it stands within; it says how many clashes the things brought in make with what the job has, by kind, and the job's own count of each before and after)\n  {WORD} plan-set <file> <level> <out.pdf> [--scale \"1/4\"] [--paper \"ARCH A\"] [--date <the day>] [--list]   (the plan of a level as it stands, the demolition plan and the proposed plan, a page each, as line work to print: walls joined, doors and windows, room names and areas, a dimension along each wall (VIF after a length that is not Known), a title box and notes; 1/4 in to the foot unless said (1/8, 3/16, 1/4, 3/8, 1/2); the smallest of ARCH A, B, C and D it fits unless said; a level with no mark on anything gets one page, FLOOR PLAN; --list says what is on each page, wall by wall; the name ends .pdf; a plan set already there is written over and it says so, and a file there that is not a PDF is not; the job is not changed)\n  {WORD} page <file> [--page <n>] [--lines [--longer-than <points>]] [--png <out.png>]   (what a page of a PDF holds as this program reads it: its size, the straight lines it draws; --png writes the page as a picture)\n  {WORD} marks <a marked-up PDF> [--page <n>]   (the measured marks on a page, in the page's own order: each length, run of lengths, area and count with its label and the figure the mark itself says, and where it is; a note that measures nothing is a note; where a mark's points, at the scale it carries, work out to another figure, both are said and the mark is flagged; what cannot be read is named and why)\n  {WORD} import marks <file> <a marked-up PDF> [--page <n>] [--counts]   (each measured mark a line of the estimate under the file's name: its label, its figure in LF, SF or EA, Assumed, naming the mark, the page and the file, not priced, with no division until one is set; symbols of one label are one count, which the file does not state and so comes in as a line only with --counts (the line says how many symbols of which label it counted); brought in again, a mark is known by its name in the file and is not added twice, a figure that changed moves its line, a mark gone from the file is named and its line left; what cannot be read is named and left out)\n  {WORD} compare <file>\n  {WORD} me \"<name>\" \"<trade>\"   (who is working on this machine, said in the source of each change made from then on; me alone says who; me none forgets)\n  {WORD} copy <job> <file> --for \"<party>\"   (a copy of the job for another party, which says which job it was made from and when)\n  {WORD} compare <job> <copy>   (a copy that came back: what it added, removed and changed, what both changed, and the job cost with each taken)\n  {WORD} take <job> <copy> --all | --only \"<name>\" \"<name>\" | --but \"<name>\"   (the copy's changes made in the job, each taken or left; what both changed is left)\n  {WORD} options <layout> <layout> [<layout>]   (two or three layouts of a job, each a job file, set side by side: each room's floor area, the walls by what the work does to them, the job cost and each division; the last less the first, and the lines each job cost leaves out; nothing is changed)\n  {WORD} rename <file> \"<item>\" \"<new name>\"   (an item called something else: each of it set down is called that too, and the price list has it under the new name)\n  {WORD} remove-cabinet-rule <file> <code>   (a cabinet rule taken away: a rule of the job's own goes; one of the program's own that the job changed goes back to the program's own; one the job does not carry is said to be the program's own and is left; boxes already made by it stay in the tool chest)\n  {WORD} price-item <file> \"<item>\" '$180' --status <Known|Assumed|Unknown> --source \"<where from>\"   (one price on the line named for the item, on every one of it set in the job; it says how many; one set later takes none)\n\ndrawing (each but new and system takes --status <Known|Assumed> --source \"<where from>\"; points are x,y in feet):\n  {WORD} new <file> \"<title>\"\n  {WORD} level <file> \"<name>\" --elevation \"0 ft\" --height \"9 ft\"\n  {WORD} type <file> wall \"<name>\" --thickness \"6 in\"\n  {WORD} type <file> floor \"<name>\" --thickness \"4 in\"\n  {WORD} type <file> <door|window|opening> \"<name>\" --width \"3 ft\" --height \"7 ft\" [--operation <swing|pair|sliding|pocket|bypass|bifold|overhead>]   (--operation: how a door of it opens, a door's alone; only one that swings has a hinge, a swing and a hand)\n  {WORD} type <file> <duct|pipe|conduit|cable> \"<name>\" (--round \"6 in\" | --width \"12 in\" --depth \"8 in\")\n  {WORD} system <file> \"<name>\" \"<Supply Air|Domestic Cold Water|...>\"\n  {WORD} wall <file> <level> <type> --points \"0,0 20,0 20,10\" [--closed] [--face outside|inside|center] [--side left|right] (--height \"9 ft\" | --top <level>)   (the points are on the walls' center line unless --face is given: outside or inside, the face the dimensions are to; a run that does not close says which side of the points its walls are on, --side left or right, walking the points in order; it says each wall's length)\n  {WORD} type <file> footing \"<name>\" --width \"24 in\"\n  {WORD} type <file> <beam|post|pad> \"<name>\" (--round \"6 in\" | --width \"3 1/2 in\" --depth \"11 7/8 in\") [--weight \"18 lb/ft\"]   (a beam's, a post's or a pad footing's section, typed: nothing here sizes anything; --weight is a beam's, what a foot of it weighs)\n  {WORD} beam <file> <level> <type> --points \"12,0 12,16\" --top \"9 ft\"   (a beam for each pair of points, its top that high above the level's floor)\n  {WORD} post <file> <level> <type> --at \"12,0\" [--height \"8 ft\"] [--base \"0 ft\"]   (with no height it stands to its level's height, Assumed)\n  {WORD} pad <file> <level> <type> --at \"12,0\" --thickness \"18 in\" --top \"-1 ft\"   (a pad footing: a post laid flat; its top above the level's floor, below it a minus height)\n  {WORD} carries <file> [<level or wall>]   (for each wall, what is drawn standing on it and what it stands on, worked from the levels above and below and the roof; it is what is drawn and no engineer's finding; and how many walls whose bearing is not said have something standing on them)\n  {WORD} structure <file>   (what carries the building, for the engineer: the walls the work opens, each beam, post and pad footing with its size, how sure that is and where it came from; and how many are to be sized)\n  {WORD} footing <file> <level> <type> --points \"0,0 40,0 40,28\" [--closed] --depth \"12 in\"   (strip footings under a level's floor; the type gives the width)\n  {WORD} <door|window|opening> <file> <wall> <type> (--offset \"5 ft\" | --at \"5,0\") --sill \"0 ft\" [--hinge <first|second>] [--swing <left|right>]   (opening: a cased opening, a pass-through or an arch, with no door or window in it; a door's --hinge: the end of the wall's line its hinges are nearer; --swing: the side of that line, first end to second, it opens to; its hand is worked out from the two, and set changes either)\n  {WORD} floor <file> <level> <type> (--walls [--at \"60,10\"] [--open \"20,20\"] [--edge <outside|center>] | --points \"0,0 30,0 30,20 0,20\")   (--walls: the outline the level's walls enclose, followed when they change; --at: the outline that point is in, the largest without it; --open: a closed space left out of the floor, by a point in it; --edge: to the outside face or the center lines of the walls, by its type's words without it)\n  {WORD} room <file> <level> \"<name>\" --at \"6,8\"\n  {WORD} room-line <file> <level> --points \"24,0 24,16\"   (parts the rooms of a level where no wall stands: one room line for each pair of points that follow one another; it is no wall, and is not priced or counted)\n  {WORD} low-slope <file> \"<name>\" --points \"0,0 48,0 48,48 0,48\" --pitch 1/4:12 --height \"11 ft\"   (a low-slope roof: its outline, the slope it finishes at, how high its deck is)\n  {WORD} drains <file> <low-slope area> --at \"24,24\" --at-drain \"1/2 in\"   (its roof drains; the tapered insulation is laid out to them at the area's pitch, NRCA's four-way layout)\n  {WORD} roof <file> \"<name>\" --points \"0,0 30,0 30,20 0,20\" --pitch 6:12 --eave-height \"8 ft\" [--overhang \"1 ft\"]   (a hip roof over its footprint: every edge rises at the pitch; the points are the eave line, or, with an overhang, the walls' corners, and the eaves go out from the walls' outside face)\n  {WORD} run <file> <level> <duct|pipe|conduit|cable> <type> --points \"2,2 14,2\" --height \"8 ft\" [--system <system>]\n  {WORD} run <file> <level> <duct|pipe|conduit|cable> <type> --points \"6,5\" --height \"2 ft\" --rises-to \"9 ft\" [--system <system>]   (a riser: one upright piece, from one height up to the other; pieces end to end are one riser)\n  {WORD} place <file> <level> <fixture|equipment|furnishing> \"<what>\" --at \"14,7\" --offset \"0 ft\" [--size \"2,2,6\"] [--system <system>]\n  {WORD} place <file> <level> <item> --at \"x,y\" [--offset \"0 ft\"] --status <Known|Assumed> --source \"<where from>\"   (one of an item made from a maker's sheet: its size is the item's)\n  {WORD} cabinets <file> <level> <wall> --in <room> --from \"1 ft\" --boxes \"B18 SB36 B24\" [--countertop] --status <Known|Assumed> --source \"<where from>\"   (a run of cabinet boxes by their codes, side by side along the wall's face on the room's side, backs to the wall, from so far along the wall from its first end; base and tall boxes stand on the floor, wall boxes (W...) hang 54 in up; each box carries one line, 1 EA, Division 12, to be priced; any item of the job goes in by its name, a name with a space or a comma in square brackets (\"B18 [Dishwasher] SB36 [Range, 30 in]\"), standing on the floor like a base box; --countertop sets one over the base boxes and what stands no taller than they do, 25 1/2 in deep; a box that would stand in another thing, or across a window, is refused; it says the run's length and what is left to the corner)\n  {WORD} drawing <file> <level> \"<name>\" --file <a PDF, PNG, JPEG, TIFF or CAD drawing (DXF) of the plan> [--page 1]   (a TIFF may be of several pages: --page picks one; the measured marks of a marked-up PDF are kept with the sheet; a CAD drawing comes in at true size where it says what it is drawn in, its scale Assumed from that; its layers come with it, the ones its file has off off; what it holds that is not brought in is counted by kind; a DWG, a Revit or a SketchUp file is refused by name, with what to save it as)\n  {WORD} layers <file> <drawing>   (a CAD drawing's layers, each on or off, with what it holds)\n  {WORD} layer <file> <drawing> \"<layer>\" <on|off>   (a layer of a CAD drawing switched; what is off is not among the lines to snap to, and the walls finder does not see it)\n  {WORD} export dxf <file> <out.dxf> --level <level>   (the plan of a level as a CAD drawing, in inches at true size: walls as drawn on plan, doors, windows, room names and areas, things set in place as outlines, runs by their centerlines, each on a layer named the way US practice names them; what is not written is said)\n  {WORD} calibrate <file> <drawing> --from \"126,90\" --to \"666,90\" --distance \"30 ft\"   (two places on the page and the dimension between them)\n  {WORD} lineup <file> <drawing> --page-point \"126,126\" --plan-point \"0,0\"\n  tracing: wall, floor, door, window, room, run and place take --on <drawing> in place of --status and --source; their points are then places on the drawing's page\n  {WORD} mark <file> <path> [<path> ...] <new|existing|demolish|temporary> [--clear|--keep]   (what the work does to a thing; --clear takes the lines for building it off, --keep leaves them priced as work done to it; what is to demolish bounds no room and is in nothing's way; a thing with no mark is new)\n  {WORD} turn <file> <fixture or equipment> --by <degrees> --status <Known|Assumed> --source \"<where from>\"   (turned that many degrees counter-clockwise from east, and further than it was; 90 is a quarter turn; what is joined to its connections is not moved)\n  {WORD} move <file> <door or window> (--by \"5 ft east\" | --offset \"6 ft\" [--to <wall>]) --status <Known|Assumed> --source \"<where from>\"   (a door or a window slid along its wall, or put at a distance from the first end of its wall, or put in another wall; its middle is what is measured; refused where it would run past an end of its wall or lie over another opening, saying by how much; each wall's face less openings follows)\n  {WORD} copy <file> <thing> --by \"6 ft north\" [--source \"<who copies>\"]   (a copy is Assumed whatever it was copied from, and says what it was copied from; a wall is copied with its doors and windows; a fixture, equipment, a furnishing, a run, a footing or a wall)\n  {WORD} repeat <file> <thing> --times 4 --apart \"3 ft east\" [--source \"<who copies>\"]   (a row of copies, each that far from the last; all of it or none, and a refusal says which copy)\n  {WORD} try <file> <wall|door|window|run|place|move|turn|copy|repeat> <as that verb takes it>   (what it would make, what it would be in the same space as, what hole it would cut, or why it would be refused; the file is not changed; any other verb that makes or takes away a thing (floor, room, footing, level, remove, ...) is tried on a copy and says what the verb says)\n  {WORD} find <file> \"<words>\"   (every level, room, thing, type, item, system and line of the estimate with those words in its name: the whole name first, then names that begin with it, then names with every word)\n  {WORD} move <file> <path> --by \"3,2\" [--alone]   (a wall takes with it the ends of the walls that meet it, and says which followed; --alone moves it and nothing else)\n  {WORD} measure <file> <path> \"<the value, as it is listed: level height, sill, ...>\" <what was read: 8' 10 1/2\", or same> [--anyway: take a reading over twice or under half what was drawn] [--to <bottom|center|top>] [--line \"<cost line>\", for a value entered on it]  --source \"<who measured, or with what>\" [--on <the day, 2026-12-20; today where none is given>]\n  {WORD} remove <file> <path>\n  {WORD} fitting <file> <level> --at \"10,2\" [--height \"8 ft\"] [--kind <bend|tee|cross|transition|coupling>]\n  {WORD} fitting <file> --all [--system <system>]\n  {WORD} connect <file> <fixture or equipment> <run>\n  {WORD} split <file> <run> --at \"6,2\"\n\nfields: pitch (6, 6:12, 1/4:12), joists_span (\"the short way\" or \"the long way\": which way a floor's joists run), edge (outside or center: which line of its walls a floor laid by them is measured to), joists_bear_on (the walls and beams of the job a floor's joists bear on between their ends, by name, parted by commas), type (a beam's, a post's or a pad footing's, another type of its kind), height, eave_height, on a roof drawn from its footprint edge:<n> (a pitch, or gable) and move:<n> (how far that edge moves out, like \"6 in\"), stretch_out (2.5 ft, 30 in, 19 1/2\", 25' 6 1/2\"), assembly, wbs, allowance (28, $28.00/SF; or off), carry (allowance or lines: which of the two is the price of a thing with an allowance, or of every one of a kind: walls, floors, roofs, rooms; carry and off take no --status and no --source), material (a material's name)\non the job: overhead (10), profit (8)\non a material: price ($4.10/lb), order (\"1.25 lb/SF\", \"30 SF/sheet\"), quote ($4.25/lb --supplier \"<name>\")\non a cost line (--line): a stretch-out and the quantity that uses it go on together (set <file> <path> quantity \"plan_length * stretch_out\" --line \"<line>\" --with \"stretch_out=19 1/2 in\"); once it is on, stretch_out alone changes it; quantity (\"plan_length * stretch_out\"), waste (10), order (\"30 SF/sheet\", \"1.25 lb/SF\"), unit_cost (4.25, $4.25/SF), or a value the formula names (spacing \"12 in\")")
++    format!("usage:\n  {WORD} sample <file>\n  {WORD} house <file>\n  {WORD} sixteen <file>   (the sample whole house with a made-up price on everything, in all sixteen divisions)\n  {WORD} sixteen <file> --assembled   (the same house priced as a job is: the starter's assemblies, and a made-up price list of three made-up yards and the estimator's own)\n  {WORD} show <file> [<thing>]   (a thing alone, with its rows; a wall also says what stands on it and what it stands on)\n  {WORD} set <file> <path> <field> <value|unknown> --status <Known|Assumed|Unknown> --source \"<where from>\" [--line \"<cost line>\"] [--with \"name=value\"]\n  {WORD} set <file> <item or material, by its name> price <$/unit|unknown> [--supplier \"<name>\"] --status <Known|Assumed|Unknown> --source \"<where from>\"   (the estimator's price, or a named supplier's with --supplier (a supplier new to the job is added); unknown: no price, never $0.00; it says the lines the price prices, on how many things, and the job cost before and after; the same price again changes nothing; a material by its path goes by the same road)\n  {WORD} set <file> <thing> made_of \"<material>\" --line \"<line>\"   (the line is priced from that material of the price list, its own price and \"ordered at\" dropped; a price or an \"ordered at\" set on the line makes them its own again)\n  {WORD} set <file> <item> priced_as \"<assembly>\"|unknown   (what an item is priced as: an assembly that goes on its kind, which each of it set down takes, those already set down following; unknown: priced as nothing, and what came by it comes off; no --status or --source: it is a name)\n  {WORD} set <file> \"<wall, floor, door or window type>\" priced_as \"<assembly>\"|unknown   (what each drawn of the type is priced as: those drawn take it, and each drawn after; one given its own is left; unknown: what came by it comes off)\n  {WORD} set <file> <rooms|roofs|roof planes|eaves|rakes|hips|ridges|valleys|low-slope areas> priced_as \"<assembly>\"|unknown   (the same, for a kind of thing that has no type)\n  {WORD} check <file>\n  {WORD} lines <file>\n  {WORD} takeoff <file>\n  {WORD} drawings <file>\n  {WORD} clashes <file> [--clearance \"2 in\"]\n  {WORD} vif <file>   (what is still to be verified in the field, and the dollars riding on each)\n  {WORD} trim <file> [--pieces]   (--pieces: where each piece of outside trim lies, one by one, drawn only where a cost line prices it, with each kind's total beside what its lines price; the outside trim's figures, worked from what is drawn and priced by nothing here: each eave's and rake's length and how far it overhangs the wall under it, each wall's outside corners and the corner board they take, each window's and door's casing; a cost line names the figure it is priced by, like \"true_length * overhang\")\n  {WORD} gable <file>   (each wall that rises to the roof under a rake or the high edge of a shed roof: the gable's area, which a line prices as \"outside_net_area + gable_area\", and the wall's top as points, how far along the wall and how high; a wall under an eave, or with no roof over it, has none and says so; the frame of a gable is not counted)\n  {WORD} finishes <file>   (what each wall, roof plane, window and door is finished with, read from what is priced on it)\n  {WORD} price <file> [list]   (list: the price list, a row for each material of the job and each item a line is made of or that has a price; what a line waits on is first, what no line is made of last: its unit, the estimator's price and each supplier's, how sure and where from, the lines it prices, the things they are on and the dollars riding)\n  {WORD} estimate <file> [by-item]   (every line under the thing it is on; by-item: each item once, with its places, division by division)\n  {WORD} priced <file>\n  {WORD} material <file> \"<name>\" <unit it is bought by: lb, sheet, SF>\n  {WORD} proposal <file> [--good-until <2027-01-31>]   (the homeowner's page, as export owner writes it)\n  {WORD} line <file> <path> \"<description>\" <quantity, or a measure like \"60 SF\" with --status and --source> [--cost-type <material|labor|...>] [--division <1 to 16>] [--of-material]\n  {WORD} remove-line <file> <path> \"<cost line>\"   (takes that one line off the thing)\n  {WORD} division <file> <path> <1 to 16, or its title> [--line \"<cost line>\"]\n  {WORD} trade <file> <path> <1 to 16, its title, or a trade of your own like Painter> [--line \"<cost line>\"]   (whose crew does a labor line, where it is not its division's)\n  {WORD} crew <file>   (each trade: its labor lines, their hours, its rate an hour and what they come to)\n  {WORD} crew <file> <trade> <$/hr|unknown> --status <Known|Assumed> --source \"<where from>\"   (what an hour of that trade costs: it prices every labor line of the trade; a rate on a line stands over it)\n  {WORD} export crew-rates <file> <out.csv|out.xlsx>   (the crew rates, a row a trade, to fill in and bring back)\n  {WORD} import crew-rates <file> <a table of crew rates: CSV or XLSX> [--sheet \"<name>\"]\n  {WORD} cost-type <file> <path> <material|labor|fabrication|supervision|subcontract|general> [--line \"<cost line>\"]\n  {WORD} labor <file> <path> <on|off> [--line \"<cost line>\"]\n  {WORD} apply <file> <path> <assembly> --source \"<who says>\" [--change]   (--change: in place of the assembly it has; lines the two share keep their prices, and take the new assembly's quantity where nobody changed it by hand; each is named with what it was and what it is)\n  {WORD} apply <file> <walls|doors|windows|floors|rooms|roof planes|eaves|hips|ridges|...> <assembly> [--source \"<who says>\"]   (once, now, on every one of the kind that has no assembly; one that has one is left; nothing is held for what is drawn after: that is priced_as)\n  {WORD} export <prices|assemblies> <file> <out.csv|out.xlsx>\n  {WORD} export estimate <file> <out.xlsx|out.csv>   (.xlsx: a workbook whose amounts, recap and price are formulas; .csv: the lines as values)\n  {WORD} export ifc <file> <out.ifc>   (the building as an IFC4 model, for another trade or a designer)\n  {WORD} export gltf <file> <out.glb>   (the house as one file to look at in a browser, on a phone or in any 3D program, in metres, each wall, floor, roof plane and thing a named part coloured by what it is finished in; what it does not carry is said)\n  {WORD} export page <file> <out.html> --for <owner|architect|supplier|subcontractor|pm> [--division <1 to 16>] [--system <name, or Plumbing or HVAC>] [--good-until <2027-01-31>]   (the job as one page that party opens in a browser, on a phone, with nothing installed: the house in 3D with a switch for each trade, and what that party is given; none of our prices where its sheet has none)\n  {WORD} export bcf <file> <out.bcfzip> [--holes]   (the clashes as an issue list another program opens, each naming its two things as the IFC file does; --holes adds each hole to cut)\n  {WORD} export <supplier|subcontractor|pm> <file> <out.xlsx|out.csv> [--division <1 to 16>] [--system \"<name>\"]   (--division and --system cut the subcontractor's list to one trade's or one system's scope; one lens on the estimate: what to quote, with an empty Price column for the yard to fill; the bid request, with a Unit price and an Amount to fill, of every line of the division or system it is cut to, or uncut of the lines of cost type Subcontract; the lines, budget and what is to verify)\n  {WORD} import prices <file> <a price list, or the sheet to quote filled in: CSV or XLSX> [--sheet \"<name>\"] [--supplier \"<whose prices>\"] [--add] [--take-far] [--status <Known|Assumed> --source \"<where from>\"]\n  {WORD} import assemblies <file> <an assembly library this program wrote: CSV or XLSX> [--sheet \"<name>\"]\n  {WORD} import assemblies <file> starter   (the starter library the program ships with: whole assemblies for walls, floors, rooms, roofs, openings and runs, a line in every division, each material line made of a material of the price list, no prices)\n  {WORD} import items <file> <an item library: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (the things that can be placed, by trade: each row an item, its kind, what it is drawn as and its sizes; a row whose item the job has changes it)\n  {WORD} export owner <file> <out.pdf> [--good-until <2027-01-31>]   (the homeowner's page: the Price, the work by part, the allowances, what is not included and what is still to be checked; no cost, quantity, overhead or profit on it)\n  {WORD} export items <file> <out.csv>   (the job's items as that table, to open, change and bring back in)\n  {WORD} export vif <file> <out.xlsx|out.csv>   (what is to verify in the field, as a sheet to print and take to the job: a box to tick, the dollars riding, where, what, what to do, and a blank for what was found)\n  {WORD} export field-sheet <file> <out.xlsx|out.csv>   (the same list as a sheet to fill on site: a row for each value to measure, the most dollars first, each with a reference of its own and what the job has now; fill As found, Measured by and On)\n  {WORD} import field-sheet <file> <filled.xlsx|filled.csv> [--anyway]   (each row with something As found sets that value Known, as a typed measurement does; all of it or none of it, a refusal named by its row; --anyway puts a row over a value changed or measured since the sheet went out)\n  {WORD} export database <file> <my database.xlsx, or a folder>   (every table of the job, items, shapes, where the items connect, assemblies and prices, one tab each, to keep or to take to another program)\n  {WORD} import database <file> <my database.xlsx, a folder of tables, or starter>   (each tab by its own table, whole or not at all; a tab or a column it does not know is named and left alone)\n  {WORD} export shapes <file> <out.csv>   (the shapes the job's items are drawn as, one row a block: each figure a formula in width, depth and height, such as min(100 mm, 0.14 * height); across from the middle, back from the back, up from the foot; the rest of the tool chest with the items)\n  {WORD} export cabinet-rules <file> <out.csv|out.xlsx>   (how the codes of cabinets are read, one row a rule: the letters (B, SB, W), what it is, how its number reads, its width, depth and height, where it stands, what it is drawn as and the widths stocked, each Assumed; to open, change and bring back in)\n  {WORD} import cabinet-rules <file> <a table of cabinet rules: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (a code the tool chest has not is made by its rule when a run asks for it; boxes already made keep their sizes)\n  {WORD} import shapes <file> <a shape table: CSV or XLSX> [--sheet \"<name>\"]   (shapes of your own, for items to be drawn as; bring them in before the items that name them; a shape that cannot be worked is not used and says which block and which figure)\n  {WORD} items <file> [\"<item>\"]   (the job's items, trade by trade, each with how many connections it has and, after them, how many of the starter items have none; with an item's name, its shape's blocks and its connections at its sizes, each between its figures)\n  {WORD} connection <file> \"<item>\" add \"<name>\" --takes <pipe|duct|conduit|power> [--carries <cold|hot|waste|vent|storm|gas>] [--goes <in|out|both>] --across \"-4 in\" --back \"0\" --up \"height - 12 in\" [--faces <back|front|left|right|up|down>] [--size \"1/2 in\"] --status Assumed --source \"<where from>\"   (a place on the item where a pipe, a duct, a conduit or power meets it: across from the middle, back from the back, up from the foot, each a formula in width, depth and height, and on or inside the item at its own size; every thing set down from the item has it, and it says how many)\n  {WORD} connection <file> \"<item>\" set \"<name>\" <takes|carries|goes|across|back|up|faces|size> \"<value>\" [--status Assumed --source \"<where from>\", for a size]   (one thing about a connection changed; a size typed with nothing else says it was typed at the command line; the things set down from the item follow, and a run left standing off its connection is counted)\n  {WORD} connection <file> \"<item>\" take \"<name>\"   (a connection taken away from the item and from what is set down from it)\n  {WORD} export connections <file> <out.csv>   (where the job's items connect, one row a connection, to open, change and bring back in)\n  {WORD} import connections <file> <a connections table: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (an item that has connections already keeps them when the starter ones come in; one that is not in the job is not used)\n  {WORD} shape <file> [\"<shape>\"]   (the job's own shapes; with a name, its blocks, and the items drawn as it)\n  {WORD} shape <file> keep \"<item>\" \"<new name>\"   (the shape the item is drawn as is copied into the job under a new name, and the item is drawn as the copy)\n  {WORD} shape <file> add \"<shape>\" [--made timber|worktop|porcelain|fabric|steel|enamel]   (a block the whole size of the item)\n  {WORD} shape <file> set \"<shape>\" <block> \"<across from|across to|back from|back to|up from|up to|made of|form|there when>\" \"<value>\"   (form: box or round; there when: none for always; a figure is a formula in width, depth and height)\n  {WORD} shape <file> take \"<shape>\" <block>   (a block taken away; the others are numbered again; a starter shape is never changed: keep it first)\n  {WORD} import prior <file> <an estimate made before: CSV or XLSX> [--sheet \"<name>\"] [--name \"<what to call it>\"] --status <Known|Assumed> --source \"<where from>\"\n  {WORD} import bid <file> <the bid request filled in: CSV or XLSX> --from \"<whose bid>\" [--tab \"<name>\"]   (a subcontractor's bid, by the row or one Total, kept beside the estimate and in none of its figures; a second from the same name on the same scope takes the first's place)\n  {WORD} bids <file> [--division <1 to 16>]   (the bids on the job, each beside the Estimate for the same lines)\n  {WORD} import scan <file> <a scan: a PLY, LAS, LAZ or E57 point cloud> --level <level> [--units m|ft] [--up z|y] [--cut \"4 ft\"]   (a scan of the building, cut above its floor into a sheet to trace over: to scale, in the scan's own place, Assumed; taken as meters with z up unless said, or unless a LAS or LAZ file says its own unit, which is then said; a LAZ or E57 that cannot be read is said so and what to save it as)\n  {WORD} find-walls <file> <a scan: a PLY point cloud> --level <level> [--units m|ft] [--up z|y] [--by-ceiling] [--lay [--outside \"<wall type>\"] [--take <n>] [--anyway]]   (the walls, doors and windows a scan shows, said in full and not laid; --by-ceiling finds them by the points near the ceiling, where furniture does not reach: the dense parts of those points laid on the plan, their outlines made straight, opposite faces paired into walls; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the scan: two faces make a wall and give its thickness, a wall seen from one side is laid as the wall type named with --outside, and not laid without one; what stood short of the ceiling is not a wall, and what is not seen behind something is taken as wall, both said)\n  {WORD} find-walls <file> <a drawing of the job, scaled> [--plan <n>] [--within \"x,y\" \"x,y\"] [--dimensions] [--scale-by <n> [--anyway]] [--lay [--take <n>] [--doors \"<head>\"] [--windows \"<sill>\" \"<head>\"]]   (the walls, doors and windows a drawn plan shows, said in full and not laid; a sheet of more than one drawing of like size (a plan and a roof plan), or where the wall found outside the largest drawing is half of it or more, says so and lays none until --plan <n> (the drawings are numbered, largest first; it takes that drawing's walls and no others) or --within (two corners, in feet on the plan; it says which walls it cuts) says which is the plan; walls within 8 ft of one another are one drawing, and a gap in a wall wider than 8 ft is an opening only where something is drawn in it, else two walls; a wall drawn with its faces twice is found once, and says how many pairs of lines were joined; lines inside a wall with a room on both sides and its faces running on past them (a shower's glass) are no window, and a tag is no opening; where the page holds its dimensions as words, --dimensions lists each string with where it is and the line it stands by, and the scale most of them give, and says which do not agree, and --scale-by <n> scales the sheet by one (Assumed, its source the string; nothing else is changed, and what was traced or laid at the scale it had is named as not moved; a scale that is Known is not replaced unless you say --anyway; a lone string is said to be alone; a string of no length, inches alone or metric is counted and not used); the drawing is a PDF with lines of its own, and must have its scale; two lines a wall's thickness apart make a wall and give its thickness, a line across ends it, evenly spaced lines (treads, boards) are not walls, a pair that meets nothing is in doubt and laid only with --take; a break in both lines is a door, or a window if lines are drawn across it inside the wall, and a pier between two openings is part of its wall however short; a wall drawn in its layers (several lines a side) is one wall, a line already a wall's face is no second wall, and a house drawn with one line a wall is told so; a wall's lines are solid, so dashed lines (a beam, cabinets above, a property line, a wall to be demolished) are never walls and are said as what they may be; where part of the sheet is a picture, or a clip or the page's edge cuts the lines off, it says so and the walls are not said to close; a scale no drawing is made at is cautioned, with the nearest; a sheet not lined up with the job says where it lays the walls; a plan gives no head or sill, so --doors and --windows say them (each above the floor, a head above its sill) and an opening they do not say is not laid, the walls then standing across it; dimension lines, lettering, the border, the title block and the key are left out and counted, and what could not be told is said with where; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the sheet, and a second laying from the same sheet is refused)\n  {WORD} import spec <file> <a maker's sheet: PDF> [--page <n>] [--as <equipment|fixture|furnishing>] [--name \"<what it is called>\"]   (an item to place: its name, maker, model, width, depth, height and weight read off the sheet, each Assumed and sourced to its line; what is not there is Unknown)\n  {WORD} import maker-model <file> <a maker's model: IFC2x3 or IFC4> [--as <equipment|fixture|furnishing>]   (items to place, one for each kind of thing in a maker's own model, which needs no building and no level and sets nothing down: its sizes are the extent of its body, its maker and model are read off the model's manufacturer information, where it connects is read off its connection points; each Assumed and sourced to the file, what the model does not say Unknown; an item is drawn as a box of its sizes, and the body's own shape is not kept; a thing of no stated kind is left out and named unless --as says what such things are; a name the tool chest has is refused for that item and the rest come in)\n  {WORD} import maker-model <file> <a maker's OBJ, STEP or DWG file> --as <equipment|fixture|furnishing> [--unit <in|ft|mm|cm|m>] [--up y] [--name \"<name>\"]   (one item, sized by the extent of its body; the file does not say what the thing is, so --as does; an OBJ file states no unit and without --unit its sizes are Unknown; --up y is for a file that stands on y; the body is read apart, under a limit of 60 s and 2 GB)\n  {WORD} import ifc <file> <a model: IFC2x3 or IFC4> --status <Known|Assumed> --source \"<where from>\" [--only runs]   (--only runs: of a model another trade made of the same building, only its runs and what they serve: ducts, pipes, conduit and cable, their fittings, every fixture and piece of equipment, whether a run reaches it or not (an air handler is wanted before its ducts are drawn), their systems and what is connected to what; its walls, floors, roofs, footings, doors, windows and rooms are not asked for and are counted as that; no level is added, a run on a level at a height the job does not have goes on the job's level it stands within; it says how many clashes the things brought in make with what the job has, by kind, and the job's own count of each before and after)\n  {WORD} plan-set <file> <level> <out.pdf> [--scale \"1/4\"] [--paper \"ARCH A\"] [--date <the day>] [--list]   (the plan of a level as it stands, the demolition plan and the proposed plan, a page each, as line work to print: walls joined, doors and windows, room names and areas, a dimension along each wall (VIF after a length that is not Known), a title box and notes; 1/4 in to the foot unless said (1/8, 3/16, 1/4, 3/8, 1/2); the smallest of ARCH A, B, C and D it fits unless said; a level with no mark on anything gets one page, FLOOR PLAN; --list says what is on each page, wall by wall; the name ends .pdf; a plan set already there is written over and it says so, and a file there that is not a PDF is not; the job is not changed)\n  {WORD} page <file> [--page <n>] [--lines [--longer-than <points>]] [--png <out.png>]   (what a page of a PDF holds as this program reads it: its size, the straight lines it draws; --png writes the page as a picture)\n  {WORD} marks <a marked-up PDF> [--page <n>]   (the measured marks on a page, in the page's own order: each length, run of lengths, area and count with its label and the figure the mark itself says, and where it is; a note that measures nothing is a note; where a mark's points, at the scale it carries, work out to another figure, both are said and the mark is flagged; what cannot be read is named and why)\n  {WORD} import marks <file> <a marked-up PDF> [--page <n>] [--counts]   (each measured mark a line of the estimate under the file's name: its label, its figure in LF, SF or EA, Assumed, naming the mark, the page and the file, not priced, with no division until one is set; symbols of one label are one count, which the file does not state and so comes in as a line only with --counts (the line says how many symbols of which label it counted); brought in again, a mark is known by its name in the file and is not added twice, a figure that changed moves its line, a mark gone from the file is named and its line left; what cannot be read is named and left out)\n  {WORD} compare <file>\n  {WORD} me \"<name>\" \"<trade>\"   (who is working on this machine, said in the source of each change made from then on; me alone says who; me none forgets)\n  {WORD} copy <job> <file> --for \"<party>\"   (a copy of the job for another party, which says which job it was made from and when)\n  {WORD} compare <job> <copy>   (a copy that came back: what it added, removed and changed, what both changed, and the job cost with each taken)\n  {WORD} take <job> <copy> --all | --only \"<name>\" \"<name>\" | --but \"<name>\"   (the copy's changes made in the job, each taken or left; what both changed is left)\n  {WORD} options <layout> <layout> [<layout>]   (two or three layouts of a job, each a job file, set side by side: each room's floor area, the walls by what the work does to them, the job cost and each division; the last less the first, and the lines each job cost leaves out; nothing is changed)\n  {WORD} rename <file> \"<item>\" \"<new name>\"   (an item called something else: each of it set down is called that too, and the price list has it under the new name)\n  {WORD} remove-cabinet-rule <file> <code>   (a cabinet rule taken away: a rule of the job's own goes; one of the program's own that the job changed goes back to the program's own; one the job does not carry is said to be the program's own and is left; boxes already made by it stay in the tool chest)\n  {WORD} price-item <file> \"<item>\" '$180' --status <Known|Assumed|Unknown> --source \"<where from>\"   (one price on the line named for the item, on every one of it set in the job; it says how many; one set later takes none)\n\ndrawing (each but new and system takes --status <Known|Assumed> --source \"<where from>\"; points are x,y in feet):\n  {WORD} new <file> \"<title>\"\n  {WORD} level <file> \"<name>\" --elevation \"0 ft\" --height \"9 ft\"\n  {WORD} type <file> wall \"<name>\" --thickness \"6 in\"\n  {WORD} type <file> floor \"<name>\" --thickness \"4 in\"\n  {WORD} type <file> <door|window|opening> \"<name>\" --width \"3 ft\" --height \"7 ft\" [--operation <swing|pair|sliding|pocket|bypass|bifold|overhead>]   (--operation: how a door of it opens, a door's alone; only one that swings has a hinge, a swing and a hand)\n  {WORD} type <file> <duct|pipe|conduit|cable> \"<name>\" (--round \"6 in\" | --width \"12 in\" --depth \"8 in\")\n  {WORD} system <file> \"<name>\" \"<Supply Air|Domestic Cold Water|...>\"\n  {WORD} wall <file> <level> <type> --points \"0,0 20,0 20,10\" [--closed] [--face outside|inside|center] [--side left|right] (--height \"9 ft\" | --top <level>)   (the points are on the walls' center line unless --face is given: outside or inside, the face the dimensions are to; a run that does not close says which side of the points its walls are on, --side left or right, walking the points in order; it says each wall's length)\n  {WORD} type <file> footing \"<name>\" --width \"24 in\"\n  {WORD} type <file> <beam|post|pad> \"<name>\" (--round \"6 in\" | --width \"3 1/2 in\" --depth \"11 7/8 in\") [--weight \"18 lb/ft\"]   (a beam's, a post's or a pad footing's section, typed: nothing here sizes anything; --weight is a beam's, what a foot of it weighs)\n  {WORD} beam <file> <level> <type> --points \"12,0 12,16\" --top \"9 ft\"   (a beam for each pair of points, its top that high above the level's floor)\n  {WORD} post <file> <level> <type> --at \"12,0\" [--height \"8 ft\"] [--base \"0 ft\"]   (with no height it stands to its level's height, Assumed)\n  {WORD} pad <file> <level> <type> --at \"12,0\" --thickness \"18 in\" --top \"-1 ft\"   (a pad footing: a post laid flat; its top above the level's floor, below it a minus height)\n  {WORD} carries <file> [<level or wall>]   (for each wall, what is drawn standing on it and what it stands on, worked from the levels above and below and the roof; it is what is drawn and no engineer's finding; and how many walls whose bearing is not said have something standing on them)\n  {WORD} structure <file>   (what carries the building, for the engineer: the walls the work opens, each beam, post and pad footing with its size, how sure that is and where it came from; and how many are to be sized)\n  {WORD} footing <file> <level> <type> --points \"0,0 40,0 40,28\" [--closed] --depth \"12 in\"   (strip footings under a level's floor; the type gives the width)\n  {WORD} <door|window|opening> <file> <wall> <type> (--offset \"5 ft\" | --at \"5,0\") --sill \"0 ft\" [--hinge <first|second>] [--swing <left|right>]   (opening: a cased opening, a pass-through or an arch, with no door or window in it; a door's --hinge: the end of the wall's line its hinges are nearer; --swing: the side of that line, first end to second, it opens to; its hand is worked out from the two, and set changes either)\n  {WORD} floor <file> <level> <type> (--walls [--at \"60,10\"] [--open \"20,20\"] [--edge <outside|center>] | --points \"0,0 30,0 30,20 0,20\")   (--walls: the outline the level's walls enclose, followed when they change; --at: the outline that point is in, the largest without it; --open: a closed space left out of the floor, by a point in it; --edge: to the outside face or the center lines of the walls, by its type's words without it)\n  {WORD} room <file> <level> \"<name>\" --at \"6,8\"\n  {WORD} room-line <file> <level> --points \"24,0 24,16\"   (parts the rooms of a level where no wall stands: one room line for each pair of points that follow one another; it is no wall, and is not priced or counted)\n  {WORD} low-slope <file> \"<name>\" --points \"0,0 48,0 48,48 0,48\" --pitch 1/4:12 --height \"11 ft\"   (a low-slope roof: its outline, the slope it finishes at, how high its deck is)\n  {WORD} drains <file> <low-slope area> --at \"24,24\" --at-drain \"1/2 in\"   (its roof drains; the tapered insulation is laid out to them at the area's pitch, NRCA's four-way layout)\n  {WORD} roof <file> \"<name>\" --points \"0,0 30,0 30,20 0,20\" --pitch 6:12 --eave-height \"8 ft\" [--overhang \"1 ft\"]   (a hip roof over its footprint: every edge rises at the pitch; the points are the eave line, or, with an overhang, the walls' corners, and the eaves go out from the walls' outside face)\n  {WORD} run <file> <level> <duct|pipe|conduit|cable> <type> --points \"2,2 14,2\" --height \"8 ft\" [--system <system>]\n  {WORD} run <file> <level> <duct|pipe|conduit|cable> <type> --points \"6,5\" --height \"2 ft\" --rises-to \"9 ft\" [--system <system>]   (a riser: one upright piece, from one height up to the other; pieces end to end are one riser)\n  {WORD} place <file> <level> <fixture|equipment|furnishing> \"<what>\" --at \"14,7\" --offset \"0 ft\" [--size \"2,2,6\"] [--system <system>]\n  {WORD} place <file> <level> <item> --at \"x,y\" [--offset \"0 ft\"] --status <Known|Assumed> --source \"<where from>\"   (one of an item made from a maker's sheet: its size is the item's)\n  {WORD} cabinets <file> <level> <wall> --in <room> --from \"1 ft\" --boxes \"B18 SB36 B24\" [--countertop] --status <Known|Assumed> --source \"<where from>\"   (a run of cabinet boxes by their codes, side by side along the wall's face on the room's side, backs to the wall, from so far along the wall from its first end; base and tall boxes stand on the floor, wall boxes (W...) hang 54 in up; each box carries one line, 1 EA, Division 12, to be priced; any item of the job goes in by its name, a name with a space or a comma in square brackets (\"B18 [Dishwasher] SB36 [Range, 30 in]\"), standing on the floor like a base box; --countertop sets one over the base boxes and what stands no taller than they do, 25 1/2 in deep; a box that would stand in another thing, or across a window, is refused; it says the run's length and what is left to the corner)\n  {WORD} drawing <file> <level> \"<name>\" --file <a PDF, PNG, JPEG, TIFF or CAD drawing (DXF) of the plan> [--page 1]   (a TIFF may be of several pages: --page picks one; the measured marks of a marked-up PDF are kept with the sheet; a CAD drawing comes in at true size where it says what it is drawn in, its scale Assumed from that; its layers come with it, the ones its file has off off; what it holds that is not brought in is counted by kind; a DWG, a Revit or a SketchUp file is refused by name, with what to save it as)\n  {WORD} layers <file> <drawing>   (a CAD drawing's layers, each on or off, with what it holds)\n  {WORD} layer <file> <drawing> \"<layer>\" <on|off>   (a layer of a CAD drawing switched; what is off is not among the lines to snap to, and the walls finder does not see it)\n  {WORD} export dxf <file> <out.dxf> --level <level>   (the plan of a level as a CAD drawing, in inches at true size: walls as drawn on plan, doors, windows, room names and areas, things set in place as outlines, runs by their centerlines, each on a layer named the way US practice names them; what is not written is said)\n  {WORD} calibrate <file> <drawing> --from \"126,90\" --to \"666,90\" --distance \"30 ft\"   (two places on the page and the dimension between them)\n  {WORD} lineup <file> <drawing> --page-point \"126,126\" --plan-point \"0,0\"\n  tracing: wall, floor, door, window, room, run and place take --on <drawing> in place of --status and --source; their points are then places on the drawing's page\n  {WORD} mark <file> <path> [<path> ...] <new|existing|demolish|temporary> [--clear|--keep]   (what the work does to a thing; --clear takes the lines for building it off, --keep leaves them priced as work done to it; what is to demolish bounds no room and is in nothing's way; a thing with no mark is new)\n  {WORD} turn <file> <fixture or equipment> --by <degrees> --status <Known|Assumed> --source \"<where from>\"   (turned that many degrees counter-clockwise from east, and further than it was; 90 is a quarter turn; what is joined to its connections is not moved)\n  {WORD} move <file> <door or window> (--by \"5 ft east\" | --offset \"6 ft\" [--to <wall>]) --status <Known|Assumed> --source \"<where from>\"   (a door or a window slid along its wall, or put at a distance from the first end of its wall, or put in another wall; its middle is what is measured; refused where it would run past an end of its wall or lie over another opening, saying by how much; each wall's face less openings follows)\n  {WORD} copy <file> <thing> --by \"6 ft north\" [--source \"<who copies>\"]   (a copy is Assumed whatever it was copied from, and says what it was copied from; a wall is copied with its doors and windows; a fixture, equipment, a furnishing, a run, a footing or a wall)\n  {WORD} repeat <file> <thing> --times 4 --apart \"3 ft east\" [--source \"<who copies>\"]   (a row of copies, each that far from the last; all of it or none, and a refusal says which copy)\n  {WORD} try <file> <wall|door|window|run|place|move|turn|copy|repeat> <as that verb takes it>   (what it would make, what it would be in the same space as, what hole it would cut, or why it would be refused; the file is not changed; any other verb that makes or takes away a thing (floor, room, footing, level, remove, ...) is tried on a copy and says what the verb says)\n  {WORD} find <file> \"<words>\"   (every level, room, thing, type, item, system and line of the estimate with those words in its name: the whole name first, then names that begin with it, then names with every word)\n  {WORD} move <file> <path> --by \"3,2\" [--alone]   (a wall takes with it the ends of the walls that meet it, and says which followed; --alone moves it and nothing else)\n  {WORD} measure <file> <path> \"<the value, as it is listed: level height, sill, ...>\" <what was read: 8' 10 1/2\", or same> [--anyway: take a reading over twice or under half what was drawn] [--to <bottom|center|top>] [--line \"<cost line>\", for a value entered on it]  --source \"<who measured, or with what>\" [--on <the day, 2026-12-20; today where none is given>]\n  {WORD} remove <file> <path>\n  {WORD} fitting <file> <level> --at \"10,2\" [--height \"8 ft\"] [--kind <bend|tee|cross|transition|coupling>]\n  {WORD} fitting <file> --all [--system <system>]\n  {WORD} connect <file> <fixture or equipment> <run>\n  {WORD} split <file> <run> --at \"6,2\"\n\nfields: pitch (6, 6:12, 1/4:12), joists_span (\"the short way\" or \"the long way\": which way a floor's joists run), edge (outside or center: which line of its walls a floor laid by them is measured to), joists_bear_on (the walls and beams of the job a floor's joists bear on between their ends, by name, parted by commas), type (a beam's, a post's or a pad footing's, another type of its kind), height, eave_height, on a roof drawn from its footprint edge:<n> (a pitch, or gable) and move:<n> (how far that edge moves out, like \"6 in\"), stretch_out (2.5 ft, 30 in, 19 1/2\", 25' 6 1/2\"), assembly, wbs, allowance (28, $28.00/SF; or off), carry (allowance or lines: which of the two is the price of a thing with an allowance, or of every one of a kind: walls, floors, roofs, rooms; carry and off take no --status and no --source), material (a material's name)\non the job: overhead (10), profit (8)\non a material: price ($4.10/lb), order (\"1.25 lb/SF\", \"30 SF/sheet\"), quote ($4.25/lb --supplier \"<name>\")\non a cost line (--line): a stretch-out and the quantity that uses it go on together (set <file> <path> quantity \"plan_length * stretch_out\" --line \"<line>\" --with \"stretch_out=19 1/2 in\"); once it is on, stretch_out alone changes it; quantity (\"plan_length * stretch_out\"), waste (10), order (\"30 SF/sheet\", \"1.25 lb/SF\"), unit_cost (4.25, $4.25/SF), or a value the formula names (spacing \"12 in\")")
+ }
+ 
+ fn read(path: &str) -> Result<(buildos_world::Job, file::LoadReport), String> {
+@@ -1037,6 +1037,33 @@ fn run(args: &[String]) -> Result<(), String> {
+                     return Ok(());
+                 }
+             }
++            // One opening's size is its type's, and its type is its own to change (contract 499P): no line is asked for on this path.
++            if line.is_none() && matches!(field.to_lowercase().as_str(), "width" | "height" | "type") {
++                use buildos_world::editing as ed;
++                let (mut job, _) = read(path)?;
++                if !field.eq_ignore_ascii_case("type") {
++                    if let Some(why) = ed::size_is_its_types(&mut job, element, &field.to_lowercase())? {
++                        return Err(why);
++                    }
++                } else if job.kind(element).is_some_and(|k| k.is_opening()) {
++                    if value.trim().eq_ignore_ascii_case("unknown") || status.as_deref() == Some("Unknown") {
++                        return Err(format!("say what type {element} is, by its name"));
++                    }
++                    // As an item's size is typed: with no status it is Assumed, and says it was typed here.
++                    let (status, source) = match (status.as_deref(), &source) {
++                        (None, from) => (Status::Assumed, from.clone().unwrap_or_else(|| "typed at the command line".into())),
++                        (Some(word @ ("Known" | "Assumed")), Some(from)) => (if word == "Known" { Status::Known } else { Status::Assumed }, from.clone()),
++                        (Some("Known" | "Assumed"), None) => return Err("--source is required: say where the value came from".into()),
++                        (Some(other), _) => return Err(format!("{other:?} is not a status a type can be given with; use Known or Assumed")),
++                    };
++                    let said = ed::retype_opening(&mut job, element, value, ed::Entered { status, source: &source })?;
++                    std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
++                    for line in said {
++                        say!("{line}");
++                    }
++                    return Ok(());
++                }
++            }
+             // What a line is made of is a material's name, not a value with a status (call 385).
+             if field == "made_of" {
+                 if status.is_some() || source.is_some() {
+diff --git a/crates/cli/src/tables_cmd.rs b/crates/cli/src/tables_cmd.rs
+index a4b7450..5114f95 100644
+--- a/crates/cli/src/tables_cmd.rs
++++ b/crates/cli/src/tables_cmd.rs
+@@ -80,17 +80,18 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
+     }
+ }
+ 
+-/// `export page <file> <out.html> --for <party> [--division <1 to 16>]` (contract 396P): the job as one page that party opens
++/// `export page <file> <out.html> --for <party> [--division <1 to 16>] [--system <name>]` (contract 396P): the job as one page that party opens
+ /// in a browser, the house in 3D and what it is given today (`buildos_world::page`). The job is read and is not changed.
+ pub(super) fn page_out(args: &[String]) -> Result<(), String> {
+-    use buildos_world::page::{page_good_until, Party, PARTIES};
++    use buildos_world::page::{page_cut, Party, PARTIES};
+     let (args, date) = crate::money::with_good_until(args)?;
+-    let (mut plain, mut party, mut division): (Vec<&str>, Option<&str>, Option<&str>) = (Vec::new(), None, None);
++    let (mut plain, mut party, mut division, mut system): (Vec<&str>, Option<&str>, Option<&str>, Option<&str>) = (Vec::new(), None, None, None);
+     let mut rest = args[2..].iter();
+     while let Some(a) = rest.next() {
+         let slot = match a.as_str() {
+             "--for" => &mut party,
+             "--division" => &mut division,
++            "--system" => &mut system,
+             f if f.starts_with("--") => return Err(format!("export page does not take {f}")),
+             _ => {
+                 plain.push(a);
+@@ -112,7 +113,7 @@ pub(super) fn page_out(args: &[String]) -> Result<(), String> {
+     write::refuse_over_a_job(path, out)?;
+     let (mut job, _) = read(path)?;
+     let house = buildos_ifc::gltf::export(&mut job);
+-    let written = page_good_until(&mut job, party, division, house.as_ref().map(|h| h.bytes.as_slice()).map_err(String::as_str), &buildos_world::job::now(), date.as_deref())?;
++    let written = page_cut(&mut job, party, division, system, house.as_ref().map(|h| h.bytes.as_slice()).map_err(String::as_str), &buildos_world::job::now(), date.as_deref())?;
+     std::fs::write(out, &written.html).map_err(|e| format!("cannot write {out}: {e}"))?;
+     say!("wrote {out}: {path} as one page for the {}, {} KB; it opens in any browser with nothing installed", party.said(), written.html.len().div_ceil(1024));
+     match &house {
+diff --git a/crates/cli/tests/call499p.rs b/crates/cli/tests/call499p.rs
+new file mode 100644
+index 0000000..10765d6
+--- /dev/null
++++ b/crates/cli/tests/call499p.rs
+@@ -0,0 +1,166 @@
++//! Contract 499P: a page cut to a trade at the command line, a type taken by its name, and one window of a type changed. The cabin
++//! and its figures are made up; `demos/page.md` has them worked by hand.
++
++use std::path::{Path, PathBuf};
++use std::process::Command;
++
++fn folder(name: &str) -> PathBuf {
++    let dir = std::env::temp_dir().join(format!("call499p-{name}-{}", std::process::id()));
++    let _ = std::fs::remove_dir_all(&dir);
++    std::fs::create_dir_all(&dir).unwrap();
++    dir
++}
++
++fn run(dir: &Path, args: &[&str]) -> (bool, String) {
++    let out = Command::new(env!("CARGO_BIN_EXE_buildos")).current_dir(dir).args(args).output().unwrap();
++    (out.status.success(), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
++}
++
++fn does(dir: &Path, args: &[&str]) -> String {
++    let (ok, said) = run(dir, args);
++    assert!(ok, "{args:?}: {}", said.lines().take(3).collect::<Vec<_>>().join(" / "));
++    said
++}
++
++fn refused(dir: &Path, args: &[&str]) -> String {
++    let was = std::fs::read(dir.join("j.json")).unwrap();
++    let (ok, said) = run(dir, args);
++    assert!(!ok, "{args:?} was taken: {said}");
++    assert!(std::fs::read(dir.join("j.json")).unwrap() == was, "{args:?} wrote over the job");
++    said
++}
++
++/// The tag a command says it made.
++fn made(dir: &Path, args: &[&str]) -> String {
++    let with: Vec<&str> = args.iter().copied().chain(["--status", "Known", "--source", "made-up"]).collect();
++    let said = does(dir, &with);
++    let word = |w: &&str| w.rsplit_once('-').is_some_and(|(a, n)| a.chars().all(|c| c.is_ascii_lowercase()) && n.len() == 4 && n.bytes().all(|b| b.is_ascii_digit()));
++    said.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-')).find(word).unwrap_or_else(|| panic!("no tag in {said}")).to_string()
++}
++
++/// A wall 30 ft long with a Casement (3 ft by 4 ft) at 5 ft and a Picture (6 ft by 4 ft) at 12 ft: the wall and the two windows, and
++/// the two types.
++fn cabin(dir: &Path) -> [String; 6] {
++    does(dir, &["new", "j.json", "A made-up cabin"]);
++    let level = made(dir, &["level", "j.json", "Main", "--elevation", "0 ft", "--height", "8 ft"]);
++    let outside = made(dir, &["type", "j.json", "wall", "Outside, 6 in", "--thickness", "6 in"]);
++    let wall = made(dir, &["wall", "j.json", &level, &outside, "--points", "0,0 30,0", "--height", "8 ft"]);
++    let casement = made(dir, &["type", "j.json", "window", "Casement", "--width", "3 ft", "--height", "4 ft"]);
++    let picture = made(dir, &["type", "j.json", "window", "Picture", "--width", "6 ft", "--height", "4 ft"]);
++    let one = made(dir, &["window", "j.json", &wall, &casement, "--offset", "5 ft", "--sill", "3 ft"]);
++    let two = made(dir, &["window", "j.json", &wall, &picture, "--offset", "12 ft", "--sill", "3 ft"]);
++    [level, wall, one, two, casement, picture]
++}
++
++fn width(dir: &Path, thing: &str) -> String {
++    let said = does(dir, &["show", "j.json", thing]);
++    said.lines().find(|l| l.trim_start_matches(['=', ' ', '~']).starts_with("width ")).unwrap_or_else(|| panic!("{said}")).split_whitespace().skip_while(|w| *w != "width").skip(1).collect::<Vec<_>>().join(" ")
++}
++
++#[test]
++fn a_type_is_taken_by_its_name_or_its_tag() {
++    let dir = folder("names");
++    let [level, wall, .., casement, _] = cabin(&dir);
++    made(&dir, &["type", "j.json", "door", "Entry", "--width", "3 ft", "--height", "6 ft 8 in"]);
++    made(&dir, &["type", "j.json", "pipe", "Copper, type L", "--round", "1/2 in"]);
++    made(&dir, &["wall", "j.json", &level, "OUTSIDE, 6 in", "--points", "0,10 30,10", "--height", "8 ft"]);
++    let by_name = made(&dir, &["window", "j.json", &wall, "casement", "--offset", "18 ft", "--sill", "3 ft"]);
++    assert_eq!(width(&dir, &by_name), "3 ft");
++    made(&dir, &["window", "j.json", &wall, &casement, "--offset", "23 ft", "--sill", "3 ft"]);
++    made(&dir, &["door", "j.json", &wall, " Entry ", "--offset", "27 ft", "--sill", "0 ft"]);
++    made(&dir, &["run", "j.json", &level, "pipe", "copper, type l", "--points", "2,2 12,2", "--height", "2 ft"]);
++    made(&dir, &["run", "j.json", &level, "pipe", "copper, type l", "--points", "2,2", "--height", "2 ft", "--rises-to", "5 ft"]);
++}
++
++#[test]
++fn a_name_that_is_no_type_of_that_kind_is_said_to_be_none_and_of_two_both_tags_are_said() {
++    let dir = folder("refused");
++    let [level, wall, .., casement, _] = cabin(&dir);
++    let how = ["--status", "Known", "--source", "made-up"];
++    let window = |of: &str| refused(&dir, &[&["window", "j.json", &wall, of, "--offset", "20 ft", "--sill", "3 ft"][..], &how].concat());
++    let said = window("Awning");
++    assert!(said.contains("\"Awning\"") && said.contains("is not a door or window type in this job"), "{said}");
++    // A wall's type is no window's, by its name as by its tag.
++    assert!(window("Outside, 6 in").contains("is not a door or window type in this job"));
++    let other = made(&dir, &["type", "j.json", "window", "casement", "--width", "2 ft", "--height", "3 ft"]);
++    let said = window("Casement");
++    assert!(said.contains(&casement) && said.contains(&other) && !said.contains("is not a door"), "{said}");
++    let said = refused(&dir, &[&["run", "j.json", &level, "pipe", "Casement", "--points", "2,2 12,2", "--height", "2 ft"][..], &how].concat());
++    assert!(!said.contains("2 types"), "{said}");
++}
++
++#[test]
++fn a_windows_size_is_its_types_and_the_two_ways_said_both_work() {
++    let dir = folder("size");
++    let [_, _, one, two, _, picture] = cabin(&dir);
++    for field in ["width", "height"] {
++        for more in [&[][..], &["--status", "Known", "--source", "made-up"][..]] {
++            let said = refused(&dir, &[&["set", "j.json", &two, field, "3 ft"][..], more].concat());
++            assert_eq!(said.trim().lines().count(), 1, "{said}");
++            for part in [picture.as_str(), "Picture", "make a type of that size", &format!("set {two} type"), &format!("measure {picture} {field}"), "every opening of it"] {
++                assert!(said.contains(part), "{part:?} is not in: {said}");
++            }
++            assert!(!said.contains("already means something on a line") && !said.contains("--line"), "{said}");
++        }
++    }
++    // The first way: a type of that size, given to the one window. The other is as it was.
++    does(&dir, &["type", "j.json", "window", "Picture, 5 ft", "--width", "5 ft", "--height", "4 ft", "--status", "Known", "--source", "made-up"]);
++    let said = does(&dir, &["set", "j.json", &two, "type", "picture, 5 ft"]);
++    assert!(said.contains(&two) && said.contains("Picture, 5 ft"), "{said}");
++    assert_eq!((width(&dir, &two).as_str(), width(&dir, &one).as_str()), ("5 ft", "3 ft"));
++    // The second: the type measured, and every opening of it changed.
++    does(&dir, &["set", "j.json", &two, "type", &picture, "--status", "Known", "--source", "made-up"]);
++    does(&dir, &["measure", "j.json", &picture, "width", "4 ft", "--source", "made-up tape"]);
++    assert_eq!(width(&dir, &two), "4 ft");
++}
++
++#[test]
++fn a_windows_type_is_no_doors_and_is_never_asked_for_a_line() {
++    let dir = folder("type");
++    let [_, _, one, ..] = cabin(&dir);
++    made(&dir, &["type", "j.json", "door", "Entry", "--width", "3 ft", "--height", "6 ft 8 in"]);
++    for (of, why) in [("Awning", "is not a door or window type in this job"), ("Entry", "door"), ("Outside, 6 in", "is not a door or window type in this job")] {
++        let said = refused(&dir, &["set", "j.json", &one, "type", of]);
++        assert!(said.contains(why) && !said.contains("--line") && !said.contains("an element takes"), "{of}: {said}");
++    }
++    // Priced as it is drawn: six lines on a window did not make the word a line's.
++    does(&dir, &["sixteen", "s.json"]);
++    let said = does(&dir, &["set", "s.json", "window-0021", "type", "Window 4 ft × 5 ft"]);
++    assert!(!said.contains("--line") && said.contains("window-0021 is now a Window 4 ft × 5 ft") && said.contains("check them against its new size"), "{said}");
++}
++
++#[test]
++fn an_opening_priced_by_its_types_rule_follows_its_new_type_and_a_line_put_on_by_hand_is_left() {
++    let dir = folder("priced");
++    let [_, _, one, two, _, picture] = cabin(&dir);
++    does(&dir, &["import", "assemblies", "j.json", "starter"]);
++    made(&dir, &["type", "j.json", "window", "Wide", "--width", "5 ft", "--height", "4 ft"]);
++    does(&dir, &["line", "j.json", &two, "Made-up shutter", "1 EA", "--status", "Known", "--source", "made-up"]);
++    does(&dir, &["set", "j.json", "Wide", "priced_as", "Window"]);
++    // Priced as nothing: it takes what the new type is priced as.
++    let said = does(&dir, &["set", "j.json", &one, "type", "Wide"]);
++    assert!(said.contains("priced as \"Window\", by its type"), "{said}");
++    // A line put on by hand is not priced over.
++    let said = does(&dir, &["set", "j.json", &two, "type", "Wide"]);
++    assert!(said.contains("its prices are as they were") && !said.contains("priced as"), "{said}");
++    // Its rule gone with the type it leaves, what it was priced at stays and is said.
++    let said = does(&dir, &["set", "j.json", &one, "type", &picture]);
++    assert!(said.contains("its prices are as they were"), "{said}");
++}
++
++#[test]
++fn a_page_is_cut_to_a_trade_and_only_the_subs_is() {
++    let dir = folder("page");
++    does(&dir, &["sixteen", "j.json"]);
++    for (system, has, not) in [("Plumbing", "water closet 1", "air handler"), ("hvac", "air handler", "water closet 1"), ("Sanitary", "water closet 1", "register, office")] {
++        does(&dir, &["export", "page", "j.json", "p.html", "--for", "subcontractor", "--division", "15", "--system", system]);
++        let page = std::fs::read_to_string(dir.join("p.html")).unwrap();
++        let rows = &page[page.find("<section").unwrap()..page.rfind("</section>").unwrap()];
++        assert!(rows.contains(has) && !rows.contains(not), "{system}");
++    }
++    let said = refused(&dir, &["export", "page", "j.json", "q.html", "--for", "subcontractor", "--system", "Steam"]);
++    assert!(said.contains("no system called \"Steam\"") && said.contains("Sanitary"), "{said}");
++    let said = refused(&dir, &["export", "page", "j.json", "q.html", "--for", "architect", "--system", "Sanitary"]);
++    assert!(said.contains("only the subcontractor's page"), "{said}");
++    assert!(!dir.join("q.html").exists());
++}
+diff --git a/crates/world/src/bids.rs b/crates/world/src/bids.rs
+index a6739e8..02f25c1 100644
+--- a/crates/world/src/bids.rs
++++ b/crates/world/src/bids.rs
+@@ -5,7 +5,7 @@
+ //! (`fieldsheet`).
+ 
+ use crate::components::*;
+-use crate::export::{self, line_ref, on, read_ref, system_said};
++use crate::export::{self, line_ref, on, on_systems::Systems, read_ref};
+ use crate::lines::cents;
+ use crate::value::{Status, Val};
+ use crate::view::{self, money, num, so_many, Estimate, SheetLine};
+@@ -58,12 +58,13 @@ impl Ours {
+ 
+ /// The lines of a scope that are on, as the bid request cut to it lists them.
+ fn scope_lines<'a>(job: &mut Job, est: &'a Estimate, scope: &BidScope) -> Vec<&'a SheetLine> {
++    let systems = matches!(scope, BidScope::System(_)).then(|| Systems::of(job));
+     est.lines
+         .iter()
+         .filter(|l| !l.off)
+         .filter(|l| match scope {
+             BidScope::Division(d) => l.division == Some(*d),
+-            BidScope::System(s) => system_said(job, &l.path) == *s,
++            BidScope::System(s) => systems.as_ref().is_some_and(|on| on.on(&l.path, s)),
+             BidScope::Class(c) => l.class == Some(*c),
+         })
+         .collect()
+diff --git a/crates/world/src/editing/priced.rs b/crates/world/src/editing/priced.rs
+index b62ae34..af85d96 100644
+--- a/crates/world/src/editing/priced.rs
++++ b/crates/world/src/editing/priced.rs
+@@ -134,6 +134,83 @@ pub fn type_named(job: &mut Job, typed: &str) -> Result<Option<(String, String,
+     }
+ }
+ 
++/// The type a thing of `kind` is drawn of, by its tag or its name in any capitals (contract 499P): its tag. Two of one name are refused
++/// with both tags. One of another kind of the same family (a door's, asked for a window) is given by its tag, for the model to refuse as
++/// what it is; a name that is no such type comes back as it was typed, and the model says it is none.
++pub fn type_tag(job: &mut Job, typed: &str, kind: Kind) -> Result<String, String> {
++    let mut q = job.world.query::<(&Node, Option<&WallType>, Option<&OpeningType>, Option<&crate::SegmentType>)>();
++    let all: Vec<(String, String, Kind)> = q
++        .iter(&job.world)
++        .filter_map(|(n, w, o, s)| {
++            let of = match (w, o, s) {
++                (Some(w), _, _) if !w.footing => Kind::Wall,
++                (_, Some(o), _) => o.category,
++                (_, _, Some(s)) => s.category,
++                _ => return None,
++            };
++            Some((n.path.clone(), n.name.clone(), of))
++        })
++        .collect();
++    let asked = typed.trim();
++    if all.iter().any(|t| t.0 == asked) {
++        return Ok(asked.to_string());
++    }
++    let family = |k: Kind| (k.is_opening(), k.is_segment());
++    let called: Vec<&(String, String, Kind)> = all.iter().filter(|t| t.1.trim().eq_ignore_ascii_case(asked) && family(t.2) == family(kind)).collect();
++    let its: Vec<&(String, String, Kind)> = called.iter().copied().filter(|t| t.2 == kind).collect();
++    match (its.as_slice(), called.as_slice()) {
++        ([one], _) | ([], [one, ..]) => Ok(one.0.clone()),
++        ([], []) => Ok(typed.to_string()),
++        (many, _) => Err(format!("{} {} types are called {asked:?}: {}; give the one by its tag", many.len(), kind.said(), many.iter().map(|t| format!("{} ({})", t.1, t.0)).collect::<Vec<_>>().join(", "))),
++    }
++}
++
++/// One door, window or opening made of another type (contract 499P): that one alone. Where it was priced by its old type's rule it is
++/// priced by the new one's; an assembly of its own, or one the new type says nothing of, stays with its prices, and is said.
++pub fn retype_opening(job: &mut Job, thing: &str, typed: &str, how: Entered) -> Result<Vec<String>, String> {
++    let kind = job.kind(thing).ok_or_else(|| format!("no element {thing}"))?;
++    let tag = type_tag(job, typed, kind)?;
++    all_or_nothing(job, |job| {
++        let e = job.find(thing).ok_or_else(|| format!("no element {thing}"))?;
++        let mut opening = job.world.get::<Opening>(e).cloned().ok_or_else(|| format!("{thing} is {kind:#}, not a door, a window or an opening"))?;
++        let ruled = |job: &mut Job| rule_for(job, thing).and_then(|(by, name, typed)| assembly_for(job, &typed, kind).ok().map(|(a, _)| (rule_source(&by, &name, &a), a)));
++        let was = job.world.get::<Condition>(e).cloned();
++        let by_rule = was.as_ref().is_some_and(|c| ruled(job).is_some_and(|(source, _)| c.0.source == source));
++        opening.type_name = how.path(&tag);
++        building::check_opening(thing, kind, &opening)?;
++        job.put(thing, opening)?;
++        building::check_whole(job)?;
++        let name = job.find(&tag).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or_default();
++        let mut said = vec![format!("{thing} is now a {name}; no other {} is changed", kind.said())];
++        // Nothing entered on it by hand is priced over.
++        let priced = was.is_some() || job.world.get::<Cost>(e).is_some_and(|c| !c.lines.is_empty());
++        match ruled(job) {
++            Some((source, assembly)) if by_rule || !priced => {
++                job.change_assembly_in(thing, &assembly, Status::Known, &source, None)?;
++                said.push(format!("priced as {assembly:?}, by its type"));
++            }
++            _ if priced => said.push("its prices are as they were: check them against its new size".into()),
++            _ => {}
++        }
++        Ok(said)
++    })
++}
++
++/// Why a size is not set on one opening, or on a type, and the two ways that work, in one line (contract 499P): None where `thing` is neither.
++pub fn size_is_its_types(job: &mut Job, thing: &str, field: &str) -> Result<Option<String>, String> {
++    let named = type_named(job, thing).ok().flatten().filter(|t| t.2.is_opening());
++    let (its, tag) = match (job.kind(thing).filter(|k| k.is_opening()), named) {
++        (Some(_), _) => (true, job.find(thing).and_then(|e| job.world.get::<Opening>(e)).and_then(|o| o.type_name.value.clone())),
++        (None, Some(t)) => (false, Some(t.0)),
++        _ => return Ok(None),
++    };
++    let Some(tag) = tag else { return Ok(Some(format!("{thing}'s {field} is its type's, and its type is unknown: set {thing} type \"<name>\""))) };
++    let name = job.find(&tag).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or_default();
++    let kind = type_named(job, &tag)?.map_or(Kind::Opening, |t| t.2);
++    let of_one = if its { format!("for this one alone, make a type of that size and set {thing} type \"<its name>\"; or ") } else { format!("for one {} alone, make a type of that size and set that {0} type \"<its name>\"; or ", kind.said()) };
++    Ok(Some(format!("{} is its type's, {name:?}: {of_one}measure {tag} {field} \"<size>\", which changes every opening of it", if its { format!("{thing}'s {field}") } else { format!("a {}'s {field}", kind.said()) })))
++}
++
+ /// What a "priced as" is said of: a type, by its path, or a kind that has no type.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum PricedBy {
+diff --git a/crates/world/src/export.rs b/crates/world/src/export.rs
+index eb7a9d7..52cf2f0 100644
+--- a/crates/world/src/export.rs
++++ b/crates/world/src/export.rs
+@@ -26,6 +26,8 @@ use crate::view::{self, SheetLine};
+ use crate::{Class, Job, Kind, WorkCode};
+ 
+ pub(crate) mod by_size;
++pub(crate) mod on_systems;
++pub(crate) mod trade_words;
+ 
+ /// One cell of what is written out.
+ #[derive(Clone, Debug, PartialEq)]
+@@ -919,6 +921,17 @@ pub(crate) struct LaidOut {
+ }
+ 
+ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>, system: Option<&str>, with_nothing: bool) -> Result<LaidOut, String> {
++    laid_out_cut(job, lens, division, system, with_nothing, None)
++}
++
++/// The things a sub's page is cut to within its division (contract 499P), and what is the lines that leaves out are called: "electrical", "other".
++pub(crate) struct Trade {
++    pub of: std::collections::HashSet<String>,
++    pub others: &'static str,
++}
++
++/// The same, cut to one trade's things as well.
++pub(crate) fn laid_out_cut(job: &mut Job, lens: Lens, division: Option<&str>, system: Option<&str>, with_nothing: bool, trade: Option<&Trade>) -> Result<LaidOut, String> {
+     let (mut sizes, mut by_feet) = (Vec::new(), Vec::new());
+     let division = match division {
+         None => None,
+@@ -948,10 +961,11 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
+     // What each line's thing is to the work, and for the subcontractor's list the system
+     // it is on (call 158).
+     let work: std::collections::HashMap<String, &'static str> = est.lines.iter().map(|l| (l.path.clone(), work_said(job, &l.path))).collect();
+-    let systems: std::collections::HashMap<String, String> = if lens == Lens::Subcontractor { est.lines.iter().map(|l| (l.path.clone(), system_said(job, &l.path))).collect() } else { Default::default() };
++    let systems = (lens == Lens::Subcontractor).then(|| on_systems::Systems::of(job));
+     let hands = crate::building::hand::said(job);
+     // Whether the filter, if there is one, lets a line through.
+-    let wanted = |l: &SheetLine| division.is_none_or(|d| l.division == Some(d)) && system.as_ref().is_none_or(|s| systems.get(&l.path) == Some(s));
++    let in_scope = |l: &SheetLine| division.is_none_or(|d| l.division == Some(d)) && system.as_ref().is_none_or(|s| systems.as_ref().is_some_and(|on| on.on(&l.path, s)));
++    let wanted = |l: &SheetLine| in_scope(l) && trade.is_none_or(|t| t.of.contains(&l.path));
+     let unclassed_all: Vec<&&SheetLine> = live.iter().filter(|l| l.class.is_none()).collect();
+     let unclassed: Vec<&&SheetLine> = unclassed_all.iter().copied().filter(|l| wanted(l)).collect();
+     // What the job has none of, named on one row under a list (call 464 part D).
+@@ -1067,8 +1081,9 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
+                 BID_HEADINGS.iter().map(|h| text(*h)).collect(),
+             ];
+             // Cut to a division or a system, every line of that scope: a sub prices a scope, not our cost types.
+-            let cut = division.is_some() || system.is_some();
++            let cut = division.is_some() || system.is_some() || trade.is_some();
+             let (mut left_in_none, mut left) = (false, 0usize);
++            let of_others = live.iter().filter(|l| in_scope(l) && !wanted(l)).count();
+             let mut none_on_the_job: Vec<String> = Vec::new();
+             let mut leave = |l: &SheetLine| {
+                 left += 1;
+@@ -1082,7 +1097,10 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
+             let at = by_size::Places::of(job);
+             for l in live.iter().filter(|l| cut || l.class == Some(Class::Subcontract)) {
+                 if !wanted(l) {
+-                    leave(l);
++                    // One of another trade in the same scope is counted by itself.
++                    if !in_scope(l) {
++                        leave(l);
++                    }
+                     continue;
+                 }
+                 let q = of_the_work(l);
+@@ -1114,9 +1132,9 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
+                     Out::None,
+                     text(work[&l.path]),
+                     text(l.division.map(|d| format!("{} {}", d.number(), d.title())).unwrap_or_default()),
+-                    text(systems.get(&l.path).cloned().unwrap_or_default()),
++                    text(systems.as_ref().map(|on| on.said(&l.path)).unwrap_or_default()),
+                     text(at.level(&l.path).unwrap_or_default()),
+-                    text(run.map(|r| r.0.clone()).unwrap_or_default()),
++                    text(run.map(|r| &r.0).or_else(|| at.placed.get(&l.path)).cloned().unwrap_or_default()),
+                 ]);
+             }
+             // A request cut to what has no line asks for nothing (call 449 point 6).
+@@ -1124,6 +1142,9 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
+                 return Err(format!("every line in it comes to nothing ({}): there is nothing to send, and nothing was written", none_on_the_job.join("; ")));
+             }
+             if cut && rows.len() == 4 {
++                if of_others > 0 {
++                    return Err("the job has no line of that trade: there is nothing to send, and nothing was written".into());
++                }
+                 let of = [division.map(|d| crate::BidScope::Division(d).said()), system.clone().map(|s| crate::BidScope::System(s).said())];
+                 let of = of.into_iter().flatten().collect::<Vec<_>>().join(" on ");
+                 return Err(format!("the job has no line in {of}: there is nothing to send, and nothing was written"));
+@@ -1147,6 +1168,11 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
+                 rows.push(vec![]);
+                 rows.push(vec![text(to_verify_said(on_the_list, list.clashes_not_tested.is_none()))]);
+             }
++            if let (Some(t), 1..) = (trade, of_others) {
++                let within = division.map(|d| format!(" under {} {}", d.number(), d.title())).unwrap_or_default();
++                rows.push(vec![]);
++                rows.push(vec![text(format!("{of_others} {} {}{within} {} not in this list", t.others, if of_others == 1 { "line" } else { "lines" }, if of_others == 1 { "is" } else { "are" }))]);
++            }
+             if left > 0 {
+                 let whose = match (division.is_some(), system.is_some()) {
+                     (true, true) => "in other divisions or on other systems",
+diff --git a/crates/world/src/export/by_size.rs b/crates/world/src/export/by_size.rs
+index 6a354b1..b0ef7cd 100644
+--- a/crates/world/src/export/by_size.rs
++++ b/crates/world/src/export/by_size.rs
+@@ -8,8 +8,9 @@
+ 
+ use std::collections::HashMap;
+ 
+-use crate::building::{framing, frames, placements, Opening, Segment, SegmentType, Shape};
++use crate::building::{framing, frames, placements, Opening, Placed, Segment, SegmentType, Shape};
+ use crate::components::{Condition, Cost, MadeOf, Node, Order, Supply};
++use crate::export::trade_words;
+ use crate::names_out::{yard_rows_by_size, YardRow};
+ use crate::units::{self, feet_as_ft_in};
+ use crate::value::Status;
+@@ -428,35 +429,51 @@ fn sheet_size(text: &str) -> Option<String> {
+ /// Where a sub's work is and what size it is: each thing's level, and each run's size.
+ pub(crate) struct Places {
+     level: HashMap<String, String>,
+-    /// A run's type with its size ("Copper, type L, 3/4 in"), and how sure.
++    /// A run as its trade writes it (`3/4" pipe, copper, type L`), and how sure its size is.
+     pub(super) runs: HashMap<String, (String, Status)>,
++    /// The same as a drawing has it, which does not say that its material is not said.
++    drawn: HashMap<String, String>,
++    /// What a fitting, a fixture or a device is, with its size or its amperage.
++    pub(super) placed: HashMap<String, String>,
+ }
+ 
+ impl Places {
+-    pub(super) fn of(job: &mut Job) -> Places {
++    pub(crate) fn of(job: &mut Job) -> Places {
+         let storeys = crate::building::storeys_of(job);
+         let mut q = job.world.query::<(&Node, &Kind)>();
+         let names: HashMap<String, String> = q.iter(&job.world).filter(|(_, k)| **k == Kind::Storey).map(|(n, _)| (n.path.clone(), n.name.clone())).collect();
+         let level = storeys.into_iter().filter_map(|(path, s)| Some((path, names.get(&s)?.clone()))).collect();
+-        let mut q = job.world.query::<(&Node, &Kind, &Segment)>();
+-        let on: Vec<(String, Option<String>, Status)> = q.iter(&job.world).filter(|(_, k, _)| matches!(k, Kind::Duct | Kind::Pipe | Kind::Conduit | Kind::Cable)).map(|(n, _, s)| (n.path.clone(), s.type_name.value.clone(), s.type_name.status)).collect();
+-        let runs = on
+-            .into_iter()
+-            .map(|(path, of, status)| {
+-                let its = of.as_deref().and_then(|t| job.find(t)).and_then(|e| Some((job.world.get::<Node>(e)?.name.clone(), job.world.get::<SegmentType>(e)?.clone())));
+-                let said = match its {
+-                    None => (SIZE_NOT_SAID.to_string(), Status::Unknown),
+-                    Some((name, t)) => match run_size(&t) {
+-                        None => (format!("{name}, {SIZE_NOT_SAID}"), Status::Unknown),
+-                        // A type named for its size says it once.
+-                        Some(size) if says(&name, &size) => (name, status.max(t.status())),
+-                        Some(size) => (format!("{name}, {size}"), status.max(t.status())),
+-                    },
+-                };
+-                (path, (said.0.replace(';', ","), said.1))
++        let mut q = job.world.query::<(&Node, &Kind, &Segment, Option<&MadeOf>, Option<&Cost>)>();
++        let on: Vec<_> = q
++            .iter(&job.world)
++            .filter(|(_, k, ..)| k.is_segment())
++            .map(|(n, k, s, made_of, cost)| {
++                // What else says what it is of: what it is made of, then its lines.
++                let lines = cost.iter().flat_map(|c| &c.lines).filter(|l| !l.off).flat_map(|l| l.made_of.iter().chain([&l.description]));
++                let also: Vec<String> = made_of.and_then(|m| m.0.value.as_ref()).into_iter().chain(lines).cloned().collect();
++                (n.path.clone(), *k, s.type_name.value.clone(), s.type_name.status, also)
+             })
+             .collect();
+-        Places { level, runs }
++        let (mut runs, mut drawn) = (HashMap::new(), HashMap::new());
++        for (path, kind, of, status, also) in on {
++            let its = of.as_deref().and_then(|t| job.find(t)).and_then(|e| Some((job.world.get::<Node>(e)?.name.clone(), job.world.get::<SegmentType>(e)?.clone())));
++            let sure = its.as_ref().filter(|t| run_size(&t.1).is_some()).map_or(Status::Unknown, |t| status.max(t.1.status()));
++            let words = trade_words::run(kind, its.as_ref().map(|t| (t.0.as_str(), &t.1)), &also);
++            runs.insert(path.clone(), (words.said.replace(';', ","), sure));
++            drawn.insert(path, words.drawn);
++        }
++        let mut q = job.world.query::<(&Node, &Kind, &Placed)>();
++        let items: HashMap<String, String> = {
++            let mut q = job.world.query::<(&Node, &crate::Item)>();
++            q.iter(&job.world).map(|(n, _)| (n.path.clone(), n.name.clone())).collect()
++        };
++        let placed = q.iter(&job.world).filter_map(|(n, k, p)| Some((n.path.clone(), trade_words::placed(*k, &n.name, p.what.value.as_deref(), p.item.as_ref().and_then(|i| items.get(i)).map(String::as_str))?))).collect();
++        Places { level, runs, drawn, placed }
++    }
++
++    /// A run, or a fitting, a fixture or a device, as a drawing has it.
++    pub(crate) fn drawn(&self, path: &str) -> Option<&str> {
++        self.drawn.get(path).or_else(|| self.placed.get(path)).map(String::as_str)
+     }
+ 
+     pub(crate) fn level(&self, path: &str) -> Option<&str> {
+@@ -465,7 +482,7 @@ impl Places {
+ }
+ 
+ /// Whether a type's name says its size already: "Duct 16 in × 8 in" has 16 x 8 in, and "Pipe 1 3/4 in" has not 3/4 in.
+-fn says(name: &str, size: &str) -> bool {
++pub(super) fn says(name: &str, size: &str) -> bool {
+     let plain = |t: &str| t.to_lowercase().replace('×', "x").split_whitespace().filter(|w| *w != "in").collect::<String>().replace(',', "");
+     let (name, size) = (plain(name), plain(size));
+     let part = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit() || c == '/');
+@@ -473,7 +490,7 @@ fn says(name: &str, size: &str) -> bool {
+ }
+ 
+ /// A run's size: `3/4 in`, `12 x 8 in`.
+-fn run_size(t: &SegmentType) -> Option<String> {
++pub(super) fn run_size(t: &SegmentType) -> Option<String> {
+     let inches = |feet: f64| units::show_length(&Len::One((feet * 12.0 * 1.0e6).round() / 1.0e6), units::IN);
+     match (t.round_ft(), t.rect_ft()) {
+         (Some(d), _) => Some(inches(d)),
+@@ -493,7 +510,7 @@ pub(crate) struct Feet {
+ }
+ 
+ impl Feet {
+-    /// Under the rows: "By size: Piping, installed: Copper, type L, 3/4 in: First floor 18 LF, Second floor 12 LF; 30 LF in all".
++    /// Under the rows: "By size: Piping, installed: 3/4" pipe, copper, type L: First floor 18 LF, Second floor 12 LF; 30 LF in all".
+     pub(super) fn said(&self) -> String {
+         let each: Vec<String> = self.levels.iter().map(|(level, x)| format!("{} {} LF", if level.is_empty() { "on no level" } else { level }, feet(*x))).collect();
+         let without = if self.without > 0 { format!("; {} more with no length yet", self.without) } else { String::new() };
+diff --git a/crates/world/src/export/on_systems.rs b/crates/world/src/export/on_systems.rs
+new file mode 100644
+index 0000000..fb8dabc
+--- /dev/null
++++ b/crates/world/src/export/on_systems.rs
+@@ -0,0 +1,94 @@
++//! The systems a line's thing is on (contract 499P): a run's own; for a plumbing fixture, those it is piped to, in the order cold,
++//! hot, sanitary, vent. A tub on cold water alone sent the plumber a request for hot water with no tub on it. A plumbing fixture
++//! joined to nothing reads Unknown, and is still on the list of the system it was put on, so that nothing is dropped.
++//!
++//! Ours. A connection's system by what it carries is `building::takeoffs`' reading.
++
++use std::collections::HashMap;
++
++use crate::building::{network, Connectors, Discipline, Domain, InSystem, SystemInfo, CLASSIFICATIONS};
++use crate::components::Node;
++use crate::export::system_said;
++use crate::{Job, Kind};
++
++const NOT_SAID: &str = "Unknown";
++
++pub(crate) struct Systems {
++    said: HashMap<String, String>,
++    on: HashMap<String, Vec<String>>,
++}
++
++/// What a connection carries, where the job has no system for it.
++fn carries(d: Domain) -> &'static str {
++    match d {
++        Domain::Cold => "cold water",
++        Domain::Hot => "hot water",
++        Domain::Waste => "sanitary",
++        Domain::Vent => "vent",
++        Domain::Storm => "storm drain",
++        Domain::Gas => "gas",
++    }
++}
++
++impl Systems {
++    pub(crate) fn of(job: &mut Job) -> Systems {
++        let mut q = job.world.query::<(&Node, &SystemInfo)>();
++        let mut systems: Vec<(String, String, String)> = q.iter(&job.world).map(|(n, s)| (n.path.clone(), n.name.clone(), s.classification.clone())).collect();
++        let rank = |class: &str| CLASSIFICATIONS.iter().position(|c| c.0 == class).unwrap_or(CLASSIFICATIONS.len());
++        systems.sort_by(|a, b| (rank(&a.2), &a.1).cmp(&(rank(&b.2), &b.1)));
++        let mut q = job.world.query::<(&Node, &Kind, Option<&InSystem>, Option<&Connectors>)>();
++        let things: Vec<(String, Kind, bool, Option<Connectors>)> = q.iter(&job.world).filter(|(_, k, ..)| k.is_segment() || k.is_placed()).map(|(n, k, s, c)| (n.path.clone(), *k, s.is_some(), c.cloned())).collect();
++        // Which run meets each connection.
++        let mut meets: HashMap<(String, usize), Vec<String>> = HashMap::new();
++        if things.iter().any(|t| t.3.is_some()) {
++            for node in network::network(job, None, None, network::TOLERANCE_FT).map(|n| n.nodes).unwrap_or_default() {
++                let runs: Vec<String> = node.joints.iter().filter(|j| !matches!(j, network::Joint::Connector { .. })).map(|j| j.element().to_string()).collect();
++                for j in &node.joints {
++                    if let network::Joint::Connector { element, index, .. } = j {
++                        meets.insert((element.clone(), *index), runs.clone());
++                    }
++                }
++            }
++        }
++        let mut out = Systems { said: HashMap::new(), on: HashMap::new() };
++        for (path, kind, _, connectors) in things {
++            let own = system_said(job, &path);
++            let mut on: Vec<String> = Vec::new();
++            let mut unmet: Vec<String> = Vec::new();
++            let fixture = matches!(kind, Kind::Fixture | Kind::Equipment) && crate::page::discipline_of(job, &path) == Some(Discipline::Plumbing);
++            if fixture {
++                for (i, c) in connectors.iter().flat_map(|c| &c.0).enumerate() {
++                    let mut its: Vec<String> = meets.get(&(path.clone(), i)).into_iter().flatten().map(|run| system_said(job, run)).filter(|s| !s.is_empty()).collect();
++                    if let (true, Some(d)) = (its.is_empty(), c.domain) {
++                        its = systems.iter().filter(|s| d.system_classification() == Some(s.2.as_str())).map(|s| s.1.clone()).collect();
++                        // Of two that carry it nobody has said which: it is on the list of each, and says so.
++                        if its.len() != 1 {
++                            unmet.push(if its.is_empty() { format!("{}: not drawn", carries(d)) } else { its.join(" or ") });
++                            out.on.entry(path.clone()).or_default().append(&mut its);
++                        }
++                    }
++                    on.extend(its);
++                }
++            }
++            let joined = !on.is_empty() || !unmet.is_empty();
++            if !own.is_empty() {
++                on.push(own.clone());
++            }
++            let mut listed: Vec<String> = systems.iter().filter(|s| on.contains(&s.1)).map(|s| s.1.clone()).collect();
++            listed.dedup();
++            let said = if fixture && !joined { NOT_SAID.to_string() } else { listed.iter().cloned().chain(unmet).collect::<Vec<_>>().join(", ") };
++            out.said.insert(path.clone(), said);
++            out.on.entry(path).or_default().extend(listed);
++        }
++        out
++    }
++
++    /// As the System column says it; blank for a thing that goes on none, or a run nobody has put on one.
++    pub(crate) fn said(&self, path: &str) -> String {
++        self.said.get(path).cloned().unwrap_or_default()
++    }
++
++    pub(crate) fn on(&self, path: &str, system: &str) -> bool {
++        self.on.get(path).is_some_and(|on| on.iter().any(|s| s == system))
++    }
++}
+diff --git a/crates/world/src/export/trade_words.rs b/crates/world/src/export/trade_words.rs
+new file mode 100644
+index 0000000..a7b93cd
+--- /dev/null
++++ b/crates/world/src/export/trade_words.rs
+@@ -0,0 +1,235 @@
++//! What a run and a fitted thing are called to the trade that puts them in (contract 499P): `1/2" pipe, copper, type L`, `12/2 NM-B
++//! cable`, `1/2" elbow`. The size is the type's own; the material is what the type's name, what the thing is made of or its lines
++//! name, and what none of them names is said to be not said. Nothing is guessed.
++//!
++//! Ours. BIMCraft writes a run's type by its name.
++
++use crate::building::SegmentType;
++use crate::export::by_size::{run_size, says};
++use crate::{units, Kind};
++
++/// A run in two readings: as a sub quotes it, and as a drawing has it, which does not say what is missing beside the size.
++#[derive(Clone, Debug, PartialEq)]
++pub(crate) struct Run {
++    pub said: String,
++    pub drawn: String,
++}
++
++/// Words that name what a pipe, a duct or a conduit is made of.
++const MATERIALS: [&str; 41] = [
++    "copper", "pvc", "cpvc", "pex", "pex-a", "pex-b", "abs", "iron", "steel", "stainless", "galvanized", "brass", "polyethylene", "hdpe", "pe", "polybutylene", "polypropylene", "aluminum", "metal", "flex", "flexible", "fiberglass", "ductboard", "plastic", "clay", "concrete", "csst", "dwv",
++    "emt", "imc", "rmc", "rgs", "rigid", "ent", "fmc", "lfmc", "lfnc", "gypsum", "vinyl", "bronze", "cement",
++];
++
++/// Cable by the letters on its jacket, and the everyday names of two of them.
++const CABLES: [&str; 24] = ["nm", "nm-b", "uf", "uf-b", "mc", "ac", "bx", "se", "ser", "seu", "use", "use-2", "tc", "tc-er", "thhn", "thwn", "xhhw", "romex", "coax", "cat5e", "cat6", "cat6a", "rg6", "fiber"];
++
++fn bare(word: &str) -> String {
++    word.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase()
++}
++
++fn a_figure(word: &str) -> bool {
++    !word.is_empty() && word.bytes().all(|b| b.is_ascii_digit() || b == b'.' || b == b'/') && word.bytes().any(|b| b.is_ascii_digit())
++}
++
++/// Inches as a trade writes them: `1 1/2 in` reads `1 1/2"`, and `16 in × 8 in` reads `16" x 8"`. The other words stay.
++pub(crate) fn inches(text: &str) -> String {
++    let mut out: Vec<String> = Vec::new();
++    let mut marked = false;
++    for w in text.split_whitespace() {
++        let (word, end) = w.strip_suffix(',').map_or((w, ""), |w| (w, ","));
++        match out.last_mut() {
++            Some(last) if word == "in" && a_figure(last) => {
++                last.push('"');
++                last.push_str(end);
++                marked = true;
++            }
++            _ => out.push(w.to_string()),
++        }
++    }
++    let said = out.join(" ");
++    if marked { said.replace('×', "x") } else { said }
++}
++
++/// Feet to the nearest quarter inch, as a drawing writes them: `6'-8"`, `1'-0 1/4"`.
++pub(crate) fn on_a_drawing(feet: f64) -> String {
++    units::feet_as_ft_in(if (feet * 48.0).round() == 0.0 { 0.0 } else { feet }, 4).replacen("' ", "'-", 1)
++}
++
++/// The figures in feet inside a name, as a drawing writes them: `Window 5 ft × 3.5 ft` reads `Window 5'-0" x 3'-6"`.
++pub(crate) fn feet_and_inches(name: &str) -> String {
++    let mut out: Vec<String> = Vec::new();
++    let mut marked = false;
++    for w in name.split_whitespace() {
++        let (word, end) = w.strip_suffix(',').map_or((w, ""), |w| (w, ","));
++        let feet = out.last().filter(|_| word == "ft").and_then(|l| l.parse::<f64>().ok());
++        match feet {
++            Some(x) => {
++                out.pop();
++                out.push(format!("{}{end}", on_a_drawing(x)));
++                marked = true;
++            }
++            None => out.push(w.to_string()),
++        }
++    }
++    let said = out.join(" ");
++    if marked { said.replace('×', "x") } else { said }
++}
++
++/// What a type's name says beside its kind and the size it has: "Copper, type L" of itself, nothing of "Pipe 1/2 in round, assumed".
++fn beside_the_size(name: &str, kind: Kind, size: Option<&str>) -> String {
++    let sized = size.is_some_and(|s| says(name, s));
++    let parts = name.split([',', ';']).map(|part| {
++        let words: Vec<&str> = part.split_whitespace().collect();
++        let by = |w: Option<&&str>| w.is_some_and(|w| matches!(*w, "x" | "×"));
++        let of_size = |i: usize| {
++            let w = words[i];
++            let after = words.get(i + 1);
++            let before = i.checked_sub(1).and_then(|b| words.get(b));
++            // A whole number before its fraction is of the size with it: "1 1/2 in".
++            let whole = after.is_some_and(|f| f.contains('/') && a_figure(f));
++            match w {
++                "in" => before.is_some_and(|b| a_figure(b)),
++                "x" | "×" => before.is_some_and(|b| a_figure(b) || *b == "in"),
++                w if a_figure(w) => whole || w.contains('/') || after == Some(&"in") || by(after) || by(before),
++                w => w.strip_suffix('"').is_some_and(a_figure),
++            }
++        };
++        (0..words.len())
++            .filter(|i| {
++                let w = bare(words[*i]);
++                !(w == kind.said() || w == "round" || w == "assumed" || (sized && of_size(*i)))
++            })
++            .map(|i| words[i])
++            .collect::<Vec<_>>()
++            .join(" ")
++    });
++    parts.filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", ")
++}
++
++/// The part of a text that names a material, a word of ordinary writing in small letters: "copper", "PVC".
++fn material(text: &str, kind: Kind) -> Option<String> {
++    let of = text.split([',', ';']).find(|part| part.split_whitespace().any(|w| MATERIALS.contains(&bare(w).as_str())))?;
++    Some(lowered(&beside_the_size(of, kind, None))).filter(|s| !s.is_empty())
++}
++
++/// "Copper" within a line is "copper"; "PVC", and a name that is no material, stay as they are written.
++fn lowered(text: &str) -> String {
++    let first = text.split_whitespace().next().unwrap_or_default();
++    let ordinary = MATERIALS.contains(&bare(first).as_str()) || matches!(bare(first).as_str(), "cast" | "sheet" | "black" | "duct");
++    if ordinary && first.chars().skip(1).all(|c| !c.is_uppercase()) { text.replacen(first, &first.to_lowercase(), 1) } else { text.to_string() }
++}
++
++/// A run by its type, and by whatever else the job says it is of: what it is made of, then its lines.
++pub(crate) fn run(kind: Kind, of: Option<(&str, &SegmentType)>, also: &[String]) -> Run {
++    if kind == Kind::Cable {
++        return cable(of.map(|t| t.0), of.and_then(|t| run_size(t.1)).as_deref(), also);
++    }
++    let size = of.and_then(|t| run_size(t.1));
++    let word = kind.said();
++    let sized = match &size {
++        None => format!("{word}, size unknown"),
++        Some(s) => match s.split_once(" x ") {
++            Some((w, d)) => format!("{w}\" x {} {word}", inches(d)),
++            None if kind == Kind::Duct => format!("{} round {word}", inches(s)),
++            None => format!("{} {word}", inches(s)),
++        },
++    };
++    let named = of.map(|t| lowered(&beside_the_size(t.0, kind, size.as_deref()))).unwrap_or_default();
++    let has = material(&named, kind).is_some();
++    let other = if has { None } else { also.iter().find_map(|t| material(t, kind)) };
++    let known = has || other.is_some();
++    let drawn = [Some(sized), Some(named), other].into_iter().flatten().filter(|s| !s.is_empty()).collect::<Vec<_>>();
++    let drawn = drawn.join(", ");
++    Run { said: if known { drawn.clone() } else { format!("{drawn}, material not said") }, drawn }
++}
++
++/// "12/2" and "14-3": the gauge and the conductors on a cable's jacket. 1/2 is half an inch.
++fn conductors(word: &str) -> Option<String> {
++    let (gauge, wires) = word.split_once(['/', '-'])?;
++    let (g, n) = (gauge.parse::<u32>().ok()?, wires.parse::<u32>().ok()?);
++    (matches!(g, 1..=4 | 6 | 8 | 10 | 12 | 14 | 16 | 18) && (2..=9).contains(&n) && g >= n).then(|| format!("{g}/{n}"))
++}
++
++fn cable(name: Option<&str>, size: Option<&str>, also: &[String]) -> Run {
++    let texts: Vec<&str> = name.into_iter().chain(also.iter().map(String::as_str)).collect();
++    let words = |t: &&str| t.split([' ', ',', ';']).filter(|w| !w.is_empty()).map(str::to_string).collect::<Vec<_>>();
++    let wires = texts.iter().find_map(|t| words(t).iter().find_map(|w| conductors(w)));
++    // A gauge alone: "12 gauge", "10 AWG".
++    let gauge = texts.iter().find_map(|t| words(t).windows(2).find(|p| p[0].parse::<u32>().is_ok() && matches!(bare(&p[1]).as_str(), "gauge" | "awg" | "ga")).map(|p| format!("{} gauge", p[0])));
++    let sort = texts.iter().find_map(|t| words(t).into_iter().find(|w| CABLES.contains(&bare(w).as_str())));
++    let missing = match (&wires, &gauge, &sort) {
++        (Some(_), _, Some(_)) => "",
++        (Some(_), _, None) => "kind",
++        (None, Some(_), Some(_)) => "conductors",
++        (None, Some(_), None) => "conductors and kind",
++        (None, None, Some(_)) => "gauge and conductors",
++        (None, None, None) => "gauge, conductors and kind",
++    };
++    // What the type's name says beside those, which is not dropped.
++    let rest = beside_the_size(name.unwrap_or_default(), Kind::Cable, size);
++    let taken = |w: &str| conductors(w.trim_end_matches(',')).is_some() || CABLES.contains(&bare(w).as_str()) || (gauge.as_deref().is_some_and(|g| g.split(' ').next() == Some(w)) || matches!(bare(w).as_str(), "gauge" | "awg" | "ga"));
++    let rest = rest.split_whitespace().filter(|w| !taken(w)).collect::<Vec<_>>().join(" ");
++    let drawn = [wires.clone().or(gauge.clone()), sort, Some("cable".to_string())].into_iter().flatten().collect::<Vec<_>>().join(" ");
++    let drawn = [drawn, rest.trim_matches([' ', ',']).to_string()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
++    Run { said: if missing.is_empty() { drawn.clone() } else { format!("{drawn}, {missing} not said") }, drawn }
++}
++
++/// A fitting, a fixture or a device by what it is: a fitting with its size, a device with its amperage and whether it is GFCI. What
++/// is not held is said. None where there is nothing to say beside the thing's name.
++pub(crate) fn placed(kind: Kind, name: &str, what: Option<&str>, item: Option<&str>) -> Option<String> {
++    let has_a_figure = |t: &str| t.chars().any(|c| c.is_ascii_digit());
++    if kind == Kind::Fitting {
++        return Some(match what {
++            None => "size unknown".to_string(),
++            Some(w) if has_a_figure(w) => inches(w),
++            Some(w) => format!("{w}, size unknown"),
++        });
++    }
++    let all = [what, item, Some(name)].into_iter().flatten().collect::<Vec<_>>().join(" ").to_lowercase();
++    let amps = {
++        let words: Vec<&str> = all.split([' ', ',', ';', '(', ')']).filter(|w| !w.is_empty()).collect();
++        let figure = |w: &str| w.parse::<u32>().is_ok();
++        words.iter().any(|w| ["a", "amp", "-amp"].iter().any(|u| w.strip_suffix(u).is_some_and(figure))) || words.windows(2).any(|p| figure(p[0]) && matches!(p[1].trim_end_matches('.'), "a" | "amp" | "amps"))
++    };
++    let is = |of: &[&str]| what.unwrap_or(name).to_lowercase().split(|c: char| !c.is_alphabetic()).any(|w| of.contains(&w));
++    let missing: Vec<&str> = if is(&["receptacle", "outlet"]) {
++        [(!amps).then_some("amperage"), (!all.contains("gfci")).then_some("GFCI")].into_iter().flatten().collect()
++    } else if !amps && is(&["switch", "dimmer", "panelboard", "breaker", "disconnect"]) {
++        vec!["amperage"]
++    } else {
++        Vec::new()
++    };
++    let what = what.map(inches).filter(|w| !w.eq_ignore_ascii_case(name.trim()));
++    let missing = (!missing.is_empty()).then(|| format!("{} not said", missing.join(" and ")));
++    let said = [what, missing].into_iter().flatten().collect::<Vec<_>>().join(", ");
++    (!said.is_empty()).then_some(said)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_length_is_read_to_the_quarter_inch() {
++        for (feet, reads) in [(6.0 + 8.0 / 12.0, "6'-8\""), (1.0198, "1'-0 1/4\""), (0.0, "0'-0\""), (20.0, "20'-0\""), (-4.0, "-4'-0\""), (0.5, "0'-6\"")] {
++            assert_eq!(on_a_drawing(feet), reads, "{feet}");
++        }
++    }
++
++    #[test]
++    fn a_name_keeps_all_it_says_but_its_size() {
++        for (name, size, rest) in [("Pipe 1 1/2 in round", "1 1/2 in", ""), ("Schedule 40 PVC, 3 in", "3 in", "Schedule 40 PVC"), ("Duct 16 in × 8 in, assumed", "16 x 8 in", ""), ("Pipe 1/2 in round", "3/4 in", "1/2 in")] {
++            assert_eq!(beside_the_size(name, if name.starts_with("Duct") { Kind::Duct } else { Kind::Pipe }, Some(size)), rest, "{name}");
++        }
++    }
++
++    #[test]
++    fn a_device_says_what_is_not_held() {
++        assert_eq!(placed(Kind::Fixture, "receptacle", Some("Duplex receptacle"), None).as_deref(), Some("Duplex receptacle, amperage and GFCI not said"));
++        assert_eq!(placed(Kind::Fixture, "receptacle", Some("GFCI receptacle, 20 A"), None).as_deref(), Some("GFCI receptacle, 20 A"));
++        assert_eq!(placed(Kind::Equipment, "panel", Some("Panelboard, 200 A"), None).as_deref(), Some("Panelboard, 200 A"));
++        assert_eq!(placed(Kind::Fixture, "Kitchen sink", Some("Kitchen sink"), None), None);
++        assert_eq!(placed(Kind::Fitting, "elbow 1", Some("6 in round elbow"), None).as_deref(), Some("6\" round elbow"));
++    }
++}
+diff --git a/crates/world/src/page.rs b/crates/world/src/page.rs
+index f5f70d6..0e74997 100644
+--- a/crates/world/src/page.rs
++++ b/crates/world/src/page.rs
+@@ -19,10 +19,10 @@ use std::fmt::Write as _;
+ 
+ use crate::building::{forms, placements, Discipline, Placement, Shape};
+ 
+-use crate::export::{by_size, laid_out_by_size, lens_out_for, read_ref, things_sure, Lens, Out, OutSheet};
++use crate::export::{by_size, laid_out_by_size, laid_out_cut, lens_out_for, on_systems::Systems, read_ref, things_sure, trade_words, Lens, Out, OutSheet, Trade};
+ use crate::names_out::Names;
+ use crate::owner::Row;
+-use crate::value::Status;
++use crate::value::{Status, Val};
+ use crate::vif::{self, Question};
+ use crate::{view, Division, Item, Job, Kind, Level, Node, SystemInfo};
+ 
+@@ -85,13 +85,21 @@ pub fn page(job: &mut Job, party: Party, division: Option<&str>, house: Result<&
+ 
+ /// The same, the homeowner's price said good until a day (`2027-01-31`). No other party's page says it.
+ pub fn page_good_until(job: &mut Job, party: Party, division: Option<&str>, house: Result<&[u8], &str>, day: &str, good_until: Option<&str>) -> Result<Page, String> {
++    page_cut(job, party, division, None, house, day, good_until)
++}
++
++/// The same, the subcontractor's page cut to a system as the bid request is (contract 499P), or to Plumbing or HVAC by that name.
++pub fn page_cut(job: &mut Job, party: Party, division: Option<&str>, system: Option<&str>, house: Result<&[u8], &str>, day: &str, good_until: Option<&str>) -> Result<Page, String> {
+     if good_until.is_some() && party != Party::Owner {
+         return Err("only the homeowner's page says how long the price is good".into());
+     }
+     if division.is_some() && party != Party::Subcontractor {
+         return Err("only the subcontractor's page is cut to one division".into());
+     }
+-    let division = division.map(Division::parse).transpose()?;
++    if system.is_some() && party != Party::Subcontractor {
++        return Err("only the subcontractor's page is cut to one system".into());
++    }
++    let cut = Cut::of(job, division.map(Division::parse).transpose()?, system)?;
+     let mut set = Set::default();
+     if house.is_ok() {
+         set.drawn = Some(Drawn::of(job)?);
+@@ -100,14 +108,17 @@ pub fn page_good_until(job: &mut Job, party: Party, division: Option<&str>, hous
+         Party::Owner => owner(job, day, good_until, &mut set)?,
+         Party::Architect => architect(job, &mut set),
+         Party::Supplier => supplier(job, &mut set)?,
+-        Party::Subcontractor => subcontractor(job, division, &mut set)?,
++        Party::Subcontractor => subcontractor(job, &cut, &mut set)?,
+         Party::Pm => pm(job, &mut set)?,
+     }
+     let title = job.world.get::<crate::JobInfo>(job.root()).map(|j| j.title.clone()).unwrap_or_default();
+     let mut whose = format!("For the {}", party.said());
+-    if let Some(d) = division {
++    if let Some(d) = cut.division {
+         let _ = write!(whose, ", {} {}", d.number(), d.title());
+     }
++    if let Some(of) = cut.trade.or(cut.system.as_deref()) {
++        let _ = write!(whose, ", {of}");
++    }
+     // A title too long to stand over the house is cut off up there, and said whole where the list starts.
+     let mut body = String::new();
+     if title.chars().count() > LONG_TITLE {
+@@ -256,10 +267,59 @@ fn supplier(job: &mut Job, set: &mut Set) -> Result<(), String> {
+     Ok(())
+ }
+ 
++/// What a sub's page is cut to (contract 499P): a division, a system of the job, and one of the two trades that share division 15.
++struct Cut {
++    division: Option<Division>,
++    system: Option<String>,
++    trade: Option<&'static str>,
++}
++
++const PLUMBING: &str = "Plumbing";
++const HVAC: &str = "HVAC";
++
++impl Cut {
++    /// A name is a system's first, as the bid request takes it; then a trade's, in any capitals, whose division is 15.
++    fn of(job: &mut Job, division: Option<Division>, system: Option<&str>) -> Result<Cut, String> {
++        let mut q = job.world.query::<(&Node, &SystemInfo)>();
++        let all: Vec<(String, String)> = q.iter(&job.world).map(|(n, _)| (n.path.clone(), n.name.clone())).collect();
++        let Some(asked) = system else { return Ok(Cut { division, system: None, trade: None }) };
++        if let Some((_, name)) = all.iter().find(|(p, n)| n == asked || p == asked) {
++            return Ok(Cut { division, system: Some(name.clone()), trade: None });
++        }
++        match [PLUMBING, HVAC].into_iter().find(|t| t.eq_ignore_ascii_case(asked.trim())) {
++            Some(trade) if division.is_none_or(|d| d == Division::Mechanical) => Ok(Cut { division: Some(Division::Mechanical), system: None, trade: Some(trade) }),
++            Some(trade) => Err(format!("{trade} is division 15, Mechanical: leave --division off, or give 15")),
++            None if all.is_empty() => Err(format!("no system called {asked:?}: this job has no systems; Plumbing and HVAC are taken too")),
++            None => Err(format!("no system called {asked:?}: this job has {}; Plumbing and HVAC are taken too", all.iter().map(|(_, n)| format!("{n:?}")).collect::<Vec<_>>().join(", "))),
++        }
++    }
++
++    /// Whether the page is division 15's in two parts.
++    fn two_parts(&self) -> bool {
++        self.division == Some(Division::Mechanical) && self.system.is_none() && self.trade.is_none()
++    }
++
++    /// The things of the trade the page is for; none where a division or a system says it all. Nothing electrical is on division 15's.
++    fn things(&self, job: &mut Job, on: &[String]) -> Option<Trade> {
++        if self.trade.is_none() && !self.two_parts() {
++            return None;
++        }
++        let of = on.iter().filter(|p| match self.trade {
++            Some(trade) => trade_in(job, p, "15", "") == Some(trade),
++            None => discipline_of(job, p) != Some(Discipline::Electrical),
++        });
++        Some(Trade { of: of.cloned().collect(), others: if self.trade.is_none() { "electrical" } else { "other" } })
++    }
++}
++
+ /// The subcontractor: the rows of the bid request, under each division and each kind of work.
+-fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Result<(), String> {
+-    let cut = division.map(|d| d.number().to_string());
+-    let laid = laid_out_by_size(job, Lens::Subcontractor, cut.as_deref(), None, false)?;
++fn subcontractor(job: &mut Job, cut: &Cut, set: &mut Set) -> Result<(), String> {
++    let division = cut.division;
++    let est = view::estimate(job);
++    let mut on: Vec<String> = est.lines.iter().map(|l| l.path.clone()).collect();
++    on.dedup();
++    let of_trade = cut.things(job, &on);
++    let laid = laid_out_cut(job, Lens::Subcontractor, division.map(|d| d.number().to_string()).as_deref(), cut.system.as_deref(), false, of_trade.as_ref())?;
+     // A Ref has the thing's number (call 464 part D); the house on the page finds it by its place in the job.
+     let names = Names::of(job);
+     let sheet = Read::of(&laid.sheets[0]);
+@@ -267,20 +327,28 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
+     set.count_and_verify(sheet.rows.iter().map(|r| sheet.sure(r)), sheet.rows.iter().filter(|r| crate::export::carries_to_verify(&sheet.said(r, "Note"))).count());
+     set.none_yet(sheet.rows.len());
+     // One division's page opens on that division's work: the viewer is told which things its rows are on.
+-    if division.is_some() {
++    if division.is_some() || cut.system.is_some() {
+         set.work = sheet.rows.iter().filter_map(|r| read_ref(&sheet.said(r, "Ref")).map(|(on, _)| names.path(&on))).collect();
+     }
+     // Plumbing stands apart from HVAC, and rough carpentry from finish; a run's rows are together by its size and its level
+     // (contract 469Y). A row names its thing with its level (call 482 point 6).
+     let on = |r: &[Out]| read_ref(&sheet.said(r, "Ref")).map(|(on, _)| names.path(&on)).unwrap_or_default();
+     let trades: HashMap<String, Option<&str>> = sheet.rows.iter().map(|r| (sheet.said(r, "Ref"), trade_in(job, &on(r), &sheet.said(r, "Division"), &sheet.said(r, "Scope")))).collect();
+-    let by_division = grouped(&sheet.rows, |r| match (sheet.said(r, "Division"), trades.get(&sheet.said(r, "Ref")).copied().flatten()) {
++    let mut by_division = grouped(&sheet.rows, |r| match (sheet.said(r, "Division"), trades.get(&sheet.said(r, "Ref")).copied().flatten()) {
+         (division, Some(trade)) => format!("{division}: {trade}"),
+         (division, None) => division,
+     });
++    // Division 15 is two subs' work: the one with more of the job's dollars stands first (contract 499P).
++    if cut.two_parts() {
++        let dollars = |rows: &[&Vec<Out>]| {
++            let of: HashSet<(String, String)> = rows.iter().map(|r| (on(r), sheet.said(r, "Scope"))).collect();
++            est.lines.iter().filter(|l| of.contains(&(l.path.clone(), l.description.clone()))).filter_map(|l| l.amount.value).sum::<f64>()
++        };
++        by_division.sort_by(|a, b| dollars(&b.1).total_cmp(&dollars(&a.1)));
++    }
+     let run = |r: &[Out]| {
+         let size = sheet.said(r, "Size");
+-        (!size.is_empty()).then(|| (sheet.said(r, "Scope"), size, sheet.said(r, "Level")))
++        (!size.is_empty() && sheet.said(r, "Unit") == "LF").then(|| (sheet.said(r, "Scope"), size, sheet.said(r, "Level")))
+     };
+     for (title, rows) in &by_division {
+         if by_division.len() > 1 {
+@@ -307,10 +375,12 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
+                         (place, level) if place.ends_with(&level) => place,
+                         (place, level) => format!("{place}, {level}"),
+                     },
+-                    figure: sheet.quantity(r, "Quantity", "Unit"),
++                    figure: sheet.to_the_hundredth(r),
++                    // A run's size is over it, on the fold; a fitting's or a device's is on its row.
++                    size: if run(r).is_none() { sheet.said(r, "Size") } else { String::new() },
+                     sure: sheet.sure(r),
+                     note: quoted(&sheet.said(r, "Note"), false),
+-                    also: [if work == "new work" { String::new() } else { work }, sheet.said(r, "System")].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", "),
++                    also: [if work == "new work" { String::new() } else { work }, system_on_a_row(sheet.said(r, "System"))].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", "),
+                     at: read_ref(&reference).map(|(on, _)| vec![names.path(&on)]).unwrap_or_default(),
+                     reference,
+                     ..Cells::default()
+@@ -324,11 +394,16 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
+     set.close();
+     set.listed("lines of scope", sheet.rows.len());
+     if let Some(d) = division {
+-        drawn_unlisted(job, d, set);
++        drawn_unlisted(job, d, cut, set);
+     }
+     Ok(())
+ }
+ 
++/// A row that says only "Unknown" of its system would be read as the row's own mark.
++fn system_on_a_row(said: String) -> String {
++    if said == "Unknown" { "system unknown".to_string() } else { said }
++}
++
+ /// The PM: the budget, what is to verify by the dollars riding on it, and every line, as on the three sheets of his workbook.
+ fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
+     let sheets = lens_out_for(job, Lens::Pm, None, None)?;
+@@ -467,6 +542,13 @@ fn budget(sheet: &OutSheet, set: &mut Set) {
+     set.listed("rows of budget", rows);
+ }
+ 
++/// A run's type as its trade writes it: `6" round duct`. None where a path is no run's type.
++fn run_type(job: &mut Job, path: &str) -> Option<String> {
++    let e = job.find(path)?;
++    let (name, of) = (job.world.get::<Node>(e)?.name.clone(), job.world.get::<crate::SegmentType>(e)?);
++    of.category.is_segment().then(|| trade_words::run(of.category, Some((&name, of)), &[]).drawn)
++}
++
+ /// What is to verify in the field, by place, with no dollars: for a party who is not shown the builder's costs.
+ fn to_verify_by_place(job: &mut Job, set: &mut Set, none: &str) {
+     let list = vif::vif(job);
+@@ -479,7 +561,12 @@ fn to_verify_by_place(job: &mut Job, set: &mut Set, none: &str) {
+     for (place, questions) in grouped(&all, |q| q.where_said()) {
+         set.fold(if place.is_empty() { "The job" } else { &place }, &questions.len().to_string(), few, std::iter::empty());
+         for q in questions {
+-            set.row("verify", "in-place", &asked(q));
++            let mut cells = asked(q);
++            // A run's type is said as its runs are over it, by its size and not by "in round" (contract 499P).
++            if let Some(said) = run_type(job, &q.path).filter(|_| q.clash.is_none()) {
++                cells.what = said;
++            }
++            set.row("verify", "in-place", &cells);
+         }
+         set.unfold();
+     }
+@@ -519,8 +606,8 @@ fn sizes_of(kind: Kind) -> &'static [(&'static str, &'static str)] {
+         Kind::Wall => &[("length", "plan length"), ("height", "height")],
+         Kind::Footing => &[("length", "plan length"), ("depth", "depth")],
+         // A door's hand and how it opens are said after its size, bare, as they were before sizes took words (call 485).
+-        Kind::Door => &[("width", "width"), ("height", "height"), ("", crate::building::hand::HAND), ("", crate::building::hand::OPENS)],
+-        Kind::Window | Kind::Opening => &[("width", "width"), ("height", "height")],
++        Kind::Door => &[("width", "width"), ("height", "height"), ("sill", "sill"), ("head", HEAD), ("", crate::building::hand::HAND), ("", crate::building::hand::OPENS)],
++        Kind::Window | Kind::Opening => &[("width", "width"), ("height", "height"), ("sill", "sill"), ("head", HEAD)],
+         Kind::Floor => &[("area", "plan area")],
+         Kind::Room => &[("area", "floor area")],
+         Kind::Roof => &[("area", "surface area")],
+@@ -532,11 +619,27 @@ fn sizes_of(kind: Kind) -> &'static [(&'static str, &'static str)] {
+     }
+ }
+ 
+-/// A thing's size as the list says it. A figure that is not known is said so under its word.
+-fn size_said(kind: Kind, rows: &[view::Row]) -> String {
++/// The height of an opening's head above its level: its sill and its height, added here for the drawing's reading alone.
++const HEAD: &str = "head";
++
++/// A thing's size as the list says it: its mark, then what it is, then its sizes, each under its word. A run is as its trade writes it
++/// (`of`), a type by its name. One that is not known is said so under its word.
++fn size_said(kind: Kind, rows: &[view::Row], mark: Option<&String>, of: Option<&str>) -> String {
+     let row = |label: &str| rows.iter().filter(|r| view::words(&r.label) == label).max_by_key(|r| r.number.is_some());
+-    let of_type = row("type").filter(|r| r.text != "unknown").map(|r| r.text.rsplit_once(" (").map_or(r.text.as_str(), |t| t.0).to_string());
+-    let sizes = sizes_of(kind).iter().filter_map(|(word, label)| {
++    let said = |label: &str| row(label).map(sized).unwrap_or_default();
++    let its = |label: &str| row(label).and_then(in_feet);
++    let what = if kind.is_segment() || kind.is_placed() {
++        of.map(trade_words::feet_and_inches)
++    } else {
++        let name = row("type").filter(|r| r.text != "unknown").map(|r| trade_words::feet_and_inches(r.text.rsplit_once(" (").map_or(r.text.as_str(), |t| t.0)));
++        // A type named for nothing but its size says it once: the width and the height follow.
++        name.filter(|n| !kind.is_opening() || !n.eq_ignore_ascii_case(&format!("{} {} x {}", kind.said(), said("width"), said("height"))))
++    };
++    let sizes = sizes_of(kind).iter().filter(|_| !kind.is_placed()).filter_map(|(word, label)| {
++        if *label == HEAD {
++            let head = its("sill").zip(its("height")).map(|(sill, height)| trade_words::on_a_drawing(sill + height));
++            return Some(format!("{word} {}", head.unwrap_or_else(|| "unknown".into())));
++        }
+         let r = row(label)?;
+         let figure = if *word == "pitch" { r.text.clone() } else { sized(r) };
+         match (word.is_empty(), figure.is_empty()) {
+@@ -545,7 +648,33 @@ fn size_said(kind: Kind, rows: &[view::Row]) -> String {
+             (false, true) => None,
+         }
+     });
+-    of_type.into_iter().chain(sizes).collect::<Vec<_>>().join(", ")
++    mark.cloned().into_iter().chain(what).chain(sizes).collect::<Vec<_>>().join(", ")
++}
++
++/// The mark each window and each door has on this page (contract 499P): W1, W2 and D1, D2, the letter a door and window schedule uses, one
++/// for each opening, level by level and wall by wall as they were drawn, and along each wall from its first end. An opening with
++/// nothing in it has none. The page gives them; the job holds none.
++fn marks(job: &mut Job, elements: &[view::ElementRows]) -> HashMap<String, (usize, String)> {
++    let mut walls: Vec<(String, Vec<(f64, String, Kind)>)> = Vec::new();
++    for e in elements.iter().filter(|e| matches!(e.kind, Kind::Door | Kind::Window)) {
++        let Some(at) = job.find(&e.path) else { continue };
++        let on = job.world.get::<Node>(at).and_then(|n| n.parent.clone()).unwrap_or_default();
++        let along = job.world.get::<crate::Opening>(at).and_then(|o| o.offset.feet()).unwrap_or(f64::MAX);
++        match walls.iter_mut().find(|w| w.0 == on) {
++            Some(w) => w.1.push((along, e.path.clone(), e.kind)),
++            None => walls.push((on, vec![(along, e.path.clone(), e.kind)])),
++        }
++    }
++    let (mut windows, mut doors, mut out) = (0, 0, HashMap::new());
++    for (_, mut on) in walls {
++        on.sort_by(|a, b| a.0.total_cmp(&b.0));
++        for (_, path, kind) in on {
++            let (letter, n) = if kind == Kind::Window { ("W", &mut windows) } else { ("D", &mut doors) };
++            *n += 1;
++            out.insert(path, (*n, format!("{letter}{n}")));
++        }
++    }
++    out
+ }
+ 
+ /// How the part of a request's Note that says what is still to verify opens.
+@@ -570,7 +699,7 @@ fn quoted(note: &str, has_quantity: bool) -> String {
+ }
+ 
+ /// Which trade a thing is of: its system's; with no system, what it is drawn as.
+-fn discipline_of(job: &mut Job, path: &str) -> Option<Discipline> {
++pub(crate) fn discipline_of(job: &mut Job, path: &str) -> Option<Discipline> {
+     let e = job.find(path)?;
+     let (kind, name) = (*job.world.get::<Kind>(e)?, job.world.get::<Node>(e)?.name.clone());
+     let system = job.world.get::<crate::building::InSystem>(e).and_then(|s| s.0.value.clone());
+@@ -592,8 +721,8 @@ fn trade_in(job: &mut Job, path: &str, division: &str, scope: &str) -> Option<&'
+         // A fitting on no system may be a duct's or a pipe's.
+         "15" if job.find(path).is_some_and(|e| job.world.get::<Kind>(e) == Some(&Kind::Fitting) && job.world.get::<crate::building::InSystem>(e).is_none()) => None,
+         "15" => match discipline_of(job, path)? {
+-            Discipline::Plumbing => Some("Plumbing"),
+-            Discipline::Mechanical => Some("HVAC"),
++            Discipline::Plumbing => Some(PLUMBING),
++            Discipline::Mechanical => Some(HVAC),
+             _ => None,
+         },
+         "6" => {
+@@ -608,7 +737,7 @@ fn trade_in(job: &mut Job, path: &str, division: &str, scope: &str) -> Option<&'
+ }
+ 
+ /// What of a sub's trade is drawn and has nothing priced on it (call 482 point 7).
+-fn drawn_unlisted(job: &mut Job, division: Division, set: &mut Set) {
++fn drawn_unlisted(job: &mut Job, division: Division, cut: &Cut, set: &mut Set) {
+     if !matches!(division, Division::Mechanical | Division::Electrical) {
+         return;
+     }
+@@ -621,7 +750,13 @@ fn drawn_unlisted(job: &mut Job, division: Division, set: &mut Set) {
+     let storeys = crate::building::storeys_of(job);
+     let elements = view::elements(job);
+     let names: HashMap<&str, &str> = elements.iter().map(|e| (e.path.as_str(), e.name.as_str())).collect();
+-    let here: Vec<&String> = bare.iter().filter(|p| of_trade(job, p) == Some(division)).collect();
++    let systems = cut.system.as_ref().map(|_| Systems::of(job));
++    let on_it = |job: &mut Job, p: &str| match (&cut.system, &systems, cut.trade) {
++        (Some(s), Some(on), _) => on.on(p, s),
++        (_, _, Some(trade)) => trade_in(job, p, "15", "") == Some(trade),
++        _ => true,
++    };
++    let here: Vec<&String> = bare.iter().filter(|p| of_trade(job, p) == Some(division) && on_it(job, p)).collect();
+     if here.is_empty() {
+         return;
+     }
+@@ -637,6 +772,8 @@ fn drawn_unlisted(job: &mut Job, division: Division, set: &mut Set) {
+ /// Everything drawn, by level and by kind: its size and how sure it is.
+ fn drawn(job: &mut Job, set: &mut Set) {
+     let elements = view::elements(job);
++    let marks = marks(job, &elements);
++    let at = by_size::Places::of(job);
+     let sure_of = things_sure(job, &elements);
+     let storeys = crate::building::storeys_of(job);
+     let names: HashMap<&str, &str> = elements.iter().map(|e| (e.path.as_str(), e.name.as_str())).collect();
+@@ -652,7 +789,8 @@ fn drawn(job: &mut Job, set: &mut Set) {
+             continue;
+         }
+         let sure = sure_of.get(&e.path).copied().unwrap_or(Status::Unknown);
+-        let size = size_said(e.kind, &e.rows);
++        let mark = marks.get(&e.path).map(|m| &m.1);
++        let size = size_said(e.kind, &e.rows, mark, at.drawn(&e.path));
+         let level = storeys.get(&e.path).and_then(|s| names.get(s.as_str())).map(|s| s.to_string()).unwrap_or_else(|| "roof".to_string());
+         things.push(Thing { level, kind: e.kind, name: &e.name, cells: Cells { what: e.name.clone(), size, sure: Some(sure), at: vec![e.path.clone()], ..Cells::default() } });
+     }
+@@ -661,10 +799,18 @@ fn drawn(job: &mut Job, set: &mut Set) {
+     if things.is_empty() {
+         set.note("Nothing yet.");
+     }
++    if !things.is_empty() {
++        set.note("Lengths and heights to the nearest 1/4 in, areas to a tenth of a SF. A sill and a head are above their level.");
++    }
++    // Each level says how high its floor is.
++    let mut q = job.world.query::<(&Node, &Level)>();
++    let floors: HashMap<String, String> = q.iter(&job.world).map(|(n, l)| (n.name.clone(), l.elevation.feet().map_or("unknown".into(), trade_words::on_a_drawing))).collect();
+     let all: Vec<&Thing> = things.iter().collect();
+     for (level, on) in grouped(&all, |t| t.level.clone()) {
+-        set.heading(&level);
+-        for (_, of) in grouped(&on, |t| t.kind.said().to_string()) {
++        set.heading(&floors.get(&level).map_or(level.clone(), |up| format!("{level}, elevation {up}")));
++        for (_, mut of) in grouped(&on, |t| t.kind.said().to_string()) {
++            // Windows and doors in the order of their marks.
++            of.sort_by_key(|t| t.cells.at.first().and_then(|p| marks.get(p)).map_or(0, |m| m.0));
+             let said = of[0].kind.plural();
+             set.fold(&capital(&said), &of.len().to_string(), things.len() <= 12, of.iter().map(|t| t.cells.sure));
+             for t in of {
+@@ -678,11 +824,21 @@ fn drawn(job: &mut Job, set: &mut Set) {
+     set.listed("things drawn", things.len());
+ }
+ 
+-/// A size as it is listed, a worked-out one to the places a quantity is shown to.
++/// A size as it is listed on a drawing: feet and inches to the quarter inch, an area to a tenth of a SF, anything else as it is held.
+ fn sized(r: &view::Row) -> String {
++    match (in_feet(r), r.number) {
++        (Some(feet), _) => trade_words::on_a_drawing(feet),
++        (None, Some(x)) if r.unit == "SF" => shown((x * 10.0).round() / 10.0, "SF"),
++        (None, Some(x)) => shown(x, &r.unit),
++        (None, None) => r.text.clone(),
++    }
++}
++
++/// A row that is a length, in feet.
++fn in_feet(r: &view::Row) -> Option<f64> {
+     match r.number {
+-        Some(x) => shown(x, &r.unit),
+-        None => r.text.clone(),
++        Some(x) => matches!(r.unit.as_str(), "LF" | "ft").then_some(x),
++        None => crate::units::parse_length(&r.text).ok().and_then(|(l, unit)| Val { value: Some(l), unit: unit.to_string(), status: r.status, source: String::new() }.feet()),
+     }
+ }
+ 
+@@ -896,6 +1052,17 @@ impl<'a> Read<'a> {
+         }
+     }
+ 
++    /// A row's quantity, a length to the hundredth of a foot: a trade reads `1.02 LF`, never four places (contract 499P).
++    fn to_the_hundredth(&self, row: &[Out]) -> String {
++        match self.cell(row, "Quantity") {
++            Some(Out::Number(x)) if self.said(row, "Unit") == "LF" => {
++                let near = (x * 100.0).round() / 100.0;
++                if near == 0.0 && *x != 0.0 { "under 0.01 LF".into() } else { shown(near, "LF") }
++            }
++            _ => self.quantity(row, "Quantity", "Unit"),
++        }
++    }
++
+     fn dollars(&self, row: &[Out], heading: &str) -> String {
+         match self.cell(row, heading) {
+             Some(Out::Dollars(x)) => view::money(*x),
+diff --git a/crates/world/tests/call499p.rs b/crates/world/tests/call499p.rs
+new file mode 100644
+index 0000000..0d4d4e3
+--- /dev/null
++++ b/crates/world/tests/call499p.rs
+@@ -0,0 +1,104 @@
++//! Contract 499P: a fixture is on the systems it is piped to, a bid is read back against the same rows, and a run is written the
++//! trade's way. The sample house and made-up jobs; the figures are worked by hand in `demos/page.md`.
++
++use buildos_world::editing as ed;
++use buildos_world::export::{self, Lens};
++use buildos_world::page::{page, Party};
++use buildos_world::value::Status;
++use buildos_world::{bids, file, sample, Class, Job, Kind};
++
++const HOW: ed::Entered = ed::Entered { status: Status::Known, source: "made-up plan" };
++
++fn request(job: &mut Job, division: Option<&str>, system: Option<&str>) -> Vec<Vec<String>> {
++    export::values(&export::lens_out_for(job, Lens::Subcontractor, division, system).unwrap())
++}
++
++/// Each row's place and one of its cells, by heading.
++fn column(rows: &[Vec<String>], heading: &str) -> Vec<(String, String)> {
++    let head = rows.iter().position(|r| r.first().is_some_and(|c| c == "Ref")).unwrap();
++    let at = rows[head].iter().position(|h| h == heading).unwrap();
++    rows[head + 1..].iter().take_while(|r| r.len() > at).map(|r| (r[1].clone(), r[at].clone())).collect()
++}
++
++fn cell(rows: &[Vec<String>], place: &str, heading: &str) -> String {
++    column(rows, heading).into_iter().find(|r| r.0 == place).unwrap_or_else(|| panic!("no row on {place} in {:?}", column(rows, "Scope"))).1
++}
++
++#[test]
++fn a_fixture_is_on_every_system_it_is_piped_to() {
++    let mut job = sample::house_priced();
++    let all = request(&mut job, Some("15"), None);
++    for (thing, on) in [
++        ("kitchen sink", "Cold water, Hot water, Sanitary"),
++        ("tub 1", "Cold water, Hot water, Sanitary"),
++        ("water closet 1", "Cold water, Sanitary"),
++        ("water heater", "Cold water, Hot water"),
++        ("register, office", "Supply air"),
++    ] {
++        assert_eq!(cell(&all, thing, "System"), on, "{thing}");
++    }
++    // Drained: a kitchen sink, two lavatories, two tubs, two water closets. On hot water: those less the closets, and the heater.
++    for (system, fixtures) in [("Sanitary", 7), ("Hot water", 6)] {
++        let rows = request(&mut job, None, Some(system));
++        let set = column(&rows, "Scope").into_iter().filter(|r| r.1 == "Set and connected").count();
++        assert_eq!(set, fixtures, "{system}");
++    }
++}
++
++#[test]
++fn a_bid_on_sanitary_comes_back_against_the_rows_it_was_sent() {
++    let mut job = sample::house_priced();
++    let mut rows = request(&mut job, None, Some("Sanitary"));
++    let sent = column(&rows, "Scope").len();
++    rows.iter_mut().find(|r| r.first().is_some_and(|c| c == "Total")).unwrap()[1] = "4200".into();
++    let numbers: Vec<usize> = (1..=rows.len()).collect();
++    let said = bids::bring(&mut job, &rows, &numbers, &[], "Made-up Plumbing", "made up/back.csv").unwrap().said;
++    // 29 runs and fittings, and the seven fixtures it drains: what he was sent is what his bid is set against.
++    assert_eq!(sent, 36);
++    assert!(said.iter().any(|l| l.contains("the Estimate: ") && l.contains(", 36 lines;")), "{said:#?}");
++}
++
++#[test]
++fn a_run_is_written_the_trades_way_and_a_size_not_held_is_said() {
++    let mut job = Job::new("A made-up cabin", "made up", "2026-12-26");
++    let level = ed::storey(&mut job, "Main", "0 ft", "8 ft", HOW).unwrap();
++    for (i, (name, kind, size, reads)) in [
++        ("Copper, type L", Kind::Pipe, "3/4 in", "3/4\" pipe, copper, type L"),
++        ("Pipe 1 1/2 in round", Kind::Pipe, "1 1/2 in", "1 1/2\" pipe, material not said"),
++        ("PVC drain", Kind::Pipe, "3 in", "3\" pipe, PVC drain"),
++        ("Main line", Kind::Pipe, "4 in", "4\" pipe, Main line, material not said"),
++        ("Round duct, 6 in", Kind::Duct, "6 in", "6\" round duct, material not said"),
++        ("EMT", Kind::Conduit, "3/4 in", "3/4\" conduit, EMT"),
++        ("12/2 NM-B", Kind::Cable, "0.4 in", "12/2 NM-B cable"),
++        ("14-3 MC cable", Kind::Cable, "1/2 in", "14/3 MC cable"),
++        ("Cable, 12/2", Kind::Cable, "1/2 in", "12/2 cable, kind not said"),
++        ("Cable 0.4 in round, assumed", Kind::Cable, "0.4 in", "cable, gauge, conductors and kind not said"),
++    ]
++    .into_iter()
++    .enumerate()
++    {
++        let of = ed::segment_type(&mut job, name, kind, size, None, HOW).unwrap();
++        let y = 2.0 + i as f64;
++        let run = ed::runs(&mut job, &level, kind, &of, &[[2.0, y], [12.0, y]], "2 ft", None, HOW).unwrap().remove(0);
++        job.add_line(&run, "Installed", "true_length", Some(Class::Subcontract), false).unwrap();
++        job.derive();
++        let e = job.find(&run).unwrap();
++        let place = job.world.get::<buildos_world::Node>(e).unwrap().name.clone();
++        assert_eq!(cell(&request(&mut job, None, None), &place, "Size"), reads, "{name}");
++    }
++}
++
++/// Every length of the architect's page in feet and inches, and the sample saved as it was: a page reads the job.
++#[test]
++fn the_architects_page_is_in_feet_and_inches_and_changes_nothing() {
++    let mut job = sample::house_priced();
++    let was = file::save(&mut job);
++    let html = page(&mut job, Party::Architect, None, Err("no house here"), "2026-12-26").unwrap().html;
++    for has in ["height 6&#39;-8&quot;", "sill ", "head ", "W1, ", "D1, "] {
++        assert!(html.contains(has), "{has}");
++    }
++    for not in ["6.67 ft", " in round", " LF</span>"] {
++        assert!(!html.contains(not), "{not}");
++    }
++    assert_eq!(file::save(&mut job), was);
++}
+diff --git a/demos/firm.md b/demos/firm.md
+index eada7bf..57a7d46 100644
+--- a/demos/firm.md
++++ b/demos/firm.md
+@@ -20,7 +20,8 @@ on the request and once on his page. No dollar of ours is on either (`demos/bids
+ 
+ Divisions 15 and 16, row for row: each row of the request reads as the architect's page reads the thing named by
+ its Ref (all their quantities are Known, so the thing decides). The judge counted Division 15 from the architect's
+-page: **78 Known, 65 Assumed, 5 Unknown** of 148. Of those, **62 rows** are on things in the list to verify.
++page: **78 Known, 65 Assumed, 5 Unknown** of 148. Of those, **62 rows** are on things in the list to verify. His
++page has 147 and 61: the service entrance's elbow, a conduit's, is electrical work and is counted under it (contract 499P).
+ 
+ ## A price with dollars on the list is not firm
+ 
+diff --git a/demos/firm.sh b/demos/firm.sh
+index de97020..482fd8b 100755
+--- a/demos/firm.sh
++++ b/demos/firm.sh
+@@ -86,10 +86,14 @@ for h, d in (("h", 15), ("h", 16), ("h2", 15), ("h2", 16)):
+     page = read(f"{h}-{d}.html")
+     mine = {ref: sure or "Known" for sure, ref in re.findall(r'data-row="scope"(?: data-sure="(\w+)")?[^>]*?data-ref="([^"]*)"', page)}
+     mine = {html.unescape(k): v for k, v in mine.items()}
+-    ok &= say("f3", mine == {b["Ref"]: b["How sure"] for b in body}, "%s division %d: his page's %d rows read as the request's" % (h, d, len(mine)))
++    # Contract 499P: his page for division 15 is the plumber's and the HVAC man's. The service entrance's one elbow, on Power, is off it (it was on it before) and is counted under it.
++    off = [b for b in body if d == 15 and b["System"] == "Power"]
++    ok &= say("f3", [b["Where"] for b in off] == ["service entrance, elbow 1"] * (d == 15) and words(page).count("1 electrical line under 15 Mechanical is not in this list") == (d == 15), "%s division %d: off his page and counted under it: %s" % (h, d, [b["Where"] for b in off]))
++    ok &= say("f3", mine == {b["Ref"]: b["How sure"] for b in body if b not in off}, "%s division %d: his page's %d rows read as the request's" % (h, d, len(mine)))
+     n = sum(p in listed for p in paths)
+     said = "%d rows are on things still to verify on site" % n
+-    ok &= say("f4", sum(r == [said] for r in rows) == 1 and words(page).count(said) == 1 and ((h, d) != ("h", 15) or n == 62), "%s division %d: %r on the request and the page" % (h, d, said))
++    his = "%d rows are on things still to verify on site" % (n - sum(b["Ref"].split()[0] in listed for b in off))
++    ok &= say("f4", sum(r == [said] for r in rows) == 1 and words(page).count(his) == 1 and ((h, d) != ("h", 15) or (n, his[:3]) == (62, "61 ")), "%s division %d: %r on the request, %r on the page" % (h, d, said, his))
+ # f5: the homeowner
+ for h in ("h", "h2"):
+     for name, text in ((f"{h}-owner.html", words(read(f"{h}-owner.html"))), (f"{h}-proposal.txt", read(f"{h}-proposal.txt"))):
+diff --git a/demos/page.md b/demos/page.md
+index b897286..480e83c 100644
+--- a/demos/page.md
++++ b/demos/page.md
+@@ -104,6 +104,7 @@ ours too: none is the red of hot water. The key on the page says which is which.
+   `refrigerant` is Refrigerant, every cable is Wiring; 63 pipes and 16 cables, none
+   unsorted. The colours differ: wiring from hot water by more than 150 on the 0 to 441 scale.
+   The key reads those names with those colours and shows when the house is seen through.
++  On division 15's page it reads no Wiring and no Conduit (contract 499P).
+ - **q2b** a pipe is drawn no less than 3 1/2 in across and a cable or conduit 2 in, so a
+   1/2 in line reads at the size of the whole house; q1's picture of division 15 counts the
+   dots of cold blue, hot red and waste green.
+@@ -129,8 +130,8 @@ walls, a door, a window, a cased opening, a floor with an allowance of $6.00/SF,
+ at 6:12, a pipe, a duct, a cable, a beam; a sink, a water heater and a ceiling light drawn and not
+ priced; one line with no cost type). Each size is read against what `buildos show` says of the thing.
+ 
+-By hand, the studio: wall 1 is 20 ft long and 9 ft high, so its row reads "length 20 LF, height 9 ft".
+-The beam runs (10, 0) to (10, 12): "length 12 LF". The sink (by its name) and the water heater (by its
++By hand, the studio: wall 1 is 20 ft long and 9 ft high, so its row reads `length 20'-0", height 9'-0"`.
++The beam runs (10, 0) to (10, 12): `length 12'-0"`. The sink (by its name) and the water heater (by its
+ name) are division 15's; the ceiling light is division 16's; the duct, unpriced, is division 15's.
+ 
+ - **5** the architect's page: after the type's name, a wall says its length and height; a footing its
+@@ -151,3 +152,40 @@ name) are division 15's; the ceiling light is division 16's; the duct, unpriced,
+   cables and fittings that are not priced stand under "Not priced yet", not under "Yours to decide".
+   **Not done: the firm's name.** The job holds no such field, so there is none to print.
+ - **9** the PM's page of an empty job says "Nothing yet."
++
++## The plumber's and the architect's page (contract 499P)
++
++Written before it was built, and run red on the program as it was. The jobs: the sample house, and a made-up
++cabin the script makes, every figure of it worked here. `demos/page/trades.py` reads the pages and the requests.
++
++The cabin: one level, Main, its floor at 1 ft 6 in, 8 ft high. A wall 30 ft long with four openings, drawn in this order:
++a Casement 3 ft by 4 ft at 5 ft, a Casement at 21 ft, a Picture 6 ft by 4 ft at 12 ft, a door 3 ft by 6 ft 8 in at 27 ft.
++Windows stand on a sill at 3 ft, the door at 0 ft. Copper, type L, 1/2 in: 10 LF, and a piece from (2, 20) to (3, 20.2).
++A 3 in pipe of a type that names no material, 6 LF, sanitary. A 6 in round duct, 10 LF. A 2 in conduit, 4 LF, priced
++under division 15 by mistake. Two cables of 8 LF: one of the type "12/2 NM-B", one of the type "Cable 0.4 in round".
++A kitchen sink joined to the copper and to the 3 in pipe; a laundry sink on Cold water, joined to nothing.
++
++By hand:
++
++- the short piece is the root of 1 + 0.04 = 1.0198 ft, read `1.02 LF`; on the architect's page 1.0198 ft is 12.24 in, to the
++  nearest quarter inch 12 1/4 in: `1'-0 1/4"`.
++- piping $10/LF: (10 + 1.0198 + 6) x 10 = $170.20, two sinks at $100: plumbing is $370.20. HVAC is 10 LF at $1: $10.
++  Plumbing stands first. The conduit's row is on neither part, and the page says there is 1.
++- along the wall the windows stand at 5, 12 and 21 ft: Casement W1, Picture W2, Casement W3. The door is D1.
++- a window's head is 3 + 4 = 7 ft: `sill 3'-0"`, `head 7'-0"`; the door's is `head 6'-8"`. Main's floor is at `1'-6"`.
++
++The points:
++
++- **t1** `--system` on the subcontractor's page, as on the bid request, and Plumbing or HVAC by name: a page for Plumbing has no
++  duct, no conduit and no air handler. Division 15 with no system is in two parts, Plumbing and HVAC, the one with more of the
++  job's dollars first, and nothing electrical is on it. In the sample HVAC has more; in the cabin plumbing.
++- **t2** a fixture's row names the systems it is joined to: the kitchen sink `Cold water, Sanitary`; the laundry sink `Unknown`. A
++  request or a page for Sanitary has the kitchen sink on it. In the sample a tub is on Cold water, Hot water and Sanitary.
++- **t3** a run is written `1/2" pipe, copper, type L`; `3" pipe, material not said`; `6" round duct, material not said`; a cable `12/2 NM-B
++  cable`, or `cable, gauge, conductors and kind not said`; an elbow `1/2" elbow`. No length on the page has more than two places.
++- **t4** the architect's page: feet and inches to the nearest 1/4 in, areas to a tenth of a SF, and says so; each opening its
++  mark, sill and head; each level its elevation; a pipe of no type says `size unknown`. No `6.67 ft`.
++- **t5** `window`, `door`, `run` and `wall` take a type by its name in any capitals, and by its tag; of two with one name both
++  tags are said.
++- **t6** `set <window> width` says in one line the two ways that work, and both work; `set <window> type <name>` changes that
++  window alone: W2 made a Casement is 3 ft wide, and the others are as they were.
+diff --git a/demos/page.sh b/demos/page.sh
+index e214b54..921949b 100755
+--- a/demos/page.sh
++++ b/demos/page.sh
+@@ -133,6 +133,54 @@ refused ".html" "$J" "$T/x.pdf" --for owner
+ cp "$J" "$T/copy.html"; refused "is a job" "$J" "$T/copy.html" --for owner
+ [ -e "$T/x.html" ] && bad "p8: a refused page was written"
+ 
++echo "== The plumber's and the architect's page (499P)"
++# The cabin of demos/page.md: a wall with four openings, copper, a drain, a duct, a conduit, two cables and two sinks. All of it made up.
++C="$T/cabin.json"
++made() { first "$("$P" "$@")"; }
++"$P" new "$C" "A made-up cabin (not a real job)" >/dev/null
++L="$(made level "$C" Main --elevation "1 ft 6 in" --height "8 ft" "${K[@]}")"
++WT="$(made type "$C" wall "Outside, 6 in" --thickness "6 in" "${K[@]}")"
++W="$(made wall "$C" "$L" "$WT" --points "0,0 30,0" --height "8 ft" "${K[@]}")"
++CT="$(made type "$C" window Casement --width "3 ft" --height "4 ft" "${K[@]}")"; PT="$(made type "$C" window Picture --width "6 ft" --height "4 ft" "${K[@]}")"
++DT="$(made type "$C" door Entry --width "3 ft" --height "6 ft 8 in" "${K[@]}")"
++WA="$(made window "$C" "$W" "$CT" --offset "5 ft" --sill "3 ft" "${K[@]}")"; WC="$(made window "$C" "$W" "$CT" --offset "21 ft" --sill "3 ft" "${K[@]}")"; WB="$(made window "$C" "$W" "$PT" --offset "12 ft" --sill "3 ft" "${K[@]}")"
++D="$(made door "$C" "$W" "$DT" --offset "27 ft" --sill "0 ft" "${K[@]}")"
++CW="$("$P" system "$C" "Cold water" "Domestic Cold Water" | cut -d: -f1)"; SW="$("$P" system "$C" "Sanitary" "Sanitary"| cut -d: -f1)"; AIR="$("$P" system "$C" "Supply air" "Supply Air"| cut -d: -f1)"; PW="$("$P" system "$C" "Power" "Power"| cut -d: -f1)"
++HP="$(made type "$C" pipe "Copper, type L" --round "1/2 in" "${K[@]}")"; SP="$(made type "$C" pipe "Pipe 3 in round" --round "3 in" "${K[@]}")"
++DU="$(made type "$C" duct "Round duct, 6 in" --round "6 in" "${K[@]}")"; CO="$(made type "$C" conduit "Conduit 2 in round" --round "2 in" "${K[@]}")"
++NM="$(made type "$C" cable "12/2 NM-B" --round "0.4 in" "${K[@]}")"; CB="$(made type "$C" cable "Cable 0.4 in round" --round "0.4 in" "${K[@]}")"
++run() { made run "$C" "$L" "$1" "$2" --points "$3" --height "$4" --system "$5" "${K[@]}"; }
++R1="$(run pipe "$HP" "2,10 12,10" "2 ft" "$CW")"; R2="$(run pipe "$HP" "2,20 3,20.2" "2 ft" "$CW")"; R3="$(run pipe "$SP" "12,11 12,17" "1 ft" "$SW")"
++R4="$(run duct "$DU" "2,14 12,14" "7 ft" "$AIR")"; R5="$(run conduit "$CO" "2,18 6,18" "7 ft" "$PW")"; R6="$(run cable "$NM" "2,19 10,19" "7 ft" "$PW")"; R7="$(run cable "$CB" "2,21 10,21" "7 ft" "$PW")"
++SINK="$(made place "$C" "$L" fixture "Kitchen sink" --at "12,10.5" --offset "0 ft" --size "2,2,3" "${K[@]}")"
++for r in "$R1" "$R3"; do "$P" connect "$C" "$SINK" "$r" "${K[@]}" >/dev/null || bad "499P: the sink is not joined to $r"; done
++LAUN="$(made place "$C" "$L" fixture "Laundry sink" --at "20,10" --offset "0 ft" --size "2,2,3" --system "$CW" "${K[@]}")"
++price() { "$P" line "$C" "$1" "$2" "$3" --division "$4" >/dev/null && "$P" cost-type "$C" "$1" subcontract --line "$2" >/dev/null && "$P" set "$C" "$1" unit_cost "$5" "${K[@]}" --line "$2" >/dev/null; }
++for r in "$R1" "$R2" "$R3"; do price "$r" "Piping, installed" true_length 15 '$10/LF'; done
++price "$R4" "Ductwork, installed" true_length 15 '$1/LF'; price "$R5" "Conduit, installed" true_length 15 '$5/LF'
++for r in "$R6" "$R7"; do price "$r" "Cable, installed" true_length 16 '$2/LF'; done
++price "$SINK" "Set and connected" 1 15 '$100/EA'; price "$LAUN" "Set and connected" 1 15 '$100/EA'
++for j in "c:$C" "h:$T/h.json"; do
++  n="${j%%:*}"; j="${j#*:}"
++  page "$j" "$T/$n-arch.html" --for architect >/dev/null || bad "499P: no architect's page of $n"
++  page "$j" "$T/$n-15.html" --for subcontractor --division 15 >/dev/null || bad "499P: no page of $n for division 15"
++  for t in "Plumbing:plumbing" "HVAC:hvac" "Sanitary:sanitary"; do page "$j" "$T/$n-${t#*:}.html" --for subcontractor --division 15 --system "${t%:*}" >/dev/null || bad "499P: no page of $n for ${t%:*}"; done
++  for d in 15 16; do "$P" export subcontractor "$j" "$T/$n-$d.csv" --division $d >/dev/null || bad "499P: no request of $n for division $d"; done
++  "$P" export subcontractor "$j" "$T/$n-sanitary.csv" --system Sanitary >/dev/null || bad "499P: no request of $n for Sanitary"
++done
++"$P" export subcontractor "$T/h.json" "$T/h-hot.csv" --system "Hot water" >/dev/null || bad "499P: no request for Hot water"
++python3 -I demos/page/trades.py "$T" || FAILS=$((FAILS + 1))
++# t5 and t6: a type by its name, and one window changed.
++says() { local said; said="$("$P" "${@:3}" 2>&1)"; if grep -qF -- "$2" <<<"$said"; then echo "PASS $1: $(head -1 <<<"$said" | cut -c1-200)"; else bad "$1: it does not say \"$2\": $said"; fi; }
++says t5 "a window in $W" window "$C" "$W" casement --offset "17 ft" --sill "3 ft" "${K[@]}"
++says t5 "is not a door or window type in this job" window "$C" "$W" "Awning" --offset "29 ft" --sill "3 ft" "${K[@]}"
++says t6 "make a type of that size" set "$C" "$WB" width "3 ft"
++says t6 "measure $PT" set "$C" "$WB" width "3 ft"
++says t6 "$WB" set "$C" "$WB" type Casement
++"$P" show "$C" > "$T/cabin.txt"
++wide() { grep -A12 "^ *$1 " "$T/cabin.txt" | grep -m1 -oE "width +[0-9.]+ ft" | tr -s ' ' | cut -d' ' -f2-; }
++[ "$(wide "$WB") $(wide "$WA") $(wide "$WC")" = "3 ft 3 ft 3 ft" ] && echo "PASS t6: W2 is a Casement, 3 ft wide" || bad "t6: widths $(wide "$WB"), $(wide "$WA"), $(wide "$WC")"
++
+ echo "== In a browser"
+ if command -v node >/dev/null && node -e 'require("playwright")' 2>/dev/null; then
+   mkdir -p demos/captured/page
+diff --git a/demos/page/check.py b/demos/page/check.py
+index 4a055ab..433c333 100644
+--- a/demos/page/check.py
++++ b/demos/page/check.py
+@@ -93,6 +93,16 @@ def own(P):
+         if not a or not b or a.group(2) != b.group(2): return False
+         places = len(a.group(1).partition(".")[2])
+         return abs(float(a.group(1).replace(",", "")) - float(b.group(1).replace(",", ""))) <= 0.5 * 10 ** -places + 1e-9
++    def in_feet(text):
++        """`20'-0"` as a drawing writes it, `9' 6"` or `9 ft` as the program shows it: feet."""
++        m = re.match(r"""(-?)(\d+)'[- ](\d+)(?: (\d+)/(\d+))?"$""", text or "")
++        if m: return (-1 if m[1] else 1) * (int(m[2]) + (int(m[3]) + (int(m[4]) / int(m[5]) if m[4] else 0)) / 12)
++        m = re.match(r"(-?[\d,.]+) (?:ft|LF)$", text or "")
++        return float(m[1].replace(",", "")) if m else None
++    def near_length(said, figure):
++        """A length on the architect's page is the program's to the nearest quarter inch (contract 499P)."""
++        a, b = in_feet(said), in_feet(figure)
++        return "'" in (said or "") and a is not None and b is not None and abs(a - b) <= 0.125 / 12 + 5e-5
+     def page(name): return source("own-" + name)
+ 
+     # 5. The architect's page gives each thing its size.
+@@ -110,8 +120,8 @@ def own(P):
+             size, facts = r.get("size", ""), show(n, path)
+             for word, label in wants[kind]:
+                 flag, figure = facts.get(label, ("", ""))
+-                m = re.search(r"\b%s (-?[\d,.]+ [A-Za-z0-9/]+)" % word, size)
+-                ok = bool(m) and (m.group(1) == figure if label == "pitch" else near(m.group(1).rstrip(","), figure))
++                m = re.search(r"""\b%s (-?\d+'-\d+(?: \d+/\d+)?"|-?[\d,.]+ [A-Za-z0-9/]+)""" % word, size)
++                ok = bool(m) and (m.group(1) == figure if label == "pitch" else near(m.group(1).rstrip(","), figure) if word == "area" else near_length(m.group(1), figure))
+                 if not ok or r["sure"] not in ("Known", "Assumed", "Unknown") or (flag and r["sure"] == "Known"):
+                     wrong.append((path, word, figure, size, r["sure"]))
+         need = set(wants) if n == "s" else {"wall", "floor", "room", "plane", "pipe", "door", "window"}
+@@ -278,7 +288,11 @@ def quoted(note):
+     said = [p for p in head.split("; ") if p.startswith(("includes ", "all of it on ", "longest ", "by the foot: ")) or p.endswith((" worked out", " to verify on site")) or re.match(r"\d+ pieces?$", p)]
+     return "; ".join(said + ([mark + to_verify] if mark else []))
+ row_for_row("supplier", "quote", table("supplier", "What to quote"), lambda r, s: r.get("what") in (s["What to quote"], "%s, %s" % (s["What to quote"], s["Note"].split("; ")[0])) and same(r.get("figure", ""), s["Quantity"], s["Unit"]) and r["sure"] == s["How sure"] and r.get("note", "") == quoted(s["Note"]))
+-row_for_row("subcontractor", "scope", table("subcontractor", "Ref"), lambda r, s: r["ref"] == s["Ref"] and r.get("what") == s["Scope"] and (r.get("where") == s["Where"] or r.get("where", "").startswith(s["Where"] + ", ")) and same(r.get("figure", ""), s["Quantity"], s["Unit"]) and r["sure"] == s["How sure"] and r.get("note", "") == quoted(s["Note"]))
++def to_the_hundredth(said, x):
++    """A sub's length is the sheet's to the hundredth of a foot (contract 499P): 1.6971 reads 1.7 LF, where it read 1.6971 LF."""
++    m = re.match(r"^(-?[\d,]+(?:\.\d{1,2})?) LF$", said)
++    return bool(m) and abs(float(m.group(1).replace(",", "")) - round(float(x), 2)) < 1e-9
++row_for_row("subcontractor", "scope", table("subcontractor", "Ref"), lambda r, s: r["ref"] == s["Ref"] and r.get("what") == s["Scope"] and (r.get("where") == s["Where"] or r.get("where", "").startswith(s["Where"] + ", ")) and (to_the_hundredth(r.get("figure", ""), s["Quantity"]) if s["Unit"] == "LF" else same(r.get("figure", ""), s["Quantity"], s["Unit"])) and r["sure"] == s["How sure"] and r.get("note", "") == quoted(s["Note"]))
+ row_for_row("pm", "line", table("pm", "Element"), lambda r, s: r.get("where") == s["Element"] and r.get("what") == s["Line"] and same(r.get("figure", ""), s["Amount"]) and (not s["Hours"] or same(r.get("hours", ""), s["Hours"], "hr")) and r["sure"] == s["How sure"])
+ budget = [dict(zip(("n", "a"), (x[0], x[1]))) for x in csv.reader(open(T + "/h-pm.csv", newline="")) if len(x) == 5 and re.match(r"^\d+\.\d\d$", x[1] or "") and x[4] in ("Known", "Assumed")]
+ row_for_row("pm", "budget", budget, lambda r, s: r.get("what") == s["n"] and same(r.get("figure", ""), s["a"]))
+@@ -295,7 +309,12 @@ order = [r.get("what") for r in hp["pm"].of("verify")]
+ check("s1", order == [s["What"] for s in verify], "the PM's list to verify is in the order of its dollars")
+ check("s1", not hp["owner"].of("verify"), "the owner's page has no row of the builder's list to verify")
+ for who in ("architect",):
+-    row_for_row(who, "verify", verify, lambda r, s: r.get("what") == s["What"] and r.get("where", "") == s["Where"] and r.get("note") == s["What to do"] and not r.get("figure"))
++    # A run's type is said as its trade writes it (contract 499P): "Duct 16 in × 8 in, assumed" and "Duct 6 in round, assumed" on the builder's list.
++    def drawn_as(what):
++        m = re.match(r"^Duct (\S+) in × (\S+) in, assumed$", what)
++        if m: return '%s" x %s" duct' % m.groups()
++        return {"Duct 6 in round, assumed": '6" round duct', "Cable 0.4 in round, assumed": "cable"}.get(what, what)
++    row_for_row(who, "verify", verify, lambda r, s: r.get("what") == drawn_as(s["What"]) and r.get("where", "") == s["Where"] and r.get("note") == s["What to do"] and not r.get("figure"))
+ price = re.search(r"^\s*PRICE\s+(\S+)", open(T + "/h-estimate.txt").read(), re.M).group(1)
+ got = [r.get("figure") for r in hp["owner"].of("price")]
+ # The estimate's price is marked since contract 482E; the owner's page says in words that it is not firm.
+diff --git a/demos/page/parties.cjs b/demos/page/parties.cjs
+index ac959b3..90abdcd 100644
+--- a/demos/page/parties.cjs
++++ b/demos/page/parties.cjs
+@@ -38,7 +38,8 @@ const point = async (name, what) => { try { await what(); } catch (e) { check(na
+         check('q1', work ? c.cold > 150 && c.hot > 40 && c.waste > 25 : c.cold + c.hot < 100, `${name} as it opens: ${c.cold} dots of cold water blue, ${c.hot} of hot red, ${c.waste} of waste green`);
+         if (work) {
+           const key = await page.evaluate(() => { const k = document.getElementById('key'); return k && !k.hidden && k.offsetWidth ? [...k.querySelectorAll('span')].filter((s) => !s.hidden).map((s) => [s.textContent, getComputedStyle(s.querySelector('b')).backgroundColor]) : []; });
+-          check('q2', ['Cold water', 'Hot water', 'Waste', 'Vent', 'Wiring'].every((w) => key.some(([n]) => n === w)) && new Set(key.map(([, c]) => c)).size === key.length, `the key reads ${key.map(([n]) => n)}`);
++          // Wiring and Conduit were on it until contract 499P, by the one conduit elbow priced under division 15; nothing electrical is on it now.
++          check('q2', ['Cold water', 'Hot water', 'Waste', 'Vent'].every((w) => key.some(([n]) => n === w)) && !key.some(([n]) => n === 'Wiring' || n === 'Conduit') && new Set(key.map(([, c]) => c)).size === key.length, `the key reads ${key.map(([n]) => n)}`);
+         }
+       }
+       await context.close();
+diff --git a/demos/page/trades.py b/demos/page/trades.py
+new file mode 100644
+index 0000000..394bb71
+--- /dev/null
++++ b/demos/page/trades.py
+@@ -0,0 +1,117 @@
++"""Contract 499P (demos/page.md, "The plumber's and the architect's page"): the points read off the pages and the requests as written."""
++import csv, html, os, re, sys
++
++T = sys.argv[1]
++FAILS = 0
++
++
++def check(point, ok, said):
++    global FAILS
++    FAILS += not ok
++    print("%s %s: %s" % ("PASS" if ok else "FAIL", point, said))
++
++
++class Page:
++    """The rows of a page in order, each with the head and the fold it stands under, and what is said beside them."""
++
++    def __init__(self, name):
++        path = "%s/%s" % (T, name)
++        text = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
++        at = text.find('<section class="')
++        self.html = text[at if at >= 0 else 0:]
++        self.rows, self.heads, self.said = [], [], []
++        head = fold = ""
++        for h3, title, said, attrs, inner in re.findall(r'<h3>(.*?)</h3>|<summary><b>(.*?)</b>|<p class="said">(.*?)</p>|<div class="row([^>]*)>(.*?)</div>', self.html, re.S):
++            if h3:
++                head = html.unescape(h3)
++                self.heads.append(head)
++            elif title:
++                fold = html.unescape(title)
++            elif said:
++                self.said.append(html.unescape(said))
++            elif attrs:
++                row = {k: html.unescape(v) for k, v in re.findall(r'data-cell="(\w+)">(.*?)</span>', inner, re.S)}
++                row.update(head=head, fold=fold)
++                self.rows.append(row)
++        self.words = " ".join(" ".join(r.values()) for r in self.rows) + " " + " ".join(self.said)
++
++    def of(self, name):
++        return next((r for r in self.rows if name in (r.get("what"), r.get("where", "").split(",")[0])), {})
++
++
++def request(name):
++    path = "%s/%s" % (T, name)
++    rows = list(csv.reader(open(path, encoding="utf-8-sig"))) if os.path.exists(path) else []
++    at = next((i for i, r in enumerate(rows) if r and r[0] == "Ref"), None)
++    return [] if at is None else [dict(zip(rows[at], r)) for r in rows[at + 1:] if len(r) == len(rows[at])]
++
++
++# t1
++plumbing, both, sample = Page("c-plumbing.html"), Page("c-15.html"), Page("h-15.html")
++check("t1", len(plumbing.rows) == 5 and not re.search(r"duct|conduit", plumbing.words, re.I), "the cabin's Plumbing: %d rows, 5 by hand" % len(plumbing.rows))
++check("t1", both.heads == ["15 Mechanical: Plumbing", "15 Mechanical: HVAC"], "the cabin's division 15, plumbing's $370.20 before HVAC's $10: %s" % both.heads)
++check("t1", len(both.rows) == 6 and any("1 electrical line" in s for s in both.said), "the cabin's conduit is on neither part and is said: %d rows, %s" % (len(both.rows), [s for s in both.said if "electrical" in s]))
++check("t1", sample.heads == ["15 Mechanical: HVAC", "15 Mechanical: Plumbing"], "the sample's division 15, HVAC having more: %s" % sample.heads)
++check("t1", len(sample.rows) == 147 and "service entrance" not in sample.words, "the sample's service entrance elbow is off it: %d rows, 148 less 1" % len(sample.rows))
++h = Page("h-plumbing.html")
++check("t1", bool(h.rows) and not re.search(r"duct|conduit|air handler|heat pump|register", h.words, re.I) and "water heater" in h.words, "the sample's Plumbing: %d rows, no duct, conduit or air handler" % len(h.rows))
++air = Page("h-hvac.html")
++check("t1", bool(h.rows) and len(h.rows) + len(air.rows) == 147, "Plumbing and HVAC together are division 15's: %d and %d" % (len(h.rows), len(air.rows)))
++
++# t2
++rows = request("c-15.csv")
++on = {r["Where"]: r["System"] for r in rows}
++check("t2", on.get("Kitchen sink") == "Cold water, Sanitary" and on.get("Laundry sink") == "Unknown", "the cabin's sinks: %r and %r" % (on.get("Kitchen sink"), on.get("Laundry sink")))
++san = [r["Where"] for r in request("c-sanitary.csv")]
++check("t2", san == ["pipe 3", "Kitchen sink"], "the cabin's request for Sanitary: %s" % san)
++page = [r.get("where", "").split(",")[0] for r in Page("c-sanitary.html").rows]
++check("t2", sorted(page) == ["Kitchen sink", "pipe 3"], "the cabin's page for Sanitary: %s" % page)
++on = {r["Where"]: r["System"] for r in request("h-15.csv")}
++check("t2", on.get("tub 1") == "Cold water, Hot water, Sanitary" and on.get("water heater") == "Cold water, Hot water", "the sample's tub 1 and water heater: %r and %r" % (on.get("tub 1"), on.get("water heater")))
++hot = [r["Where"] for r in request("h-hot.csv")]
++check("t2", all(x in hot for x in ("tub 1", "lavatory 1", "kitchen sink", "water heater")) and "water closet 1" not in hot, "the sample's request for Hot water has its fixtures, and no water closet: %d rows" % len(hot))
++
++# t3
++size = {r["Where"]: r["Size"] for r in rows}
++want = {"pipe 1": '1/2" pipe, copper, type L', "pipe 3": '3" pipe, material not said', "duct 1": '6" round duct, material not said'}
++check("t3", all(size.get(k) == v for k, v in want.items()), "the cabin's runs: %s" % {k: size.get(k) for k in want})
++size = {r["Where"]: r["Size"] for r in request("c-16.csv")}
++want = {"cable 1": "12/2 NM-B cable", "cable 2": "cable, gauge, conductors and kind not said"}
++check("t3", all(size.get(k) == v for k, v in want.items()), "the cabin's cables: %s" % {k: size.get(k) for k in want})
++size = {r["Where"]: r["Size"] for r in request("h-15.csv")}
++check("t3", size.get("cold to tub 1, elbow 1") == '1/2" elbow' and size.get("riser to the attic, elbow 1") == '12" x 8" elbow', "the sample's elbows: %r and %r" % (size.get("cold to tub 1, elbow 1"), size.get("riser to the attic, elbow 1")))
++short = plumbing.of("pipe 2").get("figure")
++check("t3", short == "1.02 LF", "the cabin's short piece: %r" % short)
++long = [r["figure"] for p in (plumbing, both, sample) for r in p.rows if re.search(r"\.\d{3,} LF", r.get("figure", ""))]
++check("t3", bool(sample.rows) and not long and "in round" not in sample.words + both.words, "no length of more than two places, nothing \"in round\": %s" % long[:3])
++receptacle = [r["Size"] for r in request("h-16.csv") if r["Where"] == "receptacle, kitchen"]
++check("t3", receptacle == ["Duplex receptacle, amperage and GFCI not said"], "the sample's receptacle: %s" % receptacle)
++
++# t4
++arch, h = Page("c-arch.html"), Page("h-arch.html")
++sizes = lambda p: {r.get("what"): r.get("size", "") for r in p.rows if r.get("size")}
++by = sizes(arch)
++want = {
++    "window 1": "W1, Casement, width 3'-0\", height 4'-0\", sill 3'-0\", head 7'-0\"",
++    "window 3": "W2, Picture, width 6'-0\", height 4'-0\", sill 3'-0\", head 7'-0\"",
++    "window 2": "W3, Casement, width 3'-0\", height 4'-0\", sill 3'-0\", head 7'-0\"",
++    "door 1": "D1, Entry, width 3'-0\", height 6'-8\", sill 0'-0\", head 6'-8\", hand not said",
++    "wall 1": "Outside, 6 in, length 30'-0\", height 8'-0\"",
++    "pipe 2": "1/2\" pipe, copper, type L, length 1'-0 1/4\"",
++}
++for name, size in want.items():
++    check("t4", by.get(name) == size, "%s: %s" % (name, by.get(name)))
++check("t4", arch.heads[:1] == ["Main, elevation 1'-6\""], "the cabin's level: %s" % arch.heads[:1])
++check("t4", any("1/4 in" in s and "SF" in s for s in arch.said), "the rule is said: %s" % [s for s in arch.said if "1/4" in s])
++first = [r for r in h.rows if r["head"].startswith("First floor")]
++marks = [r["size"].split(",")[0] for r in h.rows if r["fold"] == "Windows"]
++check("t4", len(marks) > 4 and sorted(marks) == sorted("W%d" % (i + 1) for i in range(len(marks))), "the sample's windows each have a mark of their own: %s" % marks[:6])
++twins = [r["size"] for r in first if r.get("what") == "west window"]
++check("t4", len(twins) == 2 and twins[0] != twins[1] and "width 5'-0\"" in twins[0] and "width 4'-0\", height 3'-6\"" in twins[1], "the two west windows of the first floor: %s" % twins)
++by = sizes(h)
++check("t4", by.get("hot to the kitchen sink, piece 1 of 3", "").startswith("pipe, size unknown, length "), "a pipe of no type: %r" % by.get("hot to the kitchen sink, piece 1 of 3"))
++check("t4", "area 614.7 SF" in by.get("living room", ""), "the living room, 614.7188 SF: %r" % by.get("living room"))
++drawn = " ".join(by.values())
++check("t4", bool(h.rows) and not re.search(r"\d ft|\d LF|\.\d\d+ SF|in round|, assumed", drawn), "nothing left in decimal feet: %s" % re.findall(r"\S+ \S*\d ft|\S+ LF|in round", drawn)[:4])
++
++sys.exit(1 if FAILS else 0)
+diff --git a/demos/yard.md b/demos/yard.md
+index ab45a39..fccc4ea 100644
+--- a/demos/yard.md
++++ b/demos/yard.md
+@@ -573,13 +573,13 @@ By hand:
+ - **y27, sheets.** Wall sheathing (20 x 9 + 12 x 8) x 1.05 / 32 = 9.0563, 10 sheets, 4x8, thickness not said, Unknown.
+   Subfloor: the L is 20 x 12 + 9 x 6 = 294 SF, with 660 SF 954 x 1.05 / 32 = 31.3031, 32 sheets, the same. Underlayment
+   294 / 32 = 9.1875, 10 sheets, 4x8, 23/32 in in its name, Known.
+-- **y28, the subs' rows.** A row a thing as before, for a bid is read back by it; its level and a run's size stand in the last
+-  two columns, Level and Size, so that a bid already held is set against the job as it was. Under them each size's feet: copper 18 on the first floor and 12 on the second, 30 in all; drain 6; round duct 10 and
++- **y28, the subs' rows.** A row a thing as before, for a bid is read back by it; its level and a run's size, as the trade writes
++  it (`3/4" pipe, copper, type L`; `6" round duct, material not said`), stand in the last two columns, Level and Size, so that a bid already held is set against the job as it was. Under them each size's feet: copper 18 on the first floor and 12 on the second, 30 in all; drain 6; round duct 10 and
+   14, 24; trunk 20. The page folds a run's rows by size and level with that level's feet, four rows under Plumbing and three
+   under HVAC, and "Base and trim" under finish carpentry, apart from the framing.
+ - **y29, y30, on this job, the sample and the assembled sample.** No row of 0. The rows of each thing bought add up, before a
+   whole number is taken, to the estimate's own lines of it; each scope of a sub's sheet to the estimate's. The CSV, the
+-  workbook and the page have the same rows.
++  workbook and the page have the same rows, but that the samples' one electrical line under division 15 is off its page (contract 499P).
+ - **y31, the money.** The job's own price written on every row of the assembled sample's sheet and brought in: the job cost
+   is what it was, to the cent.
+ 
+diff --git a/demos/yard.py b/demos/yard.py
+index a9a9328..6497185 100644
+--- a/demos/yard.py
++++ b/demos/yard.py
+@@ -113,7 +113,8 @@ check("y27", got["Wall sheathing"] == [("10", "sheet", "4x8, thickness not said"
+ # ---- y28. The subs' rows ----
+ sub, under = table("small-sub15", "Ref")
+ got = [("%s, %s" % (r["Where"], r.get("Level")), r["Quantity"], r.get("Size")) for r in sub]
+-C, D, R, K = "Copper, type L, 3/4 in", "PVC drain, 3 in", "Round duct, 6 in", "Trunk, 12 x 8 in"
++# As the trade writes them since contract 499P: "Copper, type L, 3/4 in", "PVC drain, 3 in", "Round duct, 6 in" and "Trunk, 12 x 8 in" before.
++C, D, R, K = '3/4" pipe, copper, type L', '3" pipe, PVC drain', '6" round duct, material not said', '12" x 8" duct, Trunk, material not said'
+ want = [("pipe 1, First floor", "10", C), ("pipe 2, First floor", "8", C), ("pipe 1, Second floor", "12", C), ("pipe 3, First floor", "6", D), ("duct 1, First floor", "10", R), ("duct 1, Second floor", "14", R), ("duct 2, First floor", "20", K)]
+ check("y28", got == want, "a sub's rows: %s" % got)
+ want = ["By size: Piping, installed: %s: First floor 18 LF, Second floor 12 LF; 30 LF in all" % C, "By size: Piping, installed: %s: First floor 6 LF; 6 LF in all" % D, "By size: Ductwork, installed: %s: First floor 10 LF, Second floor 14 LF; 24 LF in all" % R, "By size: Ductwork, installed: %s: First floor 20 LF; 20 LF in all" % K]
+@@ -187,5 +188,8 @@ for job in ("small", "sample", "assembled"):
+         cells = ("Ref", "Where", "Note", "Level", "Size")
+         same = [[r.get(c) for c in cells] for r in rows] == [[r.get(c) for c in cells] for r in lens] and "Level" in (rows or [{}])[0]
+         whose = lambda r: r["Where"] if r["Where"].endswith(r.get("Level") or "") else "%s, %s" % (r["Where"], r["Level"])
+-        check("y30", same and on == sorted((r["Scope"], whose(r), r["How sure"]) for r in rows), "%s, division %s: the same %d rows in the workbook and on the page (%d)" % (job, d, len(rows), len(on)))
++        # Contract 499P: nothing electrical is on the page of division 15. The samples' service entrance has one elbow priced there: 147 of 148.
++        off = [r["Where"] for r in rows if d == "15" and r["System"] == "Power"]
++        check("y30", off == (["service entrance, elbow 1"] if d == "15" and job != "small" else []), "%s, division %s: off the page, being electrical: %s" % (job, d, off))
++        check("y30", same and on == sorted((r["Scope"], whose(r), r["How sure"]) for r in rows if r["Where"] not in off), "%s, division %s: the same %d rows in the workbook and on the page (%d)" % (job, d, len(rows), len(on)))
+ sys.exit(1 if fails else 0)
+diff --git a/demos/yard.sh b/demos/yard.sh
+index 0ce2c8d..a048bac 100755
+--- a/demos/yard.sh
++++ b/demos/yard.sh
+@@ -558,7 +558,7 @@ wait
+ SAID="$(python3 -I demos/yard.py "$B" 2>&1)" || true
+ echo "$SAID"
+ FAILS=$((FAILS + $(grep -c '^FAIL' <<<"$SAID" || true)))
+-[ "$(grep -c '^PASS\|^FAIL' <<<"$SAID")" = 45 ] || fail "y24 to y30" "the reading stopped short: $(tail -n 1 <<<"$SAID")"
++[ "$(grep -c '^PASS\|^FAIL' <<<"$SAID")" = 51 ] || fail "y24 to y30" "the reading stopped short: $(tail -n 1 <<<"$SAID")"
+ # The job's own price written on every row of the sheet and brought in: the money is as it was, to the cent.
+ python3 -I - "$B/assembled-est.csv" "$B/assembled-yard.csv" "$B/filled.csv" <<'PY'
+ import csv, re, sys
