@@ -20,7 +20,8 @@ fn known() -> Entered<'static> {
 }
 
 /// The sheet as a yard had it before contract 469Y: the studs and rafters that now stand a row a size, on one row again
-/// with their pieces added up and no size said. The new sheet's own way back is demos/yard.sh, y31.
+/// with their pieces added up and no size said: for the points that ask of a row's total or count the rows (v1, v2, v7, v8).
+/// Every other point reads the sheet as it is written now.
 fn one_row_each(sheet: Vec<Vec<String>>) -> Vec<Vec<String>> {
     let mut out: Vec<Vec<String>> = Vec::new();
     for mut r in sheet {
@@ -37,7 +38,7 @@ fn one_row_each(sheet: Vec<Vec<String>>) -> Vec<Vec<String>> {
 }
 
 fn to_quote(job: &mut Job) -> Vec<Vec<String>> {
-    one_row_each(export::values(&export::lens_out(job, Lens::Supplier)))
+    export::values(&export::lens_out(job, Lens::Supplier))
 }
 
 fn heading_row(sheet: &[Vec<String>]) -> usize {
@@ -101,7 +102,7 @@ fn total_at_a_tenth_over(p: f64, q: f64) -> String {
 /// "Price".
 fn totals(job: &mut Job) -> Vec<Vec<String>> {
     let own: Vec<(String, f64)> = tables::prices_out(job).into_iter().skip(1).filter(|r| r.len() > 3 && r[3].is_empty() && !r[2].is_empty()).map(|r| (r[0].clone(), r[2].parse::<f64>().unwrap())).collect();
-    let mut sheet = to_quote(job);
+    let mut sheet = one_row_each(to_quote(job));
     let h = heading_row(&sheet);
     let at = sheet[h].len() - 1;
     sheet[h][at] = "Price".into();
@@ -163,7 +164,7 @@ fn v2_with_no_price_of_the_jobs_it_is_compared_with_the_yards_middle() {
     // 389 x $6.85 + the sheathing's 8 lines, 86.0346 sheets at $21.40, $1,841.14 (contract 452B2) = $4,505.79 left out, on 18 lines.
     let (mid, left) = cost(&mut job);
     assert!(near(before.unwrap() - mid.unwrap(), 4_505.79) && left == 18, "{mid:?} {left}");
-    let sheet = sheet_with(&mut job, "", None, &[("Stud, 2x6", "2933.06", ""), ("Wall sheathing", "22.00", "")]);
+    let sheet = one_row_each(sheet_with(&mut job, "", None, &[("Stud, 2x6", "2933.06", ""), ("Wall sheathing", "22.00", "")]));
     let b = bring(&mut job, &sheet, false).unwrap();
     assert_eq!(b.held, ["Stud, 2x6: $2,933.06/EA is 413 times the yards' $7.10/EA; it reads like the row's total (389 x $7.54)"]);
     assert_eq!(b.done, ["Wall sheathing: $22.00/sheet"]);

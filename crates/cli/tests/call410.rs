@@ -21,12 +21,12 @@ fn sample(tag: &str) -> PathBuf {
     std::fs::create_dir_all(&dir).unwrap();
     ok(&dir, &["sixteen", "j.json", "--assembled"]);
     ok(&dir, &["export", "supplier", "j.json", "quote.csv"]);
-    one_row_each(&dir);
     dir
 }
 
 /// The sheet as a yard had it before contract 469Y: the studs and rafters that now stand a row a size, on one row again
-/// with their pieces added up and no size said. The new sheet's own way back is demos/yard.sh, y31.
+/// with their pieces added up and no size said: for the point that asks of a row's total (y4). Every other point reads
+/// the sheet as it is written now.
 fn one_row_each(dir: &Path) {
     let text = std::fs::read_to_string(dir.join("quote.csv")).unwrap();
     let mut out: Vec<(String, f64, String)> = Vec::new();
@@ -206,6 +206,7 @@ fn u20_a_unit_with_a_full_stop_comes_back_in_the_programs_own_price_list() {
 fn y4_a_far_price_is_held_and_said_and_taken_only_with_take_far() {
     // Studs at their row's total, 389 x $7.54 = $2,933.06 (demos/unitprice.md u21), and wall sheathing at $22.00.
     let dir = sample("held");
+    one_row_each(&dir);
     typed_many(&dir, &[("Stud, 2x6", "2933.06"), ("Wall sheathing", "22.00")]);
     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
     let lines: Vec<&str> = said.lines().collect();

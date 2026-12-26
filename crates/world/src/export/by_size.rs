@@ -18,6 +18,10 @@ use crate::{Job, Kind, Len, Measure};
 
 const SIZE_NOT_SAID: &str = "size not said";
 const LENGTH_NOT_SAID: &str = "length not said";
+const WASTE_LENGTH: &str = "length not said: the waste";
+const THICKNESS_NOT_SAID: &str = "thickness not said";
+const SHEET_NOT_SAID: &str = "sheet size not said";
+const OVER_LONGEST: &str = "over 20 ft: ask the yard";
 const BY_THE_FOOT: &str = "by the foot: the job has its length, not its pieces";
 const TO_VERIFY: &str = " to verify on site";
 /// The longest a yard is asked for without a word: past it the row says to ask.
@@ -109,6 +113,56 @@ pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
         }
     }
     out
+}
+
+/// A row of the yard's sheet as the job has it now, for reading one back (contract 469Y2).
+pub(crate) struct Asked {
+    pub what: String,
+    pub unit: String,
+    /// The size as the sheet writes it; empty where its row says none.
+    pub size: String,
+    /// What the row's lines come to, before a whole number is taken: what a price is multiplied by.
+    pub quantity: f64,
+    pub opening: bool,
+}
+
+impl Asked {
+    /// The quantity the sheet writes for it.
+    pub fn as_written(&self) -> String {
+        view::num(super::bought_whole(self.quantity, &self.unit).0)
+    }
+}
+
+/// The rows the yard's sheet of the job asks a price on: those with a quantity.
+pub(crate) fn asked(job: &mut Job) -> Vec<Asked> {
+    let est = view::estimate(job);
+    let quantity = |r: &Row| r.lines.iter().filter_map(|l| l.priced.value).sum::<f64>();
+    rows(job, &est)
+        .into_iter()
+        .map(|r| Asked { quantity: quantity(&r), what: r.what, unit: r.unit, size: r.size.map(|s| s.0).unwrap_or_default(), opening: r.opening })
+        .filter(|a| super::bought_whole(a.quantity, &a.unit).0 != 0.0)
+        .collect()
+}
+
+/// A size as two are compared, however its marks were typed: `8' 0" wall` is `8'-0" wall`.
+pub(crate) fn plain_size(size: &str) -> String {
+    let spaced: String = size.to_lowercase().chars().map(|c| if c.is_alphanumeric() || matches!(c, '/' | '.') { c } else { ' ' }).collect();
+    spaced.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The size a row of the yard's sheet says it is of, first in its Note, in the words `lumber` and `sheet` write; None where
+/// the Note begins with something else, as on every sheet written before the rows were by size.
+pub(crate) fn size_on(note: &str) -> Option<&str> {
+    let first = note.split(';').next()?.trim();
+    let figure = |s: &str| s.parse::<f64>().is_ok();
+    let is_one = |part: &str| {
+        [SIZE_NOT_SAID, LENGTH_NOT_SAID, WASTE_LENGTH, OVER_LONGEST, THICKNESS_NOT_SAID, SHEET_NOT_SAID, "treated"].contains(&part)
+            || by(part).is_some()
+            || part.strip_suffix(" ft").is_some_and(figure)
+            || part.strip_suffix(" wall").is_some_and(|h| h.contains('\'') && h.starts_with(|c: char| c.is_ascii_digit()))
+            || thickness(part).is_some_and(|t| t == part)
+    };
+    (!first.is_empty() && first.split(", ").all(is_one)).then_some(first)
 }
 
 fn one_unit(a: &str, b: &str) -> bool {
@@ -326,7 +380,7 @@ impl Held {
         for feet in its {
             let bought = stock(*feet);
             let over = *feet > LONGEST_FT + NEAR_FT;
-            let size = if over { "over 20 ft: ask the yard".to_string() } else { format!("{} ft", view::num(bought)) };
+            let size = if over { OVER_LONGEST.to_string() } else { format!("{} ft", view::num(bought)) };
             let its_part = if by_foot { quantity * feet / all } else { times as f64 };
             let rank = if over { LONGEST_FT + 1.0 } else { bought };
             let mut line = with(l, its_part);
@@ -351,7 +405,7 @@ impl Held {
         // What waste adds is of no one length.
         let counted = its.len() as f64 * times as f64;
         if !by_foot && quantity - counted > 1.0e-6 {
-            out.push(part(&format!("{LENGTH_NOT_SAID}: the waste"), Status::Unknown, f64::MAX, with(l, quantity - counted)));
+            out.push(part(WASTE_LENGTH, Status::Unknown, f64::MAX, with(l, quantity - counted)));
         }
         out
     }
@@ -363,7 +417,7 @@ impl Held {
         if thickness(what).is_none() {
             said.push(thickness(&l.description).unwrap_or_else(|| {
                 sure = Status::Unknown;
-                "thickness not said".into()
+                THICKNESS_NOT_SAID.into()
             }));
         }
         if sheet_size(what).is_none() {
@@ -374,7 +428,7 @@ impl Held {
                 sheet_size(&o.factor.source)
             }).unwrap_or_else(|| {
                 sure = Status::Unknown;
-                "sheet size not said".into()
+                SHEET_NOT_SAID.into()
             }));
         }
         // The sheet, then how thick: "4x8, 7/16 in".
@@ -528,6 +582,18 @@ mod tests {
         for (feet, bought) in [(2.0, 8.0), (8.0, 8.0), (8.01, 10.0), (11.9, 12.0), (12.0000001, 12.0), (18.5, 20.0), (20.0, 20.0)] {
             assert_eq!(stock(feet), bought, "{feet} ft");
         }
+    }
+
+    #[test]
+    fn a_size_is_read_back_from_the_note_and_nothing_else_is_taken_for_one() {
+        for size in ["8'-0\" wall", "8'-1 1/2\" wall", "16 ft", "over 20 ft: ask the yard", "size not said, 8 ft", "2x10, 12 ft", "4x8, 7/16 in", "4x8, thickness not said", "treated", "length not said: the waste"] {
+            assert_eq!(size_on(&format!("{size}; includes 10 % waste")), Some(size));
+        }
+        for note in ["", "includes 10 % waste", "12 pieces", "3.4 roll worked out", "by the foot: the job has its length, not its pieces", "4 walls: a count is whole", "in stock"] {
+            assert_eq!(size_on(note), None, "{note}");
+        }
+        assert_eq!(plain_size("8' 0\" Wall"), plain_size("8'-0\" wall"));
+        assert_ne!(plain_size("8.5 ft"), plain_size("85 ft"));
     }
 
     #[test]

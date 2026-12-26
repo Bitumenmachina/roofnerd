@@ -366,3 +366,17 @@ the same $1,034.02 (u2a, u8a, u8b, u9a, u9b, u12b, u13, u16b, u17, u18a, u21c, u
   `crates/world/tests/call410y4.rs` v7.
 - u24: 2,664.65 + 1,841.14 = **4,505.79** left out (4,418.09); the sheathing back at $22.00, 86.0346 sheets, line by line
   **+1,892.76** (+1,802.62).
+
+## Contract 469Y2 (call 495, ruling 7): the sheet as it is written now
+
+The studs stand on three rows since contract 469Y: 10 at an 8 ft wall, 195 at 9 ft, 184 at 10 ft, 389 as before. `demos/unitprice.sh`
+types on that sheet as it is written, one price on each of the three, and every figure above stands: u9, u10, u16, u20, u22b,
+u22c, u27, u29. The points that ask of a row's total (389 x a price) or count the rows still read the sheet a yard had before
+(`before.csv`): u2, u5, u8a, u11, u15, u21, u23, u24, u28.
+
+- **u18c, the quantity changed on one of the three.** 12 typed for the 10 at 8 ft, $7.00 on all three: one note, `Stud, 2x6,
+  8'-0" wall: the sheet says 12 EA; the job has 10 EA: the quantity is the job's; the price is taken`; the price said once,
+  `Stud, 2x6: $6.85/EA becomes $7.00/EA`; the job cost moves by 389 x $0.15 = +$58.35, to **$355,052.18**.
+- One price on sizes of different quantities is no row's total: $67.82 on all three (u9) is `twice it or more`, though 10 x
+  $6.85 is within a dollar of it.
+- Prices that differ by size are worked in `demos/yard.md`, y32 on.
