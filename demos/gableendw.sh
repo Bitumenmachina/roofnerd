@@ -101,7 +101,7 @@ import csv, sys
 rows = [r for r in csv.DictReader(open(sys.argv[1])) if r["Line"] == "Lap siding" and r["Element"] == "wall 4"]
 assert rows, "no lap siding line on the west wall"
 q = sum(float(r["Quantity"]) for r in rows if r["Quantity"] != "")
-print("    lap siding on the west wall: by hand, on the outside face 16.5 LF (call 464), 148.5 + 40.2188 = 188.7188 SF, 207.59 with 10 % waste (contract 452B2), the estimate says %.2f" % q)
+print("    lap siding on the west wall: by hand, on the outside face 16.5 LF (call 464), 148.5 + 40.2188 = 188.7188 SF, 207.59 with 10 %% waste (contract 452B2), the estimate says %.2f" % q)
 if "%.2f" % q != "207.59":
     print("FAIL: the west wall's lap siding is not 207.59 SF"); sys.exit(1)
 PY
