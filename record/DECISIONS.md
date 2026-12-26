@@ -24062,3 +24062,101 @@ first, and it is what this builds. A table edited in place comes
 after the demo's five seats have used the first.
 
 Held for 473M (the two sheets are in `clusters.rs`).
+
+## Call 499: three judgments read and ruled; two window checks mended; the ceiling light ported (2026-12-26)
+
+**What was run.** On 5ccf93c8 the commit's check passed ("committed:
+PASS", 208 test runs) and the window lock's check, red in the whole
+check of call 496 beside the lead's own build, passes 8 of 8 run
+alone: every line of the whole check on 5ccf93c8 is green. On
+11250c65 `moneyw` passed on its first run with the roof line of call
+496. `fixes209w` and `gableendw` failed twice each on a stale
+expectation; both are mended below and were run again (STATUS.md has
+the result).
+
+**Two expectations moved.**
+
+1. `demos/fixes209w.sh` section 7 asks whether a card is still drawn
+   where one stood. It compared the card's box with "the ground to its
+   right"; the card stands top centre now and the Layers panel is open
+   to its right, so it compared a plan with a panel. The check is the
+   same check: the card's box, from the map's `message` row, against
+   ground of the same picture. The ground is now found by the map of
+   the quiet moment (its `float` rows): the nearest piece beside the
+   box that no panel stands on, right, left, above, below. The
+   thresholds stay (12 of 255, spread 12). Tried on the pictures in
+   hand: with no card 0.7 and 7.3; with a card standing 19.0 and 37.9.
+   The check that the map holds no `message` row stays as it was.
+2. `demos/gableendw.sh` held the west wall's panel at "Gable 40.00
+   SF". The panel says the model's figure, 40.2188 (40 on the line and
+   0.2188 beyond it, on the outside face, call 464), as the takeoff
+   and the script's own hand figures already did: 40.22 SF.
+
+**Contract 493F (the ceiling light is BIMCraft's).** One form ported,
+six kept with the reason for each. A ported form has the blocks its
+source has: (a) the Shapes table loses one row (the light was 3 rows,
+BIMCraft's is 2), and the counts that hold it move by one; (b)
+`demos/devices.sh` asked "at least 3 blocks" of every device, which
+was our own floor for our own shapes: a ported form is held to its
+source's count exactly, ours to at least 3; (c) the counts of forms
+in the code's comments and in CLAUDE.md are eleven BIMCraft's and
+sixteen ours.
+
+**The three judgments** (`record/research/judgment-bid6-1226.md`,
+`judgment-four-1226.md`, `judgment-parties-1226.md`). The arithmetic
+held in all three. What was found is true and is mended by contract:
+
+| Contract | What |
+|---|---|
+| 499B | a bid back: "w/ above" with nothing above, a subtotal row, the level in a row's name, "nothing is filled in", money to the cent, a price per another unit, words beside the name, the decision recorded |
+| 499R | a roof and its walls: one reach for every reader, an L roof, two roofs, no wall under any side |
+| 499M | mounting heights: a changed height's source, a thing too tall for its row, a row for an item, AFF |
+| 499C | a copy back: a line added or taken off said so, a material swapped, who, both changed, an added thing described and priced or not, clashes before and after |
+| 499O | the homeowner's page: the 35, what is bought; the recap's allowances |
+| 499P | the plumber's and the architect's page; a type by its name; one window changed |
+| 469Y2 (out) | the yard's sheet: a price a size, the header's sticks, Known beside to verify, quantities to four places, the builder's notes |
+
+**Ruled here.**
+
+- *Beside the name on a bid* (bid6, 7): call 481 point 2 stands as
+  written. What may follow a name unmarked is a company's ending;
+  anything else marks the bid. A list of words to catch was the wrong
+  way round.
+- *"35 items not priced yet"* (parties, 5): call 482 point 8 chose
+  those words and they read as money still to come. They are things
+  to check that carry no dollars: "35 more to check; no cost is tied
+  to them".
+- *A mounting row for an item* (four, 3.4): the table's key was a form
+  so that a starter row covers every receptacle. A row may also name
+  an item, and the item's row wins. Call 497's four rows stay.
+- *Where a roof's height is taken at the wall* (four, 2.6). Searched:
+  the trade's measure is the height above plate, plumb from the top
+  outside edge of the plate to the rafter's top edge (JLC, "Framing to
+  a fixed elevation"). A roof meets its walls where its plane, at the
+  walls' outside face, stands at the walls' top plus that height; with
+  none said it is 0 and Assumed. The eave's edge is then lower than
+  the plate by the overhang times the pitch, which is what a framer
+  types as the fascia height. Call 496's rule compares the eave edge
+  with the walls' top and is wrong by that much for any roof with an
+  overhang. This moves the sample house's roof and so its sums: it is
+  built with the sample's one move (contract 488F), not before.
+- *What a copy carries* (parties, 8). Searched: to disclose one
+  subcontractor's or supplier's price to its competitor is bid
+  shopping, which AGC, ASA and ASC jointly called abhorrent (1995) and
+  ASPE's code calls unethical. A copy made for a party therefore
+  carries no other party's prices or bids, and not the builder's unit
+  costs, overhead and profit, unless the builder asks for them; `copy`
+  says what goes with it. The whole job still travels (call 379):
+  every thing, quantity and line. What comes back is matched to the
+  priced job by contract 499C's rows. Contract 499Y, written when 499C
+  is in (one file).
+- *A homeowner chooses on the page* (parties, 14): a feature;
+  `record/PROPOSALS.md` 53.
+- *What a yard cannot quote without the drawings* (four, 4.4): species
+  and grade, R value, concrete's strength, a section for trim. They
+  are the starter's rows and go with 488F.
+
+**Looked at, not yet decided:** `tools/check.sh --window` is said by
+493F's builder never to run the window crate's own tests (a `--lib`
+refused for a crate with no library). It is checked next with the
+program built, red first.

@@ -543,3 +543,14 @@ connection to write it (the page's 3D drawing is carried in the page or the rule
 call 300 is written to first). It reads; it does not change the job: what comes
 back is proposal 51. Not built. Put to Patrick as Q46; the working assumption is
 that it is built after the clean-up.
+
+## 53. A homeowner chooses on the page (2026-12-26, call 499)
+
+The homeowner's page says a price and, after contract 499O, what is
+being bought. It offers no choice: the only way to pick another finish
+is a verb at the command line on a copy of the whole job. Proposed:
+where the builder has priced more than one finish for a thing (siding,
+roofing, a floor), the page shows them with the difference in price
+and the homeowner marks one; the mark comes back as a change of the
+copy (proposal 51, contract 499C) and is taken or not by the builder.
+The page still opens no connection. Not built; scope is Patrick's.

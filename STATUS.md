@@ -21,12 +21,19 @@ it for what it takes away, rules and commits.
   demonstrations run on clean clones, every picture read by seat
   (`record/research/window-read-1226.md`).
 - **Out, building:** the next step and its count (473M); a partition taken
-  off as one (475W); seven forms compared with BIMCraft's (493F); the estimate
-  window's figures (490E); a picked thing shows its figures (472F); a yard
-  prices each size (469Y2); drawn as it is priced (496D).
+  off as one (475W); the estimate window's figures (490E); a picked thing
+  shows its figures (472F); a yard prices each size (469Y2, with what two
+  judges found on the yard's sheet); drawn as it is priced (496D); a run's
+  fitting and its size (496T); everything out of and into the window (498X);
+  and the six of call 499, from three fresh judges: a bid back (499B), a roof
+  and its walls (499R), mounting heights (499M), a copy back (499C), the
+  homeowner's page (499O), the plumber's and the architect's page (499P).
+- **Handed back, to join:** seven forms compared with BIMCraft's, the ceiling
+  light ported (493F; call 499 has its rulings).
 - **Written, held for a file to come free:** what the program says (490S); a
   wall's size on the drawing (495L); a legend (495K); one count of what the
-  price leaves out (495N); a run's fitting and its size (496T); 464W (two
+  price leaves out (495N); a small window (498S); what a copy carries of the
+  builder's costs and of other parties' prices (499Y, to write); 464W (two
   pieces), 465W (four). **To write:** 488F with the samples' one move; the
   tables in the window; the window at a small size.
 
@@ -57,13 +64,24 @@ judged fresh.
 
 - **Nothing since f6bc88ed is accepted.** Everything since is a checkpoint,
   and the seven of calls 496 and 497 were each run only for what they touch.
-  The whole check on 5ccf93c8 passed every line but one, "window lock", with
-  the lead's own build running beside it (call 496): it is to be run again
-  alone. The commit's check has not finished on any commit since f6bc88ed.
+  5ccf93c8 passed the whole check and the commit's check (call 499); the
+  seven joined since have not had either.
 - **The window demonstrations** (call 495): on dd192515, 60 of 66 passed on
   their first run and one on its second (`roomlinew`, not explained); five
-  failed on a stale line of their own script, four since mended and not yet
-  run again, `fixes209w` not mended. None has been run on this tip.
+  failed on a stale line of their own script. All five are mended; three
+  have passed here on 11250c65 (below), and a cloud runner has the rest of
+  the tip's runs. No full pass on one commit since f6bc88ed.
+- **What three fresh judges found** (call 499; arithmetic held in all three):
+  a copy coming back does not say what it changed (a material swapped reads
+  as an "order factor", a line taken off as a "wainscot" changed, nobody is
+  named, a plumber's new run comes back unpriced and clashing with no word);
+  a copy sent to a yard holds the builder's costs and the other yards'
+  quotes; the homeowner's page says "35 items not priced yet" of things that
+  are only to be checked; a bid with a subtotal row is stopped; an overhang of
+  3 ft 10 in or more turns the eave's check off; a panel taller than its row
+  is set on the floor and reads Known; a roof's height is compared at the
+  eave's edge where the trade takes it at the plate. Each is a contract out,
+  or ruled and waiting (call 499).
 - **What the eight runners read from the seats** (call 495; each is a piece
   named above): figures cut off at the left of the estimate window's boxes;
   messages cut mid-sentence and two that disagree; two counts of what is not
@@ -78,8 +96,9 @@ judged fresh.
 - **Seven of our forms were written where BIMCraft has its own** (call 494): a
   sink, a shower, a panelboard, a receptacle, a switch and two lights. Call 233
   searched one file and said it had none. 493F compares and ports.
-- **The bid** (call 481): its mends are in and not judged. Not to be shown to a
-  subcontractor until a fresh judge has tried it.
+- **The bid** (call 481): judged a sixth time (call 499): most of the fifth's
+  eleven are mended; nine new things found (499B, out). Not to be shown to a
+  subcontractor until they are in and judged.
 - **A party's page** (call 482): sizes are in, and the yard's rows go out by
   size (469Y, not judged); a yard's price for each size is not yet read
   (469Y2, out). The roofer's roof reads as glass.
@@ -123,7 +142,7 @@ judged fresh.
 
 - **Accepted, on f6bc88ed (2026-12-21):** the whole check PASS (1,728 tests), the
   commit's check PASS, each of the 58 window demonstrations has a pass (call 447).
-  It is the last commit that passed the commit's check.
+  It is the last commit with all three.
 - **A cloud runner, on a fresh copy of 1201ff5a:** every line of the README worked
   (`record/research/cleanclone-check-1225.md`).
 - **The lead, on dc6cd915 (2026-12-25): `tools/check.sh` whole, PASS**, the last
@@ -136,14 +155,22 @@ judged fresh.
   (the model 1,208, the command line 190, sheets 12, the BIM file 151, roofing
   122, plans 241, files 11, bodies 84); 116 command-line demonstrations, none
   failed; gates, licences and the port map pass; the sample 4ef18e97639121c1.
-  **One line failed: "window lock"**, with a build of the lead's running
-  beside it. The commit's check on it is still running.
+  One line failed, "window lock", with a build of the lead's running beside
+  it; run alone afterwards on the same commit it passes 8 of 8. **The
+  commit's check on 5ccf93c8: PASS** (208 test runs). It is the last commit
+  that passed both.
 - **The lead, in a second copy, the seven of calls 496 and 497** as they were
   joined (9a225c03 with three, 3f651a29 with three, f6706b66 with one): the
   build each time; the tests each touches (all 267 of the window's crate on
   the second join); 27 command-line demonstrations between them; the port
   map (610 items). All pass. Not the whole check, and no window run.
-- **Window demonstrations on this tip: none run yet.**
+- **Window demonstrations on 11250c65, here:** `moneyw` passed on its first
+  run (the roof's line of call 496); `fixes209w` and `gableendw` failed twice
+  on stale lines, were mended (call 499) and each passed on its first run.
+  Nine more are with a cloud runner.
+- **Three cloud judges on 11250c65** (call 499): the bid a sixth time, four
+  command-line pieces, one file for every party. Notes in
+  `record/research/judgment-*-1226.md`.
 - **Eight cloud runners on clean clones of dd192515** (call 495): the README
   installed as written eight times, first build 10 to 15 minutes on four
   cores; 66 window demonstrations, 60 passed first run, `roomlinew` on its
@@ -180,12 +207,12 @@ None is complete with evidence on one commit. The review's finding, then the lea
 By what a person would see wrong first. Each mend is proved red first, and each
 hand-back is read for what it takes away before it is committed.
 
-1. Join the pieces out as they come (473M, 475W, 493F, 490E, 472F, 469Y2,
-   496D), each read for what it takes away, built and tested with the others.
-2. Issue each held piece as its files come free (490S, 495L, 495K, 495N, 496T,
-   464W, 465W): they are what the eight runners saw wrong.
-3. Run the mended window scripts here and mend `fixes209w`; the window lock's
-   check alone.
+1. Join the pieces out as they come (493F first; then the fourteen out), each
+   read for what it takes away, built and tested with the others.
+2. Issue each held piece as its files come free (490S, 495L, 495K, 495N, 498S,
+   499Y, 464W, 465W).
+3. Whether the whole check's `--window` runs the window's own tests (493F's
+   builder says not): proved red, then mended.
 4. The whole check, the commit's check and every window demonstration on one
    commit; a second reading of the pictures by seat.
 5. The samples' one move: `sixteen` becomes the assembled house.

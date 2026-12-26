@@ -95,17 +95,29 @@ print(total, pieces)
 PY
 }
 # How different the place where a card stood is from the ground beside it: a card there is not the ground.
-# (call 268, point 2) The place is the card's own box, taken from the map's `message` row at a moment when a card stands; the dock of tools
-# stands at the lower left now, and a box written as a corner of the window lands on it.
-corner_card() { python3 -I - "$1" $2 $3 $4 $5 <<'PY'
+# (call 268, point 2; call 499) The place is the card's own box, taken from the map's `message` row at a moment when a card stands. The
+# ground beside it is the nearest piece of the window, of the card's size where there is room, that no panel stands on by the map of the
+# quiet moment (its `float` rows): to the right, to the left, above, below, in that order. The card stands at the top now and the Layers
+# panel may be open to its right; a place written as "to the right" compared the plan with that panel.
+corner_card() { python3 -I - "$1" "$2" $3 $4 $5 $6 <<'PY'
 import sys
 from PIL import Image
 import numpy as np
 a = np.asarray(Image.open(sys.argv[1]).convert("L")).astype(float)
-x, y, w, h = (int(float(v)) for v in sys.argv[2:6])
-card = a[y:y + h, x:x + w]            # where the card stood
-beside = a[y:y + h, x + w + 20:x + 2 * w + 20]  # the same size of what is beside it
-print(f"{abs(card.mean() - beside.mean()):.1f} {card.std():.1f}")
+H, W = a.shape
+x, y, w, h = (int(float(v)) for v in sys.argv[3:7])
+floats = [[float(v) for v in r[2:6]] for r in (l.rstrip("\n").split("\t") for l in open(sys.argv[2], encoding="utf-8")) if r[0] == "float" and len(r) >= 6]
+def clear(bx, by, bw, bh):
+    if bx < 0 or by < 0 or bx + bw > W or by + bh > H or bw < 40 or bh < 24: return False
+    return not any(bx < fx + fw and fx < bx + bw and by < fy + fh and fy < by + bh for fx, fy, fw, fh in floats)
+up = min(h, y - 16)
+for name, box in (("to-its-right", (x + w + 20, y, w, h)), ("to-its-left", (x - w - 20, y, w, h)), ("above-it", (x, y - 8 - up, w, up)), ("below-it", (x, y + h + 20, w, h))):
+    if clear(*box): break
+else:
+    print("none 0 0"); sys.exit(0)
+bx, by, bw, bh = box
+card, beside = a[y:y + h, x:x + w], a[by:by + bh, bx:bx + bw]
+print(f"{name} {abs(card.mean() - beside.mean()):.1f} {card.std():.1f}")
 PY
 }
 
@@ -214,9 +226,10 @@ box="$(awk -F'\t' '$1=="message" {printf "%d %d %d %d", $3, $4, $5, $6; exit}' "
 [ -n "$box" ] || { echo "FAIL: the map has no message card at picture 01, so there is no card's place to read"; exit 1; }
 quiet=07; [ -s "$OUT/b/$quiet-model.png" ] && [ "$OUT/b/$quiet-model.png" -nt "$T/stamp-b" ] || { echo "FAIL: no picture 07 (nothing said) from this run"; exit 1; }
 if grep -q $'^message\t' "$T/map-b-$quiet.txt"; then echo "FAIL: the map still has a message card at picture 07, where nothing is to be said"; exit 1; fi
-read -r diff sd <<<"$(corner_card "$OUT/b/$quiet-model.png" $box)"
-echo "    where the card stood (picture $quiet, no message on the map) differs from the ground beside it by $diff of 255 (spread $sd): no card"
-python3 -I -c "import sys; sys.exit(0 if float('$diff') < 12.0 and float('$sd') < 12.0 else 1)" || { echo "FAIL: something is still drawn at the lower left with nothing said there"; exit 1; }
+read -r side diff sd <<<"$(corner_card "$OUT/b/$quiet-model.png" "$T/map-b-$quiet.txt" $box)"
+[ "$side" != none ] || { echo "FAIL: no ground clear of every panel beside the place where the card stood, so there is nothing to set it against"; exit 1; }
+echo "    where the card stood (picture $quiet, no message on the map) differs from the ground ${side//-/ } by $diff of 255 (spread $sd): no card"
+python3 -I -c "import sys; sys.exit(0 if float('$diff') < 12.0 and float('$sd') < 12.0 else 1)" || { echo "FAIL: something is still drawn where the card stood with nothing said there"; exit 1; }
 echo
 echo "== 6. The red dashed line: a pipe with no size. Not red until the certainty layer is on; under the Plumbing switch; listed so =="
 "$P" takeoff "$T/b/house.json" | grep -F "size unknown" | head -2 | sed 's/^/    | the model lists: /'

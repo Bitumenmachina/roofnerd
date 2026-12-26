@@ -18,7 +18,7 @@
 # Pictures (the model window; the program numbers a picture by the order it was taken in, and they are named here):
 #   01-home          the house from the street corner, as the window opens: the west gable end at the left, closed and sided
 #   02-west          the same from the street at the west end, the gable end face on
-#   03-west-selected the west wall picked by a click in its gable: its panel reads Gable 40.00 SF, Assumed
+#   03-west-selected the west wall picked by a click in its gable: its panel reads Gable 40.22 SF, Assumed (the model's 40.2188: 40 on the line, 0.2188 beyond it; call 499)
 #   04-west-bare     the same with Finishes off: the weather barrier on the gable as on the wall under it
 #   05-south         the south wall picked: its panel has no Gable
 #   06-shed-home     the same walls under a shed roof, from the street corner
@@ -180,8 +180,8 @@ sed 's/^/    /' "$T/log.txt"
 cp "$T/pg/01-model.png" "$OUT/01-home.png"; cp "$T/pg/02-model.png" "$OUT/02-west.png"
 cp "$T/pg/03-model.png" "$OUT/03-west-selected.png"; cp "$T/pg/04-model.png" "$OUT/04-west-bare.png"
 read -r WEST SOUTH NORTH EAST < "$T/walls.txt"
-[ "$(awk -F'\t' -v w="$WEST" '$1=="gable_panel" && $2==w {print $3 " " $4}' "$T/map-03.txt")" = "40.00 SF Assumed" ] || { echo "FAIL: the west wall's panel does not say Gable 40.00 SF, Assumed: $(grep gable_panel "$T/map-03.txt" || echo 'no line')"; exit 1; }
-echo "    the west wall's panel: Gable 40.00 SF, Assumed"
+[ "$(awk -F'\t' -v w="$WEST" '$1=="gable_panel" && $2==w {print $3 " " $4}' "$T/map-03.txt")" = "40.22 SF Assumed" ] || { echo "FAIL: the west wall's panel does not say Gable 40.22 SF, Assumed: $(grep gable_panel "$T/map-03.txt" || echo 'no line')"; exit 1; }
+echo "    the west wall's panel: Gable 40.22 SF, Assumed (the model's 40.2188, as the takeoff says it)"
 
 echo
 echo "== The south wall, under an eave: picked on its siding, its panel has no Gable =="
