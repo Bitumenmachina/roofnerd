@@ -579,7 +579,9 @@ By hand:
   14, 24; trunk 20. The page folds a run's rows by size and level with that level's feet, four rows under Plumbing and three
   under HVAC, and "Base and trim" under finish carpentry, apart from the framing.
 - **y29, y30, on this job, the sample and the assembled sample.** No row of 0. The rows of each thing bought add up, before a
-  whole number is taken, to the estimate's own lines of it, within half a hundredth a row since y43 (a ten-thousandth before); each scope of a sub's sheet to the estimate's. The CSV, the
+  whole number is taken, to the estimate's own lines of it, within half a hundredth a row since y43 (a ten-thousandth before); each scope of a sub's sheet to the estimate's
+  within the same half a hundredth a row, or, where it is counted or sold whole, over it by less than one a row and never under
+  (contract 501F; to a hundredth in all before). The CSV, the
   workbook and the page have the same rows, but that the samples' one electrical line under division 15 is off its page (contract 499P).
 - **y31, the money.** The job's own price written on every row of the assembled sample's sheet and brought in: the job cost
   is what it was, to the cent.

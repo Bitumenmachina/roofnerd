@@ -531,6 +531,8 @@ pub(crate) struct Places {
     drawn: HashMap<String, String>,
     /// What a fitting, a fixture or a device is, with its size or its amperage.
     pub(super) placed: HashMap<String, String>,
+    /// How high a fixture or a device is set, where it does not stand on its floor: `bottom 48 in AFF` (contract 501F).
+    pub(super) up: HashMap<String, String>,
 }
 
 impl Places {
@@ -559,12 +561,15 @@ impl Places {
             drawn.insert(path, words.drawn);
         }
         let mut q = job.world.query::<(&Node, &Kind, &Placed)>();
+        let quarters = |feet: f64| (feet * 48.0).round() / 4.0;
+        let up = q.iter(&job.world).filter(|(_, k, _)| **k != Kind::Fitting).filter_map(|(n, _, p)| Some((n.path.clone(), quarters(p.offset.feet()?)))).filter(|(_, inches)| *inches > 0.0);
+        let up = up.map(|(path, inches)| (path, format!("bottom {} AFF", units::show_length(&Len::One(inches), units::IN)))).collect();
         let items: HashMap<String, String> = {
             let mut q = job.world.query::<(&Node, &crate::Item)>();
             q.iter(&job.world).map(|(n, _)| (n.path.clone(), n.name.clone())).collect()
         };
         let placed = q.iter(&job.world).filter_map(|(n, k, p)| Some((n.path.clone(), trade_words::placed(*k, &n.name, p.what.value.as_deref(), p.item.as_ref().and_then(|i| items.get(i)).map(String::as_str))?))).collect();
-        Places { level, runs, drawn, placed }
+        Places { level, runs, drawn, placed, up }
     }
 
     /// A run, or a fitting, a fixture or a device, as a drawing has it.

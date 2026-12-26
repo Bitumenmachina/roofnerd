@@ -77,7 +77,7 @@ for h, d in (("h", 15), ("h", 16), ("h2", 15), ("h2", 16)):
     listed = {number(p) for _, at in rows_of(arch, "verify") for p in at.split()}
     rows, body = request(f"{h}-{d}.csv")
     order = ["Known", "Assumed", "Unknown"]
-    paths = [b["Ref"].split()[0] for b in body]
+    paths = [b["Ref"].split()[1].rstrip(":") for b in body]
     want = [thing[p] for p in paths]
     got = [b["How sure"] for b in body]
     bad = [(b["Ref"], g, w) for b, g, w in zip(body, got, want) if g != w]
@@ -92,7 +92,7 @@ for h, d in (("h", 15), ("h", 16), ("h2", 15), ("h2", 16)):
     ok &= say("f3", mine == {b["Ref"]: b["How sure"] for b in body if b not in off}, "%s division %d: his page's %d rows read as the request's" % (h, d, len(mine)))
     n = sum(p in listed for p in paths)
     said = "%d rows are on things still to verify on site" % n
-    his = "%d rows are on things still to verify on site" % (n - sum(b["Ref"].split()[0] in listed for b in off))
+    his = "%d rows are on things still to verify on site" % (n - sum(b["Ref"].split()[1].rstrip(":") in listed for b in off))
     ok &= say("f4", sum(r == [said] for r in rows) == 1 and words(page).count(his) == 1 and ((h, d) != ("h", 15) or (n, his[:3]) == (62, "61 ")), "%s division %d: %r on the request, %r on the page" % (h, d, said, his))
 # f5: the homeowner
 for h in ("h", "h2"):

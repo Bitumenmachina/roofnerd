@@ -109,7 +109,7 @@ boot = next((r["Quantity"] for r in quote if r["What to quote"] == "Pipe boot"),
 check("n5a", not nothing and any("Valley flashing" in t and "Headwall flashing" in t for t in tail) and boot == "no quantity", f"rows of nothing: {nothing}; under it: {tail}; Pipe boot: {boot}")
 bid = rows(f"{T}/subcontractor.csv")
 asked = under(bid, "Ref")
-tail = [c for r in bid for c in r if c.startswith("Not in this list")]
+tail = [c for r in bid for c in r if c.startswith("There is no")]
 check("n5b", not [r for r in asked if r["Quantity"] == "0"] and any("Re-flash the valleys" in t for t in tail) and any(r["Scope"] == "Excavation and grading" for r in asked), f"the bid request: {[(r['Scope'], r['Quantity']) for r in asked]}; under it: {tail}")
 
 def of(name):
@@ -156,8 +156,10 @@ for name, refs in [("n8a", field_refs), ("n8b", field_refs[::-1])]:
     written = any(r[-1:] == [f"{number} height"] for r in rows(f"{T}/field-sheet.csv"))
     check(name, written and hit == 1 and code == 0 and bool(known), f"written as {number} height: {written}; back as {refs[0]!r}: exit {code}; wall 1 {known[:1]}; {out.splitlines()[:1]}")
 ref = next(r["Ref"] for r in asked if r["Scope"] == "Excavation and grading")
-bid_refs = [f'{int(FLOOR.split("-")[1])} "Excavation and grading"', f'{FLOOR} "Excavation and grading"']
-for name, refs in [("n8c", bid_refs), ("n8d", bid_refs[::-1])]:
+# Contract 501F: written as No. 121: Excavation and grading; the two older ways of writing it are still read.
+floor = int(FLOOR.split("-")[1])
+bid_refs = [f"No. {floor}: Excavation and grading", f'{floor} "Excavation and grading"', f'{FLOOR} "Excavation and grading"']
+for name, refs in [("n8c", bid_refs), ("n8d", bid_refs[::-1]), ("n8e", [bid_refs[1], bid_refs[0], bid_refs[2]])]:
     hit, code, job, out = filled(name, "subcontractor", "Ref", refs, "Amount", "900", "bid")
     listed = run("bids", job)[1]
     check(name, ref == bid_refs[0] and hit == 1 and code == 0 and "$900.00" in listed, f"written as {ref}; back as {refs[0]}: exit {code}; {[l.strip() for l in listed.splitlines() if '$900.00' in l][:1]}")

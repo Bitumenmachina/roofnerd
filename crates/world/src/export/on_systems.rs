@@ -80,6 +80,11 @@ impl Systems {
             out.said.insert(path.clone(), said);
             out.on.entry(path).or_default().extend(listed);
         }
+        // Each once, in the job's own order, those of an unmet connection with them.
+        for on in out.on.values_mut() {
+            *on = systems.iter().map(|s| &s.1).filter(|s| on.contains(s)).cloned().collect();
+            on.dedup();
+        }
         out
     }
 
@@ -91,6 +96,11 @@ impl Systems {
     /// Every system a thing is on, in the job's own order; none for a thing that goes on none.
     pub(crate) fn all_on(&self, path: &str) -> &[String] {
         self.on.get(path).map(Vec::as_slice).unwrap_or_default()
+    }
+
+    /// The system whose request a thing has its row to price on: the first of those it is on (contract 501F).
+    pub(crate) fn first(&self, path: &str) -> Option<&str> {
+        self.all_on(path).first().map(String::as_str)
     }
 
     pub(crate) fn on(&self, path: &str, system: &str) -> bool {

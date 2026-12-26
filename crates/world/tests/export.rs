@@ -107,8 +107,9 @@ fn the_lenses_are_the_estimates_quantities_with_none_of_our_prices() {
     let west = job.order.iter().filter_map(|e| job.world.get::<Node>(*e)).find(|n| n.name == "west").unwrap().path.clone();
     // By the thing's number since call 464 part D.
     let west: u32 = west.rsplit('-').next().unwrap().parse().unwrap();
-    let its_ref = format!("{west} \"Standing seam roofing, by subcontractor\"");
-    assert_eq!(scope, vec![vec![its_ref.as_str(), "west", "Standing seam roofing, by subcontractor", "251.5576", "SF", "Known", "", "", "", "new work", "7 Thermal and Moisture Protection", "", "", ""]]);
+    // `No. 6: ...`, 251.5576 to two places and the plane's pitch since contract 501F: 6 in 12 is this roof's.
+    let its_ref = format!("No. {west}: Standing seam roofing, by subcontractor");
+    assert_eq!(scope, vec![vec![its_ref.as_str(), "west", "Standing seam roofing, by subcontractor", "251.56", "SF", "Known", "", "", "", "new work", "7 Thermal and Moisture Protection", "", "", "6:12 pitch"]]);
     // Not a price, not an amount, not a dollar in either: neither has a column for one,
     // and no cell of either is a figure of money.
     for sheet in [supplier, sub] {

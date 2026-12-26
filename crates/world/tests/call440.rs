@@ -81,7 +81,8 @@ fn a_request_cut_to_a_division_has_every_line_of_it_and_hours_read_as_the_work()
     // 27 Material, 9 Subcontract, 8 Labor.
     assert_eq!(body(&rows).len(), 44);
     let wall = body(&rows).iter().find(|r| r[1] == "wall 1" && r[2] == "Place the wall concrete").unwrap();
-    assert_eq!((wall[3].as_str(), wall[4].as_str()), ("3.9506", "CY"));
+    // 3.9506 CY, written to two places since contract 501F.
+    assert_eq!((wall[3].as_str(), wall[4].as_str()), ("3.95", "CY"));
     assert!(body(&rows).iter().all(|r| r[4] != "hr" && r[7].is_empty() && r[8].is_empty()));
     let under = head(&rows) + 46;
     assert_eq!(rows[under..under + 6].iter().map(|r| r[0].as_str()).collect::<Vec<_>>(), ["Total", "Includes", "Excludes", "Bid by", "Date", "Good until"]);
@@ -215,7 +216,9 @@ fn a_sheet_of_another_job_or_scope_is_refused_and_an_empty_request_is_not_writte
     let mut other = rows.clone();
     for r in &mut other[at..at + 4] {
         // A thing this job does not have: its number with a 9 before it (its path was, before call 464).
-        r[0] = format!("9{}", r[0]);
+        // The number is after "No. " since contract 501F.
+        r[0] = r[0].replacen("No. ", "No. 9", 1);
+        assert!(r[0].starts_with("No. 9"), "{r:?}");
     }
     assert!(bring(&mut job, &other, "Ames").unwrap_err().contains("no row of it names a line of this job"));
     let mut wrong = rows.clone();
@@ -461,8 +464,8 @@ fn every_cell_of_the_request_he_was_not_asked_to_fill_marks_the_bid_when_it_is_n
                 // Refused in words, or taken and marked: never plain.
                 if bring(&mut job, &sheet, "Bay Interiors").is_ok() {
                     // Contract 482E, as ruled: what is to verify is ours, and a Note with none of it is as the request was
-                    // written before it said any. No other cell emptied is let by.
-                    if words.is_empty() && was.starts_with("to verify on site: ") {
+                    // written before it said any. No other cell emptied is let by. Contract 501F: it says "verify on site".
+                    if words.is_empty() && was == "verify on site" {
                         emptied += 1;
                         assert!(stands(&mut job), "row {i}, cell {k}, {was:?} made {words:?}");
                         continue;

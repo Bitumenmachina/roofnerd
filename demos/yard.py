@@ -178,10 +178,19 @@ for job in ("small", "sample", "assembled"):
             r = dict(zip(est[head], r))
             if r.get("Division", "").startswith(d + " ") and "switched off" not in r["Note"] and num(r["Quantity"]) and r["Unit"] != "hr":
                 its[r["Line"], r["Unit"]] = its.get((r["Line"], r["Unit"]), 0) + num(r["Quantity"])
+        n_of = {}
         for r in rows:
             if (r["Scope"], r["Unit"]) in its:
                 its[r["Scope"], r["Unit"]] -= num(r["Quantity"]) or 0
-        wrong = {k: round(x, 4) for k, x in its.items() if abs(x) > 0.01}
+                n_of[r["Scope"], r["Unit"]] = n_of.get((r["Scope"], r["Unit"]), 0) + 1
+        # Contract 501F: a sub's row too is to two places, or whole and rounded up once: within half a hundredth of its line, or
+        # over it by less than one whole unit and never under.
+        def holds(k, x):
+            n = n_of.get(k, 0)
+            if k[1] in ("EA", "piece", "sheet", "roll", "gal", "box", "bag", "bundle", "tube", "pail"):
+                return -n < x <= 0.0005 and all(num(r["Quantity"]) == int(num(r["Quantity"])) for r in rows if (r["Scope"], r["Unit"]) == k)
+            return abs(x) <= 0.0005 + (0.005 + 0.0001) * n
+        wrong = {k: round(x, 4) for k, x in its.items() if not holds(k, x)}
         check("y30", rows and not wrong, "%s, division %s: %d rows, each scope the estimate's; that are not: %s" % (job, d, len(rows), wrong))
         lens = book("%s-sub%s" % (job, d), "Ref")
         page = Page("%s-sub%s" % (job, d))

@@ -100,7 +100,7 @@ t = sys.argv[1]
 assert open(f"{t}/r3.csv", "rb").read(3) == b"\xef\xbb\xbf"  # the mark Excel wants (call 468 point 9)
 rows = list(csv.reader(open(f"{t}/r3.csv", encoding="utf-8-sig")))
 assert rows[0] == ["Sample whole house (not a real job): bid request"], rows[0]
-assert rows[1] == ["Scope and quantities. Price each row, or write one Total. None of our prices or hours are in this list."], rows[1]
+assert rows[1] == ["Scope and quantities. Price each row, or write one Total. None of our prices or hours are in this list. Ref: our line; leave as is."], rows[1]
 head = next(i for i, r in enumerate(rows) if r and r[0] == "Ref")
 h = rows[head]
 assert h == ["Ref", "Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Unit price", "Amount", "Work", "Division", "System", "Level", "Size"], h
@@ -112,7 +112,7 @@ est = [e for e in csv.DictReader(open(f"{t}/est.csv")) if e["Division"] == "3 Co
 assert len(body) == len(est) == 44, (len(body), len(est))
 assert [(b["Where"], b["Scope"]) for b in body] == [(e["Element"], e["Line"]) for e in est]
 w = next(b for b in body if b["Where"] == "wall 1" and b["Scope"] == "Place the wall concrete")
-assert (w["Quantity"], w["Unit"]) == ("3.9506", "CY"), w
+assert (w["Quantity"], w["Unit"]) == ("3.95", "CY"), w
 assert all(b["Unit"] != "hr" and "hr" not in b["Note"].split() for b in body)
 assert all(b["Unit price"] == b["Amount"] == "" for b in body)
 ours = {e["Unit cost"] for e in est}
@@ -129,7 +129,7 @@ book = [["" if c is None else (f"{c:g}" if isinstance(c, float) and len(f"{c:g}"
 trim = lambda r: r[:max((i + 1 for i, c in enumerate(r) if c), default=0)]
 assert [trim(r) for r in book] == [trim(r) for r in rows], [x for x in zip(book, rows) if trim(x[0]) != trim(x[1])][:2]
 assert not ws.protection.sheet and not any(isinstance(c, str) and c.startswith("=") for r in ws.iter_rows(values_only=True) for c in r)
-print("44 rows, wall 1's labor 3.9506 CY, no price or hour of ours, the six rows under them, 786 left; the workbook the same cells")
+print("44 rows, wall 1's labor 3.95 CY, no price or hour of ours, the six rows under them, 786 left; the workbook the same cells")
 PY
 )"; RC=$?
 check b1 "$([ $RC = 0 ] && echo yes || echo no)" "$(tail -n 1 <<<"$OUT" | cut -c1-420)"
@@ -237,7 +237,10 @@ def body(f):
 est = [e for e in csv.DictReader(open(f"{t}/est.csv")) if e["Cost type"] == "Subcontract"]
 b = body(f"{t}/all.csv")
 assert len(b) == len(est) == 202, (len(b), len(est))
-assert [r[1:5] for r in b] == [[e["Element"], e["Line"], e["Quantity"], e["Unit"]] for e in est]
+# Contract 501F: the roof's lines are named as a roofer names them, a length and an area are to two places.
+assert [(r[2], r[4]) for r in b] == [(e["Line"], e["Unit"]) for e in est]
+assert {(r[1], e["Element"]) for r, e in zip(b, est) if r[1] != e["Element"]} == {("roof, south slope", "plane 1"), ("roof, east slope", "plane 2"), ("roof, north slope", "plane 3"), ("roof, west slope", "plane 4")}
+assert all(abs(float(r[3]) - float(e["Quantity"])) < 0.00501 for r, e in zip(b, est)), [x for x in zip(b, est)][:2]
 assert all(r[7] == r[8] == "" for r in b)
 three = [r[2] for r in body(f"{t}/three.csv")]
 assert three == ["Paint, two coats", "Receptacles, set", "Tile border"], three
@@ -424,7 +427,7 @@ for op in ops:
             row(w, s)[h.index("Unit price")].value = p
     elif k == "amounts":  # every row's Amount a formula
         for r in ws.iter_rows():
-            if r[0].value and ' "' in str(r[0].value) and str(r[0].value).split(" ")[0].isdigit():  # a Ref: the thing's number since call 464
+            if str(r[0].value or "").startswith("No. "):  # a Ref: `No. 4: ...` since contract 501F
                 n = r[0].row; r[8].value = f"=ROUND(D{n}*H{n},2)"
     elif k == "money":
         for r in ws.iter_rows():
@@ -635,7 +638,7 @@ def out(name, rs, d=",", nl="\n", mark=""):
     if d != ",": rs = [r + [""] * (12 - len(r)) for r in rs]  # as a spreadsheet saves it: every row to the sheet's width
     b = io.StringIO(); csv.writer(b, delimiter=d, lineterminator=nl).writerows(rs); open(f"{t}/{name}", "w", newline="", encoding="utf-8").write(mark + b.getvalue())
 pad = lambda r: r + [""] * (12 - len(r))
-def is_ref(c): return ' "' in c and c.split(" ")[0].isdigit()  # a Ref: the thing's number since call 464
+def is_ref(c): return c.startswith("No. ")  # a Ref: `No. 4: ...` since contract 501F
 body = [pad(r) for r in rows[h:end]]
 def table(f): return rows[:h] + f(body) + rows[end:]
 out("m01.csv", rows, nl="\r\n", mark="\ufeff")
@@ -932,7 +935,7 @@ import csv, sys
 t = sys.argv[1]; rows = list(csv.reader(open(f"{t}/t2.csv", encoding="utf-8-sig"))); h = next(i for i, r in enumerate(rows) if r and r[0] == "Ref")
 w = lambda n, rs: csv.writer(open(f"{t}/{n}", "w", newline="", encoding="utf-8"), lineterminator="\n").writerows(rs)
 w("t8h.csv", rows[h:])
-w("t8r.csv", rows[:h + 1] + [[r[0].replace('"', "\u201c", 1).replace('"', "\u201d")] + r[1:] if r and ' "' in r[0] else r for r in rows[h + 1:]])
+w("t8r.csv", rows[:h + 1] + [[r[0][4:].replace(": ", " \u201c", 1) + "\u201d"] + r[1:] if r and r[0].startswith("No. ") else r for r in rows[h + 1:]])
 PY
 jbid "$T/t8r.csv" "Birch Finishes"; [ "$(whole "+\$97.84")" = yes ] || no "curled"
 jbid "$T/t8h.csv" "Birch Finishes"; { [ $RC = 0 ] && has "$OUT" "\$1,332.30" && has "$OUT" "the sheet does not say its scope: taken as Division 9, Finishes, by its rows"; } || no "no title"
@@ -945,6 +948,89 @@ OUT="$("$P" award "$M" "$B" --status Known --source "signed letter (made up)" 2>
 { has "$OUT" "Birch Finishes, on Division 9, Finishes: Awarded (signed letter (made up))" && has "$LIST" "+\$97.84; Awarded (signed letter (made up))" && has "$(shown)" "Awarded (signed letter (made up))" && cmp -s "$T/t9.txt" <("$P" estimate "$M") && "$P" check "$M" >/dev/null 2>&1; } || no award
 OUT="$("$P" decline "$M" "$B" --status Assumed --source "by phone" 2>&1)"; LIST="$("$P" bids "$M" 2>&1)"; { has "$LIST" "+\$97.84; ~Declined (by phone)" && has "$OUT" "it was Awarded (signed letter (made up))"; } || no decline
 check t9 "$A1" "$SAID"
+
+echo "== u1 to u7: the request itself (contract 501F)"
+A1=yes; SAID=""
+for y in "Cold water:40:400:0" "Hot water:26:260:6" "Sanitary:29:290:7"; do IFS=: read -r name n sum named <<<"$y"; f="$T/u-${name% *}.csv"
+  "$P" export subcontractor "$S" "$f" --system "$name" >/dev/null; fill "$f" "$T/u-back.csv" "*/*/a=10"
+  cp "$S" "$T/u.json"; OUT="$("$P" import bid "$T/u.json" "$T/u-back.csv" --from "Cedar Plumbing" 2>&1)"
+  { has "$OUT" "his bid: \$$sum.00, the sum of $n rows" && [ "$(none "$OUT" "not like for like")" = yes ]; } || no "$name: $(short "$OUT" 300)"
+  GOT="$(python3 -I - "$f" <<'PY'
+import csv, sys
+rows = list(csv.reader(open(sys.argv[1], encoding="utf-8-sig"))); i = next((i for i, r in enumerate(rows) if r and r[0] == "Priced on the request for Cold water, not here:"), None)
+under = []
+for r in rows[i + 1:] if i is not None else []:
+    if not any(r): break
+    assert len(r) == 1, r
+    under.append(r[0])
+print(len(under), sum(len(r) > 12 and r[1] == "kitchen sink" for r in rows))
+PY
+)"; [ "$GOT" = "$named $([ "$named" = 0 ] && echo 1 || echo 0)" ] || no "$name names $GOT"; done
+check u1 "$A1" "Cold water \$400.00 on 40 rows, Hot water \$260.00 on 26 and 6 named, Sanitary \$290.00 on 29 and 7 named; the sink is priced once $SAID"
+
+for d in 3 6 7 9 15 16; do "$P" export subcontractor "$S" "$T/u$d.csv" --division $d >/dev/null; done
+OUT="$(python3 -I - "$T" <<'PY' 2>&1
+import csv, re, sys
+t = sys.argv[1]; est = {}
+for e in csv.DictReader(open(f"{t}/est.csv", encoding="utf-8-sig")): est.setdefault(e["Division"], []).append(e)
+said, n, refs = 0, 0, []
+WHOLE = {"EA", "piece", "sheet", "roll", "gal", "box", "bag", "bundle", "tube", "pail"}
+for d in (3, 6, 7, 9, 15, 16):
+    rows = list(csv.reader(open(f"{t}/u{d}.csv", encoding="utf-8-sig"))); h = next(i for i, r in enumerate(rows) if r and r[0] == "Ref")
+    assert rows[1][0].endswith("Ref: our line; leave as is."), rows[1]
+    body = []
+    for r in rows[h + 1:]:
+        if not any(r): break
+        body.append(dict(zip(rows[h], r)))
+    for b in body:
+        n += 1; note = b["Note"]; said += note.split("; ")[-1] == "verify on site"; refs.append(b["Ref"])
+        assert not re.search(r"passes through|still to verify|Measure|its quantity|in the way|Check ", note), b
+        q = float(b["Quantity"]); assert q == int(q) if b["Unit"] in WHOLE else abs(q * 100 - round(q * 100)) < 1e-6, b
+    lines = next(v for k, v in est.items() if k.startswith(f"{d} "))
+    for b, e in zip(body, [e for e in lines if e["Quantity"] not in ("0", "")]):
+        assert b["Scope"] == e["Line"], (b, e)
+        if b["Unit"] == e["Unit"]:
+            q, w = float(b["Quantity"]), float(e["Quantity"]); assert -1e-4 <= q - w < 1 if b["Unit"] in WHOLE else abs(q - w) < 0.00501, (b, e)
+    if d == 3: assert next(b for b in body if b["Where"] == "wall 1" and b["Scope"] == "Place the wall concrete")["Quantity"] == "3.95"
+    if d == 7:
+        roof = [b for b in body if "pitch" in b["Size"]]; names = sorted({b["Where"].split(", ")[-1] for b in roof})
+        assert names == sorted([f"{w} {k}" for k, ws in (("slope", "north east south west"), ("eave", "north east south west"), ("hip", "northeast southeast southwest northwest")) for w in ws.split()] + ["ridge"]), names
+        assert {(b["Level"], b["Size"]) for b in roof} == {("over second floor", "6:12 pitch")}, {(b["Level"], b["Size"]) for b in roof}
+        assert next(b for b in roof if b["Scope"] == "Underlayment" and "south slope" in b["Where"])["Quantity"] == "1"
+    if d == 16: assert all(" in AFF" in b["Note"] for b in body if b["Where"].startswith("receptacle")), [b["Note"] for b in body if b["Where"].startswith("receptacle")]
+assert said > 100 and all(re.match(r"No\. \d+: \S", r) and r.isascii() and '"' not in r.replace('""', "") or '"' in r.split(": ", 1)[1] for r in refs), refs[:3]
+print(f"{n} rows in six divisions: {said} to verify on site and no note of ours, each quantity by its line; the roof's 13 lines by slope, eave, hip and ridge at 6:12 over second floor")
+PY
+)"; RC=$?; check u2 "$([ $RC = 0 ] && echo yes || echo no)" "$(tail -n 1 <<<"$OUT" | cut -c1-420)"
+
+U="$T/u7.json"; "$P" new "$U" "Peña cottage – 2½ story (made up)" >/dev/null
+"$P" level "$U" Main --elevation "0 ft" --height "9 ft" "${A[@]}" >/dev/null; "$P" type "$U" wall "Six" --thickness "6 in" "${A[@]}" >/dev/null
+"$P" wall "$U" level-0002 type-0003 --points "0,0 24,0" --height "9 ft" "${A[@]}" >/dev/null; "$P" wall "$U" level-0002 type-0003 --points "0,30 13,30" --height "9 ft" "${A[@]}" >/dev/null
+for l in "4|Backer board ½ in × 3 ft|net_area" "4|Gypsum board|net_area" "5|Gypsum board|net_area" "4|Corner bead|0"; do IFS='|' read -r w what q <<<"$l"; "$P" line "$U" "wall-000$w" "$what" "$q" --division 9 >/dev/null; done
+"$P" export subcontractor "$U" "$T/u7.csv" --division 9 >/dev/null
+check u6 "$(all "$(cat "$T/u7.csv")" "There is no Corner bead on wall 1, so it has no row to price.")" "$(grep "Corner bead" "$T/u7.csv")"
+python3 -I - "$T" <<'PY'
+import csv, sys
+t = sys.argv[1]; rows = list(csv.reader(open(f"{t}/u7.csv", encoding="utf-8-sig"))); h = next(i for i, r in enumerate(rows) if r and r[0] == "Ref")
+print(rows[h + 1][0])
+def out(name, ref, prices, enc=None):
+    rs = [list(r) for r in rows]
+    for i, p in enumerate(prices):
+        r = rs[h + 1 + i]; r[0] = ref(r[0].split(": ")[0][4:], r[2], r[0]); r[7] = p
+    with open(f"{t}/{name}", "w", newline="", encoding=enc or "utf-8", errors="replace") as f: csv.writer(f, lineterminator="\r" if enc else "\n").writerows(rs)
+ONE = ["1.00"] * 3
+out("u4-low.csv", lambda n, l, r: r.lower(), ONE); out("u4-wide.csv", lambda n, l, r: "  " + r.replace(" ", "  ") + " ", ONE)
+out("u4-before.csv", lambda n, l, r: f'{n} "{l}"', ONE); out("u4-curled.csv", lambda n, l, r: f"{n} “{l}”", ONE)
+out("u4-doubled.csv", lambda n, l, r: f'{n} ""{l}""', ONE); out("u4-gone.csv", lambda n, l, r: f"{n} {l}", ONE)
+MAC = ["2.00", "0.70", "0.70"]
+out("u7-now.csv", lambda n, l, r: r, MAC, "mac_roman"); out("u7-before.csv", lambda n, l, r: f'{n} "{l}"', MAC, "mac_roman")
+PY
+A1=yes; SAID=""
+for f in low wide before curled doubled gone; do OUT="$("$P" import bid "$U" "$T/u4-$f.csv" --from Birch 2>&1)"; { has "$OUT" "his bid: \$549.00" && has "$OUT" "Not priced: 0" && [ "$(none "$OUT" "in transit" "not like for like: differs")" = yes ]; } || no "$f: $(short "$OUT" 300)"; done
+check u4 "$A1" "six ways a Ref comes back, \$549.00 each time $SAID"
+A1=yes; SAID=""
+for f in now before; do OUT="$("$P" import bid "$U" "$T/u7-$f.csv" --from Birch 2>&1)"; { has "$OUT" "his bid: \$665.10" && has "$OUT" "Not priced: 0" && has "$OUT" "1 row's name was changed in transit, and is read as ours: wall 1: Backer board ½ in × 3 ft" && [ "$(none "$OUT" "no longer" "board ?")" = yes ]; } || no "$f: $(short "$OUT" 400)"; done
+check u7 "$A1" "saved by a Macintosh: \$665.10, and the name changed in transit said $SAID"
 
 echo
 if [ $FAILS = 0 ]; then echo "PASS: a bid request went out with none of our prices or hours, bids came back by the row and by one Total, each stands beside the Estimate, and no figure of the estimate moved"; else echo "bids: $FAILS points FAIL"; exit 1; fi

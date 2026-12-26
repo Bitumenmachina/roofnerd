@@ -704,7 +704,7 @@ fn quoted(note: &str, has_quantity: bool) -> String {
         if let Some((n, _)) = p.split_once(" of its lines ") {
             return has_quantity.then(|| format!("{n} {} not in this quantity", if n == "1" { "line" } else { "lines" }));
         }
-        (p.starts_with("includes ") || p.starts_with("all of it on ") || p.ends_with(" worked out") || by_size::is_of_the_size(p)).then(|| p.to_string())
+        (p == crate::export::request::VERIFY || p.ends_with(" AFF") || p.starts_with("includes ") || p.starts_with("all of it on ") || p.ends_with(" worked out") || by_size::is_of_the_size(p)).then(|| p.to_string())
     });
     said.chain(to_verify.map(str::to_string)).collect::<Vec<_>>().join("; ")
 }

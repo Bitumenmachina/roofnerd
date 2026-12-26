@@ -180,7 +180,8 @@ The points:
   duct, no conduit and no air handler. Division 15 with no system is in two parts, Plumbing and HVAC, the one with more of the
   job's dollars first, and nothing electrical is on it. In the sample HVAC has more; in the cabin plumbing.
 - **t2** a fixture's row names the systems it is joined to: the kitchen sink `Cold water, Sanitary`; the laundry sink `Unknown`. A
-  request or a page for Sanitary has the kitchen sink on it. In the sample a tub is on Cold water, Hot water and Sanitary.
+  request or a page for Sanitary has the kitchen sink on it: the page as a row, the request by name under "Priced on the
+  request for Cold water, not here:", since a fixture is priced on the first of its systems alone (contract 501F). In the sample a tub is on Cold water, Hot water and Sanitary.
 - **t3** a run is written `1/2" pipe, copper, type L`; `3" pipe, material not said`; `6" round duct, material not said`; a cable `12/2 NM-B
   cable`, or `cable, gauge, conductors and kind not said`; an elbow `1/2" elbow`. No length on the page has more than two places.
 - **t4** the architect's page: feet and inches to the nearest 1/4 in, areas to a tenth of a SF, and says so; each opening its
