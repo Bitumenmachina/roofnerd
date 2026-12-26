@@ -1,0 +1,528 @@
+diff --git a/crates/app/src/map.rs b/crates/app/src/map.rs
+index 669c0d8..632ee33 100644
+--- a/crates/app/src/map.rs
++++ b/crates/app/src/map.rs
+@@ -329,8 +329,8 @@ pub fn write(
+         }
+     }
+     // The count the Trim switch reads (the model's): `count<TAB>Trim<TAB>27`.
+-    if !snap.trim.pieces.is_empty() {
+-        out.push_str(&format!("count\tTrim\t{}\n", snap.trim.pieces.len()));
++    if crate::panels::trim_shown(&snap) > 0 {
++        out.push_str(&format!("count\tTrim\t{}\n", crate::panels::trim_shown(&snap)));
+     }
+     // Where each piece of outside trim the model lays is on screen, at its two ends (call 184), in 3D with the Trim switch on:
+     // `trim<TAB>kind<TAB>the thing it trims<TAB>x1<TAB>y1<TAB>x2<TAB>y2<TAB>its width in pixels`. A demonstration measures a picture against these.
+diff --git a/crates/app/src/panels.rs b/crates/app/src/panels.rs
+index da4a629..2951e3f 100644
+--- a/crates/app/src/panels.rs
++++ b/crates/app/src/panels.rs
+@@ -1383,6 +1383,12 @@ pub(crate) fn levels_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Do
+ 
+ }
+ 
++/// What the Trim switch reads: the pieces the model lays, or, where it lays none, the openings cased by the each, whose casing is drawn all the same
++/// (call 193, A). Nothing: the house has no trim and no switch (call 492).
++pub(crate) fn trim_shown(snap: &Snapshot) -> usize {
++    if snap.trim.pieces.is_empty() { snap.cased.len() } else { snap.trim.pieces.len() }
++}
++
+ /// The layers this job has, with each one's switch as it reads: the building's (group 0) and the systems' (group 1). A layer a job has nothing of is
+ /// not offered (the conditions are those `show_block` draws its rows by). The Layers chip counts what is off from this.
+ pub(crate) fn layers_state(doc: &Doc, snap: &Snapshot) -> Vec<(&'static str, bool, u8)> {
+@@ -1394,7 +1400,7 @@ pub(crate) fn layers_state(doc: &Doc, snap: &Snapshot) -> Vec<(&'static str, boo
+     if finished > 0 {
+         out.push(("Finishes", doc.show.finishes, 0));
+     }
+-    if !snap.trim.pieces.is_empty() {
++    if trim_shown(snap) > 0 {
+         out.push(("Trim", doc.show.trim, 0));
+     }
+     if snap.work.values().any(|w| *w == buildos_world::WorkStatus::Existing) {
+@@ -1491,8 +1497,8 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+         }
+         // The outside trim the estimate prices (call 184): fascia, soffit, corner boards and casing, each piece a
+         // board where the model lays it. The count is the model's.
+-        if !snap.trim.pieces.is_empty() {
+-            layer(c, "Trim", "", theme::trim_spot(), doc.show.trim, Some(snap.trim.pieces.len()), Box::new(|doc| {
++        if trim_shown(snap) > 0 {
++            layer(c, "Trim", "", theme::trim_spot(), doc.show.trim, Some(trim_shown(snap)), Box::new(|doc| {
+                 doc.show.trim = !doc.show.trim;
+                 doc.redraw();
+             }));
+@@ -5355,3 +5361,31 @@ pub fn key_tip(
+         }
+     }
+ }
++
++#[cfg(test)]
++mod trim_switch_tests {
++    use super::*;
++    use buildos_world::trim::{Piece, PieceKind};
++
++    fn casing(of: &str) -> Piece {
++        Piece { kind: PieceKind::Casing, of: of.into(), line: "Exterior casing".into(), from: [0.0; 3], to: [0.0, 0.0, 5.0], face: [0.0, -1.0, 0.0], width: 3.5 / 12.0, thickness: 1.0 / 12.0, sized_from: String::new(), status: buildos_world::value::Status::Assumed }
++    }
++    fn offered(doc: &Doc, snap: &Snapshot) -> bool {
++        layers_state(doc, snap).iter().any(|(name, on, _)| *name == "Trim" && *on)
++    }
++
++    /// Call 492, contract 490T2 point 6: whatever trim the house is drawn with has its switch. Casing priced by the each has no pieces and is drawn
++    /// all the same (call 193 A). A house with no trim has no switch, and where the model lays pieces the figure is theirs, as it was.
++    #[test]
++    fn a_house_cased_only_by_the_each_has_its_trim_switch() {
++        let doc = crate::build_doc("/nonexistent/trim-switch.json".to_string(), None).expect("a new job");
++        let mut snap = Snapshot::default();
++        assert!(!offered(&doc, &snap), "no trim: no switch");
++        snap.cased.insert("window-0001".to_string());
++        assert!(offered(&doc, &snap), "a window cased by the each: the switch");
++        assert_eq!(trim_shown(&snap), 1, "one opening cased");
++        snap.trim.pieces.push(casing("door-0001"));
++        assert!(offered(&doc, &snap), "and with a door cased by its length");
++        assert_eq!(trim_shown(&snap), 1, "the model's one piece, as before");
++    }
++}
+diff --git a/demos/benchw.sh b/demos/benchw.sh
+index 40c0253..9027099 100755
+--- a/demos/benchw.sh
++++ b/demos/benchw.sh
+@@ -65,6 +65,15 @@ start "$JA"
+ cp "$JA" "$T/saved-0.json"
+ open_item "Vanity, 36 in"
+ shot; keep_map 01                          # 01 the house, the vanity's panel open: what the bench is entered from
++# (call 492, contract 490T2 point 1) Six pieces of the house's outside trim seen from here, asked of the program: demos/places.md has them by hand.
++place_box casing-west 4.72 -0.34 3 4.99 -0.34 7
++place_box casing-east 29.72 -0.34 3 29.99 -0.34 7
++place_box casing-over-door 17.7 -0.34 12.23 22.3 -0.34 12.48
++place_box corner-west -0.2 -0.34 11 0.19 -0.34 18
++place_box corner-east 39.85 -0.34 11 40.2 -0.34 17.5
++place_box fascia 5 -1.07 18.45 8 -1.07 18.9
++house_view() { grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "\$T/view-\$1.txt"; }
++house_view 01
+ on_right "Bench"; sleep 12; park
+ shot; keep_map 02                          # 02 the vanity alone on its floor, 36 in wide
+ xdotool key 1; drawn_for 3 4; keep_map 02k       # a number is a tool's key: none is taken in hand there
+@@ -89,6 +98,7 @@ on_right "Bench"; sleep 10; park
+ keep_map 05b
+ esc; sleep 12; park
+ shot; keep_map 05                          # 06 Esc: the same return
++house_view 05
+ on "Undo"; sleep 6; park
+ xdotool key F2; drawn_for 3 3; cp "$JA" "$T/saved-2.json"
+ open_item "Water heater, 50 gal" 5
+@@ -97,6 +107,10 @@ shot; keep_map 06                          # 07 the water heater, never set down
+ on_at "Change item Vanity, 36 in" 4; sleep 12; park
+ keep_map 07                                # 07 another item's Change, on the bench: that item is on it
+ esc; sleep 8
++# (call 492) The house once more with its Trim switch off: what the places look like when the trim is not there.
++on "Show Trim"; sleep 3; park; sleep 4
++[ -n "\$(where model 'Show Trim')" ] && { on "Layers"; sleep 3; park; }
++shot; house_view 08                        # 08 the house, Trim off
+ close_window
+ SESSION
+ chmod +x "$T/session-a.sh"
+@@ -129,10 +143,10 @@ if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep
+ echo
+ echo "== Pictures =="
+ ls "$OUT" | tr '\n' ' '; echo
+-for n in 01 02 03 04 05 06 07; do
++for n in 01 02 03 04 05 06 07 08; do
+   [ "$OUT/$n-model.png" -nt "$T/saved-0.json" ] && [ "$OUT/$n-sheet.png" -nt "$T/saved-0.json" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }
+ done
+-echo "  14 pictures saved to $OUT (model and sheet, after each of 7 steps)"
++echo "  16 pictures saved to $OUT (model and sheet, after each of 8 steps)"
+ 
+ echo
+ echo "== 1 and 2. The bench: alone, with its three sizes; no tool; the panel and the Items list stay =="
+@@ -247,6 +261,15 @@ d = np.asarray(ImageChops.difference(a.crop(box), b.crop(box))).astype(float)
+ print(f"    the house before and after, over the middle of the model window: mean difference {d.mean():.2f} of 255, {100.0 * (d.max(axis=2) > 24).mean():.2f} % of dots differ by more than 24")
+ assert d.mean() < 3.0, "the house is not as it was after the bench"
+ PY
++# (call 492, contract 490T2 point 1) One window's casing gone moves that mean by less than a tenth: so the trim is read a place at a time.
++# The limit is 9 here, not 3: this house's trim is pale on cedar, and the renderer alone moves a place by 4.43 (demos/places.md).
++TRIMMED=(casing-west casing-east casing-over-door corner-west corner-east fascia)
++echo "    the trim of the house, before the bench (01) and after (05): as it was"
++python3 demos/places.py view "$T/view-01.txt" "$T/view-05.txt" || exit 1
++python3 -W ignore demos/places.py same 9 "$OUT/01-model.png" "$OUT/05-model.png" "$T" "${TRIMMED[@]}" || exit 1
++echo "    and beside the house with its Trim switch off (08): seen"
++python3 demos/places.py view "$T/view-01.txt" "$T/view-08.txt" || exit 1
++python3 -W ignore demos/places.py seen 9 "$OUT/01-model.png" "$OUT/08-model.png" "$T" "${TRIMMED[@]}" || exit 1
+ SAIDN="$(grep -c 'Back to the house\.' "$T/said-a.txt" || true)"
+ [ "$SAIDN" -ge 2 ] || { echo "FAIL: 'Back to the house.' was said $SAIDN times, to be at least 2 (button and Esc)"; exit 1; }
+ echo "    said: Back to the house. ($SAIDN times)"
+diff --git a/demos/dressw.sh b/demos/dressw.sh
+index 58a2494..c94ca14 100755
+--- a/demos/dressw.sh
++++ b/demos/dressw.sh
+@@ -96,6 +96,14 @@ place_box shingles 22.1 16.25 5.29 18.38 16.25 6.58
+ place_box stone 21.11 16.25 0.13 15.83 16.25 0.34
+ place_box lap 24.7 -2.2 0 24.25 15.05 8.9
+ shot                        # 02 the north wall in shingles over a stone wainscot, the east in white lap siding
++# (call 492, contract 490T2 point 3) the east wall south of its window (which is 6.5 to 9.5 ft along) and north of it, and the same view with Finishes off: the walls bare
++place_box lap-south 24.25 1 2 24.25 6 7
++place_box lap-north 24.25 10 2 24.25 15 7
++finishes() { on "Show Finishes"; sleep 3; park; sleep 4; [ -n "$(where model "Show Finishes")" ] && { on "Layers"; sleep 3; park; }; grep "^view" "$BUILDOS_MAP.view" | tail -1 > "$T/view-$1.txt"; }
++grep "^view" "$BUILDOS_MAP.view" | tail -1 > "$T/view-02.txt"
++finishes 02-bare
++shot                        # 02-bare the same, Finishes off (named so below: the pictures after it keep their numbers)
++finishes 02-again
+ turn_at 9.8 5.4 13.3 -26 0 17    # and back
+ at_model 9.8 -0.25 7.3      # the south wall, right of its door, picked (call 250: 9.8 ft east, 7.3 ft up, from the view as the two turns left it)
+ park
+@@ -106,6 +114,9 @@ nearer 2
+ shot                        # 04 lower and nearer: the courses, the corner, the panel door, the windows
+ '
+ 
++# The program numbers a picture by the order it was taken in: the bare one goes by its own name, and 03 and 04 are what they were.
++( cd "$OUT/one-each" && for w in model sheet; do mv -f "03-$w.png" "02-bare-$w.png" && mv -f "04-$w.png" "03-$w.png" && mv -f "05-$w.png" "04-$w.png"; done ) || { echo "FAIL: the first session did not take its five pictures"; exit 1; }
++
+ echo
+ echo "== The sample whole house, priced in all sixteen divisions: dressed in what is priced on it =="
+ session "$T/priced.json" priced '
+@@ -128,10 +139,10 @@ session "$T/bare.json" bare '
+ shot                        # 01 as opened: no line names a finish, so none is drawn
+ '
+ 
+-for f in one-each/01 one-each/02 one-each/03 one-each/04 priced/01 priced/02 priced/03 bare/01; do
++for f in one-each/01 one-each/02 one-each/02-bare one-each/03 one-each/04 priced/01 priced/02 priced/03 bare/01; do
+   [ "$OUT/$f-model.png" -nt "$T/before.json" ] || { echo "FAIL: no picture $f from this run"; exit 1; }
+ done
+-echo "  8 pictures of the model saved under $OUT (and the sheet beside each)"
++echo "  9 pictures of the model saved under $OUT (and the sheet beside each)"
+ 
+ echo
+ echo "== What the pictures hold, measured: the walls are the colors of what is priced on them =="
+@@ -204,5 +215,10 @@ check("priced: its roof", p, lambda c: c[0] < 120, "dark (standing seam)")
+ check("bare: its roof", b, lambda c: c[0] > 130, "the light gray of a bare plane")
+ sys.exit(0 if ok else 1)
+ PY
++# (call 492, contract 490T2 point 3) A bare wall is pale and nearly gray too, and passes for white lap siding above. So the east wall is
++# read against itself bare, from the same view (demos/places.py).
++echo "    one-each: the east wall in its siding (02) against itself with Finishes off (02-bare): seen"
++python3 demos/places.py view "$T/view-02.txt" "$T/view-02-bare.txt" || exit 1
++python3 -W ignore demos/places.py seen 3 "$OUT/one-each/02-model.png" "$OUT/one-each/02-bare-model.png" "$T" lap-south lap-north || exit 1
+ echo "  PASS: three jobs opened and pictured; the walls and roofs in the pictures are the colors of what is priced on them, and bare where nothing is"
+ echo "  The pictures are the evidence: read them."
+diff --git a/demos/gableendw.sh b/demos/gableendw.sh
+index 49b589b..9bcb9e1 100755
+--- a/demos/gableendw.sh
++++ b/demos/gableendw.sh
+@@ -248,7 +248,7 @@ echo "    the north wall's panel: Gable 204.00 SF, Assumed"
+ 
+ echo
+ echo "== The hip roof: the street corner, as the window opens =="
+-view_only() {  # view_only <program> <job> <folder> <keys: 1 to take the street view too>
++view_only() {  # view_only <program> <job> <folder> <keys: 1 to take the street view too; trim: the places casing lies at, and the view with Trim off>
+ cat > "$T/session-h.sh" <<SESSION
+ #!/bin/bash
+ export APP="$1" T="$T" OUT="$3" ICD="$ICD" LOG="$T/app-h.log"
+@@ -258,6 +258,25 @@ mkdir -p "\$OUT"
+ open_window "$2"
+ panels_away; park; sleep 6
+ shot
++grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "$3/view.txt"
++$([ "${4:-0}" = trim ] && cat <<'TRIM'
++# (call 492, contract 490T2 point 5) Where casing lies round the door and the window, asked of the program: demos/places.md has them by hand.
++export MODEL_ORIGIN="12 8"
++place_box door-west 4.2083 -0.33 0.2 4.5 -0.33 6.5
++place_box door-east 7.5 -0.33 0.2 7.7917 -0.33 6.5
++place_box door-head-west 4.7 -0.33 6.6667 5.3 -0.33 7.0
++place_box door-head-east 6.7 -0.33 6.6667 7.3 -0.33 7.0
++place_box window-west 16.2083 -0.33 2.6 16.5 -0.33 7.4
++place_box window-east 19.5 -0.33 2.6 19.7917 -0.33 7.4
++place_box window-head-west 16.7 -0.33 7.5 17.3 -0.33 7.8333
++place_box window-head-east 18.7 -0.33 7.5 19.3 -0.33 7.8333
++strike Tab; on "Show Trim"; sleep 3; park; sleep 4
++[ -n "$(where model 'Show Trim')" ] && { on "Layers"; sleep 3; park; }
++strike Tab; park; sleep 6
++shot
++grep '^view' "$BUILDOS_MAP.view" | tail -1 > "$OUT/view-off.txt"
++TRIM
++)
+ $([ "${4:-0}" = 1 ] && echo 'turn_left; turn_left; turn_left; park; sleep 4; shot')
+ close_window
+ SESSION
+@@ -266,8 +285,10 @@ timeout 1200 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session-h.sh" || true
+ [ "$3/01-model.png" -nt "$T/starth" ] || { echo "FAIL: no picture from the view of $2"; exit 1; }
+ if grep -q "panicked" "$T/app-h.log"; then echo "FAIL: the program panicked"; exit 1; fi
+ }
+-view_only "$APP" "$JH" "$T/ph" 0
++view_only "$APP" "$JH" "$T/ph" trim
+ cp "$T/ph/01-model.png" "$OUT/08-hip-home.png"
++[ "$T/ph/02-model.png" -nt "$T/starth" ] || { echo "FAIL: no picture of the hip-roofed house with Trim off"; exit 1; }
++cp "$T/ph/02-model.png" "$OUT/08a-hip-trim-off.png"
+ if [ -n "$BEFORE_APP" ]; then
+   echo
+   echo "== The program before this work, the same views =="
+@@ -326,5 +347,19 @@ else:
+     print("  (no GABLE_BEFORE_BIN: the views on the program before were not made, and the hip house was not compared)")
+ sys.exit(0 if ok else 1)
+ PY
++# (call 492, contract 490T2 point 5) The casing at every opening of the hip-roofed house, a place at a time (demos/places.py): the count above
++# lets 400 dots by, and the window's east leg or half the door's head is fewer.
++CASED=(door-west door-east door-head-west door-head-east window-west window-east window-head-west window-head-east)
++echo "    the hip-roofed house, its Trim switch on and off: casing is at every place"
++python3 demos/places.py view "$T/ph/view.txt" "$T/ph/view-off.txt" || exit 1
++python3 -W ignore demos/places.py seen 3 "$OUT/08-hip-home.png" "$OUT/08a-hip-trim-off.png" "$T" "${CASED[@]}" || exit 1
++if [ -n "$BEFORE_APP" ]; then
++  echo "    the same places beside the program before: the casing is as it was"
++  python3 demos/places.py view "$T/ph/view.txt" "$T/bh/view.txt" || exit 1
++  python3 -W ignore demos/places.py same 3 "$OUT/08-hip-home.png" "$OUT/before-08.png" "$T" "${CASED[@]}" || exit 1
++else
++  echo "    (no GABLE_BEFORE_BIN: this run proves the gables are closed and sided, what the panels read, and that the hip-roofed house has its"
++  echo "    casing at both openings. It does not prove that the hip-roofed house is as it was before: nothing earlier was looked at)"
++fi
+ echo
+ echo "gableendw: every step passed; pictures in $OUT"
+diff --git a/demos/places.md b/demos/places.md
+new file mode 100644
+index 0000000..f66c942
+--- /dev/null
++++ b/demos/places.md
+@@ -0,0 +1,69 @@
++# Pictures read a place at a time (calls 490 and 492; contract 490T2)
++
++A check that counts strong dots, or takes one mean over the whole window, does not see white trim on light siding, nor
++one piece gone from a large picture. `demos/places.py` reads two pictures at places the program gives (`place_box`,
++`demos/window.sh`): the mean difference over all the dots of each place, of 255. Six window demonstrations use it, each
++beside the check it had, which stands as it was.
++
++**The limit is 3 of 255**, trimw's (`demos/trimw.md`), and **9** in benchw. Two pictures of the same thing are to be at
++or under it; a thing there in one and not in the other is to be over it, which is the proof that the reading sees it.
++
++| Demonstration | Pictures | Places | Wanted |
++| --- | --- | --- | --- |
++| trimw | 02, 03; 11, 13 | 4 corner boards | seen |
++| trimw | 03, 10; 11, 12 | the same | same |
++| trimw | 12, 14 (house 2, its Trim switch off) | the window's casing, 4 | seen, and 14 the same as 11 |
++| pricew | 01, 04 | 3 of the south wall's face | seen: lap siding |
++| pricew | 01, 03 | the same | same: picked, nothing on it |
++| dressw | 02, 02-bare (Finishes off) | 2 of the east wall | seen: lap siding |
++| benchw | 01, 08 (Trim off) | 6 pieces of trim | seen, over 9 |
++| benchw | 01, 05 | the same | same, 9 at most |
++| shapebenchw | a 04, b 02 | each half of the vanity's front | seen: the panel |
++| shapebenchw | a 01, a 04; a 04, c 01 | the front, a side, the top | same |
++| gableendw | 08, 08a (Trim off) | casing at the door and the window, 8 | seen |
++| gableendw | 08, before-08 (GABLE_BEFORE_BIN only) | the same | same |
++
++## The places by hand, in feet
++
++- **trimw, corner boards** (24 by 16 ft on center lines, walls 6 in: outside faces at -0.25; a board 3 1/2 in = 0.2917
++  wide, 3/4 in thick, its face at -0.3125, read at -0.33). South face, west end: -0.25 to 0.0417; the slope of the view
++  leans the foot of a box across its top, so -0.2 to 0.15 is asked, which is 4 dots of board. West face at each end and
++  south face at the east end (23.9583 to 24.25) the same way. All from 0.5 to 7.5 ft up, under the eave's shade.
++- **trimw house 2 and gableendw**: casing at the door and the window, the eight places of `demos/trimw.md`. gableendw's
++  house has the same walls, door and window.
++- **pricew**: the south wall between the door (4.5 to 7.5 ft) and the window (16.5 to 19.5 ft): 9.4 to 14.5 ft by 2.35 to
++  4.4 ft up (the place it had), 8.5 to 11 by 1 to 3, and 13 to 16 by 5 to 7.
++- **dressw**: the east wall's face at 24.25; its window is 8 ft along, 3 ft wide: 6.5 to 9.5. South of it 1 to 6, north
++  of it 10 to 15, each 2 to 7 ft up.
++- **benchw** (40 by 28 ft, two floors): west leg of the casing at the ground floor's west window (5 - 0.2917 = 4.7083 to
++  5) and east window (29.7083 to 30), 3 to 7 ft up; under the window over the door (17.5 to 22.5, 12.2083 to 12.5 up);
++  the 5 1/2 in corner boards at each end of the south wall, 11 ft up and over; the 7 1/4 in fascia of the south eave
++  (18.3958 to 19) from 5 to 8 ft.
++- **shapebenchw** (36 by 21 by 34 1/2 in, its middle at 20, 14): the front at 14 - 0.875 = 13.125, from 18.5 to 21.5. The
++  panel is 2 in in from each side, 18.667 to 21.333, and 4 in to 28 1/2 in up, 0.333 to 2.375. Its west half is read
++  from 18.8 to 19.85 and its east half from 20.15 to 21.2, 0.7 to 2.1 up.
++
++## Why benchw's limit is 9
++
++That house's trim is pale on cedar, not white on white. The renderer's own movement, two pictures of the one house from
++one place, reads 0.75 to 4.43 there, and the trim put off reads 18.32 to 93.71. 9 is twice the one and half the other.
++
++## What was so before
++
++Each old check passed on a picture that was wrong, made wrong on purpose (the tip was right):
++
++| Old check | The wrong picture | It read | The new reading there |
++| --- | --- | --- | --- |
++| trimw, house 2's corners (80 dots over 24) | the southeast corner board on it | 43 dots | 5.28, wanted 3 at most |
++| pricew, "lap siding" | the wall bare | pale, as wanted | 0.14 to 0.54, wanted over 3 |
++| dressw, the east wall | the wall bare | pale, as wanted | 0.00, wanted over 3 |
++| benchw (mean under 3) | one window's casing off | 0.98 | 54.78, wanted 9 at most |
++| shapebenchw (mean under 2 and 2.5) | the panel's east half left on | 1.33 and 1.84 | 21.38 and 21.48, wanted 3 at most |
++| gableendw (400 dots over 12) | the casing's east leg at the window off | 326 dots, greatest 32 (48 allowed) | 6.77, wanted 3 at most |
++
++gableendw's count passes with either half of the door's head casing off too (224 and 228 dots). It does fail on a leg of
++the door's casing or the window's west leg (476 to 726 dots): the longer pieces it saw, the shorter it did not.
++
++**With GABLE_BEFORE_BIN unset**, gableendw proves that the gables are closed and sided, what the panels read, and that
++the hip-roofed house has its casing at both openings. It does not prove that the hip-roofed house is as it was: nothing
++earlier is looked at, and it says so.
+diff --git a/demos/places.py b/demos/places.py
+new file mode 100644
+index 0000000..9e963fd
+--- /dev/null
++++ b/demos/places.py
+@@ -0,0 +1,40 @@
++#!/usr/bin/env python3
++# Two pictures of the model window read at named places (demos/places.md; calls 490 and 492): white trim on light siding is mostly
++# under what a count of strong dots sees, and a mean over the whole window drowns it, so each place is read by itself.
++#   places.py seen LIMIT A.png B.png FOLDER name ...   at each place the pictures differ by more than LIMIT
++#   places.py same LIMIT A.png B.png FOLDER name ...   at each place they differ by LIMIT at most
++#   places.py view A.txt B.txt                         the two were taken from one place (the program's own view lines)
++# A place is FOLDER/box-<name>, the dots `place_box` (demos/window.sh) asked of the program. The difference at a dot is the greatest of
++# red, green and blue, of 255; a place is the mean over all its dots.
++import sys
++
++def view(path):
++    f = open(path).read().rstrip("\n").split("\t")
++    return [float(v) for part in f[2:7] for v in part.split()]
++
++def main(a):
++    if a[0] == "view":
++        p, q = view(a[1]), view(a[2])
++        far = max(abs(x - y) for x, y in zip(p, q)) if len(p) == len(q) == 9 else float("inf")
++        print(("  ok   " if far <= 0.01 else "  FAIL ") + f"taken from one place: the view differs by {far:.4f} at most (feet, degrees)")
++        return far <= 0.01
++    import numpy as np
++    from PIL import Image
++    how, limit, folder, names = a[0], float(a[1]), a[4], a[5:]
++    p, q = (np.asarray(Image.open(f).convert("RGB")).astype(int) for f in a[2:4])
++    if how not in ("seen", "same") or not names or p.shape != q.shape:
++        sys.exit("FAIL: places.py: seen or same, two pictures of one size, and a place or more")
++    ok = True
++    for name in names:
++        x0, y0, x1, y1 = map(int, open(f"{folder}/box-{name}").read().split())
++        inside = 0 <= x0 and 0 <= y0 and x1 < p.shape[1] and y1 < p.shape[0]
++        if not inside:
++            print(f"  FAIL {name}: the place is not on the picture ({x0} {y0} {x1} {y1})"); ok = False; continue
++        d = float(np.abs(p[y0:y1 + 1, x0:x1 + 1] - q[y0:y1 + 1, x0:x1 + 1]).max(axis=2).mean())
++        good = d > limit if how == "seen" else d <= limit
++        ok = ok and good
++        print(("  ok   " if good else "  FAIL ") + f"{name}: mean difference {d:.2f} of 255 over {x1 - x0 + 1} by {y1 - y0 + 1} dots ({'over ' if how == 'seen' else ''}{limit:g}{' wanted' if how == 'seen' else ' at most'})")
++    return ok
++
++if __name__ == "__main__":
++    sys.exit(0 if main(sys.argv[1:]) else 1)
+diff --git a/demos/pricew.sh b/demos/pricew.sh
+index 01645c1..7408204 100755
+--- a/demos/pricew.sh
++++ b/demos/pricew.sh
+@@ -51,6 +51,8 @@ open_window "$J"
+ # Call 250: the south wall between its door (4.5 to 7.5 ft) and its window (16.5 to 19.5 ft), on its outer face (0.25 ft south of the wall's line): a place to click
+ # (11.4 ft east, 3.5 ft up) and the patch the pictures are read at (from 9.4 ft east and 2.35 ft up to 14.5 ft east and 4.4 ft up), from the view as opened.
+ place_box wall 9.4 -0.25 2.35 14.5 -0.25 4.4
++place_box low 8.5 -0.25 1 11 -0.25 3        # (call 492, contract 490T2 point 2) two more places of the same face, low by the door and high by the window
++place_box high 13 -0.25 5 16 -0.25 7
+ place_xy 11.4 -0.25 3.5; WX=\$PX; WY=\$PY
+ shot                                    # 01 as opened: a bare house
+ grep -P '^model\tTag ' "\$BUILDOS_MAP" > "\$T/tags-01.txt" || : > "\$T/tags-01.txt"   # the roof's tags as it opened (call 279, demos/tagsw.md)
+@@ -157,4 +159,10 @@ for name, what, test, want in [
+     print("    picture %s, the south wall (%s): %s  %s" % (name, what, c, "as wanted" if good else "FAIL: wanted " + want))
+ sys.exit(0 if ok else 1)
+ PY
++# (call 492, contract 490T2 point 2) A bare wall is pale too, and passes for lap siding above. So the wall is read against itself bare
++# (demos/places.py): picked with nothing on it (03) it is as it opened (01), and with lap siding (04) it is not.
++echo "    the wall picked, nothing on it (03), against the bare house (01): as it was"
++python3 -W ignore demos/places.py same 3 "$OUT/01-model.png" "$OUT/03-model.png" "$T" wall low high || exit 1
++echo "    the wall in lap siding (04), against the bare house (01): seen"
++python3 -W ignore demos/places.py seen 3 "$OUT/01-model.png" "$OUT/04-model.png" "$T" wall low high || exit 1
+ echo "  PASS: the sample assemblies were brought in with one click, a wall was given one from the list and changed to another, a price and a production rate were typed on the sheet, and the saved job has the brick assembly's lines, the price and its division"
+diff --git a/demos/shapebenchw.sh b/demos/shapebenchw.sh
+index 0112717..0d12c33 100755
+--- a/demos/shapebenchw.sh
++++ b/demos/shapebenchw.sh
+@@ -98,6 +98,11 @@ cp "$JOB" "$T/saved-0.json"
+ open_item "Vanity, 36 in"
+ on_right "Bench"; sleep 12; park
+ shot; keep_map 01                           # 01 the vanity on the bench: Shape, three blocks; no Add block; Keep as a new shape
++# (call 492, contract 490T2 point 1) Four places of the vanity, asked of the program: each half of its front, its west side and its top (demos/places.md).
++place_box front-west 18.8 13.12 0.7 19.85 13.12 2.1
++place_box front-east 20.15 13.12 0.7 21.2 13.12 2.1
++place_box side 18.49 13.4 0.5 18.49 14.6 2.2
++place_box top 18.7 13.3 2.875 19.2 13.7 2.875
+ on_right "Shape block 3"; sleep 5; park
+ shot; keep_map 02                           # 02 the third block (the top) outlined; its rows
+ on_right "Up to"; sleep 3
+@@ -159,6 +164,9 @@ diff = np.asarray(ImageChops.difference(a.crop(box), b.crop(box))).astype(float)
+ print(f"    the vanity before and after being kept, over the middle of the model window: mean difference {diff.mean():.2f} of 255, {100.0 * (diff.max(axis=2) > 24).mean():.2f} % of dots differ by more than 24")
+ assert diff.mean() < 2.0, "the picture is not the vanity as it was"
+ PY
++# (call 492) Half of the panel session b adds moves that mean by less than 1: so the vanity is read a place at a time (demos/places.py).
++echo "    the vanity's front, side and top, before and after being kept: as they were"
++python3 -W ignore demos/places.py same 3 "$OUT/a/01-model.png" "$OUT/a/04-model.png" "$T" front-west front-east side top || exit 1
+ "$P" check "$T/saved-a.json"
+ "$P" shape "$T/saved-a.json" > "$T/a-shapes.txt"
+ says "$T/a-shapes.txt" "vanity with a panel: 3 blocks; 1 item drawn as it, 2 things set down from them"
+@@ -230,6 +238,8 @@ for f in "block 4, Across from, set to -width / 2 + 2 in" "block 4, Across to, s
+ done
+ says "$T/said-b-02.txt" "Block 4 reads, at Vanity, 36 in's sizes (36 in x 21 in x 34.5 in): timber: across -16 in to 16 in; back 20 in to 21 in; up 4 in to 28.5 in."
+ says "$T/said-b-02.txt" "1 item is drawn as it, and 2 things set down from it follow."
++echo "    the vanity with the panel on it beside the vanity as it was kept (call 492): the panel is seen on each half of its front"
++python3 -W ignore demos/places.py seen 3 "$OUT/a/04-model.png" "$OUT/b/02-model.png" "$T" front-west front-east || exit 1
+ echo
+ echo "== 5. A figure above the box is refused, in the model's words; the row is as it was; the job is as it was =="
+ # (the model's words since call 212: "above the top"; they were "above the box")
+@@ -296,6 +306,8 @@ diff = np.asarray(ImageChops.difference(a.crop(box), b.crop(box))).astype(float)
+ print(f"    the vanity with the block taken away, beside the vanity as it was kept: mean difference {diff.mean():.2f} of 255")
+ assert diff.mean() < 2.5, "the picture is not step 3's"
+ PY
++echo "    its front, side and top with the block taken away (call 492): as they were"
++python3 -W ignore demos/places.py same 3 "$OUT/a/04-model.png" "$OUT/c/01-model.png" "$T" front-west front-east side top || exit 1
+ echo
+ echo "== 7. Back to the house: both vanities show the panel (a close picture of one); Base cabinet, 36 in still has 3 blocks and no panel =="
+ shown c-04 "Shape block 3"; absent c-04 "Shape block 4"; shown c-04 "Keep as a new shape"; absent c-04 "Add block"
+diff --git a/demos/trimw.sh b/demos/trimw.sh
+index 6261fa7..9c6af7d 100755
+--- a/demos/trimw.sh
++++ b/demos/trimw.sh
+@@ -162,6 +162,11 @@ place_box window-west 16.2083 -0.33 2.6 16.5 -0.33 7.4
+ place_box window-east 19.5 -0.33 2.6 19.7917 -0.33 7.4
+ place_box window-head-west 16.7 -0.33 7.5 17.3 -0.33 7.8333
+ place_box window-head-east 18.7 -0.33 7.5 19.3 -0.33 7.8333
++# (call 492, contract 490T2 point 4) And the four corner boards seen from here, 0.5 to 7.5 ft up (demos/places.md).
++place_box corner-sw-south -0.2 -0.33 0.5 0.15 -0.33 7.5
++place_box corner-sw-west -0.33 -0.2 0.5 -0.33 0.15 7.5
++place_box corner-se-south 23.85 -0.33 0.5 24.2 -0.33 7.5
++place_box corner-nw-west -0.33 15.85 0.5 -0.33 16.2 7.5
+ grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "\$T/view-03.txt"
+ strike Tab                              # the glass back before the next control is pressed
+ trim_switch; [ "\$(st Trim)" = on ] || fail "Trim does not read on after the switch again"
+@@ -428,6 +433,16 @@ park; sleep 6
+ cp "\$BUILDOS_MAP" "$T/map-h$n.txt"
+ shot                                    # the street view
+ grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "$T/view-1$n.txt"
++$([ "$n" = 2 ] && cat <<'TWO'
++# (call 492, contract 490T2 point 6) The house cased only by the each has its Trim switch: put off, as in 03.
++strike Tab; on "Show Trim"; sleep 3; park; sleep 4
++[ -n "$(where model 'Show Trim')" ] && { on "Layers"; sleep 3; park; }
++cp "$BUILDOS_MAP" "$T/map-h2-off.txt"
++strike Tab; park; sleep 6
++shot                                    # the street view, its Trim switch off (picture 14)
++grep '^view' "$BUILDOS_MAP.view" | tail -1 > "$T/view-14.txt"
++TWO
++)
+ close_window
+ SESSION
+   chmod +x "$T/session-h$n.sh"
+@@ -440,6 +455,10 @@ done
+ echo "    house 1, no trim priced: no Trim count, no pieces, no Trim switch"
+ [ "$(awk -F'\t' '$1=="count" && $2=="Trim" {print $3}' "$T/map-h3.txt")" = 15 ] || { echo "FAIL: the switch of house 3 does not read 15"; grep -P '^count' "$T/map-h3.txt" || echo none; exit 1; }
+ [ "$(grep -c -P '^trim\t' "$T/map-h3.txt")" = 15 ] || { echo "FAIL: house 3's map does not list 15 pieces"; exit 1; }
++[ "$(awk -F'\t' '$1=="count" && $2=="Trim" {print $3}' "$T/map-h2.txt")" = 1 ] && awk -F'\t' '$2=="Show Trim"' "$T/map-h2.txt" | grep -q . || { echo "FAIL: house 2, a window cased by the each and nothing else, has no Trim switch reading 1"; exit 1; }
++[ "$(awk -F'\t' '$1=="state" && $2=="Trim" {print $3}' "$T/map-h2-off.txt")" = off ] || { echo "FAIL: house 2's Trim does not read off after its switch"; exit 1; }
++cp "$T/h2/02-model.png" "$OUT/14-model.png" || { echo "FAIL: no picture 14"; exit 1; }
++echo "    house 2, a window cased by the each: the switch reads 1, and off once pressed"
+ echo "    house 3, casing and corner boards by their lengths: the switch reads 15, the map lists 15 pieces (8 corner boards, 7 of casing)"
+ python3 -W ignore -I - "$OUT" "$T" "$W3" "$D3" <<'PY'
+ import sys, math
+@@ -499,6 +518,18 @@ for of in ("door", "window"):
+         check(f"(3) casing at the {of}-{side}", length > SEEN, f"mean difference {length:.2f} of 255 (over {SEEN} wanted)")
+ sys.exit(0 if ok else 1)
+ PY
++# (call 492, contract 490T2 point 4) The corner boards a place at a time (demos/places.py): one board alone can be under the 80 dots allowed above.
++CORNERS=(corner-sw-south corner-sw-west corner-se-south corner-nw-west)
++read_corners() { echo "    corner boards, $1"; shift; python3 -W ignore demos/places.py "$1" 3 "$OUT/$2-model.png" "$OUT/$3-model.png" "$T" "${CORNERS[@]}" || exit 1; }
++read_corners "with the Trim switch on and off: seen" seen 02 03
++read_corners "Trim off and no trim line priced: none" same 03 10
++read_corners "house 2, with none priced, as house 1: none" same 11 12
++python3 demos/places.py view "$T/view-12.txt" "$T/view-14.txt" || exit 1
++WINDOW=(window-west window-east window-head-west window-head-east)
++echo "    house 2's casing, its Trim switch on and off (14): off, it is gone, and the house is house 1"
++python3 -W ignore demos/places.py seen 3 "$OUT/12-model.png" "$OUT/14-model.png" "$T" "${WINDOW[@]}" || exit 1
++python3 -W ignore demos/places.py same 3 "$OUT/11-model.png" "$OUT/14-model.png" "$T" "${WINDOW[@]}" || exit 1
++read_corners "house 3, with all of them priced, against house 1: seen" seen 11 13
+ echo
+ echo "== The words said on a click =="
+ for w in corner casing fascia; do printf '    %-7s %s\n' "$w" "$(cat "$T/said-$w.txt")"; done
