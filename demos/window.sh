@@ -109,8 +109,16 @@ on() {
   done
   at="$(found model "$1")" || exit 1; click $at
 }
-# The same, in the sheet window. The keyboard goes back to the model window after.
-sheet() { local at; at="$(found sheet "$1")" || exit 1; click $at; focus; }
+# The same, in the sheet window. The keyboard goes back to the model window after. A page under the sheet's "More" tab is reached as a person reaches
+# it (call 487, point 5): the program writes `way<TAB>sheet <page><TAB>More`, "sheet" before the name so that it is not the model window's tool of that name.
+sheet() {
+  local at opener
+  if [ -z "$(where sheet "$1")" ]; then
+    opener="$(way_of "sheet $1")"
+    if [ -n "$opener" ]; then echo "the way to the sheet's $1 is through $opener" >&2; at="$(found sheet "$opener")" || exit 1; click $at; focus; fi
+  fi
+  at="$(found sheet "$1")" || exit 1; click $at; focus
+}
 # A row or a figure of the sheet brought on screen with the wheel, a step at a time
 # (5 is down, 4 is up), then clicked.
 sheet_at() {

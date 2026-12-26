@@ -404,6 +404,10 @@ pub struct Doc {
     pub pricing_group: Option<(Kind, Option<String>)>,
     /// The Estimate tab shows what is not priced alone, as the price opens it (call 464, C).
     pub not_priced_list: bool,
+    /// The estimate's list of the pages under its "More" tab is open (call 487, point 5).
+    pub sheet_more: bool,
+    /// The lines of Open items that are open, each by its reason (call 487, point 4).
+    pub open_folds: std::collections::BTreeSet<String>,
     /// When an item's unit cost is being typed: which item.
     pub item_typed: Option<crate::sheet::ItemKey>,
     /// The assembly picked from that list, until it has been put on.

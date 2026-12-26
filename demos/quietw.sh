@@ -7,8 +7,7 @@
 #
 # The program writes that account to the map when BUILDOS_MAP is set (crates/app/src/map.rs): `float`, `type`, `tool`,
 # `toolword`, `keyof`, `keylabel` lines beside the ones that were there.
-# A line that part B1 owes (every line but G16, the estimate window's tabs) and does not reach its figure fails the script. G16 is part C's: it is
-# printed with its figure and the words "not yet: part C", never as passed. Lines 8 and 9 are not on the screen: they are the test in crates/app/src/theme.rs.
+# A line that does not reach its figure fails the script (G16, the estimate window's tabs, among them since contract 473L2). Lines 8 and 9 are not on the screen: they are the test in crates/app/src/theme.rs.
 #
 # Sessions (each on its own virtual display):
 #   r  2560x1440: the model window is 1600 by 960; the job at rest; then a wall selected and the Wall tool in hand
@@ -192,7 +191,6 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else None
 EASTTXT = sys.argv[3] if len(sys.argv) > 3 else None
 VIFTXT = sys.argv[4] if len(sys.argv) > 4 else None
 FAILED = []
-OWED = {16: "C"}   # part B1 owes every line but 16, the estimate window's tabs (part C)
 RED = {"A82B20"}
 
 def load(path):
@@ -254,10 +252,7 @@ def inside(b, f, slack=0, vertical=True):
     return ok
 
 def report(n, what, figure, passed, note=""):
-    owed = OWED.get(n)
-    if owed == "C":
-        state = "not yet: part C"
-    elif passed:
+    if passed:
         state = "PASS"
     else:
         state = "FAIL"; FAILED.append(n)
@@ -802,11 +797,27 @@ def sheet_cuts(T):
 seenS, cutS = sheet_cuts(T)
 reportM("S15", "nothing is cut on the estimate window, at any screen or lettering", f"{seenS} views; " + (" | ".join(cutS) if cutS else "none"), seenS >= 8 and not cutS, "(exact)")
 
+# Contract 473L2 (call 487, point 5): the title card's marks ("values known", "assumed", "unknown") stand on one line together at every screen and
+# step of lettering. The map gives the box of the three together: one line of them is under 26 units high, two lines over 28.
+def title_marks(T):
+    seen, out = 0, []
+    for path in sorted(glob.glob(os.path.join(T, "m-*.txt"))):
+        rows = [l.rstrip("\n").split("\t") for l in open(path)]
+        s = next((float(r[2]) for r in rows if r[0] == "lettering"), 1.0)
+        box = next((r for r in rows if len(r) >= 7 and r[0] == "rect" and r[1] == "sheet" and r[2] == "Title marks"), None)
+        if not box: continue
+        seen += 1
+        if float(box[6]) > 26 * s: out.append(f"{os.path.basename(path)[2:-4]} (x{s:.2f}): {float(box[6]):.0f} high")
+    return seen, out
+
+seenT, tallT = title_marks(T)
+reportM("N9", "the title card's marks stand on one line", f"{seenT} views; " + (" | ".join(tallT) if tallT else "one line in each"), seenT >= 8 and not tallT, "(one line: 26 units or less)")
+
 print("Lines 8 and 9 (colour) are the test in crates/app/src/theme.rs; run `cargo test -p buildos-app contrast`.")
 if FAILED:
-    print("FAILED lines part B1 owes:", ", ".join((f"G{n}" if isinstance(n, int) else n) for n in sorted(set(FAILED), key=str)))
+    print("FAILED lines:", ", ".join((f"G{n}" if isinstance(n, int) else n) for n in sorted(set(FAILED), key=str)))
     sys.exit(1)
-print("every line part B1 owes reached its figure (G16 is part C's)")
+print("every line reached its figure")
 PY
 echo
 # The pictures a second pass would wipe: kept where KEEP says, when it is set.

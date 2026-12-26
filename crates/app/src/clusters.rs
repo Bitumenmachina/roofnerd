@@ -283,6 +283,7 @@ pub fn ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
         }
     }
     out.extend(selection_ways(doc, snap));
+    out.extend(crate::sheet::ways(doc, snap));
     out
 }
 

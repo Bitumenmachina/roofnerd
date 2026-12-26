@@ -262,6 +262,8 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
         pricing_groups: false,
         pricing_group: None,
         not_priced_list: false,
+        sheet_more: false,
+        open_folds: Default::default(),
         item_typed: None,
         give: None,
         placing: None,

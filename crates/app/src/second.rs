@@ -882,14 +882,15 @@ pub fn map_lines(doc: &Doc, snap: &Snapshot, at: IVec2) -> String {
 /// The second window's bar: the wordmark, the job, "Estimate" and "Plan" (and "Two plans" while it is a plan), and the counts. One bar for both.
 pub fn title_card(root: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     // A round card lifted off the page, as the model window's bar is, with the job's name in it.
-    root.spawn((rounded(Node { height: px(44.0), flex_shrink: 0.0, margin: UiRect { left: px(theme::GAP), right: px(theme::GAP), top: px(theme::GAP), bottom: px(0.0) }, padding: UiRect::horizontal(px(14.0)), align_items: AlignItems::Center, column_gap: px(12.0), border: UiRect::all(px(1.0)), overflow: Overflow::clip(), ..default() }, theme::PANEL_RADIUS), BackgroundColor(theme::panel()), BorderColor::all(theme::hairline()), theme::card_shadow())).with_children(|bar| {
+    root.spawn((rounded(Node { min_height: px(44.0), flex_shrink: 0.0, margin: UiRect { left: px(theme::GAP), right: px(theme::GAP), top: px(theme::GAP), bottom: px(0.0) }, padding: UiRect::axes(px(14.0), px(5.0)), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, row_gap: px(2.0), column_gap: px(12.0), border: UiRect::all(px(1.0)), overflow: Overflow::clip(), ..default() }, theme::PANEL_RADIUS), BackgroundColor(theme::panel()), BorderColor::all(theme::hairline()), theme::card_shadow())).with_children(|bar| {
         wordmark(bar, fonts);
         bar.spawn((Node { width: px(1.0), height: px(22.0), margin: UiRect::horizontal(px(4.0)), flex_shrink: 0.0, ..default() }, BackgroundColor(theme::hairline())));
         bar.spawn(Node { flex_shrink: 1.0, min_width: px(0.0), overflow: Overflow::clip(), ..default() }).with_child((theme::name(fonts, one_line(&snap.title, 30), 13.5, Weight::Semibold, theme::ink()), TextLayout::no_wrap()));
         bar.spawn(Node { flex_grow: 1.0, ..default() });
         mode_buttons(bar, fonts, doc);
         if doc.second.mode == Mode::Estimate {
-            tally_chips(bar, fonts, snap.tally);
+            // The marks stand on one line together (quiet s/04): the group is not squeezed, it goes to the next line whole.
+            bar.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_shrink: 0.0, ..default() }, theme::named("Title marks"))).with_children(|marks| tally_chips(marks, fonts, snap.tally));
         } else {
             // With plans in the window the price is kept in sight (the recap is the estimate's own): what a change in the model window does to it is seen here.
             let priced = snap.estimate.as_ref().is_some_and(|e| !e.lines.is_empty() || !e.allowance_on.is_empty());

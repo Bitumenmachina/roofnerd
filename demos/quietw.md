@@ -171,3 +171,13 @@ near face of the house lies left of the middle of the window; its box and the pa
   line belong to contract 472S and are not counted here. A word whose middle is past the window's edge is in no row of the account at all, so the
   title card's "unknown" tag is also asked for by name wherever its "assumed" tag stands. Wanted: none, in every view. As the program stood the sheet cut "255 un",
   "General conditi", "238 li", "Subcontract 1", "480.0 hr" at the larger lettering (window group 4, 2026-12-25): it **must fail on the base**.
+
+## What contract 473L2 added (call 487, point 5)
+
+- **Line 16 is owed now.** The `OWED` allowance that printed it "not yet: part C" is out. Five tabs at most on one line, at 880 wide at the largest lettering.
+  Worked by hand for the sample whole house: the row is Estimate, Budget, VIF list, Clashes and More. A tab is 22 units, 7 a letter and 6.2 a digit of its count
+  (`sheet::tab_lines`): Estimate with three digits 96.6, Budget with two 76.4, VIF list with two 90.4, Clashes with two 83.4, More with none 64: 410.8 in all. The room at
+  880 wide and x1.50 is 880 / 1.5 - 24 = 562.7 units: one line. With Mechanical and its caret on the fifth tab in place of More: 346.8 + 132.4 = 479.2: one line.
+- **N9, the title card's marks stand on one line.** The box round the three marks ("values known", "assumed", "unknown") is 26 units high or less at every screen and step
+  of lettering. Worked by hand: a mark is 11 px lettering in one line, under 20 units; broken as the picture of 2026-12-25 showed it ("3,575 / values / known") it is
+  three lines, over 40.

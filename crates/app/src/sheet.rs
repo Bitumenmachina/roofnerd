@@ -422,6 +422,169 @@ fn nothing(p: &mut ChildSpawnerCommands, fonts: &Fonts, what: &str) {
     p.spawn((theme::card(Node { padding: UiRect::axes(px(16.0), px(14.0)), flex_shrink: 0.0, ..default() }), theme::named(what))).with_child(text(fonts, what, 12.5, Weight::Regular, theme::ink_soft()));
 }
 
+/// A tab of the estimate window: which page, its word, and how many it holds.
+type Page = (Tab, String, usize);
+
+/// The estimate window's pages: the four on the row, and the ones under its "More" tab (call 487, point 5). A page with nothing on it is not
+/// offered, but for the one that is shown, Alternates, and the Estimate while something is not priced. Where the file is a copy sent to a party,
+/// that party's own page is first under More.
+fn pages(doc: &Doc, snap: &Snapshot) -> (Vec<Page>, Vec<Page>) {
+    // The estimate first: it is what the job is for. Then what is to verify and what clashes.
+    // (An allowance carried in the price is on the estimate too: a job priced only by allowances had no Estimate tab, and so nowhere to read
+    // its price. Call 114.)
+    let row = vec![
+        (Tab::Estimate, "Estimate".to_string(), snap.estimate.as_ref().map(|e| e.lines.len() + e.allowance_on.len()).unwrap_or(0)),
+        // The budget: the job priced from its allowances and from its lines, compared.
+        (Tab::Money, "Budget".to_string(), snap.pricing.as_ref().map(|p| p.elements.len()).unwrap_or(0)),
+        (Tab::Verify, "VIF list".to_string(), snap.verify.questions.len()),
+        // The count is of what is in the same space, the same count the model window's Clashes switch gives (J19-20: one said 87 and the other
+        // 21, with nothing to say that 66 of the 87 were holes to cut, which the tab lists apart).
+        (Tab::Clashes, "Clashes".to_string(), snap.clashes.as_ref().and_then(|c| c.as_ref().ok()).map(|c| c.in_the_same_space().len()).unwrap_or(0)),
+    ];
+    // Alternates: this job beside others of it. Always offered, with how many are set. Then the takeoff, by what was taken off.
+    let mut rest = vec![
+        (Tab::Layouts, "Alternates".to_string(), doc.beside.len()),
+        // What is set down is listed under Takeoff too (call 197, point 10): a job with only things set down has the page.
+        (Tab::Building, "Takeoff".to_string(), snap.fabric.len() + snap.storeys.iter().map(|s| s.set_down.count()).sum::<usize>()),
+        (Tab::Roof, "Roof".to_string(), snap.planes.len()),
+    ];
+    for d in [Discipline::Mechanical, Discipline::Electrical, Discipline::Plumbing] {
+        rest.push((Tab::Of(d), theme::discipline_name(d).to_string(), snap.counts.iter().find(|c| c.0 == d).map(|c| c.1).unwrap_or(0)));
+    }
+    let unpriced = snap.pricing.as_ref().is_some_and(|p| p.not_priced.iter().any(|(_, n)| *n > 0));
+    let offered = |(tab, _, count): &Page| *count > 0 || doc.tab == *tab || *tab == Tab::Layouts || (*tab == Tab::Estimate && unpriced);
+    let row: Vec<Page> = row.into_iter().filter(|p| offered(p)).collect();
+    let mut rest: Vec<Page> = rest.into_iter().filter(|p| offered(p)).collect();
+    if let Some(own) = own_page(&doc.job) {
+        if let Some(at) = rest.iter().position(|p| p.0 == own && p.2 > 0) {
+            let mine = rest.remove(at);
+            rest.insert(0, mine);
+        }
+    }
+    (row, rest)
+}
+
+/// The page of the trade a copy of the job was sent to, by the words that say whom it is for.
+fn own_page(job: &Job) -> Option<Tab> {
+    let party = buildos_world::copyback::copied_from(job).ok().flatten()?.party;
+    let low = party.to_lowercase();
+    let starts = |stem: &str| low.split(|c: char| !c.is_alphanumeric()).any(|w| w.starts_with(stem));
+    if starts("plumb") || starts("pipefit") {
+        Some(Tab::Of(Discipline::Plumbing))
+    } else if starts("hvac") || starts("heating") || starts("mechanical") {
+        Some(Tab::Of(Discipline::Mechanical))
+    } else if starts("electric") {
+        Some(Tab::Of(Discipline::Electrical))
+    } else if starts("roof") {
+        Some(Tab::Roof)
+    } else {
+        buildos_world::copyback::division_of_words(&party).map(|_| Tab::Building)
+    }
+}
+
+/// The pages reached through "More" while its list is shut, each with what opens it: the map's `way` rows. Each is called "sheet" and its name,
+/// so that it is not taken for the model window's tool of the same name.
+pub fn ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
+    if doc.second.mode != crate::second::Mode::Estimate || doc.sheet_more {
+        return Vec::new();
+    }
+    pages(doc, snap).1.into_iter().map(|p| (format!("sheet {}", p.1), "More".to_string())).collect()
+}
+
+/// Go to a page: it shows all of itself, and the list of pages is shut.
+fn go(doc: &mut Doc, tab: Tab) {
+    if doc.tab != tab || doc.not_priced_list || doc.sheet_more {
+        doc.tab = tab;
+        // A tab shows all of its page: the list of what is not priced is put away.
+        doc.not_priced_list = false;
+        doc.sheet_more = false;
+        doc.touch();
+    }
+}
+
+/// One tab, or one row of the list under "More".
+fn tab_at<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, said: &str, count: Option<usize>, name: &str, on: bool) -> EntityCommands<'a> {
+    let mut e = p.spawn((rounded(Node { padding: UiRect::axes(px(TAB_PAD), px(6.0)), column_gap: px(5.0), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() }, 8.0), BackgroundColor(if on { theme::accent_wash() } else { Color::NONE }), theme::named(name)));
+    e.with_children(|t| {
+        t.spawn((text(fonts, said, 12.0, Weight::Medium, if on { theme::accent() } else { theme::ink_soft() }), TextLayout::no_wrap()));
+        if let Some(count) = count {
+            t.spawn((text(fonts, count.to_string(), 11.0, Weight::Regular, theme::ink_faint()), TextLayout::no_wrap()));
+        }
+    });
+    e
+}
+
+/// The row of tabs: four pages and "More", which opens to the rest. While a page under More is shown its name stands on the fifth tab after
+/// "More:", and a caret beside it opens the list. While no line is priced yet (a first takeoff) the Takeoff is named there too, one press away.
+fn tab_row(tabs: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+    let (row, rest) = pages(doc, snap);
+    let shown = rest.iter().find(|p| p.0 == doc.tab).cloned();
+    let priced = snap.estimate.as_ref().is_some_and(|e| !e.allowance_on.is_empty() || e.lines.iter().any(|l| !l.off && l.amount.value.is_some()));
+    let named = shown.clone().or_else(|| rest.iter().find(|p| p.0 == Tab::Building && p.2 > 0 && !priced).cloned());
+    // What the row will hold, for the map to say how many lines it should stand on. The caret takes the room of two letters.
+    let mut held: Vec<(usize, usize)> = row.iter().map(|p| (p.1.chars().count(), p.2.to_string().len())).collect();
+    held.push(match &named {
+        // "More: " and the caret take the room of about nine letters.
+        Some(p) => (p.1.chars().count() + 9, p.2.to_string().len()),
+        None => (6, 0),
+    });
+    let at = tabs.target_entity();
+    tabs.commands_mut().entity(at).insert(TabRow(held));
+    for (tab, name, count) in row {
+        tab_at(tabs, fonts, &name, Some(count), &name, doc.tab == tab).observe(move |press: On<PointerClick>, mut doc: ResMut<Doc>| {
+            if press.button == PointerButton::Primary {
+                go(&mut doc, tab);
+            }
+        });
+    }
+    let open = |press: On<PointerClick>, mut doc: ResMut<Doc>| {
+        if press.button == PointerButton::Primary {
+            doc.sheet_more = !doc.sheet_more;
+            doc.touch();
+        }
+    };
+    // The name and the caret are one tab: the wash of a chosen tab lies under both.
+    let wash = if shown.is_some() { theme::accent_wash() } else { Color::NONE };
+    let on = shown.is_some();
+    tabs.spawn((rounded(Node { align_items: AlignItems::Center, flex_shrink: 0.0, ..default() }, 8.0), BackgroundColor(wash))).with_children(|fifth| {
+        match &named {
+            Some((tab, name, count)) => {
+                let tab = *tab;
+                let mut page = tab_at(fifth, fonts, "More:", None, name, on);
+                page.insert(BackgroundColor(Color::NONE)).with_children(|t| {
+                    t.spawn((text(fonts, name.clone(), 12.0, Weight::Medium, if on { theme::accent() } else { theme::ink_soft() }), TextLayout::no_wrap()));
+                    t.spawn((text(fonts, count.to_string(), 11.0, Weight::Regular, theme::ink_faint()), TextLayout::no_wrap()));
+                });
+                page.observe(move |press: On<PointerClick>, mut doc: ResMut<Doc>| {
+                    if press.button == PointerButton::Primary {
+                        go(&mut doc, tab);
+                    }
+                });
+                fifth.spawn((Node { min_width: px(22.0), min_height: px(26.0), align_items: AlignItems::Center, justify_content: JustifyContent::Center, flex_shrink: 0.0, ..default() }, theme::named("More"))).with_children(|c| crate::clusters::caret(c, false, if on { theme::accent() } else { theme::ink_soft() })).observe(open);
+            }
+            None => {
+                let mut b = tab_at(fifth, fonts, "More", None, "More", doc.sheet_more);
+                b.with_children(|c| crate::clusters::caret(c, false, theme::ink_soft()));
+                b.observe(open);
+            }
+        }
+        if doc.sheet_more {
+            fifth.spawn((theme::card(Node { position_type: PositionType::Absolute, top: px(32.0), right: px(0.0), flex_direction: FlexDirection::Column, align_items: AlignItems::Stretch, row_gap: px(2.0), padding: UiRect::all(px(6.0)), min_width: px(170.0), ..default() }), theme::card_shadow(), GlobalZIndex(20), theme::named("More list")))
+                // Solid, as a table is: nothing of the page shows through the rows.
+                .insert(BackgroundColor(Color::WHITE)).with_children(|list| {
+                for (tab, name, count) in rest.clone() {
+                    tab_at(list, fonts, &name, Some(count), &name, doc.tab == tab).observe(move |mut press: On<PointerClick>, mut doc: ResMut<Doc>| {
+                        press.propagate(false);
+                        if press.button == PointerButton::Primary {
+                            go(&mut doc, tab);
+                        }
+                    });
+                }
+            });
+        }
+    });
+}
+
 /// Draw the sheet again whenever the snapshot has changed.
 #[allow(clippy::too_many_arguments)]
 pub fn rebuild(mut commands: Commands, mut doc: ResMut<Doc>, snap: Res<Snapshot>, fonts: Res<Fonts>, cameras: Res<Cameras>, scrolls: Res<Scrolls>, old: Query<Entity, With<SheetUi>>, mut drawn: Local<u64>) {
@@ -453,61 +616,7 @@ pub fn rebuild(mut commands: Commands, mut doc: ResMut<Doc>, snap: Res<Snapshot>
         // The tabs.
         // The tabs lie on the page itself, under the card: no strip behind them.
         // The row wraps onto a second line where a tab would not fit: a tab out of sight is a tab nobody finds (call 224, point 1).
-        root.spawn((TabRow(Vec::new()), Node { flex_shrink: 0.0, flex_wrap: FlexWrap::Wrap, padding: UiRect::axes(px(12.0), px(8.0)), column_gap: px(1.0), row_gap: px(2.0), ..default() }, BackgroundColor(Color::NONE))).with_children(|tabs| {
-            // The estimate first: it is what the job is for. Then what is to verify and
-            // what clashes; then the takeoff, by what was taken off.
-            // (An allowance carried in the price is on the estimate too: a job priced only by
-            // allowances had no Estimate tab, and so nowhere to read its price. Call 114.)
-            let mut all = vec![(Tab::Estimate, "Estimate".to_string(), snap.estimate.as_ref().map(|e| e.lines.len() + e.allowance_on.len()).unwrap_or(0))];
-            // The budget: the job priced from its allowances and from its lines, compared.
-            all.push((Tab::Money, "Budget".to_string(), snap.pricing.as_ref().map(|p| p.elements.len()).unwrap_or(0)));
-            all.push((Tab::Verify, "VIF list".to_string(), snap.verify.questions.len()));
-            // The count is of what is in the same space, the same count the model window's
-            // Clashes switch gives (J19-20: one said 87 and the other 21, with nothing to
-            // say that 66 of the 87 were holes to cut, which the tab lists apart).
-            all.push((Tab::Clashes, "Clashes".to_string(), snap.clashes.as_ref().and_then(|c| c.as_ref().ok()).map(|c| c.in_the_same_space().len()).unwrap_or(0)));
-            // Layouts: this job beside others of it. Always offered, with how many are set.
-            all.push((Tab::Layouts, "Alternates".to_string(), doc.beside.len()));
-            // What is set down is listed under Building too (call 197, point 10): a job with only things set down has the tab.
-            all.push((Tab::Building, "Takeoff".to_string(), snap.fabric.len() + snap.storeys.iter().map(|s| s.set_down.count()).sum::<usize>()));
-            all.push((Tab::Roof, "Roof".to_string(), snap.planes.len()));
-            for d in [Discipline::Mechanical, Discipline::Electrical, Discipline::Plumbing] {
-                all.push((Tab::Of(d), theme::discipline_name(d).to_string(), snap.counts.iter().find(|c| c.0 == d).map(|c| c.1).unwrap_or(0)));
-            }
-            // What the row will hold, for the map to say how many lines it should stand on.
-            let mut held: Vec<(usize, usize)> = Vec::new();
-            for (tab, name, count) in &all {
-                let unpriced = *tab == Tab::Estimate && snap.pricing.as_ref().is_some_and(|p| p.not_priced.iter().any(|(_, n)| *n > 0));
-                if *count == 0 && doc.tab != *tab && *tab != Tab::Layouts && !unpriced {
-                    continue;
-                }
-                held.push((name.chars().count(), count.to_string().len()));
-            }
-            let row = tabs.target_entity();
-            tabs.commands_mut().entity(row).insert(TabRow(held));
-            for (tab, name, count) in all {
-                let on = doc.tab == tab;
-                // A job with nothing under a tab does not offer it.
-                // (The Estimate says what is set down and not priced, and by its "Priced as" prices it by type and by kind (call 374), so it is offered while anything is not priced.)
-                let unpriced = tab == Tab::Estimate && snap.pricing.as_ref().is_some_and(|p| p.not_priced.iter().any(|(_, n)| *n > 0));
-                if count == 0 && !on && tab != Tab::Layouts && !unpriced {
-                    continue;
-                }
-                tabs.spawn((rounded(Node { padding: UiRect::axes(px(TAB_PAD), px(6.0)), column_gap: px(5.0), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() }, 8.0), BackgroundColor(if on { theme::accent_wash() } else { Color::NONE }), theme::named(name.clone())))
-                    .with_children(|t| {
-                        t.spawn((text(fonts, name, 12.0, Weight::Medium, if on { theme::accent() } else { theme::ink_soft() }), TextLayout::no_wrap()));
-                        t.spawn((text(fonts, count.to_string(), 11.0, Weight::Regular, theme::ink_faint()), TextLayout::no_wrap()));
-                    })
-                    .observe(move |press: On<PointerClick>, mut doc: ResMut<Doc>| {
-                        if press.button == PointerButton::Primary && (doc.tab != tab || doc.not_priced_list) {
-                            doc.tab = tab;
-                            // A tab shows all of its page: the list of what is not priced is put away.
-                            doc.not_priced_list = false;
-                            doc.touch();
-                        }
-                    });
-            }
-        });
+        root.spawn((TabRow(Vec::new()), Node { flex_shrink: 0.0, flex_wrap: FlexWrap::Wrap, padding: UiRect::axes(px(12.0), px(8.0)), column_gap: px(1.0), row_gap: px(2.0), ..default() }, BackgroundColor(Color::NONE))).with_children(|tabs| tab_row(tabs, fonts, &doc, &snap));
         root.spawn((Node { flex_grow: 1.0, flex_basis: px(0.0), min_height: px(0.0), flex_direction: FlexDirection::Column, padding: UiRect::all(px(18.0)), row_gap: px(14.0), overflow: Overflow::scroll_y(), ..default() }, ScrollPosition(Vec2::new(0.0, scrolls.sheet)), SheetScroll)).with_children(|body| {
             body.spawn(crate::panels::thumb(1));
             match doc.tab {
@@ -527,7 +636,7 @@ pub fn rebuild(mut commands: Commands, mut doc: ResMut<Doc>, snap: Res<Snapshot>
                 Tab::Verify => verify(body, fonts, &doc, &snap),
                 Tab::Layouts => layouts(body, fonts, &doc, &snap, &bare),
             }
-            notes(body, fonts, &snap);
+            notes(body, fonts, &doc, &snap);
             cost_lines(body, fonts, &snap);
         });
         foot(root, fonts, &doc);
@@ -586,22 +695,146 @@ fn roof_summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot) {
     });
 }
 
-/// What in this job is not yet Known, and what each rests on.
-fn notes(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot) {
+/// One line of Open items: the items that share one reason (call 487, point 4), by their places in the list.
+struct Fold {
+    key: String,
+    said: String,
+    status: Status,
+    items: Vec<usize>,
+}
+
+/// A reason this long or longer is cut to one line, with the rest one step away.
+const LONG_REASON: usize = 70;
+
+/// The open items folded: those with no price are one line, and then those of one reason are one line. Not priced comes first, then what is
+/// unknown (the most first), then the rest as they were.
+fn folds(notes: &[(Status, String, String)]) -> Vec<Fold> {
+    let mut all: Vec<Fold> = Vec::new();
+    for (at, (status, _, why)) in notes.iter().enumerate() {
+        let key = if why.contains("has no price") { "price".to_string() } else { format!("{status:?} {why}") };
+        match all.iter_mut().find(|f| f.key == key) {
+            Some(f) => f.items.push(at),
+            None => all.push(Fold { key, said: String::new(), status: *status, items: vec![at] }),
+        }
+    }
+    for f in &mut all {
+        let n = f.items.len();
+        f.said = if f.key == "price" && n > 1 {
+            let lines = f.items.iter().all(|i| notes[*i].1.starts_with("Extension:"));
+            format!("{n} {}not priced", if lines { "lines " } else { "" })
+        } else if n > 1 {
+            // The first item and how many stand with it, as the list has said it (the reason goes under).
+            format!("{}, and {} more for the same reason", notes[f.items[0]].1, n - 1)
+        } else {
+            notes[f.items[0]].1.clone()
+        };
+    }
+    all.sort_by_key(|f| (f.key != "price", f.status != Status::Unknown, if f.status == Status::Unknown { usize::MAX - f.items.len() } else { 0 }));
+    all
+}
+
+/// Whether a line of Open items opens to anything.
+fn opens(f: &Fold, notes: &[(Status, String, String)]) -> bool {
+    f.items.len() > 1 || notes[f.items[0]].2.chars().count() > LONG_REASON
+}
+
+/// What in this job is not yet Known, and what each rests on: a reason once, with how many it is the reason of.
+fn notes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     if snap.notes.is_empty() {
         return;
     }
+    let all = folds(&snap.notes);
+    // No more than two unknown marks stand in the card with everything shut (VISUAL.md G12): the rest of the unknown are one line that opens.
+    let unknown = all.iter().filter(|f| f.status == Status::Unknown).count();
+    let (mut shown, mut more): (Vec<&Fold>, Vec<&Fold>) = (Vec::new(), Vec::new());
+    let mut seen = 0;
+    for f in &all {
+        if f.status == Status::Unknown {
+            seen += 1;
+            if unknown > 2 && seen > 1 {
+                more.push(f);
+                continue;
+            }
+        }
+        shown.push(f);
+    }
     table(p, fonts, "Open items", format!("{}", snap.notes.len()), |t| {
-        for (status, what, why) in &snap.notes {
-            t.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect::axes(px(16.0), px(7.0)), row_gap: px(2.0), border: UiRect::bottom(px(1.0)), ..default() }, BorderColor::all(theme::rule()))).with_children(|r| {
-                r.spawn(Node { align_items: AlignItems::Center, column_gap: px(9.0), ..default() }).with_children(|top| {
-                    theme::sure_mark(top, *status);
-                    long(top, fonts, what.clone(), 12.5, Weight::Medium, theme::ink());
-                });
-                r.spawn(Node { padding: UiRect::left(px(16.0)), ..default() }).with_child(text(fonts, why.clone(), 11.5, Weight::Regular, theme::ink_faint()));
-            });
+        let after = shown.iter().position(|f| f.status != Status::Unknown).unwrap_or(shown.len());
+        for f in &shown[..after] {
+            fold_row(t, fonts, doc, snap, f);
+        }
+        if !more.is_empty() {
+            let items: usize = more.iter().map(|f| f.items.len()).sum();
+            let open = doc.open_folds.contains("more");
+            line_of(t, fonts, Status::Unknown, format!("{items} more unknown"), String::new(), Some(("more".to_string(), open)), 16.0);
+            if open {
+                for f in &more {
+                    fold_row(t, fonts, doc, snap, f);
+                }
+            }
+        }
+        for f in &shown[after..] {
+            fold_row(t, fonts, doc, snap, f);
         }
     });
+}
+
+/// A line of Open items, and under it, when it is open, each reason once with the items it is the reason of.
+fn fold_row(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, f: &Fold) {
+    let opens = opens(f, &snap.notes);
+    let open = opens && doc.open_folds.contains(&f.key);
+    let toggle = opens.then(|| (f.key.clone(), open));
+    // While it is shut a line says its reason under it: the whole of a short one, the start of a long one. The items with no price have a
+    // reason each, so their line says none.
+    let under = if open || (f.key == "price" && f.items.len() > 1) { String::new() } else { crate::panels::one_line(&snap.notes[f.items[0]].2, LONG_REASON) };
+    line_of(t, fonts, f.status, f.said.clone(), under, toggle, 16.0);
+    if !open {
+        return;
+    }
+    let mut whys: Vec<&str> = Vec::new();
+    for i in &f.items {
+        let why = snap.notes[*i].2.as_str();
+        if !whys.contains(&why) {
+            whys.push(why);
+        }
+    }
+    for why in whys {
+        t.spawn(Node { padding: UiRect { left: px(32.0), right: px(16.0), top: px(6.0), bottom: px(2.0) }, ..default() }).with_child(text(fonts, why, 11.5, Weight::Regular, theme::ink_faint()));
+        if f.items.len() > 1 {
+            for i in f.items.iter().filter(|i| snap.notes[**i].2 == why) {
+                let (status, what, _) = &snap.notes[*i];
+                line_of(t, fonts, *status, what.clone(), String::new(), None, 32.0);
+            }
+        }
+    }
+}
+
+/// One line with its mark; where it opens, a caret, and a press that opens and shuts it.
+fn line_of(t: &mut ChildSpawnerCommands, fonts: &Fonts, status: Status, said: String, under: String, toggle: Option<(String, bool)>, left: f32) {
+    let mut row = t.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect { left: px(left), right: px(16.0), top: px(7.0), bottom: px(7.0) }, row_gap: px(2.0), border: UiRect::bottom(px(1.0)), ..default() }, BorderColor::all(theme::rule())));
+    row.with_children(|r| {
+        r.spawn(Node { align_items: AlignItems::Center, column_gap: px(9.0), ..default() }).with_children(|top| {
+            theme::sure_mark(top, status);
+            long(top, fonts, said.clone(), 12.5, Weight::Medium, theme::ink());
+            if let Some((_, open)) = &toggle {
+                crate::clusters::caret(top, *open, theme::ink_soft());
+            }
+        });
+        if !under.is_empty() {
+            r.spawn(Node { padding: UiRect::left(px(16.0)), ..default() }).with_child(text(fonts, under, 11.5, Weight::Regular, theme::ink_faint()));
+        }
+    });
+    if let Some((key, _)) = toggle {
+        row.insert(theme::Named { name: format!("Open items: {said}"), scrolls: true });
+        row.observe(move |press: On<PointerClick>, mut doc: ResMut<Doc>| {
+            if press.button == PointerButton::Primary {
+                if !doc.open_folds.remove(&key) {
+                    doc.open_folds.insert(key.clone());
+                }
+                doc.touch();
+            }
+        });
+    }
 }
 
 fn planes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
@@ -2658,5 +2891,170 @@ mod tests {
         let want = crate::clusters::not_priced_said(n, "thing");
         assert_eq!(said.iter().filter(|t| **t == want).count(), 2, "both layouts say what the model window says: {said:?}");
         assert!(!said.iter().any(|t| t == "None"), "{said:?}");
+    }
+
+    // ---- Contract 473L2 (call 487, points 4 and 5): five tabs on one line; open items of one reason fold to one line. ----
+
+    /// Section G line 16: five tabs at most on one line at 880 wide, at the ordinary and at the largest lettering, on the made-up whole house.
+    #[test]
+    fn the_whole_house_has_five_tabs_at_most_on_one_line() {
+        let mut world = opened(buildos_world::sample::house_priced());
+        let held = world.query::<&TabRow>().single(&world).expect("a row of tabs").0.clone();
+        assert!(held.len() <= 5, "{} tabs", held.len());
+        for scale in [1.0, 1.15, 1.3, 1.5] {
+            assert_eq!(tab_lines(&held, 880.0, scale), 1, "at x{scale}: {held:?}");
+        }
+    }
+
+    /// A first job's open items, made up: eight walls each with ten line items whose materials have no price, and the ground's height taken on screen.
+    fn first_job_notes() -> Vec<(Status, String, String)> {
+        let mut notes = Vec::new();
+        for wall in 1..=8 {
+            for m in 1..=10 {
+                notes.push((Status::Unknown, format!("Extension: line item {m} of wall {wall} is Unknown"), format!("its material, \"Made-up material {m}\", has no price")));
+            }
+        }
+        notes.push((Status::Assumed, "Ground, elevation: 0 ft".to_string(), "entered on screen; not yet checked against a drawing".to_string()));
+        notes
+    }
+
+    /// The sheet drawn again on the Takeoff tab with these open items.
+    fn drawn_with(notes: Vec<(Status, String, String)>) -> World {
+        let mut world = drawn(buildos_world::sample::house(), Tab::Building, Vec::new());
+        let mut snap = world.resource_mut::<Snapshot>();
+        snap.notes = notes;
+        snap.revision += 1;
+        world.run_system_cached(rebuild).expect("the sheet is drawn");
+        world
+    }
+
+    /// Call 487 point 4: items of one reason are one line with their count; the count on the card is the count of items as before.
+    #[test]
+    fn open_items_of_one_reason_are_one_line_with_their_count() {
+        let mut world = drawn_with(first_job_notes());
+        let card = card(&mut world, "Open items");
+        let said: Vec<String> = lettering(&mut world, card).into_iter().map(|(t, _)| t).collect();
+        assert!(said.iter().any(|t| t == "81"), "the count of items: {said:?}");
+        assert!(said.iter().any(|t| t == "80 lines not priced"), "{said:?}");
+        assert!(!said.iter().any(|t| t.starts_with("Extension:")), "shut, the list is not shown: {} rows", said.len());
+        assert!(said.len() <= 8, "with the fold shut the card is a few lines: {said:?}");
+    }
+
+    /// A long note (a code's paragraph) is one line, and is never twice.
+    #[test]
+    fn a_long_reason_is_one_line_and_is_never_twice() {
+        let mut world = drawn(buildos_world::sample::house_priced(), Tab::Building, Vec::new());
+        let card = card(&mut world, "Open items");
+        let long: Vec<String> = lettering(&mut world, card).into_iter().map(|(t, _)| t).filter(|t| t.contains("for the rooms NEC")).collect();
+        assert_eq!(long.len(), 1, "{long:?}");
+        assert!(long[0].chars().count() <= 80, "{} letters", long[0].chars().count());
+    }
+
+    /// The names on the map's controls below an entity, in the order they are drawn.
+    fn names(world: &mut World, root: Entity) -> Vec<String> {
+        under(world, root).into_iter().filter_map(|e| Some(world.get::<theme::Named>(e)?.name.clone())).collect()
+    }
+
+    fn redrawn(world: &mut World, change: impl FnOnce(&mut Doc)) {
+        {
+            let mut doc = world.resource_mut::<Doc>();
+            change(&mut doc);
+            doc.revision += 1;
+        }
+        world.run_system_cached(crate::model::refresh).expect("the job is read");
+        world.run_system_cached(rebuild).expect("the sheet is drawn");
+    }
+
+    /// The sheet with the job's roof on show, as opening a job puts it.
+    fn opened(job: buildos_world::Job) -> World {
+        let mut world = drawn(job, Tab::Estimate, Vec::new());
+        redrawn(&mut world, |doc| doc.roof = doc.job.order.iter().find(|e| doc.job.world.get::<Kind>(**e) == Some(&Kind::Roof)).and_then(|e| doc.job.world.get::<buildos_world::Node>(*e)).map(|n| n.path.clone()));
+        world
+    }
+
+    /// The list under "More": its rows' names, top to bottom.
+    fn more_list(world: &mut World) -> Vec<String> {
+        let list = world.query::<(Entity, &theme::Named)>().iter(world).find(|(_, n)| n.name == "More list").map(|(e, _)| e).expect("the list");
+        names(world, list).split_off(1)
+    }
+
+    /// Call 487 point 5: the four on the row, and every other page by name under More; the map's way to each is "sheet <name>" through More.
+    #[test]
+    fn every_other_page_is_under_more_by_its_name() {
+        let mut world = opened(buildos_world::sample::house_priced());
+        let root_ = root(&mut world);
+        let shut = names(&mut world, root_);
+        for n in ["Estimate", "Budget", "VIF list", "Clashes", "More"] {
+            assert!(shut.iter().any(|x| x == n), "{n}: {shut:?}");
+        }
+        let rest = ["Alternates", "Takeoff", "Roof", "Mechanical", "Electrical", "Plumbing"];
+        assert!(rest.iter().all(|n| !shut.iter().any(|x| x == n)), "shut: {shut:?}");
+        let snap = world.resource::<Snapshot>();
+        let ways_ = ways(world.resource::<Doc>(), snap);
+        assert_eq!(ways_, rest.map(|n| (format!("sheet {n}"), "More".to_string())).to_vec());
+        redrawn(&mut world, |doc| doc.sheet_more = true);
+        assert_eq!(more_list(&mut world), rest.map(String::from).to_vec());
+        // On a page under More its name stands on the fifth tab, with More beside it to open the list again; still five on one line.
+        redrawn(&mut world, |doc| go(doc, Tab::Of(buildos_world::Discipline::Mechanical)));
+        let root_ = root(&mut world);
+        let now = names(&mut world, root_);
+        assert!(now.iter().any(|x| x == "Mechanical") && now.iter().any(|x| x == "More") && !now.iter().any(|x| x == "More list"), "{now:?}");
+        let held = world.query::<&TabRow>().single(&world).expect("tabs").0.clone();
+        assert_eq!((held.len(), tab_lines(&held, 880.0, 1.5)), (5, 1), "{held:?}");
+    }
+
+    /// A copy sent to a party: that party's own page is first under More.
+    #[test]
+    fn a_partys_own_page_is_first_under_more() {
+        for (party, first) in [("Reyes Plumbing", "Plumbing"), ("Cole electric", "Electrical"), ("Vale HVAC", "Mechanical"), ("Orr roofing", "Roof"), ("Dunn framing", "Takeoff"), ("the owner", "Alternates")] {
+            let mut job = buildos_world::sample::house_priced();
+            let copy = buildos_world::copyback::copy_for(&mut job, party).expect("a copy");
+            let copy = buildos_world::file::load(&copy).expect("read").0;
+            let mut world = opened(copy);
+            redrawn(&mut world, |doc| doc.sheet_more = true);
+            assert_eq!(more_list(&mut world)[0], first, "{party}");
+        }
+    }
+
+    /// Nothing is dropped: with every fold open each item the list held is in it, once, and each reason once.
+    #[test]
+    fn with_every_fold_open_each_item_is_there_once() {
+        let mut notes = first_job_notes();
+        notes.push((Status::Unknown, "Job, cost code: unknown".to_string(), "not coded".to_string()));
+        notes.push((Status::Unknown, "Pipe 1, size: unknown".to_string(), "drawn with no size".to_string()));
+        notes.push((Status::Unknown, "Pipe 2, size: unknown".to_string(), "drawn with no size".to_string()));
+        let mut world = drawn_with(notes.clone());
+        let shut = card(&mut world, "Open items");
+        // Three reasons are unknown: not priced stands, and the other three items are one line. Two unknown marks, as G12 allows.
+        let said: Vec<String> = lettering(&mut world, shut).into_iter().map(|(t, _)| t).collect();
+        assert!(said.iter().any(|t| t == "80 lines not priced") && said.iter().any(|t| t == "3 more unknown"), "{said:?}");
+        let marks = |world: &mut World, root: Entity| under(world, root).into_iter().filter(|e| world.get::<theme::SureMark>(*e).is_some()).count();
+        assert_eq!(marks(&mut world, shut), 3, "not priced, more unknown and the one assumed");
+        let keys: Vec<String> = folds(&notes).into_iter().map(|f| f.key).chain(["more".to_string()]).collect();
+        world.resource_mut::<Doc>().open_folds = keys.into_iter().collect();
+        world.resource_mut::<Snapshot>().revision += 1;
+        world.run_system_cached(rebuild).expect("the sheet is drawn");
+        let open = card(&mut world, "Open items");
+        let said: Vec<String> = lettering(&mut world, open).into_iter().map(|(t, _)| t).collect();
+        assert!(said.iter().any(|t| t == "84"), "the count is the count of items");
+        for (_, what, why) in &notes {
+            assert_eq!(said.iter().filter(|t| *t == what).count(), 1, "{what}");
+            assert_eq!(said.iter().filter(|t| *t == why).count(), 1, "{why}: {said:?}");
+        }
+    }
+
+    /// The lead's point on call 487 point 5: on a job with no line priced yet (a first takeoff) the fifth tab is the Takeoff by name, one press away.
+    #[test]
+    fn a_first_takeoff_names_takeoff_on_the_fifth_tab() {
+        let mut world = opened(buildos_world::sample::house());
+        let root_ = root(&mut world);
+        let named = names(&mut world, root_);
+        assert!(named.iter().any(|n| n == "Takeoff") && named.iter().any(|n| n == "More"), "{named:?}");
+        let said: Vec<String> = lettering(&mut world, root_).into_iter().map(|(t, _)| t).collect();
+        assert!(said.iter().any(|t| t == "More:") && said.iter().any(|t| t == "Takeoff"), "{said:?}");
+        // With lines priced the fifth tab is More alone.
+        let mut priced = opened(buildos_world::sample::house_priced());
+        let root_ = root(&mut priced);
+        assert!(!names(&mut priced, root_).iter().any(|n| n == "Takeoff"));
     }
 }

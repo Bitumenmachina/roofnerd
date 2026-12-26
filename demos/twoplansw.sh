@@ -418,8 +418,10 @@ if "e" in ONLY:
             wx, wy, ww, wh = [float(x) for x in win[0][2:6]]
             inside = [r[1] for r in tabs if wx <= float(r[2]) <= wx + ww and wy <= float(r[3]) <= wy + wh]
             ys = sorted({round(float(r[3]) / 8) for r in tabs})
+            names = [r[1] for r in rows(path, "sheet")]
             ok(len(inside) == len(tabs), f"14a: lettering step {step}: every tab ({len(tabs)}) is inside the window")
-            ok(len(ys) >= 2 and (not exp or len(ys) == int(exp[0][2])), f"14a: lettering step {step}: the tabs stand on {len(ys)} lines (the program expects {exp[0][2] if exp else '?'})")
+            # Call 487, point 5 (contract 473L2): five tabs at most, on one line; the fifth is "More".
+            ok(len(ys) == 1 and len(tabs) <= 5 and "More" in names and (not exp or int(exp[0][2]) == 1 and int(exp[0][1]) <= 5), f"14a: lettering step {step}: the tabs stand on {len(ys)} line, {len(tabs)} by name and More (the program expects {exp[0][2] if exp else '?'})")
         else:
             ok(False, f"14a: lettering step {step}: the map has the tabs")
     nr = f"{T}/m-e-narrow.txt"
