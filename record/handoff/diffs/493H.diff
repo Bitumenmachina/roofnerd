@@ -1,0 +1,1126 @@
+diff --git a/crates/cli/tests/call223m.rs b/crates/cli/tests/call223m.rs
+index 8039b4f..832dd66 100644
+--- a/crates/cli/tests/call223m.rs
++++ b/crates/cli/tests/call223m.rs
+@@ -71,7 +71,7 @@ fn step_1_one_workbook_each_tab_is_its_table() {
+     assert!(said.contains("a tab for each table") && said.contains("Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 298, Prices 73"), "{said}");
+     let tabs = tabs_of(&dir.join("my.xlsx"));
+     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
+-    assert_eq!(tabs.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
++    assert_eq!(tabs.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"]);
+     for (t, (_, rows)) in TABLES.iter().zip(&tabs) {
+         ok(&dir, &["export", t, "a.json", &format!("{t}.csv")]);
+         let single = sheets::read(&std::fs::read(dir.join(format!("{t}.csv"))).unwrap(), None).unwrap().rows;
+@@ -96,7 +96,7 @@ fn steps_2_and_3_in_to_an_empty_job_and_out_again() {
+     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
+     // call 233: the starter chest grew
+     // Call 385 point 3: the Prices tab is 8 and the starter's 54 materials, 63 with contract 410C's nine, 65 with contract 410D's two (it was "the tab Prices: 8 rows under its headings").
+-    for line in ["(a workbook, 6 tabs): brought in whole", "the tab Shapes: 102 rows under its headings", "the tab Items: 58 rows under its headings", "the tab Connections: 5 rows under its headings", "the tab Assemblies: 298 rows under its headings", "the tab Prices: 73 rows under its headings"] {
++    for line in ["(a workbook, 7 tabs): brought in whole", "the tab Shapes: 102 rows under its headings", "the tab Items: 58 rows under its headings", "the tab Connections: 5 rows under its headings", "the tab Assemblies: 298 rows under its headings", "the tab Prices: 73 rows under its headings"] {
+         assert!(said.contains(line), "{line}\n{said}");
+     }
+     // call 233: the starter chest grew
+@@ -112,7 +112,7 @@ fn steps_2_and_3_in_to_an_empty_job_and_out_again() {
+     ok(&dir, &["new", "c.json", "Third (not a real job)"]);
+     let said = ok(&dir, &["import", "database", "c.json", "my"]);
+     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
+-    assert!(said.contains("(a folder, 6 files): brought in whole"), "{said}");
++    assert!(said.contains("(a folder, 7 files): brought in whole"), "{said}");
+     ok(&dir, &["export", "database", "c.json", "my3"]);
+     for t in TABLES {
+         assert_eq!(std::fs::read(dir.join("my").join(folder_file(t))).unwrap(), std::fs::read(dir.join("my3").join(folder_file(t))).unwrap(), "{t}: byte for byte");
+diff --git a/crates/cli/tests/call461w.rs b/crates/cli/tests/call461w.rs
+index a26a741..4722874 100644
+--- a/crates/cli/tests/call461w.rs
++++ b/crates/cli/tests/call461w.rs
+@@ -43,7 +43,7 @@ const BOOKS: [(&str, &[(&str, usize)]); 13] = [
+     ("pm", &[("Lines", 4), ("Budget", 3), ("Verify in field", 3)]),
+     ("vif", &[("Field list", 1)]),
+     ("field-sheet", &[("Field sheet", 1)]),
+-    ("database", &[("Shapes", 1), ("Items", 1), ("Cabinet codes", 1), ("Connections", 1), ("Assemblies", 1), ("Prices", 1)]),
++    ("database", &[("Shapes", 1), ("Items", 1), ("Cabinet codes", 1), ("Connections", 1), ("Assemblies", 1), ("Prices", 1), ("Mounting heights", 1)]),
+     ("items", &[("Items", 1)]),
+     ("prices", &[("Prices", 1)]),
+     ("assemblies", &[("Assemblies", 1)]),
+diff --git a/crates/cli/tests/call464l.rs b/crates/cli/tests/call464l.rs
+index 464c061..1bdb6e1 100644
+--- a/crates/cli/tests/call464l.rs
++++ b/crates/cli/tests/call464l.rs
+@@ -238,7 +238,7 @@ fn a6_the_table_goes_out_and_comes_back_by_itself_and_in_the_workbook() {
+     let before = std::fs::read(dir.join("j.json")).unwrap();
+     does(&dir, &["import", "crew-rates", "j.json", "empty.csv"]);
+     assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
+-    // The workbook of a job with no crew rate is the six tabs it was.
++    // The workbook of a job with no crew rate has no tab of them.
+     let said = does(&dir, &["export", "database", "j.json", "six.xlsx"]);
+     assert!(!said.contains("Crew rates"), "{said}");
+ 
+diff --git a/crates/world/src/database.rs b/crates/world/src/database.rs
+index 3d601ef..5c1e890 100644
+--- a/crates/world/src/database.rs
++++ b/crates/world/src/database.rs
+@@ -19,14 +19,17 @@ pub const TABS: [&str; 6] = ["Shapes", "Items", "Cabinet codes", "Connections",
+ /// trade. A job that says nothing of crews writes the six it always did.
+ pub const CREWS_TAB: &str = "Crew rates";
+ 
+-/// Every tab this program reads: the six, and the crew rates.
+-const READ: [&str; 7] = [TABS[0], TABS[1], TABS[2], TABS[3], TABS[4], TABS[5], CREWS_TAB];
++/// The tab of the mounting heights (contract 493H): written last, by every job, since every job hangs things by them.
++pub const MOUNTING_TAB: &str = "Mounting heights";
++
++/// Every tab this program reads: the six, the crew rates and the mounting heights.
++const READ: [&str; 8] = [TABS[0], TABS[1], TABS[2], TABS[3], TABS[4], TABS[5], CREWS_TAB, MOUNTING_TAB];
+ 
+ /// The order of need (call 361): each tab after every tab it names things from. An item is drawn as a
+ /// shape and may be priced as an assembly, where things connect is a row of an item, a price is of an
+ /// item or a material. No tab names things round a ring, so one order serves. It is the second try of
+ /// `bring_in`: a workbook that comes in as it is written is taken as it is written.
+-const TAKEN: [&str; 7] = ["Shapes", "Cabinet codes", "Assemblies", "Items", "Connections", "Prices", CREWS_TAB];
++const TAKEN: [&str; 8] = ["Shapes", "Cabinet codes", "Assemblies", "Items", "Connections", "Prices", CREWS_TAB, MOUNTING_TAB];
+ 
+ /// One tab of a workbook, or one file of a folder, as it was read.
+ #[derive(Clone, Debug, Default)]
+@@ -75,11 +78,12 @@ pub fn out(job: &mut Job) -> Vec<(&'static str, Vec<Vec<String>>)> {
+     if tables::says_crews(job) {
+         tabs.push((CREWS_TAB, tables::crew_rates_out(job)));
+     }
++    tabs.push((MOUNTING_TAB, tables::mounting_heights_out(job)));
+     tabs
+ }
+ 
+ /// The tables the program comes with, each as the text of its file: the starter database.
+-/// (There is no starter price list: prices are the person's. The program's own cabinet rules are in force whatever a job holds, so they are no tab of it.)
++/// (There is no starter price list: prices are the person's. The program's own cabinet rules and mounting heights are in force whatever a job holds, so they are no tab of it.)
+ pub fn starter_files() -> [(&'static str, &'static str); 4] {
+     [("Shapes", tables::STARTER_SHAPES), ("Items", tables::STARTER_ITEMS), ("Connections", tables::STARTER_CONNECTIONS), ("Assemblies", tables::STARTER_LIBRARY)]
+ }
+@@ -112,14 +116,16 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole,
+     // There is no starter price list, and the program's own cabinet rules are always in force: the starter database has neither tab.
+     // A workbook with no tab of crew rates lacks it only where the job has rates to be left as they are.
+     let has_rates = !job.crew_rates().0.is_empty();
++    // Nor one of mounting heights, but where the job has some of its own.
++    let has_heights = !job.mounting_heights().0.is_empty();
+     let wanted: Vec<&str> = if starter { TABS.iter().copied().filter(|t| !matches!(*t, "Prices" | "Cabinet codes")).collect() } else { TABS.to_vec() };
+-    let absent: Vec<&'static str> = READ.iter().enumerate().filter(|(i, t)| found[*i].is_none() && (wanted.contains(t) || (**t == CREWS_TAB && has_rates && !starter))).map(|(_, t)| *t).collect();
++    let absent: Vec<&'static str> = READ.iter().enumerate().filter(|(i, t)| found[*i].is_none() && (wanted.contains(t) || (**t == CREWS_TAB && has_rates && !starter) || (**t == MOUNTING_TAB && has_heights && !starter))).map(|(_, t)| *t).collect();
+ 
+     // What the job had before any of it: what a row changed in the workbook is said against.
+     let had: Vec<(&'static str, Vec<Vec<String>>)> = if starter { Vec::new() } else { out(job) };
+     let had_prices: std::collections::HashSet<String> = had.iter().filter(|(n, _)| *n == "Prices").flat_map(|(_, rows)| rows.iter().skip(1)).filter_map(|r| r.first()).map(|n| check::plain_name(n)).collect();
+     // One try, the tabs taken in `order`. Each refusal comes with its tab's place in `READ`: what is said to a person is in the order the tabs are written in.
+-    let attempt = |job: &mut Job, order: &[&'static str; 7]| {
++    let attempt = |job: &mut Job, order: &[&'static str; 8]| {
+         let mut refused: Vec<(usize, String)> = Vec::new();
+         let done = all_or_nothing(job, |job| {
+             let mut tabs = Vec::new();
+@@ -148,6 +154,7 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole,
+                         Err(why) => (Err(why), 0),
+                     },
+                     (CREWS_TAB, _) => (tables::crew_rates_in(job, &g.rows, numbers), 0),
++                    (MOUNTING_TAB, _) => (tables::mounting_heights_in(job, &g.rows, numbers), 0),
+                     ("Assemblies", true) => (tables::assemblies_in(job, &g.rows, numbers), 0),
+                     // An assembly the tab writes otherwise is changed, under its own name (call 461 point 3).
+                     ("Assemblies", false) => (tables::assemblies_in_database(job, &g.rows, numbers), 0),
+diff --git a/crates/world/src/editing/items.rs b/crates/world/src/editing/items.rs
+index 1b1c9a7..5a04f88 100644
+--- a/crates/world/src/editing/items.rs
++++ b/crates/world/src/editing/items.rs
+@@ -158,10 +158,11 @@ pub fn place_item_said(job: &mut Job, storey: &str, item: &str, at: P2, offset:
+ }
+ 
+ /// How high one of an item is set where nobody said (contract 490D1b): what hangs on a wall at its mounting height
+-/// (`library/mounting-heights.csv`), Assumed and saying so; any other on the floor.
++/// (the job's own table, then `library/mounting-heights.csv`), as sure as its row and saying where from; any other on the floor.
+ fn height_not_said(job: &mut Job, item: &str, how: Entered) -> Result<Val<Len>, String> {
+     let e = job.find(item);
+-    let hung = e.and_then(|e| Some((job.world.get::<Node>(e)?, job.world.get::<Item>(e)?))).and_then(|(n, it)| crate::tables::hung(&n.name, it));
++    let heights = job.mounting_heights();
++    let hung = e.and_then(|e| Some((job.world.get::<Node>(e)?, job.world.get::<Item>(e)?))).and_then(|(n, it)| crate::tables::hung(&heights, &n.name, it));
+     hung.map_or_else(|| how.length("0 ft"), Ok)
+ }
+ 
+diff --git a/crates/world/src/file.rs b/crates/world/src/file.rs
+index dd8576d..5cbb196 100644
+--- a/crates/world/src/file.rs
++++ b/crates/world/src/file.rs
+@@ -24,6 +24,7 @@ use crate::check;
+ use crate::components::*;
+ use crate::measured::{MeasuredOn, K_MEASURED_ON};
+ use crate::crews::{self, CrewRates, K_CREW_RATES};
++use crate::tables::{MountingHeights, K_MOUNTING};
+ use crate::job::{Header, Job};
+ 
+ #[derive(Serialize, Deserialize)]
+@@ -59,7 +60,7 @@ struct Entry {
+     extra: BTreeMap<String, Value>,
+ }
+ 
+-const KNOWN_KEYS: [&str; 51] = [K_CREW_RATES, K_MEASURED_ON, crate::building::K_FLOOR_EDGE, K_BID, K_PRICED_AS, K_HIDDEN, K_ITEM, K_ITEM_CONNECTIONS, crate::tables::K_PRIOR, crate::plans::K_DRAWING, K_MATERIAL, K_SUPPLY, K_MARKUP, K_CLASS, K_JOB, K_FOOTPRINT, K_SOLVE, K_SOLVED, K_OUTLINE, K_PITCH, K_TAPER, K_WORK, K_RUN, K_HEIGHT, K_CONDITION, K_COST, K_SCHEDULE, K_RECIPE, K_MEASURE, K_LINE_QUANTITIES, K_ALLOWANCE, K_PRICED, K_LEVEL, K_WALL, K_WALL_TYPE, K_OPENING, K_OPENING_TYPE, K_FLOOR, K_FLOOR_TYPE, K_SEGMENT, K_SEGMENT_TYPE, K_FITTING, K_CONNECTORS, K_ROOM, K_ROOM_LINE, K_PLACED, K_COLUMN, K_JOISTS_SPAN, K_JOISTS_BEAR, K_SYSTEM, K_IN_SYSTEM];
++const KNOWN_KEYS: [&str; 52] = [K_MOUNTING, K_CREW_RATES, K_MEASURED_ON, crate::building::K_FLOOR_EDGE, K_BID, K_PRICED_AS, K_HIDDEN, K_ITEM, K_ITEM_CONNECTIONS, crate::tables::K_PRIOR, crate::plans::K_DRAWING, K_MATERIAL, K_SUPPLY, K_MARKUP, K_CLASS, K_JOB, K_FOOTPRINT, K_SOLVE, K_SOLVED, K_OUTLINE, K_PITCH, K_TAPER, K_WORK, K_RUN, K_HEIGHT, K_CONDITION, K_COST, K_SCHEDULE, K_RECIPE, K_MEASURE, K_LINE_QUANTITIES, K_ALLOWANCE, K_PRICED, K_LEVEL, K_WALL, K_WALL_TYPE, K_OPENING, K_OPENING_TYPE, K_FLOOR, K_FLOOR_TYPE, K_SEGMENT, K_SEGMENT_TYPE, K_FITTING, K_CONNECTORS, K_ROOM, K_ROOM_LINE, K_PLACED, K_COLUMN, K_JOISTS_SPAN, K_JOISTS_BEAR, K_SYSTEM, K_IN_SYSTEM];
+ 
+ /// The figures of a wall's faces (call 464), newer than jobs saved before it.
+ const FACE_FIGURES: [&str; 8] = ["outside_length", "outside_area", "outside_net_area", "outside_net_length", "inside_length", "inside_area", "inside_net_area", "both_faces_net_area"];
+@@ -123,6 +124,7 @@ pub fn save(job: &mut Job) -> String {
+         put!(Supply, K_SUPPLY);
+         put!(Markup, K_MARKUP);
+         put!(CrewRates, K_CREW_RATES);
++        put!(MountingHeights, K_MOUNTING);
+         put!(crate::plans::Drawing, crate::plans::K_DRAWING);
+         put!(crate::tables::Prior, crate::tables::K_PRIOR);
+         put!(Bid, K_BID);
+@@ -199,8 +201,10 @@ pub fn save(job: &mut Job) -> String {
+     let says_measured = job.order.iter().any(|e| job.world.get::<MeasuredOn>(*e).is_some());
+     // The same for `pl::crew_rates` (call 464): a job with no crew's rate entered saves as it always did.
+     let says_crews = job.order.iter().any(|e| job.world.get::<CrewRates>(*e).is_some());
++    // The same for `pl::mounting` (contract 493H): a job where nobody changed a mounting height saves as it always did.
++    let says_mounting = job.order.iter().any(|e| job.world.get::<MountingHeights>(*e).is_some());
+     for k in KNOWN_KEYS {
+-        if (k == K_CREW_RATES && !says_crews) || (k == K_MEASURED_ON && !says_measured) || (k == K_BID && !says_bid) || (k == K_PRICED_AS && !says_priced_as) || (k == K_HIDDEN && !says_hidden) || (k == K_COLUMN && !says_column) || (k == K_JOISTS_SPAN && !says_span) || (k == building::K_FLOOR_EDGE && !says_edge) || (k == K_JOISTS_BEAR && !says_bear) || (k == K_ITEM_CONNECTIONS && !says_connections) {
++        if (k == K_MOUNTING && !says_mounting) || (k == K_CREW_RATES && !says_crews) || (k == K_MEASURED_ON && !says_measured) || (k == K_BID && !says_bid) || (k == K_PRICED_AS && !says_priced_as) || (k == K_HIDDEN && !says_hidden) || (k == K_COLUMN && !says_column) || (k == K_JOISTS_SPAN && !says_span) || (k == building::K_FLOOR_EDGE && !says_edge) || (k == K_JOISTS_BEAR && !says_bear) || (k == K_ITEM_CONNECTIONS && !says_connections) {
+             continue;
+         }
+         schemas.entry(k.to_string()).or_insert_with(|| json!({ "value": { "dataType": if k == K_CLASS { "String" } else { "Object" } } }));
+@@ -425,6 +429,11 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
+                     crews::check_rates(&path, kind, &c)?;
+                     ent.insert(c);
+                 }
++                K_MOUNTING => {
++                    let c: MountingHeights = parse(&path, &k, v)?;
++                    crate::tables::check_mounting(&path, kind, &c)?;
++                    ent.insert(c);
++                }
+                 K_PRICED_AS => {
+                     let c: PricedAs = parse(&path, &k, v)?;
+                     check_priced_as(&path, kind, &c)?;
+diff --git a/crates/world/src/tables.rs b/crates/world/src/tables.rs
+index 8276c95..5f7db06 100644
+--- a/crates/world/src/tables.rs
++++ b/crates/world/src/tables.rs
+@@ -43,10 +43,10 @@ pub use assemblies::*;
+ pub use cabinet_rules::*;
+ pub(crate) use changed::rows_named;
+ pub(crate) use prices::typed_by_the_square;
+-pub(crate) use mounting::hung;
+ pub use connections::*;
+ pub use crew_rates::*;
+ pub use items::*;
++pub use mounting::*;
+ pub use prices::*;
+ pub use prior::*;
+ pub use shapes::*;
+diff --git a/crates/world/src/tables/mounting.rs b/crates/world/src/tables/mounting.rs
+index 1ab1448..9c10e65 100644
+--- a/crates/world/src/tables/mounting.rs
++++ b/crates/world/src/tables/mounting.rs
+@@ -1,48 +1,288 @@
+-//! How high a thing hangs when it is set down and nobody has said (contract 490D1b): rows of `library/mounting-heights.csv`, one
+-//! for each thing drawn as something that hangs on a wall. A row's figure is a starting place, as sure as the row says; a height
+-//! typed or measured always wins. The table is the program's own, as the starter shapes are, and is not saved in a job.
++//! How high a thing hangs when it is set down and nobody has said (contract 490D1b), as a table a builder owns (contract 493H).
++//! The starter's rows are `library/mounting-heights.csv`, one for each thing drawn as something that hangs on a wall. A job
++//! holds only its own rows (`pl::mounting`): one that says what the starter's says is not kept, so a job where nobody changed
++//! a height saves as it always did. A row's figure is a starting place, as sure as the row says; a height typed or measured
++//! always wins, and a thing already set down keeps the height it has.
++
++use bevy_ecs::prelude::Component;
++use serde::{Deserialize, Serialize};
+ 
+ use super::*;
++use crate::building::{forms, shape};
+ use crate::units::Len;
+ use crate::Item;
+ 
+ /// The mounting heights the program ships with (`library/mounting-heights.csv`).
+ pub const STARTER_MOUNTING: &str = include_str!("../../../../library/mounting-heights.csv");
+ 
+-/// One row: what is drawn as this hangs with its top so far above the floor.
+-#[derive(Clone, Debug, PartialEq)]
+-struct Mounting {
+-    drawn_as: String,
+-    top: f64,
+-    status: Status,
+-    source: String,
++pub const K_MOUNTING: &str = "pl::mounting";
++
++/// The headings of the table of mounting heights as this program writes it.
++pub const MOUNTING_HEADINGS: [&str; 4] = ["Drawn as", "Hangs", "How sure", "Where from"];
++
++const MOUNTING_COLUMNS: [(&str, &[&str]); 4] = [
++    ("drawn", &["drawn as"]),
++    ("hangs", &["hangs", "mounting height"]),
++    ("status", &["how sure", "status"]),
++    ("source", &["where from", "source"]),
++];
++
++const MOUNTING_NEEDED: [&str; 2] = ["drawn", "hangs"];
++
++/// What of a thing its mounting height is measured to.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "lowercase")]
++pub enum HungBy {
++    Top,
++    Center,
+ }
+ 
+-fn rows() -> Result<Vec<Mounting>, String> {
+-    let table = crate::building::shape::csv_rows(STARTER_MOUNTING);
+-    table
+-        .iter()
++impl HungBy {
++    const ALL: [HungBy; 2] = [HungBy::Top, HungBy::Center];
++
++    fn word(self) -> &'static str {
++        match self {
++            HungBy::Top => "top",
++            HungBy::Center => "center",
++        }
++    }
++}
++
++/// Where one kind of thing hangs: its top or its center, so far above its level's floor.
++#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub struct Mounting {
++    pub by: HungBy,
++    pub up: Val<Len>,
++}
++
++/// `pl::mounting`: on the job, its own mounting heights by what a thing is drawn as. The starter's rows stand for the rest.
++#[derive(Component, Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
++pub struct MountingHeights(pub BTreeMap<String, Mounting>);
++
++/// A mounting height as the table writes it: "top 6 ft up". Nothing where it is not known.
++fn hangs_out(m: &Mounting) -> String {
++    if m.up.value.is_none() {
++        return String::new();
++    }
++    let length = super::assemblies::length_out(&m.up);
++    // Feet and inches in words, as the table's other rows are: "1 ft 6 in", not 1' 6".
++    let in_words = length.replace("' ", " ft ").replace('"', " in");
++    let same = units::parse_length(&in_words).is_ok_and(|(len, unit)| m.up.value == Some(len) && m.up.unit == unit);
++    format!("{} {} up", m.by.word(), if same { &in_words } else { &length })
++}
++
++fn hangs_said(m: &Mounting) -> String {
++    if m.up.value.is_none() { "no height".into() } else { hangs_out(m) }
++}
++
++/// Read "top 6 ft up": what it is measured to, the length, and the unit it was typed in.
++fn hangs_read(cell: &str) -> Result<(HungBy, Len, &'static str), String> {
++    let how = || format!("{cell:?} is not a mounting height: write \"top 6 ft up\" or \"center 4 ft up\"");
++    let (word, rest) = cell.trim().split_once(char::is_whitespace).ok_or_else(how)?;
++    let by = HungBy::ALL.into_iter().find(|b| b.word().eq_ignore_ascii_case(word)).ok_or_else(how)?;
++    let rest = rest.trim();
++    let at = rest.len().checked_sub(2).filter(|at| rest.get(*at..).is_some_and(|end| end.eq_ignore_ascii_case("up"))).ok_or_else(how)?;
++    let (len, unit) = units::parse_length(&rest[..at])?;
++    Ok((by, len, unit))
++}
++
++/// One row's cells read, whichever table they are of. A row with no height says it is Unknown.
++fn row_read(hangs: &str, status: &str, source: &str) -> Result<Mounting, String> {
++    let status = status_read(status).ok_or("it does not say how sure it is (Known, Assumed or Unknown)")?;
++    if source.is_empty() {
++        return Err("it does not say where its height came from".into());
++    }
++    let (by, value, unit) = match hangs.trim() {
++        "" => (HungBy::Top, None, "ft"),
++        said if said.eq_ignore_ascii_case("unknown") => (HungBy::Top, None, "ft"),
++        said => hangs_read(said).map(|(by, len, unit)| (by, Some(len), unit))?,
++    };
++    if value.is_some() && status == Status::Unknown {
++        return Err("it has a height and says the height is Unknown".into());
++    }
++    if value.is_none() && status != Status::Unknown {
++        return Err("it has no height".into());
++    }
++    let row = Mounting { by, up: Val { value, unit: unit.into(), status, source: source.into() } };
++    height_ok("its height", &row)?;
++    Ok(row)
++}
++
++fn height_ok(what: &str, m: &Mounting) -> Result<(), String> {
++    m.up.check_length(what)?;
++    match m.up.feet() {
++        Some(up) if up <= 0.0 => Err(format!("{what}: must be above the floor")),
++        Some(up) if up > check::MAX_COORDINATE_FT => Err(format!("{what}: is too high to be a mounting height")),
++        _ => Ok(()),
++    }
++}
++
++/// The starter's rows, in the file's order.
++fn starter() -> Result<Vec<(String, Mounting)>, String> {
++    let rows = shape::csv_rows(STARTER_MOUNTING);
++    rows.iter()
+         .skip(1)
+         .filter(|row| !row.is_empty())
+         .map(|row| {
+             let [drawn_as, hangs, status, source] = row.as_slice() else { return Err(format!("a mounting height has four cells, not {}", row.len())) };
+-            let typed = hangs.strip_prefix("top ").and_then(|s| s.strip_suffix(" up")).ok_or_else(|| format!("{hangs:?} is not a mounting height: write \"top 6 ft up\""))?;
+-            let (len, unit) = units::parse_length(typed)?;
+-            let top = len.feet(&unit)?;
+-            Ok(Mounting { drawn_as: drawn_as.clone(), top, status: status_read(status).ok_or_else(|| format!("{status:?} is not how sure a height is"))?, source: source.clone() })
++            Ok((drawn_as.clone(), row_read(hangs, status, source)?))
+         })
+         .collect()
+ }
+ 
++/// The rows in force: the starter's in their order, each as the job has it where the job has its own, then the job's others.
++fn in_force(own: &MountingHeights) -> Vec<(String, Mounting)> {
++    let mut rows = starter().unwrap_or_default();
++    for (name, m) in &own.0 {
++        match rows.iter_mut().find(|(n, _)| n.eq_ignore_ascii_case(name)) {
++            Some(row) => row.1 = m.clone(),
++            None => rows.push((name.clone(), m.clone())),
++        }
++    }
++    rows
++}
++
++/// Whether a name has this word, or these words together, in it: "Panelboard, garage" is a panelboard; "Switchgear" is no switch.
++fn names(name: &str, drawn_as: &str) -> bool {
++    let words = |s: &str| s.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect::<Vec<_>>();
++    let (name, wanted) = (words(name), words(drawn_as));
++    !wanted.is_empty() && name.windows(wanted.len()).any(|w| w == wanted)
++}
++
+ /// How far above its level's floor the foot of one of this item is when no height is said: by what the item is drawn as, or by
+ /// its name where it says nothing of that. None where no row is for it, where its height is not known, or where it is taller than
+-/// its top is up: it stands on the floor then.
+-pub(crate) fn hung(name: &str, item: &Item) -> Option<Val<Len>> {
+-    let drawn = item.form.as_deref().map(str::to_ascii_lowercase);
+-    let name = name.to_ascii_lowercase();
+-    let row = rows().ok()?.into_iter().find(|r| drawn.as_ref().map_or_else(|| name.contains(&r.drawn_as), |d| *d == r.drawn_as))?;
+-    let foot = row.top - item.height.feet()?;
+-    (foot >= 0.0).then(|| Val { value: Some(Len::One(foot)), unit: "ft".into(), status: row.status, source: row.source })
++/// it hangs: it stands on the floor then.
++pub(crate) fn hung(own: &MountingHeights, name: &str, item: &Item) -> Option<Val<Len>> {
++    let (_, row) = in_force(own).into_iter().find(|(drawn_as, _)| item.form.as_deref().map_or_else(|| names(name, drawn_as), |d| d.eq_ignore_ascii_case(drawn_as)))?;
++    let (up, high) = (row.up.feet()?, item.height.feet()?);
++    let foot = match row.by {
++        HungBy::Top => up - high,
++        HungBy::Center => up - high / 2.0,
++    };
++    (foot >= 0.0).then(|| Val { value: Some(Len::One(foot)), unit: "ft".into(), status: row.up.status, source: row.up.source })
++}
++
++/// The table as the file holds it, or as it is about to be put: the job's, each kind of thing named once, above the floor.
++pub(crate) fn check_mounting(path: &str, kind: Kind, own: &MountingHeights) -> Result<(), String> {
++    if kind != Kind::Job {
++        return Err(format!("{path}: mounting heights are the job's; {kind:#} cannot carry them"));
++    }
++    let mut seen: Vec<&String> = Vec::new();
++    for (name, m) in &own.0 {
++        if name.trim().is_empty() || name.trim() != name {
++            return Err(format!("the mounting heights name {name:?}, which is not what a thing is drawn as"));
++        }
++        if let Some(other) = seen.iter().find(|s| s.eq_ignore_ascii_case(name)) {
++            return Err(format!("the mounting heights name one thing twice: {other:?} and {name:?}"));
++        }
++        seen.push(name);
++        height_ok(&format!("the mounting height of a {name}"), m)?;
++    }
++    Ok(())
++}
++
++impl Job {
++    /// The job's own mounting heights; empty where nobody changed one.
++    pub fn mounting_heights(&self) -> MountingHeights {
++        self.order.first().and_then(|root| self.world.get::<MountingHeights>(*root)).cloned().unwrap_or_default()
++    }
++
++    /// Put the job's own rows in place of those it has, less any that say what the starter's say. With none left the job says
++    /// nothing of mounting heights.
++    fn put_mounting_heights(&mut self, mut own: MountingHeights) -> Result<(), String> {
++        let ships = starter()?;
++        own.0.retain(|name, m| !ships.iter().any(|(n, s)| n.eq_ignore_ascii_case(name) && s == m));
++        check_mounting("the job", Kind::Job, &own)?;
++        let root = self.root();
++        if own.0.is_empty() {
++            self.world.entity_mut(root).remove::<MountingHeights>();
++        } else {
++            self.world.entity_mut(root).insert(own);
++        }
++        Ok(())
++    }
++}
++
++/// The mounting heights in force as a table: the starter's rows, each as the job has it, then the job's own others.
++pub fn mounting_heights_out(job: &mut Job) -> Vec<Vec<String>> {
++    let mut rows = vec![MOUNTING_HEADINGS.map(String::from).to_vec()];
++    rows.extend(in_force(&job.mounting_heights()).into_iter().map(|(name, m)| vec![name, hangs_out(&m), status_said(m.up.status).to_string(), m.up.source]));
++    rows
++}
++
++/// What a thing is drawn as, as the program names it: a form's own name, a shape of the job's as the job has it.
++fn drawn_name(job: &Job, typed: &str) -> Result<String, String> {
++    shape::check_drawn_as(&job.shapes, typed)?;
++    let own = || job.shapes.iter().find(|s| s.name.eq_ignore_ascii_case(typed)).map(|s| s.name.clone());
++    Ok(forms::Form::named(typed).map(|f| f.name().to_string()).or_else(own).unwrap_or_else(|| typed.to_lowercase()))
++}
++
++/// Bring a table of mounting heights in. A kind of thing's height is set to its row's; a row with no height leaves one that is
++/// there as it is, and says so. A row that cannot be used says why; the others still are. Things already set down keep theirs.
++pub fn mounting_heights_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<Brought, String> {
++    let cols = columns(rows, &MOUNTING_COLUMNS, &MOUNTING_NEEDED).ok_or_else(|| "this is not a table of mounting heights this program can read: within its first rows it has no row of headings with Drawn as and Hangs".to_string())?;
++    for (what, heading) in [("how sure each height is", "status"), ("where each height came from", "source")] {
++        if !cols.has(heading) {
++            return Err(format!("the table of mounting heights has no column for {what}"));
++        }
++    }
++    all_or_nothing(job, |job| {
++        let mut out = Brought { rows: rows.len().saturating_sub(cols.row + 1), columns_not_used: cols.not_used.clone(), above: cols.row, ..Brought::default() };
++        let mut own = job.mounting_heights();
++        let had = in_force(&own);
++        let mut used: Vec<(String, usize)> = Vec::new();
++        let mut in_table: Vec<&str> = Vec::new();
++        for (i, row) in rows.iter().enumerate().skip(cols.row + 1) {
++            if row.iter().all(|c| c.trim().is_empty()) {
++                continue;
++            }
++            let number = row_number(numbers, i);
++            let typed = cols.cell(row, "drawn");
++            if typed.is_empty() {
++                out.not_used.push((number, "it does not say what is hung".into()));
++                continue;
++            }
++            in_table.push(typed);
++            let read = drawn_name(job, typed).and_then(|name| match used.iter().find(|(n, _)| n.eq_ignore_ascii_case(&name)) {
++                Some((_, first)) => Err(format!("row {first} of this table is the same thing, and was used")),
++                None => row_read(cols.cell(row, "hangs"), cols.cell(row, "status"), cols.cell(row, "source")).map(|m| (name, m)),
++            });
++            let (name, now) = match read {
++                Ok(read) => read,
++                Err(why) => {
++                    out.not_used.push((number, format!("{typed}: {why}")));
++                    continue;
++                }
++            };
++            used.push((name.clone(), number));
++            let was = had.iter().find(|(n, _)| n.eq_ignore_ascii_case(&name)).map(|(_, m)| m);
++            if was == Some(&now) {
++                out.same += 1;
++                continue;
++            }
++            if let Some(w) = was.filter(|w| now.up.value.is_none() && w.up.value.is_some()) {
++                out.notes.push(format!("{name}: no height on its row; {} stays", hangs_said(w)));
++                out.same += 1;
++                continue;
++            }
++            out.done.push(match was {
++                Some(w) if hangs_said(w) == hangs_said(&now) => format!("{name}: {} still, now {} ({})", hangs_said(&now), status_said(now.up.status), now.up.source),
++                Some(w) => format!("{name}: {} becomes {}", hangs_said(w), hangs_said(&now)),
++                None => format!("{name}: {}", hangs_said(&now)),
++            });
++            own.0.retain(|n, _| !n.eq_ignore_ascii_case(&name));
++            own.0.insert(name, now);
++        }
++        for (name, _) in had.iter().filter(|(n, _)| !in_table.iter().any(|t| t.eq_ignore_ascii_case(n))) {
++            out.notes.push(format!("{name} is in the job and not in the table: left as it is"));
++        }
++        if !used.is_empty() {
++            out.notes.push(format!("{} read; things already set keep theirs", if used.len() == 1 { "1 height".to_string() } else { format!("{} heights", used.len()) }));
++        }
++        job.put_mounting_heights(own)?;
++        Ok(out)
++    })
+ }
+ 
+ #[cfg(test)]
+@@ -51,11 +291,11 @@ mod tests {
+ 
+     #[test]
+     fn every_row_reads_and_is_of_something_drawn() {
+-        let rows = rows().expect("the table reads");
++        let rows = starter().expect("the table reads");
+         assert!(!rows.is_empty());
+-        for r in &rows {
+-            assert!(crate::building::forms::Form::ALL.iter().any(|f| f.name() == r.drawn_as), "{}", r.drawn_as);
+-            assert!(r.top > 0.0 && !r.source.is_empty() && r.status != Status::Known);
++        for (drawn_as, r) in &rows {
++            assert!(forms::Form::ALL.iter().any(|f| f.name() == drawn_as), "{drawn_as}");
++            assert!(r.up.feet().is_some_and(|up| up > 0.0) && !r.up.source.is_empty() && r.up.status != Status::Known);
+         }
+     }
+ }
+diff --git a/crates/world/tests/call215m.rs b/crates/world/tests/call215m.rs
+index 85004c2..2018709 100644
+--- a/crates/world/tests/call215m.rs
++++ b/crates/world/tests/call215m.rs
+@@ -349,13 +349,13 @@ fn the_database_has_the_rules_as_a_tab_after_the_items() {
+     ed::cabinets(&mut job, &level, &east, &room, "1 ft", &codes("B42"), false, assumed()).unwrap();
+     let out = database::out(&mut job);
+     let names: Vec<&str> = out.iter().map(|(n, _)| *n).collect();
+-    assert_eq!(names, ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
++    assert_eq!(names, ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"]);
+     // Into an empty job, tabs given in any order: the same tables come out.
+     let mut given: Vec<Given> = out.iter().rev().map(|(n, r)| Given { name: n.to_string(), rows: r.clone(), numbers: Vec::new(), lost: Vec::new() }).collect();
+     let mut fresh = Job::new("Another (not a real job)", "test", "2026-11-26");
+     let whole = database::bring_in(&mut fresh, &given, false).unwrap();
+     assert!(whole.absent.is_empty());
+-    assert_eq!(whole.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
++    assert_eq!(whole.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"]);
+     assert_eq!(database::out(&mut fresh), out);
+     // One bad row in the rules tab and nothing at all comes in, the tab named.
+     let bad = given.iter_mut().find(|g| g.name == "Cabinet codes").unwrap();
+diff --git a/crates/world/tests/call223m.rs b/crates/world/tests/call223m.rs
+index 3efb5ac..08add19 100644
+--- a/crates/world/tests/call223m.rs
++++ b/crates/world/tests/call223m.rs
+@@ -66,7 +66,7 @@ fn point_1_each_tab_is_its_tables_own_rows() {
+     let mut job = full_job();
+     let all = database::out(&mut job);
+     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
+-    assert_eq!(all.iter().map(|(n, _)| *n).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
++    assert_eq!(all.iter().map(|(n, _)| *n).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"]);
+     assert_eq!(all[0].1, tables::shapes_out(&mut job));
+     assert_eq!(all[1].1, tables::items_out(&mut job));
+     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
+@@ -74,10 +74,12 @@ fn point_1_each_tab_is_its_tables_own_rows() {
+     assert_eq!(all[3].1, tables::connections_out(&mut job));
+     assert_eq!(all[4].1, tables::assemblies_out(&mut job));
+     assert_eq!(all[5].1, tables::prices_out(&mut job));
++    // contract 493H: the mounting heights joined the database, after the rest
++    assert_eq!(all[6].1, tables::mounting_heights_out(&mut job));
+     // The counts the program holds: 49 items, 50 rows of shapes (14 shapes), 5 rows of connections, 298 rows of assemblies (47 assemblies; contract 410D: 291 and 45 before; contract 410C: 241 and 43 before; contract 410B: 208 before; call 402: 202 and 42 before), 8 price rows.
+     // call 233: the starter chest grew
+     // Call 385 point 3: the Prices tab is the 8 and the starter's 54 materials; 63 with contract 410C's nine; 65 with contract 410D's two.
+-    assert_eq!(all.iter().map(|(_, r)| r.len() - 1).collect::<Vec<_>>(), [102, 58, 8, 5, 298, 8 + 65], "rows under each tab's headings");
++    assert_eq!(all.iter().map(|(_, r)| r.len() - 1).collect::<Vec<_>>(), [102, 58, 8, 5, 298, 8 + 65, 4], "rows under each tab's headings");
+ }
+ 
+ /// Points 2 and 3: brought into an empty job, each tab by its own reader, with counts; written out again it is the same.
+@@ -88,7 +90,7 @@ fn points_2_and_3_out_in_and_out_again_is_the_same() {
+     let mut second = Job::new("Second (not a real job)", "test", "test");
+     let reply = database::bring_in(&mut second, &sent, false).unwrap();
+     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
+-    assert_eq!(reply.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"], "in the order they depend on one another");
++    assert_eq!(reply.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"], "in the order they depend on one another");
+     // The 13 starter shapes are in every job: they are the same; the job's own is added.
+     // call 233: the starter chest grew
+     assert_eq!(tab(&reply, "Shapes").brought.same, 27);
+@@ -135,7 +137,7 @@ fn point_2_tabs_are_brought_in_by_what_they_depend_on_not_by_where_they_lie() {
+     let mut second = Job::new("Second (not a real job)", "test", "test");
+     let reply = database::bring_in(&mut second, &sent, false).unwrap();
+     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
+-    assert_eq!(reply.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
++    assert_eq!(reply.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"]);
+     assert_eq!(database::out(&mut second), database::out(&mut first));
+ }
+ 
+diff --git a/crates/world/tests/call361.rs b/crates/world/tests/call361.rs
+index 0e40d8a..9430e15 100644
+--- a/crates/world/tests/call361.rs
++++ b/crates/world/tests/call361.rs
+@@ -30,7 +30,7 @@ fn priced_as_job() -> Job {
+ fn an_item_priced_as_an_assembly_comes_in_with_the_assembly_in_one_workbook() {
+     let mut a = priced_as_job();
+     let out = database::out(&mut a);
+-    assert_eq!(out.iter().map(|(n, _)| *n).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
++    assert_eq!(out.iter().map(|(n, _)| *n).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"]);
+     // The tabs as written, and in the reverse order: each comes in whole, and the same.
+     for reversed in [false, true] {
+         let mut given = given_from(database::out(&mut a));
+@@ -40,7 +40,7 @@ fn an_item_priced_as_an_assembly_comes_in_with_the_assembly_in_one_workbook() {
+         let mut b = Job::new("Another (not a real job)", "test", "2026-12-15");
+         let whole = database::bring_in(&mut b, &given, false).unwrap_or_else(|why| panic!("{why}"));
+         // What is listed to a person is in the order the tabs are written in.
+-        assert_eq!(whole.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
++        assert_eq!(whole.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"]);
+         assert_eq!(database::out(&mut b), database::out(&mut a));
+     }
+ }
+diff --git a/crates/world/tests/call493h.rs b/crates/world/tests/call493h.rs
+new file mode 100644
+index 0000000..55c572d
+--- /dev/null
++++ b/crates/world/tests/call493h.rs
+@@ -0,0 +1,177 @@
++//! Contract 493H: the mounting heights are the builder's table. Out and back whole, saved only where they differ from the
++//! starter's, and read by a thing set down after them. The figures are by hand in demos/mounting.md. Every size is made up.
++
++use buildos_world::database::{self, Given};
++use buildos_world::value::{Status, Val};
++use buildos_world::{editing as ed, file, tables, units, Item, Job, Kind, Placed};
++
++const KEY: &str = "pl::mounting";
++
++fn how() -> ed::Entered<'static> {
++    ed::Entered { status: Status::Known, source: "made-up plan" }
++}
++
++fn rows(text: &str) -> Vec<Vec<String>> {
++    buildos_world::building::shape::csv_rows(text).into_iter().filter(|r| !r.is_empty()).collect()
++}
++
++fn job() -> (Job, String) {
++    let mut job = Job::new("Mounting heights (not a real job)", "test", "test");
++    tables::items_in(&mut job, &rows(tables::STARTER_ITEMS), None).unwrap();
++    let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", how()).unwrap();
++    (job, level)
++}
++
++fn table(of: &[[&str; 4]]) -> Vec<Vec<String>> {
++    std::iter::once(&tables::MOUNTING_HEADINGS).chain(of).map(|r| r.map(String::from).to_vec()).collect()
++}
++
++/// Set one down with no height said: its path.
++fn set(job: &mut Job, level: &str, item: &str) -> String {
++    ed::place_item(job, level, item, [5.0, 5.0], "", how()).unwrap()
++}
++
++/// How many inches up a thing's foot is, how sure, and where from.
++fn up(job: &mut Job, path: &str) -> (f64, Status, String) {
++    let e = job.find(path).unwrap();
++    let o = job.world.get::<Placed>(e).unwrap().offset.clone();
++    (o.feet().unwrap() * 12.0, o.status, o.source)
++}
++
++const HIS: [&str; 4] = ["panelboard", "top 5 ft 6 in up", "Known", "our own, made-up"];
++
++#[test]
++fn the_starters_table_goes_out_as_it_is_and_changes_nothing_coming_back() {
++    let (mut job, _) = job();
++    let out = tables::mounting_heights_out(&mut job);
++    assert_eq!(out, rows(tables::STARTER_MOUNTING));
++    let before = file::save(&mut job);
++    let b = tables::mounting_heights_in(&mut job, &out, None).unwrap();
++    assert_eq!((b.done.len(), b.same, b.not_used.len()), (0, out.len() - 1, 0));
++    assert_eq!(file::save(&mut job), before);
++    assert!(!before.contains(KEY), "a job that never changed a height says nothing of one");
++}
++
++/// By hand: 72 - 30 = 42; 18 - 4 1/2 / 2 = 15 3/4; 48 - 4 1/2 = 43 1/2; 60 - 4 13/16 / 2 = 57 19/32.
++#[test]
++fn each_starter_row_hangs_its_item_by_its_top_or_its_center() {
++    let (mut job, level) = job();
++    for (item, inches) in [("Panelboard, 200 A", 42.0), ("Duplex receptacle", 15.75), ("Switch", 43.5), ("Thermostat", 57.59375)] {
++        let path = set(&mut job, &level, item);
++        let (at, status, source) = up(&mut job, &path);
++        assert!((at - inches).abs() < 1e-9, "{item}: {at}");
++        assert!(status == Status::Assumed && source.starts_with("item's mounting height"), "{item}: {source}");
++    }
++}
++
++#[test]
++fn a_thing_set_after_a_change_takes_it_and_one_set_before_keeps_its_own() {
++    let (mut job, level) = job();
++    let first = set(&mut job, &level, "Panelboard, 200 A");
++    let was = up(&mut job, &first);
++    let b = tables::mounting_heights_in(&mut job, &table(&[HIS]), None).unwrap();
++    assert_eq!(b.done, ["panelboard: top 6 ft up becomes top 5 ft 6 in up"]);
++    assert!(b.notes.iter().any(|n| n == "1 height read; things already set keep theirs"), "{:?}", b.notes);
++    assert_eq!(up(&mut job, &first), was);
++    // 66 - 30 = 36 in.
++    let second = set(&mut job, &level, "Panelboard, 200 A");
++    let (at, status, source) = up(&mut job, &second);
++    assert!((at - 36.0).abs() < 1e-9, "{at}");
++    assert_eq!((status, source.as_str()), (Status::Known, "our own, made-up"));
++}
++
++#[test]
++fn a_changed_height_is_saved_alone_opened_again_and_gone_when_put_back() {
++    let (mut job, _) = job();
++    let plain = file::save(&mut job);
++    tables::mounting_heights_in(&mut job, &table(&[HIS]), None).unwrap();
++    let saved = file::save(&mut job);
++    assert!(saved.contains(KEY));
++    assert_eq!(job.mounting_heights().0.keys().collect::<Vec<_>>(), ["panelboard"], "the job's own rows and no other");
++    let (mut back, _) = file::load(&saved).unwrap();
++    assert_eq!(file::save(&mut back), saved);
++    assert_eq!(tables::mounting_heights_out(&mut back)[1], HIS);
++    tables::mounting_heights_in(&mut back, &rows(tables::STARTER_MOUNTING), None).unwrap();
++    assert!(back.mounting_heights().0.is_empty());
++    let put_back = file::save(&mut back);
++    assert!(put_back.lines().filter(|l| l.contains(KEY)).count() <= 1, "only the file's own list of keys may still name it");
++    // One never changed and saved is what it was; an old job opens with the starter's rows.
++    let (mut old, _) = file::load(&plain).unwrap();
++    assert_eq!(tables::mounting_heights_out(&mut old), rows(tables::STARTER_MOUNTING));
++    assert_eq!(file::save(&mut old), plain);
++}
++
++#[test]
++fn a_height_comes_back_as_it_was_typed() {
++    let (mut job, _) = job();
++    let typed = table(&[["tank", "center 4 ft up", "Assumed", "made-up"], ["register", "top 7.1234567 ft up", "Assumed", "made-up"], ["sink", "top 34 1/2 in up", "Known", "made-up"], ["desk", "", "Unknown", "to be asked"]]);
++    let b = tables::mounting_heights_in(&mut job, &typed, None).unwrap();
++    assert!(b.not_used.is_empty() && b.done.len() == 4, "{b:?}");
++    let out = tables::mounting_heights_out(&mut job);
++    let whole = database::out(&mut job);
++    assert_eq!(whole.last().map(|(n, r)| (*n, r)), Some((database::MOUNTING_TAB, &out)));
++    let given: Vec<Given> = whole.iter().map(|(n, r)| Given { name: n.to_string(), rows: r.clone(), ..Given::default() }).collect();
++    let mut other = Job::new("Another (not a real job)", "test", "test");
++    database::bring_in(&mut other, &given, false).unwrap();
++    assert_eq!(tables::mounting_heights_out(&mut other), out);
++    assert_eq!(other.mounting_heights(), job.mounting_heights());
++}
++
++#[test]
++fn a_row_that_cannot_be_used_says_why_and_the_others_are_taken() {
++    let (mut job, _) = job();
++    let b = tables::mounting_heights_in(
++        &mut job,
++        &table(&[
++            ["switch", "top 5 ft up", "Assumed", ""],
++            ["receptacle", "6 ft up", "Assumed", "made-up"],
++            ["hat rack", "top 6 ft up", "Assumed", "made-up"],
++            ["", "top 6 ft up", "Assumed", "made-up"],
++            ["thermostat", "top 0 ft up", "Assumed", "made-up"],
++            ["thermostat", "top 5 ft up", "Unknown", "made-up"],
++            ["thermostat", "", "Assumed", "made-up"],
++            ["thermostat", "top 5 ft up", "maybe", "made-up"],
++            HIS,
++            ["Panelboard", "top 5 ft up", "Assumed", "made-up"],
++        ]),
++        None,
++    )
++    .unwrap();
++    assert_eq!(b.done.len(), 1);
++    assert_eq!(b.not_used.iter().map(|(n, _)| *n).collect::<Vec<_>>(), [2, 3, 4, 5, 6, 7, 8, 9, 11]);
++    assert!(b.not_used[0].1.contains("does not say where its height came from"), "{}", b.not_used[0].1);
++    // A row left with no height leaves the one the job has, and says so.
++    let b = tables::mounting_heights_in(&mut job, &table(&[["panelboard", "", "Unknown", "to be asked"]]), None).unwrap();
++    assert!(b.done.is_empty() && b.notes.iter().any(|n| n == "panelboard: no height on its row; top 5 ft 6 in up stays"), "{b:?}");
++    assert!(tables::mounting_heights_in(&mut job, &[vec!["Drawn as".into(), "Color".into()]], None).is_err());
++}
++
++#[test]
++fn a_spoiled_table_is_refused_on_opening() {
++    let (mut job, _) = job();
++    tables::mounting_heights_in(&mut job, &table(&[["tank", "center 4 ft up", "Assumed", "made-up"]]), None).unwrap();
++    let saved = file::save(&mut job);
++    let at = saved.find("\"pl::mounting\": {").unwrap();
++    for (from, to) in [("4.0", "-4.0"), ("\"center\"", "\"sideways\""), ("\"made-up\"", "\"\""), ("\"tank\"", "\" \"")] {
++        let spoiled = format!("{}{}", &saved[..at], saved[at..].replacen(from, to, 1));
++        assert_ne!(spoiled, saved, "{from} is in it");
++        assert!(file::load(&spoiled).is_err(), "{from} to {to}");
++    }
++}
++
++/// A thing whose item says nothing of what it is drawn as goes by a whole word of its name.
++#[test]
++fn a_name_is_read_by_its_words() {
++    let (mut job, level) = job();
++    let none = || Val::<String>::unknown("", "not chosen");
++    let size = |typed: &str| {
++        let (len, unit) = units::parse_length(typed).unwrap();
++        Val { value: Some(len), unit: unit.to_string(), status: Status::Assumed, source: "a typical size".into() }
++    };
++    let like = Item { category: Kind::Fixture, maker: none(), model: none(), width: size("2 3/4 in"), depth: size("1/2 in"), height: size("4 1/2 in"), weight: None, sheet: String::new(), division: None, form: None, priced_as: None };
++    for (name, inches) in [("Dimmer switch", 43.5), ("Switchgear", 0.0)] {
++        let it = ed::item(&mut job, name, like.clone()).unwrap();
++        let path = set(&mut job, &level, &it);
++        assert!((up(&mut job, &path).0 - inches).abs() < 1e-9, "{name}");
++    }
++}
+diff --git a/demos/README.md b/demos/README.md
+index 2891f5f..0898012 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -152,6 +152,7 @@ demos/database.sh          # "they own their database" (call 223, the command li
+ demos/owndb.sh             # the database workbook changed in a spreadsheet and brought back (contract 461D): a price typed in it is the estimator's own and prices the job (+$130.00 by hand), an assembly changed in it comes back changed with each row's before and after and the walls priced with it following, a row taken out or renamed is said, an empty price refuses its own row, and unchanged the job is byte for byte what it was
+ demos/connections.sh       # where an item connects (call 211, the bench's step D, the model's side): an item of three connections shown at its sizes in inches; one set down has them, Assumed, naming the item; a pipe ending at one joins it and is no clash, one 3 in short of one is a clash that says so and is refused by connect; the item's height typed, the thing follows and a run left standing off is counted; the thing turned and its connections with it; three refusals; the rows written out and brought into a new job to the byte; the BIM file with three connection points, read back; the sample house byte for byte as before
+ demos/crew.sh              # one rate a trade (call 464 part B, contract 464L; demos/crew.md): the starter's 61 labor rows, 56 with a production rate from a page of a guide; the partition at 30 SF/hr and $55 is $344.06; a small house's 26 labor lines priced by three entries; a rate on a line over its crew's; a price list's row by the hour as a crew's rate; the table out and back, alone and in the workbook; a job with none as it was
++demos/mounting.sh          # mounting heights are the builder's table (contract 493H; demos/mounting.md): the last tab of the database, a panelboard, a receptacle, a switch and a thermostat hung by it to the inch; a height changed and a kind added come back, things already set keep theirs; bad rows named; an untouched job has none of it; red on 7f7018c2 at 7 of 8 points
+ demos/maker-model.sh       # a maker's model brought in as an item (call 214, contract 214M): five made-up IFC files in demos/maker-model/, each passed by IfcOpenShell as an outside checker; file 1 (a basin in millimetres, no building, no level) is 1 item, 20 x 18 x 8 in, maker and model from the manufacturer's set, its three connections 4 in each side of the middle and at the back, 2 in up, waste at the foot facing down, all Assumed and naming the file, set down with its connections open, the same file again refused by name with the job byte for byte as before; a proxy left out and named, and 1 item with --as fixture; a shape shared by its type (2 of the type, 1 item); a turned body with its sizes Unknown and saying why; no manufacturer's set (Unknown, not said in the model); a fourth point 100 mm behind the body named and not written
+ demos/maker-shape.sh       # a maker's OBJ or STEP model imported as an item (calls 307 to 317): made-up files in demos/maker-shape/; an OBJ said to be in cm and to stand on y comes in as 30 x 20 x 18 in, each Assumed and naming the file and that the person said the unit; with no unit it comes in Unknown, nothing guessed; a STEP box in mm is 23 5/8 x 19 11/16 x 33 7/16 in, and a part with arcs is read; a file stated in inches is read in inches; where a size could be wrong without a word it is given no size and the reason is said (two units, a flat body, a line not read, quoted with its number) or the file is refused (no --as, a file cut short, a file that is not what its ending says, the same name twice); the saved job is unchanged in form
+ demos/maker-dwg.sh         # a maker's DWG model imported as an item (call 320): sixteen made-up files in demos/maker-dwg/; a box of 3D faces saved as AutoCAD 2000 in inches comes in as 24 x 18 x 34.5 in, each Assumed and naming the file; millimetres and feet stated are read; no unit stated is Unknown until said; a block is read where it is set and as it is stretched, turned and tilted; lines, circles, texts and notes are left out of the sizes and counted; a sheet for printing is left out; a solid, or a mesh in a 2000 file, leaves the sizes Unknown and says why; a drawing with no body, a file with nothing read and one cut short are refused and the job is untouched
+diff --git a/demos/cabinet-rules.sh b/demos/cabinet-rules.sh
+index d077b0d..d63222f 100755
+--- a/demos/cabinet-rules.sh
++++ b/demos/cabinet-rules.sh
+@@ -191,7 +191,7 @@ z = zipfile.ZipFile(sys.argv[1])
+ print(",".join(s.get("name") for s in ET.fromstring(z.read("xl/workbook.xml")).find("m:sheets", ns)))
+ PY
+ TABS="$(python3 -I "$T/tabs.py" "$T/my.xlsx")"
+-[ "$TABS" = "Shapes,Items,Cabinet codes,Connections,Assemblies,Prices" ] || fail "the workbook's tabs are: $TABS"
++[ "$TABS" = "Shapes,Items,Cabinet codes,Connections,Assemblies,Prices,Mounting heights" ] || fail "the workbook's tabs are: $TABS"
+ echo "    the tabs, in order: $TABS"
+ "$P" export database "$T/job.json" "$T/db-folder" >/dev/null
+ [ -f "$T/db-folder/cabinet codes.csv" ] || fail "no file in the folder for the rules"
+diff --git a/demos/database.sh b/demos/database.sh
+index aa6520d..a037524 100755
+--- a/demos/database.sh
++++ b/demos/database.sh
+@@ -7,6 +7,7 @@
+ # 47 assemblies in 298 lines (contract 410D; 45 in 291 at contract 410C); a made-up price list of three suppliers over two materials is 8 rows, and the starter's 65 materials are 65 more; one shape and one item of the job's own
+ # call 233: the starter chest grew
+ # make it 58 items and 28 shapes in 102 rows.
++# contract 493H: the mounting heights joined the database, after the rest: 4 rows, the starter's, the same in every job (demos/mounting.sh).
+ # Run from the repository root:  demos/database.sh
+ # The job and every figure are made up (no real job data) and live in a temporary folder. Every step fails the script if the program does not
+ # say what the step expects.
+@@ -73,7 +74,7 @@ echo "      58 items (57 starter and 1 of its own), 102 rows of shapes (28 shape
+ "$P" export database "$T/a.json" "$T/my.xlsx" > "$T/out1.txt"
+ # call 225: the cabinet rules joined the database (call 223 as built, point 6)
+ # call 233: the starter chest grew
+-says "$T/out1.txt" "a tab for each table: Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 298, Prices 73"
++says "$T/out1.txt" "a tab for each table: Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 298, Prices 73, Mounting heights 4"
+ for t in shapes items connections assemblies prices; do
+   "$P" export $t "$T/a.json" "$T/$t.xlsx" >/dev/null
+   name="$(printf '%s' "$t" | awk '{print toupper(substr($0,1,1)) substr($0,2)}')"
+@@ -84,7 +85,7 @@ done
+ "$P" export database "$T/a.json" "$T/my" > "$T/out1f.txt"
+ # call 225: the cabinet rules joined the database (call 223 as built, point 6)
+ # call 233: the starter chest grew
+-says "$T/out1f.txt" "a file for each table: Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 298, Prices 73"
++says "$T/out1f.txt" "a file for each table: Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 298, Prices 73, Mounting heights 4"
+ for t in shapes items connections assemblies prices; do
+   "$P" export $t "$T/a.json" "$T/$t.csv" >/dev/null
+   cmp -s "$T/my/$t.csv" "$T/$t.csv" || { echo "FAIL: my/$t.csv is not the $t table written alone"; exit 1; }
+@@ -98,7 +99,7 @@ echo "== 2. Brought into a new, empty job: each tab's count is what was written
+ # call 225: the cabinet rules joined the database (call 223 as built, point 6)
+ # call 233: the starter chest grew
+ # call 233: the starter chest grew
+-for line in "(a workbook, 6 tabs): brought in whole" "the tab Shapes: 102 rows under its headings" "the tab Items: 58 rows under its headings" "the tab Connections: 5 rows under its headings" "the tab Assemblies: 298 rows under its headings" "the tab Prices: 73 rows under its headings" "in all: 118 set; no row refused"; do says "$T/in2.txt" "$line"; done
++for line in "(a workbook, 7 tabs): brought in whole" "the tab Shapes: 102 rows under its headings" "the tab Items: 58 rows under its headings" "the tab Connections: 5 rows under its headings" "the tab Assemblies: 298 rows under its headings" "the tab Prices: 73 rows under its headings" "the tab Mounting heights: 4 rows under its headings" "in all: 118 set; no row refused"; do says "$T/in2.txt" "$line"; done
+ lacks "$T/in2.txt" "not used: 1"
+ 
+ echo
+@@ -112,7 +113,7 @@ echo "    the two folders are the same, file for file, byte for byte"
+ "$P" new "$T/c.json" "Third (not a real job)" >/dev/null
+ "$P" import database "$T/c.json" "$T/my" > "$T/in3.txt"
+ # call 225: the cabinet rules joined the database (call 223 as built, point 6)
+-says "$T/in3.txt" "(a folder, 6 files): brought in whole"
++says "$T/in3.txt" "(a folder, 7 files): brought in whole"
+ "$P" export database "$T/c.json" "$T/my3" >/dev/null
+ diff -r "$T/my" "$T/my3" >/dev/null || { echo "FAIL: the folder brought in and written out is not the folder"; exit 1; }
+ echo "    the folder brought into a third job and written out again is the same, byte for byte"
+diff --git a/demos/mends1.md b/demos/mends1.md
+index 046dc7c..b67562d 100644
+--- a/demos/mends1.md
++++ b/demos/mends1.md
+@@ -19,7 +19,7 @@ Job B: `new`, then `import database B db.xlsx`.
+   Range, 30 in: priced as: no assembly "Electrical equipment" in this job". The item is
+   read before the assembly it is priced as, and both are in the same workbook.
+ - **wanted:** exit 0, "brought in whole". `export database B` to a folder and
+-  `export database A` to a folder give the same six tables, byte for byte.
++  `export database A` to a folder give the same seven tables (six, and since call 493 Mounting heights), byte for byte.
+   `show B "Range, 30 in"` says it is priced as "Electrical equipment".
+ - **stays refused:** the same workbook with the row of the assembly "Electrical
+   equipment" taken out of its Assemblies tab, into a new job: refused whole, the row and
+@@ -30,7 +30,7 @@ Job B: `new`, then `import database B db.xlsx`.
+ 
+ The rule: a tab is taken after every tab it names things from. An item names a shape
+ and may name an assembly; a connection names an item; a price names a material or an
+-item. No table of the six names things round a ring, so one order serves.
++item. No table of the seven names things round a ring, so one order serves.
+ 
+ ## n2. The project manager's list does not say "no price" over dollars
+ 
+diff --git a/demos/mends1.sh b/demos/mends1.sh
+index 144cb5f..4538084 100755
+--- a/demos/mends1.sh
++++ b/demos/mends1.sh
+@@ -29,8 +29,8 @@ check n1a "$(has "$(cat "$T/n1-out.txt")" "Shapes 101, Items 57, Cabinet codes 8
+ OUT="$("$P" import database "$T/B.json" "$T/db.xlsx" 2>&1)"; RC=$?
+ check n1b "$([ $RC = 0 ] && [ "$(has "$OUT" "brought in whole")" = yes ] && echo yes || echo no)" "into a new job: exit $RC, $(head -1 <<<"$OUT" | cut -c1-120)"
+ "$P" export database "$T/A.json" "$T/fa" >/dev/null; "$P" export database "$T/B.json" "$T/fb" >/dev/null 2>&1
+-if diff -r "$T/fa" "$T/fb" >/dev/null 2>&1 && [ "$(ls "$T/fa" | wc -l)" = 6 ] && [ "$(ls "$T/fb" 2>/dev/null | wc -l)" = 6 ]; then R=yes; else R=no; fi
+-check n1c "$R" "the six tables written from B are byte for byte A's"
++if diff -r "$T/fa" "$T/fb" >/dev/null 2>&1 && [ "$(ls "$T/fa" | wc -l)" = 7 ] && [ "$(ls "$T/fb" 2>/dev/null | wc -l)" = 7 ]; then R=yes; else R=no; fi
++check n1c "$R" "the seven tables written from B are byte for byte A's"
+ check n1d "$(has "$("$P" items "$T/B.json" 2>&1 | grep -F "Range, 30 in")" 'priced as "Electrical equipment"')" "B says the range is priced as \"Electrical equipment\""
+ # The same workbook without the assembly's row: refused whole, the job as it was.
+ python3 - "$T/db.xlsx" "$T/short.xlsx" "$T/rev.xlsx" <<'PY'
+diff --git a/demos/mounting.md b/demos/mounting.md
+new file mode 100644
+index 0000000..52249d4
+--- /dev/null
++++ b/demos/mounting.md
+@@ -0,0 +1,32 @@
++# Mounting heights are the builder's table (contract 493H)
++
++How high a thing hangs when it is set down and nobody has said is a row of a table: what it is drawn as, where it hangs, how
++sure that is and where it came from. The table goes out as the tab "Mounting heights" of the workbook of tables, after Crew
++rates, and comes back. `demos/mounting.sh` drives the program from an empty job; every size, place and job is made up.
++
++A row is written "top 6 ft up" or "center 1 ft 6 in up": how far the top or the center is above its level's floor. What is
++held is how far up the thing's foot is.
++
++**The starter's rows**, worked by hand for the starter items' sizes:
++
++| Drawn as | Hangs | High | Its foot |
++| panelboard | top 6 ft up | 30 in | 72 - 30 = 42 in = 3.5 ft |
++| receptacle | center 1 ft 6 in up | 4 1/2 in | 18 - 2 1/4 = 15 3/4 in = 1.3125 ft |
++| switch | top 4 ft up | 4 1/2 in | 48 - 4 1/2 = 43 1/2 in = 3.625 ft |
++| thermostat | center 5 ft up | 4 13/16 in | 60 - 2 13/32 = 57 19/32 in = 4.799479 ft |
++
++- **m1. In the open.** The database's folder has `mounting heights.csv`, byte for byte `library/mounting-heights.csv`: a heading
++  and four rows. The workbook's tabs end with "Mounting heights", and the message counts "Mounting heights 4".
++- **m2. A thing set down** with no height said hangs as the table above, Assumed; with a height said (4 ft) it is at 4 ft.
++- **m3. Nothing changed, nothing saved.** The table brought in as it went sets nothing: the job is byte for byte what it was,
++  with no `pl::mounting` in it.
++- **m4. A height changed.** The panelboard's row made "top 5 ft 6 in up", Known, "our own, made-up", and a row added, "tank,
++  center 4 ft up": the message says both, and "5 heights read; things already set keep theirs". The panelboard set before
++  stays at 3.5 ft; one set after it is at 66 - 30 = 36 in = 3 ft, Known, "our own, made-up"; a water heater 60 in high set
++  after it is at 48 - 30 = 18 in = 1.5 ft. The key is in the job with those two rows and no other.
++- **m5. Out and back whole.** That job's workbook into an empty job, and its folder out again, is the same, byte for byte.
++- **m6. A row that cannot be used** refuses the whole workbook, as any tab's does, and says its row and why, a line each: no
++  source; "6 ft up"; a thing nothing is drawn as; a kind said twice. The job is as it was.
++- **m7. Put back.** The starter's own table brought in sets the panelboard back; with the tank's row left the key holds that
++  one alone, and the message says the tank is not in the table and is left as it is.
++- **m8. The sample does not move.** `sixteen` begins 4ef18e97639121c1, and has no `pl::mounting`.
+diff --git a/demos/mounting.sh b/demos/mounting.sh
+new file mode 100755
+index 0000000..2fd35a2
+--- /dev/null
++++ b/demos/mounting.sh
+@@ -0,0 +1,88 @@
++#!/usr/bin/env bash
++# Mounting heights are the builder's table (contract 493H): out in the workbook of tables, changed, and back. The figures are
++# worked by hand in demos/mounting.md, written before it was built. Every job, name and size is made up.
++# Run from the root:  demos/mounting.sh      BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
++# Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL.
++set -uo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
++P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
++T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
++FAILS=0
++check() { if [ "$2" = yes ]; then echo "PASS $1: $3"; else echo "FAIL $1: $3"; FAILS=$((FAILS + 1)); fi; }
++has() { grep -qF -- "$2" <<<"$1" && echo yes || echo no; }
++all() { local text="$1" w; shift; for w in "$@"; do [ "$(has "$text" "$w")" = yes ] || { echo no; return; }; done; echo yes; }
++TAB="mounting heights.csv"
++J="$T/j.json"
++# How high a thing's foot is, in feet to six places, how sure, and where from: out of the saved job.
++up() {
++  python3 -I - "$1" "$2" <<'PY'
++import json, sys
++for e in json.load(open(sys.argv[1]))["data"]:
++    if e["path"].split("/")[-1] == sys.argv[2]:
++        o = e["attributes"]["pl::placed"]["offset"]
++        v = o["value"]
++        ft = v[0] + v[1] / 12 if isinstance(v, list) else v / 12 if o["unit"] == "in" else v
++        print(f"{ft:.6f}", o["status"], o["source"])
++PY
++}
++# The kinds the job holds a height of its own for.
++own() {
++  python3 -I - "$1" <<'PY'
++import json, sys
++print(" ".join(k for e in json.load(open(sys.argv[1]))["data"] for k in e.get("attributes", {}).get("pl::mounting", {})) or "none")
++PY
++}
++put() { "$P" place "$J" "$LV" "$1" --at "$2" "${@:3}" --status Known --source "made-up plan" | grep -oE '^[a-z]+-[0-9]{4}'; }
++
++"$P" new "$J" "Mounting heights (not a real job)" >/dev/null
++"$P" import items "$J" starter >/dev/null
++LV="$("$P" storey "$J" Ground --elevation "0 ft" --height "9 ft" --status Known --source "made-up plan" | grep -oE 'level-[0-9]{4}|storey-[0-9]{4}' | head -1)"
++
++echo "== m1. In the open =="
++"$P" export database "$J" "$T/a" >/dev/null 2>&1
++SAID="$("$P" export database "$J" "$T/a.xlsx" 2>&1)"
++check m1 "$([ "$(has "$SAID" ", Mounting heights 4")" = yes ] && cmp -s "$T/a/$TAB" library/mounting-heights.csv && [ "$(wc -l < "$T/a/$TAB")" = 5 ] && echo yes || echo no)" "$(sed 's/^wrote [^:]*: //' <<<"$SAID")"
++
++echo "== m2. A thing set down with no height said =="
++PB="$(put "Panelboard, 200 A" "5,5")"
++GOT="$(for i in "Panelboard, 200 A" "Duplex receptacle" Switch Thermostat; do up "$J" "$(put "$i" "9,5")" | cut -d' ' -f1,2; done | tr '\n' ';')"
++SAIDUP="$(up "$J" "$(put Switch "9,5" --offset "4 ft")")"
++check m2 "$([ "$GOT" = "3.500000 Assumed;1.312500 Assumed;3.625000 Assumed;4.799479 Assumed;" ] && [ "$SAIDUP" = "4.000000 Known made-up plan" ] && echo yes || echo no)" "$GOT a height said: $SAIDUP (by hand 3.5, 1.3125, 3.625, 4.799479; 4)"
++
++echo "== m3. Nothing changed, nothing saved =="
++cp "$J" "$T/before.json"
++SAID="$("$P" import database "$J" "$T/a.xlsx" 2>&1)"
++check m3 "$([ "$(all "$SAID" "the tab Mounting heights: 4 rows" "in all: 0 set; no row refused")" = yes ] && cmp -s "$J" "$T/before.json" && [ "$(grep -c 'pl::mounting' "$J")" = 0 ] && echo yes || echo no)" "$(tail -1 <<<"$SAID")"
++
++echo "== m4. A height changed, a kind added =="
++mkdir -p "$T/one"
++{ sed 's/^panelboard,.*/panelboard,top 5 ft 6 in up,Known,"our own, made-up"/' "$T/a/$TAB" 2>/dev/null; echo 'tank,center 4 ft up,Assumed,made-up'; } > "$T/one/$TAB"
++SAID="$("$P" import database "$J" "$T/one" 2>&1)"
++WAS="$(up "$J" "$PB")"; NOW="$(up "$J" "$(put "Panelboard, 200 A" "12,5")")"; HEATER="$(up "$J" "$(put "Water heater, 50 gal" "14,5")")"
++check m4 "$([ "$(all "$SAID" "panelboard: top 6 ft up becomes top 5 ft 6 in up" "tank: center 4 ft up" "5 heights read; things already set keep theirs")" = yes ] && [ "${WAS%% *}" = 3.500000 ] && [ "$NOW" = "3.000000 Known our own, made-up" ] && [ "$HEATER" = "1.500000 Assumed made-up" ] && [ "$(own "$J")" = "panelboard tank" ] && echo yes || echo no)" "before: $WAS; after: $NOW; heater: $HEATER; its own rows: $(own "$J") (by hand 3.5, 3, 1.5)"
++
++echo "== m5. Out and back whole =="
++"$P" export database "$J" "$T/b.xlsx" >/dev/null 2>&1; "$P" export database "$J" "$T/b" >/dev/null 2>&1
++"$P" new "$T/k.json" "Another (not a real job)" >/dev/null
++"$P" import database "$T/k.json" "$T/b.xlsx" >/dev/null 2>&1; "$P" export database "$T/k.json" "$T/c" >/dev/null 2>&1
++check m5 "$([ -f "$T/b/$TAB" ] && diff -r "$T/b" "$T/c" >/dev/null && [ "$(own "$T/k.json")" = "panelboard tank" ] && echo yes || echo no)" "the folder is the same; its own rows: $(own "$T/k.json")"
++
++echo "== m6. Rows that cannot be used =="
++mkdir -p "$T/bad"; cp "$J" "$T/before.json"
++printf 'Drawn as,Hangs,How sure,Where from\nswitch,top 5 ft up,Assumed,\nreceptacle,6 ft up,Assumed,made-up\nhat rack,top 6 ft up,Assumed,made-up\ntank,top 5 ft up,Assumed,made-up\nTank,top 6 ft up,Assumed,made-up\n' > "$T/bad/$TAB"
++SAID="$("$P" import database "$J" "$T/bad" 2>&1)"; RC=$?
++check m6 "$([ $RC != 0 ] && [ "$(all "$SAID" "row 2: switch: it does not say where its height came from" 'row 3: receptacle: "6 ft up" is not a mounting height: write "top 6 ft up" or "center 4 ft up"' 'row 4: hat rack: "hat rack" is not something a thing can be drawn as' "row 6: Tank: row 5 of this table is the same thing" "the job is as it was")" = yes ] && cmp -s "$J" "$T/before.json" && echo yes || echo no)" "exit $RC; $(grep -c 'tab Mounting heights, row' <<<"$SAID") rows named (by hand 4)"
++
++echo "== m7. Put back =="
++rm -rf "$T/one"; mkdir "$T/one"; cp library/mounting-heights.csv "$T/one/$TAB"
++SAID="$("$P" import database "$J" "$T/one" 2>&1)"
++check m7 "$([ "$(all "$SAID" "panelboard: top 5 ft 6 in up becomes top 6 ft up" "tank is in the job and not in the table: left as it is")" = yes ] && [ "$(own "$J")" = tank ] && echo yes || echo no)" "its own rows: $(own "$J") (by hand tank)"
++
++echo "== m8. The sample =="
++"$P" sixteen "$T/h.json" >/dev/null
++SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
++check m8 "$([ "$SUM" = 4ef18e97639121c1 ] && [ "$(grep -c 'pl::mounting' "$T/h.json")" = 0 ] && echo yes || echo no)" "$SUM (4ef18e97639121c1)"
++
++echo
++[ "$FAILS" = 0 ] && echo "All of demos/mounting.md holds." || { echo "$FAILS failed"; exit 1; }
+diff --git a/demos/printing.md b/demos/printing.md
+index f821655..612798d 100644
+--- a/demos/printing.md
++++ b/demos/printing.md
+@@ -27,7 +27,7 @@ The heading rows, as a workbook counts rows:
+ | the project manager's | Lines 4; Budget 3; Verify in field 3 |
+ | the verify list | Field list 1 |
+ | the field's sheet | Field sheet 1 |
+-| my database | six tabs, 1 each |
++| my database | seven tabs, 1 each |
+ | items, prices, assemblies, shapes, connections, cabinet codes | 1 each |
+ 
+ 4 + 1 + 1 + 3 + 1 + 1 + 6 + 6 = 23 sheets.
+diff --git a/docs/SPEC.md b/docs/SPEC.md
+index 630aa3a..1bd2c31 100644
+--- a/docs/SPEC.md
++++ b/docs/SPEC.md
+@@ -275,6 +275,7 @@ whose stored figures do not match is reported by `show`, `check` and `set`.
+ | `pl::supply` | a Material, or an item (call 196: an item is its own entry in the price list, holding what a material holds, and no material is made for it) | How it is bought and what it costs. `order`, as a cost line's: the unit it is bought by and the factor (`1.25 lb/SF`, `30 SF/sheet`). `price`: the generic price. `quotes`: the same from suppliers, by the supplier's name. | `$/` + the unit it is bought by |
+ | `pl::markup` | the job | `overhead` and `profit`. Neither has a default. | `%` |
+ | `pl::crew_rates` | the job | Call 464. Each trade's rate by the trade's name: what one hour of one of its workers costs, a value with how sure it is and where it came from, Unknown with no figure where none is known. A division's own trade is named as the division is ("6 Wood and Plastics"), any other as the estimator names it ("Painter"); one trade is there once, however it is typed. Absent on a job with no rate entered, and on every job saved before: such a job is priced as it was. | `$/hr` |
++| `pl::mounting` | the job | Contract 493H. The job's own mounting heights, by what a thing is drawn as: `by`, whether it is measured to the thing's `top` or its `center`, and `up`, how far that is above its level's floor, a value with how sure it is and where it came from, Unknown with no figure where none is known. Only rows that differ from the starter's (`library/mounting-heights.csv`) are here, and the starter's stand for the rest: absent on a job where nobody changed a height, and on every job saved before. | `up`: `ft`, `in` or `ft-in` |
+ | `pl::level` | a Storey | `elevation`: how high its floor is above the job's datum. `height`: how far up to the next floor. `computation_height`, when it is not the usual 4 ft: how far above its floor its rooms find the walls that bound them. | each `ft`, `in` or `ft-in` |
+ | `pl::wall_type` | a Type | `thickness`. `layers`, when it is built up: each a `function` (structure, substrate, thermal, membrane, finish), a `material` and a `thickness`, from the exterior in. They add up to the thickness. `footing: true` where the type was made for strip footings (its thickness is their width, and only footings are drawn on it; call 87); left out for a wall's type. `priced_as`, where it is said (call 363): the name of an assembly of the job that goes on what is drawn of the type; each one drawn takes it, Known, sourced "the type <name>: priced as <assembly>"; left out, nothing is said and nothing drawn of it is priced by it. A job saved before has none. | each `ft`, `in` or `ft-in` |
+ | `pl::floor_edge` | a Floor laid by its walls (call 460) | Which line of its walls it is measured to: `outside face` or `center lines`, with how sure that is and where it came from. Written to a file only where a person said it; not said, it is `pl::floor`'s `by_walls` line. | |
+@@ -300,7 +301,7 @@ and names `casing_length` or says casing) and as an "opening" where not. A job w
+ | `pl::segment` | a Duct, Pipe, Conduit or Cable, under a Storey | One straight piece. `type`: the path of a Type with a `pl::segment_type` of its kind. `line`: its two ends on the plan. `offset`: how high it is above its level's floor at the first end; `end_offset` at the second, when it is not level. `justify`, when its heights are those of its `top` or `bottom` and not its center. | `line`: `ft` or `in`. The others: `ft`, `in` or `ft-in` |
+ | `pl::segment` (beam) | a Beam, under a Storey (call 164) | Held as a run by `pl::segment`: its two ends on the plan, `offset` the height of its **top** above its level's floor (its `justify` is `top`), a type of the category Beam. Refused: too short; its ends one over the other (a beam runs along, and what stands is a post); sloped more than 75 degrees. Figures: `length` (LF), `width`, `depth` (ft), `weight` (LB, only where its type gives a weight per foot), `section_area` (SF) and `volume` (CY) for the BIM file. It joins no fitting and is on no system. |
+ | `pl::column` | a Post or a Pad footing, under a Storey (call 164) | BIMCraft's `Column`: `type` (a `pl::segment_type` of the category Post or PadFooting), `at` on the plan, `base_offset` above its level's floor (below it, negative), `height` (a pad footing: its thickness). A pad footing is a post laid flat: its top is its base and its thickness. Written to a file only where a job has one. Figures: a post's `height` (LF), `width`, `depth`, `section_area`, `volume`; a pad footing's `width`, `length`, `thickness`, `plan_area` (SF), `form_area` (SF, 2 x (width + length) x thickness) and `volume` (CY). |
+-| `pl::placed` | Equipment, a Fixture or a Fitting, under a Storey | `what` it is. `at`: the middle of its base on the plan. `offset`: how high that is above its level's floor (an item set down with no height said takes its mounting height, Assumed, where `library/mounting-heights.csv` has a row for what it is drawn as, else 0 ft; the table is the program's and is not saved). `angle`, when it is turned: degrees counter-clockwise from east. `size`: along its own x, along its own y, tall. | `at`, `size`: `ft` or `in`. `offset`: `ft`, `in` or `ft-in`. `angle`: `deg` |
++| `pl::placed` | Equipment, a Fixture or a Fitting, under a Storey | `what` it is. `at`: the middle of its base on the plan. `offset`: how high that is above its level's floor (an item set down with no height said takes its mounting height, as sure as its row says, where the table of mounting heights has a row for what it is drawn as, else 0 ft; the height is the thing's own from then, and does not move when the table changes). `angle`, when it is turned: degrees counter-clockwise from east. `size`: along its own x, along its own y, tall. | `at`, `size`: `ft` or `in`. `offset`: `ft`, `in` or `ft-in`. `angle`: `deg` |
+ | `pl::fitting` | a Fitting | `kind`: bend, tee, cross, transition or coupling. `cut`, only when it cut a run (call 484): a list of pairs of paths, `[kept, made]`, the piece that kept the run's path and the piece the cut made, one pair for each run cut. A job saved before has none and is written back the same; a program from before it refuses a job that has one, naming `cut`. A path in it that is no longer in the job is allowed, and is said when the fitting comes off. Refused: a pair of one path, or a blank one. | |
+ | `pl::connectors` | Equipment, a Fixture or a Fitting | A list. Each: `name`; `kind` (pipe, duct, conduit, power); for a pipe, `domain` (cold, hot, waste, vent, storm, gas); `flow` (in, out) when it is not both; `at`, in the thing's own axes (x along its angle, y to its left, z up from its base); `size`; `facing` (call 211), only where one is said: back, front, left, right, up or down, in the thing's own axes; `of_item` (call 211), only on a connection a thing set down from an item was given: the name of the item's row it was made from (what the thing follows when the item's rows or sizes change; a connection a run or a model made has none). | `at`: `ft` or `in` |
+ | `pl::system` | a System | `discipline` (Mechanical, Electrical, Plumbing) and `classification`: Supply Air, Return Air, Exhaust Air, Refrigerant, Domestic Cold Water, Domestic Hot Water, Sanitary, Vent, Power, Lighting. | |
+@@ -691,6 +692,11 @@ from, a row for each of the sixteen divisions' trades and for every other the jo
+ database workbook, after Prices, where the job has a rate or a line that names a trade. In a table of assemblies a line's
+ trade is said beside its cost type: `Labor, Painter`.
+ 
++**Mounting heights** (contract 493H) are where a thing hangs that is set down with no height said: a row for what it is
++drawn as, "top 6 ft up" or "center 1 ft 6 in up". The job's own rows are read first (`pl::mounting`), then the starter's. The
++table is the last tab, `Mounting heights`, of every database workbook (Drawn as, Hangs, How sure, Where from), and is changed
++by bringing that tab back; a row set back to the starter's is no longer the job's own.
++
+ **A material** is an element. A line made of its element's material takes the material's
+ order factor and price, and is extended again at each supplier's quote. Naming another
+ material on the element reprices those lines and no others. A material the job does not
+diff --git a/docs/divisions/README.md b/docs/divisions/README.md
+index ce45e83..c10b58a 100644
+--- a/docs/divisions/README.md
++++ b/docs/divisions/README.md
+@@ -28,6 +28,9 @@ whole roof, the first two bought as the whole shingle roof buys them); the 4 in
+ gravel and concrete bought whole once on the job, not on the line; 10 % waste on a roof
+ plane's sheathing.
+ 
++How high a panelboard, a receptacle, a switch and a thermostat hang when nobody says is a table too: the database's last tab,
++"Mounting heights" (contract 493H).
++
+ The divisions are MasterFormat 1995's sixteen (DECISIONS.md call 57). Nothing can yet
+ take one division out of a job and put it back: that is PROPOSALS.md 21, not built.
+ 
+diff --git a/library/mounting-heights.csv b/library/mounting-heights.csv
+index 5d3dcba..f3da835 100644
+--- a/library/mounting-heights.csv
++++ b/library/mounting-heights.csv
+@@ -1,2 +1,5 @@
+ Drawn as,Hangs,How sure,Where from
+ panelboard,top 6 ft up,Assumed,"item's mounting height; the highest breaker handle stays under 6 ft 7 in, NEC 240.24(A)"
++receptacle,center 1 ft 6 in up,Assumed,"item's mounting height; 18 in to center, WashU Medicine standard 13 Wiring Devices; the box between 15 in and 48 in, CBC 1136A.1"
++switch,top 4 ft up,Assumed,"item's mounting height; 48 in to top, WashU Medicine standard 13 Wiring Devices; the top of the box 48 in at most, CBC 1136A.2"
++thermostat,center 5 ft up,Assumed,"item's mounting height; about 5 ft above the floor, ecobee and Braeburn installation sheets"
