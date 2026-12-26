@@ -3314,6 +3314,17 @@ pub(crate) fn edge_said(line: &str) -> &str {
     }
 }
 
+/// The two figures a wall's panel leads with (call 493, point 4). An outside wall leads with the face that is priced, its
+/// outside, and that face's length: siding and sheathing are priced on it, and the panel once led with the smaller figure
+/// on the wall's line while the sheet priced this one. A wall with no outside (a partition) leads with its face on its line.
+pub(crate) fn wall_lead(outside_net_area: Option<f64>) -> &'static [(&'static str, &'static str)] {
+    if outside_net_area.is_some_and(|x| x > 0.0) {
+        &[("outside_net_area", "Outside face"), ("outside_length", "Length")]
+    } else {
+        &[("net_area", "Face"), ("plan_length", "Length")]
+    }
+}
+
 pub fn stat(p: &mut ChildSpawnerCommands, fonts: &Fonts, label: &str, value: String, unit: &str, status: Status) {
     p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_grow: 1.0, flex_basis: px(0.0), ..default() }).with_children(|s| {
         s.spawn(text(fonts, label, 11.0, Weight::Medium, theme::ink_soft()));
@@ -4332,7 +4343,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
         k if k.is_area() => &[("surface_area", "Surface")],
         Kind::Parapet => &[("plan_length", "Length"), ("face_area", "Face")],
         k if k.is_run() => &[("true_length", "Length")],
-        Kind::Wall => &[("net_area", "Net face"), ("plan_length", "Length")],
+        Kind::Wall => wall_lead(find("outside_net_area").and_then(|r| r.number)),
         Kind::Door | Kind::Window => &[("opening_area", "Opening")],
         Kind::Floor => &[("plan_area", "Area")],
         Kind::Room => &[("floor_area", "Floor area"), ("perimeter", "Perimeter")],
@@ -5432,5 +5443,31 @@ mod trim_switch_tests {
         snap.trim.pieces.push(casing("door-0001"));
         assert!(offered(&doc, &snap), "and with a door cased by its length");
         assert_eq!(trim_shown(&snap), 1, "the model's one piece, as before");
+    }
+}
+
+#[cfg(test)]
+mod wall_lead_tests {
+    use super::*;
+
+    /// Call 493, point 4: the figure a wall's panel leads with is the one its finish is priced on.
+    #[test]
+    fn an_outside_wall_leads_with_its_outside_face_and_a_partition_with_its_face() {
+        // A made-up outside wall, 40 ft on its line and 6 in thick: 40.5 ft outside, and the sheet prices that face.
+        assert_eq!(wall_lead(Some(334.99)), &[("outside_net_area", "Outside face"), ("outside_length", "Length")]);
+        // A partition has no outside: the model gives it 0 SF there, or no figure at all.
+        assert_eq!(wall_lead(Some(0.0)), &[("net_area", "Face"), ("plan_length", "Length")]);
+        assert_eq!(wall_lead(None), &[("net_area", "Face"), ("plan_length", "Length")]);
+    }
+
+    /// The figures named are ones the model gives a wall: a name it does not have would lead the panel with "unknown".
+    #[test]
+    fn every_figure_the_lead_names_is_one_the_model_works_out_for_a_wall() {
+        let source = include_str!("../../world/src/building/figures.rs");
+        for lead in [wall_lead(Some(1.0)), wall_lead(None)] {
+            for (measure, _) in lead {
+                assert!(source.contains(&format!("\"{measure}\"")), "{measure} is not a figure of the model's");
+            }
+        }
     }
 }
