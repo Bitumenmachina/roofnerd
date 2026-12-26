@@ -537,3 +537,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 24434 | Call 503: three window pieces joined: the next step, the estimate's boxes, everything out and in (2026-12-26) |
 | 24528 | Call 504: a picked thing shows its figures, joined (2026-12-26) |
 | 24571 | Call 505: the samples' one move, and what the saved job gains for it (2026-12-26) |
+| 24645 | Call 506: the bid request a subcontractor is sent and what a copy carries, joined (2026-12-26) |

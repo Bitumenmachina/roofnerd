@@ -24641,3 +24641,109 @@ and after in the hand-back's notes, by the five standing lists
 figures under it are read. Contract 488F, three pieces: the file
 and the model; the sample's mistakes and the starter's rows; the two
 names. Issued when contracts 499Y and 501F are in.
+
+## Call 506: the bid request a subcontractor is sent and what a copy carries, joined (2026-12-26)
+
+Contracts 501F and 499Y were handed back on 61daf7f0 and are joined
+on 019820e8. Neither removes a test. 501F replaces ten assertions
+with the same assertions on its new words and figures; each is in
+its notes, before and after.
+
+**Where the two met later work, and the lead's mend.** 499Y met
+498X in the command line's `copy`. 498X had put the making of a copy
+in the files' crate so that the window and the command line make one
+copy; that one copy still held every price. Mended: the files'
+`party::copy` takes what is to be sent and makes the copy with the
+model's `copy_sent`, and both callers use it. **The window's copy is
+the takeoff alone**; what goes with it is asked at the command line
+(`--with costs`, `--with price`) until the window asks (owed, with
+contract 500W piece C). One expectation of 498X's moved for it
+(`out_498x`): the copy the window writes was the model's copy with
+every price; it is the model's unpriced copy, it says what went, and
+it is checked not to be the one with every price.
+
+**Ruled, 501F.**
+
+- *Concrete by the cubic yard to two places, not whole and up.* So:
+  a row is a quantity to price, and a whole yard for each footing
+  would overstate the pour. What is bought whole is whole and up.
+- *A request for Hot water or for Sanitary sent before this comes
+  back "not like for like".* Its fixtures are now asked for on the
+  first of their systems (call 501). Right, and said; no request of
+  the earlier kind went to a real party (STATUS said not to send one).
+- *A check that could not fail* (`linesure` 2a compared a number
+  with a path) now compares numbers and passes.
+- *`yard` y30*: a subcontractor's sums were held within a cent in
+  all; quantities are now written to two places or whole and up, so
+  a sum is held within half a hundredth a row, or over by under one
+  a row, and never under. Accepted: it is point 3 of the contract.
+- **Owed, a small second piece (501F2):** a system's page lists
+  every fixture on it and does not say on which request it is
+  priced; the supplier's sheet still says "Not in this list: none on
+  the job" where the request now says it in a sentence; `page.rs`
+  still looks for the older note's words.
+
+**Ruled, 499Y.**
+
+- *The words* `--with costs` and `--with price` stand; no survey has
+  a maker's word for it.
+- *A price a party types on a line that has the builder's own unit
+  cost* is listed and waits; `take --all` leaves it and only its row
+  by name takes it. Right: a line has nowhere to hold a quote beside
+  its own cost (call 389), and a cost is not replaced unasked.
+- *An earlier estimate is never sent*, by any word.
+- *A cost whose source names another yard is that yard's price*: it
+  stays, it is counted in what is said, and the copy's sums are short
+  by it and say so.
+- *Another party's name in a source* reads "another party".
+
+**The lead's, in the join.** `docs/SPEC.md` (what a copy carries;
+the bid request's quantities, its Ref and where a fixture is priced)
+and `docs/using.md` are brought to it. `demos/itemsw.sh` is mended:
+it looked for the file's name before the command line's words, where
+the window since 473M leads with the file and where it was written
+(a runner of call 504's fleet found it red on 904c4cf6); it now
+checks both the lead and the words (not yet run: below).
+
+**Also run, on fa0b4feb** (call 504 said they were owed): the seven
+window demonstrations 472F adds checks to, `cabinetsw`, `foundw`,
+`shinglew`, `clashw`, `turnw`, `lightw` and `planw`, each PASS on
+its first run with the plan in place. Pictures of a footing picked
+and of a clash on a plan were read by the lead: the footing shows
+its length, concrete, width and depth; the clash's mark stands off
+its crossing and a wall's size outside the house.
+
+**Two faults a runner found in `outinw` on 904c4cf6, where 498X
+and 473M first met** (the fleet of call 504; run by the lead: not
+yet, see below).
+
+- *What the window says of a file it wrote* (line x4). 498X's check
+  refused a file's ending or a folder in anything said; 473M's point
+  5 has a written file said by its name as it lies in its folder and
+  by the folder ("house.ifc written to Downloads."). The lead joined
+  them in call 503 and ran neither's hour-long demonstration. Ruled:
+  point 5 stands; a person looks for that name in that folder. The
+  check lets that one sentence through, in that form and no other,
+  and refuses an ending or a folder anywhere else (proved on three
+  made lines: the sentence passes, the other two are refused).
+- *A line a party added read as a thing added* (line b2): a
+  plumber's copy with "Pipe hangers" added to a pipe was listed in
+  the window as the pipe, "added". A fault of the join: 499C gave a
+  change its line and the window's list, written before it, did not
+  say it. Mended: the row says "line Pipe hangers added", as the
+  model's own list does.
+
+**Not yet run:** `itemsw` and `outinw` with these mends; they are
+run next, here, and what they show is the next call's. No other
+window demonstration was run on these two pieces.
+
+**Run on the two joined** (the side copy, 019820e8 with 501F and
+499Y and the lead's mends): the build; the port map (622); every
+test of the model (a full run, none failed), of the command line,
+of the files (16) and the window's own (318), the last three again
+after the copy's row was mended; 22 command-line demonstrations
+(copycarries, bids, yard, page, linesure, namesout, lists, firm,
+doorhand, export, samplejob, printing, proposal, copyback,
+figuresaid, carry, database, mounting, field-sheet, riding, vif,
+unitprice), all passing. Not run: the whole check, the commit's
+check. Checkpoints, not accepted.
