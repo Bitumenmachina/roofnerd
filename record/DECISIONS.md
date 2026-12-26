@@ -23655,3 +23655,92 @@ The stack is on the branch as the merge 8b52c87c.
 runners have the sixty-six between them
 (`record/handoff/cloud-runner-window.md`); what they find is a call.
 `tools/committed.sh` has not been run on it.
+
+## Call 494: the clash piece, the house piece and the port map as built; BIMCraft has fixtures (2026-12-26)
+
+**In, each a checkpoint, not accepted.** 490D2 (the house's edges, caps
+and corners), 490C's second cut (clashes seen where they are), the
+lead's mend of a wall's panel (call 493, point 4), and 493P (the port
+map brought true).
+
+**Read before each went in.** 490D2: nine tests added, none removed;
+one assert moved by call 490's point 6 (brick stops at the corner: its
+turn onto the next wall is 0.25 ft where it was 0.265). 490C: seven
+tests added, none removed, no assert removed. 493P: `docs/PORTMAP.md`
+only.
+
+**Joined by the lead.**
+- `demos/dressw.sh` (490D2 over 490T2): both pieces' pictures and
+  checks stay, thirteen pictures.
+- `call233m.rs` and `demos/devices.sh` (490C over the stack): the
+  estimate stays 9cad1d90dcab7a82; the clash list is 1f538a7c93fc60cd
+  (88 of its 107 lines gain where the clash is, nothing else); the
+  verify list is c4ae422e48e9670a where it was 3f7245a43711f4d0, by
+  one line, shown by laying the two lists side by side: the riser to
+  the attic and the vent through the roof meet 20 ft up, and the line
+  says "on second floor" where it said "on first floor". The second
+  floor is 10 to 19 ft; the meeting is a foot over its ceiling, and
+  the first floor was two ceilings too low. Stands.
+- 490C's three rows of the port map did not say what was searched,
+  and one public item had no row: the lead wrote the four from
+  BIMCraft's source (it finds the room a point stands in,
+  `rooms.rs:124`, and places no clash).
+- 490D2's new tests named a made-up job by the program's name in five
+  strings; the name is in one place (call 455, `call409`'s test): they
+  say "made-up".
+
+**A wall's panel leads with what is priced, as built.** `wall_lead` in
+`panels.rs`: a wall with an outside face leads with "Outside face"
+(`outside_net_area`) and that face's length (`outside_length`); a wall
+with none leads with "Face" (`net_area`) and the length of its line.
+Changed for a person: an outside wall's panel showed "Net face" and the
+smaller figure on the wall's line; a partition's "Net face" reads
+"Face". Two tests. No figure of the model moved.
+
+**493P, as built.** 65 faults to none: 601 public items, 147 ported,
+454 ours, each with its search, run here with BIMCraft's source beside
+it. Rows for names held twice are one row that says both.
+
+**Found by 493P, checked in BIMCraft's source by the lead, and ruled.**
+BIMCraft's `library` (`family.rs:1975`) also takes in `fixtures.rs`
+(`family.rs:2191`): a Kitchen Sink with a bowl and a tap, a Shower, a
+Distribution Board, an Outlet, a Switch, a ceiling and a recessed
+luminaire. Call 233 searched `family.rs` alone, said BIMCraft had no
+family for a device, and fourteen forms were written as ours; the
+header of `forms.rs` repeated it. That is the fault this file warns of
+("before saying BIMCraft lacks something, search all of it"), made a
+third time.
+1. The header of `forms.rs` says what is so.
+2. Contract 493F: our sink, panelboard, receptacle, switch, two lights
+   and shower base are compared with BIMCraft's, and ported block for
+   block where its are the better or the same; kept, with the reason
+   in the map's row, where ours are.
+3. Also found, not taken now: BIMCraft's door has `Operation` and two
+   flip flags where ours has a hinge and a swing (call 485 stands: the
+   trade orders by hand); its wall has a `Location` that keeps the
+   drawn points where ours moves the center line (452C5 stands; to
+   look at before the BIM file's walls are next touched).
+
+**An expectation the lead moved, left behind by 464F.** `jobcountsw`
+wanted "21 assumed" in the heading and failed twice for a runner on
+dd192515; a wall has seven face figures more since call 464, and
+`demos/jobcounts.md` already works 28 by hand. The script says 28.
+
+**What was run, by the lead, in the second copy.** On the tree that is
+5ccf93c8 less its last commit (a comment in `forms.rs`): the model,
+the command line and the BIM file, 1,552 tests, none failed; the
+window crate, 245; `devices`, `bcf`, `vif`, `linesure` pass. On
+5ccf93c8: it builds; the port map passes (605 public items, 147
+ported, 458 ours); the plain sample is 4ef18e97639121c1. The whole
+check and the commit's check are running on 5ccf93c8 as this is
+written; STATUS.md will say what they showed.
+
+**Not run by the lead:** `clashw`, `saidw`, `tradesw`, `dressw`,
+`builtw`, `movew`, `pricew` on this tip (their builders ran them on
+their own trees). The eight runners are on dd192515, the tip before
+these four pieces.
+
+**Not right.** The stone's cap is drawn and is in no quantity. Clash
+marks above a cut level still show. Carrying a thing marks clashes
+without seeing through the house. On the Clashes tab the switch says
+"switched off" while the marks stay.
