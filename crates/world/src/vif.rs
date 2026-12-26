@@ -1,11 +1,13 @@
 //! The verify-in-field list: each question the job still asks of the building, where it
 //! is, what to measure or check to settle it, and the dollars riding on it.
 //!
-//! A question is one of two things (DECISIONS.md call 54):
+//! A question is one of three things (DECISIONS.md call 54; contract 487R2):
 //!
 //! * a thing with a value that can be measured or checked on site and is not Known;
 //! * a clash that rests on anything not Known (one that rests only on what is Known is
-//!   a finding, and is not on this list).
+//!   a finding, and is not on this list);
+//! * a roof whose eave is not at its walls' tops, as sure as the two heights: it stays, Known or
+//!   not, until the two meet or somebody changes one, since nothing is moved to make them.
 //!
 //! The dollars riding on a thing are what the estimate's lines come to that its values
 //! can move (call 462): each value asked is put off and the figures worked again
@@ -74,6 +76,8 @@ pub struct Question {
     pub clash: Option<Between>,
     /// For a thing in a wall that comes down (call 160): which wall, and where.
     pub in_the_way: Option<crate::hidden::InTheWay>,
+    /// For a roof whose eave is not at its walls' tops (contract 487R2): by how much, and which walls.
+    pub eave_off: Option<crate::building::EaveOff>,
     /// What to measure (true) or check (false) to settle it: each value as the screen
     /// names it, with how sure it is now. Empty for a clash, whose two things each
     /// have a row of their own when they have such a value.
@@ -395,6 +399,7 @@ pub fn vif(job: &mut Job) -> Vif {
                     room: where_of(c).map(|w| w.room.clone()).filter(|r| !r.is_empty()),
                     clash: Some(Between { other: c.b.clone(), other_name: c.b_name.clone(), how: c.how, through: c.through, joists: c.hole.and_then(|h| found.holes.get(h)).filter(|h| h.joists.is_some()).map(clash::Hole::said), door_way: c.door_way.as_ref().map(clash::DoorWay::said), by: c.by, at: c.at, found: c.status == Status::Known }),
                     in_the_way: None,
+                    eave_off: None,
                     values: Vec::new(),
                     on_values: Vec::new(),
                     dollars,
@@ -586,7 +591,18 @@ pub fn vif(job: &mut Job) -> Vif {
         }
         counted.extend(picked.iter().map(|l| l.key.clone()));
         let (dollars, dollars_status, n, unpriced) = sum(&picked);
-        place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, clash: None, in_the_way: None, values, on_values, dollars, dollars_status, lines: n, unpriced, also }, &mut with, &mut without);
+        place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, clash: None, in_the_way: None, eave_off: None, values, on_values, dollars, dollars_status, lines: n, unpriced, also }, &mut with, &mut without);
+    }
+
+    // A roof whose eave is not at its walls' tops (contract 487R2): one sentence, and what is priced on the roof and on those walls
+    // rides on it, as what is priced on the two things of a clash does. It stays while the two do not meet, Known or not.
+    for off in crate::building::eaves_off(job) {
+        let picked: Vec<&Line> = lines.iter().filter(|l| l.on == off.roof || solved_from.get(&l.on) == Some(&off.roof) || off.walls.contains(&l.on)).collect();
+        counted.extend(picked.iter().map(|l| l.key.clone()));
+        let (dollars, dollars_status, n, unpriced) = sum(&picked);
+        let (path, name) = (off.roof.clone(), names.get(off.roof.as_str()).copied().unwrap_or("").to_string());
+        let values = vec![(off.said(), off.status, false)];
+        place(Question { path, name, kind: Kind::Roof, storey: String::new(), room: None, clash: None, in_the_way: None, eave_off: Some(off), values, on_values: vec![dollars], dollars, dollars_status, lines: n, unpriced, also: Vec::new() }, &mut with, &mut without);
     }
 
     // What is in the way of a wall that comes down: cap it, reroute it or take it out.
@@ -599,7 +615,7 @@ pub fn vif(job: &mut Job) -> Vif {
                 counted.extend(picked.iter().map(|l| l.key.clone()));
                 let (dollars, dollars_status, n, unpriced) = sum(&picked);
                 place(
-                    Question { path: w.thing.clone(), name: w.thing_name.clone(), kind: w.thing_kind, storey: storey_name(&w.thing, w.thing_kind), room: None, clash: None, in_the_way: Some(w), values: Vec::new(), on_values: Vec::new(), dollars, dollars_status, lines: n, unpriced, also: Vec::new() },
+                    Question { path: w.thing.clone(), name: w.thing_name.clone(), kind: w.thing_kind, storey: storey_name(&w.thing, w.thing_kind), room: None, clash: None, in_the_way: Some(w), eave_off: None, values: Vec::new(), on_values: Vec::new(), dollars, dollars_status, lines: n, unpriced, also: Vec::new() },
                     &mut with,
                     &mut without,
                 );
@@ -696,7 +712,7 @@ impl Wording {
         let whole = plainly(said);
         let mut left = whole.trim();
         while !left.is_empty() {
-            let Some(rest) = self.after_things(left).or_else(|| self.after_values(left, path)).or_else(|| left.strip_prefix("what stands on it.")) else { return false };
+            let Some(rest) = self.after_things(left).or_else(|| self.after_values(left, path)).or_else(|| self.after_eave(left)).or_else(|| left.strip_prefix("what stands on it.")) else { return false };
             left = rest.trim_start();
         }
         true
@@ -729,6 +745,30 @@ impl Wording {
         let end = left.find(CLOSE)?;
         let by = &left[..end];
         (by.is_empty() || by.strip_prefix(", by ").is_some_and(|by| crate::units::parse_length(by).is_ok())).then(|| &left[end + CLOSE.len()..])
+    }
+
+    /// "Eave 1 ft 2 in above the walls' top."; "Eave 1 ft above the top of wall 1, wall 2; 6 in below the top of wall 3."
+    fn after_eave<'a>(&self, said: &'a str) -> Option<&'a str> {
+        let mut left = said.strip_prefix(EAVE_OFF)?;
+        loop {
+            let at = [" above the ", " below the "].iter().filter_map(|w| left.find(w).map(|i| (i, i + w.len()))).min()?;
+            crate::units::parse_length(&left[..at.0]).ok()?;
+            left = &left[at.1..];
+            left = match left.strip_prefix("top of ") {
+                None => left.strip_prefix("walls' top")?,
+                Some(mut named) => loop {
+                    named = after_longest(named, &self.names)?;
+                    match named.strip_prefix(", ") {
+                        Some(next) => named = next,
+                        None => break named,
+                    }
+                },
+            };
+            match left.strip_prefix("; ") {
+                Some(next) => left = next,
+                None => return left.strip_prefix('.'),
+            }
+        }
     }
 
     /// "Measure its width and its height; check what it is."
@@ -783,6 +823,11 @@ impl Vif {
         // What is asked of the thing itself comes first.
         said.sort_by_key(|s| !s.1.is_empty());
         (!said.is_empty()).then(|| said.into_iter().map(|(to_do, with)| if with.is_empty() { to_do } else { format!("With {}: {}", with.join(", "), small_first(&to_do)) }).collect::<Vec<_>>().join(" "))
+    }
+
+    /// Whether this roof's eave is not at its walls' tops, and by how much (contract 487R2): the row's own, for the roof's panel.
+    pub fn eave_off_on(&self, path: &str) -> Option<&crate::building::EaveOff> {
+        self.questions.iter().filter_map(|q| q.eave_off.as_ref()).find(|off| off.roof == path)
     }
 
     /// What a sheet says of its rows, so that nobody adds its column up: they share lines, and
@@ -849,6 +894,8 @@ pub(crate) fn to_do_word(name: &str) -> String {
         n if n.starts_with("what ") => n.to_string(),
         // A measure typed on a line: the line and what was typed, as they read.
         n if n.starts_with('"') => n.to_string(),
+        // An eave that is not at its walls' tops is said as it is.
+        n if n.strip_prefix(EAVE_OFF).is_some_and(|by| by.starts_with(|c: char| c.is_ascii_digit())) => n.to_string(),
         // A room is kept by a point inside it: on site that is where it is.
         "a point inside it" => "where it is".to_string(),
         n if shown_as(n) != n => shown_as(n).to_string(),
@@ -866,6 +913,8 @@ pub fn shown_as(name: &str) -> &str {
 pub(crate) fn named_by(shown: &str) -> &str {
     SHOWN.iter().find(|s| s.1 == shown).map_or(shown, |s| s.0)
 }
+/// How the sentence for a roof whose eave is not at its walls' tops opens (`building::EaveOff::said`): an eave, then a length.
+const EAVE_OFF: &str = "eave ";
 const SHOWN: [(&str, &str); 2] = [("position", "where it is"), ("turned", "which way it faces")];
 
 impl Question {
@@ -907,6 +956,10 @@ impl Question {
     pub fn to_do(&self) -> String {
         if let Some(w) = &self.in_the_way {
             return w.said();
+        }
+        if let Some(off) = &self.eave_off {
+            let said = off.said();
+            return format!("{}{}.", said[..1].to_uppercase(), &said[1..]);
         }
         match &self.clash {
             Some(Between { joists: Some(said), .. }) => format!("Through the floor's joists: {said}. Which way the joists run, and where it is, are still to verify."),
@@ -974,7 +1027,7 @@ fn question_rows(job: &mut Job, list: &Vif) -> Vec<Vec<String>> {
             names.said(&q.where_said()),
             names.said(&q.what()),
             names.said(&q.to_do()),
-            drawn,
+            q.eave_off.as_ref().map_or(drawn, |off| names.said(&off.drawn())),
             String::new(),
         ]);
     }
@@ -1034,5 +1087,19 @@ mod wording_tests {
             }
             assert!(read > 5, "{read}");
         }
+    }
+
+    /// Contract 487R2: the list's own words of an eave off its walls' tops are told from a person's, whatever the job says now.
+    #[test]
+    fn the_words_of_an_eave_off_its_walls_are_the_lists_own() {
+        let wording = Wording { asked_of: BTreeMap::new(), lines_on: BTreeMap::new(), names: vec!["wall 1".into(), "wall 12".into(), "wall 3".into()] };
+        for said in ["Eave 1 ft 2 in above the walls' top.", "Eave 7 1/2 in below the top of wall 12, wall 3.", "Eave 1 ft above the top of wall 1, wall 12; 6 in below the top of wall 3."] {
+            assert!(wording.wrote(said, "roof-0001"), "{said}");
+        }
+        for his in ["Eave 1 ft 2 in above the walls' top. By others.", "Eave looks above the walls' top.", "Eave 1 ft above the top of wall 1 and mine.", "Eave height by others."] {
+            assert!(!wording.wrote(his, "roof-0001"), "{his}");
+        }
+        assert_eq!(to_do_word("eave height"), "its eave height");
+        assert_eq!(to_do_word("eave 1 ft above the walls' top"), "eave 1 ft above the walls' top");
     }
 }

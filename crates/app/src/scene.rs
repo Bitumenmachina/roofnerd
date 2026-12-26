@@ -28,6 +28,7 @@ use crate::dress;
 use crate::model::{to_view, Doc, Snapshot, Tone};
 use crate::theme;
 use buildos_world::finish::Outside;
+use buildos_world::building::hand::Opens;
 use buildos_world::building::Shape;
 use buildos_world::trim::{Piece, PieceKind};
 use buildos_world::{Discipline, Kind};
@@ -210,6 +211,8 @@ pub struct Drawing {
     /// Each door and window as a plan draws it: what it is, and the four corners of its
     /// span through the wall, just over the wall's top.
     pub openings: Vec<(String, Kind, [Vec3; 4])>,
+    /// How each door, and each opening with no door, is drawn on a plan, by path (contract 485O).
+    pub on_plan: std::collections::HashMap<String, PlanOpening>,
     /// Each wall as a plan draws it: the four corners of its top.
     pub walls: Vec<[Vec3; 4]>,
     /// The ink of those walls, joined at their corners into one outline (`joined`).
@@ -1005,6 +1008,7 @@ pub fn build_house(
     drawing.ghosts.clear();
     drawing.fittings.clear();
     drawing.openings.clear();
+    drawing.on_plan.clear();
     drawing.drawn_for = Some((show.clone(), view.plan));
     drawing.drawn_geometry = doc.geometry;
     drawing.walls.clear();
@@ -1014,6 +1018,8 @@ pub fn build_house(
     let drawing = &mut *drawing;
     let mut build = Builder { commands: commands, materials: materials, drawing, ghost: show.ghost, wash: None, on_plan: None, pattern: None, flat: on_plan_view, work: None, pale: show.existing, plan_fill: None, unshaded: false, last: None, view: view.clone() };
     let has_walls = snap.drawn.iter().any(|p| p.kind == Kind::Wall);
+    // How each door opens is the model's (call 485): its hinge jamb and the way it opens are read here and worked nowhere else.
+    let hands = if has_walls && !on_bench { buildos_world::building::hand::hands(&mut doc.job) } else { Default::default() };
 
     // Outside trim (call 184, call 193 A). The house is dressed in what the estimate prices: a fascia, a soffit, corner boards
     // and casing are the boards of the model's own where a line prices them, and nowhere else (the casing goes with the Trim
@@ -1414,7 +1420,25 @@ pub fn build_house(
                     }
                     let stood = dress::Part { o: va + along * from + Vec3::Y * sill, x: along, y: Vec3::Y, z: out };
                     let sides = [has_out || both, both];
-                    let unit = if *kind == Kind::Window { dress::window(&stood, to - from, head - sill, t, od, sides, masonry) } else { dress::door(&stood, to - from, head - sill, t, od, sides, masonry) };
+                    // An opening with no door is the hole, cased where a line on it prices casing (call 479).
+                    let cased = *kind == Kind::Opening && buildos_world::view::called(&mut doc.job, hole_path) == Some("cased opening");
+                    let plan_as = match (*kind, hands.get(hole_path)) {
+                        (Kind::Opening, _) => Some(PlanOpening::Open { to_floor: f64::from(sill) <= buildos_world::check::FIT_TOLERANCE_FT, cased }),
+                        (Kind::Door, Some(Opens::Swings(hand))) => Some(PlanOpening::Swings { first: hand.hinge == buildos_world::building::Hinge::First, opens: Vec3::new(hand.opens[0] as f32, 0.0, -(hand.opens[1] as f32)) }),
+                        (Kind::Door, Some(Opens::NotSaid(_))) => Some(PlanOpening::NotSaid),
+                        (Kind::Door, _) => Some(PlanOpening::Shut),
+                        _ => None,
+                    };
+                    let mut unit = match *kind {
+                        Kind::Window => dress::window(&stood, to - from, head - sill, t, od, sides, masonry),
+                        Kind::Opening => opening_unit(&stood, to - from, head - sill, t, sides, masonry, f64::from(sill) <= buildos_world::check::FIT_TOLERANCE_FT, cased),
+                        _ => dress::door(&stood, to - from, head - sill, t, od, sides, masonry),
+                    };
+                    if let Some(PlanOpening::Swings { first, opens }) = plan_as {
+                        for (at, turned) in hang(&mut unit.knobs, &stood, to - from, head - sill, first, opens) {
+                            build.piece(hole_path, None, solids.cylinder.clone(), Transform { translation: at, rotation: turned, scale: KNUCKLE }, theme::hardware(), 0.4, 0.7, true);
+                        }
+                    }
                     let named = od.and_then(|d| d.tone).map(|t| Color::srgb_u8(t.rgb[0], t.rgb[1], t.rgb[2]));
                     // A window is the color named for it, or trim white; an entry door
                     // nobody has named a color for is wood, and an inside door is painted.
@@ -1435,7 +1459,7 @@ pub fn build_house(
                     // The casing and sill on the outside face: the window's own standard casing, a drawing and in no quantity, where
                     // a line prices casing by the each; where the model lays the casing a length prices (below) it is that, and where
                     // no line prices casing the opening is its unit alone (call 193, A).
-                    if !unit.outer.is_empty() && show.finishes && show.trim && snap.cased.contains(hole_path) && !trimmed_casing.contains(hole_path) {
+                    if !unit.outer.is_empty() && show.finishes && show.trim && (cased || snap.cased.contains(hole_path)) && !trimmed_casing.contains(hole_path) {
                         build.piece(hole_path, None, meshes.add(unit.outer.mesh()), Transform::IDENTITY, theme::trim(), 0.8, 0.0, true);
                         build.piece(hole_path, None, meshes.add(unit.outer_edge.mesh()), Transform::IDENTITY, theme::trim_edge(), 0.95, 0.0, true);
                     }
@@ -1456,6 +1480,9 @@ pub fn build_house(
                     let over = Vec3::Y * (h + 0.06);
                     let (j0, j1) = (va + along * from + over, va + along * to + over);
                     build.drawing.openings.push((hole_path.clone(), *kind, [j0 - half, j1 - half, j1 + half, j0 + half]));
+                    if let Some(plan_as) = plan_as {
+                        build.drawing.on_plan.insert(hole_path.clone(), plan_as);
+                    }
                 }
                 let half = turn * Vec3::Z * (t / 2.0);
                 let up = Vec3::Y * h;
@@ -1945,7 +1972,9 @@ pub fn build_house(
             build.drawing.frames.push((info.path.clone(), (0..at.len()).map(|i| (at[i], at[(i + 1) % at.len()])).collect()));
         }
     }
-    let doors: Vec<[Vec3; 4]> = build.drawing.openings.iter().filter(|o| o.1 == Kind::Door).map(|o| o.2).collect();
+    // A wall's two faces stop at a door's jambs, and at those of an opening that goes to the floor.
+    let to_the_floor = |o: &&(String, Kind, [Vec3; 4])| o.1 == Kind::Door || matches!(build.drawing.on_plan.get(&o.0), Some(PlanOpening::Open { to_floor: true, .. }));
+    let doors: Vec<[Vec3; 4]> = build.drawing.openings.iter().filter(to_the_floor).map(|o| o.2).collect();
     build.drawing.wall_ink = opened(joined(&build.drawing.walls), &doors);
 }
 
@@ -3479,21 +3508,35 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup, 
             lines.line(*a, *b, theme::ink());
         }
         for (path, kind, c) in &drawing.openings {
-            let shape: Vec<(Vec3, Vec3)> = if *kind == Kind::Window {
-                (0..4).map(|i| (c[i], c[(i + 1) % 4])).chain([((c[0] + c[3]) / 2.0, (c[1] + c[2]) / 2.0)]).collect()
+            let shape = if *kind == Kind::Window {
+                PlanLines { solid: (0..4).map(|i| (c[i], c[(i + 1) % 4])).chain([((c[0] + c[3]) / 2.0, (c[1] + c[2]) / 2.0)]).collect(), ..default() }
             } else {
-                door_on_plan(*c)
+                on_plan(*c, drawing.on_plan.get(path).copied().unwrap_or(PlanOpening::Shut))
             };
+            // The mark of a hand not said keeps its colour on one that is selected.
+            for (a, b) in &shape.mark {
+                lines.line(*a, *b, theme::drawn_red());
+            }
             // The selected one is drawn over in the accent, as anything selected is.
             if doc.is_selected(path) {
-                for (a, b) in shape {
-                    highlight.line(a, b, theme::accent());
+                for (a, b) in shape.solid.iter().chain(&shape.fine).chain(&shape.broken) {
+                    highlight.line(*a, *b, theme::accent());
                 }
                 continue;
             }
-            let colour = if *kind == Kind::Window { theme::plan_window() } else { theme::plan_door() };
-            for (a, b) in shape {
-                lines.line(a, b, colour);
+            let colour = match kind {
+                Kind::Window => theme::plan_window(),
+                Kind::Opening => theme::ink(),
+                _ => theme::plan_door(),
+            };
+            for (a, b) in &shape.solid {
+                lines.line(*a, *b, colour);
+            }
+            for (a, b) in &shape.fine {
+                grid.line(*a, *b, colour);
+            }
+            for (a, b) in &shape.broken {
+                broken.line(*a, *b, colour);
             }
         }
     }
@@ -4103,9 +4146,133 @@ pub fn opening_outline(c0: Vec3, c1: Vec3, up: Vec3, half: Vec3, has_out: bool) 
     (0..4).map(|i| (q[i], q[(i + 1) % 4])).collect()
 }
 
-/// A door on a plan is its opening: a line across the wall at each jamb, and the leaf
-/// one line across the opening on the wall's line. No swing is drawn: the job does not
-/// hold a door's hand (call 118). `c`: its span through the wall.
+/// How a door, or an opening with no door, is drawn on a plan (contract 485O).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PlanOpening {
+    /// A door that swings: whether its hinges are on the jamb nearer the wall's first end, and the way it opens on the plan.
+    Swings { first: bool, opens: Vec3 },
+    /// A door whose hinge or swing nobody has said.
+    NotSaid,
+    /// A door that does not swing (a slider, an overhead door): its leaf shut, across the opening.
+    Shut,
+    /// An opening with no door.
+    Open { to_floor: bool, cased: bool },
+}
+
+/// The lines of one of them: in the plan's line, in its fine line, broken (what is overhead), and in the red of what is not known.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PlanLines {
+    pub solid: Vec<(Vec3, Vec3)>,
+    pub fine: Vec<(Vec3, Vec3)>,
+    pub broken: Vec<(Vec3, Vec3)>,
+    pub mark: Vec<(Vec3, Vec3)>,
+}
+
+/// How thick a door's leaf is, 1 3/4 in, and casing's 3 1/2 in by 3/4 in, in feet.
+const LEAF: f32 = 1.75 / 12.0;
+const CASING: [f32; 2] = [3.5 / 12.0, 0.75 / 12.0];
+
+/// A door or an opening as drawings draw it. `c`: its span through the wall, the jamb nearer the wall's first end at 0 and 3.
+/// A door that swings is its leaf open at a right angle from its hinge jamb, on the face it opens to, and the arc its edge
+/// runs from the other jamb.
+pub fn on_plan(c: [Vec3; 4], how: PlanOpening) -> PlanLines {
+    let jambs = vec![(c[0], c[3]), (c[1], c[2])];
+    match how {
+        PlanOpening::Shut => PlanLines { solid: door_on_plan(c), ..default() },
+        PlanOpening::Swings { first, opens } => {
+            // The jambs' corners on the face it opens to, the hinge jamb's and the other's.
+            let near = if (c[3] - c[0]).dot(opens) > 0.0 { [c[3], c[2]] } else { [c[0], c[1]] };
+            let (pin, other) = if first { (near[0], near[1]) } else { (near[1], near[0]) };
+            let across = other - pin;
+            let wide = across.length();
+            let out = opens.normalize_or_zero() * wide;
+            let thick = across.normalize_or_zero() * LEAF.min(wide);
+            let mut solid = jambs;
+            solid.extend([(pin, pin + out), (pin + out, pin + out + thick), (pin + out + thick, pin + thick), (pin + thick, pin)]);
+            let edge = |i: usize| {
+                let (sin, cos) = (std::f32::consts::FRAC_PI_2 * i as f32 / ARC as f32).sin_cos();
+                pin + across * cos + out * sin
+            };
+            const ARC: usize = 16;
+            PlanLines { solid, fine: (0..ARC).map(|i| (edge(i), edge(i + 1))).collect(), ..default() }
+        }
+        PlanOpening::NotSaid => {
+            // The gap, and in it a query in a ring: a drawing's own way of saying that a thing has not been told.
+            let middle = (c[0] + c[1] + c[2] + c[3]) / 4.0;
+            let r = ((c[1] - c[0]).length() * 0.3).min(0.8);
+            let at = |x: f32, y: f32| middle + Vec3::new(x, 0.0, -y) * r;
+            let mut mark: Vec<(Vec3, Vec3)> = (0..16).map(|i| {
+                let on = |i: i32| (std::f32::consts::TAU * i as f32 / 16.0).sin_cos();
+                let (p, q) = (on(i), on(i + 1));
+                (at(p.0, p.1), at(q.0, q.1))
+            }).collect();
+            let query = [(-0.3, 0.3), (-0.2, 0.52), (0.0, 0.6), (0.2, 0.52), (0.3, 0.32), (0.2, 0.12), (0.0, -0.02), (0.0, -0.22)];
+            mark.extend(query.windows(2).map(|w| (at(w[0].0, w[0].1), at(w[1].0, w[1].1))));
+            mark.push((at(0.0, -0.42), at(0.0, -0.56)));
+            PlanLines { solid: jambs, mark, ..default() }
+        }
+        PlanOpening::Open { to_floor, cased } => {
+            let mut solid = jambs;
+            if cased {
+                // The casing's section at each jamb, on both faces.
+                let (along, through) = ((c[1] - c[0]).normalize_or_zero(), (c[3] - c[0]).normalize_or_zero());
+                for (corner, back, out) in [(c[0], -along, -through), (c[1], along, -through), (c[2], along, through), (c[3], -along, through)] {
+                    let (b, o) = (back * CASING[0], out * CASING[1]);
+                    solid.extend([(corner, corner + o), (corner + o, corner + o + b), (corner + o + b, corner + b)]);
+                }
+            }
+            // The head over it, broken, as what is overhead is drawn. One with a wall under it keeps the wall's two faces.
+            let broken = if to_floor { vec![(c[0], c[1]), (c[3], c[2])] } else { Vec::new() };
+            PlanLines { solid, broken, ..default() }
+        }
+    }
+}
+
+/// An opening with no door in 3D: nothing where it is not cased; else its jambs, and the casing round it on each face, a
+/// door's three sides where it goes to the floor and a window's four where it does not.
+#[allow(clippy::too_many_arguments)]
+fn opening_unit(f: &dress::Part, w: f32, h: f32, t: f32, outside: [bool; 2], masonry: bool, to_floor: bool, cased: bool) -> dress::Unit {
+    if !cased {
+        return dress::Unit::default();
+    }
+    let mut u = if to_floor { dress::door(f, w, h, t, None, outside, masonry) } else { dress::window(f, w, h, t, None, outside, masonry) };
+    u.unit = dress::Skin::default();
+    u.glass = dress::Skin::default();
+    u.knobs.clear();
+    if !to_floor {
+        let (jamb, half) = (0.75 / 12.0, t / 2.0);
+        for (x, y) in [([0.0, jamb], [0.0, h]), ([w - jamb, w], [0.0, h]), ([jamb, w - jamb], [0.0, jamb]), ([jamb, w - jamb], [h - jamb, h])] {
+            u.trim.block(f, x, y, [-half, half]);
+        }
+    }
+    u
+}
+
+/// A hinge's knuckle: 5/8 in across and 4 in tall.
+const KNUCKLE: Vec3 = Vec3::new(0.625 / 12.0, 4.0 / 12.0, 0.625 / 12.0);
+
+/// A door hung as the model says (`f`, `w`, `h`: as `dress::door` has it): its pulls on the stile away from the hinges, and
+/// where its three hinges' knuckles are, at the hinge jamb on the side it opens to, 7 in from the head, 11 in from the floor
+/// and half way between. A leaf that has no pull (an overhead door's) has no hinges drawn.
+fn hang(pulls: &mut [Vec3], f: &dress::Part, w: f32, h: f32, first: bool, opens: Vec3) -> Vec<(Vec3, Quat)> {
+    if pulls.is_empty() {
+        return Vec::new();
+    }
+    // The pulls are made at the far stile, which is right for hinges at the near one.
+    if !first {
+        for p in pulls.iter_mut() {
+            *p += f.x * (w - 2.0 * (*p - f.o).dot(f.x));
+        }
+    }
+    let leaf = pulls.iter().map(|p| (*p - f.o).dot(f.z)).sum::<f32>() / pulls.len() as f32;
+    let side = if opens.dot(f.z) > 0.0 { 1.0 } else { -1.0 };
+    let x = 1.3125 / 12.0;
+    let (low, high) = (11.0 / 12.0, h - 7.0 / 12.0);
+    [low, (low + high) / 2.0, high].map(|y| (f.at(if first { x } else { w - x }, y, leaf + side * (0.875 + 0.3125) / 12.0), Quat::IDENTITY)).to_vec()
+}
+
+/// A door that does not swing, on a plan: a line across the wall at each jamb, and the leaf one line across the opening on
+/// the wall's line. `c`: its span through the wall.
 pub fn door_on_plan(c: [Vec3; 4]) -> Vec<(Vec3, Vec3)> {
     vec![(c[0], c[3]), (c[1], c[2]), ((c[0] + c[3]) / 2.0, (c[1] + c[2]) / 2.0)]
 }

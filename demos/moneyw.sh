@@ -133,8 +133,13 @@ echo "    the wall's lines are gone from the estimate"
 says "the underlayment, Known" "Underlayment 143.1084 SF \$0.50/SF \$71.55" "$AFTER"
 says "overhead, as typed last" "Overhead at ~20.00 % ~\$14.31" "$AFTER"
 says "the price" "PRICE ~\$94.45" "$AFTER"
-if grep -qF "Main roof" <<<"$VIF"; then echo "FAIL: the roof is still on the verify-in-field list"; echo "$VIF"; exit 1; fi
-echo "    the roof is off the verify-in-field list"
+# The roof's own figures ask nothing now. One row stays (contract 487R2, call 496): the eave was shot at 9 ft 2 in and
+# the walls stand 9 ft, so the eave is 2 in above the walls' top, and the plane's $71.55 rides on it until the two meet.
+ROWS="$(awk '/^  [^ ]/{on = index($0, "Main roof [") > 0} on && /^      /' <<<"$VIF")"
+if [ "$(grep -c . <<<"$ROWS")" != 1 ] || ! grep -qF "eave 2 in above the walls' top" <<<"$ROWS"; then echo "FAIL: the roof's row on the verify-in-field list is not the one thing left, its eave above the walls' top"; echo "$VIF"; exit 1; fi
+echo "    the roof's own figures are off the verify-in-field list; one thing is left:$(sed 's/^ */ /' <<<"$ROWS")"
+grep -qE "Main roof \[$ROOF\] \(roof\): ~?\\\$71\.55, 1 line" <<<"$VIF" || { echo "FAIL: the plane's dollars do not ride on the roof's row"; echo "$VIF"; exit 1; }
+echo "    the plane's \$71.55 rides on it, 1 line"
 python3 - "$J" "$ROOF" <<'PY'
 import sys, json
 d = {e["path"]: e for e in json.load(open(sys.argv[1]))["data"]}

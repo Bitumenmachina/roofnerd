@@ -2269,6 +2269,17 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                             });
                         });
                     }
+                    // The door in hand is turned here before it is set (contract 485O); it is seen turned where it stands at the pointer.
+                    if tool == Tool::Door {
+                        strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
+                            c.spawn((text(fonts, theme::HAND, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                            c.spawn(Node { column_gap: px(4.0), ..default() }).with_children(|b| {
+                                for (which, word) in [theme::FLIP_HINGE, theme::FLIP_SWING].into_iter().enumerate() {
+                                    on_click(&mut button(b, fonts, word, "", doc.draw.door_flips[which]), move |doc| crate::tools::flip_ahead(doc, which));
+                                }
+                            });
+                        });
+                    }
                     // What it draws is priced as (call 378), a field as the others are (call 381, the judge's C1): its
                     // name above, and under it what the card reads, an assembly's name or "Not priced", in a box that
                     // opens the list over the card. A long name is cut at the box's edge; the list has it whole.
@@ -3606,6 +3617,40 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
     }
 }
 
+/// A door's hand on its panel (contract 485O): both ways the trade says it, then the two facts it is worked from as `show`
+/// has them, each turned or marked Known here. A door that does not swing says how it opens, and has neither.
+fn door_hand(p: &mut ChildSpawnerCommands, fonts: &Fonts, el: &view::ElementRows) {
+    use buildos_world::building::hand::{HAND, OPENS};
+    let find = |label: &str| el.rows.iter().find(|r| r.label == label);
+    if let Some(row) = find(OPENS) {
+        property(p, fonts, "Opens", row.text.clone(), row.status, &row.basis, "", "");
+        return;
+    }
+    let Some(hand) = find(HAND) else { return };
+    property(p, fonts, theme::HAND, hand.text.clone(), hand.status, &hand.basis, "", "");
+    for (what, word, flip, set, named_flip, named_known) in [
+        ("hinge", "Hinge", theme::FLIP_HINGE, "Set hinge", "Flip its hinge", "Mark hinge Known"),
+        ("swing", "Swing", theme::FLIP_SWING, "Set swing", "Flip its swing", "Mark swing Known"),
+    ] {
+        let fact = find(what);
+        // A swing left unsaid can only be told of the wall's line; the row says what is not said and the button sets it.
+        let (said, status) = fact.map_or(("not said".to_string(), Status::Unknown), |r| (r.text.clone(), r.status));
+        property(p, fonts, word, said, status, fact.map_or("", |r| r.basis.as_str()), "", "");
+        p.spawn(Node { margin: UiRect::vertical(px(4.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|r| {
+            let of = el.path.clone();
+            let mut turn = button(r, fonts, if status == Status::Unknown { set } else { flip }, "", false);
+            turn.insert(Named { name: named_flip.into(), scrolls: true });
+            on_click(&mut turn, move |doc| crate::tools::flip_door(doc, &of, what));
+            if status == Status::Assumed {
+                let of = el.path.clone();
+                let mut known = button(r, fonts, "Mark Known", "", false);
+                known.insert(Named { name: named_known.into(), scrolls: true });
+                on_click(&mut known, move |doc| crate::tools::door_fact_known(doc, &of, what));
+            }
+        });
+    }
+}
+
 /// Down the right: what is selected, as fields and buttons; with nothing selected, the job.
 pub(crate) fn right(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, plans: &crate::plans::Plans, scrolled: f32) {
     // The panel for a thing begins under the price's cluster and ends above the tools, as tall as its content and no taller (call 240): the outer
@@ -4383,6 +4428,13 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             }
         });
     }
+    // A roof whose eave is not at its walls' tops says so (contract 487R2): the model's one sentence, as the list to verify has it.
+    if let Some(off) = snap.verify.eave_off_on(&el.path) {
+        p.spawn(Node { margin: UiRect::top(px(8.0)), column_gap: px(6.0), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() }).with_children(|r| {
+            theme::sure_mark(r, off.status);
+            r.spawn(text(fonts, theme::capital(&off.said()), 12.0, Weight::Regular, theme::ink()));
+        });
+    }
     // What it costs, where the eye already is (call 117: a wall's panel led with its
     // area and length, and its cost was under "more below"). Its cost lines added up,
     // with what that is for each SF or LF of it; or its allowance, named as one,
@@ -4419,6 +4471,9 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                 });
             }
         }
+    }
+    if el.kind == Kind::Door {
+        door_hand(p, fonts, el);
     }
     // The main button, one at most, chosen by the thing's state (contract 240B1): Measure while its key figure is Assumed or Unknown, Price it when
     // nothing prices it; none when it is Known and priced.
@@ -5468,6 +5523,104 @@ mod wall_lead_tests {
             for (measure, _) in lead {
                 assert!(source.contains(&format!("\"{measure}\"")), "{measure} is not a figure of the model's");
             }
+        }
+    }
+}
+
+/// Contract 487R2: the window's Roof tool and the command line's `roof` are one roof on the same walls, and a roof whose eave is not
+/// at its walls' tops has the model's sentence for its panel.
+#[cfg(test)]
+mod roof_meets_tests {
+    use super::*;
+    use crate::tools::{pick, settings_entered, Tool};
+    use buildos_world::{building, editing as ed, solve, Footprint, Measure, Rise, Val};
+
+    const HOW: ed::Entered = ed::Entered { status: Status::Known, source: "made-up plan" };
+
+    /// 6 in walls 9 ft high along this ring, drawn on it.
+    fn walled(ring: &[[f64; 2]], location: buildos_world::Location) -> Doc {
+        let mut doc = crate::build_doc("/nonexistent/roof-meets-test.json".to_string(), None).expect("a new job");
+        doc.draw.priced.clear();
+        let level = ed::storey(&mut doc.job, "Ground", "0 ft", "9 ft", HOW).expect("a level");
+        let of = ed::wall_type_for(&mut doc.job, "6 in", HOW).expect("a wall type");
+        ed::walls(&mut doc.job, &level, &of, ring, true, ed::Top::Height("9 ft"), HOW).expect("the walls");
+        for e in doc.job.order.clone() {
+            if let Some(mut w) = doc.job.world.get_mut::<buildos_world::Wall>(e) {
+                w.location = location;
+            }
+        }
+        doc.job.derive();
+        doc.show.storey = Some(level);
+        doc
+    }
+
+    /// The eave line, and each figure of the roof, by the name of the thing it is of.
+    fn roof_of(job: &mut buildos_world::Job) -> (Vec<[f64; 2]>, std::collections::BTreeMap<String, f64>) {
+        job.derive();
+        let points = job.world.query::<&Footprint>().iter(&job.world).next().and_then(|f| f.points.value.clone()).expect("an outline");
+        let mut figures = std::collections::BTreeMap::new();
+        let mut q = job.world.query::<(&buildos_world::Node, &Kind, &Measure, &buildos_world::Solved)>();
+        for (node, kind, m, _) in q.iter(&job.world) {
+            for name in ["plan_area", "surface_area", "true_length"] {
+                if let Some(x) = m.0.get(name).and_then(|d| d.value) {
+                    figures.insert(format!("{kind:?} {} {name}", node.name), x);
+                }
+            }
+        }
+        (points, figures)
+    }
+
+    #[test]
+    fn the_window_and_the_command_line_draw_one_roof_on_the_same_walls() {
+        use buildos_world::Location;
+        let ell = vec![[0.0, 0.0], [40.0, 0.0], [40.0, 14.0], [24.0, 14.0], [24.0, 26.0], [0.0, 26.0]];
+        let rect = vec![[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]];
+        let partway = vec![[0.0, 0.0], [10.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]];
+        let porch = vec![[0.0, 0.0], [32.0, 0.0], [32.0, 16.0], [0.0, 16.0]];
+        for (ring, clicked, location, over) in [
+            (&rect, &rect, Location::Centre, "1 ft"),
+            (&rect, &rect, Location::ExteriorFinish, "1 ft"),
+            (&rect, &partway, Location::Centre, "16 in"),
+            (&rect, &porch, Location::Centre, "1 ft"),
+            (&ell, &ell, Location::Centre, "0"),
+            (&ell, &ell, Location::ExteriorCore, "2 ft"),
+        ] {
+            let mut window = walled(ring, location);
+            settings_entered(&mut window, Tool::Roof, &["6:12", "9 ft", over].map(str::to_string));
+            for at in clicked.iter().chain(clicked.first()) {
+                pick(&mut window, *at, None);
+                assert!(!window.message.starts_with("Can't"), "{}", window.message);
+            }
+            // As the verb does it (`crates/cli/src/drawing.rs`): the model's eave line, and the model's roof on it.
+            let mut verb = walled(ring, location);
+            let out = units::parse_length(over).and_then(|(len, unit)| len.feet(unit)).expect("a length");
+            let line = building::eave_line(&mut verb.job, clicked, out).expect("an eave line");
+            let known = |x| Val { value: Some(x), unit: units::PITCH.into(), status: Status::Assumed, source: "made-up plan".to_string() };
+            let footprint = Footprint {
+                edges: line.points.iter().map(|_| known(Rise::Pitch(6.0))).collect(),
+                points: Val { value: Some(line.points), unit: units::FT.into(), status: Status::Assumed, source: "made-up plan".to_string() },
+                eave_height: Val { value: Some(units::Len::One(9.0)), unit: units::FT.into(), status: Status::Assumed, source: "made-up plan".to_string() },
+            };
+            solve::new_roof(&mut verb.job, "roof", footprint).expect("a roof");
+            let (drawn, typed) = (roof_of(&mut window.job), roof_of(&mut verb.job));
+            assert!(!drawn.1.is_empty());
+            assert_eq!(drawn, typed, "{clicked:?} {location:?} {over}");
+        }
+    }
+
+    #[test]
+    fn a_roof_off_its_walls_tops_has_a_line_for_its_panel_and_one_on_them_has_none() {
+        let rect = [[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]];
+        for (eave, said) in [("9 ft", None), ("10 ft 2 in", Some("eave 1 ft 2 in above the walls' top")), ("8 ft", Some("eave 1 ft below the walls' top"))] {
+            let mut doc = walled(&rect, buildos_world::Location::Centre);
+            settings_entered(&mut doc, Tool::Roof, &["6:12", eave, "1 ft"].map(str::to_string));
+            for at in rect.iter().chain(rect.first()) {
+                pick(&mut doc, *at, None);
+            }
+            let roof = doc.roof.clone().expect("a roof");
+            let list = buildos_world::vif::vif(&mut doc.job);
+            assert_eq!(list.eave_off_on(&roof).map(|off| off.said()).as_deref(), said);
+            assert!(list.eave_off_on(&roof).is_none_or(|off| off.status == Status::Assumed));
         }
     }
 }

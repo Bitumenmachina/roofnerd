@@ -10,8 +10,9 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
+use buildos_world::building::{Hinge, Swing};
 use buildos_world::editing::{self as ed, snap, History};
-use buildos_world::value::Status;
+use buildos_world::value::{Status, Val};
 use buildos_world::{file, units, Kind};
 
 use crate::model::{Doc, Entry, Snapshot, Tone, SOURCE};
@@ -205,6 +206,26 @@ pub struct Draw {
     pub door_picked: bool,
     /// The wall the Door tool was last over, as the job then stood, and the door of the starter that goes in it.
     pub door_over: Option<(u64, String, Option<&'static str>)>,
+    /// The Door tool's hinge and swing, each turned from what it offers (contract 485O): for the door in hand, and let go once it is set.
+    pub door_flips: [bool; 2],
+    /// Where the pointer itself is on the plan while a door follows it along a wall: the side it is on is the side the door opens to.
+    pub door_beside: Option<[f64; 2]>,
+    /// The door in hand as it would be set, drawn with its swing.
+    pub door_ahead: Option<DoorAhead>,
+    /// The middle line and the thickness of the wall a door was last over, as the job then stood.
+    pub door_wall: Option<(u64, String, [[f64; 2]; 2], f64)>,
+}
+
+/// A door before it is set: its two facts, and where it would stand.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DoorAhead {
+    pub hinge: Hinge,
+    pub swing: Swing,
+    /// The four corners of its span through the wall, in feet: at the jamb nearer the wall's first end, at the other, and
+    /// back along the wall's other face. None until its width is typed.
+    pub span: Option<[[f64; 2]; 4]>,
+    /// The way it opens on the plan, the model's.
+    pub opens: [f64; 2],
 }
 
 impl Tool {
@@ -278,6 +299,120 @@ fn door_over(doc: &mut Doc, wall: Option<&str>) {
     if was.and_then(|w| w.2) != goes {
         doc.touch();
     }
+}
+
+/// The middle line and the thickness of a wall, as it is drawn.
+fn wall_middle(doc: &mut Doc, wall: &str) -> Option<([[f64; 2]; 2], f64)> {
+    if let Some((geometry, of, line, thick)) = &doc.draw.door_wall {
+        if *geometry == doc.geometry && of == wall {
+            return Some((*line, *thick));
+        }
+    }
+    let (line, thick) = buildos_world::building::placements(&mut doc.job).0.into_iter().find(|p| p.path == wall).and_then(|p| match p.shape {
+        buildos_world::building::Shape::Wall { a, b, thickness, .. } => Some(([a, b], thickness)),
+        _ => None,
+    })?;
+    doc.draw.door_wall = Some((doc.geometry, wall.to_string(), line, thick));
+    Some((line, thick))
+}
+
+/// The door a click at `at` on this wall would set (contract 485O): its hinges at the jamb nearer the wall's nearer end, and
+/// opening to the side of the wall the pointer is on, each turned where the person turned it. With the pointer on the wall's
+/// very middle it opens indoors where one side is outdoors, and to the right of the wall's line where neither is.
+fn door_ahead(doc: &mut Doc, wall: &str, at: [f64; 2]) -> Option<DoorAhead> {
+    use buildos_world::finish::Outside;
+    let ([a, b], thick) = wall_middle(doc, wall)?;
+    let long = (b[0] - a[0]).hypot(b[1] - a[1]);
+    if long < 1e-6 {
+        return None;
+    }
+    let u = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+    let along = |p: [f64; 2]| (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1];
+    let left = |p: [f64; 2]| (p[1] - a[1]) * u[0] - (p[0] - a[0]) * u[1];
+    let s = along(at);
+    let side = left(doc.draw.door_beside.unwrap_or(at));
+    let hinge = if (s <= long / 2.0) != doc.draw.door_flips[0] { Hinge::First } else { Hinge::Second };
+    let to_left = if side.abs() > 1e-4 { side > 0.0 } else { buildos_world::finish::dress(&mut doc.job).walls.get(wall).is_some_and(|w| w.outside == Outside::Right) };
+    let swing = if to_left != doc.draw.door_flips[1] { Swing::Left } else { Swing::Right };
+    let wide = doc.draw.settings.get(Tool::Door.name()).and_then(|v| v.first()).and_then(|w| units::parse_length(w).ok()).and_then(|(l, unit)| Val { value: Some(l), unit: unit.to_string(), status: Status::Assumed, source: String::new() }.feet());
+    let corner = |s: f64, off: f64| [a[0] + u[0] * s - u[1] * off, a[1] + u[1] * s + u[0] * off];
+    let span = wide.map(|w| [corner(s - w / 2.0, -thick / 2.0), corner(s + w / 2.0, -thick / 2.0), corner(s + w / 2.0, thick / 2.0), corner(s - w / 2.0, thick / 2.0)]);
+    // The way it opens is worked by the model, as it is for a door that is set.
+    let opens = buildos_world::building::hand::hand(hinge, swing, None, true, Status::Assumed, [a, b]).opens;
+    Some(DoorAhead { hinge, swing, span, opens })
+}
+
+/// Where a hinge and a swing the Door tool offered came from, in the words the job keeps.
+const HINGE_OFFERED: &str = "offered: the jamb nearer the wall's end";
+const SWING_OFFERED: &str = "offered: the side it was set from";
+
+/// A door just set is given the hand it was drawn with, Assumed. A door whose type does not swing has none.
+fn door_handed(job: &mut buildos_world::Job, path: &str, ahead: Option<DoorAhead>, flips: [bool; 2]) -> Result<(), String> {
+    let Some(ahead) = ahead else { return Ok(()) };
+    let swings = job.find(path).and_then(|e| job.world.get::<buildos_world::Opening>(e)?.type_name.value.clone()).and_then(|t| job.find(&t)).and_then(|e| job.world.get::<buildos_world::OpeningType>(e)).is_some_and(|t| t.opens().is_none());
+    if !swings {
+        return Ok(());
+    }
+    job.set(path, "hinge", Some(ahead.hinge.said()), Status::Assumed, if flips[0] { SOURCE } else { HINGE_OFFERED })?;
+    job.set(path, "swing", Some(ahead.swing.said()), Status::Assumed, if flips[1] { SOURCE } else { SWING_OFFERED })?;
+    Ok(())
+}
+
+/// "Flip hinge" and "Flip swing" on the Door tool's card, before the door is set. (0 the hinge, 1 the swing.)
+pub fn flip_ahead(doc: &mut Doc, which: usize) {
+    doc.draw.door_flips[which] = !doc.draw.door_flips[which];
+    doc.touch();
+}
+
+/// The same on the panel of a door that is set: one of its two facts turned to the other, Assumed; one nobody has said is
+/// said, as the Door tool would offer it. Nothing else of the door is touched.
+pub fn flip_door(doc: &mut Doc, path: &str, what: &'static str) {
+    let Some((o, name, wall)) = doc.job.find(path).and_then(|e| {
+        let n = doc.job.world.get::<buildos_world::Node>(e)?;
+        Some((doc.job.world.get::<buildos_world::Opening>(e)?.clone(), n.name.clone(), n.parent.clone()?))
+    }) else { return };
+    let said = if what == "hinge" {
+        match o.hinge.as_ref().and_then(|v| v.value) {
+            Some(Hinge::First) => Hinge::Second.said(),
+            Some(Hinge::Second) => Hinge::First.said(),
+            None => {
+                let (long, at) = (wall_line(&mut doc.job, &wall).map(|[a, b]| (b[0] - a[0]).hypot(b[1] - a[1])), o.offset.feet());
+                if long.zip(at).is_none_or(|(long, at)| at <= long / 2.0) { Hinge::First.said() } else { Hinge::Second.said() }
+            }
+        }
+    } else {
+        match o.swing.as_ref().and_then(|v| v.value) {
+            Some(Swing::Left) => Swing::Right.said(),
+            Some(Swing::Right) => Swing::Left.said(),
+            None => {
+                use buildos_world::finish::Outside;
+                if buildos_world::finish::dress(&mut doc.job).walls.get(&wall).is_some_and(|w| w.outside == Outside::Right) { Swing::Left.said() } else { Swing::Right.said() }
+            }
+        }
+    };
+    match doc.job.set(path, what, Some(said), Status::Assumed, SOURCE) {
+        Ok(()) => {
+            doc.job.derive();
+            doc.edit(if what == "hinge" { "flipped a door's hinge" } else { "flipped a door's swing" });
+            let hand = buildos_world::building::hand::said(&mut doc.job).remove(path).unwrap_or_default();
+            doc.say(Tone::Done, format!("{name}: {hand}."));
+        }
+        Err(why) => cant(doc, &format!("flip its {what}"), why),
+    }
+    doc.redraw();
+}
+
+/// One of a door's two facts looked at in the field and found as it is: Known, by the model's own way of checking a value.
+pub fn door_fact_known(doc: &mut Doc, path: &str, what: &'static str) {
+    let today: String = buildos_world::job::now().chars().take(10).collect();
+    match buildos_world::measured::on_day(&mut doc.job, &today, |job| ed::measure(job, path, what, ed::Reading::Same, None, "checked on site")) {
+        Ok(done) => {
+            doc.edit("measured it");
+            doc.say(Tone::Done, done.said);
+        }
+        Err(why) => cant(doc, &format!("mark its {what} Known"), why),
+    }
+    doc.redraw();
 }
 
 /// What the card holds, whatever wall it is over.
@@ -661,6 +796,8 @@ fn begin(doc: &mut Doc, tool: Tool, ask: bool) {
     // The card's pick is kept, as its sizes are (call 380): only its list is put away.
     doc.draw.pricing_open = false;
     doc.draw.door_over = None;
+    doc.draw.door_ahead = None;
+    doc.draw.door_flips = [false; 2];
     doc.letting_go(Some(Entry::Settings(tool)));
     if doc.entry.take().is_some() {
         doc.form.clear();
@@ -1126,14 +1263,26 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
             }
             Some(match source.filter(|p| doc.job.kind(p) == Some(Kind::Wall)) {
                 None => Err(format!("a {} goes in a wall. Click on one.", tool.name().to_lowercase())),
-                Some(wall) => ed::all_or_nothing(&mut doc.job, |job| {
-                    let t = match &pick {
-                        Some(p) => ed::opening_type_priced(job, kind, s[0], s[1], p.as_deref(), how(SOURCE))?,
-                        None => ed::opening_type_for(job, kind, s[0], s[1], how(SOURCE))?,
-                    };
-                    ed::opening(job, &wall, kind, &t, ed::OnWall::Point(at), s[2], how(traced))
-                })
-                .map(|made| format!("Added {made} in {wall}.{}", priced_said(doc, std::slice::from_ref(&made)))),
+                Some(wall) => {
+                    let ahead = if tool == Tool::Door { door_ahead(doc, &wall, at) } else { None };
+                    let flips = doc.draw.door_flips;
+                    ed::all_or_nothing(&mut doc.job, |job| {
+                        let t = match &pick {
+                            Some(p) => ed::opening_type_priced(job, kind, s[0], s[1], p.as_deref(), how(SOURCE))?,
+                            None => ed::opening_type_for(job, kind, s[0], s[1], how(SOURCE))?,
+                        };
+                        let made = ed::opening(job, &wall, kind, &t, ed::OnWall::Point(at), s[2], how(traced))?;
+                        door_handed(job, &made, ahead, flips)?;
+                        Ok(made)
+                    })
+                    .map(|made| {
+                        // What was turned was turned for this door: the next is offered afresh.
+                        doc.draw.door_flips = [false; 2];
+                        let priced = priced_said(doc, std::slice::from_ref(&made));
+                        let hand = if tool == Tool::Door { buildos_world::building::hand::said(&mut doc.job).remove(&made).map(|h| format!(" {h}.")).unwrap_or_default() } else { String::new() };
+                        format!("Added {made} in {wall}.{hand}{priced}")
+                    })
+                }
             })
         }
         Tool::Thing(kind) => Some(size(s[1]).and_then(|size| ed::place(&mut doc.job, &storey, kind, s[0], at, s[2], Some(size), None, how(traced))).map(|made| format!("Added {made}."))),
@@ -2755,6 +2904,11 @@ pub fn pointer(mut doc: ResMut<Doc>, snap_shot: Res<Snapshot>, plans: Res<crate:
     doc.draw.scale = scale;
     if tool == Tool::Door {
         door_over(doc, found.source.as_deref());
+        doc.draw.door_beside = Some(p);
+        doc.draw.door_ahead = match &found.source {
+            Some(wall) => door_ahead(doc, wall, found.at),
+            None => None,
+        };
     }
     if tool == Tool::Wall {
         let ahead = wall_ahead(doc, found.at);
@@ -2886,6 +3040,17 @@ pub fn preview(doc: Res<Doc>, snap_shot: Res<Snapshot>, mut lines: Gizmos<Highli
     }
     let Some(found) = &doc.draw.found else { return };
     let at = place(found.at);
+    // A door follows the pointer as it will be set, with its swing (contract 485O), drawn by the rule a door on the plan is.
+    if let (Some(Tool::Door), Some(DoorAhead { hinge, opens, span: Some(c), .. })) = (doc.draw.tool, doc.draw.door_ahead) {
+        let as_set = crate::scene::PlanOpening::Swings { first: hinge == Hinge::First, opens: Vec3::new(opens[0] as f32, 0.0, -opens[1] as f32) };
+        let drawn = crate::scene::on_plan(c.map(place), as_set);
+        for (a, b) in &drawn.solid {
+            lines.line(*a, *b, ink);
+        }
+        for (a, b) in &drawn.fine {
+            fine.line(*a, *b, ink);
+        }
+    }
     if let Some(last) = picked.last() {
         lines.line(place(*last), at, ink);
     }
@@ -3994,5 +4159,132 @@ mod taken_off {
         assert!(doc.tone == Tone::Warned);
         assert!(doc.job.find(&run).is_some() && doc.job.find(&piece).is_some());
         assert_eq!(job_cost(&mut doc), Some(540.0));
+    }
+}
+
+/// Contract 485O: the Door tool sets a door's hand as it sets the door, and a door that is set is turned on its panel.
+#[cfg(test)]
+mod w485o_tests {
+    use super::*;
+
+    const HOW: ed::Entered = ed::Entered { status: Status::Known, source: "made-up plan" };
+
+    /// Four 6 in walls round 24 by 16 ft, center lines, south wall first, west to east; the Door tool in hand, 3 ft by 6 ft 8 in.
+    fn house() -> (Doc, Vec<String>) {
+        let mut doc = crate::build_doc("/nonexistent/w485o.json".to_string(), None).expect("a new job");
+        doc.draw.priced.clear();
+        let level = ed::storey(&mut doc.job, "Ground", "0 ft", "9 ft", HOW).expect("a level");
+        let t = ed::wall_type_for(&mut doc.job, "6 in", HOW).expect("a wall type");
+        let walls = ed::walls(&mut doc.job, &level, &t, &[[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], true, ed::Top::Height("9 ft"), HOW).expect("four walls");
+        doc.job.derive();
+        doc.show.storey = Some(level);
+        doc.draw.tool = Some(Tool::Door);
+        doc.draw.settings.insert("Door", vec!["3 ft".to_string(), "6 ft 8 in".to_string(), "0 ft".to_string()]);
+        (doc, walls)
+    }
+
+    /// A door set on the south wall with the pointer at `beside`; its path.
+    fn set(doc: &mut Doc, wall: &str, east: f64, beside: f64) -> String {
+        doc.draw.door_beside = Some([east, beside]);
+        pick(doc, [east, 0.0], Some(wall.to_string()));
+        assert!(doc.message.starts_with("Added "), "{}", doc.message);
+        let last = doc.job.order.iter().rev().find(|e| doc.job.world.get::<Kind>(**e) == Some(&Kind::Door)).copied().expect("a door");
+        doc.job.world.get::<buildos_world::Node>(last).expect("named").path.clone()
+    }
+
+    fn facts(doc: &mut Doc, path: &str) -> (Hinge, Swing) {
+        let e = doc.job.find(path).expect("the door");
+        let o = doc.job.world.get::<buildos_world::Opening>(e).expect("its opening");
+        let (h, s) = (o.hinge.as_ref().expect("a hinge"), o.swing.as_ref().expect("a swing"));
+        assert_eq!((h.status, s.status), (Status::Assumed, Status::Assumed), "offered, so Assumed");
+        (h.value.expect("said"), s.value.expect("said"))
+    }
+
+    /// The lines the two saved jobs differ in, as "was -> is", and the last field's name each stands under.
+    fn differ(a: &str, b: &str) -> Vec<(String, String)> {
+        let (x, y): (Vec<&str>, Vec<&str>) = (a.lines().collect(), b.lines().collect());
+        assert_eq!(x.len(), y.len(), "no line comes or goes");
+        let deep = |l: &str| l.len() - l.trim_start().len();
+        let under = |i: usize| (0..i).rev().find(|j| deep(y[*j]) < deep(y[i])).map_or(String::new(), |j| y[j].trim().to_string());
+        (0..x.len()).filter(|i| x[*i] != y[*i]).map(|i| (under(i), format!("{} -> {}", x[i].trim(), y[i].trim()))).collect()
+    }
+
+    #[test]
+    fn a_door_set_hinges_at_the_nearer_end_and_opens_to_the_side_the_pointer_is_on() {
+        let (mut doc, w) = house();
+        // The wall runs east: 6 ft is nearer its first end and 18 ft its second; north of it is its left.
+        for (east, beside, hinge, swing) in [(3.0, 0.1, Hinge::First, Swing::Left), (8.0, -0.1, Hinge::First, Swing::Right), (16.0, 0.1, Hinge::Second, Swing::Left), (21.0, -0.1, Hinge::Second, Swing::Right)] {
+            let d = set(&mut doc, &w[0], east, beside);
+            assert_eq!(facts(&mut doc, &d), (hinge, swing), "at {east} ft, the pointer {beside} ft north");
+            assert!(doc.message.contains("(hardware)") && doc.message.contains("(Assumed)"), "{}", doc.message);
+        }
+        // On the very middle of an outside wall it opens indoors, which is north, its left.
+        let d = set(&mut doc, &w[0], 12.0, 0.0);
+        assert_eq!(facts(&mut doc, &d), (Hinge::First, Swing::Left));
+    }
+
+    #[test]
+    fn a_door_in_hand_is_turned_before_it_is_set_and_the_next_is_offered_afresh() {
+        let (mut doc, w) = house();
+        flip_ahead(&mut doc, 0);
+        doc.draw.door_beside = Some([6.0, 0.1]);
+        let ahead = door_ahead(&mut doc, &w[0], [6.0, 0.0]).expect("a door in hand");
+        assert_eq!((ahead.hinge, ahead.swing), (Hinge::Second, Swing::Left));
+        assert!((ahead.opens[0]).abs() < 1e-9 && (ahead.opens[1] - 1.0).abs() < 1e-9, "it opens north: {:?}", ahead.opens);
+        // Its span, by hand: 3 ft about 6 ft east, the wall 3 in each side of its middle.
+        let span = ahead.span.expect("its width is typed");
+        for (got, want) in span.iter().zip([[4.5, -0.25], [7.5, -0.25], [7.5, 0.25], [4.5, 0.25]]) {
+            assert!((got[0] - want[0]).abs() < 1e-9 && (got[1] - want[1]).abs() < 1e-9, "{span:?}");
+        }
+        let d = set(&mut doc, &w[0], 6.0, 0.1);
+        assert_eq!(facts(&mut doc, &d), (Hinge::Second, Swing::Left), "as it was drawn");
+        flip_ahead(&mut doc, 1);
+        let d = set(&mut doc, &w[0], 12.5, 0.1);
+        assert_eq!(facts(&mut doc, &d), (Hinge::Second, Swing::Right));
+        let d = set(&mut doc, &w[0], 18.0, 0.1);
+        assert_eq!(facts(&mut doc, &d), (Hinge::Second, Swing::Left), "nothing turned carries on to the next");
+    }
+
+    #[test]
+    fn a_flip_changes_the_saved_jobs_one_field_and_nothing_else() {
+        let (mut doc, w) = house();
+        let d = set(&mut doc, &w[0], 6.0, 0.1);
+        for (what, is) in [("hinge", "second"), ("swing", "right"), ("hinge", "first"), ("swing", "left")] {
+            let was = file::save(&mut doc.job);
+            flip_door(&mut doc, &d, what);
+            let now = file::save(&mut doc.job);
+            let changed = differ(&was, &now);
+            assert!(!changed.is_empty() && changed.iter().all(|c| c.0.starts_with(&format!("\"{what}\""))), "{what}: {changed:#?}");
+            assert!(changed.iter().any(|c| c.1.contains(&format!("-> \"value\": \"{is}\""))), "{what}: {changed:#?}");
+            assert!(changed.len() <= 2, "its value and where that came from: {changed:#?}");
+        }
+    }
+
+    #[test]
+    fn a_door_with_no_hand_said_is_given_one_on_its_panel_and_each_fact_is_marked_known_there() {
+        let (mut doc, w) = house();
+        let t = ed::opening_type_for(&mut doc.job, Kind::Door, "3 ft", "6 ft 8 in", HOW).expect("a type");
+        let d = ed::opening(&mut doc.job, &w[0], Kind::Door, &t, ed::OnWall::Offset("18 ft"), "0 ft", HOW).expect("a door");
+        flip_door(&mut doc, &d, "hinge");
+        flip_door(&mut doc, &d, "swing");
+        assert_eq!(facts(&mut doc, &d), (Hinge::Second, Swing::Left));
+        door_fact_known(&mut doc, &d, "hinge");
+        let e = doc.job.find(&d).expect("the door");
+        let o = doc.job.world.get::<buildos_world::Opening>(e).expect("its opening");
+        assert_eq!((o.hinge.as_ref().map(|v| (v.value, v.status)), o.swing.as_ref().map(|v| v.status)), (Some((Some(Hinge::Second), Status::Known)), Some(Status::Assumed)));
+    }
+
+    /// A door type that slides has no hand, and none is given it.
+    #[test]
+    fn a_door_that_does_not_swing_is_set_with_no_hand() {
+        let (mut doc, w) = house();
+        let t = ed::opening_type_for(&mut doc.job, Kind::Door, "3 ft", "6 ft 8 in", HOW).expect("a type");
+        doc.job.set(&t, "operation", Some("sliding"), Status::Known, "made-up plan").expect("it slides");
+        let d = ed::opening(&mut doc.job, &w[0], Kind::Door, &t, ed::OnWall::Offset("18 ft"), "0 ft", HOW).expect("a door");
+        let ahead = door_ahead(&mut doc, &w[0], [18.0, 0.0]);
+        door_handed(&mut doc.job, &d, ahead, [false; 2]).expect("left as it is");
+        let e = doc.job.find(&d).expect("the door");
+        let o = doc.job.world.get::<buildos_world::Opening>(e).expect("its opening");
+        assert!(o.hinge.is_none() && o.swing.is_none());
     }
 }

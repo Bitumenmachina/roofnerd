@@ -23876,3 +23876,97 @@ is built yet beyond what its builders have in hand; nine builders are
 out and three hand-backs (469Y, 484W, 464M2) are being built and
 tested together before they go on the branch. The whole check on
 5ccf93c8 is still running.
+
+## Call 496: six hand-backs joined; a roof off its walls stays on the list; the whole check (2026-12-26)
+
+**As built, in two joins.** Each hand-back's diff was read first for a
+test removed or renamed and a check eased (none), applied with the
+others in a working copy of its own, built and tested there, and
+committed as a checkpoint, not accepted: no judge has seen any of the
+six.
+
+- 469Y (f2bd723c): the yard's and the subs' rows by size; a bid
+  request gains Level and Size. With it the lead's line in `bids.rs`
+  (call 495, ruling 7). No quantity, price or total moved.
+- 484W (01c71201): Delete in the window takes a tee out as the command
+  line does and says only the money that went.
+- 464M2 (3f651a29): `set <file> walls carry lines|allowance`, and the
+  recap's one line for what lines carry.
+- 464W2 (54d764e6): a plan set's pages with a small picture and the
+  title read from each; the card for work not saved says how long ago
+  and what is in it.
+- 485O (dc8c9399): a door's swing drawn on plan and its side shown in
+  3D; an opening drawn as an opening; the hand set by the Door tool
+  and turned on the card and the panel.
+- 487R2 (this commit): `roof --overhang` works the eave line from the
+  walls' corners in the model, the window's rule; a roof whose eave is
+  not at its walls' tops says so on its panel and on the list to
+  verify. Where two hand-backs added to the end of one file both were
+  kept; the command line's `usage` line carries both its new verbs.
+
+Run on the first join (9a225c03 with the three): the build; nine test
+files of the model and two of the command line that the three touch;
+the window crate's `taken_off` tests; fourteen command-line
+demonstrations (yard, linesure, bids, unitprice, lists, namesout,
+doorhand, page, samplejob, drywall, gable, shingle, taper, carry). All
+pass. Run on the second (3f651a29 with the other three): the build;
+`roofmeets` in the model and at the command line; all 267 tests of the
+window's crate; demonstrations roofmeets, vif, roofwhole, rooftwice,
+doorhand, casedopening; the port map. All pass. Not run here on either
+join: the whole check, and any window demonstration (their builders
+ran their own; the hand-backs name which).
+
+**Ruling 1: a roof that does not meet its walls stays on the list to
+verify, Known or not.** A clash with everything Known is a finding and
+leaves the list (calls 462, 467). This is not taken the same way: the
+findings are clashes by their own printed words and are shown by clash
+marks, and a roof 2 in above its walls with both heights measured is
+still something a person settles on the job (which of the two is
+built to). 487R2's builder decided it so and it stands. The row's
+verb is the list's own ("check").
+
+**Ruling 2: an expectation moved, `demos/moneyw.sh`.** The script
+shoots the eave at 9 ft 2 in over 9 ft walls and then held that the
+roof was off the list. Old: no row names the roof. New: the roof's row
+has one thing left on it, "eave 2 in above the walls' top", and the
+plane's $71.55, 1 line, rides on it. The measurement the script makes
+is what puts it there; the script was not changed to measure 9 ft,
+because a field shot that differs from the drawing is the point of
+that step. To be confirmed by a window run.
+
+**Ruling 3: the map.** `eave_line`, `EaveLine`, `eaves_off`,
+`EaveOff`, `drawn` are ours, each row saying what BIMCraft has near
+it: `roof_footprint` (its eaves an overhang past the outer faces of
+the level's own outline) and `attach_top` (a wall's top moved to
+follow a roof). Neither is taken: here the corners are a person's, and
+nothing is moved to make a roof and its walls meet.
+
+**Owed from the six, each to a contract.** The eave line's arithmetic
+is still in two places (`tools.rs` keeps its own; a test holds the two
+alike): it moves to the model's when the builders in that file are
+back. The recovery card's sentence is still drawn in `panels.rs` and
+rewritten after. `docs/VOCABULARY.md` gives that card "Recover;
+Discard" and the buttons say more: the words are decided with 490S.
+No tool of the window draws an opening. A door with no hand said
+still shows a pull on one side in 3D. What 484W found is contract
+496T (written, held for the builders in the window's files).
+Prices by size are contract 469Y2 (issued).
+
+**The whole check on 5ccf93c8** (the tip before these six), run here:
+tests 2,019 passed, 0 failed (model 1,208, command line 190, sheets
+12, BIM file 151, roofing 122, plans 241, files 11, bodies 84); 116
+command-line demonstrations passed, none failed; the four gates,
+licences and the port map pass; the sample whole house is
+4ef18e97639121c1, as it was. One line red: "window lock". That check
+times a command waiting on a lock, and the lead had a build of the
+first join running in another working copy beside it, which call 415
+forbids. It is the lead's fault and not the program's until shown
+otherwise: the check is run again alone, and the result written in
+STATUS.md. The commit's check on the same commit is still running.
+
+**A correction to call 495's table.** The Import list's field "Or type
+its name" is not against the fixed rule as that row says: it takes a
+file's name in the folder on show (call 98), and nobody types where a
+file lies. What is wrong there is the dead end a runner met: "No
+drawing here. Look in a folder, or go back." with no folder listed.
+That is the contract to write.

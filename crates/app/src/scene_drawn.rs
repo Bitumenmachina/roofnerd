@@ -305,3 +305,117 @@ fn seen_through_the_house_a_duct_casts_no_shadow_on_the_ground() {
     assert!(casting(&solid) > 50, "in the solid house, and on a wall, a run casts as any thing does");
     assert_eq!(casting(&through), 0);
 }
+
+/// Four walls 24 by 16 ft and in the south one, at 6 ft from its first (west) end, a door or an opening 3 ft by 7 ft: its
+/// jambs at 4.5 and 7.5 ft east, the wall's faces at 0.25 ft north and south. `hand`: the door's hinge and swing.
+fn one_in_the_south_wall(kind: Kind, sill: &str, hand: Option<(&str, &str)>, line: Option<&str>, plan: bool) -> (Seen, String) {
+    let mut job = Job::new("Drawn", "made-up", "test");
+    let (level, walls) = four_walls(&mut job);
+    let high = if sill == "0 ft" { "7 ft" } else { "3 ft" };
+    let of = ed::opening_type(&mut job, "3 ft by 7 ft", kind, "3 ft", high, how()).expect("a type");
+    let path = ed::opening(&mut job, &walls[0], kind, &of, ed::OnWall::Offset("6 ft"), sill, how()).expect("set in the wall");
+    if let Some((hinge, swing)) = hand {
+        job.set(&path, "hinge", Some(hinge), Status::Known, "made-up plan").expect("a hinge");
+        job.set(&path, "swing", Some(swing), Status::Known, "made-up plan").expect("a swing");
+    }
+    if let Some(words) = line {
+        priced(&mut job, &[kind], words, "1");
+    }
+    let s = seen(&mut job, |d| {
+        d.plan = plan;
+        d.show.storey = plan.then(|| level.clone());
+    });
+    (s, path)
+}
+
+/// Contract 485O point 1: nothing stands in an opening that has no door, in the clear between its jambs and over the floor.
+#[test]
+fn an_opening_with_no_door_is_drawn_with_no_leaf_and_cased_only_where_casing_is_priced() {
+    for (line, sill, foot, head) in [(None, "0 ft", 0.0, 7.0), (Some("Casing, 1x4 primed"), "0 ft", 0.0, 7.0), (None, "3.5 ft", 3.5, 6.5), (Some("Casing, 1x4 primed"), "3.5 ft", 3.5, 6.5)] {
+        let (s, path) = one_in_the_south_wall(Kind::Opening, sill, None, line, false);
+        // Any part whose box takes in the middle of the hole, or a knob: the parts of a cased jamb are skins of several blocks, so the points are asked.
+        let clear = |p: &[f64; 3]| p[0] > 4.5 + 0.15 && p[0] < 7.5 - 0.15 && p[2] > foot + 0.15 && p[2] < head - 0.15;
+        let in_it = s.of(&path).flat_map(|d| &d.at).filter(|p| clear(p)).count();
+        assert_eq!(in_it, 0, "sill {sill}, priced {line:?}: something is drawn in the opening");
+        assert!(!s.of(&path).any(|d| d.colour == theme::hardware() || d.colour == theme::door_leaf() || d.colour == theme::glass()), "sill {sill}, priced {line:?}: a leaf, glass or a pull");
+        assert_eq!(s.of(&path).next().is_some(), line.is_some(), "sill {sill}, priced {line:?}: casing is drawn where it is priced and nowhere else");
+        if line.is_some() {
+            let (lo, hi) = (s.of(&path).map(|d| d.lo(0)).fold(f64::MAX, f64::min), s.of(&path).map(|d| d.hi(0)).fold(f64::MIN, f64::max));
+            assert!(lo < 4.5 - 0.2 && hi > 7.5 + 0.2, "casing on both jambs: {lo} to {hi}");
+        }
+    }
+    // The same place with a door in it has its leaf.
+    let (s, path) = one_in_the_south_wall(Kind::Door, "0 ft", None, None, false);
+    assert!(s.of(&path).any(|d| d.colour == theme::door_leaf()));
+}
+
+const HANDS: [(&str, &str); 4] = [("first", "left"), ("first", "right"), ("second", "left"), ("second", "right")];
+
+/// Contract 485O point 3: the pull is on the stile away from the hinges, on both faces, 4 1/8 in from the jamb (1 3/8 in of
+/// frame and clearance, 2 3/4 in of backset), and the hinges' knuckles are at the other jamb, on the side it opens to.
+#[test]
+fn a_door_hangs_from_its_hinge_jamb_with_its_pull_on_the_other_stile() {
+    for (hinge, swing) in HANDS {
+        let (s, path) = one_in_the_south_wall(Kind::Door, "0 ft", Some((hinge, swing)), None, false);
+        let middle = |d: &Drawn, k: usize| (d.lo(k) + d.hi(k)) / 2.0;
+        let (pulls, knuckles): (Vec<&Drawn>, Vec<&Drawn>) = s.of(&path).filter(|d| d.colour == theme::hardware()).partition(|d| d.hi(0) - d.lo(0) > 0.1);
+        let (pull_at, hinge_at) = if hinge == "first" { (7.5 - 4.125 / 12.0, 4.5) } else { (4.5 + 4.125 / 12.0, 7.5) };
+        assert_eq!(pulls.len(), 2, "{hinge}, {swing}: a pull each side");
+        assert!(pulls.iter().all(|d| (middle(d, 0) - pull_at).abs() < 0.01), "{hinge}, {swing}: pulls at {:?}, not {pull_at}", pulls.iter().map(|d| middle(d, 0)).collect::<Vec<_>>());
+        assert!((middle(pulls[0], 1) - middle(pulls[1], 1)).abs() > 0.2, "one on each face");
+        assert_eq!(knuckles.len(), 3, "{hinge}, {swing}: three hinges");
+        // The leaf's middle is half way between its two pulls.
+        let leaf = (middle(pulls[0], 1) + middle(pulls[1], 1)) / 2.0;
+        for k in knuckles {
+            assert!((middle(k, 0) - hinge_at).abs() < 2.0 / 12.0, "{hinge}, {swing}: a hinge at {}", middle(k, 0));
+            assert_eq!(middle(k, 1) > leaf, swing == "left", "{hinge}, {swing}: the knuckles are on the side it opens to");
+        }
+    }
+}
+
+/// Contract 485O point 2: the leaf stands open at a right angle from its hinge jamb and the arc of its swing runs from the
+/// other jamb to the leaf's edge, on the side the model says, for each of the four pairs. Jambs at 4.5 and 7.5 ft east,
+/// faces 3 in north and south of the wall's line, which runs east: its left is north.
+#[test]
+fn a_door_on_a_plan_opens_from_its_hinge_jamb_to_the_side_the_model_says() {
+    for (hinge, swing) in HANDS {
+        let (s, path) = one_in_the_south_wall(Kind::Door, "0 ft", Some((hinge, swing)), None, true);
+        let drawing = s.world.resource::<Drawing>();
+        let (_, _, c) = drawing.openings.iter().find(|o| o.0 == path).expect("the door");
+        let shape = on_plan(*c, drawing.on_plan[&path]);
+        let feet = |lines: &[(Vec3, Vec3)]| -> Vec<[[f64; 2]; 2]> { lines.iter().map(|(a, b)| [*a, *b].map(|v| s.feet(v)).map(|p| [p[0], p[1]])).collect() };
+        let (solid, arc) = (feet(&shape.solid), feet(&shape.fine));
+        let (pin, other) = if hinge == "first" { (4.5, 7.5) } else { (7.5, 4.5) };
+        let way = if swing == "left" { 1.0 } else { -1.0 };
+        let near = |p: [f64; 2], q: [f64; 2]| (p[0] - q[0]).hypot(p[1] - q[1]) < 1e-3;
+        let (foot, tip, latch) = ([pin, 0.25 * way], [pin, 3.25 * way], [other, 0.25 * way]);
+        assert!(solid.iter().any(|l| near(l[0], foot) && near(l[1], tip)), "{hinge}, {swing}: the leaf from {foot:?} to {tip:?}, in {solid:?}");
+        assert!(near(arc[0][0], latch) && near(arc.last().expect("an arc")[1], tip), "{hinge}, {swing}: the arc from {latch:?} to {tip:?}, not {:?} to {:?}", arc[0][0], arc.last());
+        assert!(arc.iter().flatten().all(|p| ((p[0] - foot[0]).hypot(p[1] - foot[1]) - 3.0).abs() < 1e-3), "{hinge}, {swing}: 3 ft about the hinge");
+        assert!(shape.mark.is_empty() && shape.broken.is_empty());
+        // The wall's two faces are open across it.
+        assert!(!drawing.wall_ink.iter().any(|(a, b)| { let (p, q) = (s.feet(*a), s.feet(*b)); p[1].abs() < 0.3 && q[1].abs() < 0.3 && p[0].min(q[0]) < 6.0 && p[0].max(q[0]) > 6.0 }));
+    }
+}
+
+#[test]
+fn a_door_with_no_hand_is_a_marked_gap_and_an_opening_is_its_jambs_and_a_broken_head() {
+    let lines = |kind, sill, line| {
+        let (s, path) = one_in_the_south_wall(kind, sill, None, line, true);
+        let d = s.world.resource::<Drawing>();
+        let c = d.openings.iter().find(|o| o.0 == path).expect("in the wall").2;
+        let faces = d.wall_ink.iter().filter(|(a, b)| { let (p, q) = (s.feet(*a), s.feet(*b)); p[1].abs() < 0.3 && q[1].abs() < 0.3 && p[0].min(q[0]) < 6.0 && p[0].max(q[0]) > 6.0 }).count();
+        (on_plan(c, d.on_plan[&path]), faces)
+    };
+    let (door, faces) = lines(Kind::Door, "0 ft", None);
+    assert_eq!((door.solid.len(), door.fine.len(), door.broken.len(), faces), (2, 0, 0, 0), "two jambs, and no leaf and no swing");
+    assert!(!door.mark.is_empty(), "and a mark");
+    let (plain, faces) = lines(Kind::Opening, "0 ft", None);
+    assert_eq!((plain.solid.len(), plain.fine.len(), plain.broken.len(), plain.mark.len(), faces), (2, 0, 2, 0, 0));
+    // Its casing at each corner is three lines more.
+    let (cased, _) = lines(Kind::Opening, "0 ft", Some("Casing, 1x4 primed"));
+    assert_eq!((cased.solid.len(), cased.fine.len(), cased.broken.len()), (14, 0, 2));
+    // A pass-through has a wall under it: both the wall's faces run on across it.
+    let (through, faces) = lines(Kind::Opening, "3.5 ft", None);
+    assert_eq!((through.solid.len(), through.broken.len(), faces), (2, 0, 2));
+}

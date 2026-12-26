@@ -64,6 +64,7 @@ use crate::view::{self, Row, Sum, WorkSplit};
 pub mod cabinet;
 pub mod clash;
 pub mod connections;
+mod eaves;
 mod footings;
 pub mod forms;
 pub mod shape;
@@ -91,6 +92,7 @@ mod takeoffs;
 mod to_draw;
 mod wall_faces;
 
+pub use eaves::{eave_line, eaves_off, EaveLine, EaveOff};
 pub use faults::*;
 pub use figures::*;
 use room_figures::*;

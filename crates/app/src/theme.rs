@@ -922,6 +922,12 @@ pub fn plan_door() -> Color {
     Color::srgb(0.42, 0.24, 0.1)
 }
 
+/// A door's hand, and the two controls that turn it: AutoCAD Architecture's grips are "Flip Hinge" and "Flip Swing
+/// Direction", and Chief Architect says hinge side and swing side (`record/research/survey-words-doors-1225.md`).
+pub const HAND: &str = "Hand";
+pub const FLIP_HINGE: &str = "Flip hinge";
+pub const FLIP_SWING: &str = "Flip swing";
+
 /// A window as a plan draws it: its span through the wall, with the glass down the middle.
 pub fn plan_window() -> Color {
     Color::srgb(0.09, 0.15, 0.3)

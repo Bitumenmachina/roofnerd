@@ -81,9 +81,12 @@ elevation of its floor, and floor-to-floor, like `Ground`, `0 ft`, `9 ft`). Then
 * A door or a window is one click on a wall. A fixture or equipment is one click.
 * **Floor** is one click on the level: the floor fills the outline its walls enclose;
   a slab goes to the outside face of those walls.
-  **Room** is a click inside the room, then its name. **Roof** is each corner of its
-  outline, then the first again; every side has the pitch typed, and a plane is made a
-  gable afterwards with its Gable button.
+  **Room** is a click inside the room, then its name. **Roof** is each corner of the
+  walls, then the first again. It asks the pitch, the eave height and the overhang, which
+  opens on 1 ft: the eaves go that far out from the walls' outside face. Every side has the
+  pitch typed, and a plane is made a gable afterwards with its Gable button. A roof whose
+  eave is not at its walls' tops says so on its panel and on the VIF list ("Eave 1 ft 2 in
+  above the walls' top"); nothing is moved to make them meet.
 * Select something and use Move (two points, or one and a typed length) or Delete.
   On plan, a click on a door or window in its wall selects the opening.
 * Fitting: one click on a joint. What meets says what it is (two ends at an angle, an
