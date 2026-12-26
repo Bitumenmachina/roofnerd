@@ -16,7 +16,7 @@ use bevy::ui::{ComputedUiTargetCamera, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
 
 use crate::model::{to_view, Doc, Entry, Snapshot, Tone};
-use crate::scene::{facing, MainCamera, LEFT_W, RIGHT_W, STATUS_H, TOP_H};
+use crate::scene::{facing, left_of, Left, MainCamera, LEFT_W, RIGHT_W, STATUS_H, TOP_H};
 use crate::sheet::SheetScroll;
 use crate::theme::{self, button, heading, keycap, named, swatch, text, Fonts, Named, Weight};
 use buildos_world::building::{Shape, SystemTakeoff};
@@ -2614,6 +2614,15 @@ fn see_in(doc: &Doc) -> bool {
     doc.show.ghost || doc.show.framing || !doc.show.ground
 }
 
+/// A thing's shape as it is drawn: a run that rises through the top of the last level on show is cut there (contract 490D,
+/// point 8), and its tag stands on what is left of it.
+fn as_left(doc: &Doc, snap: &Snapshot, p: &buildos_world::building::Placement) -> Shape {
+    match left_of(snap, &doc.show, p) {
+        Left::Cut(shape, _) if !doc.plan => shape,
+        _ => p.shape.clone(),
+    }
+}
+
 /// The work wears its size (call 177). Each run of a trade that is shown, each footing,
 /// foundation wall, beam, post and pad footing, and each fixture and piece of equipment
 /// wears a small tag at its middle: its size and what it carries, in the words the model
@@ -2627,14 +2636,14 @@ fn size_tags(o: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
     if doc.plan || doc.walk || !see_in(doc) {
         return;
     }
-    let shown: Vec<&Placement> = snap.drawn.iter().filter(|p| on_show(doc, p)).filter(|p| !(snap.work.get(&p.path) == Some(&buildos_world::WorkStatus::Demolish) && !doc.show.demolition)).collect();
+    let shown: Vec<&Placement> = snap.drawn.iter().filter(|p| on_show(doc, p)).filter(|p| !(snap.work.get(&p.path) == Some(&buildos_world::WorkStatus::Demolish) && !doc.show.demolition)).filter(|p| !matches!(left_of(snap, &doc.show, p), Left::Nothing)).collect();
     // The pieces of a run, end to end: one tag for them, on the longest. Two pieces are
     // end to end where an end of one is within a foot of an end of the other, they run the
     // same way, and carry the same size of the same system.
     let runs: Vec<(usize, &Placement, [Vec3; 2])> = shown
         .iter()
         .enumerate()
-        .filter_map(|(i, p)| match &p.shape {
+        .filter_map(|(i, p)| match &as_left(doc, snap, p) {
             Shape::Run { a, b, .. } if p.kind.is_segment() && p.tag.is_some() => Some((i, *p, [to_view(doc.origin, *a), to_view(doc.origin, *b)])),
             _ => None,
         })
@@ -2979,7 +2988,7 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
         }
         // The selected element of the rest of the building: its name on it.
         if let Some(placed) = doc.selected.as_ref().and_then(|s| snap.drawn.iter().find(|p| p.path == *s)) {
-            let at = match &placed.shape {
+            let at = match &as_left(doc, snap, placed) {
                 Shape::Wall { a, b, base, height, .. } => to_view(doc.origin, [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0, base + height]),
                 Shape::Floor { boundary, top, .. } => {
                     let c = centroid(boundary);
@@ -2989,8 +2998,13 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                 Shape::Box { at, size, .. } => to_view(doc.origin, [at[0], at[1], at[2] + size[2]]),
             };
             let figure = snap.selected.as_ref().and_then(|el| el.rows.iter().find(|r| r.label == "true_length" || r.label == "net_area" || r.label == "plan_area")).map(|r| (shown(r), r.status));
+            // What comes down says so on its tag (contract 490D, point 7).
+            let down = crate::pointed::coming_down(snap, &placed.path);
             let id = pill(o, Label { at: at + Vec3::Y * 0.6, facing: None, rank: 0 }, true, |l| {
                 quiet(l, fonts, placed.name.clone(), 12.0, Weight::Semibold, Color::WHITE);
+                if let Some(down) = down {
+                    quiet(l, fonts, down, 12.0, Weight::Semibold, Color::WHITE);
+                }
                 if let Some((figure, status)) = figure {
                     // The same mark as in the panels, before the figure it is of (call 257, point 7).
                     theme::sure_mark(l, status);
@@ -2998,8 +3012,9 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                 }
             });
             // A thing set down that is picked is on the map by its name, as the one pointed at is (contract 490D).
-            if placed.kind.is_placed() {
-                o.commands().entity(id).insert(Named { name: format!("Tag {}", pretty(&placed.name)), scrolls: false });
+            if placed.kind.is_placed() || down.is_some() {
+                let words = down.map_or_else(|| placed.name.clone(), |d| format!("{} · {d}", placed.name));
+                o.commands().entity(id).insert(Named { name: format!("Tag {}", pretty(&words)), scrolls: false });
             }
         }
 

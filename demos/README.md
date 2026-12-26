@@ -131,7 +131,7 @@ demos/toolsw.sh            # a tool shows the sizes it will place and typing is 
 demos/pricew.sh            # the same in the window: Sample assemblies, an assembly picked from the list and changed, a price typed on the sheet
 demos/roadw.sh             # the road to a price (call 464, C; demos/roadw.md): the price opens the list of what is not priced, a unit cost typed there goes on every line of the item, brick put on bare says so, and the yard's list goes out and comes back priced; pictures in demos/captured/road
 demos/dress.sh             # what the house is dressed in, read from what is priced on it: each wall, the roof, a window and a door, with the line that says so
-demos/dressw.sh            # the same in the window: one cladding to a wall, the priced sample house, and the same house bare; pictures in demos/captured/dress
+demos/dressw.sh            # the same in the window: one cladding to a wall, the priced sample house, the same house bare, and a close look at the trim (dressw.md); pictures in demos/captured/dress
 demos/vif.sh               # the verify-in-field list: each question, what to measure, and the dollars riding on it, before and after measuring
 demos/riding.sh            # what rides on a question: an allowance on all its area rests on, no dollars on a value that moves none, the sheets that share lines say so, a confirmed clash stays with its dollars, and who measured a value on what day
 demos/recalc.sh            # the estimate workbook worked again by LibreOffice (call 462 part F; demos/recalc.md): a yard that quoted nothing reads "no quote" and never 0, a switched-off line is in no row of the recap; needs soffice

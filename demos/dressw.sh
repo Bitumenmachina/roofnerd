@@ -5,6 +5,7 @@
 # stucco), a priced window and door and a standing seam roof; the sample whole house
 # priced in all sixteen divisions; and the same sample house with nothing priced, which
 # is bare. Each is dressed in what its own cost lines name, and in nothing else.
+# The close look, and its figures by hand, is demos/dressw.md.
 # Run from the repository root:  demos/dressw.sh [folder for the pictures]
 #
 # It drives the real program with a real pointer and keyboard and has the program save a
@@ -32,7 +33,7 @@ K=(--status Known --source "made-up plan")
 made() { sed -E 's/^([a-z]+-[0-9]+).*/\1/' <<<"$1" | head -1; }
 line() { "$P" line "$J" "$1" "$2" 1 --cost-type material --division "$3" >/dev/null; "$P" set "$J" "$1" unit_cost "$4" --line "$2" --status Known --source "made-up price" >/dev/null; }
 
-echo "== Three jobs: one cladding to a wall; the priced sample house; the same house unpriced =="
+echo "== Four jobs: one cladding to a wall; the priced sample house; the same house unpriced; a close look =="
 "$P" new "$J" "Dressed (not a real job)"
 S="$(made "$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
 WT="$(made "$("$P" type "$J" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
@@ -58,6 +59,26 @@ line "$DOOR" "Entry door, six panel, prehung" 8 '$2,400'
 "$P" finishes "$J" | sed 's/^/  /' | cut -c1-170
 "$P" sixteen "$T/priced.json" >/dev/null
 "$P" house "$T/bare.json" >/dev/null
+# The close look (contract 490D, points 4 to 7; demos/dressw.md): the same walls with stone under a white wall, casing on its
+# openings, fascia on the eaves, a cap on each hip, and the west wall coming down.
+C="$T/close.json"
+"$P" new "$C" "Looked at close (not a real job)" >/dev/null
+CS="$(made "$("$P" level "$C" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
+CW="$(made "$("$P" type "$C" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
+CD="$(made "$("$P" type "$C" door "door 3 ft" --width "3 ft" --height "7 ft" "${K[@]}")")"
+CN="$(made "$("$P" type "$C" window "window 3 ft" --width "3 ft" --height "5 ft" "${K[@]}")")"
+read -r CSOUTH _ _ CWEST <<<"$("$P" wall "$C" "$CS" "$CW" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
+DOOR2="$(made "$("$P" door "$C" "$CSOUTH" "$CD" --offset "9 ft" --sill "0 ft" "${K[@]}")")"
+WIN4="$(made "$("$P" window "$C" "$CSOUTH" "$CN" --offset "4 ft" --sill "3.5 ft" "${K[@]}")")"
+"$P" roof "$C" "Main roof" --points "-1,-1 25,-1 25,17 -1,17" --pitch 6:12 --eave-height "9 ft" "${K[@]}" >/dev/null
+"$P" show "$C" > "$T/cshow.txt"
+close() { "$P" line "$C" "$1" "$2" 1 --cost-type material >/dev/null; }
+close "$CSOUTH" "Stone veneer wainscot, 3 ft"; close "$CSOUTH" "Fiber cement lap siding, white"
+close "$DOOR2" "Casing, 1x4 primed"; close "$WIN4" "Casing, 1x4 primed"
+for e in $(grep -oE 'eave-[0-9]+' "$T/cshow.txt" | sort -u); do "$P" line "$C" "$e" "Fascia, 1x8" true_length --cost-type material >/dev/null; done
+for h in $(grep -oE '\bhip-[0-9]+' "$T/cshow.txt" | sort -u); do close "$h" "Hip cap, metal"; done
+"$P" mark "$C" "$CWEST" demolish "${K[@]}" >/dev/null
+"$P" check "$C" >/dev/null
 cp "$J" "$T/before.json"
 
 session() { # $1 job, $2 the folder of $OUT its pictures go in, $3 the steps
@@ -139,10 +160,37 @@ session "$T/bare.json" bare '
 shot                        # 01 as opened: no line names a finish, so none is drawn
 '
 
-for f in one-each/01 one-each/02 one-each/02-bare one-each/03 one-each/04 priced/01 priced/02 priced/03 bare/01; do
+echo
+echo "== The close look: the stone's cap, the casing's edge, the hip cap at the corner, and a wall to demolish =="
+session "$C" close '
+export MODEL_ORIGIN="12 8"
+wheel_at() { model_to $1 $2 $3; drawn_for 2 1; for i in $(seq 1 $4); do xdotool click 4; drawn_for 2 0.6; done; sleep 6; }
+aside() { xdotool mousemove 1000 60; drawn_for 2 1; }
+sleep 5
+model_to -0.25 8 5; drawn_for 3 3; cp "$BUILDOS_MAP" "$T/map-pointed"
+shot                        # 01 the pointer on the west wall: a red ghost, and its tag says Demolish
+at_model -0.25 8 5; drawn_for 3 3; aside; cp "$BUILDOS_MAP" "$T/map-picked"
+shot                        # 02 the same wall picked: its tag says it too
+esc
+on "Whole job"; sleep 10
+wheel_at 4 -0.25 4 6; aside
+place_xy 1.2 -0.375 3.0937; echo "$PX $PY" > "$T/dots-close"
+place_xy 1.2 -0.25 2.6; echo "$PX $PY" >> "$T/dots-close"
+place_xy 1.2 -0.25 3.45; echo "$PX $PY" >> "$T/dots-close"
+shot                        # 03 the stone, its cap, the corner, and the window in its casing on white siding
+on "Whole job"; sleep 10
+wheel_at -1 -1 8.5 8; aside
+shot                        # 04 the hip cap over the fascia at the corner
+'
+for m in pointed picked; do
+  grep -q "Tag Wall 4 · Demolish" "$T/map-$m" || { echo "FAIL: the wall to demolish, $m, does not say so on its tag"; grep "Tag" "$T/map-$m" | head; exit 1; }
+  echo "    $m: the tag says \"Wall 4 · Demolish\""
+done
+
+for f in close/01 close/02 close/03 close/04 one-each/01 one-each/02 one-each/02-bare one-each/03 one-each/04 priced/01 priced/02 priced/03 bare/01; do
   [ "$OUT/$f-model.png" -nt "$T/before.json" ] || { echo "FAIL: no picture $f from this run"; exit 1; }
 done
-echo "  9 pictures of the model saved under $OUT (and the sheet beside each)"
+echo "  13 pictures of the model saved under $OUT (and the sheet beside each)"
 
 echo
 echo "== What the pictures hold, measured: the walls are the colors of what is priced on them =="
@@ -192,6 +240,14 @@ check("one-each: the north wall, turned to (cedar, brick)", (share("one-each/02"
 check("one-each: the same, as opened (cedar, brick)", (share("one-each/01", house, cedar), share("one-each/01", house, brick)), lambda c: c[0] < 0.08 and c[1] > 0.10, "the brick front: little cedar, a tenth or more brick")
 check("one-each: the wainscot under it", stone, lambda c: c[0] - c[2] < 25 and 80 < c[0] < 190, "gray (stone)")
 check("one-each: the east wall", lap, lambda c: abs(c[0] - c[2]) < 25 and c[0] > 140, "pale and nearly gray (white lap siding)")
+# The close look: the cap on the stone is a pale cut stone: lighter than the stone under it by 15 or more, and warmer (red over
+# blue) than the white siding over it by 5 or more. The first alone is not a check: with no cap the siding comes down to the stone
+# at that place and is lighter too (167 over 139, on the program before the cap; its warmth there was 3 over the siding's).
+cap, under, over = [tuple(map(int, l.split())) for l in open(f"{td}/dots-close")]
+patch = lambda at: mean("close/03", (at[0] - 3, at[1] - 1, at[0] + 4, at[1] + 2))
+c, u, w = patch(cap), patch(under), patch(over)
+check("close: the cap on the stone, against the stone", (sum(c) // 3, sum(u) // 3), lambda v: v[0] - v[1] >= 15, "the cap lighter by 15 or more")
+check("close: the cap's warmth, against the siding over it", (c[0] - c[2], w[0] - w[2]), lambda v: v[0] - v[1] >= 5, "the cap warmer by 5 or more")
 # The sample house: priced, its walls are cedar siding; unpriced, the same place is bare.
 p, b = mean("priced/01", box("wall")), mean("bare/01", box("wall"))
 # This wall is out of the sun, lit by the sky alone since the house has had a sun and
@@ -220,5 +276,5 @@ PY
 echo "    one-each: the east wall in its siding (02) against itself with Finishes off (02-bare): seen"
 python3 demos/places.py view "$T/view-02.txt" "$T/view-02-bare.txt" || exit 1
 python3 -W ignore demos/places.py seen 3 "$OUT/one-each/02-model.png" "$OUT/one-each/02-bare-model.png" "$T" lap-south lap-north || exit 1
-echo "  PASS: three jobs opened and pictured; the walls and roofs in the pictures are the colors of what is priced on them, and bare where nothing is"
+echo "  PASS: four jobs opened and pictured; the walls and roofs in the pictures are the colors of what is priced on them, and bare where nothing is"
 echo "  The pictures are the evidence: read them."

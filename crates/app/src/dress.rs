@@ -316,10 +316,19 @@ pub fn turns_the_corner(c: Cladding) -> bool {
     matches!(c, Cladding::Brick | Cladding::Stone)
 }
 
+/// How far brick and stone turn onto the next wall, and how far clear of its face they are drawn.
+pub const TURN: f32 = 8.0 * IN;
+pub const PROUD: f32 = 0.015;
+
+/// The cap on a stone or brick wainscot, for the eye and in no quantity: how thick, and how far out from the stone.
+pub const CAP_THICK: f32 = 2.25 * IN;
+pub const CAP_OUT: f32 = 1.5 * IN;
+
 /// The face of brick or stone that turns a corner onto the next wall: its four corners.
 /// `x_end` is where this wall's face stops along it, `toward` is -1 at its start and 1 at its end.
+/// It lies `PROUD` clear of the next wall's face and stops at this wall's own: nothing of it stands past the corner.
 pub fn return_face(f: &Part, x_end: f32, toward: f32, half_t: f32, y: [f32; 2]) -> [Vec3; 4] {
-    let (x, front, back) = (x_end + 0.015 * toward, half_t + 0.015, half_t - 8.0 * IN);
+    let (x, front, back) = (x_end + PROUD * toward, half_t, half_t - TURN);
     [f.at(x, y[0], back), f.at(x, y[0], front), f.at(x, y[1], front), f.at(x, y[1], back)]
 }
 
@@ -722,6 +731,11 @@ pub struct Unit {
     pub casing: Skin,
     /// The casing and sill on an outside face (the model draws its own, from what is priced, in their place: call 184).
     pub outer: Skin,
+    /// The line of shadow round the inside casing, round the outside one, and where the frame meets the wall's outside
+    /// face: what tells white trim from a white wall (contract 490D, point 5).
+    pub casing_edge: Skin,
+    pub outer_edge: Skin,
+    pub frame_edge: Skin,
     pub glass: Skin,
     /// A door's knobs: where each is, in the wall's own directions.
     pub knobs: Vec<Vec3>,
@@ -752,39 +766,59 @@ fn sash(u: &mut Unit, f: &Part, x: [f32; 2], y: [f32; 2], zc: f32, stile: f32, b
     }
 }
 
+/// How wide the line of shadow round a piece of trim is: the bead of caulk's 1/4 in.
+pub const EDGE: f32 = 0.25 * IN;
+
 /// The casing round an opening on one face of its wall. `out` is 1 on the face toward
 /// `f.z` and -1 on the other; `face` is how far that face is from the wall's middle.
 #[allow(clippy::too_many_arguments)]
 fn casing(u: &mut Unit, f: &Part, w: f32, h: f32, face: f32, out: f32, outside: bool, masonry: bool, sill: bool) {
     let z = |a: f32, b: f32| if out > 0.0 { [face + a, face + b] } else { [-face - b, -face - a] };
+    // Behind each piece, on the wall's face, its line of shadow: `EDGE` wider all round and 1/16 in thick, so that what is
+    // seen of it is the line where the piece ends and the wall or the frame begins.
+    let line = z(-0.02 * IN, 0.0625 * IN);
+    let cased = |skin: &mut Skin, edge: &mut Skin, f: &Part, x: [f32; 2], y: [f32; 2], z: [f32; 2]| {
+        skin.block(f, x, y, z);
+        edge.block(f, [x[0] - EDGE, x[1] + EDGE], [y[0] - EDGE, y[1] + EDGE], line);
+    };
+    if outside {
+        // The frame's own, on the wall round the opening: what is seen where nothing cases it.
+        let below = if sill { -EDGE } else { 0.0 };
+        u.frame_edge.block(f, [-EDGE, 0.0], [below, h + EDGE], line);
+        u.frame_edge.block(f, [w, w + EDGE], [below, h + EDGE], line);
+        u.frame_edge.block(f, [0.0, w], [h, h + EDGE], line);
+        if sill {
+            u.frame_edge.block(f, [0.0, w], [-EDGE, 0.0], line);
+        }
+    }
     if outside && masonry {
         // In masonry: a brickmould, and a sill that sheds water.
         let c = 2.0 * IN;
-        u.outer.block(f, [-c, 0.0], [0.0, h], z(-0.5 * IN, 1.1 * IN));
-        u.outer.block(f, [w, w + c], [0.0, h], z(-0.5 * IN, 1.1 * IN));
-        u.outer.block(f, [-c, w + c], [h, h + c], z(-0.5 * IN, 1.1 * IN));
+        cased(&mut u.outer, &mut u.outer_edge, f, [-c, 0.0], [0.0, h], z(-0.5 * IN, 1.1 * IN));
+        cased(&mut u.outer, &mut u.outer_edge, f, [w, w + c], [0.0, h], z(-0.5 * IN, 1.1 * IN));
+        cased(&mut u.outer, &mut u.outer_edge, f, [-c, w + c], [h, h + c], z(-0.5 * IN, 1.1 * IN));
         if sill {
-            u.outer.block(f, [-c - 1.0 * IN, w + c + 1.0 * IN], [-2.5 * IN, 0.0], z(-0.5 * IN, 2.0 * IN));
+            cased(&mut u.outer, &mut u.outer_edge, f, [-c - 1.0 * IN, w + c + 1.0 * IN], [-2.5 * IN, 0.0], z(-0.5 * IN, 2.0 * IN));
         }
     } else if outside {
         // In siding: flat casing, a head casing with a drip cap over it, and a sill.
         let c = 3.5 * IN;
-        u.outer.block(f, [-c, 0.0], [0.0, h], z(-0.5 * IN, 1.0 * IN));
-        u.outer.block(f, [w, w + c], [0.0, h], z(-0.5 * IN, 1.0 * IN));
-        u.outer.block(f, [-c - 0.5 * IN, w + c + 0.5 * IN], [h, h + 4.5 * IN], z(-0.5 * IN, 1.25 * IN));
-        u.outer.block(f, [-c - 1.0 * IN, w + c + 1.0 * IN], [h + 4.5 * IN, h + 5.25 * IN], z(-0.5 * IN, 2.0 * IN));
+        cased(&mut u.outer, &mut u.outer_edge, f, [-c, 0.0], [0.0, h], z(-0.5 * IN, 1.0 * IN));
+        cased(&mut u.outer, &mut u.outer_edge, f, [w, w + c], [0.0, h], z(-0.5 * IN, 1.0 * IN));
+        cased(&mut u.outer, &mut u.outer_edge, f, [-c - 0.5 * IN, w + c + 0.5 * IN], [h, h + 4.5 * IN], z(-0.5 * IN, 1.25 * IN));
+        cased(&mut u.outer, &mut u.outer_edge, f, [-c - 1.0 * IN, w + c + 1.0 * IN], [h + 4.5 * IN, h + 5.25 * IN], z(-0.5 * IN, 2.0 * IN));
         if sill {
-            u.outer.block(f, [-c - 1.0 * IN, w + c + 1.0 * IN], [-1.75 * IN, 0.0], z(-0.5 * IN, 2.0 * IN));
+            cased(&mut u.outer, &mut u.outer_edge, f, [-c - 1.0 * IN, w + c + 1.0 * IN], [-1.75 * IN, 0.0], z(-0.5 * IN, 2.0 * IN));
         }
     } else {
         // Inside: casing all round, and under a window a stool and an apron.
         let c = 2.5 * IN;
-        u.casing.block(f, [-c, 0.0], [0.0, h], z(-0.25 * IN, 0.75 * IN));
-        u.casing.block(f, [w, w + c], [0.0, h], z(-0.25 * IN, 0.75 * IN));
-        u.casing.block(f, [-c, w + c], [h, h + c], z(-0.25 * IN, 0.75 * IN));
+        cased(&mut u.casing, &mut u.casing_edge, f, [-c, 0.0], [0.0, h], z(-0.25 * IN, 0.75 * IN));
+        cased(&mut u.casing, &mut u.casing_edge, f, [w, w + c], [0.0, h], z(-0.25 * IN, 0.75 * IN));
+        cased(&mut u.casing, &mut u.casing_edge, f, [-c, w + c], [h, h + c], z(-0.25 * IN, 0.75 * IN));
         if sill {
-            u.casing.block(f, [-c - 0.75 * IN, w + c + 0.75 * IN], [-IN, 0.0], z(-0.25 * IN, 1.75 * IN));
-            u.casing.block(f, [-c, w + c], [-IN - c, -IN], z(-0.25 * IN, 0.75 * IN));
+            cased(&mut u.casing, &mut u.casing_edge, f, [-c - 0.75 * IN, w + c + 0.75 * IN], [-IN, 0.0], z(-0.25 * IN, 1.75 * IN));
+            cased(&mut u.casing, &mut u.casing_edge, f, [-c, w + c], [-IN - c, -IN], z(-0.25 * IN, 0.75 * IN));
         }
     }
 }
@@ -1030,7 +1064,7 @@ mod tests {
             let (lo, hi) = q.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(l, h), p| (l.min(*p), h.max(*p)));
             // Just proud of the next wall's face, from this wall's face back 8 in.
             assert!((lo.x - hi.x).abs() < 1e-6 && ((lo.x - x_end) * toward - 0.015).abs() < 1e-5, "{q:?}");
-            assert!((hi.z - 0.265).abs() < 1e-5 && (hi.z - lo.z - (8.0 * IN + 0.015)).abs() < 1e-5, "{q:?}");
+            assert!((hi.z - 0.25).abs() < 1e-5 && (hi.z - lo.z - 8.0 * IN).abs() < 1e-5, "{q:?}");
         }
     }
 

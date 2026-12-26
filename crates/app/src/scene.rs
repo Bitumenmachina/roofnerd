@@ -185,6 +185,8 @@ pub const PLAN_HEIGHT: f32 = 0.62;
 /// What is drawn as lines every frame, in view coordinates.
 #[derive(Resource, Default)]
 pub struct Drawing {
+    /// Where a run is cut at the top of the last level on show: the mark on each cut (contract 490D, point 8).
+    pub cuts: Vec<(Vec3, Vec3)>,
     /// The roof's lines: ends, colour, and whether it is drawn broken (no length).
     pub lines: Vec<(Vec3, Vec3, Color, bool)>,
     /// The roof's eaves, rakes, hips, valleys and ridges in their takeoff colours.
@@ -599,6 +601,9 @@ struct Builder<'a, 'w, 's> {
     /// On a plan with work marked: the fill of the wall being built, by its path. New work
     /// is filled solid, existing in light gray, and what comes down not at all (call 178).
     plan_fill: Option<(String, Color)>,
+    /// A run, or a thing set down (a register), with the house seen through: it casts no shadow, which would lie on the ground and read as a
+    /// duct in the yard (contract 490D, point 9).
+    unshaded: bool,
     /// The piece spawned last, so that a caller can add to it.
     last: Option<Entity>,
     /// The view being built: its mark, its layer, its level, whether it is a plan (call 222, part C).
@@ -660,7 +665,7 @@ impl Builder<'_, '_, '_> {
         }
         let mut e = self.view.tag(self.commands.spawn((Mesh3d(mesh), MeshMaterial3d(handle), at)));
         self.last = Some(e.id());
-        if blend {
+        if blend || self.unshaded {
             // What is drawn as glass does not darken what is inside it.
             e.insert(NotShadowCaster);
         }
@@ -995,6 +1000,7 @@ pub fn build_house(
     drawing.roof_lines.clear();
     drawing.roof_dressed = false;
     drawing.runs.clear();
+    drawing.cuts.clear();
     drawing.room_lines.clear();
     drawing.ghosts.clear();
     drawing.fittings.clear();
@@ -1006,7 +1012,7 @@ pub fn build_house(
     drawing.frames.clear();
     drawing.surfaces.clear();
     let drawing = &mut *drawing;
-    let mut build = Builder { commands: commands, materials: materials, drawing, ghost: show.ghost, wash: None, on_plan: None, pattern: None, flat: on_plan_view, work: None, pale: show.existing, plan_fill: None, last: None, view: view.clone() };
+    let mut build = Builder { commands: commands, materials: materials, drawing, ghost: show.ghost, wash: None, on_plan: None, pattern: None, flat: on_plan_view, work: None, pale: show.existing, plan_fill: None, unshaded: false, last: None, view: view.clone() };
     let has_walls = snap.drawn.iter().any(|p| p.kind == Kind::Wall);
 
     // Outside trim (call 184, call 193 A). The house is dressed in what the estimate prices: a fascia, a soffit, corner boards
@@ -1118,7 +1124,17 @@ pub fn build_house(
         }
         let colour = theme::system_colour(snap.classification(p.system.as_ref()));
         build.wash = show.certainty.then(|| theme::certainty(p.status));
-        match &p.shape {
+        build.unshaded = (p.kind.is_segment() || p.kind.is_placed()) && show.ghost && !on_bench;
+        // With the level over it off, a run is cut at the top of its own, and marked where it is cut.
+        let shape = match if on_plan_view || on_bench { Left::Whole } else { left_of(snap, &show, p) } {
+            Left::Whole => p.shape.clone(),
+            Left::Nothing => continue,
+            Left::Cut(shape, at) => {
+                build.drawing.cuts.extend(cut_mark(&shape, to_view(origin, at)));
+                shape
+            }
+        };
+        match &shape {
             Shape::Wall { a, b, base, height, thickness, holes } => {
                 let below_ground = p.storey.as_ref().and_then(|st| snap.storeys.iter().find(|x| &x.path == st)).and_then(|x| x.elevation).is_some_and(|e| e < -0.5);
                 let (va, vb) = (to_view(origin, [a[0], a[1], *base]), to_view(origin, [b[0], b[1], *base]));
@@ -1130,6 +1146,9 @@ pub fn build_house(
                 // else. Where another footing ends at one of its ends it is carried on
                 // half its width, so the corner closes instead of leaving a notch.
                 if p.kind == Kind::Footing {
+                    // Its top is at the floor's own height, and a face drawn there fought the floor's: right after a wall was
+                    // moved the footing won, and read as a wide grey band inside the walls. It is drawn 1/4 in under it.
+                    let h = h - FOOTING_UNDER;
                     let meets = |at: &[f64; 2]| snap.drawn.iter().any(|q| q.kind == Kind::Footing && q.path != p.path && matches!(&q.shape, Shape::Wall { a: qa, b: qb, .. } if [qa, qb].iter().any(|e| (e[0] - at[0]).abs() < 0.01 && (e[1] - at[1]).abs() < 0.01)));
                     let (back, on) = (if meets(a) { t / 2.0 } else { 0.0 }, if meets(b) { t / 2.0 } else { 0.0 });
                     let middle = va + along * ((length + on - back) / 2.0) + Vec3::Y * (h / 2.0);
@@ -1268,9 +1287,47 @@ pub fn build_house(
                         let corners = dress::return_face(&part, x_end, toward, half_t, [y0, y1]);
                         let mut skin = dress::Skin::default();
                         skin.quad(corners, along * toward, Some(dress::Lay { across: out, up: Vec3::Y, tile: pattern.tile }));
+                        // This wall's own face, carried the hair the turn stands clear, so that no slit shows between them.
+                        let (from, to) = (x_end, x_end + dress::PROUD * toward);
+                        skin.quad([part.at(from, y0, half_t), part.at(to, y0, half_t), part.at(to, y1, half_t), part.at(from, y1, half_t)], out, Some(dress::Lay { across: along, up: Vec3::Y, tile: pattern.tile }));
                         build.pattern = Some(pattern.clone());
                         build.piece(&p.path, None, meshes.add(skin.mesh()), Transform::IDENTITY, theme::dressed(), pattern.rough, pattern.metal, true);
                     }
+                }
+                // The cap on a stone or brick wainscot (contract 490D, point 6): along the top of the stone, left out where a door or
+                // a window and its casing stand in its way, and round the corner as far as the stone turns. For the eye only.
+                if let (false, Some((what, foot)), true) = (on_plan_view, lower_is.filter(|l| l.0.masonry() && l.1 > 0.1 && l.1 < h - 0.5), has_out || both) {
+                    let band = [foot, foot + dress::CAP_THICK];
+                    let mut stops: Vec<[f32; 2]> = holes
+                        .iter()
+                        .filter(|hole| (hole.2[2] as f32) < band[1] && (hole.2[3] as f32) > band[0])
+                        .map(|(path, _, [from, to, ..])| {
+                            let laid = snap.trim.pieces.iter().filter(|t| trim_on && t.kind == PieceKind::Casing && t.of == *path).map(|t| t.width as f32).fold(0.0, f32::max);
+                            let side = if laid > 0.0 { laid } else if show.trim && snap.cased.contains(path) { 3.5 / 12.0 } else { 0.0 };
+                            [*from as f32 - side, *to as f32 + side]
+                        })
+                        .collect();
+                    stops.sort_by(|a, b| a[0].total_cmp(&b[0]));
+                    let turns = |end: usize, at: [f64; 2]| past[end] > 1e-4 && corner_neighbor(&snap.drawn, p, at).is_some();
+                    let (start, stop) = (if turns(0, *a) { -past[0] - dress::CAP_OUT } else { -past[0] }, if turns(1, *b) { length + past[1] + dress::CAP_OUT } else { length + past[1] });
+                    let mut cap = dress::Skin::default();
+                    for toward in if both { vec![1.0_f32, -1.0] } else { vec![1.0] } {
+                        let mut x = start;
+                        for [from, to] in stops.iter().copied().chain([[stop, stop]]) {
+                            let z = [toward * (half_t - 0.02), toward * (half_t + dress::CAP_OUT)];
+                            cap.block(&part, [x, from], band, [z[0].min(z[1]), z[0].max(z[1])]);
+                            x = x.max(to);
+                        }
+                    }
+                    for (end, at, x_end, toward) in [(0, *a, -past[0], -1.0_f32), (1, *b, length + past[1], 1.0)] {
+                        let bare = corner_neighbor(&snap.drawn, p, at).is_some_and(|n| snap.dress.walls.get(&n.path).and_then(|d| d.wainscot.as_ref()).is_none_or(|w| w.0.what != what));
+                        if past[end] > 1e-4 && bare && dress::turns_the_corner(what) {
+                            let x = [x_end, x_end + toward * dress::CAP_OUT];
+                            cap.block(&part, [x[0].min(x[1]), x[0].max(x[1])], band, [half_t - dress::TURN, half_t]);
+                        }
+                    }
+                    build.on_plan = None;
+                    build.piece(&p.path, None, meshes.add(cap.mesh()), Transform::IDENTITY, theme::stone_cap(), 0.85, 0.0, true);
                 }
                 // The gable (call 192): where a rake or the high edge of a shed roof lies over the wall, the wall is carried up
                 // from its top to the line the model gives (`gable::figures`: feet along the wall, feet above the datum), and
@@ -1373,12 +1430,18 @@ pub fn build_house(
                     // Casing is trim as well: off with the Trim switch, on the inside face and the outside (call 472).
                     if !unit.casing.is_empty() && show.finishes && show.trim {
                         build.piece(hole_path, None, meshes.add(unit.casing.mesh()), Transform::IDENTITY, theme::trim(), 0.8, 0.0, true);
+                        build.piece(hole_path, None, meshes.add(unit.casing_edge.mesh()), Transform::IDENTITY, theme::trim_edge(), 0.95, 0.0, true);
                     }
                     // The casing and sill on the outside face: the window's own standard casing, a drawing and in no quantity, where
                     // a line prices casing by the each; where the model lays the casing a length prices (below) it is that, and where
                     // no line prices casing the opening is its unit alone (call 193, A).
                     if !unit.outer.is_empty() && show.finishes && show.trim && snap.cased.contains(hole_path) && !trimmed_casing.contains(hole_path) {
                         build.piece(hole_path, None, meshes.add(unit.outer.mesh()), Transform::IDENTITY, theme::trim(), 0.8, 0.0, true);
+                        build.piece(hole_path, None, meshes.add(unit.outer_edge.mesh()), Transform::IDENTITY, theme::trim_edge(), 0.95, 0.0, true);
+                    }
+                    // Where the frame meets the wall outside: under the casing where there is one.
+                    if !unit.frame_edge.is_empty() && show.finishes {
+                        build.piece(hole_path, None, meshes.add(unit.frame_edge.mesh()), Transform::IDENTITY, theme::trim_edge(), 0.95, 0.0, true);
                     }
                     if !unit.glass.is_empty() {
                         build.piece(hole_path, None, meshes.add(unit.glass.mesh()), Transform::IDENTITY, theme::glass(), 0.08, 0.0, true);
@@ -1605,6 +1668,8 @@ pub fn build_house(
         }
     }
 
+    build.unshaded = false;
+
     // ---- The floors' joists (call 177) ----
     // Where a priced line names them and the way they run is said: the members the model
     // lays out (`building::frames`), each a board 1 1/2 in thick and as deep as the line
@@ -1791,7 +1856,7 @@ pub fn build_house(
             for info in snap.planes.iter().filter(|p| line.planes.contains(&p.path)) {
                 let Some(solid) = &info.solid else { continue };
                 let paint = snap.dress.roofs.get(&info.path).map(|r| dress::cap_colour(r.what, r.tone.map(|t| t.rgb))).unwrap_or_else(theme::roof_edge);
-                let q = cap_strip(a, b, solid).map(|p| to_view(origin, p));
+                let q = cap_past_eave(cap_strip(a, b, solid), solid).map(|p| to_view(origin, p));
                 let mut normal = (q[1] - q[0]).cross(q[3] - q[0]).normalize_or(Vec3::Y);
                 if normal.y < 0.0 {
                     normal = -normal;
@@ -1802,6 +1867,11 @@ pub fn build_house(
                 let drop = Vec3::Y * CAP_PROUD_FT as f32;
                 let toward = ((q[2] + q[3]) / 2.0 - (q[0] + q[1]) / 2.0).with_y(0.0).normalize_or(Vec3::X);
                 skin.quad([q[3], q[2], q[2] - drop, q[3] - drop], toward, None);
+                // And its two ends, closed down into the roof: an open one showed dark under it.
+                let along = (q[1] - q[0]).with_y(0.0).normalize_or(Vec3::X);
+                for ([top, low], out) in [([q[0], q[3]], -along), ([q[1], q[2]], along)] {
+                    skin.quad([top, low, low - drop * 1.3, top - drop * 1.3], out, None);
+                }
                 build.piece(&line.path, None, meshes.add(skin.mesh()), Transform::IDENTITY, paint, 0.85, 0.0, true);
             }
         }
@@ -1836,6 +1906,13 @@ pub fn build_house(
             build.wash = show.certainty.then(|| theme::certainty(piece.status));
             let turn = Quat::from_mat3(&Mat3::from_cols(to_dir(b.along), to_dir(b.across), to_dir(b.out)));
             let scale = Vec3::new(b.size[0] as f32, b.size[1] as f32, b.size[2] as f32);
+            // Casing has its line of shadow on the wall behind it, as the casing of `dress` has (contract 490D, point 5).
+            if piece.kind == PieceKind::Casing {
+                let edge = f64::from(dress::EDGE);
+                let behind = v_add(b.centre, v_mul(b.out, 0.03125 / 12.0 - b.size[2] / 2.0));
+                let scale = Vec3::new((b.size[0] + 2.0 * edge) as f32, (b.size[1] + 2.0 * edge) as f32, 0.0625 / 12.0);
+                build.piece(&piece.of, None, solids.cube.clone(), Transform { translation: to_view(origin, behind), rotation: turn, scale }, theme::trim_edge(), 0.95, 0.0, true);
+            }
             // A corner board stops under the roof: the model takes it to the wall's top at the
             // wall's center line, and its face stands out past that, where the roof is lower.
             let under: Vec<buildos_world::roof::SolidPlane> = if show.roof && roof_in_3d && piece.kind == PieceKind::CornerBoard { snap.planes.iter().filter_map(|p| p.solid.clone()).collect() } else { Vec::new() };
@@ -1871,6 +1948,68 @@ pub fn build_house(
     let doors: Vec<[Vec3; 4]> = build.drawing.openings.iter().filter(|o| o.1 == Kind::Door).map(|o| o.2).collect();
     build.drawing.wall_ink = opened(joined(&build.drawing.walls), &doors);
 }
+
+/// What is left of a thing with the level over its own off.
+pub enum Left {
+    Whole,
+    /// A run that rises out of its level: the part below the level's top, and where it is cut.
+    Cut(Shape, [f64; 3]),
+    /// All of it is over the level's top.
+    Nothing,
+}
+
+/// A run and its fittings are held by the level they start in and may rise through the next. With a level over theirs off,
+/// they are drawn to that level's floor and no higher: a riser stood in the air above the walls (contract 490D, point 8).
+/// Only what is drawn changes; the run is whole in the job and in every figure.
+pub fn left_of(snap: &Snapshot, show: &crate::model::Show, p: &buildos_world::building::Placement) -> Left {
+    if !(p.kind.is_segment() || p.kind == Kind::Fitting) {
+        return Left::Whole;
+    }
+    let Some(own) = p.storey.as_ref().and_then(|s| snap.storeys.iter().find(|x| x.path == *s)).and_then(|s| s.elevation) else { return Left::Whole };
+    let off = |s: &str| show.storey.as_ref().is_some_and(|alone| alone != s) || show.off_levels.contains(s);
+    let top = snap.storeys.iter().filter(|s| off(&s.path)).filter_map(|s| s.elevation).filter(|e| *e > own + 1e-6).min_by(f64::total_cmp);
+    let Some(top) = top else { return Left::Whole };
+    match &p.shape {
+        Shape::Run { a, b, round, rect } => {
+            let (a_over, b_over) = (a[2] > top + 1e-6, b[2] > top + 1e-6);
+            if a[2].min(b[2]) >= top - 1e-6 {
+                return Left::Nothing;
+            }
+            if !a_over && !b_over {
+                return Left::Whole;
+            }
+            let t = (top - a[2]) / (b[2] - a[2]);
+            let at = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, top];
+            let (a, b) = if a_over { (at, *b) } else { (*a, at) };
+            Left::Cut(Shape::Run { a, b, round: *round, rect: *rect }, at)
+        }
+        Shape::Box { at, size, .. } if at[2] + size[2] / 2.0 >= top - 1e-6 => Left::Nothing,
+        _ => Left::Whole,
+    }
+}
+
+/// The mark on a cut run: its section's outline and a cross in it, as a plan marks a riser cut through. Never under 3 in
+/// across, so that a pipe's is seen.
+fn cut_mark(shape: &Shape, at: Vec3) -> Vec<(Vec3, Vec3)> {
+    let Shape::Run { round, rect, .. } = shape else { return Vec::new() };
+    let half = |v: f64| (v as f32 / 2.0).max(0.125);
+    let at = at + Vec3::Y * 0.02;
+    let (x, z) = rect.map_or_else(|| (half(round.unwrap_or(0.0)), half(round.unwrap_or(0.0))), |(w, d)| (half(w), half(d)));
+    let mut lines = Vec::new();
+    if rect.is_some() {
+        let c = [Vec3::new(-x, 0.0, -z), Vec3::new(x, 0.0, -z), Vec3::new(x, 0.0, z), Vec3::new(-x, 0.0, z)].map(|c| at + c);
+        lines.extend((0..4).map(|i| (c[i], c[(i + 1) % 4])));
+        lines.extend([(c[0], c[2]), (c[1], c[3])]);
+    } else {
+        let on = |i: usize| at + Quat::from_rotation_y(i as f32 * std::f32::consts::TAU / 16.0) * Vec3::X * x;
+        lines.extend((0..16).map(|i| (on(i), on(i + 1))));
+        lines.extend([(on(2), on(10)), (on(6), on(14))]);
+    }
+    lines
+}
+
+/// How far under its own top a footing is drawn, so that the floor on it covers it.
+const FOOTING_UNDER: f32 = 0.25 / 12.0;
 
 /// The wall that corners with this one at this end of it, on the plan.
 fn corner_neighbor<'a>(drawn: &'a [buildos_world::building::Placement], wall: &buildos_world::building::Placement, at: [f64; 2]) -> Option<&'a buildos_world::building::Placement> {
@@ -3357,6 +3496,9 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup, 
             }
         }
     }
+    for (a, b) in &drawing.cuts {
+        lines.line(*a, *b, theme::ink());
+    }
     for (a, b, colour, dashed) in &drawing.runs {
         if *dashed {
             broken.line(*a, *b, *colour);
@@ -3595,6 +3737,10 @@ pub fn fascia_ends(pieces: &[Piece], boards: &[Option<Board>]) -> Vec<Option<[V3
                             if k & 1 == end {
                                 let short = q.thickness - v_dot(v_sub(*corner, here), level);
                                 *corner = v_add(*corner, v_mul(past, short / rate));
+                                // Cut level with the eave's board: a board as deep as it, set to the slope, came out
+                                // lower at its plumb end and hung under it as a tab (contract 490D, point 4).
+                                let foot = corners_of_board(other).iter().map(|c| c[2]).fold(f64::MAX, f64::min);
+                                corner[2] = corner[2].max(foot);
                             }
                         }
                     }
@@ -3644,9 +3790,34 @@ pub fn cap_strip(a: V3, b: V3, plane: &buildos_world::roof::SolidPlane) -> [V3; 
     [on(a, 0.0), on(b, 0.0), low(if hi.is_finite() { hi } else { 1.0 }), low(if lo.is_finite() { lo } else { 0.0 })]
 }
 
+/// A cap's strip carried on past the eave where it ends at one, along the hip, to lap the fascia's outside corner.
+pub fn cap_past_eave(strip: [V3; 4], plane: &buildos_world::roof::SolidPlane) -> [V3; 4] {
+    let [e0, e1] = plane.eave;
+    let eave = v_unit([e1[0] - e0[0], e1[1] - e0[1], 0.0]);
+    let off = |q: V3| (q[0] - e0[0]) * eave[1] - (q[1] - e0[1]) * eave[0];
+    let mut out = strip;
+    for (end, other) in [(0, 1), (1, 0), (2, 3), (3, 2)] {
+        // Feet outside the eave's line for each foot along the cap, from its other end to this one.
+        let way = v_sub(strip[end], strip[other]);
+        let run = way[0].hypot(way[1]);
+        let rate = (off(strip[end]) - off(strip[other])).abs() / run.max(1e-9);
+        if off(strip[end]).abs() < 0.01 && rate > 0.1 {
+            out[end] = v_add(strip[end], v_mul(way, CAP_LAP_FT / rate / run));
+        }
+    }
+    out
+}
+
+/// How far a hip cap laps past the eave: the fascia's 3/4 in and 1/2 in over it.
+const CAP_LAP_FT: f64 = 1.25 / 12.0;
+
 /// How far down each slope a hip or ridge cap reaches, and how far it stands off the roof.
 const CAP_HALF_FT: f64 = 0.5;
 const CAP_PROUD_FT: f64 = 0.07;
+
+#[cfg(test)]
+#[path = "scene_drawn.rs"]
+mod drawn_tests;
 
 #[cfg(test)]
 mod built_shape_tests {

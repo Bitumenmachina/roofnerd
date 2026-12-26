@@ -15,6 +15,11 @@ use crate::theme::{self, Fonts, Named, Weight};
 #[derive(Component)]
 pub struct PointedName(String);
 
+/// What a thing that comes down says beside its name.
+pub fn coming_down(snap: &Snapshot, path: &str) -> Option<&'static str> {
+    (snap.work.get(path) == Some(&buildos_world::WorkStatus::Demolish)).then_some("Demolish")
+}
+
 /// The thing pointed at, its name and where the name stands: over a thing's top; on a run, where it is pointed at.
 fn wanted(doc: &Doc, snap: &Snapshot) -> Option<(String, String, Vec3)> {
     // On a plan the drawing keeps its own words; with a tool in hand the pointer is the tool's.
@@ -27,11 +32,16 @@ fn wanted(doc: &Doc, snap: &Snapshot) -> Option<(String, String, Vec3)> {
     }
     let p = snap.drawn.iter().find(|p| p.path == *path)?;
     let planes: Vec<SolidPlane> = if doc.show.roof { snap.planes.iter().filter_map(|i| i.solid.clone()).collect() } else { Vec::new() };
-    let words = name_on_model(p, &planes)?;
+    // What comes down says so beside its name, a wall too, which says nothing when it stays (contract 490D, point 7).
+    let words = match (name_on_model(p, &planes), coming_down(snap, path)) {
+        (named, Some(down)) => format!("{} · {down}", named.unwrap_or_else(|| p.name.clone())),
+        (named, None) => named?,
+    };
     let at = match &p.shape {
         Shape::Box { at, size, .. } => [at[0], at[1], at[2] + size[2]],
         Shape::Run { a, b, .. } => doc.pointer.unwrap_or([(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0, (a[2] + b[2]) / 2.0]),
-        _ => return None,
+        Shape::Wall { a, b, base, height, .. } => [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0, base + height],
+        Shape::Floor { top, .. } => doc.pointer.unwrap_or([0.0, 0.0, *top]),
     };
     Some((path.clone(), words, to_view(doc.origin, at)))
 }
@@ -102,6 +112,28 @@ mod tests {
         doc.selected = None;
         doc.plan = true;
         assert_eq!(wanted(&doc, &snap), None);
+    }
+
+    /// A wall that comes down says so where it is pointed at, and where it is picked (contract 490D, point 7).
+    #[test]
+    fn a_wall_to_demolish_says_so_on_its_tag() {
+        let mut doc = crate::build_doc("/nonexistent/pointed-wall.json".to_string(), None).expect("a new job");
+        let how = || ed::Entered { status: Status::Known, source: "made-up plan" };
+        let level = ed::storey(&mut doc.job, "Ground", "0 ft", "9 ft", how()).expect("a level");
+        let t = ed::wall_type(&mut doc.job, "wall 6 in", "6 in", how()).expect("a type");
+        let walls = ed::walls(&mut doc.job, &level, &t, &[[0.0, 0.0], [10.0, 0.0], [10.0, 8.0]], false, ed::Top::Height("9 ft"), how()).expect("walls");
+        doc.origin = [0.0; 3];
+        let work = std::collections::HashMap::from([(walls[0].clone(), buildos_world::WorkStatus::Demolish), (walls[1].clone(), buildos_world::WorkStatus::Existing)]);
+        let snap = Snapshot { drawn: buildos_world::building::placements(&mut doc.job).0, work, ..Default::default() };
+        doc.hover = Some(walls[0].clone());
+        let (_, words, at) = wanted(&doc, &snap).expect("a tag on the wall");
+        assert!(words.ends_with("Demolish"), "{words}");
+        assert_eq!(at, Vec3::new(5.0, 9.0, 0.0));
+        assert_eq!(coming_down(&snap, &walls[0]), Some("Demolish"));
+        // A wall that stays has no tag of its own when it is only pointed at, as before.
+        doc.hover = Some(walls[1].clone());
+        assert_eq!(wanted(&doc, &snap), None);
+        assert_eq!(coming_down(&snap, &walls[1]), None);
     }
 
     /// The sink base's faucet is on the countertop when one lies over it, on the box when none does, and is the sink's own
