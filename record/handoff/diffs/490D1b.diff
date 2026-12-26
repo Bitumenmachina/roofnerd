@@ -1,0 +1,459 @@
+diff --git a/crates/app/src/scene.rs b/crates/app/src/scene.rs
+index b5feddc..446621f 100644
+--- a/crates/app/src/scene.rs
++++ b/crates/app/src/scene.rs
+@@ -2764,7 +2764,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
+             (_, None) => Err("there is no level to stand it on: add a level first".to_string()),
+             (Some(p), Some(level)) => {
+                 let o = doc.origin;
+-                buildos_world::editing::place_item(&mut doc.job, &level, &item, [tidy(o[0] + f64::from(p.x)), tidy(o[1] - f64::from(p.z))], "0 ft", buildos_world::editing::Entered { status: buildos_world::value::Status::Assumed, source: "set down by hand in the model" })
++                buildos_world::editing::place_item(&mut doc.job, &level, &item, [tidy(o[0] + f64::from(p.x)), tidy(o[1] - f64::from(p.z))], "", buildos_world::editing::Entered { status: buildos_world::value::Status::Assumed, source: "set down by hand in the model" })
+             }
+         };
+         match made {
+diff --git a/crates/cli/src/drawing.rs b/crates/cli/src/drawing.rs
+index 51f381f..450266c 100644
+--- a/crates/cli/src/drawing.rs
++++ b/crates/cli/src/drawing.rs
+@@ -481,7 +481,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+             let (status, source) = how(&status, &source)?;
+             let at = points(&need(flag("--at"), "--at", "\"14,7\" (feet)")?)?;
+             let [at] = at.as_slice() else { return Err("--at is one point, x,y in feet".into()) };
+-            let (made, notes) = ed::place_item_said(&mut job, storey, item, *at, &flag("--offset").unwrap_or_else(|| "0 ft".to_string()), ed::Entered { status, source: &source })?;
++            let (made, notes) = ed::place_item_said(&mut job, storey, item, *at, &flag("--offset").unwrap_or_default(), ed::Entered { status, source: &source })?;
+             let size = job.find(&made).and_then(|e| job.world.get::<buildos_world::Placed>(e)).map(|p| match p.size_ft() {
+                 Some([w, d, h]) => format!("{} wide, {} deep, {} high{}", units::feet_as_ft_in(w, 16), units::feet_as_ft_in(d, 16), units::feet_as_ft_in(h, 16), if p.size.status == Status::Known { "" } else { " (as its sheet says; not yet checked)" }),
+                 None => format!("no size yet, so it has no shape and is not tested for clashes: {}", p.size.source),
+diff --git a/crates/cli/src/feel.rs b/crates/cli/src/feel.rs
+index f6d6e52..4aea576 100644
+--- a/crates/cli/src/feel.rs
++++ b/crates/cli/src/feel.rs
+@@ -187,7 +187,7 @@ fn change_of(job: &mut Job, cmd: &str, t: &mut Typed) -> Result<(Change, Entered
+         ("place", [storey, item]) => {
+             let (status, source) = how_of(t)?;
+             let at = one_point(&t.need("--at", "\"14,7\" (feet)")?, "--at")?;
+-            (Change::Item { storey: storey.clone(), item: item.clone(), at, offset: t.flag("--offset").unwrap_or_else(|| "0 ft".to_string()) }, status, source)
++            (Change::Item { storey: storey.clone(), item: item.clone(), at, offset: t.flag("--offset").unwrap_or_default() }, status, source)
+         }
+         ("place", [storey, what, name]) => {
+             let (status, source) = how_of(t)?;
+diff --git a/crates/world/src/building/clash.rs b/crates/world/src/building/clash.rs
+index 6bb494e..1b7fd49 100644
+--- a/crates/world/src/building/clash.rs
++++ b/crates/world/src/building/clash.rs
+@@ -474,6 +474,16 @@ fn bears(x: Kind, y: Kind) -> bool {
+ /// What a report says of framing, once, where the job has any (call 164).
+ pub const FRAMING_NOT_TESTED: &str = "a beam, a post and a pad footing are not tested against walls, floors, footings or each other: framing bears on framing (a post under a beam, a beam in a wall's line, a pad under a post); each is tested against every run and every thing set in place";
+ 
++/// Whether one of two placed things is the cabinet that houses the other (contract 490D1b): an oven in its oven cabinet, a sink
++/// or a cooktop in the top of its base cabinet. The two are made to be in each other, and are not tested against each other;
++/// each is tested against everything else.
++fn housed(x: &Placement, y: &Placement) -> bool {
++    let (Shape::Box { at: a, size: s, angle: t }, Shape::Box { at: b, size: r, angle: u }) = (&x.shape, &y.shape) else { return false };
++    let (one, other) = ((x.form, x.name.as_str(), (*a, *t, *s)), (y.form, y.name.as_str(), (*b, *u, *r)));
++    let cabinet = |p: &Placement| p.kind == Kind::Furnishing;
++    (cabinet(x) && super::forms::housed_in(one, other)) || (cabinet(y) && super::forms::housed_in(other, one))
++}
++
+ fn pair(a: &str, b: &str) -> (String, String) {
+     if a <= b {
+         (a.to_string(), b.to_string())
+@@ -1047,7 +1057,7 @@ fn find(job: &mut Job, clearance: Option<f64>, with_walls_coming_down: bool) ->
+             let (first, second) = if p.owner < q.owner { (p, q) } else { (q, p) };
+             let (x, y) = (&drawn[first.owner], &drawn[second.owner]);
+             // What is joined is tested apart, below, with its joints taken out.
+-            if (built_in(x.kind) && built_in(y.kind)) || bears(x.kind, y.kind) || joined.contains_key(&pair(&x.path, &y.path)) {
++            if (built_in(x.kind) && built_in(y.kind)) || bears(x.kind, y.kind) || housed(x, y) || joined.contains_key(&pair(&x.path, &y.path)) {
+                 continue;
+             }
+             meet(first, second, middle_of(&wide, &q.aabb), clearance);
+diff --git a/crates/world/src/building/forms.rs b/crates/world/src/building/forms.rs
+index e2eddd4..dde8880 100644
+--- a/crates/world/src/building/forms.rs
++++ b/crates/world/src/building/forms.rs
+@@ -560,6 +560,27 @@ pub fn niche_in(cabinet: (P3, f64, P3), oven: (P3, f64, P3)) -> Option<Niche> {
+     (within && up).then_some(Niche { x: [x - its[0] / 2.0, x + its[0] / 2.0], z: [foot, foot + its[2]], back })
+ }
+ 
++/// Whether a built-in appliance is set into the cabinet that houses it (contract 490D1b), each by its name and form, its place,
++/// its turn and its size: a wall oven in a tall cabinet (`niche_in`), a sink or a cooktop in the top of a base cabinet. A base of
++/// drawers houses no sink. Anywhere else than where it is housed the two are in each other as any two things are.
++pub fn housed_in(cabinet: (Option<Form>, &str, (P3, f64, P3)), thing: (Option<Form>, &str, (P3, f64, P3))) -> bool {
++    let ((form, name, (at, turn, size)), (its_form, its_name, (its_at, its_turn, its))) = (cabinet, thing);
++    if is_wall_oven(its_name) {
++        return is_tall_cabinet(form, name) && niche_in((at, turn, size), (its_at, its_turn, its)).is_some();
++    }
++    let sink = its_form == Some(Form::Sink);
++    if !(sink || its_name.to_ascii_lowercase().contains("cooktop")) || form != Some(Form::BaseCabinet) || is_tall_cabinet(form, name) {
++        return false;
++    }
++    if sink && matches!(cabinet_of(name), Some(Cabinet::Drawers)) {
++        return false;
++    }
++    // In its top: its own top no farther under the cabinet's than an undermount rim, its foot over the cabinet's.
++    let (top, its_top) = (at[2] + size[2], its_at[2] + its[2]);
++    let in_the_top = its_top >= top - 2.0 * INCH && its_at[2] < top && its_at[2] > at[2];
++    in_the_top && opening_in([at[0], at[1]], turn, size, [its_at[0], its_at[1]], its_turn, [0.0, 0.0, its[0], its[1]]).is_some()
++}
++
+ /// A tall cabinet: a door over a door.
+ fn tall(size: P3) -> Vec<Part> {
+     tall_cabinet(size, &[])
+diff --git a/crates/world/src/editing/items.rs b/crates/world/src/editing/items.rs
+index 0834383..1b1c9a7 100644
+--- a/crates/world/src/editing/items.rs
++++ b/crates/world/src/editing/items.rs
+@@ -136,6 +136,8 @@ pub fn trade_follow(job: &mut Job, item: &str, old: Option<crate::components::Di
+ ///
+ /// Where the item is "priced as" an assembly the job has, the thing takes that assembly, its lines saying
+ /// they came by the item; where it is priced as nothing, the thing has no line (call 196).
++///
++/// An empty `offset` is a height nobody said: `height_not_said`.
+ pub fn place_item(job: &mut Job, storey: &str, item: &str, at: P2, offset: &str, how: Entered) -> Result<String, String> {
+     place_item_said(job, storey, item, at, offset, how).map(|(path, _)| path)
+ }
+@@ -144,8 +146,8 @@ pub fn place_item(job: &mut Job, storey: &str, item: &str, at: P2, offset: &str,
+ /// set down and not priced (call 196).
+ pub fn place_item_said(job: &mut Job, storey: &str, item: &str, at: P2, offset: &str, how: Entered) -> Result<(String, Vec<String>), String> {
+     all_or_nothing(job, |job| {
+-        let offset = how.length(offset)?;
+         let item = item_by_name(job, item)?;
++        let offset = if offset.trim().is_empty() { height_not_said(job, &item, how)? } else { how.length(offset)? };
+         let (path, connections) = place_item_in(job, storey, &item, at, offset, how)?;
+         let mut notes: Vec<String> = price_as_its_item(job, &path, &item)?.into_iter().collect();
+         // Where the item says where it connects, the thing has its connections from now (call 211); where its sizes are not all
+@@ -155,6 +157,14 @@ pub fn place_item_said(job: &mut Job, storey: &str, item: &str, at: P2, offset:
+     })
+ }
+ 
++/// How high one of an item is set where nobody said (contract 490D1b): what hangs on a wall at its mounting height
++/// (`library/mounting-heights.csv`), Assumed and saying so; any other on the floor.
++fn height_not_said(job: &mut Job, item: &str, how: Entered) -> Result<Val<Len>, String> {
++    let e = job.find(item);
++    let hung = e.and_then(|e| Some((job.world.get::<Node>(e)?, job.world.get::<Item>(e)?))).and_then(|(n, it)| crate::tables::hung(&n.name, it));
++    hung.map_or_else(|| how.length("0 ft"), Ok)
++}
++
+ /// What an item is called in the price list (call 196): its own name. An item that is priced as something is its own entry
+ /// in the price list, holding what a material holds for it (a `Supply`: the estimator's price and each supplier's), so a
+ /// price is worked one way whether what is bought is a stud or a heater. No material is made for it. This is the one place
+diff --git a/crates/world/src/tables.rs b/crates/world/src/tables.rs
+index 9d4e4e2..ec14c50 100644
+--- a/crates/world/src/tables.rs
++++ b/crates/world/src/tables.rs
+@@ -33,6 +33,7 @@ mod changed;
+ mod connections;
+ mod crew_rates;
+ mod items;
++mod mounting;
+ mod prices;
+ mod prior;
+ mod shapes;
+@@ -41,6 +42,7 @@ mod sizes;
+ pub use assemblies::*;
+ pub use cabinet_rules::*;
+ pub(crate) use changed::rows_named;
++pub(crate) use mounting::hung;
+ pub use connections::*;
+ pub use crew_rates::*;
+ pub use items::*;
+diff --git a/crates/world/src/tables/mounting.rs b/crates/world/src/tables/mounting.rs
+new file mode 100644
+index 0000000..1ab1448
+--- /dev/null
++++ b/crates/world/src/tables/mounting.rs
+@@ -0,0 +1,61 @@
++//! How high a thing hangs when it is set down and nobody has said (contract 490D1b): rows of `library/mounting-heights.csv`, one
++//! for each thing drawn as something that hangs on a wall. A row's figure is a starting place, as sure as the row says; a height
++//! typed or measured always wins. The table is the program's own, as the starter shapes are, and is not saved in a job.
++
++use super::*;
++use crate::units::Len;
++use crate::Item;
++
++/// The mounting heights the program ships with (`library/mounting-heights.csv`).
++pub const STARTER_MOUNTING: &str = include_str!("../../../../library/mounting-heights.csv");
++
++/// One row: what is drawn as this hangs with its top so far above the floor.
++#[derive(Clone, Debug, PartialEq)]
++struct Mounting {
++    drawn_as: String,
++    top: f64,
++    status: Status,
++    source: String,
++}
++
++fn rows() -> Result<Vec<Mounting>, String> {
++    let table = crate::building::shape::csv_rows(STARTER_MOUNTING);
++    table
++        .iter()
++        .skip(1)
++        .filter(|row| !row.is_empty())
++        .map(|row| {
++            let [drawn_as, hangs, status, source] = row.as_slice() else { return Err(format!("a mounting height has four cells, not {}", row.len())) };
++            let typed = hangs.strip_prefix("top ").and_then(|s| s.strip_suffix(" up")).ok_or_else(|| format!("{hangs:?} is not a mounting height: write \"top 6 ft up\""))?;
++            let (len, unit) = units::parse_length(typed)?;
++            let top = len.feet(&unit)?;
++            Ok(Mounting { drawn_as: drawn_as.clone(), top, status: status_read(status).ok_or_else(|| format!("{status:?} is not how sure a height is"))?, source: source.clone() })
++        })
++        .collect()
++}
++
++/// How far above its level's floor the foot of one of this item is when no height is said: by what the item is drawn as, or by
++/// its name where it says nothing of that. None where no row is for it, where its height is not known, or where it is taller than
++/// its top is up: it stands on the floor then.
++pub(crate) fn hung(name: &str, item: &Item) -> Option<Val<Len>> {
++    let drawn = item.form.as_deref().map(str::to_ascii_lowercase);
++    let name = name.to_ascii_lowercase();
++    let row = rows().ok()?.into_iter().find(|r| drawn.as_ref().map_or_else(|| name.contains(&r.drawn_as), |d| *d == r.drawn_as))?;
++    let foot = row.top - item.height.feet()?;
++    (foot >= 0.0).then(|| Val { value: Some(Len::One(foot)), unit: "ft".into(), status: row.status, source: row.source })
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn every_row_reads_and_is_of_something_drawn() {
++        let rows = rows().expect("the table reads");
++        assert!(!rows.is_empty());
++        for r in &rows {
++            assert!(crate::building::forms::Form::ALL.iter().any(|f| f.name() == r.drawn_as), "{}", r.drawn_as);
++            assert!(r.top > 0.0 && !r.source.is_empty() && r.status != Status::Known);
++        }
++    }
++}
+diff --git a/crates/world/tests/call490d1b.rs b/crates/world/tests/call490d1b.rs
+new file mode 100644
+index 0000000..6753df2
+--- /dev/null
++++ b/crates/world/tests/call490d1b.rs
+@@ -0,0 +1,126 @@
++//! Contract 490D1b (the lead's two rulings on 490D1): a panelboard set down with no height said hangs with its top at 6 ft, and
++//! a built-in appliance set into the cabinet that houses it is no clash. Every size and place is made up.
++
++use buildos_world::building::clash::{clashes, ClashKind};
++use buildos_world::building::forms::{housed_in, Form};
++use buildos_world::editing as ed;
++use buildos_world::value::{Status, Val};
++use buildos_world::{units, Item, Job, Kind, Placed};
++
++const IN: f64 = 1.0 / 12.0;
++const SAID: &str = "item's mounting height; the highest breaker handle stays under 6 ft 7 in, NEC 240.24(A)";
++
++fn how() -> ed::Entered<'static> {
++    ed::Entered { status: Status::Known, source: "made-up plan" }
++}
++
++fn job() -> (Job, String) {
++    let mut job = Job::new("set down (not a real job)", "test", "test");
++    let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", how()).expect("a level");
++    (job, level)
++}
++
++fn size(typed: &str) -> Val<units::Len> {
++    let (len, unit) = units::parse_length(typed).expect("a length");
++    Val { value: Some(len), unit: unit.to_string(), status: Status::Assumed, source: "a typical size".into() }
++}
++
++fn item(job: &mut Job, name: &str, form: Option<&str>, high: &str) -> String {
++    let none = || Val::<String>::unknown("", "not chosen");
++    let it = Item { category: Kind::Equipment, maker: none(), model: none(), width: size("15 in"), depth: size("4 in"), height: size(high), weight: None, sheet: String::new(), division: None, form: form.map(str::to_string), priced_as: None };
++    ed::item(job, name, it).expect("an item")
++}
++
++fn up(job: &mut Job, path: &str) -> (f64, Status, String) {
++    let e = job.find(path).expect("set down");
++    let p = job.world.get::<Placed>(e).expect("placed").clone();
++    (p.offset.feet().expect("a height"), p.offset.status, p.offset.source)
++}
++
++/// 30 in high with its top at 6 ft: its foot is 72 - 30 = 42 in up, 3 ft 6 in. 20 in high: 52 in up.
++#[test]
++fn a_panelboard_with_no_height_said_hangs_with_its_top_at_six_feet() {
++    let (mut job, level) = job();
++    for (name, form, high, foot) in [("Panelboard, 200 A", Some("panelboard"), "30 in", 42.0), ("Subpanel, 60 A", Some("panelboard"), "20 in", 52.0), ("Panelboard, garage", None, "30 in", 42.0)] {
++        let it = item(&mut job, name, form, high);
++        let set = ed::place_item(&mut job, &level, &it, [5.0, 5.0], "", how()).expect(name);
++        let (at, status, source) = up(&mut job, &set);
++        assert!((at - foot * IN).abs() < 1e-9, "{name}: {at}");
++        assert_eq!((status, source.as_str()), (Status::Assumed, SAID), "{name}");
++    }
++}
++
++#[test]
++fn a_height_that_is_said_wins() {
++    let (mut job, level) = job();
++    let it = item(&mut job, "Panelboard, 200 A", Some("panelboard"), "30 in");
++    for (typed, feet) in [("4 ft", 4.0), ("0 ft", 0.0)] {
++        let set = ed::place_item(&mut job, &level, &it, [5.0, 5.0], typed, how()).expect("set down");
++        assert_eq!(up(&mut job, &set), (feet, Status::Known, "made-up plan".to_string()));
++    }
++}
++
++/// What has no mounting height of its own stands on the floor as it did, and so does a panelboard taller than 6 ft.
++#[test]
++fn what_has_no_mounting_height_stands_on_the_floor() {
++    let (mut job, level) = job();
++    for (name, form, high) in [("Water heater, 50 gal", None, "60 in"), ("Switchboard", Some("panelboard"), "90 in")] {
++        let it = item(&mut job, name, form, high);
++        let set = ed::place_item(&mut job, &level, &it, [5.0, 5.0], "", how()).expect(name);
++        assert_eq!(up(&mut job, &set), (0.0, Status::Known, "made-up plan".to_string()), "{name}");
++    }
++}
++
++/// How many two things are in each other, of a job with these set down: kind, name, place, height up, size in inches.
++fn hard(things: &[(Kind, &str, [f64; 2], f64, [f64; 3])]) -> usize {
++    let (mut job, level) = job();
++    for (kind, name, at, up, s) in things {
++        ed::place(&mut job, &level, *kind, name, *at, &format!("{up} in"), Some(s.map(|v| v * IN)), None, how()).expect(name);
++    }
++    clashes(&mut job, None).expect("tested").found.iter().filter(|c| c.how == ClashKind::Hard).count()
++}
++
++const OVEN_CABINET: (Kind, &str, [f64; 2], f64, [f64; 3]) = (Kind::Furnishing, "Oven cabinet, 30 in", [15.0, 8.0], 0.0, [30.0, 24.0, 84.0]);
++const OVEN: (Kind, &str, [f64; 2], f64, [f64; 3]) = (Kind::Equipment, "Wall oven, 27 in", [15.0, 8.0], 30.0, [27.0, 24.0, 29.0]);
++const SINK_BASE: (Kind, &str, [f64; 2], f64, [f64; 3]) = (Kind::Furnishing, "Cabinet, sink base, 36 in", [6.0, 8.0], 0.0, [36.0, 24.0, 34.5]);
++const SINK: (Kind, &str, [f64; 2], f64, [f64; 3]) = (Kind::Fixture, "Kitchen sink", [6.0, 8.0], 28.0, [33.0, 22.0, 8.0]);
++const COOKTOP: (Kind, &str, [f64; 2], f64, [f64; 3]) = (Kind::Equipment, "Cooktop, 30 in", [6.0, 8.0], 32.0, [30.0, 21.0, 4.0]);
++
++#[test]
++fn an_appliance_in_the_cabinet_that_houses_it_is_no_clash() {
++    assert_eq!(hard(&[OVEN_CABINET, OVEN]), 0, "an oven in its cabinet");
++    assert_eq!(hard(&[OVEN, OVEN_CABINET]), 0, "the oven set down first");
++    assert_eq!(hard(&[SINK_BASE, SINK]), 0, "a sink in a sink base");
++    assert_eq!(hard(&[(Kind::Furnishing, "Cabinet, base, 36 in", SINK_BASE.2, 0.0, SINK_BASE.4), COOKTOP]), 0, "a cooktop in a base cabinet");
++}
++
++#[test]
++fn an_appliance_in_anything_else_is_a_clash_as_it_was() {
++    // Half out of its cabinet's side; on the floor of it, under no opening; in a base cabinet; in a cabinet that is not tall.
++    assert_eq!(hard(&[OVEN_CABINET, (OVEN.0, OVEN.1, [16.0, 8.0], 30.0, OVEN.4)]), 1, "half out of the side");
++    assert_eq!(hard(&[OVEN_CABINET, (OVEN.0, OVEN.1, OVEN.2, 0.0, OVEN.4)]), 1, "on the floor");
++    assert_eq!(hard(&[SINK_BASE, (OVEN.0, OVEN.1, SINK_BASE.2, 3.0, OVEN.4)]), 1, "an oven in a sink base");
++    assert_eq!(hard(&[OVEN_CABINET, (Kind::Equipment, "Water heater, 30 gal", OVEN.2, 30.0, [18.0, 18.0, 30.0])]), 1, "a heater in an oven cabinet");
++    assert_eq!(hard(&[SINK_BASE, (SINK.0, SINK.1, [7.0, 8.0], 28.0, SINK.4)]), 1, "a sink half over the next cabinet");
++    assert_eq!(hard(&[SINK_BASE, (SINK.0, SINK.1, SINK.2, 10.0, SINK.4)]), 1, "a sink down inside the cabinet, not in its top");
++    assert_eq!(hard(&[OVEN, (Kind::Equipment, "Wall oven, 24 in", OVEN.2, 40.0, OVEN.4)]), 1, "two ovens");
++    // The cabinet's own neighbour is tested still: two things are looked at, not all that stands there.
++    assert_eq!(hard(&[OVEN_CABINET, OVEN, (Kind::Furnishing, "Chair", OVEN.2, 0.0, [18.0, 18.0, 34.0])]), 2, "a chair in both");
++}
++
++/// The codes of the chest's boxes, which say their form: a sink goes in a sink base and in a base with doors, not in one of drawers.
++#[test]
++fn a_box_by_its_code_houses_what_it_can() {
++    let set = |s: [f64; 3], up: f64| ([6.0, 8.0, up * IN], 0.0, s.map(|v| v * IN));
++    let in_box = |code: &str, form: Form, name: &str, thing: ([f64; 3], f64, [f64; 3])| housed_in((Some(Form::BaseCabinet), code, set(SINK_BASE.4, 0.0)), (Some(form).filter(|f| *f == Form::Sink), name, thing));
++    let (sink, cooktop) = (set(SINK.4, 28.0), set(COOKTOP.4, 32.0));
++    assert!(in_box("SB36", Form::Sink, "Kitchen sink", sink) && in_box("B36", Form::Sink, "Kitchen sink", sink));
++    assert!(!in_box("DB36", Form::Sink, "Kitchen sink", sink));
++    assert!(in_box("DB36", Form::Tank, "Cooktop, 30 in", cooktop));
++}
++
++#[test]
++fn the_samples_clashes_are_what_they_were() {
++    let mut job = buildos_world::sample::house();
++    assert_eq!(clashes(&mut job, None).expect("tested").in_the_same_space().len(), 11);
++}
+diff --git a/demos/thingsw.md b/demos/thingsw.md
+index f002f67..7279a15 100644
+--- a/demos/thingsw.md
++++ b/demos/thingsw.md
+@@ -11,7 +11,7 @@ size the starter's own, or typed here; all made up):
+ | Oven cabinet (typed) | 15, 8 | 30 x 24 x 84 in |
+ | Wall oven (typed) | 15, 8; 30 in up | 27 x 24 x 29 in |
+ | Water heater, Air handler | 19, 8; 22, 8 | the starter's |
+-| Panelboard | 25, 8.8333; 3 ft 6 in up | the starter's, 15 x 4 x 30 in |
++| Panelboard | 25, 8.8333; no height said: it hangs 3 ft 6 in up | the starter's, 15 x 4 x 30 in |
+ | Kitchen sink, Heat pump | 29, 8; 33.5, 7.45 | the starter's |
+ | receptacle (typed) | 27, 8.95; 1 ft up | 3 x 1 3/16 x 4 13/16 in |
+ | wall, 6 in thick, 9 ft high | north 9.25, from 1 ft west to 39 ft east | its near face at north 9 |
+@@ -37,7 +37,8 @@ Read from the window's map, where every tag is listed as "Tag <its words>".
+ - The oven's foot is 30 in up and it is 29 in high, so it stands from 2.5 ft to 4.917 ft in a cabinet 7 ft high; the
+   cabinet is drawn open round it, 1 1/2 in of it each side ((30 - 27) / 2), so the oven's window (14 to 54 hundredths of its
+   height: 2.84 to 3.8 ft up) is seen: dark glass at 3.3 ft up, and the cabinet's wood at 1.25 ft up, under it.
+-- The panelboard is 30 in high and its top is at 6 ft: its foot is 6 - 2.5 = 3.5 ft up. It is 4 in deep, so its back is at
++- The panelboard is 30 in high and is set down with no height said: it hangs with its top at 6 ft (`library/mounting-heights.csv`,
++  Assumed): its foot is 6 - 2.5 = 3.5 ft up. It is 4 in deep, so its back is at
+   north 8.8333 + 2/12 = 9, the wall's near face (9.25 less half of 6 in): it hangs on it.
+ - The receptacle's back is at north 8.95 + 0.05 = 9: the wall's face is behind it in the close picture.
+   Looked at alone on the bench (picture 9) the starter's, 4 1/2 in high, has a wall's face 3 ft high behind it, lined each foot.
+@@ -50,3 +51,7 @@ Read from the window's map, where every tag is listed as "Tag <its words>".
+ 2 in vent stands at 18.5 east, 22 north, to 23.6 ft up. The pointer on each says "2 in vent through roof" and
+ "6 in exhaust through roof"; the vent wears a boot (a flashing on the slope and a collar round the pipe), the duct a
+ hood over its end. Neither is on the job: a boot and a hood are drawings, and the saved job is unchanged by looking.
++
++**The oven in its cabinet is no clash (490D1b).** The oven and its cabinet are two things set down, 24 in in each other: made to
++be. Of the row, `clashes` says "In the same space: 0" (it said 1 before). A thing in anything but the cabinet that houses it is
++a clash as it was (`crates/world/tests/call490d1b.rs`).
+diff --git a/demos/thingsw.sh b/demos/thingsw.sh
+index ee3c646..07f70ee 100755
+--- a/demos/thingsw.sh
++++ b/demos/thingsw.sh
+@@ -27,16 +27,20 @@ S="$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${K[@]}" | grep
+ WT="$("$P" type "$J" wall "wall 6 in" --thickness "6 in" "${K[@]}" | grep -oE 'type-[0-9]+' | head -1)"
+ "$P" wall "$J" "$S" "$WT" --points "-1,9.25 39,9.25" --height "9 ft" "${K[@]}" >/dev/null
+ item() { "$P" items "$J" | sed -nE "s/^ *$1 \[(type-[0-9]+)\].*/\1/p" | head -1; }
+-set_item() { local id; id="$(item "$1")"; [ -n "$id" ] || { echo "FAIL: no item $1"; exit 1; }; "$P" place "$J" "$S" "$id" --at "$2" --offset "${3:-0 ft}" "${K[@]}" >/dev/null; }
++set_item() { local id; id="$(item "$1")"; [ -n "$id" ] || { echo "FAIL: no item $1"; exit 1; }; "$P" place "$J" "$S" "$id" --at "$2" "${K[@]}" >/dev/null; }
+ set_item B36 "1.5,8"; set_item DB18 "3.75,8"; set_item SB36 "6,8"; set_item Dishwasher "8.5,8"
+ "$P" place "$J" "$S" furnishing "Countertop" --at "4.75,7.9375" --offset "34.5 in" --size "9.5,2.125,0.125" "${K[@]}" >/dev/null
+ set_item "Vanity, 36 in" "12,8"
+ "$P" place "$J" "$S" furnishing "Oven cabinet, 30 in" --at "15,8" --offset "0 ft" --size "2.5,2,7" "${K[@]}" >/dev/null
+ "$P" place "$J" "$S" equipment "Wall oven, 27 in" --at "15,8" --offset "30 in" --size "2.25,2,2.4167" "${K[@]}" >/dev/null
+-set_item "Water heater, 50 gal" "19,8"; set_item "Air handler" "22,8"; set_item "Panelboard, 200 A" "25,8.8333" "3.5 ft"
++set_item "Water heater, 50 gal" "19,8"; set_item "Air handler" "22,8"; set_item "Panelboard, 200 A" "25,8.8333"
+ set_item "Kitchen sink, double bowl" "29,8"; set_item "Heat pump, outdoor unit" "33.5,7.45"
+ "$P" place "$J" "$S" fixture "receptacle" --at "27,8.95" --offset "1 ft" --size "0.25,0.1,0.4" "${K[@]}" >/dev/null
+ "$P" check "$J"
++SAME="$("$P" clashes "$J" | grep -m1 "^In the same space")"; echo "    $SAME"
++[[ "$SAME" == "In the same space: 0"* ]] || { echo "FAIL: the oven in its cabinet is listed as a clash"; exit 1; }
++UPS="$("$P" show "$J" | grep -A12 "Panelboard, 200 A.*\[equipment\]" | grep -m1 "height above")"; echo "    the panel: $UPS"
++[[ "$UPS" == *"3.5 ft"* ]] || { echo "FAIL: the panel does not hang 3 ft 6 in up"; exit 1; }
+ cp "$J" "$T/before.json"
+ 
+ cat > "$T/session.sh" <<SESSION
+diff --git a/docs/PORTMAP.md b/docs/PORTMAP.md
+index c7a4810..4733d38 100644
+--- a/docs/PORTMAP.md
++++ b/docs/PORTMAP.md
+@@ -650,6 +650,7 @@ what follows. Not taken: ids and GUIDs, `keep_parts`, merging JSON, `dry_run`. T
+ | `is_wall_oven` | ours |  |  | whether a thing set down is a wall oven, by its name; BIMCraft's source was not in the session that wrote it (contract 490D), so it was not searched; read: `forms.rs`'s own header, which lists the ten families ported from BIMCraft's library, none with an oven |
+ | `is_tall_cabinet` | ours |  |  | whether a thing is a tall cabinet, by its code or its name; BIMCraft's source was not in the session that wrote it (contract 490D), so it was not searched; read: `forms.rs`'s own header, which lists the ten families ported from BIMCraft's library, none with a kitchen cabinet by a code |
+ | `niche_in` | ours |  |  | the place of an oven in the cabinet it stands in, or none; BIMCraft's source was not in the session that wrote it (contract 490D), so it was not searched; read: `forms.rs`'s own header, which lists the ten families ported from BIMCraft's library, none with an oven or a cabinet open for one |
++| `housed_in` | ours |  |  | whether a built-in appliance is set into the cabinet that houses it (contract 490D1b); BIMCraft's source was not in the session that wrote it, so it was not searched; read: `clash.rs`'s own header and pair test, which lists what is not tested against what, none a thing in its cabinet |
+ | `tall_cabinet` | ours |  |  | a tall cabinet's parts, open round each oven in it; BIMCraft's source was not in the session that wrote it (contract 490D), so it was not searched; read: `forms.rs`'s own header, which lists the ten families ported from BIMCraft's library, none with an oven or a cabinet open for one |
+ | `FAUCET_RISE` | ours |  |  | how high a faucet is drawn over its counter; BIMCraft's source was not in the session that wrote it (contract 490D), so it was not searched; read: `forms.rs`'s own header, which lists the ten families ported from BIMCraft's library, none with a faucet |
+ | `faucet` | ours |  |  | the faucet drawn over a sink's opening in a top; BIMCraft's source was not in the session that wrote it (contract 490D), so it was not searched; read: `forms.rs`'s own header, which lists the ten families ported from BIMCraft's library, none with a faucet |
+diff --git a/docs/SPEC.md b/docs/SPEC.md
+index 017f4c3..b612af9 100644
+--- a/docs/SPEC.md
++++ b/docs/SPEC.md
+@@ -299,7 +299,7 @@ and names `casing_length` or says casing) and as an "opening" where not. A job w
+ | `pl::segment` | a Duct, Pipe, Conduit or Cable, under a Storey | One straight piece. `type`: the path of a Type with a `pl::segment_type` of its kind. `line`: its two ends on the plan. `offset`: how high it is above its level's floor at the first end; `end_offset` at the second, when it is not level. `justify`, when its heights are those of its `top` or `bottom` and not its center. | `line`: `ft` or `in`. The others: `ft`, `in` or `ft-in` |
+ | `pl::segment` (beam) | a Beam, under a Storey (call 164) | Held as a run by `pl::segment`: its two ends on the plan, `offset` the height of its **top** above its level's floor (its `justify` is `top`), a type of the category Beam. Refused: too short; its ends one over the other (a beam runs along, and what stands is a post); sloped more than 75 degrees. Figures: `length` (LF), `width`, `depth` (ft), `weight` (LB, only where its type gives a weight per foot), `section_area` (SF) and `volume` (CY) for the BIM file. It joins no fitting and is on no system. |
+ | `pl::column` | a Post or a Pad footing, under a Storey (call 164) | BIMCraft's `Column`: `type` (a `pl::segment_type` of the category Post or PadFooting), `at` on the plan, `base_offset` above its level's floor (below it, negative), `height` (a pad footing: its thickness). A pad footing is a post laid flat: its top is its base and its thickness. Written to a file only where a job has one. Figures: a post's `height` (LF), `width`, `depth`, `section_area`, `volume`; a pad footing's `width`, `length`, `thickness`, `plan_area` (SF), `form_area` (SF, 2 x (width + length) x thickness) and `volume` (CY). |
+-| `pl::placed` | Equipment, a Fixture or a Fitting, under a Storey | `what` it is. `at`: the middle of its base on the plan. `offset`: how high that is above its level's floor. `angle`, when it is turned: degrees counter-clockwise from east. `size`: along its own x, along its own y, tall. | `at`, `size`: `ft` or `in`. `offset`: `ft`, `in` or `ft-in`. `angle`: `deg` |
++| `pl::placed` | Equipment, a Fixture or a Fitting, under a Storey | `what` it is. `at`: the middle of its base on the plan. `offset`: how high that is above its level's floor (an item set down with no height said takes its mounting height, Assumed, where `library/mounting-heights.csv` has a row for what it is drawn as, else 0 ft; the table is the program's and is not saved). `angle`, when it is turned: degrees counter-clockwise from east. `size`: along its own x, along its own y, tall. | `at`, `size`: `ft` or `in`. `offset`: `ft`, `in` or `ft-in`. `angle`: `deg` |
+ | `pl::fitting` | a Fitting | `kind`: bend, tee, cross, transition or coupling. | |
+ | `pl::connectors` | Equipment, a Fixture or a Fitting | A list. Each: `name`; `kind` (pipe, duct, conduit, power); for a pipe, `domain` (cold, hot, waste, vent, storm, gas); `flow` (in, out) when it is not both; `at`, in the thing's own axes (x along its angle, y to its left, z up from its base); `size`; `facing` (call 211), only where one is said: back, front, left, right, up or down, in the thing's own axes; `of_item` (call 211), only on a connection a thing set down from an item was given: the name of the item's row it was made from (what the thing follows when the item's rows or sizes change; a connection a run or a model made has none). | `at`: `ft` or `in` |
+ | `pl::system` | a System | `discipline` (Mechanical, Electrical, Plumbing) and `classification`: Supply Air, Return Air, Exhaust Air, Refrigerant, Domestic Cold Water, Domestic Hot Water, Sanitary, Vent, Power, Lighting. | |
+@@ -798,6 +798,9 @@ the sheet's Clashes tab. Worked out from the job each time and never stored.
+   10 ft. Reported with how far apart.
+ * **Never tested:** walls and floors against each other, wall against wall, floor
+   against floor; what fills a door or a window; the roof's planes.
++* **A built-in appliance in the cabinet that houses it is not a clash** (contract 490D1b): a wall oven in its oven cabinet, a sink
++  or a cooktop in the top of a base cabinet (`forms::housed_in`; a base of drawers houses no sink). The two are not tested against
++  each other, and each is tested against everything else.
+ * **A joint is not a clash, and what is joined is still tested away from its joint**
+   (call 44). Where two runs meet, or a run meets its fitting or the thing it is
+   connected to, each run is left out for a little way either side of the joint: between
+diff --git a/library/mounting-heights.csv b/library/mounting-heights.csv
+new file mode 100644
+index 0000000..5d3dcba
+--- /dev/null
++++ b/library/mounting-heights.csv
+@@ -0,0 +1,2 @@
++Drawn as,Hangs,How sure,Where from
++panelboard,top 6 ft up,Assumed,"item's mounting height; the highest breaker handle stays under 6 ft 7 in, NEC 240.24(A)"
