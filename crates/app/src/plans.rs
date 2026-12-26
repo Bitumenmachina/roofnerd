@@ -1551,7 +1551,7 @@ mod sheet_tests {
     /// words and no title. In a box 84 by 60 the first is 80 by 60, the second 45 by 60, the third 84 by 42.
     #[test]
     fn each_page_in_the_list_has_its_picture_and_the_title_read_from_it() {
-        let folder = std::env::temp_dir().join(format!("buildos-464w2-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("{}-464w2-{}", buildos_world::name::WORD, std::process::id()));
         std::fs::create_dir_all(&folder).expect("a folder");
         let file = set(&[([1728, 1296], &[("FIRST FLOOR PLAN", 1300, 90, 24), ("KITCHEN", 600, 600, 12)]), ([1296, 1728], &[]), ([1728, 864], &[("PLAN NO. 12", 1300, 90, 24)])]);
         std::fs::write(folder.join("made-up set.pdf"), file).expect("the set");
