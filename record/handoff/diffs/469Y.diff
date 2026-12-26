@@ -1,0 +1,1979 @@
+diff --git a/crates/cli/tests/call410.rs b/crates/cli/tests/call410.rs
+index eaaabc5..172bb67 100644
+--- a/crates/cli/tests/call410.rs
++++ b/crates/cli/tests/call410.rs
+@@ -21,9 +21,32 @@ fn sample(tag: &str) -> PathBuf {
+     std::fs::create_dir_all(&dir).unwrap();
+     ok(&dir, &["sixteen", "j.json", "--assembled"]);
+     ok(&dir, &["export", "supplier", "j.json", "quote.csv"]);
++    one_row_each(&dir);
+     dir
+ }
+ 
++/// The sheet as a yard had it before contract 469Y: the studs and rafters that now stand a row a size, on one row again
++/// with their pieces added up and no size said. The new sheet's own way back is demos/yard.sh, y31.
++fn one_row_each(dir: &Path) {
++    let text = std::fs::read_to_string(dir.join("quote.csv")).unwrap();
++    let mut out: Vec<(String, f64, String)> = Vec::new();
++    for line in text.lines() {
++        let cut = ["\"Stud, ", "\"Rafter, "].iter().any(|n| line.starts_with(n)).then(|| line.split_once("\",")).flatten();
++        let Some((name, rest)) = cut else {
++            out.push((line.to_string(), 0.0, String::new()));
++            continue;
++        };
++        let cells: Vec<&str> = rest.splitn(4, ',').collect();
++        let pieces: f64 = cells[0].parse().unwrap();
++        match out.iter_mut().find(|r| r.0 == name) {
++            Some(r) => r.1 += pieces,
++            None => out.push((name.to_string(), pieces, format!("{},{}", cells[1], cells[2]))),
++        }
++    }
++    let lines: Vec<String> = out.into_iter().map(|(name, n, rest)| if rest.is_empty() { name } else { format!("{name}\",{n},{rest},,") }).collect();
++    std::fs::write(dir.join("quote.csv"), lines.join("\n") + "\n").unwrap();
++}
++
+ /// The yard's sheet with one price typed in its last column, by what is quoted.
+ fn typed(dir: &Path, name: &str, price: &str) {
+     let text = std::fs::read_to_string(dir.join("quote.csv")).unwrap();
+diff --git a/crates/world/src/export.rs b/crates/world/src/export.rs
+index c88a94e..049e972 100644
+--- a/crates/world/src/export.rs
++++ b/crates/world/src/export.rs
+@@ -20,11 +20,13 @@
+ //! would not, the job's figure is written as a figure and the row says so.
+ 
+ use crate::lines::cents;
+-use crate::names_out::{in_names, places_said, yard_rows_by_size, Names, Place, YardRow};
++use crate::names_out::{in_names, places_said, Names, Place};
+ use crate::value::Status;
+ use crate::view::{self, SheetLine};
+ use crate::{Class, Job, Kind, WorkCode};
+ 
++pub(crate) mod by_size;
++
+ /// One cell of what is written out.
+ #[derive(Clone, Debug, PartialEq)]
+ pub enum Out {
+@@ -808,8 +810,10 @@ pub(crate) fn system_said(job: &mut Job, path: &str) -> String {
+     job.find(&sys).and_then(|e| job.world.get::<crate::components::Node>(e)).map(|n| n.name.clone()).unwrap_or_default()
+ }
+ 
+-/// The headings of the bid request (call 440), in the order they are written; it is read back by them.
+-pub const BID_HEADINGS: [&str; 12] = ["Ref", "Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Unit price", "Amount", "Work", "Division", "System"];
++/// The headings of the bid request (call 440), in the order they are written; it is read back by them. The level a row is on and the
++/// size of a run stand last, in columns of their own (contract 469Y): a bid held from before says nothing under them and is set
++/// against the job as it was.
++pub const BID_HEADINGS: [&str; 14] = ["Ref", "Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Unit price", "Amount", "Work", "Division", "System", "Level", "Size"];
+ 
+ /// The rows under the lines of the bid request, each with an empty cell after it.
+ pub const BID_UNDER: [&str; 6] = ["Total", "Includes", "Excludes", "Bid by", "Date", "Good until"];
+@@ -902,6 +906,20 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+ 
+ /// The same; with `with_nothing`, a request's rows of 0 are in it, for a bid priced on a request that had them (call 482 point 3).
+ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: Option<&str>, with_nothing: bool) -> Result<Vec<OutSheet>, String> {
++    laid_out_by_size(job, lens, division, system, with_nothing).map(|l| l.sheets)
++}
++
++/// A lens laid out, and what its rows are by size, for the page that sets them under it (contract 469Y).
++pub(crate) struct LaidOut {
++    pub sheets: Vec<OutSheet>,
++    /// The yard's rows in their order: the size of each, where it has one.
++    pub sizes: Vec<Option<String>>,
++    /// The subs': the feet of each size of a run, level by level.
++    pub feet: Vec<by_size::Feet>,
++}
++
++pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>, system: Option<&str>, with_nothing: bool) -> Result<LaidOut, String> {
++    let (mut sizes, mut by_feet) = (Vec::new(), Vec::new());
+     let division = match division {
+         None => None,
+         Some(d) if lens == Lens::Subcontractor => Some(crate::components::Division::parse(d)?),
+@@ -964,10 +982,12 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
+                 ["What to quote", "Quantity", "Unit", "How sure", "Note", "Unit price"].iter().map(|h| text(*h)).collect(),
+             ];
+             // By what is bought and its unit, in the order the estimate first names each: the one rule `whole_adds` reads.
+-            // A window or a door is a row for each size it comes in, the size first in its Note (call 464 part D).
+-            let groups = yard_rows_by_size(job, &est);
++            // A window, a door, framing lumber and sheets are a row for each size they come in, the size first in its Note
++            // (call 464 part D; contract 469Y).
++            let groups = by_size::rows(job, &est);
+             let mut none_on_the_job: Vec<String> = Vec::new();
+-            for YardRow { what, unit, size, lines } in &groups {
++            for by_size::Row { what, unit, size, lines, said, opening } in &groups {
++                let lines: Vec<&SheetLine> = lines.iter().collect();
+                 let counted: Vec<&SheetLine> = lines.iter().copied().filter(|l| l.priced.value.is_some()).collect();
+                 let missing: Vec<&SheetLine> = lines.iter().copied().filter(|l| l.priced.value.is_none()).collect();
+                 // A row quotes the lines that have a quantity and names the rest (call 418 point 4); a row none of whose
+@@ -1009,7 +1029,7 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
+                 // The Note's parts, `; ` between them (call 418 point 4): what is not in it, the work that is not new, what a
+                 // rounded row was rounded from, then what a quantity rests on. The work and the How sure are the counted
+                 // lines'; of a row with none, every line's.
+-                let basis: &[&SheetLine] = if counted.is_empty() { lines } else { &counted };
++                let basis: &[&SheetLine] = if counted.is_empty() { &lines } else { &counted };
+                 // A row that leaves a line out is never Known: its quantity can change before the order (call 419 point 1).
+                 let how_sure = basis.iter().map(|l| l.sure_of(&l.priced)).max().unwrap_or(Status::Known);
+                 let how_sure = if !missing.is_empty() && !counted.is_empty() { how_sure.max(Status::Assumed) } else { how_sure };
+@@ -1020,8 +1040,10 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
+                     Some((one, rest)) if !counted.is_empty() && one.waste.is_some() && rest.iter().all(|l| l.waste == one.waste) => one.waste_said().unwrap_or_default(),
+                     _ => String::new(),
+                 };
+-                let hung = said_once(&lines.iter().filter_map(|l| Some((on(l), hand_of(l, &hands)?.clone()))).collect::<Vec<_>>());
+-                let note = [size.as_ref().map(|s| s.0.clone()).unwrap_or_default(), left, work_not_new(basis, unit, &work), waste, worked.map(|x| format!("{} {unit} worked out", x + 0.0)).unwrap_or_default(), held, hung]
++                // A door's hand is in its own row's size; what goes on it says whose hand it is for.
++                let hung = if *opening { String::new() } else { said_once(&lines.iter().filter_map(|l| Some((on(l), hand_of(l, &hands)?.clone()))).collect::<Vec<_>>()) };
++                sizes.push(size.as_ref().map(|s| s.0.clone()));
++                let note = [size.as_ref().map(|s| s.0.clone()).unwrap_or_default(), said.join("; "), left, work_not_new(basis, unit, &work), waste, worked.map(|x| format!("{} {unit} worked out", x + 0.0)).unwrap_or_default(), held, hung]
+                     .into_iter()
+                     .filter(|s| !s.is_empty())
+                     .collect::<Vec<_>>()
+@@ -1056,6 +1078,8 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
+             // says in its Note what is to verify, and how many there are is said under them (call 482 point 2).
+             let list = crate::vif::vif(job);
+             let mut on_the_list = 0;
++            // Each row says its level, and a run its size; what each size comes to is said under the rows (contract 469Y).
++            let at = by_size::Places::of(job);
+             for l in live.iter().filter(|l| cut || l.class == Some(Class::Subcontract)) {
+                 if !wanted(l) {
+                     leave(l);
+@@ -1069,6 +1093,10 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
+                         continue;
+                     }
+                 }
++                let run = at.runs.get(&l.path).filter(|_| q.unit == "LF");
++                if let (Some((size, _)), false) = (run, nothing) {
++                    by_size::Feet::add(&mut by_feet, &l.description, size, at.level(&l.path).unwrap_or_default(), q.value);
++                }
+                 let to_verify = list.to_verify_on(&l.path);
+                 on_the_list += usize::from(to_verify.is_some() && !nothing);
+                 // The waste is in what is priced, not in the work a line of hours is on.
+@@ -1079,7 +1107,7 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
+                     text(l.description.clone()),
+                     q.value.map(Out::Number).unwrap_or_else(|| text("no quantity")),
+                     text(q.unit.clone()),
+-                    text(sure(l.sure_of(&q))),
++                    text(sure(run.map_or(l.sure_of(&q), |r| r.1.max(l.sure_of(&q))))),
+                     // A quantity that holds waste says how much (call 421 point 4), after what it rests on; then what is to verify.
+                     text([if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", names.note(&l.quantity.note)) } else { String::new() }, waste.unwrap_or_default(), hand_of(l, &hands).cloned().unwrap_or_default(), to_verify.map(|said| format!("{HAS_TO_VERIFY}{said}")).unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
+                     Out::None,
+@@ -1087,6 +1115,8 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
+                     text(work[&l.path]),
+                     text(l.division.map(|d| format!("{} {}", d.number(), d.title())).unwrap_or_default()),
+                     text(systems.get(&l.path).cloned().unwrap_or_default()),
++                    text(at.level(&l.path).unwrap_or_default()),
++                    text(run.map(|r| r.0.clone()).unwrap_or_default()),
+                 ]);
+             }
+             // A request cut to what has no line asks for nothing (call 449 point 6).
+@@ -1105,6 +1135,10 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
+             }
+             rows.push(vec![]);
+             rows.extend(BID_UNDER.iter().map(|w| vec![text(*w), Out::None]));
++            if !by_feet.is_empty() {
++                rows.push(vec![]);
++                rows.extend(by_feet.iter().map(|f: &by_size::Feet| vec![text(f.said())]));
++            }
+             none_of(&mut rows, &none_on_the_job);
+             if !cut {
+                 left_out(&mut rows);
+@@ -1123,7 +1157,7 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
+                 rows.push(vec![]);
+                 rows.push(vec![text(format!("{left} other {}, {whose}, {} not in this list", if left == 1 { "line" } else { "lines" }, if left == 1 { "is" } else { "are" }))]);
+             }
+-            vec![OutSheet { name: "Scope".into(), rows, head: 3, widths: vec![24.0, 22.0, 48.0, 14.0, 8.0, 10.0, 60.0, 12.0, 14.0, 20.0, 30.0, 24.0], wrap: vec![] }]
++            vec![OutSheet { name: "Scope".into(), rows, head: 3, widths: vec![24.0, 22.0, 48.0, 14.0, 8.0, 10.0, 60.0, 12.0, 14.0, 20.0, 30.0, 24.0, 16.0, 30.0], wrap: vec![] }]
+         }
+         Lens::Pm => {
+             let mut code = |path: &str| job.find(path).and_then(|e| job.world.get::<WorkCode>(e)).and_then(|c| c.wbs.value.clone()).unwrap_or_default();
+@@ -1248,7 +1282,7 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
+             ]
+         }
+     };
+-    Ok(in_names(&names, sheets))
++    Ok(LaidOut { sheets: in_names(&names, sheets), sizes, feet: by_feet })
+ }
+ 
+ /// What is written out as rows of values, for a CSV file: each sheet after the last,
+diff --git a/crates/world/src/export/by_size.rs b/crates/world/src/export/by_size.rs
+new file mode 100644
+index 0000000..6a354b1
+--- /dev/null
++++ b/crates/world/src/export/by_size.rs
+@@ -0,0 +1,548 @@
++//! What a yard and a sub quote from (contract 469Y): the yard's rows parted by the size a thing is bought in, and the size, the
++//! level and the feet of each size on a sub's. Every count is the model's own: a joist's and a rafter's length is the frame's that
++//! is counted and drawn, a header's the wall's frame's, a stud's its wall's height, a plate's the length it is ordered in. Nothing is
++//! guessed: a size the job does not hold reads "size not said", and what is held as a length alone stays in feet and says so. The
++//! rows of what is bought add up to its lines as they were.
++//!
++//! Ours. BIMCraft writes out no sheet of its takeoff.
++
++use std::collections::HashMap;
++
++use crate::building::{framing, frames, placements, Opening, Segment, SegmentType, Shape};
++use crate::components::{Condition, Cost, MadeOf, Node, Order, Supply};
++use crate::names_out::{yard_rows_by_size, YardRow};
++use crate::units::{self, feet_as_ft_in};
++use crate::value::Status;
++use crate::view::{self, Estimate, SheetLine};
++use crate::{Job, Kind, Len, Measure};
++
++const SIZE_NOT_SAID: &str = "size not said";
++const LENGTH_NOT_SAID: &str = "length not said";
++const BY_THE_FOOT: &str = "by the foot: the job has its length, not its pieces";
++const TO_VERIFY: &str = " to verify on site";
++/// The longest a yard is asked for without a word: past it the row says to ask.
++const LONGEST_FT: f64 = 20.0;
++/// Two lengths are one within this, in feet: a joist worked at 12.0000001 ft is cut from a 12.
++const NEAR_FT: f64 = 1.0e-4;
++
++/// One row to go to the yard: the lines it is of, each holding this row's part of its quantity.
++pub(super) struct Row {
++    pub what: String,
++    pub unit: String,
++    pub size: Option<(String, Status)>,
++    pub lines: Vec<SheetLine>,
++    /// What its Note says of the size: how many are to verify, how many pieces, that it is by the foot.
++    pub said: Vec<String>,
++    /// A window or a door: a door's hand is in its size.
++    pub opening: bool,
++}
++
++/// Whether a part of the yard's Note is one of a row's own words on its size: what a page for the yard keeps.
++pub(crate) fn is_of_the_size(part: &str) -> bool {
++    let pieces = part.split_once(' ').is_some_and(|(n, w)| n.parse::<usize>().is_ok() && matches!(w, "piece" | "pieces"));
++    pieces || part == BY_THE_FOOT || part.ends_with(TO_VERIFY) || part.starts_with("longest ")
++}
++
++/// Feet and inches as a schedule writes them: `3'-0"`.
++pub(crate) fn as_scheduled(feet: f64) -> String {
++    feet_as_ft_in(feet, 8).replacen("' ", "'-", 1)
++}
++
++/// The rows of the yard's sheet, each at one size.
++pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
++    let groups = yard_rows_by_size(job, est);
++    let list = groups.iter().any(|g| g.size.is_some()).then(|| crate::vif::vif(job));
++    let held = Held::of(job, est);
++    let mut out = Vec::new();
++    for YardRow { what, unit, size, lines } in groups {
++        if size.is_some() {
++            let mut paths: Vec<&str> = lines.iter().map(|l| l.path.as_str()).collect();
++            paths.sort_unstable();
++            paths.dedup();
++            // One is to verify where it is asked of itself, or of the type its size is.
++            let asked = |job: &mut Job, path: &str| {
++                let its = job.find(path).and_then(|e| job.world.get::<Opening>(e)).and_then(|o| o.type_name.value.clone());
++                list.as_ref().is_some_and(|v| [Some(path), its.as_deref()].into_iter().flatten().any(|p| v.to_verify_on(p).is_some()))
++            };
++            let n = paths.iter().filter(|p| asked(job, p)).count();
++            let said = if n > 0 { vec![format!("{n} of {}{TO_VERIFY}", paths.len())] } else { Vec::new() };
++            out.push(Row { what, unit, size, lines: lines.into_iter().cloned().collect(), said, opening: true });
++            continue;
++        }
++        let total: f64 = lines.iter().filter_map(|l| l.priced.value).sum();
++        let member = Member::of(&what, &lines).filter(|_| ["EA", "LF", "piece"].iter().any(|u| one_unit(&unit, u)));
++        let sheet = one_unit(&unit, "sheet") && lines.iter().all(|l| l.division.is_none_or(|d| matches!(d.number(), 6 | 7 | 9)));
++        if super::comes_to_nothing(total) || (member.is_none() && !sheet) {
++            out.push(Row { what, unit, size: None, lines: lines.into_iter().cloned().collect(), said: Vec::new(), opening: false });
++            continue;
++        }
++        let mut parts: Vec<Part> = Vec::new();
++        let mut missing = Vec::new();
++        for l in lines {
++            match l.priced.value {
++                None => missing.push(l.clone()),
++                Some(x) if super::comes_to_nothing(x) => {}
++                Some(x) => match member {
++                    Some(m) => held.lumber(m, &what, &unit, l, x).into_iter().for_each(|p| join(&mut parts, p)),
++                    None => join(&mut parts, held.sheet(&what, l)),
++                },
++            }
++        }
++        parts.sort_by(|a, b| a.rank.total_cmp(&b.rank));
++        // What has no quantity is said once, on the first row.
++        if let Some(first) = parts.first_mut() {
++            first.lines.extend(missing);
++        }
++        let mut foot_said = false;
++        for p in parts {
++            let mut said = Vec::new();
++            if p.pieces > 0 {
++                said.push(view::so_many(p.pieces, "piece"));
++            }
++            if p.longest > LONGEST_FT + NEAR_FT {
++                said.push(format!("longest {}", as_scheduled(p.longest)));
++            }
++            if p.by_the_foot && !std::mem::replace(&mut foot_said, true) {
++                said.push(BY_THE_FOOT.to_string());
++            }
++            out.push(Row { what: what.clone(), unit: unit.clone(), size: (!p.size.is_empty()).then_some((p.size, p.sure)), lines: p.lines, said, opening: false });
++        }
++    }
++    out
++}
++
++fn one_unit(a: &str, b: &str) -> bool {
++    a.trim().trim_end_matches(['s', 'S']).eq_ignore_ascii_case(b)
++}
++
++/// One size of what is bought, as it is gathered over the lines.
++struct Part {
++    size: String,
++    sure: Status,
++    /// Where it stands among the sizes: the shortest first, what is not said last.
++    rank: f64,
++    lines: Vec<SheetLine>,
++    pieces: usize,
++    longest: f64,
++    by_the_foot: bool,
++}
++
++fn join(parts: &mut Vec<Part>, p: Part) {
++    match parts.iter_mut().find(|q| q.size == p.size) {
++        Some(q) => {
++            q.sure = q.sure.max(p.sure);
++            q.lines.extend(p.lines);
++            q.pieces += p.pieces;
++            q.longest = q.longest.max(p.longest);
++            q.by_the_foot |= p.by_the_foot;
++        }
++        None => parts.push(p),
++    }
++}
++
++/// A line with a part of its quantity.
++fn with(l: &SheetLine, quantity: f64) -> SheetLine {
++    let mut l = l.clone();
++    l.priced.value = Some(quantity);
++    l
++}
++
++/// The framing lumber a yard quotes by its length.
++#[derive(Clone, Copy, PartialEq)]
++enum Member {
++    Stud,
++    Plate,
++    Joist,
++    Rafter,
++    Header,
++    /// A rough sill, a sill plate, a rim, a ridge board: whatever else is bought by the foot.
++    Other,
++}
++
++impl Member {
++    /// What a material is, by the last word before its first comma ("Joist, 2x10", "Rim joist"), in Wood and Plastics or in no division.
++    fn of(what: &str, lines: &[&SheetLine]) -> Option<Member> {
++        if !lines.iter().all(|l| l.division.is_none_or(|d| d.number() == 6)) {
++            return None;
++        }
++        let words = what.split(',').next()?.to_lowercase();
++        if words.contains("window") || words.contains("door") {
++            return None;
++        }
++        let last = words.split_whitespace().last()?.trim_end_matches('s').to_string();
++        Some(match last.as_str() {
++            "stud" => Member::Stud,
++            "plate" => Member::Plate,
++            "joist" => Member::Joist,
++            "rafter" => Member::Rafter,
++            "header" => Member::Header,
++            "sill" => Member::Other,
++            "board" if words.starts_with("ridge") => Member::Other,
++            _ => return None,
++        })
++    }
++}
++
++/// The length a piece is bought in: the next even foot at or over it, from 8 ft.
++fn stock(feet: f64) -> f64 {
++    (((feet - NEAR_FT) / 2.0).ceil() * 2.0).max(8.0)
++}
++
++/// What the job holds that a size is read from.
++struct Held {
++    /// The length each line's pieces are ordered in, or the sheet they are: by the thing and the line, and by the material.
++    of_line: HashMap<(String, String), Order>,
++    of_material: HashMap<String, Order>,
++    /// Each wall's height, and its headers, jack to jack.
++    height: HashMap<String, (f64, Status)>,
++    headers: HashMap<String, Vec<f64>>,
++    /// The lengths of a floor's joists and of a roof's or a plane's rafters, up the slope.
++    joists: HashMap<String, Vec<f64>>,
++    rafters: HashMap<String, Vec<f64>>,
++    /// The length of a hip, a valley or a ridge: one piece.
++    edge: HashMap<String, f64>,
++}
++
++impl Held {
++    fn of(job: &mut Job, est: &Estimate) -> Held {
++        let on = |job: &mut Job, path: &str, name: &str| job.find(path).and_then(|e| job.world.get::<Measure>(e)).and_then(|m| m.0.get(name)).and_then(|d| Some((d.exact.or(d.value)?, d.status)));
++        let mut of_material = HashMap::new();
++        let mut q = job.world.query::<(&Node, &Supply)>();
++        for (n, s) in q.iter(&job.world) {
++            if let Some(o) = &s.order {
++                of_material.insert(n.name.clone(), o.clone());
++            }
++        }
++        let mut of_line = HashMap::new();
++        let mut spacing = HashMap::new();
++        let mut parent = HashMap::new();
++        let mut q = job.world.query::<(&Node, &Kind, Option<&Cost>, Option<&MadeOf>, Option<&Condition>)>();
++        for (n, kind, cost, made_of, condition) in q.iter(&job.world) {
++            for l in cost.iter().flat_map(|c| &c.lines) {
++                if let Some(o) = &l.order {
++                    of_line.insert((n.path.clone(), l.description.clone()), o.clone());
++                }
++            }
++            if *kind == Kind::Wall {
++                if let Some((_, s)) = crate::finish::framing_of(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str)) {
++                    spacing.insert(n.path.clone(), s);
++                }
++            }
++            if let (Kind::RoofPlane, Some(p)) = (kind, &n.parent) {
++                parent.insert(n.path.clone(), p.clone());
++            }
++        }
++        let (mut height, mut edge) = (HashMap::new(), HashMap::new());
++        for l in &est.lines {
++            match l.kind {
++                Kind::Wall => height.extend(on(job, &l.path, "height").map(|h| (l.path.clone(), h))),
++                Kind::Hip | Kind::Valley | Kind::Ridge => edge.extend(on(job, &l.path, "true_length").map(|d| (l.path.clone(), d.0))),
++                _ => {}
++            }
++        }
++        let headers = placements(job)
++            .0
++            .into_iter()
++            .filter_map(|p| match (&p.shape, spacing.get(&p.path)) {
++                (Shape::Wall { a, b, height, holes, .. }, Some(s)) => {
++                    let spans: Vec<[f64; 4]> = holes.iter().map(|h| h.2).collect();
++                    let its = framing::frame(crate::geom::dist(*a, *b), *height, &spans, *s).iter().filter(|m| m.piece == framing::Piece::Header).map(framing::Member::length).collect();
++                    Some((p.path, its))
++                }
++                _ => None,
++            })
++            .collect();
++        let long = |[a, b]: &[crate::P2; 2]| crate::geom::dist(*a, *b);
++        let joists = frames::floor_joists(job).into_iter().map(|(path, f)| (path, f.members.iter().map(long).collect())).collect();
++        let mut rafters: HashMap<String, Vec<f64>> = HashMap::new();
++        for f in frames::frames(job).into_iter().filter(|f| f.kind == Kind::RoofPlane) {
++            let Some((slope, _)) = on(job, &f.path, "slope_factor") else { continue };
++            let its: Vec<f64> = f.members.iter().map(|m| long(m) * slope).collect();
++            if let Some(roof) = parent.get(&f.path) {
++                rafters.entry(roof.clone()).or_default().extend(&its);
++            }
++            rafters.insert(f.path, its);
++        }
++        Held { of_line, of_material, height, headers, joists, rafters, edge }
++    }
++
++    fn order(&self, l: &SheetLine) -> Option<&Order> {
++        self.of_line.get(&(l.path.clone(), l.description.clone())).or_else(|| self.of_material.get(l.material.as_ref()?))
++    }
++
++    /// The pieces a line's quantity is of, and how many of each: only where they come to what the line has.
++    fn pieces(&self, m: Member, unit: &str, l: &SheetLine) -> Option<(&[f64], usize)> {
++        let quantity = l.quantity.value?;
++        let its: &[f64] = match m {
++            Member::Joist => self.joists.get(&l.path)?,
++            Member::Rafter if matches!(l.kind, Kind::Roof | Kind::RoofPlane) => self.rafters.get(&l.path)?,
++            Member::Rafter | Member::Other => std::slice::from_ref(self.edge.get(&l.path)?),
++            Member::Header => self.headers.get(&l.path)?,
++            _ => return None,
++        };
++        let all = if one_unit(unit, "LF") { its.iter().sum::<f64>() } else { its.len() as f64 };
++        let times = (quantity / all).round();
++        (all > 0.0 && times >= 1.0 && (quantity - times * all).abs() < 0.001).then_some((its, times as usize))
++    }
++
++    /// One line of framing lumber, by the length its pieces are bought in.
++    fn lumber(&self, m: Member, what: &str, unit: &str, l: &SheetLine, quantity: f64) -> Vec<Part> {
++        // Its section, where its name does not have it.
++        let (mut lead, mut sure) = (Vec::new(), Status::Known);
++        if !what.contains(|c: char| c.is_ascii_digit()) {
++            match section(&l.description) {
++                Some(s) => lead.push(s),
++                None => {
++                    lead.push(SIZE_NOT_SAID.to_string());
++                    sure = Status::Unknown;
++                }
++            }
++        }
++        if treated(&l.description) && !treated(what) {
++            lead.push("treated".into());
++        }
++        let part = |length: &str, sure: Status, rank: f64, line: SheetLine| {
++            let size = lead.iter().map(String::as_str).chain([length]).filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
++            Part { size, sure, rank, lines: vec![line], pieces: 0, longest: 0.0, by_the_foot: false }
++        };
++        let by_foot = one_unit(unit, "LF");
++        if m == Member::Stud && !by_foot {
++            return vec![match self.height.get(&l.path) {
++                Some((h, s)) => part(&format!("{} wall", as_scheduled(*h)), sure.max(*s), *h, l.clone()),
++                None => part(LENGTH_NOT_SAID, Status::Unknown, f64::MAX, l.clone()),
++            }];
++        }
++        // Ordered by the piece of so many feet.
++        if let Some(o) = self.order(l).filter(|o| !by_foot && o.factor.unit.to_uppercase().starts_with("LF/")) {
++            if let Some(feet) = o.factor.value {
++                return vec![part(&format!("{} ft", view::num(feet)), sure.max(o.factor.status), feet, l.clone())];
++            }
++        }
++        let Some((its, times)) = self.pieces(m, unit, l) else {
++            return vec![if by_foot { Part { by_the_foot: true, ..part("", sure, f64::MAX, l.clone()) } } else { part(LENGTH_NOT_SAID, Status::Unknown, f64::MAX, l.clone()) }];
++        };
++        let all: f64 = its.iter().sum();
++        let mut out: Vec<Part> = Vec::new();
++        for feet in its {
++            let bought = stock(*feet);
++            let over = *feet > LONGEST_FT + NEAR_FT;
++            let size = if over { "over 20 ft: ask the yard".to_string() } else { format!("{} ft", view::num(bought)) };
++            let its_part = if by_foot { quantity * feet / all } else { times as f64 };
++            let rank = if over { LONGEST_FT + 1.0 } else { bought };
++            let mut line = with(l, its_part);
++            if !by_foot {
++                line.waste = None;
++            }
++            let mut p = part(&size, sure, rank, line);
++            p.longest = *feet;
++            p.pieces = if by_foot { times } else { 0 };
++            // One line in one row is there once, with its pieces added.
++            match out.iter_mut().find(|q| q.size == p.size) {
++                Some(q) => {
++                    if let Some(x) = &mut q.lines[0].priced.value {
++                        *x += its_part;
++                    }
++                    q.pieces += p.pieces;
++                    q.longest = q.longest.max(p.longest);
++                }
++                None => out.push(p),
++            }
++        }
++        // What waste adds is of no one length.
++        let counted = its.len() as f64 * times as f64;
++        if !by_foot && quantity - counted > 1.0e-6 {
++            out.push(part(&format!("{LENGTH_NOT_SAID}: the waste"), Status::Unknown, f64::MAX, with(l, quantity - counted)));
++        }
++        out
++    }
++
++    /// One line of sheets: how thick and how large, where the row's name does not say.
++    fn sheet(&self, what: &str, l: &SheetLine) -> Part {
++        let mut said = Vec::new();
++        let mut sure = Status::Known;
++        if thickness(what).is_none() {
++            said.push(thickness(&l.description).unwrap_or_else(|| {
++                sure = Status::Unknown;
++                "thickness not said".into()
++            }));
++        }
++        if sheet_size(what).is_none() {
++            let order = self.order(l);
++            said.push(sheet_size(&l.description).or_else(|| {
++                let o = order?;
++                sure = sure.max(o.factor.status);
++                sheet_size(&o.factor.source)
++            }).unwrap_or_else(|| {
++                sure = Status::Unknown;
++                "sheet size not said".into()
++            }));
++        }
++        // The sheet, then how thick: "4x8, 7/16 in".
++        said.reverse();
++        Part { size: said.join(", "), sure, rank: 0.0, lines: vec![l.clone()], pieces: 0, longest: 0.0, by_the_foot: false }
++    }
++}
++
++/// Two figures with an x between them, as lumber and sheets are named: 2x10, 4x8.
++fn by(word: &str) -> Option<(u32, u32)> {
++    let (a, b) = word.split_once(['x', '×'])?;
++    Some((a.parse().ok()?, b.parse().ok()?))
++}
++
++fn words(text: &str) -> impl Iterator<Item = &str> {
++    text.split([' ', ',', ';', '(', ')']).filter(|w| !w.is_empty())
++}
++
++/// The lumber a line's words name: "Headers, two 2x10".
++fn section(text: &str) -> Option<String> {
++    words(text).find(|w| by(w).is_some()).map(str::to_string)
++}
++
++fn treated(text: &str) -> bool {
++    words(text).any(|w| w.eq_ignore_ascii_case("treated") || w.eq_ignore_ascii_case("pressure-treated") || w == "PT")
++}
++
++/// How thick a sheet is, in its words: "23/32 in", "1 1/2 in".
++fn thickness(text: &str) -> Option<String> {
++    let w: Vec<&str> = words(text).collect();
++    let figure = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
++    let fraction = |s: &str| s.split_once('/').is_some_and(|(a, b)| figure(a) && figure(b));
++    (0..w.len()).find_map(|i| match w[i] {
++        s if fraction(s) => Some(if i > 0 && figure(w[i - 1]) { format!("{} {s} in", w[i - 1]) } else { format!("{s} in") }),
++        s if figure(s) && w.get(i + 1) == Some(&"in") => Some(format!("{s} in")),
++        _ => None,
++    })
++}
++
++/// How large a sheet is, in its words: "4x8", or "4 ft by 8 ft".
++fn sheet_size(text: &str) -> Option<String> {
++    let w: Vec<&str> = words(text).collect();
++    if let Some((a, b)) = w.iter().find_map(|w| by(w)) {
++        return Some(format!("{a}x{b}"));
++    }
++    w.windows(5).find(|p| p[1] == "ft" && p[2] == "by" && p[4].starts_with("ft") && p[0].parse::<u32>().is_ok() && p[3].parse::<u32>().is_ok()).map(|p| format!("{}x{}", p[0], p[3]))
++}
++
++// ---- The subs' ----
++
++/// Where a sub's work is and what size it is: each thing's level, and each run's size.
++pub(crate) struct Places {
++    level: HashMap<String, String>,
++    /// A run's type with its size ("Copper, type L, 3/4 in"), and how sure.
++    pub(super) runs: HashMap<String, (String, Status)>,
++}
++
++impl Places {
++    pub(super) fn of(job: &mut Job) -> Places {
++        let storeys = crate::building::storeys_of(job);
++        let mut q = job.world.query::<(&Node, &Kind)>();
++        let names: HashMap<String, String> = q.iter(&job.world).filter(|(_, k)| **k == Kind::Storey).map(|(n, _)| (n.path.clone(), n.name.clone())).collect();
++        let level = storeys.into_iter().filter_map(|(path, s)| Some((path, names.get(&s)?.clone()))).collect();
++        let mut q = job.world.query::<(&Node, &Kind, &Segment)>();
++        let on: Vec<(String, Option<String>, Status)> = q.iter(&job.world).filter(|(_, k, _)| matches!(k, Kind::Duct | Kind::Pipe | Kind::Conduit | Kind::Cable)).map(|(n, _, s)| (n.path.clone(), s.type_name.value.clone(), s.type_name.status)).collect();
++        let runs = on
++            .into_iter()
++            .map(|(path, of, status)| {
++                let its = of.as_deref().and_then(|t| job.find(t)).and_then(|e| Some((job.world.get::<Node>(e)?.name.clone(), job.world.get::<SegmentType>(e)?.clone())));
++                let said = match its {
++                    None => (SIZE_NOT_SAID.to_string(), Status::Unknown),
++                    Some((name, t)) => match run_size(&t) {
++                        None => (format!("{name}, {SIZE_NOT_SAID}"), Status::Unknown),
++                        // A type named for its size says it once.
++                        Some(size) if says(&name, &size) => (name, status.max(t.status())),
++                        Some(size) => (format!("{name}, {size}"), status.max(t.status())),
++                    },
++                };
++                (path, (said.0.replace(';', ","), said.1))
++            })
++            .collect();
++        Places { level, runs }
++    }
++
++    pub(crate) fn level(&self, path: &str) -> Option<&str> {
++        self.level.get(path).map(String::as_str)
++    }
++}
++
++/// Whether a type's name says its size already: "Duct 16 in × 8 in" has 16 x 8 in, and "Pipe 1 3/4 in" has not 3/4 in.
++fn says(name: &str, size: &str) -> bool {
++    let plain = |t: &str| t.to_lowercase().replace('×', "x").split_whitespace().filter(|w| *w != "in").collect::<String>().replace(',', "");
++    let (name, size) = (plain(name), plain(size));
++    let part = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit() || c == '/');
++    name.match_indices(&size).any(|(at, _)| !part(name[..at].chars().last()) && !part(name[at + size.len()..].chars().next()))
++}
++
++/// A run's size: `3/4 in`, `12 x 8 in`.
++fn run_size(t: &SegmentType) -> Option<String> {
++    let inches = |feet: f64| units::show_length(&Len::One((feet * 12.0 * 1.0e6).round() / 1.0e6), units::IN);
++    match (t.round_ft(), t.rect_ft()) {
++        (Some(d), _) => Some(inches(d)),
++        (None, Some((w, d))) => Some(format!("{} x {}", inches(w).trim_end_matches(" in"), inches(d))),
++        _ => None,
++    }
++}
++
++/// The feet of one size of one scope, level by level.
++#[derive(Clone, Debug, PartialEq)]
++pub(crate) struct Feet {
++    pub scope: String,
++    pub size: String,
++    pub levels: Vec<(String, f64)>,
++    /// Runs of it with no length yet.
++    pub without: usize,
++}
++
++impl Feet {
++    /// Under the rows: "By size: Piping, installed: Copper, type L, 3/4 in: First floor 18 LF, Second floor 12 LF; 30 LF in all".
++    pub(super) fn said(&self) -> String {
++        let each: Vec<String> = self.levels.iter().map(|(level, x)| format!("{} {} LF", if level.is_empty() { "on no level" } else { level }, feet(*x))).collect();
++        let without = if self.without > 0 { format!("; {} more with no length yet", self.without) } else { String::new() };
++        format!("By size: {}: {}: {}; {} LF in all{without}", self.scope, self.size, if each.is_empty() { "no length yet".to_string() } else { each.join(", ") }, feet(self.levels.iter().map(|l| l.1).sum()))
++    }
++
++    pub(super) fn add(all: &mut Vec<Feet>, scope: &str, size: &str, level: &str, quantity: Option<f64>) {
++        let at = all.iter().position(|f| f.scope == scope && f.size == size).unwrap_or_else(|| {
++            all.push(Feet { scope: scope.into(), size: size.into(), levels: Vec::new(), without: 0 });
++            all.len() - 1
++        });
++        let f = &mut all[at];
++        match (quantity, f.levels.iter_mut().find(|l| l.0 == level)) {
++            (None, _) => f.without += 1,
++            (Some(x), Some(l)) => l.1 += x,
++            (Some(x), None) => f.levels.push((level.into(), x)),
++        }
++    }
++}
++
++/// Feet as they are read under a list: to the hundredth.
++pub(crate) fn feet(x: f64) -> String {
++    view::num((x * 100.0).round() / 100.0)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_piece_is_bought_at_the_next_even_foot_from_eight() {
++        for (feet, bought) in [(2.0, 8.0), (8.0, 8.0), (8.01, 10.0), (11.9, 12.0), (12.0000001, 12.0), (18.5, 20.0), (20.0, 20.0)] {
++            assert_eq!(stock(feet), bought, "{feet} ft");
++        }
++    }
++
++    #[test]
++    fn a_size_is_read_as_it_is_written_and_never_guessed() {
++        assert_eq!(section("Headers, two 2x10").as_deref(), Some("2x10"));
++        assert_eq!(section("Headers, two plies"), None);
++        assert_eq!(thickness("Plywood, 23/32 in").as_deref(), Some("23/32 in"));
++        assert_eq!(thickness("Foam board, 1 1/2 in").as_deref(), Some("1 1/2 in"));
++        assert_eq!(thickness("Subfloor"), None);
++        assert_eq!(sheet_size("a 4 ft by 8 ft sheet").as_deref(), Some("4x8"));
++        assert_eq!(sheet_size("OSB, 7/16 in, 4x9").as_deref(), Some("4x9"));
++        assert_eq!(sheet_size("a sheet"), None);
++        assert!(treated("Sill plate, treated, 2x6") && !treated("Sill, 2x6"));
++        assert!(says("Duct 16 in × 8 in, assumed", "16 x 8 in") && says("Round duct, 6 in", "6 in") && says("Pipe 3/4 in round", "3/4 in"));
++        assert!(!says("Pipe 1 3/4 in", "3/4 in") && !says("Trunk", "12 x 8 in") && !says("Duct 16 in", "6 in"));
++        assert_eq!(as_scheduled(2.0 + 8.0 / 12.0), "2'-8\"");
++    }
++}
+diff --git a/crates/world/src/names_out.rs b/crates/world/src/names_out.rs
+index 2e0af4f..cda32d5 100644
+--- a/crates/world/src/names_out.rs
++++ b/crates/world/src/names_out.rs
+@@ -226,13 +226,34 @@ fn is_sized(l: &SheetLine) -> bool {
+         && !["hardware", "lockset", "hinge", "closer"].iter().any(|w| words.contains(w))
+ }
+ 
+-/// The rows of the yard's sheet as they go out: `yard_rows`, with windows and doors a row for each size.
++/// A window or a door as a yard's row has it: its size as a schedule writes it (`3'-0" x 5'-0"`); then a window's type, by its
++/// name, or a door's hand or how it opens (`hands`: `building::hand::said`), its mark taken into the size's.
++fn sized_as(job: &mut Job, l: &SheetLine, hands: &HashMap<String, String>) -> Option<(String, Status)> {
++    let (size, status) = opening_size(job, &l.path)?;
++    let size = size.replace("' ", "'-").replace('×', "x");
++    if l.kind == Kind::Door {
++        let Some(hand) = hands.get(&l.path) else { return Some((size, status)) };
++        return Some(match hand.strip_suffix(" (Assumed)") {
++            Some(hand) => (format!("{size}, {hand}"), status.max(Status::Assumed)),
++            None => (format!("{size}, {hand}"), status),
++        });
++    }
++    let type_name = job.find(&l.path).and_then(|e| job.world.get::<Opening>(e)?.type_name.value.clone());
++    let name = type_name.and_then(|t| job.find(&t)).and_then(|t| job.world.get::<Node>(t)).map(|n| n.name.replace(';', ","));
++    // "Window 3 ft × 4 ft" is no more than its size.
++    let named = |name: &String| name.to_lowercase().split(|c: char| !c.is_alphabetic()).any(|w| !["", "window", "opening", "ft", "in", "x", "by"].contains(&w));
++    Some((if let (Some(name), true) = (name.filter(named), status != Status::Unknown) { format!("{size}, {name}") } else { size }, status))
++}
++
++/// The rows of the yard's sheet as they go out: `yard_rows`, with windows a row for each size and type, and doors one for each
++/// size, way of opening and hand (contract 469Y).
+ pub(crate) fn yard_rows_by_size<'a>(job: &mut Job, est: &'a Estimate) -> Vec<YardRow<'a>> {
++    let hands = crate::building::hand::said(job);
+     let mut out: Vec<YardRow> = Vec::new();
+     for (what, unit, lines) in yard_rows(est) {
+         let first = out.len();
+         for l in lines {
+-            let size = if is_sized(l) { opening_size(job, &l.path) } else { None };
++            let size = if is_sized(l) { sized_as(job, l, &hands) } else { None };
+             let alike = |r: &YardRow| r.size.as_ref().map(|s| &s.0) == size.as_ref().map(|s| &s.0);
+             match out[first..].iter_mut().find(|r| alike(r)) {
+                 Some(r) => {
+diff --git a/crates/world/src/page.rs b/crates/world/src/page.rs
+index 656af76..f5f70d6 100644
+--- a/crates/world/src/page.rs
++++ b/crates/world/src/page.rs
+@@ -19,7 +19,7 @@ use std::fmt::Write as _;
+ 
+ use crate::building::{forms, placements, Discipline, Placement, Shape};
+ 
+-use crate::export::{lens_out_for, read_ref, things_sure, Lens, Out, OutSheet};
++use crate::export::{by_size, laid_out_by_size, lens_out_for, read_ref, things_sure, Lens, Out, OutSheet};
+ use crate::names_out::Names;
+ use crate::owner::Row;
+ use crate::value::Status;
+@@ -239,13 +239,15 @@ fn architect(job: &mut Job, set: &mut Set) {
+ 
+ /// The yard: the rows of its sheet.
+ fn supplier(job: &mut Job, set: &mut Set) -> Result<(), String> {
+-    let sheets = lens_out_for(job, Lens::Supplier, None, None)?;
+-    let sheet = Read::of(&sheets[0]);
++    let laid = laid_out_by_size(job, Lens::Supplier, None, None, false)?;
++    let sheet = Read::of(&laid.sheets[0]);
+     set.open("To quote", "quote");
+     set.count(sheet.rows.iter().map(|r| sheet.sure(r)));
+     set.none_yet(sheet.rows.len());
+-    for r in &sheet.rows {
+-        let cells = Cells { what: sheet.said(r, "What to quote"), figure: sheet.quantity(r, "Quantity", "Unit"), sure: sheet.sure(r), note: quoted(&sheet.said(r, "Note"), sheet.said(r, "Quantity") != "no quantity"), ..Cells::default() };
++    // The size a row is of stands in its name (contract 469Y); on the sheet, which is read back by the name, it leads the Note.
++    for (r, size) in sheet.rows.iter().zip(&laid.sizes) {
++        let what = [Some(sheet.said(r, "What to quote")), size.clone()].into_iter().flatten().collect::<Vec<_>>().join(", ");
++        let cells = Cells { what, figure: sheet.quantity(r, "Quantity", "Unit"), sure: sheet.sure(r), note: quoted(&sheet.said(r, "Note"), sheet.said(r, "Quantity") != "no quantity"), ..Cells::default() };
+         set.row("quote", "", &cells);
+     }
+     sheet.under(set);
+@@ -257,10 +259,10 @@ fn supplier(job: &mut Job, set: &mut Set) -> Result<(), String> {
+ /// The subcontractor: the rows of the bid request, under each division and each kind of work.
+ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Result<(), String> {
+     let cut = division.map(|d| d.number().to_string());
+-    let sheets = lens_out_for(job, Lens::Subcontractor, cut.as_deref(), None)?;
++    let laid = laid_out_by_size(job, Lens::Subcontractor, cut.as_deref(), None, false)?;
+     // A Ref has the thing's number (call 464 part D); the house on the page finds it by its place in the job.
+     let names = Names::of(job);
+-    let sheet = Read::of(&sheets[0]);
++    let sheet = Read::of(&laid.sheets[0]);
+     set.open("Scope", "scope");
+     set.count_and_verify(sheet.rows.iter().map(|r| sheet.sure(r)), sheet.rows.iter().filter(|r| crate::export::carries_to_verify(&sheet.said(r, "Note"))).count());
+     set.none_yet(sheet.rows.len());
+@@ -268,26 +270,43 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
+     if division.is_some() {
+         set.work = sheet.rows.iter().filter_map(|r| read_ref(&sheet.said(r, "Ref")).map(|(on, _)| names.path(&on))).collect();
+     }
+-    // A thing is named with its level (call 482 point 6).
+-    let storeys = crate::building::storeys_of(job);
+-    let levels: HashMap<String, String> = view::elements(job).into_iter().filter(|e| e.kind == Kind::Storey).map(|e| (e.path, e.name)).collect();
+-    let by_division = grouped(&sheet.rows, |r| sheet.said(r, "Division"));
++    // Plumbing stands apart from HVAC, and rough carpentry from finish; a run's rows are together by its size and its level
++    // (contract 469Y). A row names its thing with its level (call 482 point 6).
++    let on = |r: &[Out]| read_ref(&sheet.said(r, "Ref")).map(|(on, _)| names.path(&on)).unwrap_or_default();
++    let trades: HashMap<String, Option<&str>> = sheet.rows.iter().map(|r| (sheet.said(r, "Ref"), trade_in(job, &on(r), &sheet.said(r, "Division"), &sheet.said(r, "Scope")))).collect();
++    let by_division = grouped(&sheet.rows, |r| match (sheet.said(r, "Division"), trades.get(&sheet.said(r, "Ref")).copied().flatten()) {
++        (division, Some(trade)) => format!("{division}: {trade}"),
++        (division, None) => division,
++    });
++    let run = |r: &[Out]| {
++        let size = sheet.said(r, "Size");
++        (!size.is_empty()).then(|| (sheet.said(r, "Scope"), size, sheet.said(r, "Level")))
++    };
+     for (title, rows) in &by_division {
+         if by_division.len() > 1 {
+             set.heading(if title.is_empty() { "No division" } else { title });
+         }
+-        for (scope, rows) in grouped(rows, |r| sheet.said(r, "Scope")) {
+-            set.fold(&scope, &view::so_many(rows.len(), "place"), sheet.rows.len() <= 12, rows.iter().map(|r| sheet.sure(r)));
++        // A scope's sizes stand together, and a size's levels.
++        let first = |of: &dyn Fn(&[Out]) -> bool| rows.iter().position(|r| of(r)).unwrap_or(rows.len());
++        let mut rows = rows.clone();
++        rows.sort_by_cached_key(|r| {
++            let (scope, size) = (sheet.said(r, "Scope"), run(r).map(|k| k.1));
++            (first(&|q| sheet.said(q, "Scope") == scope), first(&|q| sheet.said(q, "Scope") == scope && run(q).map(|k| k.1) == size))
++        });
++        for (title, rows) in grouped(&rows, |r| run(r).map_or_else(|| sheet.said(r, "Scope"), |(scope, size, level)| [scope, size, level].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", "))) {
++            // The feet of a size on a level, as the sheet's own sums under its rows have them.
++            let feet = run(rows[0]).and_then(|(scope, size, level)| laid.feet.iter().find(|f| f.scope == scope && f.size == size)?.levels.iter().find(|l| l.0 == level).map(|l| l.1));
++            let many = [Some(view::so_many(rows.len(), "place")), feet.map(|x| format!("{} LF", by_size::feet(x)))].into_iter().flatten().collect::<Vec<_>>().join(", ");
++            set.fold(&title, &many, sheet.rows.len() <= 12, rows.iter().map(|r| sheet.sure(r)));
+             for r in rows {
+                 let reference = sheet.said(r, "Ref");
+                 let work = sheet.said(r, "Work");
+-                let mut place = sheet.said(r, "Where");
+-                if let Some(level) = read_ref(&reference).and_then(|(on, _)| storeys.get(&names.path(&on)).and_then(|s| levels.get(s))).filter(|l| !place.ends_with(l.as_str())) {
+-                    place = format!("{place}, {level}");
+-                }
+                 let cells = Cells {
+-                    what: scope.clone(),
+-                    place,
++                    what: sheet.said(r, "Scope"),
++                    place: match (sheet.said(r, "Where"), sheet.said(r, "Level")) {
++                        (place, level) if place.ends_with(&level) => place,
++                        (place, level) => format!("{place}, {level}"),
++                    },
+                     figure: sheet.quantity(r, "Quantity", "Unit"),
+                     sure: sheet.sure(r),
+                     note: quoted(&sheet.said(r, "Note"), false),
+@@ -545,32 +564,59 @@ fn quoted(note: &str, has_quantity: bool) -> String {
+         if let Some((n, _)) = p.split_once(" of its lines ") {
+             return has_quantity.then(|| format!("{n} {} not in this quantity", if n == "1" { "line" } else { "lines" }));
+         }
+-        (p.starts_with("includes ") || p.starts_with("all of it on ") || p.ends_with(" worked out")).then(|| p.to_string())
++        (p.starts_with("includes ") || p.starts_with("all of it on ") || p.ends_with(" worked out") || by_size::is_of_the_size(p)).then(|| p.to_string())
+     });
+     said.chain(to_verify.map(str::to_string)).collect::<Vec<_>>().join("; ")
+ }
+ 
+-/// What of a sub's trade is drawn and has nothing priced on it (call 482 point 7). The trade is its system's; with no
+-/// system, what it is drawn as.
++/// Which trade a thing is of: its system's; with no system, what it is drawn as.
++fn discipline_of(job: &mut Job, path: &str) -> Option<Discipline> {
++    let e = job.find(path)?;
++    let (kind, name) = (*job.world.get::<Kind>(e)?, job.world.get::<Node>(e)?.name.clone());
++    let system = job.world.get::<crate::building::InSystem>(e).and_then(|s| s.0.value.clone());
++    match system.and_then(|s| job.find(&s)).and_then(|s| job.world.get::<SystemInfo>(s)).map_or(kind.discipline(), |s| s.discipline) {
++        d @ (Discipline::Plumbing | Discipline::Mechanical | Discipline::Electrical) => Some(d),
++        // On no system: by what it is drawn as, which its name says.
++        _ => match forms::form_of(&name)? {
++            forms::Form::Wc | forms::Form::Washbasin | forms::Form::Bathtub | forms::Form::Sink | forms::Form::Tank => Some(Discipline::Plumbing),
++            forms::Form::OutdoorUnit | forms::Form::AirHandler => Some(Discipline::Mechanical),
++            forms::Form::Panelboard | forms::Form::Receptacle | forms::Form::Switch | forms::Form::CeilingLight | forms::Form::RecessedLight => Some(Discipline::Electrical),
++            _ => None,
++        },
++    }
++}
++
++/// The trade within a division that two subs share: plumbing or HVAC, rough or finish carpentry; None where the job does not tell.
++fn trade_in(job: &mut Job, path: &str, division: &str, scope: &str) -> Option<&'static str> {
++    match division.split(' ').next()? {
++        // A fitting on no system may be a duct's or a pipe's.
++        "15" if job.find(path).is_some_and(|e| job.world.get::<Kind>(e) == Some(&Kind::Fitting) && job.world.get::<crate::building::InSystem>(e).is_none()) => None,
++        "15" => match discipline_of(job, path)? {
++            Discipline::Plumbing => Some("Plumbing"),
++            Discipline::Mechanical => Some("HVAC"),
++            _ => None,
++        },
++        "6" => {
++            const FINISH: [&str; 16] = ["trim", "base", "baseboard", "casing", "cabinet", "countertop", "shelving", "shelf", "mantel", "handrail", "wainscot", "crown", "molding", "millwork", "paneling", "finish"];
++            const ROUGH: [&str; 20] = ["frame", "framing", "stud", "plate", "header", "sill", "joist", "rafter", "sheathe", "sheathing", "subfloor", "underlayment", "rough", "truss", "beam", "post", "blocking", "hanger", "plywood", "deck"];
++            let words: Vec<String> = scope.to_lowercase().split(|c: char| !c.is_alphabetic()).map(|w| w.trim_end_matches('s').to_string()).collect();
++            let any = |of: &[&str]| words.iter().any(|w| of.iter().any(|o| o.trim_end_matches('s') == w));
++            if any(&FINISH) { Some("Finish carpentry") } else if any(&ROUGH) { Some("Rough carpentry") } else { None }
++        }
++        _ => None,
++    }
++}
++
++/// What of a sub's trade is drawn and has nothing priced on it (call 482 point 7).
+ fn drawn_unlisted(job: &mut Job, division: Division, set: &mut Set) {
+     if !matches!(division, Division::Mechanical | Division::Electrical) {
+         return;
+     }
+     let bare: Vec<String> = view::not_priced_things(job).into_iter().filter_map(|(e, _)| job.world.get::<Node>(e).map(|n| n.path.clone())).collect();
+-    let of_trade = |job: &mut Job, path: &str| -> Option<Division> {
+-        let e = job.find(path)?;
+-        let (kind, name) = (*job.world.get::<Kind>(e)?, job.world.get::<Node>(e)?.name.clone());
+-        let system = job.world.get::<crate::building::InSystem>(e).and_then(|s| s.0.value.clone());
+-        match system.and_then(|s| job.find(&s)).and_then(|s| job.world.get::<SystemInfo>(s)).map_or(kind.discipline(), |s| s.discipline) {
+-            Discipline::Plumbing | Discipline::Mechanical => Some(Division::Mechanical),
+-            Discipline::Electrical => Some(Division::Electrical),
+-            // On no system: by what it is drawn as, which its name says.
+-            _ => match forms::form_of(&name)? {
+-                forms::Form::Wc | forms::Form::Washbasin | forms::Form::Bathtub | forms::Form::Sink | forms::Form::Tank | forms::Form::OutdoorUnit | forms::Form::AirHandler => Some(Division::Mechanical),
+-                forms::Form::Panelboard | forms::Form::Receptacle | forms::Form::Switch | forms::Form::CeilingLight | forms::Form::RecessedLight => Some(Division::Electrical),
+-                _ => None,
+-            },
+-        }
++    let of_trade = |job: &mut Job, path: &str| match discipline_of(job, path)? {
++        Discipline::Plumbing | Discipline::Mechanical => Some(Division::Mechanical),
++        Discipline::Electrical => Some(Division::Electrical),
++        _ => None,
+     };
+     let storeys = crate::building::storeys_of(job);
+     let elements = view::elements(job);
+diff --git a/crates/world/tests/call410.rs b/crates/world/tests/call410.rs
+index c33f185..d74ecea 100644
+--- a/crates/world/tests/call410.rs
++++ b/crates/world/tests/call410.rs
+@@ -24,9 +24,26 @@ fn quote() -> Entered<'static> {
+     Entered { status: Status::Assumed, source: "made-up quote" }
+ }
+ 
++/// The sheet as a yard had it before contract 469Y: the studs and rafters that now stand a row a size, on one row again
++/// with their pieces added up and no size said. The new sheet's own way back is demos/yard.sh, y31.
++fn one_row_each(sheet: Vec<Vec<String>>) -> Vec<Vec<String>> {
++    let mut out: Vec<Vec<String>> = Vec::new();
++    for mut r in sheet {
++        if r.len() > 4 && (r[0].starts_with("Stud, ") || r[0].starts_with("Rafter, ")) {
++            if let Some(had) = out.iter_mut().find(|h| h.first() == r.first()) {
++                had[1] = (had[1].parse::<f64>().unwrap() + r[1].parse::<f64>().unwrap()).to_string();
++                continue;
++            }
++            r[4] = String::new();
++        }
++        out.push(r);
++    }
++    out
++}
++
+ /// The supplier's sheet as a CSV file has it: rows of words.
+ fn to_quote(job: &mut Job) -> Vec<Vec<String>> {
+-    export::values(&export::lens_out(job, Lens::Supplier))
++    one_row_each(export::values(&export::lens_out(job, Lens::Supplier)))
+ }
+ 
+ fn heading_row(sheet: &[Vec<String>]) -> usize {
+@@ -358,23 +375,24 @@ fn u17_a_price_with_none_before_it_is_said() {
+     assert!(price_notes(&b).is_empty(), "{:?}", b.notes);
+ }
+ 
++// On a material with one row: since contract 469Y the studs have three, and a changed quantity is said where a name has one.
+ #[test]
+ fn u18_a_quantity_the_yard_changed_is_said_and_the_price_taken() {
+     let mut job = sample::house_assembled();
+     let before = material(&mut job);
+-    let mut sheet = typed_in(to_quote(&mut job), &[("Stud, 2x6", "7.00")]);
++    let mut sheet = typed_in(to_quote(&mut job), &[("Wall sheathing", "22.00")]);
+     let h = heading_row(&sheet);
+     let q = sheet[h].iter().position(|c| c == "Quantity").unwrap();
+-    for row in sheet.iter_mut().skip(h + 1).filter(|r| r.first().map(String::as_str) == Some("Stud, 2x6")) {
+-        row[q] = "400".into();
++    for row in sheet.iter_mut().skip(h + 1).filter(|r| r.first().map(String::as_str) == Some("Wall sheathing")) {
++        row[q] = "100".into();
+     }
+     let b = bring(&mut job, &sheet, None, known());
+-    assert_eq!(b.done, ["Stud, 2x6: $6.85/EA becomes $7.00/EA"]);
+-    assert_eq!(price_notes(&b), ["Stud, 2x6: the sheet says 400 EA; the job has 389 EA: the quantity is the job's; the price is taken"]);
+-    // 389 x $0.15, not 400 x $0.15; the yard's sheet written again says 389.
+-    assert!(near(material(&mut job) - before, 58.35), "{}", material(&mut job));
++    assert_eq!(b.done, ["Wall sheathing: $21.40/sheet becomes $22.00/sheet"]);
++    assert_eq!(price_notes(&b), ["Wall sheathing: the sheet says 100 sheet; the job has 87 sheet: the quantity is the job's; the price is taken"]);
++    // 86.0346 sheets x $0.60 = $51.62, not 100 x $0.60; the yard's sheet written again says 87.
++    assert!(near(material(&mut job) - before, 51.62), "{}", material(&mut job));
+     let again = to_quote(&mut job);
+-    assert!(again.iter().any(|r| r.len() > 2 && r[0] == "Stud, 2x6" && r[1] == "389" && r[2] == "EA"), "{again:?}");
++    assert!(again.iter().any(|r| r.len() > 2 && r[0] == "Wall sheathing" && r[1] == "87" && r[2] == "sheet"), "{again:?}");
+ }
+ 
+ #[test]
+diff --git a/crates/world/tests/call410y4.rs b/crates/world/tests/call410y4.rs
+index b8bcf10..c60af23 100644
+--- a/crates/world/tests/call410y4.rs
++++ b/crates/world/tests/call410y4.rs
+@@ -19,8 +19,25 @@ fn known() -> Entered<'static> {
+     Entered { status: Status::Known, source: "a yard's prices on our sheet (made up)" }
+ }
+ 
++/// The sheet as a yard had it before contract 469Y: the studs and rafters that now stand a row a size, on one row again
++/// with their pieces added up and no size said. The new sheet's own way back is demos/yard.sh, y31.
++fn one_row_each(sheet: Vec<Vec<String>>) -> Vec<Vec<String>> {
++    let mut out: Vec<Vec<String>> = Vec::new();
++    for mut r in sheet {
++        if r.len() > 4 && (r[0].starts_with("Stud, ") || r[0].starts_with("Rafter, ")) {
++            if let Some(had) = out.iter_mut().find(|h| h.first() == r.first()) {
++                had[1] = (had[1].parse::<f64>().unwrap() + r[1].parse::<f64>().unwrap()).to_string();
++                continue;
++            }
++            r[4] = String::new();
++        }
++        out.push(r);
++    }
++    out
++}
++
+ fn to_quote(job: &mut Job) -> Vec<Vec<String>> {
+-    export::values(&export::lens_out(job, Lens::Supplier))
++    one_row_each(export::values(&export::lens_out(job, Lens::Supplier)))
+ }
+ 
+ fn heading_row(sheet: &[Vec<String>]) -> usize {
+diff --git a/crates/world/tests/call411.rs b/crates/world/tests/call411.rs
+index 5bfcf76..29df7d1 100644
+--- a/crates/world/tests/call411.rs
++++ b/crates/world/tests/call411.rs
+@@ -116,13 +116,14 @@ fn y12_the_yards_columns_and_its_second_row() {
+     let body: Vec<&Vec<String>> = sheet.iter().skip(h + 1).take_while(|r| !r.is_empty()).collect();
+     // 59 with contract 410C: nine materials more, the steel ridge beam off the sample.
+     // Since call 464 part D by size: the windows are 6 rows and the interior doors 2, 59 - 2 + 8 = 65.
+-    assert_eq!(body.len(), 65);
++    // Since contract 469Y the 2x6 studs are 3 rows, the 2x4 2 and the 2x8 rafters 6: 65 + 2 + 1 + 5 = 73.
++    assert_eq!(body.len(), 73);
+     assert!(body.iter().all(|r| r.len() == 6 && r[5].is_empty()), "{body:?}");
+     let book = export::lens_out(&mut job, Lens::Supplier);
+     assert_eq!(book[0].widths.len(), 6);
+     // The subcontractor's sheet keeps its own columns, Work among them.
+     let sub = export::values(&export::lens_out(&mut job, Lens::Subcontractor));
+-    assert!(sub.iter().any(|r| r == &["Ref", "Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Unit price", "Amount", "Work", "Division", "System"]), "{sub:?}");
++    assert!(sub.iter().any(|r| r == &["Ref", "Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Unit price", "Amount", "Work", "Division", "System", "Level", "Size"]), "{sub:?}");
+ }
+ 
+ #[test]
+@@ -132,14 +133,14 @@ fn y13_a_row_sold_whole_is_the_whole_number_to_buy_and_says_what_it_was_rounded_
+     assert_eq!(qun(&sheet, "Weather barrier"), three("3", "roll", "includes 10 % waste; 2.8006 roll worked out"));
+     assert_eq!(qun(&sheet, "Underlayment"), three("2", "roll", "includes 10 % waste; 1.5496 roll worked out"));
+     // Contract 452B2: 1,120 x 1.05 / 32 = 36.75 sheets of subfloor (35 whole ones with no waste).
+-    assert_eq!(qun(&sheet, "Subfloor"), three("37", "sheet", "includes 5 % waste; 36.75 sheet worked out"));
++    assert_eq!(qun(&sheet, "Subfloor"), three("37", "sheet", "4x8, thickness not said; includes 5 % waste; 36.75 sheet worked out"));
+     assert_eq!(qun(&sheet, "Vapor barrier"), three("1", "roll", "0.381 roll worked out"));
+     assert_eq!(qun(&sheet, "Paint"), three("33", "gal", "32.2692 gal worked out"));
+     // A unit of measure is left as worked out; a total whole already is not touched and gets no note.
+-    assert_eq!(qun(&sheet, "Header"), three("198.36", "LF", ""));
++    assert_eq!(qun(&sheet, "Header"), three("198.36", "LF", "size not said, 8 ft; 52 pieces"));
+     // Ready-mix by the whole yard since contract 411D (call 423 point 3).
+     assert_eq!(qun(&sheet, "Concrete"), three("25", "CY", "includes 5 % waste; 24.6816 CY worked out"));
+-    assert_eq!(qun(&sheet, "Stud, 2x6"), three("389", "EA", "includes 10 % waste"));
++    assert_eq!(qun(&sheet, "Stud, 2x6"), three("10", "EA", "8'-0\" wall; includes 10 % waste"));
+     // The four, and contract 410C's compound, primer, thinset and grout, and since contract 411D the gypsum board, the
+     // wall and roof sheathing, the paper, the tape and the concrete (the subfloor is whole already): 14 rows rounded.
+     let h = heading_row(&sheet);
+@@ -180,7 +181,7 @@ fn y14_the_work_columns_words_begin_the_note() {
+     // With its 10 % waste (contract 452B2) 180 x 1.10 / 900 = 0.22 roll a wall, 0.44 (0.2 and 0.4 with none).
+     assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "includes 0.22 roll on work existing to remain; includes 10 % waste; 0.44 roll worked out"));
+     assert_eq!(qun(&sheet, "Paint"), three("2", "gal", "includes 0.9 gal on work existing to remain; 1.8 gal worked out"));
+-    assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "includes 18 EA on work existing to remain; includes 10 % waste"));
++    assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "9'-0\" wall; includes 18 EA on work existing to remain; includes 10 % waste"));
+     assert_eq!(qun(&sheet, "Brick ties and flashing"), three("180", "SF", "all of it on work existing to remain"));
+     // 180 SF x 1.10 = 198 SF (contract 452B2).
+     assert_eq!(qun(&sheet, "Lap siding"), three("198", "SF", "includes 10 % waste"));
+@@ -236,16 +237,16 @@ fn y17_work_not_new_is_said_with_its_quantity() {
+     let k = || Entered { status: Status::Known, source: "made-up" };
+     ed::mark(&mut job, std::slice::from_ref(&two), WorkStatus::Existing, ed::ItsLines::Keep, k()).unwrap();
+     let sheet = to_quote(&mut job);
+-    assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "includes 18 EA on work existing to remain; includes 10 % waste"));
+-    assert_eq!(qun(&sheet, "Plate, 2x6"), three("10", "piece", "includes 5 piece on work existing to remain; includes 10 % waste"));
++    assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "9'-0\" wall; includes 18 EA on work existing to remain; includes 10 % waste"));
++    assert_eq!(qun(&sheet, "Plate, 2x6"), three("10", "piece", "16 ft; includes 5 piece on work existing to remain; includes 10 % waste"));
+     // Sheets worked exact on the line since contract 411D: 180 x 1.05 / 32 = 5.9063 sheet a wall, 11.8126, 12 to buy (5.625 and
+     // 11.25 before the 5 % waste of contract 452B2); the board
+     // 180 x 1.10 / 32 = 6.1875 a wall, 12.375, 13 to buy.
+-    assert_eq!(qun(&sheet, "Wall sheathing"), three("12", "sheet", "includes 5.9063 sheet on work existing to remain; includes 5 % waste; 11.8126 sheet worked out"));
++    assert_eq!(qun(&sheet, "Wall sheathing"), three("12", "sheet", "4x8, thickness not said; includes 5.9063 sheet on work existing to remain; includes 5 % waste; 11.8126 sheet worked out"));
+     // With its 10 % waste (contract 452B2) 180 x 1.10 / 900 = 0.22 roll a wall, 0.44 (0.2 and 0.4 with none).
+     assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "includes 0.22 roll on work existing to remain; includes 10 % waste; 0.44 roll worked out"));
+     assert_eq!(qun(&sheet, "Batt insulation"), three("360", "SF", "includes 180 SF on work existing to remain"));
+-    assert_eq!(qun(&sheet, "Gypsum board"), three("13", "sheet", "includes 6.1875 sheet on work existing to remain; includes 10 % waste; 12.375 sheet worked out"));
++    assert_eq!(qun(&sheet, "Gypsum board"), three("13", "sheet", "4x8, thickness not said; includes 6.1875 sheet on work existing to remain; includes 10 % waste; 12.375 sheet worked out"));
+     assert_eq!(qun(&sheet, "Paint"), three("2", "gal", "includes 0.9 gal on work existing to remain; 1.8 gal worked out"));
+     assert_eq!(qun(&sheet, "Brick ties and flashing"), three("180", "SF", "all of it on work existing to remain"));
+     // 180 SF x 1.10 = 198 SF (contract 452B2).
+@@ -253,7 +254,7 @@ fn y17_work_not_new_is_said_with_its_quantity() {
+     // A second mark: the other wall to demolish. No quantity moves.
+     ed::mark(&mut job, &[one], WorkStatus::Demolish, ed::ItsLines::Keep, k()).unwrap();
+     let sheet = to_quote(&mut job);
+-    assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "includes 18 EA on work existing to remain, 18 EA on work to demolish; includes 10 % waste"));
++    assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "9'-0\" wall; includes 18 EA on work existing to remain, 18 EA on work to demolish; includes 10 % waste"));
+     assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "includes 0.22 roll on work existing to remain, 0.22 roll on work to demolish; includes 10 % waste; 0.44 roll worked out"));
+     // A part of nothing is not written (call 419 point 3): neither wall has an opening, so its header is 0 LF.
+     // And a row of nothing is not asked for: it is named under the list (call 464 part D).
+@@ -275,14 +276,14 @@ fn y18_a_row_quotes_the_lines_that_have_a_quantity_and_names_the_rest() {
+     // office's 6.1855 (179.9414 x 1.10 / 32), and the east wall's two windows marked to demolish with it, so that its
+     // board is its face, 271.25 x 1.10 / 32 = 9.3242 where it was 8.2242 (+1.1): 195.6322, 196 to buy (contract 464F:
+     // the inside faces). The south wall 324.99 x 1.10 / 32 = 11.1715.
+-    assert_eq!(qun(&sheet, "Gypsum board"), three("196", "sheet", &format!("{left}; includes 11.1715 sheet on work existing to remain, 9.3242 sheet on work to demolish; includes 10 % waste; 195.6322 sheet worked out")));
++    assert_eq!(qun(&sheet, "Gypsum board"), three("196", "sheet", &format!("4x8, thickness not said; {left}; includes 11.1715 sheet on work existing to remain, 9.3242 sheet on work to demolish; includes 10 % waste; 195.6322 sheet worked out")));
+     assert_eq!(qun(&sheet, "Paint"), three("29", "gal", &format!("{left}; includes 1.625 gal on work existing to remain, 1.3563 gal on work to demolish; 28.4559 gal worked out")));
+     assert_eq!(qun(&sheet, "Hardwood flooring"), three("1219.292", "SF", &format!("{left}; includes 5 % waste")));
+     assert_eq!(qun(&sheet, "Base and trim"), three("342.675", "LF", &format!("{left}; bath: less 6.3 ft behind 2 things set against the walls")));
+     // How sure is the counted lines', and never Known where a line is left out (call 419 point 1): the board's and the
+-    // paint's lines are Assumed; the floor's and the base's are Known, and their rows read Assumed. The hardwood is the
++    // paint's lines are Assumed (the board's row Unknown since contract 469Y, its thickness not said); the floor's and the base's are Known, and their rows read Assumed. The hardwood is the
+     // five rooms' 1161.2305 SF and the 5 % of waste contract 410C set: 1219.292.
+-    for (name, sure) in [("Gypsum board", "Assumed"), ("Paint", "Assumed"), ("Hardwood flooring", "Assumed"), ("Base and trim", "Assumed")] {
++    for (name, sure) in [("Gypsum board", "Unknown"), ("Paint", "Assumed"), ("Hardwood flooring", "Assumed"), ("Base and trim", "Assumed")] {
+         assert_eq!(cell(&sheet, name, "How sure"), sure, "{name}");
+     }
+     assert!(!sheet.iter().flatten().any(|c| c.contains("()")), "empty brackets");
+diff --git a/crates/world/tests/call411b.rs b/crates/world/tests/call411b.rs
+index 9a56bb0..21a2dfa 100644
+--- a/crates/world/tests/call411b.rs
++++ b/crates/world/tests/call411b.rs
+@@ -177,7 +177,7 @@ fn y21d_a_line_with_waste_says_so_where_it_is_read() {
+     assert_eq!(note(&sheet, "Hardwood flooring"), "includes 5 % waste");
+     assert_eq!(note(&sheet, "Tile flooring"), "includes 10 % waste");
+     // Rounded once on the job since contract 411D: the figure worked out follows the waste.
+-    assert_eq!(note(&sheet, "Gypsum board"), "includes 10 % waste; 221.8487 sheet worked out");
++    assert_eq!(note(&sheet, "Gypsum board"), "4x8, thickness not said; includes 10 % waste; 221.8487 sheet worked out");
+     assert_eq!(note(&sheet, "Concrete"), "includes 5 % waste; 24.6816 CY worked out");
+     assert_eq!(note(&sheet, "Paint"), "32.2692 gal worked out");
+     // No quantity and no dollar moves (the sample's Material since contract 452B2).
+diff --git a/crates/world/tests/call411d.rs b/crates/world/tests/call411d.rs
+index 91d4758..f714965 100644
+--- a/crates/world/tests/call411d.rs
++++ b/crates/world/tests/call411d.rs
+@@ -48,12 +48,12 @@ fn d1_a_walls_gypsum_line_is_a_fraction_and_the_yards_row_is_whole() {
+     assert!((wall.priced.value.unwrap() - 324.99 * 1.1 / 32.0).abs() < 1e-3, "{:?}", wall.priced.value);
+     assert!(near(wall.amount.value.unwrap(), 324.99 * 1.1 / 32.0 * 14.20), "{:?}", wall.amount.value);
+     let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
+-    assert_eq!(yard_row(&sheet, "Gypsum board"), "222|sheet|Assumed|includes 10 % waste; 221.8487 sheet worked out");
++    assert_eq!(yard_row(&sheet, "Gypsum board"), "222|sheet|Unknown|4x8, thickness not said; includes 10 % waste; 221.8487 sheet worked out");
+     // Contract 452B2: 2,622 x 1.05 / 32, wall by wall, 86.0346 sheets of wall sheathing (81.9376, 82 to buy, with no waste), and
+     // 1,120 x 1.05 / 32 = 36.75 of subfloor (35); each Assumed as its waste is.
+-    assert_eq!(yard_row(&sheet, "Wall sheathing"), "87|sheet|Assumed|includes 5 % waste; 86.0346 sheet worked out");
+-    assert_eq!(yard_row(&sheet, "Roof sheathing"), "49|sheet|Assumed|includes 10 % waste; 48.4248 sheet worked out");
+-    assert_eq!(yard_row(&sheet, "Subfloor"), "37|sheet|Assumed|includes 5 % waste; 36.75 sheet worked out");
++    assert_eq!(yard_row(&sheet, "Wall sheathing"), "87|sheet|Unknown|4x8, thickness not said; includes 5 % waste; 86.0346 sheet worked out");
++    assert_eq!(yard_row(&sheet, "Roof sheathing"), "49|sheet|Unknown|4x8, thickness not said; includes 10 % waste; 48.4248 sheet worked out");
++    assert_eq!(yard_row(&sheet, "Subfloor"), "37|sheet|Unknown|4x8, thickness not said; includes 5 % waste; 36.75 sheet worked out");
+ }
+ 
+ #[test]
+@@ -133,7 +133,7 @@ fn d4_cy_is_asked_for_whole_and_lf_sf_and_lb_are_not() {
+     let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
+     assert_eq!(yard_row(&sheet, "Concrete"), "25|CY|Assumed|includes 5 % waste; 24.6816 CY worked out");
+     assert_eq!(yard_row(&sheet, "Gravel base, 4 in"), "14|CY|Known|13.8272 CY worked out");
+-    assert_eq!(yard_row(&sheet, "Header"), "198.36|LF|Known|");
++    assert_eq!(yard_row(&sheet, "Header"), "198.36|LF|Unknown|size not said, 8 ft; 52 pieces");
+     assert_eq!(yard_row(&sheet, "Joint tape"), "10|roll|Assumed|9.5514 roll worked out");
+     assert_eq!(yard_row(&sheet, "Joint compound"), "14|pail|Assumed|13.4815 pail worked out");
+     assert_eq!(yard_row(&sheet, "Board screws"), "17.4251|lb|Assumed|");
+@@ -154,10 +154,10 @@ fn d5_a_note_on_many_lines_is_written_once_with_its_places() {
+     let mut job = sample::house_assembled();
+     let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
+     let note = |name: &str| yard_row(&sheet, name).splitn(4, '|').nth(3).unwrap().to_string();
+-    assert_eq!(note("Rafter, 2x8"), "4 roof planes: 1 piece under 6 in left out; blocking, hangers and doubled members are not in this count");
++    assert_eq!(note("Rafter, 2x8"), "8 ft; 4 roof planes: 1 piece under 6 in left out; blocking, hangers and doubled members are not in this count");
+     assert_eq!(note("Anchor bolt, 1/2 in, with nut and washer"), "4 walls: a count is whole");
+     // One place, as it was.
+-    assert_eq!(note("Joist, 2x10"), "floor: joists usually span the short way: say which way these run; blocking, hangers and doubled members are not in this count");
++    assert_eq!(note("Joist, 2x10"), "over 20 ft: ask the yard; longest 28'-0\"; floor: joists usually span the short way: say which way these run; blocking, hangers and doubled members are not in this count");
+ }
+ 
+ #[test]
+diff --git a/crates/world/tests/call464x.rs b/crates/world/tests/call464x.rs
+index 7373f8d..fa5f7f3 100644
+--- a/crates/world/tests/call464x.rs
++++ b/crates/world/tests/call464x.rs
+@@ -43,8 +43,8 @@ fn priced(job: &mut Job, windows: &[String]) -> Vec<Option<f64>> {
+     windows.iter().map(|w| est.lines.iter().find(|l| l.path == *w).unwrap().amount.value).collect()
+ }
+ 
+-const A: &str = "3' 0\" × 4' 0\"";
+-const B: &str = "6' 0\" × 4' 0\"";
++const A: &str = "3'-0\" x 4'-0\", Window A";
++const B: &str = "6'-0\" x 4'-0\", Window B";
+ 
+ /// Every inside name in a text: letters, a hyphen and four figures or more.
+ fn inside(text: &str) -> bool {
+@@ -73,7 +73,7 @@ fn a_window_goes_to_the_yard_by_its_size_and_comes_back_by_it() {
+     let (mut job, windows) = small();
+     let sheet = quoted(&mut job, &[(A, "410"), (B, "760")]);
+     let rows: Vec<String> = sheet.iter().filter(|r| r.first().is_some_and(|c| c == "Window unit")).map(|r| r[1..5].join("|")).collect();
+-    assert_eq!(rows, [format!("2|EA|Assumed|{A}"), format!("1|EA|Assumed|{B}")]);
++    assert_eq!(rows, [format!("2|EA|Assumed|{A}; 2 of 2 to verify on site"), format!("1|EA|Assumed|{B}; 1 of 1 to verify on site")]);
+     // 410 on each A and 760 on the B: 2 x 410 + 760 = 1,580.
+     let b = tables::prices_in(&mut job, &sheet, None, None, false, Some(QUOTE)).unwrap();
+     assert!(b.not_used.is_empty() && b.held.is_empty(), "{b:?}");
+@@ -107,8 +107,8 @@ fn a_size_the_job_has_none_of_is_not_set_on_another() {
+     let (mut job, windows) = small();
+     let mut sheet = quoted(&mut job, &[(A, "410"), (B, "760")]);
+     // Window B is made 5 ft wide after the sheet went out.
+-    for row in sheet.iter_mut().filter(|r| r.len() > 4 && r[4] == B) {
+-        row[4] = "5' 0\" × 4' 0\"".to_string();
++    for row in sheet.iter_mut().filter(|r| r.len() > 4 && r[4].starts_with(B)) {
++        row[4] = row[4].replace("6'-0\"", "5'-0\"");
+     }
+     let b = tables::prices_in(&mut job, &sheet, None, None, false, Some(QUOTE)).unwrap();
+     assert!(b.not_used.iter().any(|(_, why)| why.contains("the job has none of that size")), "{b:?}");
+diff --git a/crates/world/tests/call482e.rs b/crates/world/tests/call482e.rs
+index 5ce1aec..3e9c88b 100644
+--- a/crates/world/tests/call482e.rs
++++ b/crates/world/tests/call482e.rs
+@@ -32,7 +32,7 @@ fn a_row_to_verify_says_what_is_to_verify_and_keeps_its_lines_mark() {
+     let est = view::estimate(&mut job);
+     for division in ["6", "15", "16"] {
+         let rows = export::values(&export::lens_out_for(&mut job, Lens::Subcontractor, Some(division), None).unwrap());
+-        let body: Vec<&Vec<String>> = rows.iter().filter(|r| r.len() == 12 && r[0] != "Ref").collect();
++        let body: Vec<&Vec<String>> = rows.iter().filter(|r| r.len() == export::BID_HEADINGS.len() && r[0] != "Ref").collect();
+         let mut listed = 0;
+         for r in &body {
+             // A row's Ref is the thing's number since call 464, and no longer its path.
+diff --git a/crates/world/tests/export.rs b/crates/world/tests/export.rs
+index a6eaa90..51db5c0 100644
+--- a/crates/world/tests/export.rs
++++ b/crates/world/tests/export.rs
+@@ -107,7 +107,7 @@ fn the_lenses_are_the_estimates_quantities_with_none_of_our_prices() {
+     // By the thing's number since call 464 part D.
+     let west: u32 = west.rsplit('-').next().unwrap().parse().unwrap();
+     let its_ref = format!("{west} \"Standing seam roofing, by subcontractor\"");
+-    assert_eq!(scope, vec![vec![its_ref.as_str(), "west", "Standing seam roofing, by subcontractor", "251.5576", "SF", "Known", "", "", "", "new work", "7 Thermal and Moisture Protection", ""]]);
++    assert_eq!(scope, vec![vec![its_ref.as_str(), "west", "Standing seam roofing, by subcontractor", "251.5576", "SF", "Known", "", "", "", "new work", "7 Thermal and Moisture Protection", "", "", ""]]);
+     // Not a price, not an amount, not a dollar in either: neither has a column for one,
+     // and no cell of either is a figure of money.
+     for sheet in [supplier, sub] {
+diff --git a/demos/bids.sh b/demos/bids.sh
+index 625fd7f..478c073 100755
+--- a/demos/bids.sh
++++ b/demos/bids.sh
+@@ -103,7 +103,7 @@ assert rows[0] == ["Sample whole house (not a real job): bid request"], rows[0]
+ assert rows[1] == ["Scope and quantities. Price each row, or write one Total. None of our prices or hours are in this list."], rows[1]
+ head = next(i for i, r in enumerate(rows) if r and r[0] == "Ref")
+ h = rows[head]
+-assert h == ["Ref", "Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Unit price", "Amount", "Work", "Division", "System"], h
++assert h == ["Ref", "Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Unit price", "Amount", "Work", "Division", "System", "Level", "Size"], h
+ body = []
+ for r in rows[head + 1:]:
+     if not any(r): break
+@@ -138,7 +138,7 @@ check b1 "$([ $RC = 0 ] && echo yes || echo no)" "$(tail -n 1 <<<"$OUT" | cut -c
+ "$P" export subcontractor "$J" "$T/r-added.csv" --division 9 >/dev/null
+ refs() { python3 -I -c 'import csv,sys
+ for r in csv.reader(open(sys.argv[1])):
+-    if len(r) == 12 and r[0] != "Ref": print(r[0], "|", r[1], "|", r[2])' "$1"; }
++    if len(r) == 14 and r[0] != "Ref": print(r[0], "|", r[1], "|", r[2])' "$1"; }
+ KEPT="$(comm -12 <(refs "$T/r.csv" | sort) <(refs "$T/r-added.csv" | sort) | grep -c .)"
+ check b1r "$([ "$KEPT" = 6 ] && [ "$(refs "$T/r-added.csv" | grep -c .)" = 7 ] && echo yes || echo no)" "a line added to wall 1: $KEPT of 6 Refs as they were, 7 rows; the first is $(refs "$T/r.csv" | sed -n 1p)"
+ cp "$T/clean.json" "$J"
+diff --git a/demos/doorhand.sh b/demos/doorhand.sh
+index cee5e31..f8491ab 100755
+--- a/demos/doorhand.sh
++++ b/demos/doorhand.sh
+@@ -95,7 +95,7 @@ R="$(grep -cE "check: .*[?~](hand|hinge|swing)" "$T/vif.txt")"; check "2 alone"
+ "$P" export supplier "$J" "$T/yard.csv" >/dev/null
+ YARD="$(rows "$T/yard.csv")"
+ N9="$("$P" show "$J" "$D9" | sed -n 1p | sed -E "s/^$D9  (.*)  \[.*/\1/")"
+-R="$(grep "^Street door, prehung" <<<"$YARD")"; check "2 yard" "$(has "$R" "$N9: hand not said")" "$R"
++R="$(grep "^Street door, prehung" <<<"$YARD")"; check "2 yard" "$(has "$R" "3'-0\" x 7'-0\", hand not said")" "$R"
+ 
+ echo "== 3. One fact at a time"
+ cp "$J" "$T/three.json"; J3="$T/three.json"
+@@ -131,7 +131,9 @@ for i in 4 5 6 7; do grep "^Hall door, prehung" <<<"$YARD" | grep -qF "${HANDS[$
+ check "5 yard" "$([ -z "$missing" ] && echo yes || echo no)" "$(grep "^Hall door, prehung" <<<"$YARD")${missing:+; without:$missing}"
+ R="$(grep "^Door casing" <<<"$YARD")"; check "5 casing" "$([ "$(has "$R" "hand")" = no ] && echo yes || echo no)" "a row by the foot says no hand: $R"
+ "$P" export supplier "$T/bare.json" "$T/bare.csv" >/dev/null
+-check "5 quantities" "$(same "$(rows "$T/bare.csv" | cut -d'|' -f1-4,6)" "$(cut -d'|' -f1-4,6 <<<"$YARD")")" "the yard's rows, quantities and units are those of the same plan with no hand said"
++# A row for each hand since contract 469Y: what is bought, its unit and its quantity over its rows.
++bought() { awk -F'|' '/^What to quote/ {on = 1; next} on && NF >= 6 {n[$1 "|" $3] += $2} END {for (k in n) print k "|" n[k]}' | sort; }
++check "5 quantities" "$([ -n "$(bought <<<"$YARD")" ] && same "$(rows "$T/bare.csv" | bought)" "$(bought <<<"$YARD")")" "what the yard is asked for, over its rows, is that of the same plan with no hand said"
+ "$P" export subcontractor "$J" "$T/sub.csv" --division 8 >/dev/null
+ SUB="$(rows "$T/sub.csv")"; missing=""
+ # A row's Ref is the thing's number since call 464 (`19 "..."` for door-0019), and no longer its path.
+diff --git a/demos/drywall.sh b/demos/drywall.sh
+index 625b9c6..7bdfc8b 100755
+--- a/demos/drywall.sh
++++ b/demos/drywall.sh
+@@ -63,7 +63,7 @@ echo
+ echo "== The board is bought whole once, on the yard's sheet (call 439) =="
+ # 8.1469 + 6.6 = 14.7469 sheets worked out: 15 bought.
+ "$P" export supplier "$J" "$T/yard.csv" >/dev/null
+-says "$T/yard.csv" "Gypsum board,15,sheet,Assumed,includes 10 % waste; 14.7469 sheet worked out,"
++says "$T/yard.csv" "Gypsum board,15,sheet,Unknown,\"4x8, thickness not said; includes 10 % waste; 14.7469 sheet worked out\","
+ echo
+ echo "== Two rooms: each one's walls at their faces, less its doors and windows (call 144) =="
+ WEST="$(made "$("$P" room "$J" "$S" "West room" --at "6,8" "${K[@]}")")"
+diff --git a/demos/gable.sh b/demos/gable.sh
+index 8ecd4b5..80d1872 100755
+--- a/demos/gable.sh
++++ b/demos/gable.sh
+@@ -112,7 +112,7 @@ sum "$T/est1.csv" "Weather barrier" "1.00" none
+ sum "$T/est1.csv" "Wall sheathing" "26.86" none
+ "$P" export supplier "$J" "$T/yard1.csv" >/dev/null
+ YARD="$(grep "^Wall sheathing," "$T/yard1.csv" || true)"
+-[ "$YARD" = "Wall sheathing,27,sheet,Assumed,includes 5 % waste; 26.855 sheet worked out," ] || { echo "FAIL: the yard's sheet says of the wall sheathing: $YARD"; exit 1; }
++[ "$YARD" = 'Wall sheathing,27,sheet,Unknown,"4x8, thickness not said; includes 5 % waste; 26.855 sheet worked out",' ] || { echo "FAIL: the yard's sheet says of the wall sheathing: $YARD"; exit 1; }
+ echo "    the yard's sheet: $YARD"
+ echo "  the hanging of the siding is in hours on the sheet, so its quantity is read on the west wall itself (148.5 + 40.21875 = 188.72 SF):"
+ "$P" show "$J" "$WEST" > "$T/show-west2.txt"
+diff --git a/demos/linesure.sh b/demos/linesure.sh
+index 21aff12..73555e6 100755
+--- a/demos/linesure.sh
++++ b/demos/linesure.sh
+@@ -96,6 +96,8 @@ head = next(i for i, r in enumerate(now) if r and r[0] == "Ref")
+ was = [list(r) for r in now]
+ for r in was[head + 1:head + 4]: r[6] = ""
+ was.insert(head + 3, [f'{wall} "Corner bead"', "wall 1", "Corner bead", "0", "EA", "Known", "", "", "", "new work", "9 Finishes", ""])
++# Nor the columns Level and Size, which contract 469Y added.
++for r in was[head:]: del r[12:]
+ left = next(i for i, r in enumerate(was) if r and r[0].startswith("Not in this list: none on the job:"))
+ del was[left - 1:left + 1]
+ was[-1] = ["4 rows are on things still to verify on site"]
+diff --git a/demos/lists.sh b/demos/lists.sh
+index fafb49a..9b68e5a 100755
+--- a/demos/lists.sh
++++ b/demos/lists.sh
+@@ -100,8 +100,8 @@ DUCT="$("$P" run "$J" "$S" duct "$UT" --points "2,4 10,4" --height "8 ft" --syst
+ rows "$T/sub.csv" > "$T/sub.txt"
+ # The face of a wall is its length by 9 ft: 12 x 9 = 108, 16 x 9 = 144, 12 x 9 = 108; the
+ # partition 16 x 9 = 144 SF; the pipe and the duct 8 LF each.
+-says "$T/sub.txt" "Ref|Where|Scope|Quantity|Unit|How sure|Note|Unit price|Amount|Work|Division|System"
+-[ "$(grep -c '|new work|6 Wood and Plastics|$' "$T/sub.txt")" = 3 ] || { echo "FAIL: three new walls' lines are not each new work, Division 6"; cat "$T/sub.txt"; exit 1; }
++says "$T/sub.txt" "Ref|Where|Scope|Quantity|Unit|How sure|Note|Unit price|Amount|Work|Division|System|Level|Size"
++[ "$(grep -c '|new work|6 Wood and Plastics||ground|$' "$T/sub.txt")" = 3 ] || { echo "FAIL: three new walls' lines are not each new work, Division 6"; cat "$T/sub.txt"; exit 1; }
+ echo "    the three walls' lines: new work, 6 Wood and Plastics, on no system"
+ # Contract 482E point 3: a row on a thing still to verify says what is to verify in its Note (blank before); its mark is the estimate's.
+ says "$T/sub.txt" "Demolish partition, haul off|144|SF|Known|to verify on site: Check whether it is bearing and what is in the wall.|||to demolish|2 Site Construction|"
+diff --git a/demos/namesout.sh b/demos/namesout.sh
+index b2d4eba..535aa28 100755
+--- a/demos/namesout.sh
++++ b/demos/namesout.sh
+@@ -114,7 +114,7 @@ check("n5b", not [r for r in asked if r["Quantity"] == "0"] and any("Re-flash th
+ 
+ def of(name):
+     return [(r["Quantity"], r["Note"].split(";")[0], r["How sure"]) for r in quote if r["What to quote"] == name]
+-check("n6", sorted(of("Window unit")) == [("1", "6' 0\" × 4' 0\"", "Assumed"), ("2", "3' 0\" × 4' 0\"", "Assumed")] and of("Entry door, prehung") == [("1", "3' 0\" × 6' 8\"", "Assumed")] and of("Door hardware") == [("1", "door 1: hand not said", "Assumed")], f"Window unit {of('Window unit')}; Entry door {of('Entry door, prehung')}; Door hardware {of('Door hardware')}")
++check("n6", sorted(of("Window unit")) == [("1", "6'-0\" x 4'-0\", Window B", "Assumed"), ("2", "3'-0\" x 4'-0\", Window A", "Assumed")] and of("Entry door, prehung") == [("1", "3'-0\" x 6'-8\", hand not said", "Assumed")] and of("Door hardware") == [("1", "door 1: hand not said", "Assumed")], f"Window unit {of('Window unit')}; Entry door {of('Entry door, prehung')}; Door hardware {of('Door hardware')}")
+ 
+ def back(name, prices, *how):
+     job, sent = f"{T}/{name}.json", f"{T}/{name}.csv"
+@@ -129,7 +129,7 @@ def back(name, prices, *how):
+     run("export", "estimate", job, f"{T}/{name}-est.csv")
+     amounts = {r["Element"]: r["Amount"] for r in under(rows(f"{T}/{name}-est.csv"), "Element") if r["Line"] == "Window unit"}
+     return code, amounts, round(sum(float(x or 0) for x in amounts.values()), 2), out
+-SMALL, LARGE = "3' 0\" × 4' 0\"", "6' 0\" × 4' 0\""
++SMALL, LARGE = "3'-0\" x 4'-0\", Window A", "6'-0\" x 4'-0\", Window B"
+ for name, prices, how, want in [("n7a", {SMALL: "410", LARGE: "760"}, [], (1580.00, "760.00")), ("n7b", {SMALL: "400", LARGE: "400"}, [], (1200.00, "400.00")), ("n7c", {SMALL: "410"}, [], (820.00, "")), ("n7d", {SMALL: "410", LARGE: "760"}, ["--supplier", "North Yard", "--add"], (1580.00, "760.00"))]:
+     code, amounts, total, out = back(name, prices, *how)
+     ok = code == 0 and (total, amounts.get("window 2")) == want and "added, bought by" not in out
+diff --git a/demos/page/check.py b/demos/page/check.py
+index 9f7d51e..4a055ab 100644
+--- a/demos/page/check.py
++++ b/demos/page/check.py
+@@ -275,9 +275,9 @@ def row_for_row(who, which, sheet, fits):
+ def quoted(note):
+     """What of the sheet's Note is the yard's or a sub's (482P): the waste, work not new, what was rounded from."""
+     head, mark, to_verify = note.partition("to verify on site: ")
+-    said = [p for p in head.split("; ") if p.startswith(("includes ", "all of it on ")) or p.endswith(" worked out")]
++    said = [p for p in head.split("; ") if p.startswith(("includes ", "all of it on ", "longest ", "by the foot: ")) or p.endswith((" worked out", " to verify on site")) or re.match(r"\d+ pieces?$", p)]
+     return "; ".join(said + ([mark + to_verify] if mark else []))
+-row_for_row("supplier", "quote", table("supplier", "What to quote"), lambda r, s: r.get("what") == s["What to quote"] and same(r.get("figure", ""), s["Quantity"], s["Unit"]) and r["sure"] == s["How sure"] and r.get("note", "") == quoted(s["Note"]))
++row_for_row("supplier", "quote", table("supplier", "What to quote"), lambda r, s: r.get("what") in (s["What to quote"], "%s, %s" % (s["What to quote"], s["Note"].split("; ")[0])) and same(r.get("figure", ""), s["Quantity"], s["Unit"]) and r["sure"] == s["How sure"] and r.get("note", "") == quoted(s["Note"]))
+ row_for_row("subcontractor", "scope", table("subcontractor", "Ref"), lambda r, s: r["ref"] == s["Ref"] and r.get("what") == s["Scope"] and (r.get("where") == s["Where"] or r.get("where", "").startswith(s["Where"] + ", ")) and same(r.get("figure", ""), s["Quantity"], s["Unit"]) and r["sure"] == s["How sure"] and r.get("note", "") == quoted(s["Note"]))
+ row_for_row("pm", "line", table("pm", "Element"), lambda r, s: r.get("where") == s["Element"] and r.get("what") == s["Line"] and same(r.get("figure", ""), s["Amount"]) and (not s["Hours"] or same(r.get("hours", ""), s["Hours"], "hr")) and r["sure"] == s["How sure"])
+ budget = [dict(zip(("n", "a"), (x[0], x[1]))) for x in csv.reader(open(T + "/h-pm.csv", newline="")) if len(x) == 5 and re.match(r"^\d+\.\d\d$", x[1] or "") and x[4] in ("Known", "Assumed")]
+diff --git a/demos/samplejob.sh b/demos/samplejob.sh
+index 4af4160..71d001e 100755
+--- a/demos/samplejob.sh
++++ b/demos/samplejob.sh
+@@ -244,7 +244,7 @@ grep -qF "(off)" <<<"$EQ" && OK=no
+ # The yard's sheet: what is sold whole bought whole on the job's total, its figure in the Note; the rest as worked out.
+ yard() { local r n; r="$(row "$1")"; n="$(grep -E "^$1\|" <<<"$BODY" | cut -d'|' -f5)"; echo "$r|${n%%;*}"; }
+ YS="$(for m in "Joint compound" "Joint tape" "Board screws" "Primer" "Thinset mortar" "Grout" "Underlayment paper" "Ridge board, 2x10" "Hip rafter, 2x10" "Concrete, 4 in slab"; do yard "$m"; done | paste -sd';')"
+-YW='Joint compound|14|pail|13.4815 pail worked out;Joint tape|10|roll|9.5514 roll worked out;Board screws|17.4251|lb|;Primer|19|gal|18.4394 gal worked out;Thinset mortar|2|bag|1.8826 bag worked out;Grout|1|bag|0.9041 bag worked out;Underlayment paper|4|roll|3.9117 roll worked out;Ridge board, 2x10|12|LF|;Hip rafter, 2x10|90|LF|;Concrete, 4 in slab|15|CY|includes 5 % waste'
++YW='Joint compound|14|pail|13.4815 pail worked out;Joint tape|10|roll|9.5514 roll worked out;Board screws|17.4251|lb|;Primer|19|gal|18.4394 gal worked out;Thinset mortar|2|bag|1.8826 bag worked out;Grout|1|bag|0.9041 bag worked out;Underlayment paper|4|roll|3.9117 roll worked out;Ridge board, 2x10|12|LF|12 ft;Hip rafter, 2x10|90|LF|over 20 ft: ask the yard;Concrete, 4 in slab|15|CY|includes 5 % waste'
+ [ "$YS" = "$YW" ] || OK=no
+ check s13 "$OK" "the ridge (ridge-0085):$S_R steel beam lines $STEEL (by hand \$30.00, \$174.00, none); a hip (hip-0081):$S_H hip rafter lines $HIPS (by hand \$56.25, \$288.00, 4); with waste:$S_W $WQ (by hand 645.4547 SF \$5,034.55, paper 1.2294 roll \$71.31; 58.8930 SF \$376.92, thinset \$15.12, grout \$6.66; 14.5185 CY \$2,395.55, exact on the line since contract 410D); the east wall:$S_E $EQ (by hand 239.25 x 0.002088889 = 0.4998 pail \$10.87; 239.25 x 0.00148 = 0.3541 roll \$1.70; 0.646 lb \$3.88; 0.6836 gal \$21.88); the partition at 24:$S_Q (by hand 0.4254 pail \$9.25; 0.3014 roll \$1.45; \$3.30; \$18.62); the living room's ceiling:$S_C (by hand 1.2841 pail \$27.93; 0.9098 roll \$4.37; \$9.96; \$56.20); the yard's sheet: $YS (by hand $YW)"
+ 
+@@ -263,7 +263,7 @@ S_P=""; for x in "plane-0073=15.5651=\$367.34" "plane-0074=8.6473=\$204.08" "pla
+ done
+ grep -qF "(off)" <<<"$S_S$S_P" && OK=no
+ YS="$(for m in "Gravel base, 4 in" "Concrete, 4 in slab" "Roof sheathing"; do r="$(row "$m")"; n="$(grep -E "^$m\|" <<<"$BODY" | cut -d'|' -f5)"; echo "$r|$n"; done | paste -sd';')"
+-YW='Gravel base, 4 in|14|CY|13.8272 CY worked out;Concrete, 4 in slab|15|CY|includes 5 % waste; 14.5185 CY worked out;Roof sheathing|49|sheet|includes 10 % waste; 48.4248 sheet worked out'
++YW='Gravel base, 4 in|14|CY|13.8272 CY worked out;Concrete, 4 in slab|15|CY|includes 5 % waste; 14.5185 CY worked out;Roof sheathing|49|sheet|4x8, thickness not said; includes 10 % waste; 48.4248 sheet worked out'
+ [ "$YS" = "$YW" ] || OK=no
+ BW="$(awk '/^  Bought whole /{on=1; print; next} on && / worked out$/ {print; next} on {exit}' <<<"$EST")"
+ BWS="$(grep -E 'Gravel base, 4 in:|Concrete, 4 in slab:|Roof sheathing:' <<<"$BW" | tr -s ' ' | sed 's/^ //' | paste -sd';')"
+diff --git a/demos/shingle.sh b/demos/shingle.sh
+index b8c103e..1df870a 100755
+--- a/demos/shingle.sh
++++ b/demos/shingle.sh
+@@ -47,7 +47,7 @@ says "$T/roof.txt" "with waste: Roof sheathing 1549.5951 SF"
+ # call 439 moved this), and the yard's sheet buys 49.
+ says "$T/roof.txt" "to order: Roof sheathing 48.4248 sheet"
+ "$P" export supplier "$J" "$T/yard.csv" >/dev/null
+-says "$T/yard.csv" "Roof sheathing,49,sheet,Assumed,includes 10 % waste; 48.4248 sheet worked out,"
++says "$T/yard.csv" "Roof sheathing,49,sheet,Unknown,\"4x8, thickness not said; includes 10 % waste; 48.4248 sheet worked out\","
+ says "$T/roof.txt" "with waste: Underlayment, synthetic 15.4959 SQ"
+ says "$T/roof.txt" "to order: Underlayment, synthetic 2 roll"
+ says "$T/roof.txt" "quantity: Ice barrier, eaves and valleys 432 SF"
+diff --git a/demos/taper.sh b/demos/taper.sh
+index 9783527..14b36f7 100755
+--- a/demos/taper.sh
++++ b/demos/taper.sh
+@@ -104,7 +104,7 @@ says "$T/area.txt" "with waste: Tapered polyiso insulation 10886.4 BF"
+ # (it read 76: sheets are rounded once on the job since call 423; call 439 moved this), and the yard's sheet buys 76.
+ says "$T/area.txt" "to order: Cover board, 1/2 in 75.6164 sheet"
+ "$P" export supplier "$T/lib.json" "$T/yard.csv" >/dev/null
+-says "$T/yard.csv" "\"Cover board, 1/2 in\",76,sheet,Assumed,includes 5 % waste; 75.6164 sheet worked out,"
++says "$T/yard.csv" "\"Cover board, 1/2 in\",76,sheet,Assumed,4x8; includes 5 % waste; 75.6164 sheet worked out,"
+ # 2,304.4999 x 1.10 = 2,534.9499 SF; / 1,000: 3 rolls.
+ says "$T/area.txt" "to order: TPO membrane, 60 mil 3 roll"
+ says "$T/area.txt" "quantity: Roof drain, set 1 EA"
+diff --git a/demos/unitprice.sh b/demos/unitprice.sh
+index 1d30eb6..50a841f 100755
+--- a/demos/unitprice.sh
++++ b/demos/unitprice.sh
+@@ -74,7 +74,37 @@ HEAD="What to quote|Quantity|Unit|How sure|Note|Unit price"
+ BODY="$(awk -v h="$HEAD" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET" | grep -vE '^Not in this list|^\|')"
+ N="$(grep -c . <<<"$BODY")"; EMPTY="$(grep -cE '\|$' <<<"$BODY")"
+ BOOK="$(book "$T/quote.xlsx" 2>&1)"
+-check u1 "$([ "$(grep -cxF "$HEAD" <<<"$SHEET")" = 1 ] && [ "$N" = 65 ] && [ "$EMPTY" = 65 ] && [ "$(grep -cxF "$HEAD" <<<"$BOOK")" = 1 ] && echo yes || echo no)" "quote.csv: $(grep -E '^What to quote' <<<"$SHEET"); $N rows, $EMPTY with the last column empty (by hand 65 and 65, the windows in 6 sizes and the doors in 2 since call 464: contract 410C's nine materials more, the steel ridge beam off); quote.xlsx: $(grep -E '^What to quote' <<<"$BOOK")"
++check u1 "$([ "$(grep -cxF "$HEAD" <<<"$SHEET")" = 1 ] && [ "$N" = 73 ] && [ "$EMPTY" = 73 ] && [ "$(grep -cxF "$HEAD" <<<"$BOOK")" = 1 ] && echo yes || echo no)" "quote.csv: $(grep -E '^What to quote' <<<"$SHEET"); $N rows, $EMPTY with the last column empty (by hand 73 and 73: 65 before contract 469Y made the 2x6 studs three rows, the 2x4 two and the 2x8 rafters six; the windows in 6 sizes and the doors in 2 since call 464: contract 410C's nine materials more, the steel ridge beam off); quote.xlsx: $(grep -E '^What to quote' <<<"$BOOK")"
++
++# From here the sheet is the one a yard had before contract 469Y: the studs and rafters that now stand a row a size are on
++# one row again, their pieces added up and no size said, so every figure below stands as it was worked. The new sheet's own
++# way back is demos/yard.sh, y31.
++one_row_each() { python3 -I - "$1" <<'PY'
++import csv, sys, openpyxl
++name = sys.argv[1]
++wide = lambda n: str(n).startswith(("Stud, ", "Rafter, "))
++if name.endswith(".csv"):
++    out, had = [], {}
++    for r in csv.reader(open(name)):
++        if len(r) > 4 and wide(r[0]):
++            if r[0] in had:
++                had[r[0]][1] = "%g" % (float(had[r[0]][1]) + float(r[1])); continue
++            r[4] = ""; had[r[0]] = r
++        out.append(r)
++    csv.writer(open(name, "w", newline=""), lineterminator="\n").writerows(out)
++else:
++    book = openpyxl.load_workbook(name); ws = book.active; had, gone = {}, []
++    for r in ws.iter_rows():
++        if len(r) > 4 and wide(r[0].value):
++            if r[0].value in had:
++                had[r[0].value][1].value += r[1].value; gone.append(r[0].row); continue
++            r[4].value = None; had[r[0].value] = r
++    for at in reversed(gone): ws.delete_rows(at)
++    book.save(name)
++PY
++}
++one_row_each "$T/quote.csv"; one_row_each "$T/quote.xlsx"
++SHEET="$(rows "$T/quote.csv")"
+ 
+ # ---- u2. A row's total typed as the price ----
+ echo "== u2"
+@@ -293,12 +323,13 @@ check u17 "$([ $RC = 0 ] && [ "$(has "$OUT" "Interior door, prehung: \$312.00/EA
+ 
+ # ---- u18. The quantity the yard changed ----
+ echo "== u18"
+-QNOTE="Stud, 2x6: the sheet says 400 EA; the job has 389 EA: the quantity is the job's; the price is taken"
+-made "$T/qty.csv" "Stud, 2x6=7.00||400"
++# On a material with one row: since contract 469Y the studs have three, and a changed quantity is said where a name has one.
++QNOTE="Wall sheathing: the sheet says 100 sheet; the job has 87 sheet: the quantity is the job's; the price is taken"
++made "$T/qty.csv" "Wall sheathing=22.00||100"
+ bring qty "$T/qty.csv" "${K[@]}"
+-"$P" export supplier "$T/qty.json" "$T/qty-again.csv" >/dev/null 2>&1
+-AGAIN="$(rows "$T/qty-again.csv" | grep -E '^Stud, 2x6\|' | cut -d'|' -f1-3)"
+-check u18a "$([ $RC = 0 ] && [ "$(grep -cxF "  NOTE: $QNOTE" <<<"$OUT")" = 1 ] && [ "$(has "$OUT" "Stud, 2x6: \$6.85/EA becomes \$7.00/EA")" = yes ] && [ "$(costline "$OUT")" = "  the job cost was \$354,993.83 and is now \$355,052.18" ] && [ "$AGAIN" = "Stud, 2x6|389|EA" ] && echo yes || echo no)" "exit $RC; $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT"); the sheet again: $AGAIN (by hand 389 x 0.15 = 58.35, to 355,052.18; 389 EA)"
++"$P" export supplier "$T/qty.json" "$T/qty-again.csv" >/dev/null 2>&1; one_row_each "$T/qty-again.csv"
++AGAIN="$(rows "$T/qty-again.csv" | grep -E '^Wall sheathing\|' | cut -d'|' -f1-3)"
++check u18a "$([ $RC = 0 ] && [ "$(grep -cxF "  NOTE: $QNOTE" <<<"$OUT")" = 1 ] && [ "$(has "$OUT" "Wall sheathing: \$21.40/sheet becomes \$22.00/sheet")" = yes ] && [ "$(costline "$OUT")" = "  the job cost was \$354,993.83 and is now \$355,045.45" ] && [ "$AGAIN" = "Wall sheathing|87|sheet" ] && echo yes || echo no)" "exit $RC; $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT"); the sheet again: $AGAIN (by hand 86.0346 sheets x 0.60 = 51.62, to 355,045.45; 87 sheets)"
+ check u18b "$([ "$(grep -c 'the sheet says' "$T/true.txt" "$T/four.txt" | grep -vc ':0$')" = 0 ] && echo yes || echo no)" "the sheets as the program wrote them, typed only in their price: no quantity note (u4, u16)"
+ 
+ # ---- u19. A row made of no material ----
+diff --git a/demos/yard.md b/demos/yard.md
+index af2c798..ab45a39 100644
+--- a/demos/yard.md
++++ b/demos/yard.md
+@@ -539,3 +539,61 @@ The starter's waste, Assumed (siding, wrap and roofing underlayment 10 %, sheath
+ - y21a, y22d: the recap of `samplejob.md`, round 10. Bought whole $545.03 on 17 (574.51 on 16): sheathing 0.9654 x 21.40 =
+   20.66, wrap 0.1994 x 175 = 34.90, underlayment 0.4504 x 95 = 42.79, subfloor 0.25 x 36.50 = 9.13, new; the
+   underlayment is sixteenth.
++
++## A yard and a sub quote from sizes (contract 469Y; calls 469 point 7, 482 point 10)
++
++Written before it was built. `demos/yard.sh` draws the job and writes the sheets; `demos/yard.py` reads them. What a row is
++bought as keeps its own name, for the sheet is read back by it (call 389); its size leads the Note, and stands in the row's
++name on the page.
++
++**The made-up job.** First floor at 0 ft, 9 ft high; second at 10 ft, 8 ft high. Wall 1, 20 ft, first floor, 9 ft high, and
++wall 1 of the second floor, 12 ft, 8 ft high: "Exterior wall, 2x6, lap siding". Wall 2, 44 ft, first floor: framed 2x6 at
++16 in, `2 * header_length` of "Headers, two 2x10"; in it three casements 3 ft x 5 ft (where one is, Assumed), a picture
++window 8 ft x 4 ft (its type Assumed), a 3 ft door hinged at the wall's first end and swung left, a 2 ft 8 in door with no
++hand said, and a 2 ft 8 in pocket door, each door 6 ft 8 in high. Two framed floors on the second level: an L (0,0 20,0 20,12
++9,12 9,18 0,18) with 23/32 in plywood underlayment on it, and 30 ft x 22 ft. A hip roof 24 ft x 16 ft at 6:12, its hips
++priced. Copper 3/4 in: 10, 8 (first floor) and 12 ft (second); PVC drain 3 in: 6 ft (first). Round duct 6 in: 10 ft (first)
++and 14 ft (second); trunk 12 x 8 in: 20 ft (first).
++
++By hand:
++
++- **y24, windows.** 3 at `3'-0" x 5'-0", Casement`, Assumed (one of the three), 1 of 3 to verify; 1 at `8'-0" x 4'-0",
++  Picture`, Assumed (its size), 1 of 1 to verify. No row of 4 windows.
++- **y25, doors.** 1 at `3'-0" x 6'-8"` with its hand as call 485 prints it (hinges at the first end, swung left: the yard's
++  left hand; one wall closes round nothing, so which side is outdoors is not told, and it is Assumed); 1 at `2'-8" x 6'-8",
++  hand not said`; 1 at `2'-8" x 6'-8", a pocket door`, with no hand.
++- **y26, lumber.** Studs: the 12 ft wall has one at each end and one on each 16 in from 1.33 to 10.67 ft: 2 + 8 = 10, with
++  10 % 11, at `8'-0" wall`; the 20 ft wall 2 + 14 = 16, 17.6, so 18 at `9'-0" wall`; 29 as before. Plates: 3 x 20 x 1.1 / 16 =
++  4.125, 5 pieces; 3 x 12 x 1.1 / 16 = 2.475, 3 pieces; 8 of 16 ft. Headers, jack to jack 3 in over each opening, two plies:
++  2 x (3 x 3.25 + 3.25 + 2 x 2.9167) = 37.6667 LF, 12 pieces cut from 8 ft; 2 x 8.25 = 16.5 LF, 2 pieces from 10 ft;
++  54.1667 LF as before. Joists the short way: the L has 17 (7 of 18 ft, 9 of 12 ft, 1 of 6 ft, bought at 8 ft); the 22 ft
++  floor 2 + 22 = 24, over 20 ft; 41 as before. Rafters every 2 ft at 6:12 (x 1.1180): each long side 6 of 6.71 ft or under
++  (8 ft) and 5 of 8.94 ft (10 ft), each hip end 6 and 1; 24 of 8 ft and 12 of 10 ft; 36 as before. Hips: the root of
++  8 x 8 + 8 x 8 + 4 x 4 is 12 ft, 4 pieces, 48 LF. The treated sill plate, 20 LF of wall, is its own row, by the foot. Rim 40 + 60 = 100 LF, by the foot, its size not said: Unknown.
++- **y27, sheets.** Wall sheathing (20 x 9 + 12 x 8) x 1.05 / 32 = 9.0563, 10 sheets, 4x8, thickness not said, Unknown.
++  Subfloor: the L is 20 x 12 + 9 x 6 = 294 SF, with 660 SF 954 x 1.05 / 32 = 31.3031, 32 sheets, the same. Underlayment
++  294 / 32 = 9.1875, 10 sheets, 4x8, 23/32 in in its name, Known.
++- **y28, the subs' rows.** A row a thing as before, for a bid is read back by it; its level and a run's size stand in the last
++  two columns, Level and Size, so that a bid already held is set against the job as it was. Under them each size's feet: copper 18 on the first floor and 12 on the second, 30 in all; drain 6; round duct 10 and
++  14, 24; trunk 20. The page folds a run's rows by size and level with that level's feet, four rows under Plumbing and three
++  under HVAC, and "Base and trim" under finish carpentry, apart from the framing.
++- **y29, y30, on this job, the sample and the assembled sample.** No row of 0. The rows of each thing bought add up, before a
++  whole number is taken, to the estimate's own lines of it; each scope of a sub's sheet to the estimate's. The CSV, the
++  workbook and the page have the same rows.
++- **y31, the money.** The job's own price written on every row of the assembled sample's sheet and brought in: the job cost
++  is what it was, to the cent.
++
++Red first, on the program as it was (base dd192515): 30 points of y24 to y30 fail. y29 and the sums of y30 pass on it too,
++which is what holds them: the sums are the same before and after.
++
++**Expectations moved** (old, then new; no quantity of a thing bought, no price and no total among them):
++
++- `yard.sh` y12a, y20a, y22d: 65 rows, now 73: the 2x6 studs 3 rows (10 + 195 + 184 = 389), the 2x4 2 (68 + 68 = 136), the
++  2x8 rafters 6 (24 + 8 + 8 + 8 + 8 + 12 = 68): 2 + 1 + 5 = 8 more.
++- y13, y14, y17a, y17b, y18, y21d, y22a, y22c, y22e: the Note says the size first: `8'-0" wall`, `16 ft`, `8 ft`, `over 20 ft: ask
++  the yard; longest 28'-0"`, `4x8, thickness not said`; y13's first stud row is 10, was 389. The Header's Note, empty before,
++  is `size not said, 8 ft; 52 pieces`. y18's gypsum board is Unknown, was Assumed: its thickness is not said.
++- The same moves where other scripts and tests read this sheet: `drywall`, `gable`, `shingle`, `taper`, `samplejob` s13 and s14,
++  `namesout` n6 and n7, `doorhand` 2 and 5; `unitprice` u1, and u2 to u29 read the sheet with its split rows added up on one
++  row, as a yard was sent it before, so each of their figures stands; u18a is asked of the wall sheathing (87 sheets) and not
++  of the studs. `bids` b1 and `lists` read two columns more, Level and Size.
+diff --git a/demos/yard.py b/demos/yard.py
+new file mode 100644
+index 0000000..a9a9328
+--- /dev/null
++++ b/demos/yard.py
+@@ -0,0 +1,191 @@
++"""The yard's and the subs' rows by size (contract 469Y): reads what demos/yard.sh wrote into one folder and says PASS or
++FAIL of each point. The figures looked for are worked by hand in demos/yard.md. Ends non-zero if any point fails."""
++import csv, html, re, sys
++from html.parser import HTMLParser
++
++T = sys.argv[1]
++fails = 0
++
++
++def check(point, ok, said):
++    global fails
++    fails += not ok
++    print("%s %s: %s" % ("PASS" if ok else "FAIL", point, said))
++
++
++def table(name, first):
++    """The rows under the headings, up to the first empty row, and the sentences under them."""
++    rows = list(csv.reader(open("%s/%s.csv" % (T, name), encoding="utf-8-sig")))
++    head = next(i for i, r in enumerate(rows) if r and r[0] == first)
++    end = next((i for i in range(head + 1, len(rows)) if not any(rows[i])), len(rows))
++    return [dict(zip(rows[head], r)) for r in rows[head + 1:end]], [r[0] for r in rows[end:] if r and r[0]]
++
++
++def book(name, first):
++    import openpyxl
++    cell = lambda c: "" if c is None else ("%.6f" % c).rstrip("0").rstrip(".") if isinstance(c, float) else str(c)
++    rows = [[cell(c) for c in r] for r in openpyxl.load_workbook("%s/%s.xlsx" % (T, name)).worksheets[0].iter_rows(values_only=True)]
++    head = next(i for i, r in enumerate(rows) if r[0] == first)
++    end = next((i for i in range(head + 1, len(rows)) if not any(rows[i])), len(rows))
++    return [dict(zip(rows[head], r)) for r in rows[head + 1:end]]
++
++
++class Page(HTMLParser):
++    def __init__(self, name):
++        super().__init__()
++        self.rows, self.folds, self.heads, self.cell, self.words, self.tag = [], [], [], None, [], ""
++        self.feed(open("%s/%s.html" % (T, name)).read())
++        self.text = re.sub(r"\s+", " ", " ".join(self.words))
++
++    def handle_starttag(self, tag, attrs):
++        a = dict(attrs)
++        self.tag = tag
++        if "data-row" in a:
++            self.rows.append({"list": a["data-row"], "sure": a.get("data-sure", ""), "head": self.heads[-1] if self.heads else "", "fold": self.folds[-1] if self.folds else ""})
++        if tag == "summary":
++            self.folds.append("")
++        if tag in ("h2", "h3", "h4"):
++            self.heads.append("")
++        self.cell = a.get("data-cell")
++        self.inside = "fold" if tag in ("summary", "b", "span", "i") and self.cell is None else ""
++
++    def handle_endtag(self, tag):
++        self.cell = None
++        self.tag = "" if tag == self.tag else self.tag
++
++    def handle_data(self, d):
++        if self.tag not in ("script", "style"):
++            self.words.append(d)
++        if self.cell and self.rows:
++            self.rows[-1][self.cell] = self.rows[-1].get(self.cell, "") + d
++        elif self.tag in ("h2", "h3", "h4") and self.heads:
++            self.heads[-1] += d
++        elif self.tag in ("summary", "b", "span") and self.folds:
++            self.folds[-1] += d + " "
++
++
++num = lambda s: float(s) if re.fullmatch(r"-?[0-9.]+", s or "") else None
++worked = lambda r: next((float(p.split()[0]) for p in r["Note"].split("; ") if p.endswith(" worked out")), num(r["Quantity"]))
++size = lambda r: r["Note"].split("; ")[0]
++
++
++def of(rows, what):
++    return [(r["Quantity"], r["Unit"], size(r), r["How sure"]) for r in rows if r["What to quote"] == what]
++
++
++yard, yard_under = table("small-yard", "What to quote")
++note = lambda what, begins: next((r["Note"] for r in yard if r["What to quote"] == what and r["Note"].startswith(begins)), "no such row")
++
++# ---- y24. Windows ----
++got = of(yard, "Window unit")
++check("y24", got == [("3", "EA", "3'-0\" x 5'-0\", Casement", "Assumed"), ("1", "EA", "8'-0\" x 4'-0\", Picture", "Assumed")], "the windows: %s" % got)
++got = [note("Window unit", "3'-0\" x 5'-0\""), note("Window unit", "8'-0\" x 4'-0\"")]
++check("y24", got[0].endswith("; 1 of 3 to verify on site") and got[1].endswith("; 1 of 1 to verify on site"), "their notes: %s" % got)
++
++# ---- y25. Doors ----
++got = of(yard, "Interior door, prehung")
++want = [("1", "EA", "3'-0\" x 6'-8\", LH (hardware), left hand (yard), hinges left from the push side, swings away", "Assumed"), ("1", "EA", "2'-8\" x 6'-8\", hand not said", "Known"), ("1", "EA", "2'-8\" x 6'-8\", a pocket door", "Known")]
++check("y25", got == want, "the doors: %s" % got)
++
++# ---- y26. Framing lumber ----
++FOOT = "by the foot: the job has its length, not its pieces"
++for what, want in {
++    "Stud, 2x6": [("11", "EA", "8'-0\" wall", "Assumed"), ("18", "EA", "9'-0\" wall", "Assumed")],
++    "Plate, 2x6": [("8", "piece", "16 ft", "Assumed")],
++    "Headers, two 2x10": [("37.6667", "LF", "8 ft", "Assumed"), ("16.5", "LF", "10 ft", "Assumed")],
++    "Joist, 2x10": [("1", "EA", "8 ft", "Assumed"), ("9", "EA", "12 ft", "Assumed"), ("7", "EA", "18 ft", "Assumed"), ("24", "EA", "over 20 ft: ask the yard", "Assumed")],
++    "Rafter, 2x8": [("24", "EA", "8 ft", "Known"), ("12", "EA", "10 ft", "Known")],
++    "Hip rafter, 2x10": [("48", "LF", "12 ft", "Known")],
++    "Sill plate, treated, 2x6": [("20", "LF", FOOT, "Known")],
++    "Rim joist": [("100", "LF", "size not said", "Unknown")],
++}.items():
++    got = of(yard, what)
++    check("y26", got == want, "%s: %s" % (what, got))
++got = [note("Headers, two 2x10", "8 ft"), note("Headers, two 2x10", "10 ft"), note("Hip rafter, 2x10", "12 ft")]
++check("y26", [re.search(r"(\d+) pieces?(;|$)", n) and re.search(r"(\d+) pieces?(;|$)", n)[1] for n in got] == ["12", "2", "4"], "priced by the foot, their pieces said: %s" % got)
++check("y26", FOOT in note("Rim joist", "size not said") and sum(FOOT in r["Note"] for r in yard if r["What to quote"] == "Rim joist") == 1, "the rim: %s" % note("Rim joist", ""))
++check("y26", "longest 22'-0\"" in note("Joist, 2x10", "over 20 ft"), "the long joists: %s" % note("Joist, 2x10", "over 20 ft"))
++
++# ---- y27. Sheets ----
++got = {w: of(yard, w) for w in ("Wall sheathing", "Subfloor", "Plywood underlayment, 23/32 in")}
++check("y27", got["Wall sheathing"] == [("10", "sheet", "4x8, thickness not said", "Unknown")] and got["Subfloor"] == [("32", "sheet", "4x8, thickness not said", "Unknown")] and got["Plywood underlayment, 23/32 in"] == [("10", "sheet", "4x8", "Known")], "the sheets: %s" % got)
++
++# ---- y28. The subs' rows ----
++sub, under = table("small-sub15", "Ref")
++got = [("%s, %s" % (r["Where"], r.get("Level")), r["Quantity"], r.get("Size")) for r in sub]
++C, D, R, K = "Copper, type L, 3/4 in", "PVC drain, 3 in", "Round duct, 6 in", "Trunk, 12 x 8 in"
++want = [("pipe 1, First floor", "10", C), ("pipe 2, First floor", "8", C), ("pipe 1, Second floor", "12", C), ("pipe 3, First floor", "6", D), ("duct 1, First floor", "10", R), ("duct 1, Second floor", "14", R), ("duct 2, First floor", "20", K)]
++check("y28", got == want, "a sub's rows: %s" % got)
++want = ["By size: Piping, installed: %s: First floor 18 LF, Second floor 12 LF; 30 LF in all" % C, "By size: Piping, installed: %s: First floor 6 LF; 6 LF in all" % D, "By size: Ductwork, installed: %s: First floor 10 LF, Second floor 14 LF; 24 LF in all" % R, "By size: Ductwork, installed: %s: First floor 20 LF; 20 LF in all" % K]
++got = [u for u in under if u.startswith("By size: ")]
++check("y28", got == want, "each size's feet under them: %s" % got)
++page = Page("small-sub15")
++got = {}
++for r in page.rows:
++    got.setdefault(r["head"].strip(), []).append(r.get("where", ""))
++check("y28", [len(got.get(h, [])) for h in ("15 Mechanical: Plumbing", "15 Mechanical: HVAC")] == [4, 3], "the page keeps plumbing apart from HVAC: %s" % got)
++folds = [re.sub(r"\s+", " ", f).strip() for f in page.folds]
++want = ["Piping, installed, %s, First floor 2 places, 18 LF" % C, "Piping, installed, %s, Second floor 1 place, 12 LF" % C, "Ductwork, installed, %s, First floor 1 place, 20 LF" % K]
++check("y28", all(w in folds for w in want), "its folds, a size a level: %s" % folds)
++check("y28", all(w in page.text for w in ["30 LF in all", "24 LF in all"]), "and each size's feet under them")
++page = Page("small-sub6")
++got = {}
++for r in page.rows:
++    got.setdefault(r["head"].strip(), []).append(r.get("what", ""))
++rough, finish = got.get("6 Wood and Plastics: Rough carpentry", []), got.get("6 Wood and Plastics: Finish carpentry", [])
++check("y28", finish == ["Base and trim"] and "Wall framing, 2x6 at 16 in" in rough and "Base and trim" not in rough, "rough carpentry %s; finish %s" % (rough, finish))
++
++for job in ("small", "sample", "assembled"):
++    yard, _ = table(job + "-yard", "What to quote")
++    # ---- y29. No row of 0 ----
++    got = [r["What to quote"] for r in yard if num(r["Quantity"]) == 0]
++    check("y29", yard and not got, "%s: %d rows, of 0: %s" % (job, len(yard), got))
++    # ---- y30. The rows of a group add up to the estimate's lines, and the CSV, the workbook and the page have the same rows ----
++    lines = {}
++    est = list(csv.reader(open("%s/%s-est.csv" % (T, job), encoding="utf-8-sig")))
++    head = next(i for i, r in enumerate(est) if r and r[0] == "Element")
++    for r in est[head + 1:]:
++        r = dict(zip(est[head], r))
++        if r.get("Cost type") != "Material" or "switched off" in r["Note"] or num(r["Quantity"]) is None:
++            continue
++        made = re.search(r'made of "((?:[^"\\]|\\.)*)"', r["Note"])
++        key = (made[1].replace('\\"', '"') if made else r["Line"], r["Unit"])
++        lines[key] = lines.get(key, 0) + num(r["Quantity"])
++    sums, many = {}, {}
++    for r in yard:
++        if num(r["Quantity"]) is not None:
++            key = (r["What to quote"], r["Unit"])
++            sums[key] = sums.get(key, 0) + worked(r)
++            many[key] = many.get(key, 0) + 1
++    lines = {k: x for k, x in lines.items() if round(x, 4)}
++    wrong = [(k, round(lines.get(k, 0), 4), round(sums.get(k, 0), 4)) for k in sorted(set(lines) | set(sums)) if abs(lines.get(k, 0) - sums.get(k, 0)) > 0.0005 + 0.0001 * many.get(k, 0)]
++    check("y30", len(sums) > 8 and not wrong, "%s: %d groups, %d of them in more than one row, each adding up to the estimate's lines; that do not: %s" % (job, len(sums), sum(n > 1 for n in many.values()), wrong[:4]))
++    sheet = [(r["What to quote"], num(r["Quantity"]), r["Unit"], r["Note"], r["How sure"]) for r in yard]
++    lens = [(r["What to quote"], num(r["Quantity"]), r["Unit"], r["Note"], r["How sure"]) for r in book(job + "-yard", "What to quote")]
++    near = lambda a, b: len(a) == len(b) and all(x[0] == y[0] and x[2:] == y[2:] and (x[1] == y[1] or None not in (x[1], y[1]) and abs(x[1] - y[1]) < 1e-4) for x, y in zip(a, b))
++    check("y30", near(sheet, lens), "%s: the yard's workbook has the CSV's %d rows" % (job, len(sheet)))
++    page = [r for r in Page(job + "-yard").rows if r["list"] == "quote"]
++    off = [(p.get("what"), s[0], s[3]) for p, s in zip(page, sheet) if p.get("what") not in (s[0], "%s, %s" % (s[0], s[3].split("; ")[0]))]
++    sized = sum(p.get("what") != s[0] for p, s in zip(page, sheet))
++    check("y30", len(page) == len(sheet) and not off and sized > 4, "%s: the yard's page has them too, %d with the size in the name; that differ: %s" % (job, sized, off[:3]))
++    for d in ("6", "15"):
++        rows, _ = table("%s-sub%s" % (job, d), "Ref")
++        wrong = 0
++        its = {}
++        for r in est[head + 1:]:
++            r = dict(zip(est[head], r))
++            if r.get("Division", "").startswith(d + " ") and "switched off" not in r["Note"] and num(r["Quantity"]) and r["Unit"] != "hr":
++                its[r["Line"], r["Unit"]] = its.get((r["Line"], r["Unit"]), 0) + num(r["Quantity"])
++        for r in rows:
++            if (r["Scope"], r["Unit"]) in its:
++                its[r["Scope"], r["Unit"]] -= num(r["Quantity"]) or 0
++        wrong = {k: round(x, 4) for k, x in its.items() if abs(x) > 0.01}
++        check("y30", rows and not wrong, "%s, division %s: %d rows, each scope the estimate's; that are not: %s" % (job, d, len(rows), wrong))
++        lens = book("%s-sub%s" % (job, d), "Ref")
++        page = Page("%s-sub%s" % (job, d))
++        on = sorted((r.get("what", ""), r.get("where", ""), r["sure"]) for r in page.rows if r["list"] == "scope")
++        cells = ("Ref", "Where", "Note", "Level", "Size")
++        same = [[r.get(c) for c in cells] for r in rows] == [[r.get(c) for c in cells] for r in lens] and "Level" in (rows or [{}])[0]
++        whose = lambda r: r["Where"] if r["Where"].endswith(r.get("Level") or "") else "%s, %s" % (r["Where"], r["Level"])
++        check("y30", same and on == sorted((r["Scope"], whose(r), r["How sure"]) for r in rows), "%s, division %s: the same %d rows in the workbook and on the page (%d)" % (job, d, len(rows), len(on)))
++sys.exit(1 if fails else 0)
+diff --git a/demos/yard.sh b/demos/yard.sh
+index c499522..0ce2c8d 100755
+--- a/demos/yard.sh
++++ b/demos/yard.sh
+@@ -269,11 +269,11 @@ HEAD411="What to quote|Quantity|Unit|How sure|Note|Unit price"
+ SECOND411="Quantities only, by what is bought and the unit it is bought by. Quote every row. A quantity marked Assumed can change before the order. None of our prices are in this list."
+ SQ="$(rows "$T/sq.csv")"; SB="$(book "$T/sq.xlsx" 2>&1)"
+ SQBODY="$(awk -v h="$HEAD411" 'got && /./ {print} $0 == h {got=1}' <<<"$SQ" | grep -vE '^Not in this list|^\|')"
+-check y12a "$([ "$(grep -cxF "$HEAD411" <<<"$SQ")" = 1 ] && [ "$(grep -cxF "$HEAD411" <<<"$SB")" = 1 ] && [ "$(sed -n 2p <<<"$SQ")" = "$SECOND411" ] && [ "$(grep -c . <<<"$SQBODY")" = 65 ] && [ "$(grep -cE '\|$' <<<"$SQBODY")" = 65 ] && echo yes || echo no)" "the sample's sheet: headings $(grep -E '^What to quote' <<<"$SQ"); the workbook's $(grep -E '^What to quote' <<<"$SB"); second row \"$(sed -n 2p <<<"$SQ" | cut -c1-150)\"; $(grep -c . <<<"$SQBODY") rows, $(grep -cE '\|$' <<<"$SQBODY") with the last column empty (by hand 65 and 65: 59, and by size the 17 window units on six rows for one and the 8 interior doors on two, call 464 D)"
++check y12a "$([ "$(grep -cxF "$HEAD411" <<<"$SQ")" = 1 ] && [ "$(grep -cxF "$HEAD411" <<<"$SB")" = 1 ] && [ "$(sed -n 2p <<<"$SQ")" = "$SECOND411" ] && [ "$(grep -c . <<<"$SQBODY")" = 73 ] && [ "$(grep -cE '\|$' <<<"$SQBODY")" = 73 ] && echo yes || echo no)" "the sample's sheet: headings $(grep -E '^What to quote' <<<"$SQ"); the workbook's $(grep -E '^What to quote' <<<"$SB"); second row \"$(sed -n 2p <<<"$SQ" | cut -c1-150)\"; $(grep -c . <<<"$SQBODY") rows, $(grep -cE '\|$' <<<"$SQBODY") with the last column empty (by hand 73 and 73: 65 before contract 469Y, and three heights of 2x6 studs for one, two of 2x4 and six lengths of rafter; the 65: 59, and by size the 17 window units on six rows for one and the 8 interior doors on two, call 464 D)"
+ Y0BODY="$(awk -v h="$HEAD411" 'got && !/./ {exit} got {print} $0 == h {got=1}' <<<"$SHEET")"
+ check y12b "$([ "$(grep -cxF "$HEAD411" <<<"$SHEET")" = 1 ] && [ "$(grep -c . <<<"$Y0BODY")" = 13 ] && [ "$(grep -cE '\|$' <<<"$Y0BODY")" = 13 ] && echo yes || echo no)" "y0's sheet: $(grep -c . <<<"$Y0BODY") rows under the six headings, $(grep -cE '\|$' <<<"$Y0BODY") with the last column empty (by hand 13 and 13, as y0a)"
+ echo "== y13"
+-for want in "Weather barrier=3|roll|includes 10 % waste; 2.8006 roll worked out" "Underlayment=2|roll|includes 10 % waste; 1.5496 roll worked out" "Vapor barrier=1|roll|0.381 roll worked out" "Paint=33|gal|32.2692 gal worked out" "Header=198.36|LF|" "Concrete=25|CY|includes 5 % waste; 24.6816 CY worked out" "Stud, 2x6=389|EA|includes 10 % waste"; do
++for want in "Weather barrier=3|roll|includes 10 % waste; 2.8006 roll worked out" "Underlayment=2|roll|includes 10 % waste; 1.5496 roll worked out" "Vapor barrier=1|roll|0.381 roll worked out" "Paint=33|gal|32.2692 gal worked out" "Header=198.36|LF|size not said, 8 ft; 52 pieces" "Concrete=25|CY|includes 5 % waste; 24.6816 CY worked out" "Stud, 2x6=10|EA|8'-0\" wall; includes 10 % waste"; do
+   name="${want%%=*}"
+   for sheet in sq.csv sq.xlsx; do
+     got="$(qun "$T/$sheet" "$name")"
+@@ -284,7 +284,7 @@ echo "== y14"
+ JX="$T/existing.json"; cp "$T/drawn.json" "$JX"
+ "$P" mark "$JX" "$W2" existing --keep --status Known --source made-up >/dev/null 2>&1
+ "$P" export supplier "$JX" "$T/ex.csv" >/dev/null 2>&1
+-for want in "Weather barrier=1|roll|includes 0.22 roll on work existing to remain; includes 10 % waste; 0.44 roll worked out" "Paint=2|gal|includes 0.9 gal on work existing to remain; 1.8 gal worked out" "Stud, 2x6=36|EA|includes 18 EA on work existing to remain; includes 10 % waste" "Brick ties and flashing=180|SF|all of it on work existing to remain" "Lap siding=198|SF|includes 10 % waste"; do
++for want in "Weather barrier=1|roll|includes 0.22 roll on work existing to remain; includes 10 % waste; 0.44 roll worked out" "Paint=2|gal|includes 0.9 gal on work existing to remain; 1.8 gal worked out" "Stud, 2x6=36|EA|9'-0\" wall; includes 18 EA on work existing to remain; includes 10 % waste" "Brick ties and flashing=180|SF|all of it on work existing to remain" "Lap siding=198|SF|includes 10 % waste"; do
+   name="${want%%=*}"; got="$(qun "$T/ex.csv" "$name")"
+   check "y14 ($name)" "$([ "$got" = "${want#*=}" ] && [ "$(cell "$T/ex.csv" "$name" Work)" = "" ] && echo yes || echo no)" "$name: $got (by hand ${want#*=}); a Work column: \"$(cell "$T/ex.csv" "$name" Work)\" (by hand none)"
+ done
+@@ -313,14 +313,14 @@ check y16 "$([ $RC = 0 ] && [ "$(has "$OUT" "Weather barrier: \$175.00/roll beco
+ 
+ # ---- y17 to y20. Work not new said with its quantity; a row quotes what it can; a counter's units; the count (call 418) ----
+ echo "== y17"
+-for want in "Stud, 2x6=36|EA|includes 18 EA on work existing to remain; includes 10 % waste" "Plate, 2x6=10|piece|includes 5 piece on work existing to remain; includes 10 % waste" "Wall sheathing=12|sheet|includes 5.9063 sheet on work existing to remain; includes 5 % waste; 11.8126 sheet worked out" "Weather barrier=1|roll|includes 0.22 roll on work existing to remain; includes 10 % waste; 0.44 roll worked out" "Batt insulation=360|SF|includes 180 SF on work existing to remain" "Gypsum board=13|sheet|includes 6.1875 sheet on work existing to remain; includes 10 % waste; 12.375 sheet worked out" "Paint=2|gal|includes 0.9 gal on work existing to remain; 1.8 gal worked out" "Brick ties and flashing=180|SF|all of it on work existing to remain" "Lap siding=198|SF|includes 10 % waste"; do
++for want in "Stud, 2x6=36|EA|9'-0\" wall; includes 18 EA on work existing to remain; includes 10 % waste" "Plate, 2x6=10|piece|16 ft; includes 5 piece on work existing to remain; includes 10 % waste" "Wall sheathing=12|sheet|4x8, thickness not said; includes 5.9063 sheet on work existing to remain; includes 5 % waste; 11.8126 sheet worked out" "Weather barrier=1|roll|includes 0.22 roll on work existing to remain; includes 10 % waste; 0.44 roll worked out" "Batt insulation=360|SF|includes 180 SF on work existing to remain" "Gypsum board=13|sheet|4x8, thickness not said; includes 6.1875 sheet on work existing to remain; includes 10 % waste; 12.375 sheet worked out" "Paint=2|gal|includes 0.9 gal on work existing to remain; 1.8 gal worked out" "Brick ties and flashing=180|SF|all of it on work existing to remain" "Lap siding=198|SF|includes 10 % waste"; do
+   name="${want%%=*}"; got="$(qun "$T/ex.csv" "$name")"
+   check "y17a ($name)" "$([ "$got" = "${want#*=}" ] && echo yes || echo no)" "wall 2 existing: $name: $got (by hand ${want#*=})"
+ done
+ JD="$T/demolish.json"; cp "$JX" "$JD"
+ "$P" mark "$JD" "$W1" demolish --keep --status Known --source made-up >/dev/null 2>&1
+ "$P" export supplier "$JD" "$T/dm.csv" >/dev/null 2>&1
+-for want in "Stud, 2x6=36|EA|includes 18 EA on work existing to remain, 18 EA on work to demolish; includes 10 % waste" "Weather barrier=1|roll|includes 0.22 roll on work existing to remain, 0.22 roll on work to demolish; includes 10 % waste; 0.44 roll worked out" "Lap siding=198|SF|all of it on work to demolish; includes 10 % waste" "Brick ties and flashing=180|SF|all of it on work existing to remain"; do
++for want in "Stud, 2x6=36|EA|9'-0\" wall; includes 18 EA on work existing to remain, 18 EA on work to demolish; includes 10 % waste" "Weather barrier=1|roll|includes 0.22 roll on work existing to remain, 0.22 roll on work to demolish; includes 10 % waste; 0.44 roll worked out" "Lap siding=198|SF|all of it on work to demolish; includes 10 % waste" "Brick ties and flashing=180|SF|all of it on work existing to remain"; do
+   name="${want%%=*}"; got="$(qun "$T/dm.csv" "$name")"
+   check "y17b ($name)" "$([ "$got" = "${want#*=}" ] && echo yes || echo no)" "wall 1 then to demolish: $name: $got (by hand ${want#*=})"
+ done
+@@ -338,10 +338,11 @@ for room in room-0039 room-0043; do
+ done
+ "$P" export supplier "$SM" "$T/sm.csv" >/dev/null 2>&1
+ LEFT="2 of its lines have no quantity and are not in this: living room, office"
+-for want in "Gypsum board=196|sheet|$LEFT; includes 11.1715 sheet on work existing to remain, 9.3242 sheet on work to demolish; includes 10 % waste; 195.6322 sheet worked out" "Paint=29|gal|$LEFT; includes 1.625 gal on work existing to remain, 1.3563 gal on work to demolish; 28.4559 gal worked out" "Hardwood flooring=1219.292|SF|$LEFT; includes 5 % waste" "Base and trim=342.675|LF|$LEFT; bath: less 6.3 ft behind 2 things set against the walls" "Rug pad=no quantity|SF|2 of its lines have no quantity: living room, office"; do
++for want in "Gypsum board=196|sheet|4x8, thickness not said; $LEFT; includes 11.1715 sheet on work existing to remain, 9.3242 sheet on work to demolish; includes 10 % waste; 195.6322 sheet worked out" "Paint=29|gal|$LEFT; includes 1.625 gal on work existing to remain, 1.3563 gal on work to demolish; 28.4559 gal worked out" "Hardwood flooring=1219.292|SF|$LEFT; includes 5 % waste" "Base and trim=342.675|LF|$LEFT; bath: less 6.3 ft behind 2 things set against the walls" "Rug pad=no quantity|SF|2 of its lines have no quantity: living room, office"; do
+   name="${want%%=*}"; got="$(qun "$T/sm.csv" "$name")"
+   sure="$(cell "$T/sm.csv" "$name" "How sure")"
+-  case "$name" in "Rug pad") want_sure=Unknown ;; *) want_sure=Assumed ;; esac
++  # Since contract 469Y a sheet whose thickness the job does not hold is Unknown.
++  case "$name" in "Rug pad" | "Gypsum board") want_sure=Unknown ;; *) want_sure=Assumed ;; esac
+   check "y18 ($name)" "$([ "$got" = "${want#*=}" ] && [ "$sure" = "$want_sure" ] && echo yes || echo no)" "$name: $got, $sure (by hand ${want#*=}, $want_sure)"
+ done
+ check "y18 (no empty brackets)" "$([ "$(grep -cF '()' "$T/sm.csv")" = 0 ] && echo yes || echo no)" "$(grep -cF '()' "$T/sm.csv") rows with empty brackets (by hand 0)"
+@@ -379,7 +380,7 @@ echo "== y20"
+ SAID_CSV="$("$P" export supplier "$SJ" "$T/c20.csv" 2>&1)"; SAID_BOOK="$("$P" export supplier "$SJ" "$T/c20.xlsx" 2>&1)"
+ NJ="$T/no-cost-type.json"; "$P" sample "$NJ" >/dev/null 2>&1
+ SAID_NONE="$("$P" export supplier "$NJ" "$T/n20.csv" 2>&1)"
+-check y20a "$([ "$(has "$SAID_CSV" ", 65 rows to quote")" = yes ] && [ "$(has "$SAID_BOOK" "; 65 rows to quote")" = yes ] && [ "$(has "$SAID_NONE" ", 0 rows to quote")" = yes ] && [ "$(has "$SAID_NONE" "under its headings")" = no ] && [ "$(has "$(rows "$T/n20.csv")" "Not in this list")" = yes ] && echo yes || echo no)" "the sample: $(sed "s|$T/||g" <<<"$SAID_CSV" | cut -c1-170); the workbook: $(sed "s|$T/||g" <<<"$SAID_BOOK" | cut -c1-170); a job of lines with no cost type: $(sed "s|$T/||g" <<<"$SAID_NONE" | cut -c1-170) (by hand 65, 65, 0)"
++check y20a "$([ "$(has "$SAID_CSV" ", 73 rows to quote")" = yes ] && [ "$(has "$SAID_BOOK" "; 73 rows to quote")" = yes ] && [ "$(has "$SAID_NONE" ", 0 rows to quote")" = yes ] && [ "$(has "$SAID_NONE" "under its headings")" = no ] && [ "$(has "$(rows "$T/n20.csv")" "Not in this list")" = yes ] && echo yes || echo no)" "the sample: $(sed "s|$T/||g" <<<"$SAID_CSV" | cut -c1-170); the workbook: $(sed "s|$T/||g" <<<"$SAID_BOOK" | cut -c1-170); a job of lines with no cost type: $(sed "s|$T/||g" <<<"$SAID_NONE" | cut -c1-170) (by hand 73, 73, 0)"
+ FMT="$(python3 -I - "$T/c20.xlsx" <<'PY4'
+ import sys, openpyxl
+ ws = openpyxl.load_workbook(sys.argv[1]).worksheets[0]
+@@ -452,7 +453,7 @@ CSVN="$(python3 -I -c 'import csv,sys
+ for r in csv.reader(open(sys.argv[1])):
+     if r[:2] == ["living room", "Hardwood flooring"]: print(r[8])' "$T/e21.csv")"
+ check y21d "$([ "$FLOOR" = '      made of "Hardwood flooring", includes 5 % waste' ] && [ "$TILE" = '      made of "Tile flooring", includes 10 % waste' ] && [ "$CSVN" = 'made of "Hardwood flooring"; includes 5 % waste' ] && echo yes || echo no)" "under the living room's floor: \"$FLOOR\"; the bath's tile: \"$TILE\"; the CSV's Note: \"$CSVN\""
+-for want in "Hardwood flooring=2053.6852|SF|includes 5 % waste" "Tile flooring=176.0173|SF|includes 10 % waste" "Gypsum board=222|sheet|includes 10 % waste; 221.8487 sheet worked out" "Concrete=25|CY|includes 5 % waste; 24.6816 CY worked out" "Paint=33|gal|32.2692 gal worked out"; do
++for want in "Hardwood flooring=2053.6852|SF|includes 5 % waste" "Tile flooring=176.0173|SF|includes 10 % waste" "Gypsum board=222|sheet|4x8, thickness not said; includes 10 % waste; 221.8487 sheet worked out" "Concrete=25|CY|includes 5 % waste; 24.6816 CY worked out" "Paint=33|gal|32.2692 gal worked out"; do
+   name="${want%%=*}"; got="$(qun "$T/c20.csv" "$name")"
+   check "y21d ($name)" "$([ "$got" = "${want#*=}" ] && echo yes || echo no)" "the yard's sheet: $name: $got (by hand ${want#*=})"
+ done
+@@ -466,14 +467,14 @@ check y21e "$([ "$OVER" = 'set room-0039 waste = 60 % (Assumed): over half again
+ # ---- y22. Sheets rounded once on the job; paper by the roll; ready-mix by the whole yard; a note said once (contract 411D) ----
+ echo "== y22"
+ LIVING="$(block "$EST21" "room-0039" "Ceiling board" | sed -n 1p | grep -oE '[0-9.]+ sheet')"
+-for want in "Gypsum board=222|sheet|includes 10 % waste; 221.8487 sheet worked out" "Wall sheathing=87|sheet|includes 5 % waste; 86.0346 sheet worked out" "Roof sheathing=49|sheet|includes 10 % waste; 48.4248 sheet worked out" "Subfloor=37|sheet|includes 5 % waste; 36.75 sheet worked out"; do
++for want in "Gypsum board=222|sheet|4x8, thickness not said; includes 10 % waste; 221.8487 sheet worked out" "Wall sheathing=87|sheet|4x8, thickness not said; includes 5 % waste; 86.0346 sheet worked out" "Roof sheathing=49|sheet|4x8, thickness not said; includes 10 % waste; 48.4248 sheet worked out" "Subfloor=37|sheet|4x8, thickness not said; includes 5 % waste; 36.75 sheet worked out"; do
+   name="${want%%=*}"; got="$(qun "$T/c20.csv" "$name")"
+   check "y22a ($name)" "$([ "$got" = "${want#*=}" ] && echo yes || echo no)" "the yard's sheet: $name: $got (by hand ${want#*=})"
+ done
+ check y22a "$([ "$LIVING" = "21.1310 sheet" ] && echo yes || echo no)" "the living room's ceiling board on the estimate: $LIVING (by hand 614.7188 x 1.10 / 32 = 21.1310 sheet; it read 22.00)"
+ PAPER="$(qun "$T/c20.csv" "Underlayment paper")"
+ check y22b "$([ "$PAPER" = "4|roll|3.9117 roll worked out" ] && [ "$(cell "$T/c20.csv" "Underlayment paper" "How sure")" = Assumed ] && echo yes || echo no)" "Underlayment paper: $PAPER, $(cell "$T/c20.csv" "Underlayment paper" "How sure") (by hand the seven lines at four places, 3.9117 roll, 4 to buy, Assumed)"
+-for want in "Concrete=25|CY|includes 5 % waste; 24.6816 CY worked out" "Gravel base, 4 in=14|CY|13.8272 CY worked out" "Concrete, 4 in slab=15|CY|includes 5 % waste; 14.5185 CY worked out" "Header=198.36|LF|" "Hardwood flooring=2053.6852|SF|includes 5 % waste" "Board screws=17.4251|lb|"; do
++for want in "Concrete=25|CY|includes 5 % waste; 24.6816 CY worked out" "Gravel base, 4 in=14|CY|13.8272 CY worked out" "Concrete, 4 in slab=15|CY|includes 5 % waste; 14.5185 CY worked out" "Header=198.36|LF|size not said, 8 ft; 52 pieces" "Hardwood flooring=2053.6852|SF|includes 5 % waste" "Board screws=17.4251|lb|"; do
+   name="${want%%=*}"; got="$(qun "$T/c20.csv" "$name")"
+   check "y22c ($name)" "$([ "$got" = "${want#*=}" ] && echo yes || echo no)" "the yard's sheet: $name: $got (by hand ${want#*=})"
+ done
+@@ -484,9 +485,9 @@ done
+ TAPE10="$(block "$EST21" "wall-0010" "Joint tape" | sed -n 1p | grep -oE '[0-9.]+ roll')"
+ check y22f "$([ "$TAPE10" = "0.4810 roll" ] && echo yes || echo no)" "the south wall's tape on the estimate: $TAPE10 (by hand 324.99 x 0.00148 = 0.4810 roll)"
+ R22="$(grep -E '^  (Material|Job cost|Overhead|Profit|PRICE|Bought whole) ' <<<"$EST21")"
+-check y22d "$([ "$(all "$R22" '~$126,291.27   475 lines' '~$354,993.83' '~$35,499.38' '~$31,239.46' '~$421,732.67')" = yes ] && [ "$(grep -E '^  Bought whole ' <<<"$EST21")" = "$(recap_row "Bought whole" '~+$545.03' "17 materials sold whole; not in the price")" ] && [ "$(grep -c . <<<"$SQBODY")" = 65 ] && echo yes || echo no)" "the recap: $(tr -s ' ' <<<"$R22" | tr '\n' ';') (by hand Material \$126,291.27, job cost \$354,993.83, overhead \$35,499.38, profit \$31,239.46, PRICE \$421,732.67, Bought whole ~+\$545.03 on 17, contract 452B2); $(grep -c . <<<"$SQBODY") rows to quote (65)"
++check y22d "$([ "$(all "$R22" '~$126,291.27   475 lines' '~$354,993.83' '~$35,499.38' '~$31,239.46' '~$421,732.67')" = yes ] && [ "$(grep -E '^  Bought whole ' <<<"$EST21")" = "$(recap_row "Bought whole" '~+$545.03' "17 materials sold whole; not in the price")" ] && [ "$(grep -c . <<<"$SQBODY")" = 73 ] && echo yes || echo no)" "the recap: $(tr -s ' ' <<<"$R22" | tr '\n' ';') (by hand Material \$126,291.27, job cost \$354,993.83, overhead \$35,499.38, profit \$31,239.46, PRICE \$421,732.67, Bought whole ~+\$545.03 on 17, contract 452B2); $(grep -c . <<<"$SQBODY") rows to quote (73)"
+ RAFTER="$(cell "$T/c20.csv" "Rafter, 2x8" Note)"; BOLT="$(cell "$T/c20.csv" "Anchor bolt, 1/2 in, with nut and washer" Note)"; JOIST="$(cell "$T/c20.csv" "Joist, 2x10" Note)"
+-check y22e "$([ "$RAFTER" = "4 roof planes: 1 piece under 6 in left out; blocking, hangers and doubled members are not in this count" ] && [ "$BOLT" = "4 walls: a count is whole" ] && [ "$JOIST" = "floor: joists usually span the short way: say which way these run; blocking, hangers and doubled members are not in this count" ] && echo yes || echo no)" "Rafter: \"$RAFTER\"; Anchor bolt: \"$BOLT\"; Joist: \"$JOIST\""
++check y22e "$([ "$RAFTER" = "8 ft; 4 roof planes: 1 piece under 6 in left out; blocking, hangers and doubled members are not in this count" ] && [ "$BOLT" = "4 walls: a count is whole" ] && [ "$JOIST" = "over 20 ft: ask the yard; longest 28'-0\"; floor: joists usually span the short way: say which way these run; blocking, hangers and doubled members are not in this count" ] && echo yes || echo no)" "Rafter: \"$RAFTER\"; Anchor bolt: \"$BOLT\"; Joist: \"$JOIST\""
+ WRAP="$(python3 -I -c 'import sys, openpyxl
+ ws = openpyxl.load_workbook(sys.argv[1]).worksheets[0]
+ head = next(r for r in range(1, ws.max_row + 1) if ws.cell(r, 1).value == "What to quote")
+@@ -502,6 +503,84 @@ check y23a "$([ "$(all "$SG" "13.8272 CY" '$525.43')" = yes ] && [ "$(all "$SC"
+ P1="$(block "$EST21" "plane-0073" "Roof sheathing")"; P2="$(block "$EST21" "plane-0074" "Roof sheathing")"
+ check y23b "$([ "$(all "$(sed -n 1p <<<"$P1")" "15.5651 sheet" '~$367.34')" = yes ] && [ "$(all "$(sed -n 1p <<<"$P2")" "8.6473 sheet" '~$204.08')" = yes ] && [ "$(has "$P1" "includes 10 % waste")" = yes ] && echo yes || echo no)" "plane 1: \"$(sed -n 1p <<<"$P1" | tr -s ' ')\", \"$(sed -n 2p <<<"$P1" | tr -s ' ')\"; plane 2: \"$(sed -n 1p <<<"$P2" | tr -s ' ')\" (by hand 452.8038 x 1.10 / 32 = 15.5651 sheet ~\$367.34; 251.5576 x 1.10 / 32 = 8.6473 sheet ~\$204.08; includes 10 % waste)"
+ 
++# ---- y24 to y31. The yard's rows and the subs' by size (contract 469Y); read by demos/yard.py ----
++echo "== y24 to y31"
++B="$T/by-size"; mkdir "$B"; JB="$B/small.json"; KB=(--status Known --source "made-up plan"); AB=(--status Assumed --source "made-up plan")
++{
++  "$P" new "$JB" "Made-up small house (not a real job)"
++  "$P" import assemblies "$JB" starter
++} >/dev/null 2>&1
++new_type() { first "$("$P" type "$JB" "$@")"; }
++new_wall() { first "$("$P" wall "$JB" "$1" "$WT" --points "$2" --height "$3" "${KB[@]}")"; }
++new_line() { "$P" line "$JB" "$1" "$2" "$3" --cost-type "$4" --division "$5" "${@:6}" >/dev/null; }
++L1="$(first "$("$P" level "$JB" "First floor" --elevation "0 ft" --height "9 ft" "${KB[@]}")")"
++L2="$(first "$("$P" level "$JB" "Second floor" --elevation "10 ft" --height "8 ft" "${KB[@]}")")"
++WT="$(new_type wall "Wall, 6 in" --thickness "6 in" "${KB[@]}")"
++WALL1="$(new_wall "$L1" "0,0 20,0" "9 ft")"; WALL2="$(new_wall "$L2" "0,0 12,0" "8 ft")"; WALL3="$(new_wall "$L1" "0,30 44,30" "9 ft")"
++for w in "$WALL1" "$WALL2"; do "$P" apply "$JB" "$w" "Exterior wall, 2x6, lap siding" --source made-up >/dev/null 2>&1; done
++new_line "$WALL1" "Base and trim" "20 LF" subcontract 6 "${KB[@]}"; new_line "$WALL1" "Sill plate, treated, 2x6" plan_length material 6
++new_line "$WALL3" "Wall framing, 2x6 at 16 in" net_area subcontract 6
++new_line "$WALL3" "Headers, two 2x10" "2 * header_length" material 6
++CASEMENT="$(new_type window Casement --width "3 ft" --height "5 ft" "${KB[@]}")"; PICTURE="$(new_type window Picture --width "8 ft" --height "4 ft" "${AB[@]}")"
++HALL="$(new_type door "Hall door" --width "3 ft" --height "6 ft 8 in" "${KB[@]}")"; CLOSET="$(new_type door "Closet door" --width "2 ft 8 in" --height "6 ft 8 in" "${KB[@]}")"
++POCKET="$(new_type door "Pocket door" --width "2 ft 8 in" --height "6 ft 8 in" --operation pocket "${KB[@]}")"
++new_opening() { local at; at="$(first "$("$P" "$1" "$JB" "$WALL3" "$2" --offset "$3" --sill "$4" "${@:6}")")"; new_line "$at" "$5" 1 material 8; }
++new_opening window "$CASEMENT" "2 ft" "2 ft" "Window unit" "${KB[@]}"; new_opening window "$CASEMENT" "7 ft" "2 ft" "Window unit" "${KB[@]}"
++new_opening window "$CASEMENT" "12 ft" "2 ft" "Window unit" "${AB[@]}"; new_opening window "$PICTURE" "19 ft" "2 ft" "Window unit" "${KB[@]}"
++new_opening door "$HALL" "27 ft" "0 ft" "Interior door, prehung" --hinge first --swing left "${KB[@]}"
++new_opening door "$CLOSET" "32 ft" "0 ft" "Interior door, prehung" "${KB[@]}"; new_opening door "$POCKET" "38 ft" "0 ft" "Interior door, prehung" "${KB[@]}"
++FT="$(new_type floor "Floor, 12 in" --thickness "12 in" "${KB[@]}")"
++FLOOR="$(first "$("$P" floor "$JB" "$L2" "$FT" --points "0,0 20,0 20,12 9,12 9,18 0,18" "${KB[@]}")")"
++FLOOR2="$(first "$("$P" floor "$JB" "$L2" "$FT" --points "0,60 30,60 30,82 0,82" "${KB[@]}")")"
++for f in "$FLOOR" "$FLOOR2"; do "$P" apply "$JB" "$f" "Framed floor" --source made-up >/dev/null 2>&1; done
++new_line "$FLOOR" "Plywood underlayment, 23/32 in" plan_area material 6
++"$P" set "$JB" "$FLOOR" order "32 SF/sheet" --line "Plywood underlayment, 23/32 in" --status Known --source "a 4 ft by 8 ft sheet" >/dev/null
++"$P" roof "$JB" "Roof" --points "0,40 24,40 24,56 0,56" --pitch 6:12 --eave-height "8 ft" "${KB[@]}" >/dev/null
++"$P" apply "$JB" roofs "Asphalt shingle roof, whole roof" --source made-up >/dev/null; "$P" apply "$JB" hips "Hip, rafter and cap" --source made-up >/dev/null
++COPPER="$(new_type pipe "Copper, type L" --round "3/4 in" "${KB[@]}")"; DRAIN="$(new_type pipe "PVC drain" --round "3 in" "${KB[@]}")"
++ROUND="$(new_type duct "Round duct, 6 in" --round "6 in" "${KB[@]}")"; TRUNK="$(new_type duct Trunk --width "12 in" --depth "8 in" "${KB[@]}")"
++new_run() { local at; at="$(first "$("$P" run "$JB" "$1" "$2" "$3" --points "$4" --height "$5" "${KB[@]}")")"; new_line "$at" "$6" true_length subcontract 15; }
++new_run "$L1" pipe "$COPPER" "2,2 12,2" "8 ft" "Piping, installed"; new_run "$L1" pipe "$COPPER" "2,4 10,4" "8 ft" "Piping, installed"
++new_run "$L2" pipe "$COPPER" "2,2 14,2" "7 ft" "Piping, installed"; new_run "$L1" pipe "$DRAIN" "2,6 8,6" "7 ft" "Piping, installed"
++new_run "$L1" duct "$ROUND" "2,8 12,8" "8 ft" "Ductwork, installed"; new_run "$L2" duct "$ROUND" "2,8 16,8" "7 ft" "Ductwork, installed"
++new_run "$L1" duct "$TRUNK" "0,12 20,12" "7 ft" "Ductwork, installed"
++"$P" sixteen "$B/sample.json" >/dev/null; "$P" sixteen "$B/assembled.json" --assembled >/dev/null
++# The three jobs' sheets, side by side.
++for j in small sample assembled; do
++  (
++    "$P" export estimate "$B/$j.json" "$B/$j-est.csv"
++    for x in csv xlsx; do "$P" export supplier "$B/$j.json" "$B/$j-yard.$x"; for d in 6 15; do "$P" export subcontractor "$B/$j.json" "$B/$j-sub$d.$x" --division $d; done; done
++    "$P" export page "$B/$j.json" "$B/$j-yard.html" --for supplier
++    for d in 6 15; do "$P" export page "$B/$j.json" "$B/$j-sub$d.html" --for subcontractor --division $d; done
++  ) >/dev/null 2>&1 &
++done
++wait
++SAID="$(python3 -I demos/yard.py "$B" 2>&1)" || true
++echo "$SAID"
++FAILS=$((FAILS + $(grep -c '^FAIL' <<<"$SAID" || true)))
++[ "$(grep -c '^PASS\|^FAIL' <<<"$SAID")" = 45 ] || fail "y24 to y30" "the reading stopped short: $(tail -n 1 <<<"$SAID")"
++# The job's own price written on every row of the sheet and brought in: the money is as it was, to the cent.
++python3 -I - "$B/assembled-est.csv" "$B/assembled-yard.csv" "$B/filled.csv" <<'PY'
++import csv, re, sys
++est = list(csv.reader(open(sys.argv[1], encoding="utf-8-sig")))
++held = {}
++for r in est[1:]:
++    if len(r) < 9 or r[2] != "Material" or not r[5]: continue
++    made = re.search(r'made of "((?:[^"\\]|\\.)*)"', r[8])
++    held.setdefault(made[1] if made else r[1], set()).add(r[5])
++# What is held at two prices is left empty: one row's price would not say whose it is.
++price = {what: each.pop() for what, each in held.items() if len(each) == 1}
++sheet = list(csv.reader(open(sys.argv[2], encoding="utf-8-sig")))
++head = next(i for i, r in enumerate(sheet) if r[0] == "What to quote")
++for r in sheet[head + 1:]:
++    if len(r) == 6 and price.get(r[0]): r[5] = price[r[0]]
++csv.writer(open(sys.argv[3], "w", newline=""), lineterminator="\n").writerows(sheet)
++PY
++WAS="$(job_cost "$("$P" estimate "$B/assembled.json")")"
++OUT="$("$P" import prices "$B/assembled.json" "$B/filled.csv" --status Known --source "the same prices (made up)" 2>&1)"; RC=$?
++IS="$(job_cost "$("$P" estimate "$B/assembled.json")")"
++check y31 "$([ $RC = 0 ] && [ -n "$WAS" ] && [ "$WAS" = "$IS" ] && [ "$(has "$OUT" "neither was used")" = no ] && echo yes || echo no)" "the job's own price on every row, brought in: exit $RC; job cost $WAS before, $IS after"
++
+ # ---- y6. Nothing else moved ----
+ echo "== y6"
+ KIND="$("$P" kind "$T/back.csv" 2>&1)"
