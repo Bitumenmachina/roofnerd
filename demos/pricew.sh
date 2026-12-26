@@ -106,10 +106,12 @@ echo "== What the session left in the saved job =="
 "$P" check "$J"
 OUT_TEXT="$("$P" estimate "$J" | tr -s ' ')"
 says() { grep -qF -- "$2" <<<"$3" || { echo "FAIL: $1: not said: $2"; echo "$3" | head -60; exit 1; }; printf '    %s\n' "$2"; }
-# The south wall: 24 by 9 less a 21 SF door and a 15 SF window is 180 SF; at $24.00,
-# $4,320.00. Typed in the window, so Assumed.
-says "the brick, priced" "Brick veneer [Subcontract] 180.00 SF ~\$24.00/SF ~\$4,320.00" "$OUT_TEXT"
-says "in Division 4" " 4 Masonry ~\$4,320.00 1 line" "$OUT_TEXT"
+# The south wall's outside face (call 464; the figures moved with call 483's as-built, 464F): the
+# wall is 24 ft on its line and 6 in thick, and stands alone, so its outside face runs 24.5 ft.
+# 24.5 by 9 is 220.5 SF, less a 21 SF door and a 15 SF window, 184.5 SF; at $24.00, $4,428.00.
+# (It was 180.00 SF and $4,320.00 on the wall's line.) Typed in the window, so Assumed.
+says "the brick, priced" "Brick veneer [Subcontract] 184.50 SF ~\$24.00/SF ~\$4,428.00" "$OUT_TEXT"
+says "in Division 4" " 4 Masonry ~\$4,428.00 1 line" "$OUT_TEXT"
 # The wall's face is 24 by 9, 216 SF: at 40 SF/hr, 5.4 hr. It has no wage yet, so no dollars.
 says "the framing labor has hours" "Frame and sheathe the wall ~5.4000 hr no price" "$OUT_TEXT"
 if grep -qF "Hang the siding" <<<"$OUT_TEXT"; then echo "FAIL: the siding's labor is still on the wall"; exit 1; fi
