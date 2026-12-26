@@ -218,7 +218,8 @@ if not ok:
     print("FAIL: a trim line's quantity or dollars is not the hand figure"); sys.exit(1)
 PY
 "$P" estimate "$T/sixteen.json" > "$T/sixteen.estimate.txt"
-[ "$(sha "$T/sixteen.estimate.txt")" = a725434ae45676b0 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
+# The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
+[ "$(sha "$T/sixteen.estimate.txt")" = 9cad1d90dcab7a82 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
 echo "    the sample whole house's estimate: as it was, to the byte"
 
 echo

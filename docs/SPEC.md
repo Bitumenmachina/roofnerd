@@ -622,6 +622,19 @@ quantity, the price, the order factor, the waste, and whether the element is the
 condition its lines came from (an Assumed condition makes assumed money; a condition
 that is not known leaves no figure).
 
+**How sure a line is, wherever it is printed** (call 482, `sure::line_sure`, and nothing else decides it): the
+worst of its quantity's, its price's and its thing's. A thing is the worst of where it is and what size it is; a
+door's, a window's and an opening's size is its type's. The estimate, its CSV and workbook, the lenses and the pages
+read this one rule. A sheet that shows no price of ours (the supplier's, the bid request) is told the worst of the
+quantity's and the thing's. A total takes the worst of what is in it, and is Assumed at worst while it has a figure.
+The dollars a total says rest on something assumed are those of its marked lines. The mark is
+worked out each time and is not in the job file; it moves no dollar and no quantity.
+A line whose quantity is 0 comes to nothing whatever its price: it waits for none, is not among the lines left out for
+want of one, and the recap counts such lines once ("4 lines of 0").
+A bid kept in the job is not made unlike by a mark or by what is to verify: those are the program's own words on a
+request, and change with the job. A word of the sub's own in either cell is, and so are his rows, quantities and units.
+Where the job is less sure of a row now than his sheet says, that is one line under the bid.
+
 **An allowance** is a rate on the one figure a thing of its kind is bought by: a roof's
 or a roof plane's surface area, a wall's net area, a floor's area, a room's floor area, the length
 of a parapet, a roof line or a run; on a thing set down (a fixture, a furnishing, a piece
@@ -1199,7 +1212,8 @@ asks of the building (DECISIONS.md call 54):
 
 * **A thing with a value that can be measured or checked on site and is not Known**
   (`editing::takes` says which values those are), with each such value named as the
-  screen names it.
+  screen names it; a thing's `position` reads "where it is" and its `turned` "which way it
+  faces", and a measurement is taken by either word (call 482).
 * **A clash that rests on anything not Known.** One that rests only on what is Known is
   a finding: it asks nothing, and is kept beside the questions (below). A run that passes through a
   wall or a floor (a hole to cut) and rests on anything not Known is a question too:
@@ -1266,10 +1280,13 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
 * **A lens** leaves out what its reader is not shown and says so at its head.
   Supplier: the Material lines by what is bought (a material's name, or the line's own
   description) and its unit, quantities added to four places; no price, no amount. A
-  group with a line that has no quantity has no quantity, and says which line.
+  group with a line that has no quantity has no quantity, and says which line. A row that
+  comes to 0 is left off this sheet and the bid request, and how many were is said under it.
   Subcontractor, the bid request: the lines classed Subcontract, or every line of the
   division or system it is cut to, with quantities, a `Ref` for each line and a Unit
-  price and an Amount to fill; none of our prices or hours. PM: every
+  price and an Amount to fill; none of our prices or hours; a row has the mark the estimate's
+  line has but for our price; one on a thing on the list to verify says in its Note what is to verify, and the page's
+  head counts those rows and does not then say "All Known". PM: every
   line with its hours, class and code; the budget by class; the verify-in-field list;
   at cost, no overhead or profit. A line with no class is in no lens but the PM's, and
   each of the other two says so.

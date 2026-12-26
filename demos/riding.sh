@@ -121,7 +121,8 @@ p run "$J" level-0002 pipe type-0005 --points "18,2 18,14" --height "8 ft" "${K[
 line "$J" duct-0006 "Duct, hung" true_length 12; line "$J" pipe-0007 "Pipe, hung" true_length 5
 for v in type "line on the plan"; do p measure "$J" duct-0006 "$v" same --source JM; done
 has r4 "$("$P" vif "$J")" 'in the same space by'
-is r4 "$("$P" vif "$J" | grep 'in the same space by' | sed 's/.*): //')" '$300.00, 2 lines' "to verify, on the clash:"
+# Marked since contract 482E (it read $300.00): the duct its line is on is still to verify.
+is r4 "$("$P" vif "$J" | grep 'in the same space by' | sed 's/.*): //')" '~$300.00, 2 lines' "to verify, on the clash:"
 p measure "$J" duct-0006 "height above its level" "8 ft" --source JM
 SAID="$("$P" vif "$J")"
 has r4 "$SAID" 'Verify in field: nothing.'

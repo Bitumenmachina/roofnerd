@@ -60,7 +60,7 @@ workbook. The figure is Assumed and the sentence says so.
 
 A duct 12 in by 8 in, 20 ft long, its center at 8 ft Assumed, $12.00/LF: $240.00. A pipe
 of 2 in crossing it, 12 ft long, at 8 ft, Known, $5.00/LF: $60.00. They are in each
-other, to verify, and 240.00 + 60.00 = $300.00 rides on it. The duct's height is measured
+other, to verify, and 240.00 + 60.00 = $300.00 rides on it (~ since contract 482E, while the duct is Assumed). The duct's height is measured
 8 ft: the clash is a finding. Nothing is left to verify, and $300.00 sits on 1 finding:
 `vif`, the PM's sheet and the verify sheet each say it, with the two things' names.
 

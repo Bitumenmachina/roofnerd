@@ -111,7 +111,8 @@ fill "$T/visit.csv" "$W \"Soffit repair\" measured" "41 SF"
 not_said "$T/reply.txt" "not taken: "
 says "$T/reply.txt" "6 rows taken, 2 kept as notes, 0 not taken."
 "$P" estimate "$J" | tr -s ' ' > "$T/out.txt"
-says "$T/out.txt" "PRICE \$1,429.01"
+# "PRICE $1,429.01" before contract 482E: every row is measured, and the heat pump its $400.00 line is on is still where a plan was scaled.
+says "$T/out.txt" "PRICE ~\$1,429.01"
 count_is "$J" '[the field says \"24 x 30\"' 1
 "$P" measure "$J" "$U" size same --source "KT on site" >/dev/null
 "$P" vif "$J" > "$T/vif.txt"

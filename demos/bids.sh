@@ -487,7 +487,8 @@ for f in kp kl; do for how in demolish existing temporary; do
 done; done
 check a1 "$A1" "$SAID"
 fill "$T/k.csv" "$T/kl.csv" "${LUMP[@]}"; jbid "$T/kl.csv" "Birch Finishes"; "$P" set "$M" $W1 quantity "250 SF" --line "$PT" --status Known --source "R. Oak on site" >/dev/null 2>&1; sure_wall1 "$M"; LIST="$("$P" bids "$M" 2>&1)"
-check a1q "$([ "$(all "$LIST" "not like for like" "the job has 250 SF; his sheet says 216 SF" "How sure: his sheet Assumed, the job Known")" = yes ] && [ "$(none "$LIST" "Not priced")" = yes ] && echo yes || echo no)" "$(short "$LIST" 500)"
+# How sure was said to differ too before contract 482E: it is the program's own mark.
+check a1q "$([ "$(all "$LIST" "not like for like" "the job has 250 SF; his sheet says 216 SF")" = yes ] && [ "$(none "$LIST" "Not priced" "How sure:")" = yes ] && echo yes || echo no)" "$(short "$LIST" 500)"
 
 # One job and one sheet, one answer: the change made before the sheet comes in, and after it.
 rename() { python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read().replace("Two made-up walls (not a real job)","Two other walls (made up)",1); open(p,"w").write(s)' "$1"; }
@@ -558,7 +559,9 @@ for f in "h1:+\$97.84" "h1l:-\$134.46"; do
   SAID="$SAID$(short "$LIST" 200) | "; done
 check h1 "$A1" "$SAID"
 jbid "$T/h1.csv" "Birch Finishes"; "$P" set "$M" $W1 quantity "216 SF" --line "$PT" --status Known --source "R. Oak on site" >/dev/null 2>&1; sure_wall1 "$M"; LIST="$("$P" bids "$M" 2>&1)"
-check h2 "$([ "$(all "$LIST" "not like for like" "differs from the job now: wall 1, $B5, How sure: his sheet Assumed, the job Known; wall 1, Hang and tape, How sure: his sheet Assumed, the job Known; wall 1, $PT, How sure: his sheet Assumed, the job Known")" = yes ] && [ "$(none "$LIST" "not read")" = yes ] && echo yes || echo no)" "$(short "$LIST" 400)"
+# Contract 482E as ruled: how sure a row is and what is to verify on it are the program's words, not his scope. Wall 1 measured, the bid
+# stands like for like, +$97.84 (it read not like for like for How sure, on wall 1's three rows, before), and no row is less sure.
+check h2 "$([ "$(whole "+\$97.84")" = yes ] && [ "$(none "$LIST" "not like for like" "differs" "not read" "less sure")" = yes ] && echo yes || echo no)" "$(short "$LIST" 400)"
 A1=yes; SAID=""
 for w in "30 days" "60 days" "30 days from date" "end of January" "1/30/2027 5:00 PM"; do fill "$T/k.csv" "$T/h3.csv" "${LUMP[@]}" "Good until=$w"; jbid "$T/h3.csv" "Birch"; [ "$(whole "-\$134.46")" = yes ] && grep -qF "good until: $w" <<<"$LIST" || { A1=no; SAID="$SAID$w: $(short "$LIST" 200) | "; }; done
 for w in "none" "none noted" "n/a" "N/A"; do fill "$T/k.csv" "$T/h3.csv" "${LUMP[@]}" "Excludes=$w"; jbid "$T/h3.csv" "Birch"; [ "$(whole "-\$134.46")" = yes ] || { A1=no; SAID="$SAID excludes $w: $(short "$LIST" 200) | "; }; done

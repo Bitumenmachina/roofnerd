@@ -44,7 +44,7 @@ The heat pump's four rows: position `same`, height `same`, what it is
    sheet to print.
 7. The same sheet brought in again, as it is after its one bad row is put right
    (`41 SF`): the five are found the same again, no note is written twice, the soffit
-   is 41 SF, $205.00. Job cost $1,181.00, price $1,429.01.
+   is 41 SF, $205.00. Job cost $1,181.00, price $1,429.01, both marked ~ since contract 482E: the heat pump its line is on was placed off a scaled plan.
 8. The pump is then measured the way a typed reading is ("same" for its size): that
    value is Known and its note is off the list.
 9. A sheet of which no row reads brings nothing in, and the job is byte for byte what

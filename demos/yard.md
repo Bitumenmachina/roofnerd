@@ -338,7 +338,7 @@ no price cannot be worked, and is counted, not guessed.
   carries no such row.
 - **y21b, the plain house does not move.** `sixteen` without `--assembled` has no
   material sold whole that is not whole and no line with waste: its printed estimate
-  is the same bytes (sha256 begins a725434ae45676b0), with no "Bought whole".
+  is the same bytes (sha256 begins 9cad1d90dcab7a82; a725434ae45676b0 before contract 482E), with no "Bought whole".
 - **y21c, a row with a line with no price.** y19's job, "Stock" by the roll at 250 SF
   to the roll to the exact amount, two lines of 600 SF and 250 SF: 3.4 roll worked
   out, 4 to buy. With no price on Stock: no "Bought whole" figure can be worked;

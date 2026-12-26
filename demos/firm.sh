@@ -117,8 +117,9 @@ s=open(sys.argv[1]).read()
 m=re.search(r"<div class=\"row [^\"]*\" data-row=\"budget\"( data-sure=\"(\w+)\")?[^>]*><span[^>]*>Allowances</span>",s)
 print("yes" if m and m.group(2)=="Assumed" else "no")' "$T/pm.html")" "his page's Allowances row is marked Assumed"
 
-# ---- the samples' checksums
+# ---- the samples' checksums. The estimate's was f4e624b8646cd803 before contract 482E: the marks of lines on things not Known and the $20,146.70 they come to, and nothing else (linesure.md 2).
 "$P" sixteen "$T/sum.json" >/dev/null
+# The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 and its estimate f4e624b8646cd803 before.
-check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = 4ef18e97639121c1 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = a725434ae45676b0 ] && echo yes || echo no)" "sixteen and its estimate unmoved"
+check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = 4ef18e97639121c1 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = 9cad1d90dcab7a82 ] && echo yes || echo no)" "sixteen and its estimate unmoved"
 [ $FAILS = 0 ] && echo "firm: every point passed" || { echo "firm: FAIL"; exit 1; }

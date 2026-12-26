@@ -54,7 +54,8 @@ priced house.json "$HEATER" "Water heater, set" 1 1450 subcontract 15
 priced house.json "$RUN" "Copper pipe, installed" true_length 9.50 subcontract 15
 "$P" set house.json job-0001 overhead 10 "${K[@]}" >/dev/null
 "$P" set house.json job-0001 profit 10 "${K[@]}" >/dev/null
-is "job cost, by hand 256 + 1,450 + 95" "$(cost house.json)" '$1,801.00'
+# Marked since contract 482E: the water heater and its line are on an item whose sizes are the starter's, Assumed. The dollars are the same.
+is "job cost, by hand 256 + 1,450 + 95" "$(cost house.json)" '~$1,801.00'
 cp house.json asitwas.json
 
 echo; echo "== 1. The plumber's copy =="
@@ -63,7 +64,7 @@ says "a copy for Reyes Plumbing" "$OUT"
 cmp -s house.json asitwas.json || fail "making a copy changed the job"
 "$P" check plumber.json >/dev/null || fail "the copy does not check"
 refused "is already there" "$P" copy house.json plumber.json --for "Reyes Plumbing"
-is "nothing changed yet: job cost of the copy" "$(cost plumber.json)" '$1,801.00'
+is "nothing changed yet: job cost of the copy" "$(cost plumber.json)" '~$1,801.00'
 says "0 added, 0 removed, 0 changed, 0 both changed" "$("$P" compare house.json plumber.json)"
 
 "$P" me "Ana Ruiz" "plumbing"
@@ -100,7 +101,7 @@ OUT="$("$P" take house.json plumber.json --but "Water heater, 50 gal")"; echo "$
 says "taken     Lavatory" "$OUT"
 says "both changed  Water heater, 50 gal" "$OUT"
 says 'the job cost was $1,801.00 and is now $2,421.00' "$OUT"
-is "job cost by the estimate" "$(cost house.json)" '$2,421.00'
+is "job cost by the estimate" "$(cost house.json)" '~$2,421.00'
 is "the run" "$(value house.json "$RUN" pl::segment line value)" "[[2.0, 3.0], [12.0, 3.0]]"
 says "taken from the copy (Reyes Plumbing)" "$(value house.json "$RUN" pl::segment line source)"
 says "Ana Ruiz, plumbing, $DAY" "$(value house.json "$RUN" pl::segment line source)"
@@ -121,7 +122,7 @@ priced second.json "$A" "Lavatory, set" 1 620 subcontract 15
 "$P" remove second.json "$RUN" >/dev/null
 B="$("$P" place house.json level-0002 "$LAV" --at "15,3" "${K[@]}" | grep -o '^fixture-[0-9]*')"
 priced house.json "$B" "Lavatory, set" 1 700 subcontract 15
-is "job cost, by hand 1,801 + 700" "$(cost house.json)" '$2,501.00'
+is "job cost, by hand 1,801 + 700" "$(cost house.json)" '~$2,501.00'
 OUT="$("$P" compare house.json second.json)"; echo "$OUT"
 says "comes in as Lavatory 2" "$OUT"
 says 'job cost with it $3,121.00, without $2,501.00' "$OUT"
@@ -130,9 +131,9 @@ says 'job cost with it $2,406.00, without $2,501.00' "$OUT"
 says 'job cost $2,501.00 now, $3,026.00 with all taken' "$OUT"
 OUT="$("$P" take house.json second.json --only "Lavatory")"; echo "$OUT"
 says "left      " "$OUT"
-is "job cost with the lavatory" "$(cost house.json)" '$3,121.00'
+is "job cost with the lavatory" "$(cost house.json)" '~$3,121.00'
 "$P" take house.json second.json --all >/dev/null
-is "job cost with both" "$(cost house.json)" '$3,026.00'
+is "job cost with both" "$(cost house.json)" '~$3,026.00'
 is "the job's own lavatory stands where it did" "$(value house.json "$B" pl::placed at value)" "[15.0, 3.0]"
 [ "$("$P" show house.json | grep -c '  Lavatory .*\[fixture\]')" = 2 ] || fail "not two lavatories"
 "$P" check house.json || fail "check"

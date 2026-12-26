@@ -171,7 +171,7 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
     if source.trim().is_empty() {
         return Err("a measurement says who measured it, or with what; give its source".into());
     }
-    let what = what.trim();
+    let what = crate::vif::named_by(what.trim());
     let a_floor = job.kind(path) == Some(Kind::Storey);
     super::floors_followed(job);
     let done = all_or_nothing(job, |job| {

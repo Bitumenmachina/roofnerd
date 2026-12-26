@@ -14,6 +14,9 @@ One level, 8 ft. Four outside walls, 20 ft by 10 ft, with nothing priced on them
 | Copper pipe, installed | 10 LF | $9.50 | $95.00 |
 | **job cost** | | | **$1,801.00** |
 
+Every job cost `estimate` prints here carries ~ since contract 482E: the water heater is an item whose sizes are the
+starter's, Assumed, and a line is no surer than the thing it is on. The dollars are the same.
+
 Overhead 10 %, and profit 10 % on cost and overhead: the price is 1.21 times the job cost, **$2,179.21**.
 
 ## Part 1: the plumber's copy

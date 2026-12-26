@@ -355,7 +355,7 @@ pub fn price_list(job: &mut Job) -> PriceList {
         }
         let unit = e.supply.as_ref().map(|s| s.price.unit.trim_start_matches("$/").to_string()).unwrap_or_else(|| "EA".to_string());
         let mut price = e.supply.as_ref().map(|s| cell(&s.price)).unwrap_or(PriceCell { value: None, status: Status::Unknown, source: "no price entered".into(), at_nothing: false, riding: None, riding_status: Status::Known, lines_at_it: 0 });
-        let (riding, n, status) = sum(lines.iter().filter(|l| l.counts()).filter_map(|l| l.amount.value.map(|x| (x, l.amount.status))));
+        let (riding, n, status) = sum(lines.iter().filter(|l| l.counts()).filter_map(|l| l.amount.value.map(|x| (x, crate::sure::sum_sure(l.sure())))));
         (price.riding, price.lines_at_it, price.riding_status) = (riding, n, status);
         let at: Vec<Option<PriceCell>> = suppliers
             .iter()
@@ -374,7 +374,7 @@ pub fn price_list(job: &mut Job) -> PriceList {
             item: e.item,
             what: if e.item { e.division.map(|d| format!("Item, {}", d.title())).unwrap_or_else(|| "Item".into()) } else { "Material".into() },
             unit,
-            waiting: lines.iter().filter(|l| l.amount.value.is_none()).count(),
+            waiting: lines.iter().filter(|l| l.amount.value.is_none() && !crate::lines::waits_for_none(&l.amount)).count(),
             lines: lines.len(),
             lines_off: of[i].len() - lines.len(),
             things: things.len(),
@@ -526,5 +526,5 @@ fn follow(job: &mut Job, entry: &Entry, supplier: Option<&str>) -> (usize, usize
         let (total, n, _) = sum(made.iter().filter_map(|l| l.quotes.get(s).and_then(|d| d.value.map(|x| (x, d.status)))));
         total.filter(|_| n > 0)
     });
-    (made.len(), things.len(), made.iter().filter(|l| l.amount.value.is_none()).count(), at)
+    (made.len(), things.len(), made.iter().filter(|l| l.amount.value.is_none() && !crate::lines::waits_for_none(&l.amount)).count(), at)
 }

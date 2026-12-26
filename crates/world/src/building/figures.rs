@@ -40,6 +40,14 @@ pub(super) fn hole_of(tree: &Tree, me: &str, o: &Opening) -> (Hole, Result<(Val<
     }
 }
 
+/// How sure each door, window and opening is, by path: the worst of its type, that type's width and height, and where it
+/// stands in its wall (call 482 point 1).
+pub(crate) fn openings_sure(job: &mut Job) -> HashMap<String, Status> {
+    let tree = Tree::of(&mut job.world);
+    let mut q = job.world.query::<(&Node, &Kind, &Opening)>();
+    q.iter(&job.world).filter(|(_, k, _)| k.is_opening()).map(|(n, _, o)| (n.path.clone(), hole_of(&tree, &n.path, o).0.status)).collect()
+}
+
 /// How wide each door and window is, in feet, by path: its type's width. One whose type
 /// or width is not known is left out (call 170: a wall moved asks whether its openings
 /// still lie within it).

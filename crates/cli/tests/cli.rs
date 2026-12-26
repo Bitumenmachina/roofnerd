@@ -404,8 +404,9 @@ fn the_estimate_is_read_by_item_and_comes_to_the_same_job_cost() {
     // Call 179, C2: $85.50 more than it was ($390,174.76): the siding below the 3 ft of the stone is taken off by what
     // lies below it (9 SF of windows with their sills at 2 1/2 ft, at $9.50), and not by the stone's length.
     // Call 194: $3,721.40 more, the outside trim: $390,260.26 + $3,721.40 = $393,981.66.
-    // Contract 464F: $28.69 more, each wall's finish measured on its face: $394,010.35.
-    assert!(job_cost.starts_with("Job cost $394,010.35"), "{job_cost}");
+    // Contract 464F: $28.69 more, each wall's finish measured on its face: $394,010.35. Contract 482E point 2 marks it, for
+    // lines of it are on things not Known.
+    assert!(job_cost.starts_with("Job cost ~$394,010.35"), "{job_cost}");
     assert!(rows.last().unwrap().ends_with("$394,010.35"), "{said}");
     // A word that is not a way to read it is refused, and says the two that are.
     let no = Command::new(bin).arg("estimate").arg(&job).arg("by-thing").output().unwrap();

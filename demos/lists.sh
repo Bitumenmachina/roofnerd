@@ -103,20 +103,21 @@ rows "$T/sub.csv" > "$T/sub.txt"
 says "$T/sub.txt" "Ref|Where|Scope|Quantity|Unit|How sure|Note|Unit price|Amount|Work|Division|System"
 [ "$(grep -c '|new work|6 Wood and Plastics|$' "$T/sub.txt")" = 3 ] || { echo "FAIL: three new walls' lines are not each new work, Division 6"; cat "$T/sub.txt"; exit 1; }
 echo "    the three walls' lines: new work, 6 Wood and Plastics, on no system"
-says "$T/sub.txt" "Demolish partition, haul off|144|SF|Known||||to demolish|2 Site Construction|"
-says "$T/sub.txt" "Piping, installed|8|LF|Assumed||||new work|15 Mechanical|Plumbing"
-says "$T/sub.txt" "Ductwork, installed|8|LF|Assumed||||new work|15 Mechanical|Supply air"
+# Contract 482E point 3: a row on a thing still to verify says what is to verify in its Note (blank before); its mark is the estimate's.
+says "$T/sub.txt" "Demolish partition, haul off|144|SF|Known|to verify on site: Check whether it is bearing and what is in the wall.|||to demolish|2 Site Construction|"
+says "$T/sub.txt" "Piping, installed|8|LF|Assumed|to verify on site: Measure its height above its level; check its type, its line on the plan and its system.|||new work|15 Mechanical|Plumbing"
+says "$T/sub.txt" "Ductwork, installed|8|LF|Assumed|to verify on site: Measure its height above its level; check its type, its line on the plan and its system.|||new work|15 Mechanical|Supply air"
 lacks "$T/sub.txt" "other lines"
 "$P" export subcontractor "$J" "$T/sub15.csv" --division 15 >/dev/null
 rows "$T/sub15.csv" > "$T/sub15.txt"
-says "$T/sub15.txt" "Piping, installed|8|LF|Assumed||||new work|15 Mechanical|Plumbing"
-says "$T/sub15.txt" "Ductwork, installed|8|LF|Assumed||||new work|15 Mechanical|Supply air"
+says "$T/sub15.txt" "Piping, installed|8|LF|Assumed|to verify on site: Measure its height above its level; check its type, its line on the plan and its system.|||new work|15 Mechanical|Plumbing"
+says "$T/sub15.txt" "Ductwork, installed|8|LF|Assumed|to verify on site: Measure its height above its level; check its type, its line on the plan and its system.|||new work|15 Mechanical|Supply air"
 lacks "$T/sub15.txt" "Wall, framed"
 lacks "$T/sub15.txt" "Demolish partition"
 says "$T/sub15.txt" "4 other lines, in other divisions, are not in this list"
 "$P" export subcontractor "$J" "$T/subp.csv" --system "Plumbing" >/dev/null
 rows "$T/subp.csv" > "$T/subp.txt"
-says "$T/subp.txt" "Piping, installed|8|LF|Assumed||||new work|15 Mechanical|Plumbing"
+says "$T/subp.txt" "Piping, installed|8|LF|Assumed|to verify on site: Measure its height above its level; check its type, its line on the plan and its system.|||new work|15 Mechanical|Plumbing"
 lacks "$T/subp.txt" "Ductwork"
 says "$T/subp.txt" "5 other lines, on other systems or on none, are not in this list"
 refused "$P" export subcontractor "$J" "$T/x.csv" --division 17

@@ -319,9 +319,9 @@ pub fn compare(job: &mut Job) -> Vec<Compared> {
                 on: its.iter().map(|l| l.element.clone()).collect(),
                 quantity,
                 unit: if one_unit { unit } else { String::new() },
+                status: its.iter().map(|l| l.sure()).max().map(|s| if amount.is_some() { crate::sure::sum_sure(s) } else { s }).unwrap_or(Status::Unknown),
                 amount,
                 why: missing.join("; "),
-                status: its.iter().map(|l| l.amount.status.max(l.priced.status)).max().unwrap_or(Status::Unknown),
             })
         };
         // An allowance is set against the allowance of the thing by that name, each on its own (call 480 point 7).

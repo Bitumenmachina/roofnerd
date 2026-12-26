@@ -53,21 +53,22 @@ total "Corner boards, 5/4 x 6 cedar" 8 128.00 800.00
 total "Exterior casing, 5/4 x 4 cedar" 17 289.00 1560.60
 total "Fascia, 1x8 cedar" 4 144.00 691.20
 total "Soffit, cedar plywood, vented" 4 108.00 669.60
+# Since contract 482E the job cost, Subcontract, overhead, profit and the price carry ~ (none did). No figure and no count moved.
 echo "   the recap: Material without them is \$199,505.22 on 205 lines, job cost \$390,288.95 on 399, division 6 \$51,074.22 on 41; each moves by \$3,721.40 and 33 lines"
 handre "$T/est.txt" "Material" '$203,226.62 238' '^ *Material +\$203,226\.62 +238 lines'
-handre "$T/est.txt" "Job cost" '$394,010.35 432' '^ *Job cost +\$394,010\.35 +432 lines'
+handre "$T/est.txt" "Job cost" '~$394,010.35 432' '^ *Job cost +~\$394,010\.35 +432 lines'
 handre "$T/est.txt" "Division 6" '$54,795.62 74' '^ *6 Wood and Plastics +\$54,795\.62 +74 lines'
 echo "   nothing else moves"
 handre "$T/est.txt" "Supervision" 'unchanged' '^ *Supervision +\$40,800\.00 +1 line'
-handre "$T/est.txt" "Subcontract" 'unchanged' '^ *Subcontract +\$142,733\.73 +190 lines'
+handre "$T/est.txt" "Subcontract" 'unchanged' '^ *Subcontract +~\$142,733\.73 +190 lines'
 handre "$T/est.txt" "General conditions" 'unchanged' '^ *General conditions +\$7,250\.00 +3 lines'
 handre "$T/est.txt" "Division 7" 'unchanged' '^ *7 Thermal and Moisture Protection +\$51,871\.99 +54 lines'
 handre "$T/est.txt" "Division 8" 'unchanged' '^ *8 Doors and Windows +\$28,735\.00 +35 lines'
 handre "$T/est.txt" "Division 9" 'unchanged' '^ *9 Finishes +\$48,410\.01 +52 lines'
 echo "   overhead 10 % of 394,010.35 = 39,401.035; profit 8 % of 433,411.39 = 34,672.9112; the price 433,411.39 + 34,672.91"
-handre "$T/est.txt" "Overhead at 10 %" '$39,401.04' '^ *Overhead at 10\.00 % +\$39,401\.04'
-handre "$T/est.txt" "Profit at 8 %" '$34,672.91' '^ *Profit at 8\.00 % +\$34,672\.91'
-handre "$T/est.txt" "PRICE" '$468,084.30' '^ *PRICE +\$468,084\.30'
+handre "$T/est.txt" "Overhead at 10 %" '~$39,401.04' '^ *Overhead at 10\.00 % +~\$39,401\.04'
+handre "$T/est.txt" "Profit at 8 %" '~$34,672.91' '^ *Profit at 8\.00 % +~\$34,672\.91'
+handre "$T/est.txt" "PRICE" '~$468,084.30' '^ *PRICE +~\$468,084\.30'
 
 echo
 echo "== 2. A ground-level outside wall's corner boards: 14 LF, two corners each 10 ft less the 3 ft entered as wainscot =="

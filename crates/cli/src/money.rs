@@ -600,6 +600,10 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
             let _ = writeln!(out, "  {:<20}{:>14}   ! {n} lines are priced at $0.00", "", "");
         }
     }
+    // And those of a quantity of 0, which wait for no price (call 482 point 3).
+    if est.of_nothing > 0 {
+        let _ = writeln!(out, "  {:<20}{:>14}   {} of 0", "", "", view::so_many(est.of_nothing, "line"));
+    }
     let rate = |v: Option<&buildos_world::Val<f64>>| v.and_then(|v| v.value.map(|x| format!(" at {}{} %", v.status.flag().trim_end(), view::rate(x)))).unwrap_or_default();
     out.push_str(&line(&format!("Overhead{}", rate(est.markup.as_ref().map(|m| &m.overhead))), &est.overhead));
     // What profit is taken on, said on its row after the figure, as the allowances' row says its own (call 410, E5): the

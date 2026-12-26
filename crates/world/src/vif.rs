@@ -132,7 +132,9 @@ struct Line {
     key: (String, String),
     on: String,
     /// None: the line has no figure yet.
+    /// (`nothing`: and it waits for none, its quantity being 0.)
     amount: Option<f64>,
+    nothing: bool,
     /// How sure its dollars are (its price and its quantity together).
     status: Status,
     /// How sure its quantity is: what a measurement can make surer.
@@ -317,7 +319,7 @@ pub fn vif(job: &mut Job) -> Vif {
         for drawing in rests.iter().filter_map(|p| traced_over.get(p)).cloned().collect::<Vec<_>>() {
             rests.insert(drawing);
         }
-        lines.push(Line { key: (sheet.path.clone(), sheet.description.clone()), on: sheet.path.clone(), amount, status: if amount.is_some() { sheet.amount.status } else { sheet.priced.status }, quantity: sheet.quantity.status, rests, typed, figure: Figure::Line(sheet.description.clone()), by_count });
+        lines.push(Line { key: (sheet.path.clone(), sheet.description.clone()), on: sheet.path.clone(), amount, status: if amount.is_some() { crate::sure::sum_sure(sheet.sure()) } else { sheet.priced.status }, quantity: sheet.quantity.status, rests, typed, nothing: crate::lines::waits_for_none(&sheet.amount), figure: Figure::Line(sheet.description.clone()), by_count });
     }
     // What is carried as an allowance (a thing priced by an allowance until its every
     // line is priced) rides as a line does: it is an area or a length times a rate, and where
@@ -336,11 +338,11 @@ pub fn vif(job: &mut Job) -> Vif {
         for drawing in rests.iter().filter_map(|p| traced_over.get(p)).cloned().collect::<Vec<_>>() {
             rests.insert(drawing);
         }
-        lines.push(Line { key: (path.clone(), "its allowance".to_string()), on: path.clone(), amount: d.value, status: d.status, quantity, rests, typed: false, figure: Figure::Allowance(name), by_count: name.is_empty() && by_count(job, path, &names) });
+        lines.push(Line { key: (path.clone(), "its allowance".to_string()), on: path.clone(), amount: d.value, status: if d.value.is_some() { crate::sure::sum_sure(d.status) } else { d.status }, quantity, rests, typed: false, nothing: false, figure: Figure::Allowance(name), by_count: name.is_empty() && by_count(job, path, &names) });
     }
     let cents = crate::lines::cents;
     let sum = |picked: &[&Line]| -> (Option<f64>, Status, usize, usize) {
-        let unpriced = picked.iter().filter(|l| l.amount.is_none()).count();
+        let unpriced = picked.iter().filter(|l| l.amount.is_none() && !l.nothing).count();
         let priced: Vec<&&Line> = picked.iter().filter(|l| l.amount.is_some()).collect();
         if priced.is_empty() {
             return (None, Status::Known, 0, unpriced);
@@ -635,7 +637,151 @@ pub fn vif(job: &mut Job) -> Vif {
     Vif { questions: with, riding, riding_status, riding_lines, riding_unpriced, findings, on_findings, on_findings_status, on_findings_lines, on_both, clashes_not_tested }
 }
 
+/// Words that opened a sentence, set after others.
+fn small_first(said: &str) -> String {
+    let mut letters = said.chars();
+    letters.next().map(|first| first.to_lowercase().chain(letters).collect()).unwrap_or_default()
+}
+
+/// What the list to verify can say of a row's thing, whatever it says now: to tell the program's own words in a request's
+/// Note, written before the job moved on, from words a sub put there (call 482 point 3).
+pub(crate) struct Wording {
+    /// Each thing's values, as they are asked.
+    asked_of: BTreeMap<String, Vec<String>>,
+    /// The lines on each thing: a measure typed on one is asked by the line.
+    lines_on: BTreeMap<String, Vec<String>>,
+    names: Vec<String>,
+}
+
+/// As words are compared: without regard to capitals or the spaces between them.
+fn plainly(said: &str) -> String {
+    said.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
+}
+
+/// What follows the longest of these that `said` opens with.
+fn after_longest<'a>(said: &'a str, of: &[String]) -> Option<&'a str> {
+    of.iter().filter(|w| !w.is_empty() && said.starts_with(w.as_str())).max_by_key(|w| w.len()).map(|w| &said[w.len()..])
+}
+
+impl Wording {
+    pub(crate) fn of(job: &mut Job, on: &std::collections::HashSet<String>) -> Wording {
+        let mut asked_of = BTreeMap::new();
+        for e in view::elements_at(job, Some(on)) {
+            let known = ["condition", crate::hidden::BEARING, crate::hidden::IN_THE_WALL].into_iter();
+            asked_of.insert(e.path.clone(), known.chain(e.rows.iter().map(|r| r.label.as_str())).map(|l| plainly(&to_do_word(l))).collect());
+        }
+        let mut lines_on = BTreeMap::new();
+        for path in on {
+            let Some(e) = job.find(path) else { continue };
+            let Some(cost) = job.world.get::<Cost>(e) else { continue };
+            lines_on.insert(path.clone(), cost.lines.iter().map(|l| plainly(&format!("\"{}\" (", l.description))).collect());
+        }
+        let mut q = job.world.query::<&crate::components::Node>();
+        let mut names: Vec<String> = q.iter(&job.world).map(|n| plainly(&n.name)).collect();
+        // A run's elbows are named as they are drawn, and a thing set down by what it is.
+        let drawn = crate::building::placements(job).0;
+        names.extend(drawn.iter().map(|p| plainly(&p.name)));
+        names.extend(clash::called(job, &drawn).values().map(|name| plainly(name)));
+        names.sort();
+        names.dedup();
+        Wording { asked_of, lines_on, names }
+    }
+
+    /// Whether these words are the list's own of this thing, to the last one: one word of his among them and they are his.
+    /// What it says of a clash in a door's way or through joists is told only by what it says now, by whoever asks.
+    pub(crate) fn wrote(&self, said: &str, path: &str) -> bool {
+        let whole = plainly(said);
+        let mut left = whole.trim();
+        while !left.is_empty() {
+            let Some(rest) = self.after_things(left).or_else(|| self.after_values(left, path)).or_else(|| left.strip_prefix("what stands on it.")) else { return false };
+            left = rest.trim_start();
+        }
+        true
+    }
+
+    /// "With pipe 1, pipe 2: one passes through the other: a hole to cut. Where is still to verify."
+    fn after_things<'a>(&self, said: &'a str) -> Option<&'a str> {
+        let mut left = said.strip_prefix("with ")?;
+        loop {
+            left = after_longest(left, &self.names)?;
+            // A run is named by its piece: ", piece 2 of 3".
+            if let Some(piece) = left.strip_prefix(", piece ") {
+                let (n, rest) = piece.split_once(" of ")?;
+                let past = rest.trim_start_matches(|c: char| c.is_ascii_digit());
+                if n.parse::<usize>().is_ok() && past.len() < rest.len() {
+                    left = past;
+                }
+            }
+            match left.strip_prefix(", ") {
+                Some(next) => left = next,
+                None => break,
+            }
+        }
+        let left = left.strip_prefix(": ")?;
+        if let Some(rest) = left.strip_prefix("one passes through the other: a hole to cut. where is still to verify.") {
+            return Some(rest);
+        }
+        let left = left.strip_prefix("in the same space")?;
+        const CLOSE: &str = ". measure either one.";
+        let end = left.find(CLOSE)?;
+        let by = &left[..end];
+        (by.is_empty() || by.strip_prefix(", by ").is_some_and(|by| crate::units::parse_length(by).is_ok())).then(|| &left[end + CLOSE.len()..])
+    }
+
+    /// "Measure its width and its height; check what it is."
+    fn after_values<'a>(&self, said: &'a str, path: &str) -> Option<&'a str> {
+        let (asked, lines) = (self.asked_of.get(path)?, self.lines_on.get(path));
+        let one = |left: &'a str| {
+            after_longest(left, asked).or_else(|| {
+                let (typed, rest) = after_longest(left, lines?)?.split_once(')')?;
+                (typed == "no figure yet" || crate::units::parse_length(typed).is_ok() || matches!(crate::units::read_measure(typed, false), Some(Ok(_)))).then_some(rest)
+            })
+        };
+        let listed = |mut left: &'a str| {
+            loop {
+                left = one(left)?;
+                match left.strip_prefix(", ").or_else(|| left.strip_prefix(" and ")) {
+                    Some(next) => left = next,
+                    None => return Some(left),
+                }
+            }
+        };
+        let left = match said.strip_prefix("measure ") {
+            Some(measure) => {
+                let left = listed(measure)?;
+                left.strip_prefix("; check ").map_or(Some(left), listed)?
+            }
+            None => listed(said.strip_prefix("check ")?)?,
+        };
+        left.strip_prefix('.')
+    }
+}
+
 impl Vif {
+    /// What is still to verify on a thing, as a row on it says it to who prices it: what to measure and check, then each
+    /// clash and hole to cut with what it is with, those that read alike said once. None where the thing is not on the
+    /// list. What the program or the field said of it besides is the builder's own.
+    pub fn to_verify_on(&self, path: &str) -> Option<String> {
+        let mut said: Vec<(String, Vec<String>)> = Vec::new();
+        for q in &self.questions {
+            let with = match &q.clash {
+                Some(c) if q.path == path => vec![c.other_name.clone()],
+                Some(c) if c.other == path => vec![q.name.clone()],
+                None if q.path == path => Vec::new(),
+                _ => continue,
+            };
+            let to_do = Question { also: Vec::new(), ..q.clone() }.to_do();
+            let to_do = if to_do.is_empty() { "what stands on it.".to_string() } else { to_do };
+            match said.iter_mut().find(|s| s.0 == to_do) {
+                Some(s) => s.1.extend(with),
+                None => said.push((to_do, with)),
+            }
+        }
+        // What is asked of the thing itself comes first.
+        said.sort_by_key(|s| !s.1.is_empty());
+        (!said.is_empty()).then(|| said.into_iter().map(|(to_do, with)| if with.is_empty() { to_do } else { format!("With {}: {}", with.join(", "), small_first(&to_do)) }).collect::<Vec<_>>().join(" "))
+    }
+
     /// What a sheet says of its rows, so that nobody adds its column up: they share lines, and
     /// what rides on them with each line counted once.
     pub fn once_said(&self) -> String {
@@ -702,9 +848,22 @@ pub(crate) fn to_do_word(name: &str) -> String {
         n if n.starts_with('"') => n.to_string(),
         // A room is kept by a point inside it: on site that is where it is.
         "a point inside it" => "where it is".to_string(),
+        n if shown_as(n) != n => shown_as(n).to_string(),
         n => format!("its {}", n.replace('_', " ")),
     }
 }
+
+/// A value as the list to verify shows it where a person asks it of a thing: where it is, which way it faces (call 482
+/// point 4). Any other is by its own name.
+pub fn shown_as(name: &str) -> &str {
+    SHOWN.iter().find(|s| s.0 == name).map_or(name, |s| s.1)
+}
+
+/// The value a person means by what the list shows, for a measurement to be put on it.
+pub(crate) fn named_by(shown: &str) -> &str {
+    SHOWN.iter().find(|s| s.1 == shown).map_or(shown, |s| s.0)
+}
+const SHOWN: [(&str, &str); 2] = [("position", "where it is"), ("turned", "which way it faces")];
 
 impl Question {
     /// What rides on one of its values, by the name the list has it under.
@@ -836,4 +995,41 @@ pub fn verify_sheet(job: &mut Job) -> (Vec<Vec<String>>, usize) {
     }
     rows.extend(list.findings_said(false).map(foot));
     (rows, list.questions.len())
+}
+
+#[cfg(test)]
+mod wording_tests {
+    use super::*;
+
+    /// Everything the list says to verify of the made-up houses' things is known for the program's own, though the job says
+    /// something else now; and with a word of a sub's before it, in it or after it, it is his (call 482 point 3).
+    #[test]
+    fn the_lists_own_words_are_told_from_a_subs() {
+        for mut job in [crate::sample::house_priced(), crate::sample::house_assembled()] {
+            let list = vif(&mut job);
+            let on: std::collections::HashSet<String> = list.questions.iter().flat_map(|q| std::iter::once(q.path.clone()).chain(q.clash.as_ref().map(|c| c.other.clone()))).collect();
+            let wording = Wording::of(&mut job, &on);
+            let (mut read, mut tried) = (0, BTreeSet::new());
+            for path in &on {
+                let said = list.to_verify_on(path).unwrap();
+                // What is said of a door's way and of joists is told only by what the job says now.
+                if said.contains("n the door's way") || said.contains("hrough the floor's joists") {
+                    assert!(!wording.wrote(&said, path), "{said}");
+                    continue;
+                }
+                read += 1;
+                assert!(wording.wrote(&said, path), "{path}: {said}");
+                assert!(!wording.wrote(&format!("{said} By others."), path) && !wording.wrote(&format!("by others {said}"), path), "{said}");
+                if !tried.insert(said.clone()) {
+                    continue;
+                }
+                // A word of his after any word of ours but the last.
+                for (i, _) in said.match_indices(' ') {
+                    let his = format!("{} not mine{}", &said[..i], &said[i..]);
+                    assert!(!wording.wrote(&his, path), "{his}");
+                }
+            }
+            assert!(read > 5, "{read}");
+        }
+    }
 }

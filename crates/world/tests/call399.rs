@@ -127,6 +127,7 @@ fn what_the_starter_has_no_assembly_for_keeps_its_line_as_the_estimators_own() {
     let lines: Vec<&view::SheetLine> = est.lines.iter().filter(|l| kept(l)).collect();
     assert_eq!(lines.len(), was.lines.iter().filter(|l| kept(l)).count(), "every kept line is there");
     assert!(lines.len() > 40, "{}", lines.len());
+    let mut unknown = 0;
     for l in lines {
         let w = was.lines.iter().find(|x| x.path == l.path && x.description == l.description).unwrap_or_else(|| panic!("{} {:?} is a line of house_priced", l.path, l.description));
         assert_eq!(l.quantity.value, w.quantity.value, "{} {:?}: its quantity", l.path, l.description);
@@ -134,8 +135,12 @@ fn what_the_starter_has_no_assembly_for_keeps_its_line_as_the_estimators_own() {
         assert_eq!(l.amount.value, w.amount.value, "{} {:?}: its amount", l.path, l.description);
         let u = l.unit_cost.as_ref().unwrap();
         assert_eq!((u.status, u.source.as_str()), (Status::Assumed, sample::assembled::BOOK), "{} {:?}", l.path, l.description);
-        assert_eq!(l.amount.status, Status::Assumed, "{} {:?}", l.path, l.description);
+        // Contract 482E point 2: every one read Assumed before, by its price; now no surer than its thing. Two are fittings on a run
+        // whose place or size is not known, and read Unknown, as they do in `house_priced`.
+        assert_eq!(l.amount.status, w.amount.status.max(Status::Assumed), "{} {:?}", l.path, l.description);
+        unknown += usize::from(l.amount.status == Status::Unknown);
     }
+    assert_eq!(unknown, 2);
     assert_eq!(amount(&est, "job-0001", "Superintendent, days on site"), Some(40_800.0), "60 days of 8 hours at $85");
     for line in ["Building permit", "Dumpsters"] {
         assert!(amount(&est, "job-0001", line).is_some(), "{line:?} on the job");

@@ -278,7 +278,8 @@ PY
 )"
 check "7 read and written back" "$A" "every opening of the house is as it was after the job was read and written again"
 "$P" sixteen "$T/sixteen.json" >/dev/null
-S="$(sha256sum < "$T/sixteen.json" | cut -c1-16)"; check "7 the sample" "$(same "$S" 945f47204b9a39b0)" "$S"
-S="$("$P" estimate "$T/sixteen.json" | sha256sum | cut -c1-16)"; check "7 its estimate" "$(same "$S" f4e624b8646cd803)" "$S"
+S="$(sha256sum < "$T/sixteen.json" | cut -c1-16)"; check "7 the sample" "$(same "$S" 4ef18e97639121c1)" "$S"
+# Joined: f4e624b8646cd803 before contract 482E, which marks the lines on things not Known. A hand not said changes no mark: this is 482E's own sum (86f84087f34a32d9 before 464F and 452B2).
+S="$("$P" estimate "$T/sixteen.json" | sha256sum | cut -c1-16)"; check "7 its estimate" "$(same "$S" 9cad1d90dcab7a82)" "$S"
 
 if [ "$FAILS" = 0 ]; then echo "demos/doorhand.sh: every point passes"; else echo "demos/doorhand.sh: $FAILS failed"; exit 1; fi

@@ -66,6 +66,7 @@ pub mod solve;
 pub mod spec;
 pub mod starter;
 pub mod structure;
+pub mod sure;
 pub mod units;
 pub mod value;
 pub mod view;

@@ -114,7 +114,7 @@ check("n5b", not [r for r in asked if r["Quantity"] == "0"] and any("Re-flash th
 
 def of(name):
     return [(r["Quantity"], r["Note"].split(";")[0], r["How sure"]) for r in quote if r["What to quote"] == name]
-check("n6", sorted(of("Window unit")) == [("1", "6' 0\" × 4' 0\"", "Assumed"), ("2", "3' 0\" × 4' 0\"", "Assumed")] and of("Entry door, prehung") == [("1", "3' 0\" × 6' 8\"", "Assumed")] and of("Door hardware") == [("1", "", "Known")], f"Window unit {of('Window unit')}; Entry door {of('Entry door, prehung')}; Door hardware {of('Door hardware')}")
+check("n6", sorted(of("Window unit")) == [("1", "6' 0\" × 4' 0\"", "Assumed"), ("2", "3' 0\" × 4' 0\"", "Assumed")] and of("Entry door, prehung") == [("1", "3' 0\" × 6' 8\"", "Assumed")] and of("Door hardware") == [("1", "door 1: hand not said", "Assumed")], f"Window unit {of('Window unit')}; Entry door {of('Entry door, prehung')}; Door hardware {of('Door hardware')}")
 
 def back(name, prices, *how):
     job, sent = f"{T}/{name}.json", f"{T}/{name}.csv"

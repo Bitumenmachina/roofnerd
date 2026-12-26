@@ -211,7 +211,7 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
     let names = Names::of(job);
     let sheet = Read::of(&sheets[0]);
     set.open("Scope", "scope");
-    set.count(sheet.rows.iter().map(|r| sheet.sure(r)));
+    set.count_and_verify(sheet.rows.iter().map(|r| sheet.sure(r)), sheet.rows.iter().filter(|r| crate::export::carries_to_verify(&sheet.said(r, "Note"))).count());
     set.none_yet(sheet.rows.len());
     // One division's page opens on that division's work: the viewer is told which things its rows are on.
     if division.is_some() {
@@ -825,9 +825,17 @@ impl Set {
 
     /// How many of a list are Known, Assumed and Unknown, said once over it: a row then marks only what is not Known.
     fn count(&mut self, all: impl Iterator<Item = Option<Status>>) {
+        self.count_and_verify(all, 0);
+    }
+
+    /// The same, with how many of the rows carry something to verify: where any does, the head never says "All".
+    fn count_and_verify(&mut self, all: impl Iterator<Item = Option<Status>>, to_verify: usize) {
         let all: Vec<Status> = all.flatten().collect();
         let of = |s: Status| all.iter().filter(|x| **x == s).count();
-        let said: Vec<String> = [Status::Known, Status::Assumed, Status::Unknown].into_iter().filter(|s| of(*s) > 0).map(|s| if of(s) == all.len() { format!("All {}", sure_word(s)) } else { format!("{} {}", of(s), sure_word(s)) }).collect();
+        let mut said: Vec<String> = [Status::Known, Status::Assumed, Status::Unknown].into_iter().filter(|s| of(*s) > 0).map(|s| if of(s) == all.len() && to_verify == 0 { format!("All {}", sure_word(s)) } else { format!("{} {}", of(s), sure_word(s)) }).collect();
+        if to_verify > 0 {
+            said.push(format!("{to_verify} to verify on site"));
+        }
         if !said.is_empty() {
             let _ = write!(self.html, "<p class=\"count\">{}</p>", said.join(", "));
         }

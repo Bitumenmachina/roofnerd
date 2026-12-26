@@ -82,6 +82,11 @@ fn derived(path: &str, label: &str, d: &Derived) -> Row {
 /// Every element in tree order (each one, then what is under it), each with all of its
 /// values.
 pub fn elements(job: &mut Job) -> Vec<ElementRows> {
+    elements_at(job, None)
+}
+
+/// The same, of the elements at these paths alone where some are named.
+pub(crate) fn elements_at(job: &mut Job, only: Option<&std::collections::HashSet<String>>) -> Vec<ElementRows> {
     let carried: std::collections::HashMap<String, (String, Status)> = priced_elements(job).into_iter().filter_map(|e| e.in_the_price_at().map(|at| (e.path, at))).collect();
     let mut out = Vec::new();
     // Tree order: each element, then everything under it, with brothers in the order they
@@ -148,6 +153,9 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
         let node = w.get::<Node>(e).expect("every element has a node");
         let kind = *w.get::<Kind>(e).expect("every element has a kind");
         let p = &node.path;
+        if only.is_some_and(|o| !o.contains(p)) {
+            continue;
+        }
         let mut rows = Vec::new();
         // A roof's footprint: what it is solved from, each value with its flag.
         if let Some(f) = w.get::<Footprint>(e) {
@@ -1064,7 +1072,7 @@ pub fn lines_can_carry(job: &mut Job, path: &str) -> Result<(), String> {
     }
     let out: Vec<String> = live
         .iter()
-        .filter_map(|l| match (l.amount.value.is_none(), l.class.is_none()) {
+        .filter_map(|l| match (l.amount.value.is_none() && !crate::lines::waits_for_none(&l.amount), l.class.is_none()) {
             (false, false) => None,
             (true, false) => Some(format!("{:?} has no figure", l.description)),
             (false, true) => Some(format!("{:?} has no cost type", l.description)),
@@ -1353,7 +1361,7 @@ impl Pricing {
 
 fn money_total(parts: &[(&PricedElement, &Derived)]) -> MoneyTotal {
     let included: Vec<&(&PricedElement, &Derived)> = parts.iter().filter(|(_, d)| d.value.is_some()).collect();
-    let left_out = parts.iter().filter(|(_, d)| d.value.is_none()).map(|(e, d)| (e.path.clone(), d.note.clone())).collect();
+    let left_out = parts.iter().filter(|(_, d)| d.value.is_none() && !crate::lines::waits_for_none(d)).map(|(e, d)| (e.path.clone(), d.note.clone())).collect();
     let cents = crate::lines::cents;
     finish_total(MoneyTotal {
         value: if included.is_empty() { None } else { Some(cents(included.iter().filter_map(|(_, d)| d.value).sum())) },
@@ -1547,8 +1555,10 @@ fn priced_elements(job: &Job) -> Vec<PricedElement> {
         let of_a_type: Vec<f64> = lines.iter().filter(|l| l.1).filter_map(|l| l.0).collect();
         let no_type = lines.iter().filter(|l| l.0.is_some() && !l.1).count();
         let typed = (!of_a_type.is_empty()).then(|| crate::lines::cents(of_a_type.iter().sum()));
-        let to_price = figures.iter().filter(|f| f.is_none()).count();
-        let so_far = (to_price < figures.len()).then(|| crate::lines::cents(figures.iter().flatten().sum()));
+        // A line of 0 with no price is not one still to price (call 482 point 3).
+        let of_nothing = w.get::<Cost>(e).map_or(0, |c| c.lines.iter().filter(|l| !l.off && w.get::<LineQuantities>(e).and_then(|q| q.0.get(&l.description)?.extension.as_ref()).is_some_and(crate::lines::waits_for_none)).count());
+        let to_price = figures.iter().filter(|f| f.is_none()).count() - of_nothing;
+        let so_far = figures.iter().any(Option::is_some).then(|| crate::lines::cents(figures.iter().flatten().sum()));
         let lines_status = w.get::<Cost>(e).map(|c| c.lines.iter().filter(|l| !l.off).filter_map(|l| w.get::<LineQuantities>(e)?.0.get(&l.description)?.extension.as_ref()).filter(|d| d.value.is_some()).map(|d| d.status).max().unwrap_or(Status::Known)).unwrap_or(Status::Known);
         let off = w.get::<Cost>(e).map_or(0, |c| c.lines.len()) - lines.len();
         elements.push(PricedElement { path: node.path.clone(), name: node.name.clone(), kind, figure, rate, allowance: get("allowance"), detail: get("detail"), detail_rate: get("detail_rate"), difference: get("difference"), difference_percent: get("difference_percent"), all_off, to_price, so_far, live: lines.len(), no_type, typed, carry, lines_status, off, not_new: not_new(job, e) });
@@ -1750,9 +1760,12 @@ pub struct SheetLine {
     pub names_trade: bool,
     /// A labor line at a rate of its own, and not its crew's.
     pub own_rate: bool,
-    /// What it comes to.
+    /// What it comes to. Its status is the line's own mark: the worst of its quantity's, its price's and its thing's
+    /// (`sure::line_sure`, call 482 point 1).
     pub amount: Derived,
-    /// What it comes to at each supplier's price, when it is made of a material.
+    /// How sure its thing is: the worst of where it is and what size it is. Known for a line on no thing drawn (the job).
+    pub thing: Status,
+    /// What it comes to at each supplier's price, when it is made of a material: each marked as `amount` is.
     pub quotes: BTreeMap<String, Derived>,
     /// Its stretch-out, when its detail has one: the girth of the piece the line is
     /// cut from. It belongs to the line, and is changed on the line.
@@ -1772,6 +1785,16 @@ impl SheetLine {
     pub fn rate_said(&self) -> Option<String> {
         let rate = self.rate.as_ref()?;
         rate.value.map(|x| format!("{} {}", num(x), rate.unit))
+    }
+
+    /// How sure the line is.
+    pub fn sure(&self) -> Status {
+        crate::sure::line_sure(self.priced.status, Some(self.amount.status), self.thing)
+    }
+
+    /// How sure it is on a sheet that shows no price of ours, over the quantity that sheet asks for.
+    pub fn sure_of(&self, quantity: &Derived) -> Status {
+        crate::sure::line_sure(quantity.status, None, self.thing)
     }
 
     /// Whether it is in the totals: switched on, and not under an allowance that stands.
@@ -1883,6 +1906,8 @@ pub struct Estimate {
     /// How many lines that are on come to $0.00 at a price of $0.00 as entered (call 389 point 6): counted here, once,
     /// for the recap to say.
     pub at_nothing: usize,
+    /// How many lines in the totals come to nothing because their quantity is 0, priced or not (call 482 point 3).
+    pub of_nothing: usize,
 }
 
 /// One item of the estimate as an estimator writes it: every line of one description,
@@ -1987,7 +2012,7 @@ impl Estimate {
         groups
             .into_iter()
             .map(|((_, description, unit, class), lines)| {
-                let parts: Vec<(String, &Derived)> = lines.iter().map(|l| (format!("{}: {:?}", l.path, l.description), &l.amount)).collect();
+                let parts: Vec<Part> = lines.iter().map(|l| (format!("{}: {:?}", l.path, l.description), &l.amount)).collect();
                 let quantities: Vec<f64> = lines.iter().filter_map(|l| l.priced.value).collect();
                 let costs: Vec<f64> = lines.iter().filter_map(|l| l.unit_cost.as_ref().and_then(|v| v.value)).collect();
                 let one_price = costs.len() == lines.len() && costs.iter().all(|c| (c - costs[0]).abs() < 1.0e-9);
@@ -2008,15 +2033,18 @@ impl Estimate {
     }
 }
 
-pub(crate) fn total_of(parts: &[(String, &Derived)]) -> MoneyTotal {
-    let included: Vec<&Derived> = parts.iter().map(|(_, d)| *d).filter(|d| d.value.is_some()).collect();
+/// What a total is over: what each is called and what it comes to.
+type Part<'a> = (String, &'a Derived);
+
+pub(crate) fn total_of(parts: &[Part]) -> MoneyTotal {
+    let included: Vec<&Part> = parts.iter().filter(|p| p.1.value.is_some()).collect();
     let cents = crate::lines::cents;
     finish_total(MoneyTotal {
-        value: if included.is_empty() { None } else { Some(cents(included.iter().filter_map(|d| d.value).sum())) },
-        status: included.iter().map(|d| d.status).max().unwrap_or(Status::Unknown),
+        value: if included.is_empty() { None } else { Some(cents(included.iter().filter_map(|p| p.1.value).sum())) },
+        status: included.iter().map(|p| crate::sure::sum_sure(p.1.status)).max().unwrap_or(Status::Unknown),
         members: included.len(),
-        assumed: cents(included.iter().filter(|d| d.status == Status::Assumed).filter_map(|d| d.value).sum()),
-        left_out: parts.iter().filter(|(_, d)| d.value.is_none()).map(|(who, d)| (who.clone(), d.note.clone())).collect(),
+        assumed: cents(included.iter().filter(|p| p.1.status != Status::Known).filter_map(|p| p.1.value).sum()),
+        left_out: parts.iter().filter(|p| p.1.value.is_none() && !crate::lines::waits_for_none(p.1)).map(|(who, d)| (who.clone(), d.note.clone())).collect(),
     })
 }
 
@@ -2106,6 +2134,9 @@ fn line_of_walls(w: &bevy_ecs::prelude::World, e: bevy_ecs::prelude::Entity, for
 }
 
 pub fn estimate(job: &mut Job) -> Estimate {
+    // How sure each thing is: no line on it is surer (call 482 point 1).
+    let things = crate::sure::priced_things_sure(job);
+    let thing_of = |path: &str| things.get(path).copied().unwrap_or(Status::Known);
     // What is priced by its allowance (the one rule for it is `PricedElement`'s).
     let pricing = pricing(job);
     let allowances_standing = pricing.allowances_standing_said();
@@ -2114,6 +2145,9 @@ pub fn estimate(job: &mut Job) -> Estimate {
     let under: std::collections::HashSet<String> = standing.iter().map(|e| e.path.clone()).collect();
     let allowances_out: Vec<(String, String, String)> = standing.iter().filter_map(|e| Some((e.path.clone(), e.name.clone(), e.not_new_said()?))).collect();
     let allowance_on: Vec<(String, String, Derived)> = standing.into_iter().filter(PricedElement::allowance_in_the_price).filter_map(|e| e.allowance.map(|a| (e.path, e.name, a))).collect();
+    // How sure what a line comes to is, with its thing. One with no figure stays as it is, and says why it has none.
+    let marked = |d: Derived, quantity: Status, thing: Status| Derived { status: if d.value.is_some() { crate::sure::line_sure(quantity, Some(d.status), thing) } else { d.status }, ..d };
+    let allowance_on: Vec<(String, String, Derived)> = allowance_on.into_iter().map(|(path, name, d)| { let thing = thing_of(&path); (path, name, marked(d, Status::Known, thing)) }).collect();
     let order = job.order.clone();
     let root = job.root();
     let crews = job.crew_rates();
@@ -2161,7 +2195,11 @@ pub fn estimate(job: &mut Job) -> Estimate {
             });
             let priced = f.order.as_ref().or(f.with_waste.as_ref()).unwrap_or(&f.quantity).clone();
             let amount = f.extension.clone().unwrap_or_else(|| Derived::refused("$", "", &[], "it has no extension"));
+            let thing = thing_of(&node.path);
+            let quotes = f.quotes.iter().map(|(s, d)| (s.clone(), marked(d.clone(), priced.status, thing))).collect();
+            let amount = marked(amount, priced.status, thing);
             lines.push(SheetLine {
+                thing,
                 path: node.path.clone(),
                 element: node.name.clone(),
                 kind,
@@ -2190,7 +2228,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
                 names_trade: line.crew.is_some(),
                 own_rate: crate::crews::is_crews(line) && line.unit_cost.value.is_some(),
                 amount,
-                quotes: f.quotes.clone(),
+                quotes,
                 stretch_out: line.stretch_out.clone(),
                 rate: line.order.as_ref().filter(|o| o.unit == crate::components::HOURS).map(|o| o.factor.clone()),
                 waste: f.with_waste.as_ref().and(line.waste.as_ref()).and_then(|w| w.value).filter(|w| *w > 0.0),
@@ -2200,7 +2238,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
 
     let label = |l: &SheetLine| format!("{}: {:?}", l.path, l.description);
     let on: Vec<&SheetLine> = lines.iter().filter(|l| l.counts()).collect();
-    let classed = |c: Class| -> Vec<(String, &Derived)> { on.iter().filter(|l| l.class == Some(c)).map(|l| (label(l), &l.amount)).collect() };
+    let classed = |c: Class| -> Vec<Part> { on.iter().filter(|l| l.class == Some(c)).map(|l| (label(l), &l.amount)).collect() };
     let classes: Vec<ClassTotal> = Class::ALL
         .iter()
         .map(|&class| {
@@ -2216,7 +2254,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
     let columns = [Column::Material, Column::Labor, Column::General]
         .iter()
         .map(|&col| {
-            let parts: Vec<(String, &Derived)> = on.iter().filter(|l| l.class.is_some_and(|c| c.column() == col)).map(|l| (label(l), &l.amount)).collect();
+            let parts: Vec<Part> = on.iter().filter(|l| l.class.is_some_and(|c| c.column() == col)).map(|l| (label(l), &l.amount)).collect();
             (col, total_of(&parts))
         })
         .collect();
@@ -2224,11 +2262,11 @@ pub fn estimate(job: &mut Job) -> Estimate {
     // The job cost: every classed line that is on. A line with no class is left out and
     // named with the rest.
     let no_class = Derived::refused("$", "", &[], "the line has no cost type, so it is in no row of the recap");
-    let mut all: Vec<(String, &Derived)> = on.iter().map(|l| (label(l), if l.class.is_some() { &l.amount } else { &no_class })).collect();
+    let mut all: Vec<Part> = on.iter().map(|l| (label(l), if l.class.is_some() { &l.amount } else { &no_class })).collect();
     // And every allowance that stands: in the job cost, and so in the
     // price, as an allowance. It is in no cost type's row and no division: it has a
     // row of its own in the recap, and is counted with what the sixteen leave out.
-    let carried: Vec<(String, &Derived)> = allowance_on.iter().map(|(path, _, d)| (format!("{path}: its allowance"), d)).collect();
+    let carried: Vec<Part> = allowance_on.iter().map(|(path, _, d)| (format!("{path}: its allowance"), d)).collect();
     let allowances = total_of(&carried);
     all.extend(carried.iter().cloned());
     let job_cost = total_of(&all);
@@ -2238,7 +2276,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
     // A line given a division and no cost type is out of its division's total as it is
     // out of the job cost, and the division says so by name (J17A-3): a total that
     // leaves something out says what it left out.
-    let in_division = |d: Option<crate::components::Division>| -> Vec<(String, &Derived)> {
+    let in_division = |d: Option<crate::components::Division>| -> Vec<Part> {
         on.iter().filter(|l| l.division == d && (l.class.is_some() || d.is_some())).map(|l| (label(l), if l.class.is_some() { &l.amount } else { &no_class })).collect()
     };
     let divisions: Vec<DivisionTotal> = crate::components::Division::ALL.iter().map(|&division| DivisionTotal { division, total: total_of(&in_division(Some(division))) }).collect();
@@ -2290,11 +2328,13 @@ pub fn estimate(job: &mut Job) -> Estimate {
                 let none: Vec<Derived> = of_material
                     .iter()
                     .map(|l| match l.amount.value {
+                        // A line of 0 comes to nothing at any supplier's price, quoted or not.
+                        _ if l.amount.note == crate::lines::ZERO_QUANTITY => Derived::refused("$", "", &[], crate::lines::ZERO_QUANTITY),
                         None => Derived::refused("$", "", &[], &format!("the line has no figure at any price: {}", l.amount.note)),
                         Some(_) => Derived::refused("$", "", &[], &format!("{s} has not quoted {}", l.material.as_ref().filter(|m| !m.is_empty()).map(|m| format!("{m:?}")).unwrap_or_else(|| "its material".into()))),
                     })
                     .collect();
-                let parts: Vec<(String, &Derived)> = of_material.iter().zip(&none).map(|(l, none)| (label(l), l.quotes.get(s).unwrap_or(none))).collect();
+                let parts: Vec<Part> = of_material.iter().zip(&none).map(|(l, none)| (label(l), l.quotes.get(s).unwrap_or(none))).collect();
                 (s.clone(), total_of(&parts))
             })
             .collect();
@@ -2303,7 +2343,8 @@ pub fn estimate(job: &mut Job) -> Estimate {
     let (at_generic, at_supplier) = side_by_side(on.iter().copied().filter(|l| l.material.is_some()).collect());
     let (under_generic, under_supplier) = side_by_side(lines.iter().filter(|l| l.under_allowance && l.material.is_some()).collect());
     let at_nothing = on.iter().filter(|l| l.amount.value.is_some() && l.amount.note == crate::lines::ZERO_PRICE).count();
-    Estimate { lines, columns, classes, not_classed, allowances, allowance_on, allowances_standing, carried_by_lines, allowances_out, job_cost, divisions, no_division, markup, overhead, profit, price, suppliers, at_generic, at_supplier, under_generic, under_supplier, at_nothing }
+    let of_nothing = on.iter().filter(|l| l.amount.note == crate::lines::ZERO_QUANTITY).count();
+    Estimate { lines, columns, classes, not_classed, allowances, allowance_on, allowances_standing, carried_by_lines, allowances_out, job_cost, divisions, no_division, markup, overhead, profit, price, suppliers, at_generic, at_supplier, under_generic, under_supplier, at_nothing, of_nothing }
 }
 
 // ---------------------------------------------------------------------------------------

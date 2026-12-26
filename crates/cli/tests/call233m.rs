@@ -38,7 +38,13 @@ fn the_sample_whole_house_and_what_is_said_of_it_are_what_they_were() {
     assert_eq!(sum(&std::fs::read(dir.join("h.json")).unwrap()), "4ef18e97639121c1");
     // The verify list: e199695a562ab455 before call 477 point 3 (the findings print after the questions; the same lines, in another order).
     // The list was f2f9e668a7bb0a34 before call 485: its nine doors are each asked their hand, and no other row moved.
-    for (verb, want) in [("estimate", "a725434ae45676b0"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "24a2db0e530cee92")] {
+    // Joined: the verify list is 3f7245a43711f4d0 with both call 485 (nine doors asked their hand: 24a2db0e530cee92 alone) and contract
+    // 482E (its dollars marked: 30db99b6e6222556 alone) in it; with the `~` taken off the dollars it is 24a2db0e530cee92 to the letter.
+    // Contract 482E: the estimate's f4e624b8646cd803 and the verify list's f2f9e668a7bb0a34 before it. The estimate moved by the `~` and `?`
+    // of 86 lines on things not Known and of the totals over them and the line that says $20,146.70 rests on them, and by nothing else (demos/linesure.md 2b holds the rest); the verify
+    // list by the same mark on its dollars, and by no word. Clashes did not move.
+    // Joined over 464F and 452B2, the estimate is 9cad1d90dcab7a82 (a725434ae45676b0 before contract 482E).
+    for (verb, want) in [("estimate", "9cad1d90dcab7a82"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "3f7245a43711f4d0")] {
         let said = ok(&dir, &[verb, "h.json"]);
         assert_eq!(sum(said.as_bytes()), want, "{verb} of the sample house moved");
     }

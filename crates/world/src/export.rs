@@ -281,7 +281,7 @@ pub fn whole_adds(est: &view::Estimate) -> WholeAdds {
         let Some(worked) = worked else { continue };
         let dollars = counted.iter().map(|l| l.amount.value).sum::<Option<f64>>().map(cents);
         let adds = dollars.map(|d| cents(d * (whole / worked - 1.0)));
-        let status = counted.iter().map(|l| l.amount.status.max(l.priced.status)).max().unwrap_or(Status::Known);
+        let status = counted.iter().map(|l| crate::sure::sum_sure(l.sure())).max().unwrap_or(Status::Known);
         rows.push(WholeRow { what, unit, worked, whole, dollars, adds, status });
     }
     let worked: Vec<&WholeRow> = rows.iter().filter(|r| r.adds.is_some()).collect();
@@ -326,7 +326,7 @@ pub fn rows_to_quote(sheet: &OutSheet) -> usize {
     sheet.rows.iter().skip(sheet.head + 1).take_while(|r| !r.is_empty()).count()
 }
 
-fn sure(s: Status) -> &'static str {
+pub(crate) fn sure(s: Status) -> &'static str {
     match s {
         Status::Known => "Known",
         Status::Assumed => "Assumed",
@@ -489,7 +489,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
             text(l.priced.unit.clone()),
             price.map(Out::Number).unwrap_or(Out::None),
             amount,
-            text(if l.off { "" } else { sure(l.amount.status.max(l.priced.status)) }),
+            text(if l.off { "" } else { sure(l.sure()) }),
             text(note),
             // Its division. A line that is in no total (switched off, or with no cost
             // type) says so beside it, so no sum by division takes it up.
@@ -564,6 +564,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
         let note = match (c.total.value, c.total.status, c.total.left_out.len()) {
             (_, _, n) if n > 0 => format!("as written: leaves out {n} with no figure"),
             (None, _, _) | (_, Status::Known, _) => String::new(),
+            (_, s, _) if c.total.assumed == 0.0 => format!("as written: {}", sure(s)),
             (_, s, _) => format!("as written: {}, {} of it rests on something assumed", sure(s), format_args!("${:.2}", c.total.assumed)),
         };
         let lines = Out::FormulaCount { text: format!("=COUNTIFS({types},\"{name}\",{amounts},\">=0\")"), value: c.total.members };
@@ -843,27 +844,11 @@ pub(crate) fn of_the_work(l: &SheetLine) -> crate::Derived {
     d
 }
 
-/// What the builder worked out or typed of a thing's size and place, by the words `view::elements` lists it under: what
-/// says how sure it is where nothing surer does. Everything else a thing lists is its price.
-const SIZES: [&str; 9] = ["what it is", "type", "pitch", "plan length", "true length", "height", "plan area", "floor area", "surface area"];
-const PLACED_BY: [&str; 12] = ["type", "center, along the wall", "sill", "a point inside it", "outline", "footprint", "boundary", "eave line", "eave height", "pitch", "line ends", "height"];
+pub(crate) use crate::sure::things_sure;
 
-/// How sure each thing drawn is, by its path: what the architect's page marks it, and what no row of a bid on it is
-/// surer than (call 469 point 1). As the window colours it: the worst of what its shape is drawn from; a thing with no
-/// shape of its own there (a door, a room, a roof's plane) is as sure as what it was entered by; one with neither is
-/// Unknown. The job, a level, a system and an item have none here: no thing is drawn.
-pub(crate) fn things_sure(job: &mut Job, elements: &[view::ElementRows]) -> std::collections::HashMap<String, Status> {
-    let placed: std::collections::HashMap<String, Status> = crate::building::placements(job).0.into_iter().map(|p| (p.path, p.status)).collect();
-    let building = |k: Kind| !matches!(k, Kind::Job | Kind::Storey | Kind::System | Kind::Type | Kind::Condition | Kind::Material | Kind::Drawing | Kind::Prior | Kind::Bid | Kind::RoomLine);
-    elements
-        .iter()
-        .filter(|e| building(e.kind) && !job.find(&e.path).is_some_and(|at| job.world.get::<crate::Item>(at).is_some()))
-        .map(|e| {
-            let worst = |labels: &[&str]| e.rows.iter().filter(|r| labels.contains(&r.label.as_str())).map(|r| r.status).max();
-            let sure = placed.get(&e.path).copied().or_else(|| worst(&PLACED_BY)).or_else(|| worst(&SIZES)).unwrap_or(Status::Unknown);
-            (e.path.clone(), sure)
-        })
-        .collect()
+/// Whether a quantity is nothing at the four places a sheet holds it to.
+pub(crate) fn comes_to_nothing(quantity: f64) -> bool {
+    (quantity * 10000.0).round() == 0.0
 }
 
 /// The hand a door's row is sent with (call 485), so that nobody quotes or hangs it from a guess: a line on a door counted by the
@@ -878,6 +863,22 @@ fn to_verify_said(rows: usize, clashes_looked_for: bool) -> String {
     format!("{on}{TO_VERIFY}{}", if clashes_looked_for { "" } else { NO_CLASHES })
 }
 const TO_VERIFY: &str = " still to verify on site";
+
+/// What opens the part of a request's Note that says what is still to verify on the row's thing.
+const HAS_TO_VERIFY: &str = "to verify on site: ";
+
+/// Whether a request's row, by its Note, carries something to verify: what a page's head counts, and not how sure the row is.
+pub(crate) fn carries_to_verify(note: &str) -> bool {
+    to_verify_in(note).1.is_some()
+}
+
+/// A request's Note in two: what comes before what is to verify, and what is to verify, where it says any.
+pub(crate) fn to_verify_in(note: &str) -> (&str, Option<&str>) {
+    match note.strip_prefix(HAS_TO_VERIFY) {
+        Some(said) => ("", Some(said)),
+        None => note.split_once(&format!("; {HAS_TO_VERIFY}")).map_or((note, None), |(before, said)| (before, Some(said))),
+    }
+}
 const NO_CLASHES: &str = "; clashes were not looked for";
 
 /// Whether a line under a returned request's rows is that one of ours.
@@ -896,6 +897,11 @@ pub fn lens_out(job: &mut Job, lens: Lens) -> Vec<OutSheet> {
 /// scope alone (call 158). A division outside 1 to 16, or a system the job does not
 /// have, is refused in words. What the filter left out is counted in the list's last line.
 pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: Option<&str>) -> Result<Vec<OutSheet>, String> {
+    laid_out_for(job, lens, division, system, false)
+}
+
+/// The same; with `with_nothing`, a request's rows of 0 are in it, for a bid priced on a request that had them (call 482 point 3).
+pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: Option<&str>, with_nothing: bool) -> Result<Vec<OutSheet>, String> {
     let division = match division {
         None => None,
         Some(d) if lens == Lens::Subcontractor => Some(crate::components::Division::parse(d)?),
@@ -930,15 +936,6 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
     let wanted = |l: &SheetLine| division.is_none_or(|d| l.division == Some(d)) && system.as_ref().is_none_or(|s| systems.get(&l.path) == Some(s));
     let unclassed_all: Vec<&&SheetLine> = live.iter().filter(|l| l.class.is_none()).collect();
     let unclassed: Vec<&&SheetLine> = unclassed_all.iter().copied().filter(|l| wanted(l)).collect();
-    // A thing set in place is no surer than where it stands and its size, however sure its
-    // count of one is (call 157): by the worst of them, for the lines on such a thing.
-    let stands: std::collections::HashMap<String, Status> = live
-        .iter()
-        .filter_map(|l| {
-            let p = job.find(&l.path).and_then(|e| job.world.get::<crate::building::Placed>(e))?;
-            Some((l.path.clone(), p.at.status.max(p.size.status).max(p.offset.status).max(p.angle.as_ref().map(|a| a.status).unwrap_or(Status::Known))))
-        })
-        .collect();
     // What the job has none of, named on one row under a list (call 464 part D).
     let none_of = |rows: &mut Vec<Vec<Out>>, what: &[String]| {
         if !what.is_empty() {
@@ -1014,7 +1011,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 // lines'; of a row with none, every line's.
                 let basis: &[&SheetLine] = if counted.is_empty() { lines } else { &counted };
                 // A row that leaves a line out is never Known: its quantity can change before the order (call 419 point 1).
-                let how_sure = basis.iter().map(|l| l.priced.status.max(stands.get(&l.path).copied().unwrap_or(Status::Known))).max().unwrap_or(Status::Known);
+                let how_sure = basis.iter().map(|l| l.sure_of(&l.priced)).max().unwrap_or(Status::Known);
                 let how_sure = if !missing.is_empty() && !counted.is_empty() { how_sure.max(Status::Assumed) } else { how_sure };
                 let how_sure = size.as_ref().map_or(how_sure, |s| s.1.max(how_sure));
                 // A waste every counted line holds alike is said after the work, before what it was rounded from (call 421
@@ -1055,11 +1052,9 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 left += 1;
                 left_in_none |= division.is_some_and(|d| l.division != Some(d)) && l.division.is_none();
             };
-            // A row is no surer than the thing it is on (call 469 point 1); and how many are on the list to verify.
-            let elements = view::elements(job);
-            let things = things_sure(job, &elements);
+            // A row is no surer than the thing it is on (call 469 point 1), marked as the estimate marks it; one on a thing in the list to verify
+            // says in its Note what is to verify, and how many there are is said under them (call 482 point 2).
             let list = crate::vif::vif(job);
-            let listed: std::collections::HashSet<&String> = list.questions.iter().flat_map(|q| std::iter::once(&q.path).chain(q.clash.as_ref().map(|c| &c.other))).collect();
             let mut on_the_list = 0;
             for l in live.iter().filter(|l| cut || l.class == Some(Class::Subcontract)) {
                 if !wanted(l) {
@@ -1067,11 +1062,15 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                     continue;
                 }
                 let q = of_the_work(l);
-                if q.value.is_some_and(|x| (x * 10000.0).round() == 0.0) {
+                let nothing = q.value.is_some_and(comes_to_nothing);
+                if nothing {
                     none_on_the_job.push(format!("{}: {}", on(l), l.description));
-                    continue;
+                    if !with_nothing {
+                        continue;
+                    }
                 }
-                on_the_list += usize::from(listed.contains(&l.path));
+                let to_verify = list.to_verify_on(&l.path);
+                on_the_list += usize::from(to_verify.is_some() && !nothing);
                 // The waste is in what is priced, not in the work a line of hours is on.
                 let waste = if l.rate.is_some() { None } else { l.waste_said() };
                 rows.push(vec![
@@ -1080,9 +1079,9 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                     text(l.description.clone()),
                     q.value.map(Out::Number).unwrap_or_else(|| text("no quantity")),
                     text(q.unit.clone()),
-                    text(sure(q.status.max(things.get(&l.path).copied().unwrap_or(Status::Known)))),
-                    // A quantity that holds waste says how much (call 421 point 4), after what it rests on.
-                    text([if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", names.note(&l.quantity.note)) } else { String::new() }, waste.unwrap_or_default(), hand_of(l, &hands).cloned().unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
+                    text(sure(l.sure_of(&q))),
+                    // A quantity that holds waste says how much (call 421 point 4), after what it rests on; then what is to verify.
+                    text([if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", names.note(&l.quantity.note)) } else { String::new() }, waste.unwrap_or_default(), hand_of(l, &hands).cloned().unwrap_or_default(), to_verify.map(|said| format!("{HAS_TO_VERIFY}{said}")).unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
                     Out::None,
                     Out::None,
                     text(work[&l.path]),
@@ -1096,7 +1095,8 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
             }
             if cut && rows.len() == 4 {
                 let of = [division.map(|d| crate::BidScope::Division(d).said()), system.clone().map(|s| crate::BidScope::System(s).said())];
-                return Err(format!("the job has no line in {}: there is nothing to send, and nothing was written", of.into_iter().flatten().collect::<Vec<_>>().join(" on ")));
+                let of = of.into_iter().flatten().collect::<Vec<_>>().join(" on ");
+                return Err(format!("the job has no line in {of}: there is nothing to send, and nothing was written"));
             }
             if !cut {
                 for l in unclassed_all.iter().filter(|l| !wanted(l)) {
@@ -1144,7 +1144,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                     text(l.priced.unit.clone()),
                     hours.map(Out::Number).unwrap_or(Out::None),
                     if l.in_the_price() { l.amount.value.map(Out::Dollars).unwrap_or(Out::None) } else { Out::None },
-                    text(if l.off { "" } else { sure(l.amount.status.max(l.priced.status)) }),
+                    text(if l.off { "" } else { sure(l.sure()) }),
                     text(note_of_values(l)),
                     // A line that is in no total says so beside its division, as on the
                     // estimate, so the lines here add to the budget below them (J17C-8).
@@ -1214,7 +1214,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                     Some(c) if c.through => (format!("{} and {}", q.name, c.other_name), "one passes through the other: a hole to cut, and where is still to verify".to_string()),
                     Some(c) => (format!("{} and {}", q.name, c.other_name), format!("{}: measure either one", c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0)))),
                     None => {
-                        let named = |length: bool| q.values.iter().filter(|v| v.2 == length).map(|v| v.0.clone()).collect::<Vec<_>>().join(", ");
+                        let named = |length: bool| q.values.iter().filter(|v| v.2 == length).map(|v| crate::vif::shown_as(&v.0).to_string()).collect::<Vec<_>>().join(", ");
                         let (measure, check) = (named(true), named(false));
                         let mut to_do = Vec::new();
                         if !measure.is_empty() {

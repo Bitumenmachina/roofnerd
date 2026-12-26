@@ -433,7 +433,7 @@ fn every_cell_of_the_request_he_was_not_asked_to_fill_marks_the_bid_when_it_is_n
     bring(&mut job, &rows, "Bay Interiors").unwrap();
     assert!(stands(&mut job));
     let at = head(&rows);
-    let mut tried = 0;
+    let (mut tried, mut emptied) = (0, 0);
     for i in 0..rows.len() {
         for k in 0..13 {
             // The cell to the right of the words under the rows is his; so are the two price columns, where words are refused.
@@ -458,12 +458,20 @@ fn every_cell_of_the_request_he_was_not_asked_to_fill_marks_the_bid_when_it_is_n
                 tried += 1;
                 // Refused in words, or taken and marked: never plain.
                 if bring(&mut job, &sheet, "Bay Interiors").is_ok() {
+                    // Contract 482E, as ruled: what is to verify is ours, and a Note with none of it is as the request was
+                    // written before it said any. No other cell emptied is let by.
+                    if words.is_empty() && was.starts_with("to verify on site: ") {
+                        emptied += 1;
+                        assert!(stands(&mut job), "row {i}, cell {k}, {was:?} made {words:?}");
+                        continue;
+                    }
                     assert!(!stands(&mut job), "row {i}, cell {k}, {was:?} made {words:?}");
                 }
             }
         }
     }
     assert!(tried > 150, "{tried}");
+    assert_eq!(emptied, 2, "the two rows' Notes");
 }
 
 #[test]

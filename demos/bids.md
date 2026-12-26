@@ -229,7 +229,7 @@ with openpyxl; a text box is written into its drawing part.
 - **a1.** The wall is marked to come down, existing or temporary, before the
   sheet comes in and after it: the same list both ways, not like for like,
   `Work: his sheet new work, the job ...`. **a1q**: the paint typed in at 250 SF,
-  Known: the job has 250 SF and his sheet 216; How sure differs; a lump sum is
+  Known: the job has 250 SF and his sheet 216; a lump sum is
   not every row Not priced. **a1o**: a line added, a line removed, a quantity
   changed and the job renamed, each before and after, by the row and by one
   Total: the same answer.
@@ -247,12 +247,12 @@ with openpyxl; a text box is written into its drawing part.
   is under half of 1,234.46 and $2,500.00 over twice it, said in `bids` and
   `show`; `1.100` stops. **k4**: `show` names all of seven things.
 - **h1.** A Division 16 line added: the honest sheets stand. **h2.** The paint
-  and wall 1 measured after: `How sure: his sheet Assumed, the job Known`, on
-  each of wall 1's three rows (gypsum board, hang and tape, paint), for a row is
-  as sure as the worse of its quantity and its thing (call 469 point 1); wall 1
-  is measured by its type, line and height, its level's elevation and its
-  type's thickness. Before that rule the paint's row alone was said. **a1q** is
-  measured the same way, and says the same three rows beside the quantity.
+  and wall 1 measured after: the same sheet, 1,332.30 - 1,234.46 = +$97.84,
+  like for like. How sure a row is, and what is to verify on it, are the
+  program's words and not his scope (contract 482E, as ruled); before it each of
+  wall 1's three rows was said to differ, `How sure: his sheet Assumed, the job
+  Known`, as a row is as sure as the worse of its quantity and its thing (call
+  469 point 1). **a1q** is measured the same way, and says the quantity alone.
   **h3.** `30
   days`, `end of January`, a date with a time; `none noted`. **h4.** A job named
   with a semicolon. **h5.** The request begins with the UTF-8 mark; Windows text

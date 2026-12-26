@@ -51,7 +51,8 @@ says "$T/show.txt" "$BEAM beam 1 weight: unknown (its type gives no weight per f
 "$P" set "$J" "$BEAM" unit_cost '$9.50/LF' --line "Beam" "${K[@]}" >/dev/null
 "$P" line "$J" "$BEAM" "Weight of the steel" weight --cost-type material --division 6 >/dev/null
 est
-says "$T/est.txt" "16.00 LF         \$9.50/LF       \$152.00"
+# Marked since contract 482E (it read $152.00): the beam itself was put in Assumed.
+says "$T/est.txt" "16.00 LF         \$9.50/LF      ~\$152.00"
 shown
 says "$T/show.txt" "weight: unknown (its type gives no weight per foot"
 "$P" remove-line "$J" "$BEAM" "Weight of the steel" >/dev/null
@@ -152,7 +153,7 @@ echo "== 6. The estimate: Division 6 \$280.00 (152 + 128), Division 3 \$180.00, 
 sq() { tr -s ' ' < "$1"; }
 sq "$T/est.txt" > "$T/est-sq.txt"
 says "$T/est-sq.txt" " 3 Concrete ~\$180.00 2 lines"
-says "$T/est-sq.txt" " 6 Wood and Plastics \$280.00 3 lines"
+says "$T/est-sq.txt" " 6 Wood and Plastics ~\$280.00 3 lines"   # no mark before contract 482E
 grep -E "^ *Job cost" "$T/est.txt" | grep -q '460.00' || { echo "FAIL: job cost is not 460.00"; grep -E "Job cost" "$T/est.txt"; exit 1; }
 echo "    Job cost 460.00"
 

@@ -238,6 +238,12 @@ pub const ZERO_PRICE: &str = "its price is $0.00 as entered: nothing is charged 
 /// The note on an extension of $0.00 that is $0.00 because there is nothing to price.
 pub const ZERO_QUANTITY: &str = "the line's quantity is 0, so it comes to nothing";
 
+/// Whether what a line comes to has no figure and wants none: its quantity is 0 and it has no price. It is not left out of
+/// a total for want of a price, and no yard is asked for one (call 482 point 3).
+pub fn waits_for_none(d: &Derived) -> bool {
+    d.value.is_none() && d.note == ZERO_QUANTITY
+}
+
 /// What the element is made of, as a line made of it needs to know it.
 pub enum Stock<'a> {
     /// The element does not say what it is made of.
@@ -274,6 +280,10 @@ fn extension(price: &Price, quantity: &Derived, with_waste: Option<&Derived>, or
     };
     let formula = format!("{name} × unit_cost");
     let inputs = &price.inputs;
+    // Nothing of a thing comes to nothing whatever its price: with none it has no figure, and it waits for none (`waits_for_none`).
+    if base.value == Some(0.0) && !matches!(price.at, Ok(Val { value: Some(_), .. })) {
+        return Derived::refused("$", &formula, inputs, ZERO_QUANTITY);
+    }
     let at = match &price.at {
         Err(why) => return Derived::refused("$", &formula, inputs, why),
         Ok(v) => *v,
@@ -531,7 +541,9 @@ pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowa
         let inputs = [format!("{me}#{K_LINE_QUANTITIES}")];
         let f = if lines.len() == 1 { "its cost line's extension".to_string() } else { format!("its {} cost lines' extensions, added up", lines.len()) };
         let each: Vec<(&str, Option<&Derived>)> = lines.iter().map(|l| (l.description.as_str(), line_quantities.get(&l.description).and_then(|q| q.extension.as_ref()))).collect();
-        let missing: Vec<&(&str, Option<&Derived>)> = each.iter().filter(|(_, d)| d.and_then(|d| d.value).is_none()).collect();
+        // A line of 0 with no price takes nothing from the whole, where the others have their figures.
+        let any = each.iter().any(|(_, d)| d.is_some_and(|d| d.value.is_some()));
+        let missing: Vec<&(&str, Option<&Derived>)> = each.iter().filter(|(_, d)| d.and_then(|d| d.value).is_none() && !(any && d.is_some_and(waits_for_none))).collect();
         let detail = match missing.first() {
             Some((description, d)) => {
                 let why = d.map(|d| d.note.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| "it has no extension".into());
@@ -541,7 +553,7 @@ pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowa
                 Derived::refused("$", &f, &inputs, &format!("the detail is not whole: {how_many} cannot be extended. {description:?}: {why}{more}"))
             }
             None => {
-                let statuses: Vec<Status> = each.iter().filter_map(|(_, d)| d.map(|d| d.status)).collect();
+                let statuses: Vec<Status> = each.iter().filter_map(|(_, d)| d.filter(|d| d.value.is_some()).map(|d| d.status)).collect();
                 let sum: f64 = each.iter().filter_map(|(_, d)| d.and_then(|d| d.value)).sum();
                 let mut d = dollars(Some(sum), &statuses, &f, &inputs);
                 // A line that comes to nothing because there is nothing to price is named.

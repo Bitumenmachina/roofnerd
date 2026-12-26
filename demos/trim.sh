@@ -295,8 +295,9 @@ done
 # priced.estimate.txt, by call 426: its two copper lines say ", includes 10 % waste" after what they are made of (calls 411
 # and 424), and nothing else in it moved. By call 464 (a wall's finish on its face): sixteen.json, sixteen.estimate.txt, and
 # house.json, whose job gained its walls' face figures and nothing else. The other three are the checksums of before call 185.
+# sixteen.estimate.txt once more by contract 482E (a725434ae45676b0 before): its marks and what they come to.
 ( cd "$T" && sha256sum -c --quiet "$OLDPWD/demos/trim-before.sha256" ) || { echo "FAIL: a sample house's file or estimate is not what it was (demos/trim-before.sha256)"; exit 1; }
-echo "    (the four sample houses' files and estimates: every checksum as it was, but for what calls 194, 196 and 426 moved and say)"
+echo "    (the four sample houses' files and estimates: every checksum as it was, but for what calls 194, 196, 426 and 482 moved and say)"
 
 echo
 echo "== 8. What the judge of call 191 found: every priced line is drawn or said, no figure is not nothing, the corners of the soffit are said =="

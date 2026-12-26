@@ -53,7 +53,7 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
                 let _ = writeln!(out, "  {} [{}] and {} [{}] {by}{on}, at ({}, {}, {}): {riding}", q.name, q.path, c.other_name, c.other, view::num(c.at[0]), view::num(c.at[1]), view::num(c.at[2]));
             }
             None => {
-                let what = |length: bool| q.values.iter().filter(|v| v.2 == length).map(|v| format!("{}{}", v.1.flag().trim(), v.0)).collect::<Vec<_>>().join(", ");
+                let what = |length: bool| q.values.iter().filter(|v| v.2 == length).map(|v| format!("{}{}", v.1.flag().trim(), buildos_world::vif::shown_as(&v.0))).collect::<Vec<_>>().join(", ");
                 let (measure, check) = (what(true), what(false));
                 let mut to_do = Vec::new();
                 if !check.is_empty() {

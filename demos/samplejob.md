@@ -722,7 +722,8 @@ $2.82, grout $2.11, underlayment $56.17, **$410.23**, Assumed: `Bought whole  ~+
 the price`, in no total. A line whose quantity holds waste says it where "made of" is said: `made of "Hardwood
 flooring", includes 5 % waste` (85 lines of the sample: 61 at 10 %, 16 at 5 %, 8 at 12.5 %). The printed estimate of the
 sample moves by those 86 rows and nothing else; the plain `sixteen` house holds no line with waste and nothing to buy
-whole above what was worked out, and its printed estimate keeps its fingerprint (a725434ae45676b0).
+whole above what was worked out, and its printed estimate keeps its fingerprint (9cad1d90dcab7a82; a725434ae45676b0 before
+contract 482E, which moved its marks, says what they come to, and nothing else).
 On the yard's sheet a row every counted line of which holds one waste says it after the work: the slab's "Concrete,
 4 in slab" 15 CY, `includes 5 % waste`.
 **Points moved**: s9 reads the Bought whole row too (by hand 410.23); s13's yard row for the slab's concrete reads

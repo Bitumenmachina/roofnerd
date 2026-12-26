@@ -35,7 +35,7 @@ Nothing is priced.
 - **n6, windows and doors go to the yard by size.** Window unit is two rows:
   2 EA whose Note starts `3' 0" × 4' 0"` and 1 EA whose Note starts `6' 0" × 4' 0"`, 3 in
   all as before. Entry door is 1 EA, `3' 0" × 6' 8"`. Door hardware is one row
-  with no size. How sure is Assumed: the sizes are.
+  with no size; its Note says the hand is not said (call 485), and it is Assumed as its door is (call 482). How sure is Assumed: the sizes are.
 - **n7, and come back by size.**
   - $410 on the 3' 0" × 4' 0" and $760 on the 6' 0" × 4' 0": 2 x 410 + 760 = $1,580.00.
   - $400 on both: 3 x 400 = $1,200.00.

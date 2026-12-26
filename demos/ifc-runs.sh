@@ -65,7 +65,7 @@ cp "$T/house.json" "$T/runs.json"
 "$P" estimate "$T/house.json" > "$T/est0.txt"
 "$P" takeoff "$T/house.json" > "$T/take0.txt"
 "$P" clashes "$T/house.json" > "$T/clash0.txt"
-says "$T/est0.txt" '$468,084.30'
+says "$T/est0.txt" '~$468,084.30'
 says "$T/clash0.txt" "In the same space: 11 ("
 says "$T/clash0.txt" "Set against (stands against it, or is joined to it, by no more than 2.00 in: not a clash): 10 ("
 says "$T/clash0.txt" "Through a wall or a floor (a hole to cut): 47 ("
@@ -99,7 +99,7 @@ printf '    still 3 levels: none added\n'
 echo "== 3. The house's own figures do not move =="
 "$P" estimate "$T/runs.json" > "$T/est1.txt"
 "$P" takeoff "$T/runs.json" > "$T/take1.txt"
-says "$T/est1.txt" '$468,084.30'
+says "$T/est1.txt" '~$468,084.30'
 says "$T/est1.txt" "nothing is priced on 2 things that could be (1 duct, 1 piece of equipment): they are in no line and no total above"
 # Every wall, floor, room and roof line of the takeoff is what it was.
 for w in "walls " "wall face, gross" "wall face, net" "floors " "rooms " "roof planes"; do
@@ -109,7 +109,7 @@ for w in "walls " "wall face, gross" "wall face, net" "floors " "rooms " "roof p
 done
 printf '    walls, wall faces, floors, rooms and roof planes: the same lines in the takeoff before and after\n'
 # The price of the whole-bringing-in job is the same too: the duct and the air handler carry no cost line.
-"$P" estimate "$T/whole.json" | grep -q 'PRICE  *\$468,084.30' || { echo "FAIL: the price moved when brought in whole"; exit 1; }
+"$P" estimate "$T/whole.json" | grep -q 'PRICE  *~\$468,084.30' || { echo "FAIL: the price moved when brought in whole"; exit 1; }
 printf '    brought in whole, the price is the same\n'
 
 echo "== 4. The clashes the two things make =="
