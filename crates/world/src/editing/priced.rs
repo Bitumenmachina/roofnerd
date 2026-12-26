@@ -134,6 +134,83 @@ pub fn type_named(job: &mut Job, typed: &str) -> Result<Option<(String, String, 
     }
 }
 
+/// The type a thing of `kind` is drawn of, by its tag or its name in any capitals (contract 499P): its tag. Two of one name are refused
+/// with both tags. One of another kind of the same family (a door's, asked for a window) is given by its tag, for the model to refuse as
+/// what it is; a name that is no such type comes back as it was typed, and the model says it is none.
+pub fn type_tag(job: &mut Job, typed: &str, kind: Kind) -> Result<String, String> {
+    let mut q = job.world.query::<(&Node, Option<&WallType>, Option<&OpeningType>, Option<&crate::SegmentType>)>();
+    let all: Vec<(String, String, Kind)> = q
+        .iter(&job.world)
+        .filter_map(|(n, w, o, s)| {
+            let of = match (w, o, s) {
+                (Some(w), _, _) if !w.footing => Kind::Wall,
+                (_, Some(o), _) => o.category,
+                (_, _, Some(s)) => s.category,
+                _ => return None,
+            };
+            Some((n.path.clone(), n.name.clone(), of))
+        })
+        .collect();
+    let asked = typed.trim();
+    if all.iter().any(|t| t.0 == asked) {
+        return Ok(asked.to_string());
+    }
+    let family = |k: Kind| (k.is_opening(), k.is_segment());
+    let called: Vec<&(String, String, Kind)> = all.iter().filter(|t| t.1.trim().eq_ignore_ascii_case(asked) && family(t.2) == family(kind)).collect();
+    let its: Vec<&(String, String, Kind)> = called.iter().copied().filter(|t| t.2 == kind).collect();
+    match (its.as_slice(), called.as_slice()) {
+        ([one], _) | ([], [one, ..]) => Ok(one.0.clone()),
+        ([], []) => Ok(typed.to_string()),
+        (many, _) => Err(format!("{} {} types are called {asked:?}: {}; give the one by its tag", many.len(), kind.said(), many.iter().map(|t| format!("{} ({})", t.1, t.0)).collect::<Vec<_>>().join(", "))),
+    }
+}
+
+/// One door, window or opening made of another type (contract 499P): that one alone. Where it was priced by its old type's rule it is
+/// priced by the new one's; an assembly of its own, or one the new type says nothing of, stays with its prices, and is said.
+pub fn retype_opening(job: &mut Job, thing: &str, typed: &str, how: Entered) -> Result<Vec<String>, String> {
+    let kind = job.kind(thing).ok_or_else(|| format!("no element {thing}"))?;
+    let tag = type_tag(job, typed, kind)?;
+    all_or_nothing(job, |job| {
+        let e = job.find(thing).ok_or_else(|| format!("no element {thing}"))?;
+        let mut opening = job.world.get::<Opening>(e).cloned().ok_or_else(|| format!("{thing} is {kind:#}, not a door, a window or an opening"))?;
+        let ruled = |job: &mut Job| rule_for(job, thing).and_then(|(by, name, typed)| assembly_for(job, &typed, kind).ok().map(|(a, _)| (rule_source(&by, &name, &a), a)));
+        let was = job.world.get::<Condition>(e).cloned();
+        let by_rule = was.as_ref().is_some_and(|c| ruled(job).is_some_and(|(source, _)| c.0.source == source));
+        opening.type_name = how.path(&tag);
+        building::check_opening(thing, kind, &opening)?;
+        job.put(thing, opening)?;
+        building::check_whole(job)?;
+        let name = job.find(&tag).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or_default();
+        let mut said = vec![format!("{thing} is now a {name}; no other {} is changed", kind.said())];
+        // Nothing entered on it by hand is priced over.
+        let priced = was.is_some() || job.world.get::<Cost>(e).is_some_and(|c| !c.lines.is_empty());
+        match ruled(job) {
+            Some((source, assembly)) if by_rule || !priced => {
+                job.change_assembly_in(thing, &assembly, Status::Known, &source, None)?;
+                said.push(format!("priced as {assembly:?}, by its type"));
+            }
+            _ if priced => said.push("its prices are as they were: check them against its new size".into()),
+            _ => {}
+        }
+        Ok(said)
+    })
+}
+
+/// Why a size is not set on one opening, or on a type, and the two ways that work, in one line (contract 499P): None where `thing` is neither.
+pub fn size_is_its_types(job: &mut Job, thing: &str, field: &str) -> Result<Option<String>, String> {
+    let named = type_named(job, thing).ok().flatten().filter(|t| t.2.is_opening());
+    let (its, tag) = match (job.kind(thing).filter(|k| k.is_opening()), named) {
+        (Some(_), _) => (true, job.find(thing).and_then(|e| job.world.get::<Opening>(e)).and_then(|o| o.type_name.value.clone())),
+        (None, Some(t)) => (false, Some(t.0)),
+        _ => return Ok(None),
+    };
+    let Some(tag) = tag else { return Ok(Some(format!("{thing}'s {field} is its type's, and its type is unknown: set {thing} type \"<name>\""))) };
+    let name = job.find(&tag).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or_default();
+    let kind = type_named(job, &tag)?.map_or(Kind::Opening, |t| t.2);
+    let of_one = if its { format!("for this one alone, make a type of that size and set {thing} type \"<its name>\"; or ") } else { format!("for one {} alone, make a type of that size and set that {0} type \"<its name>\"; or ", kind.said()) };
+    Ok(Some(format!("{} is its type's, {name:?}: {of_one}measure {tag} {field} \"<size>\", which changes every opening of it", if its { format!("{thing}'s {field}") } else { format!("a {}'s {field}", kind.said()) })))
+}
+
 /// What a "priced as" is said of: a type, by its path, or a kind that has no type.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PricedBy {

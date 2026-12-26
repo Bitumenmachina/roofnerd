@@ -8,8 +8,9 @@
 
 use std::collections::HashMap;
 
-use crate::building::{framing, frames, placements, Opening, Segment, SegmentType, Shape};
+use crate::building::{framing, frames, placements, Opening, Placed, Segment, SegmentType, Shape};
 use crate::components::{Condition, Cost, MadeOf, Node, Order, Supply};
+use crate::export::trade_words;
 use crate::names_out::{yard_rows_by_size, YardRow};
 use crate::units::{self, feet_as_ft_in};
 use crate::value::Status;
@@ -524,35 +525,51 @@ fn sheet_size(text: &str) -> Option<String> {
 /// Where a sub's work is and what size it is: each thing's level, and each run's size.
 pub(crate) struct Places {
     level: HashMap<String, String>,
-    /// A run's type with its size ("Copper, type L, 3/4 in"), and how sure.
+    /// A run as its trade writes it (`3/4" pipe, copper, type L`), and how sure its size is.
     pub(super) runs: HashMap<String, (String, Status)>,
+    /// The same as a drawing has it, which does not say that its material is not said.
+    drawn: HashMap<String, String>,
+    /// What a fitting, a fixture or a device is, with its size or its amperage.
+    pub(super) placed: HashMap<String, String>,
 }
 
 impl Places {
-    pub(super) fn of(job: &mut Job) -> Places {
+    pub(crate) fn of(job: &mut Job) -> Places {
         let storeys = crate::building::storeys_of(job);
         let mut q = job.world.query::<(&Node, &Kind)>();
         let names: HashMap<String, String> = q.iter(&job.world).filter(|(_, k)| **k == Kind::Storey).map(|(n, _)| (n.path.clone(), n.name.clone())).collect();
         let level = storeys.into_iter().filter_map(|(path, s)| Some((path, names.get(&s)?.clone()))).collect();
-        let mut q = job.world.query::<(&Node, &Kind, &Segment)>();
-        let on: Vec<(String, Option<String>, Status)> = q.iter(&job.world).filter(|(_, k, _)| matches!(k, Kind::Duct | Kind::Pipe | Kind::Conduit | Kind::Cable)).map(|(n, _, s)| (n.path.clone(), s.type_name.value.clone(), s.type_name.status)).collect();
-        let runs = on
-            .into_iter()
-            .map(|(path, of, status)| {
-                let its = of.as_deref().and_then(|t| job.find(t)).and_then(|e| Some((job.world.get::<Node>(e)?.name.clone(), job.world.get::<SegmentType>(e)?.clone())));
-                let said = match its {
-                    None => (SIZE_NOT_SAID.to_string(), Status::Unknown),
-                    Some((name, t)) => match run_size(&t) {
-                        None => (format!("{name}, {SIZE_NOT_SAID}"), Status::Unknown),
-                        // A type named for its size says it once.
-                        Some(size) if says(&name, &size) => (name, status.max(t.status())),
-                        Some(size) => (format!("{name}, {size}"), status.max(t.status())),
-                    },
-                };
-                (path, (said.0.replace(';', ","), said.1))
+        let mut q = job.world.query::<(&Node, &Kind, &Segment, Option<&MadeOf>, Option<&Cost>)>();
+        let on: Vec<_> = q
+            .iter(&job.world)
+            .filter(|(_, k, ..)| k.is_segment())
+            .map(|(n, k, s, made_of, cost)| {
+                // What else says what it is of: what it is made of, then its lines.
+                let lines = cost.iter().flat_map(|c| &c.lines).filter(|l| !l.off).flat_map(|l| l.made_of.iter().chain([&l.description]));
+                let also: Vec<String> = made_of.and_then(|m| m.0.value.as_ref()).into_iter().chain(lines).cloned().collect();
+                (n.path.clone(), *k, s.type_name.value.clone(), s.type_name.status, also)
             })
             .collect();
-        Places { level, runs }
+        let (mut runs, mut drawn) = (HashMap::new(), HashMap::new());
+        for (path, kind, of, status, also) in on {
+            let its = of.as_deref().and_then(|t| job.find(t)).and_then(|e| Some((job.world.get::<Node>(e)?.name.clone(), job.world.get::<SegmentType>(e)?.clone())));
+            let sure = its.as_ref().filter(|t| run_size(&t.1).is_some()).map_or(Status::Unknown, |t| status.max(t.1.status()));
+            let words = trade_words::run(kind, its.as_ref().map(|t| (t.0.as_str(), &t.1)), &also);
+            runs.insert(path.clone(), (words.said.replace(';', ","), sure));
+            drawn.insert(path, words.drawn);
+        }
+        let mut q = job.world.query::<(&Node, &Kind, &Placed)>();
+        let items: HashMap<String, String> = {
+            let mut q = job.world.query::<(&Node, &crate::Item)>();
+            q.iter(&job.world).map(|(n, _)| (n.path.clone(), n.name.clone())).collect()
+        };
+        let placed = q.iter(&job.world).filter_map(|(n, k, p)| Some((n.path.clone(), trade_words::placed(*k, &n.name, p.what.value.as_deref(), p.item.as_ref().and_then(|i| items.get(i)).map(String::as_str))?))).collect();
+        Places { level, runs, drawn, placed }
+    }
+
+    /// A run, or a fitting, a fixture or a device, as a drawing has it.
+    pub(crate) fn drawn(&self, path: &str) -> Option<&str> {
+        self.drawn.get(path).or_else(|| self.placed.get(path)).map(String::as_str)
     }
 
     pub(crate) fn level(&self, path: &str) -> Option<&str> {
@@ -561,7 +578,7 @@ impl Places {
 }
 
 /// Whether a type's name says its size already: "Duct 16 in × 8 in" has 16 x 8 in, and "Pipe 1 3/4 in" has not 3/4 in.
-fn says(name: &str, size: &str) -> bool {
+pub(super) fn says(name: &str, size: &str) -> bool {
     let plain = |t: &str| t.to_lowercase().replace('×', "x").split_whitespace().filter(|w| *w != "in").collect::<String>().replace(',', "");
     let (name, size) = (plain(name), plain(size));
     let part = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit() || c == '/');
@@ -569,7 +586,7 @@ fn says(name: &str, size: &str) -> bool {
 }
 
 /// A run's size: `3/4 in`, `12 x 8 in`.
-fn run_size(t: &SegmentType) -> Option<String> {
+pub(super) fn run_size(t: &SegmentType) -> Option<String> {
     let inches = |feet: f64| units::show_length(&Len::One((feet * 12.0 * 1.0e6).round() / 1.0e6), units::IN);
     match (t.round_ft(), t.rect_ft()) {
         (Some(d), _) => Some(inches(d)),
@@ -589,7 +606,7 @@ pub(crate) struct Feet {
 }
 
 impl Feet {
-    /// Under the rows: "By size: Piping, installed: Copper, type L, 3/4 in: First floor 18 LF, Second floor 12 LF; 30 LF in all".
+    /// Under the rows: "By size: Piping, installed: 3/4" pipe, copper, type L: First floor 18 LF, Second floor 12 LF; 30 LF in all".
     pub(super) fn said(&self) -> String {
         let each: Vec<String> = self.levels.iter().map(|(level, x)| format!("{} {} LF", if level.is_empty() { "on no level" } else { level }, feet(*x))).collect();
         let without = if self.without > 0 { format!("; {} more with no length yet", self.without) } else { String::new() };

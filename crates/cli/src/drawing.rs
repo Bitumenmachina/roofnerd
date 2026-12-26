@@ -305,6 +305,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             format!("{made}: system {name:?}")
         }
         ("wall", [storey, type_path]) => {
+            let type_path = &ed::type_tag(&mut job, type_path, Kind::Wall)?;
             let (status, source) = how(&status, &source)?;
             let pts = points(&need(flag("--points"), "--points", "\"0,0 20,0 20,10\" (feet)")?)?;
             let (height, top, closed) = (flag("--height"), flag("--top"), flag("--closed").is_some());
@@ -416,6 +417,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             format!("{made}: a pad footing")
         }
         ("door" | "window" | "opening", [wall, type_path]) => {
+            let type_path = &ed::type_tag(&mut job, type_path, kind_of(cmd)?)?;
             let (status, source) = how(&status, &source)?;
             let (offset, at) = (flag("--offset"), flag("--at"));
             let point = at.as_deref().map(points).transpose()?;
@@ -482,6 +484,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             said
         }
         ("run", [storey, what, type_path]) => {
+            let type_path = &ed::type_tag(&mut job, type_path, kind_of(what)?)?;
             let (status, source) = how(&status, &source)?;
             let pts = points(&need(flag("--points"), "--points", "\"2,2 14,2 14,7\" (feet)")?)?;
             // A riser: one piece standing upright at one point, from its height up to --rises-to.

@@ -133,6 +133,54 @@ refused ".html" "$J" "$T/x.pdf" --for owner
 cp "$J" "$T/copy.html"; refused "is a job" "$J" "$T/copy.html" --for owner
 [ -e "$T/x.html" ] && bad "p8: a refused page was written"
 
+echo "== The plumber's and the architect's page (499P)"
+# The cabin of demos/page.md: a wall with four openings, copper, a drain, a duct, a conduit, two cables and two sinks. All of it made up.
+C="$T/cabin.json"
+made() { first "$("$P" "$@")"; }
+"$P" new "$C" "A made-up cabin (not a real job)" >/dev/null
+L="$(made level "$C" Main --elevation "1 ft 6 in" --height "8 ft" "${K[@]}")"
+WT="$(made type "$C" wall "Outside, 6 in" --thickness "6 in" "${K[@]}")"
+W="$(made wall "$C" "$L" "$WT" --points "0,0 30,0" --height "8 ft" "${K[@]}")"
+CT="$(made type "$C" window Casement --width "3 ft" --height "4 ft" "${K[@]}")"; PT="$(made type "$C" window Picture --width "6 ft" --height "4 ft" "${K[@]}")"
+DT="$(made type "$C" door Entry --width "3 ft" --height "6 ft 8 in" "${K[@]}")"
+WA="$(made window "$C" "$W" "$CT" --offset "5 ft" --sill "3 ft" "${K[@]}")"; WC="$(made window "$C" "$W" "$CT" --offset "21 ft" --sill "3 ft" "${K[@]}")"; WB="$(made window "$C" "$W" "$PT" --offset "12 ft" --sill "3 ft" "${K[@]}")"
+D="$(made door "$C" "$W" "$DT" --offset "27 ft" --sill "0 ft" "${K[@]}")"
+CW="$("$P" system "$C" "Cold water" "Domestic Cold Water" | cut -d: -f1)"; SW="$("$P" system "$C" "Sanitary" "Sanitary"| cut -d: -f1)"; AIR="$("$P" system "$C" "Supply air" "Supply Air"| cut -d: -f1)"; PW="$("$P" system "$C" "Power" "Power"| cut -d: -f1)"
+HP="$(made type "$C" pipe "Copper, type L" --round "1/2 in" "${K[@]}")"; SP="$(made type "$C" pipe "Pipe 3 in round" --round "3 in" "${K[@]}")"
+DU="$(made type "$C" duct "Round duct, 6 in" --round "6 in" "${K[@]}")"; CO="$(made type "$C" conduit "Conduit 2 in round" --round "2 in" "${K[@]}")"
+NM="$(made type "$C" cable "12/2 NM-B" --round "0.4 in" "${K[@]}")"; CB="$(made type "$C" cable "Cable 0.4 in round" --round "0.4 in" "${K[@]}")"
+run() { made run "$C" "$L" "$1" "$2" --points "$3" --height "$4" --system "$5" "${K[@]}"; }
+R1="$(run pipe "$HP" "2,10 12,10" "2 ft" "$CW")"; R2="$(run pipe "$HP" "2,20 3,20.2" "2 ft" "$CW")"; R3="$(run pipe "$SP" "12,11 12,17" "1 ft" "$SW")"
+R4="$(run duct "$DU" "2,14 12,14" "7 ft" "$AIR")"; R5="$(run conduit "$CO" "2,18 6,18" "7 ft" "$PW")"; R6="$(run cable "$NM" "2,19 10,19" "7 ft" "$PW")"; R7="$(run cable "$CB" "2,21 10,21" "7 ft" "$PW")"
+SINK="$(made place "$C" "$L" fixture "Kitchen sink" --at "12,10.5" --offset "0 ft" --size "2,2,3" "${K[@]}")"
+for r in "$R1" "$R3"; do "$P" connect "$C" "$SINK" "$r" "${K[@]}" >/dev/null || bad "499P: the sink is not joined to $r"; done
+LAUN="$(made place "$C" "$L" fixture "Laundry sink" --at "20,10" --offset "0 ft" --size "2,2,3" --system "$CW" "${K[@]}")"
+price() { "$P" line "$C" "$1" "$2" "$3" --division "$4" >/dev/null && "$P" cost-type "$C" "$1" subcontract --line "$2" >/dev/null && "$P" set "$C" "$1" unit_cost "$5" "${K[@]}" --line "$2" >/dev/null; }
+for r in "$R1" "$R2" "$R3"; do price "$r" "Piping, installed" true_length 15 '$10/LF'; done
+price "$R4" "Ductwork, installed" true_length 15 '$1/LF'; price "$R5" "Conduit, installed" true_length 15 '$5/LF'
+for r in "$R6" "$R7"; do price "$r" "Cable, installed" true_length 16 '$2/LF'; done
+price "$SINK" "Set and connected" 1 15 '$100/EA'; price "$LAUN" "Set and connected" 1 15 '$100/EA'
+for j in "c:$C" "h:$T/h.json"; do
+  n="${j%%:*}"; j="${j#*:}"
+  page "$j" "$T/$n-arch.html" --for architect >/dev/null || bad "499P: no architect's page of $n"
+  page "$j" "$T/$n-15.html" --for subcontractor --division 15 >/dev/null || bad "499P: no page of $n for division 15"
+  for t in "Plumbing:plumbing" "HVAC:hvac" "Sanitary:sanitary"; do page "$j" "$T/$n-${t#*:}.html" --for subcontractor --division 15 --system "${t%:*}" >/dev/null || bad "499P: no page of $n for ${t%:*}"; done
+  for d in 15 16; do "$P" export subcontractor "$j" "$T/$n-$d.csv" --division $d >/dev/null || bad "499P: no request of $n for division $d"; done
+  "$P" export subcontractor "$j" "$T/$n-sanitary.csv" --system Sanitary >/dev/null || bad "499P: no request of $n for Sanitary"
+done
+"$P" export subcontractor "$T/h.json" "$T/h-hot.csv" --system "Hot water" >/dev/null || bad "499P: no request for Hot water"
+python3 -I demos/page/trades.py "$T" || FAILS=$((FAILS + 1))
+# t5 and t6: a type by its name, and one window changed.
+says() { local said; said="$("$P" "${@:3}" 2>&1)"; if grep -qF -- "$2" <<<"$said"; then echo "PASS $1: $(head -1 <<<"$said" | cut -c1-200)"; else bad "$1: it does not say \"$2\": $said"; fi; }
+says t5 "a window in $W" window "$C" "$W" casement --offset "17 ft" --sill "3 ft" "${K[@]}"
+says t5 "is not a door or window type in this job" window "$C" "$W" "Awning" --offset "29 ft" --sill "3 ft" "${K[@]}"
+says t6 "make a type of that size" set "$C" "$WB" width "3 ft"
+says t6 "measure $PT" set "$C" "$WB" width "3 ft"
+says t6 "$WB" set "$C" "$WB" type Casement
+"$P" show "$C" > "$T/cabin.txt"
+wide() { grep -A12 "^ *$1 " "$T/cabin.txt" | grep -m1 -oE "width +[0-9.]+ ft" | tr -s ' ' | cut -d' ' -f2-; }
+[ "$(wide "$WB") $(wide "$WA") $(wide "$WC")" = "3 ft 3 ft 3 ft" ] && echo "PASS t6: W2 is a Casement, 3 ft wide" || bad "t6: widths $(wide "$WB"), $(wide "$WA"), $(wide "$WC")"
+
 echo "== In a browser"
 if command -v node >/dev/null && node -e 'require("playwright")' 2>/dev/null; then
   mkdir -p demos/captured/page

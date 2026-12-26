@@ -113,7 +113,8 @@ check("y27", got["Wall sheathing"] == [("10", "sheet", "4x8, thickness not said"
 # ---- y28. The subs' rows ----
 sub, under = table("small-sub15", "Ref")
 got = [("%s, %s" % (r["Where"], r.get("Level")), r["Quantity"], r.get("Size")) for r in sub]
-C, D, R, K = "Copper, type L, 3/4 in", "PVC drain, 3 in", "Round duct, 6 in", "Trunk, 12 x 8 in"
+# As the trade writes them since contract 499P: "Copper, type L, 3/4 in", "PVC drain, 3 in", "Round duct, 6 in" and "Trunk, 12 x 8 in" before.
+C, D, R, K = '3/4" pipe, copper, type L', '3" pipe, PVC drain', '6" round duct, material not said', '12" x 8" duct, Trunk, material not said'
 want = [("pipe 1, First floor", "10", C), ("pipe 2, First floor", "8", C), ("pipe 1, Second floor", "12", C), ("pipe 3, First floor", "6", D), ("duct 1, First floor", "10", R), ("duct 1, Second floor", "14", R), ("duct 2, First floor", "20", K)]
 check("y28", got == want, "a sub's rows: %s" % got)
 want = ["By size: Piping, installed: %s: First floor 18 LF, Second floor 12 LF; 30 LF in all" % C, "By size: Piping, installed: %s: First floor 6 LF; 6 LF in all" % D, "By size: Ductwork, installed: %s: First floor 10 LF, Second floor 14 LF; 24 LF in all" % R, "By size: Ductwork, installed: %s: First floor 20 LF; 20 LF in all" % K]
@@ -188,5 +189,8 @@ for job in ("small", "sample", "assembled"):
         cells = ("Ref", "Where", "Note", "Level", "Size")
         same = [[r.get(c) for c in cells] for r in rows] == [[r.get(c) for c in cells] for r in lens] and "Level" in (rows or [{}])[0]
         whose = lambda r: r["Where"] if r["Where"].endswith(r.get("Level") or "") else "%s, %s" % (r["Where"], r["Level"])
-        check("y30", same and on == sorted((r["Scope"], whose(r), r["How sure"]) for r in rows), "%s, division %s: the same %d rows in the workbook and on the page (%d)" % (job, d, len(rows), len(on)))
+        # Contract 499P: nothing electrical is on the page of division 15. The samples' service entrance has one elbow priced there: 147 of 148.
+        off = [r["Where"] for r in rows if d == "15" and r["System"] == "Power"]
+        check("y30", off == (["service entrance, elbow 1"] if d == "15" and job != "small" else []), "%s, division %s: off the page, being electrical: %s" % (job, d, off))
+        check("y30", same and on == sorted((r["Scope"], whose(r), r["How sure"]) for r in rows if r["Where"] not in off), "%s, division %s: the same %d rows in the workbook and on the page (%d)" % (job, d, len(rows), len(on)))
 sys.exit(1 if fails else 0)

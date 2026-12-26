@@ -93,6 +93,16 @@ def own(P):
         if not a or not b or a.group(2) != b.group(2): return False
         places = len(a.group(1).partition(".")[2])
         return abs(float(a.group(1).replace(",", "")) - float(b.group(1).replace(",", ""))) <= 0.5 * 10 ** -places + 1e-9
+    def in_feet(text):
+        """`20'-0"` as a drawing writes it, `9' 6"` or `9 ft` as the program shows it: feet."""
+        m = re.match(r"""(-?)(\d+)'[- ](\d+)(?: (\d+)/(\d+))?"$""", text or "")
+        if m: return (-1 if m[1] else 1) * (int(m[2]) + (int(m[3]) + (int(m[4]) / int(m[5]) if m[4] else 0)) / 12)
+        m = re.match(r"(-?[\d,.]+) (?:ft|LF)$", text or "")
+        return float(m[1].replace(",", "")) if m else None
+    def near_length(said, figure):
+        """A length on the architect's page is the program's to the nearest quarter inch (contract 499P)."""
+        a, b = in_feet(said), in_feet(figure)
+        return "'" in (said or "") and a is not None and b is not None and abs(a - b) <= 0.125 / 12 + 5e-5
     def page(name): return source("own-" + name)
 
     # 5. The architect's page gives each thing its size.
@@ -110,8 +120,8 @@ def own(P):
             size, facts = r.get("size", ""), show(n, path)
             for word, label in wants[kind]:
                 flag, figure = facts.get(label, ("", ""))
-                m = re.search(r"\b%s (-?[\d,.]+ [A-Za-z0-9/]+)" % word, size)
-                ok = bool(m) and (m.group(1) == figure if label == "pitch" else near(m.group(1).rstrip(","), figure))
+                m = re.search(r"""\b%s (-?\d+'-\d+(?: \d+/\d+)?"|-?[\d,.]+ [A-Za-z0-9/]+)""" % word, size)
+                ok = bool(m) and (m.group(1) == figure if label == "pitch" else near(m.group(1).rstrip(","), figure) if word == "area" else near_length(m.group(1), figure))
                 if not ok or r["sure"] not in ("Known", "Assumed", "Unknown") or (flag and r["sure"] == "Known"):
                     wrong.append((path, word, figure, size, r["sure"]))
         need = set(wants) if n == "s" else {"wall", "floor", "room", "plane", "pipe", "door", "window"}
@@ -278,7 +288,11 @@ def quoted(note):
     said = [p for p in head.split("; ") if p.startswith(("includes ", "all of it on ", "longest ", "by the foot: ")) or p.endswith((" worked out", " to verify on site")) or re.match(r"\d+ pieces?$", p)]
     return "; ".join(said + ([mark + to_verify] if mark else []))
 row_for_row("supplier", "quote", table("supplier", "What to quote"), lambda r, s: r.get("what") in (s["What to quote"], "%s, %s" % (s["What to quote"], s["Note"].split("; ")[0])) and same(r.get("figure", ""), s["Quantity"], s["Unit"]) and r["sure"] == s["How sure"] and r.get("note", "") == quoted(s["Note"]))
-row_for_row("subcontractor", "scope", table("subcontractor", "Ref"), lambda r, s: r["ref"] == s["Ref"] and r.get("what") == s["Scope"] and (r.get("where") == s["Where"] or r.get("where", "").startswith(s["Where"] + ", ")) and same(r.get("figure", ""), s["Quantity"], s["Unit"]) and r["sure"] == s["How sure"] and r.get("note", "") == quoted(s["Note"]))
+def to_the_hundredth(said, x):
+    """A sub's length is the sheet's to the hundredth of a foot (contract 499P): 1.6971 reads 1.7 LF, where it read 1.6971 LF."""
+    m = re.match(r"^(-?[\d,]+(?:\.\d{1,2})?) LF$", said)
+    return bool(m) and abs(float(m.group(1).replace(",", "")) - round(float(x), 2)) < 1e-9
+row_for_row("subcontractor", "scope", table("subcontractor", "Ref"), lambda r, s: r["ref"] == s["Ref"] and r.get("what") == s["Scope"] and (r.get("where") == s["Where"] or r.get("where", "").startswith(s["Where"] + ", ")) and (to_the_hundredth(r.get("figure", ""), s["Quantity"]) if s["Unit"] == "LF" else same(r.get("figure", ""), s["Quantity"], s["Unit"])) and r["sure"] == s["How sure"] and r.get("note", "") == quoted(s["Note"]))
 row_for_row("pm", "line", table("pm", "Element"), lambda r, s: r.get("where") == s["Element"] and r.get("what") == s["Line"] and same(r.get("figure", ""), s["Amount"]) and (not s["Hours"] or same(r.get("hours", ""), s["Hours"], "hr")) and r["sure"] == s["How sure"])
 budget = [dict(zip(("n", "a"), (x[0], x[1]))) for x in csv.reader(open(T + "/h-pm.csv", newline="")) if len(x) == 5 and re.match(r"^\d+\.\d\d$", x[1] or "") and x[4] in ("Known", "Assumed")]
 row_for_row("pm", "budget", budget, lambda r, s: r.get("what") == s["n"] and same(r.get("figure", ""), s["a"]))
@@ -295,7 +309,12 @@ order = [r.get("what") for r in hp["pm"].of("verify")]
 check("s1", order == [s["What"] for s in verify], "the PM's list to verify is in the order of its dollars")
 check("s1", not hp["owner"].of("verify"), "the owner's page has no row of the builder's list to verify")
 for who in ("architect",):
-    row_for_row(who, "verify", verify, lambda r, s: r.get("what") == s["What"] and r.get("where", "") == s["Where"] and r.get("note") == s["What to do"] and not r.get("figure"))
+    # A run's type is said as its trade writes it (contract 499P): "Duct 16 in × 8 in, assumed" and "Duct 6 in round, assumed" on the builder's list.
+    def drawn_as(what):
+        m = re.match(r"^Duct (\S+) in × (\S+) in, assumed$", what)
+        if m: return '%s" x %s" duct' % m.groups()
+        return {"Duct 6 in round, assumed": '6" round duct', "Cable 0.4 in round, assumed": "cable"}.get(what, what)
+    row_for_row(who, "verify", verify, lambda r, s: r.get("what") == drawn_as(s["What"]) and r.get("where", "") == s["Where"] and r.get("note") == s["What to do"] and not r.get("figure"))
 price = re.search(r"^\s*PRICE\s+(\S+)", open(T + "/h-estimate.txt").read(), re.M).group(1)
 got = [r.get("figure") for r in hp["owner"].of("price")]
 # The estimate's price is marked since contract 482E; the owner's page says in words that it is not firm.

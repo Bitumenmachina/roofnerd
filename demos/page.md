@@ -104,6 +104,7 @@ ours too: none is the red of hot water. The key on the page says which is which.
   `refrigerant` is Refrigerant, every cable is Wiring; 63 pipes and 16 cables, none
   unsorted. The colours differ: wiring from hot water by more than 150 on the 0 to 441 scale.
   The key reads those names with those colours and shows when the house is seen through.
+  On division 15's page it reads no Wiring and no Conduit (contract 499P).
 - **q2b** a pipe is drawn no less than 3 1/2 in across and a cable or conduit 2 in, so a
   1/2 in line reads at the size of the whole house; q1's picture of division 15 counts the
   dots of cold blue, hot red and waste green.
@@ -129,8 +130,8 @@ walls, a door, a window, a cased opening, a floor with an allowance of $6.00/SF,
 at 6:12, a pipe, a duct, a cable, a beam; a sink, a water heater and a ceiling light drawn and not
 priced; one line with no cost type). Each size is read against what `buildos show` says of the thing.
 
-By hand, the studio: wall 1 is 20 ft long and 9 ft high, so its row reads "length 20 LF, height 9 ft".
-The beam runs (10, 0) to (10, 12): "length 12 LF". The sink (by its name) and the water heater (by its
+By hand, the studio: wall 1 is 20 ft long and 9 ft high, so its row reads `length 20'-0", height 9'-0"`.
+The beam runs (10, 0) to (10, 12): `length 12'-0"`. The sink (by its name) and the water heater (by its
 name) are division 15's; the ceiling light is division 16's; the duct, unpriced, is division 15's.
 
 - **5** the architect's page: after the type's name, a wall says its length and height; a footing its
@@ -151,3 +152,40 @@ name) are division 15's; the ceiling light is division 16's; the duct, unpriced,
   cables and fittings that are not priced stand under "Not priced yet", not under "Yours to decide".
   **Not done: the firm's name.** The job holds no such field, so there is none to print.
 - **9** the PM's page of an empty job says "Nothing yet."
+
+## The plumber's and the architect's page (contract 499P)
+
+Written before it was built, and run red on the program as it was. The jobs: the sample house, and a made-up
+cabin the script makes, every figure of it worked here. `demos/page/trades.py` reads the pages and the requests.
+
+The cabin: one level, Main, its floor at 1 ft 6 in, 8 ft high. A wall 30 ft long with four openings, drawn in this order:
+a Casement 3 ft by 4 ft at 5 ft, a Casement at 21 ft, a Picture 6 ft by 4 ft at 12 ft, a door 3 ft by 6 ft 8 in at 27 ft.
+Windows stand on a sill at 3 ft, the door at 0 ft. Copper, type L, 1/2 in: 10 LF, and a piece from (2, 20) to (3, 20.2).
+A 3 in pipe of a type that names no material, 6 LF, sanitary. A 6 in round duct, 10 LF. A 2 in conduit, 4 LF, priced
+under division 15 by mistake. Two cables of 8 LF: one of the type "12/2 NM-B", one of the type "Cable 0.4 in round".
+A kitchen sink joined to the copper and to the 3 in pipe; a laundry sink on Cold water, joined to nothing.
+
+By hand:
+
+- the short piece is the root of 1 + 0.04 = 1.0198 ft, read `1.02 LF`; on the architect's page 1.0198 ft is 12.24 in, to the
+  nearest quarter inch 12 1/4 in: `1'-0 1/4"`.
+- piping $10/LF: (10 + 1.0198 + 6) x 10 = $170.20, two sinks at $100: plumbing is $370.20. HVAC is 10 LF at $1: $10.
+  Plumbing stands first. The conduit's row is on neither part, and the page says there is 1.
+- along the wall the windows stand at 5, 12 and 21 ft: Casement W1, Picture W2, Casement W3. The door is D1.
+- a window's head is 3 + 4 = 7 ft: `sill 3'-0"`, `head 7'-0"`; the door's is `head 6'-8"`. Main's floor is at `1'-6"`.
+
+The points:
+
+- **t1** `--system` on the subcontractor's page, as on the bid request, and Plumbing or HVAC by name: a page for Plumbing has no
+  duct, no conduit and no air handler. Division 15 with no system is in two parts, Plumbing and HVAC, the one with more of the
+  job's dollars first, and nothing electrical is on it. In the sample HVAC has more; in the cabin plumbing.
+- **t2** a fixture's row names the systems it is joined to: the kitchen sink `Cold water, Sanitary`; the laundry sink `Unknown`. A
+  request or a page for Sanitary has the kitchen sink on it. In the sample a tub is on Cold water, Hot water and Sanitary.
+- **t3** a run is written `1/2" pipe, copper, type L`; `3" pipe, material not said`; `6" round duct, material not said`; a cable `12/2 NM-B
+  cable`, or `cable, gauge, conductors and kind not said`; an elbow `1/2" elbow`. No length on the page has more than two places.
+- **t4** the architect's page: feet and inches to the nearest 1/4 in, areas to a tenth of a SF, and says so; each opening its
+  mark, sill and head; each level its elevation; a pipe of no type says `size unknown`. No `6.67 ft`.
+- **t5** `window`, `door`, `run` and `wall` take a type by its name in any capitals, and by its tag; of two with one name both
+  tags are said.
+- **t6** `set <window> width` says in one line the two ways that work, and both work; `set <window> type <name>` changes that
+  window alone: W2 made a Casement is 3 ft wide, and the others are as they were.

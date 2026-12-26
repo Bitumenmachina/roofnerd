@@ -5,7 +5,7 @@
 //! (`fieldsheet`).
 
 use crate::components::*;
-use crate::export::{self, line_ref, on, read_ref, system_said};
+use crate::export::{self, line_ref, on, on_systems::Systems, read_ref};
 use crate::lines::cents;
 use crate::value::{Status, Val};
 use crate::view::{self, money, num, so_many, Estimate, SheetLine};
@@ -58,12 +58,13 @@ impl Ours {
 
 /// The lines of a scope that are on, as the bid request cut to it lists them.
 fn scope_lines<'a>(job: &mut Job, est: &'a Estimate, scope: &BidScope) -> Vec<&'a SheetLine> {
+    let systems = matches!(scope, BidScope::System(_)).then(|| Systems::of(job));
     est.lines
         .iter()
         .filter(|l| !l.off)
         .filter(|l| match scope {
             BidScope::Division(d) => l.division == Some(*d),
-            BidScope::System(s) => system_said(job, &l.path) == *s,
+            BidScope::System(s) => systems.as_ref().is_some_and(|on| on.on(&l.path, s)),
             BidScope::Class(c) => l.class == Some(*c),
         })
         .collect()

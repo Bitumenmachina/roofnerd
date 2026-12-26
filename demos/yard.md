@@ -574,13 +574,13 @@ By hand:
 - **y27, sheets.** Wall sheathing (20 x 9 + 12 x 8) x 1.05 / 32 = 9.0563, 10 sheets, 4x8, thickness not said, Unknown.
   Subfloor: the L is 20 x 12 + 9 x 6 = 294 SF, with 660 SF 954 x 1.05 / 32 = 31.3031, 32 sheets, the same. Underlayment
   294 / 32 = 9.1875, 10 sheets, 4x8, 23/32 in in its name, Known.
-- **y28, the subs' rows.** A row a thing as before, for a bid is read back by it; its level and a run's size stand in the last
-  two columns, Level and Size, so that a bid already held is set against the job as it was. Under them each size's feet: copper 18 on the first floor and 12 on the second, 30 in all; drain 6; round duct 10 and
+- **y28, the subs' rows.** A row a thing as before, for a bid is read back by it; its level and a run's size, as the trade writes
+  it (`3/4" pipe, copper, type L`; `6" round duct, material not said`), stand in the last two columns, Level and Size, so that a bid already held is set against the job as it was. Under them each size's feet: copper 18 on the first floor and 12 on the second, 30 in all; drain 6; round duct 10 and
   14, 24; trunk 20. The page folds a run's rows by size and level with that level's feet, four rows under Plumbing and three
   under HVAC, and "Base and trim" under finish carpentry, apart from the framing.
 - **y29, y30, on this job, the sample and the assembled sample.** No row of 0. The rows of each thing bought add up, before a
   whole number is taken, to the estimate's own lines of it, within half a hundredth a row since y43 (a ten-thousandth before); each scope of a sub's sheet to the estimate's. The CSV, the
-  workbook and the page have the same rows.
+  workbook and the page have the same rows, but that the samples' one electrical line under division 15 is off its page (contract 499P).
 - **y31, the money.** The job's own price written on every row of the assembled sample's sheet and brought in: the job cost
   is what it was, to the cent.
 

@@ -38,7 +38,8 @@ const point = async (name, what) => { try { await what(); } catch (e) { check(na
         check('q1', work ? c.cold > 150 && c.hot > 40 && c.waste > 25 : c.cold + c.hot < 100, `${name} as it opens: ${c.cold} dots of cold water blue, ${c.hot} of hot red, ${c.waste} of waste green`);
         if (work) {
           const key = await page.evaluate(() => { const k = document.getElementById('key'); return k && !k.hidden && k.offsetWidth ? [...k.querySelectorAll('span')].filter((s) => !s.hidden).map((s) => [s.textContent, getComputedStyle(s.querySelector('b')).backgroundColor]) : []; });
-          check('q2', ['Cold water', 'Hot water', 'Waste', 'Vent', 'Wiring'].every((w) => key.some(([n]) => n === w)) && new Set(key.map(([, c]) => c)).size === key.length, `the key reads ${key.map(([n]) => n)}`);
+          // Wiring and Conduit were on it until contract 499P, by the one conduit elbow priced under division 15; nothing electrical is on it now.
+          check('q2', ['Cold water', 'Hot water', 'Waste', 'Vent'].every((w) => key.some(([n]) => n === w)) && !key.some(([n]) => n === 'Wiring' || n === 'Conduit') && new Set(key.map(([, c]) => c)).size === key.length, `the key reads ${key.map(([n]) => n)}`);
         }
       }
       await context.close();

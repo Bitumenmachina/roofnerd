@@ -558,7 +558,7 @@ wait
 SAID="$(python3 -I demos/yard.py "$B" 2>&1)" || true
 echo "$SAID"
 FAILS=$((FAILS + $(grep -c '^FAIL' <<<"$SAID" || true)))
-[ "$(grep -c '^PASS\|^FAIL' <<<"$SAID")" = 45 ] || fail "y24 to y30" "the reading stopped short: $(tail -n 1 <<<"$SAID")"
+[ "$(grep -c '^PASS\|^FAIL' <<<"$SAID")" = 51 ] || fail "y24 to y30" "the reading stopped short: $(tail -n 1 <<<"$SAID")"
 # The job's own price written on every row of the sheet and brought in: the money is as it was, to the cent.
 python3 -I - "$B/assembled-est.csv" "$B/assembled-yard.csv" "$B/filled.csv" <<'PY'
 import csv, re, sys
