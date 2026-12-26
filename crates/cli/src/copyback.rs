@@ -5,6 +5,7 @@
 //!   buildos copy <job> <file> --for "<party>"              a copy that says which job it was made from, when and for whom
 //!   buildos compare <job> <copy>                           what the copy has that the job has not, and what each moves in the price
 //!   buildos take <job> <copy> --all | --only "<name>" ... | --but "<name>" ...
+//!   buildos take <job> <copy> --use-copy "<row>"           the copy's side of one row that both changed (contract 499C)
 //!
 //! Who is working is kept in `me.txt`, a file of its own beside the window's `settings.txt` (`~/.config/buildos` on
 //! Linux, Application Support on a Mac, AppData on Windows), never in a job. BUILDOS_ME names another file.
@@ -107,7 +108,15 @@ pub fn is_for_a_party(args: &[String]) -> bool {
     args.iter().any(|a| a == "--for")
 }
 
+/// Whether `copy` was given two files and no party: a thing of the job is named by its number or its name, never as a job file is.
+pub fn party_forgotten(args: &[String]) -> bool {
+    !is_for_a_party(args) && !args.iter().any(|a| a == "--by") && args.get(2).is_some_and(|to| to.to_ascii_lowercase().ends_with(".json"))
+}
+
 pub fn copy(args: &[String]) -> Result<(), String> {
+    if let (true, [_, from, to, ..]) = (party_forgotten(args), args) {
+        return Err(format!("say who the copy is for with --for: {WORD} copy {from} {to} --for \"<party>\""));
+    }
     let [_, from, to, flag, party] = args else {
         return Err(format!("a copy of the job is made with: {WORD} copy <job> <file> --for \"<party>\""));
     };
@@ -136,18 +145,22 @@ pub fn compare(args: &[String]) -> Result<(), String> {
 }
 
 pub fn take(args: &[String]) -> Result<(), String> {
-    const HOW: &str = "say what to take: --all, --only \"<name>\" ... or --but \"<name>\" ...";
+    const HOW: &str = "say what to take: --all, --only \"<name>\" ..., --but \"<name>\" ... or --use-copy \"<row>\"";
     if args.len() < 4 {
         return Err(format!("{HOW}: {WORD} take <job> <copy> --all"));
     }
     let names: Vec<String> = args[4..].to_vec();
     if let Some(flag) = names.iter().find(|n| n.starts_with("--")) {
-        return Err(format!("{flag} would be ignored; {HOW}, one of the three"));
+        return Err(format!("{flag} would be ignored; {HOW}, one of the four"));
     }
     let which = match args[3].as_str() {
         "--all" if names.is_empty() => Which::All,
         "--only" => Which::Only(names),
         "--but" => Which::But(names),
+        "--use-copy" => match names.as_slice() {
+            [one] => Which::TheCopys(one.clone()),
+            _ => return Err(format!("the copy's side is taken one row at a time: {WORD} take {} {} --use-copy \"<row>\"", args[1], args[2])),
+        },
         _ => return Err(HOW.into()),
     };
     let (mut job, mut copy) = both(&args[1], &args[2])?;

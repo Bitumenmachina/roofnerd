@@ -14,6 +14,10 @@
 //! was made is the same thing in both, whatever either calls it now. A thing added since is another thing, whatever its
 //! number and its name.
 
+mod said;
+pub use said::{ClashMove, Differs};
+use said::{line_differs, line_named, line_since, met, on_two_levels, Reading};
+
 use crate::name::WORD;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -25,6 +29,7 @@ use crate::editing::{self as ed, Entered};
 use crate::file;
 use crate::job::{now, Job};
 use crate::measured::{MeasuredOn, K_MEASURED_ON};
+use crate::tables::K_MOUNTING;
 use crate::units::{self, Len};
 use crate::value::{Status, Val};
 use crate::view;
@@ -300,17 +305,36 @@ enum Do {
     Remove(String),
     /// A value of a thing of the job's, and what the copy has there.
     Set(String, Way, Option<Value>),
+    /// The values of one cost line that the copy changed, or the whole line put on or taken off: all of them or none.
+    Line(String, Vec<(Way, Option<Value>)>),
+    /// A thing the job took out since and the copy changed: put back as the copy has it, where a person says so.
+    Back(String),
     Shape(String, Option<Value>),
     Rule(String, Option<Value>),
     /// The thing it was on is not in the job.
     Gone,
 }
 
-/// One thing the copy has that the job has not.
+impl Do {
+    /// The values it sets, each with the thing and which value.
+    fn sets(&self) -> Vec<(&String, &Way, &Option<Value>)> {
+        match self {
+            Do::Set(path, way, v) => vec![(path, way, v)],
+            Do::Line(path, all) => all.iter().map(|(way, v)| (path, way, v)).collect(),
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// One thing the copy has that the job has not, or one cost line.
 #[derive(Clone, Debug)]
 pub struct Change {
     pub word: Word,
     pub name: String,
+    /// The level it is on, where another thing of its name is on another.
+    pub level: Option<String>,
+    /// The cost line it is about, where it is about one: a line added, removed or changed is said as a line.
+    pub line: Option<String>,
     /// The thing's path: the job's where it is in the job, else the copy's. Empty for a shape or a cabinet rule.
     pub path: String,
     pub kind: Option<Kind>,
@@ -322,9 +346,15 @@ pub struct Change {
     pub copy_has: String,
     pub job_source: String,
     pub copy_source: String,
+    /// The other values that part, where more than one does: said under the first.
+    pub also: Vec<Differs>,
+    /// What a thing or a line added or removed is: its size, where it is, how much of it and what it comes to.
+    pub is: String,
     pub notes: Vec<String>,
-    /// The job cost with this one change taken. None where it is not to be taken, or cannot be (`cannot` says why).
+    /// The job cost, and the price, with this one change taken; with the copy's side of it, where both changed it. None
+    /// where it cannot be (`cannot` says why).
     pub job_cost: Option<Money>,
+    pub price: Option<f64>,
     pub cannot: Option<String>,
     how: Do,
 }
@@ -347,12 +377,9 @@ pub struct Comparison {
     /// The two with every change taken that can be.
     pub job_cost_all: Money,
     pub price_all: Option<f64>,
+    /// The clashes that go and come with every change taken that can be; why, where the list could not be worked.
+    pub clashes: Result<ClashMove, String>,
     pub notes: Vec<String>,
-}
-
-fn money(job: &mut Job) -> (Money, Option<f64>) {
-    let est = view::estimate(job);
-    ((est.job_cost.value, est.job_cost.left_out.len()), est.price.value)
 }
 
 /// "$2,421.00", and what it leaves out.
@@ -463,6 +490,10 @@ impl Base {
     fn had(&self, path: &str) -> bool {
         self.0.contains_key(path)
     }
+    /// Whether there was a value at this one place.
+    fn held(&self, path: &str, way: &Way) -> bool {
+        self.0.get(path).is_some_and(|m| m.contains_key(&way_mark(way)))
+    }
     /// Whether what is at `way` now is not what was there: `v` is what one side has, `other` what the other side has where this side has nothing.
     fn differs(&self, path: &str, way: &Way, v: Option<&Value>, other: Option<&Value>) -> bool {
         let Some(was) = self.0.get(path) else { return true };
@@ -498,6 +529,9 @@ fn parted<'a>(way: &Way, a: Option<&'a Value>, b: Option<&'a Value>, out: &mut V
             let named = |v: &Value| v["inputs"].as_object().map(|m| m.keys().cloned().collect::<Vec<_>>()).unwrap_or_default();
             a["made_of"] == b["made_of"] && a["of_material"] == b["of_material"] && a["order"]["unit"] == b["order"]["unit"] && (a["quantity"] == b["quantity"] || named(a) == named(b))
         }
+        // A mounting height is one row of the builder's table, and is taken as one.
+        _ if way.len() == 2 && way[0] == K_MOUNTING => false,
+        (Some(_), None) | (None, Some(_)) if way.len() == 1 && way[0] == K_MOUNTING => true,
         (Some(_), Some(_)) => true,
         (Some(_), None) => bare(b) && way.first().is_some_and(|w| w == K_COST) && way.len() < 3,
         (None, Some(_)) => bare(a) && way.first().is_some_and(|w| w == K_COST) && way.len() < 3,
@@ -578,7 +612,8 @@ fn value_said(v: Option<&Value>) -> String {
             let at = value_said(m.get("unit_cost"));
             format!("{}{}", value_said(m.get("quantity")), if m.contains_key("unit_cost") { format!(" at {}", at.replace(" $/", "/")) } else { String::new() })
         }
-        Value::Object(_) => "as the copy has it".into(),
+        // A thing of several values: each by its name.
+        Value::Object(m) => m.iter().map(|(k, v)| format!("{} {}", k.replace('_', " "), value_said(Some(v)))).collect::<Vec<_>>().join(", "),
     }
 }
 
@@ -644,20 +679,21 @@ fn pair(job: &mut Job, copy: &mut Job) -> Result<(Pair, Option<(CopiedFrom, Base
         }
         // What was added in the copy: brought in before, or put back under the name of a thing it took out, or new.
         let stamp = taken_by(&from.party);
-        for c in ct.list.iter().filter(|c| !base.had(&c.path)) {
+        for c in ct.list.iter().filter(|c| !base.had(&c.path) || jt.get(&c.path).is_none()) {
             let parent = c.parent.as_ref().and_then(|p| same.get(p));
             let like = |j: &&Thing| j.kind == c.kind && j.parent.as_ref() == parent && !used.contains(&j.path) && (j.name == c.name || numbered_from(&j.name, &c.name));
             let brought = |j: &&Thing| {
                 let mut s = Vec::new();
                 sources(&Value::Object(j.body.clone()), &mut s);
-                s.iter().any(|s| s.contains(&stamp)) || {
+                // One the job took out since is the same thing only where it was put back from this copy.
+                s.iter().any(|s| s.contains(&stamp)) || !base.had(&c.path) && {
                     // Nothing in it to say so: the same in everything but its name.
                     let bare = |b: &Map<String, Value>| Value::Object(b.iter().filter(|(k, _)| *k != NAME).map(|(k, v)| (k.clone(), v.clone())).collect());
                     let theirs = each_text(&bare(&c.body), &mut |p| ct.get(p).map(|_| same.get(p).cloned().unwrap_or_else(|| format!("{NEW}{p}"))));
                     agree(&bare(&j.body), &theirs)
                 }
             };
-            let found = jt.list.iter().filter(|j| !base.had(&j.path)).filter(like).find(brought).or_else(|| jt.list.iter().filter(|j| base.had(&j.path) && ct.get(&j.path).is_none() && j.name == c.name).find(like));
+            let found = jt.list.iter().filter(|j| !base.had(&j.path)).filter(like).find(brought).or_else(|| jt.list.iter().filter(|j| !base.had(&c.path) && base.had(&j.path) && ct.get(&j.path).is_none() && j.name == c.name).find(like));
             if let Some(j) = found {
                 same.insert(c.path.clone(), j.path.clone());
                 used.insert(j.path.clone());
@@ -695,7 +731,95 @@ fn in_the_jobs_paths(p: &Pair, c: &Thing) -> Map<String, Value> {
 }
 
 fn blank(word: Word, t: &Thing, division: Option<Division>, how: Do) -> Change {
-    Change { word, name: t.name.clone(), path: t.path.clone(), kind: Some(t.kind), division, what: String::new(), job_has: String::new(), copy_has: String::new(), job_source: String::new(), copy_source: String::new(), notes: Vec::new(), job_cost: None, cannot: None, how }
+    let name = if t.kind == Kind::Job { THE_JOB.to_string() } else { t.name.clone() };
+    Change { word, name, level: None, line: None, path: t.path.clone(), kind: Some(t.kind), division, what: String::new(), job_has: String::new(), copy_has: String::new(), job_source: String::new(), copy_source: String::new(), also: Vec::new(), is: String::new(), notes: Vec::new(), job_cost: None, price: None, cannot: None, how }
+}
+
+/// What the job itself is called in a row: its overhead, its profit and its tables are the job's.
+const THE_JOB: &str = "the job";
+
+/// What one side changed of a thing since the copy was made, each value as it is now: "its line on the plan is (2, 3) to (12, 3) ft".
+fn thing_since(base: Option<&Base>, t: &Thing) -> String {
+    let mut ways = Vec::new();
+    leaves(&Way::new(), &Value::Object(t.body.clone()), &mut ways);
+    let was = base.and_then(|b| b.0.get(&t.path));
+    // The day a value was measured comes with the value, and is no change of its own.
+    let moved = ways.iter().filter(|(w, t)| w[0] != K_MEASURED_ON && was.and_then(|b| b.get(&way_mark(w))) != Some(&value_mark(t)));
+    let mut out: Vec<String> = Vec::new();
+    for (w, _) in moved {
+        let said = if w[0] == IN || w.last().is_some_and(|k| k == "type") { format!("its {} changed", way_said(w)) } else { format!("its {} is {}", way_said(w), value_said(at_way(&t.body, w))) };
+        if !out.contains(&said) {
+            out.push(said);
+        }
+    }
+    if out.is_empty() { "changed".into() } else { out.join(", ") }
+}
+
+/// The cost line of a thing that a way is about, by its key ("[Lap siding]"); None for any other value.
+fn line_of(way: &Way) -> Option<&String> {
+    if way.len() >= 3 && way[0] == K_COST && way[1] == "lines" { way.get(2) } else { None }
+}
+
+/// The rows of one cost line that parted: one for what the copy alone changed, whatever there is of it, and one for each value
+/// that both changed. `subs`: where the two part and who changed it.
+fn line_rows(base: Option<&Base>, j: &Thing, c: &Thing, theirs: &Map<String, Value>, key: &str, subs: &[(Way, Word)], division: Option<Division>) -> Vec<Change> {
+    let at: Way = vec![K_COST.into(), "lines".into(), key.into()];
+    let (mine, copys, own) = (at_way(&j.body, &at), at_way(theirs, &at), at_way(&c.body, &at));
+    let (name, nth) = line_named(key);
+    let called = if nth == 0 { name.to_string() } else { format!("{name}, line {} of that name", nth + 1) };
+    let row = |word: Word, ways: Vec<Way>| {
+        let how = Do::Line(j.path.clone(), ways.into_iter().map(|w| (w.clone(), at_way(&c.body, &w).cloned())).collect());
+        Change { line: Some(called.clone()), ..blank(word, j, division, how) }
+    };
+    let filled = |mut ch: Change, all: Vec<Differs>| {
+        let mut all = all.into_iter();
+        if let Some(d) = all.next() {
+            (ch.what, ch.job_has, ch.copy_has, ch.job_source, ch.copy_source) = (d.what, d.job_has, d.copy_has, d.job_source, d.copy_source);
+        }
+        ch.also = all.collect();
+        ch
+    };
+    let Some((mine, copys)) = mine.zip(copys) else {
+        // On one side alone: put on, taken off, or taken off by one and changed by the other.
+        let both = subs.iter().any(|(_, w)| *w == Word::BothChanged);
+        let mut ch = row(if both { Word::BothChanged } else if mine.is_some() { Word::Removed } else { Word::Added }, vec![at.clone()]);
+        match (both, mine, own) {
+            (true, Some(mine), _) => {
+                let (said, source) = line_since(base, &j.path, &at, mine);
+                (ch.job_has, ch.copy_has, ch.job_source) = (format!("in the job {said}"), "taken off".into(), source);
+            }
+            (true, None, Some(own)) => {
+                let (said, source) = line_since(base, &c.path, &at, own);
+                (ch.job_has, ch.copy_has, ch.copy_source) = ("taken off in the job".into(), said, source);
+            }
+            (false, None, Some(own)) => {
+                let mut all = Vec::new();
+                sources(own, &mut all);
+                // Where its quantity came from, where that was typed; else the first thing said of it.
+                ch.copy_source = own["inputs"]["measured"]["source"].as_str().map(str::to_string).or_else(|| all.into_iter().find(|s| !s.is_empty() && s != "no price entered")).unwrap_or_default();
+            }
+            _ => {}
+        }
+        return vec![ch];
+    };
+    let mut out = Vec::new();
+    let rest = |way: &Way| -> Way { way[3..].to_vec() };
+    let theirs_alone: Vec<Way> = subs.iter().filter(|(_, w)| *w == Word::Changed).map(|(w, _)| w.clone()).collect();
+    if !theirs_alone.is_empty() {
+        let only: Vec<Way> = if theirs_alone.iter().any(|w| w.len() == 3) { Vec::new() } else { theirs_alone.iter().map(rest).collect() };
+        out.push(filled(row(Word::Changed, theirs_alone), line_differs(mine, copys, &only)));
+    }
+    for (way, _) in subs.iter().filter(|(_, w)| *w == Word::BothChanged) {
+        let ch = row(Word::BothChanged, vec![way.clone()]);
+        // The whole of a line, how it is priced changed by one side: what each side did of it.
+        if way.len() == 3 {
+            let ((ours, source), (said, copys)) = (line_since(base, &j.path, &at, mine), line_since(base, &c.path, &at, own.unwrap_or(copys)));
+            out.push(Change { job_has: format!("in the job {ours}"), copy_has: said, job_source: source, copy_source: copys, ..ch });
+        } else {
+            out.push(filled(ch, line_differs(mine, copys, &[rest(way)])));
+        }
+    }
+    out
 }
 
 /// What differs, with nothing priced yet, and how many things the copy changes nothing of.
@@ -713,13 +837,9 @@ fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
             if base.is_some_and(|b| b.had(&c.path)) {
                 // The job took it out since. If the copy left it as it was there is nothing to say.
                 if solved.is_none() && base.is_some_and(|b| b.differs(&c.path, &nothing, Some(&whole(c)), None)) {
-                    let mut ch = blank(Word::BothChanged, c, division, Do::Gone);
-                    let mut ways = Vec::new();
-                    leaves(&nothing, &whole(c), &mut ways);
-                    let was = base.and_then(|b| b.0.get(&c.path));
-                    let moved: BTreeSet<String> = ways.iter().filter(|(w, t)| was.and_then(|b| b.get(&way_mark(w))) != Some(&value_mark(t))).map(|(w, _)| way_said(w)).collect();
+                    let mut ch = blank(Word::BothChanged, c, division, Do::Back(c.path.clone()));
                     ch.job_has = "not in the job now".into();
-                    ch.copy_has = format!("its {} changed", moved.into_iter().collect::<Vec<_>>().join(", "));
+                    ch.copy_has = thing_since(base, c);
                     ch.copy_source = thing_source(&c.body);
                     out.push(ch);
                 }
@@ -741,10 +861,12 @@ fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
             continue;
         };
         let theirs = in_the_jobs_paths(p, c);
-        let (a, b) = (whole(j), Value::Object(theirs));
+        let (a, b) = (whole(j), Value::Object(theirs.clone()));
         let mut ways = Vec::new();
         parted(&nothing, Some(&a), Some(&b), &mut ways);
         let mut any = false;
+        let mut values: Vec<Change> = Vec::new();
+        let mut lines: Vec<(String, Vec<(Way, Word)>)> = Vec::new();
         for (way, here, there) in ways {
             let first = way.first().map(String::as_str).unwrap_or("");
             // What is set down from an item is as big as its item: the item's own size is what is listed.
@@ -781,6 +903,13 @@ fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
                 }
             }
             any = true;
+            if let Some(key) = line_of(&way) {
+                match lines.iter_mut().find(|(k, _)| k == key) {
+                    Some((_, subs)) => subs.push((way, word)),
+                    None => lines.push((key.clone(), vec![(way, word)])),
+                }
+                continue;
+            }
             let mut ch = blank(word, j, division_of(&p.job, j).or(division), Do::Set(j.path.clone(), way.clone(), at_way(&c.body, &way).cloned()));
             ch.what = way_said(&way);
             ch.job_has = value_said(here);
@@ -792,8 +921,13 @@ fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
             }
             ch.job_source = source_of(here);
             ch.copy_source = source_of(there);
-            out.push(ch);
+            values.push(ch);
         }
+        // What the copy alone changed of a thing is read together, then what both did, then its lines.
+        values.sort_by_key(|c| c.word == Word::BothChanged);
+        out.extend(values);
+        let of = division_of(&p.job, j).or(division);
+        out.extend(lines.iter().flat_map(|(key, subs)| line_rows(base, j, c, &theirs, key, subs, of)));
         if !any {
             unchanged += 1;
         }
@@ -809,7 +943,7 @@ fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
         let since = base.is_some_and(|b| b.differs(&j.path, &nothing, Some(&whole(j)), None));
         let mut ch = blank(if since { Word::BothChanged } else { Word::Removed }, j, division_of(&p.job, j), Do::Remove(j.path.clone()));
         if since {
-            ch.job_has = "changed in the job since".into();
+            ch.job_has = format!("changed in the job since: {}", thing_since(base, j));
             ch.copy_has = "removed".into();
             ch.job_source = thing_source(&j.body);
         }
@@ -840,7 +974,7 @@ fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
                     word = Word::BothChanged;
                 }
             }
-            out.push(Change { word, name: format!("{word_for}{n}"), path: String::new(), kind: None, division: None, what: String::new(), job_has: String::new(), copy_has: String::new(), job_source: String::new(), copy_source: String::new(), notes: Vec::new(), job_cost: None, cannot: None, how: how(n.clone(), b.cloned()) });
+            out.push(Change { word, name: format!("{word_for}{n}"), level: None, line: None, path: String::new(), kind: None, division: None, what: String::new(), job_has: String::new(), copy_has: String::new(), job_source: String::new(), copy_source: String::new(), also: Vec::new(), is: String::new(), notes: Vec::new(), job_cost: None, price: None, cannot: None, how: how(n.clone(), b.cloned()) });
         }
     };
     kept(SHAPE, &p.job.shapes, &p.copy.shapes, &Do::Shape);
@@ -856,44 +990,70 @@ fn at_way<'a>(body: &'a Map<String, Value>, way: &[String]) -> Option<&'a Value>
     Some(v)
 }
 
-/// What the copy has that the job has not, each with what it moves in the price. Neither job is changed.
+/// What the copy has that the job has not, each with what it moves in the price, and the clashes that go and come with it all.
+/// Neither job is changed.
 pub fn compare(job: &mut Job, copy: &mut Job) -> Result<Comparison, String> {
+    compared(job, copy, true)
+}
+
+/// `clashes`: whether the clash list is worked for all of it taken; `take` works it for what it took.
+fn compared(job: &mut Job, copy: &mut Job, clashes: bool) -> Result<Comparison, String> {
     let (p, base) = pair(job, copy)?;
     let (mut changes, unchanged) = differences(&p, base.as_ref().map(|(_, b)| b));
     let text = file::save(job);
-    let (job_cost, price) = money(job);
+    let here = Reading::of(job, &p.job);
+    let there = Reading::of(copy, &p.copy);
     let before = rows_by_path(job);
+    let heights = (crate::tables::mounting_heights_out(job), crate::tables::mounting_heights_out(copy));
+    let twice = on_two_levels([&p.job, &p.copy]);
     let plain = base.is_none();
+    let nobody = HashSet::new();
     for i in 0..changes.len() {
+        said_whole(&mut changes[i], &p, &here, &there, &twice);
         if changes[i].cannot.is_some() || matches!(changes[i].how, Do::Gone) {
             continue;
         }
         let mut trial = file::load(&text)?.0;
-        let made = make(&mut trial, &p.job, &p, &changes, &[i], &HashSet::new())?;
-        if let Do::Set(path, ..) = &changes[i].how {
+        let made = make(&mut trial, &p.job, &p, &changes, &[i], &nobody)?;
+        if let Do::Set(path, way, v) = &changes[i].how {
             let after = rows_by_path(&mut trial);
-            if let Some(shown) = in_the_screens_words(before.get(path), after.get(path)) {
-                let ch = &mut changes[i];
-                (ch.what, ch.job_has, ch.copy_has) = shown;
+            let shown = in_other_words(way, v.as_ref(), &heights).or_else(|| in_the_screens_words(before.get(path), after.get(path)));
+            if let Some(shown) = shown {
+                shown_in(&mut changes[i], shown, &p.party);
             }
         }
         let ch = &mut changes[i];
         match made.not.into_iter().next() {
             Some((_, why)) => ch.cannot = Some(why),
-            None if ch.word != Word::BothChanged => ch.job_cost = Some(money(&mut trial).0),
-            None => {}
+            None => priced_with(ch, &mut trial, &made.paths),
         }
         ch.notes.extend(made.said);
     }
     let mut trial = file::load(&text)?.0;
     let all: Vec<usize> = (0..changes.len()).filter(|i| to_take(&changes[*i], plain)).collect();
-    let made = make(&mut trial, &p.job, &p, &changes, &all, &HashSet::new())?;
+    let made = make(&mut trial, &p.job, &p, &changes, &all, &nobody)?;
     for i in &made.done {
-        if changes[*i].cannot.take().is_some() {
-            changes[*i].notes.push("goes only with the copy's other changes".into());
+        let Some(why) = changes[*i].cannot.take() else { continue };
+        // It goes with another of the copy's changes: which, so that a person can name the two.
+        let mut others: Vec<usize> = made.done.iter().copied().filter(|j| j != i).collect();
+        others.sort_by_key(|j| {
+            let o = &changes[*j];
+            !(why.contains(&o.path) && !o.path.is_empty() || why.contains(&o.name) || o.path == changes[*i].path)
+        });
+        let mut said = None;
+        for j in others.into_iter().take(MOST_TRIED) {
+            let mut trial = file::load(&text)?.0;
+            let two = make(&mut trial, &p.job, &p, &changes, &[j, *i], &nobody)?;
+            if two.done.contains(i) {
+                priced_with(&mut changes[*i], &mut trial, &two.paths);
+                said = Some(format!("goes only with {}", changes[j].as_needed()));
+                break;
+            }
         }
+        changes[*i].notes.push(said.unwrap_or_else(|| format!("goes only when all are taken; alone it is refused: {why}")));
     }
-    let (job_cost_all, price_all) = money(&mut trial);
+    let after = Reading::of_money(&mut trial);
+    let clashes = if !clashes || made.done.is_empty() { Ok(ClashMove::default()) } else { met(job).and_then(|before| Ok(ClashMove::between(&before, &met(&mut trial)?))) };
     // The party's own work first: the trade its name says, or the trade of whoever signed what it changed.
     let own = base.as_ref().and_then(|(f, _)| division_of_words(&f.party)).or_else(|| changes.iter().find_map(|c| signer(&c.copy_source).and_then(|w| division_of_words(&w.trade))));
     changes.sort_by_key(|c| (c.division != own || own.is_none(), c.division.map(|d| d.number()).unwrap_or(99)));
@@ -904,8 +1064,79 @@ pub fn compare(job: &mut Job, copy: &mut Job) -> Result<Comparison, String> {
     if job.extra != copy.extra || job.imports != copy.imports {
         notes.push("it carries parts of another program's that differ from the job's: they are left".to_string());
     }
-    Ok(Comparison { from: base.map(|(f, _)| f), title: title_of(copy), changes, unchanged, job_cost, price, job_cost_all, price_all, notes })
+    Ok(Comparison { from: base.map(|(f, _)| f), title: title_of(copy), changes, unchanged, job_cost: here.cost, price: here.price, job_cost_all: after.cost, price_all: after.price, clashes, notes })
 }
+
+/// How many of the copy's other changes are tried beside one that does not go alone, the likeliest first.
+const MOST_TRIED: usize = 12;
+
+/// What a thing or a line added or removed is, and the level of a thing whose name is on two.
+fn said_whole(ch: &mut Change, p: &Pair, here: &Reading, there: &Reading, twice: &HashSet<String>) {
+    let side = |copys: bool| if copys { (&p.copy, there) } else { (&p.job, here) };
+    let from_copy = matches!(ch.how, Do::Add(_) | Do::Back(_)) || p.job.get(&ch.path).is_none();
+    let (things, reading) = side(from_copy);
+    let Some(t) = things.get(&ch.path) else { return };
+    if twice.contains(&t.name) {
+        ch.level = said::level_of(things, t);
+    }
+    match (&ch.how, ch.word) {
+        (Do::Add(path) | Do::Remove(path), Word::Added | Word::Removed) => {
+            let (is, lines) = reading.thing(t, path);
+            ch.is = is;
+            ch.notes.extend(lines);
+        }
+        (Do::Line(path, all), Word::Removed) => ch.is = all.first().map(|(w, _)| here.line(path, &w[2])).unwrap_or_default(),
+        _ => {}
+    }
+}
+
+/// What the job comes to with a change taken; and an added line as it comes out in the job.
+fn priced_with(ch: &mut Change, trial: &mut Job, paths: &HashMap<String, String>) {
+    let now = Reading::of_money(trial);
+    if let (Do::Line(path, all), Word::Added) = (&ch.how, ch.word) {
+        ch.is = all.first().map(|(w, _)| now.line(paths.get(path).unwrap_or(path), &w[2])).unwrap_or_default();
+    }
+    (ch.job_cost, ch.price) = (Some(now.cost), now.price);
+}
+
+fn shown_in(ch: &mut Change, shown: Vec<(String, String, String, String, String)>, party: &str) {
+    // The copy's source as the copy gives it, without the mark it bears once taken.
+    let own = |copys: String, jobs: &str| copys.strip_suffix(&taken_by(party)).filter(|_| copys != jobs).map(str::to_string).unwrap_or(copys);
+    let mut all = shown.into_iter().map(|(what, job_has, copy_has, job_source, copy_source)| Differs { what, job_has, copy_has, copy_source: own(copy_source, &job_source), job_source });
+    let Some(first) = all.next() else { return };
+    (ch.what, ch.job_has, ch.copy_has) = (first.what, first.job_has, first.copy_has);
+    // A value's own source stands where the screen says none of it.
+    if !first.job_source.is_empty() || !first.copy_source.is_empty() {
+        (ch.job_source, ch.copy_source) = (first.job_source, first.copy_source);
+    }
+    ch.also = all.collect();
+}
+
+/// A value the lists of values do not name: which of the two carries a thing's price, and a row of the builder's mounting heights.
+fn in_other_words(way: &Way, v: Option<&Value>, heights: &(Vec<Vec<String>>, Vec<Vec<String>>)) -> Option<Vec<(String, String, String, String, String)>> {
+    match way.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+        [K_ALLOWANCE, "carry"] => {
+            let (its, lines) = ("its allowance".to_string(), "its lines".to_string());
+            let (a, b) = if v.is_some_and(|v| v == "lines") { (its, lines) } else { (lines, its) };
+            Some(vec![("in the price at".into(), a, b, String::new(), String::new())])
+        }
+        [K_MOUNTING, drawn_as] => {
+            let row = |rows: &[Vec<String>]| rows.iter().skip(1).find(|r| r[0].eq_ignore_ascii_case(drawn_as)).map(|r| (if r[1].is_empty() { "no height".to_string() } else { r[1].clone() }, r[2].clone(), r[3].clone()));
+            let (a, b) = (row(&heights.0), row(&heights.1));
+            let one_sure = a.as_ref().map(|r| &r.1) == b.as_ref().map(|r| &r.1);
+            let said = |r: &Option<(String, String, String)>| match r {
+                None => "none".to_string(),
+                Some((h, sure, _)) if one_sure && sure == "Known" => h.clone(),
+                Some((h, sure, _)) => format!("{h}, {sure}"),
+            };
+            let source = |r: &Option<(String, String, String)>| r.as_ref().map(|r| r.2.clone()).unwrap_or_default();
+            Some(vec![(format!("{MOUNTING_HEIGHT}{drawn_as}"), said(&a), said(&b), source(&a), source(&b))])
+        }
+        _ => None,
+    }
+}
+
+const MOUNTING_HEIGHT: &str = "mounting height, ";
 
 /// Who signed a source last, if somebody did: "laser, Ana Ruiz, plumbing, 2026-12-25".
 pub fn signer(source: &str) -> Option<Who> {
@@ -923,25 +1154,36 @@ fn rows_by_path(job: &mut Job) -> HashMap<String, Vec<view::Row>> {
     view::elements(job).into_iter().map(|e| (e.path, e.rows.into_iter().filter(|r| !r.derived).collect())).collect()
 }
 
-/// A change in the words the screen lists the value by: which, what the job shows and what it shows with the change made.
-fn in_the_screens_words(before: Option<&Vec<view::Row>>, after: Option<&Vec<view::Row>>) -> Option<(String, String, String)> {
+/// A change in the words the screen lists the values by: of each value that reads otherwise with the change made, which it is, what
+/// the job shows, what the copy does, and where each came from.
+fn in_the_screens_words(before: Option<&Vec<view::Row>>, after: Option<&Vec<view::Row>>) -> Option<Vec<(String, String, String, String, String)>> {
     let (before, after) = (before?, after?);
     let find = |rows: &[view::Row], label: &str| rows.iter().find(|r| r.label == label).cloned();
     let mut labels: Vec<&String> = before.iter().map(|r| &r.label).collect();
     labels.extend(after.iter().map(|r| &r.label).filter(|l| !before.iter().any(|r| &r.label == *l)));
-    let differs = |l: &&String, basis: bool| match (find(before, l), find(after, l)) {
+    let differs = |l: &&&String, basis: bool| match (find(before, l), find(after, l)) {
         (Some(a), Some(b)) => a.text != b.text || a.status != b.status || (basis && a.basis != b.basis),
         _ => true,
     };
-    let label = labels.iter().find(|l| differs(l, false)).or_else(|| labels.iter().find(|l| differs(l, true)))?.to_string();
-    let (a, b) = (find(before, &label), find(after, &label));
-    let one_sure = a.as_ref().map(|r| r.status) == b.as_ref().map(|r| r.status);
-    let said = |r: Option<view::Row>| match r {
-        None => "nothing".to_string(),
-        Some(r) if r.status == Status::Unknown || (one_sure && r.status == Status::Known) => r.text,
-        Some(r) => format!("{}, {:?}", r.text, r.status),
-    };
-    Some((label.replace("condition", "assembly"), said(a), said(b)))
+    let mut which: Vec<&&String> = labels.iter().filter(|l| differs(l, false)).collect();
+    let otherwise = which.is_empty();
+    if otherwise {
+        which = labels.iter().filter(|l| differs(l, true)).take(1).collect();
+    }
+    let shown: Vec<_> = which.into_iter().map(|label| {
+        let (a, b) = (find(before, label), find(after, label));
+        let one_sure = a.as_ref().map(|r| r.status) == b.as_ref().map(|r| r.status);
+        let said = |r: &Option<view::Row>| match r {
+            None => "none".to_string(),
+            Some(r) if r.status == Status::Unknown || (one_sure && r.status == Status::Known) => r.text.clone(),
+            Some(r) => format!("{}, {:?}", r.text, r.status),
+        };
+        let source = |r: &Option<view::Row>| r.as_ref().map(|r| r.basis.clone()).unwrap_or_default();
+        // The same to read, and only its source said otherwise.
+        let copys = if otherwise { "the same, its source said otherwise".to_string() } else { said(&b) };
+        (label.replace("condition", "assembly"), said(&a), copys, source(&a), source(&b))
+    }).collect();
+    (!shown.is_empty()).then_some(shown)
 }
 
 // ---------------------------------------------------------------- made in the job
@@ -1070,24 +1312,37 @@ impl Hand<'_> {
                 self.came_with(&need[1..]);
                 Ok(())
             }
+            Do::Back(path) => {
+                // With what it held when the job took it out: a wall's doors and windows went with it.
+                let copy = &self.p.copy;
+                let under = |t: &Thing| std::iter::successors(t.parent.as_ref(), |p| copy.get(p).and_then(|t| t.parent.as_ref())).any(|p| p == path);
+                need.push(path.clone());
+                need.extend(copy.list.iter().filter(|t| under(t) && !self.map.contains_key(&t.path) && !self.adds.contains_key(&t.path)).map(|t| t.path.clone()));
+                self.needs(&Value::Object(copy.get(path).map(|t| t.body.clone()).unwrap_or_default()), &mut need)?;
+                self.add(job, &need)?;
+                self.came_with(&need[1..]);
+                Ok(())
+            }
             Do::Remove(path) => {
                 if job.find(path).is_none() {
                     return Ok(());
                 }
                 ed::remove(job, path).map(|_| ())
             }
-            Do::Set(path, way, value) => {
-                if let Some(v) = value {
-                    self.needs(v, &mut need)?;
+            Do::Set(..) | Do::Line(..) => {
+                for (_, _, v) in ch.how.sets() {
+                    if let Some(v) = v {
+                        self.needs(v, &mut need)?;
+                    }
                 }
                 if need.is_empty() {
-                    return set_value(job, path, way, value.as_ref().map(|v| self.ours(way, v)), &self.p.party);
+                    return self.set(job, &ch.how);
                 }
                 // What it goes by first, and that taken out again if the value cannot be set.
                 let (kept, said) = (file::save(job), self.said.clone());
                 self.add(job, &need)?;
                 self.came_with(&need);
-                let set = set_value(job, path, way, value.as_ref().map(|v| self.ours(way, v)), &self.p.party);
+                let set = self.set(job, &ch.how);
                 if set.is_err() {
                     *job = file::load(&kept)?.0;
                     self.said = said;
@@ -1099,15 +1354,36 @@ impl Hand<'_> {
             Do::Rule(code, v) => table_row(job, "cabinetRules", "code", code, v.clone()),
         }
     }
+    /// The values of one change set, all of them or none: each by the editing it goes by, and where one is refused before the next is
+    /// there (a price on a line that is still made of a material), all in one reading.
+    fn set(&self, job: &mut Job, how: &Do) -> Result<(), String> {
+        let sets: Vec<(&String, &Way, Option<Value>)> = how.sets().into_iter().map(|(path, way, v)| (path, way, v.as_ref().map(|v| self.ours(way, v)))).collect();
+        if let [(path, way, v)] = sets.as_slice() {
+            return set_value(job, path, way, v.clone(), &self.p.party);
+        }
+        let kept = file::save(job);
+        if sets.iter().try_for_each(|(path, way, v)| set_value(job, path, way, v.clone(), &self.p.party)).is_ok() {
+            return Ok(());
+        }
+        *job = file::load(&kept)?.0;
+        ed::all_or_nothing(job, |job| {
+            let mut doc = doc_of(job)?;
+            for (path, way, v) in &sets {
+                write_at(&mut doc, path, way, v.clone())?;
+            }
+            read_again(job, &doc)
+        })
+    }
     /// Values set together in one reading of the job: all of them or none. What was set.
     fn together(&self, job: &mut Job, changes: &[Change], which: &[usize]) -> Vec<usize> {
-        let sets: Vec<(usize, &String, &Way, Option<Value>)> = which.iter().filter_map(|i| match &changes[*i].how {
-            Do::Set(path, way, v) => {
+        let sets: Vec<(usize, &String, &Way, Option<Value>)> = which.iter().flat_map(|i| {
+            let all = changes[*i].how.sets();
+            let ready = all.iter().all(|(_, _, v)| {
                 let mut need = Vec::new();
-                let ready = v.as_ref().is_none_or(|v| self.needs(v, &mut need).is_ok()) && need.is_empty();
-                ready.then(|| (*i, path, way, v.as_ref().map(|v| self.ours(way, v))))
-            }
-            _ => None,
+                v.as_ref().is_none_or(|v| self.needs(v, &mut need).is_ok()) && need.is_empty()
+            });
+            let all = if ready { all } else { Vec::new() };
+            all.into_iter().map(|(path, way, v)| (*i, path, way, v.as_ref().map(|v| self.ours(way, v)))).collect::<Vec<_>>()
         }).collect();
         let done = ed::all_or_nothing(job, |job| {
             let mut doc = doc_of(job)?;
@@ -1116,7 +1392,7 @@ impl Hand<'_> {
             }
             read_again(job, &doc)
         });
-        if done.is_ok() { sets.iter().map(|s| s.0).collect() } else { Vec::new() }
+        if done.is_ok() { sets.iter().map(|s| s.0).collect::<BTreeSet<_>>().into_iter().collect() } else { Vec::new() }
     }
     fn came_with(&mut self, need: &[String]) {
         for n in need {
@@ -1353,9 +1629,16 @@ fn write_at(doc: &mut Value, path: &str, way: &Way, v: Option<Value>) -> Result<
                     Some(v) => { m.insert(k.clone(), v); }
                     None => { m.remove(k); }
                 }
-                return Ok(());
+                break;
             }
             at = m.entry(k.clone()).or_insert_with(|| json!({}));
+        }
+    }
+    // A job with none of its own mounting heights says nothing of them.
+    if first == K_MOUNTING {
+        let held = entry(doc, path)?["attributes"].as_object_mut().ok_or("the job does not read")?;
+        if held.get(K_MOUNTING).and_then(Value::as_object).is_some_and(Map::is_empty) {
+            held.remove(K_MOUNTING);
         }
     }
     Ok(())
@@ -1373,8 +1656,8 @@ fn make(job: &mut Job, was: &Things, p: &Pair, changes: &[Change], chosen: &[usi
     let turn = |c: &Change| match &c.how {
         Do::Shape(..) | Do::Rule(..) => 0,
         Do::Set(_, way, _) if way[0] == NAME => 1,
-        Do::Add(_) => 2,
-        Do::Set(..) => 3,
+        Do::Add(_) | Do::Back(_) => 2,
+        Do::Set(..) | Do::Line(..) => 3,
         _ => 4,
     };
     let mut todo: Vec<usize> = chosen.to_vec();
@@ -1388,7 +1671,10 @@ fn make(job: &mut Job, was: &Things, p: &Pair, changes: &[Change], chosen: &[usi
         let mut in_one_go: Vec<usize> = Vec::new();
         for (n, &i) in todo.iter().enumerate() {
             if n == first {
-                let plain: Vec<usize> = todo[first..].iter().copied().filter(|i| matches!(&changes[*i].how, Do::Set(_, way, v) if !something_follows(way, v.as_ref()))).collect();
+                let plain: Vec<usize> = todo[first..].iter().copied().filter(|i| {
+                    let sets = changes[*i].how.sets();
+                    !sets.is_empty() && !sets.iter().any(|(_, way, v)| something_follows(way, v.as_ref()))
+                }).collect();
                 if plain.len() > 1 {
                     in_one_go = hand.together(job, changes, &plain);
                     made.done.extend(&in_one_go);
@@ -1419,10 +1705,7 @@ fn make(job: &mut Job, was: &Things, p: &Pair, changes: &[Change], chosen: &[usi
         made.done.extend(done);
     }
     // One change that moves nothing draws nothing along.
-    let moves = |i: &usize| match &changes[*i].how {
-        Do::Set(_, way, _) => STANDS.contains(&way[0].as_str()),
-        _ => false,
-    };
+    let moves = |i: &usize| changes[*i].how.sets().iter().any(|(_, way, _)| STANDS.contains(&way[0].as_str()));
     if made.done.len() > 1 || made.done.iter().any(moves) {
         settle(job, was, &mut hand, changes, &mut made)?;
     }
@@ -1440,16 +1723,17 @@ fn settle(job: &mut Job, was: &Things, hand: &mut Hand, changes: &[Change], made
     let mut puts: Vec<(String, Way, Value)> = Vec::new();
     let mut ours: HashSet<(String, String)> = HashSet::new();
     for &i in &made.done {
-        match &changes[i].how {
-            Do::Set(path, way, Some(v)) => {
-                ours.insert((path.clone(), way[0].clone()));
-                let v = hand.ours(way, v);
-                let have = now.get(path).and_then(|t| at_way(&t.body, way));
-                if have.is_some_and(|h| *h != v) {
-                    puts.push((path.clone(), way.clone(), v));
-                }
+        for (path, way, v) in changes[i].how.sets() {
+            let Some(v) = v else { continue };
+            ours.insert((path.clone(), way[0].clone()));
+            let v = hand.ours(way, v);
+            let have = now.get(path).and_then(|t| at_way(&t.body, way));
+            if have.is_some_and(|h| *h != v) {
+                puts.push((path.clone(), way.clone(), v));
             }
-            Do::Add(from) => {
+        }
+        match &changes[i].how {
+            Do::Add(from) | Do::Back(from) => {
                 let (Some(t), Some(path)) = (hand.p.copy.get(from), hand.map.get(from)) else { continue };
                 for k in STANDS {
                     let Some(v) = t.body.get(k) else { continue };
@@ -1465,7 +1749,7 @@ fn settle(job: &mut Job, was: &Things, hand: &mut Hand, changes: &[Change], made
     }
     let back: HashMap<&String, &String> = hand.p.same.iter().map(|(c, j)| (j, c)).collect();
     // What both changed is a person's to settle: nothing taken beside it moves it.
-    let settled_by_hand: HashSet<(&String, &String)> = changes.iter().filter(|c| c.word == Word::BothChanged).filter_map(|c| match &c.how { Do::Set(p, way, _) => Some((p, &way[0])), _ => None }).collect();
+    let settled_by_hand: HashSet<(&String, &String)> = changes.iter().filter(|c| c.word == Word::BothChanged).flat_map(|c| c.how.sets()).map(|(p, way, _)| (p, &way[0])).collect();
     let mut followed = Vec::new();
     for t in &now.list {
         let Some(before) = was.get(&t.path) else { continue };
@@ -1508,6 +1792,8 @@ pub enum Which {
     All,
     Only(Vec<String>),
     But(Vec<String>),
+    /// The copy's side of one row that both changed, and nothing else.
+    TheCopys(String),
 }
 
 /// What was done with a copy that came back.
@@ -1520,13 +1806,17 @@ pub struct Taken {
     pub left: Vec<(usize, String)>,
     pub notes: Vec<String>,
     pub job_cost: Money,
+    pub price: Option<f64>,
+    /// The clashes that went and came with what was taken.
+    pub clashes: Result<ClashMove, String>,
 }
 
 /// Make the changes chosen in the job. All that can be is, what is left says why, and a name that is nothing in the list is refused.
 pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, String> {
-    let list = compare(job, copy)?;
+    let list = compared(job, copy, false)?;
     let plain = list.from.is_none();
     let (names, only) = match which {
+        Which::TheCopys(n) => (std::slice::from_ref(n), true),
         Which::All => (&[][..], false),
         Which::Only(n) => (n.as_slice(), true),
         Which::But(n) => (n.as_slice(), false),
@@ -1536,21 +1826,37 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
     }
     let mut named: HashSet<usize> = HashSet::new();
     for n in names {
-        let hits: Vec<usize> = list.changes.iter().enumerate().filter(|(_, c)| !c.path.is_empty() && c.path == *n || c.name.trim().to_lowercase() == n.trim().to_lowercase()).map(|(i, _)| i).collect();
+        let hits = list.named(n);
         let things: BTreeSet<&String> = hits.iter().map(|i| &list.changes[*i].path).collect();
         if hits.is_empty() {
             return Err(format!("{n:?} is not in the list: `{WORD} compare` lists what the copy changed, by name"));
         }
         if things.len() > 1 {
-            return Err(format!("{n:?} is {} things in the list: say which by its number, {}", things.len(), things.into_iter().cloned().collect::<Vec<_>>().join(" or ")));
+            // Things of one name by their numbers, one line on several by its thing and its name.
+            let of_a_thing = hits.iter().all(|i| list.changes[*i].is_called(n));
+            let which: BTreeSet<String> = hits.iter().map(|i| if of_a_thing { list.changes[*i].path.clone() } else { format!("{:?}", list.changes[*i].key()) }).collect();
+            return Err(format!("{n:?} is {} things in the list: say which by its number, {}", things.len(), which.into_iter().collect::<Vec<_>>().join(" or ")));
         }
         named.extend(hits);
+    }
+    if let Which::TheCopys(n) = which {
+        let both: Vec<usize> = named.iter().copied().filter(|i| list.changes[*i].word == Word::BothChanged).collect();
+        match both.as_slice() {
+            [] => return Err(format!("{n:?} was changed in the copy alone: take it with --only")),
+            [_] => named = both.into_iter().collect(),
+            many => {
+                let keys: BTreeSet<String> = many.iter().map(|i| format!("{:?}", list.changes[*i].key())).collect();
+                return Err(format!("the copy's side is taken one row at a time, and {n:?} is {} both changed: {}", view::so_many(many.len(), "row"), keys.into_iter().collect::<Vec<_>>().join(" or ")));
+            }
+        }
     }
     let (mut chosen, mut left) = (Vec::new(), Vec::new());
     for (i, c) in list.changes.iter().enumerate() {
         let wanted = named.contains(&i) == only || names.is_empty();
-        if c.word == Word::BothChanged {
-            left.push((i, "both changed: set it by hand if the copy is right".to_string()));
+        if c.word == Word::BothChanged && matches!(which, Which::TheCopys(_)) && wanted {
+            chosen.push(i);
+        } else if c.word == Word::BothChanged {
+            left.push((i, String::new()));
         } else if !wanted {
             left.push((i, "as you said".to_string()));
         } else if plain && c.word == Word::Removed && !(only && named.contains(&i)) {
@@ -1565,6 +1871,7 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
     let said_left: HashSet<String> = if only { HashSet::new() } else { named.iter().filter_map(|i| match &list.changes[*i].how { Do::Add(p) => Some(p.clone()), _ => None }).collect() };
     let (p, _) = pair(job, copy)?;
     let before = file::save(job);
+    let met_before = if chosen.is_empty() { Ok(Default::default()) } else { met(job) };
     let made = match make(job, &p.job, &p, &list.changes, &chosen, &said_left) {
         Ok(m) => m,
         Err(why) => {
@@ -1578,9 +1885,11 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
     let now = things_of(job)?;
     left.retain(|(i, _)| {
         let c = &list.changes[*i];
-        let Do::Set(path, way, _) = &c.how else { return true };
-        let theirs = p.same.iter().find(|(_, j)| *j == path).and_then(|(c, _)| p.copy.get(c)).map(|t| in_the_jobs_paths(&p, t));
-        let came = c.word != Word::BothChanged && now.get(path).and_then(|t| at_way(&t.body, way)).zip(theirs.as_ref().and_then(|b| at_way(b, way))).is_some_and(|(a, b)| agree(a, b));
+        let sets = c.how.sets();
+        let came = c.word != Word::BothChanged && !sets.is_empty() && sets.iter().all(|(path, way, _)| {
+            let theirs = p.same.iter().find(|(_, j)| j == path).and_then(|(c, _)| p.copy.get(c)).map(|t| in_the_jobs_paths(&p, t));
+            now.get(path).and_then(|t| at_way(&t.body, way)).zip(theirs.as_ref().and_then(|b| at_way(b, way))).is_some_and(|(a, b)| agree(a, b))
+        });
         if came {
             notes.push(format!("{}: came with it", c.said()));
         }
@@ -1590,7 +1899,9 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
     left.sort_by_key(|(i, _)| *i);
     let mut taken = made.done;
     taken.sort_unstable();
-    Ok(Taken { job_cost: money(job).0, list, taken, left, notes })
+    let clashes = if taken.is_empty() { Ok(ClashMove::default()) } else { met_before.and_then(|before| Ok(ClashMove::between(&before, &met(job)?))) };
+    let now = Reading::of_money(job);
+    Ok(Taken { job_cost: now.cost, price: now.price, clashes, list, taken, left, notes })
 }
 
 /// The day a value was measured comes with the value (call 474): where the job now holds a value as this copy
@@ -1625,18 +1936,96 @@ fn days_come(job: &mut Job, p: &Pair, paths: &HashMap<String, String>) -> Result
 // ---------------------------------------------------------------- in words
 
 impl Change {
+    /// The thing by name, with its level where another of its name is on another, and its number.
+    fn thing(&self) -> String {
+        let level = self.level.as_ref().map(|l| format!(", {l}")).unwrap_or_default();
+        if self.path.is_empty() { format!("{}{level}", self.name) } else { format!("{}{level} ({})", self.name, self.path) }
+    }
+    fn of_the_job(&self) -> bool {
+        self.kind == Some(Kind::Job) && self.line.is_none()
+    }
+    /// Whether it is about the thing of this name or this number.
+    fn is_called(&self, n: &str) -> bool {
+        !self.path.is_empty() && self.path == n || self.name.trim().to_lowercase() == n.trim().to_lowercase()
+    }
+    /// What the row itself is called, to take it alone: "wall-0010: Lap siding", "wall-0010: height", "profit", "switch".
+    pub fn key(&self) -> String {
+        let value = match (&self.line, self.what.as_str()) {
+            (Some(line), what) if self.word == Word::BothChanged && !what.is_empty() => format!("{line}, {what}"),
+            (Some(line), _) => line.clone(),
+            (None, what) => what.trim_start_matches(MOUNTING_HEIGHT).to_string(),
+        };
+        match (value.is_empty(), self.path.is_empty() || self.of_the_job()) {
+            (true, true) => self.name.clone(),
+            (true, false) => self.path.clone(),
+            (false, true) => value,
+            (false, false) => format!("{}: {value}", self.path),
+        }
+    }
+    /// Whether a name typed is this row's own.
+    fn is_the_row(&self, n: &str) -> bool {
+        let n = n.trim().to_lowercase();
+        let alone = self.line.as_ref().filter(|l| l.to_lowercase() == n || format!("{}: {l}", self.path).to_lowercase() == n).is_some();
+        alone || self.key().to_lowercase() == n || self.of_the_job() && self.what.to_lowercase() == n
+    }
     /// The thing, and which value of it: "pipe 1 (pipe-0010), line on the plan: (2, 2) to (12, 2) ft; in the copy ...".
     pub fn said(&self) -> String {
-        let mut s = self.name.clone();
-        if !self.path.is_empty() {
-            s.push_str(&format!(" ({})", self.path));
+        let is = |lead: &str| if self.is.is_empty() { String::new() } else { format!("{lead}{}", self.is) };
+        let mut s = if self.of_the_job() { "the job's ".to_string() } else { self.thing() };
+        if let Some(line) = &self.line {
+            s.push_str(&format!(", line {line}"));
         }
-        match self.word {
-            Word::Added | Word::Removed => s.push_str(&self.kind.map(|k| format!(", {}", k.said())).unwrap_or_default()),
+        match (self.word, &self.line) {
+            (Word::Added, Some(_)) => s.push_str(&is(": ")),
+            (Word::Removed, Some(_)) => s.push_str(&format!(" taken off{}", is(": "))),
+            (Word::Added | Word::Removed, None) => s.push_str(&format!("{}{}", self.kind.map(|k| format!(", {}", k.said())).unwrap_or_default(), is(": "))),
             _ if self.job_has.is_empty() => {}
-            _ => s.push_str(&format!("{}: {}; in the copy {}", if self.what.is_empty() { String::new() } else { format!(", {}", self.what) }, self.job_has, self.copy_has)),
+            _ => {
+                let what = if self.what.is_empty() { String::new() } else { format!("{}{}", if self.of_the_job() { "" } else { ", " }, self.what) };
+                s.push_str(&format!("{what}: {}; in the copy {}", self.job_has, self.copy_has));
+            }
         }
         s
+    }
+    /// The change as one that another needs: "window 1 (window-0011) removed".
+    fn as_needed(&self) -> String {
+        let line = self.line.as_ref().map(|l| format!(", line {l}")).unwrap_or_default();
+        let what = if self.what.is_empty() || !line.is_empty() { String::new() } else { format!(", {}", self.what) };
+        format!("{}{line}{what} {}", self.thing(), if self.line.is_some() && self.word == Word::Removed { "taken off" } else { self.word.said() })
+    }
+    /// Who made it, and where each value it brings came from as the copy says it. A value whose source the copy left as the job has
+    /// it is said so: who measured the old one did not measure this.
+    fn by(&self, party: Option<&str>) -> String {
+        let who = party.map(|p| format!("by {p}")).unwrap_or_else(|| "by: the copy does not say whose it is".to_string());
+        let said = |copys: &str, jobs: &str| if copys == jobs && self.word != Word::Added { format!("the source as the job has it, {copys}") } else { copys.to_string() };
+        let mut all: Vec<(&str, String)> = Vec::new();
+        for (what, copys, jobs) in std::iter::once((&self.what, &self.copy_source, &self.job_source)).chain(self.also.iter().map(|d| (&d.what, &d.copy_source, &d.job_source))) {
+            if !copys.is_empty() {
+                all.push((what, said(copys, jobs)));
+            }
+        }
+        let distinct: BTreeSet<&String> = all.iter().map(|(_, s)| s).collect();
+        match distinct.len() {
+            0 => who,
+            1 => format!("{who}: {}", all[0].1),
+            _ => format!("{who}: {}", all.iter().map(|(w, s)| if w.is_empty() { s.clone() } else { format!("{w}, {s}") }).collect::<Vec<_>>().join("; ")),
+        }
+    }
+    /// Which of the job's things or rows it is one of, to count: a thing's values are one thing changed.
+    fn counted(&self) -> (Word, &str, &str) {
+        let own = if self.path.is_empty() { self.name.as_str() } else if self.of_the_job() { self.what.as_str() } else { "" };
+        (self.word, &self.path, own)
+    }
+}
+
+fn price_or_none(p: Option<f64>) -> String {
+    p.map(view::money).unwrap_or_else(|| "no figure".into())
+}
+
+fn clash_lines(c: &Result<ClashMove, String>, heading: &str) -> Vec<String> {
+    match c {
+        Ok(c) => c.lines(heading),
+        Err(why) => vec![format!("  ! {heading}: could not be worked: {why}")],
     }
 }
 
@@ -1650,11 +2039,27 @@ impl Comparison {
     pub fn count(&self, word: Word) -> usize {
         self.changes.iter().filter(|c| c.word == word).count()
     }
+    /// The rows a name typed is of: a thing's, by its name or its number, or one row by its own.
+    fn named(&self, n: &str) -> Vec<usize> {
+        let of = |f: &dyn Fn(&Change) -> bool| self.changes.iter().enumerate().filter(|(_, c)| f(c)).map(|(i, _)| i).collect::<Vec<_>>();
+        let things = of(&|c| c.is_called(n));
+        if things.is_empty() { of(&|c| c.is_the_row(n)) } else { things }
+    }
+    /// "1 added, 0 removed, 2 changed, 0 both changed": of the things, or of the cost lines.
+    fn counts(&self, lines: bool) -> String {
+        let n = |word: Word| {
+            let all = self.changes.iter().filter(|c| c.word == word && c.line.is_some() == lines);
+            if lines { all.count() } else { all.map(Change::counted).map(|(_, p, w)| (p, w)).collect::<HashSet<_>>().len() }
+        };
+        [Word::Added, Word::Removed, Word::Changed, Word::BothChanged].map(|w| format!("{} {}", n(w), w.said())).join(", ")
+    }
     /// The list as it is read: the party's own work first, division by division, each with what it moves in the price.
     pub fn lines(&self) -> Vec<String> {
         let mut out = vec![format!("COMPARED: {}", self.heading())];
         out.extend(self.notes.iter().map(|n| format!("  ! {n}")));
+        let party = self.from.as_ref().map(|f| f.party.as_str());
         let mut under: Option<Option<Division>> = None;
+        let mut last: Option<&Change> = None;
         for c in &self.changes {
             if under != Some(c.division) {
                 under = Some(c.division);
@@ -1662,27 +2067,46 @@ impl Comparison {
                 out.push(format!("  {}", c.division.map(|d| d.said()).unwrap_or_else(|| "In no division".into())));
             }
             let pad = "              ";
-            out.push(if c.word == Word::BothChanged { format!("    both changed  {}", c.said()) } else { format!("    {:<8}  {}", c.word.said(), c.said()) });
+            // The values of one thing are read under it: one thing changed is one row of the count.
+            let on = last.is_some_and(|l| l.line.is_none() && c.line.is_none() && l.counted() == c.counted() && !c.what.is_empty());
+            last = Some(c);
+            out.push(if on {
+                format!("{pad}and {}: {}; in the copy {}", c.what, c.job_has, c.copy_has)
+            } else if c.word == Word::BothChanged {
+                format!("    both changed  {}", c.said())
+            } else {
+                format!("    {:<8}  {}", c.word.said(), c.said())
+            });
+            out.extend(c.also.iter().map(|d| format!("{pad}{}: {}; in the copy {}", d.what, d.job_has, d.copy_has)));
             if c.word == Word::BothChanged && !c.job_source.is_empty() {
                 out.push(format!("{pad}in the job: {}", c.job_source));
             }
-            if !c.copy_source.is_empty() {
-                out.push(format!("{pad}in the copy: {}", c.copy_source));
-            }
+            out.push(format!("{pad}{}", c.by(party)));
             out.extend(c.notes.iter().map(|n| format!("{pad}{n}")));
-            if let Some(why) = &c.cannot {
-                out.push(format!("{pad}! it cannot be taken: {why}"));
-            } else if c.word == Word::BothChanged {
+            let without = |lead: &str, m: Money| {
+                // Overhead and profit move the price and not the job cost.
+                if matches!(&c.how, Do::Set(_, way, _) if way[0] == K_MARKUP) {
+                    format!("{pad}{lead}price with it {}, without {}", price_or_none(c.price), price_or_none(self.price))
+                } else {
+                    format!("{pad}{lead}job cost with it {}, without {}", money_said(m), money_said(self.job_cost))
+                }
+            };
+            if c.word == Word::BothChanged {
                 out.push(format!("{pad}left for you to settle"));
+                out.extend(c.cannot.iter().map(|why| format!("{pad}! the copy's cannot be taken: {why}")));
+                out.extend(c.job_cost.map(|m| without("the copy's: ", m)));
+            } else if let Some(why) = &c.cannot {
+                out.push(format!("{pad}! it cannot be taken: {why}"));
             } else if let Some(m) = c.job_cost {
-                out.push(format!("{pad}job cost with it {}, without {}", money_said(m), money_said(self.job_cost)));
+                out.push(without("", m));
             }
         }
         out.push(String::new());
-        out.push(format!("  {} added, {} removed, {} changed, {} both changed; {} unchanged in the copy", self.count(Word::Added), self.count(Word::Removed), self.count(Word::Changed), self.count(Word::BothChanged), view::so_many(self.unchanged, "thing")));
-        let price = |p: Option<f64>| p.map(view::money).unwrap_or_else(|| "no figure".into());
+        out.push(format!("  things: {}; {} unchanged in the copy", self.counts(false), view::so_many(self.unchanged, "thing")));
+        out.push(format!("  lines: {}", self.counts(true)));
         out.push(format!("  job cost {} now, {} with all taken", money_said(self.job_cost), money_said(self.job_cost_all)));
-        out.push(format!("  price {} now, {} with all taken", price(self.price), price(self.price_all)));
+        out.push(format!("  price {} now, {} with all taken", price_or_none(self.price), price_or_none(self.price_all)));
+        out.extend(clash_lines(&self.clashes, "clashes with all taken"));
         out
     }
 }
@@ -1693,13 +2117,31 @@ impl Taken {
         if self.taken.is_empty() {
             out.push("  nothing to take".into());
         }
-        out.extend(self.taken.iter().map(|i| format!("  taken     {}, {}", self.list.changes[*i].said(), self.list.changes[*i].word.said()).replace(", added, added", ", added")));
+        for i in &self.taken {
+            let c = &self.list.changes[*i];
+            let word = match c.word {
+                Word::Removed if c.line.is_some() => "",
+                Word::BothChanged => ", the copy's side of what both changed",
+                w => &format!(", {}", w.said()),
+            };
+            out.push(format!("  taken     {}{word}", c.said()));
+            out.extend(c.also.iter().map(|d| format!("            {}: {}; in the copy {}", d.what, d.job_has, d.copy_has)));
+        }
         out.extend(self.notes.iter().map(|n| format!("            {n}")));
         for (i, why) in &self.left {
             let c = &self.list.changes[*i];
-            out.push(if c.word == Word::BothChanged { format!("  both changed  {}: left for you", c.said()) } else { format!("  left      {}, {}: {why}", c.said(), c.word.said()) });
+            if c.word != Word::BothChanged {
+                out.push(format!("  left      {}, {}: {why}", c.said(), c.word.said()));
+                continue;
+            }
+            out.push(format!("  both changed  {}: left for you", c.said()));
+            out.push(if why.is_empty() { format!("                to take the copy's: --use-copy {:?}; or set it by hand", c.key()) } else { format!("                ! the copy's cannot be taken: {why}") });
         }
         out.push(format!("  {}", crate::pricelist::job_cost_said(self.list.job_cost, self.job_cost)));
+        if self.list.job_cost == self.job_cost && self.list.price != self.price {
+            out.push(format!("  the price was {} and is now {}", price_or_none(self.list.price), price_or_none(self.price)));
+        }
+        out.extend(clash_lines(&self.clashes, "clashes"));
         out
     }
 }

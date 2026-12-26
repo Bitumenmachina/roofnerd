@@ -172,4 +172,110 @@ says "Ana Ruiz, plumbing" "$("$P" me)"
 never "Ana Ruiz" "$(cat asitwas.json)"
 refused "a name and a trade" "$P" me "Ana Ruiz"
 
+echo; echo "== 5. What it changed, said so another trade can trust it (contract 499C) =="
+"$P" me none >/dev/null
+S=(--status Known --source)
+echo "-- a line taken off, one added, a run added, overhead"
+cp asitwas.json house.json
+refused '--for "<party>"' "$P" copy house.json forgot.json
+[ ! -e forgot.json ] || fail "a copy for nobody was written"
+"$P" copy house.json sub.json --for "Reyes Plumbing" >/dev/null
+"$P" remove-line sub.json "$W5" "Partition framing" >/dev/null
+"$P" line sub.json "$W5" "Blocking" face_area --cost-type material --division 6 >/dev/null
+NEW="$("$P" run sub.json level-0002 pipe type-0004 --points "2,4 12,4" --height "1 ft" --system system-0005 "${K[@]}" | grep -o 'pipe-[0-9]*')"
+OUT="$("$P" set sub.json job-0001 overhead 20 "${K[@]}")"
+says "overhead was 10 % and is now 20 %" "$OUT"
+says 'the price was $1,869.45 and is now $2,039.40' "$OUT"
+never "no measure changed" "$OUT"
+OUT="$("$P" compare house.json sub.json)"; echo "$OUT"
+says "removed   wall 5 ($W5), line Partition framing taken off: 64 SF, \$256.00" "$OUT"
+says 'job cost with it $1,545.00, without $1,801.00' "$OUT"
+says "added     wall 5 ($W5), line Blocking: 64 SF, not priced" "$OUT"
+says "($NEW), pipe: 3/4 in cold water, 10 ft long, ground, not priced" "$OUT"
+says "the job's overhead: 10 %; in the copy 20 %" "$OUT"
+says 'price with it $2,377.32, without $2,179.21' "$OUT"
+says "by Reyes Plumbing: made-up plan" "$OUT"
+says "things: 1 added, 0 removed, 1 changed, 0 both changed" "$OUT"
+says "lines: 1 added, 1 removed, 0 changed, 0 both changed" "$OUT"
+"$P" take house.json sub.json --all >/dev/null
+is "the job's cost is the copy's" "$(cost house.json)" "$(cost sub.json)"
+OUT="$("$P" compare house.json sub.json)"
+says "things: 0 added, 0 removed, 0 changed, 0 both changed" "$OUT"
+says "lines: 0 added, 0 removed, 0 changed, 0 both changed" "$OUT"
+
+echo "-- both changed one line: each side said, and the copy's side taken by its word"
+cp asitwas.json house.json
+"$P" copy house.json framer.json --for "Framer" >/dev/null
+"$P" set framer.json "$W5" waste 15 --line "Partition framing" "${S[@]}" "the crew" >/dev/null
+"$P" set house.json "$W5" waste 10 --line "Partition framing" "${S[@]}" "the book" >/dev/null
+is "in the job, by hand 281.60 + 1,545" "$(cost house.json)" '~$1,826.60'
+cp house.json h.json
+OUT="$("$P" take house.json framer.json --only "Partition framing")"; echo "$OUT"
+says "waste: 10 %; in the copy 15 %: left for you" "$OUT"
+says "--use-copy \"$W5: Partition framing, waste\"; or set it by hand" "$OUT"
+cmp -s house.json h.json || fail "what both changed was settled without a word"
+OUT="$("$P" take house.json framer.json --use-copy "$W5: Partition framing, waste")"; echo "$OUT"
+says 'the job cost was $1,826.60 and is now $1,839.40' "$OUT"
+says "the crew, taken from the copy (Framer)" "$(cat house.json)"
+cp asitwas.json house.json
+"$P" remove-line house.json "$W5" "Partition framing" >/dev/null
+OUT="$("$P" compare house.json framer.json)"
+says "line Partition framing: taken off in the job; in the copy its waste is 15 %" "$OUT"
+says "by Framer: the crew" "$OUT"
+
+echo "-- the mounting heights, a row at a time"
+cp asitwas.json house.json
+"$P" copy house.json volt.json --for "Volt Electric" >/dev/null
+"$P" export database volt.json tables >/dev/null
+sed -i 's/^switch,[^,]*,[^,]*,.*/switch,top 3 ft up,Known,our own/; s/^panelboard,[^,]*,[^,]*,.*/panelboard,top 5 ft up,Known,our own/' "tables/mounting heights.csv"
+"$P" import database volt.json tables >/dev/null
+OUT="$("$P" compare house.json volt.json)"; echo "$OUT"
+says "the job's mounting height, switch: top 4 ft up, Assumed; in the copy top 3 ft up, Known" "$OUT"
+says "the job's mounting height, panelboard: top 6 ft up, Assumed; in the copy top 5 ft up, Known" "$OUT"
+says "by Volt Electric: our own" "$OUT"
+never "job-0001 (job-0001)" "$OUT"
+never "as the copy has it" "$OUT"
+"$P" take house.json volt.json --only switch >/dev/null
+OUT="$("$P" compare house.json volt.json)"
+never "mounting height, switch" "$OUT"
+says "things: 0 added, 0 removed, 1 changed, 0 both changed" "$OUT"
+
+echo "-- the sample house: board swapped for tile, and the soil stack moved"
+"$P" sixteen sample.json >/dev/null
+BOARD="Gypsum board, both sides"
+"$P" material sample.json "Gypsum board 1/2 in" sheet >/dev/null
+"$P" set sample.json "Gypsum board 1/2 in" order "32 SF/sheet" "${M[@]}" >/dev/null
+"$P" set sample.json "Gypsum board 1/2 in" price 16 "${M[@]}" >/dev/null
+"$P" material sample.json "Tile flooring" SF >/dev/null
+"$P" set sample.json "Tile flooring" price 9 "${M[@]}" >/dev/null
+"$P" set sample.json wall-0017 made_of "Gypsum board 1/2 in" --line "$BOARD" >/dev/null
+"$P" copy sample.json owner.json --for "Pat Owner" >/dev/null
+"$P" copy sample.json reyes.json --for "Reyes Plumbing" >/dev/null
+"$P" set owner.json wall-0017 made_of "Tile flooring" --line "$BOARD" >/dev/null
+"$P" move reyes.json pipe-0246 --by "0,0.5" "${K[@]}" >/dev/null
+"$P" compare sample.json owner.json >owner.txt & ONE=$!
+"$P" compare sample.json reyes.json >reyes.txt & TWO=$!
+"$P" clashes sample.json >was.txt & THREE=$!
+"$P" clashes reyes.json >is.txt & FOUR=$!
+wait $ONE; wait $TWO; wait $THREE; wait $FOUR
+OUT="$(cat owner.txt)"; echo "$OUT"
+says "line Gypsum board, both sides, made of: Gypsum board 1/2 in; in the copy Tile flooring" "$OUT"
+says "with all taken" "$(grep -F "job cost $(cost sample.json | tr -d '~') now, $(cost owner.json | tr -d '~') with all taken" owner.txt)"
+says "by Pat Owner" "$OUT"
+says "lines: 0 added, 0 removed, 1 changed, 0 both changed" "$OUT"
+says "clashes with all taken: none gone, none new" "$OUT"
+never "order factor" "$OUT"
+OUT="$(cat reyes.txt)"; echo "$OUT"
+says "clashes with all taken: 2 gone, 2 new" "$OUT"
+says "gone  Water closet and 3 in waste stack: first floor" "$OUT"
+says "gone  Water closet and 3 in waste stack: second floor" "$OUT"
+says "new   3/4 in cold water and 3 in waste stack: first floor" "$OUT"
+says "new   3/4 in cold water and 3 in waste stack: second floor" "$OUT"
+# The clash list's own words, of the two files: the same two pairs go and the same two come.
+stack() { sed -n '/^In the same space/,/^Set against/p' "$1" | grep -F "[pipe-0246]" | grep -c "$2"; }
+is "closets on the stack, before" "$(stack was.txt 'Water closet')" 2
+is "closets on the stack, after" "$(stack is.txt 'Water closet' || true)" 0
+is "cold water on the stack, before" "$(stack was.txt 'cold' || true)" 0
+is "cold water on the stack, after" "$(stack is.txt 'cold')" 2
+
 echo; echo "demos/copyback.sh: all as worked by hand"

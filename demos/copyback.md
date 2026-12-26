@@ -69,3 +69,32 @@ A thing the copy changed and the job has since removed is **both changed** and i
 
 With no name kept, a source is what was typed. With one kept, `laser` becomes `laser, Ana Ruiz, plumbing, <the day>`.
 The name is in neither file's heading, only on what was changed.
+
+## Part 5: what it changed, said so another trade can trust it (contract 499C)
+
+**The plumber's copy**, of the house as it was. In it: the line Partition framing is taken off wall 5; a line Blocking is put on
+it, 8 ft × 8 ft = 64 SF, with no price; a run of 10 ft is drawn beside the first, with no line; overhead goes from 10 to 20 %.
+
+| row | said | with it | without |
+|---|---|---|---|
+| Partition framing | taken off: 64 SF, $256.00 | job cost 1,801 − 256 = $1,545.00 | $1,801.00 |
+| Blocking | added: 64 SF, not priced | | |
+| the run | 3/4 in cold water, 10 ft long, ground, not priced | | |
+| overhead | 10 %; in the copy 20 % | price 1,801 × 1.2 × 1.1 = $2,377.32 | 1,801 × 1.21 = $2,179.21 |
+
+Things: 1 added, 1 changed. Lines: 1 added, 1 removed. `set` on overhead in the copy says the price it had, 1,545 × 1.21 =
+$1,869.45, and has, 1,545 × 1.32 = $2,039.40. `copy` with no `--for` asks for it. With all taken the job's cost is the
+copy's, and nothing is left to take.
+
+**The framer's copy.** The copy sets a waste of 15 % on the framing, the job 10 %: 64 × 1.10 = 70.4 SF × $4 = $281.60, and the
+job is 281.60 + 1,545 = $1,826.60. Both changed: `--only` leaves it and gives the words that take the copy's side, `--use-copy`
+with the row's name. Taken: 64 × 1.15 = 73.6 SF × $4 = $294.40, and $1,839.40, sourced to the copy. Where the job took the line
+off instead, the row says what each did.
+
+**The electrician's copy.** Two rows of the mounting heights are its own: a switch at 3 ft in place of 4, a panelboard at 5 ft in
+place of 6. Each is a row, and is taken by the name of the thing.
+
+**The sample house** (made up), the judge's two cases (`record/research/judgment-parties-1226.md` 1 and 6). A line
+made of gypsum board by the sheet, swapped for tile by the SF on wall-0017, names both, and the job cost with it taken is the
+one the copy's own estimate says. The soil stack moved 6 in north comes off the two water closets and goes into the two
+cold lines behind them: 2 gone, 2 new, and `clashes` run on each file by itself has the same four.

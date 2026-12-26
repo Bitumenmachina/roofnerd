@@ -219,12 +219,19 @@ buildos me "Ana Ruiz" "plumbing"                      # who is working on this m
 buildos copy job.json plumber.json --for "Reyes Plumbing"   # a copy to send: it says which job it was made from, when and for whom
 buildos compare job.json plumber.json                 # what the copy added, removed and changed, and the job cost with each taken
 buildos take job.json plumber.json --all              # or --only "Lavatory" "pipe 1", or --but "Water heater, 50 gal"
+buildos take job.json plumber.json --use-copy "wall-0010: Lap siding, waste"   # the copy's side of one row both changed
 ```
 
 The copy is the whole job, prices with it. `compare` changes neither file. It lists the party's
-own division first and then the others, each change with what the job has, what the copy has, who
-made it and when, and the job cost with it and without. **both changed** is a value the job has
-changed too since the copy was made: `take` never picks between the two; set the right one by hand.
+own division first and then the others, each change with what the job has, what the copy has, the
+party and where the value came from, and the job cost with it and without (for overhead and
+profit, the price). A thing added is said by its size, where it is and whether it is priced. A
+cost line is said as a line: added, taken off, or changed, every value of it that differs under
+it and what it is made of first. At the end it counts the things and the lines, and says the
+clashes that go and come with all taken; `take` says the same of what it took.
+**both changed** is a value the job has changed too since the copy was made: each side is said,
+and `take` never picks between the two. Set the right one by hand, or take the copy's with
+`--use-copy` and the row's name, as `take` writes it, one row at a time.
 A thing the copy named as the job has since named another comes in under the next free name, and
 the list says so. What is taken says in its source whose copy it came from. Anything left is
 listed with why. Where two things have one name, name the one meant by its number
