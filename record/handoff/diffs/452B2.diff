@@ -301,7 +301,7 @@ index 14592bf..6158984 100644
      // Changing to what it already is is refused.
      let (ok, said) = run(&dir, &["apply", "j.json", "wall-0004", "Exterior wall, 2x6, brick veneer", "--source", "the plans", "--change"]);
 diff --git a/crates/world/src/job.rs b/crates/world/src/job.rs
-index 6b9ceb8..4a88b00 100644
+index 6b9ceb8..32f69d3 100644
 --- a/crates/world/src/job.rs
 +++ b/crates/world/src/job.rs
 @@ -744,7 +744,9 @@ impl Job {
@@ -320,7 +320,7 @@ index 6b9ceb8..4a88b00 100644
              Some(have) => {
                  let unit = held.map(|p| p.unit).unwrap_or_default();
 -                let figure = units::parse_price(typed, &unit).ok()?;
-+                // One typed by the square or the SF is set against it by the bundle (contract 452B2, ruling 8).
++                // One typed by the square or another unit of area is set against it by the bundle (contract 452B2, ruling 8).
 +                let figure = units::parse_price_of_the_square(typed, &unit, order.as_ref()).map(|(_, at)| at).or_else(|| units::parse_price(typed, &unit).ok())?;
                  (crate::lines::cents(figure) == crate::lines::cents(have)).then(|| OnMaterial::Same { name: held_name, price: format!("${}/{}", crate::view::rate(have), unit.trim_start_matches("$/")) })
              }
@@ -331,13 +331,13 @@ index 6b9ceb8..4a88b00 100644
                  let per = l.unit_cost.unit.clone();
 -                let price = value.map(|text| units::parse_price(text, &per)).transpose()?;
 -                l.unit_cost = Val { value: price, unit: per, status, source: source.into() };
-+                // One typed by the square or the SF, on shingles bought by the bundle, is held by the bundle, and says how it was typed
++                // One typed by the square or another unit of area, on shingles bought by the bundle, is held by the bundle, and says how it was typed
 +                // (contract 452B2, ruling 8); it is no surer than the bundles to the square are.
 +                let by = value.and_then(|text| text.split_once('/')).map(|(_, u)| units::unit_meant(u)).unwrap_or_default();
 +                l.unit_cost = match (value.and_then(|text| units::parse_price_of_the_square(text, &per, l.order.as_ref())), &l.order) {
 +                    (Some((typed, at)), Some(o)) => Val { value: Some(at), unit: per, status: status.max(o.factor.status), source: format!("{source}{}", crate::tables::typed_by_the_square(typed, &by, o)) },
 +                    _ => {
-+                        // Refused for its unit, it says the three it takes.
++                        // Refused for its unit, it says the units it takes.
 +                        let takes = if by.is_empty() || units::same_unit_word(&by, per.trim_start_matches("$/")) { String::new() } else { units::takes_by_the_square(&per, l.order.as_ref()) };
 +                        Val { value: value.map(|text| units::parse_price(text, &per).map_err(|why| why + &takes)).transpose()?, unit: per, status, source: source.into() }
 +                    }
@@ -371,14 +371,14 @@ index 9d4e4e2..5c21ed7 100644
  pub use crew_rates::*;
  pub use items::*;
 diff --git a/crates/world/src/tables/prices.rs b/crates/world/src/tables/prices.rs
-index 6272406..856e9bd 100644
+index 6272406..bd0b38b 100644
 --- a/crates/world/src/tables/prices.rs
 +++ b/crates/world/src/tables/prices.rs
 @@ -114,6 +114,12 @@ fn taken_as(x: f64, unit: &str, at: f64, by: &str) -> String {
      format!("{} taken as ${}/{by}", dollars(x, unit), crate::view::figure(at, places as usize))
  }
  
-+/// What stands after where a price is from, when it was typed by the square or the SF (`units::price_of_the_square`): the price as it
++/// What stands after where a price is from, when it was typed by the square or another unit of area (`units::price_of_the_square`): the price as it
 +/// was typed, and the step it was worked by.
 +pub(crate) fn typed_by_the_square(x: f64, unit: &str, order: &crate::components::Order) -> String {
 +    format!(" (typed as {}, {} {})", dollars(x, unit), crate::view::num(order.factor.value.unwrap_or_default()), order.factor.unit)
@@ -428,10 +428,10 @@ index 6272406..856e9bd 100644
              // The price by the unit it is held in, where the row gives it by another size of the same measure: said in the
              // reply, and the yard's own figure kept in where it is from. None where the two need a size the row does not give.
              let mut converted: Option<String> = None;
-+            // A price by the square or the SF on what is bought by the bundle, so many to the square, goes by the row's own figure for it
++            // A price by the square or another unit of area on what is bought by the bundle, so many to the square, goes by the row's own figure for it
 +            // (contract 452B2, ruling 8), and is no surer than that figure is.
 +            let mut status = status;
-+            let ordered: Option<crate::components::Order> = by_plain.get(&check::plain_name(name)).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).filter(|s| same_unit(&row_unit, s.price.unit.trim_start_matches("$/")) || matches!(units::unit_word(&row_unit), Some("SQ" | "SF"))).and_then(|s| s.order.clone());
++            let ordered: Option<crate::components::Order> = by_plain.get(&check::plain_name(name)).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).filter(|s| same_unit(&row_unit, s.price.unit.trim_start_matches("$/")) || units::price_by(1.0, &row_unit, "SQ").is_some()).and_then(|s| s.order.clone());
 +            if let (Some(x), Some(o)) = (price, &ordered) {
 +                if let Some(at) = units::price_of_the_square(x, &unit, &o.unit, Some(o)) {
 +                    converted = Some(taken_as(x, &unit, at, &o.unit));
@@ -455,20 +455,20 @@ index 6272406..856e9bd 100644
              }
              // Two rows at two prices: which is right is not the program's to guess, and neither is taken (call 389 point 5).
 diff --git a/crates/world/src/units.rs b/crates/world/src/units.rs
-index 749f57c..ea60ecf 100644
+index 749f57c..71bc58f 100644
 --- a/crates/world/src/units.rs
 +++ b/crates/world/src/units.rs
 @@ -619,6 +619,39 @@ pub fn price_by(price: f64, from: &str, to: &str) -> Option<f64> {
      Some((price * wanted / held * 1.0e10).round() / 1.0e10)
  }
  
-+/// A price typed by the square or by the SF for what is bought by a piece of which so many go to the square: $105.00 by the
++/// A price typed by the square, or by any other unit of area (`price_by`: the SF, the SY, the MSF), for what is bought by a piece of which so many go to the square: $105.00 by the
 +/// SQ, or $1.05 by the SF, at 3 bundles to the square, is $35.00 by the bundle (contract 452B2, the lead's rulings: a roofer
 +/// prices shingles by the square as often as by the bundle). `bought` is what it is bought by; `ordered` is the row's own
 +/// figure, "3 bundle/SQ". None for every other unit typed and every other way a thing is ordered.
 +pub fn price_of_the_square(price: f64, typed: &str, bought: &str, ordered: Option<&crate::components::Order>) -> Option<f64> {
 +    let to_the_square = so_many_to_the_square(bought, ordered)?;
-+    let price = matches!(unit_word(typed), Some("SQ" | "SF")).then(|| price_by(price, typed, "SQ"))??;
++    let price = price_by(price, typed, "SQ")?;
 +    // To the four places a price is held and shown to: what the sheet shows is what multiplies.
 +    Some((price / to_the_square * 1.0e4).round() / 1.0e4)
 +}
@@ -481,12 +481,12 @@ index 749f57c..ea60ecf 100644
 +    o.factor.value.filter(|f| *f > 0.0 && so_ordered)
 +}
 +
-+/// What follows a price refused for its unit on such a thing: the three it takes. Nothing on any other.
++/// What follows a price refused for its unit on such a thing: the units it takes. Nothing on any other.
 +pub(crate) fn takes_by_the_square(bought: &str, ordered: Option<&crate::components::Order>) -> String {
-+    so_many_to_the_square(bought, ordered).map(|_| format!("; it takes a price by the {}, the SQ or the SF", bought.trim_start_matches("$/"))).unwrap_or_default()
++    so_many_to_the_square(bought, ordered).map(|_| format!("; it takes a price by the {} or a unit of area (SF, SQ, SY, MSF)", bought.trim_start_matches("$/"))).unwrap_or_default()
 +}
 +
-+/// The figure of a price a person typed by the square or the SF on such a thing ("$105/SQ", "$1.05/SF"), and what it works to by the piece.
++/// The figure of a price a person typed by the square or another unit of area on such a thing ("$105/SQ", "$1.05/SF"), and what it works to by the piece.
 +/// None where it is not one: what is typed is then read by `parse_price`, and refused in its words.
 +pub fn parse_price_of_the_square(text: &str, bought: &str, ordered: Option<&crate::components::Order>) -> Option<(f64, f64)> {
 +    let typed = text.split_once('/')?.1.trim();
@@ -1299,10 +1299,10 @@ index 5d957ea..91d4758 100644
  #[test]
 diff --git a/crates/world/tests/call452b.rs b/crates/world/tests/call452b.rs
 new file mode 100644
-index 0000000..7cfaaad
+index 0000000..338edb1
 --- /dev/null
 +++ b/crates/world/tests/call452b.rs
-@@ -0,0 +1,346 @@
+@@ -0,0 +1,353 @@
 +//! Call 452 (W4, W10), contract 452B2: the starter's rows carry the waste the books carry, and no two rows of one assembly
 +//! are one name. The figures are worked by hand in `demos/starterrows.md`, round 5, and `demos/samplejob.md`. Every job,
 +//! price and rate here is made up.
@@ -1535,9 +1535,9 @@ index 0000000..7cfaaad
 +    assert_eq!(shingles(&mut opened), shingles(&mut square));
 +}
 +
-+/// The lead's ruling on point 9: on a row bought by the bundle, a price typed by the bundle, the square or the SF prices the
-+/// line; any other unit is refused with the three it takes named. $1.05 by the SF, at 100 SF to the square, is $105.00 by the
-+/// square, and at 3 bundles to the square $35.00 by the bundle: 4.9374 bundles $172.81, 2.4684 $86.39, twice each, $518.40.
++/// The lead's ruling on point 9: on a row bought by the bundle, a price typed by the bundle or by a unit of area (SF, SQ, SY,
++/// MSF) prices the line; any other unit is refused with those named. $1.05 by the SF, at 100 SF to the square, $9.45 by the SY,
++/// at 9 SF ($9.45 / 9 x 100), and $1,050.00 by the MSF, at 1,000 SF ($1,050.00 / 10), are each $105.00 by the square, and at 3 bundles to the square $35.00 by the bundle: 4.9374 bundles $172.81, 2.4684 $86.39, twice each, $518.40.
 +#[test]
 +fn a_price_typed_by_the_sf_prices_shingles_as_the_same_price_by_the_bundle() {
 +    let by_hand = |job: &mut Job, how_typed: &str| {
@@ -1548,7 +1548,7 @@ index 0000000..7cfaaad
 +        }
 +        assert!((view::estimate(job).job_cost.value.unwrap() - 518.40).abs() < 0.005, "{how_typed}");
 +    };
-+    for typed in ["$35.00/bundle", "$105.00/SQ", "$1.05/SF", "$1.05/sq ft"] {
++    for typed in ["$35.00/bundle", "$105.00/SQ", "$1.05/SF", "$1.05/sq ft", "$9.45/SY", "$1,050.00/MSF"] {
 +        let (mut job, _, planes) = hip_roof();
 +        job.set_on_line_priced(&planes[0], "unit_cost", Some(SHINGLES), Some(typed), Status::Known, "made-up quote").unwrap();
 +        by_hand(&mut job, typed);
@@ -1566,11 +1566,18 @@ index 0000000..7cfaaad
 +    job.derive();
 +    let own = view::estimate(&mut job).lines.iter().find(|l| l.path == planes[0] && l.description == SHINGLES).and_then(|l| l.unit_cost.clone()).unwrap();
 +    assert!(own.value == Some(37.0) && own.source.ends_with("(typed as $1.11/SF, 3 bundle/SQ)"), "{own:?}");
-+    // By the material's name, and on a yard's list whose rows are by the SF or by the bundle.
++    // By the material's name, and on a yard's list whose rows are by a unit of area or by the bundle.
 +    let (mut job, _, _) = hip_roof();
 +    buildos_world::pricelist::set_price(&mut job, SHINGLES, None, Some("$1.05/SF"), how()).unwrap();
 +    by_hand(&mut job, "by name");
-+    for row in [["SF", "1.05"], ["bundle", "$1.05/SF"]] {
++    for (typed, said) in [("$9.45/SY", "$9.45/SY"), ("$1050/MSF", "$1,050.00/MSF")] {
++        let (mut job, _, _) = hip_roof();
++        buildos_world::pricelist::set_price(&mut job, SHINGLES, None, Some(typed), how()).unwrap();
++        by_hand(&mut job, typed);
++        let price = view::estimate(&mut job).lines.iter().find(|l| l.description == SHINGLES).and_then(|l| l.unit_cost.clone()).unwrap();
++        assert!(price.value == Some(35.0) && price.source.ends_with(&format!("(typed as {said}, 3 bundle/SQ)")), "{price:?}");
++    }
++    for row in [["SF", "1.05"], ["bundle", "$1.05/SF"], ["SY", "9.45"], ["bundle", "$9.45/SY"], ["MSF", "1050"], ["bundle", "$1,050.00/MSF"]] {
 +        let (mut job, _, _) = hip_roof();
 +        let rows: Vec<Vec<String>> = [["Material", "Unit", "Price"], [SHINGLES, row[0], row[1]]].iter().map(|r| r.iter().map(|c| c.to_string()).collect()).collect();
 +        let said = tables::prices_in(&mut job, &rows, None, None, false, Some(how())).unwrap();
@@ -1579,14 +1586,14 @@ index 0000000..7cfaaad
 +    }
 +}
 +
-+/// Any other unit is refused with the three named, on the material, on a line's own price and on a list; what is not bought so
++/// Any other unit is refused with those it takes named, on the material, on a line's own price and on a list; what is not bought so
 +/// many to the square is refused as it was. Nothing of the job moves.
 +#[test]
 +fn a_price_by_another_unit_is_still_refused() {
-+    const TAKES: &str = "; it takes a price by the bundle, the SQ or the SF";
++    const TAKES: &str = "; it takes a price by the bundle or a unit of area (SF, SQ, SY, MSF)";
 +    let (mut job, _, planes) = hip_roof();
 +    let before = file::save(&mut job);
-+    for typed in ["$1.05/LF", "$35/roll", "$35/EA", "$9.45/SY", "$1050/MSF"] {
++    for typed in ["$1.05/LF", "$35/roll", "$35/EA"] {
 +        let said = job.set_on_line_priced(&planes[0], "unit_cost", Some(SHINGLES), Some(typed), Status::Assumed, "made up").unwrap_err();
 +        assert!(said.contains("bought by the bundle and priced by the ") && said.ends_with(TAKES), "{typed}: {said}");
 +    }
@@ -4143,10 +4150,10 @@ index 0112717..570d1ab 100755
  echo
  echo "  PASS (sessions run: $ONLY)"
 diff --git a/demos/starterrows.md b/demos/starterrows.md
-index 5007d63..03d8589 100644
+index 5007d63..e1f20d8 100644
 --- a/demos/starterrows.md
 +++ b/demos/starterrows.md
-@@ -228,3 +228,24 @@ twice" is said.
+@@ -228,3 +228,25 @@ twice" is said.
  **Points moved**: r1 (`set: 47`), r9 (298 rows), r10 (the slab's 46.6667 CY). **Added**: **r11**, the new rows by their
  cells, the four rows changed, and what the ceiling and the porch roof order. Red first: on the starter as it is, r1,
  r9, r10 and r11 fail.
@@ -4160,7 +4167,8 @@ index 5007d63..03d8589 100644
 +the plane's own area in squares, so that a bundle to the square can be read against it. A plane's line is its share, and
 +whole bundles are bought once for the job, as its sheathing's sheets are, not plane by plane. A price typed by the
 +square is taken: at 3 bundles to the square $105.00 is $35.00 a bundle, and so is $1.05 by the SF
-+(100 SF to the square); by any other unit it is refused, and the three it takes are named.
++(100 SF to the square), $9.45 by the SY or $1,050.00 by the MSF; by a unit that is not an area it is refused, and those
++it takes are named.
 +On each partition the paint is "Interior paint, both sides" and its labor "Paint the partition" (they were "Paint, both
 +sides" and "Paint both sides", one name to the program).
 +
@@ -4172,7 +4180,7 @@ index 5007d63..03d8589 100644
 +plane's shingles beside the whole roof's, the paint's names,
 +the 93 bundles the yard is asked for and the price by the square. Red first: on the starter as it was, r12 fails.
 diff --git a/demos/starterrows.sh b/demos/starterrows.sh
-index da1fbed..a8256a2 100755
+index da1fbed..f2ae6fd 100755
 --- a/demos/starterrows.sh
 +++ b/demos/starterrows.sh
 @@ -71,25 +71,25 @@ echo "drawn: wall $WALL, wet wall $WET, framed floor $FLOOR, slab $SLAB, roof $R
@@ -4240,11 +4248,11 @@ index da1fbed..a8256a2 100755
 +WHOLE="$("$P" export supplier "$J" "$T/r12.csv" >/dev/null 2>&1; grep '^Asphalt shingles,' "$T/r12.csv" | cut -d, -f2,3)"
 +[ "$WHOLE" = "93,bundle" ] || OK=no
 +# A roofer's price by the square is taken: at 3 bundles to the square $105.00 is $35.00 a bundle (ruling 8), and so is $1.05
-+# by the SF, 100 SF to the square; by any other unit it is refused, with the three it takes named.
++# by the SF, 100 SF to the square; so for the other units of area; by any other unit it is refused, with those it takes named.
 +cp "$J" "$T/sq.json"; SQ="$("$P" set "$T/sq.json" "Asphalt shingles" price '$105.00/SQ' --status Assumed --source "made up" 2>&1 | sed -n 1p)"
 +cp "$J" "$T/sf.json"; SF="$("$P" set "$T/sf.json" "Asphalt shingles" price '$1.05/SF' --status Assumed --source "made up" 2>&1 | sed -n 1p)"
 +LF="$("$P" set "$T/sf.json" "Asphalt shingles" price '$1.05/LF' --status Assumed --source "made up" 2>&1 || true)"
-+[ "$SQ" = "Asphalt shingles: \$35.00/bundle; \$105.00/SQ taken as \$35.00/bundle" ] && [ "$SF" = "Asphalt shingles: \$35.00/bundle; \$1.05/SF taken as \$35.00/bundle" ] && [ "$(has "$LF" "bought by the bundle and priced by the LF; it takes a price by the bundle, the SQ or the SF")" = yes ] || OK=no
++[ "$SQ" = "Asphalt shingles: \$35.00/bundle; \$105.00/SQ taken as \$35.00/bundle" ] && [ "$SF" = "Asphalt shingles: \$35.00/bundle; \$1.05/SF taken as \$35.00/bundle" ] && [ "$(has "$LF" "bought by the bundle and priced by the LF; it takes a price by the bundle or a unit of area (SF, SQ, SY, MSF)")" = yes ] || OK=no
 +[ "$GOT" = "46.2867 bundle;46.2867 bundle;" ] || OK=no
 +# The two names no row has any more, and the two they became, on each partition.
 +[ "$(grep -cE '\|(Paint, both sides|Paint both sides)\|' <<<"$LIB")" = 0 ] && [ "$(grep -c '|Interior paint, both sides|Material|' <<<"$LIB")" = 2 ] && [ "$(grep -c '|Paint the partition|Labor|' <<<"$LIB")" = 2 ] || OK=no
