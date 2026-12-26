@@ -65,6 +65,20 @@ your contract runs a window demonstration). Before you change anything:
 8. If the whole contract is more than you can finish well, do its points
    in order, finish each whole with its check, and say exactly which are
    left. A point half done is worse than a point not started.
+9. **Other builders are in the same files as you.** Keep to the
+   functions your contract names and leave the lines round them as
+   they are: no reformatting, no reordering, no rename that is not
+   yours. New tests go in a file of their own, brought in by one line
+   (`#[cfg(test)] #[path = "<file>_<contract>.rs"] mod <contract>_tests;`
+   in the file they test), never written onto the end of a file
+   another builder may be in. A row added to a list (`demos/README.md`,
+   a table in `docs/`) goes beside its like, not at the end. Say in
+   your notes every file you touched that your contract did not name,
+   and why.
+10. **Your notes name every new public item** under
+   `crates/world/src/building*` and `editing*`: the port map wants a
+   row for each and BIMCraft's source is not on your machine; the lead
+   writes the rows.
 
 ## Handing back: the only thing you commit or push
 
