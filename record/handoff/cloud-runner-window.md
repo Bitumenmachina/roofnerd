@@ -30,7 +30,8 @@ YOUR GROUP is the one whose number the lead gave you:
 - group 5: pagew planw pricedw quantityw quietw renow roadw roofw
 - group 6: roomlinew saidw scalew scanw screensw shapebenchw sheetsw shinglew
 - group 7: thingsw toolsw tracew tradesw turnw vocab1w vocab4w waysw wholejobw
-- group 8: pricedcardw gableendw trimw pricew startw fixes197w twoplansw
+- group 8: pricedcardw gableendw trimw pricew startw fixes197w twoplansw doorhandw
+- group 9: outinw pagesw partitionw teeoffw (outinw takes about an hour: run it last, alone)
 
 
 For each name: tools/window-run.sh <name> (up to three names a call; it runs each alone on a virtual display, reruns a failure once, and writes target/window-run/results.txt; pictures land in demos/captured/). Wait for each call to end before reading anything.
@@ -38,4 +39,4 @@ For each name: tools/window-run.sh <name> (up to three names a call; it runs eac
 2. For each script that passed, read every picture it took (the Read tool shows a picture), as a person opening the program for the first time, from these seats by name: the trade whose work is on the picture (framer, roofer, mason, concrete, electrician, plumber, HVAC, finish carpenter, as fits), the builder, the estimator, the homeowner. Under each seat's name write only what that seat cannot find, cannot read or would not trust, worst first, at most five findings a script, each with the picture's file name. A picture with nothing wrong gets no line. Also say, once per script, whether the window is quiet and has room (the model keeps most of the window; a first screen shows few things) or busy and cramped, and any word on screen that is a software word and not a builder's.
 3. The report: the commit; the README's stumbles; a table of name and PASS or FAIL; the failures' particulars; the findings by script and seat. No praise and no summary of this brief.
 
-The tip you are on carries thirteen pieces applied on 2026-12-26 (see the last commits). A script whose expectation one of them left behind is a finding like any other: give its failing line; do not mend it. Send a short message after every third script with its results so far, so that nothing is lost if you are cut off.
+The tip you are on carries the pieces joined on 2026-12-26 (calls 499 to 503 in record/DECISIONS.md; see the last commits). A script whose expectation one of them left behind is a finding like any other: give its failing line; do not mend it. Send a short message after every third script with its results so far, so that nothing is lost if you are cut off.
