@@ -656,7 +656,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         }
     }
     if !est.job_cost.left_out.is_empty() {
-        let _ = writeln!(out, "  left out of the job cost, and of everything taken on it: {} line{}", est.job_cost.left_out.len(), if est.job_cost.left_out.len() == 1 { "" } else { "s" });
+        let _ = writeln!(out, "  left out of the job cost, and of everything taken on it: {}", est.left_out_said());
         for (who, why) in &est.job_cost.left_out {
             let _ = writeln!(out, "    ? {who}: {why}");
         }
@@ -713,8 +713,14 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         // division and this come to the job cost (call 123).
         if !est.allowance_on.is_empty() {
             let a = &est.allowances;
-            let said = a.value.map(|x| format!("{}{}", a.status.flag().trim_end(), money(x))).unwrap_or_else(|| "no figure".to_string());
-            let _ = writeln!(out, "  allowances: {}, {said}: carried in the job cost as allowances, and in none of the sixteen", buildos_world::view::so_many(est.allowance_on.len(), "allowance"));
+            match a.value {
+                Some(x) => {
+                    let _ = writeln!(out, "  allowances: {}, {}{}: carried in the job cost as allowances, and in none of the sixteen", view::so_many(a.members, "allowance"), a.status.flag().trim_end(), money(x));
+                }
+                None => {
+                    let _ = writeln!(out, "  allowances: no figure: {} left out, named above", view::so_many(a.left_out.len(), "allowance"));
+                }
+            }
         }
     }
 

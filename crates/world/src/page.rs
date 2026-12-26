@@ -227,6 +227,7 @@ fn owner(job: &mut Job, day: &str, good_until: Option<&str>, set: &mut Set) -> R
                 set.open(title, "price");
             }
             Row::Amount(what, figure, at) => set.row("part", "", &Cells { what, figure, at: at.into_iter().collect(), ..Cells::default() }),
+            Row::Bought(what, said, assumed) => set.row("buying", "buying", &Cells { what, size: said, sure: Some(if assumed { Status::Assumed } else { Status::Known }), ..Cells::default() }),
             Row::Total(what, figure) => set.row("part", "total", &Cells { what: what.into(), figure, ..Cells::default() }),
             Row::Line(said) => set.note(&said),
             Row::GoodUntil(said) => {
@@ -460,7 +461,10 @@ fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
     let rows: Vec<(&Vec<Out>, &String)> = sheet.rows.iter().copied().zip(&on).collect();
     set.open("Every line", "line");
     set.none_yet(rows.len());
-    for (title, rows) in grouped(&rows, |(r, _)| sheet.said(r, "Division")) {
+    // In the order of the divisions, 1 to 16, and what is in none of them last.
+    let mut by_division = grouped(&rows, |(r, _)| sheet.said(r, "Division"));
+    by_division.sort_by_key(|(title, _)| title.split(' ').next().and_then(|n| n.parse::<u8>().ok()).unwrap_or(u8::MAX));
+    for (title, rows) in by_division {
         set.fold(if title.is_empty() { "No division" } else { &title }, &view::so_many(rows.len(), "line"), false, rows.iter().map(|(r, _)| sheet.sure(r)));
         for (r, path) in rows {
             let work = sheet.said(r, "Work");
@@ -488,7 +492,14 @@ fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
 fn budget(sheet: &OutSheet, set: &mut Set) {
     set.open("Budget", "budget");
     let mut rows = 0;
+    // What has nothing in it: the kinds of cost, said under them, and then the divisions, under theirs.
     let (mut empty, mut seen) = (Vec::new(), false);
+    let nothing_in = |set: &mut Set, empty: &mut Vec<String>, one: &str, many: &str| {
+        if !empty.is_empty() {
+            set.note(&format!("Nothing in {}: {}.", if empty.len() == 1 { one } else { many }, empty.join(", ")));
+            empty.clear();
+        }
+    };
     // What the builder has yet to enter, and why a figure is as sure as it is: under one shut fold with its count.
     let mut held: Vec<String> = Vec::new();
     for r in &sheet.rows[sheet.head + 1..] {
@@ -497,6 +508,7 @@ fn budget(sheet: &OutSheet, set: &mut Set) {
             [] => continue,
             // The one heading inside the sheet: from here the same money is read by division.
             [Out::Text(a), Out::Text(b), ..] if a == "Division" && b == "Amount" => {
+                nothing_in(set, &mut empty, "this cost type", "these cost types");
                 set.close();
                 set.open("Budget by division", "budget");
                 seen = true;
@@ -528,9 +540,8 @@ fn budget(sheet: &OutSheet, set: &mut Set) {
             }
         }
     }
-    if !empty.is_empty() {
-        set.note(&format!("Nothing in {}: {}.", if seen { "these" } else { "this" }, empty.join(", ")));
-    }
+    let (one, many) = if seen { ("this division", "these divisions") } else { ("this cost type", "these cost types") };
+    nothing_in(set, &mut empty, one, many);
     if !held.is_empty() {
         set.fold("Notes on the budget", &held.len().to_string(), false, std::iter::empty());
         for said in &held {

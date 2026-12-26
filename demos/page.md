@@ -148,7 +148,7 @@ name) are division 15's; the ceiling light is division 16's; the duct, unpriced,
 - **7** a subcontractor's page for 15 or 16 lists, under "Drawn, not in this list:", the things of that
   trade with nothing priced on them; with none it says nothing of it.
 - **8** the homeowner's page and the printed proposal count the things to check that have dollars, and
-  say apart how many have no price yet ("30 items not priced yet"). Openings, footings, beams, posts, ducts, pipes, conduit,
+  say the rest as what they are ("30 more to check; no cost is tied to them": call 499). Openings, footings, beams, posts, ducts, pipes, conduit,
   cables and fittings that are not priced stand under "Not priced yet", not under "Yours to decide".
   **Not done: the firm's name.** The job holds no such field, so there is none to print.
 - **9** the PM's page of an empty job says "Nothing yet."
@@ -189,3 +189,21 @@ The points:
   tags are said.
 - **t6** `set <window> width` says in one line the two ways that work, and both work; `set <window> type <name>` changes that
   window alone: W2 made a Casement is 3 ft wide, and the others are as they were.
+
+## The homeowner's page says what is bought (contract 499O, call 499)
+
+A shell 20 ft by 10 ft on its walls' lines, 6 in walls, 9 ft high, with a wall across it at 12 ft. The kitchen is
+12 - 0.25 - 0.25 = 11.5 ft by 9.5 ft, 109.25 SF; the pantry 8 - 0.5 = 7.5 ft by 9.5 ft, 71.25 SF. Lap siding, white, on two
+of the four outside walls, brick veneer, red, on the third, nothing on the fourth. Two windows with "Window unit, casement,
+white" and one with nothing. A front door, "Entry door, six panel, mahogany", and a door in the wall across. Oak flooring in
+the kitchen. Every name and price is made up. (`crates/world/tests/call499o.rs` has the job; the script draws it.)
+
+- **o1 what they are buying**, under the price and before the sixteen sums, a line a thing: Outside walls `lap siding,
+  white; brick veneer, red; part not chosen yet`; 3 windows `2 casement, white; 1 not chosen yet`; 1 exterior door `panel,
+  mahogany` (the door inside is not one); `Oak flooring, 3/4 in`: Kitchen 109 SF; `Floor not chosen yet`: Pantry 71 SF. No
+  roof is drawn and none is spoken of. The page and `proposal` say the same.
+- **o2 the made-up whole house**: standing seam; cedar lap siding and a stone veneer wainscot; 17 windows, double-hung,
+  divided lites, bronze; one exterior door; hardwood in eight rooms and tile in two baths, each bath with its level.
+- **o3 whose price, and until when**: the job holds no builder's name, so no place is left for one; no date, no "good until".
+- **o4 the PM's lines** stand by division in order, what is in none last, and the kinds of cost with nothing in them are said
+  apart from the divisions.

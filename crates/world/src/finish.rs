@@ -22,6 +22,8 @@ use crate::components::{Condition, Cost, Kind, MadeOf, Node};
 use crate::job::Job;
 use std::collections::HashMap;
 
+pub mod bought;
+
 /// What an outside wall is clad in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Cladding {

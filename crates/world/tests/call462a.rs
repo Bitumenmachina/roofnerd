@@ -75,7 +75,7 @@ fn lines_that_would_be_in_no_total_cannot_carry() {
     line(&mut job, &one, "Trim", None, None);
     let before = file::save(&mut job);
     let why = carry(&mut job, &one, "lines").unwrap_err();
-    for said in ["\"Stucco\" has no cost type", "\"Paint\" has no figure", "\"Trim\" has no figure and no cost type"] {
+    for said in ["\"Stucco\" has no cost type", "\"Paint\" has no price", "\"Trim\" has no price and no cost type"] {
         assert!(why.contains(said), "{why}");
     }
     assert_eq!(file::save(&mut job), before);

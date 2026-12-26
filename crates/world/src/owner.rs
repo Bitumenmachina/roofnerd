@@ -10,6 +10,7 @@
 //! overhead or profit figure is on the page.
 
 use crate::components::{Allowance, Division, Markup};
+use crate::finish::bought::{bought, Bought};
 use crate::paper::{typed, Drawing, FAINT, INK};
 use crate::value::{Derived, Status};
 use crate::{file, view, vif, Job, JobInfo, Kind};
@@ -23,6 +24,10 @@ const NOT_FIRM: &str = "Not firm yet: some figures in it are assumed";
 /// are in the Contract Sum and not in the allowances. The labor an allowance holds is the builder's to say, so the page
 /// says nothing of it. It is true of this arithmetic: no share of either is folded into an allowance (`share_out`).
 const ALLOWANCE_TERMS: &str = "Overhead and profit are in the price, not in the allowances";
+
+/// The mark on a thing bought, and what is said once under the list where one has it.
+const ASSUMED: &str = "Assumed";
+const NOT_MEASURED: &str = "Assumed: not yet measured";
 
 /// One part of the work. No amount: none of it is priced, or the job has no price yet.
 #[derive(Clone, Debug, PartialEq)]
@@ -40,6 +45,8 @@ pub struct Proposal {
     pub price: Option<f64>,
     /// Whether the price rests on something Assumed.
     pub assumed: bool,
+    /// What is bought, by name: the roofing, the outside walls, the windows, the exterior doors, the floors by room.
+    pub buying: Vec<Bought>,
     /// The items of work with no price yet, by the part each is in.
     pub waiting: Vec<(&'static str, usize)>,
     /// The parts, in the sixteen's order, then what is in none of them, then the allowances. They add up to the price.
@@ -299,6 +306,7 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
         day: day_said(day),
         price,
         assumed,
+        buying: bought(job, &est),
         waiting,
         parts,
         allowance_at: buys.iter().map(|b| b.2.clone()).collect(),
@@ -360,6 +368,8 @@ pub(crate) enum Row {
     Heading(&'static str),
     /// A name with its amount at the right, and the thing it is on where it is on one.
     Amount(String, String, Option<String>),
+    /// A thing that is bought, what it is, and whether that is still assumed.
+    Bought(String, String, bool),
     /// The last of a list of amounts, under a rule.
     Total(&'static str, String),
     Line(String),
@@ -396,14 +406,30 @@ impl Proposal {
         }
         let n: usize = self.waiting.iter().map(|w| w.1).sum();
         if n > 0 {
-            let whose = match self.waiting.as_slice() {
-                [(name, _)] => name.to_string(),
-                many => many.iter().map(|(name, n)| format!("{name} {n}")).collect::<Vec<_>>().join("; "),
+            // An allowance with no price yet is an allowance, by its own name, and not an item of work.
+            let (of_allowances, items): (Vec<_>, Vec<_>) = self.waiting.iter().copied().partition(|w| w.0 == ALLOWANCES);
+            let (of_allowances, of_items) = (of_allowances.iter().map(|w| w.1).sum::<usize>(), items.iter().map(|w| w.1).sum::<usize>());
+            let named: Vec<&str> = self.allowances.iter().filter(|a| a.1.is_none()).map(|a| a.0.as_str()).collect();
+            let mut whose: Vec<String> = match items.as_slice() {
+                [(name, _)] if of_allowances == 0 => vec![name.to_string()],
+                many => many.iter().map(|(name, n)| format!("{name} {n}")).collect(),
             };
+            whose.extend((of_allowances > 0).then(|| format!("{}{}", if of_items > 0 { "Allowances: " } else { "" }, named.join(", "))));
+            let whose = whose.join("; ");
+            let work = (of_items > 0).then(|| format!("{} of work", view::so_many(of_items, "item")));
+            let what = work.into_iter().chain((of_allowances > 0).then(|| view::so_many(of_allowances, "allowance"))).collect::<Vec<_>>().join(" and ");
             rows.push(Row::Line(match self.price {
-                Some(_) => format!("It leaves out {} of work with no price yet: {whose}", if n == 1 { "1 item".to_string() } else { format!("{n} items") }),
-                None => format!("{} of work {} no price yet: {whose}", if n == 1 { "1 item".to_string() } else { format!("{n} items") }, if n == 1 { "has" } else { "have" }),
+                Some(_) => format!("It leaves out {what} with no price yet: {whose}"),
+                None => format!("{what} {} no price yet: {whose}", if n == 1 { "has" } else { "have" }),
             }));
+        }
+        if !self.buying.is_empty() {
+            rows.push(Row::Heading("What you are buying"));
+            let assumed = |b: &Bought| b.status != Status::Known;
+            rows.extend(self.buying.iter().map(|b| Row::Bought(b.what.clone(), b.said.clone(), assumed(b))));
+            if self.buying.iter().any(assumed) {
+                rows.push(Row::Line(NOT_MEASURED.into()));
+            }
         }
         if !self.parts.is_empty() {
             rows.push(Row::Heading("The work, by part"));
@@ -443,7 +469,8 @@ impl Proposal {
                 _ => {}
             }
             if rest > 0 {
-                rows.push(Row::Line(format!("{} not priced yet", view::so_many(rest, "item"))));
+                // They are nothing to pay for: they are to be looked at on site (call 499).
+                rows.push(Row::Line(format!("{rest}{} to check; no cost is tied to {}", if self.to_check > 0 { " more" } else { "" }, if rest == 1 { "it" } else { "them" })));
             }
             if !self.fit_checked {
                 rows.push(Row::Line("Whether everything drawn fits together".into()));
@@ -469,6 +496,7 @@ impl Proposal {
                 Row::Price(x) => format!("\n{}", beside(PRICE, &x)),
                 Row::Heading(t) => format!("\n{t}"),
                 Row::Amount(name, x, _) => beside(&format!("  {name}"), &x),
+                Row::Bought(what, said, assumed) => two_columns(&what, &said, assumed, WIDE),
                 Row::Total(name, x) => format!("  {}\n{}", "-".repeat(WIDE - 2), beside(&format!("  {name}"), &x)),
             };
             out.push_str(line.trim_end());
@@ -478,17 +506,24 @@ impl Proposal {
     }
 
     /// The page lettered: a letter sheet, its lettering as large as lets everything on it; where the least that reads on
-    /// a phone is still too tall, the sheet is made longer, so that it is one page and nothing is dropped.
+    /// a phone is still too tall, its lines are set closer, and only then is the sheet made longer, so that it is one page
+    /// and nothing is dropped.
     fn lettered(&self) -> typed::Typed {
         const SHEET: f32 = 792.0;
         const SMALLEST: f32 = 12.6;
         let rows = self.rows();
         let mut size = 14.0;
-        while size > SMALLEST && laid(&rows, size, SHEET).1 > SHEET {
+        while size > SMALLEST && laid(&rows, size, 1.0, SHEET).1 > SHEET {
             size = (size - 0.35_f32).max(SMALLEST);
         }
-        let needs = laid(&rows, size, SHEET).1;
-        laid(&rows, size, needs.max(SHEET)).0
+        // How much of the room between its lines is kept.
+        const CLOSEST: f32 = 0.6;
+        let mut room = 1.0;
+        while room > CLOSEST && laid(&rows, size, room, SHEET).1 > SHEET {
+            room = (room - 0.05_f32).max(CLOSEST);
+        }
+        let needs = laid(&rows, size, room, SHEET).1;
+        laid(&rows, size, room, needs.max(SHEET)).0
     }
 
     /// The page's rules, and the box of each run of its lettering.
@@ -502,8 +537,36 @@ impl Proposal {
     }
 }
 
-/// The rows lettered `h` points from the top of a sheet `sheet` points long, and how long a sheet they need.
-fn laid(rows: &[Row], h: f32, sheet: f32) -> (typed::Typed, f32) {
+/// A name and what it is, in two columns: what does not fit in `wide` goes on under itself, and its mark stands on a line
+/// of its own.
+fn two_columns(what: &str, said: &str, assumed: bool, wide: usize) -> String {
+    const COLUMN: usize = 24;
+    let broken = |text: &str, wide: usize| -> Vec<String> {
+        let mut out = vec![String::new()];
+        for word in text.split_whitespace() {
+            let line = out.last_mut().expect("one line at the least");
+            if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > wide {
+                out.push(word.to_string());
+            } else {
+                line.push_str(if line.is_empty() { "" } else { " " });
+                line.push_str(word);
+            }
+        }
+        out
+    };
+    let mut names = broken(what, COLUMN - 4);
+    let mut each = broken(said, wide - COLUMN);
+    each.extend(assumed.then(|| ASSUMED.to_string()));
+    // A long name is whole before what it is begins, so the page is read in order.
+    let from = names.len() - 1;
+    each.splice(0..0, vec![String::new(); from]);
+    names.resize(each.len(), String::new());
+    names.iter().zip(&each).map(|(n, s)| format!("{:<COLUMN$}{s}", format!("  {n}")).trim_end().to_string()).collect::<Vec<_>>().join("\n")
+}
+
+/// The rows lettered `h` points from the top of a sheet `sheet` points long, `room` of the usual space between them, and
+/// how long a sheet they need.
+fn laid(rows: &[Row], h: f32, room: f32, sheet: f32) -> (typed::Typed, f32) {
     const WIDTH: f32 = 612.0;
     const MARGIN: f32 = 45.0;
     let (left, right) = (MARGIN, WIDTH - MARGIN);
@@ -513,7 +576,7 @@ fn laid(rows: &[Row], h: f32, sheet: f32) -> (typed::Typed, f32) {
     // Lettering down the page from `x`, broken at words to `wide`: each line `size`, with `over` above the first.
     let write = |d: &mut typed::Typed, down: &mut f32, text: &str, x: f32, size: f32, bold: bool, wide: f32, over: f32, faint: bool| {
         for (i, line) in typed::lines_of(text, size, bold, wide).iter().enumerate() {
-            *down += if i == 0 { over + size } else { size * 1.25 };
+            *down += if i == 0 { over * room + size } else { size * 1.25 };
             d.text(line, (x, sheet - *down), size, bold, if faint { FAINT } else { INK });
         }
     };
@@ -530,15 +593,26 @@ fn laid(rows: &[Row], h: f32, sheet: f32) -> (typed::Typed, f32) {
             Row::NotFirm(t) => write(&mut d, &mut down, t, left, h * 1.15, true, right - left, h * 0.6, false),
             Row::Heading(t) => {
                 write(&mut d, &mut down, t, left, h, true, right - left, h * 1.2, false);
-                down += h * 0.45;
+                down += h * 0.45 * room;
                 rule(&mut d, down, 1.0);
             }
             Row::Amount(name, x, _) => {
                 write(&mut d, &mut down, name, left, h, false, right - left - typed::width(x, h, false) - 2.0 * h, h * 0.4, false);
                 at_right(&mut d, down, x, h, false);
             }
+            // The name to the left, and what it is in a column of its own beside it.
+            Row::Bought(what, said, assumed) => {
+                let (at, gap) = (left + (right - left) * 0.36, h);
+                let mut under = down;
+                write(&mut d, &mut under, what, left, h, false, at - left - gap, h * 0.4, false);
+                write(&mut d, &mut down, said, at, h, false, right - at, h * 0.4, false);
+                if *assumed {
+                    write(&mut d, &mut down, ASSUMED, at, h, false, right - at, h * 0.2, true);
+                }
+                down = down.max(under);
+            }
             Row::Total(name, x) => {
-                down += h * 0.5;
+                down += h * 0.5 * room;
                 rule(&mut d, down, 0.5);
                 write(&mut d, &mut down, name, left, h, true, right - left, h * 0.4, false);
                 at_right(&mut d, down, x, h, true);

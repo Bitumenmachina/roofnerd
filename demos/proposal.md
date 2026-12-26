@@ -102,7 +102,7 @@ riding on it. That is a cost, so it is given as its share of the price, as the p
   on the page says otherwise.
 - **p12** the made-up house with no price on its roof says "The roof is drawn and not priced".
 - **Call 482 point 8 (contract 482P).** The things to check that are counted are those with dollars; those with
-  none yet are said apart ("25 items not priced yet"). A thing not priced with nothing to choose (an
+  none are said as what they are ("25 more to check; no cost is tied to them": call 499). A thing not priced with nothing to choose (an
   opening, a footing, a beam, a post, a duct, a pipe, conduit, cable, a fitting) stands under "Not priced
   yet". The page does not say who the price is from: the job holds no name of a firm. Checked in `demos/page.sh`.
 - **The PDF** is lettering in Helvetica and Helvetica-Bold, two of the fourteen faces every PDF

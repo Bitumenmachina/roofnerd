@@ -123,6 +123,25 @@ done
 "$P" export page "$T/none.json" "$T/empty-pm.html" --for pm >/dev/null || bad "482P: no PM page for an empty job"
 python3 -I demos/page/check.py "$T" "$P" || FAILS=$((FAILS + 1))
 
+echo "== The homeowner's page says what is bought (499O)"
+B="$T/buys.json"; K=(--status Known --source made-up)
+put() { "$P" "$@" "${K[@]}" 2>/dev/null | grep -oE '[a-z]+-[0-9]{4}'; }
+"$P" new "$B" "A small house (not a real job)" >/dev/null; "$P" set "$B" job-0001 overhead 10 "${K[@]}" >/dev/null; "$P" set "$B" job-0001 profit 10 "${K[@]}" >/dev/null
+L="$(put level "$B" Main --elevation "0 ft" --height "9 ft" | head -1)"; OUT="$(put type "$B" wall "Outside, 6 in" --thickness "6 in" | head -1)"
+WIN="$(put type "$B" window "3 by 4" --width "3 ft" --height "4 ft" | head -1)"; DOOR="$(put type "$B" door "3 by 7" --width "3 ft" --height "7 ft" | head -1)"
+mapfile -t W < <(put wall "$B" "$L" "$OUT" --points "0,0 20,0 20,10 0,10" --closed --height "9 ft" | grep wall | awk '!s[$0]++')
+IN="$(put wall "$B" "$L" "$OUT" --points "12,0 12,10" --height "9 ft" | grep wall | head -1)"
+A1="$(put window "$B" "${W[0]}" "$WIN" --offset "4 ft" --sill "3 ft" | head -1)"; A2="$(put window "$B" "${W[0]}" "$WIN" --offset "16 ft" --sill "3 ft" | head -1)"; put window "$B" "${W[2]}" "$WIN" --offset "5 ft" --sill "3 ft" >/dev/null
+FRONT="$(put door "$B" "${W[0]}" "$DOOR" --offset "9 ft" --sill "0 ft" | head -1)"; HALL="$(put door "$B" "$IN" "$DOOR" --offset "5 ft" --sill "0 ft" | head -1)"
+KIT="$(put room "$B" "$L" Kitchen --at "5,5" | head -1)"; put room "$B" "$L" Pantry --at "16,5" >/dev/null
+buy() { "$P" line "$B" "$1" "$2" "$3" --cost-type material --division "$5" >/dev/null && "$P" set "$B" "$1" unit_cost "$4" --line "$2" "${K[@]}" >/dev/null || bad "499O: $2 was not put on $1"; }
+for w in "${W[0]}" "${W[1]}"; do buy "$w" "Lap siding, white" net_area 4 7; done; buy "${W[2]}" "Brick veneer, red" net_area 20 4
+for w in "$A1" "$A2"; do buy "$w" "Window unit, casement, white" 1 400 8; done
+buy "$FRONT" "Entry door, six panel, mahogany" 1 900 8; buy "$HALL" "Interior door, flush" 1 200 8; buy "$KIT" "Oak flooring, 3/4 in" floor_area 9 9
+page "$B" "$T/buys-owner.html" --for owner >/dev/null || bad "499O: no owner's page"; page "$B" "$T/buys-pm.html" --for pm >/dev/null || bad "499O: no PM's page"
+"$P" proposal "$B" > "$T/buys-proposal.txt" 2>/dev/null
+python3 -I demos/page/bought.py "$T" || FAILS=$((FAILS + 1))
+
 echo "== p8. What is refused"
 refused() { local said; if said="$(page "${@:2}")"; then bad "p8: taken: ${*:2}"; elif grep -qiF -- "$1" <<<"$said"; then echo "PASS p8: $(head -1 <<<"$said" | cut -c1-150)"; else bad "p8: it does not say \"$1\": $said"; fi; }
 refused "who it is for" "$J" "$T/x.html"

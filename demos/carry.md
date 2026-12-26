@@ -77,7 +77,7 @@ differences in one line.
   540.00. Wall 3 (5 ft by 9 ft, 45 SF) at $30.00, 1,350.00, with no line. Wall 4 (45 SF) with
   Paint at $2.00, 90.00, and no allowance. The job cost is 4,320 + 1,800 + 1,350 + 90 =
   $7,560.00. `walls carry lines`: 1,440 + 540 + 1,350 + 90 = $3,420.00. Walls 1 and 2 are each
-  said in the words the one-thing verb says; 2 left as they were: 1 with no line on, 1 with no
+  said in the words the one-thing verb says; 2 left as they were: wall 3 has no line that is on, 1 with no
   allowance. The saved job is, byte for byte, the one wall 1 and wall 2 carried one at a time
   give. Again: no wall changed, 2 already so. `walls carry allowance`: $7,560.00 again, and the
   job as it was before, byte for byte; wall 3 was already so. With a line on wall 2 not priced:
@@ -85,7 +85,16 @@ differences in one line.
   and doors, which take no allowance: refused.
 - **c12** the same walls carried by their lines, in one line under the two: allowances 4,320.00
   + 1,800.00 = $6,120.00, lines 1,440.00 + 540.00 = $1,980.00, $4,140.00 under. Wall 3 stands at
-  its allowance and is in neither. A line added to wall 2 with no price: wall 2 is not worked,
-  and is counted: $4,320.00, $1,440.00, $2,880.00 under. Priced at $1.00, 90.00: lines 2,070.00,
+  its allowance and is in neither. A line added to wall 2 with no price: wall 2 is not counted,
+  and is named with why: $4,320.00, $1,440.00, $2,880.00 under. Priced at $1.00, 90.00: lines 2,070.00,
   4,050.00 under. The allowances at $1.00: 180.00 + 90.00 = $270.00, 1,800.00 over. The same line
   is on the estimate, on the estimate by item, in the workbook and on the PM's sheet.
+- **c13** (contract 499O) two walls refused at once: the sentence once, then a line a wall with what its lines have not:
+  `wall 1: "Trim" has no price`, `wall 2: "Trim" has no price`. The trouble is a price, so it is a price that is said.
+  `walls allowance 24` says an allowance is put on one wall at a time, with the words that put it on wall 1; `walls carry`
+  with nothing after it says what is missing, in one line. The job is not changed by any of the three.
+- **c14** (contract 499O) two rooms, Den and Study, each 19.5 x 9.5 = 185.25 SF at $10.00: $1,852.50 each, $3,705.00. A wall
+  round Den is to come down: Den has no floor area and its allowance no figure. The recap says 1 thing priced by an
+  allowance, $1,852.50, and leaves out 1 allowance by its room's name: "no walls close round it, so it has no floor area".
+  Overhead 10 % 185.25, profit 10 % of 2,037.75, 203.78 (203.775): price $2,241.53; each is written ~, as a total that leaves something out is. The estimate, the workbook and the PM's
+  sheet count one, and none of them says `room-` or `floor_area` of it.

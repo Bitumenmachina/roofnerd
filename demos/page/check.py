@@ -209,8 +209,8 @@ def own(P):
         dollars = sum(1 for x in rows_ if x[1].startswith("$"))
         rest = len(rows_) - dollars
         for who, text in (("page", Page(page(n + "-owner")).text()), ("proposal", open("%s/own-%s-proposal.txt" % (T, n)).read())):
-            ok = (not dollars or re.search(r"\b%d things?\b" % dollars, text)) and (not rest or re.search(r"\b%d items? not priced yet" % rest, text) and "no dollars" not in text)
-            got = re.findall(r"rests on \d+ things?|\d+ more [a-z ]+yet|\d+ items? not priced yet|^\s*\d+ things?\s*$", text, re.M)
+            ok = (not dollars or re.search(r"\b%d things?\b" % dollars, text)) and (not rest or re.search(r"\b%d%s to check; no cost is tied to (it|them)" % (rest, " more" if dollars else ""), text) and "not priced yet" not in text.replace("Not priced yet", ""))
+            got = re.findall(r"rests on \d+ things?|\d+ more [a-z ]+yet|\d+(?: more)? to check; no cost is tied to \w+|^\s*\d+ things?\s*$", text, re.M)
             check("482P-8", bool(ok), "%s, the %s: %d with dollars, %d without; it says %s" % (n, who, dollars, rest, got))
     text = open(T + "/own-s-proposal.txt").read()
     part = re.search(r"Yours to decide\n(.*?)(?:\n\n|$)", text, re.S)

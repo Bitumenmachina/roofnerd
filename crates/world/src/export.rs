@@ -592,7 +592,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
     // the job cost below adds with the rest.
     let mut allowance_row: Option<usize> = None;
     if !est.allowance_on.is_empty() {
-        let said = format!("as written: {}, carried in the price as allowances: {}", est.allowances_over_said(), est.allowance_on.iter().map(|(_, name, _)| name.as_str()).collect::<Vec<_>>().join(", "));
+        let said = format!("as written: {}, carried in the price as allowances: {}", est.allowances_over_said(), est.allowance_on.iter().filter(|a| a.2.value.is_some()).map(|(_, name, _)| name.as_str()).collect::<Vec<_>>().join(", "));
         allowance_row = Some(recap.len() + 1);
         let its = format!("Estimate!$G${}:$G${}", allowance_rows.0, allowance_rows.1);
         let rule = format!("=IF(COUNT({its})=0,\"no figure\",SUM({its}))");
@@ -671,7 +671,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
     let left: Vec<(String, String)> = est.job_cost.left_out.clone();
     if !left.is_empty() {
         recap.push(vec![]);
-        recap.push(vec![text(format!("Left out of the job cost, and of everything taken on it: {}", if left.len() == 1 { "1 line".to_string() } else { format!("{} lines", left.len()) }))]);
+        recap.push(vec![text(format!("Left out of the job cost, and of everything taken on it: {}", est.left_out_said()))]);
         for (who, why) in &left {
             recap.push(vec![text(who.clone()), Out::None, Out::None, Out::None, text(why.clone())]);
         }
@@ -738,7 +738,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
                 Some(v) => Out::Formula { text: rule, value: Some(v) },
                 None => Out::FormulaText { text: rule, shown: "no figure".into() },
             };
-            by_division.push(vec![text("Allowances"), amount, Out::Number(est.allowance_on.len() as f64), text("carried in the job cost as allowances, as the recap has them; the sixteen, what is in no division and these come to the job cost")]);
+            by_division.push(vec![text("Allowances"), amount, Out::Number(est.allowances.members as f64), text("carried in the job cost as allowances, as the recap has them; the sixteen, what is in no division and these come to the job cost")]);
         }
     }
     let mut out = vec![
@@ -1234,13 +1234,12 @@ pub(crate) fn laid_out_cut(job: &mut Job, lens: Lens, division: Option<&str>, sy
             }
             // What is carried as allowances, among the cost types: they and it add to the job cost, and an allowance is not counted as a line.
             if !est.allowance_on.is_empty() {
-                budget.push(vec![text("Allowances"), est.allowances.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, text(view::so_many(est.allowance_on.len(), "allowance")), text(sure(est.allowances.status))]);
+                budget.push(vec![text("Allowances"), est.allowances.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, text(view::so_many(est.allowances.members, "allowance")), text(sure(est.allowances.status))]);
             }
             let over = if est.allowances.members == 0 { Out::Number(est.job_cost.members as f64) } else { text(est.job_cost_over_said()) };
             budget.push(vec![text("Job cost"), est.job_cost.value.map(Out::Dollars).unwrap_or_else(|| text(est.job_cost.no_figure())), Out::None, over, text(sure(est.job_cost.status))]);
-            let left = est.job_cost.left_out.len();
-            if left > 0 {
-                budget.push(vec![text(format!("The job cost leaves out {}: those with no figure or no cost type, each said on its line", if left == 1 { "1 line".to_string() } else { format!("{left} lines") }))]);
+            if !est.job_cost.left_out.is_empty() {
+                budget.push(vec![text(format!("The job cost leaves out {}: those with no figure or no cost type, each said on its line", est.left_out_said()))]);
             }
             // The same budget, division by division.
             budget.push(vec![]);
@@ -1257,7 +1256,7 @@ pub(crate) fn laid_out_cut(job: &mut Job, lens: Lens, division: Option<&str>, sy
                 budget.push(vec![text("In no division"), est.no_division.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::Number(est.no_division.members as f64), text(how(&est.no_division))]);
             }
             if !est.allowance_on.is_empty() {
-                budget.push(vec![text("Allowances"), est.allowances.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::Number(est.allowance_on.len() as f64), text(format!("{}; carried in the job cost as allowances", sure(est.allowances.status)))]);
+                budget.push(vec![text("Allowances"), est.allowances.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::Number(est.allowances.members as f64), text(format!("{}; carried in the job cost as allowances", sure(est.allowances.status)))]);
                 budget.extend(est.allowances_standing.iter().map(|said| vec![text(said.clone())]));
             }
             if !est.carried_by_lines.is_empty() {
