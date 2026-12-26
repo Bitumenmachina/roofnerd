@@ -24430,3 +24430,97 @@ the files and the window's own, all passing; the same twenty-seven
 command-line demonstrations as call 501, all passing. **Not run on
 it:** the whole check, the commit's check, any window demonstration.
 They are checkpoints, not accepted.
+
+## Call 503: three window pieces joined: the next step, the estimate's boxes, everything out and in (2026-12-26)
+
+Contracts 473M (the next step names something in view; what the
+window says), 490E2 (the estimate window's boxes and totals, the two
+points added to 490E) and 498X (everything the command line writes
+and brings in, from the window) were handed back and are joined on
+d34d410f. Each was read for what it takes away: 473M moves two
+assertions ("1 of 10" and "2 of 10" to nine steps, its contract's
+point) and takes out the part of 487N its own work covers; the other
+two remove nothing.
+
+**The join needed four mends, the lead's.** 498X was cut from an
+older base and moves three bodies out of the command line into the
+files crate, where the window can call them; pieces joined since had
+changed those bodies where they stood.
+- The page for a party (`files/party.rs`): `page_on` takes the
+  system 499P added and calls `page_cut`; `page` is that with no
+  system, so 498X's own callers and test stand as written.
+- A bid brought in (`files/bid.rs`): 499B's reading of a tab that is
+  a request with no figure on it ("a bid request with no price on
+  it", and no bid to pick) is carried into the moved body.
+- A copy made (`cli/copyback.rs`): 499C's "say who the copy is for
+  with --for" stands before 498X's call.
+- What the window says of a file written (`app/bring.rs`): 473M's
+  rule holds (one line every file written says, "house.ifc written
+  to Downloads.", and what the command line says of it under that),
+  on 498X's way of making the file. 498X's "Wrote ..., beside the
+  job:" is not used; 473M's test asks that no message says "Wrote".
+
+**Ruled.**
+
+- *473M, `fixes209w` part 7, red with it.* The check reads the place
+  where a message's card stood, at a moment when nothing is said,
+  and asks that it look like the ground beside it. A short message's
+  card now stands at the lower left, and when it goes the one line
+  of what was last said stands there, as it always has at that
+  place. The line is on the map. The check now leaves out of the
+  place what the map of that moment says stands on it (with the soft
+  shadow about it, 14 dots), reads the rest, and fails if less than
+  a quarter of the place is left. The two limits (12 and 12 of 255)
+  are as they were. A card drawn and not on the map, which is what
+  the check was written to catch (call 268), is still caught.
+- *473M, one step that can reopen.* "Clear the VIF list" comes back
+  when new work raises a question. True, and left.
+- *473M, the slab's edge.* Its own reader is out; 452C5's reading
+  and its row on the field's sheet stay. Two buttons stay on the
+  floor's panel, Outside face and Centerline, where the window only
+  showed the edge before.
+- *498X, `waysw`.* Its pattern read one digit of the count of way
+  rows; its page says "2 rows at least". Corrected to its page by
+  473M, as ruled. The rows are 96 before today, more with each piece.
+- *498X, OBJ, STEP and DWG from the window.* The window starts the
+  command line's program beside it to read them, and says so if it
+  is not there. Accepted for now; answering in the window's own
+  program is owed with the next piece that has `app/src/main.rs`.
+- *490E2, "18.00 piece" on a line.* A unit is printed as entered in
+  the model, both windows and the command line; saying "pieces" in
+  one window alone would make them differ. A unit's plural is one
+  rule for all, owed with the words (465W).
+- *490E2, a refrigerator's size twice.* The item's sizes and the
+  placed one's size, which follows them, are two rows. The mend is
+  in the model and moves the count of open items; with the samples'
+  move.
+
+**Expectations moved**, each in its hand-back's notes: 473M (`saidw`
+S1 to S5 to the shorter messages; `itemneww`, `fixes197w`, `itemlibw`,
+`turnw` one message each; `scalew`, `vocab4w`; the count of steps);
+490E2 (`gablew` "15 bundle," to "15 bundles,"); 498X (`vocab1w` to
+the six heads of the two sheets; `kind` says a bid request is "a
+bid, or a prior estimate").
+
+**Owed, found by the builders:** `screensw` fails before and after
+(the door's hinge and swing, which its script never sets); four
+unused-code warnings in the window's crate; `docs/VOCABULARY.md`
+wants the new words; a supplier has no row to send a quote back but
+Price list; the Proposal's good-until date and a bid request by
+system are not asked in the window; `outinw` takes an hour.
+
+**Run on the three joined** (the side copy, d34d410f and the three,
+with the lead's mends): the build; the port map (622 public items);
+every test of the command line (`call409` among them), of the files
+and the window's own (307), and the model's `call473m`, all passing;
+eighteen command-line demonstrations (field-sheet, kind, imports,
+bids, copyback, page, export, d3, mounting, database, firm, yard,
+printing, proposal, lists, figuresaid, samplejob, carry), all
+passing. `fixes209w` here: red twice before its check was mended (the
+place read 11.5 with a spread of 24.4), then PASS on its first run
+(0.2, spread 2.4, 42 % of the place read); the mended check read on
+a picture with the card still standing gives 19.5 and 38.7, over
+both limits. **Not run on it:** the model's other tests (no file of
+the model's source changed), the whole check, the commit's check,
+and every other window demonstration: those go to cloud runners on
+the pushed tip. They are checkpoints, not accepted.
