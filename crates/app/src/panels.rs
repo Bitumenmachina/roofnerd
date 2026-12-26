@@ -2474,6 +2474,7 @@ fn entry_words(doc: &Doc, snap: &Snapshot, field: Entry) -> (String, &'static st
     let hint = match field {
         Entry::Pitch => "Rise in 12, like 8:12",
         Entry::Move => "Out is +, like 1' 6\" or -6 in",
+        Entry::Allowance if snap.selected.as_ref().and_then(|s| s.kind.allowance_by()).is_some_and(|by| by.0.is_none()) => "Dollars each, like 450",
         Entry::Allowance => "Dollars per SF or LF, like 28 or $28.00",
         Entry::UnitCost => "Dollars for what the line is priced in, like 31.50",
         Entry::Quantity => "A figure of the thing, a number, or the two worked together, like face area x 1.10",
@@ -3443,7 +3444,7 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
             press(r, "Assembly", "C", KeyCode::KeyC);
         }
         // Only what can carry an allowance is offered one, in the unit it is priced by.
-        if let Some((_, unit)) = el.kind.priced_by() {
+        if let Some((_, unit)) = el.kind.allowance_by() {
             press(r, &format!("Allowance, $/{unit}"), "B", KeyCode::KeyB);
         }
         if built {
@@ -4345,19 +4346,38 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
     // What it costs, where the eye already is (call 117: a wall's panel led with its
     // area and length, and its cost was under "more below"). Its cost lines added up,
     // with what that is for each SF or LF of it; or its allowance, named as one,
-    // where it has no cost line. The figures are the model's (`view::pricing`).
+    // where it has no cost line or the allowance is what carries it (call 480 point 9).
+    // The figures are the model's (`view::pricing`).
     if let Some(priced) = snap.pricing.as_ref().and_then(|p| p.elements.iter().find(|e| e.path == el.path)) {
-        let cost = priced.detail.as_ref().map(|d| ("Cost", d, priced.detail_rate.as_ref())).or(priced.allowance.as_ref().map(|a| ("Allowance", a, None)));
+        let allowance = priced.allowance.as_ref().map(|a| ("Allowance", a, None));
+        let cost = allowance.filter(|_| priced.allowance_stands()).or(priced.detail.as_ref().map(|d| ("Cost", d, priced.detail_rate.as_ref()))).or(allowance);
+        let each = if el.kind.allowance_by().is_some_and(|by| by.0.is_none()) { "each" } else { "" };
         if let Some((label, d, rate)) = cost {
             p.spawn(Node { margin: UiRect::top(px(8.0)), column_gap: px(12.0), flex_shrink: 0.0, ..default() }).with_children(|r| {
                 match d.value {
-                    Some(x) => stat(r, fonts, label, view::money(x), "", d.status),
+                    Some(x) => stat(r, fonts, label, view::money(x), if label == "Allowance" { each } else { "" }, d.status),
                     None => stat(r, fonts, label, "Unknown".into(), "", Status::Unknown),
                 }
                 if let Some((x, rate)) = rate.and_then(|rate| rate.value.map(|x| (x, rate))) {
                     stat(r, fonts, "All in", view::money(x), rate.unit.trim_start_matches('$'), rate.status);
                 }
             });
+        }
+        // Which carries it, what each comes to and the difference, in the estimate's sentence, and the one control that
+        // switches it (calls 462 and 480 point 9). An allowance alone is said by its figure above; one in no total says why.
+        let over_lines = priced.live + priced.off > 0 || !priced.allowance_stands();
+        if let Some(said) = priced.carry_said().filter(|_| over_lines || priced.not_new.is_some()) {
+            p.spawn(Node { margin: UiRect::top(px(6.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, format!("{}.", theme::capital(&said)), 12.0, Weight::Regular, theme::ink_soft()));
+            if over_lines {
+                use buildos_world::components::Carry;
+                let (label, by) = if priced.allowance_stands() { ("Carry lines", Carry::Lines) } else { ("Carry allowance", Carry::Allowance) };
+                let path = el.path.clone();
+                p.spawn(Node { margin: UiRect::top(px(6.0)), flex_shrink: 0.0, ..default() }).with_children(|r| {
+                    let mut e = button(r, fonts, label, "", false);
+                    e.insert(Named { name: label.into(), scrolls: true });
+                    on_click(&mut e, move |doc| doc.carry_by(&path, by));
+                });
+            }
         }
     }
     // The main button, one at most, chosen by the thing's state (contract 240B1): Measure while its key figure is Assumed or Unknown, Price it when

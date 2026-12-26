@@ -444,6 +444,8 @@ pub struct Doc {
     /// with the next message because one of them no longer is (call 126).
     pub carried: Vec<(String, String, Option<f64>)>,
     pub also: Option<String>,
+    /// What the job's price counted twice, or may have, when it was last read: a step is answered with what it added (call 480 point 6).
+    pub twice: Vec<String>,
     /// On foot inside the model, at eye height.
     pub walk: bool,
     pub show: Show,
@@ -494,6 +496,36 @@ impl Doc {
             self.also = Some(dropped);
         }
         self.carried = view::carried_now(&mut self.job);
+        // What this change put in the price twice, or may have, is said by the step that made it (call 480 point 6).
+        let twice = view::pricing(&mut self.job).counted_twice_said();
+        for said in view::newly_twice(&self.twice, &twice) {
+            let said = format!("{}.", crate::theme::capital(&said));
+            self.also = Some(self.also.take().map_or(said.clone(), |also| format!("{also}\n{said}")));
+        }
+        self.twice = twice;
+    }
+    /// What a thing is carried in the price by, its lines or its allowance (call 462 point 2), answered as the command line
+    /// answers `set <thing> carry lines`: what carries it, the job cost before and after, and the two set against each other.
+    pub fn carry_by(&mut self, path: &str, by: buildos_world::components::Carry) {
+        use buildos_world::{components::Carry, pricelist};
+        let word = if by == Carry::Lines { "lines" } else { "allowance" };
+        self.job.derive();
+        let before = pricelist::job_cost_now(&mut self.job);
+        if let Err(why) = self.job.set(path, "carry", Some(word), Status::Known, "") {
+            crate::tools::cant(self, &format!("carry {word}"), why);
+            return self.touch();
+        }
+        self.job.derive();
+        // Said here in full, so not again as an allowance that is no longer carried.
+        self.carried = view::carried_now(&mut self.job);
+        self.edit(&format!("carry {word}"));
+        let cost = pricelist::job_cost_said(before, pricelist::job_cost_now(&mut self.job));
+        let its = view::pricing(&mut self.job).elements.into_iter().find(|e| e.path == path);
+        let name = its.as_ref().map_or(path.to_string(), |e| e.name.clone());
+        let mut said = vec![format!("{name}: carried by its {word}"), cost];
+        said.extend(its.and_then(|e| e.carry_said()));
+        self.say(Tone::Done, said.iter().map(|s| format!("{}.", crate::theme::capital(s))).collect::<Vec<_>>().join("\n"));
+        self.redraw();
     }
     /// The job has changed under the window (a thing deleted, a step taken back): let
     /// go of whatever the window was holding that is no longer in the job. What is
@@ -915,7 +947,9 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     // What each thing is called, for everything written on screen (`theme::spoken`).
     // The job itself has no name but its path in the file: it is "the job".
     crate::theme::name_these(elements.iter().map(|e| (e.path.clone(), if e.name == e.path && e.kind == Kind::Job { "the job".to_string() } else { e.name.clone() })).collect());
-    s.pricing = Some(view::pricing(&mut doc.job));
+    let pricing = view::pricing(&mut doc.job);
+    doc.twice = pricing.counted_twice_said();
+    s.pricing = Some(pricing);
     s.not_priced_groups = view::not_priced_groups(&mut doc.job);
     s.not_priced_paths = view::not_priced_paths(&mut doc.job);
     s.estimate = Some(view::estimate(&mut doc.job));

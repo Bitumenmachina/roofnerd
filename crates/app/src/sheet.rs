@@ -250,6 +250,24 @@ fn flagged_line(t: &mut ChildSpawnerCommands, fonts: &Fonts, status: Status, sai
     });
 }
 
+/// What is in the price twice, or may be: each in the one sentence every view says it with (call 480 point 6).
+fn twice_lines(t: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot) {
+    for said in snap.pricing.as_ref().map(|p| p.counted_twice_said()).unwrap_or_default() {
+        flagged_line(t, fonts, Status::Unknown, format!("{}.", theme::capital(&said)), Weight::Medium);
+    }
+}
+
+/// The allowances in no total, what comes down or is there already, under the estimate's own heading (call 480 point 2).
+fn allowances_out_lines(t: &mut ChildSpawnerCommands, fonts: &Fonts, est: &view::Estimate) {
+    if est.allowances_out.is_empty() {
+        return;
+    }
+    flagged_line(t, fonts, Status::Unknown, est.allowances_out_said(), Weight::Medium);
+    for (_, _, said) in &est.allowances_out {
+        t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, ..default() }).with_children(|u| long(u, fonts, format!("{}.", theme::capital(said)), 11.5, Weight::Regular, theme::ink_soft()));
+    }
+}
+
 /// The mark column of a row whose figures each carry their own mark: it keeps the columns in line and says nothing twice.
 fn no_mark(p: &mut ChildSpawnerCommands) {
     p.spawn(Node { width: px(MARK_W), flex_shrink: 0.0, ..default() });
@@ -1724,6 +1742,8 @@ fn not_priced(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Sna
                 doc.touch();
             });
         });
+        twice_lines(t, fonts, snap);
+        allowances_out_lines(t, fonts, est);
         unpriced_line(t, fonts, doc, snap);
         item_rows(t, fonts, doc, est, &items, true);
     });
@@ -1736,7 +1756,12 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
     use buildos_world::{Class, Column};
     let Some(est) = &snap.estimate else { return };
     if est.lines.is_empty() && est.allowance_on.is_empty() {
-        nothing(p, fonts, "No line items or allowances in this job.");
+        // An allowance that is in no total is said where nothing else is either (call 480 points 2 and 11).
+        let out: Vec<String> = est.carried_by_lines.iter().chain(est.allowances_out.iter().map(|out| &out.2)).map(|s| format!("{}.", theme::capital(s))).collect();
+        nothing(p, fonts, if out.is_empty() { "No line items or allowances in this job." } else { "Nothing in this job is in the price." });
+        for said in &out {
+            nothing(p, fonts, said);
+        }
         // What is set down and not priced is said here too (call 197, point 10): it is in no line and no total.
         // Where the model names things a rule can price (walls, roofs, rooms), its sentence stands here with "Priced as" (call 374);
         // else what is set down is said as it was.
@@ -1868,13 +1893,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 // A roof priced whole and plane by plane is in the price twice (call 136).
                 // And a room priced by its wall area whose walls carry board (call 146), and an
                 // allowance over another or over lines (call 462).
-                for said in snap.pricing.as_ref().map(|p| p.counted_twice_said()).unwrap_or_default() {
-                    let mut said = said;
-                    if let Some(first) = said.get_mut(0..1) {
-                        first.make_ascii_uppercase();
-                    }
-                    flagged_line(t, fonts, Status::Unknown, format!("{said}."), Weight::Medium);
-                }
+                twice_lines(t, fonts, snap);
                 // What is placed and not priced is named once (call 332, point 7). Two lines named it: the window's own ("2 furnishings
                 // placed, not priced.", `set_down_said`) and the model's ("Nothing is priced on 2 things that could be (2 furnishings) ...",
                 // `view::not_priced_said`). Where the model's line stands it names them, and the window's is not shown above it.
@@ -1917,6 +1936,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 long(u, fonts, format!("and {} more, each marked below", left.len() - 3), 11.5, Weight::Medium, theme::ink_soft());
             });
         }
+        allowances_out_lines(t, fonts, est);
         // What is built and in no line, with "Priced as" and its list: last under the price, so that the list opens below what
         // the price says of itself and not in the middle of it (call 376, P23).
         unpriced_line(t, fonts, doc, snap);

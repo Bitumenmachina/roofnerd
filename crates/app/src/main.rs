@@ -284,6 +284,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
         trade: None,
         before_trade: None,
         also: None,
+        twice: Vec::new(),
         walk: false,
         sun: model::SunStudy::default(),
         tilt_dive: true,
@@ -478,21 +479,14 @@ fn change(doc: &mut Doc, what: &str, change: impl FnOnce(&mut Doc, &str, usize) 
             }
             if !lost.is_empty() {
                 more.push_str(&format!("\nLost with them: the assembly or line items on {}", lost.join(", ")));
-                if let Some(went) = buildos_world::view::went_with_said(&priced_before, &mut doc.job) {
-                    more.push_str(&format!("\n{}", theme::capital(&went)));
-                }
-                // The planes that stay change size when one goes, and what is priced on
-                // them changes with it: a hip made a gable drops a plane's dollars and
-                // the two beside it take nearly all of them back. What went is said
-                // above; here is what the job cost was and is, so the first is not
-                // read as the whole of it.
-                if let Some(said) = buildos_world::view::job_cost_was_and_is_said(&priced_before, &mut doc.job) {
-                    more.push_str(&format!("\n{said}"));
-                }
-            } else if let Some(said) = buildos_world::view::job_cost_moved_said(&priced_before, &mut doc.job) {
-                // Nothing went, and the dollars moved all the same: Steeper took the
-                // price up $6.10 with not a word about it (J25A-13).
-                more.push_str(&format!("\n{said}"));
+            }
+            // What it did to what is priced on the roof, in the command line's words (call 480 point 4): the lines or the
+            // allowance that went with a plane, by its name; the job cost before and after, since the planes that stay change
+            // size and take nearly all of it back, or since Steeper moved it with nothing gone (J25A-13); and a new plane that
+            // nothing is priced on.
+            let went = buildos_world::view::went_with_said(&priced_before, &mut doc.job).is_some();
+            for said in buildos_world::view::roof_changed_said(&priced_before, &report.added, &mut doc.job) {
+                more.push_str(&format!("\n{}", theme::capital(&said)));
             }
             for moved in &report.renumbered {
                 more.push_str(&format!("\n{moved}"));
@@ -501,7 +495,7 @@ fn change(doc: &mut Doc, what: &str, change: impl FnOnce(&mut Doc, &str, usize) 
             doc.pointer = None;
             doc.hover = None;
             doc.edit(what);
-            let tone = if lost.is_empty() && report.renumbered.is_empty() && !unmeasured { Tone::Done } else { Tone::Warned };
+            let tone = if lost.is_empty() && !went && report.renumbered.is_empty() && !unmeasured { Tone::Done } else { Tone::Warned };
             // "9 lines" called a roof's eaves and hips what the estimate calls a cost line
             // (J22A-16, call 91).
             doc.say(tone, format!("{what} on edge {edge} of {roof_path}. The roof is now {}; its eaves, hips, valleys and ridges follow{more}", buildos_world::view::so_many(report.planes, "plane")));
@@ -951,13 +945,6 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                             }
                             Ok(None) => {
                                 doc.job.derive();
-                                doc.edit(match field {
-                                    Entry::Allowance => "Allowance",
-                                    Entry::UnitCost => "Unit cost",
-                                    Entry::Quantity => "Quantity",
-                                    Entry::Rate => "Production rate",
-                                    _ => "Stretch-out",
-                                });
                                 let carried = line.clone();
                                 let of = line.map(|l| format!(" of {l:?}")).unwrap_or_default();
                                 // A price typed as a bare figure is said back as money: "24"
@@ -967,6 +954,9 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                     Ok(x) if !matches!(field, Entry::StretchOut | Entry::Rate | Entry::Quantity) => buildos_world::view::money(x),
                                     _ => typed.to_string(),
                                 };
+                                // An allowance on a thing set down is for each of it (call 480 point 10).
+                                let each = field == Entry::Allowance && doc.job.kind(&sel).and_then(|k| k.allowance_by()).is_some_and(|by| by.0.is_none());
+                                let said = if each { format!("{said} each") } else { said };
                                 // A roof is priced once: the same line on the roof's other
                                 // planes, where it has no price (or no rate) yet, takes what
                                 // was typed here, and it is said. One that has its own is
@@ -993,6 +983,14 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                         doc.job.derive();
                                     }
                                 }
+                                // Told once the roof's other planes have it too: what it puts in the price twice is of them all.
+                                doc.edit(match field {
+                                    Entry::Allowance => "Allowance",
+                                    Entry::UnitCost => "Unit cost",
+                                    Entry::Quantity => "Quantity",
+                                    Entry::Rate => "Production rate",
+                                    _ => "Stretch-out",
+                                });
                                 let also = match (also.len(), all_had_none) {
                                     (0, _) => String::new(),
                                     (1, true) => format!(" The same line on {} had none and takes it too.", buildos_world::view::listed(&also)),
@@ -1004,8 +1002,16 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                 // in no line of the price: said the moment it is typed, with
                                 // what to do, and not only as a figure on the top bar (J24A-9;
                                 // whether it belongs in the price is QUESTIONS.md Q26).
+                                // Over lines, what carries it and the difference (call 462 points 1 and 4).
                                 let bare = field == Entry::Allowance && doc.job.find(&sel).is_some_and(|e| doc.job.world.get::<buildos_world::Cost>(e).is_none_or(|c| c.lines.is_empty()));
-                                let also = if bare { format!("{also} It is carried in the price as an allowance, and noted as one, until every line is priced (Assembly, or Add line item).") } else { also };
+                                let also = match field {
+                                    Entry::Allowance if bare => format!("{also} It is carried in the price as an allowance until its lines carry it."),
+                                    Entry::Allowance => {
+                                        let its = buildos_world::view::pricing(&mut doc.job).elements.into_iter().find(|e| e.path == sel).and_then(|e| e.carry_said());
+                                        format!("{also}{}", its.map(|s| format!("\n{}.", theme::capital(&s))).unwrap_or_default())
+                                    }
+                                    _ => also,
+                                };
                                 let left = followed.map(|m| format!(" {}.", crate::theme::capital(&buildos_world::view::left_material_said(&m)))).unwrap_or_default();
                                 doc.say(Tone::Done, format!("{sel}: {}{of} set to {said}.{also}{left}", if field == Entry::Rate { "production rate".to_string() } else { what.replace('_', " ") }));
                             }
@@ -1256,7 +1262,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                 Some(sel) => {
                     let kind = doc.job.kind(&sel);
                     let lines: Vec<(String, bool)> = doc.job.find(&sel).and_then(|e| doc.job.world.get::<buildos_world::Cost>(e)).map(|c| c.lines.iter().map(|l| (l.description.clone(), l.unit_cost.value.is_some())).collect()).unwrap_or_default();
-                    match (field, kind.and_then(|k| k.priced_by())) {
+                    match (field, kind.and_then(|k| k.allowance_by())) {
                         (Entry::Allowance, None) => Err(format!("a {} has no area or length an allowance could be a rate on", kind.map(|k| theme::kind_name(k).to_lowercase()).unwrap_or_default())),
                         (Entry::Allowance, Some(_)) => Ok(None),
                         _ if lines.is_empty() => Err(format!("{sel} has no line item to price. Give it an assembly first.")),
