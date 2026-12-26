@@ -46,6 +46,17 @@ on a wall of which $432.00 is priced.
    figure "in no total" (allowancew2 09): it says the sum it has and
    what it leaves out, as point 4.
 
+7. **What lines carry, in all** (contract 464M2, on the branch): the
+   estimate window lists the things carried by their lines from
+   `carried_by_lines` (`crates/app/src/sheet.rs`, the empty estimate)
+   without the one line that ends the list at the command line and in
+   the workbook ("carried by lines, in all: ..."). It shows the
+   model's `Estimate::carried_rows`, the line with them. And where
+   three places count what is not priced three ways (shinglew 04: the
+   message "14 not priced", the price "12 lines not priced", the recap
+   10 material and 2 labor), point 1's one count is the one in the
+   message too.
+
 **Files:** `crates/world/src/view.rs` (one function, if needed),
 `crates/app/src/clusters.rs` (the price's cluster), `sheet.rs` (Open
 items, the recap's headings), `panels.rs` (a thing's Cost row), tests,
