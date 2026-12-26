@@ -24270,3 +24270,102 @@ difference on top of the tip (490E2).
 
 **Contract 499Y** (what a copy carries, call 499) is written and held
 for 499C.
+
+## Call 501: six more joined, four of them the judges' findings mended (2026-12-26)
+
+Six differences were handed back within two hours of call 499 and are
+joined on 1efa3d09: a yard's sheet, the second part (469Y2b); a run's
+fitting and its size (496T); mounting heights (499M); the plumber's
+and the architect's page, a type by its name (499P); a roof and its
+walls (499R); the homeowner's page and the recap's allowances (499O).
+Each was read for what it takes away. Every assertion taken out is
+replaced by the same assertion in the words or figure its contract
+changed; none is dropped. Three files clashed and were joined keeping
+both sides: the command line's usage line (496T's `size`, 499P's
+`--system` on a page), `demos/yard.md`, `demos/page.md` (499P's
+section and 499O's).
+
+**Ruled, on what the builders asked.**
+
+- *469Y2b, the cent.* At four places the sample's studs are $7.9828
+  and their ten lines come to $3,105.32 against the yard's rows'
+  $3,105.30. Two cents on ten lines is accepted. To be exact a line
+  would hold an amount apart from its price, which changes what a
+  line is; not now. Owed: the reply says both sums where they differ.
+- *469Y2b, a header's sticks.* The model holds cuts, not sticks, so
+  the sheet says "52 cuts from 8 ft, the longest 5'-3"" and gives no
+  count of sticks. Right: a count would be made up.
+- *499M, a height nobody gave.* The contract's rule reaches every
+  thing set down with no height, not only what hangs: a heater set on
+  the floor with no height typed is at 0 ft Assumed, where it read
+  Known. That is the rule (flag, never fabricate), and
+  `call490d1b`'s expectation moves with it. "48 in AFF" with no top
+  or center is refused with the two ways to write it: no survey
+  settles which the trade means for every device.
+- *499P, a fixture on every system it is piped to.* Right for the
+  page. On bid requests by system it would let two bids each price
+  the fixture. Ruled: it is listed on each, and its row to price is
+  on one request only, the first of its systems in the job's own
+  order, the others naming that request. Owed, a small contract.
+- *499P, the sample's conduit elbow priced under division 15.* It is
+  the sample's mistake and goes with the sample's one move; the
+  plumber's page leaves it off and says there is one.
+- *499R, a roof and a level sharing a name.* Left, rightly: the saved
+  job lists a parent's children by name, and two of one name cannot
+  both be written. A change of the file; not now.
+- *499R, where the overhang is kept.* It is read from the outline's
+  source. A field of its own is a change of the file and goes with
+  the roof's height at the plate (call 499), in the sample's move.
+- *499O, the builder's name.* The job has no field for it. Owed with
+  the same change of the file.
+
+**Expectations moved**, each listed before and after in its
+hand-back's notes and each inside its contract's points: 469Y2b
+(`call410` family: $7.98 to $7.9828 and the sources' words;
+quantities on the yard's sheet to two places in `samplejob`,
+`export`, `call411`, `call411d`; `yard.py` y30 within half a
+hundredth a row); 496T (`teeoffw` only); 499M (`call490d1b`, above);
+499P (`page`, `firm`, `yard`: a run's and a fixture's words); 499R
+(`call180` "6 ft past" to "5 ft 9 in past", from the wall's face;
+`roofmeets` the sides named); 499O ("30 items not priced yet" to "30
+more to check; no cost is tied to them"; the words of carrying in
+`call464m2`, `call462a`, `carry`; `allowancew2.sh` one line, a window
+demonstration not yet run).
+
+**The port map**: ten public items as ours, each with what was
+searched in BIMCraft (`delete` at `commands.rs:13011`, `modify` at
+`11333`, `roof_footprint` at `9621` are its nearest).
+
+**Not right, found by the builders, owed:** a size typed twice at two
+certainties makes two types (496T); the window's message does not say
+"too tall", only the height's source does (499M); the window still
+counts an allowance with no figure (499O); a line left out is still
+named by its tag (499O); the window's Roof tool does not name the
+sides with no wall (499R); a yard's quote on a line with no material
+is still refused (call 389).
+
+**One more expectation moved, by the lead.** `demos/namesout.sh` n4
+asked that the supplier's Note for Gypsum board say `its outline
+counts on 4 walls`. Call 482 point 6, built by 469Y2b, takes the
+builder's working notes off the yard's sheet, and that sentence is
+one. n4 now asks that no Note of the sheet says "counts on", that
+Gypsum board's still says its waste, and, as before, that none lists
+walls and none is 200 characters long. The builder's own search for
+the old words missed it; the join's run found it.
+
+**Run on the six joined** (the side copy, 1efa3d09 and the six):
+the build; the port map (622 public items); every test of the model,
+of the command line (`call409` among them), of the files and the
+window's own, all passing; twenty-seven command-line demonstrations
+(yard, unitprice, figuresaid, riding, vif, samplejob, shingle,
+linesure, lists, bids, roofmeets, carry, database, mends1, pricelist,
+printing, page, mounting, teeoff, export, copyback, gable, trim,
+namesout, casedopening, doorhand, firm), all passing after n4's
+move. **Not run on it:** the whole check, the commit's check, any
+window demonstration (`teeoffw` and `allowancew2` have expectations
+moved and are owed a run). They are checkpoints, not accepted.
+
+Contract 501F (the bid request a subcontractor is sent: a fixture
+priced on one request, no working notes, quantities as a trade writes
+them, a Ref that survives a spreadsheet, a roof row's pitch) is
+written and issued when 499B is in.

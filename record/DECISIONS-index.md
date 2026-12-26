@@ -532,3 +532,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 24033 | Call 498: out of the window and into it, everything the command line has (2026-12-26) |
 | 24066 | Call 499: three judgments read and ruled; two window checks mended; the ceiling light ported (2026-12-26) |
 | 24182 | Call 500: three more joined; the name in a string; the whole check runs each program's own tests (2026-12-26) |
+| 24274 | Call 501: six more joined, four of them the judges' findings mended (2026-12-26) |
