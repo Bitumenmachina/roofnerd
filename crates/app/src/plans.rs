@@ -232,8 +232,10 @@ pub fn folder_of(job: &Path) -> PathBuf {
 /// Start reading the page of each drawing that has not been read, and take in each page
 /// that has arrived.
 pub fn read(mut doc: ResMut<Doc>, mut plans: ResMut<Plans>, mut images: ResMut<Assets<Image>>, mut seen: Local<u64>) {
-    // A drawn plan's walls are looked for once Face is chosen, and not before (contract 452C).
-    if doc.draw.face_choice == Some(true) && doc.draw.tool == Some(crate::tools::Tool::Wall) || !plans.looking.is_empty() {
+    // A drawn plan's walls are looked for once the Wall tool is taken up, which opens on Face (call 487), and not before; with
+    // Centerline chosen they are not needed.
+    let wall = doc.draw.tool == Some(crate::tools::Tool::Wall) || matches!(doc.entry, Some((crate::model::Entry::Settings(crate::tools::Tool::Wall), _)));
+    if doc.draw.face_choice != Some(false) && wall || !plans.looking.is_empty() {
         let doc = doc.bypass_change_detection();
         let all = laid(&mut doc.job);
         plans.bypass_change_detection().look_for_walls(&doc.path, &all);
@@ -666,6 +668,33 @@ pub fn run_on_to_the_walls(lines: &mut [[P2; 2]], walls: &[([P2; 2], f64)]) {
     }
 }
 
+/// The ends of a line of walls that were clicked past the middle of a wall that stands, on its far face say, brought back to
+/// its middle: a partition clicked from a plan's outside line to the other stops in the walls and does not stand through
+/// them (call 487).
+pub fn stop_in_the_walls(lines: &mut [[P2; 2]], walls: &[([P2; 2], f64)]) {
+    let last = lines.len().saturating_sub(1);
+    for (i, end) in [(0, 0), (last, 1)] {
+        let Some(line) = lines.get(i).copied() else { return };
+        let (e, d) = (line[end], unit(line[1 - end], line[end]));
+        let past = walls
+            .iter()
+            .filter_map(|(o, thick)| {
+                let v = unit(o[0], o[1]);
+                let s = cross(d, v);
+                if s.abs() < NOT_PARALLEL {
+                    return None;
+                }
+                let back = -cross(sub(o[0], e), v) / s;
+                let along = dot(sub([e[0] - d[0] * back, e[1] - d[1] * back], o[0]), v);
+                (back > 1.0e-6 && back <= thick / 2.0 / s.abs() + MEETS_FT && along >= -thick / 2.0 && along <= len(sub(o[1], o[0])) + thick / 2.0).then_some(back)
+            })
+            .max_by(f64::total_cmp);
+        if let Some(back) = past.filter(|back| *back < len(sub(line[1], line[0]))) {
+            lines[i][end] = [e[0] - d[0] * back, e[1] - d[1] * back];
+        }
+    }
+}
+
 /// Whether a click lies on a face of the sheet.
 pub fn on_a_face(faces: &[SheetFace], p: P2) -> bool {
     faces.iter().any(|f| f.distance(p) <= ON_FACE_FT)
@@ -757,8 +786,8 @@ pub const TEE_REACH_FT: f64 = 0.6;
 /// Where the end of a stretch on face `f`, at `p`, meets another face that crosses it: the crossing of
 /// `f`'s line with the nearest face that is not parallel to it (nor its own pair), if that crossing lies on
 /// that face and within `TEE_REACH_FT` of `p`.
-fn tee(faces: &[SheetFace], f: usize, p: P2) -> Option<P2> {
-    let own = &faces[f];
+fn tee(faces: &[SheetFace], f: usize, own: SheetFace, p: P2) -> Option<P2> {
+    let own = &own;
     let mut best: Option<(f64, P2)> = None;
     for (g, other) in faces.iter().enumerate() {
         if g == f || own.pair.is_some_and(|(j, _)| j == g) {
@@ -792,6 +821,8 @@ pub enum Seen {
     /// The stretch is on one face. `room`: which side the room is on, as seen running along the
     /// stretch (Some(true): to its left); None where the sheet cannot tell.
     Face { room: Option<bool> },
+    /// No face is near, and the line clicked is itself the face the wall is laid by (call 487).
+    Line,
     /// The stretch is on a face and the sheet shows the wall's other face too, this far apart in feet.
     Both { gap: f64 },
     /// No face is near: the stretch stays where the hand put it.
@@ -813,7 +844,14 @@ pub struct ByFace {
 /// side away from the room (to the other side with `flip`), or, where both faces of a wall are shown,
 /// to between them. A stretch with no face under it is as clicked. One line of stretches carried the
 /// same way is carried out together, so that each corner is where the two walls' faces meet.
+#[cfg(test)]
 pub fn by_face(clicks: &[P2], closed: bool, faces: &[SheetFace], thickness: f64, flip: bool) -> ByFace {
+    by_face_or_line(clicks, closed, faces, thickness, flip, None)
+}
+
+/// The same, and with `body_left` a stretch with no face under it is laid by the line clicked, as its face (call 487): the
+/// wall's body to the left of the way it runs, or to its right (to the other side with `flip`).
+pub fn by_face_or_line(clicks: &[P2], closed: bool, faces: &[SheetFace], thickness: f64, flip: bool, body_left: Option<bool>) -> ByFace {
     let n = clicks.len();
     if n < 2 {
         return ByFace { lines: Vec::new(), seen: Vec::new(), body_left: Vec::new() };
@@ -821,7 +859,17 @@ pub fn by_face(clicks: &[P2], closed: bool, faces: &[SheetFace], thickness: f64,
     let closed = closed && n >= 3;
     let stretches = if closed { n } else { n.saturating_sub(1) };
     let at = |i: usize| clicks[i % n];
-    let on: Vec<Option<usize>> = (0..stretches).map(|i| face_of_stretch(faces, at(i), at(i + 1))).collect();
+    let mut on: Vec<Option<usize>> = (0..stretches).map(|i| face_of_stretch(faces, at(i), at(i + 1))).collect();
+    // The line clicked, where it is the face, is one more face beside the sheet's, its body on the side said.
+    let shown = faces.len();
+    let mut faces = faces.to_vec();
+    if let Some(left) = body_left {
+        for (i, found) in on.iter_mut().enumerate().filter(|(_, f)| f.is_none()) {
+            faces.push(SheetFace { line: [at(i), at(i + 1)], room: Some(!left), pair: None });
+            *found = Some(faces.len() - 1);
+        }
+    }
+    let faces = &faces[..];
     // Where each stretch starts and ends: carried onto its face's line, and at a corner where the face
     // before and the face after cross near the click.
     let mut start: Vec<P2> = (0..stretches).map(|i| on[i].map_or(at(i), |f| faces[f].onto(at(i)))).collect();
@@ -860,12 +908,12 @@ pub fn by_face(clicks: &[P2], closed: bool, faces: &[SheetFace], thickness: f64,
     // The free ends of a line of clicks that run to a wall the scan stops short of are carried to it.
     if !closed {
         if let Some(f) = on[0] {
-            if let Some(x) = tee(faces, f, start[0]) {
+            if let Some(x) = tee(&faces[..shown], f, faces[f].clone(), start[0]) {
                 start[0] = x;
             }
         }
         if let Some(f) = on[stretches - 1] {
-            if let Some(x) = tee(faces, f, end[stretches - 1]) {
+            if let Some(x) = tee(&faces[..shown], f, faces[f].clone(), end[stretches - 1]) {
                 end[stretches - 1] = x;
             }
         }
@@ -898,7 +946,7 @@ pub fn by_face(clicks: &[P2], closed: bool, faces: &[SheetFace], thickness: f64,
             // The body is on the side away from the room; where the sheet cannot tell, to the right of the
             // way the stretch runs (outward of a ring clicked counter-clockwise).
             let left = !room_left.unwrap_or(true) != flip;
-            seen.push(Seen::Face { room: room_left });
+            seen.push(if f < shown { Seen::Face { room: room_left } } else { Seen::Line });
             carry.push((thickness / 2.0, left));
             body_left.push(Some(left));
         }

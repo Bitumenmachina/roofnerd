@@ -263,6 +263,12 @@ pub struct OnFace {
     pub side: Option<Side>,
 }
 
+/// The face a wall was typed by, as the wall keeps it (call 466 point 2): which face, and the side of the wall's center line it
+/// is on, away from the side the wall's body lies on (`body_left`), walking the points in their order.
+pub fn typed_face(face: Face, body_left: bool, how: Entered) -> building::TypedFace {
+    building::TypedFace { face: how.val(format!("{} face", face.said()), ""), side: if body_left { "right" } else { "left" }.to_string() }
+}
+
 /// A wall as it was laid: its path, its name, how long its center line is in feet and, where its points were on a face,
 /// which face and how long the wall is on it.
 #[derive(Clone, Debug, PartialEq)]
@@ -320,7 +326,7 @@ pub fn walls_laid(job: &mut Job, storey: &str, type_path: &str, points: &[P2], c
                 (false, None) => return Err("an open run needs its side: --side left or --side right, the side of the points the walls are on, walking them in order".into()),
             };
             // The face it was typed by, kept with the wall (call 466 point 2): on the side of its center line away from it.
-            held = Some(building::TypedFace { face: how.val(format!("{} face", face.said()), ""), side: if left { "right" } else { "left" }.to_string() });
+            held = Some(typed_face(face, left, how));
             let thickness = job.find(type_path).and_then(|e| job.world.get::<WallType>(e)).map(|t| t.thickness.clone()).ok_or_else(|| format!("{type_path} is not a wall's type"))?;
             let thick = thickness.feet().ok_or_else(|| format!("{type_path} has no thickness: a wall is laid by its face once its type has one"))?;
             pts = crate::editing::carry::centers_of_face(&pts, thick, left, closed)?.into_iter().map(|p| p.map(crate::editing::stretch::tidy)).collect();

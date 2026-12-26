@@ -195,6 +195,7 @@ pub fn shown(row: &view::Row) -> String {
         // (call 119).
         Some(x) if row.unit == "ft" => buildos_world::units::feet_as_ft_in(x, 16),
         Some(x) => amount(Some(x), if row.unit == "EA" { 0 } else { 2 }, &row.unit),
+        None if row.label == "edge" => edge_said(&row.text).to_string(),
         None => places(&theme::trade(&row.text)),
     }
 }
@@ -2204,7 +2205,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
         if doc.draw.tool == Some(Tool::Cabinets) || matches!(doc.entry, Some((Entry::Cabinets, _))) {
             cabinets_card(p, fonts, snap, doc);
         }
-        let faced = doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. })) && crate::tools::run_stands_any(snap, run));
+        let faced = doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. } | crate::plans::Seen::Line)) && crate::tools::run_stands_any(snap, run));
         // The card's "Priced as" list, over the card (call 378).
         if let Some(tool) = in_hand.filter(|t| t.priced_on_card() && doc.draw.pricing_open) {
             priced_card_list(p, fonts, snap, tool);
@@ -2219,7 +2220,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                     let Some(tool) = typing.or(doc.draw.tool) else {
                         // The walls last laid by a scan's face can still be turned to the other side with the tool put
                         // down, while they stand as they were laid (call 193, D).
-                        if doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. })) && crate::tools::run_stands_any(snap, run)) {
+                        if doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. } | crate::plans::Seen::Line)) && crate::tools::run_stands_any(snap, run)) {
                             strip.spawn((text(fonts, "The walls just laid by Face", 12.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
                             on_click(&mut button(strip, fonts, "Other side", "", false), |doc| crate::tools::other_side(doc));
                         }
@@ -2245,19 +2246,22 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                             doc.open_form(Entry::Settings(tool), values, i);
                         });
                     }
-                    // How a wall is set to the line clicked (call 190): by its center, or by its face. Over a
-                    // scan's sheet it is on Face to begin with; anywhere else on Centerline. After walls were
-                    // laid by a scan's face, "Other side" lays them on the other.
+                    // How a wall is set to the line clicked (call 190): by its face to begin with, and by its center
+                    // where it is drawn inside a closed outline (call 487); which side the face is on is said. After
+                    // walls were laid by a face, "Other side" lays them on the other.
                     if tool == Tool::Wall {
-                        let over_a_scan = snap.drawings.iter().any(|l| Some(&l.storey) == doc.show.storey.as_ref() && crate::plans::is_scan(l));
-                        let by_face = doc.draw.face_choice.unwrap_or(over_a_scan);
+                        let ahead = doc.draw.ahead.as_ref();
+                        let by_face = doc.draw.face_choice.unwrap_or_else(|| ahead.is_none_or(|a| a.by_face));
                         strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
                             c.spawn((text(fonts, "Set by", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
                             c.spawn(Node { column_gap: px(4.0), ..default() }).with_children(|b| {
                                 on_click(&mut button(b, fonts, "Centerline", "", !by_face), |doc| crate::tools::set_by(doc, false));
                                 on_click(&mut button(b, fonts, "Face", "", by_face), |doc| crate::tools::set_by(doc, true));
-                                if doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. }))) {
+                                if doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. } | crate::plans::Seen::Line))) {
                                     on_click(&mut button(b, fonts, "Other side", "", false), |doc| crate::tools::other_side(doc));
+                                }
+                                if let Some(side) = ahead.and_then(|a| a.side.clone()).filter(|_| by_face) {
+                                    b.spawn((text(fonts, side, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Node { align_self: AlignSelf::Center, ..default() }, Pickable::IGNORE));
                                 }
                             });
                         });
@@ -3304,6 +3308,15 @@ pub fn gable_stat<'a>(snap: &'a Snapshot, el: &view::ElementRows) -> Option<(Str
     })
 }
 
+/// A floor's edge as a builder says it: the model's "center lines" is the Wall tool's one word.
+pub(crate) fn edge_said(line: &str) -> &str {
+    if line == buildos_world::building::CENTER_LINES {
+        "centerline"
+    } else {
+        line
+    }
+}
+
 pub fn stat(p: &mut ChildSpawnerCommands, fonts: &Fonts, label: &str, value: String, unit: &str, status: Status) {
     p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_grow: 1.0, flex_basis: px(0.0), ..default() }).with_children(|s| {
         s.spawn(text(fonts, label, 11.0, Weight::Medium, theme::ink_soft()));
@@ -4346,6 +4359,10 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             if let Some((value, unit, status)) = gable_stat(snap, el) {
                 stat(r, fonts, "Gable", value, unit, status);
             }
+            // The line of its walls a floor is measured to (calls 476 and 487), in the word the Wall tool has for it (call 465).
+            if let (Kind::Floor, Some(row)) = (el.kind, find("edge")) {
+                stat(r, fonts, "Edge", edge_said(&row.text).to_string(), "", row.status);
+            }
             if el.kind.is_area() {
                 match find("pitch") {
                     Some(row) => stat(r, fonts, "Pitch", theme::trade(&row.text), "", row.status),
@@ -4673,8 +4690,10 @@ pub fn write_pointer(doc: Res<Doc>, mut out: Query<&mut Text, With<PointerText>>
     let Ok(mut text) = out.single_mut() else { return };
     // With a tool in hand, what the next pick would snap to is said beside where it is.
     let snapped = doc.draw.found.as_ref().map(|f| f.kind.name()).filter(|n| !n.is_empty()).map(|n| format!("     {n}")).unwrap_or_default();
+    // The wall being drawn, as long as the line the person is on (call 487).
+    let long = doc.draw.ahead.as_ref().filter(|_| doc.draw.tool == Some(crate::tools::Tool::Wall) && doc.draw.found.is_some()).and_then(|a| a.length).map(|l| format!("{}     ", units::feet_as_ft_in(l, 16))).unwrap_or_default();
     let s = match doc.pointer {
-        Some(p) => format!("{}     {}     {}{snapped}", compass(p[0], 0), compass(p[1], 1), compass(p[2], 2)),
+        Some(p) => format!("{long}{}     {}     {}{snapped}", compass(p[0], 0), compass(p[1], 1), compass(p[2], 2)),
         None => String::new(),
     };
     // Through the one place every word on screen is said, as all other text is.

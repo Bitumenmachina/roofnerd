@@ -68,6 +68,7 @@ on "Priced as"; park
 shot; keep_map 02                         # the list: the assemblies that go on a wall, their counts, and Not priced
 on "Priced as $LAP"; park
 keep_map 02p                              # the card after the pick
+on "Centerline"; sleep 3                 # the figures here are on the walls' center lines (call 487)
 at -30 10                                 # wall 1: 20 ft east
 len $(plan_px -10 10) "20 ft"
 park; shot                                # wall 1 drawn: the window says what it is priced as (taken before Esc says something else)
@@ -149,6 +150,7 @@ on "Plan"; sleep 8; park
 tool "Wall" "6 in, 9 ft"
 park; keep_map 06b
 shot                                      # opened/01 a job opened, the card not touched: it reads what its 6 in type is priced as
+on "Centerline"; sleep 3                 # the figures here are on the walls' center lines (call 487)
 at -30 7.5                                # between walls 1 and 2: clear of what is said at the lower left
 len $(plan_px -10 7.5) "20 ft"
 esc; park

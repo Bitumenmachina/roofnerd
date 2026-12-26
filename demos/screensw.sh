@@ -128,6 +128,7 @@ draw() {
   xdotool key t; drawn_for 3 4
   on "Add level"; sleep 2; typed "Ground, 0 ft, 9 ft"
   tool "Wall" "6 in, 9 ft"
+  on "Centerline"; sleep 3                 # the figures here are on the walls' center lines (call 487)
   at -15.05 -9.03; len $(plan_px 7.52 -9.4) "24 ft"; esc; esc
   tool "Door" "3 ft, 7 ft, 0 ft"; at -9.03 -9.03; esc
   park; sleep 3

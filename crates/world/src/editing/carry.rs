@@ -118,7 +118,7 @@ pub(crate) fn centers_of_face(points: &[[f64; 2]], thickness: f64, left: bool, c
 
 /// Whether the outside of a closed run is to the left of the way it was typed (it is, where it runs clockwise). Refused
 /// where the run has no outside: fewer than three corners, one that crosses itself, or one that encloses nothing.
-pub(crate) fn outside_is_left(ring: &[[f64; 2]]) -> Result<bool, String> {
+pub fn outside_is_left(ring: &[[f64; 2]]) -> Result<bool, String> {
     let n = ring.len();
     if n < 3 {
         return Err("a closed run has at least 3 corners".into());

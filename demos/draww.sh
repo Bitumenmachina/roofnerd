@@ -46,6 +46,7 @@ xdotool key t; drawn_for 3 4
 shot                                    # 01 the empty job on plan: nothing to draw on yet
 on "Add level"; sleep 2; typed "Ground, 0 ft, 9 ft"   # Add level
 tool "Wall" "6 in, 9 ft" yes            # 02 Wall: what it draws with, being typed
+on "Centerline"; sleep 3                 # the figures here are on the walls' center lines (call 487)
 at -15.05 -9.03                           # the first corner
 len \$(plan_px 7.52 -9.4) "24 ft" yes                 # 03 east: a length being typed
 len \$(plan_px 9.18 6.02) "16 ft"                     # north

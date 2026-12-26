@@ -146,20 +146,20 @@ got = {
     "hips": (len(of("Hip")), total("Hip", "true_length")),
     "eaves": total("Eave", "true_length"),
 }
-# 2 x (41.25 + 23.9167); 1,042.6672 less 21 + 12 + 12; 41.75 x 24.4167 (the slab, to the walls' outside faces: contract 452C); 40.75 x 23.4167;
-# The roof (call 487 point 2) goes 1 ft past the walls' outside faces, 41.75 by 24.4167, on every side: 43.75 by 26.4167. 1,155.73 x
-# the square root of 1.25; 43.75 - 26.4167; 4 x 13.2083 x 1.5; 2 x (43.75 + 26.4167). (Where the walls are laid with their outside
-# faces 41.25 by 23.9167, contract 452C5, it is 43.25 by 25.9167: 1,253.20; 17.33; 77.75; 138.33.)
+# The corners clicked and the lengths typed are the outside of the house (call 487; demos/firstw.md has each figure by hand). Center lines
+# 2 x (40.75 + 23.4167); 8 x that less 21 + 12 + 12; 41.25 x 23.9167 (the slab, to the outside faces); 40.25 x 22.9167;
+# The roof (call 487 point 2) goes 1 ft past the walls' outside faces on every side, 43.25 by 25.9167: 1,120.90 x the square root
+# of 1.25; 43.25 - 25.9167; 4 x 12.9583 x 1.5; 2 x (43.25 + 25.9167).
 want = {
-    "walls": (4, 130.3334),
-    "wall face, net": 997.67,
+    "walls": (4, 128.3334),
+    "wall face, net": 981.67,
     "doors, windows": (1, 2),
-    "floor": (1, 1019.4),
-    "rooms": {"House": 954.23},
-    "roof planes": (4, 1292.14),
+    "floor": (1, 986.56),
+    "rooms": {"House": 922.4},
+    "roof planes": (4, 1253.2),
     "ridge": 17.33,
-    "hips": (4, 79.25),
-    "eaves": 140.33,
+    "hips": (4, 77.75),
+    "eaves": 138.33,
 }
 for k in want:
     print("    %-16s %s" % (k, got[k]))
@@ -170,6 +170,15 @@ for e in of("Wall"):
     line = e["attributes"]["pl::wall"]["line"]
     if line["status"] != "Assumed" or line["source"] != source:
         print("FAIL: a traced wall is not flagged as traced from the drawing:", e["path"], line); sys.exit(1)
+# Each wall holds the face it was drawn by, and the four outside faces are the plan's 41' 3" by 23' 11".
+faces = [(e["attributes"]["pl::wall"].get("face") or {}) for e in of("Wall")]
+if any(f.get("face", {}).get("value") != "outside face" for f in faces):
+    print("FAIL: a wall does not hold the outside face it was drawn by:", faces); sys.exit(1)
+pts = [p for e in of("Wall") for p in e["attributes"]["pl::wall"]["line"]["value"]]
+size = [round(max(p[i] for p in pts) - min(p[i] for p in pts) + 0.5, 3) for i in (0, 1)]
+if abs(size[0] - 41.25) > 0.002 or abs(size[1] - 23.9167) > 0.002:
+    print("FAIL: the house is not the plan's 41.25 by 23.9167 ft outside:", size); sys.exit(1)
+print("    outside face to outside face, %s by %s ft: the plan's own" % tuple(size))
 for e in of("Wall") + of("Floor") + of("Room") + of("RoofPlane"):
     for name, d in e["attributes"]["pl::measure"].items():
         if d["value"] is not None and d["status"] == "Known" and name in ("plan_length", "plan_area", "floor_area", "face_area", "net_area", "surface_area"):

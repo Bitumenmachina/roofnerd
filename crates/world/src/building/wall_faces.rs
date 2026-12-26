@@ -571,6 +571,8 @@ fn to_the_outside(sides: &[(crate::skeleton::P2, f64)]) -> Vec<crate::skeleton::
 pub struct Enclosed {
     pub pieces: Vec<Vec<P2>>,
     pub courtyards: Vec<Vec<P2>>,
+    /// Half the thickness of the thickest of the walls that close them, in feet.
+    pub half: f64,
 }
 
 impl Enclosed {
@@ -587,6 +589,24 @@ impl Enclosed {
         };
         // In more pieces than courtyards: a shed standing in a courtyard is indoors again.
         self.pieces.iter().filter(|r| within(r)).count() > self.courtyards.iter().filter(|r| within(r)).count()
+    }
+
+    /// Whether a place is indoors or on one of the walls round it, to that wall's outside face.
+    pub fn holds(&self, p: P2) -> bool {
+        self.indoors(p) || self.on_its_walls(p)
+    }
+
+    fn on_its_walls(&self, p: P2) -> bool {
+        let reach = self.half + crate::check::FIT_TOLERANCE_FT;
+        self.pieces.iter().chain(&self.courtyards).any(|r| (0..r.len()).any(|i| geom::point_to_segment(p, r[i], r[(i + 1) % r.len()]) <= reach))
+    }
+
+    /// Whether a wall from `a` to `b` is inside the house (calls 475 and 487): it starts and ends on or inside the outside
+    /// walls, and between them it runs indoors. One along an outside wall, or from wing to wing outside, is not.
+    pub fn wall_is_inside(&self, a: P2, b: P2) -> bool {
+        let at = |t: f64| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        let between = || (1..16).map(|i| at(f64::from(i) / 16.0));
+        self.holds(a) && self.holds(b) && between().all(|p| self.holds(p)) && between().any(|p| self.indoors(p) && !self.on_its_walls(p))
     }
 }
 
@@ -624,7 +644,8 @@ pub(super) fn enclosed_of(placed: &[walls::PlanWall], bounding: &[usize], rooms_
     let inside_of = |a: usize| (0..outlines.len()).filter(|&b| b != a && outlines[a].iter().all(|q| rooms::contains(&outlines[b], *q))).count();
     let depth: Vec<usize> = (0..outlines.len()).map(inside_of).collect();
     let ring = |f: &Vec<V>| -> Vec<P2> { f.iter().map(|p| [p.0, p.1]).collect() };
-    let mut out = Enclosed { pieces: Vec::new(), courtyards: Vec::new() };
+    let half = bounding.iter().map(|&i| (placed[i].ext - placed[i].int).abs() / 2.0).fold(0.0, f64::max);
+    let mut out = Enclosed { pieces: Vec::new(), courtyards: Vec::new(), half };
     for (i, f) in outlines.iter().enumerate() {
         // A loop standing free inside a piece with no room in it is a courtyard, as the
         // floor's outline takes it; what stands free inside a courtyard is a piece again.

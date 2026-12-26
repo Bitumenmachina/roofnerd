@@ -133,6 +133,7 @@ xdotool key F2; drawn_for 3 4
 cp "$JOB" "$T/a-all.json"
 shot; keep_map 05                          # 05 the last pick: the sentence and its control are gone
 tool "Wall" "6 in, 9 ft"
+on "Centerline"; sleep 3                 # the figures here are on the walls' center lines (call 487)
 at 34 3; sleep 3                           # on the plan, east of the cottage: feet east and north of the job's zero
 at 34 14; sleep 5; park
 keep_said 06

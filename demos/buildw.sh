@@ -100,11 +100,12 @@ echo "  12 pictures saved to $OUT (model and sheet, after each of 6 steps)"
 echo
 echo "== What the session left in the saved job =="
 "$P" check "$J"
-# Walls: 30 + 20 + 30 + 20 round the house and the 20 ft partition, 120 LF. The floor, a
-# slab to the walls' outside faces (contract 452C), 30.5 by 20.5: 625.25 SF. The rooms inside the walls' faces: 11.5 by 19.5 is
-# 224.25 SF and 17.5 by 19.5 is 341.25 SF. The roof, 6:12 on every side of 30 by 20 with
-# its eaves 8 ft up and 1 ft out from the walls' outside faces (call 487: 32.5 by 22.5 on plan): a 10 LF ridge, four 16.875 LF
-# hips, 110 LF of eaves, and 731.25 SF on plan times the square root of 1.25: 817.56 SF (670.82, 60 and 100 before the overhang). All of it traced, so all of it Assumed.
+# The outline traced is the outside of the house (call 487): center lines 29.5 + 19.5 + 29.5 + 19.5 = 98 LF, and the partition,
+# by its center line 12 ft east, from the middle of one wall to the middle of the other, 19.5: 117.5 LF. The floor, a slab to the
+# walls' outside faces (contract 452C), 30 by 20: 600 SF. The rooms inside the walls' faces: 0.5 to 11.75 by 0.5 to 19.5 is
+# 11.25 x 19 = 213.75 SF and 12.25 to 29.5 is 17.25 x 19 = 327.75 SF. The roof, 6:12 on every side with its eaves 8 ft up and
+# 1 ft out from the walls' outside faces (call 487 point 2), is 32 by 22 on plan: a 10 LF ridge, four hips of 11 x 1.5 = 16.5 LF,
+# 108 LF of eaves, and 704 SF on plan times the square root of 1.25: 787.10 SF. All of it traced, so all of it Assumed.
 python3 - "$J" <<'PY'
 import sys, json
 data = json.load(open(sys.argv[1]))["data"]
@@ -125,13 +126,13 @@ got = {
     "eaves": total("Eave", "true_length"),
 }
 want = {
-    "walls": (5, 120.0),
-    "floor": (1, 625.25),
-    "rooms": {"West room": 224.25, "East room": 341.25},
-    "roof planes": (4, 817.56),
+    "walls": (5, 117.5),
+    "floor": (1, 600.0),
+    "rooms": {"West room": 213.75, "East room": 327.75},
+    "roof planes": (4, 787.1),
     "ridge": 10.0,
-    "hips": (4, 67.5),
-    "eaves": 110.0,
+    "hips": (4, 66.0),
+    "eaves": 108.0,
 }
 for k in want:
     print("    %-12s %s" % (k, got[k]))

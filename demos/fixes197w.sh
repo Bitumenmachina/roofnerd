@@ -279,6 +279,7 @@ esc; esc; park; sleep 8
 keep_map 06e                                # the tool put down: where the plan lies now
 # A corner refused: a new wall laid along the north wall.
 on "Wall"; sleep 3; xdotool key Return; drawn_for 3 3
+on "Centerline"; sleep 3                 # the figures here are on the walls' center lines (call 487)
 at 4 10; sleep 3
 at 10 10; sleep 3
 keep_said 07

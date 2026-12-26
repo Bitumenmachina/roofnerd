@@ -30,6 +30,7 @@ open_window "$JOB"
 sleep 8; park
 on "Add level"; sleep 2; typed "Ground, 0 ft, 9 ft"
 tool "Wall" "6 in"                         # its height and what it is priced as, as offered
+on "Centerline"; sleep 3                 # the figures here are on the walls' center lines (call 487)
 at 0 0
 len $(plan_px 10 0) "24 ft"
 len $(plan_px 24 8) "16 ft"

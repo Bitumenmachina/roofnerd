@@ -63,6 +63,7 @@ shot                                    # 01 j1: the sheet alone, nothing built
 xdotool key t; drawn_for 3 4
 view_rest
 tool "Wall" "6 in, 8 ft"
+on "Centerline"; sleep 3                 # the figures here are on the walls' center lines (call 487)
 at 7.18 7.23                            # the outline's south-west corner, snapped to
 len $(plan_px 17.18 7.23) "10 ft"       # east
 len $(plan_px 17.18 15.23) "8 ft"       # north

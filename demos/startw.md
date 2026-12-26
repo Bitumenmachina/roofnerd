@@ -45,25 +45,29 @@ floor" and roofs as "Asphalt shingle roof, whole roof".
 
 ### s3: walls 1 and 2, before any opening (the job saved after the run)
 
-A wall's figures are on its centre line: face area = length x height; no gable. The frame
+The four corners are the outside of the house (call 487: the Wall tool opens on Face), 24 ft by
+30 ft, and the walls are 6 in, so the center lines are 23.5 ft and 29.5 ft. (They were 24 and 30,
+the corners being on the center lines.) A wall's frame is on its center line; its finish is on its
+face (contract 464F), and the outside faces are the 24 ft and 30 ft clicked. No gable. The frame
 (`framing::frame`, 1 1/2 in studs at 16 in): a stud at the first end, one on each centre
 while centre + 3/4 in < length - 1 1/2 in, one at the last end.
 
-Wall 1, 24 ft x 9 ft: face 216 SF, net 216 SF.
-- Studs: 288 in - 1 1/2 = 286 1/2; centres 16 to 272 in (17); 1 + 17 + 1 = **19**; with 10 %
+Wall 1, 23.5 ft on its center line; outside face 24 ft x 9 ft = 216 SF.
+- Studs: 282 in - 1 1/2 = 280 1/2; centres 16 to 272 in (17); 1 + 17 + 1 = **19**; with 10 %
   waste 20.90, and a count is bought whole: **21.00 EA**.
-- Plates: 3 x 24 = 72 LF; with 10 % 79.2 LF; by the 16 ft piece, whole: 79.2 / 16 = 4.95,
+- Plates: 3 x 23.5 = 70.5 LF; with 10 % 77.55 LF; by the 16 ft piece, whole: 77.55 / 16 = 4.85,
   **5 pieces**.
-- Sheathing: 216 SF / 32 SF a sheet = **6.75 sheets**.
-- Lap siding: **216.00 SF**.
-- Weather barrier: 216 / 900 = **0.24 roll**.
+- Sheathing: 216 SF / 32 SF a sheet = 6.75; with 5 % waste (contract 452B2) 7.0875, **7.09 sheets**.
+- Lap siding: 216 SF; with 10 % waste **237.60 SF**.
+- Weather barrier: 216 / 900 = 0.24; with 10 % 0.264, **0.26 roll**.
 
-Wall 2, 30 ft x 9 ft: face 270 SF.
-- Studs: 360 - 1.5 = 358.5; centres 16 to 352 in (22); **24**; with 10 % 26.40, whole: **27.00 EA**.
-- Plates: 90 LF; 99 LF; 99 / 16 = 6.1875, **7 pieces**.
-- Sheathing: 270 / 32 = **8.4375 sheets** (8.44).
-- Lap siding: **270.00 SF**.
-- Weather barrier: 270 / 900 = **0.30 roll**.
+Wall 2, 29.5 ft on its center line; outside face 30 ft x 9 ft = 270 SF.
+- Studs: 354 - 1.5 = 352.5; centres 16 to 336 in (21: at 352 in it would stand on the last); **23**;
+  with 10 % 25.30, whole: **26.00 EA** (was 27).
+- Plates: 88.5 LF; 97.35 LF; 97.35 / 16 = 6.08, **7 pieces**.
+- Sheathing: 270 / 32 = 8.4375; with 5 % 8.8594, **8.86 sheets**.
+- Lap siding: 270 SF; with 10 % **297.00 SF**.
+- Weather barrier: 270 / 900 = 0.30; with 10 % **0.33 roll**.
 
 Each wall is priced as "Exterior wall, 2x6, lap siding" by its type "Exterior wall, 2x6,
 lap siding, 6 in", 20 lines a wall.
@@ -78,19 +82,19 @@ The window ("Window", 6 lines): Window unit 1 EA; Flashing and sealant 1 EA; Cas
 trim 1 EA; Exterior casing: 2 x (4 + 3) = **14.00 LF**; Window treatment 1 EA; Set the
 window: no hours.
 
-Wall 1's net area: 216 - 20 (door) - 12 (window) = **184 SF**; its lap siding 184 SF.
+Wall 1's outside face, net: 216 - 20 (door) - 12 (window) = **184 SF**; its lap siding 184.00 SF.
 
 ### s5: the floor and a room
 
-The slab goes to the walls' outside faces (contract 452C; it was 24 x 30 = 720 SF, to their
-center lines): 24.5 x 30.5 = **747.25 SF**, priced as "Slab on grade, 4 in": Excavation and
-grading 747.25 SF; Gravel base 747.25 / 81 = **9.23 CY**; Vapor barrier 747.25 / 2,940 =
-**0.25 roll**; Welded wire 747.25 SF; Concrete 747.25 x 1.05 / 81 = **9.69 CY**; Place and
-finish 747.25 SF.
+The slab goes to the walls' outside faces (contract 452C), which are the corners clicked: 24 x 30 =
+**720 SF** (it was 24.5 x 30.5 = 747.25), priced as "Slab on grade, 4 in": Excavation and
+grading 720 SF; Gravel base 720 / 81 = **8.89 CY**; Vapor barrier 720 / 2,940 =
+**0.24 roll**; Welded wire 720 SF; Concrete 720 x 1.05 / 81 = **9.33 CY**; Place and
+finish 720 SF.
 
 The room "Great room", priced as "Room, hardwood floor" by the rule for rooms, 13 lines.
-Its floor is inside the walls' faces: 23.5 x 29.5 = **693.25 SF** (the program's figure is
-read and set beside this); hardwood with 5 %: **727.91 SF**.
+Its floor is inside the walls' faces: 23 x 29 = **667 SF** (the program's figure is
+read and set beside this); hardwood with 5 %: **700.35 SF** (was 727.91).
 
 ### s6: what the estimate says
 
@@ -142,18 +146,22 @@ list. The lines made of a material then carry dollars. Three are worked here fro
 list's prices (the estimator's own column of the list; the script prints the rows):
 
 - wall 2, Plates, 2x6: 7 pieces x $13.60 = **$95.20**;
-- wall 2, Lap siding: 270 SF x $4.35 = **$1,174.50**;
-- floor 1, Concrete, 4 in slab: 784.6125 / 81 = 9.6866 CY x $165.00 = **$1,598.29** (the
-  line holds its quantity to four places and is priced from that; $1,539.99 before 452C).
+- wall 2, Lap siding: 297 SF (270 with its 10 % waste) x $4.35 = **$1,291.95**;
+- floor 1, Concrete, 4 in slab: 720 x 1.05 / 81 = 9.3333 CY x $165.00 = **$1,539.99** (the
+  line holds its quantity to four places and is priced from that; it was $1,598.29).
 
 What stays owed is said, not guessed: the labor lines have no rate and no price, the two
 subcontract lines no price, and a new job has no overhead or profit entered, so the PRICE
 line reads "no figure" with its reason. The job cost the window gives is the material's
 sum, and says the lines it leaves out.
 
-## Contract 452B2 (call 452): what moved here (worked by hand; the window not run)
+## Contracts 452B2 and 452C5 together (calls 452 and 487): what the two moved here
 
-What is on the outside is measured on the outside face (call 464), 24.5 and 30.5 LF where s3's are 24 and 30: wall 1 220.50 SF, wall 2
-274.50. Wall 1: sheathing 6.8906 x 1.05 = 7.2352 sheets, siding 242.55 SF, wrap 0.2695 roll (6.75, 216.00, 0.24); wall 2: 9.0070 sheets,
-301.95 SF, 0.3355 roll (8.44, 270.00, 0.30). With its door and window wall 1's siding is 188.50 x 1.10 = 207.35 SF (184.00).
-Wall 2's siding at $4.35: 301.95 x 4.35 = **$1,313.48** ($1,174.50). Points moved: s3b, s4, s10b.
+Each moved s3b, s4 and s10b, and the figures above are the two together, worked by hand. A wall is drawn by its outside face (call
+487), so what is on the outside is measured on the 24 and 30 ft clicked: 216 and 270 SF. What is bought carries the starter's waste
+(contract 452B2): sheathing 5 %, siding and weather barrier 10 %. With its door and window wall 1's siding is 184.00 x 1.10 =
+**202.40 SF**. Wall 2's siding at $4.35: 297 x 4.35 = **$1,291.95**.
+
+Before: on the wall's line with no waste, 6.75 sheets, 216.00 SF, 0.24 roll; 8.44, 270.00, 0.30; 184.00 SF; $1,174.50. With the
+waste alone, on a wall drawn by its center line (outside faces 24.5 and 30.5 ft): 7.24, 242.55, 0.27; 9.01, 301.95, 0.34; 207.35 SF;
+$1,313.48.

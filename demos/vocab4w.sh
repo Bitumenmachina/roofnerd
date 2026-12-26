@@ -106,6 +106,7 @@ keep_map empty; shot; echo "picture 01: a new job, empty"
 xdotool key t; drawn_for 3 4
 on "Add level"; sleep 2; typed "Ground, 0 ft, 9 ft"
 tool "Wall" "6 in, 9 ft"
+on "Centerline"; sleep 3                 # the figures here are on the walls' center lines (call 487)
 at -10 0
 len $(plan_px 10 0) "20 ft"
 esc; esc

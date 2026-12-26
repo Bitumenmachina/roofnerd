@@ -242,6 +242,11 @@ pub(crate) fn notes_said(label: &str, source: &str) -> Vec<String> {
     source.split(NOTE).skip(1).filter_map(|rest| rest.split_once(']')).map(|(note, _)| format!("On {}, the field says {note}.", vif::to_do_word(label))).collect()
 }
 
+/// Whether a value is the line of its walls a floor is measured to.
+fn is_edge(kind: crate::Kind, label: &str) -> bool {
+    kind == crate::Kind::Floor && label == "edge"
+}
+
 /// The sheet for a job: its verify-in-field list, a row for each value a tape or a laser can answer.
 pub fn make(job: &mut Job) -> Sheet {
     let list = vif::vif(job);
@@ -277,6 +282,8 @@ pub fn make(job: &mut Job) -> Sheet {
             let typed = lines.iter().find_map(|l| vif::typed_unsure_named(l).filter(|(_, shown, _)| shown == label).map(|(name, _, _)| Target::Line { path: q.path.clone(), line: l.description.clone(), name }));
             let target = match typed {
                 Some(t) => t,
+                // Which line of its walls a floor goes to is answered in words, not taped (call 487).
+                None if is_edge(q.kind, label) => Target::Value { path: q.path.clone(), label: label.clone() },
                 None => {
                     if editing::takes_among(job, &q.path, std::slice::from_ref(label)).is_empty() {
                         not_rows.push(vif::to_do_word(label));
@@ -291,6 +298,7 @@ pub fn make(job: &mut Job) -> Sheet {
             };
             let to_do = match &target {
                 Target::Line { line, name, .. } => format!("Measure the quantity of the line \"{line}\" ({}), with its unit, like 72 SF. {NOT_AS_DRAWN}", name.replace('_', " ")),
+                Target::Value { label, .. } if is_edge(q.kind, label) => "Check the line of the walls its edge is on. Write same, or outside face or centerline.".to_string(),
                 Target::Value { label, .. } if *length => {
                     let mut said = format!("Measure {}, with its unit.", vif::to_do_word(label));
                     if label.starts_with("height above its level") && q.kind.is_segment() {
@@ -560,7 +568,7 @@ fn read_found(text: &str, has: &Has, target: &Target) -> Result<Found, String> {
         return Ok(Found::Note(text.to_string()));
     }
     // Only a height is shot to a line: "top" in the name of a type is part of the name.
-    if matches!(target, Target::Value { label, .. } if matches!(label.as_str(), "type" | "what it is" | "system" | "number" | "joists span")) {
+    if matches!(target, Target::Value { label, .. } if matches!(label.as_str(), "type" | "what it is" | "system" | "number" | "joists span" | "edge")) {
         return Ok(Found::Length(text.to_string(), None));
     }
     // A count needs no unit written: the row asks how many.
@@ -681,6 +689,15 @@ fn put_on(job: &mut Job, plan: &Plan) -> Result<editing::Measured, String> {
     };
     let to = plan.reading.as_ref().and_then(|(_, to)| *to);
     match &plan.target {
+        // The floor is worked again to the line found, as `set <floor> edge` does.
+        Target::Value { path, label } if job.kind(path).is_some_and(|k| is_edge(k, label)) => {
+            let word = match &plan.reading {
+                Some((text, _)) => text.to_lowercase().replace("centerline", "center line"),
+                None => job.find(path).and_then(|e| job.world.get::<crate::Floor>(e)?.edge(job.world.get::<crate::building::FloorEdge>(e))?.value).ok_or("the line it goes to is not known: write outside face or centerline")?,
+            };
+            let mut said = editing::floor_edge(job, path, &word, editing::Entered { status: Status::Known, source: &plan.source })?;
+            Ok(editing::Measured { said: if said.is_empty() { String::new() } else { said.remove(0) }, also: said })
+        }
         Target::Value { path, label } => editing::measure(job, path, label, reading, to, &plan.source),
         Target::Line { path, line, name } => editing::measure_on_line(job, path, line, name, reading, &plan.source),
     }

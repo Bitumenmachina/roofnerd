@@ -10,8 +10,8 @@ the outside line of the plan: the house came out 40 ft 6 in by 26 ft 6 in.
 
 ## The steps
 
-1. Wall, 6 in and 9 ft. The card reads Centerline, as before.
-2. Face pressed: the card reads Face.
+1. Wall, 6 in and 9 ft. The card reads Face (call 487; it opened on Centerline before).
+2. Face pressed, a choice made for the job: the card reads Face.
 3. The four outside corners and the first again. Each wall's outside face is on the line clicked.
 4. The partition, up its west line from the inside line of the south wall to the inside line of
    the north wall. Each end is on the face of the wall it meets.
@@ -31,6 +31,7 @@ the outside line of the plan: the house came out 40 ft 6 in by 26 ft 6 in.
 | the west room | 0.5 to 15.5 by 0.5 to 25.5: 15 x 25 = 375 SF |
 | the east room | 16 to 39.5 by 0.5 to 25.5: 23.5 x 25 = 587.5 SF |
 | the slab | 40 x 26 = 1,040 SF, 2 x (40 + 26) = 132 LF round |
+| the face each outside wall holds in the saved job | outside face |
 | walls after step 6 | 5, as before it |
 
 Places are given in feet on the plan and the program says where each is on the screen.

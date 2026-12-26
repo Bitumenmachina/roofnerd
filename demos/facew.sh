@@ -62,7 +62,7 @@ open_window "$JOB"
 sleep 10; park
 on "Plan"; sleep 8; park
 tool "Wall" "6 in, 9 ft"
-park; keep centre; shot                    # 01 the Wall tool over the plan: Centerline lit
+park; keep centre; shot                    # 01 the Wall tool over the plan as it opens: Face lit
 on "Face"; sleep 3; park
 keep face; shot                            # 02 Face lit
 at 0 0                                     # the four outside corners, and the first again
@@ -130,6 +130,7 @@ if ring:
     xs, ys = [p[0] for l in ring for p in l], [p[1] for l in ring for p in l]
     want("the house is 40 ft by 26 ft outside", near(max(xs) - min(xs) + 0.5, 40.0) and near(max(ys) - min(ys) + 0.5, 26.0), (max(xs) - min(xs) + 0.5, max(ys) - min(ys) + 0.5))
 want("each says it was traced by its face", bool(ring) and all("by its face over the plan" in w["attributes"]["pl::wall"]["line"]["source"] for w in of("ring", "Wall")))
+want("each holds the outside face it was drawn by", bool(ring) and all((w["attributes"]["pl::wall"].get("face") or {}).get("face", {}).get("value") == "outside face" for w in of("ring", "Wall")))
 want("each is Assumed", bool(ring) and all(w["attributes"]["pl::wall"]["line"]["status"] == "Assumed" for w in of("ring", "Wall")))
 part = [line(w) for w in of("part", "Wall")][4:]
 want("the partition, 15.75 ft east, 0.5 to 25.5 ft north", len(part) == 1 and near(part[0][0][0], 15.75) and near(part[0][1][0], 15.75) and near(part[0][0][1], 0.5) and near(part[0][1][1], 25.5), part)
@@ -154,7 +155,7 @@ def blue(img, at):
     px = img.load()
     v = [px[int(at[0] + dx), int(at[1] - 9)] for dx in (-6, -3, 3, 6)]
     return sum(p[2] - p[0] for p in v) / len(v)
-for pic, lit, unlit, name in (("01", "Centerline", "Face", "centre"), ("02", "Face", "Centerline", "face"), ("06", "Centerline", "Face", "off")):
+for pic, lit, unlit, name in (("01", "Face", "Centerline", "centre"), ("02", "Face", "Centerline", "face"), ("06", "Centerline", "Face", "off")):
     f, g = "%s/%s-model.png" % (OUT, pic), "%s/map-%s.txt" % (T, name)
     a, b = (place(g, lit), place(g, unlit)) if os.path.exists(g) and os.path.exists(f) else (None, None)
     if not a or not b:

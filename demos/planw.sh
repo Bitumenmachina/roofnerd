@@ -85,6 +85,7 @@ closer 39.2 40.89                       # the sheet is to scale now, and was fra
 park
 shot                                    # 04 to scale
 tool "Wall"                              # Wall
+on "Centerline"; sleep 3                 # the figures here are on the walls' center lines (call 487)
 at 20.48 27.96                           # the southwest outside corner, by eye
 len \$(plan_px 55.14 27.96) "41' 3\"" yes               # 05 east, the overall dimension, being typed
 len \$(plan_px 61.75 42.24) "23' 11\""                 # north
@@ -123,6 +124,7 @@ at 66.18 8.78
 typed "30 ft"
 park
 tool "Wall" "6 in, 8 ft"                # Wall
+on "Centerline"; sleep 3                 # the figures here are on the walls' center lines (call 487)
 at 7.18 7.23                           # near each corner of the outline, in turn
 at 36.82 6.89
 at 37.17 26.88
