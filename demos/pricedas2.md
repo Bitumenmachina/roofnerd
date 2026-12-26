@@ -70,3 +70,10 @@ west 20.5 x 9 = 184.5; the wing's outside face (its north side) runs 9.75 ft: 87
 - **m9, nothing else moved.** `demos/pricedas.sh` passes as it stands; the sample
   house and the cottage with no rule save to the same bytes from the program of
   a973e0f and this one.
+
+## Contract 452B2 (call 452): what moved here
+
+Siding on the outside faces with its 10 % waste, Assumed: 228.25, 262.50, 184.50 SF are 251.07, 288.75, 202.95, 742.77 SF in all
+(675.25 before); the wing 87.75 is 96.53, 839.30 in the job (763). Points moved: m1c, m2b, m2c, m3a; m5c and m9b, the cottage's
+marks: its `show` differs in the starter's rows and in one figure of the tables, the shingles' order, Known by the square and
+Assumed by the bundle (12 Known and 234 Assumed are 11 and 235).

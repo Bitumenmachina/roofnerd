@@ -75,3 +75,8 @@ A sheet is worked exact on the line now and bought whole once on the yard's shee
 180 / 32 = 5.625 sheet, at $18.40 $103.50 (was 6 sheets, $110.40), at $20 $112.50 (was $120.00), at $19.00 $106.875,
 $106.88 (was $114.00); its board 180 x 1.10 / 32 = 6.1875 sheet, at $14.75 $91.265625, $91.27 (was 7 sheets, $103.25).
 Points moved: t1b, t2, t3, t5b, t6, t10c, by those figures; the road and the words of each are as they were.
+
+## Contract 452B2 (call 452): what moved here
+
+The starter's sheathing carries 5 % waste, Assumed: 180 x 1.05 / 32 = 5.90625 sheet (was 5.625): at $18.40 $108.675, $108.68
+(was $103.50); at $20 $118.125, $118.13 (was $112.50); at $19.00 $112.21875, $112.22 (was $106.88). Points moved: t1b, t2, t3, t6, t10c.

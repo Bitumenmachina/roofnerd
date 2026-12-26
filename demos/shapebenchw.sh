@@ -350,16 +350,16 @@ shot; keep_map 01                           # 01 the wall selected
 on_right "Assembly"; sleep 3; park
 on_right "Assembly Exterior wall, 2x6, brick veneer"; sleep 8; park
 keep_said 02
-shot; keep_map 02                           # 02 changed for brick veneer: the message names the siding with the 175 SF and its $700.00
+shot; keep_map 02                           # 02 changed for brick veneer: the message names the siding with the 175 SF and its $770.00
 keep_said end
 close_window
 STEPS
 session d "$J"
 for n in 01 02; do [ "$OUT/d/$n-model.png" -nt "$T/stamp-d" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
-# By hand: 20 ft x 10 ft = 200 SF where the assembly writes net area; 175 SF was typed; at $4.00/SF it came to $700.00.
+# By hand: 20 ft x 10 ft = 200 SF where the assembly writes net area; 175 SF was typed; with the starter's 10 % waste (contract 452B2) 192.50 SF, at $4.00/SF $770.00.
 says "$T/said-d-02.txt" "3 line items of the assembly it had came off: Lap siding, with a quantity of 175.00 SF"
 says "$T/said-d-02.txt" "where the assembly writes"
-says "$T/said-d-02.txt" "(it came to \$700.00)"
+says "$T/said-d-02.txt" "(it came to \$770.00)"
 fi
 echo
 echo "  PASS (sessions run: $ONLY)"

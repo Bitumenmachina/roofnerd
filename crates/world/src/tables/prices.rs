@@ -114,6 +114,12 @@ fn taken_as(x: f64, unit: &str, at: f64, by: &str) -> String {
     format!("{} taken as ${}/{by}", dollars(x, unit), crate::view::figure(at, places as usize))
 }
 
+/// What stands after where a price is from, when it was typed by the square or another unit of area (`units::price_of_the_square`): the price as it
+/// was typed, and the step it was worked by.
+pub(crate) fn typed_by_the_square(x: f64, unit: &str, order: &crate::components::Order) -> String {
+    format!(" (typed as {}, {} {})", dollars(x, unit), crate::view::num(order.factor.value.unwrap_or_default()), order.factor.unit)
+}
+
 /// A price as it is held: to the cent, or to the three or four places a supplier's list
 /// gives it to when it has them ($12.345/sheet is not said as $12.35, which would not
 /// multiply to the amount: J17A-11).
@@ -345,10 +351,12 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             if unit.is_empty() {
                 unit = priced_by.clone();
             }
-            let held = by_plain.get(&name).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).map(|s| s.price.unit.trim_start_matches("$/").to_string());
+            let supply = by_plain.get(&name).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e));
+            let order = supply.and_then(|s| s.order.clone());
+            let held = supply.map(|s| s.price.unit.trim_start_matches("$/").to_string());
             let by = held.unwrap_or_else(|| first_unit.entry(name.clone()).or_insert_with(|| unit.clone()).clone());
-            let at = price.map(|x| if same_unit(&priced_by, &by) { x } else { units::price_by(x, &priced_by, &by).unwrap_or(x) });
-            if units::price_by(1.0, &unit, &by).is_some() {
+            let at = price.map(|x| if same_unit(&priced_by, &by) { x } else { units::price_by(x, &priced_by, &by).or_else(|| units::price_of_the_square(x, &priced_by, &by, order.as_ref())).unwrap_or(x) });
+            if units::price_by(1.0, &unit, &by).is_some() || units::price_of_the_square(1.0, &unit, &by, order.as_ref()).is_some() {
                 unit = list_unit(&by);
             }
             keyed.push(((name, whose, unit.to_lowercase()), at));
@@ -519,7 +527,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             let unit_cell = unit_as_written(cols.cell(row, "unit"));
             // What the row is bought by, and what its price is for: one unit, or two sizes of one measure ("$380/SQ" on a row
             // by the SF: contract 461S point 2).
-            let (row_unit, mut unit) = match (unit_cell.as_str(), unit_in_price) {
+            let (mut row_unit, mut unit) = match (unit_cell.as_str(), unit_in_price) {
                 ("", Some(u)) => (u.clone(), u),
                 ("", None) => {
                     skip(format!("{name}: it does not say what it is bought by"));
@@ -527,8 +535,9 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                 }
                 (u, Some(other)) if !u.eq_ignore_ascii_case(&other) && list_unit(u) != list_unit(&other) && !(crate::crews::by_the_hour(u) && crate::crews::by_the_hour(&other)) => {
                     // A count by the piece is the each here: $45/M on a row of pcs.
-                    if units::price_by(1.0, &other, &list_unit(u)).is_none() {
-                        skip(format!("{name}: it is bought by the {u} and priced by the {other}"));
+                    let ordered = by_plain.get(&check::plain_name(name)).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).and_then(|s| s.order.as_ref());
+                    if units::price_by(1.0, &other, &list_unit(u)).is_none() && units::price_of_the_square(1.0, &other, u, ordered).is_none() {
+                        skip(format!("{name}: it is bought by the {u} and priced by the {other}{}", units::takes_by_the_square(u, ordered)));
                         continue;
                     }
                     (u.to_string(), other)
@@ -538,6 +547,20 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             // The price by the unit it is held in, where the row gives it by another size of the same measure: said in the
             // reply, and the yard's own figure kept in where it is from. None where the two need a size the row does not give.
             let mut converted: Option<String> = None;
+            // A price by the square or another unit of area on what is bought by the bundle, so many to the square, goes by the row's own figure for it
+            // (contract 452B2, ruling 8), and is no surer than that figure is.
+            let mut status = status;
+            let ordered: Option<crate::components::Order> = by_plain.get(&check::plain_name(name)).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).filter(|s| same_unit(&row_unit, s.price.unit.trim_start_matches("$/")) || units::price_by(1.0, &row_unit, "SQ").is_some()).and_then(|s| s.order.clone());
+            if let (Some(x), Some(o)) = (price, &ordered) {
+                if let Some(at) = units::price_of_the_square(x, &unit, &o.unit, Some(o)) {
+                    converted = Some(taken_as(x, &unit, at, &o.unit));
+                    source.push_str(&typed_by_the_square(x, &unit, o));
+                    status = status.max(o.factor.status);
+                    price = Some(at);
+                    unit = o.unit.clone();
+                    row_unit = o.unit.clone();
+                }
+            }
             let mut to_unit = |by: &str, unit: &mut String, price: &mut Option<f64>, source: &mut String| -> bool {
                 if same_unit(unit, by) && same_unit(&row_unit, by) {
                     return true;
@@ -713,7 +736,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             let mut supply = job.world.get::<Supply>(e).cloned().ok_or_else(|| format!("{path} has no price to set"))?;
             let by = supply.price.unit.trim_start_matches("$/").to_string();
             if !to_unit(&by, &mut unit, &mut price, &mut source) {
-                skip(format!("{name}: priced by the {unit}; the job buys {known} by the {by}"));
+                skip(format!("{name}: priced by the {unit}; the job buys {known} by the {by}{}", units::takes_by_the_square(&by, supply.order.as_ref())));
                 continue;
             }
             // Two rows at two prices: which is right is not the program's to guess, and neither is taken (call 389 point 5).

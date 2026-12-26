@@ -72,9 +72,9 @@ fn y0_y1_the_sheet_to_quote_goes_out_with_a_price_column_and_comes_back() {
     assert!(said.contains("Paint: $0.00 is not taken from a list as a price"), "{said}");
     assert!(said.contains("not read: the column \"How sure\""), "{said}");
     let est = ok(&dir, &["estimate", "j.json"]);
-    // Sheets worked exact on the line since contract 411D: 2 x 5.625 sheet x $19.10 = $214.88, 2 x 6.1875 x $13.90 =
-    // $172.02, lap siding $729.00: $1,115.90.
-    assert!(est.contains("$1,115.90"), "{est}");
+    // Sheets worked exact on the line since contract 411D: 2 x 5.9063 sheet x $19.10 = $225.62, 2 x 6.1875 x $13.90 =
+    // $172.02, lap siding $801.90: $1,199.54 (contract 452B2, 5 % on the sheathing and 10 % on the siding; $1,115.90 before it).
+    assert!(est.contains("$1,199.54"), "{est}");
     assert!(!est.contains("priced at $0.00"), "{est}");
 }
 

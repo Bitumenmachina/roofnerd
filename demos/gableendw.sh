@@ -22,7 +22,7 @@
 #   04-west-bare     the same with Finishes off: the weather barrier on the gable as on the wall under it
 #   05-south         the south wall picked: its panel has no Gable
 #   06-shed-home     the same walls under a shed roof, from the street corner
-#   07-shed-north    the north wall, under the high edge, 17 ft 6 in to the roof along its whole length, picked: Gable 204.00 SF
+#   07-shed-north    the north wall, under the high edge, 17 ft 6 in to the roof along its whole length, picked: Gable 208.25 SF
 #   08-hip-home      the same walls under a hip roof: the picture of the program before, dot for dot
 #   before-01, before-02, before-08 (with GABLE_BEFORE_BIN): the views 01, 02 and 08 on the program before
 #
@@ -30,9 +30,9 @@
 #  - Gable roof: the west and the east wall each 16 ft; the roof over the wall's line is 9 ft 6 in at each end (9 ft and 6 in of
 #    rise over the 1 ft overhang) and 13 ft 6 in at the middle (8 ft in, 4 ft of rise): top (0, 9.5) (8, 13.5) (16, 9.5), area
 #    16 x 0.5 + 16 x 4 / 2 = 8 + 32 = 40.00 SF. The probe halfway up at the middle is (9 + 13.5) / 2 = 11 ft 3 in. The lap siding
-#    on the west wall prices 144 + 40 = 184.00 SF (the wall's net face, and its gable).
+#    on the west wall prices 148.5 + 40.2188 = 188.7188 SF on its outside face (call 464), 207.59 with its waste.
 #  - Shed roof (south eave, rising north): the north wall's top is level at 9 + 17 x 0.5 = 17.5 ft over its whole 24 ft, 8.5 ft
-#    above its own top: 24 x 8.5 = 204.00 SF. The east and west walls: 16 x (0.5 + 8.5) / 2 = 72.00 SF.
+#    above its own top: 24.5 x 8.5 = 208.25 SF to the outside corners (call 483). The east and west walls: 16.5 x (0.5 + 8.5) / 2 = 74.25 SF.
 #  - Measured: a patch about the probe reads the colour of the wall's own siding (within a few levels), and on the program before
 #    reads the sky or the roof; the hip house is the program before's picture dot for dot; the south wall has no gable line.
 set -euo pipefail
@@ -101,9 +101,9 @@ import csv, sys
 rows = [r for r in csv.DictReader(open(sys.argv[1])) if r["Line"] == "Lap siding" and r["Element"] == "wall 4"]
 assert rows, "no lap siding line on the west wall"
 q = sum(float(r["Quantity"]) for r in rows if r["Quantity"] != "")
-print("    lap siding on the west wall: by hand 144 + 40 = 184.00 SF, the estimate says %.2f" % q)
-if "%.2f" % q != "184.00":
-    print("FAIL: the west wall's lap siding is not 184.00 SF"); sys.exit(1)
+print("    lap siding on the west wall: by hand, on the outside face 16.5 LF (call 464), 148.5 + 40.2188 = 188.7188 SF, 207.59 with 10 % waste (contract 452B2), the estimate says %.2f" % q)
+if "%.2f" % q != "207.59":
+    print("FAIL: the west wall's lap siding is not 207.59 SF"); sys.exit(1)
 PY
 echo "$WEST $SOUTH $NORTH $EAST" > "$T/walls.txt"
 
@@ -243,8 +243,8 @@ if grep -q "panicked" "$T/app-s.log"; then echo "FAIL: the program panicked"; ex
 for n in 01 02 03; do [ "$T/ps/$n-model.png" -nt "$T/starts" ] || { echo "FAIL: no shed picture $n from this run"; exit 1; }; done
 [ ! -s "$T/fails.txt" ] || { echo "FAIL: in the session:"; cat "$T/fails.txt"; exit 1; }
 cp "$T/ps/01-model.png" "$OUT/06-shed-home.png"; cp "$T/ps/02-model.png" "$OUT/07a-shed-north.png"; cp "$T/ps/03-model.png" "$OUT/07-shed-north-selected.png"
-[ "$(awk -F'\t' -v w="$NORTH" '$1=="gable_panel" && $2==w {print $3 " " $4}' "$T/map-s3.txt")" = "204.00 SF Assumed" ] || { echo "FAIL: the north wall's panel does not say Gable 204.00 SF, Assumed: $(grep gable_panel "$T/map-s3.txt" || echo 'no line')"; exit 1; }
-echo "    the north wall's panel: Gable 204.00 SF, Assumed"
+[ "$(awk -F'\t' -v w="$NORTH" '$1=="gable_panel" && $2==w {print $3 " " $4}' "$T/map-s3.txt")" = "208.25 SF Assumed" ] || { echo "FAIL: the north wall's panel does not say Gable 208.25 SF, Assumed: $(grep gable_panel "$T/map-s3.txt" || echo 'no line')"; exit 1; }
+echo "    the north wall's panel: Gable 208.25 SF, Assumed"
 
 echo
 echo "== The hip roof: the street corner, as the window opens =="

@@ -71,25 +71,25 @@ echo "drawn: wall $WALL, wet wall $WET, framed floor $FLOOR, slab $SLAB, roof $R
 echo "== r2"
 FL="$(lines_of "$EST" "$FLOOR")"
 GOT="$(ordered "$EST" "$FLOOR" "Subfloor") / $(ordered "$EST" "$FLOOR" "Floor joists, 2x10 at 16 in") / $(ordered "$EST" "$FLOOR" "Rim joist")"
-check r2 "$([ "$FL" = "Subfloor;Floor joists, 2x10 at 16 in;Rim joist;Frame the floor and lay the subfloor" ] && [ "$GOT" = "10.00 sheet / 16.00 EA / 40.00 LF" ] && echo yes || echo no)" "the floor's lines: $FL (by hand the four, no Floor framing); $GOT (by hand 10 sheets / 16 EA / 40 LF)"
+check r2 "$([ "$FL" = "Subfloor;Floor joists, 2x10 at 16 in;Rim joist;Frame the floor and lay the subfloor" ] && [ "$GOT" = "10.50 sheet / 16.00 EA / 40.00 LF" ] && echo yes || echo no)" "the floor's lines: $FL (by hand the four, no Floor framing); $GOT (by hand 320 / 32 = 10 sheets, 10.50 with 5 % waste (contract 452B2; 10.00 before it) / 16 EA / 40 LF)"
 
 # ---- r3. The wet wall as a 2x6 partition ----
 echo "== r3"
 WL="$(lines_of "$EST" "$WET")"
 GOT=""; for l in "Studs, 2x6 at 16 in" "Plates, 2x6" "Headers, two plies" "Rough sills, 2x6" "Gypsum board, both sides"; do GOT="$GOT$(ordered "$EST" "$WET" "$l");"; done
-GOT="$GOT$(to_order "$WET" "Paint, both sides");"
+GOT="$GOT$(to_order "$WET" "Interior paint, both sides");"
 MADE="$(awk -v t="($WET)" '/^[^ ]/ {on=index($0, t) > 0; next} on' <<<"$EST" | grep -oE 'made of "[^"]+"' | sort -u | paste -sd';')"
-check r3 "$([ $WETRC = 0 ] && [ "$WL" = "Studs, 2x6 at 16 in;Plates, 2x6;Headers, two plies;Rough sills, 2x6;Gypsum board, both sides;Joint compound, both sides;Joint tape, both sides;Board screws, both sides;Primer, both sides, one coat;Paint, both sides;Frame the partition;Hang and finish the board;Paint both sides" ] && [ "$GOT" = "11.00 EA;3.00 piece;0.00 LF;0.00 LF;7.42 sheet;1.08 gal;" ] && [ "$(has "$MADE" 'made of "Stud, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Plate, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Sill, 2x6"')" = yes ] && echo yes || echo no)" "exit $WETRC, $(one "$WETSAID"); its lines: $WL; ordered $GOT (by hand 11 EA; 3 pieces; 0 LF; 0 LF; 216 x 1.10 / 32 = 7.425 sheets, printed at two places 7.42, its share, contract 411D; 216 / 200 = 1.08 gal, its share, call 408); $MADE"
+check r3 "$([ $WETRC = 0 ] && [ "$WL" = "Studs, 2x6 at 16 in;Plates, 2x6;Headers, two plies;Rough sills, 2x6;Gypsum board, both sides;Joint compound, both sides;Joint tape, both sides;Board screws, both sides;Primer, both sides, one coat;Interior paint, both sides;Frame the partition;Hang and finish the board;Paint the partition" ] && [ "$GOT" = "11.00 EA;3.00 piece;0.00 LF;0.00 LF;7.42 sheet;1.08 gal;" ] && [ "$(has "$MADE" 'made of "Stud, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Plate, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Sill, 2x6"')" = yes ] && echo yes || echo no)" "exit $WETRC, $(one "$WETSAID"); its lines: $WL; ordered $GOT (by hand 11 EA; 3 pieces; 0 LF; 0 LF; 216 x 1.10 / 32 = 7.425 sheets, printed at two places 7.42, its share, contract 411D; 216 / 200 = 1.08 gal, its share, call 408); $MADE"
 
 # ---- r4. The outside wall's paint in gallons and its weather barrier in rolls ----
 echo "== r4"
 GOT="$(to_order "$WALL" "Paint, inside face, two coats") / $(to_order "$WALL" "Weather barrier")"
-check r4 "$([ "$GOT" = "1.29 gal / 0.2867 roll" ] && echo yes || echo no)" "the outside wall ($WALL): $GOT (by hand 258 / 200 = 1.29 gal; 258 / 900 = 0.2867 roll: shares, call 408)"
+check r4 "$([ "$GOT" = "1.29 gal / 0.3153 roll" ] && echo yes || echo no)" "the outside wall ($WALL): $GOT (by hand 258 / 200 = 1.29 gal; 258 / 900 = 0.2867 roll, 0.3153 with 10 % waste (contract 452B2): shares, call 408)"
 
 # ---- r5. Each roof plane's underlayment in rolls ----
 echo "== r5"
 GOT=""; for pl in $PLANES; do GOT="$GOT$(to_order "$pl" "Underlayment");"; done
-check r5 "$([ "$GOT" = "1.3416 roll;1.3416 roll;" ] && echo yes || echo no)" "the two planes: $GOT (by hand 1,341.6408 / 1000 = 1.3416 roll each)"
+check r5 "$([ "$GOT" = "1.4758 roll;1.4758 roll;" ] && echo yes || echo no)" "the two planes: $GOT (by hand 1,341.6408 / 1000 = 1.3416 roll each, 1.4758 with 10 % waste (contract 452B2))"
 
 # ---- r6. The slab's vapor barrier in rolls ----
 echo "== r6"
@@ -129,7 +129,7 @@ for a in "Exterior wall, 2x6, lap siding" "Exterior wall, 2x6, lap siding over a
 done
 for a in "Interior partition, 2x4" "Interior partition, 2x6"; do
   R="$(of "$a")"
-  labor_row "$R" "Hang and finish the board" both_faces_net_area "21 SF/hr" 9 && labor_row "$R" "Paint both sides" both_faces_net_area "67 SF/hr" 9 || OK=no
+  labor_row "$R" "Hang and finish the board" both_faces_net_area "21 SF/hr" 9 && labor_row "$R" "Paint the partition" both_faces_net_area "67 SF/hr" 9 || OK=no
 done
 CEIL=0
 for a in "Room, hardwood floor" "Bath, tile floor" "Kitchen" "Laundry or utility room"; do
@@ -237,6 +237,37 @@ BOOTS="$(awk -v t="($PORCH)" -v l="  Pipe boots " '/^[^ ]/ {on=index($0, t) > 0;
 TWICE2="$(grep -c 'counted twice' <<<"$EST2")"
 [ "$GOT" = "9.6241 bag;19 EA;16 ft;304 LF;9 piece;1 roll" ] && [ "$(has "$BOOTS" "no figure")" = yes ] && [ "$TWICE2" = 0 ] || OK=no
 check r11 "$OK" "the ceiling ($CEILING): $CL; the porch roof ($PORCH): $PL; ordered: $GOT (by hand 384 / 39.9 = 9.6241 bag; 19 joists of 16 ft, 304 LF; (60 + 26.8328) / 9.8333 = 8.8305, 9 pieces whole on the line, as the row buys them; 180 / 200 = 0.9, 1 roll whole); the boots: \"$BOOTS\" (by hand no quantity: "no figure", the count Unknown); \"counted twice\" $TWICE2 (by hand 0); the slab's whole ones only: $WH (by hand no, no); the sheathing's waste: $(cut -c1-160 <<<"$SH")"
+
+# ---- r12. The books' waste on the envelope's rows, the plane's shingles as the whole roof's, the paint's two names (contract 452B2) ----
+echo "== r12"
+OK=yes; SAID=""
+# Every row of the kinds below, in every assembly: how many there are, the waste each carries, and where from begins.
+for want in "Lap siding|2|10|Craftsman, National Construction Estimator: siding" "Weather barrier|4|10|Craftsman, National Construction Estimator: building wrap" "Wall sheathing|4|5|Craftsman, National Construction Estimator: wall sheathing" "Subfloor|1|5|Craftsman, National Construction Estimator: plywood subfloor" "Underlayment|2|10|GAF, planning worksheet" "Roof sheathing|3|10|cuts at the hips and valleys"; do
+  IFS='|' read -r l n pc from <<<"$want"
+  ALL="$(awk -F'|' -v l="$l" '$8 == l && $9 == "Material"' <<<"$LIB" | grep -c .)"
+  R="$(awk -F'|' -v l="$l" -v p="$pc" -v f="$from" '$8 == l && $9 == "Material" && $14 == p && $15 == "Assumed" && index($16, f) == 1' <<<"$LIB" | grep -c .)"
+  [ "$ALL" = "$n" ] && [ "$R" = "$n" ] || OK=no
+  SAID="$SAID $l $pc % on $R of $ALL rows;"
+done
+# The plane's field shingles bought as the whole roof's are: waste, by, at. A plane's are its share, bought whole once on the job; the
+# whole roof's one line is whole on the line (the lead's ruling 9).
+shingle() { awk -F'|' -v a="$1" -v l="$2" '$1 == a && $8 == l {print $14 "|" $15 "|" $17 "|" $18 "|" $19}' <<<"$LIB"; }
+SP="$(shingle "Asphalt shingle roof" "Asphalt shingles")"; SW="$(shingle "Asphalt shingle roof, whole roof" "Field shingles")"
+[ "$SP" = "15|Assumed|bundle|3 bundle/SQ|no" ] && [ "$SW" = "15|Assumed|bundle|3 bundle/SQ|yes" ] || OK=no
+[ "$(grep -c 'field shingles only: starter, cap, drip edge and ice barrier are on the whole roof' <<<"$LIB")" = 1 ] || OK=no
+GOT=""; for pl in $PLANES; do GOT="$GOT$("$P" show "$J" "$pl" | grep -F "to order: Asphalt shingles " | grep -oE '[0-9,.]+ bundle');"; done
+WHOLE="$("$P" export supplier "$J" "$T/r12.csv" >/dev/null 2>&1; grep '^Asphalt shingles,' "$T/r12.csv" | cut -d, -f2,3)"
+[ "$WHOLE" = "93,bundle" ] || OK=no
+# A roofer's price by the square is taken: at 3 bundles to the square $105.00 is $35.00 a bundle (ruling 8), and so is $1.05
+# by the SF, 100 SF to the square; so for the other units of area; by any other unit it is refused, with those it takes named.
+cp "$J" "$T/sq.json"; SQ="$("$P" set "$T/sq.json" "Asphalt shingles" price '$105.00/SQ' --status Assumed --source "made up" 2>&1 | sed -n 1p)"
+cp "$J" "$T/sf.json"; SF="$("$P" set "$T/sf.json" "Asphalt shingles" price '$1.05/SF' --status Assumed --source "made up" 2>&1 | sed -n 1p)"
+LF="$("$P" set "$T/sf.json" "Asphalt shingles" price '$1.05/LF' --status Assumed --source "made up" 2>&1 || true)"
+[ "$SQ" = "Asphalt shingles: \$35.00/bundle; \$105.00/SQ taken as \$35.00/bundle" ] && [ "$SF" = "Asphalt shingles: \$35.00/bundle; \$1.05/SF taken as \$35.00/bundle" ] && [ "$(has "$LF" "bought by the bundle and priced by the LF; it takes a price by the bundle or a unit of area (SF, SQ, SY, MSF)")" = yes ] || OK=no
+[ "$GOT" = "46.2867 bundle;46.2867 bundle;" ] || OK=no
+# The two names no row has any more, and the two they became, on each partition.
+[ "$(grep -cE '\|(Paint, both sides|Paint both sides)\|' <<<"$LIB")" = 0 ] && [ "$(grep -c '|Interior paint, both sides|Material|' <<<"$LIB")" = 2 ] && [ "$(grep -c '|Paint the partition|Labor|' <<<"$LIB")" = 2 ] || OK=no
+check r12 "$OK" "$SAID the plane's shingles $SP, the whole roof's $SW; the two planes order $GOT (by hand 13.4164 SQ x 1.15 x 3 = 46.2867, 92.5734 on the two, 93 bought once); the yard is asked for $WHOLE; $SQ; by the SF: $SF; by the LF: $LF"
 
 # ---- r8. The sample house without the flag is as it was ----
 echo "== r8"

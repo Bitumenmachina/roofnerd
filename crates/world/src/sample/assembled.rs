@@ -121,7 +121,7 @@ pub const LABOR: [(&str, &str, &str); 18] = [
     ("Insulate the wall", "150 SF/hr", "$48/hr"),
     ("Hang and finish the board", "30 SF/hr", "$56/hr"),
     ("Paint the inside face", "100 SF/hr", "$52/hr"),
-    ("Paint both sides", "100 SF/hr", "$52/hr"),
+    ("Paint the partition", "100 SF/hr", "$52/hr"),
     ("Hang and finish the ceiling", "25 SF/hr", "$56/hr"),
     ("Paint the ceiling", "80 SF/hr", "$52/hr"),
     ("Lay the flooring", "25 SF/hr", "$56/hr"),

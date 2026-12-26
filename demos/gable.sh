@@ -100,19 +100,19 @@ echo "== 2. Priced: the starter outside wall, lap siding at a made-up \$4.00 a s
 for w in $SOUTH $EAST $NORTH $WEST; do "$P" set "$J" "$w" unit_cost '$4.00/SF' --line "Lap siding" --status Known --source "made-up price" >/dev/null; done
 "$P" export estimate "$J" "$T/est1.csv" >/dev/null
 # The siding is on the outside face (call 464): 16 + 0.5 = 16.5 ft and 24.5 ft to the outside corners; the gable is as it is said above.
-echo "  by hand: the end walls 16.5 x 9 = 148.5 + 40.21875 = 188.72 SF each, the others 24.5 x 9 = 220.5 SF each, no opening: 2 x 188.71875 + 2 x 220.5 = 818.44 SF, \$3273.76, each line to the cent: 754.88 twice and 882.00 twice (738.00 SF, \$2952.00 without the gable):"
-sum "$T/est1.csv" "Lap siding" "818.44" "3273.76"
+echo "  by hand: the end walls 16.5 x 9 = 148.5 + 40.21875 = 188.72 SF each, the others 24.5 x 9 = 220.5 SF each, no opening: 2 x 188.71875 + 2 x 220.5 = 818.44 SF; bought with the starter's 10 % waste (contract 452B2) 900.28 SF, \$3601.12, each line to the cent: 830.36 twice and 970.20 twice (811.80 SF, \$3247.20 without the gable; before the waste 818.44 SF, \$3273.76):"
+sum "$T/est1.csv" "Lap siding" "900.28" "3601.12"
 # The weather barrier, by the roll of 900 SF since call 402, each wall's share and not a whole roll (call 408): the end walls
-# 188.72 / 900 = 0.2097 each, the others 220.5 / 900 = 0.2450 each; 818.44 / 900 = 0.9094, 0.91 to the hundredth. Without the gable
-# it would be 738 / 900 = 0.82: the gable shows in the barrier.
-echo "  the weather barrier is bought over it too (818.44 SF, in rolls of 900 SF: 818.44 / 900 = 0.91 roll; 738 / 900 = 0.82 without the gable), and the sheathing (on outside_area + gable_area, the same 188.72 and 220.5) in whole sheets of 32 SF:"
+# 188.72 / 900 = 0.2097 each, the others 220.5 / 900 = 0.2450 each; 818.44 / 900 = 0.9094; with the starter's 10 % waste 900.28 / 900 = 1.0003, 1.00 to the hundredth (0.91 before it). Without the gable
+# it would be 811.8 / 900 = 0.90: the gable shows in the barrier.
+echo "  the weather barrier is bought over it too (818.44 SF and 10 % waste, in rolls of 900 SF: 900.28 / 900 = 1.00 roll; 811.8 / 900 = 0.90 without the gable), and the sheathing (on outside_area + gable_area, the same 188.72 and 220.5) in whole sheets of 32 SF:"
 # Sheets are rounded once on the job since call 423, and a line says its share: call 439 moved this from 26.
-echo "  188.72 / 32 = 5.8975 sheets on each end wall, 220.5 / 32 = 6.8906 on each of the others: 25.58 sheets worked out (818.44 / 32), 26 bought (without the gable 738 / 32 = 23.06):"
-sum "$T/est1.csv" "Weather barrier" "0.91" none
-sum "$T/est1.csv" "Wall sheathing" "25.58" none
+echo "  188.72 / 32 = 5.8975 sheets on each end wall, 220.5 / 32 = 6.8906 on each of the others: 25.58 sheets (818.44 / 32); with the starter's 5 % waste 26.86 worked out, 27 bought (26 before contract 452B2; without the gable 738 x 1.05 / 32 = 24.22):"
+sum "$T/est1.csv" "Weather barrier" "1.00" none
+sum "$T/est1.csv" "Wall sheathing" "26.86" none
 "$P" export supplier "$J" "$T/yard1.csv" >/dev/null
 YARD="$(grep "^Wall sheathing," "$T/yard1.csv" || true)"
-[ "$YARD" = "Wall sheathing,26,sheet,Assumed,25.5762 sheet worked out," ] || { echo "FAIL: the yard's sheet says of the wall sheathing: $YARD"; exit 1; }
+[ "$YARD" = "Wall sheathing,27,sheet,Assumed,includes 5 % waste; 26.855 sheet worked out," ] || { echo "FAIL: the yard's sheet says of the wall sheathing: $YARD"; exit 1; }
 echo "    the yard's sheet: $YARD"
 echo "  the hanging of the siding is in hours on the sheet, so its quantity is read on the west wall itself (148.5 + 40.21875 = 188.72 SF):"
 "$P" show "$J" "$WEST" > "$T/show-west2.txt"
@@ -143,8 +143,8 @@ for w in $SOUTH $EAST $NORTH $WEST; do
     "$P" set "$J4" "$w" unit_cost '$4.00/SF' --line "Lap siding" --status Known --source "made-up price" >/dev/null
 done
 "$P" export estimate "$J4" "$T/est4.csv" >/dev/null
-echo "  the walls' outside faces, no gable: 2 x 220.5 + 2 x 148.5 = 738.00 SF, \$2952.00:"
-sum "$T/est4.csv" "Lap siding" "738.00" "2952.00"
+echo "  the walls' outside faces, no gable: 2 x 220.5 + 2 x 148.5 = 738.00 SF; with 10 % waste 811.80 SF, \$3247.20 (738.00 and \$2952.00 before contract 452B2):"
+sum "$T/est4.csv" "Lap siding" "811.80" "3247.20"
 
 echo
 echo "== 5. No roof drawn: none, and it says there is no roof over it =="

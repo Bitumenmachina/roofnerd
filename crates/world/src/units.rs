@@ -619,6 +619,39 @@ pub fn price_by(price: f64, from: &str, to: &str) -> Option<f64> {
     Some((price * wanted / held * 1.0e10).round() / 1.0e10)
 }
 
+/// A price typed by the square, or by any other unit of area (`price_by`: the SF, the SY, the MSF), for what is bought by a piece of which so many go to the square: $105.00 by the
+/// SQ, or $1.05 by the SF, at 3 bundles to the square, is $35.00 by the bundle (contract 452B2, the lead's rulings: a roofer
+/// prices shingles by the square as often as by the bundle). `bought` is what it is bought by; `ordered` is the row's own
+/// figure, "3 bundle/SQ". None for every other unit typed and every other way a thing is ordered.
+pub fn price_of_the_square(price: f64, typed: &str, bought: &str, ordered: Option<&crate::components::Order>) -> Option<f64> {
+    let to_the_square = so_many_to_the_square(bought, ordered)?;
+    let price = price_by(price, typed, "SQ")?;
+    // To the four places a price is held and shown to: what the sheet shows is what multiplies.
+    Some((price / to_the_square * 1.0e4).round() / 1.0e4)
+}
+
+/// How many of what it is bought by go to the square, where that is how a thing is ordered ("3 bundle/SQ").
+fn so_many_to_the_square(bought: &str, ordered: Option<&crate::components::Order>) -> Option<f64> {
+    let o = ordered?;
+    let (piece, base) = o.factor.unit.split_once('/')?;
+    let so_ordered = unit_word(base) == Some("SQ") && same_unit_word(piece, bought.trim_start_matches("$/")) && !same_unit_word(piece, base);
+    o.factor.value.filter(|f| *f > 0.0 && so_ordered)
+}
+
+/// What follows a price refused for its unit on such a thing: the units it takes. Nothing on any other.
+pub(crate) fn takes_by_the_square(bought: &str, ordered: Option<&crate::components::Order>) -> String {
+    so_many_to_the_square(bought, ordered).map(|_| format!("; it takes a price by the {} or a unit of area (SF, SQ, SY, MSF)", bought.trim_start_matches("$/"))).unwrap_or_default()
+}
+
+/// The figure of a price a person typed by the square or another unit of area on such a thing ("$105/SQ", "$1.05/SF"), and what it works to by the piece.
+/// None where it is not one: what is typed is then read by `parse_price`, and refused in its words.
+pub fn parse_price_of_the_square(text: &str, bought: &str, ordered: Option<&crate::components::Order>) -> Option<(f64, f64)> {
+    let typed = text.split_once('/')?.1.trim();
+    price_of_the_square(1.0, typed, bought, ordered)?;
+    let x = parse_price(text, typed).ok()?;
+    Some((x, price_of_the_square(x, typed, bought, ordered)?))
+}
+
 /// The unit a measure's last word is, by `UNIT_WORDS`: one of `MEASURE_UNITS`, a piece being a count; and, where a length
 /// typed on a line is a length of the line (`ft_is_lf`), ft. In any capitals, with or without stops.
 fn measure_unit_word(word: &str, ft_is_lf: bool) -> Option<&'static str> {

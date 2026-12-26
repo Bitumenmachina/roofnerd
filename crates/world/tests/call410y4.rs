@@ -12,7 +12,7 @@ use buildos_world::view;
 use buildos_world::Job;
 
 const HELD_STUDS: &str = "Stud, 2x6: $2,933.06/EA is 428 times the job's $6.85/EA; it reads like the row's total (389 x $7.54)";
-const HELD_SHEATHING: &str = "Wall sheathing: $1,930.28/sheet is 90 times the job's $21.40/sheet; it reads like the row's total (82 x $23.54)";
+const HELD_SHEATHING: &str = "Wall sheathing: $2,047.98/sheet is 96 times the job's $21.40/sheet; it reads like the row's total (87 x $23.54)";
 const HELD_BARRIER: &str = "Weather barrier: $577.50/roll is 3.3 times the job's $175.00/roll; it reads like the row's total (3 x $192.50)";
 
 fn known() -> Entered<'static> {
@@ -143,9 +143,9 @@ fn v2_with_no_price_of_the_jobs_it_is_compared_with_the_yards_middle() {
     for m in ["Stud, 2x6", "Wall sheathing"] {
         buildos_world::pricelist::set_price(&mut job, m, None, None, Entered { status: Status::Unknown, source: "made up: to be quoted" }).unwrap();
     }
-    // 389 x $6.85 + the sheathing's 8 lines, 81.9376 sheets at $21.40, $1,753.44 (contracts 411D, 464F) = $4,418.09 left out, on 18 lines.
+    // 389 x $6.85 + the sheathing's 8 lines, 86.0346 sheets at $21.40, $1,841.14 (contract 452B2) = $4,505.79 left out, on 18 lines.
     let (mid, left) = cost(&mut job);
-    assert!(near(before.unwrap() - mid.unwrap(), 4_418.09) && left == 18, "{mid:?} {left}");
+    assert!(near(before.unwrap() - mid.unwrap(), 4_505.79) && left == 18, "{mid:?} {left}");
     let sheet = sheet_with(&mut job, "", None, &[("Stud, 2x6", "2933.06", ""), ("Wall sheathing", "22.00", "")]);
     let b = bring(&mut job, &sheet, false).unwrap();
     assert_eq!(b.held, ["Stud, 2x6: $2,933.06/EA is 413 times the yards' $7.10/EA; it reads like the row's total (389 x $7.54)"]);
@@ -153,8 +153,8 @@ fn v2_with_no_price_of_the_jobs_it_is_compared_with_the_yards_middle() {
     // The sheathing had the yards' quotes to be checked against: it is not said to have had nothing.
     assert!(!b.notes.iter().any(|n| n.contains("had none before")), "{:?}", b.notes);
     let (after, left) = cost(&mut job);
-    // The same 8 lines at $22.00: $1,802.62.
-    assert!(near(after.unwrap() - mid.unwrap(), 1_802.62) && left == 10, "{after:?} {left}");
+    // The same 8 lines at $22.00: $1,892.76 (contract 452B2; $1,802.62 with no waste).
+    assert!(near(after.unwrap() - mid.unwrap(), 1_892.76) && left == 10, "{after:?} {left}");
 }
 
 #[test]
@@ -239,7 +239,7 @@ fn v6_what_moved_most_is_said_where_the_job_cost_is_as_it_was() {
     let sheet = sheet_with(&mut job, "", None, &[("Interior door, prehung", "312", ""), ("Stud, 2x6", "6.50", ""), ("Wall sheathing", "22.00", ""), ("Underlayment", "100.00", "")]);
     bring(&mut job, &sheet, false).unwrap();
     let after = job_cost_then(&mut job);
-    assert_eq!(most_of_it_said(&before, &after).as_deref(), Some("moved most: Stud, 2x6 -$136.15; Wall sheathing +$49.18; Interior door, prehung +$16.00"));
+    assert_eq!(most_of_it_said(&before, &after).as_deref(), Some("moved most: Stud, 2x6 -$136.15; Wall sheathing +$51.62; Interior door, prehung +$16.00"));
     // -$16.00 against +$16.00: the job cost is as it was, and both are named, by name where equal.
     let mut job = sample::house_assembled();
     let before = job_cost_then(&mut job);
@@ -274,8 +274,11 @@ fn v7_take_far_takes_them_with_the_note_a_far_price_had() {
     // where it was 64 x 341, -10,912.00: 63,688,397.83.
     // Call 464 (walls measured on their faces): a row's total grows with its quantity and the line's quantity multiplies it again.
     // Lap siding 1,863.49 to 1,895.49 SF, about +576,000; gypsum board 228 to 222 sheets, about -39,000; sheathing, paint and
-    // screws about +400: 64,225,408.58.
-    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 64_225_408.58), "{:?}", cost(&mut job));
+    // screws about +400: 64,225,408.58 before the starter's waste.
+    // Contract 452B2, the starter's waste on five materials, each line's order and its row's total: siding +3,613,256.97 (2,085.039
+    // SF at $9,987.34), wall sheathing +17,946.94 (86.0346 sheets at $2,047.98), subfloor +5,346.33 (36.75 at $1,485.55), weather
+    // barrier +102.47 (2.8006 rolls at $577.50), underlayment +16.04 (1.5496 at $209.00): 67,862,077.33.
+    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 67_862_077.33), "{:?}", cost(&mut job));
 }
 
 #[test]

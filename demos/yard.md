@@ -523,3 +523,19 @@ The assembled sample's four poured walls are no longer formed twice: their labor
 ## Retaken for call 464 (a wall's finish is measured on its face)
 
 y21a and y22d: Material $125,222.09 > $125,257.25, job cost $354,031.94 > $353,959.81, overhead $35,403.19 > $35,395.98, profit $31,154.81 > $31,148.46, price $420,589.94 > $420,504.25, Bought whole ~+$582.83 > ~+$574.51 on the same 16 materials. The seven that moved are worked in `demos/samplejob.md`, "Retaken for call 464".
+
+## Contract 452B2 (call 452): what moved here
+
+The starter's waste, Assumed (siding, wrap and roofing underlayment 10 %, sheathing and subfloor 5 %).
+
+- Two walls of 180 SF: sheathing 180 x 1.05 / 32 = 5.90625 sheet, $112.81 at $19.10 (was $107.44), $108.68 at $18.40 (was
+  $103.50); siding 198 SF, $801.90 at $4.05 (was $729.00), $841.50 at $4.25 (was $765.00). y1c job cost 225.62 + 172.02 +
+  801.90 = $1,199.54 (was $1,115.90); y2a 217.36 + 841.50 + 182.54 = $1,241.40 (was $1,154.54); y2c, y2d + 316.80 = $1,558.20
+  (was $1,471.34).
+- y14, y17a, y17b: the wrap 0.22 roll a wall, 0.44 in all (0.2 and 0.4); siding 198 SF (180); sheathing 5.9063 and 11.8126
+  sheet (5.625 and 11.25), 12 to buy as before. Each Note says the waste it includes.
+- y13, y22a on the sample: wrap 2.8006 roll, 3 as before (2.546); underlayment 1.5496, 2 as before (1.4088); sheathing
+  86.0346, 87 sheets (81.9376, 82); subfloor 36.75, 37 sheets (35 and 35).
+- y21a, y22d: the recap of `samplejob.md`, round 10. Bought whole $545.03 on 17 (574.51 on 16): sheathing 0.9654 x 21.40 =
+  20.66, wrap 0.1994 x 175 = 34.90, underlayment 0.4504 x 95 = 42.79, subfloor 0.25 x 36.50 = 9.13, new; the
+  underlayment is sixteenth.

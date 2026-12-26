@@ -80,3 +80,11 @@ all: 230.5 + 184.5 + 262.5 + 184.5 = 862 SF.
   byte for byte as before: the sample whole house is `4ef18e97639121c1 (945f47204b9a39b0 before call 464)`, and the drawn
   cottage before p1 is the same file from the old program and the new. The cottage
   after p9, read and written again, is the same file.
+
+## Contract 452B2 (call 452): what moved here
+
+The starter's siding is bought with 10 % waste, Assumed. The four walls on their outside faces (call 464): 230.50, 184.50, 262.50,
+184.50 SF x 1.10 = 253.55, 202.95, 288.75, 202.95 SF; the new wall 87.75 x 1.10 = 96.525, 96.53; p9b 228.25, 168.00, 262.50, 184.50,
+87.75 x 1.10 = 251.075 (the program holds 251.07), 184.80, 288.75, 202.95, 96.53. Points moved: p1f, p5a, p5b, p9b; p10b, the drawn
+cottage's mark, c1b27f844ffcc2a0 > 69b4c6135a71cc16: the two files were read side by side and differ in the starter's wastes, the
+shingles' bundle and the partitions' two names, and in nothing drawn.

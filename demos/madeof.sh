@@ -64,17 +64,17 @@ echo "drawn: walls $W1 (lap siding) and $W2 (brick veneer)"
 echo "== m1"
 EST="$("$P" estimate "$J" 2>&1)"
 LAP="$(block "$EST" "$W1" "Lap siding")"
-check m1 "$([ "$(priced_of "$EST" "$W1" "Lap siding")" = "180.00 SF" ] && [ "$(all "$LAP" 'made of "Lap siding"' "no price entered")" = yes ] && echo yes || echo no)" "wall 1's lap siding: $(priced_of "$EST" "$W1" "Lap siding") (by hand 180.00 SF); $(tr '\n' '|' <<<"$LAP" | tr -s ' ' | cut -c1-200)"
+check m1 "$([ "$(priced_of "$EST" "$W1" "Lap siding")" = "198.00 SF" ] && [ "$(all "$LAP" 'made of "Lap siding"' "no price entered")" = yes ] && echo yes || echo no)" "wall 1's lap siding: $(priced_of "$EST" "$W1" "Lap siding") (by hand 180 x 1.10 = 198.00 SF); $(tr '\n' '|' <<<"$LAP" | tr -s ' ' | cut -c1-200)"
 
 # ---- m2. One price, every line ----
 echo "== m2"
 OUT="$("$P" set "$J" "Wall sheathing" price '$18.40/sheet' "${A[@]}" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"
 S1="$(priced_of "$EST" "$W1" "Wall sheathing") $(amount_of "$EST" "$W1" "Wall sheathing")"; S2="$(priced_of "$EST" "$W2" "Wall sheathing") $(amount_of "$EST" "$W2" "Wall sheathing")"
-check m2a "$([ $RC = 0 ] && [ "$(has "$OUT" "prices 2 lines on 2 things")" = yes ] && [ "$S1" = '5.6250 sheet $103.50' ] && [ "$S2" = '5.6250 sheet $103.50' ] && echo yes || echo no)" "sheathing at \$18.40/sheet: exit $RC; wall 1 $S1, wall 2 $S2 (by hand 180 / 32 = 5.625 sheets, worked exact on the line since contract 411D, \$103.50 each); $(grep -F 'prices' <<<"$OUT" | cut -c1-120)"
+check m2a "$([ $RC = 0 ] && [ "$(has "$OUT" "prices 2 lines on 2 things")" = yes ] && [ "$S1" = '5.9063 sheet $108.68' ] && [ "$S2" = '5.9063 sheet $108.68' ] && echo yes || echo no)" "sheathing at \$18.40/sheet: exit $RC; wall 1 $S1, wall 2 $S2 (by hand 180 x 1.05 = 189 SF with the line's 5% waste, 189 / 32 = 5.9063 sheets, \$108.68 each); $(grep -F 'prices' <<<"$OUT" | cut -c1-120)"
 OUT="$("$P" set "$J" "Lap siding" price '$4.25/SF' "${A[@]}" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"
-check m2b "$([ $RC = 0 ] && [ "$(has "$OUT" "prices 1 line on 1 thing")" = yes ] && [ "$(amount_of "$EST" "$W1" "Lap siding")" = '$765.00' ] && echo yes || echo no)" "lap siding at \$4.25/SF: exit $RC; wall 1 $(amount_of "$EST" "$W1" "Lap siding") (by hand \$765.00); $(grep -F 'prices' <<<"$OUT" | cut -c1-120)"
+check m2b "$([ $RC = 0 ] && [ "$(has "$OUT" "prices 1 line on 1 thing")" = yes ] && [ "$(amount_of "$EST" "$W1" "Lap siding")" = '$841.50' ] && echo yes || echo no)" "lap siding at \$4.25/SF: exit $RC; wall 1 $(amount_of "$EST" "$W1" "Lap siding") (by hand 198 x \$4.25 = \$841.50); $(grep -F 'prices' <<<"$OUT" | cut -c1-120)"
 
 # ---- m3. Waste and the piece bought are kept ----
 echo "== m3"
@@ -95,17 +95,17 @@ SIDE="$(sed -n '/^SUPPLIERS, SIDE BY SIDE/,$p' <<<"$EST")"
 TAKEN="$(grep -cE '^ +(Wall sheathing|Lap siding|Gypsum board|Weather barrier) from North Yard' <<<"$OUT")"
 check m4a "$([ $RC = 0 ] && [ "$TAKEN" = 4 ] && [ "$(all "$OUT" "not used: 1" "Cedar shakes")" = yes ] && echo yes || echo no)" "North Yard's list: exit $RC; $TAKEN prices taken; $(grep -F 'Cedar shakes' <<<"$OUT" | tr -s ' ' | cut -c1-140)"
 check m4b "$([ "$(grep -cE '^    North Yard +~ \$[0-9.]+/[A-Za-z]+' <<<"$LIST")" = 4 ] && [ "$(grep -cE '^    estimator +~ \$[0-9.]+/[A-Za-z]+' <<<"$LIST")" -ge 4 ] && echo yes || echo no)" "the price list has North Yard's column beside the estimator's on $(grep -cE '^    North Yard +~ \$' <<<"$LIST") rows; $(grep -A2 -E '^Wall sheathing  \[' <<<"$LIST" | tr -s ' ' | tr '\n' '|' | cut -c1-200)"
-check m4c "$([ "$(has "$SIDE" "North Yard")" = yes ] && [ "$(grep -E '^  wall [12]: Wall sheathing ' <<<"$SIDE" | grep -cF '$100.69')" = 2 ] && echo yes || echo no)" "the estimate's suppliers side by side: $(grep -E '^  wall 1: Wall sheathing ' <<<"$SIDE" | tr -s ' ') (by hand 5.625 x \$17.90 = \$100.6875, \$100.69); $(grep -F 'lines in the total' <<<"$SIDE" | tr -s ' ')"
+check m4c "$([ "$(has "$SIDE" "North Yard")" = yes ] && [ "$(grep -E '^  wall [12]: Wall sheathing ' <<<"$SIDE" | grep -cF '$105.72')" = 2 ] && echo yes || echo no)" "the estimate's suppliers side by side: $(grep -E '^  wall 1: Wall sheathing ' <<<"$SIDE" | tr -s ' ') (by hand 5.90625 x \$17.90 = \$105.7219, \$105.72); $(grep -F 'lines in the total' <<<"$SIDE" | tr -s ' ')"
 
 # ---- m5. A price typed on the line is the line's own (call 385) ----
 echo "== m5"
 OUT="$("$P" set "$J" "$W1" unit_cost '$5' --line "Lap siding" "${A[@]}" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"
 L1="$(priced_of "$EST" "$W1" "Lap siding") $(amount_of "$EST" "$W1" "Lap siding")"
-check m5a "$([ $RC = 0 ] && [ "$L1" = '180.00 SF $900.00' ] && [ "$(all "$OUT" 'the line has its own price and "ordered at" now' 'it no longer follows "Lap siding" in the price list')" = yes ] && [ "$(has "$(block "$EST" "$W1" "Lap siding")" 'made of')" = no ] && [ "$(amount_of "$EST" "$W2" "Wall sheathing")" = '$103.50' ] && echo yes || echo no)" "\$5 typed on wall 1's lap siding: exit $RC; $L1 (by hand 180 SF x \$5.00 = \$900.00); wall 2's sheathing $(amount_of "$EST" "$W2" "Wall sheathing"); $(grep -F 'no longer follows' <<<"$OUT" | tr -s ' ' | cut -c1-120)"
+check m5a "$([ $RC = 0 ] && [ "$L1" = '198.00 SF $990.00' ] && [ "$(all "$OUT" 'the line has its own price and "ordered at" now' 'it no longer follows "Lap siding" in the price list')" = yes ] && [ "$(has "$(block "$EST" "$W1" "Lap siding")" 'made of')" = no ] && [ "$(amount_of "$EST" "$W2" "Wall sheathing")" = '$108.68' ] && echo yes || echo no)" "\$5 typed on wall 1's lap siding: exit $RC; $L1 (by hand 198 SF x \$5.00 = \$990.00); wall 2's sheathing $(amount_of "$EST" "$W2" "Wall sheathing"); $(grep -F 'no longer follows' <<<"$OUT" | tr -s ' ' | cut -c1-120)"
 OUT="$("$P" set "$J" "$W1" made_of "Lap siding" --line "Lap siding" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"
-check m5b "$([ $RC = 0 ] && [ "$(amount_of "$EST" "$W1" "Lap siding")" = '$765.00' ] && [ "$(all "$OUT" 'made of "Lap siding"' "the line's own \$5.00/SF is dropped")" = yes ] && [ "$(has "$(block "$EST" "$W1" "Lap siding")" 'made of "Lap siding"')" = yes ] && echo yes || echo no)" "made of \"Lap siding\" again: exit $RC; $(amount_of "$EST" "$W1" "Lap siding") (by hand \$765.00); $(tr '\n' '|' <<<"$OUT" | tr -s ' ' | cut -c1-160)"
+check m5b "$([ $RC = 0 ] && [ "$(amount_of "$EST" "$W1" "Lap siding")" = '$841.50' ] && [ "$(all "$OUT" 'made of "Lap siding"' "the line's own \$5.00/SF is dropped")" = yes ] && [ "$(has "$(block "$EST" "$W1" "Lap siding")" 'made of "Lap siding"')" = yes ] && echo yes || echo no)" "made of \"Lap siding\" again: exit $RC; $(amount_of "$EST" "$W1" "Lap siding") (by hand 198 x \$4.25 = \$841.50); $(tr '\n' '|' <<<"$OUT" | tr -s ' ' | cut -c1-160)"
 cp "$J" "$T/m5-before.json"
 OUT="$("$P" set "$J" "$W1" made_of "Cedar shakes" --line "Lap siding" 2>&1)"; RC=$?
 check m5c "$([ $RC != 0 ] && [ "$(all "$OUT" "price list" "Cedar shakes")" = yes ] && cmp -s "$J" "$T/m5-before.json" && echo yes || echo no)" "made of a name the price list does not have: exit $RC, the job as it was; $(one "$OUT")"

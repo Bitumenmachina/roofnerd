@@ -41,6 +41,7 @@ mod sizes;
 pub use assemblies::*;
 pub use cabinet_rules::*;
 pub(crate) use changed::rows_named;
+pub(crate) use prices::typed_by_the_square;
 pub use connections::*;
 pub use crew_rates::*;
 pub use items::*;

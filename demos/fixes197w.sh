@@ -399,14 +399,15 @@ change_job d
 change_steps d
 session d "$T/d/wall.json"
 for n in 01 02 03; do [ "$OUT/d/$n-model.png" -nt "$T/steps-d.sh" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
-# 8 (point 16). Lap siding 200 - 20 x 3 = 140.00 SF; Hang the siding the same; Corner boards 2 x (10 - 3) = 14.00 LF.
+# 8 (point 16). On the outside face (call 464), 20.5 LF: lap siding 205 - 20.5 x 3 = 143.50 SF (200 - 60 = 140.00 on the center line); Hang the siding the same; Corner boards 2 x (10 - 3) = 14.00 LF. The siding is
+# bought with 10 % waste (contract 452B2): 157.85 SF, $631.40 (140.00, $560.00 before both).
 says "$T/said-d-03.txt" "3 line items it already had now read as the new assembly's quantity, and kept its price, its waste and how it is ordered:"
-says "$T/said-d-03.txt" "Lap siding: 200.00 SF to 140.00 SF"
-says "$T/said-d-03.txt" "Hang the siding: 200.00 SF to 140.00 SF"
+says "$T/said-d-03.txt" "Lap siding: 205.00 SF to 143.50 SF"
+says "$T/said-d-03.txt" "Hang the siding: 205.00 SF to 143.50 SF"
 says "$T/said-d-03.txt" "Corner boards: 20.00 LF to 14.00 LF"
 lacks "$T/said-d-03.txt" "left as entered"
 "$P" estimate "$T/d-after.json" | tr -s ' ' > "$T/d-est.txt"
-says "$T/d-est.txt" 'Lap siding ~140.00 SF $4.00/SF ~$560.00'
+says "$T/d-est.txt" 'Lap siding ~157.85 SF $4.00/SF ~$631.40'
 fi
 if wants d2; then
 echo
@@ -417,11 +418,11 @@ change_steps d2
 session d2 "$T/d2/wall.json"
 for n in 01 02 03; do [ "$OUT/d2/$n-model.png" -nt "$T/steps-d2.sh" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
 # (The window says a formula in a builder's words: an underscore is a space.)
-says "$T/said-d2-03.txt" "Lap siding: left as entered, 180.00 SF (net area * 0.9); the new assembly writes net area - net area below wainscot + gable area, wainscot = 3 ft, which comes to 140.00 SF"
+says "$T/said-d2-03.txt" "Lap siding: left as entered, 180.00 SF (net area * 0.9); the new assembly writes outside net area - outside net area below wainscot + gable area, wainscot = 3 ft, which comes to 143.50 SF"
 says "$T/said-d2-03.txt" "Corner boards: 20.00 LF to 14.00 LF"
 "$P" estimate "$T/d2-after.json" | tr -s ' ' > "$T/d2-est.txt"
-# (The amount reads Assumed: the window gives the new assembly as Assumed. The quantity stays 180.00 SF, as typed.)
-says "$T/d2-est.txt" 'Lap siding 180.00 SF $4.00/SF ~$720.00'
+# (The amount reads Assumed: the window gives the new assembly as Assumed. The quantity stays 180.00 SF, as typed; bought with 10 % waste, 198.00 SF.)
+says "$T/d2-est.txt" 'Lap siding ~198.00 SF $4.00/SF ~$792.00'
 fi
 
 # ---------------------------------------------------------------------------------------------------------------------

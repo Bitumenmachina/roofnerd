@@ -744,7 +744,9 @@ impl Job {
         let name = l.made_of.clone()?;
         let material = self.material_path_named(&name)?;
         let m = self.find(&material)?;
-        let held = self.world.get::<crate::components::Supply>(m).map(|s| s.price.clone());
+        let supply = self.world.get::<crate::components::Supply>(m);
+        let order = supply.and_then(|s| s.order.clone());
+        let held = supply.map(|s| s.price.clone());
         let held_name = self.world.get::<Node>(m).map(|n| n.name.clone()).unwrap_or(name);
         let price = held.as_ref().and_then(|p| p.value);
         let Some(typed) = value.map(str::trim) else {
@@ -754,7 +756,8 @@ impl Job {
             // The material's own figure, to the cent, in its own unit if one is typed.
             Some(have) => {
                 let unit = held.map(|p| p.unit).unwrap_or_default();
-                let figure = units::parse_price(typed, &unit).ok()?;
+                // One typed by the square or another unit of area is set against it by the bundle (contract 452B2, ruling 8).
+                let figure = units::parse_price_of_the_square(typed, &unit, order.as_ref()).map(|(_, at)| at).or_else(|| units::parse_price(typed, &unit).ok())?;
                 (crate::lines::cents(figure) == crate::lines::cents(have)).then(|| OnMaterial::Same { name: held_name, price: format!("${}/{}", crate::view::rate(have), unit.trim_start_matches("$/")) })
             }
             None => {
@@ -1046,8 +1049,17 @@ impl Job {
             "unit_cost" => {
                 // A price for what the line is priced in: its order unit, else its quantity's.
                 let per = l.unit_cost.unit.clone();
-                let price = value.map(|text| units::parse_price(text, &per)).transpose()?;
-                l.unit_cost = Val { value: price, unit: per, status, source: source.into() };
+                // One typed by the square or another unit of area, on shingles bought by the bundle, is held by the bundle, and says how it was typed
+                // (contract 452B2, ruling 8); it is no surer than the bundles to the square are.
+                let by = value.and_then(|text| text.split_once('/')).map(|(_, u)| units::unit_meant(u)).unwrap_or_default();
+                l.unit_cost = match (value.and_then(|text| units::parse_price_of_the_square(text, &per, l.order.as_ref())), &l.order) {
+                    (Some((typed, at)), Some(o)) => Val { value: Some(at), unit: per, status: status.max(o.factor.status), source: format!("{source}{}", crate::tables::typed_by_the_square(typed, &by, o)) },
+                    _ => {
+                        // Refused for its unit, it says the units it takes.
+                        let takes = if by.is_empty() || units::same_unit_word(&by, per.trim_start_matches("$/")) { String::new() } else { units::takes_by_the_square(&per, l.order.as_ref()) };
+                        Val { value: value.map(|text| units::parse_price(text, &per).map_err(|why| why + &takes)).transpose()?, unit: per, status, source: source.into() }
+                    }
+                };
             }
             name => {
                 let v = named(name, value, l.inputs.get(name))?;

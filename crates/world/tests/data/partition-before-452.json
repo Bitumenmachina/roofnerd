@@ -1,0 +1,1421 @@
+{
+  "header": {
+    "id": "buildos/saved-before-the-rename-not-a-real-job",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "1.0.0",
+    "author": "buildos",
+    "timestamp": "2026-12-25"
+  },
+  "imports": [],
+  "schemas": {
+    "pl::allowance": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::class": {
+      "value": {
+        "dataType": "String"
+      }
+    },
+    "pl::condition": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::connectors": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::cost": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::crew_rates": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::drawing": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::fitting": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::floor": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::floor_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::footprint": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::height": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::in_system": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::item": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::job": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::level": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::line_quantities": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::markup": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::material": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::measure": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::opening": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::opening_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::outline": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::pitch": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::placed": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::priced": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::prior": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::recipe": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::room": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::room_line": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::run": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::schedule": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::segment": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::segment_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::solve": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::solved": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::supply": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::system": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::taper": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::wall": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::wall_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::work": {
+      "value": {
+        "dataType": "Object"
+      }
+    }
+  },
+  "data": [
+    {
+      "path": "job-0001",
+      "children": {
+        "Board screws": "material-0012",
+        "Ground": "level-0002",
+        "Gypsum board": "material-0009",
+        "Header": "material-0007",
+        "Interior partition, 2x4": "condition-0015",
+        "Joint compound": "material-0010",
+        "Joint tape": "material-0011",
+        "Paint": "material-0014",
+        "Partition": "type-0003",
+        "Plate, 2x4": "material-0006",
+        "Primer": "material-0013",
+        "Sill, 2x4": "material-0008",
+        "Stud, 2x4": "material-0005"
+      },
+      "attributes": {
+        "pl::class": "Job",
+        "pl::crew_rates": {
+          "9 Finishes": {
+            "value": 40.0,
+            "unit": "$/hr",
+            "status": "Assumed",
+            "source": "made-up"
+          }
+        },
+        "pl::job": {
+          "title": "Saved before the rename (not a real job)",
+          "length_unit": "ft",
+          "next_id": 16
+        }
+      }
+    },
+    {
+      "path": "level-0002",
+      "children": {
+        "wall 1": "wall-0004"
+      },
+      "attributes": {
+        "pl::class": "Storey",
+        "pl::level": {
+          "elevation": {
+            "value": 0.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up"
+          }
+        }
+      }
+    },
+    {
+      "path": "type-0003",
+      "attributes": {
+        "pl::class": "Type",
+        "pl::wall_type": {
+          "thickness": {
+            "value": 4.5,
+            "unit": "in",
+            "status": "Assumed",
+            "source": "made-up"
+          }
+        }
+      }
+    },
+    {
+      "path": "wall-0004",
+      "attributes": {
+        "pl::class": "Wall",
+        "pl::condition": {
+          "value": "Interior partition, 2x4",
+          "status": "Known",
+          "source": "made-up"
+        },
+        "pl::cost": {
+          "code": {
+            "value": null,
+            "status": "Unknown",
+            "source": "not coded"
+          },
+          "lines": [
+            {
+              "description": "Studs, 2x4 at 16 in",
+              "quantity": "studs",
+              "waste": {
+                "value": 10.0,
+                "unit": "%",
+                "status": "Assumed",
+                "source": "culls, corners and blocking: the estimator's allowance"
+              },
+              "class": "Material",
+              "division": 6,
+              "made_of": "Stud, 2x4"
+            },
+            {
+              "description": "Plates, 2x4",
+              "quantity": "plate_length",
+              "waste": {
+                "value": 10.0,
+                "unit": "%",
+                "status": "Assumed",
+                "source": "cuts and laps at the corners and joints"
+              },
+              "class": "Material",
+              "division": 6,
+              "made_of": "Plate, 2x4"
+            },
+            {
+              "description": "Headers, two plies",
+              "quantity": "2 * header_length",
+              "class": "Material",
+              "division": 6,
+              "made_of": "Header"
+            },
+            {
+              "description": "Rough sills, 2x4",
+              "quantity": "sill_length",
+              "class": "Material",
+              "division": 6,
+              "made_of": "Sill, 2x4"
+            },
+            {
+              "description": "Gypsum board, both sides",
+              "quantity": "2 * net_area",
+              "waste": {
+                "value": 10.0,
+                "unit": "%",
+                "status": "Assumed",
+                "source": "cuts at openings, corners and ends: the estimator's allowance; no standard sets it"
+              },
+              "class": "Material",
+              "division": 9,
+              "made_of": "Gypsum board"
+            },
+            {
+              "description": "Joint compound, both sides",
+              "quantity": "2 * net_area",
+              "class": "Material",
+              "division": 9,
+              "made_of": "Joint compound"
+            },
+            {
+              "description": "Joint tape, both sides",
+              "quantity": "2 * net_area",
+              "class": "Material",
+              "division": 9,
+              "made_of": "Joint tape"
+            },
+            {
+              "description": "Board screws, both sides",
+              "quantity": "2 * net_area",
+              "class": "Material",
+              "division": 9,
+              "made_of": "Board screws"
+            },
+            {
+              "description": "Primer, both sides, one coat",
+              "quantity": "2 * net_area",
+              "class": "Material",
+              "division": 9,
+              "made_of": "Primer"
+            },
+            {
+              "description": "Paint, both sides",
+              "quantity": "2 * net_area",
+              "class": "Material",
+              "division": 9,
+              "made_of": "Paint"
+            },
+            {
+              "description": "Frame the partition",
+              "quantity": "face_area",
+              "order": {
+                "unit": "hr",
+                "factor": {
+                  "value": 30.0,
+                  "unit": "SF/hr",
+                  "status": "Assumed",
+                  "source": "starter, to be confirmed: US Army FM 5-412, Project Management (1994), table 9-1, p. 9-3: wall frames and plates 45 man-hours to 1,000 bd ft, a 2x4 wall at 16 in being 0.75 bd ft/SF"
+                },
+                "round_up": false
+              },
+              "unit_cost": {
+                "value": null,
+                "unit": "$/hr",
+                "status": "Unknown",
+                "source": "no price entered"
+              },
+              "class": "Labor",
+              "division": 6
+            },
+            {
+              "description": "Hang and finish the board",
+              "quantity": "2 * net_area",
+              "order": {
+                "unit": "hr",
+                "factor": {
+                  "value": 21.0,
+                  "unit": "SF/hr",
+                  "status": "Assumed",
+                  "source": "starter, to be confirmed: US Army FM 5-412, Project Management (1994), table 9-4, p. 9-4: plasterboard with tape on walls 48 man-hours to 1,000 SF"
+                },
+                "round_up": false
+              },
+              "unit_cost": {
+                "value": null,
+                "unit": "$/hr",
+                "status": "Unknown",
+                "source": "no price entered"
+              },
+              "class": "Labor",
+              "division": 9
+            },
+            {
+              "description": "Paint both sides",
+              "quantity": "2 * net_area",
+              "order": {
+                "unit": "hr",
+                "factor": {
+                  "value": 67.0,
+                  "unit": "SF/hr",
+                  "status": "Assumed",
+                  "source": "starter, to be confirmed: US Army FM 5-412, Project Management (1994), table 9-8, p. 9-7: a roller on plasterboard 5 man-hours to 1,000 SF a coat; a primer and two coats"
+                },
+                "round_up": false
+              },
+              "unit_cost": {
+                "value": null,
+                "unit": "$/hr",
+                "status": "Unknown",
+                "source": "no price entered"
+              },
+              "class": "Labor",
+              "division": 9
+            }
+          ]
+        },
+        "pl::line_quantities": {
+          "Board screws, both sides": {
+            "quantity": {
+              "value": 216.0,
+              "unit": "SF",
+              "status": "Assumed",
+              "formula": "2 × net_area",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "order": {
+              "value": 0.5832,
+              "unit": "lb",
+              "status": "Assumed",
+              "formula": "quantity × factor",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0012#pl::supply"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0012#pl::supply"
+              ],
+              "note": "its material, \"Board screws\", has no price (no price entered)"
+            }
+          },
+          "Frame the partition": {
+            "quantity": {
+              "value": 108.0,
+              "unit": "SF",
+              "status": "Assumed",
+              "formula": "face_area",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "order": {
+              "value": 3.6,
+              "unit": "hr",
+              "status": "Assumed",
+              "formula": "quantity ÷ factor",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ],
+              "note": "the line has no price (no price entered)"
+            }
+          },
+          "Gypsum board, both sides": {
+            "quantity": {
+              "value": 216.0,
+              "unit": "SF",
+              "status": "Assumed",
+              "formula": "2 × net_area",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "with_waste": {
+              "value": 237.6,
+              "unit": "SF",
+              "status": "Assumed",
+              "formula": "quantity × (1 + waste ÷ 100)",
+              "inputs": [
+                "wall-0004#pl::cost"
+              ]
+            },
+            "order": {
+              "value": 7.425,
+              "unit": "sheet",
+              "status": "Assumed",
+              "formula": "with_waste ÷ factor",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0009#pl::supply"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0009#pl::supply"
+              ],
+              "note": "its material, \"Gypsum board\", has no price (no price entered)"
+            }
+          },
+          "Hang and finish the board": {
+            "quantity": {
+              "value": 216.0,
+              "unit": "SF",
+              "status": "Assumed",
+              "formula": "2 × net_area",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "order": {
+              "value": 10.2857,
+              "unit": "hr",
+              "status": "Assumed",
+              "formula": "quantity ÷ factor",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ]
+            },
+            "extension": {
+              "value": 411.43,
+              "unit": "$",
+              "status": "Assumed",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "job-0001#pl::crew_rates"
+              ]
+            }
+          },
+          "Headers, two plies": {
+            "quantity": {
+              "value": 0.0,
+              "unit": "LF",
+              "status": "Assumed",
+              "formula": "2 × header_length",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0007#pl::supply"
+              ],
+              "note": "its material, \"Header\", has no price (no price entered)"
+            }
+          },
+          "Joint compound, both sides": {
+            "quantity": {
+              "value": 216.0,
+              "unit": "SF",
+              "status": "Assumed",
+              "formula": "2 × net_area",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "order": {
+              "value": 0.4512,
+              "unit": "pail",
+              "status": "Assumed",
+              "formula": "quantity × factor",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0010#pl::supply"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0010#pl::supply"
+              ],
+              "note": "its material, \"Joint compound\", has no price (no price entered)"
+            }
+          },
+          "Joint tape, both sides": {
+            "quantity": {
+              "value": 216.0,
+              "unit": "SF",
+              "status": "Assumed",
+              "formula": "2 × net_area",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "order": {
+              "value": 0.3197,
+              "unit": "roll",
+              "status": "Assumed",
+              "formula": "quantity × factor",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0011#pl::supply"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0011#pl::supply"
+              ],
+              "note": "its material, \"Joint tape\", has no price (no price entered)"
+            }
+          },
+          "Paint both sides": {
+            "quantity": {
+              "value": 216.0,
+              "unit": "SF",
+              "status": "Assumed",
+              "formula": "2 × net_area",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "order": {
+              "value": 3.2239,
+              "unit": "hr",
+              "status": "Assumed",
+              "formula": "quantity ÷ factor",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ]
+            },
+            "extension": {
+              "value": 128.96,
+              "unit": "$",
+              "status": "Assumed",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "job-0001#pl::crew_rates"
+              ]
+            }
+          },
+          "Paint, both sides": {
+            "quantity": {
+              "value": 216.0,
+              "unit": "SF",
+              "status": "Assumed",
+              "formula": "2 × net_area",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "order": {
+              "value": 1.08,
+              "unit": "gal",
+              "status": "Assumed",
+              "formula": "quantity ÷ factor",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0014#pl::supply"
+              ]
+            },
+            "extension": {
+              "value": 43.2,
+              "unit": "$",
+              "status": "Assumed",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0014#pl::supply"
+              ]
+            }
+          },
+          "Plates, 2x4": {
+            "quantity": {
+              "value": 36.0,
+              "unit": "LF",
+              "status": "Assumed",
+              "formula": "plate_length",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "with_waste": {
+              "value": 39.6,
+              "unit": "LF",
+              "status": "Assumed",
+              "formula": "quantity × (1 + waste ÷ 100)",
+              "inputs": [
+                "wall-0004#pl::cost"
+              ]
+            },
+            "order": {
+              "value": 3.0,
+              "unit": "piece",
+              "status": "Assumed",
+              "formula": "with_waste ÷ factor, rounded up to a whole piece",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0006#pl::supply"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0006#pl::supply"
+              ],
+              "note": "its material, \"Plate, 2x4\", has no price (no price entered)"
+            }
+          },
+          "Primer, both sides, one coat": {
+            "quantity": {
+              "value": 216.0,
+              "unit": "SF",
+              "status": "Assumed",
+              "formula": "2 × net_area",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "order": {
+              "value": 0.6171,
+              "unit": "gal",
+              "status": "Assumed",
+              "formula": "quantity ÷ factor",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0013#pl::supply"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0013#pl::supply"
+              ],
+              "note": "its material, \"Primer\", has no price (no price entered)"
+            }
+          },
+          "Rough sills, 2x4": {
+            "quantity": {
+              "value": 0.0,
+              "unit": "LF",
+              "status": "Assumed",
+              "formula": "sill_length",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0008#pl::supply"
+              ],
+              "note": "its material, \"Sill, 2x4\", has no price (no price entered)"
+            }
+          },
+          "Studs, 2x4 at 16 in": {
+            "quantity": {
+              "value": 10.0,
+              "unit": "EA",
+              "status": "Assumed",
+              "formula": "studs, rounded up to a whole number",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "with_waste": {
+              "value": 11.0,
+              "unit": "EA",
+              "status": "Assumed",
+              "formula": "quantity × (1 + waste ÷ 100), rounded up to a whole number",
+              "inputs": [
+                "wall-0004#pl::cost"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "with_waste × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition",
+                "material-0005#pl::supply"
+              ],
+              "note": "its material, \"Stud, 2x4\", has no price (no price entered)"
+            }
+          }
+        },
+        "pl::measure": {
+          "face_area": {
+            "value": 108.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "plan_length × height",
+            "inputs": [
+              "wall-0004#pl::wall"
+            ]
+          },
+          "header_length": {
+            "value": 0.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "a header over each opening, jack to jack",
+            "inputs": [
+              "wall-0004#pl::wall",
+              "wall-0004#pl::cost"
+            ]
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "formula": "height",
+            "inputs": [
+              "wall-0004#pl::wall"
+            ]
+          },
+          "net_area": {
+            "value": 108.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "face_area − opening_area",
+            "inputs": [
+              "wall-0004#pl::wall"
+            ]
+          },
+          "opening_area": {
+            "value": 0.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "the openings in this wall (it has none)",
+            "inputs": []
+          },
+          "plan_length": {
+            "value": 12.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the wall's line on the plan",
+            "inputs": [
+              "wall-0004#pl::wall"
+            ]
+          },
+          "plate_length": {
+            "value": 36.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "its bottom plate and two top plates",
+            "inputs": [
+              "wall-0004#pl::wall",
+              "wall-0004#pl::cost"
+            ]
+          },
+          "sill_length": {
+            "value": 0.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "a rough sill under each window",
+            "inputs": [
+              "wall-0004#pl::wall",
+              "wall-0004#pl::cost"
+            ]
+          },
+          "studs": {
+            "value": 10.0,
+            "unit": "EA",
+            "status": "Assumed",
+            "formula": "every stud, king, jack and cripple of its frame, one stud each; a corner's and an intersection's extra studs not counted",
+            "inputs": [
+              "wall-0004#pl::wall",
+              "wall-0004#pl::cost"
+            ]
+          },
+          "thickness": {
+            "value": 0.375,
+            "unit": "ft",
+            "status": "Assumed",
+            "formula": "the thickness its type gives",
+            "inputs": [
+              "wall-0004#pl::wall",
+              "type-0003#pl::wall_type"
+            ]
+          }
+        },
+        "pl::priced": {
+          "detail": {
+            "value": null,
+            "unit": "$",
+            "status": "Unknown",
+            "formula": "its 13 cost lines' extensions, added up",
+            "inputs": [
+              "wall-0004#pl::line_quantities"
+            ],
+            "note": "the detail is not whole: 10 of its 13 lines cannot be extended. \"Studs, 2x4 at 16 in\": its material, \"Stud, 2x4\", has no price (no price entered), and 9 more"
+          },
+          "detail_rate": {
+            "value": null,
+            "unit": "$/SF",
+            "status": "Unknown",
+            "formula": "detail ÷ net_area",
+            "inputs": [
+              "wall-0004#pl::measure",
+              "wall-0004#pl::line_quantities"
+            ],
+            "note": "the detail is not whole: 10 of its 13 lines cannot be extended. \"Studs, 2x4 at 16 in\": its material, \"Stud, 2x4\", has no price (no price entered), and 9 more"
+          }
+        },
+        "pl::wall": {
+          "type": {
+            "value": "type-0003",
+            "status": "Assumed",
+            "source": "made-up"
+          },
+          "line": {
+            "value": [[0.0, 0.0], [12.0, 0.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up"
+          }
+        }
+      }
+    },
+    {
+      "path": "material-0005",
+      "attributes": {
+        "pl::class": "Material",
+        "pl::supply": {
+          "price": {
+            "value": null,
+            "unit": "$/EA",
+            "status": "Unknown",
+            "source": "no price entered"
+          }
+        }
+      }
+    },
+    {
+      "path": "material-0006",
+      "attributes": {
+        "pl::class": "Material",
+        "pl::supply": {
+          "order": {
+            "unit": "piece",
+            "factor": {
+              "value": 16.0,
+              "unit": "LF/piece",
+              "status": "Assumed",
+              "source": "a 16 ft plate: the lengths a yard stocks vary"
+            },
+            "round_up": true
+          },
+          "price": {
+            "value": null,
+            "unit": "$/piece",
+            "status": "Unknown",
+            "source": "no price entered"
+          }
+        }
+      }
+    },
+    {
+      "path": "material-0007",
+      "attributes": {
+        "pl::class": "Material",
+        "pl::supply": {
+          "price": {
+            "value": null,
+            "unit": "$/LF",
+            "status": "Unknown",
+            "source": "no price entered"
+          }
+        }
+      }
+    },
+    {
+      "path": "material-0008",
+      "attributes": {
+        "pl::class": "Material",
+        "pl::supply": {
+          "price": {
+            "value": null,
+            "unit": "$/LF",
+            "status": "Unknown",
+            "source": "no price entered"
+          }
+        }
+      }
+    },
+    {
+      "path": "material-0009",
+      "attributes": {
+        "pl::class": "Material",
+        "pl::supply": {
+          "order": {
+            "unit": "sheet",
+            "factor": {
+              "value": 32.0,
+              "unit": "SF/sheet",
+              "status": "Known",
+              "source": "a 4 ft by 8 ft sheet"
+            },
+            "round_up": false
+          },
+          "price": {
+            "value": null,
+            "unit": "$/sheet",
+            "status": "Unknown",
+            "source": "no price entered"
+          }
+        }
+      }
+    },
+    {
+      "path": "material-0010",
+      "attributes": {
+        "pl::class": "Material",
+        "pl::supply": {
+          "order": {
+            "unit": "pail",
+            "factor": {
+              "value": 0.002088889,
+              "unit": "pail/SF",
+              "status": "Assumed",
+              "source": "USG, Sheetrock finishing handbook, fastener, compound and tape table, per 1,000 SF of board: 9.4 gal of lightweight ready-mixed compound; the room's joints and corners decide; bought by the 4.5 gal pail: USG Sheetrock Brand Plus 3 Joint Compound (lightweight), interior finishing products catalog J1424 (usg.com): \"4.5 gal. pail\", item 381466; 0.0094 gal/SF over 4.5 gal to the pail is 0.002088889 pail/SF; Division 9"
+            },
+            "round_up": false
+          },
+          "price": {
+            "value": null,
+            "unit": "$/pail",
+            "status": "Unknown",
+            "source": "no price entered"
+          }
+        }
+      }
+    },
+    {
+      "path": "material-0011",
+      "attributes": {
+        "pl::class": "Material",
+        "pl::supply": {
+          "order": {
+            "unit": "roll",
+            "factor": {
+              "value": 0.00148,
+              "unit": "roll/SF",
+              "status": "Assumed",
+              "source": "USG, Sheetrock finishing handbook, fastener, compound and tape table, per 1,000 SF of board: 370 ft of joint tape; the room's joints and corners decide; bought by the 250 ft roll: USG Sheetrock Brand Paper Joint Tape, submittal sheet J1736 (usg.com), packaging: \"250 (76.2)\" ft, \"Popular size for hand-application joint treatment\"; 0.37 LF/SF over 250 LF to the roll is 0.00148 roll/SF; Division 9"
+            },
+            "round_up": false
+          },
+          "price": {
+            "value": null,
+            "unit": "$/roll",
+            "status": "Unknown",
+            "source": "no price entered"
+          }
+        }
+      }
+    },
+    {
+      "path": "material-0012",
+      "attributes": {
+        "pl::class": "Material",
+        "pl::supply": {
+          "order": {
+            "unit": "lb",
+            "factor": {
+              "value": 0.0027,
+              "unit": "lb/SF",
+              "status": "Assumed",
+              "source": "USG, Sheetrock finishing handbook, fastener, compound and tape table, per 1,000 SF of board: 2.7 lb of Type W screws, 12 in on a ceiling and 16 in on a wall"
+            },
+            "round_up": false
+          },
+          "price": {
+            "value": null,
+            "unit": "$/lb",
+            "status": "Unknown",
+            "source": "no price entered"
+          }
+        }
+      }
+    },
+    {
+      "path": "material-0013",
+      "attributes": {
+        "pl::class": "Material",
+        "pl::supply": {
+          "order": {
+            "unit": "gal",
+            "factor": {
+              "value": 350.0,
+              "unit": "SF/gal",
+              "status": "Assumed",
+              "source": "Benjamin Moore, Ultra Spec 500 Interior Latex Primer N534 technical data sheet: spread rate 350 to 400 SF a gallon; the low end, one coat; the product bought decides"
+            },
+            "round_up": false
+          },
+          "price": {
+            "value": null,
+            "unit": "$/gal",
+            "status": "Unknown",
+            "source": "no price entered"
+          }
+        }
+      }
+    },
+    {
+      "path": "material-0014",
+      "attributes": {
+        "pl::class": "Material",
+        "pl::supply": {
+          "order": {
+            "unit": "gal",
+            "factor": {
+              "value": 200.0,
+              "unit": "SF/gal",
+              "status": "Assumed",
+              "source": "Benjamin Moore, Ultra Spec 500 Interior Eggshell T538 technical data sheet: spread rate 400 to 450 SF a gallon; the low end halved for two coats; the product bought decides"
+            },
+            "round_up": false
+          },
+          "price": {
+            "value": 40.0,
+            "unit": "$/gal",
+            "status": "Assumed",
+            "source": "made-up"
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0015",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Wall"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Studs, 2x4 at 16 in",
+                "quantity": "studs",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "culls, corners and blocking: the estimator's allowance"
+                },
+                "class": "Material",
+                "division": 6,
+                "made_of": "Stud, 2x4"
+              },
+              {
+                "description": "Plates, 2x4",
+                "quantity": "plate_length",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts and laps at the corners and joints"
+                },
+                "class": "Material",
+                "division": 6,
+                "made_of": "Plate, 2x4"
+              },
+              {
+                "description": "Headers, two plies",
+                "quantity": "2 * header_length",
+                "class": "Material",
+                "division": 6,
+                "made_of": "Header"
+              },
+              {
+                "description": "Rough sills, 2x4",
+                "quantity": "sill_length",
+                "class": "Material",
+                "division": 6,
+                "made_of": "Sill, 2x4"
+              },
+              {
+                "description": "Gypsum board, both sides",
+                "quantity": "2 * net_area",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts at openings, corners and ends: the estimator's allowance; no standard sets it"
+                },
+                "class": "Material",
+                "division": 9,
+                "made_of": "Gypsum board"
+              },
+              {
+                "description": "Joint compound, both sides",
+                "quantity": "2 * net_area",
+                "class": "Material",
+                "division": 9,
+                "made_of": "Joint compound"
+              },
+              {
+                "description": "Joint tape, both sides",
+                "quantity": "2 * net_area",
+                "class": "Material",
+                "division": 9,
+                "made_of": "Joint tape"
+              },
+              {
+                "description": "Board screws, both sides",
+                "quantity": "2 * net_area",
+                "class": "Material",
+                "division": 9,
+                "made_of": "Board screws"
+              },
+              {
+                "description": "Primer, both sides, one coat",
+                "quantity": "2 * net_area",
+                "class": "Material",
+                "division": 9,
+                "made_of": "Primer"
+              },
+              {
+                "description": "Paint, both sides",
+                "quantity": "2 * net_area",
+                "class": "Material",
+                "division": 9,
+                "made_of": "Paint"
+              },
+              {
+                "description": "Frame the partition",
+                "quantity": "face_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": 30.0,
+                    "unit": "SF/hr",
+                    "status": "Assumed",
+                    "source": "starter, to be confirmed: US Army FM 5-412, Project Management (1994), table 9-1, p. 9-3: wall frames and plates 45 man-hours to 1,000 bd ft, a 2x4 wall at 16 in being 0.75 bd ft/SF"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              },
+              {
+                "description": "Hang and finish the board",
+                "quantity": "2 * net_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": 21.0,
+                    "unit": "SF/hr",
+                    "status": "Assumed",
+                    "source": "starter, to be confirmed: US Army FM 5-412, Project Management (1994), table 9-4, p. 9-4: plasterboard with tape on walls 48 man-hours to 1,000 SF"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 9
+              },
+              {
+                "description": "Paint both sides",
+                "quantity": "2 * net_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": 67.0,
+                    "unit": "SF/hr",
+                    "status": "Assumed",
+                    "source": "starter, to be confirmed: US Army FM 5-412, Project Management (1994), table 9-8, p. 9-7: a roller on plasterboard 5 man-hours to 1,000 SF a coat; a primer and two coats"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 9
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

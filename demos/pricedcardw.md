@@ -69,3 +69,8 @@ condition by condition), and can he tell two assemblies apart before he picks? T
 builder and the framer: are two 6 in walls of different make-up told apart afterwards,
 in the estimate and in the list of types? The homeowner: is the card still a card (a
 word or two a field), not a form?
+
+## Contract 452B2 (call 452): what moved here (worked by hand; the window not run)
+
+Siding with its 10 % waste: 180 x 1.10 = 198.00 SF on each wall (180.00; a wall alone, no corner, so call 464's face is
+its own length). The brick is a subcontract by the SF: 180.00 still. Points moved: c2d, c3.

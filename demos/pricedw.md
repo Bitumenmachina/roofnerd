@@ -79,3 +79,8 @@ Written before the mends were built. No line above moves.
 - **Last under the price.** The sentence, its control and its list stand after what
   the job cost leaves out ("Not in job cost: ...", "and N more, each marked below"),
   so the list opens at the foot of the Recap and not inside it.
+
+## Contract 452B2 (call 452): what moved here (worked by hand; the window not run)
+
+Siding on the walls' outside faces (call 464: 230.50, 184.50, 262.50 and 184.50 SF where the center lines gave 226, 180, 258 and 180; the
+wing 87.75) with its 10 % waste: 253.55, 202.95, 288.75 and 202.95 SF, the wing 96.53. Points moved: w3e, w7b.

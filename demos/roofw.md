@@ -14,6 +14,10 @@ The rate (call 489): the starter's laying row brings 27 SF/hr to every plane, so
 plane 1 goes to the other three because they "had the same rate", not because they had none; the
 hours are as before, 380.25 SF x 0.02 = 7.6050 hr and 183.0833 x 0.02 = 3.6617 hr.
 
+The price (contract 452B2; worked by hand, the window not run): the starter's shingles by the plane are bought by the bundle, 3 to the
+square, with 15 % waste. The step types 105/SQ, as a roofer prices them: it is taken, and works to $35.00 a bundle. 3.8025 SQ is
+13.1187 bundles, $459.15 ($399.26 before); 1.8308 SQ is 6.3162 bundles, $221.07 ($192.23).
+
 ## 2. A roof drawn on walls (call 487 point 2, contract 487R)
 
 Written before it is built. The job, made at the command line: one level, 8 ft high; four 6 in walls

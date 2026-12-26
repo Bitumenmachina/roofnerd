@@ -60,6 +60,6 @@ check w1 "$([ "$(words_in "$T/map-open.txt" sheet "5 values known")$(words_in "$
 RANGE="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /Range, 30 in|Dishwasher|Gravel base/' "$T/map-open.txt" | wc -l)"
 FRIDGE="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /Refrigerator, maker/' "$T/map-open.txt" | wc -l)"
 check w2 "$([ "$RANGE" = 0 ] && [ "$FRIDGE" -ge 1 ] && echo yes || echo no)" "Open items names the refrigerator set down ($FRIDGE) and no row nothing uses ($RANGE)"
-check w3 "$(words_in "$T/map-items.txt" model "Not in the job: 190 assumed, 177 unknown")" "the tool chest says the tables' own: Not in the job: 190 assumed, 177 unknown"
+check w3 "$(words_in "$T/map-items.txt" model "Not in the job: 191 assumed, 177 unknown")" "the tool chest says the tables' own: Not in the job: 191 assumed, 177 unknown"
 check w4 "$(words_in "$T/map-bench.txt" model "This item: 3 assumed, 2 unknown")" "the bench says the item's own: This item: 3 assumed, 2 unknown"
 [ "$FAILS" = 0 ] && echo "jobcountsw: all pass" || { echo "jobcountsw: $FAILS FAILED"; exit 1; }

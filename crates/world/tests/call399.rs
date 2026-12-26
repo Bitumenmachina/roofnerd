@@ -79,10 +79,12 @@ fn the_east_wall_and_a_partition_come_to_the_figures_worked_by_hand() {
         // siding are on 253 SF, the board and paint inside on 239.25 SF.
         // Worked exact on the line since contract 411D: 280 SF / 32 = 8.75 sheet x $21.40 = $187.25; the board 248 SF x
         // 1.10 / 32 = 8.525 sheet x $14.20 = $121.055, $121.06 (were 9 sheets each, $192.60 and $127.80).
-        ("Wall sheathing", 190.59),
-        ("Weather barrier", 49.19),
+        // Contract 452B2, the starter's waste: 285 x 1.05 / 32 = 9.3516 sheet x $21.40 = $200.12 (was $190.59); 253 x 1.10 /
+        // 900 = 0.3092 roll x $175 = $54.11 (was $49.19); 169.5 x 1.10 = 186.45 SF x $4.35 = $811.06 (was $737.33).
+        ("Wall sheathing", 200.12),
+        ("Weather barrier", 54.11),
         ("Batt insulation", 235.60),
-        ("Lap siding", 737.33),
+        ("Lap siding", 811.06),
         ("Stone veneer wainscot, 3 ft", 2707.50),
         ("Gypsum board, inside face", 116.78),
         ("Paint, inside face, two coats", 55.03),
@@ -93,7 +95,7 @@ fn the_east_wall_and_a_partition_come_to_the_figures_worked_by_hand() {
     }
     // The partition's board, both faces (contract 464F): 11.3125 ft of face each side x 2 x 9 ft = 203.625 SF x 1.10 / 32 x $14.20 = $99.39.
     let part = "wall-0016";
-    for (line, want) in [("Studs, 2x4 at 16 in", 45.65), ("Plates, 2x4", 26.70), ("Gypsum board, both sides", 99.39), ("Paint, both sides", 46.83), ("Frame the partition", 104.40)] {
+    for (line, want) in [("Studs, 2x4 at 16 in", 45.65), ("Plates, 2x4", 26.70), ("Gypsum board, both sides", 99.39), ("Interior paint, both sides", 46.83), ("Frame the partition", 104.40)] {
         assert_eq!(amount(&est, part, line), Some(want), "the partition's {line:?}");
     }
     // The framing labor is in hours: 108 SF at 60 SF/hr.
@@ -179,12 +181,14 @@ fn the_roof_is_framed_and_the_floor_is_not_framed_twice() {
     // Contract 410C (round 8): +2,200.01. Contract 411D: -332.24 (sheets exact on the line, paper by the roll, tape by
     // the roll, compound by the pail; demos/yard.md y22).
     // Contract 410D: +17.90 (the slab's yards exact, the planes' sheathing with 10 %; demos/samplejob.md round 9).
-    assert_eq!(row(Class::Material), Some(125_257.25));
+    // Contract 452B2, the starter's waste: siding +824.51, wall sheathing +87.70, subfloor +63.88, weather barrier +44.55,
+    // underlayment +13.38 = +1,034.02 (demos/samplejob.md; 125,257.25, job cost 353,959.81 and price 420,504.25 before it).
+    assert_eq!(row(Class::Material), Some(126_291.27));
     // Round 3: the four planes' labor is rounded plane by plane and added as shown, one cent over round 2. Round 7: the
     // finish trades' labor, 71 lines.
     assert_eq!(row(Class::Labor), Some(41_881.53));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(353_959.81));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(420_504.25));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(354_993.83));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(421_732.67));
 }
 
 #[test]

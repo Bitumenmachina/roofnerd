@@ -39,7 +39,8 @@ fn rows(text: &str) -> Vec<Vec<String>> {
         .collect()
 }
 
-/// The wall, priced at a made-up $4.00/SF on its siding, with the plain assembly on it.
+/// The wall, priced at a made-up $4.00/SF on its siding, with the plain assembly on it. The siding buys 10 % over its
+/// quantity (contract 452B2): 200 SF is 220 SF, $880.00 (it was $800.00).
 fn wall() -> (Job, String) {
     let mut job = Job::new("A wall (not a real job)", "test", "2026-11-24");
     let level = ed::storey(&mut job, "ground", "0 ft", "10 ft", known()).unwrap();
@@ -68,14 +69,14 @@ fn a_plain_wall_changed_for_the_wainscot_wall_writes_the_new_quantities_and_keep
     let (mut job, wall) = wall();
     assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(205.0), "SF".into()));
     assert_eq!(quantity(&mut job, &wall, "Corner boards"), (Some(20.0), "LF".into()));
-    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(820.0));
+    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(902.0));
     // 2. The wall over a stone wainscot.
     let changed = job.change_assembly_said(&wall, WAINSCOT, Status::Known, "made-up").unwrap();
     job.derive();
     assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(143.5), "SF".into()));
     assert_eq!(quantity(&mut job, &wall, "Hang the siding"), (Some(143.5), "SF".into()));
     assert_eq!(quantity(&mut job, &wall, "Corner boards"), (Some(14.0), "LF".into()));
-    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(574.0), "the price stays: $4.00 on 143.5 SF");
+    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(631.4), "the price stays: $4.00 on 143.5 SF with its 10 % waste, 157.85 SF");
     // The reply names each line whose quantity changed, with the old and the new.
     let named: Vec<(&str, &str, &str)> = changed.rewritten.iter().map(|r| (r.line.as_str(), r.was.as_str(), r.now.as_str())).collect();
     assert!(named.contains(&("Lap siding", "205.00 SF", "143.50 SF")), "{named:?}");
@@ -92,7 +93,7 @@ fn a_plain_wall_changed_for_the_wainscot_wall_writes_the_new_quantities_and_keep
     job.derive();
     assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(205.0), "SF".into()));
     assert_eq!(quantity(&mut job, &wall, "Corner boards"), (Some(20.0), "LF".into()));
-    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(820.0));
+    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(902.0));
     assert!(back.taken.iter().any(|t| t.starts_with("Stone veneer wainscot")), "{:?}", back.taken);
     assert_eq!(back.rewritten.len(), 3);
     // The entry the new assembly's formula took is not left on a line that no longer uses it.
@@ -117,7 +118,7 @@ fn a_quantity_a_person_changed_stays_and_the_reply_says_what_the_new_assembly_wo
     assert_eq!(left.would_written, "outside_net_area - outside_net_area_below_wainscot + gable_area, wainscot = 3 ft");
     assert_eq!(left.why, buildos_world::LeftAsIs::Entered);
     assert!(changed.rewritten.iter().all(|r| r.line != "Lap siding"));
-    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(720.0), "its price stays: $4.00 on 180 SF");
+    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(792.0), "its price stays: $4.00 on 180 SF with its 10 % waste, 198 SF");
 }
 
 #[test]

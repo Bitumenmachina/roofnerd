@@ -264,8 +264,8 @@ echo "== 13. A price of \$0.00 is taken and named and marked; a height below not
 "$P" set "$T/f.json" wall-0004 unit_cost '$0' --line "Lap siding" --status Known --source "made-up price" > "$T/said.txt"
 says "$T/said.txt" "! that price is \$0.00: it is taken, as a thing can be free"
 "$P" estimate "$T/f.json" | tr -s ' ' > "$T/sheet.txt"
-# Siding on the outside face (call 464): the 20 ft wall of the ring, 20 + 0.5 = 20.5 ft, x 10 = 205 SF.
-says "$T/sheet.txt" "Lap siding 205.00 SF \$0.00/SF \$0.00"
+# Siding on the outside face (call 464): the 20 ft wall of the ring, 20 + 0.5 = 20.5 ft, x 10 = 205 SF; with the starter's 10 % waste (Assumed, contract 452B2) 225.50 SF.
+says "$T/sheet.txt" "Lap siding ~225.50 SF \$0.00/SF ~\$0.00"
 says "$T/sheet.txt" "! its price is \$0.00 as entered: nothing is charged for it"
 printf 'Material,Unit,Price,How sure,Where from\nFree thing,EA,0,Known,a made-up list\n' > "$T/free.csv"
 "$P" import prices "$T/f.json" "$T/free.csv" --add > "$T/said.txt"

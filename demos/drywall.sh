@@ -46,7 +46,7 @@ says "$T/part.txt" "net area         123 SF"
 says "$T/part.txt" "quantity: Gypsum board, both sides 237 SF"
 says "$T/part.txt" "with waste: Gypsum board, both sides 260.7 SF"
 says "$T/part.txt" "to order: Gypsum board, both sides 8.1469 sheet"
-says "$T/part.txt" "quantity: Paint, both sides 237 SF"
+says "$T/part.txt" "quantity: Interior paint, both sides 237 SF"
 says "$T/part.txt" "~ waste: Gypsum board, both sides 10 %"
 
 echo

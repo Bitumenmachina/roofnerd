@@ -87,7 +87,7 @@ cp "$J" "$T/clean.json"
 S="$T/sample.json"; "$P" sixteen "$S" --assembled >/dev/null
 EST="$("$P" estimate "$S" 2>&1)"
 # $354,031.94 before call 464: the sample's finishes are on the faces (-72.13; demos/samplejob.md).
-check b0s "$(all "$EST" "\$353,959.81   830 lines" "\$15,952.01   44 lines")" "the sample: $(short "$(grep -E 'Job cost|3 Concrete' <<<"$EST")")"
+check b0s "$(all "$EST" "\$354,993.83   830 lines" "\$15,952.01   44 lines")" "the sample: $(short "$(grep -E 'Job cost|3 Concrete' <<<"$EST")")"
 
 # ---- b1
 echo "== b1: the request"

@@ -21,7 +21,7 @@ Division 9 is six lines: 90 + 240 + 198 + 45 + 120 + 360 = $1,053.00.
 Division 16 is one line, $255.00. The job cost is $1,308.00.
 
 **The assembled sample** (`sixteen --assembled`): 830 lines, job cost
-$353,959.81 ($354,031.94 before call 464; $358,570.88 before call 483 point 1). Division 3 has 44 of them: 27 Material, 9 Subcontract, 8 Labor,
+$354,993.83 ($353,959.81 before contract 452B2, $358,570.88 before call 483 point 1). Division 3 has 44 of them: 27 Material, 9 Subcontract, 8 Labor,
 $15,952.01.
 
 - **b1, the request.** `export subcontractor <sample> r.csv --division 3`:

@@ -36,7 +36,9 @@ it is in, both faces of a partition.
 
 The starter's outside wall on it: lap siding 836.78 SF (was 822.11), sheathing 1,042.67 / 32 = 32.58 sheets (was 32.12),
 weather barrier 836.78 / 900 = 0.93 roll (0.91), batts 822.11 SF (unchanged), gypsum board 807.44 x 1.10 / 32 = 27.76
-sheets (28.26), paint 807.44 / 200 = 4.04 gal (4.11).
+sheets (28.26), paint 807.44 / 200 = 4.04 gal (4.11). Since contract 452B2 the starter's siding and wrap are bought with 10 % waste
+and its sheathing with 5 %: siding 836.78 x 1.10 = **920.46 SF**, sheathing 32.58 x 1.05 = **34.21 sheets**, weather barrier 0.9298 x
+1.10 = **1.02 rolls** (points s1, s2, s3); a partition's paint is "Interior paint, both sides" (p2).
 
 **A wall alone**, 20 ft, 6 in, 9 ft: each face 20 LF, 180 SF; both 360 SF.
 

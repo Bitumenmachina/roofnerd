@@ -22,10 +22,10 @@ published lists each word was confirmed against.
 | Plate, 2x6 | $13.60/piece | LF 0.90 | refused: how long the piece is is not on the row |
 
 6 set, 2 not used. The job cost moves by the quantities worked out (`export
-supplier` gives each) times the change: 81.9376 x 0.60 = 49.16; 48.4248 x 0.40 =
-19.37; 35 x 0.50 = 17.50; 1,120 x 0.02 = 22.40; 2,253.49 x 0.05 = 112.67;
-32.2692 x 2.00 = 64.54; in all **$285.64**, within ten cents for each line's own cents.
-(Before call 464 put the finishes on the faces: 80.75 sheets, 33.0479 gal, $286.49.)
+supplier` gives each) times the change: 86.0346 x 0.60 = 51.62; 48.4248 x 0.40 =
+19.37; 36.75 x 0.50 = 18.38; 1,120 x 0.02 = 22.40; 2,253.49 x 0.05 = 112.67;
+32.2692 x 2.00 = 64.54; in all **$288.98** ($285.64 before the starter's waste, contract 452B2, and $286.49 before call 464),
+within ten cents for each line's own cents.
 
 ## y2. A workbook of nine rows, priced by another size of the same measure
 

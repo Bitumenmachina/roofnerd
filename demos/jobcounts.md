@@ -13,15 +13,16 @@ The tables, nothing drawn:
 - 57 starter items, each: trade, drawn as, category (3 Known); width, depth, height
   (3 Assumed); maker, model (2 Unknown): **171, 171, 114**.
 - 65 materials the starter's assemblies are made of: 65 prices Unknown; 30 carry an order
-  figure, 8 Known and 22 Assumed: **8, 22, 65**.
-- Together **179, 193, 179**. The job: **0, 0, 0**.
+  figure, 7 Known and 23 Assumed: **7, 23, 65** (8 and 22 before contract 452B2: the shingles were
+  counted by the square, 100 SF, Known; they are bought by the bundle, 3 to the square, Assumed).
+- Together **178, 194, 179**. The job: **0, 0, 0**.
 
 | step | the job | the tables |
 |---|---|---|
-| 1 the starter in, nothing drawn | 0, 0, 0 | 179, 193, 179 |
-| 2 a level: elevation and height, both Assumed | 0, 2, 0 | 179, 193, 179 |
-| 3 a wall type, nothing drawn of it: its thickness | 0, 2, 0 | 179, 194, 179 |
-| 4 one wall of it, 20 LF, 8 ft high | 1, 18, 0 | 179, 193, 179 |
+| 1 the starter in, nothing drawn | 0, 0, 0 | 178, 194, 179 |
+| 2 a level: elevation and height, both Assumed | 0, 2, 0 | 178, 194, 179 |
+| 3 a wall type, nothing drawn of it: its thickness | 0, 2, 0 | 178, 195, 179 |
+| 4 one wall of it, 20 LF, 8 ft high | 1, 18, 0 | 178, 194, 179 |
 
 Step 4: the level's 2 Assumed, the type's thickness (now the job's) and the wall's 15 Assumed
 (type, wall line, height; face area, height, net area, plan length, thickness; and, since call
@@ -31,13 +32,13 @@ job figure from step 4 on is 7 Assumed more than it was.
 
 **5, a refrigerator set down.** The thing adds 1 Known (what it is) and 7 Assumed (position,
 height above its level, size; depth, height, plan area, width). Its item's 3 Known, 3 Assumed
-and 2 Unknown leave the tables. Job **5, 28, 2**; tables **176, 190, 177**.
+and 2 Unknown leave the tables. Job **5, 28, 2**; tables **175, 191, 177**.
 
 **6, an item of my own, never set down** (a bench, three sizes Assumed, maker and model not
 chosen). Job unchanged, **5, 28, 2**; tables +3 Known, +3 Assumed, +2 Unknown:
-**179, 193, 179**.
+**178, 194, 179**.
 
-**7, the refrigerator taken off.** Job back to **1, 18, 0**; tables **182, 196, 181**.
+**7, the refrigerator taken off.** Job back to **1, 18, 0**; tables **181, 197, 181**.
 
 **8, a line on the wall, made of a material.** A material line "Blocking", its quantity the
 wall's net area (1 Assumed), no price: the wall gains cost code, unit cost, extension, comes to
@@ -46,4 +47,4 @@ wall's net area (1 Assumed), no price: the wall gains cost code, unit cost, exte
 **9, the line is made of "Gravel base, 4 in".** The line's unit cost row (1 Unknown) goes; it
 gains "made of" and the material's order figure (2 Known) and what to order (1 Assumed). The
 material is now bought: its order figure (1 Known) and price (1 Unknown) come to the job.
-Job **4, 20, 5**; tables **181, 196, 180**.
+Job **4, 20, 5**; tables **180, 197, 180**.

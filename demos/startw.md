@@ -150,3 +150,10 @@ What stays owed is said, not guessed: the labor lines have no rate and no price,
 subcontract lines no price, and a new job has no overhead or profit entered, so the PRICE
 line reads "no figure" with its reason. The job cost the window gives is the material's
 sum, and says the lines it leaves out.
+
+## Contract 452B2 (call 452): what moved here (worked by hand; the window not run)
+
+What is on the outside is measured on the outside face (call 464), 24.5 and 30.5 LF where s3's are 24 and 30: wall 1 220.50 SF, wall 2
+274.50. Wall 1: sheathing 6.8906 x 1.05 = 7.2352 sheets, siding 242.55 SF, wrap 0.2695 roll (6.75, 216.00, 0.24); wall 2: 9.0070 sheets,
+301.95 SF, 0.3355 roll (8.44, 270.00, 0.30). With its door and window wall 1's siding is 188.50 x 1.10 = 207.35 SF (184.00).
+Wall 2's siding at $4.35: 301.95 x 4.35 = **$1,313.48** ($1,174.50). Points moved: s3b, s4, s10b.

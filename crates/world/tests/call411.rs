@@ -129,8 +129,10 @@ fn y12_the_yards_columns_and_its_second_row() {
 fn y13_a_row_sold_whole_is_the_whole_number_to_buy_and_says_what_it_was_rounded_from() {
     let mut job = sample::house_assembled();
     let sheet = to_quote(&mut job);
-    assert_eq!(qun(&sheet, "Weather barrier"), three("3", "roll", "2.546 roll worked out"));
-    assert_eq!(qun(&sheet, "Underlayment"), three("2", "roll", "1.4088 roll worked out"));
+    assert_eq!(qun(&sheet, "Weather barrier"), three("3", "roll", "includes 10 % waste; 2.8006 roll worked out"));
+    assert_eq!(qun(&sheet, "Underlayment"), three("2", "roll", "includes 10 % waste; 1.5496 roll worked out"));
+    // Contract 452B2: 1,120 x 1.05 / 32 = 36.75 sheets of subfloor (35 whole ones with no waste).
+    assert_eq!(qun(&sheet, "Subfloor"), three("37", "sheet", "includes 5 % waste; 36.75 sheet worked out"));
     assert_eq!(qun(&sheet, "Vapor barrier"), three("1", "roll", "0.381 roll worked out"));
     assert_eq!(qun(&sheet, "Paint"), three("33", "gal", "32.2692 gal worked out"));
     // A unit of measure is left as worked out; a total whole already is not touched and gets no note.
@@ -142,10 +144,12 @@ fn y13_a_row_sold_whole_is_the_whole_number_to_buy_and_says_what_it_was_rounded_
     // wall and roof sheathing, the paper, the tape and the concrete (the subfloor is whole already): 14 rows rounded.
     let h = heading_row(&sheet);
     let rounded = sheet.iter().skip(h + 1).filter(|r| r.get(4).is_some_and(|n| n.contains("worked out"))).count();
-    // 16 with contract 410D: the gravel and the slab's concrete are bought whole on the yard's sheet, not on the line.
-    assert_eq!(rounded, 16);
-    // The estimate is exact, and the sheet did not move it (contract 411D: $125,536.43 - $332.24; contract 410D: +17.90).
-    assert!(near(material(&mut job), 125_257.25));
+    // 16 with contract 410D: the gravel and the slab's concrete are bought whole on the yard's sheet, not on the line. 17 with
+    // the subfloor's 5 % waste (contract 452B2).
+    assert_eq!(rounded, 17);
+    // The estimate is exact, and the sheet did not move it (contract 411D: $125,536.43 - $332.24; contract 410D: +17.90;
+    // contract 452B2, the starter's waste: +1,034.02).
+    assert!(near(material(&mut job), 126_291.27));
 }
 
 #[test]
@@ -173,11 +177,13 @@ fn y14_the_work_columns_words_begin_the_note() {
     ed::mark(&mut job, &[two], WorkStatus::Existing, ed::ItsLines::Keep, Entered { status: Status::Known, source: "made-up" }).unwrap();
     let sheet = to_quote(&mut job);
     assert_eq!(sheet[heading_row(&sheet)], HEADINGS);
-    assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "includes 0.2 roll on work existing to remain; 0.4 roll worked out"));
+    // With its 10 % waste (contract 452B2) 180 x 1.10 / 900 = 0.22 roll a wall, 0.44 (0.2 and 0.4 with none).
+    assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "includes 0.22 roll on work existing to remain; includes 10 % waste; 0.44 roll worked out"));
     assert_eq!(qun(&sheet, "Paint"), three("2", "gal", "includes 0.9 gal on work existing to remain; 1.8 gal worked out"));
     assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "includes 18 EA on work existing to remain; includes 10 % waste"));
     assert_eq!(qun(&sheet, "Brick ties and flashing"), three("180", "SF", "all of it on work existing to remain"));
-    assert_eq!(qun(&sheet, "Lap siding"), three("180", "SF", ""));
+    // 180 SF x 1.10 = 198 SF (contract 452B2).
+    assert_eq!(qun(&sheet, "Lap siding"), three("198", "SF", "includes 10 % waste"));
     assert_eq!(cell(&sheet, "Lap siding", "Work"), "(no column)");
 }
 
@@ -232,25 +238,28 @@ fn y17_work_not_new_is_said_with_its_quantity() {
     let sheet = to_quote(&mut job);
     assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "includes 18 EA on work existing to remain; includes 10 % waste"));
     assert_eq!(qun(&sheet, "Plate, 2x6"), three("10", "piece", "includes 5 piece on work existing to remain; includes 10 % waste"));
-    // Sheets worked exact on the line since contract 411D: 180 / 32 = 5.625 sheet a wall, 11.25, 12 to buy; the board
+    // Sheets worked exact on the line since contract 411D: 180 x 1.05 / 32 = 5.9063 sheet a wall, 11.8126, 12 to buy (5.625 and
+    // 11.25 before the 5 % waste of contract 452B2); the board
     // 180 x 1.10 / 32 = 6.1875 a wall, 12.375, 13 to buy.
-    assert_eq!(qun(&sheet, "Wall sheathing"), three("12", "sheet", "includes 5.625 sheet on work existing to remain; 11.25 sheet worked out"));
-    assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "includes 0.2 roll on work existing to remain; 0.4 roll worked out"));
+    assert_eq!(qun(&sheet, "Wall sheathing"), three("12", "sheet", "includes 5.9063 sheet on work existing to remain; includes 5 % waste; 11.8126 sheet worked out"));
+    // With its 10 % waste (contract 452B2) 180 x 1.10 / 900 = 0.22 roll a wall, 0.44 (0.2 and 0.4 with none).
+    assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "includes 0.22 roll on work existing to remain; includes 10 % waste; 0.44 roll worked out"));
     assert_eq!(qun(&sheet, "Batt insulation"), three("360", "SF", "includes 180 SF on work existing to remain"));
     assert_eq!(qun(&sheet, "Gypsum board"), three("13", "sheet", "includes 6.1875 sheet on work existing to remain; includes 10 % waste; 12.375 sheet worked out"));
     assert_eq!(qun(&sheet, "Paint"), three("2", "gal", "includes 0.9 gal on work existing to remain; 1.8 gal worked out"));
     assert_eq!(qun(&sheet, "Brick ties and flashing"), three("180", "SF", "all of it on work existing to remain"));
-    assert_eq!(qun(&sheet, "Lap siding"), three("180", "SF", ""));
+    // 180 SF x 1.10 = 198 SF (contract 452B2).
+    assert_eq!(qun(&sheet, "Lap siding"), three("198", "SF", "includes 10 % waste"));
     // A second mark: the other wall to demolish. No quantity moves.
     ed::mark(&mut job, &[one], WorkStatus::Demolish, ed::ItsLines::Keep, k()).unwrap();
     let sheet = to_quote(&mut job);
     assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "includes 18 EA on work existing to remain, 18 EA on work to demolish; includes 10 % waste"));
-    assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "includes 0.2 roll on work existing to remain, 0.2 roll on work to demolish; 0.4 roll worked out"));
+    assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "includes 0.22 roll on work existing to remain, 0.22 roll on work to demolish; includes 10 % waste; 0.44 roll worked out"));
     // A part of nothing is not written (call 419 point 3): neither wall has an opening, so its header is 0 LF.
     // And a row of nothing is not asked for: it is named under the list (call 464 part D).
     assert!(!sheet.iter().any(|r| r.first().is_some_and(|c| c == "Header")), "{sheet:?}");
     assert!(sheet.iter().any(|r| r.first().is_some_and(|c| c == "Not in this list: none on the job: Header; Sill, 2x6; Corner board")), "{sheet:?}");
-    assert_eq!(qun(&sheet, "Lap siding"), three("180", "SF", "all of it on work to demolish"));
+    assert_eq!(qun(&sheet, "Lap siding"), three("198", "SF", "all of it on work to demolish; includes 10 % waste"));
     assert_eq!(qun(&sheet, "Brick ties and flashing"), three("180", "SF", "all of it on work existing to remain"));
 }
 

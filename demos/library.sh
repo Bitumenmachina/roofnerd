@@ -96,11 +96,11 @@ echo
 echo "== The takeoff, with no price on anything =="
 OUT="$("$P" estimate "$J" | tr -s ' ')"
 # The south wall's outside face runs to the outside corners (call 464): 24 + 0.5 = 24.5 ft by 9 is 220.5 SF; less
-# the door, 21, and the window, 15: 184.5.
-says "the south wall's siding" "Lap siding 184.50 SF no price"
-# Its sheathing over the whole outside face: 220.5 at 32 SF to the sheet is 6.890625 (two places in a job with no price), worked exact on the line (contract 411D); the
-# yard's sheet buys 7, once, on the job's total.
-says "its sheathing, its share of the sheets" "Wall sheathing 6.89 sheet no price"
+# the door, 21, and the window, 15: 184.5. With the starter's 10 % waste (Assumed, contract 452B2) 202.95 SF.
+says "the south wall's siding" "Lap siding ~202.95 SF no price"
+# Its sheathing over the whole outside face: 220.5 at 32 SF to the sheet is 6.890625, with the starter's 5 % waste 7.2352 (two places in a job with no price), worked exact on the line (contract 411D); the
+# yard's sheet rounds up once, on the job's total.
+says "its sheathing, its share of the sheets" "Wall sheathing ~7.24 sheet no price"
 # The slab: 24.5 by 16.5 to the walls' outside faces is 404.25 SF (contract 452C; 384 to their center lines before it);
 # at 81 SF to the cubic yard (27 CF at 4 in), 4.99. With its 5 % (NRMCA CIP 31, Assumed: contract 410C) 424.4625 SF,
 # 5.2403 (4.9778 before), marked Assumed (~): it
@@ -121,20 +121,20 @@ echo "== Three prices typed: the estimate reads by division =="
 "$P" set "$J" "$FLOOR" unit_cost '$165/CY' --line "Concrete, 4 in slab" --status Known --source "made-up price" >/dev/null
 "$P" set "$J" "$(grep -oE 'job-[0-9]+' <<<"$ALL" | head -1)" unit_cost '$1,200' --line "Building permit" --status Known --source "made-up price" >/dev/null
 OUT="$("$P" estimate "$J" | tr -s ' ')"
-# 184.5 SF at $9.50 is $1,752.75; 5.2403 CY at $165 is $864.65 (4.9778 CY, $821.34, before contract 452C); the
+# 202.95 SF at $9.50 is $1,928.03 (184.5 SF, $1,752.75, before contract 452B2); 5.2403 CY at $165 is $864.65 (4.9778 CY, $821.34, before contract 452C); the
 # permit is $1,200.00.
-says "the siding" "Lap siding 184.50 SF \$9.50/SF \$1,752.75"
+says "the siding" "Lap siding ~202.95 SF \$9.50/SF ~\$1,928.03"
 says "the concrete" "Concrete, 4 in slab ~5.2403 CY \$165.00/CY ~\$864.65"
 # Each division has its figure and is flagged (~): it still leaves lines out, and names them.
 says "Division 1" " 1 General Requirements ~\$1,200.00 1 line"
 says "what Division 1 leaves out" "? left out: job-0001: \"Dumpsters\": the line has no price (no price entered)"
 says "Division 3" " 3 Concrete ~\$864.65 1 line"
 # The siding's price typed on the south wall is the material's (call 392), so the other three walls' siding follows:
-# east and west 16.5 by 9 = 148.5 SF each, $1,410.75; north 24.5 by 9 = 220.5 less the 3 ft wainscot, 73.5: 147 SF,
-# $1,396.50. Division 7: 1,752.75 + 2 x 1,410.75 + 1,396.50 = 5,970.75, 4 lines.
-says "Division 7" " 7 Thermal and Moisture Protection ~\$5,970.75 4 lines"
-# 1,200.00 + 864.65 + 5,970.75 = 8,035.40.
-says "the job cost" "Job cost ~\$8,035.40 6 lines"
+# east and west 16.5 by 9 = 148.5 SF each, x 1.10 = 163.35 SF, $1,551.83 ($1,410.75 before the waste); north 24.5 by 9 = 220.5 less the 3 ft wainscot, 73.5: 147 SF,
+# x 1.10 = 161.70 SF, $1,536.15 ($1,396.50). Division 7: 1,928.03 + 2 x 1,551.83 + 1,536.15 = 6,567.84, 4 lines (5,970.75).
+says "Division 7" " 7 Thermal and Moisture Protection ~\$6,567.84 4 lines"
+# 1,200.00 + 864.65 + 6,567.84 = 8,632.49 (8,035.40).
+says "the job cost" "Job cost ~\$8,632.49 6 lines"
 
 echo
 echo "== Labor: the partition's framing at the starter's production rate, then as typed =="
@@ -148,8 +148,8 @@ says "no rate, no hours, no price" "Frame the partition no figure no price"
 OUT="$("$P" estimate "$J" | tr -s ' ')"
 # The partition is 16 ft by 9 ft: 144 SF of face. At 30 SF/hr, 4.8 hr; at $60.00, $288.00.
 says "its hours and what they come to" "Frame the partition ~4.8000 hr ~\$60.00/hr ~\$288.00"
-# 8,035.40 + 288.00 = 8,323.40 (call 392: the siding on four walls).
-says "the job cost with it" "Job cost ~\$8,323.40 7 lines"
+# 8,632.49 + 288.00 = 8,920.49 (8,323.40 before the waste; call 392: the siding on four walls).
+says "the job cost with it" "Job cost ~\$8,920.49 7 lines"
 
 echo
 echo "== The house is dressed from the same lines =="

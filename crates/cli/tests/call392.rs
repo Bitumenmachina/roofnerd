@@ -71,8 +71,9 @@ fn t1_a_price_typed_on_a_line_prices_its_material_and_says_what_the_price_list_s
     assert!(said.contains("the estimator's price for Wall sheathing prices 2 lines on 2 things"), "{said}");
     assert!(!said.contains("no longer follows"), "{said}");
     let est = ok(&dir, &["estimate", "j.json"]);
-    assert!(line_of(&est, &one, "Wall sheathing").contains("$103.50"), "{est}");
-    assert!(line_of(&est, &two, "Wall sheathing").contains("$103.50"), "{est}");
+    // 180 / 32 x 1.05 = 5.9063 sheets (contract 452B2; 5.625 before it): x $18.40 = $108.68, x $20 = $118.13, x $19 = $112.22.
+    assert!(line_of(&est, &one, "Wall sheathing").contains("$108.68"), "{est}");
+    assert!(line_of(&est, &two, "Wall sheathing").contains("$108.68"), "{est}");
     let list = ok(&dir, &["price", "j.json", "list"]);
     let row: Vec<&str> = list.lines().skip_while(|l| !l.starts_with("Wall sheathing  [Material]")).take(3).collect();
     assert!(row.iter().any(|l| l.contains("$18.40/sheet") && l.contains("made-up")), "{row:?}");
@@ -89,11 +90,11 @@ fn t2_typed_again_it_is_the_lines_own_and_t3_tied_back() {
     assert_eq!(code, 0, "{said}");
     assert!(said.contains("no longer follows \"Wall sheathing\""), "{said}");
     let est = ok(&dir, &["estimate", "j.json"]);
-    assert!(line_of(&est, &one, "Wall sheathing").contains("$112.50"), "{est}");
-    assert!(line_of(&est, &two, "Wall sheathing").contains("$103.50"), "{est}");
+    assert!(line_of(&est, &one, "Wall sheathing").contains("$118.13"), "{est}");
+    assert!(line_of(&est, &two, "Wall sheathing").contains("$108.68"), "{est}");
     ok(&dir, &["set", "j.json", &one, "made_of", "Wall sheathing", "--line", "Wall sheathing"]);
     let est = ok(&dir, &["estimate", "j.json"]);
-    assert!(line_of(&est, &one, "Wall sheathing").contains("$103.50"), "{est}");
+    assert!(line_of(&est, &one, "Wall sheathing").contains("$108.68"), "{est}");
 }
 
 #[test]
@@ -163,8 +164,8 @@ fn t10_the_materials_own_figure_changes_nothing() {
     }
     ok(&dir, &[&["set", "j.json", "Wall sheathing", "price", "$19.00/sheet"][..], &A[..]].concat());
     let est = ok(&dir, &["estimate", "j.json"]);
-    assert!(line_of(&est, &one, "Wall sheathing").contains("$106.88"), "{est}");
-    assert!(line_of(&est, &two, "Wall sheathing").contains("$106.88"), "{est}");
+    assert!(line_of(&est, &one, "Wall sheathing").contains("$112.22"), "{est}");
+    assert!(line_of(&est, &two, "Wall sheathing").contains("$112.22"), "{est}");
 }
 
 /// Call 393 (T5): a price typed with no where-from names the material, not its number; the job as it was.

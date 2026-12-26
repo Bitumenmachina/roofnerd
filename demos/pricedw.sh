@@ -167,7 +167,7 @@ cp "$T/drawn.json" "$T/twin-lap.json"; "$P" set "$T/twin-lap.json" "Outside, 6 i
 "$P" estimate "$T/twin-lap.json" > "$T/est-twin-lap.txt" 2>&1
 SIDING="$(for w in $SOUTH $EAST $NORTH $WEST; do line_of "$(cat "$T/est-a-lap.txt")" "$w" "Lap siding"; done | tr '\n' ' ')"
 check w3d "$(cmp -s "$T/est-a-lap.txt" "$T/est-twin-lap.txt" && [ -s "$T/est-a-lap.txt" ] && echo yes || echo no)" "the saved job's estimate against the command line's set priced_as: $(wc -l < "$T/est-a-lap.txt") lines and $(wc -l < "$T/est-twin-lap.txt"); lap siding by line: ${SIDING:-none read}"
-check w3e "$([ "$(grep -cE 'Lap siding.* (226|180|258)\.00 SF|Lap siding' "$T/est-a-lap.txt")" -ge 4 ] && grep -qE '226\.00 SF' "$T/est-a-lap.txt" && grep -qE '258\.00 SF' "$T/est-a-lap.txt" && [ "$(grep -cE '180\.00 SF' "$T/est-a-lap.txt")" -ge 2 ] && echo yes || echo no)" "the lap siding reads 226, 180, 258 and 180 SF"
+check w3e "$([ "$(grep -cE 'Lap siding.* (253\.55|202\.95|288\.75) SF|Lap siding' "$T/est-a-lap.txt")" -ge 4 ] && grep -qE '253\.55 SF' "$T/est-a-lap.txt" && grep -qE '288\.75 SF' "$T/est-a-lap.txt" && [ "$(grep -cE '202\.95 SF' "$T/est-a-lap.txt")" -ge 2 ] && echo yes || echo no)" "the lap siding reads 253.55, 202.95, 288.75 and 202.95 SF (230.50, 184.50, 262.50 and 184.50 on the outside faces with 10 % waste, contract 452B2)"
 S4u="$(mapsentence "$M-04u.txt")"
 check w4a "$([[ "$S4u" == "Nothing is priced on 26 things that could be ("* ]] && cmp -s "$T/a-undone.json" "$T/drawn.json" && echo yes || echo no)" "Undo: $(cut -c1-60 <<<"$S4u"); the saved job against the cottage as drawn: $(cmp "$T/a-undone.json" "$T/drawn.json" 2>&1 | head -1 | cut -c1-80)"
 S4r="$(mapsentence "$M-04r.txt")"
@@ -235,7 +235,7 @@ session b "$T/b/cottage.json"
 M="$T/map-b"
 check w7a "$([ "$(inmap "$M-07.txt" "1 wall, Outside, 6 in")" = yes ] && [ "$(inmap "$M-07.txt" "Priced as $LAP")" = yes ] && [ "$(awk -F'\t' '$1=="sheet" && index($2, "Priced as ")==1' "$M-07.txt" | wc -l)" = 1 ] && echo yes || echo no)" "the list has \"1 wall, Outside, 6 in\" and offers the rule alone: $(awk -F'\t' '$1=="sheet" && index($2, "Priced as ")==1 {print $2}' "$M-07.txt" | tr '\n' '|')"
 "$P" estimate "$T/b-after.json" > "$T/est-b.txt" 2>&1
-check w7b "$([ "$(said_has "$T/said-b-08.txt" "already priced as \"$LAP\"; 1 wall takes it")" = yes ] && [ "$(line_of "$(cat "$T/est-b.txt")" "$WING" "Lap siding")" = "90.00 SF" ] && echo yes || echo no)" "said: $(grep -F 'already priced' "$T/said-b-08.txt" | head -1 | cut -c1-140); the wing's lap siding $(line_of "$(cat "$T/est-b.txt")" "$WING" "Lap siding")"
+check w7b "$([ "$(said_has "$T/said-b-08.txt" "already priced as \"$LAP\"; 1 wall takes it")" = yes ] && [ "$(line_of "$(cat "$T/est-b.txt")" "$WING" "Lap siding")" = "96.53 SF" ] && echo yes || echo no)" "said: $(grep -F 'already priced' "$T/said-b-08.txt" | head -1 | cut -c1-140); the wing's lap siding $(line_of "$(cat "$T/est-b.txt")" "$WING" "Lap siding")"
 fi
 
 echo

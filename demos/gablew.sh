@@ -45,18 +45,21 @@ done
 "$P" check "$J"
 cp "$J" "$T/before.json"
 BEFORE="$("$P" estimate "$J" | tr -s ' ')"
-# The south wall is 24 by 9, 216 SF: siding at $4.00 is $864.00. The roof: on plan the
+# The south wall is 24 by 9, 24.5 LF on its outside face (call 464), 220.50 SF, bought with 10 % waste (contract 452B2)
+# 242.55 SF: siding at $4.00 is $970.20 (216.00 SF, $864.00 before both). The roof: on plan the
 # planes on the 24 ft eaves are (24 + 8) / 2 x 8 = 128 SF and those on the 16 ft eaves
 # 16 x 8 / 2 = 64 SF; at 6:12 the slope factor is 1.118034: 143.1084 SF and 71.5542
-# SF, 1.4311 SQ and 0.7155 SQ, at $100.00 $143.11 and $71.55. Two of each: $429.32.
-# Job cost 864.00 + 429.32 = 1,293.32. The roof is Assumed, so the total is flagged.
+# SF, 1.4311 SQ and 0.7155 SQ, bought by the bundle at 3 to the square with 15 % waste (contract 452B2): x 1.15 x 3 = 4.9374 and
+# 2.4684 bundles, each plane its share. $100.00 by the square is $33.3333 a bundle: $164.58 and $82.28 ($143.11 and $71.55
+# before). Two of each: $493.72; 14.8116 bundles, 15 bought once for the roof.
+# Job cost 970.20 + 493.72 = 1,463.92 (1,293.32 before). The roof is Assumed, so the total is flagged.
 # Call 192 (ruled by the lead, 2026-11-24): the starter siding is priced on the wall's face and its gable. This wall
 # is under an eave of a roof that is Assumed, so "no gable" is as sure as that roof and the siding's quantity and its
-# dollars read Assumed (~) where they read Known. The figures, 216.00 SF and $864.00, are as they were.
-says "the siding" "Lap siding ~216.00 SF \$4.00/SF ~\$864.00" "$BEFORE"
-[ "$(grep -cF "Asphalt shingles ~1.4311 SQ \$100.00/SQ ~\$143.11" <<<"$BEFORE")" = 2 ] && [ "$(grep -cF "Asphalt shingles ~0.7155 SQ \$100.00/SQ ~\$71.55" <<<"$BEFORE")" = 2 ] || { echo "FAIL: the shingles are not \$143.11 on two planes and \$71.55 on two"; echo "$BEFORE" | head -60; exit 1; }
-echo "    shingles: \$143.11 on two planes, \$71.55 on two"
-says "the job cost" "~\$1,293.32" "$BEFORE"
+# dollars read Assumed (~) where they read Known. The figures were as they were by that call.
+says "the siding" "Lap siding ~242.55 SF \$4.00/SF ~\$970.20" "$BEFORE"
+[ "$(grep -cF "Asphalt shingles ~4.9374 bundle ~\$33.3333/bundle ~\$164.58" <<<"$BEFORE")" = 2 ] && [ "$(grep -cF "Asphalt shingles ~2.4684 bundle ~\$33.3333/bundle ~\$82.28" <<<"$BEFORE")" = 2 ] || { echo "FAIL: the shingles are not \$164.58 on two planes and \$82.28 on two"; echo "$BEFORE" | head -60; exit 1; }
+echo "    shingles: \$164.58 on two planes, \$82.28 on two"
+says "the job cost" "~\$1,463.92" "$BEFORE"
 
 echo
 echo "== The session: the wall's assembly changed to brick; the east hip made a gable =="
@@ -97,19 +100,19 @@ echo "== What the program said as it went =="
 LOG="$(cat "$T/map.txt.said")"
 # Brick for lap siding: the two assemblies share the framing, the sheathing, the
 # barrier, the insulation, the board, the paint and the framing labor. Lap siding and
-# the labor of hanging it come off: the siding was $864.00 and its labor had no price.
+# the labor of hanging it come off: the siding was $970.20 and its labor had no price.
 # (A name in quotes is said as it is kept, "2x6": only words outside quotes are respelled.)
 says "the assembly changed" "is now \"Exterior wall, 2x6, brick veneer\"" "$LOG"
 # Call 185 added an unpriced "Corner boards" line to the starter lap siding, so two unpriced lines come off where one did;
 # the dollars out are unchanged (ruled by the lead 2026-11-24).
-says "what came off, in dollars" "\$864.00 is out of the job cost (2 of them had no price yet)." "$LOG"
-# The east plane goes with its five lines, of which the shingles were priced: $71.55.
+says "what came off, in dollars" "\$970.20 is out of the job cost (2 of them had no price yet)." "$LOG"
+# The east plane goes with its five lines, of which the shingles were priced: $82.28 (71.55 by the square, before contract 452B2).
 # The planes on the long eaves now run to the east wall: on plan (24 + 16) / 2 x 8 =
-# 160 SF each, 178.8854 SF on the slope, 1.7889 SQ, $178.89. The west hip is as it was.
-# Shingles 178.89 + 178.89 + 71.55 = 429.33: a gable and a hip of one pitch cover the
-# same roof, so the job cost moves by a cent of rounding and no more.
-says "what went with the plane" "5 cost lines went with it: \$71.55 is out of the job cost (4 of them had no price yet)." "$LOG"
-says "and the whole of it" "The planes that stay changed with it: the job cost was \$429.32 and is \$429.33." "$LOG"
+# 160 SF each, 178.8854 SF on the slope, 1.7889 SQ, x 1.15 = 2.0572, x 3 = 6.1716 bundles, $205.72 ($178.89). The west hip is as it was.
+# Shingles 205.72 + 205.72 + 82.28 = 493.72: a gable and a hip of one pitch cover the
+# same roof, so the job cost is the same, and so is what is bought: 6.1716 x 2 + 2.4684 = 14.8116 bundles, 15, as the hip's.
+says "what went with the plane" "5 cost lines went with it: \$82.28 is out of the job cost (4 of them had no price yet)." "$LOG"
+says "and the whole of it" "The planes that stay changed with it: the job cost was \$493.72 and is \$493.72." "$LOG"
 
 echo
 echo "== What the session left in the saved job =="
@@ -117,7 +120,9 @@ echo "== What the session left in the saved job =="
 AFTER="$("$P" estimate "$J" | tr -s ' ')"
 if grep -qF "Lap siding" <<<"$AFTER"; then echo "FAIL: the siding's line is still in the estimate"; exit 1; fi
 echo "    the siding's line is gone from the estimate"
-[ "$(grep -cF "Asphalt shingles ~1.7889 SQ \$100.00/SQ ~\$178.89" <<<"$AFTER")" = 2 ] && [ "$(grep -cF "Asphalt shingles ~0.7155 SQ \$100.00/SQ ~\$71.55" <<<"$AFTER")" = 1 ] || { echo "FAIL: the shingles are not \$178.89 on two planes and \$71.55 on one"; echo "$AFTER" | head -60; exit 1; }
-echo "    shingles: \$178.89 on the two long planes, \$71.55 on the west hip; three planes"
-says "the job cost" "~\$429.33" "$AFTER"
+[ "$(grep -cF "Asphalt shingles ~6.1716 bundle ~\$33.3333/bundle ~\$205.72" <<<"$AFTER")" = 2 ] && [ "$(grep -cF "Asphalt shingles ~2.4684 bundle ~\$33.3333/bundle ~\$82.28" <<<"$AFTER")" = 1 ] || { echo "FAIL: the shingles are not \$205.72 on two planes and \$82.28 on one"; echo "$AFTER" | head -60; exit 1; }
+echo "    shingles: \$205.72 on the two long planes, \$82.28 on the west hip; three planes"
+says "the job cost" "~\$493.72" "$AFTER"
+says "bundles bought once for the roof" "Asphalt shingles: 15 bundle, 14.8116 worked out" "$BEFORE"
+says "the same count as a gable" "Asphalt shingles: 15 bundle, 14.8116 worked out" "$AFTER"
 echo "  PASS: a wall's assembly was changed and a roof's hip made a gable in the window, each said what came off to the cent, the roof change said the job cost before and after, and the saved job says the same"

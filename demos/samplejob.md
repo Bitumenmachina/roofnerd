@@ -862,3 +862,36 @@ The assembled sample's four poured walls are no longer formed twice: their labor
 Line by line on the assembled sample: labor, hang and finish the board 149.787 > 144.595 hr (-$290.72), hang the siding +1.067 hr (+$57.60), paint both sides -0.892 hr (-$46.40), paint the inside face -0.665 hr (-$34.57): -5.682 hr and -$314.09, so $42,195.62 > $41,881.53 and 759.7489 > 754.0668 hr. Material +$35.16 ($125,222.09 > $125,257.25), subcontract +$206.80 (stone 133 > 135 LF, dampproofing 408 > 416 SF). Job cost $354,031.94 > $353,959.81, overhead $35,403.19 > $35,395.98, profit $31,154.81 > $31,148.46, price $420,589.94 > $420,504.25. Division 6 $29,969.53 > $29,994.91.
 
 Bought whole $582.83 > $574.51, seven materials: wall sheathing 5.35 > 1.34 (82 - 81.9376 sheets), weather barrier 86.82 > 79.45 (3 - 2.546 rolls), gypsum board 11.32 > 2.15 (222 - 221.8487), joint compound 4.21 > 11.28 (14 - 13.4815), joint tape 1.05 > 2.15 (10 - 9.5514), primer 3.70 > 17.94 (19 - 18.4394), paint 43.80 > 33.62 (33 - 32.2692).
+
+## Round 10 (contract 452B2, call 452): the waste the books carry
+
+Five of the starter's rows on the sample take a waste, Assumed. No line is added; labor is not wasted.
+
+| row | quantity | before | after, by hand | moves |
+| Lap siding, 10 % | 1,895.49 SF | 1,895.49 SF, $8,245.41 | 2,085.039 SF at $4.35, **$9,069.92** | +824.51 |
+| Wall sheathing, 5 % | 2,622 SF | 81.9376 sheets, $1,753.44 | 86.0346 sheets at $21.40, **$1,841.14** | +87.70 |
+| Subfloor, 5 % | 1,120 SF | 35 sheets, $1,277.50 | 36.75 sheets at $36.50, **$1,341.38** | +63.88 |
+| Weather barrier, 10 % | 2,291.49 SF | 2.546 rolls, $445.56 | 2.8006 rolls at $175.00, **$490.11** | +44.55 |
+| Underlayment, 10 % | 1,408.72 SF | 1.4088 rolls, $133.84 | 1.5496 rolls at $95.00, **$147.22** | +13.38 |
+
+Each is the sum of its lines, each line to the cent. Material +1,034.02.
+
+The east wall (wall-0011): on its outside face (call 464) sheathing 285 x 1.05 / 32 = 9.3516 sheets, **$200.12** (was $190.59); weather barrier 253 x 1.10 / 900
+= 0.3092 roll, **$54.11** (was $49.19); siding 169.50 x 1.10 = 186.45 SF, **$811.06** (was $737.33).
+
+| row | before | after, by hand |
+| Material | $125,257.25, 475 lines | **$126,291.27**, 475 lines |
+| Labor | $41,881.53, 754.0668 hr | as before |
+| Job cost | $353,959.81, 830 lines | **$354,993.83**, 830 lines |
+| Overhead at 10 % | $35,395.98 | 354,993.83 x 0.10 = **$35,499.38** |
+| Profit at 8 % on cost and overhead | $31,148.46 | 390,493.21 x 0.08 = **$31,239.46** |
+| PRICE | $420,504.25 | **$421,732.67** |
+| Bought whole | ~+$574.51, 16 materials | **~+$545.03**, 17 materials: sheathing 1.34 to 20.66, wrap 79.45 to 34.90, underlayment 56.17 to 42.79, subfloor 9.13 (37 sheets, 36.75 worked out) |
+
+By division: 6 Wood and Plastics $29,994.91 to **$30,146.49** (the sheathing and the subfloor); 7 Thermal and Moisture Protection
+$35,728.53 to **$36,610.97**.
+
+**Points moved**: s3a; s4 (87 sheets); s5 (-616.02: the sheathing 86.0346 sheets at -$0.50, line by line -$43.02, was -$40.94); s9
+(the recap); s11 (the Note `includes 10 % waste; 2.8006 roll worked out`); s14 (Division 6, 17 materials). s7's Known line was the
+sheathing, whose amount is Assumed now that its waste is: the Known line read is the header stock, a yard's $3.95 on 15 LF,
+$59.25, and the sheathing is read beside it, the yard's price unmarked and the amount marked.

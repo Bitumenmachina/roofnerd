@@ -81,7 +81,7 @@ fn every_board_row_has_compound_tape_and_screws_beside_it_and_every_paint_row_a_
     let rows = starter();
     let usg = "USG, Sheetrock finishing handbook";
     let mut found = 0;
-    for (assemblies, board, paint, qty, s) in [(&OUTSIDE[..], "Gypsum board, inside face", "Paint, inside face, two coats", "inside_net_area", ""), (&PARTITIONS[..], "Gypsum board, both sides", "Paint, both sides", "both_faces_net_area", ", both sides"), (&ROOMS[..], "Ceiling board", "Ceiling paint, two coats", "floor_area", "")] {
+    for (assemblies, board, paint, qty, s) in [(&OUTSIDE[..], "Gypsum board, inside face", "Paint, inside face, two coats", "inside_net_area", ""), (&PARTITIONS[..], "Gypsum board, both sides", "Interior paint, both sides", "both_faces_net_area", ", both sides"), (&ROOMS[..], "Ceiling board", "Ceiling paint, two coats", "floor_area", "")] {
         for a in assemblies {
             let r = rows_of(&rows, a);
             let names: Vec<&str> = r.iter().map(|x| x["Line"].as_str()).collect();
@@ -201,10 +201,11 @@ fn the_sample_house_prices_the_new_rows_as_worked_by_hand() {
     // The recap, as worked by hand.
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
     // Contract 411D: -332.24 (demos/yard.md y22). Contract 410D: +17.90 (demos/samplejob.md round 9).
-    assert_eq!(row(Class::Material), Some(125_257.25));
+    // Contract 452B2, the starter's waste: +1,034.02.
+    assert_eq!(row(Class::Material), Some(126_291.27));
     assert_eq!(row(Class::Labor), Some(41_881.53));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(353_959.81));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(420_504.25));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(354_993.83));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(421_732.67));
     // 354 Material lines and 121 more (104 beside the board, 6 beside the tile, 7 of paper, 4 hip rafters; the ridge's one for one).
     assert_eq!(est.classes.iter().find(|x| x.class == Class::Material).map(|x| x.total.members), Some(475));
 }

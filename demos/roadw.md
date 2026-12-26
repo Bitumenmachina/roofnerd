@@ -54,3 +54,12 @@ nothing priced, no roof and no ducts. Overhead 10 %, profit 8 %.
 At the end: siding 684 - 180 = 504 SF x 4 = 2,016.00; with sheathing 450.00, brick
 4,320.00 and wrap 136.80 the job cost is **$6,922.80**; overhead 692.28; profit 8 % of
 7,615.08 = 609.21; the price **$8,224.29**.
+
+## Contract 452B2 (call 452): what moved here (worked by hand; the window not run)
+
+The walls' outside faces (call 464) are 184.50, 148.50, 220.50 and 148.50 SF net, 702 (684 on the center lines); gross 220.50 and
+148.50, twice each, 738 (720). The starter's siding and wrap carry 10 % waste and its sheathing 5 %. Siding 702 x 1.10 x 4 =
+**$3,088.80** ($2,736.00), the price **$3,669.49** ($3,250.37); sheathing 7.2352 and 4.8727 sheets, twice each, x 20 = **$484.30**
+($450.00); wall 1's siding 202.95 x 4 = **$811.80** out ($720.00); wrap (0.2255 + 0.1815 + 0.2695 + 0.1815) x 180 = **$154.44**
+($136.80). The brick, a subcontract by the SF, takes no waste: 184.50 x 24 = **$4,428.00** ($4,320.00). At the end 2,277.00 + 484.30 +
+4,428.00 + 154.44 = **$7,343.74** ($6,922.80), overhead 734.37, profit 8 % of 8,078.11 = 646.25, the price **$8,724.36** ($8,224.29).

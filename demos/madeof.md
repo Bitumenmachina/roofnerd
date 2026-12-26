@@ -66,3 +66,10 @@ A sheet is worked exact on the line now and bought whole once on the yard's shee
 5.625 sheet, $103.50 at $18.40 (was 6, $110.40) and $100.6875, $100.69 at North Yard's $17.90 (was $107.40); the board
 198 / 32 = 6.1875 sheet, $91.27 at $14.75 (was 7, $103.25). Points moved: m2a, m3, m4c, m5a. m8 (a job saved before)
 is not run here; a saved job keeps the order its lines were saved with.
+
+## Contract 452B2 (call 452): what moved here
+
+The starter's siding carries 10 % waste and its sheathing 5 %, both Assumed. Lap siding 180 x 1.10 = 198.00 SF (was 180.00):
+$841.50 at $4.25 (was $765.00), $990.00 at $5.00 (was $900.00). Sheathing 180 x 1.05 / 32 = 5.9063 sheet (was 5.6250): $108.68
+at $18.40 (was $103.50), $105.72 at North Yard's $17.90 (was $100.69). Points moved: m1, m2a, m2b, m4c, m5a, m5b. Labor is
+not wasted: the hanging of the siding is on 180.00 SF still.

@@ -346,3 +346,23 @@ The assembled sample's four poured walls are no longer formed twice: their labor
 ## Retaken for call 464 (a wall's finish is measured on its face)
 
 The sample's job cost moves -72.13 ($354,031.94 > $353,959.81: material +35.16, labor -314.09, subcontract +206.80); Material $125,222.09 > $125,257.25 and every Material figure above by the same +35.16. u4's sheathing is 81.9376 sheets where it was 80.75, so +48.44 reads +49.18 (u11a, u12a, u16a). u16a: -136.15 + 49.18 + 16.00 + 7.04 = -63.93, to $353,895.88 and Material $125,193.32. u19b: the shed's lap siding is on the outside faces, 594 SF (20.5 and 12.5 LF x 9, two of each) where it was 576: +54.00, with sheathing +12.36, weather barrier +3.00 and the board and paint inside -25.79: $5,752.91 > $5,796.48. u23: the rows' totals move with their quantities and are taken for unit prices, so each moves by the square: lap siding +576,037.33, sheathing +4,167.84, weather barrier +16.95, the other rows -43,211.37: $63,688,397.83 > $64,225,408.58.
+
+## Contract 452B2 (call 452): what moved here
+
+The starter's waste on five materials puts +$1,034.02 on Material and on the job cost (`samplejob.md`, round 10): Material
+$125,257.25 is **$126,291.27**, the job cost $353,959.81 is **$354,993.83**. Every figure here that carries either whole moves by
+the same $1,034.02 (u2a, u8a, u8b, u9a, u9b, u12b, u13, u16b, u17, u18a, u21c, u27b, u29). These move otherwise, by hand:
+
+- u4, u11, u12a, u27a: the sheathing at $22.00, 86.0346 x $0.60 line by line **+51.62** (was 81.9376 sheets, +49.18): Material
+  $126,342.89, job cost $355,045.45. u10, u11b: -136.15 + 51.62 = **-84.53** (-86.97), $126,206.74.
+- u3c: the underlayment at $9.50, 14.72 - 147.22 = **-132.50** (-120.46), $126,158.77.
+- u16a: -136.15 + 51.62 + 16.00 + 7.74 = **-60.79** (-63.93): $354,933.04; Material $126,230.48. The 7.74 is 1.5496 rolls at $100.00,
+  $154.96 by the lines, less $147.22.
+- u7b: (354,993.83 + 35,499.38) x 8 % = **$31,239.46** ($31,148.46).
+- u19b, the shed: siding 594 x 1.10 x 3.00 = 1,960.20 (+178.20); sheathing 6.0539 and 3.6914 sheets, twice each, x 22.00, line by
+  line 428.80 (+20.44); wrap 0.2255 and 0.1375 roll, twice each, x 150.00 = 108.92 (+9.92): 5,796.48 + 208.56 = **$6,005.04**.
+- u21b: the sheathing's row is 87 sheets x $23.54 = $2,047.98, 2,047.98 / 21.40 = 95.7, **96 times** ($1,930.28, 82, 90 times).
+- u23: **+$67,862,077.33** (+$64,225,408.58): each of the five at its row's total on its own order, worked in
+  `crates/world/tests/call410y4.rs` v7.
+- u24: 2,664.65 + 1,841.14 = **4,505.79** left out (4,418.09); the sheathing back at $22.00, 86.0346 sheets, line by line
+  **+1,892.76** (+1,802.62).

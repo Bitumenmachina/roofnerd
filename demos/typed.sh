@@ -61,20 +61,20 @@ EST="$("$P" estimate "$J" 2>&1)"; LIST="$("$P" price "$J" list 2>&1)"
 S1="$(amount_of "$EST" "$W1" "Wall sheathing")"; S2="$(amount_of "$EST" "$W2" "Wall sheathing")"
 ROW="$(row_of "$LIST" "Wall sheathing")"
 check t1a "$([ $RC = 0 ] && [ "$(has "$OUT" "the estimator's price for Wall sheathing prices 2 lines on 2 things")" = yes ] && [ "$(has "$OUT" "no longer follows")" = no ] && echo yes || echo no)" "\$18.40 typed on wall 1's sheathing: exit $RC; $(grep -F 'prices' <<<"$OUT" | cut -c1-120)$( [ "$(has "$OUT" "no longer follows")" = yes ] && echo "; it says the line no longer follows")"
-check t1b "$([ "$S1" = '$103.50' ] && [ "$S2" = '$103.50' ] && echo yes || echo no)" "wall 1 $S1, wall 2 (nobody touched it) $S2 (by hand 180 / 32 = 5.625 x \$18.40 = \$103.50 each)"
+check t1b "$([ "$S1" = '$108.68' ] && [ "$S2" = '$108.68' ] && echo yes || echo no)" "wall 1 $S1, wall 2 (nobody touched it) $S2 (by hand 180 x 1.05 / 32 = 5.90625 x \$18.40 = \$108.68 each)"
 check t1c "$([ "$(has "$ROW" '$18.40/sheet')" = yes ] && [ "$(has "$ROW" "made-up")" = yes ] && [ "$(has "$(block "$EST" "$W1" "Wall sheathing")" 'made of "Wall sheathing"')" = yes ] && echo yes || echo no)" "price list: $ROW; wall 1's line: $(block "$EST" "$W1" "Wall sheathing" | sed -n 2p | tr -s ' ')"
 
 # ---- t2. Typed again, it is the line's own (call 385 stands) ----
 echo "== t2"
 OUT="$("$P" set "$J" "$W1" unit_cost '$20' --line "Wall sheathing" "${A[@]}" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"; LIST="$("$P" price "$J" list 2>&1)"
-check t2 "$([ $RC = 0 ] && [ "$(amount_of "$EST" "$W1" "Wall sheathing")" = '$112.50' ] && [ "$(amount_of "$EST" "$W2" "Wall sheathing")" = '$103.50' ] && [ "$(has "$(row_of "$LIST" "Wall sheathing")" '$18.40/sheet')" = yes ] && [ "$(has "$OUT" 'it no longer follows "Wall sheathing" in the price list')" = yes ] && echo yes || echo no)" "\$20 on the same line: exit $RC; wall 1 $(amount_of "$EST" "$W1" "Wall sheathing") (by hand \$112.50), wall 2 $(amount_of "$EST" "$W2" "Wall sheathing"); price list: $(row_of "$LIST" "Wall sheathing"); $(grep -F 'no longer follows' <<<"$OUT" | tr -s ' ' | cut -c1-120)"
+check t2 "$([ $RC = 0 ] && [ "$(amount_of "$EST" "$W1" "Wall sheathing")" = '$118.13' ] && [ "$(amount_of "$EST" "$W2" "Wall sheathing")" = '$108.68' ] && [ "$(has "$(row_of "$LIST" "Wall sheathing")" '$18.40/sheet')" = yes ] && [ "$(has "$OUT" 'it no longer follows "Wall sheathing" in the price list')" = yes ] && echo yes || echo no)" "\$20 on the same line: exit $RC; wall 1 $(amount_of "$EST" "$W1" "Wall sheathing") (by hand 5.90625 x \$20 = \$118.125, \$118.13), wall 2 $(amount_of "$EST" "$W2" "Wall sheathing"); price list: $(row_of "$LIST" "Wall sheathing"); $(grep -F 'no longer follows' <<<"$OUT" | tr -s ' ' | cut -c1-120)"
 
 # ---- t3. Tied back ----
 echo "== t3"
 OUT="$("$P" set "$J" "$W1" made_of "Wall sheathing" --line "Wall sheathing" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"
-check t3 "$([ $RC = 0 ] && [ "$(amount_of "$EST" "$W1" "Wall sheathing")" = '$103.50' ] && echo yes || echo no)" "made of \"Wall sheathing\" again: exit $RC; wall 1 $(amount_of "$EST" "$W1" "Wall sheathing") (by hand \$103.50)"
+check t3 "$([ $RC = 0 ] && [ "$(amount_of "$EST" "$W1" "Wall sheathing")" = '$108.68' ] && echo yes || echo no)" "made of \"Wall sheathing\" again: exit $RC; wall 1 $(amount_of "$EST" "$W1" "Wall sheathing") (by hand \$108.68)"
 
 # ---- t4. A $0 is never the material's ----
 echo "== t4"
@@ -96,7 +96,7 @@ echo "== t6"
 OUT="$("$P" set "$J" "$W2" unit_cost unknown --line "Wall sheathing" --status Unknown --source made-up 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"; LIST="$("$P" price "$J" list 2>&1)"
 # As ruled by call 393 (T1): the line is cut, has no price, and is said to have none of its own.
-check t6 "$([ $RC = 0 ] && [ "$(amount_of "$EST" "$W2" "Wall sheathing")" = none ] && [ "$(has "$(block "$EST" "$W2" "Wall sheathing")" 'made of')" = no ] && [ "$(has "$(row_of "$LIST" "Wall sheathing")" '$18.40/sheet')" = yes ] && [ "$(amount_of "$EST" "$W1" "Wall sheathing")" = '$103.50' ] && [ "$(has "$OUT" 'the line no longer follows "Wall sheathing" in the price list; it has no price of its own')" = yes ] && [ "$(has "$OUT" 'has its own price')" = no ] && echo yes || echo no)" "unknown on wall 2's sheathing: exit $RC; wall 2 $(amount_of "$EST" "$W2" "Wall sheathing"), wall 1 $(amount_of "$EST" "$W1" "Wall sheathing"); price list: $(row_of "$LIST" "Wall sheathing"); $(grep -F 'no longer follows' <<<"$OUT" | tr -s ' ' | cut -c1-120)"
+check t6 "$([ $RC = 0 ] && [ "$(amount_of "$EST" "$W2" "Wall sheathing")" = none ] && [ "$(has "$(block "$EST" "$W2" "Wall sheathing")" 'made of')" = no ] && [ "$(has "$(row_of "$LIST" "Wall sheathing")" '$18.40/sheet')" = yes ] && [ "$(amount_of "$EST" "$W1" "Wall sheathing")" = '$108.68' ] && [ "$(has "$OUT" 'the line no longer follows "Wall sheathing" in the price list; it has no price of its own')" = yes ] && [ "$(has "$OUT" 'has its own price')" = no ] && echo yes || echo no)" "unknown on wall 2's sheathing: exit $RC; wall 2 $(amount_of "$EST" "$W2" "Wall sheathing"), wall 1 $(amount_of "$EST" "$W1" "Wall sheathing"); price list: $(row_of "$LIST" "Wall sheathing"); $(grep -F 'no longer follows' <<<"$OUT" | tr -s ' ' | cut -c1-120)"
 
 # ---- t7. Saved and opened ----
 echo "== t7"
@@ -138,7 +138,7 @@ for U in '$18.40' '$18.40/sheet'; do
 done
 "$P" set "$J10" "Wall sheathing" price '$19.00/sheet' "${A[@]}" >/dev/null 2>&1
 EST="$("$P" estimate "$J10" 2>&1)"
-check t10c "$([ "$(amount_of "$EST" "$W1" "Wall sheathing")" = '$106.88' ] && [ "$(amount_of "$EST" "$W2" "Wall sheathing")" = '$106.88' ] && echo yes || echo no)" "the material at \$19.00/sheet: wall 1 $(amount_of "$EST" "$W1" "Wall sheathing"), wall 2 $(amount_of "$EST" "$W2" "Wall sheathing") (by hand 5.625 x \$19.00 = \$106.88 each)"
+check t10c "$([ "$(amount_of "$EST" "$W1" "Wall sheathing")" = '$112.22' ] && [ "$(amount_of "$EST" "$W2" "Wall sheathing")" = '$112.22' ] && echo yes || echo no)" "the material at \$19.00/sheet: wall 1 $(amount_of "$EST" "$W1" "Wall sheathing"), wall 2 $(amount_of "$EST" "$W2" "Wall sheathing") (by hand 5.90625 x \$19.00 = \$112.21875, \$112.22 each)"
 
 # ---- t11. Which lines (call 393, T3) ----
 echo "== t11"

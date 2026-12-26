@@ -116,14 +116,14 @@ fn a_wet_wall_of_2x6_and_a_floor_framed_once_come_to_the_figures_worked_by_hand(
         (s("Joint tape, both sides"), Some(s("Joint tape")), Some(216.0), Some(0.3197), s("roll")),
         (s("Board screws, both sides"), Some(s("Board screws")), Some(216.0), Some(0.5832), s("lb")),
         (s("Primer, both sides, one coat"), Some(s("Primer")), Some(216.0), Some(0.6171), s("gal")),
-        (s("Paint, both sides"), Some(s("Paint")), Some(216.0), Some(1.08), s("gal")),
+        (s("Interior paint, both sides"), Some(s("Paint")), Some(216.0), Some(1.08), s("gal")),
     ];
     assert_eq!(got[..10], want[..], "the wet wall's material lines");
     assert_eq!((got[10].0.as_str(), got[10].2), ("Frame the partition", Some(108.0)));
     let lines: Vec<String> = on(&floor).into_iter().map(|l| l.0).collect();
     assert_eq!(lines, ["Subfloor", "Floor joists, 2x10 at 16 in", "Rim joist", "Frame the floor and lay the subfloor"]);
     let fl = on(&floor);
-    assert_eq!((fl[0].3, fl[1].3, fl[2].3, fl[3].2), (Some(10.0), Some(16.0), Some(40.0), Some(320.0)), "10 sheets, 16 joists, 40 LF of rim, 320 SF framed");
+    assert_eq!((fl[0].3, fl[1].3, fl[2].3, fl[3].2), (Some(10.5), Some(16.0), Some(40.0), Some(320.0)), "320 x 1.05 / 32 = 10.5 sheets (10 with no waste: contract 452B2), 16 joists, 40 LF of rim, 320 SF framed");
 }
 
 #[test]
@@ -135,7 +135,7 @@ fn the_sample_prices_its_wet_walls_as_2x6_and_buys_paint_by_the_gallon_and_three
     for wet in ["wall-0017", "wall-0052"] {
         let lines: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.path == wet).collect();
         let names: Vec<&str> = lines.iter().map(|l| l.description.as_str()).collect();
-        assert_eq!(names, ["Studs, 2x6 at 16 in", "Plates, 2x6", "Headers, two plies", "Gypsum board, both sides", "Joint compound, both sides", "Joint tape, both sides", "Board screws, both sides", "Primer, both sides, one coat", "Paint, both sides", "Frame the partition", "Hang and finish the board", "Paint both sides"], "{wet}");
+        assert_eq!(names, ["Studs, 2x6 at 16 in", "Plates, 2x6", "Headers, two plies", "Gypsum board, both sides", "Joint compound, both sides", "Joint tape, both sides", "Board screws, both sides", "Primer, both sides, one coat", "Interior paint, both sides", "Frame the partition", "Hang and finish the board", "Paint the partition"], "{wet}");
         assert_eq!(cents(lines[0].amount.value), Some(68.50), "{wet}: 10 studs at $6.85");
         assert_eq!(cents(lines[1].amount.value), Some(40.80), "{wet}: 3 plates at $13.60");
     }
@@ -149,7 +149,8 @@ fn the_sample_prices_its_wet_walls_as_2x6_and_buys_paint_by_the_gallon_and_three
     // was 2.5039: 37.9 SF more at the outside corners).
     // What each orders over the house, the lines' shares added (call 408; the job's total is not rounded up yet): 25.6778
     // gal, 2.5039 rolls, 1.4088 rolls (four shares at four places), 0.3810 roll. The paint is 33.0479 gal with the ten
-    // ceilings' 10.5796 (contract 410B, samplejob.md round 7; 22.4683 at round 6).
+    // ceilings' 10.5796 (contract 410B, samplejob.md round 7; 22.4683 at round 6). With the 10 % waste of contract 452B2 the
+    // eight walls' barrier is 2.8006 rolls and the four planes' underlayment 1.5496.
     let ordered = |m: &str| -> f64 { (est.lines.iter().filter(|l| l.made_of.as_deref() == Some(m)).filter_map(|l| l.priced.value).sum::<f64>() * 1.0e4).round() / 1.0e4 };
-    assert_eq!((ordered("Paint"), ordered("Weather barrier"), ordered("Underlayment"), ordered("Vapor barrier")), (32.2692, 2.546, 1.4088, 0.381));
+    assert_eq!((ordered("Paint"), ordered("Weather barrier"), ordered("Underlayment"), ordered("Vapor barrier")), (32.2692, 2.8006, 1.5496, 0.381));
 }

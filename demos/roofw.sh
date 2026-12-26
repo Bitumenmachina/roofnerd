@@ -54,9 +54,9 @@ shot                                     # 01 the assemblies that go on a roof p
 on "Assembly Asphalt shingle roof"; sleep 6
 shot                                     # 02 on the plane clicked, and on the other three: said
 sheet_at "Unit cost of Asphalt shingles on plane 1"; sleep 3
-xdotool type --delay 250 -- "105"; drawn_for 3 1; xdotool key Return; drawn_for 3 5
+xdotool type --delay 250 -- "105/SQ"; drawn_for 3 1; xdotool key Return; drawn_for 3 5
 focus
-shot                                     # 03 \$105.00/SQ on plane 1's shingles, and on the same line of the others
+shot                                     # 03 \$105.00/SQ, \$35.00/bundle, on plane 1's shingles, and on the same line of the others
 sheet_at "Production rate of Lay underlayment and shingles on plane 1"; sleep 3
 shot                                     # 04 the field open: it says what could be typed
 xdotool type --delay 250 -- "2 hr/SQ"; drawn_for 3 1; xdotool key Return; drawn_for 3 5
@@ -84,7 +84,8 @@ grep -qE 'is now "Asphalt shingle roof": 5 line items added\. So are plane [1-4]
 echo "    the assembly: on the plane clicked, 5 line items; so are the other three, the same lines on each"
 # The shingles are a material of the job's price list, so the price typed on plane 1's line is the material's and the
 # other three planes follow it; the window says the price list's road and names them (calls 392 and 393).
-says "the price" "Asphalt shingles: \$105.00/SQ. The estimator's price for Asphalt shingles prices 4 lines on 4 things." "$LOG"
+# Contract 452B2: the row buys bundles, 3 to the square, and a price typed by the square is taken: \$105.00 / 3 = \$35.00/bundle.
+says "the price" "Asphalt shingles: \$35.00/bundle; \$105.00/SQ taken as \$35.00/bundle. The estimator's price for Asphalt shingles prices 4 lines on 4 things." "$LOG"
 says "the other planes" "Also priced: \"Asphalt shingles\" on plane 2; \"Asphalt shingles\" on plane 3; \"Asphalt shingles\" on plane 4." "$LOG"
 says "the rate" "Plane 1: production rate of \"Lay underlayment and shingles\" set to 2 hr/SQ. The same line on plane 2, plane 3 and plane 4 had the same rate: they take it too." "$LOG"
 
@@ -92,13 +93,14 @@ echo
 echo "== What the session left in the saved job =="
 "$P" check "$J"
 AFTER="$("$P" estimate "$J" | tr -s ' ')"
-# Shingles by the square: 380.25 SF is 3.8025 SQ, at \$105.00 \$399.26 (399.2625);
-# 183.0833 SF is 1.8308 SQ, \$192.23 (192.234). Two of each: \$1,182.98. Laying at 2 hr
+# Shingles by the bundle, 3 to the square, with 15 % waste (contract 452B2; 3.8025 and 1.8308 SQ, \$399.26 and \$192.23,
+# before it): 380.25 SF is 3.8025 SQ, x 1.15 = 4.3729, x 3 = 13.1187 bundles, at \$35.00 \$459.15; 183.0833 SF is 1.8308 SQ,
+# 2.1054, 6.3162 bundles, \$221.07. Two of each: \$1,360.44; 38.8698 bundles, 39 bought once for the roof. Laying at 2 hr
 # a square is 0.02 hr/SF: 380.25 x 0.02 = 7.6050 hr, and 183.0833 x 0.02 = 3.6617 hr.
 # Everything rests on a roof scaled off a plan, so every figure is flagged.
-[ "$(grep -cF "Asphalt shingles ~3.8025 SQ ~\$105.00/SQ ~\$399.26" <<<"$AFTER")" = 2 ] || { echo "FAIL: not two planes of 3.8025 SQ at \$105.00"; echo "$AFTER" | head -50; exit 1; }
-[ "$(grep -cF "Asphalt shingles ~1.8308 SQ ~\$105.00/SQ ~\$192.23" <<<"$AFTER")" = 2 ] || { echo "FAIL: not two planes of 1.8308 SQ at \$105.00"; echo "$AFTER" | head -50; exit 1; }
-echo "    shingles: 3.8025 SQ and \$399.26 on two planes, 1.8308 SQ and \$192.23 on two"
+[ "$(grep -cF "Asphalt shingles ~13.1187 bundle ~\$35.00/bundle ~\$459.15" <<<"$AFTER")" = 2 ] || { echo "FAIL: not two planes of 13.1187 bundles at \$35.00"; echo "$AFTER" | head -50; exit 1; }
+[ "$(grep -cF "Asphalt shingles ~6.3162 bundle ~\$35.00/bundle ~\$221.07" <<<"$AFTER")" = 2 ] || { echo "FAIL: not two planes of 6.3162 bundles at \$35.00"; echo "$AFTER" | head -50; exit 1; }
+echo "    shingles: 13.1187 bundles and \$459.15 on two planes, 6.3162 bundles and \$221.07 on two"
 [ "$(grep -cF "Lay underlayment and shingles ~7.6050 hr" <<<"$AFTER")" = 2 ] && [ "$(grep -cF "Lay underlayment and shingles ~3.6617 hr" <<<"$AFTER")" = 2 ] || { echo "FAIL: the hours are not 7.6050 and 3.6617, two planes each"; echo "$AFTER" | head -50; exit 1; }
 echo "    laying: 7.6050 hr on two planes, 3.6617 hr on two"
 python3 - "$J" <<'PY'
@@ -106,17 +108,17 @@ import sys, json
 data = json.load(open(sys.argv[1]))["data"]
 d = [e for e in data if e["path"].startswith("plane")]
 ok = len(d) == 4
-# The shingles' price is the material's (call 392): one material at $105.00/SQ, Assumed, entered on screen; each plane's
+# The shingles' price is the material's (call 392): one material, typed at $105.00/SQ and held at $35.00/bundle (contract 452B2), Assumed, entered on screen; each plane's
 # line is made of it and carries no price of its own (call 393).
 at = [e["attributes"]["pl::supply"]["price"] for e in data if e["path"].startswith("material")]
-at = [p for p in at if p["value"] == 105.0]
-ok = ok and len(at) == 1 and at[0]["unit"] == "$/SQ" and at[0]["status"] == "Assumed" and "entered on screen" in at[0]["source"]
+at = [p for p in at if p["value"] == 35.0]
+ok = ok and len(at) == 1 and at[0]["unit"] == "$/bundle" and at[0]["status"] == "Assumed" and "entered on screen" in at[0]["source"] and "typed as $105.00/SQ" in at[0]["source"]
 for e in d:
     lines = {l["description"]: l for l in e["attributes"]["pl::cost"]["lines"]}
     shingles, rate = lines["Asphalt shingles"], lines["Lay underlayment and shingles"]["order"]["factor"]
     ok = ok and len(lines) == 5 and shingles.get("made_of") == "Asphalt shingles" and (shingles.get("unit_cost") or {}).get("value") is None
     ok = ok and abs(rate["value"] - 0.02) < 1e-12 and rate["unit"] == "hr/SF" and rate["status"] == "Assumed"
-print("    in the file: 4 planes, 5 lines each; shingles $105.00 Assumed, entered on screen; laying 0.02 hr/SF Assumed" if ok else "    in the file: not as typed")
+print("    in the file: 4 planes, 5 lines each; shingles $105.00/SQ, $35.00/bundle, Assumed, entered on screen; laying 0.02 hr/SF Assumed" if ok else "    in the file: not as typed")
 sys.exit(0 if ok else 1)
 PY
 echo "  PASS: an assembly given to one plane went on the whole roof and said so, a price typed once priced the shingles of all four planes, a rate said in squares gave each plane its hours, and the saved job says the same"

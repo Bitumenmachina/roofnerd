@@ -228,3 +228,25 @@ twice" is said.
 **Points moved**: r1 (`set: 47`), r9 (298 rows), r10 (the slab's 46.6667 CY). **Added**: **r11**, the new rows by their
 cells, the four rows changed, and what the ceiling and the porch roof order. Red first: on the starter as it is, r1,
 r9, r10 and r11 fail.
+
+## Round 5 (contract 452B2, call 452): the waste the books carry, and two names for two rows
+
+No row is added or taken out: 298 rows, 47 assemblies, 65 materials. The waste is Assumed on each row and names where it
+is from (`record/research/survey-practice-1224.md`, section 3): lap siding 10 % (2 rows), weather barrier 10 % (4), wall
+sheathing 5 % (4), subfloor 5 % (1), underlayment 10 % (2). Roof sheathing keeps the 10 % it had. The shingles of
+"Asphalt shingle roof" are bought as the whole roof's are, 15 %, 3 bundles to the square; the row's quantity is `squares`,
+the plane's own area in squares, so that a bundle to the square can be read against it. A plane's line is its share, and
+whole bundles are bought once for the job, as its sheathing's sheets are, not plane by plane. A price typed by the
+square is taken: at 3 bundles to the square $105.00 is $35.00 a bundle, and so is $1.05 by the SF
+(100 SF to the square), $9.45 by the SY or $1,050.00 by the MSF; by a unit that is not an area it is refused, and those
+it takes are named.
+On each partition the paint is "Interior paint, both sides" and its labor "Paint the partition" (they were "Paint, both
+sides" and "Paint both sides", one name to the program).
+
+**On this job.** Subfloor 320 / 32 x 1.05 = **10.50 sheet** (10.00). Weather barrier 258 / 900 x 1.10 = 0.31533, **0.3153
+roll** (0.2867). Underlayment, each plane 1,341.6408 / 1000 x 1.10 = 1.47580, **1.4758 roll** (1.3416). Shingles, each plane
+13.4164 SQ x 1.15 = 15.4289, x 3 = **46.2867 bundles**; the two 92.5734, **93 bundles** bought.
+
+**Points moved**: r2, r4, r5, and the two names in r3 and r9. **Added**: **r12**, every row of those kinds by its waste, the
+plane's shingles beside the whole roof's, the paint's names,
+the 93 bundles the yard is asked for and the price by the square. Red first: on the starter as it was, r12 fails.

@@ -86,7 +86,7 @@ fn a1_the_starters_labor_rows_carry_a_production_rate_each_from_a_page_of_a_guid
     let hand = [
         ("Frame the floor and lay the subfloor", "21 SF/hr"), ("Frame and sheathe the wall", "15 SF/hr"), ("Frame the ceiling", "40 SF/hr"), ("Sheathe the roof", "50 SF/hr"),
         ("Hang the siding", "21 SF/hr"), ("Insulate the wall", "83 SF/hr"), ("Blow the attic", "62 SF/hr"), ("Hang and finish the board", "21 SF/hr"), ("Hang and finish the ceiling", "16 SF/hr"),
-        ("Install base and trim", "14 LF/hr"), ("Paint the inside face", "67 SF/hr"), ("Paint both sides", "67 SF/hr"), ("Paint the ceiling", "67 SF/hr"),
+        ("Install base and trim", "14 LF/hr"), ("Paint the inside face", "67 SF/hr"), ("Paint the partition", "67 SF/hr"), ("Paint the ceiling", "67 SF/hr"),
         ("Lay underlayment and shingles", "27 SF/hr"), ("Lay the roof", "0.27 SQ/hr"), ("Set the window", "2.5 hr/EA"), ("Set the post", "1 EA/hr"),
         ("Place the footing concrete", "2.5 CY/hr"), ("Place the wall concrete", "2.5 CY/hr"), ("Place the pad concrete", "2.5 CY/hr"),
     ];
@@ -110,7 +110,7 @@ fn a2_one_rate_prices_the_partition_he_worked_by_hand() {
     let after = line(&dir, FRAME);
     assert!(after.contains("~$55.00/hr") && after.contains("~$344.06"), "{after}");
     // Division 9's lines wait: that crew has no rate.
-    assert!(line(&dir, "Paint both sides").contains("no price"));
+    assert!(line(&dir, "Paint the partition").contains("no price"));
     // The thing's own rows say whose rate it is, and where it came from.
     let show = does(&dir, &["show", "j.json", "wall-0004"]);
     let row = show.lines().find(|l| l.contains("unit cost: Frame the partition")).unwrap();
@@ -151,38 +151,38 @@ fn a4_a_line_names_another_trade_and_an_assembly_carries_it_out_and_back() {
     let dir = wall("trade");
     does(&dir, &with(&["crew", "j.json", "9", "$52/hr"]));
     // Painters are a crew of their own: the paint line names it, and waits for its rate.
-    let said = does(&dir, &["trade", "j.json", "wall-0004", "Painter", "--line", "Paint both sides"]);
+    let said = does(&dir, &["trade", "j.json", "wall-0004", "Painter", "--line", "Paint the partition"]);
     assert!(said.contains("Painter"), "{said}");
-    assert!(line(&dir, "Paint both sides").contains("no price"));
+    assert!(line(&dir, "Paint the partition").contains("no price"));
     does(&dir, &with(&["crew", "j.json", "painter", "$40/hr"]));
     // 2 x 187.67 / 67 = 5.6020 hr x 40 = 224.08; the board stays with the finishes: 375.3333 / 21 = 17.8730 x 52 = 929.40.
-    assert!(line(&dir, "Paint both sides").contains("~$224.08"), "{}", line(&dir, "Paint both sides"));
+    assert!(line(&dir, "Paint the partition").contains("~$224.08"), "{}", line(&dir, "Paint the partition"));
     assert!(line(&dir, "Hang and finish the board").contains("~$929.40"));
     // The recap still has it in division 9, and nothing but a labor line takes a trade.
     let said = refuses(&dir, &["trade", "j.json", "wall-0004", "Painter", "--line", "Studs, 2x4 at 16 in"]);
     assert!(said.contains("Labor line"), "{said}");
     // Its division's trade named goes back to the division's.
-    does(&dir, &["trade", "j.json", "wall-0004", "9", "--line", "Paint both sides"]);
+    does(&dir, &["trade", "j.json", "wall-0004", "9", "--line", "Paint the partition"]);
     // 5.6020 x 52 = 291.30.
-    assert!(line(&dir, "Paint both sides").contains("~$291.30"));
+    assert!(line(&dir, "Paint the partition").contains("~$291.30"));
     assert!(!std::fs::read_to_string(dir.join("j.json")).unwrap().contains("\"crew\": \"9"), "the division's own trade is not written on the line");
 
     // An assembly's row names its trade beside its cost type, and the table brings it back.
     let mut rows = buildos_world::building::shape::csv_rows(buildos_world::tables::STARTER_LIBRARY);
     let (name, class) = (7, 8);
-    let own: Vec<Vec<String>> = rows.drain(1..).filter(|r| r[0] == "Interior partition, 2x4").map(|mut r| { r[0] = "Painted by painters".into(); if r[name] == "Paint both sides" { r[class] = "Labor, Painter".into(); } r }).collect();
+    let own: Vec<Vec<String>> = rows.drain(1..).filter(|r| r[0] == "Interior partition, 2x4").map(|mut r| { r[0] = "Painted by painters".into(); if r[name] == "Paint the partition" { r[class] = "Labor, Painter".into(); } r }).collect();
     rows.extend(own);
     let cell = |c: &str| format!("\"{}\"", c.replace('"', "\"\""));
     let csv = |rows: &[Vec<String>]| rows.iter().map(|r| r.iter().map(|c| cell(c)).collect::<Vec<_>>().join(",")).collect::<Vec<_>>().join("\n") + "\n";
     std::fs::write(dir.join("a.csv"), csv(&rows)).unwrap();
     does(&dir, &["import", "assemblies", "j.json", "a.csv"]);
     does(&dir, &["apply", "j.json", "wall-0004", "Painted by painters", "--source", "made-up", "--change"]);
-    assert!(line(&dir, "Paint both sides").contains("~$224.08"), "{}", line(&dir, "Paint both sides"));
+    assert!(line(&dir, "Paint the partition").contains("~$224.08"), "{}", line(&dir, "Paint the partition"));
     does(&dir, &["export", "assemblies", "j.json", "b.csv"]);
     let back = buildos_world::building::shape::csv_rows(&std::fs::read_to_string(dir.join("b.csv")).unwrap());
-    let painted: Vec<_> = back.iter().filter(|r| r[0] == "Painted by painters" && r[name] == "Paint both sides").collect();
+    let painted: Vec<_> = back.iter().filter(|r| r[0] == "Painted by painters" && r[name] == "Paint the partition").collect();
     assert_eq!((painted.len(), painted[0][class].as_str()), (1, "Labor, Painter"));
-    assert!(back.iter().filter(|r| r[0] == "Interior partition, 2x4" && r[name] == "Paint both sides").all(|r| r[class] == "Labor"));
+    assert!(back.iter().filter(|r| r[0] == "Interior partition, 2x4" && r[name] == "Paint the partition").all(|r| r[class] == "Labor"));
     // A trade beside anything but Labor is refused, by its row.
     let mut wrong = rows.clone();
     wrong.iter_mut().filter(|r| r[name] == "Studs, 2x4 at 16 in").for_each(|r| r[class] = "Material, Painter".into());
@@ -204,10 +204,10 @@ fn a5_a_price_lists_row_by_the_hour_that_names_a_trade_is_that_crews_rate() {
     let said = does(&dir, &with(&["import", "prices", "j.json", "a.csv", "--add"]));
     assert!(said.contains("the same as the job already has: 3") && said.contains("names no trade"), "{said}");
     // A trade the job names, by its own name.
-    does(&dir, &["trade", "j.json", "wall-0004", "Painter", "--line", "Paint both sides"]);
+    does(&dir, &["trade", "j.json", "wall-0004", "Painter", "--line", "Paint the partition"]);
     list("b.csv", "Material,Unit,Price\nPAINTER,hr,40.00\n");
     does(&dir, &with(&["import", "prices", "j.json", "b.csv"]));
-    assert!(line(&dir, "Paint both sides").contains("~$224.08"));
+    assert!(line(&dir, "Paint the partition").contains("~$224.08"));
     // Two rows at two rates: neither.
     list("c.csv", "Material,Unit,Price\nFinishes,hr,50.00\n9,hr,51.00\n");
     let said = does(&dir, &with(&["import", "prices", "j.json", "c.csv"]));
@@ -242,7 +242,7 @@ fn a6_the_table_goes_out_and_comes_back_by_itself_and_in_the_workbook() {
     let said = does(&dir, &["export", "database", "j.json", "six.xlsx"]);
     assert!(!said.contains("Crew rates"), "{said}");
 
-    does(&dir, &["trade", "j.json", "wall-0004", "Painter", "--line", "Paint both sides"]);
+    does(&dir, &["trade", "j.json", "wall-0004", "Painter", "--line", "Paint the partition"]);
     does(&dir, &with(&["crew", "j.json", "6", "$55/hr"]));
     does(&dir, &["crew", "j.json", "Painter", "$40.25/hr", "--status", "Known", "--source", "our own, made-up"]);
     does(&dir, &["crew", "j.json", "Tile setter", "unknown", "--source", "to be asked"]);
