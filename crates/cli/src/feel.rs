@@ -187,7 +187,7 @@ fn change_of(job: &mut Job, cmd: &str, t: &mut Typed) -> Result<(Change, Entered
         ("place", [storey, item]) => {
             let (status, source) = how_of(t)?;
             let at = one_point(&t.need("--at", "\"14,7\" (feet)")?, "--at")?;
-            (Change::Item { storey: storey.clone(), item: item.clone(), at, offset: t.flag("--offset").unwrap_or_else(|| "0 ft".to_string()) }, status, source)
+            (Change::Item { storey: storey.clone(), item: item.clone(), at, offset: t.flag("--offset").unwrap_or_default() }, status, source)
         }
         ("place", [storey, what, name]) => {
             let (status, source) = how_of(t)?;

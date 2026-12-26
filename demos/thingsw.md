@@ -11,7 +11,7 @@ size the starter's own, or typed here; all made up):
 | Oven cabinet (typed) | 15, 8 | 30 x 24 x 84 in |
 | Wall oven (typed) | 15, 8; 30 in up | 27 x 24 x 29 in |
 | Water heater, Air handler | 19, 8; 22, 8 | the starter's |
-| Panelboard | 25, 8.8333; 3 ft 6 in up | the starter's, 15 x 4 x 30 in |
+| Panelboard | 25, 8.8333; no height said: it hangs 3 ft 6 in up | the starter's, 15 x 4 x 30 in |
 | Kitchen sink, Heat pump | 29, 8; 33.5, 7.45 | the starter's |
 | receptacle (typed) | 27, 8.95; 1 ft up | 3 x 1 3/16 x 4 13/16 in |
 | wall, 6 in thick, 9 ft high | north 9.25, from 1 ft west to 39 ft east | its near face at north 9 |
@@ -37,7 +37,8 @@ Read from the window's map, where every tag is listed as "Tag <its words>".
 - The oven's foot is 30 in up and it is 29 in high, so it stands from 2.5 ft to 4.917 ft in a cabinet 7 ft high; the
   cabinet is drawn open round it, 1 1/2 in of it each side ((30 - 27) / 2), so the oven's window (14 to 54 hundredths of its
   height: 2.84 to 3.8 ft up) is seen: dark glass at 3.3 ft up, and the cabinet's wood at 1.25 ft up, under it.
-- The panelboard is 30 in high and its top is at 6 ft: its foot is 6 - 2.5 = 3.5 ft up. It is 4 in deep, so its back is at
+- The panelboard is 30 in high and is set down with no height said: it hangs with its top at 6 ft (`library/mounting-heights.csv`,
+  Assumed): its foot is 6 - 2.5 = 3.5 ft up. It is 4 in deep, so its back is at
   north 8.8333 + 2/12 = 9, the wall's near face (9.25 less half of 6 in): it hangs on it.
 - The receptacle's back is at north 8.95 + 0.05 = 9: the wall's face is behind it in the close picture.
   Looked at alone on the bench (picture 9) the starter's, 4 1/2 in high, has a wall's face 3 ft high behind it, lined each foot.
@@ -50,3 +51,7 @@ Read from the window's map, where every tag is listed as "Tag <its words>".
 2 in vent stands at 18.5 east, 22 north, to 23.6 ft up. The pointer on each says "2 in vent through roof" and
 "6 in exhaust through roof"; the vent wears a boot (a flashing on the slope and a collar round the pipe), the duct a
 hood over its end. Neither is on the job: a boot and a hood are drawings, and the saved job is unchanged by looking.
+
+**The oven in its cabinet is no clash (490D1b).** The oven and its cabinet are two things set down, 24 in in each other: made to
+be. Of the row, `clashes` says "In the same space: 0" (it said 1 before). A thing in anything but the cabinet that houses it is
+a clash as it was (`crates/world/tests/call490d1b.rs`).

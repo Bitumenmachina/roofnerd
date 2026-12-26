@@ -27,16 +27,20 @@ S="$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${K[@]}" | grep 
 WT="$("$P" type "$J" wall "wall 6 in" --thickness "6 in" "${K[@]}" | grep -oE 'type-[0-9]+' | head -1)"
 "$P" wall "$J" "$S" "$WT" --points "-1,9.25 39,9.25" --height "9 ft" "${K[@]}" >/dev/null
 item() { "$P" items "$J" | sed -nE "s/^ *$1 \[(type-[0-9]+)\].*/\1/p" | head -1; }
-set_item() { local id; id="$(item "$1")"; [ -n "$id" ] || { echo "FAIL: no item $1"; exit 1; }; "$P" place "$J" "$S" "$id" --at "$2" --offset "${3:-0 ft}" "${K[@]}" >/dev/null; }
+set_item() { local id; id="$(item "$1")"; [ -n "$id" ] || { echo "FAIL: no item $1"; exit 1; }; "$P" place "$J" "$S" "$id" --at "$2" "${K[@]}" >/dev/null; }
 set_item B36 "1.5,8"; set_item DB18 "3.75,8"; set_item SB36 "6,8"; set_item Dishwasher "8.5,8"
 "$P" place "$J" "$S" furnishing "Countertop" --at "4.75,7.9375" --offset "34.5 in" --size "9.5,2.125,0.125" "${K[@]}" >/dev/null
 set_item "Vanity, 36 in" "12,8"
 "$P" place "$J" "$S" furnishing "Oven cabinet, 30 in" --at "15,8" --offset "0 ft" --size "2.5,2,7" "${K[@]}" >/dev/null
 "$P" place "$J" "$S" equipment "Wall oven, 27 in" --at "15,8" --offset "30 in" --size "2.25,2,2.4167" "${K[@]}" >/dev/null
-set_item "Water heater, 50 gal" "19,8"; set_item "Air handler" "22,8"; set_item "Panelboard, 200 A" "25,8.8333" "3.5 ft"
+set_item "Water heater, 50 gal" "19,8"; set_item "Air handler" "22,8"; set_item "Panelboard, 200 A" "25,8.8333"
 set_item "Kitchen sink, double bowl" "29,8"; set_item "Heat pump, outdoor unit" "33.5,7.45"
 "$P" place "$J" "$S" fixture "receptacle" --at "27,8.95" --offset "1 ft" --size "0.25,0.1,0.4" "${K[@]}" >/dev/null
 "$P" check "$J"
+SAME="$("$P" clashes "$J" | grep -m1 "^In the same space")"; echo "    $SAME"
+[[ "$SAME" == "In the same space: 0"* ]] || { echo "FAIL: the oven in its cabinet is listed as a clash"; exit 1; }
+UPS="$("$P" show "$J" | grep -A12 "Panelboard, 200 A.*\[equipment\]" | grep -m1 "height above")"; echo "    the panel: $UPS"
+[[ "$UPS" == *"3.5 ft"* ]] || { echo "FAIL: the panel does not hang 3 ft 6 in up"; exit 1; }
 cp "$J" "$T/before.json"
 
 cat > "$T/session.sh" <<SESSION

@@ -2764,7 +2764,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
             (_, None) => Err("there is no level to stand it on: add a level first".to_string()),
             (Some(p), Some(level)) => {
                 let o = doc.origin;
-                buildos_world::editing::place_item(&mut doc.job, &level, &item, [tidy(o[0] + f64::from(p.x)), tidy(o[1] - f64::from(p.z))], "0 ft", buildos_world::editing::Entered { status: buildos_world::value::Status::Assumed, source: "set down by hand in the model" })
+                buildos_world::editing::place_item(&mut doc.job, &level, &item, [tidy(o[0] + f64::from(p.x)), tidy(o[1] - f64::from(p.z))], "", buildos_world::editing::Entered { status: buildos_world::value::Status::Assumed, source: "set down by hand in the model" })
             }
         };
         match made {

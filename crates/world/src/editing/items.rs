@@ -136,6 +136,8 @@ pub fn trade_follow(job: &mut Job, item: &str, old: Option<crate::components::Di
 ///
 /// Where the item is "priced as" an assembly the job has, the thing takes that assembly, its lines saying
 /// they came by the item; where it is priced as nothing, the thing has no line (call 196).
+///
+/// An empty `offset` is a height nobody said: `height_not_said`.
 pub fn place_item(job: &mut Job, storey: &str, item: &str, at: P2, offset: &str, how: Entered) -> Result<String, String> {
     place_item_said(job, storey, item, at, offset, how).map(|(path, _)| path)
 }
@@ -144,8 +146,8 @@ pub fn place_item(job: &mut Job, storey: &str, item: &str, at: P2, offset: &str,
 /// set down and not priced (call 196).
 pub fn place_item_said(job: &mut Job, storey: &str, item: &str, at: P2, offset: &str, how: Entered) -> Result<(String, Vec<String>), String> {
     all_or_nothing(job, |job| {
-        let offset = how.length(offset)?;
         let item = item_by_name(job, item)?;
+        let offset = if offset.trim().is_empty() { height_not_said(job, &item, how)? } else { how.length(offset)? };
         let (path, connections) = place_item_in(job, storey, &item, at, offset, how)?;
         let mut notes: Vec<String> = price_as_its_item(job, &path, &item)?.into_iter().collect();
         // Where the item says where it connects, the thing has its connections from now (call 211); where its sizes are not all
@@ -153,6 +155,14 @@ pub fn place_item_said(job: &mut Job, storey: &str, item: &str, at: P2, offset: 
         notes.extend(connections);
         Ok((path, notes))
     })
+}
+
+/// How high one of an item is set where nobody said (contract 490D1b): what hangs on a wall at its mounting height
+/// (`library/mounting-heights.csv`), Assumed and saying so; any other on the floor.
+fn height_not_said(job: &mut Job, item: &str, how: Entered) -> Result<Val<Len>, String> {
+    let e = job.find(item);
+    let hung = e.and_then(|e| Some((job.world.get::<Node>(e)?, job.world.get::<Item>(e)?))).and_then(|(n, it)| crate::tables::hung(&n.name, it));
+    hung.map_or_else(|| how.length("0 ft"), Ok)
 }
 
 /// What an item is called in the price list (call 196): its own name. An item that is priced as something is its own entry

@@ -560,6 +560,27 @@ pub fn niche_in(cabinet: (P3, f64, P3), oven: (P3, f64, P3)) -> Option<Niche> {
     (within && up).then_some(Niche { x: [x - its[0] / 2.0, x + its[0] / 2.0], z: [foot, foot + its[2]], back })
 }
 
+/// Whether a built-in appliance is set into the cabinet that houses it (contract 490D1b), each by its name and form, its place,
+/// its turn and its size: a wall oven in a tall cabinet (`niche_in`), a sink or a cooktop in the top of a base cabinet. A base of
+/// drawers houses no sink. Anywhere else than where it is housed the two are in each other as any two things are.
+pub fn housed_in(cabinet: (Option<Form>, &str, (P3, f64, P3)), thing: (Option<Form>, &str, (P3, f64, P3))) -> bool {
+    let ((form, name, (at, turn, size)), (its_form, its_name, (its_at, its_turn, its))) = (cabinet, thing);
+    if is_wall_oven(its_name) {
+        return is_tall_cabinet(form, name) && niche_in((at, turn, size), (its_at, its_turn, its)).is_some();
+    }
+    let sink = its_form == Some(Form::Sink);
+    if !(sink || its_name.to_ascii_lowercase().contains("cooktop")) || form != Some(Form::BaseCabinet) || is_tall_cabinet(form, name) {
+        return false;
+    }
+    if sink && matches!(cabinet_of(name), Some(Cabinet::Drawers)) {
+        return false;
+    }
+    // In its top: its own top no farther under the cabinet's than an undermount rim, its foot over the cabinet's.
+    let (top, its_top) = (at[2] + size[2], its_at[2] + its[2]);
+    let in_the_top = its_top >= top - 2.0 * INCH && its_at[2] < top && its_at[2] > at[2];
+    in_the_top && opening_in([at[0], at[1]], turn, size, [its_at[0], its_at[1]], its_turn, [0.0, 0.0, its[0], its[1]]).is_some()
+}
+
 /// A tall cabinet: a door over a door.
 fn tall(size: P3) -> Vec<Part> {
     tall_cabinet(size, &[])

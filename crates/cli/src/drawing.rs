@@ -500,7 +500,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let (status, source) = how(&status, &source)?;
             let at = points(&need(flag("--at"), "--at", "\"14,7\" (feet)")?)?;
             let [at] = at.as_slice() else { return Err("--at is one point, x,y in feet".into()) };
-            let (made, notes) = ed::place_item_said(&mut job, storey, item, *at, &flag("--offset").unwrap_or_else(|| "0 ft".to_string()), ed::Entered { status, source: &source })?;
+            let (made, notes) = ed::place_item_said(&mut job, storey, item, *at, &flag("--offset").unwrap_or_default(), ed::Entered { status, source: &source })?;
             let size = job.find(&made).and_then(|e| job.world.get::<buildos_world::Placed>(e)).map(|p| match p.size_ft() {
                 Some([w, d, h]) => format!("{} wide, {} deep, {} high{}", units::feet_as_ft_in(w, 16), units::feet_as_ft_in(d, 16), units::feet_as_ft_in(h, 16), if p.size.status == Status::Known { "" } else { " (as its sheet says; not yet checked)" }),
                 None => format!("no size yet, so it has no shape and is not tested for clashes: {}", p.size.source),

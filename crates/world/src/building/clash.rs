@@ -474,6 +474,16 @@ fn bears(x: Kind, y: Kind) -> bool {
 /// What a report says of framing, once, where the job has any (call 164).
 pub const FRAMING_NOT_TESTED: &str = "a beam, a post and a pad footing are not tested against walls, floors, footings or each other: framing bears on framing (a post under a beam, a beam in a wall's line, a pad under a post); each is tested against every run and every thing set in place";
 
+/// Whether one of two placed things is the cabinet that houses the other (contract 490D1b): an oven in its oven cabinet, a sink
+/// or a cooktop in the top of its base cabinet. The two are made to be in each other, and are not tested against each other;
+/// each is tested against everything else.
+fn housed(x: &Placement, y: &Placement) -> bool {
+    let (Shape::Box { at: a, size: s, angle: t }, Shape::Box { at: b, size: r, angle: u }) = (&x.shape, &y.shape) else { return false };
+    let (one, other) = ((x.form, x.name.as_str(), (*a, *t, *s)), (y.form, y.name.as_str(), (*b, *u, *r)));
+    let cabinet = |p: &Placement| p.kind == Kind::Furnishing;
+    (cabinet(x) && super::forms::housed_in(one, other)) || (cabinet(y) && super::forms::housed_in(other, one))
+}
+
 fn pair(a: &str, b: &str) -> (String, String) {
     if a <= b {
         (a.to_string(), b.to_string())
@@ -1047,7 +1057,7 @@ fn find(job: &mut Job, clearance: Option<f64>, with_walls_coming_down: bool) -> 
             let (first, second) = if p.owner < q.owner { (p, q) } else { (q, p) };
             let (x, y) = (&drawn[first.owner], &drawn[second.owner]);
             // What is joined is tested apart, below, with its joints taken out.
-            if (built_in(x.kind) && built_in(y.kind)) || bears(x.kind, y.kind) || joined.contains_key(&pair(&x.path, &y.path)) {
+            if (built_in(x.kind) && built_in(y.kind)) || bears(x.kind, y.kind) || housed(x, y) || joined.contains_key(&pair(&x.path, &y.path)) {
                 continue;
             }
             meet(first, second, middle_of(&wide, &q.aabb), clearance);
