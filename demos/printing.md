@@ -27,7 +27,7 @@ The heading rows, as a workbook counts rows:
 | the project manager's | Lines 4; Budget 3; Verify in field 3 |
 | the verify list | Field list 1 |
 | the field's sheet | Field sheet 1 |
-| my database | six tabs, 1 each |
+| my database | seven tabs, 1 each |
 | items, prices, assemblies, shapes, connections, cabinet codes | 1 each |
 
 4 + 1 + 1 + 3 + 1 + 1 + 6 + 6 = 23 sheets.

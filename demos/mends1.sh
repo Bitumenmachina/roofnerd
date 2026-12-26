@@ -29,8 +29,8 @@ check n1a "$(has "$(cat "$T/n1-out.txt")" "Shapes 101, Items 57, Cabinet codes 8
 OUT="$("$P" import database "$T/B.json" "$T/db.xlsx" 2>&1)"; RC=$?
 check n1b "$([ $RC = 0 ] && [ "$(has "$OUT" "brought in whole")" = yes ] && echo yes || echo no)" "into a new job: exit $RC, $(head -1 <<<"$OUT" | cut -c1-120)"
 "$P" export database "$T/A.json" "$T/fa" >/dev/null; "$P" export database "$T/B.json" "$T/fb" >/dev/null 2>&1
-if diff -r "$T/fa" "$T/fb" >/dev/null 2>&1 && [ "$(ls "$T/fa" | wc -l)" = 6 ] && [ "$(ls "$T/fb" 2>/dev/null | wc -l)" = 6 ]; then R=yes; else R=no; fi
-check n1c "$R" "the six tables written from B are byte for byte A's"
+if diff -r "$T/fa" "$T/fb" >/dev/null 2>&1 && [ "$(ls "$T/fa" | wc -l)" = 7 ] && [ "$(ls "$T/fb" 2>/dev/null | wc -l)" = 7 ]; then R=yes; else R=no; fi
+check n1c "$R" "the seven tables written from B are byte for byte A's"
 check n1d "$(has "$("$P" items "$T/B.json" 2>&1 | grep -F "Range, 30 in")" 'priced as "Electrical equipment"')" "B says the range is priced as \"Electrical equipment\""
 # The same workbook without the assembly's row: refused whole, the job as it was.
 python3 - "$T/db.xlsx" "$T/short.xlsx" "$T/rev.xlsx" <<'PY'

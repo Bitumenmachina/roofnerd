@@ -19,7 +19,7 @@ Job B: `new`, then `import database B db.xlsx`.
   Range, 30 in: priced as: no assembly "Electrical equipment" in this job". The item is
   read before the assembly it is priced as, and both are in the same workbook.
 - **wanted:** exit 0, "brought in whole". `export database B` to a folder and
-  `export database A` to a folder give the same six tables, byte for byte.
+  `export database A` to a folder give the same seven tables (six, and since call 493 Mounting heights), byte for byte.
   `show B "Range, 30 in"` says it is priced as "Electrical equipment".
 - **stays refused:** the same workbook with the row of the assembly "Electrical
   equipment" taken out of its Assemblies tab, into a new job: refused whole, the row and
@@ -30,7 +30,7 @@ Job B: `new`, then `import database B db.xlsx`.
 
 The rule: a tab is taken after every tab it names things from. An item names a shape
 and may name an assembly; a connection names an item; a price names a material or an
-item. No table of the six names things round a ring, so one order serves.
+item. No table of the seven names things round a ring, so one order serves.
 
 ## n2. The project manager's list does not say "no price" over dollars
 

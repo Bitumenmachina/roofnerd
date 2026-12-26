@@ -1,2 +1,5 @@
 Drawn as,Hangs,How sure,Where from
 panelboard,top 6 ft up,Assumed,"item's mounting height; the highest breaker handle stays under 6 ft 7 in, NEC 240.24(A)"
+receptacle,center 1 ft 6 in up,Assumed,"item's mounting height; 18 in to center, WashU Medicine standard 13 Wiring Devices; the box between 15 in and 48 in, CBC 1136A.1"
+switch,top 4 ft up,Assumed,"item's mounting height; 48 in to top, WashU Medicine standard 13 Wiring Devices; the top of the box 48 in at most, CBC 1136A.2"
+thermostat,center 5 ft up,Assumed,"item's mounting height; about 5 ft above the floor, ecobee and Braeburn installation sheets"

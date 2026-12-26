@@ -191,7 +191,7 @@ z = zipfile.ZipFile(sys.argv[1])
 print(",".join(s.get("name") for s in ET.fromstring(z.read("xl/workbook.xml")).find("m:sheets", ns)))
 PY
 TABS="$(python3 -I "$T/tabs.py" "$T/my.xlsx")"
-[ "$TABS" = "Shapes,Items,Cabinet codes,Connections,Assemblies,Prices" ] || fail "the workbook's tabs are: $TABS"
+[ "$TABS" = "Shapes,Items,Cabinet codes,Connections,Assemblies,Prices,Mounting heights" ] || fail "the workbook's tabs are: $TABS"
 echo "    the tabs, in order: $TABS"
 "$P" export database "$T/job.json" "$T/db-folder" >/dev/null
 [ -f "$T/db-folder/cabinet codes.csv" ] || fail "no file in the folder for the rules"

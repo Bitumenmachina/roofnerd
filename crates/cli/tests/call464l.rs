@@ -238,7 +238,7 @@ fn a6_the_table_goes_out_and_comes_back_by_itself_and_in_the_workbook() {
     let before = std::fs::read(dir.join("j.json")).unwrap();
     does(&dir, &["import", "crew-rates", "j.json", "empty.csv"]);
     assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
-    // The workbook of a job with no crew rate is the six tabs it was.
+    // The workbook of a job with no crew rate has no tab of them.
     let said = does(&dir, &["export", "database", "j.json", "six.xlsx"]);
     assert!(!said.contains("Crew rates"), "{said}");
 

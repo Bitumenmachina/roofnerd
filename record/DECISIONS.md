@@ -23970,3 +23970,62 @@ file's name in the folder on show (call 98), and nobody types where a
 file lies. What is wrong there is the dead end a runner met: "No
 drawing here. Look in a folder, or go back." with no folder listed.
 That is the contract to write.
+
+## Call 497: mounting heights are the builder's table, as built (2026-12-26)
+
+Contract 493H, handed back by its builder (af25a4c8), its diff read
+for a test removed or eased (none removed; the moved ones are below),
+applied on the tip and run here: the build; the table's unit tests;
+`call493h` (nine new), `call223m`, `call215m`, `call361` in the model;
+`call223m`, `call461w`, `call464l` at the command line; demonstrations
+mounting (eight points, its figures by hand), database, mends1,
+cabinet-rules, printing; the port map. All pass. A checkpoint, not
+accepted: no judge has seen it and no window demonstration was run.
+
+**What is so now.** The workbook and the folder of tables have a tab
+"Mounting heights", last: `Drawn as`, `Hangs`, `How sure`, `Where
+from`. The job keeps only the rows it changed, under `pl::mounting`,
+and a job that changed none saves as it did: the sample is
+4ef18e97639121c1 still. The starter has four rows, each Assumed and
+sourced: panelboard, top 6 ft up; receptacle, center 1 ft 6 in;
+switch, top 4 ft; thermostat, center 5 ft.
+
+**Rulings.**
+
+1. *The tab is always written.* Crew rates are written only when a job
+   has set one; a height is used by the program whether or not anyone
+   has looked at it, so a builder has to be able to see it without
+   having first changed it (call 220's second test). It stands.
+2. *A second way to hang, "center", beside "top".* It stands: a
+   receptacle and a thermostat are set out to their centers on the
+   sheets read. "Bottom" is not built and is not owed until a row
+   needs it.
+3. *The thermostat's "center" is the builder's reading* of sheets that
+   say about 5 ft and no more. It stands as Assumed, and the row's
+   source says the sheets do not say which.
+4. *A thing with no "drawn as" is matched by whole words.* "Switchgear"
+   was drawn and hung as a switch. It stands.
+5. *Receptacles, switches and thermostats set with no height now
+   hang*, where they stood on the floor. That is a change to what is
+   drawn and to what can clash, from a table a person can now read
+   and change. No sample's file, estimate, clash list or verify list
+   moved in the runs above.
+
+**Expectations moved, each for the new tab or its count, old > new.**
+The list of tabs, "Shapes, Items, Cabinet codes, Connections,
+Assemblies, Prices" > the same with "Mounting heights" last: the
+model's `call223m` (three places), `call215m` (two), `call361` (two);
+the command line's `call223m`, `call461w`; `demos/cabinet-rules.sh`.
+Rows under each tab, 102, 58, 8, 5, 298, 73 > the same and 4
+(`call223m`). "6 tabs" and "6 files" > 7 (the command line's
+`call223m`, `demos/database.sh`, `demos/mends1.sh` n1c). In
+`database.sh`, "Prices 73" > "Prices 73, Mounting heights 4". In the
+table's own unit test a row's `top` above nothing reads its height
+above nothing, whichever way it hangs. No test was removed or renamed.
+
+**Owed.** The table in the window (crew rates are not in it either:
+one contract for both, with call 220's test). A verb for this table
+alone, and `kind` for its file (`crates/files`). Rows for a wall
+cabinet and a vanity light, when something is drawn by those words
+(493F has `forms.rs`). `thingsw` and `tradesw` in the window: a
+panelboard, receptacles and switches are placed there.

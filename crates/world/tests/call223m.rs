@@ -66,7 +66,7 @@ fn point_1_each_tab_is_its_tables_own_rows() {
     let mut job = full_job();
     let all = database::out(&mut job);
     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
-    assert_eq!(all.iter().map(|(n, _)| *n).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
+    assert_eq!(all.iter().map(|(n, _)| *n).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"]);
     assert_eq!(all[0].1, tables::shapes_out(&mut job));
     assert_eq!(all[1].1, tables::items_out(&mut job));
     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
@@ -74,10 +74,12 @@ fn point_1_each_tab_is_its_tables_own_rows() {
     assert_eq!(all[3].1, tables::connections_out(&mut job));
     assert_eq!(all[4].1, tables::assemblies_out(&mut job));
     assert_eq!(all[5].1, tables::prices_out(&mut job));
+    // contract 493H: the mounting heights joined the database, after the rest
+    assert_eq!(all[6].1, tables::mounting_heights_out(&mut job));
     // The counts the program holds: 49 items, 50 rows of shapes (14 shapes), 5 rows of connections, 298 rows of assemblies (47 assemblies; contract 410D: 291 and 45 before; contract 410C: 241 and 43 before; contract 410B: 208 before; call 402: 202 and 42 before), 8 price rows.
     // call 233: the starter chest grew
     // Call 385 point 3: the Prices tab is the 8 and the starter's 54 materials; 63 with contract 410C's nine; 65 with contract 410D's two.
-    assert_eq!(all.iter().map(|(_, r)| r.len() - 1).collect::<Vec<_>>(), [102, 58, 8, 5, 298, 8 + 65], "rows under each tab's headings");
+    assert_eq!(all.iter().map(|(_, r)| r.len() - 1).collect::<Vec<_>>(), [102, 58, 8, 5, 298, 8 + 65, 4], "rows under each tab's headings");
 }
 
 /// Points 2 and 3: brought into an empty job, each tab by its own reader, with counts; written out again it is the same.
@@ -88,7 +90,7 @@ fn points_2_and_3_out_in_and_out_again_is_the_same() {
     let mut second = Job::new("Second (not a real job)", "test", "test");
     let reply = database::bring_in(&mut second, &sent, false).unwrap();
     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
-    assert_eq!(reply.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"], "in the order they depend on one another");
+    assert_eq!(reply.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"], "in the order they depend on one another");
     // The 13 starter shapes are in every job: they are the same; the job's own is added.
     // call 233: the starter chest grew
     assert_eq!(tab(&reply, "Shapes").brought.same, 27);
@@ -135,7 +137,7 @@ fn point_2_tabs_are_brought_in_by_what_they_depend_on_not_by_where_they_lie() {
     let mut second = Job::new("Second (not a real job)", "test", "test");
     let reply = database::bring_in(&mut second, &sent, false).unwrap();
     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
-    assert_eq!(reply.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
+    assert_eq!(reply.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"]);
     assert_eq!(database::out(&mut second), database::out(&mut first));
 }
 

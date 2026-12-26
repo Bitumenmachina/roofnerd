@@ -158,10 +158,11 @@ pub fn place_item_said(job: &mut Job, storey: &str, item: &str, at: P2, offset: 
 }
 
 /// How high one of an item is set where nobody said (contract 490D1b): what hangs on a wall at its mounting height
-/// (`library/mounting-heights.csv`), Assumed and saying so; any other on the floor.
+/// (the job's own table, then `library/mounting-heights.csv`), as sure as its row and saying where from; any other on the floor.
 fn height_not_said(job: &mut Job, item: &str, how: Entered) -> Result<Val<Len>, String> {
     let e = job.find(item);
-    let hung = e.and_then(|e| Some((job.world.get::<Node>(e)?, job.world.get::<Item>(e)?))).and_then(|(n, it)| crate::tables::hung(&n.name, it));
+    let heights = job.mounting_heights();
+    let hung = e.and_then(|e| Some((job.world.get::<Node>(e)?, job.world.get::<Item>(e)?))).and_then(|(n, it)| crate::tables::hung(&heights, &n.name, it));
     hung.map_or_else(|| how.length("0 ft"), Ok)
 }
 

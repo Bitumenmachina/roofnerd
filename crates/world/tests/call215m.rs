@@ -349,13 +349,13 @@ fn the_database_has_the_rules_as_a_tab_after_the_items() {
     ed::cabinets(&mut job, &level, &east, &room, "1 ft", &codes("B42"), false, assumed()).unwrap();
     let out = database::out(&mut job);
     let names: Vec<&str> = out.iter().map(|(n, _)| *n).collect();
-    assert_eq!(names, ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
+    assert_eq!(names, ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"]);
     // Into an empty job, tabs given in any order: the same tables come out.
     let mut given: Vec<Given> = out.iter().rev().map(|(n, r)| Given { name: n.to_string(), rows: r.clone(), numbers: Vec::new(), lost: Vec::new() }).collect();
     let mut fresh = Job::new("Another (not a real job)", "test", "2026-11-26");
     let whole = database::bring_in(&mut fresh, &given, false).unwrap();
     assert!(whole.absent.is_empty());
-    assert_eq!(whole.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
+    assert_eq!(whole.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"]);
     assert_eq!(database::out(&mut fresh), out);
     // One bad row in the rules tab and nothing at all comes in, the tab named.
     let bad = given.iter_mut().find(|g| g.name == "Cabinet codes").unwrap();

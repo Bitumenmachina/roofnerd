@@ -28,6 +28,9 @@ whole roof, the first two bought as the whole shingle roof buys them); the 4 in 
 gravel and concrete bought whole once on the job, not on the line; 10 % waste on a roof
 plane's sheathing.
 
+How high a panelboard, a receptacle, a switch and a thermostat hang when nobody says is a table too: the database's last tab,
+"Mounting heights" (contract 493H).
+
 The divisions are MasterFormat 1995's sixteen (DECISIONS.md call 57). Nothing can yet
 take one division out of a job and put it back: that is PROPOSALS.md 21, not built.
 

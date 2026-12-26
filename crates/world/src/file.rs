@@ -24,6 +24,7 @@ use crate::check;
 use crate::components::*;
 use crate::measured::{MeasuredOn, K_MEASURED_ON};
 use crate::crews::{self, CrewRates, K_CREW_RATES};
+use crate::tables::{MountingHeights, K_MOUNTING};
 use crate::job::{Header, Job};
 
 #[derive(Serialize, Deserialize)]
@@ -59,7 +60,7 @@ struct Entry {
     extra: BTreeMap<String, Value>,
 }
 
-const KNOWN_KEYS: [&str; 51] = [K_CREW_RATES, K_MEASURED_ON, crate::building::K_FLOOR_EDGE, K_BID, K_PRICED_AS, K_HIDDEN, K_ITEM, K_ITEM_CONNECTIONS, crate::tables::K_PRIOR, crate::plans::K_DRAWING, K_MATERIAL, K_SUPPLY, K_MARKUP, K_CLASS, K_JOB, K_FOOTPRINT, K_SOLVE, K_SOLVED, K_OUTLINE, K_PITCH, K_TAPER, K_WORK, K_RUN, K_HEIGHT, K_CONDITION, K_COST, K_SCHEDULE, K_RECIPE, K_MEASURE, K_LINE_QUANTITIES, K_ALLOWANCE, K_PRICED, K_LEVEL, K_WALL, K_WALL_TYPE, K_OPENING, K_OPENING_TYPE, K_FLOOR, K_FLOOR_TYPE, K_SEGMENT, K_SEGMENT_TYPE, K_FITTING, K_CONNECTORS, K_ROOM, K_ROOM_LINE, K_PLACED, K_COLUMN, K_JOISTS_SPAN, K_JOISTS_BEAR, K_SYSTEM, K_IN_SYSTEM];
+const KNOWN_KEYS: [&str; 52] = [K_MOUNTING, K_CREW_RATES, K_MEASURED_ON, crate::building::K_FLOOR_EDGE, K_BID, K_PRICED_AS, K_HIDDEN, K_ITEM, K_ITEM_CONNECTIONS, crate::tables::K_PRIOR, crate::plans::K_DRAWING, K_MATERIAL, K_SUPPLY, K_MARKUP, K_CLASS, K_JOB, K_FOOTPRINT, K_SOLVE, K_SOLVED, K_OUTLINE, K_PITCH, K_TAPER, K_WORK, K_RUN, K_HEIGHT, K_CONDITION, K_COST, K_SCHEDULE, K_RECIPE, K_MEASURE, K_LINE_QUANTITIES, K_ALLOWANCE, K_PRICED, K_LEVEL, K_WALL, K_WALL_TYPE, K_OPENING, K_OPENING_TYPE, K_FLOOR, K_FLOOR_TYPE, K_SEGMENT, K_SEGMENT_TYPE, K_FITTING, K_CONNECTORS, K_ROOM, K_ROOM_LINE, K_PLACED, K_COLUMN, K_JOISTS_SPAN, K_JOISTS_BEAR, K_SYSTEM, K_IN_SYSTEM];
 
 /// The figures of a wall's faces (call 464), newer than jobs saved before it.
 const FACE_FIGURES: [&str; 8] = ["outside_length", "outside_area", "outside_net_area", "outside_net_length", "inside_length", "inside_area", "inside_net_area", "both_faces_net_area"];
@@ -123,6 +124,7 @@ pub fn save(job: &mut Job) -> String {
         put!(Supply, K_SUPPLY);
         put!(Markup, K_MARKUP);
         put!(CrewRates, K_CREW_RATES);
+        put!(MountingHeights, K_MOUNTING);
         put!(crate::plans::Drawing, crate::plans::K_DRAWING);
         put!(crate::tables::Prior, crate::tables::K_PRIOR);
         put!(Bid, K_BID);
@@ -199,8 +201,10 @@ pub fn save(job: &mut Job) -> String {
     let says_measured = job.order.iter().any(|e| job.world.get::<MeasuredOn>(*e).is_some());
     // The same for `pl::crew_rates` (call 464): a job with no crew's rate entered saves as it always did.
     let says_crews = job.order.iter().any(|e| job.world.get::<CrewRates>(*e).is_some());
+    // The same for `pl::mounting` (contract 493H): a job where nobody changed a mounting height saves as it always did.
+    let says_mounting = job.order.iter().any(|e| job.world.get::<MountingHeights>(*e).is_some());
     for k in KNOWN_KEYS {
-        if (k == K_CREW_RATES && !says_crews) || (k == K_MEASURED_ON && !says_measured) || (k == K_BID && !says_bid) || (k == K_PRICED_AS && !says_priced_as) || (k == K_HIDDEN && !says_hidden) || (k == K_COLUMN && !says_column) || (k == K_JOISTS_SPAN && !says_span) || (k == building::K_FLOOR_EDGE && !says_edge) || (k == K_JOISTS_BEAR && !says_bear) || (k == K_ITEM_CONNECTIONS && !says_connections) {
+        if (k == K_MOUNTING && !says_mounting) || (k == K_CREW_RATES && !says_crews) || (k == K_MEASURED_ON && !says_measured) || (k == K_BID && !says_bid) || (k == K_PRICED_AS && !says_priced_as) || (k == K_HIDDEN && !says_hidden) || (k == K_COLUMN && !says_column) || (k == K_JOISTS_SPAN && !says_span) || (k == building::K_FLOOR_EDGE && !says_edge) || (k == K_JOISTS_BEAR && !says_bear) || (k == K_ITEM_CONNECTIONS && !says_connections) {
             continue;
         }
         schemas.entry(k.to_string()).or_insert_with(|| json!({ "value": { "dataType": if k == K_CLASS { "String" } else { "Object" } } }));
@@ -423,6 +427,11 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
                 K_CREW_RATES => {
                     let c: CrewRates = parse(&path, &k, v)?;
                     crews::check_rates(&path, kind, &c)?;
+                    ent.insert(c);
+                }
+                K_MOUNTING => {
+                    let c: MountingHeights = parse(&path, &k, v)?;
+                    crate::tables::check_mounting(&path, kind, &c)?;
                     ent.insert(c);
                 }
                 K_PRICED_AS => {

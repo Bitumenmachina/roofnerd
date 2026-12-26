@@ -19,14 +19,17 @@ pub const TABS: [&str; 6] = ["Shapes", "Items", "Cabinet codes", "Connections", 
 /// trade. A job that says nothing of crews writes the six it always did.
 pub const CREWS_TAB: &str = "Crew rates";
 
-/// Every tab this program reads: the six, and the crew rates.
-const READ: [&str; 7] = [TABS[0], TABS[1], TABS[2], TABS[3], TABS[4], TABS[5], CREWS_TAB];
+/// The tab of the mounting heights (contract 493H): written last, by every job, since every job hangs things by them.
+pub const MOUNTING_TAB: &str = "Mounting heights";
+
+/// Every tab this program reads: the six, the crew rates and the mounting heights.
+const READ: [&str; 8] = [TABS[0], TABS[1], TABS[2], TABS[3], TABS[4], TABS[5], CREWS_TAB, MOUNTING_TAB];
 
 /// The order of need (call 361): each tab after every tab it names things from. An item is drawn as a
 /// shape and may be priced as an assembly, where things connect is a row of an item, a price is of an
 /// item or a material. No tab names things round a ring, so one order serves. It is the second try of
 /// `bring_in`: a workbook that comes in as it is written is taken as it is written.
-const TAKEN: [&str; 7] = ["Shapes", "Cabinet codes", "Assemblies", "Items", "Connections", "Prices", CREWS_TAB];
+const TAKEN: [&str; 8] = ["Shapes", "Cabinet codes", "Assemblies", "Items", "Connections", "Prices", CREWS_TAB, MOUNTING_TAB];
 
 /// One tab of a workbook, or one file of a folder, as it was read.
 #[derive(Clone, Debug, Default)]
@@ -75,11 +78,12 @@ pub fn out(job: &mut Job) -> Vec<(&'static str, Vec<Vec<String>>)> {
     if tables::says_crews(job) {
         tabs.push((CREWS_TAB, tables::crew_rates_out(job)));
     }
+    tabs.push((MOUNTING_TAB, tables::mounting_heights_out(job)));
     tabs
 }
 
 /// The tables the program comes with, each as the text of its file: the starter database.
-/// (There is no starter price list: prices are the person's. The program's own cabinet rules are in force whatever a job holds, so they are no tab of it.)
+/// (There is no starter price list: prices are the person's. The program's own cabinet rules and mounting heights are in force whatever a job holds, so they are no tab of it.)
 pub fn starter_files() -> [(&'static str, &'static str); 4] {
     [("Shapes", tables::STARTER_SHAPES), ("Items", tables::STARTER_ITEMS), ("Connections", tables::STARTER_CONNECTIONS), ("Assemblies", tables::STARTER_LIBRARY)]
 }
@@ -112,14 +116,16 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
     // There is no starter price list, and the program's own cabinet rules are always in force: the starter database has neither tab.
     // A workbook with no tab of crew rates lacks it only where the job has rates to be left as they are.
     let has_rates = !job.crew_rates().0.is_empty();
+    // Nor one of mounting heights, but where the job has some of its own.
+    let has_heights = !job.mounting_heights().0.is_empty();
     let wanted: Vec<&str> = if starter { TABS.iter().copied().filter(|t| !matches!(*t, "Prices" | "Cabinet codes")).collect() } else { TABS.to_vec() };
-    let absent: Vec<&'static str> = READ.iter().enumerate().filter(|(i, t)| found[*i].is_none() && (wanted.contains(t) || (**t == CREWS_TAB && has_rates && !starter))).map(|(_, t)| *t).collect();
+    let absent: Vec<&'static str> = READ.iter().enumerate().filter(|(i, t)| found[*i].is_none() && (wanted.contains(t) || (**t == CREWS_TAB && has_rates && !starter) || (**t == MOUNTING_TAB && has_heights && !starter))).map(|(_, t)| *t).collect();
 
     // What the job had before any of it: what a row changed in the workbook is said against.
     let had: Vec<(&'static str, Vec<Vec<String>>)> = if starter { Vec::new() } else { out(job) };
     let had_prices: std::collections::HashSet<String> = had.iter().filter(|(n, _)| *n == "Prices").flat_map(|(_, rows)| rows.iter().skip(1)).filter_map(|r| r.first()).map(|n| check::plain_name(n)).collect();
     // One try, the tabs taken in `order`. Each refusal comes with its tab's place in `READ`: what is said to a person is in the order the tabs are written in.
-    let attempt = |job: &mut Job, order: &[&'static str; 7]| {
+    let attempt = |job: &mut Job, order: &[&'static str; 8]| {
         let mut refused: Vec<(usize, String)> = Vec::new();
         let done = all_or_nothing(job, |job| {
             let mut tabs = Vec::new();
@@ -148,6 +154,7 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
                         Err(why) => (Err(why), 0),
                     },
                     (CREWS_TAB, _) => (tables::crew_rates_in(job, &g.rows, numbers), 0),
+                    (MOUNTING_TAB, _) => (tables::mounting_heights_in(job, &g.rows, numbers), 0),
                     ("Assemblies", true) => (tables::assemblies_in(job, &g.rows, numbers), 0),
                     // An assembly the tab writes otherwise is changed, under its own name (call 461 point 3).
                     ("Assemblies", false) => (tables::assemblies_in_database(job, &g.rows, numbers), 0),

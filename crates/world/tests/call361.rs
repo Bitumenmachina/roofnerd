@@ -30,7 +30,7 @@ fn priced_as_job() -> Job {
 fn an_item_priced_as_an_assembly_comes_in_with_the_assembly_in_one_workbook() {
     let mut a = priced_as_job();
     let out = database::out(&mut a);
-    assert_eq!(out.iter().map(|(n, _)| *n).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
+    assert_eq!(out.iter().map(|(n, _)| *n).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"]);
     // The tabs as written, and in the reverse order: each comes in whole, and the same.
     for reversed in [false, true] {
         let mut given = given_from(database::out(&mut a));
@@ -40,7 +40,7 @@ fn an_item_priced_as_an_assembly_comes_in_with_the_assembly_in_one_workbook() {
         let mut b = Job::new("Another (not a real job)", "test", "2026-12-15");
         let whole = database::bring_in(&mut b, &given, false).unwrap_or_else(|why| panic!("{why}"));
         // What is listed to a person is in the order the tabs are written in.
-        assert_eq!(whole.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
+        assert_eq!(whole.tabs.iter().map(|t| t.name).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices", "Mounting heights"]);
         assert_eq!(database::out(&mut b), database::out(&mut a));
     }
 }
