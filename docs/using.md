@@ -189,6 +189,7 @@ buildos export subcontractor job.json scope.csv       # the bid request: the sco
 buildos export subcontractor job.json drywall.xlsx --division 9   # the same for every line of one division
 buildos import bid job.json drywall.xlsx --from "Bay Interiors"   # it comes back: his bid beside the estimate, in none of its figures; --tab "Revised" picks the tab where his workbook has two with prices
 buildos bids job.json                                 # each bid beside the Estimate for the same lines; each is set against the job as it is now; one that is not like for like says why, and what he includes, excludes and holds his price until is under it
+buildos award job.json bid-0123 --status Known --source "signed letter"   # his bid awarded, how sure and where from; decline is the same. It moves no figure of the estimate
 buildos export pm job.json for-the-pm.xlsx            # every line with its hours, the budget by class, what is to verify; no markup
 buildos proposal job.json                             # the homeowner's page: the Price, the work by part, what is theirs to decide, what is still to be checked; --good-until 2027-01-31
 buildos export owner job.json proposal.pdf            # the same words as one PDF page, text a reader can search and copy; no cost or quantity on it

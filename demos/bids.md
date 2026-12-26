@@ -53,7 +53,8 @@ $15,952.01.
   rows as Bay did ($1,257.00) and writes a Total of 1,507.00: the Total
   stands, `$250.00 of his Total is on no row`; his six rows are $204.00 over.
 - **b6, refused, the job as it was byte for byte:** no `--from`; a sheet with
-  no `Ref` (the yard's); nothing filled in; `tbd` for a figure; `-5`; the
+  no `Ref` (the yard's); nothing filled in; words
+  for a figure (`by hand`; `tbd` until call 499); `-5`; the
   tile at 35 a piece with an amount of 400 (12 x 35 = $420.00).
 - **b7, the job edited in between.** The request is out; wall 1's paint is
   taken off, the tile goes from 12 to 14, and a skim coat with no price goes
@@ -318,3 +319,34 @@ Same job; honest unit prices come to $1,332.30, $97.84 over $1,234.46. One Total
 - s8: a price partly struck through is refused; words partly struck through are said and mark.
 
 Moved by s1 (ruled 2026-12-25): "Dana Lee Ann May Oak Elm" (six words, nothing left out) was marked; now whole, and said.
+
+## The sixth judgment's nine (call 499, contract 499B)
+
+Same job; honest unit prices come to 151.20 + 378.00 + 259.20 + 81.90 + 462.00 = $1,332.30, $97.84 over $1,234.46.
+
+- t1, "w/ above" is in the row above only where that row is priced. On the first row: Not priced, his words said,
+  1,332.30 - 151.20 = $1,181.10. On wall 2's board under a paint row NIC: 1,332.30 - 259.20 - 81.90 = $991.20, 2 Not
+  priced. On all five: no figure, 5 Not priced. A second "w/ above" under one that is in a priced row is in that row too.
+- t2, a sum of his own rows is his arithmetic: "Subtotal" under Unit price, in Scope, or no word at all, with 1,332.30;
+  a sum after each wall, 151.20 + 378.00 + 259.20 = $788.40 and 81.90 + 462.00 = $543.90; the same in a workbook
+  worked out by LibreOffice. All stand whole, +$97.84. "Subtotal" 1,300: +$97.84 still, both figures said once.
+- t3, the sample's Division 7: `south wall`, Lap siding, is 250.239 SF on the first floor and 321.2 SF on the second.
+  The second-floor row taken out: "south wall, second floor: Lap siding" is Not priced. No name comes twice without its level said (two west windows on one floor share theirs; the level cannot part those).
+- t4, only the paint priced, by LS 260 or RL 120: taken with no figure, "priced per another unit". Unit price headed
+  Price, Rate or Unit cost: read, $1,332.30, and said. Headed Birch: stopped, and the heading is named. Amount headed
+  Total, Extended or Price with 200 for 151.20: 200 + 378 + 259.20 + 81.90 + 462 = $1,381.10, both figures said, marked.
+- t5, 10.80 a SY is 10.80 / 9 = $1.20 a SF; 1,337.77 a SQ is 1,337.77 / 100 = $13.3777 a SF.
+- t6, `1200/SQ`, `$1,200/sq`, `1200 per square`, `1200 a square` print the list the Unit SQ and 1200 print; `10.80/SY`
+  and `10.80 SY` the one SY and 10.80 print. `1.20 USD` and `US$1.20`: $1,332.30. `(1.20)`: 216 x 1.20 = $259.20 off,
+  and the row not priced: 1,332.30 - 259.20 - 259.20 = $813.90. "see note", "TBD", "furnished by owner", "OFCI", "by
+  others", "excl", "excluded": 1,332.30 - 259.20 = $1,073.10, the row Not priced, his words said.
+- t7, beside the name only a company's ending goes by. "paint omitted", "we skip paint", "paint by painter", "walls but
+  never ceilings" mark; Inc., LLC, Co., Corp, Ltd., and Sons do not: 890.00 - 1,234.46 = -$344.46.
+- t8, "Total Bid Price", "Total (materials and labor)", "Quote", "Our bid", "Contract price" with 1100: 1,100.00 -
+  1,234.46 = -$134.46. A Unit emptied: said as no unit. A Total of 1332: said once. `216 SF` for a quantity: 216. Five
+  rows at a cent: five lines. Curled quotes in a Ref: whole. No rows above the headings: Division 9 by its rows.
+- t9, `award` and `decline`, with how sure and where from; `bids` and `show` say it, and no figure of the estimate moves.
+
+Moved by call 499: b6d's word was `tbd` (stopped; now Not priced); r5a's five forms stood on the first row, which has
+nothing above it (now on the paint, under a priced row); g7s stopped `(33)`, `TBD` and `33/SY` (now read, t6); s1 had
+"Dana Birch, Birch Finishes" and "Dana Birch, estimator" whole and said (now marked, call 481 point 2 as written).

@@ -1134,6 +1134,23 @@ pub struct BidOwn {
     pub amount: f64,
 }
 
+/// How sure it is that a bid was awarded or declined, and where that is from (call 499).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BidDecided {
+    pub status: Status,
+    pub source: String,
+}
+
+/// A sum of his own rows on his sheet that is not what they come to (call 499): his words, his figure, and the rows' own.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BidSum {
+    pub words: String,
+    pub amount: f64,
+    pub rows: f64,
+}
+
 /// `pl::bid`: on a Bid under the job, what a subcontractor bid on a scope (call 440). It is no part of the job's price:
 /// nothing adds it to anything. The dates are the sheet's own words.
 #[derive(Component, Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1142,12 +1159,18 @@ pub struct Bid {
     pub from: String,
     pub scope: BidScope,
     pub status: BidStatus,
+    /// Named once the bid is awarded or declined, and not before (call 499).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided: Option<BidDecided>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub total: Option<Val<f64>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rows: Vec<BidRow>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub own: Vec<BidOwn>,
+    /// Sums of his own that are not the sum of his rows (call 499). One that is, is his arithmetic and is not kept.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sums: Vec<BidSum>,
     /// What his sheet has that the reading has no place for, in his words, in the order of the sheet (call 451).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unread: Vec<String>,

@@ -170,7 +170,11 @@ fn bid_in(job: &mut buildos_world::Job, path: &str, other: &str, flags: &Flags) 
                     if buildos_world::bids::has_headings(&tab.rows) {
                         match on_a_copy(job, tab, &shown, from, other) {
                             Ok((total, words)) => {
-                                priced.push((tab.name.clone(), total));
+                                // Answered, and no figure on it (call 499): its words are said, and it is no bid to pick.
+                                match total {
+                                    Some(total) => priced.push((tab.name.clone(), total)),
+                                    None => beside.unread.push(format!("tab {}: a bid request with no price on it", tab.name)),
+                                }
                                 theirs.extend(words.into_iter().map(|w| format!("tab {}: {w}", tab.name)));
                                 continue;
                             }
@@ -231,12 +235,12 @@ fn bid_in(job: &mut buildos_world::Job, path: &str, other: &str, flags: &Flags) 
 
 /// The total of the bid on another tab of his workbook, and what else it says, read on a copy of the job, which is thrown
 /// away.
-fn on_a_copy(job: &mut buildos_world::Job, tab: &buildos_sheets::Sheet, shown: &buildos_world::bids::Shown, from: &str, other: &str) -> Result<(f64, Vec<String>), String> {
+fn on_a_copy(job: &mut buildos_world::Job, tab: &buildos_sheets::Sheet, shown: &buildos_world::bids::Shown, from: &str, other: &str) -> Result<(Option<f64>, Vec<String>), String> {
     let (mut copy, _) = file::load(&file::save(job)).map_err(|e| e.to_string())?;
     let brought = buildos_world::bids::bring_with(&mut copy, &tab.rows, &tab.numbers, &tab.unsaved, &Default::default(), shown, from, other)?;
     let bid = copy.find(&brought.path).and_then(|e| copy.world.get::<buildos_world::components::Bid>(e));
     let words = bid.map(|b| [b.excludes.clone()].into_iter().filter(|w| !w.is_empty()).map(|w| format!("excludes {w}")).chain(b.unread.clone()).collect()).unwrap_or_default();
-    Ok((bid.and_then(|b| b.total.as_ref()).and_then(|t| t.value).unwrap_or(0.0), words))
+    Ok((bid.and_then(|b| b.total.as_ref()).and_then(|t| t.value), words))
 }
 
 /// `bids <file> [--division <1 to 16>]`: the bids on the job beside the Estimate (call 440).
@@ -248,6 +252,42 @@ pub(super) fn bids_verb(args: &[String]) -> Result<(), String> {
     };
     let (mut job, _) = read(path)?;
     let _ = std::io::stdout().write_all(buildos_world::bids::listed(&mut job, division).as_bytes());
+    Ok(())
+}
+
+/// `award <file> <bid> --status <Known|Assumed> --source "<where from>"` and `decline`, the words of the bidding programs
+/// (`record/research/survey-subbid-1220.md`): what was decided of a bid, with how sure and where from (call 499).
+pub(super) fn award_verb(args: &[String]) -> Result<(), String> {
+    use buildos_world::components::BidStatus;
+    let verb = args[0].as_str();
+    let [_, path, bid, rest @ ..] = args else {
+        return Err(format!("{verb} takes the job's file and the bid: {WORD} {verb} job.json bid-0006 --status Known --source \"<where from>\""));
+    };
+    let (mut status, mut source): (Option<&str>, Option<&str>) = (None, None);
+    let mut rest = rest.iter();
+    while let Some(flag) = rest.next() {
+        let slot = match flag.as_str() {
+            "--status" => &mut status,
+            "--source" => &mut source,
+            other => return Err(format!("{verb} takes a bid, --status and --source, not {other}")),
+        };
+        if slot.is_some() {
+            return Err(format!("{flag} given twice"));
+        }
+        *slot = Some(rest.next().ok_or_else(|| format!("{flag} needs a value after it"))?);
+    }
+    let status = match status {
+        Some("Known") => Status::Known,
+        Some("Assumed") => Status::Assumed,
+        Some(other) => return Err(format!("{other:?} is not how sure a bid is awarded or declined; use Known or Assumed")),
+        None => return Err("--status is required: say whether that is Known or Assumed".into()),
+    };
+    let source = source.filter(|s| !s.trim().is_empty()).ok_or("--source is required: say where that is from, like \"signed letter\"")?;
+    let (mut job, _) = read(path)?;
+    let what = if verb == "award" { BidStatus::Awarded } else { BidStatus::Declined };
+    let said = buildos_world::bids::decide(&mut job, bid, what, status, source)?;
+    std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
+    say!("{}", said.join("\n"));
     Ok(())
 }
 

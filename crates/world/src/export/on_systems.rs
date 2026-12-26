@@ -88,6 +88,11 @@ impl Systems {
         self.said.get(path).cloned().unwrap_or_default()
     }
 
+    /// Every system a thing is on, in the job's own order; none for a thing that goes on none.
+    pub(crate) fn all_on(&self, path: &str) -> &[String] {
+        self.on.get(path).map(Vec::as_slice).unwrap_or_default()
+    }
+
     pub(crate) fn on(&self, path: &str, system: &str) -> bool {
         self.on.get(path).is_some_and(|on| on.iter().any(|s| s == system))
     }

@@ -726,6 +726,15 @@ pub fn bid(path: &str, kind: Kind, b: &Bid) -> Result<(), String> {
         }
         Ok(())
     };
+    // Awarded or declined, a bid says how sure that is and where it is from (call 499); one only submitted has neither.
+    match (&b.decided, b.status) {
+        (None, BidStatus::Submitted) => {}
+        (Some(d), BidStatus::Awarded | BidStatus::Declined) if d.status != crate::value::Status::Unknown && !d.source.trim().is_empty() => {}
+        _ => return Err(format!("{path}: a bid awarded or declined is Known or Assumed and says where that is from, and one submitted says neither")),
+    }
+    for s in &b.sums {
+        usable(&format!("the figure on {:?}", s.words), s.amount)?;
+    }
     if let Some(t) = &b.total {
         t.check(&format!("{path} total"), "$")?;
         usable("its total", t.value.unwrap_or(0.0))?;
@@ -744,7 +753,7 @@ pub fn bid(path: &str, kind: Kind, b: &Bid) -> Result<(), String> {
             (Some(_), None, _) => return Err(format!("{path}: {:?} has a Unit price and no Amount", r.line)),
             // An Amount given to the whole dollar is his price (call 468).
             (Some(p), Some(a), Some(q)) if (lines::cents(p * q) - a).abs() > 0.011 && !(a.fract() == 0.0 && (lines::cents(p * q) - a).abs() <= 0.5) => {
-                return Err(format!("{path}: {:?}: {} {} at {} is {}, and the Amount says {}", r.line, crate::view::num(q), r.unit, format_args!("${}", crate::view::rate(p)), money(lines::cents(p * q)), money(a)));
+                return Err(format!("{path}: {:?}: {} {} at {} is {}, and the Amount says {}", r.line, crate::view::num(q), r.unit, crate::bids::a_price(p), money(lines::cents(p * q)), money(a)));
             }
             _ => {}
         }
