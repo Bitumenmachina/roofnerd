@@ -67,7 +67,8 @@ pub struct Question {
     /// The storey it is on, by name; a storey's own name for a storey.
     pub storey: String,
     /// The room it is in, by name, where a room's outline on that storey holds the
-    /// place it is at. None for a thing in no room (a wall, a thing outside, a roof).
+    /// place it is at. None for a thing in no room (a wall, a thing outside, a roof). For
+    /// a clash, the clash list's words: "bath", "in the wall of bath" (call 490).
     pub room: Option<String>,
     /// For a clash: what it is with.
     pub clash: Option<Between>,
@@ -380,6 +381,9 @@ pub fn vif(job: &mut Job) -> Vif {
     match clash::clashes(job, None) {
         Err(why) => clashes_not_tested = Some(why),
         Ok(found) => {
+            // Where each is: the clash list's own sentence (call 490), so that the two lists send a person to one place.
+            let (at, holes_at) = clash::places_of(job, &found);
+            let where_of = |c: &clash::Clash| c.hole.filter(|_| c.through).and_then(|h| holes_at.get(h)).or_else(|| found.found.iter().position(|x| std::ptr::eq(x, c)).and_then(|i| at.get(i)));
             let between = |c: &clash::Clash| -> Question {
                 let picked: Vec<&Line> = if c.through { Vec::new() } else { lines.iter().filter(|l| l.on == c.a || l.on == c.b).collect() };
                 let (dollars, dollars_status, n, unpriced) = sum(&picked);
@@ -387,8 +391,8 @@ pub fn vif(job: &mut Job) -> Vif {
                     path: c.a.clone(),
                     name: c.a_name.clone(),
                     kind: c.a_kind,
-                    storey: storey_name(&c.a, c.a_kind),
-                    room: None,
+                    storey: where_of(c).and_then(|w| w.level.clone()).unwrap_or_else(|| storey_name(&c.a, c.a_kind)),
+                    room: where_of(c).map(|w| w.room.clone()).filter(|r| !r.is_empty()),
                     clash: Some(Between { other: c.b.clone(), other_name: c.b_name.clone(), how: c.how, through: c.through, joists: c.hole.and_then(|h| found.holes.get(h)).filter(|h| h.joists.is_some()).map(clash::Hole::said), door_way: c.door_way.as_ref().map(clash::DoorWay::said), by: c.by, at: c.at, found: c.status == Status::Known }),
                     in_the_way: None,
                     values: Vec::new(),
@@ -612,7 +616,7 @@ pub fn vif(job: &mut Job) -> Vif {
     let on_both = sum(&lines.iter().filter(|l| on_found.contains(&l.key) && counted.contains(&l.key)).collect::<Vec<_>>()).0;
     with.extend(without);
     // Where each is, to the room: a list a person walks with says "first floor, Bath",
-    // not "first floor" (call 117). A clash is where the two meet; a thing is where it
+    // not "first floor" (call 117). A clash is where the two meet, and was said above; a thing is where it
     // stands, or the middle of its run.
     let rooms: Vec<(String, String, Vec<[f64; 2]>)> = crate::building::room_outlines(job)
         .into_iter()
@@ -623,13 +627,12 @@ pub fn vif(job: &mut Job) -> Vif {
         })
         .collect();
     let placed = crate::building::placements(job).0;
-    for q in with.iter_mut().chain(findings.iter_mut()) {
+    for q in with.iter_mut().filter(|q| q.clash.is_none()) {
         let Some(p) = placed.iter().find(|p| p.path == q.path) else { continue };
         let Some(storey) = &p.storey else { continue };
-        let at = match (&q.clash, &p.shape) {
-            (Some(c), _) => [c.at[0], c.at[1]],
-            (None, crate::building::Shape::Box { at, .. }) => [at[0], at[1]],
-            (None, crate::building::Shape::Run { a, b, .. }) => [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0],
+        let at = match &p.shape {
+            crate::building::Shape::Box { at, .. } => [at[0], at[1]],
+            crate::building::Shape::Run { a, b, .. } => [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0],
             _ => continue,
         };
         q.room = rooms.iter().find(|(of, _, outline)| of == storey && inside(outline, at)).map(|r| r.1.clone());

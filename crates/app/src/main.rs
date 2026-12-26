@@ -45,6 +45,7 @@
 
 mod bench;
 mod bring;
+mod clashmarks;
 mod clusters;
 mod dress;
 mod map;
@@ -151,6 +152,9 @@ fn main() {
         )
         // The frames drawn, beside the map, for a script that waits on the window and not on the clock (call 237).
         .add_systems(Update, map::frames.after(map::write))
+        // The clashes' marks (call 490): after the panels, and before what puts each label at its place.
+        .init_resource::<clashmarks::Marks>()
+        .add_systems(Update, (clashmarks::with_the_tab.after(tools::clicks).before(model::refresh), clashmarks::draw.after(scene::place_camera).after(panels::rebuild).before(panels::place_labels)))
         .add_systems(Update, panels::let_go_of_the_undrawn.after(scene::rebuild))
         // A list a button opens on the sheet is brought into view (call 490, point 1), before the panels ease to where they are going.
         .add_systems(Update, sheet::opened_list_in_view.before(panels::scroll_panels))
@@ -290,7 +294,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
         walk: false,
         sun: model::SunStudy::default(),
         tilt_dive: true,
-        show: Show { architecture: true, roof: true, mechanical: true, electrical: true, plumbing: true, ghost: false, storey: None, certainty: false, clashes: false, ground: true, framing: false, trim: true, finishes: true, demolition: true, existing: true, off_levels: Default::default(), off_systems: Default::default(), away: [false; 3], sizes: false },
+        show: Show { architecture: true, roof: true, mechanical: true, electrical: true, plumbing: true, ghost: false, storey: None, certainty: false, clashes: false, clash_glass: None, ground: true, framing: false, trim: true, finishes: true, demolition: true, existing: true, off_levels: Default::default(), off_systems: Default::default(), away: [false; 3], sizes: false },
         // The sheet opens on the estimate once anything is priced; before that, on what
         // has been taken off.
         tab: if has_lines { Tab::Estimate } else if has_roof { Tab::Roof } else { Tab::Building },

@@ -88,6 +88,11 @@ pub fn press(doc: &mut Doc, snap: &Snapshot, trade: &'static str) {
             said = "Inside: the roof off and the level looked into, with its finishes.".into();
         }
     }
+    // With Clashes on the house stays seen through, and the trade's own See through is what it goes back to (call 490).
+    if s.clash_glass.is_some() {
+        s.clash_glass = Some(s.ghost);
+        s.ghost = true;
+    }
     doc.trade = Some((trade, doc.show.clone()));
     doc.redraw();
     doc.say(Tone::Done, said);
@@ -95,5 +100,5 @@ pub fn press(doc: &mut Doc, snap: &Snapshot, trade: &'static str) {
 
 /// The switches as a job opens.
 fn opening(now: &Show) -> Show {
-    Show { architecture: true, roof: true, mechanical: true, electrical: true, plumbing: true, ghost: false, storey: None, certainty: false, clashes: now.clashes, ground: true, framing: false, trim: true, finishes: true, demolition: now.demolition, existing: now.existing, off_levels: now.off_levels.clone(), off_systems: now.off_systems.clone(), away: now.away, sizes: false }
+    Show { architecture: true, roof: true, mechanical: true, electrical: true, plumbing: true, ghost: now.clash_glass.is_some(), storey: None, certainty: false, clashes: now.clashes, clash_glass: now.clash_glass.map(|_| false), ground: true, framing: false, trim: true, finishes: true, demolition: now.demolition, existing: now.existing, off_levels: now.off_levels.clone(), off_systems: now.off_systems.clone(), away: now.away, sizes: false }
 }

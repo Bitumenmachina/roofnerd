@@ -55,6 +55,7 @@ for f in "${FLOORS[@]}"; do "$P" line "$J2" "$f" "Floor joists, 2x10 at 16 in" j
 ROOF="$("$P" show "$J2" | awk '/\[roof\]/ {print $1; exit}')"
 "$P" line "$J2" "$ROOF" "Rafters, 2x8 at 24 in" rafters --cost-type material >/dev/null
 "$P" estimate "$J2" | grep -F "PRICE" > "$T/price2-before.txt"
+"$P" clashes "$J2" | grep -oP '^In the same space: \K[0-9]+' > "$T/clash-count.txt"
 sed 's/^/    /' "$T/price2-before.txt"
 
 echo
@@ -178,9 +179,9 @@ place_box vent 9.68 23.45 23.6 27.69 17.31 23.6   # call 250: the vent (2 in, 18
 shot                                    # 10 far off: the runs are as wide as two dots
 trade All
 on "Whole job"; sleep 10                    # the view comes back to the house
-# Each clash says its room, on the model and on the sheet.
 STEP=clashes; on "Show Clashes"; sleep 8; park
 tags; boxes
+grep -P '^text\tmodel\t' "\$BUILDOS_MAP" > "\$T/words-clashes.txt" || true
 shot                                    # 11 the clashes marked, each saying its room
 sheet "Clashes"; sleep 6; park
 shot                                    # 12 the sheet's list of clashes: room first
@@ -391,11 +392,16 @@ def vent_widths(n, box=None):
 vw = vent_widths(15)
 check("15 far off: a 2 in vent is at least two dots wide on every row", (min(vw) if vw else 0, len(vw)), len(vw) >= 6 and min(vw) >= 2, "at least 6 rows, none under 2 dots")
 
-# A clash says what meets what (calls 290 and 296): tags on its marks.
-cl = [t for t in tags("clashes") if t[0].startswith("clash ")]
+# A clash's mark says its level and room, and what meets what (call 490; before it, by calls 290 and 296, the pair of kinds alone).
 import re
-cl = [re.sub(r" #\d+$", "", t[0]) for t in cl]
-check("16 the clashes' marks each say what meets what", cl[:4], len(cl) >= 2 and all(re.fullmatch(r"clash (two [a-z ]+|[a-z ]+ and [a-z ]+)", t) for t in cl), "at least two, each \"<one> and <the other>\" or \"two <of a kind>\", and nothing after")
+marked = [re.sub(r" #\d+$", "", t[0]) for t in tags("clashes") if re.match(r"clash(es)? ", t[0])]
+one = [t for t in marked if t.startswith("clash ")]
+stands_for = len(one) + sum(int(t.split()[1]) for t in marked if t.startswith("clashes "))
+said = [l.rstrip("\n").split("\t")[2] for l in open(f"{td}/words-clashes.txt")]
+where = [w for w in said if re.fullmatch(r"(first|second) floor, (in the wall of |under |above )?(bath|utility|kitchen|hall closet)", w, re.I)]
+check("16 the clashes' marks each say their level and room", where[:4], len(where) == len(one) >= 1, "one for each mark of one clash")
+check("   and what meets what is the mark's name", one[:4], all(re.fullmatch(r"clash (two [a-z ]+|[a-z ]+ and [a-z ]+)", t) for t in one), "each \"<one> and <the other>\" or \"two <of a kind>\"")
+check("   and they stand for every clash", stands_for, stands_for == int(open(f"{td}/clash-count.txt").read()), "as many as the model has in the same space")
 sys.exit(0 if ok else 1)
 PY
 

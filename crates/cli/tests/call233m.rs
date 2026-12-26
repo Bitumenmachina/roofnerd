@@ -44,7 +44,10 @@ fn the_sample_whole_house_and_what_is_said_of_it_are_what_they_were() {
     // of 86 lines on things not Known and of the totals over them and the line that says $20,146.70 rests on them, and by nothing else (demos/linesure.md 2b holds the rest); the verify
     // list by the same mark on its dollars, and by no word. Clashes did not move.
     // Joined over 464F and 452B2, the estimate is 9cad1d90dcab7a82 (a725434ae45676b0 before contract 482E).
-    for (verb, want) in [("estimate", "9cad1d90dcab7a82"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "3f7245a43711f4d0")] {
+    // Call 490 (contract 490C), joined over the above: the clash list was b5f7aca26cc3bb20 and each of its lines gained where it is,
+    // nothing else; the verify list was 3f7245a43711f4d0 and one line moved, the riser and the vent at 20 ft up, from "on first floor"
+    // to "on second floor". The estimate did not move.
+    for (verb, want) in [("estimate", "9cad1d90dcab7a82"), ("clashes", "1f538a7c93fc60cd"), ("vif", "c4ae422e48e9670a")] {
         let said = ok(&dir, &[verb, "h.json"]);
         assert_eq!(sum(said.as_bytes()), want, "{verb} of the sample house moved");
     }

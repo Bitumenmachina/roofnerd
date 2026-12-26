@@ -1457,6 +1457,10 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
             // A switch says what it did (VISUAL.md A9; J22B-7: twelve switches pressed and
             // the line along the bottom read "Opened." through all of them).
             let mut said = format!("{name}: switched {}.", if on { "off" } else { "on" });
+            // The house is seen through with Clashes (call 490): that is the line said.
+            if name == "Clashes" && !on && !doc.show.ghost {
+                said = crate::clashmarks::SEEN_THROUGH.to_string();
+            }
             // The tags of the work inside a house wait for it to be seen through.
             if name == "Sizes" && !on && !see_in(doc) {
                 said.push_str(" The work inside is tagged when the house is seen through (X) or its frame is shown.");
@@ -1604,12 +1608,11 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
         }
         let found = snap.clashes.as_ref().and_then(|c| c.as_ref().ok()).map(|c| c.in_the_same_space().len()).unwrap_or(0);
         if found > 0 {
-            layer(c, "Clashes", "", Color::NONE, doc.show.clashes || doc.tab == crate::model::Tab::Clashes, Some(found), Box::new(|doc| {
-                doc.show.clashes = !doc.show.clashes;
-                doc.redraw();
+            layer(c, "Clashes", "", Color::NONE, doc.show.clashes || crate::clashmarks::by_tab(doc), Some(found), Box::new(|doc| {
+                crate::clashmarks::switch(doc);
             }));
             // What the two colours of mark mean, where the marks are switched on (J19-20).
-            if doc.show.clashes || doc.tab == crate::model::Tab::Clashes {
+            if doc.show.clashes || crate::clashmarks::by_tab(doc) {
                 let sure = snap.clashes.as_ref().and_then(|c| c.as_ref().ok()).map(|c| c.in_the_same_space().iter().filter(|x| x.status == buildos_world::value::Status::Known).count()).unwrap_or(0);
                 // Each on a line of its own: side by side, the second mark was left at
                 // the end of the first line with its words below it.
@@ -2942,28 +2945,7 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
         if house {
             size_tags(o, fonts, doc, snap);
         }
-        // Each clash's mark says what meets what, by kind, and nothing else (call 296): it stands at the place, and the room is in the Clashes
-        // tab's column Where.
-        if house && (matches!(doc.tab, crate::model::Tab::Clashes | crate::model::Tab::Verify) || doc.show.clashes) {
-            if let Some(Ok(found)) = &snap.clashes {
-                for c in found.in_the_same_space() {
-                    let words = theme::clash_pair(c.a_kind, c.b_kind);
-                    let colour = if c.status == Status::Known { theme::clash() } else { theme::clash_to_verify() };
-                    o.spawn((
-                        Node { position_type: PositionType::Absolute, left: px(-2000.0), top: px(-2000.0), padding: UiRect::axes(px(6.0), px(1.0)), column_gap: px(4.0), align_items: AlignItems::Center, border_radius: BorderRadius::all(px(8.0)), ..default() },
-                        UiTransform { translation: Val2::percent(-50.0, -50.0), ..default() },
-                        BackgroundColor(theme::panel().with_alpha(0.88)),
-                        Pickable::IGNORE,
-                        Label { at: to_view(doc.origin, c.at) + Vec3::Y * 1.1, facing: None, rank: 3 },
-                        Named { name: format!("Tag clash {words}"), scrolls: false },
-                    ))
-                    .with_children(|l| {
-                        l.spawn((Node { width: px(6.0), height: px(6.0), border_radius: BorderRadius::all(px(3.0)), flex_shrink: 0.0, ..default() }, BackgroundColor(colour), Pickable::IGNORE));
-                        quiet(l, fonts, theme::spoken(&words), 11.0, Weight::Medium, theme::ink());
-                    });
-                }
-            }
-        }
+        // (Each clash's mark is `clashmarks::draw`'s, call 490: which marks are one changes as the view moves.)
         // A floor whose joists are named and whose joists' direction is not said has none
         // drawn, and says why (call 177).
         if house && doc.show.framing && doc.show.architecture && !doc.plan && !doc.walk {

@@ -28,6 +28,8 @@ After the change:
    ("duct and pipe"); two of a kind are "two pipes". The room is not on the mark
    (call 296): the mark stands at the place, and the room is in the Clashes tab's
    column Where. The dot's colour stays.
+   Call 490 took the room's part back: the mark now says its level and room, both
+   things with their size and the dollars; the pair is its name on the map still.
 
 ## The figures, by hand
 
@@ -152,10 +154,18 @@ writes each pair:
 
 So, whatever the rooms: 2 "duct and pipe", 3 "fixture and pipe", 3 "equipment and
 pipe", 2 "two pipes", 1 "pipe and cable": eleven clashes. Each has its cross on
-the house. A mark is drawn only where it has room (marks are never drawn over
-one another: the rule is of before this piece), so fewer than eleven marks
-stand at once; each that stands reads its row's pair and nothing else. The
-script reads both from the map (the tab's rows and the marks' names).
+the house. Marks that would fall on one another are one mark with a count (call
+490; before it a mark was drawn only where it had room, and fewer than eleven
+stood). A mark of one reads its row's pair by name and nothing else. The script
+reads both from the map (the tab's rows and the marks' names).
+
+How many marks stand, by hand, off the two pictures. A mark of one is some 190 to
+240 dots wide and 48 high, a count 77 by 20.
+
+| | the marks | clashes they stand for |
+|---|---|---|
+| far: the house whole | the riser and the vent, alone over the roof line; the three round the second floor's bath (its water closet and the stack, the tub's waste and the lights, the trunk and the stack under it), within 70 dots of each other; the seven on the first floor, within 150 dots | 1 + 3 + 7 = 11: **3 marks** |
+| near: dived at the utility room | the water heater and its cold at 2 ft 10 in, now clear of the six under it (0 ft 8 in to 1 ft 6 in up); the six; the same three over them; the riser's mark has gone off the top of the window | 1 + 6 + 3 = 10: **3 marks** |
 
 ## The lines the script checks
 
@@ -176,10 +186,10 @@ script reads both from the map (the tab's rows and the marks' names).
   log."; Activity log (the job's menu) holds the whole message.
 - **S6** nothing said ends in "..." or "…" on the strip, in any of the above.
 - **S7** the whole house, Clashes on: the Clashes tab has eleven rows, by pair 2,
-  3, 3, 2, 1 as the table; every mark that stands on the house reads the pair of
-  its row and nothing else (no comma, no room); at least five stand from far and
-  seven from near (what stood with the longer words of this piece's first round;
-  shorter words take no more room).
+  3, 3, 2, 1 as the table; every mark of one clash is named the pair of its row
+  and nothing else (no comma, no room); the marks stand for at least five clashes
+  from far and seven from near, and there are three of them from each (the table
+  above). Until call 490 it was at least five marks and seven.
 - **S8** the made-up roof sample with a run laid over the roof where no room is
   (the script lays two crossing runs above the ridge with `buildos run`): the
   mark is the pair alone, with no comma and no room.

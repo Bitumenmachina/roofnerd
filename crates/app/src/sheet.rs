@@ -1109,19 +1109,21 @@ fn set_down(t: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, level:
 /// what was not tested. A row selects the second of its two elements, which is the run or
 /// the thing rather than the wall, so the model shows where.
 fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
-    use buildos_world::building::clash::{Clash, NEVER_TESTED};
+    use buildos_world::building::clash::{Clash, Whereabouts, NEVER_TESTED};
+    /// Room for the place on its one line.
+    const WHERE_W: f32 = 280.0;
     let found = match &snap.clashes {
         Some(Ok(found)) => found,
         Some(Err(why)) => return nothing(p, fonts, &format!("Clashes not run: {why}")),
         None => return nothing(p, fonts, "Clashes not run yet."),
     };
-    // Where each is, to the room, first (call 177): the model's own, `clash::rooms_of`.
-    let room_of = |c: &Clash| found.found.iter().position(|x| std::ptr::eq(x, c)).and_then(|i| snap.clash_rooms.0.get(i)).cloned().unwrap_or_default();
-    // The room, and under it east, north and up (call 348: on one line a long room was cut off at its left edge).
-    let located = |x: &mut ChildSpawnerCommands, room: &str, at: [f64; 3]| {
+    // Where each is, the level and the room first (calls 177 and 490): the model's own, `clash::places_of`.
+    let where_of = |c: &Clash| found.found.iter().position(|x| std::ptr::eq(x, c)).and_then(|i| snap.clash_at.0.get(i)).cloned().unwrap_or_default();
+    // The room, and under it the place in it (call 348: on one line a long room was cut off at its left edge).
+    let located = |x: &mut ChildSpawnerCommands, at: &Whereabouts| {
         x.spawn(Node { flex_direction: FlexDirection::Column, align_items: AlignItems::FlexEnd, padding: UiRect::vertical(px(5.0)), row_gap: px(1.0), ..default() }).with_children(|l| {
-            words(l, fonts, room, 12.0, Weight::Regular, theme::ink_soft());
-            words(l, fonts, format!("{}, {}, {}", units::feet_as_ft_in(at[0], 16), units::feet_as_ft_in(at[1], 16), units::feet_as_ft_in(at[2], 16)), 11.0, Weight::Regular, theme::ink_faint());
+            words(l, fonts, at.level_and_room(), 12.0, Weight::Regular, theme::ink_soft());
+            words(l, fonts, at.place.clone(), 11.0, Weight::Regular, theme::ink_faint());
         });
     };
     // `finding`: the table of clashes themselves, where a row between Known things is marked red. In a table of what is not a clash a Known row has no mark (call 350).
@@ -1143,7 +1145,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
             if let Some(by) = depth {
                 columns.push((by, 120.0, true));
             }
-            columns.push(("Location (E, N, up)", 240.0, true));
+            columns.push(("Location (E, N, up)", WHERE_W, true));
             header_row(t, fonts, &columns);
             for c in rows {
                 let selected = doc.selected.as_deref() == Some(c.b.as_str()) || doc.selected.as_deref() == Some(c.a.as_str());
@@ -1156,7 +1158,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                         let by = c.by.map(|by| format!("{:.2} in", by * 12.0 + 0.0)).unwrap_or("Unknown".into());
                         cell(r, 120.0, true, |x| words(x, fonts, by, 12.5, Weight::Medium, theme::ink()));
                     }
-                    cell(r, 240.0, true, |x| located(x, &room_of(c), c.at));
+                    cell(r, WHERE_W, true, |x| located(x, &where_of(c)));
                 });
             }
         });
@@ -1187,13 +1189,13 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
             parts.push(format!("{field} VIF"));
         }
         table(p, fonts, "In a door's way", parts.join("  ·  "), |t| {
-            header_row(t, fonts, &[("", MARK_W, false), ("Items", 0.0, false), ("Location (E, N, up)", 240.0, true)]);
+            header_row(t, fonts, &[("", MARK_W, false), ("Items", 0.0, false), ("Location (E, N, up)", WHERE_W, true)]);
             for c in ways {
                 let selected = doc.selected.as_deref() == Some(c.a.as_str());
                 row(t, selected, Some(c.a.clone()), |r| {
                     cell(r, MARK_W, false, |x| if c.status == Status::Known { mark(x, theme::red()) } else { theme::sure_mark(x, c.status) });
                     cell(r, 0.0, false, |x| named(x, fonts, format!("{} and {}", c.a_name, c.b_name), theme::ink(), c.door_way.as_ref().map(|w| w.said()).unwrap_or_default(), theme::ink_faint()));
-                    cell(r, 240.0, true, |x| located(x, &room_of(c), c.at));
+                    cell(r, WHERE_W, true, |x| located(x, &where_of(c)));
                 });
             }
         });
@@ -1215,7 +1217,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
         }
         let count = parts.join("  ·  ");
         table(p, fonts, "Penetrations", count, |t| {
-            header_row(t, fonts, &[("", MARK_W, false), ("Items", 0.0, false), ("Location (E, N, up)", 240.0, true)]);
+            header_row(t, fonts, &[("", MARK_W, false), ("Items", 0.0, false), ("Location (E, N, up)", WHERE_W, true)]);
             for c in holes {
                 let hole = c.hole.and_then(|h| found.holes.get(h).map(|hole| (h, hole)));
                 let go = hole.and_then(|(_, h)| h.pieces.first().map(|p| p.0.clone())).unwrap_or_else(|| c.b.clone());
@@ -1236,8 +1238,8 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                         }
                         None => named(x, fonts, format!("{} and {}", c.a_name, c.b_name), theme::ink(), "a hole to cut".to_string(), theme::ink_faint()),
                     });
-                    let room = c.hole.and_then(|h| snap.clash_rooms.1.get(h)).cloned().unwrap_or_else(|| room_of(c));
-                    cell(r, 240.0, true, |x| located(x, &room, c.at));
+                    let at = c.hole.and_then(|h| snap.clash_at.1.get(h)).cloned().unwrap_or_else(|| where_of(c));
+                    cell(r, WHERE_W, true, |x| located(x, &at));
                 });
             }
         });

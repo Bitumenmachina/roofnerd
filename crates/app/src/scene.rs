@@ -3035,7 +3035,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
 /// carries on and eases to a stop. A double-click flies to the place clicked. On foot
 /// the same keys walk and the right button looks round.
 #[allow(clippy::too_many_arguments)]
-pub fn orbit_input(mut orbit: ResMut<Orbit>, mut feel: ResMut<Feel>, buttons: Res<ButtonInput<MouseButton>>, scroll: Res<AccumulatedMouseScroll>, keys: Res<ButtonInput<KeyCode>>, time: Res<Time>, doc: Res<Doc>, window: Query<&Window, With<PrimaryWindow>>, hover: Res<bevy::picking::hover::HoverMap>, panels: Query<(), With<Node>>, mut presses: MessageReader<bevy::input::mouse::MouseButtonInput>, mut ray_cast: MeshRayCast, snap: Res<Snapshot>, model_meshes: Query<Option<&Pickable>, With<SceneMesh>>, slot_meshes: Query<(), With<SlotMesh>>) {
+pub fn orbit_input(mut orbit: ResMut<Orbit>, mut feel: ResMut<Feel>, buttons: Res<ButtonInput<MouseButton>>, scroll: Res<AccumulatedMouseScroll>, keys: Res<ButtonInput<KeyCode>>, time: Res<Time>, doc: Res<Doc>, window: Query<&Window, With<PrimaryWindow>>, hover: Res<bevy::picking::hover::HoverMap>, panels: Query<(), With<Node>>, mut presses: MessageReader<bevy::input::mouse::MouseButtonInput>, mut ray_cast: MeshRayCast, snap: Res<Snapshot>, model_meshes: Query<Option<&Pickable>, With<SceneMesh>>, slot_meshes: Query<(), With<SlotMesh>>, marks: Query<(), With<crate::clashmarks::Mark>>) {
     use std::sync::atomic::Ordering::Relaxed;
     // How many times the left button went down since the last frame: on a slow machine
     // both presses of a double-click can land in one frame.
@@ -3043,7 +3043,8 @@ pub fn orbit_input(mut orbit: ResMut<Orbit>, mut feel: ResMut<Feel>, buttons: Re
     let Ok(window) = window.single() else { return };
     // What the pointer is over: a panel, or a place on the model.
     let hits = hover.get(&bevy::picking::pointer::PointerId::Mouse);
-    let on_panel = hits.is_some_and(|h| h.keys().any(|e| panels.contains(*e)));
+    // A clash's mark stands on the model and is no panel: the wheel and a turn go through it, and only a press of the left button is its own (call 490).
+    let on_panel = hits.is_some_and(|h| h.keys().any(|e| panels.contains(*e) && (!marks.contains(*e) || buttons.pressed(MouseButton::Left))));
     OVER_PANEL.store(on_panel, Relaxed);
     let cursor = window.cursor_position();
     // How far the pointer went since the last frame, from where it is: a pointer that
