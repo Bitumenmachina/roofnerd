@@ -59,6 +59,21 @@ verb for the builder's name, `crates/app/src/tools.rs` and
    the command line and in the window, in one line that says what
    has the name (call 501: a roof and a level).
 
+8. **One wall, one length and one area, everywhere it is read**
+   (nine runners on 904c4cf6, from seven seats: a picked wall's tag
+   said 160.00 SF, its panel "Outside face 162.67 SF", the takeoff
+   40.00 LF, and the forms "2 x face area" of the 160). The lead's
+   rule: an outside wall is read by its outside face, corner to
+   corner, as its siding, sheathing and plates are bought (calls 455
+   and 488); a partition by its length and one face. The takeoff's
+   wall rows ("Length", "Face, one side", "Net, one side"), their
+   sums, the wall's tag (contract 495L may be in: build on it) and
+   the panel give the same figures and each says which face. A
+   formula that reads `face area` reads the face its line is priced
+   on, and says so on the line. Every figure this moves is listed;
+   the walls' center-line figures stay in the model for what is
+   framed between corners and are named so where they are shown.
+
 ## Piece 2: the sample's mistakes and the starter's rows
 
 Files: `crates/world/src/sample.rs`, `sample/`, `library/` (the
