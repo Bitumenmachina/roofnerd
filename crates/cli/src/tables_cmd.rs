@@ -80,17 +80,18 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
     }
 }
 
-/// `export page <file> <out.html> --for <party> [--division <1 to 16>]` (contract 396P): the job as one page that party opens
+/// `export page <file> <out.html> --for <party> [--division <1 to 16>] [--system <name>]` (contract 396P): the job as one page that party opens
 /// in a browser, the house in 3D and what it is given today (`buildos_world::page`). The job is read and is not changed.
 pub(super) fn page_out(args: &[String]) -> Result<(), String> {
-    use buildos_world::page::{page_good_until, Party, PARTIES};
+    use buildos_world::page::{page_cut, Party, PARTIES};
     let (args, date) = crate::money::with_good_until(args)?;
-    let (mut plain, mut party, mut division): (Vec<&str>, Option<&str>, Option<&str>) = (Vec::new(), None, None);
+    let (mut plain, mut party, mut division, mut system): (Vec<&str>, Option<&str>, Option<&str>, Option<&str>) = (Vec::new(), None, None, None);
     let mut rest = args[2..].iter();
     while let Some(a) = rest.next() {
         let slot = match a.as_str() {
             "--for" => &mut party,
             "--division" => &mut division,
+            "--system" => &mut system,
             f if f.starts_with("--") => return Err(format!("export page does not take {f}")),
             _ => {
                 plain.push(a);
@@ -112,7 +113,7 @@ pub(super) fn page_out(args: &[String]) -> Result<(), String> {
     write::refuse_over_a_job(path, out)?;
     let (mut job, _) = read(path)?;
     let house = buildos_ifc::gltf::export(&mut job);
-    let written = page_good_until(&mut job, party, division, house.as_ref().map(|h| h.bytes.as_slice()).map_err(String::as_str), &buildos_world::job::now(), date.as_deref())?;
+    let written = page_cut(&mut job, party, division, system, house.as_ref().map(|h| h.bytes.as_slice()).map_err(String::as_str), &buildos_world::job::now(), date.as_deref())?;
     std::fs::write(out, &written.html).map_err(|e| format!("cannot write {out}: {e}"))?;
     say!("wrote {out}: {path} as one page for the {}, {} KB; it opens in any browser with nothing installed", party.said(), written.html.len().div_ceil(1024));
     match &house {

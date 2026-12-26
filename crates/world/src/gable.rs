@@ -135,9 +135,9 @@ pub(crate) fn gables(world: &mut World, wanted: Option<&HashSet<String>>) -> Has
         let mut q = world.query::<&Node>();
         q.iter(world).map(|n| (n.path.clone(), n.parent.clone())).collect()
     };
-    let rings: HashMap<String, Option<Vec<P2>>> = {
+    let rings: HashMap<String, Option<(Vec<P2>, f64)>> = {
         let mut q = world.query::<(&Node, &Footprint)>();
-        q.iter(world).map(|(n, f)| (n.path.clone(), f.points_ft())).collect()
+        q.iter(world).map(|(n, f)| (n.path.clone(), f.points_ft().map(|ring| (ring, crate::building::eave_reach(f))))).collect()
     };
     let outlines: HashMap<String, Option<Vec<P2>>> = {
         let mut q = world.query::<(&Node, &Outline)>();
@@ -156,16 +156,16 @@ pub(crate) fn gables(world: &mut World, wanted: Option<&HashSet<String>>) -> Has
     let mut over: Vec<Vec<Over>> = walls.iter().map(|_| Vec::new()).collect();
     for l in &lines {
         let plane = &l.planes[0];
-        let ring = match parents.get(plane).cloned().flatten().and_then(|r| rings.get(&r).cloned().flatten()) {
+        let (ring, reach) = match parents.get(plane).cloned().flatten().and_then(|r| rings.get(&r).cloned().flatten()) {
             Some(r) => r,
             None => match outlines.get(plane).cloned().flatten() {
-                Some(o) => o,
+                Some(o) => (o, crate::carries::ROOF_REACH_FT),
                 None => continue,
             },
         };
         let mut found: Vec<(usize, (f64, f64))> = Vec::new();
         for (i, w) in walls.iter().enumerate() {
-            if lies_over(w, &bodies, l.ends, &ring).is_none() {
+            if lies_over(w, &bodies, l.ends, &ring, reach).is_none() {
                 continue;
             }
             let (dx, dy) = (w.line[1][0] - w.line[0][0], w.line[1][1] - w.line[0][1]);

@@ -92,7 +92,7 @@ mod takeoffs;
 mod to_draw;
 mod wall_faces;
 
-pub use eaves::{eave_line, eaves_off, EaveLine, EaveOff};
+pub use eaves::{eave_line, eave_reach, eaves_off, EaveLine, EaveOff};
 pub use faults::*;
 pub use figures::*;
 use room_figures::*;

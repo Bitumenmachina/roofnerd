@@ -84,7 +84,7 @@ check("y24", got[0].endswith("; 1 of 3 to verify on site") and got[1].endswith("
 
 # ---- y25. Doors ----
 got = of(yard, "Interior door, prehung")
-want = [("1", "EA", "3'-0\" x 6'-8\", LH (hardware), left hand (yard), hinges left from the push side, swings away", "Assumed"), ("1", "EA", "2'-8\" x 6'-8\", hand not said", "Known"), ("1", "EA", "2'-8\" x 6'-8\", a pocket door", "Known")]
+want = [("1", "EA", "3'-0\" x 6'-8\", LH (hardware), left hand (yard), hinges left from the push side, swings away", "Assumed"), ("1", "EA", "2'-8\" x 6'-8\", hand not said", "Assumed"), ("1", "EA", "2'-8\" x 6'-8\", a pocket door", "Known")]
 check("y25", got == want, "the doors: %s" % got)
 
 # ---- y26. Framing lumber ----
@@ -92,7 +92,7 @@ FOOT = "by the foot: the job has its length, not its pieces"
 for what, want in {
     "Stud, 2x6": [("11", "EA", "8'-0\" wall", "Assumed"), ("18", "EA", "9'-0\" wall", "Assumed")],
     "Plate, 2x6": [("8", "piece", "16 ft", "Assumed")],
-    "Headers, two 2x10": [("37.6667", "LF", "8 ft", "Assumed"), ("16.5", "LF", "10 ft", "Assumed")],
+    "Headers, two 2x10": [("37.67", "LF", "8 ft", "Assumed"), ("16.5", "LF", "10 ft", "Assumed")],
     "Joist, 2x10": [("1", "EA", "8 ft", "Assumed"), ("9", "EA", "12 ft", "Assumed"), ("7", "EA", "18 ft", "Assumed"), ("24", "EA", "over 20 ft: ask the yard", "Assumed")],
     "Rafter, 2x8": [("24", "EA", "8 ft", "Known"), ("12", "EA", "10 ft", "Known")],
     "Hip rafter, 2x10": [("48", "LF", "12 ft", "Known")],
@@ -102,7 +102,7 @@ for what, want in {
     got = of(yard, what)
     check("y26", got == want, "%s: %s" % (what, got))
 got = [note("Headers, two 2x10", "8 ft"), note("Headers, two 2x10", "10 ft"), note("Hip rafter, 2x10", "12 ft")]
-check("y26", [re.search(r"(\d+) pieces?(;|$)", n) and re.search(r"(\d+) pieces?(;|$)", n)[1] for n in got] == ["12", "2", "4"], "priced by the foot, their pieces said: %s" % got)
+check("y26", got == ["8 ft; 12 cuts from 8 ft, the longest 3'-3\"", "10 ft; 2 pieces", "12 ft; 4 pieces"], "priced by the foot, their pieces said: %s" % got)
 check("y26", FOOT in note("Rim joist", "size not said") and sum(FOOT in r["Note"] for r in yard if r["What to quote"] == "Rim joist") == 1, "the rim: %s" % note("Rim joist", ""))
 check("y26", "longest 22'-0\"" in note("Joist, 2x10", "over 20 ft"), "the long joists: %s" % note("Joist, 2x10", "over 20 ft"))
 
@@ -113,7 +113,8 @@ check("y27", got["Wall sheathing"] == [("10", "sheet", "4x8, thickness not said"
 # ---- y28. The subs' rows ----
 sub, under = table("small-sub15", "Ref")
 got = [("%s, %s" % (r["Where"], r.get("Level")), r["Quantity"], r.get("Size")) for r in sub]
-C, D, R, K = "Copper, type L, 3/4 in", "PVC drain, 3 in", "Round duct, 6 in", "Trunk, 12 x 8 in"
+# As the trade writes them since contract 499P: "Copper, type L, 3/4 in", "PVC drain, 3 in", "Round duct, 6 in" and "Trunk, 12 x 8 in" before.
+C, D, R, K = '3/4" pipe, copper, type L', '3" pipe, PVC drain', '6" round duct, material not said', '12" x 8" duct, Trunk, material not said'
 want = [("pipe 1, First floor", "10", C), ("pipe 2, First floor", "8", C), ("pipe 1, Second floor", "12", C), ("pipe 3, First floor", "6", D), ("duct 1, First floor", "10", R), ("duct 1, Second floor", "14", R), ("duct 2, First floor", "20", K)]
 check("y28", got == want, "a sub's rows: %s" % got)
 want = ["By size: Piping, installed: %s: First floor 18 LF, Second floor 12 LF; 30 LF in all" % C, "By size: Piping, installed: %s: First floor 6 LF; 6 LF in all" % D, "By size: Ductwork, installed: %s: First floor 10 LF, Second floor 14 LF; 24 LF in all" % R, "By size: Ductwork, installed: %s: First floor 20 LF; 20 LF in all" % K]
@@ -158,7 +159,8 @@ for job in ("small", "sample", "assembled"):
             sums[key] = sums.get(key, 0) + worked(r)
             many[key] = many.get(key, 0) + 1
     lines = {k: x for k, x in lines.items() if round(x, 4)}
-    wrong = [(k, round(lines.get(k, 0), 4), round(sums.get(k, 0), 4)) for k in sorted(set(lines) | set(sums)) if abs(lines.get(k, 0) - sums.get(k, 0)) > 0.0005 + 0.0001 * many.get(k, 0)]
+    # A row is written to two places, as a counter writes it (contract 469Y2): it is within half a hundredth of its lines, and no more.
+    wrong = [(k, round(lines.get(k, 0), 4), round(sums.get(k, 0), 4)) for k in sorted(set(lines) | set(sums)) if abs(lines.get(k, 0) - sums.get(k, 0)) > 0.0005 + (0.005 + 0.0001) * many.get(k, 0)]
     check("y30", len(sums) > 8 and not wrong, "%s: %d groups, %d of them in more than one row, each adding up to the estimate's lines; that do not: %s" % (job, len(sums), sum(n > 1 for n in many.values()), wrong[:4]))
     sheet = [(r["What to quote"], num(r["Quantity"]), r["Unit"], r["Note"], r["How sure"]) for r in yard]
     lens = [(r["What to quote"], num(r["Quantity"]), r["Unit"], r["Note"], r["How sure"]) for r in book(job + "-yard", "What to quote")]
@@ -187,5 +189,8 @@ for job in ("small", "sample", "assembled"):
         cells = ("Ref", "Where", "Note", "Level", "Size")
         same = [[r.get(c) for c in cells] for r in rows] == [[r.get(c) for c in cells] for r in lens] and "Level" in (rows or [{}])[0]
         whose = lambda r: r["Where"] if r["Where"].endswith(r.get("Level") or "") else "%s, %s" % (r["Where"], r["Level"])
-        check("y30", same and on == sorted((r["Scope"], whose(r), r["How sure"]) for r in rows), "%s, division %s: the same %d rows in the workbook and on the page (%d)" % (job, d, len(rows), len(on)))
+        # Contract 499P: nothing electrical is on the page of division 15. The samples' service entrance has one elbow priced there: 147 of 148.
+        off = [r["Where"] for r in rows if d == "15" and r["System"] == "Power"]
+        check("y30", off == (["service entrance, elbow 1"] if d == "15" and job != "small" else []), "%s, division %s: off the page, being electrical: %s" % (job, d, off))
+        check("y30", same and on == sorted((r["Scope"], whose(r), r["How sure"]) for r in rows if r["Where"] not in off), "%s, division %s: the same %d rows in the workbook and on the page (%d)" % (job, d, len(rows), len(on)))
 sys.exit(1 if fails else 0)

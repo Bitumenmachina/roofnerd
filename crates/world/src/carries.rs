@@ -56,7 +56,8 @@ pub const BESIDE_FT: f64 = 1.0;
 const BESIDE_ANGLE: f64 = 0.173_648_177_666_930_3;
 /// How far outside a wall a floor's edge may be and go with it, in feet (call 180, B1).
 pub const FLOOR_REACH_FT: f64 = 2.0;
-/// How far outside a wall a roof's eave may be and go with it, in feet (call 180, B1).
+/// How far outside a wall's outside face the eave of a roof that holds no overhang may be and go with it, in feet (call 180, B1;
+/// call 499). What a roof's own reach is: `building::eave_reach`.
 pub const ROOF_REACH_FT: f64 = 4.0;
 
 /// What stands on a wall.
@@ -249,6 +250,7 @@ struct WallRec {
     storey: String,
     line: [P2; 2],
     thick: f64,
+    ext: f64,
     base: f64,
     top: f64,
     status: Status,
@@ -277,12 +279,16 @@ struct EaveRec {
     line: [P2; 2],
     /// The outline of the roof it is an eave of.
     ring: Vec<P2>,
+    /// How far outside a wall's face it reaches (`building::eave_reach`).
+    reach: f64,
     status: Status,
 }
 
 struct RoofRec {
     path: String,
     ring: Vec<P2>,
+    /// How far outside a wall's face it reaches (`building::eave_reach`).
+    reach: f64,
 }
 
 struct FloorRec {
@@ -346,6 +352,7 @@ fn gather(job: &mut Job) -> Drawn {
                         storey,
                         line: [[placed.start.0, placed.start.1], [placed.end.0, placed.end.1]],
                         thick: placed.ext - placed.int,
+                        ext: placed.ext,
                         base: placed.base,
                         top: placed.top,
                         status,
@@ -378,9 +385,9 @@ fn gather(job: &mut Job) -> Drawn {
     let mut roofs: Vec<RoofRec> = Vec::new();
     {
         let mut q = job.world.query::<(&Node, &Footprint)>();
-        let mut all: Vec<(String, Vec<P2>)> = q.iter(&job.world).filter_map(|(n, f)| Some((n.path.clone(), f.points_ft()?))).collect();
-        all.sort_by_key(|(p, _)| number(p));
-        roofs.extend(all.into_iter().map(|(path, ring)| RoofRec { path, ring }));
+        let mut all: Vec<(String, Vec<P2>, f64)> = q.iter(&job.world).filter_map(|(n, f)| Some((n.path.clone(), f.points_ft()?, building::eave_reach(f)))).collect();
+        all.sort_by_key(|(p, ..)| number(p));
+        roofs.extend(all.into_iter().map(|(path, ring, reach)| RoofRec { path, ring, reach }));
     }
     let mut eaves = Vec::new();
     {
@@ -392,9 +399,9 @@ fn gather(job: &mut Job) -> Drawn {
             // Its roof, by its plane: a roof is over a wall by the plan alone, so the eave's height is not asked (call 180, A2).
             let plane = r.planes.first().and_then(|p| job.find(p));
             let roof = plane.and_then(|e| job.world.get::<Node>(e)).and_then(|n| n.parent.clone());
-            let Some(ring) = roof.and_then(|r| roofs.iter().find(|x| x.path == r)).map(|x| x.ring.clone()) else { continue };
+            let Some((ring, reach)) = roof.and_then(|r| roofs.iter().find(|x| x.path == r)).map(|x| (x.ring.clone(), x.reach)) else { continue };
             let height_status = plane.and_then(|e| job.world.get::<Outline>(e)).map(|o| o.eave_height.status).unwrap_or(Status::Unknown);
-            eaves.push(EaveRec { path, line, ring, status: r.ends.status.max(height_status) });
+            eaves.push(EaveRec { path, line, ring, reach, status: r.ends.status.max(height_status) });
         }
     }
     let mut floors = Vec::new();
@@ -417,7 +424,7 @@ fn gather(job: &mut Job) -> Drawn {
             floors.push(FloorRec { name: tree.called(&path), path: path.clone(), storey: storey.to_string(), ring, run, status: f.boundary.status.max(span.as_ref().map(|s| s.0.status).unwrap_or(Status::Known)), bears, bears_not, bears_doubted });
         }
     }
-    let bodies = walls.iter().map(|w| Body { path: w.path.clone(), storey: w.storey.clone(), line: w.line, thick: w.thick, base: w.base, top: w.top }).collect();
+    let bodies = walls.iter().map(|w| Body { path: w.path.clone(), storey: w.storey.clone(), line: w.line, thick: w.thick, ext: w.ext, base: w.base, top: w.top }).collect();
     Drawn { storeys, walls, footings, beams, eaves, roofs, floors, bodies }
 }
 
@@ -763,10 +770,10 @@ fn carry_of(d: &Drawn, w: &WallRec) -> Carry {
     let mut eave_roofs: Vec<&str> = Vec::new();
     for e in &d.eaves {
         // Over this wall by the plan alone (call 180, A2): the eave along it within its thickness, or outside it by no more
-        // than 4 ft with no other wall between, whatever the height of the eave.
+        // than the roof's reach (`building::eave_reach`) with no other wall between, whatever the height of the eave.
         let Some(me) = me else { continue };
         let Some(on) = edge_on(me, e.line, &others, &e.ring) else { continue };
-        if !(on.across <= w.thick + TOL || (on.across <= ROOF_REACH_FT + TOL && on.outward)) {
+        if !on.goes_with_eave(w.thick, e.reach) {
             continue;
         }
         let Some(s) = along_wall(w.line, e.line, (0.0, length(e.line))) else { continue };
@@ -1041,13 +1048,15 @@ pub struct Body {
     /// Its line in feet, first end and second.
     pub line: [P2; 2],
     pub thick: f64,
+    /// How far to the left of its line its left face is; its right face is that less the thickness.
+    pub ext: f64,
     pub base: f64,
     pub top: f64,
 }
 
 /// Every wall that can be placed, with its level, line, thickness and height.
 pub fn bodies(job: &mut Job) -> Vec<Body> {
-    gather(job).walls.into_iter().map(|w| Body { path: w.path, storey: w.storey, line: w.line, thick: w.thick, base: w.base, top: w.top }).collect()
+    gather(job).walls.into_iter().map(|w| Body { path: w.path, storey: w.storey, line: w.line, thick: w.thick, ext: w.ext, base: w.base, top: w.top }).collect()
 }
 
 /// What lies on a wall's line, found as what stands on it and what it stands on are found
@@ -1069,6 +1078,8 @@ pub struct GoesWith {
 pub struct EdgeOn {
     /// How far the edge is from the wall's line, in feet.
     pub across: f64,
+    /// How far the edge is outside the wall's face on its side: an eave's overhang. Below zero within the wall.
+    pub past: f64,
     /// It extends past either end of the wall by more than it is from the wall's line: moving it with
     /// the wall's end would turn it.
     pub runs_past: bool,
@@ -1078,8 +1089,16 @@ pub struct EdgeOn {
     pub wall_inside: bool,
 }
 
+impl EdgeOn {
+    /// Whether the wall goes with this edge of a roof: the edge lies within the wall's thickness, or outside its face by no more
+    /// than the roof's `reach` (`building::eave_reach`). The one rule every reader of a roof and its walls holds (call 499).
+    pub fn goes_with_eave(&self, thick: f64, reach: f64) -> bool {
+        self.across <= thick + TOL || (self.past <= reach + TOL && self.outward)
+    }
+}
+
 fn bodies_of(d: &Drawn) -> Vec<Body> {
-    d.walls.iter().map(|w| Body { path: w.path.clone(), storey: w.storey.clone(), line: w.line, thick: w.thick, base: w.base, top: w.top }).collect()
+    d.walls.iter().map(|w| Body { path: w.path.clone(), storey: w.storey.clone(), line: w.line, thick: w.thick, ext: w.ext, base: w.base, top: w.top }).collect()
 }
 
 /// `edge` against `wall`, with `others` the walls that may lie between them and `ring` the outline it is an edge of.
@@ -1123,18 +1142,19 @@ pub fn edge_on(wall: &Body, edge: [P2; 2], others: &[&Body], ring: &[P2]) -> Opt
     let wall_in = crate::vif::inside(ring, mid) || crate::geom::point_to_outline(mid, ring) <= wall.thick + TOL;
     let outward = across <= wall.thick + TOL || (wall_in && !crate::vif::inside(ring, probe));
     let runs_past = lo < -(across + TOL) || hi > long + across + TOL;
-    Some(EdgeOn { across, runs_past, outward, wall_inside: wall_in })
+    let past = across - if lateral >= 0.0 { wall.ext } else { wall.thick - wall.ext };
+    Some(EdgeOn { across, past, runs_past, outward, wall_inside: wall_in })
 }
 
 /// The edges of `ring` that go with `wall` when it is moved: those lying along it within its
 /// thickness, and those a floor has within `reach` of it (2 ft), or a roof outside it within
-/// `reach` (4 ft: the eave), with no other wall between (call 180, B1). A roof is over a wall by
+/// `reach` (`building::eave_reach`, from the wall's face), with no other wall between (call 180, B1). A roof is over a wall by
 /// the plan alone, whatever its eave's height (A2).
 pub fn edges_with(wall: &Body, ring: &[P2], bodies: &[Body], reach: f64, roof: bool) -> Vec<(usize, EdgeOn)> {
     let others: Vec<&Body> = bodies.iter().filter(|o| o.path != wall.path && (roof || o.storey == wall.storey)).collect();
     (0..ring.len())
         .filter_map(|i| edge_on(wall, [ring[i], ring[(i + 1) % ring.len()]], &others, ring).map(|e| (i, e)))
-        .filter(|(_, e)| e.across <= wall.thick + TOL || (e.across <= reach + TOL && (!roof || e.outward)))
+        .filter(|(_, e)| if roof { e.goes_with_eave(wall.thick, reach) } else { e.across <= wall.thick + TOL || e.across <= reach + TOL })
         .collect()
 }
 
@@ -1150,16 +1170,16 @@ pub fn edges_beyond(wall: &Body, ring: &[P2], bodies: &[Body], reach: f64, roof:
     let others: Vec<&Body> = bodies.iter().filter(|o| o.path != wall.path && (roof || o.storey == wall.storey)).collect();
     (0..ring.len())
         .filter_map(|i| edge_on(wall, [ring[i], ring[(i + 1) % ring.len()]], &others, ring).map(|e| (i, e)))
-        .filter(|(_, e)| e.across > reach + TOL && e.outward)
+        .filter(|(_, e)| if roof { e.past } else { e.across } > reach + TOL && e.outward)
         .collect()
 }
 
 /// What lies on `wall`'s line, as the job is now drawn.
 pub fn goes_with(job: &mut Job, wall: &str) -> Result<GoesWith, String> {
-    let roofs: Vec<(String, Vec<P2>)> = {
+    let roofs: Vec<(String, Vec<P2>, f64)> = {
         let mut q = job.world.query::<(&Node, &Footprint)>();
-        let mut all: Vec<(String, Vec<P2>)> = q.iter(&job.world).filter_map(|(n, f)| Some((n.path.clone(), f.points_ft()?))).collect();
-        all.sort_by_key(|(p, _)| number(p));
+        let mut all: Vec<(String, Vec<P2>, f64)> = q.iter(&job.world).filter_map(|(n, f)| Some((n.path.clone(), f.points_ft()?, building::eave_reach(f)))).collect();
+        all.sort_by_key(|(p, ..)| number(p));
         all
     };
     let d = gather(job);
@@ -1170,8 +1190,8 @@ pub fn goes_with(job: &mut Job, wall: &str) -> Result<GoesWith, String> {
     out.walls = walls_above(&d, w).into_iter().filter(|h| h.span.is_some()).map(|h| h.wall.path.clone()).collect();
     out.footings = d.footings.iter().filter(|f| f.storey == w.storey && over(w.line, w.thick, f.line).is_some()).map(|f| f.path.clone()).collect();
     out.floors = d.floors.iter().filter(|f| f.storey == w.storey && !edges_with(me, &f.ring, &all, FLOOR_REACH_FT, false).is_empty()).map(|f| f.path.clone()).collect();
-    for (path, ring) in roofs {
-        for (i, _) in edges_with(me, &ring, &all, ROOF_REACH_FT, true) {
+    for (path, ring, reach) in roofs {
+        for (i, _) in edges_with(me, &ring, &all, reach, true) {
             out.roofs.push((path.clone(), i + 1));
         }
     }

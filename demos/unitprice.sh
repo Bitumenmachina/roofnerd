@@ -450,7 +450,8 @@ echo "== u23"
 # squared: lap siding +576,037.33, sheathing +4,167.84, weather barrier +16.95, the board, compound, tape, screws, primer and paint
 # rows together -43,211.37: 63,688,397.83 -> 64,225,408.58.
 # 63,688,397.83 until contract 452B2: with the starter's waste 67,862,077.33 (worked in call410y4.rs v7).
-TAKEN_WHOLE=67862077.33
+# Contract 469Y2: the yard's quantities to two places, +86.18 (hardwood +82.15, tile +3.52, screws +0.52, less a cent of rounding).
+TAKEN_WHOLE=67862163.51
 bring far "$T/totals.csv" "${K[@]}" --take-far
 FARNOTE="  NOTE: Stud, 2x6: \$2,933.06/EA was \$6.85/EA: twice it or more; check the unit"
 AFTER23="$(dollars "$(costline "$OUT" | sed 's/.*is now//')")"

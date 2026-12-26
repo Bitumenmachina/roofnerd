@@ -86,10 +86,14 @@ for h, d in (("h", 15), ("h", 16), ("h2", 15), ("h2", 16)):
     page = read(f"{h}-{d}.html")
     mine = {ref: sure or "Known" for sure, ref in re.findall(r'data-row="scope"(?: data-sure="(\w+)")?[^>]*?data-ref="([^"]*)"', page)}
     mine = {html.unescape(k): v for k, v in mine.items()}
-    ok &= say("f3", mine == {b["Ref"]: b["How sure"] for b in body}, "%s division %d: his page's %d rows read as the request's" % (h, d, len(mine)))
+    # Contract 499P: his page for division 15 is the plumber's and the HVAC man's. The service entrance's one elbow, on Power, is off it (it was on it before) and is counted under it.
+    off = [b for b in body if d == 15 and b["System"] == "Power"]
+    ok &= say("f3", [b["Where"] for b in off] == ["service entrance, elbow 1"] * (d == 15) and words(page).count("1 electrical line under 15 Mechanical is not in this list") == (d == 15), "%s division %d: off his page and counted under it: %s" % (h, d, [b["Where"] for b in off]))
+    ok &= say("f3", mine == {b["Ref"]: b["How sure"] for b in body if b not in off}, "%s division %d: his page's %d rows read as the request's" % (h, d, len(mine)))
     n = sum(p in listed for p in paths)
     said = "%d rows are on things still to verify on site" % n
-    ok &= say("f4", sum(r == [said] for r in rows) == 1 and words(page).count(said) == 1 and ((h, d) != ("h", 15) or n == 62), "%s division %d: %r on the request and the page" % (h, d, said))
+    his = "%d rows are on things still to verify on site" % (n - sum(b["Ref"].split()[0] in listed for b in off))
+    ok &= say("f4", sum(r == [said] for r in rows) == 1 and words(page).count(his) == 1 and ((h, d) != ("h", 15) or (n, his[:3]) == (62, "61 ")), "%s division %d: %r on the request, %r on the page" % (h, d, said, his))
 # f5: the homeowner
 for h in ("h", "h2"):
     for name, text in ((f"{h}-owner.html", words(read(f"{h}-owner.html"))), (f"{h}-proposal.txt", read(f"{h}-proposal.txt"))):

@@ -212,9 +212,9 @@ has c11 "$S" "wall 2: carried by its lines"
 has c11 "$S" "wall 2 is carried by its lines, \$540.00: \$1,260.00 under its allowance of \$1,800.00"
 is c11 "$(grep -c 'wall 1 is carried' <<<"$S")" 1 "times wall 1 is said:"
 has c11 "$S" "the job cost was \$7,560.00 and is now \$3,420.00"
-is c11 "$(tail -1 <<<"$S")" "2 walls now carried by their lines; 2 left as they were: 1 with no line on, 1 with no allowance" "the last line:"
+is c11 "$(tail -1 <<<"$S")" "2 walls now carried by their lines; 2 left as they were: wall 3 has no line that is on, 1 with no allowance" "the last line:"
 S="$("$P" set "$J" walls carry lines 2>&1)"
-has c11 "$S" "no wall changed; 4 left as they were: 2 already so, 1 with no line on, 1 with no allowance"
+has c11 "$S" "no wall changed; 4 left as they were: 2 already so, wall 3 has no line that is on, 1 with no allowance"
 S="$("$P" set "$J" walls carry allowance 2>&1)"; costs c11 '$7,560.00' "back at their allowances"
 has c11 "$S" "2 walls now carried by their allowances; 2 left as they were: 1 already so, 1 with no allowance"
 cmp -s "$J" "$T/c11.was" && check c11 yes "the job is as it was" || check c11 no "the job is not as it was"
@@ -222,7 +222,7 @@ line "$W2" Trim material >/dev/null; cp "$J" "$T/c11.short"
 S="$("$P" set "$J" walls carry lines 2>&1)" && R=taken || R=refused
 is c11 "$R" refused "with a line of wall 2 to price:"
 has c11 "$S" "wall 2's lines cannot carry it yet"
-has c11 "$S" '"Trim" has no figure'
+has c11 "$S" '"Trim" has no price'
 cmp -s "$J" "$T/c11.short" && check c11 yes "no wall was changed" || check c11 no "a wall was changed"
 S="$("$P" set "$J" floors carry lines 2>&1)" && R=taken || R=refused; is c11 "$R" refused "floors, with none:"
 has c11 "$S" "this job has no floor"
@@ -240,11 +240,43 @@ has c12 "$("$P" estimate "$J" by-item 2>&1)" "  ! $L"
 has c12 "$(python3 -c 'import html,sys,zipfile
 z=zipfile.ZipFile(sys.argv[1]); print(html.unescape("".join(z.read(n).decode() for n in z.namelist() if n.endswith(".xml"))))' "$T/c12.xlsx" | grep -o 'carried by lines, in all[^<]*')" "$L"
 line "$W2" Trim material >/dev/null; EST="$("$P" estimate "$J")"
-has c12 "$EST" "carried by lines, in all: allowance \$4,320.00, in no total; lines \$1,440.00; \$2,880.00 under; 1 not worked: no price on a line"
+has c12 "$EST" "carried by lines, in all: allowance \$4,320.00, in no total; lines \$1,440.00; \$2,880.00 under; 1 not counted: wall 2 has a line with no price"
 price_line "$W2" Trim 1 >/dev/null; EST="$("$P" estimate "$J")"
 has c12 "$EST" "carried by lines, in all: allowances \$6,120.00, in no total; lines \$2,070.00; \$4,050.00 under"
 "$P" set "$J" "$W1" allowance 1 "${K[@]}" >/dev/null; "$P" set "$J" "$W2" allowance 1 "${K[@]}" >/dev/null; EST="$("$P" estimate "$J")"
 has c12 "$EST" "carried by lines, in all: allowances \$270.00, in no total; lines \$2,070.00; \$1,800.00 over"
+
+echo "== c13. Several refused, and what is typed for a whole kind"
+cp "$T/c11.was" "$J"; line "$W1" Trim material >/dev/null; line "$W2" Trim material >/dev/null; cp "$J" "$T/c13.was"
+S="$("$P" set "$J" walls carry lines 2>&1)" && R=taken || R=refused; is c13 "$R" refused "two walls with a line to price:"
+is c13 "$(grep -c 'cannot carry them yet' <<<"$S")" 1 "times the sentence is said:"
+is c13 "$(tail -2 <<<"$S")" '  wall 1: "Trim" has no price
+  wall 2: "Trim" has no price' "a line a wall:"
+S="$("$P" set "$J" walls allowance 24 2>&1)" && R=taken || R=refused; is c13 "$R" refused "walls allowance 24:"
+has c13 "$S" "an allowance is put on one wall at a time"
+has c13 "$S" "$J $W1 allowance 24 --status Known --source"
+S="$("$P" set "$J" walls carry 2>&1)" && R=taken || R=refused; is c13 "$R" refused "walls carry, with nothing after it:"
+is c13 "$S" "buildos: carry takes lines or allowance after it: what carries walls in the price" "it says:"
+cmp -s "$J" "$T/c13.was" && check c13 yes "no wall was changed" || check c13 no "a wall was changed"
+
+echo "== c14. An allowance with no figure is left out"
+begin c14
+ring() { first "$("$P" wall "$J" "$LEVEL" "$TYPE" --points "$1,0 $(($1 + 20)),0 $(($1 + 20)),10 $1,10" --closed --height "9 ft" "${K[@]}")"; }
+W1="$(ring 0)"; ring 30 >/dev/null
+for r in "Den 5,5" "Study 35,5"; do R="$(first "$("$P" room "$J" "$LEVEL" "${r% *}" --at "${r#* }" "${K[@]}")")"; "$P" set "$J" "$R" allowance 10 "${K[@]}" >/dev/null; done
+costs c14 '$3,705.00' "both rooms with their floor areas"
+"$P" mark "$J" "$W1" demolish "${K[@]}" >/dev/null
+costs c14 '~$1,852.50' "with a wall round Den to come down" '~$2,241.53'
+has c14 "$EST" "1 thing priced by an allowance and no cost line"
+has c14 "$EST" "it leaves out 1 allowance, named below"
+has c14 "$EST" "taken on it: 1 allowance"
+has c14 "$EST" "? Den's allowance: no walls close round it, so it has no floor area"
+"$P" export pm "$J" "$T/c14.csv" >/dev/null; "$P" export estimate "$J" "$T/c14.xlsx" >/dev/null
+BOOK="$(python3 -c 'import html,sys,zipfile
+z=zipfile.ZipFile(sys.argv[1]); print(html.unescape("\n".join(z.read(n).decode() for n in z.namelist() if n.endswith(".xml"))))' "$T/c14.xlsx")"
+has c14 "$BOOK" "taken on it: 1 allowance"
+for no in "room-0" "floor_area" "2 things" "2 allowances"; do hasnt c14 "$EST$(cat "$T/c14.csv")$BOOK" "$no"; done
+S="$("$P" proposal "$J" 2>/dev/null)"; has c14 "$S" "It leaves out 1 allowance with no price yet: Den"
 
 echo
 if [ "$FAILS" -gt 0 ]; then echo "FAIL: $FAILS of the checks above"; exit 1; fi

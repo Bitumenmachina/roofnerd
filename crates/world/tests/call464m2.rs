@@ -60,11 +60,11 @@ fn a_kind_at_once_is_each_thing_one_at_a_time() {
     one.derive();
     let done = view::carry_kind(&mut job, Kind::Wall, Carry::Lines).unwrap();
     assert_eq!(done.changed, all[..2]);
-    assert_eq!(done.said(), "2 walls now carried by their lines; 2 left as they were: 1 with no line on, 1 with no allowance");
+    assert_eq!(done.said(), "2 walls now carried by their lines; 2 left as they were: wall 3 has no line that is on, 1 with no allowance");
     assert!(file::save(&mut job) == file::save(&mut one), "the saved job is not the same byte for byte");
     assert_eq!(cost(&mut job), Some(3420.0), "1,440 + 540 + 1,350 + 90");
     let again = view::carry_kind(&mut job, Kind::Wall, Carry::Lines).unwrap();
-    assert_eq!(again.said(), "no wall changed; 4 left as they were: 2 already so, 1 with no line on, 1 with no allowance");
+    assert_eq!(again.said(), "no wall changed; 4 left as they were: 2 already so, wall 3 has no line that is on, 1 with no allowance");
     let back = view::carry_kind(&mut job, Kind::Wall, Carry::Allowance).unwrap();
     assert_eq!(back.said(), "2 walls now carried by their allowances; 2 left as they were: 1 already so, 1 with no allowance");
     assert!(file::save(&mut job) == was, "back at the allowances the job is not as it was");
@@ -77,8 +77,8 @@ fn a_kind_is_all_or_none() {
     line(&mut job, &all[2], "Stucco", None, Some("11"));
     let was = file::save(&mut job);
     let why = view::carry_kind(&mut job, Kind::Wall, Carry::Lines).unwrap_err();
-    assert!(why.starts_with("no wall changed. wall 2's lines cannot carry it yet"), "{why}");
-    assert!(why.contains("\"Trim\" has no figure") && why.contains("wall 3's lines") && why.contains("\"Stucco\" has no cost type"), "{why}");
+    assert!(why.starts_with("no wall changed: the lines of 2 walls cannot carry them yet"), "{why}");
+    assert!(why.contains("wall 2: \"Trim\" has no price") && why.contains("wall 3: \"Stucco\" has no cost type"), "{why}");
     assert!(file::save(&mut job) == was, "a refusal changed the job");
     // A kind that takes no allowance, and one the job has none of.
     let why = view::carry_kind(&mut job, Kind::Door, Carry::Lines).unwrap_err();
@@ -112,9 +112,9 @@ fn a_difference_not_worked_is_counted_and_never_added() {
     view::carry_kind(&mut job, Kind::Wall, Carry::Lines).unwrap();
     // One line to price: its $540.00 so far and its $1,800.00 are in neither figure.
     line(&mut job, &all[1], "Trim", Some(Class::Material), None);
-    assert_eq!(in_all(&mut job).as_deref(), Some("carried by lines, in all: allowance $4,320.00, in no total; lines $1,440.00; $2,880.00 under; 1 not worked: no price on a line"));
+    assert_eq!(in_all(&mut job).as_deref(), Some("carried by lines, in all: allowance $4,320.00, in no total; lines $1,440.00; $2,880.00 under; 1 not counted: wall 2 has a line with no price"));
     // An allowance of no figure as well: nothing is left to add, and no $0.00 is said.
     job.set(&all[0], "allowance", None, Status::Unknown, "made-up").unwrap();
     job.derive();
-    assert_eq!(in_all(&mut job).as_deref(), Some("carried by lines, in all: 2 not worked: 1 with no figure for the allowance, 1 with no price on a line"));
+    assert_eq!(in_all(&mut job).as_deref(), Some("carried by lines, in all: 2 not counted: wall 1 has no figure for its allowance, wall 2 has a line with no price"));
 }

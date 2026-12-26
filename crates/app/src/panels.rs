@@ -2482,6 +2482,7 @@ fn entry_words(doc: &Doc, snap: &Snapshot, field: Entry) -> (String, &'static st
                 };
                 format!("Measured on site, to its {to}")
             }
+            Some((_, what, _)) if what == "size" && snap.selected.as_ref().is_some_and(|s| s.kind.is_segment()) => format!("Size of {name}"),
             Some((_, _, true)) => "Measured on site".to_string(),
             Some((_, _, false)) => "Checked on site".to_string(),
             None => "Measured on site".to_string(),
@@ -2515,6 +2516,8 @@ fn entry_words(doc: &Doc, snap: &Snapshot, field: Entry) -> (String, &'static st
         Entry::Profit => "A percentage of cost and overhead, like 8",
         Entry::Measure => match &doc.measuring {
             Some((_, what, true)) if what.starts_with("height above its level") && snap.selected.as_ref().is_some_and(|s| s.kind.is_segment()) => "Like bottom 7' 10 3/4\", or same",
+            Some((_, what, _)) if what == "size" && snap.selected.as_ref().is_some_and(|s| s.kind == Kind::Duct) => "Like 8 in round, or 16 x 8 in",
+            Some((_, what, _)) if what == "size" && snap.selected.as_ref().is_some_and(|s| s.kind.is_segment()) => "Like 3/4 in",
             Some((_, _, true)) => "As the tape or laser reads, or same",
             _ => "Type same if it is as drawn",
         },
@@ -4604,6 +4607,17 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
         }
         if own.iter().any(|r| !r.derived && !behind(&r)) {
             heading(p, fonts, "As drawn");
+            // A duct's, a pipe's or a conduit's size, and a click on it to type another (contract 496T).
+            if let Some((size, status, source)) = buildos_world::editing::run_size_now(&doc.job, &el.path) {
+                let path = el.path.clone();
+                on_click(&mut property(p, fonts, "Size", size, status, &source, "", "Change"), move |doc| {
+                    doc.open(Entry::Measure, "");
+                    doc.measuring = Some((path.clone(), "size".to_string(), true));
+                });
+                if matches!(doc.entry, Some((Entry::Measure, _))) && doc.measuring.as_ref().is_some_and(|m| m.0 == el.path && m.1 == "size") {
+                    entry_box(p, fonts, doc, snap);
+                }
+            }
             for row in own.iter().filter(|r| !r.derived && !behind(r)) {
                 // A value a measurement can be put on says so, and a click on it asks for
                 // what was read: a length is measured, anything else is checked.

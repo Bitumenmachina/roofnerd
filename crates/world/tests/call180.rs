@@ -125,7 +125,7 @@ fn what_does_not_go_with_the_wall_is_said_by_name() {
 }
 
 /// `check` says what is drawn out of reach of the walls under it: a wall moved alone leaves the floor and
-/// the roof short of it; a roof drawn 6 ft out reaches past the wall by 6 ft. And a box drawn true says nothing.
+/// the roof short of it; a roof drawn 6 ft out from the wall's line reaches past its outside face by 5 ft 9 in (call 499). And a box drawn true says nothing.
 #[test]
 fn check_says_a_roof_or_floor_that_no_longer_reaches_the_walls_or_reaches_past_them() {
     let mut b = boxed(0.5, 1.0);
@@ -139,7 +139,7 @@ fn check_says_a_roof_or_floor_that_no_longer_reaches_the_walls_or_reaches_past_t
     assert!(said.iter().any(|s| s.contains("wall 2") && s.contains("3 ft outside R")), "{said:#?}");
     let mut c = boxed(0.5, 6.0);
     let said: Vec<String> = building::reach_cautions(&mut c.job).into_iter().map(|c| c.1).collect();
-    assert!(said.iter().any(|s| s.contains("R reaches 6 ft past")), "{said:#?}");
+    assert!(said.iter().any(|s| s.contains("R reaches 5 ft 9 in past")), "{said:#?}");
 }
 
 /// B2. A follower that turns can run through a wall it does not meet. 24 by 16 with a partition on x = 18:

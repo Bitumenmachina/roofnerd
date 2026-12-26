@@ -137,7 +137,7 @@ fn y13_a_row_sold_whole_is_the_whole_number_to_buy_and_says_what_it_was_rounded_
     assert_eq!(qun(&sheet, "Vapor barrier"), three("1", "roll", "0.381 roll worked out"));
     assert_eq!(qun(&sheet, "Paint"), three("33", "gal", "32.2692 gal worked out"));
     // A unit of measure is left as worked out; a total whole already is not touched and gets no note.
-    assert_eq!(qun(&sheet, "Header"), three("198.36", "LF", "size not said, 8 ft; 52 pieces"));
+    assert_eq!(qun(&sheet, "Header"), three("198.36", "LF", "size not said, 8 ft; 52 cuts from 8 ft, the longest 5'-3\""));
     // Ready-mix by the whole yard since contract 411D (call 423 point 3).
     assert_eq!(qun(&sheet, "Concrete"), three("25", "CY", "includes 5 % waste; 24.6816 CY worked out"));
     assert_eq!(qun(&sheet, "Stud, 2x6"), three("10", "EA", "8'-0\" wall; includes 10 % waste"));
@@ -278,8 +278,8 @@ fn y18_a_row_quotes_the_lines_that_have_a_quantity_and_names_the_rest() {
     // the inside faces). The south wall 324.99 x 1.10 / 32 = 11.1715.
     assert_eq!(qun(&sheet, "Gypsum board"), three("196", "sheet", &format!("4x8, thickness not said; {left}; includes 11.1715 sheet on work existing to remain, 9.3242 sheet on work to demolish; includes 10 % waste; 195.6322 sheet worked out")));
     assert_eq!(qun(&sheet, "Paint"), three("29", "gal", &format!("{left}; includes 1.625 gal on work existing to remain, 1.3563 gal on work to demolish; 28.4559 gal worked out")));
-    assert_eq!(qun(&sheet, "Hardwood flooring"), three("1219.292", "SF", &format!("{left}; includes 5 % waste")));
-    assert_eq!(qun(&sheet, "Base and trim"), three("342.675", "LF", &format!("{left}; bath: less 6.3 ft behind 2 things set against the walls")));
+    assert_eq!(qun(&sheet, "Hardwood flooring"), three("1219.29", "SF", &format!("{left}; includes 5 % waste")));
+    assert_eq!(qun(&sheet, "Base and trim"), three("342.68", "LF", left));
     // How sure is the counted lines', and never Known where a line is left out (call 419 point 1): the board's and the
     // paint's lines are Assumed (the board's row Unknown since contract 469Y, its thickness not said); the floor's and the base's are Known, and their rows read Assumed. The hardwood is the
     // five rooms' 1161.2305 SF and the 5 % of waste contract 410C set: 1219.292.

@@ -82,13 +82,14 @@ fn prices_by_size_are_carried_at_their_average_by_the_jobs_quantities() {
     let mut s = sheet(&mut job);
     studs(&mut s, &[(EIGHT, "6.85"), (NINE, "7.60"), (TEN, "8.45")]);
     let b = bring(&mut job, &s, None);
-    // 10 x 6.85 + 195 x 7.60 + 184 x 8.45 = 68.50 + 1,482.00 + 1,554.80 = 3,105.30; over 389 studs $7.98.
-    assert_eq!(b.done, ["Stud, 2x6: 3 prices by size; $7.98/EA carried"]);
+    // 10 x 6.85 + 195 x 7.60 + 184 x 8.45 = 68.50 + 1,482.00 + 1,554.80 = 3,105.30; over 389 studs $7.9828.
+    assert_eq!(b.done, ["Stud, 2x6: 3 prices by size; $7.9828/EA carried"]);
     assert!(b.not_used.is_empty() && b.held.is_empty() && b.same == 0, "{b:?}");
-    let source = "made-up quote: 8'-0\" wall $6.85, 9'-0\" wall $7.60, 10'-0\" wall $8.45; carried by quantity";
-    assert_eq!(supply(&mut job, STUD).price, Val { value: Some(7.98), unit: "$/EA".into(), status: Status::Assumed, source: source.into() });
-    // 389 x ($7.98 - $6.85) = $439.57.
-    assert!(near(material(&mut job) - before, 439.57), "{}", material(&mut job) - before);
+    let source = "made-up quote: 8'-0\" wall $6.85, 9'-0\" wall $7.60, 10'-0\" wall $8.45; the average of 3 sizes, carried by quantity";
+    assert_eq!(supply(&mut job, STUD).price, Val { value: Some(7.9828), unit: "$/EA".into(), status: Status::Assumed, source: source.into() });
+    // Ten lines, of 57, 39, 50, 38, 10, 58, 39, 50, 38 and 10 studs, each to the cent: $3,105.32, 2 cents over the yard's rows, for the
+    // price has four places; less 389 x 6.85 = $2,664.65, $440.67.
+    assert!(near(material(&mut job) - before, 440.67), "{}", material(&mut job) - before);
     // The same sheet twice: nothing new.
     let again = bring(&mut job, &s, None);
     assert!(again.done.is_empty() && again.same == 1, "{again:?}");
@@ -101,10 +102,10 @@ fn a_named_yards_average_is_its_quote_and_its_source_names_the_yard() {
     let mut s = sheet(&mut job);
     studs(&mut s, &[(EIGHT, "6.85"), (NINE, "7.60"), (TEN, "8.45")]);
     let b = bring(&mut job, &s, Some(YARD));
-    assert_eq!(b.done, [format!("Stud, 2x6 from {YARD}: 3 prices by size; $7.98/EA carried")]);
+    assert_eq!(b.done, [format!("Stud, 2x6 from {YARD}: 3 prices by size; $7.9828/EA carried")]);
     let held = supply(&mut job, STUD);
-    assert_eq!(held.quotes[YARD].value, Some(7.98));
-    assert_eq!(held.quotes[YARD].source, format!("{YARD}: 8'-0\" wall $6.85, 9'-0\" wall $7.60, 10'-0\" wall $8.45; carried by quantity; made-up quote"));
+    assert_eq!(held.quotes[YARD].value, Some(7.9828));
+    assert_eq!(held.quotes[YARD].source, format!("{YARD}: 8'-0\" wall $6.85, 9'-0\" wall $7.60, 10'-0\" wall $8.45; the average of 3 sizes, carried by quantity; made-up quote"));
     // The estimator's price stands.
     assert_eq!(held.price.value, Some(6.85));
     assert!(near(material(&mut job), before));
@@ -117,8 +118,8 @@ fn a_material_with_no_price_takes_the_yards_average_and_names_the_yard_once() {
     let mut s = sheet(&mut job);
     studs(&mut s, &[(EIGHT, "6.85"), (NINE, "7.60"), (TEN, "8.45")]);
     let b = bring(&mut job, &s, Some(YARD));
-    assert_eq!(b.done, [format!("Stud, 2x6 from {YARD}: 3 prices by size; $7.98/EA carried; the job had no price for it and takes {YARD}'s")]);
-    assert_eq!(supply(&mut job, STUD).price.source, format!("{YARD}'s price list: 8'-0\" wall $6.85, 9'-0\" wall $7.60, 10'-0\" wall $8.45; carried by quantity; made-up quote"));
+    assert_eq!(b.done, [format!("Stud, 2x6 from {YARD}: 3 prices by size; $7.9828/EA carried; the job had no price for it and takes {YARD}'s")]);
+    assert_eq!(supply(&mut job, STUD).price.source, format!("{YARD}'s price list: 8'-0\" wall $6.85, 9'-0\" wall $7.60, 10'-0\" wall $8.45; the average of 3 sizes, carried by quantity; made-up quote"));
 }
 
 #[test]
@@ -141,11 +142,11 @@ fn a_far_average_is_held_and_says_it_is_one() {
     let mut job = house();
     let mut s = sheet(&mut job);
     // Each row's total typed for its price: 10 x 68.50 + 195 x 1,335.75 + 184 x 1,260.40 = 685.00 + 260,471.25 + 231,913.60 =
-    // 493,069.85; over 389 studs $1,267.53, which is 185 times $6.85.
+    // 493,069.85; over 389 studs $1,267.5317, which is 185 times $6.85.
     studs(&mut s, &[(EIGHT, "68.50"), (NINE, "1335.75"), (TEN, "1260.40")]);
     let b = bring(&mut job, &s, None);
     assert!(b.done.is_empty(), "{b:?}");
-    assert_eq!(b.held, ["Stud, 2x6: $1,267.53/EA is 185 times the job's $6.85/EA; 3 prices by size, carried by quantity"]);
+    assert_eq!(b.held, ["Stud, 2x6: $1,267.5317/EA is 185 times the job's $6.85/EA; 3 prices by size, carried by quantity"]);
     assert_eq!(supply(&mut job, STUD).price.value, Some(6.85));
 }
 
@@ -159,7 +160,7 @@ fn a_size_left_blank_leaves_the_material_unpriced_and_is_named() {
         typed(&mut s, "Wall sheathing", "", 5, "22.00");
         let b = bring(&mut job, &s, None);
         assert_eq!(b.done, ["Wall sheathing: $21.40/sheet becomes $22.00/sheet"]);
-        assert_eq!(refused(&b), ["Stud, 2x6: 9'-0\" wall not quoted; not priced from this sheet"]);
+        assert_eq!(refused(&b), ["Stud, 2x6: 9'-0\" wall not quoted: nothing is set for it"]);
         assert_eq!(supply(&mut job, STUD).price.value, Some(6.85));
     }
     // Two of them, and the row of one taken off the sheet altogether.
@@ -167,7 +168,7 @@ fn a_size_left_blank_leaves_the_material_unpriced_and_is_named() {
     let mut s = sheet(&mut job);
     studs(&mut s, &[(EIGHT, "6.85")]);
     s.retain(|r| !(r[0] == STUD && r[4].starts_with(TEN)));
-    assert_eq!(refused(&bring(&mut job, &s, None)), ["Stud, 2x6: 9'-0\" wall and 10'-0\" wall not quoted; not priced from this sheet"]);
+    assert_eq!(refused(&bring(&mut job, &s, None)), ["Stud, 2x6: 9'-0\" wall and 10'-0\" wall not quoted: nothing is set for it"]);
 }
 
 #[test]
@@ -179,7 +180,7 @@ fn a_price_that_cannot_be_read_is_not_averaged_round() {
         let b = bring(&mut job, &s, None);
         let r = refused(&b);
         assert!(b.done.is_empty() && r.len() == 2, "{bad}: {b:?}");
-        assert!(r.contains(&"Stud, 2x6: 10'-0\" wall not read; not priced from this sheet") && r.iter().any(|x| x.contains(why)), "{bad}: {r:?}");
+        assert!(r.contains(&"Stud, 2x6: 10'-0\" wall not read: nothing is set for it") && r.iter().any(|x| x.contains(why)), "{bad}: {r:?}");
         assert_eq!(supply(&mut job, STUD).price.value, Some(6.85), "{bad}");
     }
     // The same slip on every size is said once.
@@ -196,7 +197,7 @@ fn a_price_that_cannot_be_read_is_not_averaged_round() {
     s.insert(12, twice);
     let b = bring(&mut job, &s, None);
     assert!(b.done.is_empty(), "{b:?}");
-    assert_eq!(refused(&b), ["Stud, 2x6, 9'-0\" wall: this list gives that size two prices; neither was used", "Stud, 2x6: 9'-0\" wall not read; not priced from this sheet"]);
+    assert_eq!(refused(&b), ["Stud, 2x6, 9'-0\" wall: this list gives that size two prices; neither was used", "Stud, 2x6: 9'-0\" wall not read: nothing is set for it"]);
 }
 
 #[test]
@@ -205,12 +206,12 @@ fn prices_by_another_unit_of_the_same_measure_are_carried_in_the_jobs() {
     let mut s = sheet(&mut job);
     // By the thousand: $6,850/M is $6.85 each.
     studs(&mut s, &[(EIGHT, "6850/M"), (NINE, "7.60"), (TEN, "8.45")]);
-    assert_eq!(bring(&mut job, &s, None).done, ["Stud, 2x6: 3 prices by size; $7.98/EA carried"]);
+    assert_eq!(bring(&mut job, &s, None).done, ["Stud, 2x6: 3 prices by size; $7.9828/EA carried"]);
     // The heading says each: the average is not read by another heading's unit.
     let mut job = house();
     let h = s.iter().position(|r| r[0] == "What to quote").unwrap();
     s[h][5] = "Price/EA".into();
-    assert_eq!(bring(&mut job, &s, None).done, ["Stud, 2x6: 3 prices by size; $7.98/EA carried"]);
+    assert_eq!(bring(&mut job, &s, None).done, ["Stud, 2x6: 3 prices by size; $7.9828/EA carried"]);
 }
 
 #[test]
@@ -224,7 +225,7 @@ fn a_size_the_job_no_longer_has_says_so_by_its_size() {
     s.insert(9, gone);
     let b = bring(&mut job, &s, None);
     assert_eq!(refused(&b), ["Stud, 2x6, 12'-0\" wall: the job has none of that size"]);
-    assert_eq!(b.done, ["Stud, 2x6: 3 prices by size; $7.98/EA carried"]);
+    assert_eq!(b.done, ["Stud, 2x6: 3 prices by size; $7.9828/EA carried"]);
     // Of a material of one size, too.
     let mut job = house();
     let mut s = sheet(&mut job);
@@ -256,7 +257,7 @@ fn a_quantity_the_yard_changed_is_said_by_its_size() {
     let mut s = sheet(&mut job);
     studs(&mut s, &[(EIGHT, "6.85"), (NINE, "7.60"), (TEN, "8.45")]);
     typed(&mut s, STUD, EIGHT, 1, "12000");
-    assert_eq!(bring(&mut job, &s, None).done, ["Stud, 2x6: 3 prices by size; $7.98/EA carried"]);
+    assert_eq!(bring(&mut job, &s, None).done, ["Stud, 2x6: 3 prices by size; $7.9828/EA carried"]);
     // A window at one price on every size.
     let mut job = house();
     let mut s = sheet(&mut job);
@@ -348,4 +349,146 @@ fn the_old_words_of_a_windows_size_find_its_rows() {
     typed(&mut s, "Window unit", "3' 0\" × 4' 0\"", 4, "9' 0\" × 4' 0\"");
     let b = bring(&mut house(), &s, None);
     assert_eq!(refused(&b), ["Window unit, 9' 0\" × 4' 0\": the job has none of that size"]);
+}
+
+// ---- What two judges found on the yard's sheet (judgment-four-1226 piece 4, judgment-parties-1226 7, 9 and 13) ----
+
+/// The rows of a thing, its Note beside how sure it reads.
+fn rows_of<'a>(s: &'a [Vec<String>], name: &str) -> Vec<(&'a str, &'a str)> {
+    s.iter().filter(|r| r.len() > 4 && r[0] == name).map(|r| (r[3].as_str(), r[4].as_str())).collect()
+}
+
+/// 4.1: ten 8 ft studs priced were 389 studs priced, "nothing is set for them" and an earlier price the yard never gave.
+#[test]
+fn a_price_on_one_size_is_not_put_on_the_others() {
+    let mut job = house();
+    let before = material(&mut job);
+    let mut s = sheet(&mut job);
+    studs(&mut s, &[(EIGHT, "9")]);
+    let b = bring(&mut job, &s, Some("North Yard"));
+    assert!(b.done.is_empty(), "{:?}", b.done);
+    assert_eq!(refused(&b), ["Stud, 2x6: 9'-0\" wall and 10'-0\" wall not quoted: nothing is set for it; North Yard's 8'-0\" wall $9.00 is kept as its quote"]);
+    assert!(!b.notes.iter().any(|n| n.contains("earlier price")), "{:?}", b.notes);
+    assert_eq!(material(&mut job), before);
+    // What it did price is kept with no one price, so nothing is worked at it; and it stays in the saved job.
+    let mut job = buildos_world::file::load(&buildos_world::file::save(&mut job)).unwrap().0;
+    let quote = supply(&mut job, STUD).quotes["North Yard"].clone();
+    assert_eq!((quote.value, quote.status), (None, Status::Unknown));
+    assert_eq!(quote.source, "North Yard: 8'-0\" wall $9.00; 9'-0\" wall and 10'-0\" wall not quoted; made-up quote");
+    // The rest quoted, it is that yard's price; and a part of a sheet after that does not take the whole one's place.
+    studs(&mut s, &[(EIGHT, "6.85"), (NINE, "7.60"), (TEN, "8.45")]);
+    assert_eq!(bring(&mut job, &s, Some("North Yard")).done.len(), 1);
+    studs(&mut s, &[(EIGHT, "9"), (NINE, ""), (TEN, "")]);
+    let b = bring(&mut job, &s, Some("North Yard"));
+    assert_eq!(refused(&b), ["Stud, 2x6: 9'-0\" wall and 10'-0\" wall not quoted: nothing is set for it"]);
+    assert_eq!(supply(&mut job, STUD).quotes["North Yard"].value, Some(7.9828));
+}
+
+/// The lead's ruling on 469Y2: a size at more than three times another's is carried as typed, and asked about in one line.
+#[test]
+fn a_size_at_over_three_times_anothers_is_carried_and_asked_about() {
+    let mut job = house();
+    let mut s = sheet(&mut job);
+    // The ten 8 ft studs' total typed for their price: 685.00 + 1,482.00 + 1,554.80 = 3,721.80; over 389 studs $9.5676.
+    studs(&mut s, &[(EIGHT, "68.50"), (NINE, "7.60"), (TEN, "8.45")]);
+    let b = bring(&mut job, &s, None);
+    assert!(b.held.is_empty() && b.not_used.is_empty(), "{b:?}");
+    assert_eq!(b.done, ["Stud, 2x6: 3 prices by size; $9.5676/EA carried"]);
+    let row = s.iter().position(|r| r.len() > 4 && r[0] == STUD).unwrap() + 1;
+    let asked: Vec<&String> = b.notes.iter().filter(|n| n.contains("total typed")).collect();
+    assert_eq!(asked, [&format!("row {row}: Stud, 2x6, 8'-0\" wall at $68.50/EA is over 3 times 9'-0\" wall at $7.60/EA: was a row's total typed?")]);
+    // Three times is not over it.
+    studs(&mut s, &[(EIGHT, "22.80")]);
+    assert!(!bring(&mut house(), &s, None).notes.iter().any(|n| n.contains("total typed")));
+}
+
+/// 4.6: a counter's quantity, to two places at most, with the estimate's own as it was; a sheet sent with four places is not
+/// a sheet the yard changed.
+#[test]
+fn a_quantity_is_written_as_a_counter_writes_it() {
+    let mut job = house();
+    let mut s = sheet(&mut job);
+    let head = s.iter().position(|r| r[0] == "What to quote").unwrap();
+    let of = |s: &[Vec<String>], name: &str| s.iter().find(|r| r[0] == name).unwrap()[1].clone();
+    assert_eq!(["Hardwood flooring", "Board screws", "Bar, #4", "Lap siding"].map(|n| of(&s, n)), ["2053.69", "17.43", "510.35", "2085.04"]);
+    for r in s[head + 1..].iter().filter(|r| r.len() > 4 && r[1].parse::<f64>().is_ok()) {
+        assert!(r[1].split_once('.').is_none_or(|(_, places)| places.len() <= 2 && !buildos_world::export::sold_whole(&r[2])), "{r:?}");
+    }
+    // The lines have their own figures still, and each row is within half a hundredth of its lines.
+    let est = view::estimate(&mut job);
+    let floor: f64 = est.lines.iter().filter(|l| l.material.as_deref() == Some("Hardwood flooring")).filter_map(|l| l.priced.value).sum();
+    assert!((floor - 2053.6852).abs() < 1e-3 && (floor - 2053.69).abs() <= 0.005, "{floor}");
+    typed(&mut s, "Hardwood flooring", "", 5, "7.95");
+    typed(&mut s, "Hardwood flooring", "", 1, "2053.6852");
+    assert!(of_quantity(&bring(&mut job, &s, None)).is_empty());
+    typed(&mut s, "Hardwood flooring", "", 5, "7.96");
+    typed(&mut s, "Hardwood flooring", "", 1, "2053.7");
+    assert_eq!(of_quantity(&bring(&mut job, &s, None)), ["Hardwood flooring: the sheet says 2053.7 SF; the job has 2053.69 SF: the quantity is the job's; the price is taken"]);
+}
+
+/// 4.3: 26 openings, two plies each, are 52 cuts of 3 ft to 5'-3" out of 8 ft sticks; 52 pieces at 8 ft would be 416 LF.
+#[test]
+fn a_header_says_its_cuts_and_not_so_many_sticks() {
+    let mut job = house();
+    let s = sheet(&mut job);
+    assert_eq!(rows_of(&s, "Header"), [("Unknown", "size not said, 8 ft; 52 cuts from 8 ft, the longest 5'-3\"")]);
+    // One ridge board of 12 ft is one 12 ft stick; a hip of 22'-6" is asked of the yard.
+    assert_eq!(rows_of(&s, "Ridge board, 2x10"), [("Known", "12 ft; 1 piece")]);
+    assert_eq!(rows_of(&s, "Hip rafter, 2x10"), [("Known", "over 20 ft: ask the yard; 4 pieces; longest 22'-6\"")]);
+}
+
+/// 4.5: what is to verify, or has no hand said, is not Known; what has nothing to verify stays as it was.
+#[test]
+fn a_row_with_something_to_verify_does_not_read_known() {
+    let mut job = house();
+    let s = sheet(&mut job);
+    let asks = |note: &str| note.contains("to verify on site") || note.contains("hand not said");
+    let of: Vec<&Vec<String>> = s.iter().filter(|r| r.len() > 4 && asks(&r[4])).collect();
+    assert_eq!(of.len(), 5, "{of:?}");
+    assert!(of.iter().all(|r| r[3] == "Assumed"), "{of:?}");
+    assert!(rows_of(&s, "Window unit").iter().all(|r| r.0 == "Known"));
+}
+
+/// Parties 13: the builder's working notes stay with the builder; the size, the waste and what was rounded go.
+#[test]
+fn the_builders_working_notes_are_not_on_the_yards_sheet() {
+    let mut job = house();
+    let on: Vec<String> = view::estimate(&mut job).lines.iter().map(|l| l.quantity.note.clone()).filter(|n| !n.is_empty()).collect();
+    assert!(on.iter().any(|n| n.contains("say which way")) && on.iter().any(|n| n.contains("set against the walls")), "the estimate has them still");
+    let s = sheet(&mut job);
+    for r in s.iter().filter(|r| r.len() > 4) {
+        assert!(!["say which way", "less 6.3 ft", "a count is whole", "not in this count", "left out"].iter().any(|w| r[4].contains(w)), "{r:?}");
+    }
+    assert_eq!(rows_of(&s, "Base and trim"), [("Known", "")]);
+    assert_eq!(rows_of(&s, "Joist, 2x10"), [("Assumed", "over 20 ft: ask the yard; longest 28'-0\"")]);
+    assert_eq!(rows_of(&s, "Concrete, 4 in slab"), [("Assumed", "includes 5 % waste; 14.5185 CY worked out")]);
+}
+
+/// Parties 7: 4 x 1,200 + 4 x 1,000 + 4 x 800 + 2 x 900 + 2 x 850 + 1,150 = 16,650 over 17 windows is $979.4118, beside the
+/// builder's $1,080.00.
+#[test]
+fn a_yards_window_prices_are_kept_as_its_quote_where_the_lines_have_a_price() {
+    let mut job = house();
+    let before = material(&mut job);
+    let mut s = sheet(&mut job);
+    for (size, x) in [("5'-0\" x 5'-0\"", "1200"), ("4'-0\" x 5'-0\"", "1000"), ("3'-0\" x 4'-0\"", "800"), ("4'-0\" x 4'-0\"", "900"), ("4'-0\" x 3'-6\"", "850"), ("5'-0\" x 4'-6\"", "1150")] {
+        typed(&mut s, "Window unit", size, 5, x);
+    }
+    let b = bring(&mut job, &s, Some(YARD));
+    assert!(b.not_used.is_empty() && b.held.is_empty(), "{b:?}");
+    assert_eq!(b.done, ["Window unit from Tinners Yard (made up): 6 prices by size; $979.4118/EA carried"]);
+    let held = supply(&mut job, "Window unit");
+    assert_eq!((held.price.value, held.quotes[YARD].value, held.quotes[YARD].status), (Some(1080.0), Some(979.4118), Status::Assumed));
+    assert!(held.quotes[YARD].source.contains("4'-0\" x 5'-0\" $1,000.00"), "{}", held.quotes[YARD].source);
+    assert_eq!(material(&mut job), before);
+    // The same sheet in its old words is the same quote.
+    let b = bring(&mut job, &as_before(s.clone()), Some(YARD));
+    assert!(b.done.is_empty() && b.not_used.is_empty() && b.same == 1, "{b:?}");
+    // One size alone is not a price for the rest: it is said, and no quote is kept.
+    let mut one = sheet(&mut house());
+    typed(&mut one, "Window unit", "4'-0\" x 5'-0\"", 5, "1000");
+    let mut job = house();
+    let b = bring(&mut job, &one, Some(YARD));
+    assert_eq!(refused(&b), ["Window unit: 5'-0\" x 5'-0\", 3'-0\" x 4'-0\", 4'-0\" x 4'-0\", 4'-0\" x 3'-6\" and 5'-0\" x 4'-6\" not quoted: nothing is set for it; Tinners Yard (made up)'s 4'-0\" x 5'-0\" $1,000.00 is kept as its quote"]);
+    assert_eq!(supply(&mut job, "Window unit").quotes[YARD].value, None);
 }

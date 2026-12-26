@@ -2407,6 +2407,19 @@ pub fn measured(doc: &mut Doc, text: &str) {
         doc.touch();
         return;
     }
+    // A run's size, typed on its panel (contract 496T): the model's own change, Assumed, as every size typed in the window is.
+    if what == "size" && doc.job.kind(&path).is_some_and(|k| k.is_segment()) {
+        match ed::run_size(&mut doc.job, &path, text.trim(), how(SOURCE)) {
+            Ok(done) => {
+                doc.edit("changed a run's size");
+                // A fitting it no longer fits has to be seen.
+                doc.say(if done.misfit { Tone::Warned } else { Tone::Done }, done.said.iter().map(|s| theme::capital(s)).collect::<Vec<_>>().join("\n"));
+            }
+            Err(why) => cant(doc, "use that size", why),
+        }
+        doc.redraw();
+        return;
+    }
     // An item's size (call 197, points 8 and 9): typed, it is the item changed and is Assumed; typed the same again it
     // is checked. The model's own measurement does both of its steps; what the window adds is the words and the
     // certainty, and nothing is worked out here.
@@ -2740,29 +2753,20 @@ pub fn select_all_on_level(doc: &mut Doc, path: &str, kind: Kind) {
     doc.touch();
 }
 
-/// One thing taken out of the job: what went, and what the model has to say besides (call 484). A piece a fitting's cut had
-/// made, joined back into its run, did not go and took no money with it: it is not in what went, and `before`, the estimate
-/// what went is told from, no longer has it. Last, whether a run it had cut was left in two pieces.
-fn take_out(doc: &mut Doc, path: &str, before: &mut buildos_world::view::Estimate) -> Result<(Vec<String>, Vec<String>, bool), String> {
-    let fitting = doc.job.kind(path) == Some(Kind::Fitting);
-    let (gone, more) = ed::remove_said(&mut doc.job, path)?;
-    if !fitting {
-        return Ok((gone, more, false));
-    }
-    let joined = |p: &String| p != path && gone.contains(p);
-    before.lines.retain(|l| !joined(&l.path));
-    before.allowance_on.retain(|a| !joined(&a.0));
-    // Each thing said of a fitting's cut is of a pair that was joined or of one that was not.
-    let left = more.len() > gone.len() - 1;
-    Ok((vec![path.to_string()], more, left))
-}
-
 /// Said after a delete: what went, what went out of the price with it, and what the model says besides, a line each. Runs
 /// left in two pieces have to be seen, as money that went does.
 fn deleted_said(doc: &mut Doc, said: String, went: Option<String>, more: &[String], left: bool) {
     let tone = if went.is_some() || left { Tone::Warned } else { Tone::Done };
     let said = went.map_or(said.clone(), |went| format!("{said} {}", theme::capital(&went)));
     doc.say(tone, more.iter().fold(said, |said, m| format!("{said}\n{}.", theme::capital(m))));
+}
+
+/// The things of a list by name, the first five of a long one and how many more.
+fn some_of(names: &[String]) -> String {
+    match names.len() {
+        0..=5 => names.join(", "),
+        n => format!("{} and {} more", names[..5].join(", "), n - 5),
+    }
 }
 
 /// Take what is selected out of the job.
@@ -2775,20 +2779,27 @@ pub fn delete(doc: &mut Doc) {
         // picked along (call 484).
         let mut picked = doc.all_selected();
         picked.sort_by_key(|p| doc.job.kind(p) == Some(Kind::Fitting));
-        for path in picked {
+        let mut picked = picked.into_iter();
+        while let Some(path) = picked.next() {
             if doc.job.find(&path).is_none() {
                 continue;
             }
-            match take_out(doc, &path, &mut before) {
-                Ok((went, said, apart)) => {
-                    gone.extend(went);
-                    more.extend(said);
-                    left |= apart;
+            match ed::take_out(&mut doc.job, &path, &mut before) {
+                Ok(out) => {
+                    gone.extend(out.went);
+                    more.extend(out.said);
+                    left |= out.left;
                 }
                 Err(why) => {
+                    // One refused and the rest are not tried: each is said (contract 496T).
+                    let untried: Vec<String> = picked.by_ref().filter(|p| doc.job.find(p).is_some()).collect();
+                    let untried = (!untried.is_empty()).then(|| format!("Not tried: {}", some_of(&untried)));
                     if gone.is_empty() {
-                        return cant(doc, "delete them", why);
+                        return cant(doc, "delete them", untried.map_or(why.clone(), |u| format!("{why}\n{u}.")));
                     }
+                    more.push(format!("Not deleted: {why}"));
+                    more.extend(untried);
+                    left = true;
                     break;
                 }
             }
@@ -2811,8 +2822,8 @@ pub fn delete(doc: &mut Doc) {
             let traced = buildos_world::plans::traced_over(&mut doc.job, &sel).ok().map(|t| (doc.job.find(&sel).and_then(|e| doc.job.world.get::<buildos_world::Node>(e).map(|n| n.name.clone())).unwrap_or_default(), t.len()));
             // What is priced on it, and on what goes with it, is said as it goes.
             let mut before = buildos_world::view::estimate(&mut doc.job);
-            match take_out(doc, &sel, &mut before) {
-            Ok((gone, more, left)) => {
+            match ed::take_out(&mut doc.job, &sel, &mut before) {
+            Ok(ed::TakenOut { went: gone, said: more, left, .. }) => {
                 let went = buildos_world::view::went_with_said(&before, &mut doc.job);
                 doc.selected = None;
                 doc.hover = None;
@@ -4109,6 +4120,10 @@ mod w452c5_tests {
         assert_eq!((figure(&mut doc, "floor-", "plan_area"), figure(&mut doc, "floor-", "perimeter")), (986.56, 130.33));
     }
 }
+
+#[cfg(test)]
+#[path = "tools_496t.rs"]
+mod w496t_tests;
 
 /// Call 484, contract 484W: a tee taken off with Delete. The figures are those of `demos/teeoffw.md`.
 #[cfg(test)]

@@ -305,6 +305,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             format!("{made}: system {name:?}")
         }
         ("wall", [storey, type_path]) => {
+            let type_path = &ed::type_tag(&mut job, type_path, Kind::Wall)?;
             let (status, source) = how(&status, &source)?;
             let pts = points(&need(flag("--points"), "--points", "\"0,0 20,0 20,10\" (feet)")?)?;
             let (height, top, closed) = (flag("--height"), flag("--top"), flag("--closed").is_some());
@@ -416,6 +417,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             format!("{made}: a pad footing")
         }
         ("door" | "window" | "opening", [wall, type_path]) => {
+            let type_path = &ed::type_tag(&mut job, type_path, kind_of(cmd)?)?;
             let (status, source) = how(&status, &source)?;
             let (offset, at) = (flag("--offset"), flag("--at"));
             let point = at.as_deref().map(points).transpose()?;
@@ -482,6 +484,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             said
         }
         ("run", [storey, what, type_path]) => {
+            let type_path = &ed::type_tag(&mut job, type_path, kind_of(what)?)?;
             let (status, source) = how(&status, &source)?;
             let pts = points(&need(flag("--points"), "--points", "\"2,2 14,2 14,7\" (feet)")?)?;
             // A riser: one piece standing upright at one point, from its height up to --rises-to.
@@ -633,15 +636,10 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         }
         ("remove", [element]) => {
             let mut before = view::estimate(&mut job);
-            let fitting = job.kind(element) == Some(buildos_world::Kind::Fitting);
             // What is set against a wall's faces still stands when the wall goes (call 157).
             let against = ed::set_against_said(&mut job, element);
             let priced = ed::prices_that_go(&mut job, element);
-            let (gone, more) = ed::remove_said(&mut job, element)?;
-            // A piece joined back into its run took no money with it: its lines are the run's (call 484).
-            if fitting {
-                before.lines.retain(|l| l.path == *element || !gone.contains(&l.path));
-            }
+            let ed::TakenOut { gone, said: more, .. } = ed::take_out(&mut job, element, &mut before)?;
             let mut said = match view::went_with_said(&before, &mut job) {
                 Some(went) => format!("removed {}\n  {went}", gone.join(", ")),
                 None => format!("removed {}", gone.join(", ")),
@@ -659,6 +657,10 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 said.push_str(&format!("\n  {priced}"));
             }
             said
+        }
+        ("size", [run, size]) => {
+            let (status, source) = how(&status, &source)?;
+            ed::run_size(&mut job, run, size, ed::Entered { status, source: &source })?.said.join("\n  ")
         }
         ("split", [run]) => {
             let (status, source) = how(&status, &source)?;

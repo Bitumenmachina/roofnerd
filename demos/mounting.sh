@@ -84,5 +84,72 @@ echo "== m8. The sample =="
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
 check m8 "$([ "$SUM" = 4ef18e97639121c1 ] && [ "$(grep -c 'pl::mounting' "$T/h.json")" = 0 ] && echo yes || echo no)" "$SUM (4ef18e97639121c1)"
 
+# A job of its own for each point below (contract 499M), with the starter's items and one level 9 ft high.
+fresh() {
+  J="$T/$1.json"
+  "$P" new "$J" "Mounting heights (not a real job)" >/dev/null; "$P" import items "$J" starter >/dev/null
+  LV="$("$P" storey "$J" Ground --elevation "0 ft" --height "9 ft" --status Known --source "made-up plan" | grep -oE 'level-[0-9]{4}|storey-[0-9]{4}' | head -1)"
+}
+# Bring in a table of these rows; and a row of the job's table as it goes out.
+heights() { rm -rf "$T/in"; mkdir "$T/in"; { echo "Drawn as,Hangs,How sure,Where from"; printf '%s\n' "$@"; } > "$T/in/$TAB"; "$P" import database "$J" "$T/in" 2>&1; }
+out_row() { rm -rf "$T/out"; "$P" export database "$J" "$T/out" >/dev/null 2>&1; grep "^$1," "$T/out/$TAB"; }
+counter() {
+  printf 'Item,Trade,Kind,Drawn as,Width,Depth,Height,How sure,Where from\nCounter receptacle,16 Electrical,fixture,receptacle,2 3/4 in,1/2 in,4 1/2 in,Assumed,a made-up size\n' > "$T/item.csv"
+  "$P" import items "$J" "$T/item.csv" >/dev/null
+}
+
+echo "== n1. A height changed, its source left =="
+fresh n1
+STD="$(grep '^switch,' library/mounting-heights.csv | cut -d, -f4-)"
+heights "switch,top 3 ft 8 in up,Assumed,$STD" >/dev/null
+ROW="$(out_row switch)"; NOW="$(up "$J" "$(put Switch "5,5")")"
+heights 'switch,top 3 ft 8 in up,Known,"our own, made-up"' >/dev/null
+KEPT="$(out_row switch)"
+check n1 "$([ "$(all "$ROW" "switch,top 3 ft 8 in up,Assumed," "typed in the mounting heights table; it was top 4 ft up")" = yes ] && [ "$(all "$NOW" "3.291667 Assumed typed in the mounting heights table")" = yes ] && [ "$KEPT" = 'switch,top 3 ft 8 in up,Known,"our own, made-up"' ] && echo yes || echo no)" "$NOW; then $KEPT (by hand 3.291667)"
+
+echo "== n2. Too tall for its row =="
+fresh n2
+put "Panelboard, 200 A" "5,5" >/dev/null
+SAID="$(heights "panelboard,top 2 ft up,Known,made-up")"
+PLACED="$("$P" place "$J" "$LV" "Panelboard, 200 A" --at "9,5" --status Known --source "walked it")"
+PANEL="$(up "$J" "$(grep -oE '^[a-z]+-[0-9]{4}' <<<"$PLACED")")"
+HEATER="$(up "$J" "$(put "Water heater, 50 gal" "14,5")")"; GIVEN="$(up "$J" "$(put "Water heater, 50 gal" "18,5" --offset "0 ft")")"
+check n2 "$([ "$(has "$SAID" "panelboard: 1 thing in the job is too tall to hang at top 2 ft up")" = yes ] && [ "$(all "$PLACED" "on the floor" "too tall")" = yes ] && [ "$(all "$PANEL" "0.000000 Assumed" "panelboard, top 2 ft up")" = yes ] && [ "$(has "$HEATER" "0.000000 Assumed")" = yes ] && [ "$GIVEN" = "0.000000 Known made-up plan" ] && echo yes || echo no)" "$PANEL; heater: $HEATER; given: $GIVEN"
+
+echo "== n3. A row for an item =="
+fresh n3; counter
+heights "Counter receptacle,center 3 ft 6 in up,Assumed,made-up" >/dev/null
+GOT="$(for i in "Counter receptacle" "Duplex receptacle"; do up "$J" "$(put "$i" "9,5")" | cut -d' ' -f1; done | tr '\n' ' ')"
+SAID="$(heights "hat rack,top 6 ft up,Assumed,made-up")"
+check n3 "$([ "$GOT" = "3.312500 1.312500 " ] && [ "$(all "$SAID" '"hat rack" is not something a thing can be drawn as, nor an item in this job' "Items" "Shapes")" = yes ] && [ "$(has "$SAID" wardrobe)" = no ] && echo yes || echo no)" "$GOT(by hand 3.3125, 1.3125)"
+
+echo "== n4. The trade's writing =="
+fresh n4
+heights "switch,48 in AFF to top,Assumed,made-up" "receptacle,center 18 in,Assumed,made-up" 'thermostat,"60"" to center",Assumed,made-up' >/dev/null
+GOT="$(for i in switch receptacle thermostat; do out_row "$i" | cut -d, -f2; done | tr '\n' ';')"
+SAID="$(heights "switch,48 in AFF,Assumed,made-up")"
+check n4 "$([ "$GOT" = "top 48 in up;center 18 in up;center 60 in up;" ] && [ "$(has "$SAID" 'switch: "48 in AFF" does not say top or center: write "top 48 in up" or "center 48 in up"')" = yes ] && echo yes || echo no)" "$GOT"
+
+echo "== n5. A row taken out =="
+fresh n5; counter
+SAID="$(heights "Counter receptacle,center 3 ft 6 in up,Assumed,made-up")"
+GONE="$(heights "Counter receptacle,,Assumed,made-up")"
+NOW="$(up "$J" "$(put "Counter receptacle" "5,5")")"
+check n5 "$([ "$(has "$SAID$GONE" "not in the table")" = no ] && [ "$(has "$GONE" "Counter receptacle: taken out; it was center 3 ft 6 in up")" = yes ] && [ "${NOW%% *}" = 1.312500 ] && [ "$(own "$J")" = none ] && echo yes || echo no)" "after: ${NOW%% *}; its own rows: $(own "$J") (by hand 1.3125, none)"
+
+echo "== n6. Higher than its level =="
+fresh n6
+SAID="$(heights "switch,top 30 ft up,Assumed,made-up")"
+PLACED="$("$P" place "$J" "$LV" Switch --at "9,5" --status Known --source "walked it")"
+check n6 "$([ "$(has "$SAID" "switch: top 30 ft up is higher than Ground (9 ft)")" = yes ] && [ "$(has "$PLACED" "top 30 ft up is higher than Ground (9 ft)")" = yes ] && echo yes || echo no)" "$PLACED"
+
+echo "== n7. Set, and the way that works =="
+fresh n7
+SW="$(put Switch "5,5")"
+SAID="$("$P" set "$J" "$SW" offset "6 ft" --status Assumed --source made-up 2>&1)"
+"$P" measure "$J" "$SW" "height above its level" "6 ft" --source "made-up" >/dev/null
+NOW="$(up "$J" "$SW")"
+check n7 "$([ "$(has "$SAID" "$SW \"height above its level\" \"6 ft\"")" = yes ] && [ "$(has "$SAID" wbs)" = no ] && [ "$NOW" = "6.000000 Known made-up" ] && echo yes || echo no)" "$SAID"
+
 echo
 [ "$FAILS" = 0 ] && echo "All of demos/mounting.md holds." || { echo "$FAILS failed"; exit 1; }

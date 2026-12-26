@@ -26,6 +26,8 @@ use crate::view::{self, SheetLine};
 use crate::{Class, Job, Kind, WorkCode};
 
 pub(crate) mod by_size;
+pub(crate) mod on_systems;
+pub(crate) mod trade_words;
 
 /// One cell of what is written out.
 #[derive(Clone, Debug, PartialEq)]
@@ -590,7 +592,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
     // the job cost below adds with the rest.
     let mut allowance_row: Option<usize> = None;
     if !est.allowance_on.is_empty() {
-        let said = format!("as written: {}, carried in the price as allowances: {}", est.allowances_over_said(), est.allowance_on.iter().map(|(_, name, _)| name.as_str()).collect::<Vec<_>>().join(", "));
+        let said = format!("as written: {}, carried in the price as allowances: {}", est.allowances_over_said(), est.allowance_on.iter().filter(|a| a.2.value.is_some()).map(|(_, name, _)| name.as_str()).collect::<Vec<_>>().join(", "));
         allowance_row = Some(recap.len() + 1);
         let its = format!("Estimate!$G${}:$G${}", allowance_rows.0, allowance_rows.1);
         let rule = format!("=IF(COUNT({its})=0,\"no figure\",SUM({its}))");
@@ -669,7 +671,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
     let left: Vec<(String, String)> = est.job_cost.left_out.clone();
     if !left.is_empty() {
         recap.push(vec![]);
-        recap.push(vec![text(format!("Left out of the job cost, and of everything taken on it: {}", if left.len() == 1 { "1 line".to_string() } else { format!("{} lines", left.len()) }))]);
+        recap.push(vec![text(format!("Left out of the job cost, and of everything taken on it: {}", est.left_out_said()))]);
         for (who, why) in &left {
             recap.push(vec![text(who.clone()), Out::None, Out::None, Out::None, text(why.clone())]);
         }
@@ -736,7 +738,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
                 Some(v) => Out::Formula { text: rule, value: Some(v) },
                 None => Out::FormulaText { text: rule, shown: "no figure".into() },
             };
-            by_division.push(vec![text("Allowances"), amount, Out::Number(est.allowance_on.len() as f64), text("carried in the job cost as allowances, as the recap has them; the sixteen, what is in no division and these come to the job cost")]);
+            by_division.push(vec![text("Allowances"), amount, Out::Number(est.allowances.members as f64), text("carried in the job cost as allowances, as the recap has them; the sixteen, what is in no division and these come to the job cost")]);
         }
     }
     let mut out = vec![
@@ -923,6 +925,17 @@ pub(crate) struct LaidOut {
 }
 
 pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>, system: Option<&str>, with_nothing: bool) -> Result<LaidOut, String> {
+    laid_out_cut(job, lens, division, system, with_nothing, None)
+}
+
+/// The things a sub's page is cut to within its division (contract 499P), and what is the lines that leaves out are called: "electrical", "other".
+pub(crate) struct Trade {
+    pub of: std::collections::HashSet<String>,
+    pub others: &'static str,
+}
+
+/// The same, cut to one trade's things as well.
+pub(crate) fn laid_out_cut(job: &mut Job, lens: Lens, division: Option<&str>, system: Option<&str>, with_nothing: bool, trade: Option<&Trade>) -> Result<LaidOut, String> {
     let (mut sizes, mut by_feet) = (Vec::new(), Vec::new());
     let division = match division {
         None => None,
@@ -952,10 +965,11 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
     // What each line's thing is to the work, and for the subcontractor's list the system
     // it is on (call 158).
     let work: std::collections::HashMap<String, &'static str> = est.lines.iter().map(|l| (l.path.clone(), work_said(job, &l.path))).collect();
-    let systems: std::collections::HashMap<String, String> = if lens == Lens::Subcontractor { est.lines.iter().map(|l| (l.path.clone(), system_said(job, &l.path))).collect() } else { Default::default() };
+    let systems = (lens == Lens::Subcontractor).then(|| on_systems::Systems::of(job));
     let hands = crate::building::hand::said(job);
     // Whether the filter, if there is one, lets a line through.
-    let wanted = |l: &SheetLine| division.is_none_or(|d| l.division == Some(d)) && system.as_ref().is_none_or(|s| systems.get(&l.path) == Some(s));
+    let in_scope = |l: &SheetLine| division.is_none_or(|d| l.division == Some(d)) && system.as_ref().is_none_or(|s| systems.as_ref().is_some_and(|on| on.on(&l.path, s)));
+    let wanted = |l: &SheetLine| in_scope(l) && trade.is_none_or(|t| t.of.contains(&l.path));
     let unclassed_all: Vec<&&SheetLine> = live.iter().filter(|l| l.class.is_none()).collect();
     let unclassed: Vec<&&SheetLine> = unclassed_all.iter().copied().filter(|l| wanted(l)).collect();
     // What the job has none of, named on one row under a list (call 464 part D).
@@ -1008,7 +1022,7 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
                 let (quantity, worked) = if counted.is_empty() || comes_to_nothing {
                     (text("no quantity"), None)
                 } else {
-                    let (q, worked) = bought_whole(counted.iter().filter_map(|l| l.priced.value).sum::<f64>(), unit);
+                    let (q, worked) = by_size::at_the_counter(counted.iter().filter_map(|l| l.priced.value).sum::<f64>(), unit);
                     (if q == q.round() { Out::Whole(q) } else { Out::Number(q) }, worked)
                 };
                 // The places left out are parted by ", ": "; " parts the Note's parts and nothing inside one (call 419 point 2).
@@ -1071,8 +1085,9 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
                 BID_HEADINGS.iter().map(|h| text(*h)).collect(),
             ];
             // Cut to a division or a system, every line of that scope: a sub prices a scope, not our cost types.
-            let cut = division.is_some() || system.is_some();
+            let cut = division.is_some() || system.is_some() || trade.is_some();
             let (mut left_in_none, mut left) = (false, 0usize);
+            let of_others = live.iter().filter(|l| in_scope(l) && !wanted(l)).count();
             let mut none_on_the_job: Vec<String> = Vec::new();
             let mut leave = |l: &SheetLine| {
                 left += 1;
@@ -1086,7 +1101,10 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
             let at = by_size::Places::of(job);
             for l in live.iter().filter(|l| cut || l.class == Some(Class::Subcontract)) {
                 if !wanted(l) {
-                    leave(l);
+                    // One of another trade in the same scope is counted by itself.
+                    if !in_scope(l) {
+                        leave(l);
+                    }
                     continue;
                 }
                 let q = of_the_work(l);
@@ -1118,9 +1136,9 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
                     Out::None,
                     text(work[&l.path]),
                     text(l.division.map(|d| format!("{} {}", d.number(), d.title())).unwrap_or_default()),
-                    text(systems.get(&l.path).cloned().unwrap_or_default()),
+                    text(systems.as_ref().map(|on| on.said(&l.path)).unwrap_or_default()),
                     text(at.level(&l.path).unwrap_or_default()),
-                    text(run.map(|r| r.0.clone()).unwrap_or_default()),
+                    text(run.map(|r| &r.0).or_else(|| at.placed.get(&l.path)).cloned().unwrap_or_default()),
                 ]);
             }
             // A request cut to what has no line asks for nothing (call 449 point 6).
@@ -1128,6 +1146,9 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
                 return Err(format!("every line in it comes to nothing ({}): there is nothing to send, and nothing was written", none_on_the_job.join("; ")));
             }
             if cut && rows.len() == 4 {
+                if of_others > 0 {
+                    return Err("the job has no line of that trade: there is nothing to send, and nothing was written".into());
+                }
                 let of = [division.map(|d| crate::BidScope::Division(d).said()), system.clone().map(|s| crate::BidScope::System(s).said())];
                 let of = of.into_iter().flatten().collect::<Vec<_>>().join(" on ");
                 return Err(format!("the job has no line in {of}: there is nothing to send, and nothing was written"));
@@ -1150,6 +1171,11 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
             if on_the_list > 0 {
                 rows.push(vec![]);
                 rows.push(vec![text(to_verify_said(on_the_list, list.clashes_not_tested.is_none()))]);
+            }
+            if let (Some(t), 1..) = (trade, of_others) {
+                let within = division.map(|d| format!(" under {} {}", d.number(), d.title())).unwrap_or_default();
+                rows.push(vec![]);
+                rows.push(vec![text(format!("{of_others} {} {}{within} {} not in this list", t.others, if of_others == 1 { "line" } else { "lines" }, if of_others == 1 { "is" } else { "are" }))]);
             }
             if left > 0 {
                 let whose = match (division.is_some(), system.is_some()) {
@@ -1208,13 +1234,12 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
             }
             // What is carried as allowances, among the cost types: they and it add to the job cost, and an allowance is not counted as a line.
             if !est.allowance_on.is_empty() {
-                budget.push(vec![text("Allowances"), est.allowances.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, text(view::so_many(est.allowance_on.len(), "allowance")), text(sure(est.allowances.status))]);
+                budget.push(vec![text("Allowances"), est.allowances.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, text(view::so_many(est.allowances.members, "allowance")), text(sure(est.allowances.status))]);
             }
             let over = if est.allowances.members == 0 { Out::Number(est.job_cost.members as f64) } else { text(est.job_cost_over_said()) };
             budget.push(vec![text("Job cost"), est.job_cost.value.map(Out::Dollars).unwrap_or_else(|| text(est.job_cost.no_figure())), Out::None, over, text(sure(est.job_cost.status))]);
-            let left = est.job_cost.left_out.len();
-            if left > 0 {
-                budget.push(vec![text(format!("The job cost leaves out {}: those with no figure or no cost type, each said on its line", if left == 1 { "1 line".to_string() } else { format!("{left} lines") }))]);
+            if !est.job_cost.left_out.is_empty() {
+                budget.push(vec![text(format!("The job cost leaves out {}: those with no figure or no cost type, each said on its line", est.left_out_said()))]);
             }
             // The same budget, division by division.
             budget.push(vec![]);
@@ -1231,7 +1256,7 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
                 budget.push(vec![text("In no division"), est.no_division.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::Number(est.no_division.members as f64), text(how(&est.no_division))]);
             }
             if !est.allowance_on.is_empty() {
-                budget.push(vec![text("Allowances"), est.allowances.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::Number(est.allowance_on.len() as f64), text(format!("{}; carried in the job cost as allowances", sure(est.allowances.status)))]);
+                budget.push(vec![text("Allowances"), est.allowances.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::Number(est.allowances.members as f64), text(format!("{}; carried in the job cost as allowances", sure(est.allowances.status)))]);
                 budget.extend(est.allowances_standing.iter().map(|said| vec![text(said.clone())]));
             }
             if !est.carried_by_lines.is_empty() {

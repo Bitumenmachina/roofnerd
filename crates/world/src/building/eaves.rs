@@ -1,4 +1,4 @@
-//! A roof's eave and the walls under it (contract 487R2; calls 487 and 490): the eave line worked from the walls' corners and an
+//! A roof's eave and the walls under it (contracts 487R2 and 499R; calls 487, 490 and 499): the eave line worked from the walls' corners and an
 //! overhang, and whether an eave stands at its walls' tops. Nothing is moved to make them meet: both figures are a person's.
 
 use bevy_ecs::prelude::*;
@@ -13,6 +13,24 @@ use crate::units::length_said;
 use crate::value::Status;
 
 type Side = (P2, P2);
+
+/// How near a tape reads an eave against the walls' top, in feet: an eave within 1/4 in of it is not a question (call 499). The figure
+/// is the call's; no survey in `record/research/` gives one.
+const TAPE_FT: f64 = 0.25 / 12.0;
+
+/// How the overhang an eave line was drawn with is written in its source, before the length and after it (`EaveLine::said`).
+const OVERHANG_SAID: (&str, &str) = ("overhang ", " from ");
+
+/// How far outside a wall's outside face this roof's eave may be and the wall go with it, in feet: 4 ft, or the overhang the roof
+/// was drawn with where that is more (call 499). The one distance every reader of a roof and its walls goes by: trim's overhangs, the
+/// gables, what is under an eave, what a wall carries, what goes with a wall that is moved, and what `check` calls out of reach.
+pub fn eave_reach(roof: &Footprint) -> f64 {
+    let drawn_with = roof.points.source.split("; ").filter_map(|said| {
+        let (typed, _) = said.strip_prefix(OVERHANG_SAID.0)?.split_once(OVERHANG_SAID.1)?;
+        crate::units::parse_length(typed).and_then(|(len, unit)| len.feet(unit)).ok()
+    });
+    drawn_with.fold(carries::ROOF_REACH_FT, f64::max)
+}
 
 fn dot(a: P2, b: P2) -> f64 {
     a[0] * b[0] + a[1] * b[1]
@@ -42,6 +60,8 @@ pub struct EaveLine {
     pub points: Vec<P2>,
     /// How many of its sides have no wall under them.
     pub loose: usize,
+    /// Which those are, by the way each looks: "north". Where two look one way, with their ends as given.
+    pub off: Vec<String>,
     /// As sure as the least sure of the walls it is worked from; Known where it is worked from none.
     pub sure: Status,
     overhang: f64,
@@ -52,9 +72,11 @@ impl EaveLine {
     /// whether they typed it or it is a tool's starting figure, and `line` is what a side with no wall is worked from.
     pub fn said(&self, typed: &str, how: &str, line: &str) -> String {
         let from = if self.loose == self.points.len() { line } else { "the walls' outside face" };
-        let mut said = if self.overhang == 0.0 { format!("no overhang from {from}") } else { format!("overhang {typed} from {from}, {how}") };
-        if self.loose > 0 && self.loose < self.points.len() {
-            said.push_str(&format!("; no wall under {} side{}, worked from {line}", self.loose, if self.loose == 1 { "" } else { "s" }));
+        let mut said = if self.overhang == 0.0 { format!("no overhang from {from}") } else { format!("{}{typed}{}{from}, {how}", OVERHANG_SAID.0, OVERHANG_SAID.1) };
+        if self.loose == self.points.len() {
+            said.push_str(&format!("; no wall under any side ({})", self.off.join(", ")));
+        } else if self.loose > 0 {
+            said.push_str(&format!("; no wall under {} side{} ({}), worked from {line}", self.loose, if self.loose == 1 { "" } else { "s" }, self.off.join(", ")));
         }
         said
     }
@@ -81,7 +103,7 @@ pub fn eave_line(job: &mut Job, corners: &[P2], overhang: f64) -> Result<EaveLin
     let walls = carries::bodies(job);
     let tree = Tree::of(&mut job.world);
     let recs = walls_of(&mut job.world, &tree).0;
-    let (mut loose, mut sure) = (0, Status::Known);
+    let (mut off, mut sure): (Vec<usize>, Status) = (Vec::new(), Status::Known);
     let mut sides: Vec<Side> = Vec::with_capacity(n);
     for i in 0..n {
         let (a, b) = (corners[i], corners[(i + 1) % n]);
@@ -115,7 +137,7 @@ pub fn eave_line(job: &mut Job, corners: &[P2], overhang: f64) -> Result<EaveLin
                 (on, v)
             }
             None => {
-                loose += 1;
+                off.push(i);
                 (a, u)
             }
         };
@@ -141,7 +163,13 @@ pub fn eave_line(job: &mut Job, corners: &[P2], overhang: f64) -> Result<EaveLin
             [kept(at[0]), kept(at[1])]
         })
         .collect();
-    Ok(EaveLine { points, loose, sure, overhang })
+    let looks = |i: usize| crate::finish::compass(right(way(corners[i], corners[(i + 1) % n])));
+    let at = |p: P2| format!("{},{}", crate::view::num(p[0]), crate::view::num(p[1]));
+    let named = |i: usize| match (0..n).filter(|&j| looks(j) == looks(i)).count() {
+        1 => looks(i).to_string(),
+        _ => format!("{} from {} to {}", looks(i), at(corners[i]), at(corners[(i + 1) % n])),
+    };
+    Ok(EaveLine { points, loose: off.len(), off: off.into_iter().map(named).collect(), sure, overhang })
 }
 
 /// A roof whose eave is not at the tops of the walls under it.
@@ -178,8 +206,9 @@ impl EaveOff {
 }
 
 /// The walls an eave stands over: at each place along it, the highest wall there. A wall that comes down carries nothing, and one
-/// whose line is outside the roof's outline (the house a lower roof runs up to) is not under it.
-fn under_eave<'a>(walls: &'a [WallRec], bodies: &[Body], edge: [P2; 2], ring: &[P2]) -> Vec<&'a WallRec> {
+/// whose line is outside the roof's outline (the house a lower roof runs up to) is not under it. Nor is one of `up_to`: a taller wall
+/// under a higher roof, that this one runs up to; nor a wall in line under such a one.
+fn under_eave<'a>(walls: &'a [WallRec], bodies: &[Body], edge: [P2; 2], ring: &[P2], reach: f64, up_to: &[&WallRec]) -> Vec<&'a WallRec> {
     let long = crate::geom::dist(edge[0], edge[1]);
     if long <= FIT_TOLERANCE_FT {
         return Vec::new();
@@ -188,7 +217,8 @@ fn under_eave<'a>(walls: &'a [WallRec], bodies: &[Body], edge: [P2; 2], ring: &[
     let in_ring = |p: P2| crate::vif::inside(ring, p) || crate::geom::point_to_outline(p, ring) <= FIT_TOLERANCE_FT;
     let over: Vec<(f64, f64, &WallRec)> = walls
         .iter()
-        .filter(|w| in_ring(along(w.line[0], less(w.line[1], w.line[0]), 0.5)) && lies_over(w, bodies, edge, ring).is_some())
+        .filter(|w| !up_to.iter().any(|t| t.path == w.path || (t.top > w.top && carries::over(t.line, t.thick, w.line).is_some())))
+        .filter(|w| in_ring(along(w.line[0], less(w.line[1], w.line[0]), 0.5)) && lies_over(w, bodies, edge, ring, reach).is_some())
         .map(|w| {
             let (s, t) = (dot(less(w.line[0], edge[0]), u), dot(less(w.line[1], edge[0]), u));
             (s.min(t).max(0.0), s.max(t).min(long), w)
@@ -210,13 +240,13 @@ fn under_eave<'a>(walls: &'a [WallRec], bodies: &[Body], edge: [P2; 2], ring: &[
 /// Every roof worked out from its outline whose eave is not at the tops of the walls under it. An eave whose height is not known, and
 /// a wall that cannot be placed, are asked for where they stand and are not compared.
 pub fn eaves_off(job: &mut Job) -> Vec<EaveOff> {
-    let mut roofs: Vec<(String, Vec<P2>, Vec<bool>, f64, Status)> = {
+    let mut roofs: Vec<(String, Vec<P2>, Vec<bool>, f64, Status, f64)> = {
         let mut q = job.world.query::<(&Node, &Footprint)>();
         q.iter(&job.world)
             .filter_map(|(node, f)| {
                 let eave = f.eave_height.feet()?;
                 let sloped = f.edges.iter().map(|e| matches!(e.value, Some(Rise::Pitch(_)))).collect();
-                Some((node.path.clone(), f.points_ft()?, sloped, eave, f.eave_height.status))
+                Some((node.path.clone(), f.points_ft()?, sloped, eave, f.eave_height.status, eave_reach(f)))
             })
             .collect()
     };
@@ -233,17 +263,24 @@ pub fn eaves_off(job: &mut Job) -> Vec<EaveOff> {
     walls.retain(|w| !coming_down.contains(&w.path) && w.height.is_ok());
     let bodies: Vec<Body> = walls.iter().map(body).collect();
     let mut out = Vec::new();
-    for (roof, ring, sloped, eave, sure) in roofs {
+    for (roof, ring, sloped, eave, sure, reach) in &roofs {
+        let (eave, sure, reach) = (*eave, *sure, *reach);
+        // Walls taller than this eave with a higher roof over them carry that one, and this roof runs up to them (call 499).
+        let over = |w: &WallRec, ring: &[P2]| {
+            let mid = along(w.line[0], less(w.line[1], w.line[0]), 0.5);
+            crate::vif::inside(ring, mid) || crate::geom::point_to_outline(mid, ring) <= w.thick + FIT_TOLERANCE_FT
+        };
+        let up_to: Vec<&WallRec> = walls.iter().filter(|w| w.top > eave + TAPE_FT && roofs.iter().any(|o| o.0 != *roof && o.3 > eave + TAPE_FT && over(w, &o.1))).collect();
         let mut under: Vec<&WallRec> = Vec::new();
         for i in (0..ring.len()).filter(|&i| sloped.get(i) == Some(&true)) {
-            for w in under_eave(&walls, &bodies, [ring[i], ring[(i + 1) % ring.len()]], &ring) {
+            for w in under_eave(&walls, &bodies, [ring[i], ring[(i + 1) % ring.len()]], ring, reach, &up_to) {
                 if !under.iter().any(|u| u.path == w.path) {
                     under.push(w);
                 }
             }
         }
         under.sort_by_key(|w| path_number(&w.path));
-        let missed: Vec<&WallRec> = under.iter().copied().filter(|w| (eave - w.top).abs() > FIT_TOLERANCE_FT).collect();
+        let missed: Vec<&WallRec> = under.iter().copied().filter(|w| (eave - w.top).abs() > TAPE_FT + 1.0e-9).collect();
         if missed.is_empty() {
             continue;
         }
@@ -255,7 +292,7 @@ pub fn eaves_off(job: &mut Job) -> Vec<EaveOff> {
             }
         }
         out.push(EaveOff {
-            roof,
+            roof: roof.clone(),
             all: missed.len() == under.len() && tops.len() == 1,
             walls: missed.iter().map(|w| w.path.clone()).collect(),
             status: missed.iter().map(|w| w.height_status).fold(sure, Status::max),

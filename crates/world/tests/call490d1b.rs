@@ -64,10 +64,12 @@ fn a_height_that_is_said_wins() {
 #[test]
 fn what_has_no_mounting_height_stands_on_the_floor() {
     let (mut job, level) = job();
-    for (name, form, high) in [("Water heater, 50 gal", None, "60 in"), ("Switchboard", Some("panelboard"), "90 in")] {
+    // Contract 499M point 2: a height nobody gave is not Known, and one too tall for its row says so.
+    let (none, tall) = ("no height given, set on the floor; made-up plan", "set on the floor: 7' 6\" high is too tall for its mounting height (panelboard, top 6 ft up)");
+    for (name, form, high, said) in [("Water heater, 50 gal", None, "60 in", none), ("Switchboard", Some("panelboard"), "90 in", tall)] {
         let it = item(&mut job, name, form, high);
         let set = ed::place_item(&mut job, &level, &it, [5.0, 5.0], "", how()).expect(name);
-        assert_eq!(up(&mut job, &set), (0.0, Status::Known, "made-up plan".to_string()), "{name}");
+        assert_eq!(up(&mut job, &set), (0.0, Status::Assumed, said.to_string()), "{name}");
     }
 }
 

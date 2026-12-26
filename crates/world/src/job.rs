@@ -873,6 +873,10 @@ impl Job {
     /// Returns the names of values a new formula dropped.
     #[allow(clippy::too_many_arguments)]
     fn set_line_value(&mut self, e: Entity, path: &str, kind: Kind, field: &str, line: Option<&str>, value: Option<&str>, with: &[(String, String)], status: Status, source: &str) -> Result<Vec<String>, String> {
+        // How high a thing hangs is measured, not set (contract 499M): the way that works is said.
+        if line.is_none() && matches!(field.to_ascii_lowercase().as_str(), "offset" | "mounting_height" | "height_above_its_level") && self.world.get::<crate::Placed>(e).is_some() {
+            return Err(format!("how high {path} hangs is a measurement: measure <job> {path} \"height above its level\" {:?} --source \"who measured it\"", value.unwrap_or("6 ft")));
+        }
         let Some(cost) = self.world.get::<Cost>(e) else {
             return Err(if matches!(field, "stretch_out" | "quantity" | "waste" | "order" | "unit_cost") {
                 format!("{path} has no cost line to set a {field} on")

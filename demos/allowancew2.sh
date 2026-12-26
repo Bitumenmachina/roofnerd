@@ -107,7 +107,7 @@ check w1 "$(control w2open model 'Allowance, $/SF')" "wall 1's control is still 
 of_wall() { "$P" estimate "$T/$1.json" 2>/dev/null | sed -n 's/^ *! //p' | grep -i '^wall 1' | head -1; }
 cli() { cp "$T/$1.json" "$T/cli.json"; "$P" set "$T/cli.json" "$W1" carry "$2" 2>&1 | grep -v "$T"; }
 says w2 "$(panel w2open)" "$(of_wall given4)" "wall 1's panel"
-says w2 "$(last w2no)" "\"Hang\" has no figure" "Carry lines, refused,"; costs w2 w2no '$13,896.00' "refused"
+says w2 "$(last w2no)" "\"Hang\" has no price" "Carry lines, refused,"; costs w2 w2no '$13,896.00' "refused"
 costs w2 w2hang '$13,896.00' "Hang priced under the allowance"
 says w2 "$(panel w2hang)" "$(of_wall w2hang)" "wall 1's panel"
 costs w2 w2lines '$11,016.00' "Carry lines"

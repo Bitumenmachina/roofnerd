@@ -20,7 +20,7 @@ demos/carry.sh             # an allowance is carried by the estimator's choice (
 demos/facefigures.sh          # a wall's finish on its face (call 464; demos/facefigures.md): siding, sheathing and wrap on the outside face to the outside corners, board and paint on each inside face; a wall alone, a corner, a tee and a partition
 demos/roofwhole.sh         # a roof priced whole is not asked for again (call 452; demos/roofwhole.md): its planes, eaves, hips and ridge not counted as unpriced; a hip cap put on a hip as well is said, a hip rafter is not
 demos/rooftwice.sh         # a roof at an allowance, and what is counted twice (call 462; demos/rooftwice.md): a roof's allowance by its surface; a plane's allowance under it, a room's over a floor's, and lines on one edge in other words, each said; a line by the roof's area is its planes and not its edges
-demos/roofmeets.sh         # a roof and its walls (contract 487R2; demos/roofmeets.md): `roof --overhang` works the eave line from the walls' corners, by hand; an eave not at its walls' tops is said, with its dollars, on the list to verify
+demos/roofmeets.sh         # a roof and its walls (contracts 487R2 and 499R; demos/roofmeets.md): `roof --overhang` works the eave line from the walls' corners, by hand; an eave not at its walls' tops is said, with its dollars, on the list to verify
 demos/d4.sh                # the D4 demonstration: priced from allowances, priced from its lines, rolled up, reconciled
 demos/d5.sh                # the D5 demonstration: the estimate sheet, the recap, suppliers side by side, a change of material
 demos/d5w.sh               # the same in the window
@@ -28,6 +28,7 @@ demos/draw.sh              # a small house modelled from an empty job at the com
 demos/draww.sh             # the same house drawn in the window's plan view with the pointer and typed lengths; pictures in demos/captured/draw
 demos/fit.sh               # fittings worked out from the runs that meet, runs joined to what they serve, and what the takeoff says is still open
 demos/fittingkeeps.sh      # a fitting set on a run changes nothing known of its line (call 472 point 7; demos/fittingkeeps.md): the pieces keep the run's status and source, a finding stays a finding, the fitting and a branch drawn Assumed are questions; what it cut is recorded and comes back one run when it goes (call 484)
+demos/teeoff.sh           # a tee taken off at the command line, its run priced by a line and by an allowance (call 484, contract 496T; demos/teeoff.md): the run is one piece again and nothing is said to have left the job cost; and a duct or a pipe given another size, its lines and price with it, what it was and how sure said, and a tee it no longer fits
 demos/clash.sh             # what is in the same space as what, what passes through a wall, and what is only close
 demos/clashw.sh            # fittings, a connection and the clashes in the window, and each clash seen where it is (call 490; demos/clashw.md): the house seen through, marks that say level and room, marks on one another one with a count; pictures in demos/captured/clash
 demos/fixes197w.sh         # the six window points of call 197 and what came with them (set down listed, the Cabinets card, a refused corner, a mark left, the swing, an assembly changed, Priced as), a session at a time (ONLY="a b c d d2 e"); pictures in demos/captured/fixes197w
@@ -185,7 +186,7 @@ demos/taper.sh             # drains on a low-slope roof and the tapered insulati
 demos/receptacles.sh       # the fewest receptacles a room's walls need, by NEC 210.52(A) (call 147)
 demos/reno.sh              # a renovation: existing to remain, to demolish, new; the taking down priced (call 148)
 demos/renow.sh             # the same renovation marked in the window (call 149)
-demos/teeoffw.sh           # a tee taken off in the window (call 484; demos/teeoffw.md): the run it cut is one piece again and nothing is said to have left the job cost; a tee picked with a piece of its run takes only what was picked; pieces that cannot be one run stay two, and why; one Undo after each
+demos/teeoffw.sh           # a tee taken off in the window (call 484; demos/teeoffw.md): the run it cut is one piece again and nothing is said to have left the job cost; a tee picked with a piece of its run takes only what was picked; pieces that cannot be one run stay two, and why; one Undo after each; a tee as wide as its run picked with a click, and a piece given another size on its panel
 demos/roomline.sh          # an open plan: a room line parts two rooms with no wall (call 152)
 demos/roomlinew.sh         # a room line drawn in the window (call 153)
 demos/options.sh           # two or three alternates of one house side by side: rooms, walls, job cost and each one's price, or what the price needs (calls 154, 318)

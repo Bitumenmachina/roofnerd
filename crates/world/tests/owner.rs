@@ -98,8 +98,9 @@ fn no_figure_of_the_builders_own_is_on_the_page_or_in_the_pdf() {
             assert!(!on.is_empty() && on.is_subset(&own), "on the page and none of its own: {:?}", on.difference(&own).collect::<Vec<_>>());
             let shown: Vec<&String> = on.intersection(&builders).collect();
             assert!(shown.is_empty(), "the builder's figures on the page: {shown:?}\n{text}");
-            // The one sentence that names them: how allowances are said, by AIA A201 3.8.2.2 (call 469 point 4).
-            let lower = text.replace("Overhead and profit are in the price, not in the allowances", "").to_lowercase();
+            // The one sentence that names them: how allowances are said, by AIA A201 3.8.2.2 (call 469 point 4). And the one
+            // that says what is still to check is nothing to pay for (call 499).
+            let lower = text.replace("Overhead and profit are in the price, not in the allowances", "").replace("to check; no cost is tied to", "").to_lowercase();
             for word in ["overhead", "profit", "markup", "cost", "quantity", "labor", "division", "unknown"] {
                 assert!(!lower.contains(word), "{word:?} is on the page:\n{text}");
             }

@@ -295,7 +295,7 @@ fixture, an appliance, a cabinet).
 - **A kind at once is all or none**: a wall with a line still to price stops it, by name. A wall
   with no line, or carried so already, is left as it is and counted.
 - **The estimate ends its list of them with one line**: the allowances, the lines, and how far over
-  or under the lines are. One with a line still to price is counted there as not worked.
+  or under the lines are. One with a line still to price is named there as not counted.
 - `show` says which carries a thing ("in the price at"), and `price` sets every allowance
   against its lines.
 - On the homeowner's page each is listed by what it buys. Overhead and profit are in the price,

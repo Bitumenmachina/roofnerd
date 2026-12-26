@@ -24,9 +24,12 @@ Nothing is priced.
   line 24' 0" long`; wall 2 is 16' 0" long; window 1's type is `Window A, 3' 0" × 4' 0"`,
   window 2's `Window B, 6' 0" × 4' 0"`; Door A, `width 3 ft; height 6' 8"`; floor 1's
   `type Slab` and no boundary, as it is laid by its walls and follows them (call 452). No row is blank there.
-- **n4, a supplier's Note counts the walls.** Gypsum board's says `its outline
-  counts on 4 walls`; no Note of the sheet reads "wall 1, wall 2"; the longest
-  Note is under 200 characters.
+- **n4, a supplier's Note names no wall.** Since call 501 (contract 469Y2b, call
+  482 point 6) what a quantity rests on is the builder's working note and is
+  not on the yard's sheet: no Note says "counts on" (Gypsum board's said `its
+  outline counts on 4 walls` before), Gypsum board's still says its waste; no
+  Note of the sheet reads "wall 1, wall 2"; the longest Note is under 200
+  characters.
 - **n5, no quote is asked on a row of nothing.** A hip roof has no valley and
   meets no wall: Valley flashing and Headwall flashing are 0 LF. No row of the
   sheet has a quantity of 0; the two are named under it, on one line, as none on

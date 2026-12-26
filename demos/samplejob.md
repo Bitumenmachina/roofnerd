@@ -649,7 +649,8 @@ the figures above are not in the totals below.
 
 The slab (floor-0009), 1,120 SF: Concrete, 4 in slab 1,120 / 81 = 13.8272, 14 CY, $2,310.00; with 5 %, 1,176 / 81 =
 14.5185, **15 CY** x $165 = **$2,475.00**, +165.00. Waste moves the job by **+$1,030.23** (the floors +865.23, the slab
-+165.00); hardwood on the yard's sheet 2,053.6852 SF, tile 176.0173 SF.
++165.00); hardwood on the yard's sheet 2,053.69 SF, tile 176.02 SF
+(2,053.6852 and 176.0173 to two places, as a counter writes them: contract 469Y2).
 
 **What a finisher buys beside the board** (points 5 and 6), on the board row's own quantity: compound SF x 0.0094 gal,
 tape SF x 0.37 LF, screws SF x 0.0027 lb, primer SF / 350 gal. The three the contract names:

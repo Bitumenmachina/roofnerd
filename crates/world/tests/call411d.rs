@@ -133,10 +133,10 @@ fn d4_cy_is_asked_for_whole_and_lf_sf_and_lb_are_not() {
     let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
     assert_eq!(yard_row(&sheet, "Concrete"), "25|CY|Assumed|includes 5 % waste; 24.6816 CY worked out");
     assert_eq!(yard_row(&sheet, "Gravel base, 4 in"), "14|CY|Known|13.8272 CY worked out");
-    assert_eq!(yard_row(&sheet, "Header"), "198.36|LF|Unknown|size not said, 8 ft; 52 pieces");
+    assert_eq!(yard_row(&sheet, "Header"), "198.36|LF|Unknown|size not said, 8 ft; 52 cuts from 8 ft, the longest 5'-3\"");
     assert_eq!(yard_row(&sheet, "Joint tape"), "10|roll|Assumed|9.5514 roll worked out");
     assert_eq!(yard_row(&sheet, "Joint compound"), "14|pail|Assumed|13.4815 pail worked out");
-    assert_eq!(yard_row(&sheet, "Board screws"), "17.4251|lb|Assumed|");
+    assert_eq!(yard_row(&sheet, "Board screws"), "17.43|lb|Assumed|");
     // The pad's concrete takes the waste the other concrete rows have.
     let rows = buildos_world::building::shape::csv_rows(tables::STARTER_LIBRARY);
     let head = &rows[0];
@@ -149,15 +149,16 @@ fn d4_cy_is_asked_for_whole_and_lf_sf_and_lb_are_not() {
     assert_eq!(pad[at("Waste %")], "5");
 }
 
+/// They were written once with their places until contract 469Y2: they are the builder's working notes, and stay with the builder
+/// (call 482 point 6). `said_once` is held below.
 #[test]
 fn d5_a_note_on_many_lines_is_written_once_with_its_places() {
     let mut job = sample::house_assembled();
     let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
     let note = |name: &str| yard_row(&sheet, name).splitn(4, '|').nth(3).unwrap().to_string();
-    assert_eq!(note("Rafter, 2x8"), "8 ft; 4 roof planes: 1 piece under 6 in left out; blocking, hangers and doubled members are not in this count");
-    assert_eq!(note("Anchor bolt, 1/2 in, with nut and washer"), "4 walls: a count is whole");
-    // One place, as it was.
-    assert_eq!(note("Joist, 2x10"), "over 20 ft: ask the yard; longest 28'-0\"; floor: joists usually span the short way: say which way these run; blocking, hangers and doubled members are not in this count");
+    assert_eq!(note("Rafter, 2x8"), "8 ft");
+    assert_eq!(note("Anchor bolt, 1/2 in, with nut and washer"), "");
+    assert_eq!(note("Joist, 2x10"), "over 20 ft: ask the yard; longest 28'-0\"");
 }
 
 #[test]

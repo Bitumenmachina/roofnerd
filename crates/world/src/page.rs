@@ -19,10 +19,10 @@ use std::fmt::Write as _;
 
 use crate::building::{forms, placements, Discipline, Placement, Shape};
 
-use crate::export::{by_size, laid_out_by_size, lens_out_for, read_ref, things_sure, Lens, Out, OutSheet};
+use crate::export::{by_size, laid_out_by_size, laid_out_cut, lens_out_for, on_systems::Systems, read_ref, things_sure, trade_words, Lens, Out, OutSheet, Trade};
 use crate::names_out::Names;
 use crate::owner::Row;
-use crate::value::Status;
+use crate::value::{Status, Val};
 use crate::vif::{self, Question};
 use crate::{view, Division, Item, Job, Kind, Level, Node, SystemInfo};
 
@@ -85,13 +85,21 @@ pub fn page(job: &mut Job, party: Party, division: Option<&str>, house: Result<&
 
 /// The same, the homeowner's price said good until a day (`2027-01-31`). No other party's page says it.
 pub fn page_good_until(job: &mut Job, party: Party, division: Option<&str>, house: Result<&[u8], &str>, day: &str, good_until: Option<&str>) -> Result<Page, String> {
+    page_cut(job, party, division, None, house, day, good_until)
+}
+
+/// The same, the subcontractor's page cut to a system as the bid request is (contract 499P), or to Plumbing or HVAC by that name.
+pub fn page_cut(job: &mut Job, party: Party, division: Option<&str>, system: Option<&str>, house: Result<&[u8], &str>, day: &str, good_until: Option<&str>) -> Result<Page, String> {
     if good_until.is_some() && party != Party::Owner {
         return Err("only the homeowner's page says how long the price is good".into());
     }
     if division.is_some() && party != Party::Subcontractor {
         return Err("only the subcontractor's page is cut to one division".into());
     }
-    let division = division.map(Division::parse).transpose()?;
+    if system.is_some() && party != Party::Subcontractor {
+        return Err("only the subcontractor's page is cut to one system".into());
+    }
+    let cut = Cut::of(job, division.map(Division::parse).transpose()?, system)?;
     let mut set = Set::default();
     if house.is_ok() {
         set.drawn = Some(Drawn::of(job)?);
@@ -100,13 +108,16 @@ pub fn page_good_until(job: &mut Job, party: Party, division: Option<&str>, hous
         Party::Owner => owner(job, day, good_until, &mut set)?,
         Party::Architect => architect(job, &mut set),
         Party::Supplier => supplier(job, &mut set)?,
-        Party::Subcontractor => subcontractor(job, division, &mut set)?,
+        Party::Subcontractor => subcontractor(job, &cut, &mut set)?,
         Party::Pm => pm(job, &mut set)?,
     }
     let title = job.world.get::<crate::JobInfo>(job.root()).map(|j| j.title.clone()).unwrap_or_default();
     let mut whose = format!("For the {}", party.said());
-    if let Some(d) = division {
+    if let Some(d) = cut.division {
         let _ = write!(whose, ", {} {}", d.number(), d.title());
+    }
+    if let Some(of) = cut.trade.or(cut.system.as_deref()) {
+        let _ = write!(whose, ", {of}");
     }
     // A title too long to stand over the house is cut off up there, and said whole where the list starts.
     let mut body = String::new();
@@ -216,6 +227,7 @@ fn owner(job: &mut Job, day: &str, good_until: Option<&str>, set: &mut Set) -> R
                 set.open(title, "price");
             }
             Row::Amount(what, figure, at) => set.row("part", "", &Cells { what, figure, at: at.into_iter().collect(), ..Cells::default() }),
+            Row::Bought(what, said, assumed) => set.row("buying", "buying", &Cells { what, size: said, sure: Some(if assumed { Status::Assumed } else { Status::Known }), ..Cells::default() }),
             Row::Total(what, figure) => set.row("part", "total", &Cells { what: what.into(), figure, ..Cells::default() }),
             Row::Line(said) => set.note(&said),
             Row::GoodUntil(said) => {
@@ -256,10 +268,59 @@ fn supplier(job: &mut Job, set: &mut Set) -> Result<(), String> {
     Ok(())
 }
 
+/// What a sub's page is cut to (contract 499P): a division, a system of the job, and one of the two trades that share division 15.
+struct Cut {
+    division: Option<Division>,
+    system: Option<String>,
+    trade: Option<&'static str>,
+}
+
+const PLUMBING: &str = "Plumbing";
+const HVAC: &str = "HVAC";
+
+impl Cut {
+    /// A name is a system's first, as the bid request takes it; then a trade's, in any capitals, whose division is 15.
+    fn of(job: &mut Job, division: Option<Division>, system: Option<&str>) -> Result<Cut, String> {
+        let mut q = job.world.query::<(&Node, &SystemInfo)>();
+        let all: Vec<(String, String)> = q.iter(&job.world).map(|(n, _)| (n.path.clone(), n.name.clone())).collect();
+        let Some(asked) = system else { return Ok(Cut { division, system: None, trade: None }) };
+        if let Some((_, name)) = all.iter().find(|(p, n)| n == asked || p == asked) {
+            return Ok(Cut { division, system: Some(name.clone()), trade: None });
+        }
+        match [PLUMBING, HVAC].into_iter().find(|t| t.eq_ignore_ascii_case(asked.trim())) {
+            Some(trade) if division.is_none_or(|d| d == Division::Mechanical) => Ok(Cut { division: Some(Division::Mechanical), system: None, trade: Some(trade) }),
+            Some(trade) => Err(format!("{trade} is division 15, Mechanical: leave --division off, or give 15")),
+            None if all.is_empty() => Err(format!("no system called {asked:?}: this job has no systems; Plumbing and HVAC are taken too")),
+            None => Err(format!("no system called {asked:?}: this job has {}; Plumbing and HVAC are taken too", all.iter().map(|(_, n)| format!("{n:?}")).collect::<Vec<_>>().join(", "))),
+        }
+    }
+
+    /// Whether the page is division 15's in two parts.
+    fn two_parts(&self) -> bool {
+        self.division == Some(Division::Mechanical) && self.system.is_none() && self.trade.is_none()
+    }
+
+    /// The things of the trade the page is for; none where a division or a system says it all. Nothing electrical is on division 15's.
+    fn things(&self, job: &mut Job, on: &[String]) -> Option<Trade> {
+        if self.trade.is_none() && !self.two_parts() {
+            return None;
+        }
+        let of = on.iter().filter(|p| match self.trade {
+            Some(trade) => trade_in(job, p, "15", "") == Some(trade),
+            None => discipline_of(job, p) != Some(Discipline::Electrical),
+        });
+        Some(Trade { of: of.cloned().collect(), others: if self.trade.is_none() { "electrical" } else { "other" } })
+    }
+}
+
 /// The subcontractor: the rows of the bid request, under each division and each kind of work.
-fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Result<(), String> {
-    let cut = division.map(|d| d.number().to_string());
-    let laid = laid_out_by_size(job, Lens::Subcontractor, cut.as_deref(), None, false)?;
+fn subcontractor(job: &mut Job, cut: &Cut, set: &mut Set) -> Result<(), String> {
+    let division = cut.division;
+    let est = view::estimate(job);
+    let mut on: Vec<String> = est.lines.iter().map(|l| l.path.clone()).collect();
+    on.dedup();
+    let of_trade = cut.things(job, &on);
+    let laid = laid_out_cut(job, Lens::Subcontractor, division.map(|d| d.number().to_string()).as_deref(), cut.system.as_deref(), false, of_trade.as_ref())?;
     // A Ref has the thing's number (call 464 part D); the house on the page finds it by its place in the job.
     let names = Names::of(job);
     let sheet = Read::of(&laid.sheets[0]);
@@ -267,20 +328,28 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
     set.count_and_verify(sheet.rows.iter().map(|r| sheet.sure(r)), sheet.rows.iter().filter(|r| crate::export::carries_to_verify(&sheet.said(r, "Note"))).count());
     set.none_yet(sheet.rows.len());
     // One division's page opens on that division's work: the viewer is told which things its rows are on.
-    if division.is_some() {
+    if division.is_some() || cut.system.is_some() {
         set.work = sheet.rows.iter().filter_map(|r| read_ref(&sheet.said(r, "Ref")).map(|(on, _)| names.path(&on))).collect();
     }
     // Plumbing stands apart from HVAC, and rough carpentry from finish; a run's rows are together by its size and its level
     // (contract 469Y). A row names its thing with its level (call 482 point 6).
     let on = |r: &[Out]| read_ref(&sheet.said(r, "Ref")).map(|(on, _)| names.path(&on)).unwrap_or_default();
     let trades: HashMap<String, Option<&str>> = sheet.rows.iter().map(|r| (sheet.said(r, "Ref"), trade_in(job, &on(r), &sheet.said(r, "Division"), &sheet.said(r, "Scope")))).collect();
-    let by_division = grouped(&sheet.rows, |r| match (sheet.said(r, "Division"), trades.get(&sheet.said(r, "Ref")).copied().flatten()) {
+    let mut by_division = grouped(&sheet.rows, |r| match (sheet.said(r, "Division"), trades.get(&sheet.said(r, "Ref")).copied().flatten()) {
         (division, Some(trade)) => format!("{division}: {trade}"),
         (division, None) => division,
     });
+    // Division 15 is two subs' work: the one with more of the job's dollars stands first (contract 499P).
+    if cut.two_parts() {
+        let dollars = |rows: &[&Vec<Out>]| {
+            let of: HashSet<(String, String)> = rows.iter().map(|r| (on(r), sheet.said(r, "Scope"))).collect();
+            est.lines.iter().filter(|l| of.contains(&(l.path.clone(), l.description.clone()))).filter_map(|l| l.amount.value).sum::<f64>()
+        };
+        by_division.sort_by(|a, b| dollars(&b.1).total_cmp(&dollars(&a.1)));
+    }
     let run = |r: &[Out]| {
         let size = sheet.said(r, "Size");
-        (!size.is_empty()).then(|| (sheet.said(r, "Scope"), size, sheet.said(r, "Level")))
+        (!size.is_empty() && sheet.said(r, "Unit") == "LF").then(|| (sheet.said(r, "Scope"), size, sheet.said(r, "Level")))
     };
     for (title, rows) in &by_division {
         if by_division.len() > 1 {
@@ -307,10 +376,12 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
                         (place, level) if place.ends_with(&level) => place,
                         (place, level) => format!("{place}, {level}"),
                     },
-                    figure: sheet.quantity(r, "Quantity", "Unit"),
+                    figure: sheet.to_the_hundredth(r),
+                    // A run's size is over it, on the fold; a fitting's or a device's is on its row.
+                    size: if run(r).is_none() { sheet.said(r, "Size") } else { String::new() },
                     sure: sheet.sure(r),
                     note: quoted(&sheet.said(r, "Note"), false),
-                    also: [if work == "new work" { String::new() } else { work }, sheet.said(r, "System")].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", "),
+                    also: [if work == "new work" { String::new() } else { work }, system_on_a_row(sheet.said(r, "System"))].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", "),
                     at: read_ref(&reference).map(|(on, _)| vec![names.path(&on)]).unwrap_or_default(),
                     reference,
                     ..Cells::default()
@@ -324,9 +395,14 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
     set.close();
     set.listed("lines of scope", sheet.rows.len());
     if let Some(d) = division {
-        drawn_unlisted(job, d, set);
+        drawn_unlisted(job, d, cut, set);
     }
     Ok(())
+}
+
+/// A row that says only "Unknown" of its system would be read as the row's own mark.
+fn system_on_a_row(said: String) -> String {
+    if said == "Unknown" { "system unknown".to_string() } else { said }
 }
 
 /// The PM: the budget, what is to verify by the dollars riding on it, and every line, as on the three sheets of his workbook.
@@ -385,7 +461,10 @@ fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
     let rows: Vec<(&Vec<Out>, &String)> = sheet.rows.iter().copied().zip(&on).collect();
     set.open("Every line", "line");
     set.none_yet(rows.len());
-    for (title, rows) in grouped(&rows, |(r, _)| sheet.said(r, "Division")) {
+    // In the order of the divisions, 1 to 16, and what is in none of them last.
+    let mut by_division = grouped(&rows, |(r, _)| sheet.said(r, "Division"));
+    by_division.sort_by_key(|(title, _)| title.split(' ').next().and_then(|n| n.parse::<u8>().ok()).unwrap_or(u8::MAX));
+    for (title, rows) in by_division {
         set.fold(if title.is_empty() { "No division" } else { &title }, &view::so_many(rows.len(), "line"), false, rows.iter().map(|(r, _)| sheet.sure(r)));
         for (r, path) in rows {
             let work = sheet.said(r, "Work");
@@ -413,7 +492,14 @@ fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
 fn budget(sheet: &OutSheet, set: &mut Set) {
     set.open("Budget", "budget");
     let mut rows = 0;
+    // What has nothing in it: the kinds of cost, said under them, and then the divisions, under theirs.
     let (mut empty, mut seen) = (Vec::new(), false);
+    let nothing_in = |set: &mut Set, empty: &mut Vec<String>, one: &str, many: &str| {
+        if !empty.is_empty() {
+            set.note(&format!("Nothing in {}: {}.", if empty.len() == 1 { one } else { many }, empty.join(", ")));
+            empty.clear();
+        }
+    };
     // What the builder has yet to enter, and why a figure is as sure as it is: under one shut fold with its count.
     let mut held: Vec<String> = Vec::new();
     for r in &sheet.rows[sheet.head + 1..] {
@@ -422,6 +508,7 @@ fn budget(sheet: &OutSheet, set: &mut Set) {
             [] => continue,
             // The one heading inside the sheet: from here the same money is read by division.
             [Out::Text(a), Out::Text(b), ..] if a == "Division" && b == "Amount" => {
+                nothing_in(set, &mut empty, "this cost type", "these cost types");
                 set.close();
                 set.open("Budget by division", "budget");
                 seen = true;
@@ -453,9 +540,8 @@ fn budget(sheet: &OutSheet, set: &mut Set) {
             }
         }
     }
-    if !empty.is_empty() {
-        set.note(&format!("Nothing in {}: {}.", if seen { "these" } else { "this" }, empty.join(", ")));
-    }
+    let (one, many) = if seen { ("this division", "these divisions") } else { ("this cost type", "these cost types") };
+    nothing_in(set, &mut empty, one, many);
     if !held.is_empty() {
         set.fold("Notes on the budget", &held.len().to_string(), false, std::iter::empty());
         for said in &held {
@@ -465,6 +551,13 @@ fn budget(sheet: &OutSheet, set: &mut Set) {
     }
     set.close();
     set.listed("rows of budget", rows);
+}
+
+/// A run's type as its trade writes it: `6" round duct`. None where a path is no run's type.
+fn run_type(job: &mut Job, path: &str) -> Option<String> {
+    let e = job.find(path)?;
+    let (name, of) = (job.world.get::<Node>(e)?.name.clone(), job.world.get::<crate::SegmentType>(e)?);
+    of.category.is_segment().then(|| trade_words::run(of.category, Some((&name, of)), &[]).drawn)
 }
 
 /// What is to verify in the field, by place, with no dollars: for a party who is not shown the builder's costs.
@@ -479,7 +572,12 @@ fn to_verify_by_place(job: &mut Job, set: &mut Set, none: &str) {
     for (place, questions) in grouped(&all, |q| q.where_said()) {
         set.fold(if place.is_empty() { "The job" } else { &place }, &questions.len().to_string(), few, std::iter::empty());
         for q in questions {
-            set.row("verify", "in-place", &asked(q));
+            let mut cells = asked(q);
+            // A run's type is said as its runs are over it, by its size and not by "in round" (contract 499P).
+            if let Some(said) = run_type(job, &q.path).filter(|_| q.clash.is_none()) {
+                cells.what = said;
+            }
+            set.row("verify", "in-place", &cells);
         }
         set.unfold();
     }
@@ -519,8 +617,8 @@ fn sizes_of(kind: Kind) -> &'static [(&'static str, &'static str)] {
         Kind::Wall => &[("length", "plan length"), ("height", "height")],
         Kind::Footing => &[("length", "plan length"), ("depth", "depth")],
         // A door's hand and how it opens are said after its size, bare, as they were before sizes took words (call 485).
-        Kind::Door => &[("width", "width"), ("height", "height"), ("", crate::building::hand::HAND), ("", crate::building::hand::OPENS)],
-        Kind::Window | Kind::Opening => &[("width", "width"), ("height", "height")],
+        Kind::Door => &[("width", "width"), ("height", "height"), ("sill", "sill"), ("head", HEAD), ("", crate::building::hand::HAND), ("", crate::building::hand::OPENS)],
+        Kind::Window | Kind::Opening => &[("width", "width"), ("height", "height"), ("sill", "sill"), ("head", HEAD)],
         Kind::Floor => &[("area", "plan area")],
         Kind::Room => &[("area", "floor area")],
         Kind::Roof => &[("area", "surface area")],
@@ -532,11 +630,27 @@ fn sizes_of(kind: Kind) -> &'static [(&'static str, &'static str)] {
     }
 }
 
-/// A thing's size as the list says it. A figure that is not known is said so under its word.
-fn size_said(kind: Kind, rows: &[view::Row]) -> String {
+/// The height of an opening's head above its level: its sill and its height, added here for the drawing's reading alone.
+const HEAD: &str = "head";
+
+/// A thing's size as the list says it: its mark, then what it is, then its sizes, each under its word. A run is as its trade writes it
+/// (`of`), a type by its name. One that is not known is said so under its word.
+fn size_said(kind: Kind, rows: &[view::Row], mark: Option<&String>, of: Option<&str>) -> String {
     let row = |label: &str| rows.iter().filter(|r| view::words(&r.label) == label).max_by_key(|r| r.number.is_some());
-    let of_type = row("type").filter(|r| r.text != "unknown").map(|r| r.text.rsplit_once(" (").map_or(r.text.as_str(), |t| t.0).to_string());
-    let sizes = sizes_of(kind).iter().filter_map(|(word, label)| {
+    let said = |label: &str| row(label).map(sized).unwrap_or_default();
+    let its = |label: &str| row(label).and_then(in_feet);
+    let what = if kind.is_segment() || kind.is_placed() {
+        of.map(trade_words::feet_and_inches)
+    } else {
+        let name = row("type").filter(|r| r.text != "unknown").map(|r| trade_words::feet_and_inches(r.text.rsplit_once(" (").map_or(r.text.as_str(), |t| t.0)));
+        // A type named for nothing but its size says it once: the width and the height follow.
+        name.filter(|n| !kind.is_opening() || !n.eq_ignore_ascii_case(&format!("{} {} x {}", kind.said(), said("width"), said("height"))))
+    };
+    let sizes = sizes_of(kind).iter().filter(|_| !kind.is_placed()).filter_map(|(word, label)| {
+        if *label == HEAD {
+            let head = its("sill").zip(its("height")).map(|(sill, height)| trade_words::on_a_drawing(sill + height));
+            return Some(format!("{word} {}", head.unwrap_or_else(|| "unknown".into())));
+        }
         let r = row(label)?;
         let figure = if *word == "pitch" { r.text.clone() } else { sized(r) };
         match (word.is_empty(), figure.is_empty()) {
@@ -545,7 +659,33 @@ fn size_said(kind: Kind, rows: &[view::Row]) -> String {
             (false, true) => None,
         }
     });
-    of_type.into_iter().chain(sizes).collect::<Vec<_>>().join(", ")
+    mark.cloned().into_iter().chain(what).chain(sizes).collect::<Vec<_>>().join(", ")
+}
+
+/// The mark each window and each door has on this page (contract 499P): W1, W2 and D1, D2, the letter a door and window schedule uses, one
+/// for each opening, level by level and wall by wall as they were drawn, and along each wall from its first end. An opening with
+/// nothing in it has none. The page gives them; the job holds none.
+fn marks(job: &mut Job, elements: &[view::ElementRows]) -> HashMap<String, (usize, String)> {
+    let mut walls: Vec<(String, Vec<(f64, String, Kind)>)> = Vec::new();
+    for e in elements.iter().filter(|e| matches!(e.kind, Kind::Door | Kind::Window)) {
+        let Some(at) = job.find(&e.path) else { continue };
+        let on = job.world.get::<Node>(at).and_then(|n| n.parent.clone()).unwrap_or_default();
+        let along = job.world.get::<crate::Opening>(at).and_then(|o| o.offset.feet()).unwrap_or(f64::MAX);
+        match walls.iter_mut().find(|w| w.0 == on) {
+            Some(w) => w.1.push((along, e.path.clone(), e.kind)),
+            None => walls.push((on, vec![(along, e.path.clone(), e.kind)])),
+        }
+    }
+    let (mut windows, mut doors, mut out) = (0, 0, HashMap::new());
+    for (_, mut on) in walls {
+        on.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (_, path, kind) in on {
+            let (letter, n) = if kind == Kind::Window { ("W", &mut windows) } else { ("D", &mut doors) };
+            *n += 1;
+            out.insert(path, (*n, format!("{letter}{n}")));
+        }
+    }
+    out
 }
 
 /// How the part of a request's Note that says what is still to verify opens.
@@ -570,7 +710,7 @@ fn quoted(note: &str, has_quantity: bool) -> String {
 }
 
 /// Which trade a thing is of: its system's; with no system, what it is drawn as.
-fn discipline_of(job: &mut Job, path: &str) -> Option<Discipline> {
+pub(crate) fn discipline_of(job: &mut Job, path: &str) -> Option<Discipline> {
     let e = job.find(path)?;
     let (kind, name) = (*job.world.get::<Kind>(e)?, job.world.get::<Node>(e)?.name.clone());
     let system = job.world.get::<crate::building::InSystem>(e).and_then(|s| s.0.value.clone());
@@ -592,8 +732,8 @@ fn trade_in(job: &mut Job, path: &str, division: &str, scope: &str) -> Option<&'
         // A fitting on no system may be a duct's or a pipe's.
         "15" if job.find(path).is_some_and(|e| job.world.get::<Kind>(e) == Some(&Kind::Fitting) && job.world.get::<crate::building::InSystem>(e).is_none()) => None,
         "15" => match discipline_of(job, path)? {
-            Discipline::Plumbing => Some("Plumbing"),
-            Discipline::Mechanical => Some("HVAC"),
+            Discipline::Plumbing => Some(PLUMBING),
+            Discipline::Mechanical => Some(HVAC),
             _ => None,
         },
         "6" => {
@@ -608,7 +748,7 @@ fn trade_in(job: &mut Job, path: &str, division: &str, scope: &str) -> Option<&'
 }
 
 /// What of a sub's trade is drawn and has nothing priced on it (call 482 point 7).
-fn drawn_unlisted(job: &mut Job, division: Division, set: &mut Set) {
+fn drawn_unlisted(job: &mut Job, division: Division, cut: &Cut, set: &mut Set) {
     if !matches!(division, Division::Mechanical | Division::Electrical) {
         return;
     }
@@ -621,7 +761,13 @@ fn drawn_unlisted(job: &mut Job, division: Division, set: &mut Set) {
     let storeys = crate::building::storeys_of(job);
     let elements = view::elements(job);
     let names: HashMap<&str, &str> = elements.iter().map(|e| (e.path.as_str(), e.name.as_str())).collect();
-    let here: Vec<&String> = bare.iter().filter(|p| of_trade(job, p) == Some(division)).collect();
+    let systems = cut.system.as_ref().map(|_| Systems::of(job));
+    let on_it = |job: &mut Job, p: &str| match (&cut.system, &systems, cut.trade) {
+        (Some(s), Some(on), _) => on.on(p, s),
+        (_, _, Some(trade)) => trade_in(job, p, "15", "") == Some(trade),
+        _ => true,
+    };
+    let here: Vec<&String> = bare.iter().filter(|p| of_trade(job, p) == Some(division) && on_it(job, p)).collect();
     if here.is_empty() {
         return;
     }
@@ -637,6 +783,8 @@ fn drawn_unlisted(job: &mut Job, division: Division, set: &mut Set) {
 /// Everything drawn, by level and by kind: its size and how sure it is.
 fn drawn(job: &mut Job, set: &mut Set) {
     let elements = view::elements(job);
+    let marks = marks(job, &elements);
+    let at = by_size::Places::of(job);
     let sure_of = things_sure(job, &elements);
     let storeys = crate::building::storeys_of(job);
     let names: HashMap<&str, &str> = elements.iter().map(|e| (e.path.as_str(), e.name.as_str())).collect();
@@ -652,7 +800,8 @@ fn drawn(job: &mut Job, set: &mut Set) {
             continue;
         }
         let sure = sure_of.get(&e.path).copied().unwrap_or(Status::Unknown);
-        let size = size_said(e.kind, &e.rows);
+        let mark = marks.get(&e.path).map(|m| &m.1);
+        let size = size_said(e.kind, &e.rows, mark, at.drawn(&e.path));
         let level = storeys.get(&e.path).and_then(|s| names.get(s.as_str())).map(|s| s.to_string()).unwrap_or_else(|| "roof".to_string());
         things.push(Thing { level, kind: e.kind, name: &e.name, cells: Cells { what: e.name.clone(), size, sure: Some(sure), at: vec![e.path.clone()], ..Cells::default() } });
     }
@@ -661,10 +810,18 @@ fn drawn(job: &mut Job, set: &mut Set) {
     if things.is_empty() {
         set.note("Nothing yet.");
     }
+    if !things.is_empty() {
+        set.note("Lengths and heights to the nearest 1/4 in, areas to a tenth of a SF. A sill and a head are above their level.");
+    }
+    // Each level says how high its floor is.
+    let mut q = job.world.query::<(&Node, &Level)>();
+    let floors: HashMap<String, String> = q.iter(&job.world).map(|(n, l)| (n.name.clone(), l.elevation.feet().map_or("unknown".into(), trade_words::on_a_drawing))).collect();
     let all: Vec<&Thing> = things.iter().collect();
     for (level, on) in grouped(&all, |t| t.level.clone()) {
-        set.heading(&level);
-        for (_, of) in grouped(&on, |t| t.kind.said().to_string()) {
+        set.heading(&floors.get(&level).map_or(level.clone(), |up| format!("{level}, elevation {up}")));
+        for (_, mut of) in grouped(&on, |t| t.kind.said().to_string()) {
+            // Windows and doors in the order of their marks.
+            of.sort_by_key(|t| t.cells.at.first().and_then(|p| marks.get(p)).map_or(0, |m| m.0));
             let said = of[0].kind.plural();
             set.fold(&capital(&said), &of.len().to_string(), things.len() <= 12, of.iter().map(|t| t.cells.sure));
             for t in of {
@@ -678,11 +835,21 @@ fn drawn(job: &mut Job, set: &mut Set) {
     set.listed("things drawn", things.len());
 }
 
-/// A size as it is listed, a worked-out one to the places a quantity is shown to.
+/// A size as it is listed on a drawing: feet and inches to the quarter inch, an area to a tenth of a SF, anything else as it is held.
 fn sized(r: &view::Row) -> String {
+    match (in_feet(r), r.number) {
+        (Some(feet), _) => trade_words::on_a_drawing(feet),
+        (None, Some(x)) if r.unit == "SF" => shown((x * 10.0).round() / 10.0, "SF"),
+        (None, Some(x)) => shown(x, &r.unit),
+        (None, None) => r.text.clone(),
+    }
+}
+
+/// A row that is a length, in feet.
+fn in_feet(r: &view::Row) -> Option<f64> {
     match r.number {
-        Some(x) => shown(x, &r.unit),
-        None => r.text.clone(),
+        Some(x) => matches!(r.unit.as_str(), "LF" | "ft").then_some(x),
+        None => crate::units::parse_length(&r.text).ok().and_then(|(l, unit)| Val { value: Some(l), unit: unit.to_string(), status: r.status, source: String::new() }.feet()),
     }
 }
 
@@ -893,6 +1060,17 @@ impl<'a> Read<'a> {
         match self.cell(row, heading) {
             Some(Out::Number(x) | Out::Whole(x)) => shown(*x, &self.said(row, unit)),
             other => other.map(Out::said).unwrap_or_default(),
+        }
+    }
+
+    /// A row's quantity, a length to the hundredth of a foot: a trade reads `1.02 LF`, never four places (contract 499P).
+    fn to_the_hundredth(&self, row: &[Out]) -> String {
+        match self.cell(row, "Quantity") {
+            Some(Out::Number(x)) if self.said(row, "Unit") == "LF" => {
+                let near = (x * 100.0).round() / 100.0;
+                if near == 0.0 && *x != 0.0 { "under 0.01 LF".into() } else { shown(near, "LF") }
+            }
+            _ => self.quantity(row, "Quantity", "Unit"),
         }
     }
 

@@ -8,8 +8,9 @@
 
 use std::collections::HashMap;
 
-use crate::building::{framing, frames, placements, Opening, Segment, SegmentType, Shape};
+use crate::building::{framing, frames, placements, Opening, Placed, Segment, SegmentType, Shape};
 use crate::components::{Condition, Cost, MadeOf, Node, Order, Supply};
+use crate::export::trade_words;
 use crate::names_out::{yard_rows_by_size, YardRow};
 use crate::units::{self, feet_as_ft_in};
 use crate::value::Status;
@@ -43,7 +44,7 @@ pub(super) struct Row {
 
 /// Whether a part of the yard's Note is one of a row's own words on its size: what a page for the yard keeps.
 pub(crate) fn is_of_the_size(part: &str) -> bool {
-    let pieces = part.split_once(' ').is_some_and(|(n, w)| n.parse::<usize>().is_ok() && matches!(w, "piece" | "pieces"));
+    let pieces = part.split_once(' ').is_some_and(|(n, w)| n.parse::<usize>().is_ok() && (matches!(w, "piece" | "pieces") || w.starts_with("cut from ") || w.starts_with("cuts from ")));
     pieces || part == BY_THE_FOOT || part.ends_with(TO_VERIFY) || part.starts_with("longest ")
 }
 
@@ -52,8 +53,22 @@ pub(crate) fn as_scheduled(feet: f64) -> String {
     feet_as_ft_in(feet, 8).replacen("' ", "'-", 1)
 }
 
-/// The rows of the yard's sheet, each at one size.
+/// The rows of the yard's sheet, each at one size, as they go out of the builder's hands. What a quantity rests on is the
+/// builder's working note, and the yard's sheet does not have it (call 482 point 6); a door whose hand is not said is a
+/// question still, and its row does not read Known.
 pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
+    let hands = crate::building::hand::said(job);
+    let mut out = sized_rows(job, est);
+    for l in out.iter_mut().flat_map(|r| &mut r.lines) {
+        l.quantity.note.clear();
+        if super::hand_of(l, &hands).is_some_and(|h| h.starts_with(crate::building::hand::NOT_SAID)) {
+            l.priced.status = l.priced.status.max(Status::Assumed);
+        }
+    }
+    out
+}
+
+fn sized_rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
     let groups = yard_rows_by_size(job, est);
     let list = groups.iter().any(|g| g.size.is_some()).then(|| crate::vif::vif(job));
     let held = Held::of(job, est);
@@ -70,6 +85,8 @@ pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
             };
             let n = paths.iter().filter(|p| asked(job, p)).count();
             let said = if n > 0 { vec![format!("{n} of {}{TO_VERIFY}", paths.len())] } else { Vec::new() };
+            // What is still to verify is not Known.
+            let size = size.map(|(s, sure)| (s, if n > 0 { sure.max(Status::Assumed) } else { sure }));
             out.push(Row { what, unit, size, lines: lines.into_iter().cloned().collect(), said, opening: true });
             continue;
         }
@@ -101,7 +118,15 @@ pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
         for p in parts {
             let mut said = Vec::new();
             if p.pieces > 0 {
-                said.push(view::so_many(p.pieces, "piece"));
+                // Where two can come out of one stick they are cuts, and no count of sticks; the job has their lengths and no
+                // cutting list. A cut over half its stick takes one, and the pieces are the sticks to send.
+                let stick = stock(p.longest);
+                if p.longest <= LONGEST_FT + NEAR_FT && p.shortest <= stick / 2.0 + NEAR_FT {
+                    let longest = if p.pieces > 1 { format!(", the longest {}", as_scheduled(p.longest)) } else { format!(", {}", as_scheduled(p.longest)) };
+                    said.push(format!("{} from {} ft{longest}", view::so_many(p.pieces, "cut"), view::num(stick)));
+                } else {
+                    said.push(view::so_many(p.pieces, "piece"));
+                }
             }
             if p.longest > LONGEST_FT + NEAR_FT {
                 said.push(format!("longest {}", as_scheduled(p.longest)));
@@ -113,6 +138,21 @@ pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
         }
     }
     out
+}
+
+/// What a yard's row is written as, and the figure it was rounded up from where it is sold whole (`super::bought_whole`): so
+/// many whole, or feet, square feet and pounds to two places, as a counter writes them. The job's own figure stays as it is,
+/// and a row stands within half a hundredth of its lines. What would be written as nothing keeps its four places.
+pub(super) fn at_the_counter(total: f64, unit: &str) -> (f64, Option<f64>) {
+    let (held, worked) = super::bought_whole(total, unit);
+    let two = (held * 100.0).round() / 100.0;
+    (if two == 0.0 { held } else { two }, worked)
+}
+
+/// Whether a quantity on a sheet come back is the one the job's sheet writes: a sheet sent before contract 469Y2 has it to
+/// four places.
+pub(crate) fn as_sent(theirs: f64, ours: f64) -> bool {
+    (theirs - ours).abs() <= 0.005 + 1e-9
 }
 
 /// A row of the yard's sheet as the job has it now, for reading one back (contract 469Y2).
@@ -129,7 +169,7 @@ pub(crate) struct Asked {
 impl Asked {
     /// The quantity the sheet writes for it.
     pub fn as_written(&self) -> String {
-        view::num(super::bought_whole(self.quantity, &self.unit).0)
+        view::num(at_the_counter(self.quantity, &self.unit).0)
     }
 }
 
@@ -178,6 +218,7 @@ struct Part {
     lines: Vec<SheetLine>,
     pieces: usize,
     longest: f64,
+    shortest: f64,
     by_the_foot: bool,
 }
 
@@ -188,6 +229,7 @@ fn join(parts: &mut Vec<Part>, p: Part) {
             q.lines.extend(p.lines);
             q.pieces += p.pieces;
             q.longest = q.longest.max(p.longest);
+            q.shortest = q.shortest.min(p.shortest);
             q.by_the_foot |= p.by_the_foot;
         }
         None => parts.push(p),
@@ -357,7 +399,7 @@ impl Held {
         }
         let part = |length: &str, sure: Status, rank: f64, line: SheetLine| {
             let size = lead.iter().map(String::as_str).chain([length]).filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
-            Part { size, sure, rank, lines: vec![line], pieces: 0, longest: 0.0, by_the_foot: false }
+            Part { size, sure, rank, lines: vec![line], pieces: 0, longest: 0.0, shortest: f64::MAX, by_the_foot: false }
         };
         let by_foot = one_unit(unit, "LF");
         if m == Member::Stud && !by_foot {
@@ -388,7 +430,7 @@ impl Held {
                 line.waste = None;
             }
             let mut p = part(&size, sure, rank, line);
-            p.longest = *feet;
+            (p.longest, p.shortest) = (*feet, *feet);
             p.pieces = if by_foot { times } else { 0 };
             // One line in one row is there once, with its pieces added.
             match out.iter_mut().find(|q| q.size == p.size) {
@@ -398,6 +440,7 @@ impl Held {
                     }
                     q.pieces += p.pieces;
                     q.longest = q.longest.max(p.longest);
+                    q.shortest = q.shortest.min(p.shortest);
                 }
                 None => out.push(p),
             }
@@ -433,7 +476,7 @@ impl Held {
         }
         // The sheet, then how thick: "4x8, 7/16 in".
         said.reverse();
-        Part { size: said.join(", "), sure, rank: 0.0, lines: vec![l.clone()], pieces: 0, longest: 0.0, by_the_foot: false }
+        Part { size: said.join(", "), sure, rank: 0.0, lines: vec![l.clone()], pieces: 0, longest: 0.0, shortest: f64::MAX, by_the_foot: false }
     }
 }
 
@@ -482,35 +525,51 @@ fn sheet_size(text: &str) -> Option<String> {
 /// Where a sub's work is and what size it is: each thing's level, and each run's size.
 pub(crate) struct Places {
     level: HashMap<String, String>,
-    /// A run's type with its size ("Copper, type L, 3/4 in"), and how sure.
+    /// A run as its trade writes it (`3/4" pipe, copper, type L`), and how sure its size is.
     pub(super) runs: HashMap<String, (String, Status)>,
+    /// The same as a drawing has it, which does not say that its material is not said.
+    drawn: HashMap<String, String>,
+    /// What a fitting, a fixture or a device is, with its size or its amperage.
+    pub(super) placed: HashMap<String, String>,
 }
 
 impl Places {
-    pub(super) fn of(job: &mut Job) -> Places {
+    pub(crate) fn of(job: &mut Job) -> Places {
         let storeys = crate::building::storeys_of(job);
         let mut q = job.world.query::<(&Node, &Kind)>();
         let names: HashMap<String, String> = q.iter(&job.world).filter(|(_, k)| **k == Kind::Storey).map(|(n, _)| (n.path.clone(), n.name.clone())).collect();
         let level = storeys.into_iter().filter_map(|(path, s)| Some((path, names.get(&s)?.clone()))).collect();
-        let mut q = job.world.query::<(&Node, &Kind, &Segment)>();
-        let on: Vec<(String, Option<String>, Status)> = q.iter(&job.world).filter(|(_, k, _)| matches!(k, Kind::Duct | Kind::Pipe | Kind::Conduit | Kind::Cable)).map(|(n, _, s)| (n.path.clone(), s.type_name.value.clone(), s.type_name.status)).collect();
-        let runs = on
-            .into_iter()
-            .map(|(path, of, status)| {
-                let its = of.as_deref().and_then(|t| job.find(t)).and_then(|e| Some((job.world.get::<Node>(e)?.name.clone(), job.world.get::<SegmentType>(e)?.clone())));
-                let said = match its {
-                    None => (SIZE_NOT_SAID.to_string(), Status::Unknown),
-                    Some((name, t)) => match run_size(&t) {
-                        None => (format!("{name}, {SIZE_NOT_SAID}"), Status::Unknown),
-                        // A type named for its size says it once.
-                        Some(size) if says(&name, &size) => (name, status.max(t.status())),
-                        Some(size) => (format!("{name}, {size}"), status.max(t.status())),
-                    },
-                };
-                (path, (said.0.replace(';', ","), said.1))
+        let mut q = job.world.query::<(&Node, &Kind, &Segment, Option<&MadeOf>, Option<&Cost>)>();
+        let on: Vec<_> = q
+            .iter(&job.world)
+            .filter(|(_, k, ..)| k.is_segment())
+            .map(|(n, k, s, made_of, cost)| {
+                // What else says what it is of: what it is made of, then its lines.
+                let lines = cost.iter().flat_map(|c| &c.lines).filter(|l| !l.off).flat_map(|l| l.made_of.iter().chain([&l.description]));
+                let also: Vec<String> = made_of.and_then(|m| m.0.value.as_ref()).into_iter().chain(lines).cloned().collect();
+                (n.path.clone(), *k, s.type_name.value.clone(), s.type_name.status, also)
             })
             .collect();
-        Places { level, runs }
+        let (mut runs, mut drawn) = (HashMap::new(), HashMap::new());
+        for (path, kind, of, status, also) in on {
+            let its = of.as_deref().and_then(|t| job.find(t)).and_then(|e| Some((job.world.get::<Node>(e)?.name.clone(), job.world.get::<SegmentType>(e)?.clone())));
+            let sure = its.as_ref().filter(|t| run_size(&t.1).is_some()).map_or(Status::Unknown, |t| status.max(t.1.status()));
+            let words = trade_words::run(kind, its.as_ref().map(|t| (t.0.as_str(), &t.1)), &also);
+            runs.insert(path.clone(), (words.said.replace(';', ","), sure));
+            drawn.insert(path, words.drawn);
+        }
+        let mut q = job.world.query::<(&Node, &Kind, &Placed)>();
+        let items: HashMap<String, String> = {
+            let mut q = job.world.query::<(&Node, &crate::Item)>();
+            q.iter(&job.world).map(|(n, _)| (n.path.clone(), n.name.clone())).collect()
+        };
+        let placed = q.iter(&job.world).filter_map(|(n, k, p)| Some((n.path.clone(), trade_words::placed(*k, &n.name, p.what.value.as_deref(), p.item.as_ref().and_then(|i| items.get(i)).map(String::as_str))?))).collect();
+        Places { level, runs, drawn, placed }
+    }
+
+    /// A run, or a fitting, a fixture or a device, as a drawing has it.
+    pub(crate) fn drawn(&self, path: &str) -> Option<&str> {
+        self.drawn.get(path).or_else(|| self.placed.get(path)).map(String::as_str)
     }
 
     pub(crate) fn level(&self, path: &str) -> Option<&str> {
@@ -519,7 +578,7 @@ impl Places {
 }
 
 /// Whether a type's name says its size already: "Duct 16 in × 8 in" has 16 x 8 in, and "Pipe 1 3/4 in" has not 3/4 in.
-fn says(name: &str, size: &str) -> bool {
+pub(super) fn says(name: &str, size: &str) -> bool {
     let plain = |t: &str| t.to_lowercase().replace('×', "x").split_whitespace().filter(|w| *w != "in").collect::<String>().replace(',', "");
     let (name, size) = (plain(name), plain(size));
     let part = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit() || c == '/');
@@ -527,7 +586,7 @@ fn says(name: &str, size: &str) -> bool {
 }
 
 /// A run's size: `3/4 in`, `12 x 8 in`.
-fn run_size(t: &SegmentType) -> Option<String> {
+pub(super) fn run_size(t: &SegmentType) -> Option<String> {
     let inches = |feet: f64| units::show_length(&Len::One((feet * 12.0 * 1.0e6).round() / 1.0e6), units::IN);
     match (t.round_ft(), t.rect_ft()) {
         (Some(d), _) => Some(inches(d)),
@@ -547,7 +606,7 @@ pub(crate) struct Feet {
 }
 
 impl Feet {
-    /// Under the rows: "By size: Piping, installed: Copper, type L, 3/4 in: First floor 18 LF, Second floor 12 LF; 30 LF in all".
+    /// Under the rows: "By size: Piping, installed: 3/4" pipe, copper, type L: First floor 18 LF, Second floor 12 LF; 30 LF in all".
     pub(super) fn said(&self) -> String {
         let each: Vec<String> = self.levels.iter().map(|(level, x)| format!("{} {} LF", if level.is_empty() { "on no level" } else { level }, feet(*x))).collect();
         let without = if self.without > 0 { format!("; {} more with no length yet", self.without) } else { String::new() };

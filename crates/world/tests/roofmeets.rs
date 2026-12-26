@@ -64,11 +64,11 @@ fn a_side_with_no_wall_goes_out_from_its_line_and_the_outline_is_no_surer_than_t
     let line = eave_line(&mut job, &[[0.0, 0.0], [32.0, 0.0], [32.0, 16.0], [0.0, 16.0]], 1.0).unwrap();
     assert_eq!((line.loose, line.sure), (1, Status::Assumed));
     assert_eq!(line.points[1], [33.0, -1.0]);
-    assert_eq!(line.said("1 ft", "typed", "the line given"), "overhang 1 ft from the walls' outside face, typed; no wall under 1 side, worked from the line given");
+    assert_eq!(line.said("1 ft", "typed", "the line given"), "overhang 1 ft from the walls' outside face, typed; no wall under 1 side (east), worked from the line given");
     // No wall at all: worked from the points alone, and it rests on none.
     let far = eave_line(&mut job, &[[60.0, 0.0], [70.0, 0.0], [70.0, 10.0], [60.0, 10.0]], 0.0).unwrap();
     assert_eq!((far.loose, far.sure), (4, Status::Known));
-    assert_eq!(far.said("0", "typed", "the line given"), "no overhang from the line given");
+    assert_eq!(far.said("0", "typed", "the line given"), "no overhang from the line given; no wall under any side (south, east, north, west)");
     for (points, over) in [(&[[0.0, 0.0], [0.0, 0.0], [24.0, 0.0], [24.0, 16.0]][..], 1.0), (&[[0.0, 0.0], [24.0, 0.0]][..], 1.0), (&BOX[..], -1.0)] {
         assert!(eave_line(&mut job, points, over).is_err(), "{points:?} {over}");
     }

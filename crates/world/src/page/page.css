@@ -64,6 +64,7 @@ h3 { margin-top: 20px; font-size: 14px; font-weight: 600; color: var(--faint); }
 .figure { grid-column: 2; grid-row: 1; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .where, .also, .note, .size { font-size: 14px; color: var(--soft); }
 .size { color: var(--faint); }
+.buying .size { font-size: 15px; color: var(--ink); }
 .hours { grid-column: 2; grid-row: 2; text-align: right; font-size: 14px; color: var(--faint); font-variant-numeric: tabular-nums; }
 i { font-style: normal; font-size: 12px; font-weight: 600; line-height: 1; border-radius: 999px; padding: 4px 8px; }
 .assumed { color: var(--amber); background: var(--amber-wash); } .unknown { color: var(--red); background: var(--red-wash); }

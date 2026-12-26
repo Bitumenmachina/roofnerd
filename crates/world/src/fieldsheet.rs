@@ -31,6 +31,9 @@ use crate::{file, units, view, vif, Cost, Job, Justify};
 /// headings, not by where its columns lie.
 pub const HEADINGS: [&str; 10] = ["Where", "What", "What to measure", "The job has", "How sure", "Riding on its question", "As found", "Measured by", "On", "Reference"];
 
+/// A roof's eave height, as the screen names the value.
+const EAVE: &str = "eave height";
+
 /// What a row says to write when the thing is not as drawn.
 const NOT_AS_DRAWN: &str = "If it is not as drawn, write not as drawn and what is there.";
 
@@ -273,6 +276,24 @@ pub fn make(job: &mut Job) -> Sheet {
             left.push(Left { where_said, what, why: "what to do about a thing in the way of a wall that comes down (cap it, reroute it or take it out) is decided, not measured".to_string(), whole: true });
             continue;
         }
+        // A roof whose eave is not at its walls' tops is settled by the eave's height: a line to write it on (call 499).
+        if let Some(off) = &q.eave_off {
+            let target = Target::Value { path: q.path.clone(), label: EAVE.to_string() };
+            let Some(has) = values.has(job, &target) else {
+                left.push(Left { where_said, what, why: format!("{}: the job has no eave height to measure", off.said()), whole: true });
+                continue;
+            };
+            let drawn = off.said();
+            let ask = format!("Eave height, {what}: ____ (drawn {})", drawn.strip_prefix("eave ").unwrap_or(&drawn));
+            let to_do = std::iter::once(ask).chain(notes_said(EAVE, &has.source)).collect::<Vec<_>>().join(" ");
+            let row = Row { where_said, what, to_do: names.said(&to_do), had: names.said(&has.text), how_sure: has.status, dollars: q.dollars, reference: reference_of(&target, &names) };
+            // One row for one value: in place of the one the roof's own question has for it.
+            match rows.iter().position(|r: &Row| r.reference == row.reference) {
+                Some(at) => rows[at] = row,
+                None => rows.push(row),
+            }
+            continue;
+        }
         let e = job.find(&q.path);
         let lines: Vec<crate::CostLine> = e.and_then(|e| job.world.get::<Cost>(e)).map(|c| c.lines.clone()).unwrap_or_default();
         let mut made = 0;
@@ -292,6 +313,11 @@ pub fn make(job: &mut Job) -> Sheet {
                     Target::Value { path: q.path.clone(), label: label.clone() }
                 }
             };
+            // The eave's height has its row already where the eave is off the walls' tops.
+            if label == EAVE && rows.iter().any(|r| r.reference == reference_of(&target, &names)) {
+                made += 1;
+                continue;
+            }
             let Some(has) = values.has(job, &target) else {
                 not_rows.push(vif::to_do_word(label));
                 continue;
