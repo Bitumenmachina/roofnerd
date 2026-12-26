@@ -3304,10 +3304,10 @@ index eb58ddc..8ecd4b5 100755
  echo
  echo "== 5. No roof drawn: none, and it says there is no roof over it =="
 diff --git a/demos/gableendw.sh b/demos/gableendw.sh
-index f5cc530..ac6f18d 100755
+index 49b589b..1a363cb 100755
 --- a/demos/gableendw.sh
 +++ b/demos/gableendw.sh
-@@ -99,9 +99,9 @@ import csv, sys
+@@ -101,9 +101,9 @@ import csv, sys
  rows = [r for r in csv.DictReader(open(sys.argv[1])) if r["Line"] == "Lap siding" and r["Element"] == "wall 4"]
  assert rows, "no lap siding line on the west wall"
  q = sum(float(r["Quantity"]) for r in rows if r["Quantity"] != "")
@@ -3793,7 +3793,7 @@ index 87afcbe..634195f 100644
 +Siding with its 10 % waste: 180 x 1.10 = 198.00 SF on each wall (180.00; a wall alone, no corner, so call 464's face is
 +its own length). The brick is a subcontract by the SF: 180.00 still. Points moved: c2d, c3.
 diff --git a/demos/pricedcardw.sh b/demos/pricedcardw.sh
-index 0237119..18f3349 100755
+index 8599ffd..a38715e 100755
 --- a/demos/pricedcardw.sh
 +++ b/demos/pricedcardw.sh
 @@ -171,8 +171,8 @@ check c2a "$([ "$(inmap "$M-02.txt" "Priced as $LAP" model)" = yes ] && [ "$(inm
