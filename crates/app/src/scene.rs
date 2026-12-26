@@ -680,7 +680,7 @@ impl Builder<'_, '_, '_> {
         let (click, over, out) = (path.to_string(), path.to_string(), path.to_string());
         let on_plan = self.on_plan.clone();
         let (plan, shown) = (self.view.plan, self.view.show.clone());
-        e.observe(move |press: On<PointerClick>, mut doc: ResMut<Doc>, snap: Res<Snapshot>, keys: Res<ButtonInput<KeyCode>>| {
+        e.observe(move |press: On<PointerClick>, mut doc: ResMut<Doc>, snap: Res<Snapshot>, keys: Res<ButtonInput<KeyCode>>, eyes: Query<(&GlobalTransform, &Projection), With<Camera>>| {
             // With a drawing tool in hand a click is a pick, not a selection.
             if press.button == PointerButton::Primary && doc.draw.tool.is_none() && !doc.draw.swallow && !dragged() && !doc.field_in_the_way() {
                 let mut path = on_plan.as_ref().filter(|_| plan).unwrap_or(&click).clone();
@@ -690,6 +690,15 @@ impl Builder<'_, '_, '_> {
                 if plan && snap.planes.iter().any(|p| p.path == path) {
                     if let Some(under) = press.hit.position.and_then(|p| wall_under(&shown, &snap, [doc.origin[0] + f64::from(p.x), doc.origin[1] - f64::from(p.z)])) {
                         path = under;
+                    }
+                }
+                // A tee as wide as its run is drawn wholly inside it: a click on both is for the tee (contract 496T).
+                if let (Some(p), Ok((eye, lens))) = (press.hit.position, eyes.get(press.hit.camera)) {
+                    let way = if matches!(lens, Projection::Orthographic(_)) { eye.forward().as_vec3() } else { p - eye.translation() };
+                    let o = doc.origin;
+                    let at = [o[0] + f64::from(p.x), o[1] - f64::from(p.z), o[2] + f64::from(p.y)];
+                    if let Some(on) = fitting_on(&shown, &snap, &path, at, [f64::from(way.x), -f64::from(way.z), f64::from(way.y)]) {
+                        path = on;
                     }
                 }
                 // Shift and a click adds to what is selected, or takes out of it (call 169).
@@ -2899,6 +2908,54 @@ fn wall_under(show: &crate::model::Show, snap: &Snapshot, at: [f64; 2]) -> Optio
     best.map(|b| b.2.to_string())
 }
 
+/// The fitting on this run that a click is on too, if any: of those on show whose middle is on the run's line, the nearest to the
+/// eye that the line of sight meets as it is drawn, a ball where its section is round and a block where it is not (contract
+/// 496T). `at` is a point of the line of sight and `way` the way it goes, in the job's feet: east, north and up.
+fn fitting_on(show: &crate::model::Show, snap: &Snapshot, run: &str, at: [f64; 3], way: [f64; 3]) -> Option<String> {
+    use bevy::math::DVec3;
+    let (at, way) = (DVec3::from(at), DVec3::from(way).try_normalize()?);
+    let Shape::Run { a, b, .. } = &snap.drawn.iter().find(|p| p.path == run)?.shape else { return None };
+    let (a, b) = (DVec3::from(*a), DVec3::from(*b));
+    let mut best: Option<(f64, &str)> = None;
+    for p in snap.drawn.iter().filter(|p| p.kind == Kind::Fitting && panels_show(show, p)) {
+        let Shape::Box { at: base, size, angle } = &p.shape else { continue };
+        let size = DVec3::from(*size);
+        if size.min_element() <= 0.0 {
+            continue;
+        }
+        let middle = DVec3::from(*base) + DVec3::Z * size.z / 2.0;
+        let along = if a == b { 0.0 } else { ((middle - a).dot(b - a) / (b - a).length_squared()).clamp(0.0, 1.0) };
+        if middle.distance(a + (b - a) * along) > buildos_world::building::network::MAX_TOLERANCE_FT {
+            continue;
+        }
+        // In the fitting's own axes, where it is one across each way.
+        let turn = bevy::math::DQuat::from_rotation_z(-angle.to_radians());
+        let (from, go) = (turn * (at - middle) / size, turn * way / size);
+        let met = if size.x == size.z {
+            // The ball: where the line comes within a half of its middle.
+            let (half, off) = (from.dot(go), from.length_squared() - 0.25);
+            let under = half * half - go.length_squared() * off;
+            (under >= 0.0).then(|| (-half - under.sqrt()) / go.length_squared())
+        } else {
+            // The block: past the last of its near faces before the first of its far ones.
+            let (mut near, mut far) = (f64::NEG_INFINITY, f64::INFINITY);
+            for k in 0..3 {
+                let (one, other) = ((-0.5 - from[k]) / go[k], (0.5 - from[k]) / go[k]);
+                if go[k].abs() > 1.0e-12 {
+                    (near, far) = (near.max(one.min(other)), far.min(one.max(other)));
+                } else if from[k].abs() > 0.5 {
+                    far = f64::NEG_INFINITY;
+                }
+            }
+            (near <= far).then_some(near)
+        };
+        if let Some(t) = met.filter(|t| best.is_none_or(|b| *t < b.0)) {
+            best = Some((t, p.path.as_str()));
+        }
+    }
+    best.map(|b| b.1.to_string())
+}
+
 /// Picking a placed thing up and carrying it. Press the left button on the thing that
 /// is selected (a fixture, a piece of equipment, a furnishing) and it goes with the
 /// hand over the floor: the place on it that was grabbed stays under the pointer. What
@@ -3862,6 +3919,10 @@ const CAP_PROUD_FT: f64 = 0.07;
 #[cfg(test)]
 #[path = "scene_drawn.rs"]
 mod drawn_tests;
+
+#[cfg(test)]
+#[path = "scene_496t.rs"]
+mod w496t_tests;
 
 #[cfg(test)]
 mod built_shape_tests {

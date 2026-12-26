@@ -28,6 +28,7 @@ demos/draw.sh              # a small house modelled from an empty job at the com
 demos/draww.sh             # the same house drawn in the window's plan view with the pointer and typed lengths; pictures in demos/captured/draw
 demos/fit.sh               # fittings worked out from the runs that meet, runs joined to what they serve, and what the takeoff says is still open
 demos/fittingkeeps.sh      # a fitting set on a run changes nothing known of its line (call 472 point 7; demos/fittingkeeps.md): the pieces keep the run's status and source, a finding stays a finding, the fitting and a branch drawn Assumed are questions; what it cut is recorded and comes back one run when it goes (call 484)
+demos/teeoff.sh           # a tee taken off at the command line, its run priced by a line and by an allowance (call 484, contract 496T; demos/teeoff.md): the run is one piece again and nothing is said to have left the job cost; and a duct or a pipe given another size, its lines and price with it, what it was and how sure said, and a tee it no longer fits
 demos/clash.sh             # what is in the same space as what, what passes through a wall, and what is only close
 demos/clashw.sh            # fittings, a connection and the clashes in the window, and each clash seen where it is (call 490; demos/clashw.md): the house seen through, marks that say level and room, marks on one another one with a count; pictures in demos/captured/clash
 demos/fixes197w.sh         # the six window points of call 197 and what came with them (set down listed, the Cabinets card, a refused corner, a mark left, the swing, an assembly changed, Priced as), a session at a time (ONLY="a b c d d2 e"); pictures in demos/captured/fixes197w
@@ -185,7 +186,7 @@ demos/taper.sh             # drains on a low-slope roof and the tapered insulati
 demos/receptacles.sh       # the fewest receptacles a room's walls need, by NEC 210.52(A) (call 147)
 demos/reno.sh              # a renovation: existing to remain, to demolish, new; the taking down priced (call 148)
 demos/renow.sh             # the same renovation marked in the window (call 149)
-demos/teeoffw.sh           # a tee taken off in the window (call 484; demos/teeoffw.md): the run it cut is one piece again and nothing is said to have left the job cost; a tee picked with a piece of its run takes only what was picked; pieces that cannot be one run stay two, and why; one Undo after each
+demos/teeoffw.sh           # a tee taken off in the window (call 484; demos/teeoffw.md): the run it cut is one piece again and nothing is said to have left the job cost; a tee picked with a piece of its run takes only what was picked; pieces that cannot be one run stay two, and why; one Undo after each; a tee as wide as its run picked with a click, and a piece given another size on its panel
 demos/roomline.sh          # an open plan: a room line parts two rooms with no wall (call 152)
 demos/roomlinew.sh         # a room line drawn in the window (call 153)
 demos/options.sh           # two or three alternates of one house side by side: rooms, walls, job cost and each one's price, or what the price needs (calls 154, 318)

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # A tee taken off in the window (call 484, contract 484W): the run it cut is one piece again and nothing is said to have left
 # the job cost; a tee picked with a piece of its run takes only what was picked; pieces that cannot be one run stay two and
-# the window says why; one Undo after each puts the job back whole. The figures are worked by hand in demos/teeoffw.md.
+# the window says why; one Undo after each puts the job back whole. A tee as wide as its run is picked with a click (contract 496T),
+# and a piece is given another size on its panel. The figures are worked by hand in demos/teeoffw.md.
 # The job is made up. Run from the repository root:  demos/teeoffw.sh [folder for the pictures]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -24,33 +25,22 @@ echo "== The job: three ducts, each cut by a tee where its branch meets it =="
 "$P" new "$J" "A tee taken off (not a real job)" >/dev/null
 S="$(made "$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
 DT="$(made "$("$P" type "$J" duct "6 in round" --round "6 in" "${K[@]}")")"
-D8="$(made "$("$P" type "$J" duct "8 in round" --round "8 in" "${K[@]}")")"
 AIR="$(made "$("$P" system "$J" "Supply air" "Supply Air")")"
-duct() { last "$("$P" run "$J" "$S" duct "${2:-$DT}" --points "$1" --height "8 ft" --system "$AIR" "${K[@]}")"; }
-# rig <run> <branch> <where they meet> [the branch's size]: the run with its line at $10.00/LF, cut by a tee; sets RUN TEE PIECE
+duct() { last "$("$P" run "$J" "$S" duct "$DT" --points "$1" --height "8 ft" --system "$AIR" "${K[@]}")"; }
+# rig <run> <branch> <where they meet>: the run with its line at $10.00/LF, cut by a tee; sets RUN TEE PIECE
 rig() {
   local out
-  RUN="$(duct "$1")"; duct "$2" "${4:-$DT}" >/dev/null
+  RUN="$(duct "$1")"; duct "$2" >/dev/null
   "$P" line "$J" "$RUN" "Duct" true_length --cost-type material >/dev/null
   "$P" set "$J" "$RUN" unit_cost 10 --line "Duct" "${K[@]}" >/dev/null
   out="$("$P" fitting "$J" "$S" --at "$3" --status Assumed --source "made-up eye")"
   TEE="$(grep -oE "^fitting-[0-9]+" <<<"$out")"; PIECE="$(grep -oE "duct-[0-9]+" <<<"$out" | tail -1)"
 }
-rig "0,5 54,5" "12,5 12,14" "12,5" "$D8"; A="$RUN" TA="$TEE" A2="$PIECE"
+rig "0,5 54,5" "12,5 12,14" "12,5"; A="$RUN" TA="$TEE" A2="$PIECE"
 rig "0,20 30,20" "10,20 10,28" "10,20"; B="$RUN" TB="$TEE" B2="$PIECE"
 "$P" move "$J" "$B2" --by "0,1" "${K[@]}" >/dev/null
 rig "0,34 30,34" "10,34 10,41" "10,34"; C="$RUN" TC="$TEE" C2="$PIECE"
-# No verb gives a drawn duct another size, so the second size is written in the saved job; `check` below reads it.
-python3 -I - "$J" "$C2" "$D8" <<'PY'
-import json, sys
-path, piece, size = sys.argv[1:]
-job = json.load(open(path))
-[of] = [e["attributes"]["pl::segment"] for e in job["data"] if e.get("path") == piece]
-of["type"]["value"] = size
-json.dump(job, open(path, "w"), indent=2)
-PY
-# Its price set again as it was: the program works the piece's figures out for its new size and writes them.
-"$P" set "$J" "$C2" unit_cost 10 --line "Duct" "${K[@]}" >/dev/null
+"$P" size "$J" "$C2" "8 in round" "${K[@]}" >/dev/null
 "$P" check "$J"
 
 # piece <job> <run> <length> <Known|Assumed>: show's true length of it
@@ -94,19 +84,23 @@ off() {
 }
 open_window "$J"
 on "Plan"; sleep 5; park
-# A tee as wide as its run lies wholly inside it, and a click there picks the run: such a tee is picked by its row on the VIF list.
 sheet "VIF list"
 sheet "Verify $(name "$TA")"; off one                      # 01 02 A's tee
-at 6 5; shift_at 12 4.85; off two                          # 03 04 A's 12 LF piece, and its tee with Shift: it stands out past the run
+at 6 5; shift_at 11.85 5; off two                          # 03 04 A's 12 LF piece, clear of the tee, and the tee, as wide as its run, with Shift
 sheet "Verify $(name "$TB")"; off three                    # 05 06 B's tee: its second piece was moved
 sheet "Verify $(name "$TC")"; off size                     # 07 08 C's tee: its second piece is 8 in
+sheet "Verify $(name "$TA")"; at 20 5                      # the view back on A, and its 42 LF piece picked
+on "Where it came from"; on "Size"                         # its size on its panel
+said=\$(wc -l < "$T/map.txt.said"); typed "8 in round" picture # 09 what is typed
+sleep 2; tail -n +\$((said + 1)) "$T/map.txt.said" > "$T/sized.said"; park; shot # 10 its size now
+done_as sized; on "Undo"; sleep 2; park; done_as sized-undone
 close_window
 SESSION
 chmod +x "$T/session.sh"
 timeout 1500 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session.sh" || true
 [ ! -s "$T/missing.txt" ] || { cat "$T/missing.txt"; fail "the session stopped"; }
 ! grep -A3 panicked "$T/app.log" || fail "the program stopped"
-for n in 01 02 03 04 05 06 07 08; do [ "$OUT/$n-model.png" -nt "$T/start.json" ] || fail "no picture $n from this run"; done
+for n in 01 02 03 04 05 06 07 08 09 10; do [ "$OUT/$n-model.png" -nt "$T/start.json" ] || fail "no picture $n from this run"; done
 
 bad=0
 # has / hasnt <case> <words>: what the window said of that delete. Every one is looked at before the script fails.
@@ -150,6 +144,12 @@ say "3b: C's tee deleted, its pieces two sizes" size
 has size "not joined: they are no longer one size, type and system"; hasnt size "went with it"; hasnt size "out of the job cost"
 held gone "$T/size.json" "$TC"; held piece "$T/size.json" "$C" 10 Known; held piece "$T/size.json" "$C2" 20 Known
 held cost "$T/size.json" "1,140.00"; back size
+
+say "5: A's 42 LF piece made 8 in round on its panel" sized
+has sized "size is 8 in round, Assumed (it was 6 in round, Known: made-up plan)"; has sized "is on it, and keeps the size it was made: check it"
+"$P" show "$T/sized.json" "$A2" > "$T/show.txt"
+if grep -qE "~ type +.*8 in round" "$T/show.txt"; then echo "    $A2: 8 in round, Assumed"; else grep " type " "$T/show.txt" || true; echo "    WRONG: $A2 is not 8 in round, Assumed"; bad=1; fi
+held piece "$T/sized.json" "$A2" 42 Assumed; held cost "$T/sized.json" "1,140.00"; back sized
 echo
 [ "$bad" = 0 ] || fail "what is marked above"
 echo "  PASS (pictures in $OUT)"

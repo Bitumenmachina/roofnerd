@@ -151,6 +151,34 @@ pub fn remove(job: &mut Job, path: &str) -> Result<Vec<String>, String> {
     remove_said(job, path).map(|(gone, _)| gone)
 }
 
+/// What taking a thing out of the job did (contract 496T): the one answer the command line and the window both tell it from.
+pub struct TakenOut {
+    /// Everything that is no longer in the job under its own path.
+    pub gone: Vec<String>,
+    /// What went for good: not a piece that is one run again with the piece a fitting had cut it from.
+    pub went: Vec<String>,
+    /// What there is to say besides, a line each.
+    pub said: Vec<String>,
+    /// Whether a run a fitting had cut was left in two pieces.
+    pub left: bool,
+}
+
+/// `remove_said`, with `before`, the estimate what went is told from, put right for it: a piece joined back into its run took no
+/// money with it, neither its lines nor its allowance, because both are the run's again (call 484, contract 496T).
+pub fn take_out(job: &mut Job, path: &str, before: &mut crate::view::Estimate) -> Result<TakenOut, String> {
+    let fitting = job.kind(path) == Some(Kind::Fitting);
+    let (gone, said) = remove_said(job, path)?;
+    if !fitting {
+        return Ok(TakenOut { went: gone.clone(), gone, said, left: false });
+    }
+    let joined = |p: &String| p != path && gone.contains(p);
+    before.lines.retain(|l| !joined(&l.path));
+    before.allowance_on.retain(|a| !joined(&a.0));
+    // Each thing said of a fitting's cut is of a pair that was joined or of one that was not.
+    let left = said.len() > gone.len() - 1;
+    Ok(TakenOut { went: vec![path.to_string()], gone, said, left })
+}
+
 /// `remove`, and what there is to say of it besides what went: the runs a fitting had cut
 /// that are one again, or why they are not (call 484).
 pub fn remove_said(job: &mut Job, path: &str) -> Result<(Vec<String>, Vec<String>), String> {

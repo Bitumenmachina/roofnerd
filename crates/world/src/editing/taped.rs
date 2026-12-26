@@ -534,6 +534,15 @@ pub(crate) fn stands_for(job: &mut Job, path: &str) -> Option<(String, bool)> {
     Some((and_said(&said), all.len() > 1))
 }
 
+/// What is said of the fittings on a run that has another size now: they are as they were made. None where there is none.
+pub(super) fn fittings_keep_said(names: &[String]) -> Option<String> {
+    match names {
+        [] => None,
+        [one] => Some(format!("{one} is on it, and keeps the size it was made: check it")),
+        _ => Some(format!("{} are on it, and keep the size they were made: check them", some_said(names))),
+    }
+}
+
 /// What measuring a type did besides the type: how many things are of it, what it is called
 /// now if it was called by its size, and the fittings on its runs, which keep theirs.
 pub(super) fn type_followed(job: &mut Job, path: &str, was: &TypeWas, also: &mut Vec<String>) -> Result<(), String> {
@@ -572,9 +581,7 @@ pub(super) fn type_followed(job: &mut Job, path: &str, was: &TypeWas, also: &mut
             met.dedup();
             met.retain(|p| job.kind(p) == Some(Kind::Fitting));
             let names: Vec<String> = met.iter().filter_map(|p| node_of(job, p)).map(|n| n.name).collect();
-            if !names.is_empty() {
-                also.push(if names.len() == 1 { format!("{} is on it, and keeps the size it was made: check it", names[0]) } else { format!("{} are on it, and keep the size they were made: check them", some_said(&names)) });
-            }
+            also.extend(fittings_keep_said(&names));
         }
     }
     Ok(())
