@@ -2,6 +2,7 @@
 //! `crates/core/src/commands.rs` at commit f202abd85d1cf165325e2f7b250da0b5e51f5b71 (MIT); `PORTMAP.md` has each item.
 
 use super::*;
+use crate::building::{Fitting, FittingKind};
 
 /// Move a wall, a run, a fixture, a piece of equipment, a fitting or a room's point by
 /// so many feet east and north. A wall's doors and windows go with it: they are placed
@@ -147,6 +148,12 @@ pub fn set_against_said(job: &mut Job, wall: &str) -> Option<String> {
 /// is made of, a condition something has, a roof plane a line names, and what a roof's
 /// footprint solves (it would come back the next time the roof is solved).
 pub fn remove(job: &mut Job, path: &str) -> Result<Vec<String>, String> {
+    remove_said(job, path).map(|(gone, _)| gone)
+}
+
+/// `remove`, and what there is to say of it besides what went: the runs a fitting had cut
+/// that are one again, or why they are not (call 484).
+pub fn remove_said(job: &mut Job, path: &str) -> Result<(Vec<String>, Vec<String>), String> {
     all_or_nothing(job, |job| {
         let kind = job.kind(path).ok_or_else(|| format!("no element {path}"))?;
         let e = job.find(path).ok_or_else(|| format!("no element {path}"))?;
@@ -243,9 +250,21 @@ pub fn remove(job: &mut Job, path: &str) -> Result<Vec<String>, String> {
                 gone.push(child);
             }
         }
+        let fitting = job.world.get::<Fitting>(e).cloned();
         job.remove(path)?;
         gone.push(path.to_string());
-        Ok(gone)
+        let mut said = Vec::new();
+        if let Some(fitting) = fitting {
+            // Only a tee or a cross comes of a run cut: one with no record of it was saved before there was one, or was
+            // put where runs' ends already met.
+            if fitting.cut.is_empty() && matches!(fitting.kind, FittingKind::Tee | FittingKind::Cross) {
+                said.push("the pieces were not joined: the job does not say they were one run".to_string());
+            }
+            let (went, more) = join::rejoin(job, &fitting.cut)?;
+            gone.extend(went);
+            said.extend(more);
+        }
+        Ok((gone, said))
     })
 }
 

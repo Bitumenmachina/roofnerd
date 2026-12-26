@@ -242,6 +242,23 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
     };
     // What each floor's joists bear on, where a floor names it (call 428): found among every wall and beam of the job.
     let bearings = bearings_of(world);
+    // Where a fitting cut a run (call 484): each piece's length is no surer than where the fitting is. For each piece,
+    // the worst of those places, what the fittings are called, and what the length then rests on.
+    let cut_runs: HashMap<String, (Status, Vec<String>, Vec<String>)> = {
+        let mut fq = world.query::<(&Node, &Fitting, &Placed)>();
+        let mut made: Vec<(&Node, &Fitting, &Placed)> = fq.iter(world).collect();
+        made.sort_by(|a, b| a.0.path.cmp(&b.0.path));
+        let mut runs: HashMap<String, (Status, Vec<String>, Vec<String>)> = HashMap::new();
+        for (node, fitting, placed) in made {
+            for piece in fitting.cut.iter().flatten() {
+                let entry = runs.entry(piece.clone()).or_insert((Status::Known, Vec::new(), Vec::new()));
+                entry.0 = entry.0.max(placed.at.status);
+                entry.1.push(node.name.clone());
+                entry.2.push(format!("{}#{K_PLACED}", node.path));
+            }
+        }
+        runs
+    };
     let mut q = world.query::<(&Node, &Kind, Option<&Wall>, Option<&Floor>, Option<&Segment>, Option<&Cost>, Option<&MadeOf>, Option<&Condition>, Option<&Placed>, Option<&Stood>, Option<&JoistsSpan>, Option<&JoistsBear>)>();
     for (node, kind, wall, floor, segment, cost, made_of, condition, placed, column, joists_span, joists_bear) in q.iter(world) {
         let me = &node.path;
@@ -786,12 +803,23 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                         format!("√(length on the plan{inches}² + ({} − {})²)", feet_text("end_offset", e), feet_text("offset", &r.offset)),
                     ),
                 };
-                let len_d = if r.line.value.is_some() && line.is_none() { Derived::refused("LF", &f_len, &input, &format!("its line {NOT_CONVERTED}")) } else { Derived::new(length, "LF", &statuses, &f_len, &input) };
+                let mut statuses = statuses;
+                let mut len_input = input.to_vec();
+                let cut = cut_runs.get(me);
+                if let Some((sure, _, inputs)) = cut {
+                    statuses.push(*sure);
+                    len_input.extend(inputs.iter().cloned());
+                }
+                let mut len_d = if r.line.value.is_some() && line.is_none() { Derived::refused("LF", &f_len, &input, &format!("its line {NOT_CONVERTED}")) } else { Derived::new(length, "LF", &statuses, &f_len, &len_input) };
+                if let (Some((_, named, _)), Some(_)) = (cut, len_d.value) {
+                    len_d.note = format!("cut at {}", named.join(" and "));
+                }
                 if *k == Kind::Duct {
                     let skin = match typed(&tree.segment_types, &r.type_name, "a run") {
                         Err(why) => Derived::refused("SF", "true_length × the distance round the duct", &input, &why),
                         Ok((type_path, t)) => {
-                            let inputs = [input[0].clone(), format!("{type_path}#{K_SEGMENT_TYPE}")];
+                            let mut inputs = len_input.clone();
+                            inputs.push(format!("{type_path}#{K_SEGMENT_TYPE}"));
                             let f = match (t.round, &t.depth) {
                                 (true, _) => format!("true_length × π × {}", feet_text("its type's diameter", &t.width)),
                                 (false, Some(d)) => format!("true_length × 2 × ({} + {})", feet_text("its type's width", &t.width), feet_text("its type's depth", d)),

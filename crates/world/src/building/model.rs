@@ -823,6 +823,11 @@ impl FittingKind {
 #[serde(deny_unknown_fields)]
 pub struct Fitting {
     pub kind: FittingKind,
+    /// What this fitting cut (call 484): for each run, the piece that kept its path and the
+    /// piece the cut made, `[kept, made]`. Empty when it cut nothing, and for a fitting of a
+    /// job saved before this was recorded.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cut: Vec<[String; 2]>,
 }
 
 /// What a connector joins: `pipe` a pipe of its `domain`, `duct` a duct, `conduit` a
@@ -1424,9 +1429,12 @@ pub fn check_placed(path: &str, kind: Kind, p: &Placed) -> Result<(), String> {
     Ok(())
 }
 
-pub fn check_fitting(path: &str, kind: Kind, _f: &Fitting) -> Result<(), String> {
+pub fn check_fitting(path: &str, kind: Kind, f: &Fitting) -> Result<(), String> {
     if kind != Kind::Fitting {
         return Err(format!("{path}: {kind:#} cannot carry a fitting's kind; only a fitting can"));
+    }
+    if f.cut.iter().any(|[kept, made]| kept.trim().is_empty() || made.trim().is_empty() || kept == made) {
+        return Err(format!("{path}: what a fitting cut is two different pieces of a run"));
     }
     Ok(())
 }

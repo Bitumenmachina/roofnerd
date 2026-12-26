@@ -1,0 +1,627 @@
+{
+  "header": {
+    "id": "buildos/a-tee-set-before-cuts-were-recorded-not-a-real-job",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "1.0.0",
+    "author": "buildos",
+    "timestamp": "2026-12-25"
+  },
+  "imports": [],
+  "schemas": {
+    "pl::allowance": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::class": {
+      "value": {
+        "dataType": "String"
+      }
+    },
+    "pl::condition": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::connectors": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::cost": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::drawing": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::fitting": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::floor": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::floor_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::footprint": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::height": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::in_system": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::item": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::job": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::level": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::line_quantities": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::markup": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::material": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::measure": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::opening": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::opening_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::outline": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::pitch": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::placed": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::priced": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::prior": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::recipe": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::room": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::room_line": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::run": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::schedule": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::segment": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::segment_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::solve": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::solved": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::supply": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::system": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::taper": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::wall": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::wall_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::work": {
+      "value": {
+        "dataType": "Object"
+      }
+    }
+  },
+  "data": [
+    {
+      "path": "job-0001",
+      "children": {
+        "6 in round": "type-0003",
+        "ground": "level-0002"
+      },
+      "attributes": {
+        "pl::class": "Job",
+        "pl::job": {
+          "title": "A tee set before cuts were recorded (not a real job)",
+          "length_unit": "ft",
+          "next_id": 8
+        }
+      }
+    },
+    {
+      "path": "level-0002",
+      "children": {
+        "6 in round tee": "fitting-0007",
+        "duct 1": "duct-0004",
+        "duct 2": "duct-0005",
+        "duct 3": "duct-0006"
+      },
+      "attributes": {
+        "pl::class": "Storey",
+        "pl::level": {
+          "elevation": {
+            "value": 0.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up plan"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up plan"
+          }
+        }
+      }
+    },
+    {
+      "path": "type-0003",
+      "attributes": {
+        "pl::class": "Type",
+        "pl::segment_type": {
+          "category": "Duct",
+          "width": {
+            "value": 6.0,
+            "unit": "in",
+            "status": "Known",
+            "source": "made-up plan"
+          },
+          "round": true
+        }
+      }
+    },
+    {
+      "path": "duct-0004",
+      "attributes": {
+        "pl::class": "Duct",
+        "pl::cost": {
+          "code": {
+            "value": null,
+            "status": "Unknown",
+            "source": "not coded"
+          },
+          "lines": [
+            {
+              "description": "Duct",
+              "quantity": "true_length",
+              "unit_cost": {
+                "value": 10.0,
+                "unit": "$/LF",
+                "status": "Known",
+                "source": "made-up plan"
+              },
+              "class": "Material"
+            }
+          ]
+        },
+        "pl::line_quantities": {
+          "Duct": {
+            "quantity": {
+              "value": 12.0,
+              "unit": "LF",
+              "status": "Known",
+              "formula": "true_length",
+              "inputs": [
+                "duct-0004#pl::measure"
+              ]
+            },
+            "extension": {
+              "value": 120.0,
+              "unit": "$",
+              "status": "Known",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "duct-0004#pl::cost"
+              ]
+            }
+          }
+        },
+        "pl::measure": {
+          "surface_area": {
+            "value": 18.8496,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "true_length × π × its type's diameter ÷ 12",
+            "inputs": [
+              "duct-0004#pl::segment",
+              "type-0003#pl::segment_type"
+            ]
+          },
+          "true_length": {
+            "value": 12.0,
+            "unit": "LF",
+            "status": "Known",
+            "formula": "length of its line on the plan",
+            "inputs": [
+              "duct-0004#pl::segment"
+            ]
+          }
+        },
+        "pl::priced": {
+          "detail": {
+            "value": 120.0,
+            "unit": "$",
+            "status": "Known",
+            "formula": "its cost line's extension",
+            "inputs": [
+              "duct-0004#pl::line_quantities"
+            ]
+          },
+          "detail_rate": {
+            "value": 10.0,
+            "unit": "$/LF",
+            "status": "Known",
+            "formula": "detail ÷ true_length",
+            "inputs": [
+              "duct-0004#pl::measure",
+              "duct-0004#pl::line_quantities"
+            ]
+          }
+        },
+        "pl::segment": {
+          "type": {
+            "value": "type-0003",
+            "status": "Known",
+            "source": "made-up plan"
+          },
+          "line": {
+            "value": [[0.0, 5.0], [12.0, 5.0]],
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up plan"
+          },
+          "offset": {
+            "value": 8.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up plan"
+          }
+        }
+      }
+    },
+    {
+      "path": "duct-0005",
+      "attributes": {
+        "pl::class": "Duct",
+        "pl::measure": {
+          "surface_area": {
+            "value": 14.1372,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "true_length × π × its type's diameter ÷ 12",
+            "inputs": [
+              "duct-0005#pl::segment",
+              "type-0003#pl::segment_type"
+            ]
+          },
+          "true_length": {
+            "value": 9.0,
+            "unit": "LF",
+            "status": "Known",
+            "formula": "length of its line on the plan",
+            "inputs": [
+              "duct-0005#pl::segment"
+            ]
+          }
+        },
+        "pl::segment": {
+          "type": {
+            "value": "type-0003",
+            "status": "Known",
+            "source": "made-up plan"
+          },
+          "line": {
+            "value": [[12.0, 5.0], [12.0, 14.0]],
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up plan"
+          },
+          "offset": {
+            "value": 8.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up plan"
+          }
+        }
+      }
+    },
+    {
+      "path": "duct-0006",
+      "attributes": {
+        "pl::class": "Duct",
+        "pl::cost": {
+          "code": {
+            "value": null,
+            "status": "Unknown",
+            "source": "not coded"
+          },
+          "lines": [
+            {
+              "description": "Duct",
+              "quantity": "true_length",
+              "unit_cost": {
+                "value": 10.0,
+                "unit": "$/LF",
+                "status": "Known",
+                "source": "made-up plan"
+              },
+              "class": "Material"
+            }
+          ]
+        },
+        "pl::line_quantities": {
+          "Duct": {
+            "quantity": {
+              "value": 42.0,
+              "unit": "LF",
+              "status": "Known",
+              "formula": "true_length",
+              "inputs": [
+                "duct-0006#pl::measure"
+              ]
+            },
+            "extension": {
+              "value": 420.0,
+              "unit": "$",
+              "status": "Known",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "duct-0006#pl::cost"
+              ]
+            }
+          }
+        },
+        "pl::measure": {
+          "surface_area": {
+            "value": 65.9734,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "true_length × π × its type's diameter ÷ 12",
+            "inputs": [
+              "duct-0006#pl::segment",
+              "type-0003#pl::segment_type"
+            ]
+          },
+          "true_length": {
+            "value": 42.0,
+            "unit": "LF",
+            "status": "Known",
+            "formula": "length of its line on the plan",
+            "inputs": [
+              "duct-0006#pl::segment"
+            ]
+          }
+        },
+        "pl::priced": {
+          "detail": {
+            "value": 420.0,
+            "unit": "$",
+            "status": "Known",
+            "formula": "its cost line's extension",
+            "inputs": [
+              "duct-0006#pl::line_quantities"
+            ]
+          },
+          "detail_rate": {
+            "value": 10.0,
+            "unit": "$/LF",
+            "status": "Known",
+            "formula": "detail ÷ true_length",
+            "inputs": [
+              "duct-0006#pl::measure",
+              "duct-0006#pl::line_quantities"
+            ]
+          }
+        },
+        "pl::segment": {
+          "type": {
+            "value": "type-0003",
+            "status": "Known",
+            "source": "made-up plan"
+          },
+          "line": {
+            "value": [[12.0, 5.0], [54.0, 5.0]],
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up plan"
+          },
+          "offset": {
+            "value": 8.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up plan"
+          }
+        }
+      }
+    },
+    {
+      "path": "fitting-0007",
+      "attributes": {
+        "pl::class": "Fitting",
+        "pl::connectors": [
+          {
+            "kind": "duct",
+            "at": {
+              "value": [0.0, 0.0, 3.0],
+              "unit": "in",
+              "status": "Assumed",
+              "source": "on the joint"
+            },
+            "size": {
+              "value": 6.0,
+              "unit": "in",
+              "status": "Known",
+              "source": "made-up plan"
+            }
+          },
+          {
+            "kind": "duct",
+            "at": {
+              "value": [0.0, 0.0, 3.0],
+              "unit": "in",
+              "status": "Assumed",
+              "source": "on the joint"
+            },
+            "size": {
+              "value": 6.0,
+              "unit": "in",
+              "status": "Known",
+              "source": "made-up plan"
+            }
+          },
+          {
+            "kind": "duct",
+            "at": {
+              "value": [0.0, 0.0, 3.0],
+              "unit": "in",
+              "status": "Assumed",
+              "source": "on the joint"
+            },
+            "size": {
+              "value": 6.0,
+              "unit": "in",
+              "status": "Known",
+              "source": "made-up plan"
+            }
+          }
+        ],
+        "pl::fitting": {
+          "kind": "tee"
+        },
+        "pl::placed": {
+          "what": {
+            "value": "6 in round tee",
+            "status": "Assumed",
+            "source": "made-up eye; put where duct-0004, duct-0005, duct-0006 meet; which tee is bought is not specified"
+          },
+          "at": {
+            "value": [12.0, 5.0],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up eye; put where duct-0004, duct-0005, duct-0006 meet; which tee is bought is not specified"
+          },
+          "offset": {
+            "value": 7.75,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up eye; put where duct-0004, duct-0005, duct-0006 meet; which tee is bought is not specified"
+          },
+          "angle": {
+            "value": 180.0,
+            "unit": "deg",
+            "status": "Assumed",
+            "source": "turned to lie along the first run it joins"
+          },
+          "size": {
+            "value": [6.0, 6.0, 6.0],
+            "unit": "in",
+            "status": "Assumed",
+            "source": "drawn at its run's size; the fitting is not specified"
+          }
+        }
+      }
+    }
+  ]
+}

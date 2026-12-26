@@ -177,8 +177,103 @@ fn split_at(job: &mut Job, run: &str, at: P2, by: Option<Entered>) -> Result<Str
             }
         )*};
     }
-    carry!(InSystem, Condition, Cost, Allowance, MadeOf, WorkCode, Foreign);
+    carry!(InSystem, Condition, Cost, Allowance, MadeOf, WorkCode, Foreign, Work);
+    // The far end of the run is the new piece's now: where a fitting's record has this run
+    // as the piece that runs on to it, the new piece is the one that does (call 484).
+    renamed_as_kept(job, run, &new)?;
     Ok(new)
+}
+
+/// In every fitting's record of what it cut, the pair that had `was` as the piece that kept
+/// its path now has `now`: `now` holds the end that meets that pair's other piece.
+fn renamed_as_kept(job: &mut Job, was: &str, now: &str) -> Result<(), String> {
+    let mut changed: Vec<(String, Fitting)> = Vec::new();
+    let mut q = job.world.query::<(&Node, &Fitting)>();
+    for (node, fitting) in q.iter(&job.world) {
+        if fitting.cut.iter().any(|p| p[0] == was) {
+            let mut new = fitting.clone();
+            new.cut.iter_mut().filter(|p| p[0] == was).for_each(|p| p[0] = now.to_string());
+            changed.push((node.path.clone(), new));
+        }
+    }
+    for (path, fitting) in changed {
+        job.put(&path, fitting)?;
+    }
+    Ok(())
+}
+
+/// Whether two pieces of a run can be one again, and if not, why not in a sentence's end.
+fn joinable(job: &mut Job, kept: &str, made: &str) -> Result<Segment, String> {
+    for piece in [kept, made] {
+        if job.find(piece).is_none() {
+            return Err(format!("{piece} is no longer in the job"));
+        }
+    }
+    let (a, b) = (run_info(job, kept)?, run_info(job, made)?);
+    let (ea, eb) = (job.find(kept).ok_or("no kept piece")?, job.find(made).ok_or("no made piece")?);
+    let same_as = |x: Option<&InSystem>, y: Option<&InSystem>| x.and_then(|s| s.0.value.as_ref()) == y.and_then(|s| s.0.value.as_ref());
+    if a.kind != b.kind || a.segment.type_name.value != b.segment.type_name.value || a.segment.justify != b.segment.justify || !same_as(job.world.get::<InSystem>(ea), job.world.get::<InSystem>(eb)) || job.world.get::<Node>(ea).and_then(|n| n.parent.clone()) != job.world.get::<Node>(eb).and_then(|n| n.parent.clone()) {
+        return Err("they are no longer one size, type and system".into());
+    }
+    let way = |from: P3, to: P3| {
+        let d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+        let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(1.0e-12);
+        [d[0] / len, d[1] / len, d[2] / len]
+    };
+    let gap = [a.b[0] - b.a[0], a.b[1] - b.a[1], a.b[2] - b.a[2]];
+    let (first, second) = (way(a.a, a.b), way(b.a, b.b));
+    if gap.iter().any(|g| g.abs() > FIT_TOLERANCE_FT) || first[0] * second[0] + first[1] * second[1] + first[2] * second[2] < 1.0 - 1.0e-6 {
+        return Err("they no longer meet end to end in line".into());
+    }
+    // A line whose quantity is a typed number was put on a piece after it was cut (a cut refuses one):
+    // joined, one of the two would be dropped.
+    let (ca, cb) = (job.world.get::<Cost>(ea), job.world.get::<Cost>(eb));
+    let typed = [ca, cb].into_iter().flatten().flat_map(|c| &c.lines).any(|l| formula::parse(&l.quantity).is_ok_and(|q| formula::names(&q).is_empty()));
+    if typed || ca != cb || job.world.get::<Allowance>(ea) != job.world.get::<Allowance>(eb) {
+        return Err("they carry different cost lines".into());
+    }
+    if job.world.get::<MadeOf>(ea) != job.world.get::<MadeOf>(eb) || job.world.get::<Condition>(ea) != job.world.get::<Condition>(eb) || job.world.get::<WorkCode>(ea) != job.world.get::<WorkCode>(eb) || job.world.get::<Work>(ea) != job.world.get::<Work>(eb) {
+        return Err("they are no longer priced or marked the same".into());
+    }
+    let mut joined = a.segment.clone();
+    let divisor = units::coord_divisor(&a.segment.line.unit)?;
+    let near = a.segment.line.value.ok_or_else(|| format!("{kept}'s line is not known"))?[0];
+    let far = b.segment.line_ft().ok_or_else(|| format!("{made}'s line is not known"))?[1];
+    let (l, m) = (&a.segment.line, &b.segment.line);
+    let source = if l.source == m.source { l.source.clone() } else { format!("{}; {}", l.source, m.source) };
+    joined.line = Val { value: Some([near, [tidy(far[0] * divisor), tidy(far[1] * divisor)]]), unit: l.unit.clone(), status: l.status.max(m.status), source };
+    joined.type_name.status = a.segment.type_name.status.max(b.segment.type_name.status);
+    // A run that falls ends at the height the made piece ends at.
+    if a.segment.end_offset.is_some() || b.segment.end_offset.is_some() {
+        joined.end_offset = Some(b.segment.end_offset.clone().unwrap_or_else(|| b.segment.offset.clone()));
+    } else {
+        joined.offset.status = a.segment.offset.status.max(b.segment.offset.status);
+    }
+    Ok(joined)
+}
+
+/// What a fitting cut, made one again as it is taken off (call 484): each pair that still
+/// is one run. The made piece goes. Returns what went and what to say of each pair.
+pub(super) fn rejoin(job: &mut Job, cut: &[[String; 2]]) -> Result<(Vec<String>, Vec<String>), String> {
+    let (mut gone, mut said) = (Vec::new(), Vec::new());
+    let mut left: Vec<[String; 2]> = cut.to_vec();
+    // The last cut is undone first.
+    while let Some([kept, made]) = left.pop() {
+        match joinable(job, &kept, &made) {
+            Err(why) => said.push(format!("{kept} and {made} not joined: {why}")),
+            Ok(joined) => {
+                let kind = job.kind(&kept).ok_or_else(|| format!("{kept} has no kind"))?;
+                building::check_segment(&kept, kind, &joined)?;
+                job.put(&kept, joined)?;
+                job.remove(&made)?;
+                renamed_as_kept(job, &made, &kept)?;
+                left.iter_mut().filter(|p| p[0] == made).for_each(|p| p[0] = kept.clone());
+                said.push(format!("{kept} and {made} are one run again: {kept}"));
+                gone.push(made);
+            }
+        }
+    }
+    Ok((gone, said))
 }
 
 /// What `fitting` did: the fitting it made, what kind the joint took, and the runs it cut
@@ -262,6 +357,7 @@ fn fit_at(job: &mut Job, storey: &str, at: P2, z: Option<f64>, kind: Option<Fitt
                     return Err(format!("more than {MOST_SPLITS} runs pass through {place}: that is not one fitting"));
                 }
                 let new = split_at(job, &run, [node.at[0], node.at[1]], None)?;
+                cut.iter_mut().filter(|(kept, _)| *kept == run).for_each(|(kept, _)| *kept = new.clone());
                 cut.push((run, new));
             }
         }
@@ -412,7 +508,7 @@ fn fit_at(job: &mut Job, storey: &str, at: P2, z: Option<f64>, kind: Option<Fitt
     let called = placed.what.value.clone().filter(|w| !w.trim().is_empty()).unwrap_or_else(|| Kind::Fitting.stem().to_string());
     let path = add_called(job, storey, Kind::Fitting, &called, 2, true)?;
     building::check_placed(&path, Kind::Fitting, &placed)?;
-    let fitting = Fitting { kind: worked };
+    let fitting = Fitting { kind: worked, cut: cut.iter().map(|(kept, made)| [kept.clone(), made.clone()]).collect() };
     building::check_fitting(&path, Kind::Fitting, &fitting)?;
     let connectors = Connectors(connectors);
     building::check_connectors(&path, Kind::Fitting, &connectors)?;

@@ -231,6 +231,13 @@ pub fn vif(job: &mut Job) -> Vif {
     for (wall, mut sentences) in crate::carries::headers_asked(job) {
         carried.entry(wall).or_default().append(&mut sentences);
     }
+    // A fitting that cut a run and whose place is not Known is asked once for both pieces' lengths (call 484).
+    let mut cuts = job.world.query::<(&crate::Node, &crate::building::Fitting, &crate::building::Placed)>();
+    for (node, fitting, placed) in cuts.iter(&job.world) {
+        if !fitting.cut.is_empty() && placed.at.status != Status::Known {
+            carried.entry(node.path.clone()).or_default().push("the pieces add to the run's length wherever the cut is".to_string());
+        }
+    }
     let names: BTreeMap<&str, &str> = elements.iter().map(|e| (e.path.as_str(), e.name.as_str())).collect();
     let storey_name = |path: &str, kind: Kind| -> String {
         if kind == Kind::Storey {

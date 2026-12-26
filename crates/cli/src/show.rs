@@ -107,6 +107,10 @@ pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<Stri
             }
         }
         // A Known value that can be measured says where it came from: who, how, and the day (call 462).
+        // A length worked from a run a fitting cut says where it was cut (call 484).
+        if r.derived && r.note.starts_with("cut at ") {
+            less = format!("  ({})", r.note);
+        }
         let from = if !measurable.iter().any(|(label, _)| *label == r.label) { String::new() } else { buildos_world::measured::said(job, r).map(|s| format!("  ({s})")).unwrap_or_default() };
         let _ = writeln!(out, "    {eq} {} {:<16} {}{less}{from}", r.status.flag(), view::words(&r.label), r.text);
     }

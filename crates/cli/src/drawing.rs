@@ -632,17 +632,25 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             out
         }
         ("remove", [element]) => {
-            let before = view::estimate(&mut job);
+            let mut before = view::estimate(&mut job);
+            let fitting = job.kind(element) == Some(buildos_world::Kind::Fitting);
             // What is set against a wall's faces still stands when the wall goes (call 157).
             let against = ed::set_against_said(&mut job, element);
             let priced = ed::prices_that_go(&mut job, element);
-            let gone = ed::remove(&mut job, element)?;
+            let (gone, more) = ed::remove_said(&mut job, element)?;
+            // A piece joined back into its run took no money with it: its lines are the run's (call 484).
+            if fitting {
+                before.lines.retain(|l| l.path == *element || !gone.contains(&l.path));
+            }
             let mut said = match view::went_with_said(&before, &mut job) {
                 Some(went) => format!("removed {}\n  {went}", gone.join(", ")),
                 None => format!("removed {}", gone.join(", ")),
             };
             if let Some(moved) = view::went_and_moved_said(&before, &mut job) {
                 said.push_str(&format!("\n  {moved}"));
+            }
+            for line in more {
+                said.push_str(&format!("\n  {line}"));
             }
             if let Some(against) = against {
                 said.push_str(&format!("\n  {against}"));

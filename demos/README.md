@@ -26,7 +26,7 @@ demos/d5w.sh               # the same in the window
 demos/draw.sh              # a small house modelled from an empty job at the command line, one verb at a time
 demos/draww.sh             # the same house drawn in the window's plan view with the pointer and typed lengths; pictures in demos/captured/draw
 demos/fit.sh               # fittings worked out from the runs that meet, runs joined to what they serve, and what the takeoff says is still open
-demos/fittingkeeps.sh      # a fitting set on a run changes nothing known of its line (call 472 point 7; demos/fittingkeeps.md): the pieces keep the run's status and source, a finding stays a finding, the fitting and a branch drawn Assumed are questions
+demos/fittingkeeps.sh      # a fitting set on a run changes nothing known of its line (call 472 point 7; demos/fittingkeeps.md): the pieces keep the run's status and source, a finding stays a finding, the fitting and a branch drawn Assumed are questions; what it cut is recorded and comes back one run when it goes (call 484)
 demos/clash.sh             # what is in the same space as what, what passes through a wall, and what is only close
 demos/clashw.sh            # fittings, a connection and the clashes in the window; pictures in demos/captured/clash
 demos/fixes197w.sh         # the six window points of call 197 and what came with them (set down listed, the Cabinets card, a refused corner, a mark left, the swing, an assembly changed, Priced as), a session at a time (ONLY="a b c d d2 e"); pictures in demos/captured/fixes197w
