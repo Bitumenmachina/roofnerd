@@ -57,6 +57,7 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+keepf() { drawn_for 3 3; cp "\$BUILDOS_MAP" "\$T/f-\$1.txt"; }   # what stands on the screen then (contract 472F)
 open_window "$J"
 on "Level ground"                       # the level, ground
 xdotool key t; drawn_for 3 6                  # the plan
@@ -81,6 +82,7 @@ park
 shot                                    # 05 joined: one clash left
 click 2000 205                          # that clash, on the sheet
 park
+keepf 06; echo "\$(plan_px 3.9583 1) \$(plan_px 4.0417 15)" > "$T/pipe-box"; echo "\$(plan_px 3.75 1.75) \$(plan_px 4.25 2.25)" > "$T/cross-box"
 shot                                    # 06 the pipe selected on the model
 xdotool key t; drawn_for 3 6
 shot                                    # 07 the same in 3D
@@ -96,6 +98,18 @@ for n in 01 02 03 04 05 06 07; do
   [ "$OUT/$n-model.png" -nt "$T/before.json" ] && [ "$OUT/$n-sheet.png" -nt "$T/before.json" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }
 done
 echo "  14 pictures saved to $OUT (model and sheet, after each of 7 steps)"
+
+echo
+echo "== What the panel and the label hold of the pipe (contract 472F) =="
+picked() { python3 -I demos/picked.py "$T/f-$1.txt" "${@:2}" || exit 1; }
+# The 1 in cold water pipe along 4 ft east from 1 ft to 15 ft north, 14 ft of it, still through the 6 in duct.
+picked 06 figure "Length" "14.00"
+picked 06 figure "Size" "1 in"
+picked 06 figure "System" "Cold water"
+picked 06 reads "Clash: "
+picked 06 clear "Tag pipe 1" $(cat "$T/pipe-box")
+# The clash's own mark is off the crossing: the duct is 6 in wide there, at (4, 2).
+picked 06 clear "Tag clash duct and pipe" $(cat "$T/cross-box")
 
 echo
 echo "== What the session left in the saved job =="

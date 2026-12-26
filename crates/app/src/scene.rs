@@ -2274,8 +2274,35 @@ pub fn track_view(mut orbit: ResMut<Orbit>, ui: Res<UiScale>, window: Query<&Win
     }
 }
 
+/// How many frames of a job that opens with a house in it are set up as a plan is, and within how many of the window's first they are.
+const PLAN_FRAMES: u8 = 3;
+const OPENING_FRAMES: u8 = 12;
+
+/// The window's first frames, counted: how many there have been, and how many were set up as a plan is.
+#[derive(Default)]
+pub struct Opening {
+    frames: u8,
+    asked: u8,
+}
+
+/// Whether this frame is set up without perspective though the view is not a plan. What draws a solid thing without perspective is made
+/// ready only when it is first asked for, a while after, and until it is ready the thing is a blank in the plan: pipes, wire and floors
+/// stood white on the first plan of a session (contract 472F, point 9). Asked for as the job opens, it is ready by the time a plan is.
+/// Only as the job opens: nothing solid shows yet in any view, so nothing is seen of it. Later the view would jump.
+fn first_plan_frame(opening: &mut Opening, plan: bool, house: bool) -> bool {
+    opening.frames = opening.frames.saturating_add(1);
+    if plan && house {
+        opening.asked = PLAN_FRAMES;
+    }
+    if !house || opening.asked >= PLAN_FRAMES || opening.frames > OPENING_FRAMES {
+        return false;
+    }
+    opening.asked += 1;
+    true
+}
+
 /// Ease the camera toward where it is going, and set the lens for the view it is in.
-pub fn place_camera(mut orbit: ResMut<Orbit>, doc: Res<Doc>, time: Res<Time>,  mut camera: Query<(&mut Transform, &mut Projection, Option<&mut DistanceFog>, &mut Tonemapping), (With<MainCamera>, Without<Sky>)>, mut sun: Query<&mut DirectionalLight, With<KeyLight>>, mut cascades: Query<&mut bevy::light::CascadeShadowConfig, With<KeyLight>>, mut sky: Query<(&mut Transform, &mut Visibility), (With<Sky>, Without<MainCamera>)>) {
+pub fn place_camera(mut orbit: ResMut<Orbit>, doc: Res<Doc>, time: Res<Time>,  mut camera: Query<(&mut Transform, &mut Projection, Option<&mut DistanceFog>, &mut Tonemapping), (With<MainCamera>, Without<Sky>)>, mut sun: Query<&mut DirectionalLight, With<KeyLight>>, mut cascades: Query<&mut bevy::light::CascadeShadowConfig, With<KeyLight>>, mut sky: Query<(&mut Transform, &mut Visibility), (With<Sky>, Without<MainCamera>)>, drawing: Res<Drawing>, mut opening: Local<Opening>) {
     // A plan is a drawing, not a view: it has no shadows to hide what is on the floor.
     for mut light in &mut sun {
         if light.shadow_maps_enabled == doc.plan {
@@ -2348,6 +2375,9 @@ pub fn place_camera(mut orbit: ResMut<Orbit>, doc: Res<Doc>, time: Res<Time>,  m
                 *cascade = CascadeShadowConfigBuilder { minimum_distance: near, first_cascade_far_bound: first, maximum_distance: 1600.0, ..default() }.build();
             }
         }
+    }
+    if first_plan_frame(&mut opening, doc.plan, !drawing.surfaces.is_empty()) {
+        *projection = Projection::from(OrthographicProjection { scaling_mode: ScalingMode::FixedVertical { viewport_height: distance * PLAN_HEIGHT }, far: 2000.0, ..OrthographicProjection::default_3d() });
     }
     // The sky stays round the eye; a plan has none.
     for (mut dome, mut seen) in &mut sky {
@@ -4585,5 +4615,27 @@ mod built_tests {
         assert!((p.target.x - (10.0 - 20.0)).abs() < 1e-4 && (p.target.z + (7.0 - 10.0)).abs() < 1e-4, "looks at {:?}", p.target);
         assert!((p.target.y - 8.0 * 0.42).abs() < 1e-4);
         assert!(p.yaw == HOME_YAW && p.pitch == HOME_PITCH);
+    }
+}
+
+/// Contract 472F, point 9: what draws a plan's solid things is asked for as the job opens, and at no other time.
+#[cfg(test)]
+mod first_plan_tests {
+    use super::*;
+
+    fn frames(opening: &mut Opening, n: usize, plan: bool, house: bool) -> usize {
+        (0..n).filter(|_| first_plan_frame(opening, plan, house)).count()
+    }
+
+    #[test]
+    fn only_a_house_that_is_opening_is_set_up_as_a_plan() {
+        let mut o = Opening::default();
+        assert_eq!((frames(&mut o, 2, false, false), frames(&mut o, 3, false, true), frames(&mut o, 50, false, true)), (0, 3, 0));
+        // Opened on its plan, or drawn there from nothing: it is asked for by the plan itself, and the first 3D view does not jump.
+        let mut o = Opening::default();
+        assert_eq!((frames(&mut o, 1, true, true), frames(&mut o, 50, false, true)), (0, 0));
+        // A house brought in to an empty job that has been on the screen a while.
+        let mut o = Opening::default();
+        assert_eq!((frames(&mut o, 300, false, false), frames(&mut o, 50, false, true)), (0, 0));
     }
 }

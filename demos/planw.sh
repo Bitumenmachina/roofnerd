@@ -95,6 +95,7 @@ shot                                    # 06 about to close on the first corner
 hold_button 1; drawn_for 3 4
 esc; esc
 park
+cp "\$BUILDOS_MAP" "$T/f-07.txt"
 shot                                    # 07 the outside walls, traced over the sheet
 xdotool key t; drawn_for 3 8
 shot                                    # 08 the house in 3D, standing on its sheet
@@ -135,6 +136,7 @@ hold_button 1; drawn_for 3 4
 esc; esc
 on "Drawing made-up-plan"               # the drawing, selected
 park
+cp "\$BUILDOS_MAP" "$T/f-made.txt"
 shot                                    # made-up/03 traced; the drawing's scale as its title block writes it
 xdotool key F2; drawn_for 3 3                 # save
 close_window
@@ -149,6 +151,11 @@ for n in 01 02 03 04 05 06 07 08 made-up/01 made-up/02 made-up/03; do
   [ "$OUT/$n-model.png" -nt "$T/before.json" ] && [ "$OUT/$n-sheet.png" -nt "$T/before.json" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }
 done
 echo "  22 pictures saved to $OUT (model and sheet: 8 steps on the real sheet, 3 in made-up/ on the vector plan)"
+
+echo
+echo "== No wall's size lies on another (contract 472F) =="
+python3 -I demos/picked.py "$T/f-07.txt" apart || exit 1
+python3 -I demos/picked.py "$T/f-made.txt" apart || exit 1
 
 echo
 echo "== What the first session left in the saved job: the farmhouse's outside walls =="

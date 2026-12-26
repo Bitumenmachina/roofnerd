@@ -136,11 +136,44 @@ for n in 01 02 03 04 05 06 07 08 09 10 11; do
 done
 [ -s "$T/undone.json" ] || { echo "FAIL: the session did not run to its end"; exit 1; }
 # (Contract 472S: what was said stands off the house on the plan: the run started (03), set (05) and refused (08).)
+# The same plan, and the made-up whole house's, on a small screen with the lettering two steps larger (call 473, contract 472F point 8).
+"$P" sixteen "$T/house.json" >/dev/null
+cp "$T/map.txt.said" "$T/map-first.said"
+larger() {   # $1 the job, $2 the map kept, $3 the picture
+  printf 'lettering = 2\n' > "$T/larger-settings.txt"; mkdir -p "$OUT/$3"
+  cat > "$T/session-$3.sh" <<LARGER
+#!/bin/bash
+export APP="$APP" T="$T" OUT="$OUT/$3" ICD="$ICD" LOG="$T/app-$3.log" BUILDOS_SETTINGS="$T/larger-settings.txt"
+. "$PWD/demos/window.sh"
+open_window "$1"
+park; focus; strike t 6; view_rest; park; drawn_for 4 4     # the plan opens on the lowest level with rooms
+cp "\$BUILDOS_MAP" "\$T/$2.txt"
+shot
+close_window
+LARGER
+  rm -f "$T/map.txt" "$T/missing.txt"
+  timeout 900 xvfb-run -a -s "-screen 0 1366x768x24" bash "$T/session-$3.sh" || true
+  if [ -s "$T/missing.txt" ]; then echo "FAIL: the session stopped"; cat "$T/missing.txt"; exit 1; fi
+}
+larger "$T/after.json" map-larger larger
+larger "$T/house.json" map-house larger-house
+cp "$T/map-first.said" "$T/map.txt.said"
 off() { python3 demos/onscreen.py "$T/map-$1.txt" --off-plan -0.25 -0.25 36.25 16.25 "$2"; }
 off 03 "Cabinets: the run starts"
 off 05 "Set 6 boxes"
 off 08 "set the run"
 echo "  22 pictures saved to $OUT (model and sheet, after each of 11 steps)"
+
+echo
+echo "== The wall the run is on is numbered on the plan, and no name or size lies on another (contract 472F) =="
+picked() { python3 -I demos/picked.py "$T/$1.txt" "${@:2}" || exit 1; }
+WALL="$(sed -nE 's/^Set 6 boxes along (wall [0-9]+).*/\1/p' "$T/map.txt.said" | head -1)"
+echo "    the window says: along $WALL"
+picked map-03 numbered "Tag ${WALL^}"
+picked map-05 numbered "Tag ${WALL^}"
+picked map-05 apart Living Kitchen B18 DW SB36 B24 DB18 B36
+picked map-larger apart Living Kitchen
+picked map-house apart Kitchen Utility Bath Office "Living room"
 
 echo
 echo "== What the window said =="
@@ -342,11 +375,15 @@ def count(name, e0, e1, n0, n1, test):
             n += test((p[0] * 299 + p[1] * 587 + p[2] * 114) / 1000)
     return n
 win = (34.2, 35.5, 7.85, 8.2)
-text_before = count("04", *win, lambda l: l < 235)
+# (Contract 472F: an outside wall's size stands outside the house, off its line at 36 ft, and stays there: the wall's name,
+# "Wall 6", has the middle, and the figure is at the next place along the wall, 0.35 of its 16 ft: 5.6 ft north. It is looked for
+# there, 36.3 to 38.2 ft east, before the run and with it.)
+out_win = (36.3, 38.2, 5.4, 5.8)
+text_before, text_after = count("04", *out_win, lambda l: l < 235), count("05", *out_win, lambda l: l < 235)
 light_after = count("05", *win, lambda l: l > 215)
 light_before = count("04", *win, lambda l: l > 215)
-print("    the wall's 16' 0\" window (34.85, 8.0): before the run %d non-paper pixels; over the run %d light pixels (picture 04 as a control: %d)" % (text_before, light_after, light_before))
-good = text_before >= 6 and light_after == 0 and light_before > 100
+print("    the wall's 16' 0\" outside the house: %d non-paper pixels before the run, %d with it; over the run %d light pixels (picture 04 as a control: %d)" % (text_before, text_after, light_after, light_before))
+good = text_before >= 6 and text_after >= 6 and light_after == 0 and light_before > 100
 ok = ok and good
 # (4) The dishwasher is marked DW on the plan, as a drawing marks it (call 169), and its label stays
 # inside its box. The box stands 33.75 to 35.75 ft east, its middle 3.5 ft north, and the countertop's
@@ -372,7 +409,7 @@ print("    the dishwasher's label: %d light pixels over the countertop's edge be
 good_dw = ink_out == 0 and ink_in >= 6
 ok = ok and good_dw
 print("    DW inside its own box, none of it over the edge beside: %s" % ("as wanted" if good_dw else "FAIL"))
-print("    the dimension is gone from over the run: %s" % ("as wanted" if good else "FAIL: wanted the figure there before (>= 6), no light pixel over the run, and the control light"))
+print("    the dimension is gone from over the run: %s" % ("as wanted" if good else "FAIL: wanted the figure outside the house in both (>= 6), no light pixel over the run, and the control light"))
 sys.exit(0 if ok else 1)
 PY
 echo

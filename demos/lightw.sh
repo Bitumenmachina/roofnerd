@@ -73,6 +73,20 @@ timeout 1500 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session.sh" || true
 if [ -s "$T/missing.txt" ]; then echo "FAIL: the session stopped: a button it was to click was not on screen"; cat "$T/missing.txt"; exit 1; fi
 if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app.log" | head; exit 1; fi
 for n in 01 02 03 04; do [ "$OUT/$n-model.png" -nt "$T/start" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
+# Contract 472F, point 9: the first plan of a session has its pipe, refrigerant and wire in their own colors. The three are drawn at least two
+# dots wide and each runs over 5 ft of the house (17 dots to the foot): 2 x 5 x 17 = 170 dots of each, and half of that is asked for.
+python3 -I - "$OUT/04-model.png" <<'PY'
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB")
+px, (w, h) = im.load(), im.size
+ok = True
+for name, color in (("cold water", (6, 182, 212)), ("refrigerant", (219, 39, 119)), ("wire", (124, 58, 237))):
+    n = sum(max(abs(a - b) for a, b in zip(px[x, y], color)) < 14 for x in range(w) for y in range(h))
+    ok = ok and n >= 85
+    print("    on the plan, %s in its color: %d dots%s" % (name, n, "" if n >= 85 else " FAIL: wanted 85 or more"))
+sys.exit(0 if ok else 1)
+PY
 if [ -n "${SUN:-}" ]; then
   for n in 05 06 07 08 09 10; do [ "$OUT/$n-model.png" -nt "$T/start" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
   grep -qF "The sun card goes no earlier than 6:00 am." "$T/map.txt.said" || { echo "FAIL: Earlier at 6:00 am said nothing"; cat "$T/map.txt.said"; exit 1; }

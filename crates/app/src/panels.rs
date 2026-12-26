@@ -1747,62 +1747,12 @@ pub(crate) fn drawings_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
 
 }
 
-/// A button of the Import sheet that asks for a file of one kind.
-fn bring_button(b: &mut ChildSpawnerCommands, fonts: &Fonts, what: crate::model::Bring) {
-    on_click(&mut button(b, fonts, what.name(), "", false), move |doc| {
-        // A table dropped on the window and waiting to be told what it is.
-        match doc.dropped.take() {
-            Some(file) if !matches!(what, crate::model::Bring::Model | crate::model::Bring::Sheet | crate::model::Bring::Scan) => crate::bring::bring(doc, what, &file),
-            _ => ask_file(doc, what),
-        }
-    });
-}
-
 /// The files of a kind listed, to click one: from Import, and from the list of what is not priced.
 pub(crate) fn ask_file(doc: &mut Doc, what: crate::model::Bring) {
     doc.browse = None;
     doc.open(Entry::BringIn(what), "");
     doc.say(Tone::Done, format!("{}: click the file in the list, or drop it on this window.", what.name()));
     set_goal(2, 0.0);
-}
-
-/// The bring rows, as the Job panel held them and as the sheet that holds them now draws them.
-pub(crate) fn bring_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
-    use crate::tools::{self, Tool};
-    let _ = (&tools::start, Tool::Wall);
-        // What people already have, brought in: each button asks for its file.
-        match doc.entry {
-            // Its list is at the head of the panel (`picker`), where it is seen.
-            Some((Entry::BringIn(_), _)) => {}
-            _ => {
-                c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|b| {
-                    // A plan to trace over (a PDF or a picture): the first thing a job brings in.
-                    on_click(&mut button(b, fonts, "Drawing", "", false), |doc| {
-                        doc.browse = None;
-                        doc.open(Entry::Drawing, "");
-                        doc.say(Tone::Done, "Drawing: pick from the list, or drop the file here.");
-                        set_goal(2, 0.0);
-                    });
-                    for what in [crate::model::Bring::Scan, crate::model::Bring::Model, crate::model::Bring::Sheet, crate::model::Bring::Prices, crate::model::Bring::Prior, crate::model::Bring::Assemblies] {
-                        bring_button(b, fonts, what);
-                    }
-                    // The set of assemblies the program ships with: no file to find.
-                    on_click(&mut button(b, fonts, "Sample assemblies", "", false), |doc| {
-                        crate::bring::starter(doc);
-                        doc.glass.menu = None;
-                        doc.touch();
-                    });
-                    bring_button(b, fonts, crate::model::Bring::Items);
-                    // And the set of things to place: fixtures, equipment, furnishings.
-                    on_click(&mut button(b, fonts, "Sample catalog", "", false), |doc| {
-                        crate::bring::starter_items(doc);
-                        doc.glass.menu = None;
-                        doc.touch();
-                    });
-                });
-            }
-        }
-
 }
 
 /// The systems rows, as the Job panel held them and as the sheet that holds them now draws them.
@@ -1964,29 +1914,6 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
 
 /// What an empty tool chest says (call 281).
 pub const CHEST_EMPTY: &str = "No items yet. Import the Sample catalog (Job menu, Import), or make one with New item.";
-
-/// The write rows, as the Job panel held them and as the sheet that holds them now draws them.
-pub(crate) fn write_block(c: &mut ChildSpawnerCommands, fonts: &Fonts) {
-    use crate::tools::{self, Tool};
-    let _ = (&tools::start, Tool::Wall);
-        // What goes out of the job: the building as a BIM file, the estimate, the lenses.
-        c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|b| {
-            for what in crate::model::WriteOut::ALL {
-                on_click(&mut button(b, fonts, what.name(), "", false), move |doc| {
-                    crate::bring::write_out(doc, what);
-                    doc.glass.menu = None;
-                    doc.touch();
-                });
-            }
-            for what in crate::bring::HANDED {
-                on_click(&mut button(b, fonts, what.name, "", false), move |doc| {
-                    crate::bring::hand_out(doc, what);
-                    doc.glass.menu = None;
-                    doc.touch();
-                });
-            }
-        });
-}
 
 /// A tool's mark, drawn the way a plan draws the thing: a wall is a heavy line, a
 /// window a line with its glass, a duct two lines. Twenty-four by eighteen.
@@ -2538,7 +2465,7 @@ pub(crate) fn quiet(p: &mut ChildSpawnerCommands, fonts: &Fonts, s: impl Into<St
 
 /// What a value being typed is, and what could be typed: for the fields that open in
 /// the panel on the right.
-fn entry_words(doc: &Doc, snap: &Snapshot, field: Entry) -> (String, &'static str) {
+fn entry_words(doc: &Doc, snap: &Snapshot, field: Entry) -> (String, String) {
     let name = snap.selected.as_ref().map(|s| s.name.clone()).unwrap_or_default();
     let title = match field {
         Entry::Pitch => format!("Pitch of {name}"),
@@ -2616,7 +2543,24 @@ fn entry_words(doc: &Doc, snap: &Snapshot, field: Entry) -> (String, &'static st
         Entry::InTheWall => "In words, like a 2 in drain and two cables, or nothing",
         _ => "",
     };
-    (title, hint)
+    // A unit cost says per what (call 487, point 8): in the unit the line it is for is priced in.
+    let per = (field == Entry::UnitCost).then(|| priced_in(snap, doc.entry_line.as_deref())).flatten();
+    (title, per.map_or_else(|| hint.to_string(), |unit| format!("$ per {unit}, like 31.50")))
+}
+
+/// The unit the picked thing's line of this name is priced in, as the estimate has it.
+pub(crate) fn priced_in(snap: &Snapshot, line: Option<&str>) -> Option<String> {
+    let (el, line) = (snap.selected.as_ref()?, line?);
+    let l = snap.estimate.as_ref()?.lines.iter().find(|l| l.path == el.path && l.description == line)?;
+    (!l.priced.unit.is_empty()).then(|| l.priced.unit.clone())
+}
+
+/// A thing's lines that wait for a price, the last put on first: brick just put on a wall was under its studs, out of sight
+/// (call 487, point 8).
+pub(crate) fn lines_to_price<'a>(snap: &'a Snapshot, path: &str) -> Vec<&'a view::SheetLine> {
+    let mut bare: Vec<&view::SheetLine> = snap.estimate.iter().flat_map(|e| &e.lines).filter(|l| l.path == path && !l.off && crate::sheet::takes_a_price(l)).collect();
+    bare.reverse();
+    bare
 }
 
 /// The value being typed in the panel on the right: what it is, the field, and what
@@ -2636,28 +2580,155 @@ fn entry_box(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
     });
 }
 
-/// The boxes on a level that make up a run of cabinets: each placed thing named by a box
-/// code or an appliance's name, with where it stands (its middle, its size, its turn).
-fn boxes_of_a_run(snap: &Snapshot, level: &str) -> Vec<([f64; 2], [f64; 2], f64)> {
-    let appliances: Vec<&str> = snap.items.iter().filter(|i| i.4 == 11).map(|i| i.1.as_str()).collect();
-    snap.drawn
+/// The corners of what a label names, in the view: the label stands clear of them on the screen (contract 472F, point 5).
+#[derive(Component)]
+pub struct ClearOf(pub Vec<Vec3>);
+
+/// A wall's size on a plan (contract 472F, point 8): the wall's own corners, which it does not lie on, and the places along the
+/// wall it may stand, each a place on the wall's line and the way off it, the best first.
+#[derive(Component)]
+pub struct SizeOf {
+    pub corners: Vec<Vec3>,
+    pub places: Vec<(Vec3, Vec3)>,
+}
+
+/// The corners of a thing where it stands, in the view. None for a floor: its label is written on it.
+fn corners_of(origin: [f64; 3], shape: &Shape) -> Vec<Vec3> {
+    let on_plan = |ring: [[f64; 2]; 4], low: f64, high: f64| [low, high].iter().flat_map(|z| ring.map(|q| to_view(origin, [q[0], q[1], *z]))).collect();
+    match shape {
+        Shape::Wall { a, b, base, height, thickness, .. } => {
+            let long = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-9);
+            let (nx, ny) = (-(b[1] - a[1]) / long * thickness / 2.0, (b[0] - a[0]) / long * thickness / 2.0);
+            on_plan([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], *base, base + height)
+        }
+        Shape::Box { at, size, angle } => {
+            let (sin, cos) = angle.to_radians().sin_cos();
+            on_plan([(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)].map(|(u, v)| (u * size[0], v * size[1])).map(|(x, y)| [at[0] + x * cos - y * sin, at[1] + x * sin + y * cos]), at[2], at[2] + size[2])
+        }
+        Shape::Run { a, b, round, rect } => {
+            let half = round.or_else(|| rect.map(|(w, d)| w.max(d))).unwrap_or(0.0) / 2.0;
+            [a, b].iter().flat_map(|q| [[half, 0.0, 0.0], [-half, 0.0, 0.0], [0.0, half, 0.0], [0.0, -half, 0.0], [0.0, 0.0, half], [0.0, 0.0, -half]].map(|d| to_view(origin, [q[0] + d[0], q[1] + d[1], q[2] + d[2]]))).collect()
+        }
+        Shape::Floor { .. } => Vec::new(),
+    }
+}
+
+/// Whether a label (its middle and half its size) lies on what has these corners on the screen: two flat shapes with no bulge
+/// inward lie apart where some line parts them, and that line runs along a side of one of them.
+fn lies_over(corners: &[Vec2], at: Vec2, half: Vec2) -> bool {
+    if corners.is_empty() {
+        return false;
+    }
+    let apart = |way: Vec2| {
+        let (lo, hi) = corners.iter().map(|c| c.dot(way)).fold((f32::MAX, f32::MIN), |(lo, hi), x| (lo.min(x), hi.max(x)));
+        let (middle, reach) = (at.dot(way), half.dot(way.abs()));
+        middle - reach >= hi - 0.01 || middle + reach <= lo + 0.01
+    };
+    if apart(Vec2::X) || apart(Vec2::Y) {
+        return false;
+    }
+    !(0..corners.len()).any(|i| (i + 1..corners.len()).any(|j| (corners[j] - corners[i]).perp().try_normalize().is_some_and(apart)))
+}
+
+/// The nearest place along `way` from `at` where a label is off what has these corners, and a little more.
+fn off_along(corners: &[Vec2], at: Vec2, half: Vec2, way: Vec2) -> Vec2 {
+    let way = way.normalize_or(Vec2::NEG_Y);
+    let far = corners.iter().map(|c| (*c - at).length()).fold(0.0_f32, f32::max) + half.length();
+    let mut out = 0.0;
+    while out < far && lies_over(corners, at + way * out, half) {
+        out += 2.0;
+    }
+    at + way * (out + 4.0)
+}
+
+/// Where the name of a picked thing stands: over it, or beside or under it where that is nearer, or where over it is out of the
+/// clear part of the window (`lo` to `hi`, for the label's middle). None where the thing fills that part: there is nowhere clear.
+pub(crate) fn clear_of(corners: &[Vec2], at: Vec2, half: Vec2, lo: Vec2, hi: Vec2) -> Option<Vec2> {
+    // Over a thing is where its name is looked for: elsewhere has to be half as far to be better.
+    [(Vec2::NEG_Y, 0.5), (Vec2::X, 1.0), (Vec2::NEG_X, 1.0), (Vec2::Y, 1.0)]
+        .into_iter()
+        .map(|(way, weight)| (off_along(corners, at, half, way), weight))
+        .filter(|(p, _)| p.x >= lo.x && p.x <= hi.x && p.y >= lo.y && p.y <= hi.y)
+        .min_by(|a, b| (a.0.distance(at) * a.1).total_cmp(&(b.0.distance(at) * b.1)))
+        .map(|x| x.0)
+}
+
+/// Where the name of a thing stands: clear of it, looked for from inside the clear part of the window, since the place over a thing seen
+/// close is out of sight. A thing that leaves no room beside it wears its name on itself. Nothing for a thing that is out of sight.
+fn stand_clear(corners: &[Vec2], at: Vec2, half: Vec2, lo: Vec2, hi: Vec2) -> Option<Vec2> {
+    let (least, most) = corners.iter().fold((Vec2::MAX, Vec2::MIN), |(l, m), c| (l.min(*c), m.max(*c)));
+    if least.x > hi.x || least.y > hi.y || most.x < lo.x || most.y < lo.y {
+        return None;
+    }
+    let from = at.max(lo).min(hi);
+    Some(clear_of(corners, from, half, lo, hi).unwrap_or(from))
+}
+
+/// How far over its crossing a clash's mark stands on a plan: half its height (three lines, `clashmarks`) and room to see the crossing.
+pub(crate) const CLASH_OFF: f32 = 40.0;
+
+/// The walls of a level, each by its two ends on plan.
+fn walls_on(snap: &Snapshot, level: &str) -> Vec<([f64; 2], [f64; 2])> {
+    snap.drawn.iter().filter(|d| d.kind == Kind::Wall && d.storey.as_deref() == Some(level)).filter_map(|d| if let Shape::Wall { a, b, .. } = &d.shape { Some((*a, *b)) } else { None }).collect()
+}
+
+/// The way an outside wall looks out, on plan; None for a partition. Outside is the model's word: a wall it gives an outside face
+/// (`wall_lead`). The way is the face its finish is on; where that is not said, away from the middle of the level's walls.
+fn outside_way(snap: &Snapshot, placed: &buildos_world::building::Placement, walls: &[([f64; 2], [f64; 2])]) -> Option<[f64; 2]> {
+    let rows = &snap.fabric.iter().find(|(_, el)| el.path == placed.path)?.1.rows;
+    rows.iter().find(|r| r.label == "outside_net_area").and_then(|r| r.number).filter(|x| *x > 0.0)?;
+    if let Some(out) = snap.dress.walls.get(&placed.path).and_then(|d| d.out) {
+        return Some(out);
+    }
+    let Shape::Wall { a, b, .. } = &placed.shape else { return None };
+    let long = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-9);
+    let left = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long];
+    let n = (2 * walls.len()).max(1) as f64;
+    let middle = [walls.iter().map(|w| w.0[0] + w.1[0]).sum::<f64>() / n, walls.iter().map(|w| w.0[1] + w.1[1]).sum::<f64>() / n];
+    let toward = (middle[0] - a[0]) * left[0] + (middle[1] - a[1]) * left[1];
+    Some(if toward > 0.0 { [-left[0], -left[1]] } else { left })
+}
+
+/// Where along a wall its size may be written: at its middle, then nearer its ends; outside an outside wall, on either side of a partition.
+fn size_places(origin: [f64; 3], shape: &Shape, out: Option<[f64; 2]>) -> Vec<(Vec3, Vec3)> {
+    let Shape::Wall { a, b, base, height, .. } = shape else { return Vec::new() };
+    let long = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-9);
+    let left = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long];
+    let ways = out.map_or_else(|| vec![left, [-left[0], -left[1]]], |out| vec![out]);
+    [0.5, 0.35, 0.65, 0.2, 0.8]
         .iter()
-        .filter(|d| d.storey.as_deref() == Some(level) && matches!(d.kind, Kind::Furnishing | Kind::Equipment))
-        .filter(|d| snap.boxes.contains(&d.name) || appliances.contains(&d.name.as_str()) || d.name == "Countertop")
-        .filter_map(|d| match &d.shape {
-            Shape::Box { at, size, angle } => Some(([at[0], at[1]], [size[0], size[1]], *angle)),
-            _ => None,
-        })
+        .flat_map(|t| ways.iter().map(move |w| (t, w)))
+        .map(|(t, w)| (to_view(origin, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, base + height + 0.2]), Vec3::new(w[0] as f32, 0.0, -w[1] as f32)))
         .collect()
 }
 
-/// Whether a place on the plan is inside a box set down by its middle, its size and its
-/// turn (degrees counter-clockwise from east).
-fn inside_box(at: [f64; 2], size: [f64; 2], angle: f64, p: [f64; 2]) -> bool {
-    let (s, c) = angle.to_radians().sin_cos();
-    let (dx, dy) = (p[0] - at[0], p[1] - at[1]);
-    let (u, v) = (dx * c + dy * s, -dx * s + dy * c);
-    u.abs() <= size[0] / 2.0 && v.abs() <= size[1] / 2.0
+/// Whether what was said names this wall by its number: "along wall 6" names wall 6 and not wall 60, nor wall 1 in "wall 16".
+pub(crate) fn names_wall(said: &str, name: &str) -> bool {
+    let (said, name) = (said.to_lowercase(), name.to_lowercase());
+    let numbered = name.ends_with(|c: char| c.is_ascii_digit());
+    numbered && said.match_indices(&name).any(|(i, _)| !said[..i].ends_with(char::is_alphanumeric) && !said[i + name.len()..].starts_with(|c: char| c.is_ascii_digit()))
+}
+
+/// Where in its room a room's name may stand when its own place is taken: a foot at a time from the place the room was named,
+/// nearest first, with no wall and no room divider between.
+fn room_places(snap: &Snapshot, storey: &str, from: [f64; 2]) -> Vec<[f64; 2]> {
+    let mut lines = walls_on(snap, storey);
+    lines.extend(snap.room_lines.iter().filter(|l| l.1 == storey).map(|l| (l.2[0], l.2[1])));
+    let side = |a: [f64; 2], b: [f64; 2], p: [f64; 2]| (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+    let crossed = |p: [f64; 2]| lines.iter().any(|(a, b)| side(*a, *b, from) * side(*a, *b, p) <= 0.0 && side(from, p, *a) * side(from, p, *b) <= 0.0);
+    let mut places: Vec<[f64; 2]> = (-8..=8).flat_map(|y| (-4..=4).map(move |x| (x, y))).filter(|q| *q != (0, 0)).map(|(x, y)| [from[0] + 1.5 * f64::from(x), from[1] + f64::from(y)]).filter(|p| !crossed(*p)).collect();
+    let away = |p: &[f64; 2]| (p[0] - from[0]).hypot(p[1] - from[1]);
+    places.sort_by(|a, b| away(a).total_cmp(&away(b)));
+    places
+}
+
+/// What a picked thing's label says after its name: a thing set down its size, as its item is sized ("22 × 22 × 60 in"), and never
+/// the area it covers; a run its length, a wall and a floor their area (contract 472F, point 4).
+fn picked_figure(snap: &Snapshot, placed: &buildos_world::building::Placement) -> Option<(String, Status)> {
+    if let (Kind::Equipment | Kind::Fixture | Kind::Furnishing, Shape::Box { size, .. }) = (placed.kind, &placed.shape) {
+        return Some((units::size_said(*size), placed.status));
+    }
+    snap.selected.as_ref().and_then(|el| el.rows.iter().find(|r| r.label == "true_length" || r.label == "net_area" || r.label == "plan_area")).map(|r| (shown(r), r.status))
 }
 
 /// Whether the work of a placement is on show now: its trade's switch, its level, its
@@ -2812,8 +2883,9 @@ fn size_tags(o: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
     for p in &shown {
         let Some(tag) = &p.tag else {
             if matches!(p.kind, Kind::Equipment | Kind::Fixture) && p.discipline != Discipline::Architecture {
-                if let Shape::Box { at, size, .. } = &p.shape {
-                    tags.push((format!("{}, {}", p.name, units::size_said(*size)), to_view(doc.origin, [at[0], at[1], at[2] + size[2]]), theme::system_colour(snap.classification(p.system.as_ref())), size[0].max(size[1]).max(size[2]) as f32, doc.selected.as_deref() == Some(p.path.as_str()), Some(size[2] as f32 / 2.0), 0.0, Vec::new()));
+                // The one picked wears its name and size on its own label (`overlay`), once.
+                if let (Shape::Box { at, size, .. }, false) = (&p.shape, doc.selected.as_deref() == Some(p.path.as_str())) {
+                    tags.push((format!("{}, {}", p.name, units::size_said(*size)), to_view(doc.origin, [at[0], at[1], at[2] + size[2]]), theme::system_colour(snap.classification(p.system.as_ref())), size[0].max(size[1]).max(size[2]) as f32, false, Some(size[2] as f32 / 2.0), 0.0, Vec::new()));
                 }
             }
             continue;
@@ -2907,32 +2979,39 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
         // colour of how sure the wall is. Short returns (under 3 ft) are left bare.
         if doc.plan && doc.show.architecture && !doc.walk {
             if let Some(level) = &doc.show.storey {
-                // A run of cabinet boxes stands against a wall's face: its dimension is not
-                // written over the boxes but on the other side of the wall (call 161).
-                let run_of_boxes = boxes_of_a_run(snap, level);
-                let over_run = |p: [f64; 3]| run_of_boxes.iter().any(|(at, size, angle)| inside_box(*at, *size, *angle, [p[0], p[1]]));
+                let walls: Vec<([f64; 2], [f64; 2])> = walls_on(snap, level);
                 for placed in snap.drawn.iter().filter(|d| d.kind == Kind::Wall && d.storey.as_ref() == Some(level)) {
-                    let Shape::Wall { a, b, base, height, thickness, .. } = &placed.shape else { continue };
-                    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-                    let length = dx.hypot(dy);
+                    let Shape::Wall { a, b, .. } = &placed.shape else { continue };
+                    let length = (b[0] - a[0]).hypot(b[1] - a[1]);
                     if length < 3.0 {
                         continue;
                     }
-                    // To the left of the way the wall was drawn, clear of its thickness.
-                    let off = thickness / 2.0 + 0.9;
-                    let at_side = |side: f64| [(a[0] + b[0]) / 2.0 - side * dy / length * off, (a[1] + b[1]) / 2.0 + side * dx / length * off, base + height + 0.2];
-                    let mid = if over_run(at_side(1.0)) { at_side(-1.0) } else { at_side(1.0) };
-                    if over_run(mid) {
-                        continue;
-                    }
+                    let out = outside_way(snap, placed, &walls);
+                    let places = size_places(doc.origin, &placed.shape, out);
+                    // An outside wall's size is the house's: outside the house, and the heavier. A partition's lies beside it, in
+                    // light lettering, so that neither is read as the other (call 473, point 7).
                     o.spawn((
                         Node { position_type: PositionType::Absolute, left: px(-2000.0), top: px(-2000.0), padding: UiRect::axes(px(4.0), px(0.0)), border_radius: BorderRadius::all(px(6.0)), ..default() },
                         UiTransform { translation: Val2::percent(-50.0, -50.0), ..default() },
                         BackgroundColor(theme::panel().with_alpha(0.75)),
                         Pickable::IGNORE,
-                        Label { at: to_view(doc.origin, mid), facing: None, rank: 3 },
+                        Label { at: places[0].0, facing: None, rank: 3 },
+                        SizeOf { corners: corners_of(doc.origin, &placed.shape), places },
                     ))
-                    .with_children(|l| quiet(l, fonts, units::feet_as_ft_in(length, 16), 11.0, Weight::Regular, theme::figure_ink(placed.status)));
+                    .with_children(|l| quiet(l, fonts, units::feet_as_ft_in(length, 16), 11.0, if out.is_some() { Weight::Semibold } else { Weight::Regular }, theme::figure_ink(placed.status)));
+                }
+                // A wall the tool in hand or the last message names by its number wears it (contract 472F, point 7): "along wall 6"
+                // is no place where no wall is numbered.
+                let said = theme::spoken(&doc.message);
+                for placed in snap.drawn.iter().filter(|d| d.kind == Kind::Wall && d.storey.as_ref() == Some(level) && doc.selected.as_ref() != Some(&d.path)) {
+                    if !(doc.draw.cabinets.as_ref().is_some_and(|c| c.0 == placed.path) || names_wall(&said, &placed.name)) {
+                        continue;
+                    }
+                    let Shape::Wall { a, b, base, height, .. } = &placed.shape else { continue };
+                    let at = to_view(doc.origin, [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0, base + height + 0.2]);
+                    let words = pretty(&placed.name);
+                    let id = pill(o, Label { at, facing: None, rank: 0 }, false, |l| quiet(l, fonts, words.clone(), 12.0, Weight::Semibold, theme::ink()));
+                    o.commands().entity(id).insert((ClearOf(corners_of(doc.origin, &placed.shape)), Named { name: format!("Tag {words}"), scrolls: false }));
                 }
             }
         }
@@ -2957,7 +3036,7 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                         UiTransform { translation: Val2::percent(-50.0, -50.0), ..default() },
                         BackgroundColor(theme::panel().with_alpha(0.8)),
                         Pickable::IGNORE,
-                        Label { at: to_view(doc.origin, [at[0], at[1], z]), facing: None, rank: 1 },
+                        Label { at: to_view(doc.origin, [at[0], at[1], z]), facing: None, rank: 2 },
                         Fit { corners },
                     ))
                     .with_children(|l| quiet(l, fonts, plan_mark(&placed.name), 11.0, Weight::Semibold, theme::ink()));
@@ -2977,12 +3056,18 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                 let Some(point) = snap.room_points.get(&el.path) else { continue };
                 let floor = snap.storeys.iter().find(|s| &s.path == storey).and_then(|s| s.elevation).unwrap_or(0.0);
                 let area = el.rows.iter().find(|r| r.label == "floor_area");
-                pill(o, Label { at: to_view(doc.origin, [point[0], point[1], floor + 0.1]), facing: None, rank: 3 }, false, |l| {
-                    quiet(l, fonts, pretty(&el.name), 12.0, Weight::Semibold, theme::ink());
-                    if let Some(area) = area.filter(|a| a.number.is_some()) {
-                        quiet(l, fonts, amount(area.number, 0, "SF"), 11.5, Weight::Regular, theme::figure_ink(area.status));
-                    }
+                // A room keeps its name at any lettering (call 473, point 7): it is placed before the sizes, its area is under it and
+                // not beside it, and where it would lie on another it moves within the room.
+                let alts = room_places(snap, storey, *point).into_iter().map(|p| to_view(doc.origin, [p[0], p[1], floor + 0.1])).collect();
+                let id = pill(o, Label { at: to_view(doc.origin, [point[0], point[1], floor + 0.1]), facing: None, rank: 1 }, false, |l| {
+                    l.spawn((Node { flex_direction: FlexDirection::Column, align_items: AlignItems::Center, ..default() }, Pickable::IGNORE)).with_children(|l| {
+                        quiet(l, fonts, pretty(&el.name), 12.0, Weight::Semibold, theme::ink());
+                        if let Some(area) = area.filter(|a| a.number.is_some()) {
+                            quiet(l, fonts, amount(area.number, 0, "SF"), 11.5, Weight::Regular, theme::figure_ink(area.status));
+                        }
+                    });
                 });
+                o.commands().entity(id).insert(Detail { feet: 0.0, keep_in_view: false, layer: true, drop: 0.0, tag: true, section: 0.0, alts });
             }
         }
         // Each facet: its number, its area, its pitch, and its flag. Over a roof dressed
@@ -3073,7 +3158,7 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                 Shape::Run { a, b, .. } => (to_view(doc.origin, *a) + to_view(doc.origin, *b)) / 2.0,
                 Shape::Box { at, size, .. } => to_view(doc.origin, [at[0], at[1], at[2] + size[2]]),
             };
-            let figure = snap.selected.as_ref().and_then(|el| el.rows.iter().find(|r| r.label == "true_length" || r.label == "net_area" || r.label == "plan_area")).map(|r| (shown(r), r.status));
+            let figure = picked_figure(snap, placed);
             // What comes down says so on its tag (contract 490D, point 7).
             let down = crate::pointed::coming_down(snap, &placed.path);
             let id = pill(o, Label { at: at + Vec3::Y * 0.6, facing: None, rank: 0 }, true, |l| {
@@ -3087,10 +3172,15 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                     quiet(l, fonts, figure, 12.0, Weight::Medium, Color::WHITE.with_alpha(0.9));
                 }
             });
+            // It stands clear of the thing it names (contract 472F, point 5). A floor's is written on the floor.
+            let corners = corners_of(doc.origin, &as_left(doc, snap, placed));
+            if !corners.is_empty() {
+                o.commands().entity(id).insert(ClearOf(corners));
+            }
             // A thing set down that is picked is on the map by its name, as the one pointed at is (contract 490D).
             if placed.kind.is_placed() || down.is_some() {
-                let words = down.map_or_else(|| placed.name.clone(), |d| format!("{} · {d}", placed.name));
-                o.commands().entity(id).insert(Named { name: format!("Tag {}", pretty(&words)), scrolls: false });
+                let words = down.map_or_else(|| placed.name.clone(), |d| pretty(&format!("{} · {d}", placed.name)));
+                o.commands().entity(id).insert(Named { name: format!("Tag {words}"), scrolls: false });
             }
         }
 
@@ -3573,6 +3663,93 @@ pub(crate) fn wall_lead(outside_net_area: Option<f64>) -> &'static [(&'static st
     }
 }
 
+/// One figure of a picked thing's panel: its word, the figure as written, its unit, and how sure it is.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Fig {
+    pub label: &'static str,
+    pub value: String,
+    pub unit: String,
+    pub status: Status,
+}
+
+/// The two figures a footing leads with, and a whole roof its one: each a figure the model works out (contract 472F).
+pub(crate) const FOOTING_LEAD: &[(&str, &str)] = &[("plan_length", "Length"), ("volume", "Concrete")];
+pub(crate) const ROOF_LEAD: &[(&str, &str)] = &[("squares", "Squares")];
+
+/// The figures under the ones a picked thing leads with (contract 472F, points 1 to 3): a footing's width and depth, a pad's
+/// sides and thickness, a wall's height and thickness, a roof's edges by kind, a run's size and system. All are the model's:
+/// its figures by name, a run's size in the words of its tag. A figure it has none for says "unknown", and never goes missing.
+pub(crate) fn side_figures(snap: &Snapshot, el: &view::ElementRows) -> Vec<Fig> {
+    let find = |name: &str| el.rows.iter().find(|r| r.derived && r.label == name);
+    let feet = |label: &'static str, name: &str| match find(name).and_then(|r| Some((r.number?, r.status))) {
+        // Under a foot it is inches alone, as a footing's depth is said: 10", not 0' 10".
+        Some((x, status)) => Fig { label, value: units::feet_as_ft_in(x, 16).trim_start_matches("0' ").to_string(), unit: String::new(), status },
+        None => Fig { label, value: "unknown".into(), unit: String::new(), status: Status::Unknown },
+    };
+    let edge = |label: &'static str, name: &str| match find(name).and_then(|r| Some((r.number?, r.unit.clone(), r.status))) {
+        // A roof with no valley has none of it, and says so.
+        Some((x, _, status)) if x == 0.0 => Fig { label, value: "none".into(), unit: String::new(), status },
+        Some((x, unit, status)) => Fig { label, value: view::figure_shown(x, 2), unit, status },
+        None => Fig { label, value: "unknown".into(), unit: String::new(), status: Status::Unknown },
+    };
+    match el.kind {
+        Kind::Footing => vec![feet("Width", "width"), feet("Depth", "depth")],
+        Kind::PadFooting => vec![feet("Width", "width"), feet("Length", "length"), feet("Thickness", "thickness")],
+        Kind::Wall => vec![feet("Height", "height"), feet("Thickness", "thickness")],
+        Kind::Roof => vec![edge("Eave", "eave_length"), edge("Ridge", "ridge_length"), edge("Hip", "hip_length"), edge("Valley", "valley_length"), edge("Rake", "rake_length")],
+        k if k.is_segment() => {
+            let Some(p) = snap.drawn.iter().find(|p| p.path == el.path) else { return Vec::new() };
+            // As sure as the type it is of: its type is what gives its size.
+            let sure = el.rows.iter().find(|r| r.label == "type").map_or(p.status, |r| r.status);
+            let (size, status) = match &p.shape {
+                Shape::Run { round, rect, .. } if round.is_some() || rect.is_some() => (buildos_world::building::run_tag(None, *round, *rect, None).unwrap_or_default(), sure),
+                _ => ("unknown".to_string(), Status::Unknown),
+            };
+            let system = match p.system.as_ref().and_then(|s| snap.system(s)) {
+                Some(s) => (pretty(&s.name), Status::Known),
+                None => ("none".to_string(), Status::Known),
+            };
+            vec![Fig { label: "Size", value: size, unit: String::new(), status }, Fig { label: "System", value: system.0, unit: String::new(), status: system.1 }]
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// A whole roof's pitch: its planes' own, each once, the steepest first ("8:12, 4:12"). A plane with none entered says so.
+pub(crate) fn roof_pitch(snap: &Snapshot, el: &view::ElementRows) -> Fig {
+    let mut found: Vec<(Option<f64>, Status)> = Vec::new();
+    if snap.roof_path == el.path {
+        found.extend(snap.planes.iter().map(|p| (p.pitch, p.pitch_status)));
+    } else {
+        // A roof the window does not hold the planes of: as its edges are entered. A gable end has no pitch of its own.
+        for r in el.rows.iter().filter(|r| r.label.starts_with("edge ") && r.text != "gable") {
+            found.push((theme::trade(&r.text).strip_suffix(":12").and_then(|x| x.parse().ok()), r.status));
+        }
+    }
+    let status = found.iter().map(|f| if f.0.is_none() { Status::Unknown } else { f.1 }).max().unwrap_or(Status::Unknown);
+    let mut rises: Vec<f64> = found.iter().filter_map(|f| f.0).collect();
+    rises.sort_by(|a, b| b.total_cmp(a));
+    rises.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+    let mut said: Vec<String> = rises.iter().map(|r| theme::pitch_text(*r)).collect();
+    if found.is_empty() || found.iter().any(|f| f.0.is_none()) {
+        said.push("not entered".into());
+    }
+    Fig { label: "Pitch", value: said.join(", "), unit: String::new(), status }
+}
+
+/// What a run is in the same space as, a line for each, in the clash list's words, and how sure that is (contract 472F, point 3).
+pub(crate) fn in_a_clash(snap: &Snapshot, path: &str) -> Vec<(String, Status)> {
+    let Some(Ok(found)) = &snap.clashes else { return Vec::new() };
+    let here = found.in_the_same_space();
+    found
+        .found
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| (c.a == path || c.b == path) && here.iter().any(|h| std::ptr::eq(*h, *c)))
+        .map(|(i, c)| (snap.clash_pairs.get(i).cloned().unwrap_or_else(|| format!("{} and {}", c.a_name, c.b_name)), c.status))
+        .collect()
+}
+
 pub fn stat(p: &mut ChildSpawnerCommands, fonts: &Fonts, label: &str, value: String, unit: &str, status: Status) {
     p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_grow: 1.0, flex_basis: px(0.0), ..default() }).with_children(|s| {
         s.spawn(text(fonts, label, 11.0, Weight::Medium, theme::ink_soft()));
@@ -3750,7 +3927,7 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
     // The thing's lines with no price, to pick the one the price is for: the field opens on the first of them, and brick just put on
     // a wall was behind its studs (call 464, C). What is typed so far goes with the pick.
     if matches!(doc.entry, Some((Entry::UnitCost, _))) {
-        let bare: Vec<&view::SheetLine> = snap.estimate.iter().flat_map(|e| &e.lines).filter(|l| l.path == el.path && !l.off && crate::sheet::takes_a_price(l)).collect();
+        let bare = lines_to_price(snap, &el.path);
         if bare.len() > 1 {
             heading(p, fonts, "Not priced");
             for l in bare {
@@ -4632,6 +4809,8 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
         Kind::Duct => &[("true_length", "Length"), ("surface_area", "Duct surface")],
         Kind::Beam => &[("length", "Length"), ("weight", "Weight")],
         Kind::Post => &[("height", "Height")],
+        Kind::Footing => FOOTING_LEAD,
+        Kind::Roof => ROOF_LEAD,
         Kind::PadFooting => &[("volume", "Concrete"), ("form_area", "Forms")],
         k if k.is_segment() => &[("true_length", "Length")],
         _ => &[],
@@ -4653,6 +4832,10 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             if let (Kind::Floor, Some(row)) = (el.kind, find("edge")) {
                 stat(r, fonts, "Edge", edge_said(&row.text).to_string(), "", row.status);
             }
+            if el.kind == Kind::Roof {
+                let pitch = roof_pitch(snap, el);
+                stat(r, fonts, pitch.label, pitch.value, "", pitch.status);
+            }
             if el.kind.is_area() {
                 match find("pitch") {
                     Some(row) => stat(r, fonts, "Pitch", theme::trade(&row.text), "", row.status),
@@ -4664,6 +4847,26 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                 stat(r, fonts, "On the tape", row.and_then(|r| r.number).map(|x| units::feet_as_ft_in(x, 16)).unwrap_or("unknown".into()), "", row.map(|r| r.status).unwrap_or(Status::Unknown));
             }
         });
+    }
+    // Its sizes, under what it leads with: three to a row.
+    for three in side_figures(snap, el).chunks(3) {
+        p.spawn(Node { margin: UiRect::top(px(8.0)), column_gap: px(12.0), flex_shrink: 0.0, ..default() }).with_children(|r| {
+            for f in three {
+                small_stat(r, fonts, f.label, format!("{} {}", f.value, f.unit).trim_end().to_string(), f.status);
+            }
+        });
+    }
+    // A run in the same space as another thing says so, and as what (contract 472F, point 3): red where both are Known, amber where
+    // it is a question for the field, as its mark on the model is.
+    if el.kind.is_segment() {
+        let with = in_a_clash(snap, &el.path);
+        for (pair, status) in with.iter().take(3) {
+            let (word, ink) = if *status == Status::Known { ("Clash", theme::red()) } else { ("Clash, VIF", theme::amber()) };
+            p.spawn(Node { margin: UiRect::top(px(8.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, format!("{word}: {pair}"), 12.0, Weight::Medium, ink));
+        }
+        if with.len() > 3 {
+            p.spawn(Node { margin: UiRect::top(px(4.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, format!("and {} more on Clashes", with.len() - 3), 12.0, Weight::Regular, theme::ink_soft()));
+        }
     }
     // A roof whose eave is not at its walls' tops says so (contract 487R2): the model's one sentence, as the list to verify has it.
     if let Some(off) = snap.verify.eave_off_on(&el.path) {
@@ -4899,7 +5102,8 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
 
 /// Keep each label at its point of the model as the view moves. Where two would lie over
 /// each other, the one nearer the eye stays and the other waits until there is room.
-pub fn place_labels(doc: Res<Doc>, camera: Query<(&Camera, &GlobalTransform), With<MainCamera>>, mut labels: Query<(Entity, &Label, &mut Node, &mut Visibility, &ComputedNode, Option<&Detail>)>, window: Query<&Window, With<PrimaryWindow>>, mut fitted: Query<(&Fit, &ComputedNode, &mut UiTransform)>, ui: Res<UiScale>) {
+#[allow(clippy::type_complexity)]
+pub fn place_labels(doc: Res<Doc>, snap: Res<Snapshot>, camera: Query<(&Camera, &GlobalTransform), With<MainCamera>>, mut labels: Query<(Entity, &Label, &mut Node, &mut Visibility, &ComputedNode, Option<&Detail>, Option<&ClearOf>, Option<&SizeOf>, Has<crate::clashmarks::Mark>)>, window: Query<&Window, With<PrimaryWindow>>, mut fitted: Query<(&Fit, &ComputedNode, &mut UiTransform)>, ui: Res<UiScale>) {
     let Ok((camera, eye)) = camera.single() else { return };
     // A label that has to stay inside its box is lettered smaller where its words are
     // wider than the box is on the screen (call 169).
@@ -4920,7 +5124,13 @@ pub fn place_labels(doc: Res<Doc>, camera: Query<(&Camera, &GlobalTransform), Wi
     let (width, height) = window.single().map(|w| (w.width(), w.height())).unwrap_or((1600.0, 900.0));
     let (k, lay) = (ui.0.max(0.1), layout(&doc));
     let (left_px, right_px, bar_px) = (lay.left_in * k, lay.right_in * k, dock_height(&doc) * k);
-    for (entity, label, _, _, computed, detail) in &labels {
+    // The clear part of the window, and what is set down on the plan, in the panels' units.
+    let (clear_lo, clear_hi) = (Vec2::new(lay.left_in + 20.0, TOP_H + 70.0), Vec2::new(width / k - lay.right_in - 20.0, height / k - dock_height(&doc) - STATUS_H - 20.0));
+    let seen = |corners: &[Vec3]| -> Option<Vec<Vec2>> { corners.iter().map(|c| camera.world_to_viewport(eye, *c).ok().map(|p| p / k)).collect() };
+    let sized = doc.plan && labels.iter().any(|l| l.7.is_some());
+    let on_this_plan = |of: fn(Kind) -> bool| -> Vec<Vec<Vec2>> { snap.drawn.iter().filter(|p| sized && of(p.kind) && p.storey == doc.show.storey && on_show(&doc, p)).filter_map(|p| seen(&corners_of(doc.origin, &p.shape))).collect() };
+    let (things, runs) = (on_this_plan(Kind::is_placed), on_this_plan(Kind::is_segment));
+    for (entity, label, _, _, computed, detail, clear, size, clash) in &labels {
         // A thing's name is written over it only while it is a fit size on the screen (call 218, point 2). On plan the drawing
         // keeps its words as it always did.
         if let Some(d) = detail.filter(|_| !doc.plan) {
@@ -4946,8 +5156,32 @@ pub fn place_labels(doc: Res<Doc>, camera: Query<(&Camera, &GlobalTransform), Wi
         let at = at / k;
         let (width, height_ui) = (width / k, height / k);
         let half = computed.size * computed.inverse_scale_factor / 2.0 + Vec2::splat(2.0);
+        // A wall's size on a plan: off the wall, and at the first place along it where it lies on nothing set down.
+        if let Some(size) = size {
+            let Some(wall) = seen(&size.corners) else { continue };
+            let mut places: Vec<Vec2> = size
+                .places
+                .iter()
+                .filter_map(|(on, way)| Some((camera.world_to_viewport(eye, *on).ok()? / k, camera.world_to_viewport(eye, *on + *way).ok()? / k)))
+                .map(|(on, off)| off_along(&wall, on, half, off - on))
+                .filter(|p| !things.iter().any(|t| lies_over(t, *p, half)))
+                .collect();
+            // A place clear of every run comes before one over a run, each in its order.
+            places.sort_by_key(|p| runs.iter().any(|r| lies_over(r, *p, half)));
+            if !places.is_empty() {
+                let first = places.remove(0);
+                wanted.push((entity, label.rank, eye.translation().distance(label.at), first, half, 0.0, 0.0, places));
+            }
+            continue;
+        }
         // The name written on the thing selected stands clear above it, so that it does not lie over the thing (call 257, finding 17).
-        let at = if label.rank == 0 && label.facing.is_none() && detail.is_none() && doc.bench.is_none() { at - Vec2::new(0.0, half.y + 12.0) } else { at };
+        // A thing with a shape has it clear of the thing, wherever the thing lies on the screen (contract 472F, point 5).
+        let stood = clear.and_then(|c| seen(&c.0)).and_then(|corners| stand_clear(&corners, at, half, clear_lo + half, clear_hi - half));
+        let at = if let Some(stood) = stood { stood } else if label.rank == 0 && label.facing.is_none() && detail.is_none() && doc.bench.is_none() { at - Vec2::new(0.0, half.y + 12.0) } else { at };
+        // Seen from straight above, a clash's mark stands on the crossing it is of (the foot it stands over it is toward the eye): off it by the
+        // same for every mark, so that no two that stood apart come together (contract 472F, point 5).
+        let of_a_clash = clash && doc.plan && label.rank > 0;
+        let at = if of_a_clash { at - Vec2::new(0.0, CLASH_OFF) } else { at };
         // A thing that fills the window has its name written above it, out of sight: the name is kept in the clear part of the window.
         let at = match detail.filter(|d| (d.keep_in_view || !d.layer) && !doc.plan) {
             Some(d) => {
@@ -4962,13 +5196,13 @@ pub fn place_labels(doc: Res<Doc>, camera: Query<(&Camera, &GlobalTransform), Wi
         };
         // A tag's other places on its own run, as the window has them (the panels' units), for when its own is taken.
         let alts: Vec<Vec2> = detail.filter(|d| d.tag).map(|d| d.alts.iter().filter_map(|w| camera.world_to_viewport(eye, *w + Vec3::Y * 0.25).ok()).map(|p| p / k).collect()).unwrap_or_default();
-        wanted.push((entity, label.rank, eye.translation().distance(label.at), at, half, detail.map_or(0.0, |d| d.section), detail.map_or(0.0, |d| d.feet), alts));
+        wanted.push((entity, label.rank, eye.translation().distance(label.at), at, half, if of_a_clash { f32::MAX } else { detail.map_or(0.0, |d| d.section) }, detail.map_or(0.0, |d| d.feet), alts));
     }
     // Of two that would lie over one another, at the same rank, the larger thing's is kept: by its section, then its length, then the nearer.
     wanted.sort_by(|a, b| a.1.cmp(&b.1).then(crate::nav::larger_first((a.5, a.6, a.2), (b.5, b.6, b.2))));
     // Those that would lie over one another are settled: the one first in the order keeps its place; another that is covered moves along its own run to the
     // nearest place where it lies over none that is kept, and is dropped only when its run has no such place (call 232, point 5a).
-    let (lo, hi) = (Vec2::new(lay.left_in + 20.0, TOP_H + 70.0), Vec2::new(width / k - lay.right_in - 20.0, height / k - dock_height(&doc) - STATUS_H - 20.0));
+    let (lo, hi) = (clear_lo, clear_hi);
     let wants: Vec<(Vec2, Vec2, Vec<Vec2>)> = wanted.iter().map(|w| (w.3, w.4, w.7.clone())).collect();
     let placed = crate::nav::settle(&wants, lo, hi);
     let mut kept: Vec<(Entity, Vec2, Vec2)> = Vec::new();
@@ -4977,7 +5211,7 @@ pub fn place_labels(doc: Res<Doc>, camera: Query<(&Camera, &GlobalTransform), Wi
             kept.push((w.0, at, w.4));
         }
     }
-    for (entity, _, mut node, mut visibility, _, _) in &mut labels {
+    for (entity, _, mut node, mut visibility, ..) in &mut labels {
         match kept.iter().find(|k| k.0 == entity) {
             Some((_, at, _)) => {
                 let (left, top) = (px(at.x.round()), px(at.y.round()));
@@ -5682,14 +5916,47 @@ pub fn hover_wash(hover: Res<bevy::picking::hover::HoverMap>, parents: Query<&Ch
 #[derive(Component)]
 pub struct KeyTip;
 
-#[allow(clippy::too_many_arguments)]
+/// What a key's label says: "Key ]", never a bare letter, which over a button reads as a control of its own ("X" as a close
+/// button: runners, 2026-12-26). What is more than a key (a tool's name and its key, the job's whole name) is said as it is.
+pub(crate) fn key_said(key: &str) -> String {
+    let bare = key.chars().count() == 1 || matches!(key, "Del" | "Esc" | "Tab" | "Home" | "Enter" | "Space") || key.strip_prefix('F').is_some_and(|n| n.parse::<u8>().is_ok());
+    if bare { format!("Key {key}") } else { key.to_string() }
+}
+
+/// Where the key's label stands (its top left corner), so that it covers no control (contract 472F, point 10): under the control
+/// it is of, over it, or beside it, the nearest that is clear of every control and inside the window. None where nowhere near is.
+/// `controls` are the boxes of what can be pressed, the control's own among them.
+pub(crate) fn tip_place(own: Rect, tip: Vec2, controls: &[Rect], window: Vec2) -> Option<Vec2> {
+    const GAP: f32 = 6.0;
+    let clear = |at: &Vec2| {
+        let (lo, hi) = (*at, *at + tip);
+        lo.x >= 4.0 && lo.y >= 4.0 && hi.x <= window.x - 4.0 && hi.y <= window.y - 4.0 && controls.iter().all(|c| hi.x <= c.min.x || lo.x >= c.max.x || hi.y <= c.min.y || lo.y >= c.max.y)
+    };
+    let middle = own.center().y - tip.y / 2.0;
+    let mut places = Vec::new();
+    for x in [own.min.x, own.max.x - tip.x] {
+        places.extend([Vec2::new(x, own.max.y + GAP), Vec2::new(x, own.min.y - GAP - tip.y)]);
+    }
+    places.extend([Vec2::new(own.max.x + GAP, middle), Vec2::new(own.min.x - GAP - tip.x, middle)]);
+    // Then past its neighbours, a step at a time, the nearest first.
+    for step in 1..=60 {
+        let out = GAP + 4.0 * step as f32;
+        places.extend([Vec2::new(own.min.x, own.max.y + out), Vec2::new(own.min.x, own.min.y - out - tip.y), Vec2::new(own.max.x + out, middle), Vec2::new(own.min.x - out - tip.x, middle)]);
+    }
+    places.into_iter().find(clear)
+}
+
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub fn key_tip(
     mut commands: Commands,
     cameras: Option<Res<Cameras>>,
     fonts: Res<Fonts>,
     hover: Res<bevy::picking::hover::HoverMap>,
     parents: Query<&ChildOf>,
-    keyed: Query<(Entity, &theme::Keyed, &ComputedNode, &bevy::ui::UiGlobalTransform)>,
+    keyed: Query<(Entity, &theme::Keyed, &ComputedNode, &UiGlobalTransform, &ComputedUiTargetCamera)>,
+    controls: Query<(&Named, &ComputedNode, &UiGlobalTransform, &ComputedUiTargetCamera, &InheritedVisibility, Option<&CalculatedClip>)>,
+    window: Query<&Window, With<PrimaryWindow>>,
+    ui: Res<UiScale>,
     mut tip: Query<(Entity, &mut Node, &mut Visibility, &Children), With<KeyTip>>,
     mut words: Query<&mut Text>,
     mut resting: Local<(Option<Entity>, Option<std::time::Instant>)>,
@@ -5700,9 +5967,11 @@ pub fn key_tip(
         return;
     };
     let under = under_the_pointer(&hover, &parents);
-    let over = keyed.iter().filter(|(e, ..)| under.contains(e)).map(|(e, k, n, t)| (e, k.0.clone(), n.size() * n.inverse_scale_factor, t.translation * n.inverse_scale_factor)).next();
+    let boxed = |n: &ComputedNode, t: &UiGlobalTransform| Rect::from_center_size(t.translation * n.inverse_scale_factor, n.size() * n.inverse_scale_factor);
+    // The label is drawn on this window: a control of the other one has none here.
+    let over = keyed.iter().filter(|(e, .., on)| under.contains(e) && on.get() == Some(cameras.ui)).map(|(e, k, n, t, _)| (e, key_said(&k.0), boxed(n, t))).next();
     match over {
-        Some((entity, key, size, at)) => {
+        Some((entity, key, own)) => {
             if resting.0 != Some(entity) {
                 *resting = (Some(entity), Some(std::time::Instant::now()));
             }
@@ -5714,10 +5983,21 @@ pub fn key_tip(
                         }
                     }
                 }
-                // Below the control, or above it where the control is at the foot of the window.
-                node.left = px((at.x - 24.0).max(4.0));
-                node.top = px(if at.y > 500.0 { at.y - size.y / 2.0 - 30.0 } else { at.y + size.y / 2.0 + 6.0 });
-                *shown = Visibility::Inherited;
+                // Every control in sight. What holds the control whole (its card) is what it stands on, and a tag on the model is no control.
+                let all: Vec<Rect> = controls
+                    .iter()
+                    .filter(|(name, n, t, on, seen, clip)| on.get() == Some(cameras.ui) && seen.get() && n.size().x > 0.0 && !name.name.starts_with("Tag ") && clip.is_none_or(|c| c.contains_point(t.translation)))
+                    .map(|(_, n, t, ..)| boxed(n, t))
+                    .filter(|c| *c == own || !(c.contains(own.min) && c.contains(own.max)))
+                    .collect();
+                let size = window.single().map(|w| Vec2::new(w.width(), w.height()) / ui.0.max(0.1)).unwrap_or(Vec2::new(1600.0, 900.0));
+                // The words at 11, a little over their width, and the box round them.
+                let place = tip_place(own, Vec2::new(key.chars().count() as f32 * 6.6 + 18.0, 25.0), &all, size);
+                if let Some(at) = place {
+                    node.left = px(at.x);
+                    node.top = px(at.y);
+                }
+                *shown = if place.is_some() { Visibility::Inherited } else { Visibility::Hidden };
             }
         }
         None => {
@@ -5884,3 +6164,294 @@ mod roof_meets_tests {
 #[cfg(test)]
 #[path = "panels_473m.rs"]
 mod w473m_tests;
+
+/// Contract 472F: what a thing's panel and its label hold, read back from what the panels put on the screen, with no window.
+#[cfg(test)]
+mod picked_thing_tests {
+    use super::*;
+    use bevy::ecs::system::RunSystemOnce;
+    use buildos_world::editing::{self as ed, Entered};
+    use buildos_world::{sample, Job};
+
+    /// The job opened and worked, as the program does it (`model::refresh`), with the view set as `set` leaves it.
+    struct Shown(World);
+
+    fn opened(job: &mut Job, set: impl FnOnce(&mut Doc)) -> Shown {
+        let text = buildos_world::file::save(job);
+        let mut doc = crate::build_doc_with("/nonexistent/picked.json".to_string(), None, Some(text)).expect("the job opens");
+        set(&mut doc);
+        let mut world = World::new();
+        world.insert_resource(doc);
+        world.init_resource::<Snapshot>();
+        world.insert_resource(Fonts { regular: Handle::default(), medium: Handle::default(), semibold: Handle::default() });
+        world.run_system_once(crate::model::refresh).expect("worked");
+        Shown(world)
+    }
+
+    impl Shown {
+        fn snap(&self) -> &Snapshot {
+            self.0.resource::<Snapshot>()
+        }
+        /// The words on the screen of what `draw` puts there, in order.
+        fn words(&mut self, draw: impl Fn(&mut ChildSpawnerCommands, &Fonts, &Doc, &Snapshot) + Send + Sync + 'static) -> Vec<String> {
+            let root = self
+                .0
+                .run_system_once(move |mut commands: Commands, fonts: Res<Fonts>, doc: Res<Doc>, snap: Res<Snapshot>| commands.spawn(Node::default()).with_children(|p| draw(p, &fonts, &doc, &snap)).id())
+                .expect("drawn");
+            let mut out = Vec::new();
+            self.gather(root, &mut out);
+            out
+        }
+        fn gather(&self, e: Entity, out: &mut Vec<String>) {
+            if let Some(t) = self.0.get::<Text>(e) {
+                out.push(t.0.clone());
+            }
+            if let Some(children) = self.0.get::<Children>(e) {
+                children.iter().for_each(|c| self.gather(c, out));
+            }
+        }
+        fn panel(&mut self) -> Vec<String> {
+            self.words(|p, fonts, doc, snap| selection(p, fonts, doc, snap, snap.selected.as_ref().expect("a thing picked")))
+        }
+        fn over_the_model(&mut self) -> Vec<String> {
+            self.words(overlay)
+        }
+    }
+
+    fn how() -> Entered<'static> {
+        Entered { status: Status::Known, source: "made-up plan" }
+    }
+
+    /// What stands right after a label in the panel: its figure.
+    fn after<'a>(words: &'a [String], label: &str) -> Option<&'a str> {
+        words.iter().position(|w| w == label).and_then(|i| words.get(i + 1)).map(String::as_str)
+    }
+
+    fn path_of(job: &mut Job, kind: Kind, name: &str) -> String {
+        view::elements(job).into_iter().find(|e| e.kind == kind && e.name.contains(name)).unwrap_or_else(|| panic!("no {name}")).path
+    }
+
+    /// Point 1. A strip footing 40 ft long, 20 in by 10 in: 40 x 20/12 x 10/12 = 55.56 cu ft, over 27 is 2.06 CY. And the runners'
+    /// of 2026-12-26: a wall 24 ft long, 9 ft high and 6 in thick says its height and its thickness.
+    #[test]
+    fn a_footing_shows_its_sizes_and_its_concrete_and_a_wall_its_height_and_thickness() {
+        let mut job = Job::new("footing", "made-up", "2026-12-26");
+        let level = ed::storey(&mut job, "Foundation", "-4 ft", "4 ft", how()).expect("a level");
+        let t = ed::footing_type(&mut job, "footing 20 x 10", "20 in", how()).expect("a type");
+        let footing = ed::footings(&mut job, &level, &t, &[[0.0, 0.0], [40.0, 0.0]], false, "10 in", how()).expect("a footing").remove(0);
+        let words = opened(&mut job, |doc| doc.selected = Some(footing)).panel();
+        assert_eq!(after(&words, "Length"), Some("40.00"), "{words:?}");
+        assert_eq!(after(&words, "Concrete"), Some("2.06"), "{words:?}");
+        assert_eq!(after(&words, "Width"), Some("1' 8\""), "{words:?}");
+        assert_eq!(after(&words, "Depth"), Some("10\""), "{words:?}");
+
+        let mut job = Job::new("wall", "made-up", "2026-12-26");
+        let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", how()).expect("a level");
+        let t = ed::wall_type(&mut job, "wall 6 in", "6 in", how()).expect("a type");
+        let wall = ed::walls(&mut job, &level, &t, &[[0.0, 0.0], [24.0, 0.0]], false, ed::Top::Height("9 ft"), how()).expect("a wall").remove(0);
+        let words = opened(&mut job, |doc| doc.selected = Some(wall)).panel();
+        assert_eq!(after(&words, "Height"), Some("9' 0\""), "{words:?}");
+        assert_eq!(after(&words, "Thickness"), Some("6\""), "{words:?}");
+    }
+
+    /// Point 2. The figures are the model's, each under its trade's word: checked on the made-up whole house against `show`'s rows, and
+    /// by hand on a hip roof in demos/shinglew.sh.
+    #[test]
+    fn a_whole_roof_shows_its_squares_its_pitch_and_its_edges() {
+        let mut job = sample::house_priced();
+        let roof = view::elements(&mut job).into_iter().find(|e| e.kind == Kind::Roof).expect("a roof");
+        let figure = |name: &str| roof.rows.iter().find(|r| r.label == name).and_then(|r| r.number).unwrap_or_else(|| panic!("the model gives no {name}"));
+        let path = roof.path.clone();
+        let words = opened(&mut job, |doc| doc.selected = Some(path)).panel();
+        assert_eq!(after(&words, "Squares"), Some(view::figure_shown(figure("squares"), 2).as_str()), "{words:?}");
+        assert!(after(&words, "Pitch").is_some_and(|p| p.contains(":12")), "{words:?}");
+        for (label, name) in [("Eave", "eave_length"), ("Ridge", "ridge_length"), ("Hip", "hip_length"), ("Valley", "valley_length"), ("Rake", "rake_length")] {
+            let x = figure(name);
+            let wanted = if x == 0.0 { "none".to_string() } else { format!("{} LF", view::figure_shown(x, 2)) };
+            assert_eq!(after(&words, label), Some(wanted.as_str()), "{label}: {words:?}");
+        }
+    }
+
+    /// A 6 in duct along 2 ft north and a 1 in pipe across it, both 8 ft up: they cross at (4, 2, 8).
+    fn crossing() -> (Job, String, String) {
+        let mut job = Job::new("crossing", "made-up", "2026-12-26");
+        let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", how()).expect("a level");
+        let air = ed::system(&mut job, "Supply air", "Supply Air").expect("a system");
+        let cold = ed::system(&mut job, "Cold water", "Domestic Cold Water").expect("a system");
+        let duct = ed::segment_type(&mut job, "6 in round", Kind::Duct, "6 in", None, how()).expect("a type");
+        let pipe = ed::segment_type(&mut job, "1 in copper", Kind::Pipe, "1 in", None, how()).expect("a type");
+        let d = ed::runs(&mut job, &level, Kind::Duct, &duct, &[[2.0, 2.0], [10.0, 2.0]], "8 ft", Some(&air), how()).expect("a duct").remove(0);
+        let p = ed::runs(&mut job, &level, Kind::Pipe, &pipe, &[[4.0, 1.0], [4.0, 15.0]], "8 ft", Some(&cold), how()).expect("a pipe").remove(0);
+        (job, d, p)
+    }
+
+    /// Point 3. The pipe is 1 in of cold water and 14 ft long, and it is in the same space as the duct: a finding, both being Known.
+    #[test]
+    fn a_run_shows_its_size_its_system_and_its_clash() {
+        let (mut job, _, pipe) = crossing();
+        let mut shown = opened(&mut job, |doc| doc.selected = Some(pipe));
+        let words = shown.panel();
+        assert_eq!(after(&words, "Length"), Some("14.00"), "{words:?}");
+        assert_eq!(after(&words, "Size"), Some("1 in"), "{words:?}");
+        assert_eq!(after(&words, "System").map(str::to_lowercase).as_deref(), Some("cold water"), "{words:?}");
+        let pair = shown.snap().clash_pairs.first().cloned().expect("the two clash");
+        assert!(words.iter().any(|w| w.starts_with("Clash: ") && w.to_lowercase().contains(&theme::spoken(&pair).to_lowercase())), "{pair}: {words:?}");
+        // The same duct moved clear of it says nothing of a clash.
+        let mut job = crossing().0;
+        let pipe = path_of(&mut job, Kind::Pipe, "");
+        let duct = path_of(&mut job, Kind::Duct, "");
+        ed::remove(&mut job, &duct).expect("taken away");
+        let words = opened(&mut job, |doc| doc.selected = Some(pipe)).panel();
+        assert!(!words.iter().any(|w| w.starts_with("Clash")), "{words:?}");
+    }
+
+    /// Point 4. A panelboard 15 in by 4 in by 30 in: its label says so, and never the 0.42 SF it covers.
+    #[test]
+    fn a_placed_things_label_is_its_name_and_its_size() {
+        let mut job = sample::house_priced();
+        let placed: Vec<_> = opened(&mut job, |_| {}).snap().drawn.iter().filter(|p| matches!(p.kind, Kind::Equipment | Kind::Fixture | Kind::Furnishing)).map(|p| (p.path.clone(), p.name.clone(), p.shape.clone())).collect();
+        assert!(placed.len() > 5, "the house has things set down: {}", placed.len());
+        for (path, name, shape) in placed.into_iter().step_by(4) {
+            let Shape::Box { size, .. } = shape else { continue };
+            let words = opened(&mut job, |doc| doc.selected = Some(path)).over_the_model();
+            let size = theme::spoken(&units::size_said(size));
+            assert!(words.iter().any(|w| w.contains(&size)), "{name}: no {size}: {words:?}");
+            assert!(!words.iter().any(|w| w.ends_with(" SF") && !w.starts_with(char::is_numeric) && w.contains(&name)), "{name}: {words:?}");
+            let at = words.iter().position(|w| w.eq_ignore_ascii_case(&theme::spoken(&name))).unwrap_or_else(|| panic!("{name} is not named: {words:?}"));
+            assert!(!words[at + 1].ends_with("SF"), "{name}: {words:?}");
+        }
+    }
+
+    /// Point 5. A label 80 by 20 over a thing that fills 200 by 100 dots stands off it, over it by choice; where over it is out of the
+    /// clear part it goes to another side; and where the thing fills the window it has nowhere to go.
+    #[test]
+    fn a_label_stands_clear_of_what_it_names() {
+        let thing = [Vec2::new(300.0, 300.0), Vec2::new(500.0, 300.0), Vec2::new(500.0, 400.0), Vec2::new(300.0, 400.0)];
+        let (at, half) = (Vec2::new(400.0, 310.0), Vec2::new(40.0, 10.0));
+        assert!(lies_over(&thing, at, half));
+        let over = clear_of(&thing, at, half, Vec2::ZERO, Vec2::new(1000.0, 800.0)).expect("room for it");
+        assert!(over.x == 400.0 && over.y + half.y <= 300.0 && over.y > 270.0, "{over}");
+        let low = clear_of(&thing, at, half, Vec2::new(0.0, 295.0), Vec2::new(1000.0, 800.0)).expect("room for it");
+        assert!(!lies_over(&thing, low, half) && low.y >= 295.0, "{low}");
+        assert_eq!(clear_of(&thing, at, half, Vec2::new(310.0, 310.0), Vec2::new(490.0, 390.0)), None);
+        // A clash's mark is 48 high, three lines of 14 and the room round them: 40 up, its foot is 16 clear of the crossing.
+        assert!(CLASH_OFF - 48.0 / 2.0 >= 12.0);
+        // A long thin run lying aslant is a line, not the box round it: a label in the corner of that box is clear of it.
+        let run = [Vec2::new(0.0, 0.0), Vec2::new(400.0, 400.0), Vec2::new(402.0, 398.0), Vec2::new(2.0, -2.0)];
+        assert!(!lies_over(&run, Vec2::new(300.0, 100.0), half) && lies_over(&run, Vec2::new(200.0, 200.0), half));
+    }
+
+    /// Point 7. "Along wall 6" names wall 6, and no other.
+    #[test]
+    fn a_wall_named_by_its_number_is_numbered_on_the_plan() {
+        assert!(names_wall("Set 6 boxes along wall 6 in Kitchen", "wall 6"));
+        assert!(names_wall("In the same space as Wall 2 (4 in into each other).", "wall 2"));
+        assert!(!names_wall("along wall 16", "wall 1") && !names_wall("along wall 16", "wall 6"));
+        assert!(!names_wall("the kitchen wall stands", "wall"));
+        let mut job = Job::new("walls", "made-up", "2026-12-26");
+        let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", how()).expect("a level");
+        let t = ed::wall_type(&mut job, "wall 6 in", "6 in", how()).expect("a type");
+        let walls = ed::walls(&mut job, &level, &t, &[[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], true, ed::Top::Height("9 ft"), how()).expect("walls");
+        let name = view::elements(&mut job).into_iter().find(|e| e.path == walls[1]).expect("the east wall").name;
+        let (storey, said) = (level.clone(), format!("Set 6 boxes along {name}."));
+        let numbered = |words: Vec<String>| words.into_iter().filter(|w| w.to_lowercase().starts_with("wall ")).map(|w| w.to_lowercase()).collect::<Vec<_>>();
+        let words = opened(&mut job, |doc| (doc.plan, doc.show.storey, doc.message) = (true, Some(storey), said)).over_the_model();
+        assert_eq!(numbered(words), [theme::spoken(&name).to_lowercase()]);
+        let words = opened(&mut job, |doc| (doc.plan, doc.show.storey) = (true, Some(level))).over_the_model();
+        assert!(numbered(words).is_empty(), "no wall named: none numbered");
+    }
+
+    /// Point 8. A room is placed before any size, has other places of its own to stand at, and keeps to its own side of a wall; an
+    /// outside wall's size goes outside the house, a partition's beside it.
+    #[test]
+    fn a_room_keeps_its_name_and_a_walls_size_its_own_side() {
+        let mut job = Job::new("two rooms", "made-up", "2026-12-26");
+        let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", how()).expect("a level");
+        let t = ed::wall_type(&mut job, "wall 6 in", "6 in", how()).expect("a type");
+        let outside = ed::walls(&mut job, &level, &t, &[[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], true, ed::Top::Height("9 ft"), how()).expect("walls");
+        let partition = ed::walls(&mut job, &level, &t, &[[12.0, 0.0], [12.0, 16.0]], false, ed::Top::Height("9 ft"), how()).expect("a partition").remove(0);
+        ed::room(&mut job, &level, "Living", [6.0, 8.0], how()).expect("a room");
+        ed::room(&mut job, &level, "Kitchen", [18.0, 8.0], how()).expect("a room");
+        let storey = level.clone();
+        let mut shown = opened(&mut job, |doc| (doc.plan, doc.show.storey) = (true, Some(storey)));
+        let words = shown.over_the_model();
+        assert!(words.iter().any(|w| w == "Living") && words.iter().any(|w| w == "Kitchen"), "{words:?}");
+        let mut labels = shown.0.query::<(&Label, Option<&Detail>, Has<SizeOf>)>();
+        let (mut rooms, mut sizes) = (0, 0);
+        for (label, detail, size) in labels.iter(&shown.0) {
+            if size {
+                sizes += 1;
+                assert_eq!(label.rank, 3, "a wall's size gives way to every name");
+            } else {
+                rooms += 1;
+                assert_eq!(label.rank, 1);
+                assert!(detail.is_some_and(|d| d.alts.len() > 10), "a room has other places to stand at");
+            }
+        }
+        assert_eq!((rooms, sizes), (2, 5));
+        let snap = shown.snap();
+        let walls = walls_on(snap, &level);
+        assert!(room_places(snap, &level, [6.0, 8.0]).iter().all(|p| p[0] > 0.0 && p[0] < 12.0 && p[1] > 0.0 && p[1] < 16.0));
+        let way = |path: &str| outside_way(snap, snap.drawn.iter().find(|p| p.path == path).expect("drawn"), &walls);
+        let out: Vec<_> = outside.iter().map(|p| way(p).expect("an outside wall")).collect();
+        for (got, wanted) in out.iter().zip([[0.0, -1.0], [1.0, 0.0], [0.0, 1.0], [-1.0, 0.0]]) {
+            assert!((got[0] - wanted[0]).abs() < 1e-9 && (got[1] - wanted[1]).abs() < 1e-9, "{got:?} {wanted:?}");
+        }
+        assert_eq!(way(&partition), None);
+    }
+
+    /// Point 10. A key's label says it is a key, and crosses no control: under its own, else over it, else past its neighbours.
+    #[test]
+    fn a_keys_label_says_key_and_covers_no_control() {
+        assert_eq!((key_said("X").as_str(), key_said("]").as_str(), key_said("Del").as_str(), key_said("F2").as_str()), ("Key X", "Key ]", "Key Del", "Key F2"));
+        assert_eq!((key_said("Wall \u{b7} W").as_str(), key_said("Field").as_str()), ("Wall \u{b7} W", "Field"));
+        // Three rows of a panel, 6 dots apart, three to a row, as the Work buttons stand.
+        let controls: Vec<Rect> = (0..9).map(|i| Rect::from_corners(Vec2::new(100.0 + (i % 3) as f32 * 86.0, 100.0 + (i / 3) as f32 * 36.0), Vec2::new(180.0 + (i % 3) as f32 * 86.0, 130.0 + (i / 3) as f32 * 36.0))).collect();
+        let (tip, window) = (Vec2::new(51.0, 25.0), Vec2::new(1600.0, 900.0));
+        for own in &controls {
+            let at = tip_place(*own, tip, &controls, window).expect("room for it");
+            let tip = Rect::from_corners(at, at + tip);
+            assert!(controls.iter().all(|c| tip.intersect(*c).is_empty()), "{own:?}: {tip:?}");
+        }
+        // The window all controls: no label, sooner than one over a control.
+        assert_eq!(tip_place(controls[4], tip, &[Rect::from_corners(Vec2::ZERO, window)], window), None);
+    }
+
+    /// Point 12. A line just put on the wall, with no price, is the first the list names; and the field says it is dollars a SF.
+    #[test]
+    fn the_unit_cost_list_leads_with_the_line_just_added_and_says_per_what() {
+        let mut job = Job::new("brick", "made-up", "2026-12-26");
+        let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", how()).expect("a level");
+        let t = ed::wall_type(&mut job, "wall 6 in", "6 in", how()).expect("a type");
+        let wall = ed::walls(&mut job, &level, &t, &[[0.0, 0.0], [24.0, 0.0]], false, ed::Top::Height("9 ft"), how()).expect("a wall").remove(0);
+        for name in ["Studs", "Brick"] {
+            job.add_line(&wall, name, "net_area", Some(buildos_world::components::Class::Material), false).expect("a line");
+        }
+        let path = wall.clone();
+        let mut shown = opened(&mut job, move |doc| {
+            doc.selected = Some(wall);
+            doc.entry_line = Some("Brick".into());
+            doc.entry = Some((Entry::UnitCost, String::new()));
+        });
+        let to_price: Vec<String> = lines_to_price(shown.snap(), &path).iter().map(|l| l.description.clone()).collect();
+        assert_eq!(to_price, ["Brick", "Studs"]);
+        let words = shown.panel();
+        assert!(words.iter().any(|w| w.starts_with("$ per SF")), "{words:?}");
+        assert!(!words.iter().any(|w| w.contains("what the line is priced in")), "{words:?}");
+    }
+
+    #[test]
+    fn a_thing_seen_close_keeps_its_name_in_the_window() {
+        // A receptacle 302 by 480 dots in the middle of a window 1600 by 960, as `navw` ends its dive. The place over it is 200 dots out of the top.
+        let (lo, hi, half) = (Vec2::new(140.0, 150.0), Vec2::new(1460.0, 780.0), Vec2::new(120.0, 12.0));
+        let near = [Vec2::new(649.0, 240.0), Vec2::new(951.0, 240.0), Vec2::new(951.0, 720.0), Vec2::new(649.0, 720.0)];
+        let p = stand_clear(&near, Vec2::new(800.0, -200.0), half, lo, hi).expect("its name stands in the window");
+        assert!(p.cmpge(lo).all() && p.cmple(hi).all() && !lies_over(&near, p, half), "{p:?}");
+        // It fills the window: its name is on it, in the window.
+        let full = [Vec2::new(-200.0, -200.0), Vec2::new(1800.0, -200.0), Vec2::new(1800.0, 1200.0), Vec2::new(-200.0, 1200.0)];
+        let p = stand_clear(&full, Vec2::new(800.0, -300.0), half, lo, hi).expect("its name stands in the window");
+        assert!(p.cmpge(lo).all() && p.cmple(hi).all(), "{p:?}");
+        // Out of sight, it has no name at the window's edge.
+        assert!(stand_clear(&near.map(|c| c + Vec2::new(0.0, 2000.0)), Vec2::new(800.0, 1800.0), half, lo, hi).is_none());
+    }
+}

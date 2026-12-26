@@ -41,6 +41,9 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+keepf() { drawn_for 3 3; cp "\$BUILDOS_MAP" "\$T/f-\$1.txt"; }   # what stands on the screen then (contract 472F)
+# The pointer on each of a panel's controls that has a key, and what the screen holds then.
+keyed() { local n; n=0; while IFS= read -r name; do case "\$name" in Tag*) continue;; esac; [ -n "\$(where model "\$name")" ] || continue; xdotool mousemove \$(where model "\$name"); drawn_for 3 2; n=\$((n + 1)); cp "\$BUILDOS_MAP" "\$T/k-\$n.txt"; echo "\$name" > "\$T/k-\$n.name"; done < <(awk -F'\t' 'NR==FNR { if (\$1=="keyof") key[\$2]=1; next } \$1=="rect" && \$2=="model" && \$4 > 1180 && \$5 > 60 && (\$3 in key) {print \$3}' "\$BUILDOS_MAP" "\$BUILDOS_MAP" | sort -u); park; }
 open_window "$J"
 shot                                    # 01 as opened: the foundation under the ground
 on "Sample assemblies"; park
@@ -50,6 +53,7 @@ shot                                    # 03 the ground away: the footings under
 on "Plan"; sleep 8
 at 20 -0.6                              # the south footing, outside the wall's face and within the footing's
 sleep 3
+keepf 04
 shot                                    # 04 the south footing picked: its figures
 on "Assembly"; park
 shot                                    # 05 the assemblies that go on a footing
@@ -59,7 +63,9 @@ at 20 0                                 # the south wall, on its line
 sleep 3
 on "Assembly"; park
 on "Assembly Foundation wall, poured concrete"; park
+keepf 07
 shot                                    # 07 the wall given its assembly
+keyed
 sheet "Estimate"; sleep 4
 shot                                    # 08 the sheet: the foundation by division
 xdotool key F2; drawn_for 3 3                 # save
@@ -73,6 +79,19 @@ for n in 01 02 03 04 05 06 07 08; do
   [ "$OUT/$n-model.png" -nt "$T/before.json" ] && [ "$OUT/$n-sheet.png" -nt "$T/before.json" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }
 done
 echo "  16 pictures saved to $OUT (model and sheet, after each of 8 steps)"
+
+echo
+echo "== What the panels hold (contract 472F): the footing's sizes and its concrete, the wall's height and thickness, no key's label over a control =="
+picked() { python3 -I demos/picked.py "$T/f-$1.txt" "${@:2}" || exit 1; }
+# 40 ft long, 20 in wide, 10 in deep: 40 x 20/12 x 10/12 = 55.56 cu ft, over 27 is 2.06 CY.
+picked 04 figure "Length" "40.00"
+picked 04 figure "Width" "1' 8\""
+picked 04 figure "Depth" "10\""
+picked 04 figure "Concrete" "2.06"
+picked 07 figure "Height" "4' 0\""
+picked 07 figure "Thickness" "8\""
+ls "$T"/k-*.name >/dev/null 2>&1 || { echo "FAIL: the wall's panel has no control with a key"; exit 1; }
+for k in "$T"/k-*.name; do python3 -I demos/picked.py "${k%.name}.txt" key "$(cat "$k")" || exit 1; done
 
 echo
 echo "== What the session left in the saved job, against the figures worked by hand =="

@@ -78,7 +78,6 @@ pub enum WriteOut {
 }
 
 impl WriteOut {
-    pub const ALL: [WriteOut; 8] = [WriteOut::Model, WriteOut::Workbook, WriteOut::Rows, WriteOut::Supplier, WriteOut::Subcontractor, WriteOut::Pm, WriteOut::Items, WriteOut::Field];
     pub fn name(self) -> &'static str {
         match self {
             WriteOut::Model => "IFC",
