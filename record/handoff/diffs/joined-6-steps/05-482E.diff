@@ -12,10 +12,10 @@ index cb599ce..fa4bf60 100644
                  let mut to_do = Vec::new();
                  if !check.is_empty() {
 diff --git a/crates/cli/src/money.rs b/crates/cli/src/money.rs
-index 4466501..52a4ef4 100644
+index 908429c..d0c0169 100644
 --- a/crates/cli/src/money.rs
 +++ b/crates/cli/src/money.rs
-@@ -594,6 +594,10 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
+@@ -600,6 +600,10 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
              let _ = writeln!(out, "  {:<20}{:>14}   ! {n} lines are priced at $0.00", "", "");
          }
      }
@@ -27,36 +27,38 @@ index 4466501..52a4ef4 100644
      out.push_str(&line(&format!("Overhead{}", rate(est.markup.as_ref().map(|m| &m.overhead))), &est.overhead));
      // What profit is taken on, said on its row after the figure, as the allowances' row says its own (call 410, E5): the
 diff --git a/crates/cli/tests/call233m.rs b/crates/cli/tests/call233m.rs
-index 53b8361..9f86f4e 100644
+index 37b64cf..ef22b94 100644
 --- a/crates/cli/tests/call233m.rs
 +++ b/crates/cli/tests/call233m.rs
-@@ -37,8 +37,12 @@ fn the_sample_whole_house_and_what_is_said_of_it_are_what_they_were() {
-     ok(&dir, &["sixteen", "h.json"]);
-     assert_eq!(sum(&std::fs::read(dir.join("h.json")).unwrap()), "945f47204b9a39b0");
+@@ -38,7 +38,13 @@ fn the_sample_whole_house_and_what_is_said_of_it_are_what_they_were() {
+     assert_eq!(sum(&std::fs::read(dir.join("h.json")).unwrap()), "4ef18e97639121c1");
      // The verify list: e199695a562ab455 before call 477 point 3 (the findings print after the questions; the same lines, in another order).
--    // The list was f2f9e668a7bb0a34 before call 485: its nine doors are each asked their hand, and no other row moved.
--    for (verb, want) in [("estimate", "f4e624b8646cd803"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "24a2db0e530cee92")] {
+     // The list was f2f9e668a7bb0a34 before call 485: its nine doors are each asked their hand, and no other row moved.
+-    for (verb, want) in [("estimate", "a725434ae45676b0"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "24a2db0e530cee92")] {
 +    // Joined: the verify list is 3f7245a43711f4d0 with both call 485 (nine doors asked their hand: 24a2db0e530cee92 alone) and contract
 +    // 482E (its dollars marked: 30db99b6e6222556 alone) in it; with the `~` taken off the dollars it is 24a2db0e530cee92 to the letter.
 +    // Contract 482E: the estimate's f4e624b8646cd803 and the verify list's f2f9e668a7bb0a34 before it. The estimate moved by the `~` and `?`
 +    // of 86 lines on things not Known and of the totals over them and the line that says $20,146.70 rests on them, and by nothing else (demos/linesure.md 2b holds the rest); the verify
 +    // list by the same mark on its dollars, and by no word. Clashes did not move.
-+    for (verb, want) in [("estimate", "86f84087f34a32d9"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "3f7245a43711f4d0")] {
++    // Joined over 464F and 452B2, the estimate is 9cad1d90dcab7a82 (a725434ae45676b0 before contract 482E).
++    for (verb, want) in [("estimate", "9cad1d90dcab7a82"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "3f7245a43711f4d0")] {
          let said = ok(&dir, &[verb, "h.json"]);
          assert_eq!(sum(said.as_bytes()), want, "{verb} of the sample house moved");
      }
 diff --git a/crates/cli/tests/cli.rs b/crates/cli/tests/cli.rs
-index 00da434..214fba4 100644
+index 6158984..2daad93 100644
 --- a/crates/cli/tests/cli.rs
 +++ b/crates/cli/tests/cli.rs
-@@ -404,7 +404,8 @@ fn the_estimate_is_read_by_item_and_comes_to_the_same_job_cost() {
+@@ -404,8 +404,9 @@ fn the_estimate_is_read_by_item_and_comes_to_the_same_job_cost() {
      // Call 179, C2: $85.50 more than it was ($390,174.76): the siding below the 3 ft of the stone is taken off by what
      // lies below it (9 SF of windows with their sills at 2 1/2 ft, at $9.50), and not by the stone's length.
      // Call 194: $3,721.40 more, the outside trim: $390,260.26 + $3,721.40 = $393,981.66.
--    assert!(job_cost.starts_with("Job cost $393,981.66"), "{job_cost}");
-+    // Contract 482E point 2: the same dollars, marked, for 86 of its lines are on things not Known ("Job cost $393,981.66" before).
-+    assert!(job_cost.starts_with("Job cost ~$393,981.66"), "{job_cost}");
-     assert!(rows.last().unwrap().ends_with("$393,981.66"), "{said}");
+-    // Contract 464F: $28.69 more, each wall's finish measured on its face: $394,010.35.
+-    assert!(job_cost.starts_with("Job cost $394,010.35"), "{job_cost}");
++    // Contract 464F: $28.69 more, each wall's finish measured on its face: $394,010.35. Contract 482E point 2 marks it, for
++    // lines of it are on things not Known.
++    assert!(job_cost.starts_with("Job cost ~$394,010.35"), "{job_cost}");
+     assert!(rows.last().unwrap().ends_with("$394,010.35"), "{said}");
      // A word that is not a way to read it is refused, and says the two that are.
      let no = Command::new(bin).arg("estimate").arg(&job).arg("by-thing").output().unwrap();
 diff --git a/crates/world/src/bids.rs b/crates/world/src/bids.rs
@@ -281,7 +283,7 @@ index dd23da7..556caa0 100644
          let name = match est.lines.iter().find(|l| l.path == r.on && l.description == r.line) {
              Some(l) => format!("{}: {}", on(l), l.description),
 diff --git a/crates/world/src/building/figures.rs b/crates/world/src/building/figures.rs
-index 3e1ab05..78c38cb 100644
+index 4cdcd01..9c91cff 100644
 --- a/crates/world/src/building/figures.rs
 +++ b/crates/world/src/building/figures.rs
 @@ -40,6 +40,14 @@ pub(super) fn hole_of(tree: &Tree, me: &str, o: &Opening) -> (Hole, Result<(Val<
@@ -530,7 +532,7 @@ index 8c46ec9..5dcd176 100644
  pub mod value;
  pub mod view;
 diff --git a/crates/world/src/lines.rs b/crates/world/src/lines.rs
-index 0ceb663..d9e1c46 100644
+index 304802f..f4800ac 100644
 --- a/crates/world/src/lines.rs
 +++ b/crates/world/src/lines.rs
 @@ -238,6 +238,12 @@ pub const ZERO_PRICE: &str = "its price is $0.00 as entered: nothing is charged
@@ -1253,10 +1255,10 @@ index aa7e108..6e09bbf 100644
 +    }
 +}
 diff --git a/crates/world/tests/call399.rs b/crates/world/tests/call399.rs
-index 5f00825..cda0d13 100644
+index 27188c0..742832c 100644
 --- a/crates/world/tests/call399.rs
 +++ b/crates/world/tests/call399.rs
-@@ -123,6 +123,7 @@ fn what_the_starter_has_no_assembly_for_keeps_its_line_as_the_estimators_own() {
+@@ -127,6 +127,7 @@ fn what_the_starter_has_no_assembly_for_keeps_its_line_as_the_estimators_own() {
      let lines: Vec<&view::SheetLine> = est.lines.iter().filter(|l| kept(l)).collect();
      assert_eq!(lines.len(), was.lines.iter().filter(|l| kept(l)).count(), "every kept line is there");
      assert!(lines.len() > 40, "{}", lines.len());
@@ -1264,7 +1266,7 @@ index 5f00825..cda0d13 100644
      for l in lines {
          let w = was.lines.iter().find(|x| x.path == l.path && x.description == l.description).unwrap_or_else(|| panic!("{} {:?} is a line of house_priced", l.path, l.description));
          assert_eq!(l.quantity.value, w.quantity.value, "{} {:?}: its quantity", l.path, l.description);
-@@ -130,8 +131,12 @@ fn what_the_starter_has_no_assembly_for_keeps_its_line_as_the_estimators_own() {
+@@ -134,8 +135,12 @@ fn what_the_starter_has_no_assembly_for_keeps_its_line_as_the_estimators_own() {
          assert_eq!(l.amount.value, w.amount.value, "{} {:?}: its amount", l.path, l.description);
          let u = l.unit_cost.as_ref().unwrap();
          assert_eq!((u.status, u.source.as_str()), (Status::Assumed, sample::assembled::BOOK), "{} {:?}", l.path, l.description);
@@ -1279,7 +1281,7 @@ index 5f00825..cda0d13 100644
      for line in ["Building permit", "Dumpsters"] {
          assert!(amount(&est, "job-0001", line).is_some(), "{line:?} on the job");
 diff --git a/crates/world/tests/call440.rs b/crates/world/tests/call440.rs
-index 4c6af72..2045b87 100644
+index 311bda6..ece83d4 100644
 --- a/crates/world/tests/call440.rs
 +++ b/crates/world/tests/call440.rs
 @@ -433,7 +433,7 @@ fn every_cell_of_the_request_he_was_not_asked_to_fill_marks_the_bid_when_it_is_n
@@ -1314,7 +1316,7 @@ index 4c6af72..2045b87 100644
  #[test]
 diff --git a/crates/world/tests/call482e.rs b/crates/world/tests/call482e.rs
 new file mode 100644
-index 0000000..2e7f3d9
+index 0000000..5ce1aec
 --- /dev/null
 +++ b/crates/world/tests/call482e.rs
 @@ -0,0 +1,74 @@
@@ -1335,8 +1337,8 @@ index 0000000..2e7f3d9
 +    // 432 lines; 81 on things Assumed and 5 on things Unknown (the judge's count from the architect's page).
 +    assert_eq!([of(Status::Known), of(Status::Assumed), of(Status::Unknown)], [346, 81, 5]);
 +    assert!(est.lines.iter().all(|l| l.amount.value.is_some() && l.amount.status == l.sure()));
-+    assert_eq!((est.job_cost.value, est.job_cost.status), (Some(393_981.66), Status::Assumed));
-+    assert_eq!((est.price.value, est.price.status), (Some(468_050.22), Status::Assumed));
++    assert_eq!((est.job_cost.value, est.job_cost.status), (Some(394_010.35), Status::Assumed));
++    assert_eq!((est.price.value, est.price.status), (Some(468_084.30), Status::Assumed));
 +    // What a total says rests on something assumed is a statement of the marks: the 86 lines' dollars, by hand (0.00 before).
 +    assert_eq!(est.job_cost.assumed, 20_146.70);
 +    // The divisions that hold them are marked, and no other.
@@ -1393,10 +1395,10 @@ index 0000000..2e7f3d9
 +    assert!(after.questions.iter().filter(|q| q.path == path).all(|q| q.values.iter().all(|v| v.0 != "position")));
 +}
 diff --git a/demos/README.md b/demos/README.md
-index 6ba51d0..937c3de 100644
+index 9f99a2e..977af11 100644
 --- a/demos/README.md
 +++ b/demos/README.md
-@@ -92,6 +92,7 @@ demos/yard.sh            # the yard's sheet out and back (call 389, M5b; demos/y
+@@ -93,6 +93,7 @@ demos/yard.sh            # the yard's sheet out and back (call 389, M5b; demos/y
  demos/namesout.sh        # what is written out is in the names on the screen (call 464 D; demos/namesout.md): no inside name in any of twelve files, the Recap's lines left out found on the Estimate tab, the field list's sizes as drawn, a supplier's Note counting the walls, no row of nothing to quote, windows and doors by size and priced by it when the sheet comes back, a reference by number and an old one by path
  demos/bids.sh            # a bid request out and bids back (call 440, contract 440S1; demos/bids.md): one division's every line with none of our prices or hours, bids by the row and by one Total, rows Not priced, what is refused, a job edited in between, the bids beside the Estimate, and no figure of the estimate moved
  demos/firm.sh              # a row is no surer than the thing it is on (call 469 points 1 and 2; demos/firm.md): a subcontractor's row on a wall to verify reads Assumed and is counted once; a price with dollars on the list is not firm
@@ -1405,7 +1407,7 @@ index 6ba51d0..937c3de 100644
  demos/copyback.sh        # a copy of the job sent to another party and brought back (contract 379C; demos/copyback.md): who is working said in each source, what differs with the job cost of each, taken or left, both changed, one name on two things, a plain copy, and what is not a copy of this job
  demos/samplejob.sh       # the sample whole house made the way a job is made (call 399; demos/samplejob.md): sixteen --assembled prices it from the starter's assemblies and a made-up list of three made-up yards and the estimator's own, every Material line made of a material of the price list, labor in hours, the yard's sheet in bought units, five typed prices back and pricing the job
 diff --git a/demos/bids.md b/demos/bids.md
-index 54574fd..cec17f2 100644
+index 3ec5d76..7e8c755 100644
 --- a/demos/bids.md
 +++ b/demos/bids.md
 @@ -229,7 +229,7 @@ with openpyxl; a text box is written into its drawing part.
@@ -1437,10 +1439,10 @@ index 54574fd..cec17f2 100644
    days`, `end of January`, a date with a time; `none noted`. **h4.** A job named
    with a semicolon. **h5.** The request begins with the UTF-8 mark; Windows text
 diff --git a/demos/bids.sh b/demos/bids.sh
-index c4496be..39d9be6 100755
+index ade3e13..0e65970 100755
 --- a/demos/bids.sh
 +++ b/demos/bids.sh
-@@ -485,7 +485,8 @@ for f in kp kl; do for how in demolish existing temporary; do
+@@ -487,7 +487,8 @@ for f in kp kl; do for how in demolish existing temporary; do
  done; done
  check a1 "$A1" "$SAID"
  fill "$T/k.csv" "$T/kl.csv" "${LUMP[@]}"; jbid "$T/kl.csv" "Birch Finishes"; "$P" set "$M" $W1 quantity "250 SF" --line "$PT" --status Known --source "R. Oak on site" >/dev/null 2>&1; sure_wall1 "$M"; LIST="$("$P" bids "$M" 2>&1)"
@@ -1450,7 +1452,7 @@ index c4496be..39d9be6 100755
  
  # One job and one sheet, one answer: the change made before the sheet comes in, and after it.
  rename() { python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read().replace("Two made-up walls (not a real job)","Two other walls (made up)",1); open(p,"w").write(s)' "$1"; }
-@@ -556,7 +557,9 @@ for f in "h1:+\$97.84" "h1l:-\$134.46"; do
+@@ -558,7 +559,9 @@ for f in "h1:+\$97.84" "h1l:-\$134.46"; do
    SAID="$SAID$(short "$LIST" 200) | "; done
  check h1 "$A1" "$SAID"
  jbid "$T/h1.csv" "Birch Finishes"; "$P" set "$M" $W1 quantity "216 SF" --line "$PT" --status Known --source "R. Oak on site" >/dev/null 2>&1; sure_wall1 "$M"; LIST="$("$P" bids "$M" 2>&1)"
@@ -1529,29 +1531,33 @@ index 9294442..cac5918 100755
  [ "$("$P" show house.json | grep -c '  Lavatory .*\[fixture\]')" = 2 ] || fail "not two lavatories"
  "$P" check house.json || fail "check"
 diff --git a/demos/crew.sh b/demos/crew.sh
-index a48a46b..e82dcfb 100755
+index cee0c65..f7e67b3 100755
 --- a/demos/crew.sh
 +++ b/demos/crew.sh
-@@ -126,7 +126,7 @@ check c5 "$([ "$ROWS" = 17 ] && [ "$GOT" = "6=5536.00 7=1646.54 8=357.50 9=3457.
+@@ -127,8 +127,9 @@ check c5 "$([ "$ROWS" = 17 ] && [ "$GOT" = "6=5536.00 7=1646.54 8=357.50 9=3359.
  echo "== c6. An older job =="
  "$P" sixteen "$T/old.json" >/dev/null
  SUM="$(sha256sum "$T/old.json" | cut -c1-16) $("$P" estimate "$T/old.json" | sha256sum | cut -c1-16)"
--check c6 "$([ "$(grep -c crew "$T/old.json")" = 0 ] && [ "$SUM" = "945f47204b9a39b0 f4e624b8646cd803" ] && echo yes || echo no)" "$SUM, nothing of a crew in it (by hand 945f47204b9a39b0 f4e624b8646cd803; 880d9fd3c364b5f7 before call 409)"
-+check c6 "$([ "$(grep -c crew "$T/old.json")" = 0 ] && [ "$SUM" = "945f47204b9a39b0 86f84087f34a32d9" ] && echo yes || echo no)" "$SUM, nothing of a crew in it (by hand 945f47204b9a39b0 86f84087f34a32d9, f4e624b8646cd803 before contract 482E marked the lines on things not Known; 880d9fd3c364b5f7 before call 409)"
++# The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
+ # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 f4e624b8646cd803 before.
+-check c6 "$([ "$(grep -c crew "$T/old.json")" = 0 ] && [ "$SUM" = "4ef18e97639121c1 a725434ae45676b0" ] && echo yes || echo no)" "$SUM, nothing of a crew in it (by hand 4ef18e97639121c1 a725434ae45676b0; 945f47204b9a39b0 f4e624b8646cd803 before call 464; 880d9fd3c364b5f7 before call 409)"
++check c6 "$([ "$(grep -c crew "$T/old.json")" = 0 ] && [ "$SUM" = "4ef18e97639121c1 9cad1d90dcab7a82" ] && echo yes || echo no)" "$SUM, nothing of a crew in it (by hand 4ef18e97639121c1 9cad1d90dcab7a82; 945f47204b9a39b0 f4e624b8646cd803 before call 464; 880d9fd3c364b5f7 before call 409)"
  
  echo
  [ "$FAILS" = 0 ] && echo "All of demos/crew.md holds." || { echo "$FAILS failed"; exit 1; }
 diff --git a/demos/devices.sh b/demos/devices.sh
-index ed351ea..d8fd83d 100755
+index 51c15e1..f6ef938 100755
 --- a/demos/devices.sh
 +++ b/demos/devices.sh
-@@ -179,9 +179,10 @@ echo
+@@ -178,11 +178,12 @@ grep -qF '"shapes"' "$J3" && { echo "FAIL: the job carries a starter shape of it
+ echo
  echo "== 6. The sample whole house is what it was (sums of copies made before call 233) =="
  "$P" sixteen "$T/house.json" >/dev/null
- is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "945f47204b9a39b0"
--is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "f4e624b8646cd803"
-+# The estimate's was f4e624b8646cd803 before contract 482E: the marks of lines on things not Known and the $20,146.70 they come to, and nothing else (linesure.md 2).
-+is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "86f84087f34a32d9"
++# The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
+ # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 and its estimate f4e624b8646cd803 before.
+ is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "4ef18e97639121c1"
+-is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "a725434ae45676b0"
++is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "9cad1d90dcab7a82"
  is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "b5f7aca26cc3bb20"
  # 14bd89dcaf5908e3 before call 462 loop 5: the five confirmed clashes are now under its head; no question of it moved.
 -is "its verify-in-field list (sha256 begins)" "$("$P" vif "$T/house.json" | sha256sum | cut -c1-16)" "24a2db0e530cee92"   # f2f9e668a7bb0a34 before call 485: its nine doors are each asked their hand, and no other row moved; e199695a562ab455 before call 477 point 3: the findings print after the questions, the same lines
@@ -1559,16 +1565,18 @@ index ed351ea..d8fd83d 100755
  echo
  echo "PASS: the chest is 57 items; the seven that were boxes are drawn as a range, a refrigerator, a dishwasher, a laundry machine (washer and dryer), an air handler and a panelboard at the sizes they had; the nine new items are Assumed; each of the 14 new shapes fills its item's box at its size and at half again as wide; a receptacle on a wall at 18 in is its plate's size and set against the wall; the two tables come back to the byte; the sample whole house is what it was."
 diff --git a/demos/doorhand.sh b/demos/doorhand.sh
-index 68b4b6e..d22d841 100755
+index 68b4b6e..cee5e31 100755
 --- a/demos/doorhand.sh
 +++ b/demos/doorhand.sh
-@@ -279,6 +279,7 @@ PY
+@@ -278,7 +278,8 @@ PY
+ )"
  check "7 read and written back" "$A" "every opening of the house is as it was after the job was read and written again"
  "$P" sixteen "$T/sixteen.json" >/dev/null
- S="$(sha256sum < "$T/sixteen.json" | cut -c1-16)"; check "7 the sample" "$(same "$S" 945f47204b9a39b0)" "$S"
+-S="$(sha256sum < "$T/sixteen.json" | cut -c1-16)"; check "7 the sample" "$(same "$S" 945f47204b9a39b0)" "$S"
 -S="$("$P" estimate "$T/sixteen.json" | sha256sum | cut -c1-16)"; check "7 its estimate" "$(same "$S" f4e624b8646cd803)" "$S"
-+# Joined: f4e624b8646cd803 before contract 482E, which marks the lines on things not Known. A hand not said changes no mark: this is 482E's own sum.
-+S="$("$P" estimate "$T/sixteen.json" | sha256sum | cut -c1-16)"; check "7 its estimate" "$(same "$S" 86f84087f34a32d9)" "$S"
++S="$(sha256sum < "$T/sixteen.json" | cut -c1-16)"; check "7 the sample" "$(same "$S" 4ef18e97639121c1)" "$S"
++# Joined: f4e624b8646cd803 before contract 482E, which marks the lines on things not Known. A hand not said changes no mark: this is 482E's own sum (86f84087f34a32d9 before 464F and 452B2).
++S="$("$P" estimate "$T/sixteen.json" | sha256sum | cut -c1-16)"; check "7 its estimate" "$(same "$S" 9cad1d90dcab7a82)" "$S"
  
  if [ "$FAILS" = 0 ]; then echo "demos/doorhand.sh: every point passes"; else echo "demos/doorhand.sh: $FAILS failed"; exit 1; fi
 diff --git a/demos/fieldnotes.md b/demos/fieldnotes.md
@@ -1599,48 +1607,49 @@ index baea8ad..67551de 100755
  "$P" measure "$J" "$U" size same --source "KT on site" >/dev/null
  "$P" vif "$J" > "$T/vif.txt"
 diff --git a/demos/firm.sh b/demos/firm.sh
-index 5609847..2723e40 100755
+index 1868647..50b1e07 100755
 --- a/demos/firm.sh
 +++ b/demos/firm.sh
-@@ -117,7 +117,7 @@ s=open(sys.argv[1]).read()
+@@ -117,8 +117,9 @@ s=open(sys.argv[1]).read()
  m=re.search(r"<div class=\"row [^\"]*\" data-row=\"budget\"( data-sure=\"(\w+)\")?[^>]*><span[^>]*>Allowances</span>",s)
  print("yes" if m and m.group(2)=="Assumed" else "no")' "$T/pm.html")" "his page's Allowances row is marked Assumed"
  
 -# ---- the samples' checksums
 +# ---- the samples' checksums. The estimate's was f4e624b8646cd803 before contract 482E: the marks of lines on things not Known and the $20,146.70 they come to, and nothing else (linesure.md 2).
  "$P" sixteen "$T/sum.json" >/dev/null
--check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = 945f47204b9a39b0 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = f4e624b8646cd803 ] && echo yes || echo no)" "sixteen and its estimate unmoved"
-+check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = 945f47204b9a39b0 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = 86f84087f34a32d9 ] && echo yes || echo no)" "sixteen and its estimate unmoved"
++# The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
+ # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 and its estimate f4e624b8646cd803 before.
+-check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = 4ef18e97639121c1 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = a725434ae45676b0 ] && echo yes || echo no)" "sixteen and its estimate unmoved"
++check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = 4ef18e97639121c1 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = 9cad1d90dcab7a82 ] && echo yes || echo no)" "sixteen and its estimate unmoved"
  [ $FAILS = 0 ] && echo "firm: every point passed" || { echo "firm: FAIL"; exit 1; }
 diff --git a/demos/ifc-runs.sh b/demos/ifc-runs.sh
-index 189b019..1fe31e8 100755
+index c4aed55..b16bbf6 100755
 --- a/demos/ifc-runs.sh
 +++ b/demos/ifc-runs.sh
-@@ -65,7 +65,8 @@ cp "$T/house.json" "$T/runs.json"
+@@ -65,7 +65,7 @@ cp "$T/house.json" "$T/runs.json"
  "$P" estimate "$T/house.json" > "$T/est0.txt"
  "$P" takeoff "$T/house.json" > "$T/take0.txt"
  "$P" clashes "$T/house.json" > "$T/clash0.txt"
--says "$T/est0.txt" '$468,050.22'
-+# Marked ~ since contract 482E (it read with no mark): 86 of its lines are on things not Known. The figure is the same.
-+says "$T/est0.txt" '~$468,050.22'
+-says "$T/est0.txt" '$468,084.30'
++says "$T/est0.txt" '~$468,084.30'
  says "$T/clash0.txt" "In the same space: 11 ("
  says "$T/clash0.txt" "Set against (stands against it, or is joined to it, by no more than 2.00 in: not a clash): 10 ("
  says "$T/clash0.txt" "Through a wall or a floor (a hole to cut): 47 ("
-@@ -99,7 +100,7 @@ printf '    still 3 levels: none added\n'
+@@ -99,7 +99,7 @@ printf '    still 3 levels: none added\n'
  echo "== 3. The house's own figures do not move =="
  "$P" estimate "$T/runs.json" > "$T/est1.txt"
  "$P" takeoff "$T/runs.json" > "$T/take1.txt"
--says "$T/est1.txt" '$468,050.22'
-+says "$T/est1.txt" '~$468,050.22'
+-says "$T/est1.txt" '$468,084.30'
++says "$T/est1.txt" '~$468,084.30'
  says "$T/est1.txt" "nothing is priced on 2 things that could be (1 duct, 1 piece of equipment): they are in no line and no total above"
  # Every wall, floor, room and roof line of the takeoff is what it was.
  for w in "walls " "wall face, gross" "wall face, net" "floors " "rooms " "roof planes"; do
-@@ -109,7 +110,7 @@ for w in "walls " "wall face, gross" "wall face, net" "floors " "rooms " "roof p
+@@ -109,7 +109,7 @@ for w in "walls " "wall face, gross" "wall face, net" "floors " "rooms " "roof p
  done
  printf '    walls, wall faces, floors, rooms and roof planes: the same lines in the takeoff before and after\n'
  # The price of the whole-bringing-in job is the same too: the duct and the air handler carry no cost line.
--"$P" estimate "$T/whole.json" | grep -q 'PRICE  *\$468,050.22' || { echo "FAIL: the price moved when brought in whole"; exit 1; }
-+"$P" estimate "$T/whole.json" | grep -q 'PRICE  *~\$468,050.22' || { echo "FAIL: the price moved when brought in whole"; exit 1; }
+-"$P" estimate "$T/whole.json" | grep -q 'PRICE  *\$468,084.30' || { echo "FAIL: the price moved when brought in whole"; exit 1; }
++"$P" estimate "$T/whole.json" | grep -q 'PRICE  *~\$468,084.30' || { echo "FAIL: the price moved when brought in whole"; exit 1; }
  printf '    brought in whole, the price is the same\n'
  
  echo "== 4. The clashes the two things make =="
@@ -1871,10 +1880,10 @@ index 0000000..21aff12
 +python3 -I demos/linesure/check.py "$T"
 diff --git a/demos/linesure/check.py b/demos/linesure/check.py
 new file mode 100644
-index 0000000..dfbf1d4
+index 0000000..9925c78
 --- /dev/null
 +++ b/demos/linesure/check.py
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,155 @@
 +"""What was printed, read back against demos/linesure.md. Run by demos/linesure.sh."""
 +import csv, glob, hashlib, html, os, re, sys
 +import openpyxl
@@ -1945,8 +1954,9 @@ index 0000000..dfbf1d4
 +# 2
 +# Joined with the starter's later waste (call 464 and after): h2's job cost went $358,570.88 > $354,031.94 before contract 482E
 +# was applied, so its two figures are retaken from the program without 482E: ab795b3cd8f6ec7a and 345513.13 on 482E's own base.
-+WAS = {"h": "96f21a0f2fec9b9f", "h2": "0d292a8c5fbb4ec6"}
-+RESTS = {"h": 20146.70, "h2": 340974.19}
++# Joined over 464F and 452B2: they were 96f21a0f2fec9b9f and 0d292a8c5fbb4ec6, $340,974.19; the program without 482E gives these.
++WAS = {"h": "82f1897630c70cc4", "h2": "117df238df8f1265"}
++RESTS = {"h": 20146.70, "h2": 349541.77}
 +for h in ("h", "h2"):
 +    things = {k: v for k, v in thing_marks(f"{h}-arch.html").items() if v != "Known"}
 +    lines = estimate(f"{h}.txt")
@@ -2030,7 +2040,7 @@ index 0000000..dfbf1d4
 +check("7d", like("now") and "less sure" not in said["now"], said["now"])
 +sys.exit(1 if fails else 0)
 diff --git a/demos/lists.sh b/demos/lists.sh
-index 70e8640..03c6a8c 100755
+index 8b7e277..fafb49a 100755
 --- a/demos/lists.sh
 +++ b/demos/lists.sh
 @@ -103,20 +103,21 @@ rows "$T/sub.csv" > "$T/sub.txt"
@@ -2088,16 +2098,16 @@ index 603ac59..b2d4eba 100755
  def back(name, prices, *how):
      job, sent = f"{T}/{name}.json", f"{T}/{name}.csv"
 diff --git a/demos/page/check.py b/demos/page/check.py
-index 7cde94e..71ffeb3 100644
+index f0d72ee..42344fc 100644
 --- a/demos/page/check.py
 +++ b/demos/page/check.py
 @@ -148,7 +148,8 @@ for who in ("architect",):
      row_for_row(who, "verify", verify, lambda r, s: r.get("what") == s["What"] and r.get("where", "") == s["Where"] and r.get("note") == s["What to do"] and not r.get("figure"))
  price = re.search(r"^\s*PRICE\s+(\S+)", open(T + "/h-estimate.txt").read(), re.M).group(1)
  got = [r.get("figure") for r in hp["owner"].of("price")]
--check("s1", got == [price] == ["$468,050.22"], "the owner's price %s, the estimate's %s" % (got, price))
-+# The estimate's price is marked since contract 482E (it was $468,050.22); the owner's page says in words that it is not firm.
-+check("s1", ["~" + g for g in got] == [price] == ["~$468,050.22"], "the owner's price %s, the estimate's %s" % (got, price))
+-check("s1", got == [price] == ["$468,084.30"], "the owner's price %s, the estimate's %s" % (got, price))
++# The estimate's price is marked since contract 482E; the owner's page says in words that it is not firm.
++check("s1", ["~" + g for g in got] == [price] == ["~$468,084.30"], "the owner's price %s, the estimate's %s" % (got, price))
  
  est = open(T + "/h-estimate.txt").read() + "\n" + open(T + "/h-pm.csv").read() + "\n" + open(T + "/h-estimate.csv").read()
  money = {float(m.replace(",", "")) for m in re.findall(r"\$(-?[\d,]+\.\d+)", est)}
@@ -2129,61 +2139,62 @@ index db924ec..f4ec62b 100755
  SAID="$("$P" vif "$J")"
  has r4 "$SAID" 'Verify in field: nothing.'
 diff --git a/demos/samplejob.md b/demos/samplejob.md
-index e01fe97..6667bbc 100644
+index c02111f..1d15429 100644
 --- a/demos/samplejob.md
 +++ b/demos/samplejob.md
 @@ -722,7 +722,8 @@ $2.82, grout $2.11, underlayment $56.17, **$410.23**, Assumed: `Bought whole  ~+
  the price`, in no total. A line whose quantity holds waste says it where "made of" is said: `made of "Hardwood
  flooring", includes 5 % waste` (85 lines of the sample: 61 at 10 %, 16 at 5 %, 8 at 12.5 %). The printed estimate of the
  sample moves by those 86 rows and nothing else; the plain `sixteen` house holds no line with waste and nothing to buy
--whole above what was worked out, and its printed estimate keeps its fingerprint (f4e624b8646cd803).
-+whole above what was worked out, and its printed estimate keeps its fingerprint (f4e624b8646cd803, and 86f84087f34a32d9 since
-+contract 482E, which moved its marks and says what they come to, and nothing else).
+-whole above what was worked out, and its printed estimate keeps its fingerprint (a725434ae45676b0).
++whole above what was worked out, and its printed estimate keeps its fingerprint (9cad1d90dcab7a82; a725434ae45676b0 before
++contract 482E, which moved its marks, says what they come to, and nothing else).
  On the yard's sheet a row every counted line of which holds one waste says it after the work: the slab's "Concrete,
  4 in slab" 15 CY, `includes 5 % waste`.
  **Points moved**: s9 reads the Bought whole row too (by hand 410.23); s13's yard row for the slab's concrete reads
 diff --git a/demos/sixteen-trim.sh b/demos/sixteen-trim.sh
-index a6ba6da..1c87ce3 100755
+index a31bdd2..d43eb52 100755
 --- a/demos/sixteen-trim.sh
 +++ b/demos/sixteen-trim.sh
-@@ -55,19 +55,21 @@ total "Fascia, 1x8 cedar" 4 144.00 691.20
+@@ -53,21 +53,22 @@ total "Corner boards, 5/4 x 6 cedar" 8 128.00 800.00
+ total "Exterior casing, 5/4 x 4 cedar" 17 289.00 1560.60
+ total "Fascia, 1x8 cedar" 4 144.00 691.20
  total "Soffit, cedar plywood, vented" 4 108.00 669.60
- echo "   the recap: Material was \$199,666.53 on 205 lines, job cost \$390,260.26 on 399, division 6 \$51,074.22 on 41; each moves by \$3,721.40 and 33 lines"
- handre "$T/est.txt" "Material" '$203,387.93 238' '^ *Material +\$203,387\.93 +238 lines'
--handre "$T/est.txt" "Job cost" '$393,981.66 432' '^ *Job cost +\$393,981\.66 +432 lines'
-+# Since contract 482E the job cost, Subcontract, overhead, profit and the price carry ~ (none did): 86 lines are on things not Known, all
-+# Subcontract, in divisions 15 and 16. No figure and no count moved.
-+handre "$T/est.txt" "Job cost" '~$393,981.66 432' '^ *Job cost +~\$393,981\.66 +432 lines'
++# Since contract 482E the job cost, Subcontract, overhead, profit and the price carry ~ (none did). No figure and no count moved.
+ echo "   the recap: Material without them is \$199,505.22 on 205 lines, job cost \$390,288.95 on 399, division 6 \$51,074.22 on 41; each moves by \$3,721.40 and 33 lines"
+ handre "$T/est.txt" "Material" '$203,226.62 238' '^ *Material +\$203,226\.62 +238 lines'
+-handre "$T/est.txt" "Job cost" '$394,010.35 432' '^ *Job cost +\$394,010\.35 +432 lines'
++handre "$T/est.txt" "Job cost" '~$394,010.35 432' '^ *Job cost +~\$394,010\.35 +432 lines'
  handre "$T/est.txt" "Division 6" '$54,795.62 74' '^ *6 Wood and Plastics +\$54,795\.62 +74 lines'
  echo "   nothing else moves"
  handre "$T/est.txt" "Supervision" 'unchanged' '^ *Supervision +\$40,800\.00 +1 line'
--handre "$T/est.txt" "Subcontract" 'unchanged' '^ *Subcontract +\$142,543\.73 +190 lines'
-+handre "$T/est.txt" "Subcontract" 'unchanged' '^ *Subcontract +~\$142,543\.73 +190 lines'
+-handre "$T/est.txt" "Subcontract" 'unchanged' '^ *Subcontract +\$142,733\.73 +190 lines'
++handre "$T/est.txt" "Subcontract" 'unchanged' '^ *Subcontract +~\$142,733\.73 +190 lines'
  handre "$T/est.txt" "General conditions" 'unchanged' '^ *General conditions +\$7,250\.00 +3 lines'
- handre "$T/est.txt" "Division 7" 'unchanged' '^ *7 Thermal and Moisture Protection +\$51,488\.19 +54 lines'
+ handre "$T/est.txt" "Division 7" 'unchanged' '^ *7 Thermal and Moisture Protection +\$51,871\.99 +54 lines'
  handre "$T/est.txt" "Division 8" 'unchanged' '^ *8 Doors and Windows +\$28,735\.00 +35 lines'
- handre "$T/est.txt" "Division 9" 'unchanged' '^ *9 Finishes +\$48,955\.12 +52 lines'
- echo "   overhead 10 % of 393,981.66 = 39,398.166; profit 8 % of 433,379.83 = 34,670.3864; the price 433,379.83 + 34,670.39"
--handre "$T/est.txt" "Overhead at 10 %" '$39,398.17' '^ *Overhead at 10\.00 % +\$39,398\.17'
--handre "$T/est.txt" "Profit at 8 %" '$34,670.39' '^ *Profit at 8\.00 % +\$34,670\.39'
--handre "$T/est.txt" "PRICE" '$468,050.22' '^ *PRICE +\$468,050\.22'
-+handre "$T/est.txt" "Overhead at 10 %" '~$39,398.17' '^ *Overhead at 10\.00 % +~\$39,398\.17'
-+handre "$T/est.txt" "Profit at 8 %" '~$34,670.39' '^ *Profit at 8\.00 % +~\$34,670\.39'
-+handre "$T/est.txt" "PRICE" '~$468,050.22' '^ *PRICE +~\$468,050\.22'
+ handre "$T/est.txt" "Division 9" 'unchanged' '^ *9 Finishes +\$48,410\.01 +52 lines'
+ echo "   overhead 10 % of 394,010.35 = 39,401.035; profit 8 % of 433,411.39 = 34,672.9112; the price 433,411.39 + 34,672.91"
+-handre "$T/est.txt" "Overhead at 10 %" '$39,401.04' '^ *Overhead at 10\.00 % +\$39,401\.04'
+-handre "$T/est.txt" "Profit at 8 %" '$34,672.91' '^ *Profit at 8\.00 % +\$34,672\.91'
+-handre "$T/est.txt" "PRICE" '$468,084.30' '^ *PRICE +\$468,084\.30'
++handre "$T/est.txt" "Overhead at 10 %" '~$39,401.04' '^ *Overhead at 10\.00 % +~\$39,401\.04'
++handre "$T/est.txt" "Profit at 8 %" '~$34,672.91' '^ *Profit at 8\.00 % +~\$34,672\.91'
++handre "$T/est.txt" "PRICE" '~$468,084.30' '^ *PRICE +~\$468,084\.30'
  
  echo
  echo "== 2. A ground-level outside wall's corner boards: 14 LF, two corners each 10 ft less the 3 ft entered as wainscot =="
 diff --git a/demos/structure-takeoff.sh b/demos/structure-takeoff.sh
-index 784211e..b1ebf10 100755
+index 444de0d..92534ba 100755
 --- a/demos/structure-takeoff.sh
 +++ b/demos/structure-takeoff.sh
-@@ -215,7 +215,8 @@ if not ok:
+@@ -218,7 +218,8 @@ if not ok:
      print("FAIL: a trim line's quantity or dollars is not the hand figure"); sys.exit(1)
  PY
  "$P" estimate "$T/sixteen.json" > "$T/sixteen.estimate.txt"
--[ "$(sha "$T/sixteen.estimate.txt")" = f4e624b8646cd803 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
-+# It was f4e624b8646cd803 before contract 482E: the marks of lines on things not Known and the $20,146.70 they come to, and nothing else (linesure.md 2).
-+[ "$(sha "$T/sixteen.estimate.txt")" = 86f84087f34a32d9 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
+-[ "$(sha "$T/sixteen.estimate.txt")" = a725434ae45676b0 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
++# The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
++[ "$(sha "$T/sixteen.estimate.txt")" = 9cad1d90dcab7a82 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
  echo "    the sample whole house's estimate: as it was, to the byte"
  
  echo
@@ -2211,27 +2222,24 @@ index 2a7c0b1..9e03a20 100755
  echo "    Job cost 460.00"
  
 diff --git a/demos/trim-before.sha256 b/demos/trim-before.sha256
-index 09ddb56..bc1798a 100644
+index 31c07d6..89751b7 100644
 --- a/demos/trim-before.sha256
 +++ b/demos/trim-before.sha256
 @@ -5,4 +5,4 @@ eb238df5e295339f90f41963654c94ba109602bd649d0d76de5587ac4017ac08  sample.json
  fab945ef3e6f77f8e3bd2a349965b4ce3e622bd014e31f446e18da30fbda761d  house.estimate.txt
  b32dd18d5a19ed551a54c868751abe701da5faf80a388d5588cff90fbb2a39aa  priced.estimate.txt
  69f6cd8c51eb83e27a4c62ca6c737585b80dc739105faefb655f466cfb107c7b  sample.estimate.txt
--f4e624b8646cd803c2f966677396ddde06aebe29a674af9a79eb128e063c62bf  sixteen.estimate.txt
-+86f84087f34a32d91277bda9bde6c185328f79c67296853c9ca8e0d2b6838504  sixteen.estimate.txt
+-a725434ae45676b0570fb5161c7df0fd1852f32aa0e33806e39a5a835b92c257  sixteen.estimate.txt
++9cad1d90dcab7a825ba7872ad1ceba2cac981a6e1f3f3044a6df08319cc84341  sixteen.estimate.txt
 diff --git a/demos/trim.sh b/demos/trim.sh
-index 325c230..b134ddc 100755
+index 1598da1..e9e4a83 100755
 --- a/demos/trim.sh
 +++ b/demos/trim.sh
-@@ -293,9 +293,11 @@ done
- # sixteen.estimate.txt (call 194: the 33 lines of outside trim and the totals they move, nothing else) and
- # house.estimate.txt (call 196: one sentence more, saying that nothing is priced on its 239 things). A fourth,
+@@ -295,8 +295,9 @@ done
  # priced.estimate.txt, by call 426: its two copper lines say ", includes 10 % waste" after what they are made of (calls 411
--# and 424), and nothing else in it moved. The other four are the checksums of before call 185.
-+# and 424), and nothing else in it moved. sixteen.estimate.txt again by contract 482E
-+# (f4e624b8646cd803 before): the marks of 86 lines on things not Known and of the totals over them; less its marks, and the one line that
-+# says $20,146.70 rests on them, it is the same to the letter (demos/linesure.md 2). The other four are the checksums of before call 185.
+ # and 424), and nothing else in it moved. By call 464 (a wall's finish on its face): sixteen.json, sixteen.estimate.txt, and
+ # house.json, whose job gained its walls' face figures and nothing else. The other three are the checksums of before call 185.
++# sixteen.estimate.txt once more by contract 482E (a725434ae45676b0 before): its marks and what they come to.
  ( cd "$T" && sha256sum -c --quiet "$OLDPWD/demos/trim-before.sha256" ) || { echo "FAIL: a sample house's file or estimate is not what it was (demos/trim-before.sha256)"; exit 1; }
 -echo "    (the four sample houses' files and estimates: every checksum as it was, but for what calls 194, 196 and 426 moved and say)"
 +echo "    (the four sample houses' files and estimates: every checksum as it was, but for what calls 194, 196, 426 and 482 moved and say)"
@@ -2239,38 +2247,37 @@ index 325c230..b134ddc 100755
  echo
  echo "== 8. What the judge of call 191 found: every priced line is drawn or said, no figure is not nothing, the corners of the soffit are said =="
 diff --git a/demos/yard.md b/demos/yard.md
-index eb3884a..1cfd9f8 100644
+index 56d57f2..af2c798 100644
 --- a/demos/yard.md
 +++ b/demos/yard.md
-@@ -338,7 +338,8 @@ no price cannot be worked, and is counted, not guessed.
+@@ -338,7 +338,7 @@ no price cannot be worked, and is counted, not guessed.
    carries no such row.
  - **y21b, the plain house does not move.** `sixteen` without `--assembled` has no
    material sold whole that is not whole and no line with waste: its printed estimate
--  is the same bytes (sha256 begins f4e624b8646cd803), with no "Bought whole".
-+  is the same bytes (sha256 begins 86f84087f34a32d9; f4e624b8646cd803 before contract 482E, which moved its marks,
-+  says what they come to, and nothing else), with no "Bought whole".
+-  is the same bytes (sha256 begins a725434ae45676b0), with no "Bought whole".
++  is the same bytes (sha256 begins 9cad1d90dcab7a82; a725434ae45676b0 before contract 482E), with no "Bought whole".
  - **y21c, a row with a line with no price.** y19's job, "Stock" by the roll at 250 SF
    to the roll to the exact amount, two lines of 600 SF and 250 SF: 3.4 roll worked
    out, 4 to buy. With no price on Stock: no "Bought whole" figure can be worked;
 diff --git a/demos/yard.sh b/demos/yard.sh
-index 12231c5..ece5507 100755
+index c6a913c..c499522 100755
 --- a/demos/yard.sh
 +++ b/demos/yard.sh
-@@ -419,7 +419,8 @@ PY5
- check y21a "$([ "$BOOK21" = '582.83|16 materials sold whole; not in the price; as written: Assumed|2|None' ] && [ "$(grep -c 'Bought whole' "$T/e21.csv")" = 0 ] && echo yes || echo no)" "the workbook's Recap: \"$BOOK21\" (by hand 582.83, the words, two rows after the Price with a blank row between); the CSV of lines holds no such row"
+@@ -424,7 +424,8 @@ PY5
+ check y21a "$([ "$BOOK21" = '545.03|17 materials sold whole; not in the price; as written: Assumed|2|None' ] && [ "$(grep -c 'Bought whole' "$T/e21.csv")" = 0 ] && echo yes || echo no)" "the workbook's Recap: \"$BOOK21\" (by hand 545.03, the words, two rows after the Price with a blank row between); the CSV of lines holds no such row"
  "$P" sixteen "$T/plain.json" >/dev/null 2>&1
  PLAIN="$("$P" estimate "$T/plain.json" 2>&1)"
--check y21b "$([ "$(sha256sum <<<"$PLAIN" | cut -c1-16)" = f4e624b8646cd803 ] && [ "$(has "$PLAIN" "Bought whole")" = no ] && echo yes || echo no)" "the plain house's printed estimate (sha256 begins) $(sha256sum <<<"$PLAIN" | cut -c1-16), was f4e624b8646cd803"
-+# It was f4e624b8646cd803 before contract 482E: the marks of lines on things not Known and the $20,146.70 they come to, and nothing else (linesure.md 2).
-+check y21b "$([ "$(sha256sum <<<"$PLAIN" | cut -c1-16)" = 86f84087f34a32d9 ] && [ "$(has "$PLAIN" "Bought whole")" = no ] && echo yes || echo no)" "the plain house's printed estimate (sha256 begins) $(sha256sum <<<"$PLAIN" | cut -c1-16), was 86f84087f34a32d9"
+-check y21b "$([ "$(sha256sum <<<"$PLAIN" | cut -c1-16)" = a725434ae45676b0 ] && [ "$(has "$PLAIN" "Bought whole")" = no ] && echo yes || echo no)" "the plain house's printed estimate (sha256 begins) $(sha256sum <<<"$PLAIN" | cut -c1-16), was a725434ae45676b0"
++# The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
++check y21b "$([ "$(sha256sum <<<"$PLAIN" | cut -c1-16)" = 9cad1d90dcab7a82 ] && [ "$(has "$PLAIN" "Bought whole")" = no ] && echo yes || echo no)" "the plain house's printed estimate (sha256 begins) $(sha256sum <<<"$PLAIN" | cut -c1-16), was 9cad1d90dcab7a82"
  # y19's Stock, by the roll at 250 SF to it to the exact amount, lines of 600 and 250 SF: `stock21 <job>`.
  stock21() {
    "$P" new "$1" "One made-up material (not a real job)" >/dev/null
 diff --git a/docs/SPEC.md b/docs/SPEC.md
-index 62abb17..85fae1a 100644
+index b024e18..af32585 100644
 --- a/docs/SPEC.md
 +++ b/docs/SPEC.md
-@@ -620,6 +620,19 @@ quantity, the price, the order factor, the waste, and whether the element is the
+@@ -622,6 +622,19 @@ quantity, the price, the order factor, the waste, and whether the element is the
  condition its lines came from (an Assumed condition makes assumed money; a condition
  that is not known leaves no figure).
  
@@ -2290,7 +2297,7 @@ index 62abb17..85fae1a 100644
  **An allowance** is a rate on the one figure a thing of its kind is bought by: a roof's
  or a roof plane's surface area, a wall's net area, a floor's area, a room's floor area, the length
  of a parapet, a roof line or a run; on a thing set down (a fixture, a furnishing, a piece
-@@ -1197,7 +1210,8 @@ asks of the building (DECISIONS.md call 54):
+@@ -1199,7 +1212,8 @@ asks of the building (DECISIONS.md call 54):
  
  * **A thing with a value that can be measured or checked on site and is not Known**
    (`editing::takes` says which values those are), with each such value named as the
@@ -2300,7 +2307,7 @@ index 62abb17..85fae1a 100644
  * **A clash that rests on anything not Known.** One that rests only on what is Known is
    a finding: it asks nothing, and is kept beside the questions (below). A run that passes through a
    wall or a floor (a hole to cut) and rests on anything not Known is a question too:
-@@ -1264,10 +1278,13 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
+@@ -1266,10 +1280,13 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
  * **A lens** leaves out what its reader is not shown and says so at its head.
    Supplier: the Material lines by what is bought (a material's name, or the line's own
    description) and its unit, quantities added to four places; no price, no amount. A

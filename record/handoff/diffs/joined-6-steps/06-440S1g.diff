@@ -441,7 +441,7 @@ index 556caa0..8379d36 100644
          .filter(|(_, w)| !w.is_empty())
          .map(|(what, w)| format!("{what}: {}", w.split_whitespace().collect::<Vec<_>>().join(" ")))
 diff --git a/demos/bids.md b/demos/bids.md
-index cec17f2..f138d9f 100644
+index 7e8c755..e6583f9 100644
 --- a/demos/bids.md
 +++ b/demos/bids.md
 @@ -299,3 +299,22 @@ prices 0.70, 1.75, 1.20, 0.70, 33 come to 151.20 + 378.00 + 259.20 + 81.90 + 462
@@ -468,10 +468,10 @@ index cec17f2..f138d9f 100644
 +
 +Moved by s1 (ruled 2026-12-25): "Dana Lee Ann May Oak Elm" (six words, nothing left out) was marked; now whole, and said.
 diff --git a/demos/bids.sh b/demos/bids.sh
-index 39d9be6..2672f13 100755
+index 0e65970..625fd7f 100755
 --- a/demos/bids.sh
 +++ b/demos/bids.sh
-@@ -530,8 +530,8 @@ check a5 "$A1" "$SAID"
+@@ -532,8 +532,8 @@ check a5 "$A1" "$SAID"
  echo "== k1 to k4: words where a name goes, rows at a cent, half and twice, everything named"
  fill "$T/k.csv" "$T/b1.csv" "Total=890" "Includes=work as shown" "Bid by=Lee Dogwood. Labor only, board and paint by GC"; jbid "$T/b1.csv" "Dogwood Interiors"
  A1="$([ $RC = 0 ] && all "$LIST" "not like for like" "Bid by holds more than a name: Lee Dogwood. Labor only, board and paint by GC" "includes: work as shown")"
@@ -482,7 +482,7 @@ index 39d9be6..2672f13 100755
  check k1 "$A1" "$SAID"
  fill "$T/k.csv" "$T/b2.csv" "wall 1/$B5/a=150" "wall 1/Hang and tape/a=350" "wall 1/$PT/a=0.01" "wall 2/$B5/a=80" "wall 2/Tile border/a=0.01"; jbid "$T/b2.csv" "Cent Co"
  A1="$([ $RC = 0 ] && all "$LIST" "\$580.02" "next to nothing: wall 1: $PT, \$0.01 against ~\$248.40" "wall 2: Tile border, \$0.01 against ~\$434.00" "half the Estimate or less")"; SAID="$(short "$LIST" 500)"
-@@ -771,5 +771,65 @@ cp "$K" "$T/r7.json"; python3 -I -c 'import sys; p=sys.argv[1]; s=open(p, encodi
+@@ -773,5 +773,65 @@ cp "$K" "$T/r7.json"; python3 -I -c 'import sys; p=sys.argv[1]; s=open(p, encodi
  cp "$T/r7.json" "$M"; OUT="$("$P" import bid "$M" "$T/r7m.csv" --from "Birch Finishes" 2>&1)"; RC=$?; LIST="$("$P" bids "$M" 2>&1)"; [ "$(whole "+\$97.84")" = yes ] || { A1=no; SAID="$SAID Mac: $(short "$OUT$LIST" 300)"; }
  check r7 "$A1" "$SAID"
  
@@ -549,7 +549,7 @@ index 39d9be6..2672f13 100755
  echo
  if [ $FAILS = 0 ]; then echo "PASS: a bid request went out with none of our prices or hours, bids came back by the row and by one Total, each stands beside the Estimate, and no figure of the estimate moved"; else echo "bids: $FAILS points FAIL"; exit 1; fi
 diff --git a/docs/SPEC.md b/docs/SPEC.md
-index 85fae1a..103c71f 100644
+index af32585..8ef8e50 100644
 --- a/docs/SPEC.md
 +++ b/docs/SPEC.md
 @@ -306,7 +306,7 @@ and names `casing_length` or says casing) and as an "opening" where not. A job w

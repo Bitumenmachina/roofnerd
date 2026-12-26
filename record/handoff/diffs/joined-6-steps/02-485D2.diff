@@ -90,7 +90,7 @@ index 8c881bf..68b4b6e 100755
  "$P" house "$T/house.json" >/dev/null
  check "7 says nothing" "$([ "$(grep -c '"hinge"\|"swing"' "$T/house.json")" = 0 ] && echo yes || echo no)" "the sample house's file has no word of a hinge or a swing"
 diff --git a/docs/SPEC.md b/docs/SPEC.md
-index 7d4763e..b726304 100644
+index df79525..08adf83 100644
 --- a/docs/SPEC.md
 +++ b/docs/SPEC.md
 @@ -286,7 +286,7 @@ whose stored figures do not match is reported by `show`, `check` and `set`.
