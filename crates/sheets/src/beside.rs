@@ -87,6 +87,147 @@ fn pointed(zip: &mut Zip, from: &str) -> Vec<(String, String, String)> {
         .collect()
 }
 
+/// Whether a colour is white: written as such, the theme's first, or the old table's ninth.
+fn is_white(a: &BTreeMap<String, String>) -> bool {
+    let plain = a.get("tint").and_then(|t| t.parse::<f64>().ok()).is_none_or(|t| t >= 0.0);
+    a.get("rgb").is_some_and(|c| c.to_ascii_uppercase().ends_with("FFFFFF")) || (plain && a.get("theme").is_some_and(|t| t == "0")) || a.get("indexed").is_some_and(|i| i == "9")
+}
+
+/// The styles that write in white on no fill or a white one, by their number.
+fn white_styles(xml: &str) -> std::collections::BTreeSet<usize> {
+    let (mut fonts, mut fills, mut styles) = (Vec::new(), Vec::new(), Vec::new());
+    let mut within: Vec<String> = Vec::new();
+    for x in read(xml) {
+        match x {
+            Xml::Open(n, a) => {
+                let inside = |list: &str| within.iter().any(|w| w == list);
+                match n.as_str() {
+                    "font" if inside("fonts") => fonts.push(false),
+                    "color" if inside("fonts") => {
+                        if let Some(f) = fonts.last_mut() {
+                            *f = is_white(&a);
+                        }
+                    }
+                    // A fill that shows: any pattern but none, and solid in white is none.
+                    "fill" if inside("fills") => fills.push(false),
+                    "patternFill" if inside("fills") => {
+                        if let Some(f) = fills.last_mut() {
+                            *f = a.get("patternType").is_some_and(|p| p != "none");
+                        }
+                    }
+                    "fgColor" if inside("fills") && is_white(&a) => {
+                        if let Some(f) = fills.last_mut() {
+                            *f = false;
+                        }
+                    }
+                    "xf" if inside("cellXfs") => {
+                        let at = |k: &str| a.get(k).and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
+                        styles.push((at("fontId"), at("fillId")));
+                    }
+                    _ => {}
+                }
+                within.push(n);
+            }
+            Xml::Close(n) => {
+                if let Some(at) = within.iter().rposition(|w| *w == n) {
+                    within.truncate(at);
+                }
+            }
+            Xml::Words(_) => {}
+        }
+    }
+    (0..styles.len()).filter(|i| fonts.get(styles[*i].0) == Some(&true) && fills.get(styles[*i].1) != Some(&true)).collect()
+}
+
+/// The runs of each string of a part, each run struck through or not: `item` is what holds one string.
+fn runs(xml: &str, item: &str) -> Vec<Vec<(bool, String)>> {
+    let mut out: Vec<Vec<(bool, String)>> = Vec::new();
+    let (mut in_run, mut in_text, mut aside, mut struck) = (false, false, false, false);
+    for x in read(xml) {
+        match x {
+            Xml::Open(n, a) => match n.as_str() {
+                n if n == item => out.push(Vec::new()),
+                "r" => (in_run, struck) = (true, false),
+                "strike" if in_run => struck = a.get("val").is_none_or(|v| v != "0" && v != "false"),
+                "t" => in_text = true,
+                "rPh" => aside = true,
+                _ => {}
+            },
+            Xml::Close(n) => match n.as_str() {
+                "r" => (in_run, struck) = (false, false),
+                "t" => in_text = false,
+                "rPh" => aside = false,
+                _ => {}
+            },
+            Xml::Words(w) => {
+                if in_text && !aside {
+                    if let Some(s) = out.last_mut() {
+                        s.push((in_run && struck, w));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// "H12" as the column's number from 1.
+fn column_of(r: &str) -> usize {
+    r.bytes().take_while(u8::is_ascii_alphabetic).fold(0, |n, c| n * 26 + usize::from(c.to_ascii_uppercase() - b'A') + 1)
+}
+
+/// What the sheet's cells are written in: white, or struck through in part. `left` is the first column the rows are read from.
+fn cells_shown(zip: &mut Zip, sheet: &str, left: usize, out: &mut Shown) {
+    let white = part(zip, "xl/styles.xml").map(|x| white_styles(&x)).unwrap_or_default();
+    let shared = part(zip, "xl/sharedStrings.xml").map(|x| runs(&x, "si")).unwrap_or_default();
+    let inline = runs(sheet, "is");
+    let mut inline_at = 0usize;
+    let (mut row, mut key, mut kind, mut in_value) = (0usize, None, String::new(), false);
+    let mark = |out: &mut Shown, key: (usize, usize), runs: &[(bool, String)]| {
+        let gone: String = runs.iter().filter(|r| r.0).map(|r| r.1.as_str()).collect();
+        if gone.trim().is_empty() {
+            return;
+        }
+        if runs.iter().all(|r| r.0 || r.1.trim().is_empty()) {
+            out.struck.insert(key);
+        } else {
+            out.part_struck.insert(key, gone.trim().to_string());
+        }
+    };
+    for x in read(sheet) {
+        match x {
+            Xml::Open(n, a) => match n.as_str() {
+                "row" => row = a.get("r").and_then(|r| r.parse().ok()).unwrap_or(row + 1),
+                "c" => {
+                    key = a.get("r").and_then(|r| column_of(r).checked_sub(1 + left)).map(|j| (row, j));
+                    kind = a.get("t").cloned().unwrap_or_default();
+                    if let (Some(key), Some(s)) = (key, a.get("s").and_then(|s| s.parse::<usize>().ok())) {
+                        if white.contains(&s) {
+                            out.white.insert(key);
+                        }
+                    }
+                }
+                "v" => in_value = true,
+                "is" => {
+                    if let (Some(key), Some(r)) = (key, inline.get(inline_at)) {
+                        mark(out, key, r);
+                    }
+                    inline_at += 1;
+                }
+                _ => {}
+            },
+            Xml::Close(n) => in_value &= n != "v",
+            Xml::Words(w) => {
+                if in_value && kind == "s" {
+                    if let (Some(key), Some(r)) = (key, w.trim().parse::<usize>().ok().and_then(|i| shared.get(i))) {
+                        mark(out, key, r);
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// The workbook's tabs in their order: each name, what kind of tab, and its part.
 fn tabs(zip: &mut Zip) -> Vec<(String, String, String)> {
     let Some(xml) = part(zip, "xl/workbook.xml") else { return Vec::new() };
@@ -230,9 +371,18 @@ pub fn shown(bytes: &[u8], tab: &str) -> Shown {
     let Ok(mut zip) = zip::ZipArchive::new(Cursor::new(bytes)) else { return out };
     let path = tabs(&mut zip).into_iter().find(|(n, _, _)| n == tab).map(|(_, _, p)| p);
     if let Some(xml) = path.and_then(|p| part(&mut zip, &p)) {
+        cells_shown(&mut zip, &xml, usize::try_from(left).unwrap_or(0), &mut out);
         let mut number = 0usize;
         for x in read(&xml) {
             let Xml::Open(n, a) = x else { continue };
+            if n == "col" && a.get("hidden").is_some_and(|h| h == "1" || h == "true") {
+                let at = |k: &str| a.get(k).and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
+                for column in at("min")..=at("max").min(at("min") + 256) {
+                    if let Some(j) = column.checked_sub(1 + left as usize) {
+                        out.hidden_columns.insert(j);
+                    }
+                }
+            }
             if n != "row" {
                 continue;
             }

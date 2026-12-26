@@ -299,3 +299,22 @@ prices 0.70, 1.75, 1.20, 0.70, 33 come to 151.20 + 378.00 + 259.20 + 81.90 + 462
 
 Words that move, old to new: another tab was "tab X: first words (and N more rows)" and is a line a row (point 1);
 rows of a tab named for exclusions were "not read" and are "excludes:" (point 1).
+
+## The follow-up: what a sheet shows, and what a name may carry (contract 440S1g)
+
+Same job; honest unit prices come to $1,332.30, $97.84 over $1,234.46. One Total of $890.00 is $344.46 under.
+
+- s1: beside the name, only a word of leaving out or limiting, or a number, marks: no, not, w/o, without, less,
+  excl, except, only, labor, material, NIC, by others, plus, add, deduct (and tax, by GC, by owner, call 468).
+  "Dana Birch, Birch Finishes" is said and stays whole.
+- s2: "LS 400", "400 LS", "400/LS" as the tile's Unit price are his Amount for the row:
+  1,332.30 - 462.00 + 400.00 = $1,270.30, $35.84 over. With an Amount of 462 beside it: keep one.
+- s3: "Our price", "Lump Sum Bid" with 1100: $1,100.00.
+- s4: Total 1000 and Grand Total 1,200: taken at $1,000.00, both said.
+- s5: the CSV as a Macintosh's letters with our line ends: $1,332.30 whole, said. A Windows file with a long dash
+  closed up against its words stays Windows text.
+- s6: the Unit price column hidden: $1,332.30, said and marked.
+- s7: the tile's price in white text: not counted, 1,332.30 - 462.00 = $870.30. White on a dark fill: whole.
+- s8: a price partly struck through is refused; words partly struck through are said and mark.
+
+Moved by s1 (ruled 2026-12-25): "Dana Lee Ann May Oak Elm" (six words, nothing left out) was marked; now whole, and said.

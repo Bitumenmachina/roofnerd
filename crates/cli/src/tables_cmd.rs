@@ -198,7 +198,7 @@ fn bid_in(job: &mut buildos_world::Job, path: &str, other: &str, flags: &Flags) 
         // A text box, a picture, a comment, a chart, on whatever tab: each by its kind and its tab (call 468).
         beside.unread.extend(buildos_sheets::beside(&bytes));
         for l in lost.iter_mut().filter(|l| l.starts_with("how its cells are shown")) {
-            *l = "color, bold and decimals are not read".into();
+            *l = "bold, decimals and color other than white text are not read".into();
         }
         lost.push("page footers and a tab's name are not read".into());
         shown = buildos_sheets::shown(&bytes, &sheet.name);

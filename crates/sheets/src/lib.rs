@@ -118,6 +118,25 @@ fn letter_1252(b: u8) -> char {
 /// The upper half of Mac Roman, as an older spreadsheet on a Macintosh writes text.
 const MAC_ROMAN: &str = "ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®©™´¨≠ÆØ∞±≤≥¥µ∂∑∏π∫ªºΩæø¿¡¬√ƒ≈∆«»…\u{a0}ÀÃÕŒœ–—“”‘’÷◊ÿŸ⁄€‹›ﬁﬂ‡·‚„‰ÂÊÁËÈÍÎÏÌÓÔ\u{f8ff}ÒÚÛÙıˆ˜¯˘˙˚¸˝˛\u{2c7}";
 
+/// Whether the letters of a text that is not UTF-8 are a Macintosh's: an accented letter beside a letter where its table
+/// has one (or where the Windows table has nothing), and none where the Windows table has its own.
+fn mac_letters(bytes: &[u8]) -> bool {
+    let beside = |i: usize| (i > 0 && bytes[i - 1].is_ascii_alphabetic()) || bytes.get(i + 1).is_some_and(u8::is_ascii_alphabetic);
+    let (mut mac, mut windows) = (false, false);
+    for (i, b) in bytes.iter().enumerate().filter(|(_, b)| !b.is_ascii()) {
+        match b {
+            0x81 | 0x8D | 0x8F | 0x90 | 0x9D => mac = true,
+            0x87..=0x8E | 0x9A | 0x9C | 0x9F if beside(i) => mac = true,
+            // "Peña": the same byte is the Windows table's short dash, which does not stand before a vowel inside a word.
+            // Its long dash, "tape—no", is a Macintosh's "ó" and says nothing either way.
+            0x96 if i > 0 && bytes[i - 1].is_ascii_lowercase() && bytes.get(i + 1).is_some_and(|c| b"aeiou".contains(c)) => mac = true,
+            0xC0..=0xFF if beside(i) => windows = true,
+            _ => {}
+        }
+    }
+    mac && !windows
+}
+
 fn tidy(rows: Vec<(usize, Vec<String>)>) -> (Vec<Vec<String>>, Vec<usize>) {
     let mut kept = Vec::new();
     let mut numbers = Vec::new();
@@ -166,14 +185,14 @@ pub fn read(bytes: &[u8], sheet: Option<&str>) -> Result<Sheet, String> {
 fn read_csv(bytes: &[u8]) -> Result<Sheet, String> {
     let mut lost = Vec::new();
     let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
-    // Lines that end with a carriage return alone are a Macintosh's (call 481).
-    let mac = bytes.contains(&b'\r') && !bytes.contains(&b'\n');
+    // A Macintosh's text: lines that end with a carriage return alone (call 481), or letters only its table puts there.
+    let mac = (bytes.contains(&b'\r') && !bytes.contains(&b'\n')) || (std::str::from_utf8(bytes).is_err() && mac_letters(bytes));
     // Text as UTF-8; if it is not, as the Western European of older spreadsheets, which
     // is said, because a letter may have been read wrong.
     let text = match std::str::from_utf8(bytes) {
         Ok(text) => text.to_string(),
         Err(_) if mac => {
-            lost.push("the file is not UTF-8 text and its lines end as a Macintosh's do: it was read as Macintosh text, and an accented letter or a symbol may be wrong".to_string());
+            lost.push("the file is not UTF-8 text and is a Macintosh's by its line ends or its letters: it was read as Macintosh text, and an accented letter or a symbol may be wrong".to_string());
             let upper: Vec<char> = MAC_ROMAN.chars().collect();
             bytes.iter().map(|b| if b.is_ascii() { char::from(*b) } else { upper[usize::from(*b) - 128] }).collect()
         }
@@ -182,7 +201,7 @@ fn read_csv(bytes: &[u8]) -> Result<Sheet, String> {
             bytes.iter().map(|b| letter_1252(*b)).collect()
         }
     };
-    let text = if mac { text.replace('\r', "\n") } else { text };
+    let text = if mac && !text.contains('\n') { text.replace('\r', "\n") } else { text };
     // What parts its cells: a comma, unless its first line has none and has semicolons
     // or tabs, as a spreadsheet set for another country writes it.
     let first = text.lines().find(|l| !l.trim().is_empty()).unwrap_or("");

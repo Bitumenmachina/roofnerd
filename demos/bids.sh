@@ -532,8 +532,8 @@ check a5 "$A1" "$SAID"
 echo "== k1 to k4: words where a name goes, rows at a cent, half and twice, everything named"
 fill "$T/k.csv" "$T/b1.csv" "Total=890" "Includes=work as shown" "Bid by=Lee Dogwood. Labor only, board and paint by GC"; jbid "$T/b1.csv" "Dogwood Interiors"
 A1="$([ $RC = 0 ] && all "$LIST" "not like for like" "Bid by holds more than a name: Lee Dogwood. Labor only, board and paint by GC" "includes: work as shown")"
-for w in "Lee Dogwood, labor" "Dana Lee Ann May Oak Elm" "Lee, by others" "Lee; tax extra" "Lee, excludes tile"; do fill "$T/k.csv" "$T/b1b.csv" "Total=890" "Bid by=$w"; jbid "$T/b1b.csv" "Dogwood"; grep -qF "Bid by holds more than a name" <<<"$LIST" || { A1=no; SAID="not marked: $w"; }; done
-for w in "Dana Birch" "Olney Taxiarch, Birch LLC" "R. Oak"; do fill "$T/k.csv" "$T/b1c.csv" "Total=890" "Bid by=$w"; jbid "$T/b1c.csv" "Dogwood"; [ "$(whole "-\$344.46")" = yes ] || { A1=no; SAID="marked: $w: $(short "$LIST" 200)"; }; done
+for w in "Lee Dogwood, labor" "Lee, by others" "Lee; tax extra" "Lee, excludes tile"; do fill "$T/k.csv" "$T/b1b.csv" "Total=890" "Bid by=$w"; jbid "$T/b1b.csv" "Dogwood"; grep -qF "Bid by holds more than a name" <<<"$LIST" || { A1=no; SAID="not marked: $w"; }; done
+for w in "Dana Birch" "Olney Taxiarch, Birch LLC" "R. Oak" "Dana Lee Ann May Oak Elm"; do fill "$T/k.csv" "$T/b1c.csv" "Total=890" "Bid by=$w"; jbid "$T/b1c.csv" "Dogwood"; [ "$(whole "-\$344.46")" = yes ] || { A1=no; SAID="marked: $w: $(short "$LIST" 200)"; }; done
 check k1 "$A1" "$SAID"
 fill "$T/k.csv" "$T/b2.csv" "wall 1/$B5/a=150" "wall 1/Hang and tape/a=350" "wall 1/$PT/a=0.01" "wall 2/$B5/a=80" "wall 2/Tile border/a=0.01"; jbid "$T/b2.csv" "Cent Co"
 A1="$([ $RC = 0 ] && all "$LIST" "\$580.02" "next to nothing: wall 1: $PT, \$0.01 against ~\$248.40" "wall 2: Tile border, \$0.01 against ~\$434.00" "half the Estimate or less")"; SAID="$(short "$LIST" 500)"
@@ -772,6 +772,66 @@ jbid "$T/r7q.csv" "Birch Finishes"; [ "$(whole "+\$97.84")" = yes ] || { A1=no; 
 cp "$K" "$T/r7.json"; python3 -I -c 'import sys; p=sys.argv[1]; s=open(p, encoding="utf-8").read().replace("Two made-up walls (not a real job)","Pe\u00f1a cottage \u2013 caf\u00e9 wing (made up)",1); open(p,"w",encoding="utf-8").write(s)' "$T/r7.json"
 cp "$T/r7.json" "$M"; OUT="$("$P" import bid "$M" "$T/r7m.csv" --from "Birch Finishes" 2>&1)"; RC=$?; LIST="$("$P" bids "$M" 2>&1)"; [ "$(whole "+\$97.84")" = yes ] || { A1=no; SAID="$SAID Mac: $(short "$OUT$LIST" 300)"; }
 check r7 "$A1" "$SAID"
+
+# ---- the follow-up: what a sheet shows, and what a name may carry (contract 440S1g)
+echo "== s: what the sheet shows"
+A1=yes; SAID=""
+for w in "Dana Birch, Birch Finishes" "Dana Birch, estimator"; do rf "Total=890" "Bid by=$w"; { [ "$(whole "-\$344.46")" = yes ] && has "$LIST" "bid by: $w"; } || { A1=no; SAID="$SAID $w: $(short "$LIST" 150) |"; }; done
+for w in "Lee, except tile" "Lee, NIC tile" "Lee, add 100 for paint" "Lee, deduct tile" "Lee, without board" "Lee, materials extra" "Lee, by others: paint" "Lee Dogwood 2 rows open"; do rf "Total=890" "Bid by=$w"; [ "$(marked_as "Bid by holds more than a name: $w")" = yes ] || { A1=no; SAID="$SAID unmarked $w |"; }; done
+rf "Total=890" "Bid by=Lee Dogwood of Dogwood Interiors"; [ "$(whole "-\$344.46")" = yes ] || { A1=no; SAID="$SAID of"; }
+check s1 "$A1" "$SAID"
+A1=yes; SAID=""
+for w in "LS 400" "400 LS" "400/LS" "LS \$400"; do rf "${P3[@]}" "wall 1/$B5/u=0.70" "wall 2/Tile border/u=$w"; { [ "$(whole "+\$35.84")" = yes ] && has "$(shown)" "\$1,270.30" && has "$LIST" "$w is his Amount for the row"; } || { A1=no; SAID="$SAID $w: $(short "$LIST" 300) |"; }; done
+rf "${P3[@]}" "wall 1/$B5/u=0.70" "wall 2/Tile border/u=LS 400" "wall 2/Tile border/a=462"; { [ $RC != 0 ] && has "$OUT" "keep one"; } || { A1=no; SAID="$SAID clash: $(short "$OUT" 200)"; }
+check s2 "$A1" "$SAID"
+A1=yes; SAID=""
+for w in "Our price" "Lump Sum Bid"; do rf "under=$w|1100"; { [ $RC = 0 ] && has "$(shown)" "\$1,100.00"; } || { A1=no; SAID="$SAID $w: $(short "$OUT" 150) |"; }; done
+check s3 "$A1" "$SAID"
+rf "Total=1000" "under=Grand Total|1,200.00"
+check s4 "$([ "$(marked_as "his Total says \$1,000.00 and his Grand Total \$1,200.00: taken at \$1,000.00")" = yes ] && echo yes || echo no)" "$(short "$LIST" 400)"
+python3 -I - "$T" <<'PY'
+import sys
+t = sys.argv[1]
+s = open(f"{t}/r7.csv", encoding="utf-8-sig").read()
+open(f"{t}/s5.csv", "wb").write(s.replace("Two made-up walls (not a real job)", "Pe\u00f1a cottage \u2013 caf\u00e9 wing (made up)").encode("mac_roman"))
+PY
+cp "$T/r7.json" "$M"; OUT="$("$P" import bid "$M" "$T/s5.csv" --from "Birch Finishes" 2>&1)"; RC=$?; LIST="$("$P" bids "$M" 2>&1)"
+A1="$([ "$(whole "+\$97.84")" = yes ] && has "$OUT" "read as Macintosh text" && echo yes || echo no)"; SAID="$(short "$OUT$LIST" 400)"
+# A Windows file with a long dash closed up against its words is still Windows text.
+python3 -I - "$T" <<'PY'
+import sys
+t = sys.argv[1]
+s = open(f"{t}/r7.csv", encoding="utf-8-sig").read()
+open(f"{t}/s5w.csv", "wb").write(s.replace("Two made-up walls (not a real job)", "Two walls\u2014made up, not a real job").encode("cp1252"))
+PY
+cp "$T/r7.json" "$M"; OUT="$("$P" import bid "$M" "$T/s5w.csv" --from "Birch Finishes" 2>&1)"; RC=$?
+has "$OUT" "Macintosh" && { A1=no; SAID="Windows read as Mac: $(short "$OUT" 300)"; }
+check s5 "$A1" "$SAID"
+# A workbook made from the honest one: `xl out.xlsx <python on ws>`.
+xl() { python3 -I -c '
+import sys, openpyxl
+from openpyxl.styles import Font, PatternFill
+from openpyxl.cell.rich_text import CellRichText, TextBlock
+from openpyxl.cell.text import InlineFont
+wb = openpyxl.load_workbook(sys.argv[1]); ws = wb.active
+def cell(where, scope, col): return next(r for r in ws.iter_rows() if len(r) > 2 and r[1].value == where and r[2].value == scope)[col]
+def under(word): return next(r for r in ws.iter_rows() if r[0].value == word)[1]
+struck = lambda a, b: CellRichText(TextBlock(InlineFont(strike=True), a), b)
+exec(sys.argv[3]); wb.save(sys.argv[2])' "$T/g1.xlsx" "$T/$1" "$2"; }
+xl s6.xlsx 'ws.column_dimensions["H"].hidden = True'; jbid "$T/s6.xlsx" "Birch Finishes"
+check s6 "$([ "$(marked_as "the Unit price column is hidden in the workbook" "\$1,332.30")" = yes ] && echo yes || echo no)" "$(short "$OUT$LIST" 400)"
+A1=yes; SAID=""
+xl s7.xlsx 'cell("wall 2", "Tile border", 7).font = Font(color="FFFFFF")'; jbid "$T/s7.xlsx" "Birch Finishes"
+[ "$(marked_as "in white text" "\$870.30")" = yes ] || { A1=no; SAID="$(short "$OUT$LIST" 300)"; }
+xl s7b.xlsx 'c = cell("wall 2", "Tile border", 7); c.font = Font(color="FFFFFF"); c.fill = PatternFill("solid", fgColor="1F3864")'; jbid "$T/s7b.xlsx" "Birch Finishes"
+[ "$(whole "+\$97.84")" = yes ] || { A1=no; SAID="$SAID || dark: $(short "$OUT$LIST" 300)"; }
+check s7 "$A1" "$SAID"
+A1=yes; SAID=""
+xl s8.xlsx 'cell("wall 1", "Paint, two coats", 7).value = struck("1.50 ", "1.20")'; jbid "$T/s8.xlsx" "Birch Finishes"
+{ [ $RC != 0 ] && has "$OUT" "partly struck through"; } || { A1=no; SAID="$(short "$OUT" 300)"; }
+xl s8b.xlsx 'under("Includes").value = CellRichText("board and tape ", TextBlock(InlineFont(strike=True), "and paint"))'; jbid "$T/s8b.xlsx" "Birch Finishes"
+[ "$(marked_as "struck through: and paint")" = yes ] || { A1=no; SAID="$SAID || words: $(short "$OUT$LIST" 300)"; }
+check s8 "$A1" "$SAID"
 
 echo
 if [ $FAILS = 0 ]; then echo "PASS: a bid request went out with none of our prices or hours, bids came back by the row and by one Total, each stands beside the Estimate, and no figure of the estimate moved"; else echo "bids: $FAILS points FAIL"; exit 1; fi
