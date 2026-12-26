@@ -144,6 +144,8 @@ pub struct Plans {
     looking: HashMap<String, (Drawing, Mutex<Receiver<Vec<SheetFace>>>)>,
     /// How many times a plan's walls have come in.
     looked: usize,
+    /// The sheets of the plan set last picked in the list, as they are read.
+    set: Option<SheetSet>,
 }
 
 impl Plans {
@@ -224,6 +226,18 @@ fn smaller_copies(rgba: &[u8], width: u32, height: u32) -> (Vec<u8>, u32) {
     (out, levels)
 }
 
+/// A sheet's picture with its smaller copies after it, so a whole page seen small keeps its thin lines.
+fn sheet_image(rgba: Vec<u8>, width: u32, height: u32) -> Image {
+    let (smaller, levels) = smaller_copies(&rgba, width, height);
+    let mut image = Image::new(Extent3d { width, height, depth_or_array_layers: 1 }, TextureDimension::D2, rgba, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::RENDER_WORLD);
+    if let Some(data) = image.data.as_mut() {
+        data.extend_from_slice(&smaller);
+        image.texture_descriptor.mip_level_count = levels;
+    }
+    image.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor { mag_filter: ImageFilterMode::Linear, min_filter: ImageFilterMode::Linear, mipmap_filter: ImageFilterMode::Linear, ..default() });
+    image
+}
+
 /// The folder a job's plan files are found from.
 pub fn folder_of(job: &Path) -> PathBuf {
     job.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new(".")).to_path_buf()
@@ -231,7 +245,13 @@ pub fn folder_of(job: &Path) -> PathBuf {
 
 /// Start reading the page of each drawing that has not been read, and take in each page
 /// that has arrived.
-pub fn read(mut doc: ResMut<Doc>, mut plans: ResMut<Plans>, mut images: ResMut<Assets<Image>>, mut seen: Local<u64>) {
+pub fn read(mut commands: Commands, mut doc: ResMut<Doc>, mut plans: ResMut<Plans>, mut images: ResMut<Assets<Image>>, mut seen: Local<u64>) {
+    // The sheets of a plan set are read while its list is open, and no longer.
+    if matches!(doc.entry, Some((crate::model::Entry::Drawing, _))) {
+        commands.run_system_cached(list_sheets);
+    } else if let Some(set) = plans.bypass_change_detection().set.as_mut() {
+        set.waiting = None;
+    }
     // A drawn plan's walls are looked for once the Wall tool is taken up, which opens on Face (call 487), and not before; with
     // Centerline chosen they are not needed.
     let wall = doc.draw.tool == Some(crate::tools::Tool::Wall) || matches!(doc.entry, Some((crate::model::Entry::Settings(crate::tools::Tool::Wall), _)));
@@ -258,8 +278,6 @@ pub fn read(mut doc: ResMut<Doc>, mut plans: ResMut<Plans>, mut images: ResMut<A
         plans.reading.remove(&path);
         match result {
             Ok((page, changed, faces)) => {
-                // The sheet with its smaller copies after it, so a whole page seen small
-                // keeps its thin lines.
                 let (width, height) = (page.picture.width, page.picture.height);
                 // A scan of a big house is a few points to a square foot of a sheet that is
                 // hundreds of feet across: each point is thickened with the sheet's size, so
@@ -269,13 +287,7 @@ pub fn read(mut doc: ResMut<Doc>, mut plans: ResMut<Plans>, mut images: ResMut<A
                 if let Some(ft) = size_ft {
                     thicken(&mut rgba, width as usize, height as usize, ((ft / 12.0).floor() as usize).min(16));
                 }
-                let (smaller, levels) = smaller_copies(&rgba, width, height);
-                let mut image = Image::new(Extent3d { width, height, depth_or_array_layers: 1 }, TextureDimension::D2, rgba, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::RENDER_WORLD);
-                if let Some(data) = image.data.as_mut() {
-                    data.extend_from_slice(&smaller);
-                    image.texture_descriptor.mip_level_count = levels;
-                }
-                image.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor { mag_filter: ImageFilterMode::Linear, min_filter: ImageFilterMode::Linear, mipmap_filter: ImageFilterMode::Linear, ..default() });
+                let image = sheet_image(rgba, width, height);
                 // "The drawing" first: a drawing is named for its file, and a sentence that
                 // began with the name gave it a capital it does not have ("Usda-7213").
                 let mut said = format!("The drawing {path}: its page is read ({})", if page.lines.is_empty() { "it is a scan: there are no drawn lines on it to snap to".to_string() } else { format!("{} drawn lines to snap to", page.lines.len()) });
@@ -421,6 +433,227 @@ pub fn add(doc: &mut Doc, text: &str) {
         Err(why) => crate::tools::cant(doc, "add the drawing", why),
     }
     doc.redraw();
+}
+
+// ---------------------------------------------------------------- the sheets of a plan set, to pick from
+
+/// The box a sheet's small picture stands in, in the panels' own units: the picture is fitted into it whole.
+const SMALL_BOX: [f32; 2] = [84.0, 60.0];
+
+/// The least a small picture's longer side is kept at, in dots: twice its box and more, for larger lettering.
+const SMALL_SIDE: u32 = 200;
+
+/// The sheets of one plan file, as they are read for the list they are picked from.
+struct SheetSet {
+    file: PathBuf,
+    /// When the file was last written: a file saved again is read again.
+    wrote: Option<std::time::SystemTime>,
+    sheets: HashMap<usize, Sheet>,
+    waiting: Option<Mutex<Receiver<(usize, SheetPart)>>>,
+}
+
+/// One sheet of a set: each part is there once it has been read.
+#[derive(Default)]
+struct Sheet {
+    /// The title read from it; inside, None where none could be read.
+    title: Option<Option<String>>,
+    /// Its small picture and how wide and tall that is; inside, None where the page could not be read.
+    small: Option<Option<(Handle<Image>, [u32; 2])>>,
+}
+
+/// What the reader of a set sends, a part at a time.
+enum SheetPart {
+    Title(Option<String>),
+    Small(Option<SmallPicture>),
+}
+
+/// A sheet's picture made small: its dots, and how many across and down.
+struct SmallPicture {
+    rgba: Vec<u8>,
+    size: [u32; 2],
+}
+
+/// What stands on a row of the list, so that it is written again only when more of its sheet has been read.
+#[derive(Component)]
+pub struct SheetRow {
+    parts: [Entity; 2],
+    read: (bool, bool),
+}
+
+/// What is said where a sheet has no title that could be read.
+const NO_TITLE: &str = "no title read";
+
+/// The title in one string of a sheet, if it is one: a few words with what kind of drawing it is among them, as they are lettered. A sentence that
+/// speaks of another sheet ("SEE FOUNDATION PLAN"), a plan's number and a code's section are not titles. With it, whether the
+/// kind is one a sheet is drawn for (a plan, an elevation, a section) before a schedule, a detail or the notes that stand on it.
+fn title_in(text: &str) -> Option<(String, bool)> {
+    const WHOLE: [&str; 6] = ["PLAN", "PLANS", "ELEVATION", "ELEVATIONS", "SECTION", "SECTIONS"];
+    const BESIDE: [&str; 12] = ["DETAIL", "DETAILS", "SCHEDULE", "SCHEDULES", "NOTES", "DIAGRAM", "DIAGRAMS", "ISOMETRIC", "ISOMETRICS", "LAYOUT", "COVER", "INDEX"];
+    const ABOUT: [&str; 13] = ["SEE", "REFER", "REF", "PER", "TYP", "TYPICAL", "SHALL", "NOT", "VERIFY", "FROM", "THIS", "THESE", "SHOWN"];
+    const COUNTED: [&str; 8] = ["NO", "NUMBER", "NUM", "NORTH", "CHECK", "CHECKED", "REVIEW", "DATE"];
+    let mut said = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    // (Its letters are compared in capitals; only plain ones are changed, so a place in one is the same place in the other.)
+    for label in ["SHEET TITLE:", "DRAWING TITLE:", "TITLE:"] {
+        if said.to_ascii_uppercase().starts_with(label) {
+            said = said[label.len()..].trim().to_string();
+        }
+    }
+    if let Some(at) = said.to_ascii_uppercase().find("SCALE") {
+        said.truncate(at);
+    }
+    let said = said.trim().trim_end_matches([':', '-', ',', '(']).trim();
+    let upper = said.to_ascii_uppercase();
+    let words: Vec<&str> = upper.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    if said.ends_with('.') || said.contains(':') || words.len() > 7 || words.iter().any(|w| ABOUT.contains(w)) {
+        return None;
+    }
+    let at = words.iter().position(|w| WHOLE.contains(w)).or_else(|| words.iter().position(|w| BESIDE.contains(w)))?;
+    let numbered = words.get(at + 1).is_some_and(|w| COUNTED.contains(w) || w.chars().all(|c| c.is_ascii_digit()) && (words[at] == "PLAN" || w.len() > 2));
+    // "PLAN" alone is a word on the sheet, not which plan it is; "ELEVATIONS" alone is a title.
+    let bare = words.len() == 1 && !words[0].ends_with('S');
+    (!numbered && !bare).then(|| (said.to_string(), WHOLE.contains(&words[at])))
+}
+
+/// The title of a sheet, from the words lettered on it. The largest is the sheet's; of those within a fifth of the largest, a
+/// plan, an elevation or a section comes before what stands beside one, and then the one nearest the lower right, where the title block is.
+pub fn sheet_title(words: &[buildos_plans::Text], size: [f64; 2]) -> Option<String> {
+    let found: Vec<(String, bool, &buildos_plans::Text)> = words.iter().filter_map(|t| title_in(&t.text).map(|(said, whole)| (said, whole, t))).collect();
+    let largest = found.iter().map(|(_, _, t)| t.tall).fold(0.0, f64::max);
+    let corner = |t: &buildos_plans::Text| t.at[0] / size[0].max(1.0) - t.at[1] / size[1].max(1.0);
+    found.into_iter().filter(|(_, _, t)| t.tall >= 0.8 * largest).max_by(|a, b| a.1.cmp(&b.1).then(corner(a.2).total_cmp(&corner(b.2)))).map(|(said, _, _)| said)
+}
+
+/// A page's picture halved until another halving would leave its longer side under `SMALL_SIDE`.
+fn small_picture(picture: &buildos_plans::Picture) -> SmallPicture {
+    let mut size = [picture.width, picture.height];
+    let (copies, _) = smaller_copies(&picture.rgba, size[0], size[1]);
+    let mut at: Option<usize> = None;
+    let mut next = 0;
+    while size[0].max(size[1]) / 2 >= SMALL_SIDE {
+        size = size.map(|v| (v / 2).max(1));
+        at = Some(next);
+        next += (size[0] * size[1] * 4) as usize;
+    }
+    SmallPicture { rgba: at.map(|from| copies[from..next].to_vec()).unwrap_or_else(|| picture.rgba.clone()), size }
+}
+
+/// Read these pages of a file one after another, each one's title and then its picture, until they are done or nobody waits for them.
+fn read_sheets(file: &Path, pages: &[usize], send: &std::sync::mpsc::Sender<(usize, SheetPart)>) {
+    let bytes = std::fs::read(file).unwrap_or_default();
+    for page in pages {
+        let title = buildos_plans::strings(&bytes, *page).ok().and_then(|words| {
+            let (_, _, size) = buildos_plans::size_of(&bytes, *page).ok()?;
+            sheet_title(&words, size)
+        });
+        if send.send((*page, SheetPart::Title(title))).is_err() {
+            return;
+        }
+        let small = buildos_plans::read(&bytes, *page).ok().map(|p| small_picture(&p.picture));
+        if send.send((*page, SheetPart::Small(small))).is_err() {
+            return;
+        }
+    }
+}
+
+/// The page a row of the list is for: "Page 3" is 3.
+fn page_of_row(name: &str) -> Option<usize> {
+    name.strip_prefix("Page ")?.parse().ok()
+}
+
+/// While a plan set's pages are listed (`panels::picker` lists them): each row is given its sheet's small picture and the
+/// title read from it, as they are read.
+pub fn list_sheets(mut commands: Commands, doc: Res<Doc>, mut plans: ResMut<Plans>, mut images: ResMut<Assets<Image>>, fonts: Res<crate::theme::Fonts>, rows: Query<(Entity, &crate::theme::Named, Option<&SheetRow>)>) {
+    let Some((crate::model::Entry::Drawing, typed)) = &doc.entry else { return };
+    let Some((file, _)) = typed.rsplit_once(',') else { return };
+    let file = folder_of(&doc.path).join(file.trim());
+    let mut listed: Vec<usize> = rows.iter().filter_map(|(_, named, _)| page_of_row(&named.name)).collect();
+    if listed.is_empty() {
+        return;
+    }
+    listed.sort_unstable();
+    let wrote = std::fs::metadata(&file).and_then(|m| m.modified()).ok();
+    let held = &mut plans.bypass_change_detection().set;
+    if !held.as_ref().is_some_and(|s| s.file == file && s.wrote == wrote) {
+        *held = None;
+    }
+    let set = held.get_or_insert_with(|| SheetSet { file, wrote, sheets: HashMap::new(), waiting: None });
+    let first_owed = |sheets: &HashMap<usize, Sheet>| listed.iter().copied().find(|p| !sheets.get(p).is_some_and(|s| s.small.is_some()));
+    // What has come in since the last frame.
+    use std::sync::mpsc::TryRecvError;
+    while let Some(came) = set.waiting.as_ref().map(|w| w.lock().map_err(|_| TryRecvError::Disconnected).and_then(|r| r.try_recv())) {
+        match came {
+            Ok((page, SheetPart::Title(title))) => set.sheets.entry(page).or_default().title = Some(title),
+            Ok((page, SheetPart::Small(small))) => {
+                let shown = small.map(|s| (images.add(sheet_image(s.rgba, s.size[0], s.size[1])), s.size));
+                set.sheets.entry(page).or_default().small = Some(shown);
+            }
+            Err(TryRecvError::Empty) => break,
+            // The reader has ended. A page it did not get to the end of is the one that stopped it: it is said to be
+            // unread, and the rest are read without it.
+            Err(TryRecvError::Disconnected) => {
+                set.waiting = None;
+                if let Some(page) = first_owed(&set.sheets) {
+                    let sheet = set.sheets.entry(page).or_default();
+                    sheet.title.get_or_insert(None);
+                    sheet.small = Some(None);
+                }
+            }
+        }
+    }
+    if set.waiting.is_none() && first_owed(&set.sheets).is_some() {
+        let owed: Vec<usize> = listed.iter().copied().filter(|p| !set.sheets.get(p).is_some_and(|s| s.small.is_some())).collect();
+        let (send, receive) = channel();
+        let file = set.file.clone();
+        std::thread::spawn(move || read_sheets(&file, &owed, &send));
+        set.waiting = Some(Mutex::new(receive));
+    }
+    // The rows, each as far as its sheet has been read.
+    let blank = Sheet::default();
+    for (row, named, was) in &rows {
+        let Some(page) = page_of_row(&named.name) else { continue };
+        let sheet = set.sheets.get(&page).unwrap_or(&blank);
+        let read = (sheet.title.is_some(), sheet.small.is_some());
+        if was.is_some_and(|w| w.read == read) {
+            continue;
+        }
+        for part in was.into_iter().flat_map(|w| w.parts) {
+            commands.entity(part).despawn();
+        }
+        let parts = [small_box(&mut commands, &fonts, sheet), title_words(&mut commands, &fonts, sheet)];
+        commands.entity(row).insert(SheetRow { parts, read }).insert_children(0, &parts[..1]).add_child(parts[1]);
+    }
+}
+
+/// A sheet's small picture, whole in its box, on paper with a line round it; before it is read, the box alone.
+fn small_box(commands: &mut Commands, fonts: &crate::theme::Fonts, sheet: &Sheet) -> Entity {
+    use crate::theme;
+    let holder = Node { width: px(SMALL_BOX[0]), height: px(SMALL_BOX[1]), align_items: AlignItems::Center, justify_content: JustifyContent::Center, flex_shrink: 0.0, ..default() };
+    let line = || (BackgroundColor(Color::WHITE), BorderColor::all(theme::control_edge()), Pickable::IGNORE);
+    let mut e = commands.spawn((holder, Pickable::IGNORE));
+    match &sheet.small {
+        Some(Some((image, size))) => {
+            let k = (SMALL_BOX[0] / size[0] as f32).min(SMALL_BOX[1] / size[1] as f32);
+            e.with_child((Node { width: px(size[0] as f32 * k), height: px(size[1] as f32 * k), border: UiRect::all(px(1.0)), ..default() }, ImageNode::new(image.clone()), line()));
+        }
+        Some(None) => {
+            e.with_child((theme::text(fonts, "not read", 11.0, theme::Weight::Regular, theme::ink_faint()), Pickable::IGNORE));
+        }
+        None => {
+            e.with_child((Node { width: percent(100.0), height: percent(100.0), border: UiRect::all(px(1.0)), ..default() }, line()));
+        }
+    }
+    e.id()
+}
+
+/// The title read from a sheet, or that none was; while it is being read, that.
+fn title_words(commands: &mut Commands, fonts: &crate::theme::Fonts, sheet: &Sheet) -> Entity {
+    use crate::theme;
+    let (said, ink) = match &sheet.title {
+        Some(Some(title)) => (title.as_str(), theme::ink()),
+        Some(None) => (NO_TITLE, theme::ink_faint()),
+        None => ("reading", theme::ink_faint()),
+    };
+    commands.spawn((Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }, Pickable::IGNORE)).with_child((theme::text(fonts, said, 12.0, theme::Weight::Regular, ink), Pickable::IGNORE)).id()
 }
 
 /// A file's path from a folder, with `..` where it has to climb.
@@ -1216,5 +1449,155 @@ mod by_face_tests {
         f.push(h);
         let bare = bare_length(&f, [17.8125, 0.2], [18.1875, 15.8]);
         assert!((bare - 3.0).abs() < 0.05, "{bare}");
+    }
+}
+
+#[cfg(test)]
+mod sheet_tests {
+    use super::*;
+    use crate::theme::{Fonts, Named};
+    use buildos_plans::Text as Lettered;
+
+    /// A page of a made-up set: its size, and its words, each with where it starts and how tall it is.
+    type Drawn<'a> = ([u32; 2], &'a [(&'a str, u32, u32, u32)]);
+
+    /// A made-up set of plans as a PDF. Each page has a square drawn on it.
+    fn set(pages: &[Drawn]) -> Vec<u8> {
+        let kids: String = (0..pages.len()).map(|i| format!("{} 0 R ", 4 + 2 * i)).collect();
+        let mut bodies = vec!["<< /Type /Catalog /Pages 2 0 R >>".to_string(), format!("<< /Type /Pages /Kids [{kids}] /Count {} >>", pages.len()), "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_string()];
+        for (i, (size, words)) in pages.iter().enumerate() {
+            let mut ink = "4 w 100 100 200 200 re S\n".to_string();
+            for (said, x, y, tall) in *words {
+                ink.push_str(&format!("BT /F1 {tall} Tf {x} {y} Td ({said}) Tj ET\n"));
+            }
+            bodies.push(format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {} {}] /Resources << /Font << /F1 3 0 R >> >> /Contents {} 0 R >>", size[0], size[1], 5 + 2 * i));
+            bodies.push(format!("<< /Length {} >>\nstream\n{ink}endstream", ink.len()));
+        }
+        let mut pdf = "%PDF-1.4\n".to_string();
+        let mut at = Vec::new();
+        for (i, body) in bodies.iter().enumerate() {
+            at.push(pdf.len());
+            pdf.push_str(&format!("{} 0 obj\n{body}\nendobj\n", i + 1));
+        }
+        let xref = pdf.len();
+        pdf.push_str(&format!("xref\n0 {}\n0000000000 65535 f \n", at.len() + 1));
+        for o in &at {
+            pdf.push_str(&format!("{o:010} 00000 n \n"));
+        }
+        pdf.push_str(&format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", at.len() + 1));
+        pdf.into_bytes()
+    }
+
+    fn lettered(words: &[(&str, f64, f64, f64)]) -> Vec<Lettered> {
+        words.iter().map(|(said, x, y, tall)| Lettered { text: said.to_string(), at: [*x, *y], tall: *tall, dir: [1.0, 0.0] }).collect()
+    }
+
+    #[test]
+    fn a_title_is_a_few_words_with_the_kind_of_drawing_among_them() {
+        let title = |t: &str| title_in(t).map(|(said, _)| said);
+        for whole in ["FIRST FLOOR PLAN", "Foundation Plan", "ELEVATIONS", "WALL SECTIONS", "SECTION A-A", "DOOR AND WINDOW SCHEDULES", "GENERAL NOTES"] {
+            assert_eq!(title(whole).as_deref(), Some(whole));
+        }
+        assert_eq!(title("SHEET TITLE: ROOF PLAN").as_deref(), Some("ROOF PLAN"));
+        assert_eq!(title("ROOF PLAN   SCALE: 1/4\" = 1'-0\"").as_deref(), Some("ROOF PLAN"));
+        for not in ["PLAN", "SECTION", "PLAN NO. 12", "PLAN NORTH", "PLAN 7213", "SECTION 1104", "SEE FOUNDATION PLAN", "FOOTINGS PER FOUNDATION PLAN", "Plans are not to be copied.", "KITCHEN", "", "MADE-UP HOUSE"] {
+            assert_eq!(title(not), None, "{not:?}");
+        }
+    }
+
+    /// Two elevations lettered 20 and the title block's own 18: 18 is within a fifth of 20 (16 and more), and is the nearest the lower right. A
+    /// note lettered 8 is not looked at, wherever it stands; a schedule beside a plan gives way to the plan.
+    #[test]
+    fn of_the_largest_the_one_in_the_title_block_is_the_sheets() {
+        let size = [1728.0, 1296.0];
+        let words = lettered(&[("NORTH ELEVATION", 200.0, 700.0, 20.0), ("SOUTH ELEVATION", 200.0, 100.0, 20.0), ("ELEVATIONS", 1400.0, 90.0, 18.0), ("ROOF PLAN", 1600.0, 20.0, 8.0)]);
+        assert_eq!(sheet_title(&words, size).as_deref(), Some("ELEVATIONS"));
+        let words = lettered(&[("FIRST FLOOR PLAN", 200.0, 100.0, 20.0), ("DOOR SCHEDULE", 1400.0, 90.0, 20.0)]);
+        assert_eq!(sheet_title(&words, size).as_deref(), Some("FIRST FLOOR PLAN"));
+        assert_eq!(sheet_title(&lettered(&[("MADE-UP HOUSE", 1400.0, 90.0, 30.0)]), size), None);
+        assert_eq!(sheet_title(&[], size), None);
+    }
+
+    /// 1000 by 600 halves to 500 by 300 and 250 by 150; another halving is 125, under 200. A picture already small is kept as it is.
+    #[test]
+    fn a_small_picture_is_the_page_halved_and_keeps_its_shape() {
+        let picture = |width: u32, height: u32| buildos_plans::Picture { width, height, rgba: [200, 100, 50, 255].repeat((width * height) as usize) };
+        let small = small_picture(&picture(1000, 600));
+        assert_eq!((small.size, small.rgba.len()), ([250, 150], 250 * 150 * 4));
+        assert_eq!(small.rgba[..4], [200, 100, 50, 255]);
+        assert_eq!(small_picture(&picture(300, 90)).size, [300, 90]);
+    }
+
+    /// The words on each row and the size of its picture, from the row's name.
+    fn on_rows(world: &mut World) -> Vec<(String, Vec<String>, Vec<Node>)> {
+        let mut rows: Vec<(Entity, String)> = world.query::<(Entity, &Named)>().iter(world).filter(|(_, n)| page_of_row(&n.name).is_some()).map(|(e, n)| (e, n.name.clone())).collect();
+        rows.sort_by(|a, b| a.1.cmp(&b.1));
+        rows.into_iter()
+            .map(|(row, name)| {
+                let mut all = vec![row];
+                let mut i = 0;
+                while i < all.len() {
+                    all.extend(world.get::<Children>(all[i]).into_iter().flat_map(|c| c.iter()));
+                    i += 1;
+                }
+                let words = all.iter().filter_map(|e| world.get::<Text>(*e).map(|t| t.0.clone())).collect();
+                let pictures = all.iter().filter(|e| world.get::<ImageNode>(**e).is_some()).filter_map(|e| world.get::<Node>(*e).cloned()).collect();
+                (name, words, pictures)
+            })
+            .collect()
+    }
+
+    /// The list as it is drawn in the window, for a made-up set of three sheets: 1728 by 1296, titled; 1296 by 1728, with no words; 1728 by 864, with
+    /// words and no title. In a box 84 by 60 the first is 80 by 60, the second 45 by 60, the third 84 by 42.
+    #[test]
+    fn each_page_in_the_list_has_its_picture_and_the_title_read_from_it() {
+        let folder = std::env::temp_dir().join(format!("buildos-464w2-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).expect("a folder");
+        let file = set(&[([1728, 1296], &[("FIRST FLOOR PLAN", 1300, 90, 24), ("KITCHEN", 600, 600, 12)]), ([1296, 1728], &[]), ([1728, 864], &[("PLAN NO. 12", 1300, 90, 24)])]);
+        std::fs::write(folder.join("made-up set.pdf"), file).expect("the set");
+        let mut doc = crate::build_doc(folder.join("job.json").to_string_lossy().to_string(), None).expect("a new job");
+        doc.entry = Some((crate::model::Entry::Drawing, "made-up set.pdf, 1".to_string()));
+        let mut world = World::new();
+        let list = world.spawn(Node::default()).id();
+        let fonts = Fonts { regular: Handle::default(), medium: Handle::default(), semibold: Handle::default() };
+        {
+            let mut commands = world.commands();
+            commands.entity(list).with_children(|c| crate::panels::picker(c, &fonts, &doc));
+        }
+        world.flush();
+        world.insert_resource(doc);
+        world.insert_resource(fonts);
+        world.init_resource::<Plans>();
+        world.init_resource::<Assets<Image>>();
+        world.run_system_cached(list_sheets).expect("the first look");
+        let first = on_rows(&mut world);
+        assert_eq!(first.iter().map(|r| r.0.as_str()).collect::<Vec<_>>(), ["Page 1", "Page 2", "Page 3"]);
+        assert!(first.iter().all(|r| r.1.len() == 2), "a page's number, and what is so of its title: {first:?}");
+        for _ in 0..1200 {
+            world.run_system_cached(list_sheets).expect("a look");
+            if on_rows(&mut world).iter().all(|r| !r.2.is_empty()) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        let rows = on_rows(&mut world);
+        assert_eq!(rows[0].1, ["Page 1", "FIRST FLOOR PLAN"]);
+        assert_eq!(rows[1].1, ["Page 2", "no title read"]);
+        assert_eq!(rows[2].1, ["Page 3", "no title read"]);
+        for (row, want) in rows.iter().zip([[80.0, 60.0], [45.0, 60.0], [84.0, 42.0]]) {
+            assert_eq!(row.2.len(), 1, "one picture: {row:?}");
+            let got = [row.2[0].width, row.2[0].height].map(|v| if let Val::Px(v) = v { v } else { f32::NAN });
+            assert!((got[0] - want[0]).abs() < 0.5 && (got[1] - want[1]).abs() < 0.5, "{}: {got:?}, not {want:?}", row.0);
+        }
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    /// A file that is not there, or is no drawing, stops nothing: its page is said to have no title and not to be read.
+    #[test]
+    fn a_page_that_cannot_be_read_is_said_to_be_unread() {
+        let (send, receive) = channel();
+        read_sheets(Path::new("/nonexistent/set.pdf"), &[1], &send);
+        assert!(matches!(receive.try_recv(), Ok((1, SheetPart::Title(None)))));
+        assert!(matches!(receive.try_recv(), Ok((1, SheetPart::Small(None)))));
     }
 }

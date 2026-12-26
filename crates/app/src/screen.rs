@@ -315,6 +315,64 @@ pub struct Recovered {
     pub text: String,
     /// How long ago it was written, in seconds.
     pub age: u64,
+    /// What is in it, counted: "1 level, 4 walls, 1 door".
+    pub holds: String,
+}
+
+/// What a job's text holds, counted in a builder's words: the first four of what is drawn, and "more" where there is more.
+pub fn holds_said(text: &str) -> String {
+    use buildos_world::Kind;
+    let Ok((job, _)) = buildos_world::file::load(text) else { return "it cannot be read".to_string() };
+    let kinds: Vec<Kind> = job.order.iter().filter_map(|e| job.world.get::<Kind>(*e).copied()).collect();
+    let count = |of: &[Kind]| kinds.iter().filter(|k| of.contains(k)).count();
+    let named: [(&[Kind], &str, &str); 9] = [
+        (&[Kind::Storey], "level", "levels"),
+        (&[Kind::Wall], "wall", "walls"),
+        (&[Kind::Door], "door", "doors"),
+        (&[Kind::Window], "window", "windows"),
+        (&[Kind::Room], "room", "rooms"),
+        (&[Kind::Roof], "roof", "roofs"),
+        (&[Kind::Floor], "floor", "floors"),
+        (&[Kind::Drawing], "drawing", "drawings"),
+        (&[Kind::Fixture, Kind::Equipment, Kind::Furnishing], "fixture", "fixtures"),
+    ];
+    let more = count(&[Kind::Opening, Kind::Footing, Kind::PadFooting, Kind::Beam, Kind::Post, Kind::Duct, Kind::Pipe, Kind::Conduit, Kind::Cable, Kind::LowSlopeArea]) > 0;
+    let said: Vec<String> = named.iter().map(|(of, one, many)| (count(of), one, many)).filter(|(n, ..)| *n > 0).map(|(n, one, many)| format!("{n} {}", if n == 1 { one } else { many })).collect();
+    match (said.len(), more) {
+        (0, false) => "nothing drawn yet".to_string(),
+        (n, more) if n > 4 || more => [&said[..n.min(4)], &["more".to_string()]].concat().join(", "),
+        _ => said.join(", "),
+    }
+}
+
+/// The recovery card's one line: that the work was not saved, when it was kept, and what it holds.
+pub fn recovered_said(found: &Recovered) -> String {
+    format!("Not saved, {}: {}.", age_said(found.age), found.holds)
+}
+
+/// What each of the card's two answers does to the job on screen, by the control's name.
+pub const ANSWERS: [(&str, &str); 2] = [("Take the recovered work", "replaces this job"), ("Leave it", "keeps this job as saved")];
+
+/// The recovery card once it has its words.
+#[derive(Component)]
+pub struct Worded;
+
+/// The words of the recovery card (`panels::recovered_card` puts the card on the glass): its line, and beside each answer what it does.
+#[allow(clippy::type_complexity)]
+pub fn word_the_card(mut commands: Commands, doc: Res<Doc>, fonts: Res<theme::Fonts>, cards: Query<(Entity, &theme::Named, &Children), Without<Worded>>, rows: Query<&Children>, named: Query<&theme::Named>, mut texts: Query<&mut Text>) {
+    let Some(found) = doc.recovered.as_ref() else { return };
+    for (card, _, parts) in cards.iter().filter(|(_, name, _)| name.name == "Recovered work card") {
+        for part in parts.iter() {
+            if let Ok(mut line) = texts.get_mut(part) {
+                line.0 = recovered_said(found);
+            }
+            for answer in rows.get(part).into_iter().flat_map(|c| c.iter()) {
+                let Some((_, does)) = named.get(answer).ok().and_then(|n| ANSWERS.iter().find(|(name, _)| *name == n.name)) else { continue };
+                commands.entity(answer).with_child((theme::text(&fonts, *does, 11.0, theme::Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+            }
+        }
+        commands.entity(card).insert(Worded);
+    }
 }
 
 /// The recovery copy beside this job, if there is one and it is newer than the job and
@@ -331,7 +389,8 @@ pub fn find_recovery(job: &Path) -> Option<Recovered> {
             return None;
         }
     }
-    Some(Recovered { text, age: wrote.elapsed().map(|d| d.as_secs()).unwrap_or(0) })
+    let holds = holds_said(&text);
+    Some(Recovered { text, holds, age: wrote.elapsed().map(|d| d.as_secs()).unwrap_or(0) })
 }
 
 /// How long ago, as a builder says it.
@@ -667,9 +726,12 @@ pub fn write_copy(doc: &mut Doc) -> std::io::Result<()> {
 
 /// A recovery copy written while the job has changes not saved, as Save would write it. While work found beside the job is
 /// waiting to be taken or left it is not written over.
-pub fn recover(time: Res<Time<Real>>, mut kept: ResMut<Kept>, mut doc: ResMut<Doc>) {
+pub fn recover(mut commands: Commands, time: Res<Time<Real>>, mut kept: ResMut<Kept>, mut doc: ResMut<Doc>) {
     if kept.old_ways {
         return;
+    }
+    if doc.recovered.is_some() {
+        commands.run_system_cached(word_the_card);
     }
     let now = time.elapsed_secs_f64();
     let (edits, edited) = (doc.draw.edits, doc.edited);
@@ -1141,6 +1203,49 @@ mod tests {
         assert_eq!(age_said(3600), "1 hour ago");
         assert_eq!(age_said(5 * 3600), "5 hours ago");
         assert_eq!(age_said(86_400 * 2), "2 days ago");
+    }
+
+    /// What the copy holds, counted; five kinds are four and "more"; a file that is no job is said to be one that cannot be read.
+    #[test]
+    fn the_card_says_in_one_line_what_the_copy_holds_and_when() {
+        let mut job = buildos_world::Job::new("Made up", WORD, "2026-12-26");
+        assert_eq!(holds_said(&file::save(&mut job)), "nothing drawn yet");
+        let how = buildos_world::editing::Entered { status: Status::Assumed, source: "made-up plan" };
+        let ground = buildos_world::editing::storey(&mut job, "Ground", "0 ft", "9 ft", how).expect("a level");
+        assert_eq!(holds_said(&file::save(&mut job)), "1 level");
+        let _ = ground;
+        assert_eq!(holds_said("not a job"), "it cannot be read");
+        let house = holds_said(&file::save(&mut buildos_world::sample::house()));
+        assert!(house.ends_with(", more") && house.matches(", ").count() == 4, "{house}");
+        let found = Recovered { text: String::new(), age: 12 * 60 + 30, holds: "3 levels, 42 walls, 14 doors, 17 windows, more".into() };
+        let said = recovered_said(&found);
+        assert_eq!(said, "Not saved, 12 minutes ago: 3 levels, 42 walls, 14 doors, 17 windows, more.");
+        assert!(said.chars().count() <= 80, "one line of the card");
+    }
+
+    /// The card as the window draws it: its line, the two answers under their own names, and what each does.
+    #[test]
+    fn each_answer_on_the_card_says_what_it_does_to_the_job() {
+        use crate::theme::{Fonts, Named};
+        let mut doc = doc_at(1600.0);
+        doc.recovered = Some(Recovered { text: String::new(), age: 12 * 60, holds: "1 level, 4 walls".into() });
+        let fonts = Fonts { regular: Handle::default(), medium: Handle::default(), semibold: Handle::default() };
+        let mut world = World::new();
+        let root = world.spawn(Node::default()).id();
+        world.commands().entity(root).with_children(|p| crate::panels::recovered_card(p, &fonts, &doc));
+        world.flush();
+        world.insert_resource(doc);
+        world.insert_resource(fonts);
+        // Run twice, as the window runs it each frame: the words are put on once.
+        world.run_system_cached(word_the_card).expect("worded");
+        world.run_system_cached(word_the_card).expect("worded");
+        let mut said: Vec<String> = world.query::<&Text>().iter(&world).map(|t| t.0.clone()).collect();
+        said.sort();
+        let mut want = vec!["Not saved, 12 minutes ago: 1 level, 4 walls.", "Take the recovered work", "replaces this job", "Leave it", "keeps this job as saved"];
+        want.sort_unstable();
+        assert_eq!(said, want);
+        let names: Vec<String> = world.query::<&Named>().iter(&world).map(|n| n.name.clone()).collect();
+        assert!(names.iter().any(|n| n == "Take the recovered work") && names.iter().any(|n| n == "Leave it"), "{names:?}");
     }
 
     // ------------------------------------------------ the keys

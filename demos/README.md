@@ -67,6 +67,7 @@ demos/tradesw.sh           # the layers in the window, a click each: finish off 
 demos/moneyw.sh            # what the window says when money is at stake: a roof measured off the verify-in-field list, a labor line added, a priced wall deleted, a markup typed ten times too large
 demos/roofw.sh             # a roof priced once in the window: an assembly given to one plane goes on all four, a price typed once prices every plane, a rate said in squares; a roof drawn on walls goes past them by its overhang (call 487; demos/roofw.md)
 demos/pagew.sh             # a plan and its page picked from a list in the window, with two clicks and nothing typed
+demos/pagesw.sh            # a plan set's pages each with a small picture and the title read from it, and the card that offers work not saved says how long ago and what is in it (contract 464W, piece W2; demos/pagesw.md); a window demo
 demos/gablew.sh            # priced work taken off in the window: a wall's assembly changed, a hip made a gable; what went, and the job cost before and after
 demos/itemlibw.sh          # the item library in the window: sample items by trade, one set down, an item opened and changed, the library written out and read back
 demos/turnw.sh             # a panelboard set down into a wall on plan, turned a quarter to clear it, and widened in the library where it stands
