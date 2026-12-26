@@ -1,0 +1,174 @@
+diff --git a/demos/builtw.md b/demos/builtw.md
+index 51fc956..6c7d2c6 100644
+--- a/demos/builtw.md
++++ b/demos/builtw.md
+@@ -36,9 +36,24 @@ Worked by hand:
+ - The leaf is 1 3/4 in thick, 2 1/2 in back from the face: its face is 0.115 ft north of
+   the wall's outline (y = -0.115 ft), and a dot on it 2 ft up is the same colour
+   picked and not.
++- The door is put in at the command line with no hand (call 485). On the plan it is a gap with
++  a red "?" in a ring over it, 0.8 ft round its middle (6, 0): red at (6.8, 0). Its panel says
++  "hand not said".
++- Its hand is then given on its panel, as a person gives it: **Set hinge** offers the jamb
++  nearer the wall's nearer end, the west one (4.5 ft along); **Set swing** offers indoors,
++  north. From outside looking north the hinges are on the left and it swings in: **LH**, left
++  hand.
++- So on the plan the leaf stands open from (4.5, 0.25) to (4.5, 3.25), its edge a line at
++  x = 4.5 ft: inked half way, at (4.5, 1.75). The arc is 3 ft about (4.5, 0.25): 2.18 ft up at
++  6.8 ft along, clear of every dot read.
+ - On the plan the 6 in wall's inside face is at y = 0.25 ft: inked 12 ft along, not inked
+-  across the door (6.8 ft along), and the leaf is one line at y = 0 there.
++  across the door (6.8 ft along).
++- The checks can fail: on the plan before the hand is given no leaf is drawn, and the leaf's
++  dot has to read bare there (and the ring's dot red); once it is given the ring's dot has to
++  read bare. The leaf's dot was at (6.8, 0) before contract 506S, on the wall's line, where a
++  shut leaf was drawn until call 485 and where the ring runs now.
+ 
+ Read by eye: 04 the hip mitre; 05, 06 the gable corner; 07 the window's frame all round,
+ two sashes; 08, 09 the door not picked and picked, one thin outline; 10, 11 the plan, the
+-door an opening with its leaf and no swing, the window a box with a line.
++door an opening with its leaf open and the arc of its swing, the window a box with a line;
++12 the plan before the hand is given, the door a gap with its "?"; 13 its panel then.
+diff --git a/demos/builtw.sh b/demos/builtw.sh
+index 67f9361..7049497 100755
+--- a/demos/builtw.sh
++++ b/demos/builtw.sh
+@@ -86,6 +86,17 @@ shot                                     # 06 the gable corner: the rake over th
+ on "Whole job"; sleep 10
+ wheel_at 18 -0.25 5 7; aside
+ shot                                     # 07 the double-hung window
++# The door has no hand yet (call 485): what the plan and its panel say of it, and then its hand given on its panel.
++on "Whole job"; sleep 10; aside
++on "Plan"; sleep 10; aside
++shot                                     # 12 the plan before the hand: the door's "?"
++for q in "6.8 0" "4.5 1.75" "12 3"; do plan_px \$q >> "\$T/bare-dots"; done
++at 5.4 0; sleep 6; aside
++shot                                     # 13 the door's panel before the hand
++cp "\$T/map.txt" "\$T/map-nohand.txt"
++on_right "Flip its hinge"; on_right "Flip its swing"   # the controls' names; they read Set hinge and Set swing here
++sleep 3; cp "\$T/map.txt" "\$T/map-hand.txt"
++esc; esc; strike t 8                     # and back to the house
+ on "Whole job"; sleep 10
+ wheel_at 6 -0.25 3.5 6; aside
+ shot                                     # 08 the door, not picked
+@@ -97,12 +108,14 @@ strike Escape
+ on "Whole job"; sleep 10; aside
+ on "Plan"; sleep 10; aside
+ shot                                     # 10 the door and the window on the plan
+-# The inside face across the door's opening, the leaf on the wall's line, and the inside face of the wall beside it.
+-for q in "6.8 0.25" "6.8 0" "12 0.25" "12 3"; do plan_px \$q >> "\$T/plan-dots"; done
++# The inside face across the door's opening, the leaf standing open at its hinge jamb, the inside face of the wall beside it, the
++# floor, and where the "?" was.
++for q in "6.8 0.25" "4.5 1.75" "12 0.25" "12 3" "6.8 0"; do plan_px \$q >> "\$T/plan-dots"; done
+ at 5.4 0; sleep 6; aside
+ shot                                     # 11 the door picked on the plan
+ close_window
+-n=4; for k in 01 02 03 04 05 06 07; do n=\$((n + 1)); for w in model sheet; do cp "\$T/g/\$k-\$w.png" "\$OUT/\$(printf %02d \$n)-\$w.png"; done; done
++# In the order taken: 05 to 07, the two before the hand (12, 13), then 08 to 11.
++k=0; for n in 05 06 07 12 13 08 09 10 11; do k=\$((k + 1)); for w in model sheet; do cp "\$T/g/\$(printf %02d \$k)-\$w.png" "\$OUT/\$n-\$w.png"; done; done
+ SESSION
+ chmod +x "$T/four.sh"
+ 
+@@ -130,7 +143,7 @@ timeout 1200 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session.sh" || true
+ timeout 2400 xvfb-run -a -s "-screen 0 2500x980x24" "$T/four.sh" || true
+ if [ -s "$T/missing.txt" ]; then echo "FAIL: the session stopped: a button it was to click was not on screen"; cat "$T/missing.txt"; exit 1; fi
+ if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app.log" | head; exit 1; fi
+-for n in 01 02 03 04 05 06 07 08 09 10 11; do [ "$OUT/$n-model.png" -nt "$T/before" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
++for n in 01 02 03 04 05 06 07 08 09 10 11 12 13; do [ "$OUT/$n-model.png" -nt "$T/before" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
+ python3 -I - "$OUT" "$T/dots" "$T" <<'PY'
+ import sys
+ from PIL import Image
+@@ -156,10 +169,23 @@ def say(good, words):
+ before = patch("08", open(sys.argv[3] + "/door-before").read().split(), mean)
+ after = patch("09", open(sys.argv[3] + "/door-after").read().split(), mean)
+ say(max(abs(a - b) for a, b in zip(before, after)) <= 10, f"the door's leaf is {before} and, picked, {after}: its own colour")
+-face, leaf, wall, floor = [patch("10", l.split(), darkest) for l in open(sys.argv[3] + "/plan-dots")]
++face, leaf, wall, floor, mark = [patch("10", l.split(), darkest) for l in open(sys.argv[3] + "/plan-dots")]
+ say(wall < floor - 60, f"plan: the wall's inside face is inked ({wall:.0f} against {floor:.0f})")
+ say(face > floor - 40, f"plan: no face line across the door's opening ({face:.0f} against {floor:.0f})")
+-say(leaf < floor - 60, f"plan: the leaf is a line on the wall's line ({leaf:.0f} against {floor:.0f})")
++say(leaf < floor - 60, f"plan: the leaf is a line, open at its hinge jamb ({leaf:.0f} against {floor:.0f})")
++say(mark > floor - 40, f"plan: with its hand given, no ? over the door ({mark:.0f} against {floor:.0f})")
++# Before the hand was given: the door marked as having none, on the plan and in its panel's words, and no leaf where the leaf's
++# check reads, so that check is shown to fail where no leaf is drawn.
++dots = [l.split() for l in open(sys.argv[3] + "/bare-dots")]
++r, g, b = patch("12", dots[0], lambda d: max(d, key=lambda c: c[0] - c[1]))
++say(r - g > 60 and r - b > 60, f"before its hand: a red ? over the door ({r}, {g}, {b})")
++bare, floor12 = [patch("12", d, darkest) for d in dots[1:]]
++say(not bare < floor12 - 60, f"before its hand: the leaf's check finds no leaf ({bare:.0f} against {floor12:.0f})")
++def reads(name, words):
++    rows = [l.rstrip("\n").split("\t") for l in open(f"{sys.argv[3]}/{name}.txt")]
++    return any(f[0] == "text" and f[1] == "model" and words in f[2] for f in rows if len(f) > 2)
++say(reads("map-nohand", "hand not said"), "before its hand: the door's panel says hand not said")
++say(reads("map-hand", "LH (hardware), left hand (yard)") and not reads("map-hand", "hand not said"), "its hand given on the panel: LH, left hand")
+ sys.exit(0 if ok else 1)
+ PY
+ echo "  PASS: pictures in $OUT"
+diff --git a/demos/screensw.md b/demos/screensw.md
+index e8b019b..5dd4399 100644
+--- a/demos/screensw.md
++++ b/demos/screensw.md
+@@ -2,3 +2,17 @@
+ 
+ Session d: the lettering step and each window's place and size are kept; Tab (the glass away) is of the moment and is not.
+ Changed (call 269 point 2): the press of "Show panel Tools" is gone; Tab is pressed before the window is closed, and on opening again and on another job the demonstration asks lettering 1 kept and the tools shown. "Settings removed" is as it was.
++
++Session f, the door's hand (contract 506S; DECISIONS.md call 485). The check is that the job taken back is, byte for byte, the
++job the command line makes by drawing the same wall and door, so both doors have to have the same hand.
++
++- The wall runs west to east, 24 ft, so its left is north; the door is set 6 ft along it with the pointer 0.1 ft north of its line.
++- The Door tool offers a hand: hinges at the jamb nearer the wall's nearer end, the **first**, opening to the side the pointer is
++  on, **left**. One wall closes round nothing, so a hand is said from the side the door does not open into, south: looking north
++  the first end, west, is on the left and it swings away: **LH** (hardware), and back to the hinges it opens to the left: **left
++  hand** (yard). A door the tool sets is never without one; a door put in at the command line is, until it is told.
++- On the door's panel the person turns both: **Flip hinge**, so **second**: **RH**, right hand.
++  **Flip swing**, so **right**: now said from the north, looking south, where the second end, east, is on the left: **LH**, left
++  hand again.
++- The command line's door has no hand at first: `show` says **hand not said**, and the two jobs are not the same. It is told
++  hinge second, swing right, the figures above and not read from the window's job, and then they are the same, byte for byte.
+diff --git a/demos/screensw.sh b/demos/screensw.sh
+index 684eb39..25912de 100755
+--- a/demos/screensw.sh
++++ b/demos/screensw.sh
+@@ -130,7 +130,11 @@ draw() {
+   tool "Wall" "6 in, 9 ft"
+   on "Centerline"; sleep 3                 # the figures here are on the walls' center lines (call 487)
+   at -15.05 -9.03; len $(plan_px 7.52 -9.4) "24 ft"; esc; esc
+-  tool "Door" "3 ft, 7 ft, 0 ft"; at -9.03 -9.03; esc
++  tool "Door" "3 ft, 7 ft, 0 ft"; at -9.03 -8.93; esc   # 0.1 ft north of the wall's line, so it is offered opening north (call 485)
++  esc; at -9.03 -9.03; sleep 3; cp "$BUILDOS_MAP" "$T/m-f-offeredhand.txt"
++  on_right "Flip its hinge"; sleep 3; cp "$BUILDOS_MAP" "$T/m-f-hingehand.txt"
++  on_right "Flip its swing"; sleep 3; cp "$BUILDOS_MAP" "$T/m-f-turnedhand.txt"
++  esc; esc
+   park; sleep 3
+ }
+ draw
+@@ -218,7 +222,11 @@ PY2
+   CT="$(mk "$("$P" type "$CW" wall "6 in wall" --thickness "6 in" --status Assumed --source "$SRC")")"
+   CWL="$("$P" wall "$CW" "$CL" "$CT" --points "$PTS" --height "9 ft" --status Assumed --source "$SRC" | grep -oE 'wall-[0-9]+' | head -1)"
+   CD="$(mk "$("$P" type "$CW" door "door 3 ft by 7 ft" --width "3 ft" --height "7 ft" --status Assumed --source "$SRC")")"
+-  "$P" door "$CW" "$CWL" "$CD" --offset "$OFF ft" --sill "0 ft" --status Assumed --source "$SRC" >/dev/null
++  CDR="$("$P" door "$CW" "$CWL" "$CD" --offset "$OFF ft" --sill "0 ft" --status Assumed --source "$SRC" | grep -oE 'door-[0-9]+' | head -1)"
++  # No hand is said of it yet: that is kept to be checked, and then it is told what the person turned the window's to (demos/screensw.md).
++  "$P" show "$CW" "$CDR" > "$T/f-cli-nohand.txt"; cp "$CW" "$T/cli-nohand.json"
++  "$P" set "$CW" "$CDR" hinge second --status Assumed --source "$SRC" >/dev/null
++  "$P" set "$CW" "$CDR" swing right --status Assumed --source "$SRC" >/dev/null
+ fi
+ echo "== the checks =="
+ python3 -I - "$T" "$OUT" "$ONLY" <<'PY'
+@@ -305,6 +313,15 @@ if "f" in ONLY:
+     ok(not os.path.exists(f"{T}/lost.json.recovery"), "after Save there is no recovery copy")
+     cli = open(f"{T}/cli-made.json").read() if os.path.exists(f"{T}/cli-made.json") else None
+     ok(cli is not None and taken == cli, "the taken job is, byte for byte, the job the command line makes by drawing the same wall and door")
++    def words(name):
++        try: return [l.rstrip("\n").split("\t")[2] for l in open(f"{T}/{name}.txt") if l.startswith("text\tmodel\t")]
++        except OSError: return []
++    nohand = open(f"{T}/f-cli-nohand.txt").read() if os.path.exists(f"{T}/f-cli-nohand.txt") else ""
++    ok("hand not said" in nohand, "the command line's door, before it is told a hand, is said to have none")
++    ok(os.path.exists(f"{T}/cli-nohand.json") and taken != open(f"{T}/cli-nohand.json").read(), "and with none it is not the taken job")
++    ok(any(w.startswith("LH (hardware), left hand (yard)") for w in words("m-f-offeredhand")), "the window's door has the hand the tool offers: LH, left hand")
++    ok(any(w.startswith("RH (hardware), right hand (yard)") for w in words("m-f-hingehand")), "its hinge turned on its panel: RH, right hand")
++    ok(any(w.startswith("LH (hardware), left hand (yard)") for w in words("m-f-turnedhand")), "and then its swing: LH, left hand")
+     ok('"wall-' in taken and '"door-' in taken and '"wall-' not in saved, "the wall and the door are in the taken job and not in the job as last saved")
+ if "g" in ONLY:
+     lf = open(f"{T}/g-left-saved.json").read() if os.path.exists(f"{T}/g-left-saved.json") else None
