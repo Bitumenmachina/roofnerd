@@ -1,0 +1,1064 @@
+diff --git a/crates/app/src/dress.rs b/crates/app/src/dress.rs
+index 1f09ae6..b4ad192 100644
+--- a/crates/app/src/dress.rs
++++ b/crates/app/src/dress.rs
+@@ -316,10 +316,19 @@ pub fn turns_the_corner(c: Cladding) -> bool {
+     matches!(c, Cladding::Brick | Cladding::Stone)
+ }
+ 
++/// How far brick and stone turn onto the next wall, and how far clear of its face they are drawn.
++pub const TURN: f32 = 8.0 * IN;
++pub const PROUD: f32 = 0.015;
++
++/// The cap on a stone or brick wainscot, for the eye and in no quantity: how thick, and how far out from the stone.
++pub const CAP_THICK: f32 = 2.25 * IN;
++pub const CAP_OUT: f32 = 1.5 * IN;
++
+ /// The face of brick or stone that turns a corner onto the next wall: its four corners.
+ /// `x_end` is where this wall's face stops along it, `toward` is -1 at its start and 1 at its end.
++/// It lies `PROUD` clear of the next wall's face and stops at this wall's own: nothing of it stands past the corner.
+ pub fn return_face(f: &Part, x_end: f32, toward: f32, half_t: f32, y: [f32; 2]) -> [Vec3; 4] {
+-    let (x, front, back) = (x_end + 0.015 * toward, half_t + 0.015, half_t - 8.0 * IN);
++    let (x, front, back) = (x_end + PROUD * toward, half_t, half_t - TURN);
+     [f.at(x, y[0], back), f.at(x, y[0], front), f.at(x, y[1], front), f.at(x, y[1], back)]
+ }
+ 
+@@ -722,6 +731,11 @@ pub struct Unit {
+     pub casing: Skin,
+     /// The casing and sill on an outside face (the model draws its own, from what is priced, in their place: call 184).
+     pub outer: Skin,
++    /// The line of shadow round the inside casing, round the outside one, and where the frame meets the wall's outside
++    /// face: what tells white trim from a white wall (contract 490D, point 5).
++    pub casing_edge: Skin,
++    pub outer_edge: Skin,
++    pub frame_edge: Skin,
+     pub glass: Skin,
+     /// A door's knobs: where each is, in the wall's own directions.
+     pub knobs: Vec<Vec3>,
+@@ -752,39 +766,59 @@ fn sash(u: &mut Unit, f: &Part, x: [f32; 2], y: [f32; 2], zc: f32, stile: f32, b
+     }
+ }
+ 
++/// How wide the line of shadow round a piece of trim is: the bead of caulk's 1/4 in.
++pub const EDGE: f32 = 0.25 * IN;
++
+ /// The casing round an opening on one face of its wall. `out` is 1 on the face toward
+ /// `f.z` and -1 on the other; `face` is how far that face is from the wall's middle.
+ #[allow(clippy::too_many_arguments)]
+ fn casing(u: &mut Unit, f: &Part, w: f32, h: f32, face: f32, out: f32, outside: bool, masonry: bool, sill: bool) {
+     let z = |a: f32, b: f32| if out > 0.0 { [face + a, face + b] } else { [-face - b, -face - a] };
++    // Behind each piece, on the wall's face, its line of shadow: `EDGE` wider all round and 1/16 in thick, so that what is
++    // seen of it is the line where the piece ends and the wall or the frame begins.
++    let line = z(-0.02 * IN, 0.0625 * IN);
++    let cased = |skin: &mut Skin, edge: &mut Skin, f: &Part, x: [f32; 2], y: [f32; 2], z: [f32; 2]| {
++        skin.block(f, x, y, z);
++        edge.block(f, [x[0] - EDGE, x[1] + EDGE], [y[0] - EDGE, y[1] + EDGE], line);
++    };
++    if outside {
++        // The frame's own, on the wall round the opening: what is seen where nothing cases it.
++        let below = if sill { -EDGE } else { 0.0 };
++        u.frame_edge.block(f, [-EDGE, 0.0], [below, h + EDGE], line);
++        u.frame_edge.block(f, [w, w + EDGE], [below, h + EDGE], line);
++        u.frame_edge.block(f, [0.0, w], [h, h + EDGE], line);
++        if sill {
++            u.frame_edge.block(f, [0.0, w], [-EDGE, 0.0], line);
++        }
++    }
+     if outside && masonry {
+         // In masonry: a brickmould, and a sill that sheds water.
+         let c = 2.0 * IN;
+-        u.outer.block(f, [-c, 0.0], [0.0, h], z(-0.5 * IN, 1.1 * IN));
+-        u.outer.block(f, [w, w + c], [0.0, h], z(-0.5 * IN, 1.1 * IN));
+-        u.outer.block(f, [-c, w + c], [h, h + c], z(-0.5 * IN, 1.1 * IN));
++        cased(&mut u.outer, &mut u.outer_edge, f, [-c, 0.0], [0.0, h], z(-0.5 * IN, 1.1 * IN));
++        cased(&mut u.outer, &mut u.outer_edge, f, [w, w + c], [0.0, h], z(-0.5 * IN, 1.1 * IN));
++        cased(&mut u.outer, &mut u.outer_edge, f, [-c, w + c], [h, h + c], z(-0.5 * IN, 1.1 * IN));
+         if sill {
+-            u.outer.block(f, [-c - 1.0 * IN, w + c + 1.0 * IN], [-2.5 * IN, 0.0], z(-0.5 * IN, 2.0 * IN));
++            cased(&mut u.outer, &mut u.outer_edge, f, [-c - 1.0 * IN, w + c + 1.0 * IN], [-2.5 * IN, 0.0], z(-0.5 * IN, 2.0 * IN));
+         }
+     } else if outside {
+         // In siding: flat casing, a head casing with a drip cap over it, and a sill.
+         let c = 3.5 * IN;
+-        u.outer.block(f, [-c, 0.0], [0.0, h], z(-0.5 * IN, 1.0 * IN));
+-        u.outer.block(f, [w, w + c], [0.0, h], z(-0.5 * IN, 1.0 * IN));
+-        u.outer.block(f, [-c - 0.5 * IN, w + c + 0.5 * IN], [h, h + 4.5 * IN], z(-0.5 * IN, 1.25 * IN));
+-        u.outer.block(f, [-c - 1.0 * IN, w + c + 1.0 * IN], [h + 4.5 * IN, h + 5.25 * IN], z(-0.5 * IN, 2.0 * IN));
++        cased(&mut u.outer, &mut u.outer_edge, f, [-c, 0.0], [0.0, h], z(-0.5 * IN, 1.0 * IN));
++        cased(&mut u.outer, &mut u.outer_edge, f, [w, w + c], [0.0, h], z(-0.5 * IN, 1.0 * IN));
++        cased(&mut u.outer, &mut u.outer_edge, f, [-c - 0.5 * IN, w + c + 0.5 * IN], [h, h + 4.5 * IN], z(-0.5 * IN, 1.25 * IN));
++        cased(&mut u.outer, &mut u.outer_edge, f, [-c - 1.0 * IN, w + c + 1.0 * IN], [h + 4.5 * IN, h + 5.25 * IN], z(-0.5 * IN, 2.0 * IN));
+         if sill {
+-            u.outer.block(f, [-c - 1.0 * IN, w + c + 1.0 * IN], [-1.75 * IN, 0.0], z(-0.5 * IN, 2.0 * IN));
++            cased(&mut u.outer, &mut u.outer_edge, f, [-c - 1.0 * IN, w + c + 1.0 * IN], [-1.75 * IN, 0.0], z(-0.5 * IN, 2.0 * IN));
+         }
+     } else {
+         // Inside: casing all round, and under a window a stool and an apron.
+         let c = 2.5 * IN;
+-        u.casing.block(f, [-c, 0.0], [0.0, h], z(-0.25 * IN, 0.75 * IN));
+-        u.casing.block(f, [w, w + c], [0.0, h], z(-0.25 * IN, 0.75 * IN));
+-        u.casing.block(f, [-c, w + c], [h, h + c], z(-0.25 * IN, 0.75 * IN));
++        cased(&mut u.casing, &mut u.casing_edge, f, [-c, 0.0], [0.0, h], z(-0.25 * IN, 0.75 * IN));
++        cased(&mut u.casing, &mut u.casing_edge, f, [w, w + c], [0.0, h], z(-0.25 * IN, 0.75 * IN));
++        cased(&mut u.casing, &mut u.casing_edge, f, [-c, w + c], [h, h + c], z(-0.25 * IN, 0.75 * IN));
+         if sill {
+-            u.casing.block(f, [-c - 0.75 * IN, w + c + 0.75 * IN], [-IN, 0.0], z(-0.25 * IN, 1.75 * IN));
+-            u.casing.block(f, [-c, w + c], [-IN - c, -IN], z(-0.25 * IN, 0.75 * IN));
++            cased(&mut u.casing, &mut u.casing_edge, f, [-c - 0.75 * IN, w + c + 0.75 * IN], [-IN, 0.0], z(-0.25 * IN, 1.75 * IN));
++            cased(&mut u.casing, &mut u.casing_edge, f, [-c, w + c], [-IN - c, -IN], z(-0.25 * IN, 0.75 * IN));
+         }
+     }
+ }
+@@ -1030,7 +1064,7 @@ mod tests {
+             let (lo, hi) = q.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(l, h), p| (l.min(*p), h.max(*p)));
+             // Just proud of the next wall's face, from this wall's face back 8 in.
+             assert!((lo.x - hi.x).abs() < 1e-6 && ((lo.x - x_end) * toward - 0.015).abs() < 1e-5, "{q:?}");
+-            assert!((hi.z - 0.265).abs() < 1e-5 && (hi.z - lo.z - (8.0 * IN + 0.015)).abs() < 1e-5, "{q:?}");
++            assert!((hi.z - 0.25).abs() < 1e-5 && (hi.z - lo.z - 8.0 * IN).abs() < 1e-5, "{q:?}");
+         }
+     }
+ 
+diff --git a/crates/app/src/panels.rs b/crates/app/src/panels.rs
+index 95a3f69..ad13059 100644
+--- a/crates/app/src/panels.rs
++++ b/crates/app/src/panels.rs
+@@ -16,7 +16,7 @@ use bevy::ui::{ComputedUiTargetCamera, UiGlobalTransform};
+ use bevy::window::PrimaryWindow;
+ 
+ use crate::model::{to_view, Doc, Entry, Snapshot, Tone};
+-use crate::scene::{facing, MainCamera, LEFT_W, RIGHT_W, STATUS_H, TOP_H};
++use crate::scene::{facing, left_of, Left, MainCamera, LEFT_W, RIGHT_W, STATUS_H, TOP_H};
+ use crate::sheet::SheetScroll;
+ use crate::theme::{self, button, heading, keycap, named, swatch, text, Fonts, Named, Weight};
+ use buildos_world::building::{Shape, SystemTakeoff};
+@@ -2603,6 +2603,15 @@ fn see_in(doc: &Doc) -> bool {
+     doc.show.ghost || doc.show.framing || !doc.show.ground
+ }
+ 
++/// A thing's shape as it is drawn: a run that rises through the top of the last level on show is cut there (contract 490D,
++/// point 8), and its tag stands on what is left of it.
++fn as_left(doc: &Doc, snap: &Snapshot, p: &buildos_world::building::Placement) -> Shape {
++    match left_of(snap, &doc.show, p) {
++        Left::Cut(shape, _) if !doc.plan => shape,
++        _ => p.shape.clone(),
++    }
++}
++
+ /// The work wears its size (call 177). Each run of a trade that is shown, each footing,
+ /// foundation wall, beam, post and pad footing, and each fixture and piece of equipment
+ /// wears a small tag at its middle: its size and what it carries, in the words the model
+@@ -2616,14 +2625,14 @@ fn size_tags(o: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
+     if doc.plan || doc.walk || !see_in(doc) {
+         return;
+     }
+-    let shown: Vec<&Placement> = snap.drawn.iter().filter(|p| on_show(doc, p)).filter(|p| !(snap.work.get(&p.path) == Some(&buildos_world::WorkStatus::Demolish) && !doc.show.demolition)).collect();
++    let shown: Vec<&Placement> = snap.drawn.iter().filter(|p| on_show(doc, p)).filter(|p| !(snap.work.get(&p.path) == Some(&buildos_world::WorkStatus::Demolish) && !doc.show.demolition)).filter(|p| !matches!(left_of(snap, &doc.show, p), Left::Nothing)).collect();
+     // The pieces of a run, end to end: one tag for them, on the longest. Two pieces are
+     // end to end where an end of one is within a foot of an end of the other, they run the
+     // same way, and carry the same size of the same system.
+     let runs: Vec<(usize, &Placement, [Vec3; 2])> = shown
+         .iter()
+         .enumerate()
+-        .filter_map(|(i, p)| match &p.shape {
++        .filter_map(|(i, p)| match &as_left(doc, snap, p) {
+             Shape::Run { a, b, .. } if p.kind.is_segment() && p.tag.is_some() => Some((i, *p, [to_view(doc.origin, *a), to_view(doc.origin, *b)])),
+             _ => None,
+         })
+@@ -2968,7 +2977,7 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
+         }
+         // The selected element of the rest of the building: its name on it.
+         if let Some(placed) = doc.selected.as_ref().and_then(|s| snap.drawn.iter().find(|p| p.path == *s)) {
+-            let at = match &placed.shape {
++            let at = match &as_left(doc, snap, placed) {
+                 Shape::Wall { a, b, base, height, .. } => to_view(doc.origin, [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0, base + height]),
+                 Shape::Floor { boundary, top, .. } => {
+                     let c = centroid(boundary);
+@@ -2978,8 +2987,13 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
+                 Shape::Box { at, size, .. } => to_view(doc.origin, [at[0], at[1], at[2] + size[2]]),
+             };
+             let figure = snap.selected.as_ref().and_then(|el| el.rows.iter().find(|r| r.label == "true_length" || r.label == "net_area" || r.label == "plan_area")).map(|r| (shown(r), r.status));
++            // What comes down says so on its tag (contract 490D, point 7).
++            let down = crate::pointed::coming_down(snap, &placed.path);
+             let id = pill(o, Label { at: at + Vec3::Y * 0.6, facing: None, rank: 0 }, true, |l| {
+                 quiet(l, fonts, placed.name.clone(), 12.0, Weight::Semibold, Color::WHITE);
++                if let Some(down) = down {
++                    quiet(l, fonts, down, 12.0, Weight::Semibold, Color::WHITE);
++                }
+                 if let Some((figure, status)) = figure {
+                     // The same mark as in the panels, before the figure it is of (call 257, point 7).
+                     theme::sure_mark(l, status);
+@@ -2987,8 +3001,9 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
+                 }
+             });
+             // A thing set down that is picked is on the map by its name, as the one pointed at is (contract 490D).
+-            if placed.kind.is_placed() {
+-                o.commands().entity(id).insert(Named { name: format!("Tag {}", pretty(&placed.name)), scrolls: false });
++            if placed.kind.is_placed() || down.is_some() {
++                let words = down.map_or_else(|| placed.name.clone(), |d| format!("{} · {d}", placed.name));
++                o.commands().entity(id).insert(Named { name: format!("Tag {}", pretty(&words)), scrolls: false });
+             }
+         }
+ 
+diff --git a/crates/app/src/pointed.rs b/crates/app/src/pointed.rs
+index 60b4106..e35318b 100644
+--- a/crates/app/src/pointed.rs
++++ b/crates/app/src/pointed.rs
+@@ -15,6 +15,11 @@ use crate::theme::{self, Fonts, Named, Weight};
+ #[derive(Component)]
+ pub struct PointedName(String);
+ 
++/// What a thing that comes down says beside its name.
++pub fn coming_down(snap: &Snapshot, path: &str) -> Option<&'static str> {
++    (snap.work.get(path) == Some(&buildos_world::WorkStatus::Demolish)).then_some("Demolish")
++}
++
+ /// The thing pointed at, its name and where the name stands: over a thing's top; on a run, where it is pointed at.
+ fn wanted(doc: &Doc, snap: &Snapshot) -> Option<(String, String, Vec3)> {
+     // On a plan the drawing keeps its own words; with a tool in hand the pointer is the tool's.
+@@ -27,11 +32,16 @@ fn wanted(doc: &Doc, snap: &Snapshot) -> Option<(String, String, Vec3)> {
+     }
+     let p = snap.drawn.iter().find(|p| p.path == *path)?;
+     let planes: Vec<SolidPlane> = if doc.show.roof { snap.planes.iter().filter_map(|i| i.solid.clone()).collect() } else { Vec::new() };
+-    let words = name_on_model(p, &planes)?;
++    // What comes down says so beside its name, a wall too, which says nothing when it stays (contract 490D, point 7).
++    let words = match (name_on_model(p, &planes), coming_down(snap, path)) {
++        (named, Some(down)) => format!("{} · {down}", named.unwrap_or_else(|| p.name.clone())),
++        (named, None) => named?,
++    };
+     let at = match &p.shape {
+         Shape::Box { at, size, .. } => [at[0], at[1], at[2] + size[2]],
+         Shape::Run { a, b, .. } => doc.pointer.unwrap_or([(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0, (a[2] + b[2]) / 2.0]),
+-        _ => return None,
++        Shape::Wall { a, b, base, height, .. } => [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0, base + height],
++        Shape::Floor { top, .. } => doc.pointer.unwrap_or([0.0, 0.0, *top]),
+     };
+     Some((path.clone(), words, to_view(doc.origin, at)))
+ }
+@@ -104,6 +114,28 @@ mod tests {
+         assert_eq!(wanted(&doc, &snap), None);
+     }
+ 
++    /// A wall that comes down says so where it is pointed at, and where it is picked (contract 490D, point 7).
++    #[test]
++    fn a_wall_to_demolish_says_so_on_its_tag() {
++        let mut doc = crate::build_doc("/nonexistent/pointed-wall.json".to_string(), None).expect("a new job");
++        let how = || ed::Entered { status: Status::Known, source: "made-up plan" };
++        let level = ed::storey(&mut doc.job, "Ground", "0 ft", "9 ft", how()).expect("a level");
++        let t = ed::wall_type(&mut doc.job, "wall 6 in", "6 in", how()).expect("a type");
++        let walls = ed::walls(&mut doc.job, &level, &t, &[[0.0, 0.0], [10.0, 0.0], [10.0, 8.0]], false, ed::Top::Height("9 ft"), how()).expect("walls");
++        doc.origin = [0.0; 3];
++        let work = std::collections::HashMap::from([(walls[0].clone(), buildos_world::WorkStatus::Demolish), (walls[1].clone(), buildos_world::WorkStatus::Existing)]);
++        let snap = Snapshot { drawn: buildos_world::building::placements(&mut doc.job).0, work, ..Default::default() };
++        doc.hover = Some(walls[0].clone());
++        let (_, words, at) = wanted(&doc, &snap).expect("a tag on the wall");
++        assert!(words.ends_with("Demolish"), "{words}");
++        assert_eq!(at, Vec3::new(5.0, 9.0, 0.0));
++        assert_eq!(coming_down(&snap, &walls[0]), Some("Demolish"));
++        // A wall that stays has no tag of its own when it is only pointed at, as before.
++        doc.hover = Some(walls[1].clone());
++        assert_eq!(wanted(&doc, &snap), None);
++        assert_eq!(coming_down(&snap, &walls[1]), None);
++    }
++
+     /// The sink base's faucet is on the countertop when one lies over it, on the box when none does, and is the sink's own
+     /// where a sink is set in the top: one faucet, never two.
+     #[test]
+diff --git a/crates/app/src/scene.rs b/crates/app/src/scene.rs
+index 446621f..2857aea 100644
+--- a/crates/app/src/scene.rs
++++ b/crates/app/src/scene.rs
+@@ -185,6 +185,8 @@ pub const PLAN_HEIGHT: f32 = 0.62;
+ /// What is drawn as lines every frame, in view coordinates.
+ #[derive(Resource, Default)]
+ pub struct Drawing {
++    /// Where a run is cut at the top of the last level on show: the mark on each cut (contract 490D, point 8).
++    pub cuts: Vec<(Vec3, Vec3)>,
+     /// The roof's lines: ends, colour, and whether it is drawn broken (no length).
+     pub lines: Vec<(Vec3, Vec3, Color, bool)>,
+     /// The roof's eaves, rakes, hips, valleys and ridges in their takeoff colours.
+@@ -599,6 +601,9 @@ struct Builder<'a, 'w, 's> {
+     /// On a plan with work marked: the fill of the wall being built, by its path. New work
+     /// is filled solid, existing in light gray, and what comes down not at all (call 178).
+     plan_fill: Option<(String, Color)>,
++    /// A run, or a thing set down (a register), with the house seen through: it casts no shadow, which would lie on the ground and read as a
++    /// duct in the yard (contract 490D, point 9).
++    unshaded: bool,
+     /// The piece spawned last, so that a caller can add to it.
+     last: Option<Entity>,
+     /// The view being built: its mark, its layer, its level, whether it is a plan (call 222, part C).
+@@ -660,7 +665,7 @@ impl Builder<'_, '_, '_> {
+         }
+         let mut e = self.view.tag(self.commands.spawn((Mesh3d(mesh), MeshMaterial3d(handle), at)));
+         self.last = Some(e.id());
+-        if blend {
++        if blend || self.unshaded {
+             // What is drawn as glass does not darken what is inside it.
+             e.insert(NotShadowCaster);
+         }
+@@ -995,6 +1000,7 @@ pub fn build_house(
+     drawing.roof_lines.clear();
+     drawing.roof_dressed = false;
+     drawing.runs.clear();
++    drawing.cuts.clear();
+     drawing.room_lines.clear();
+     drawing.ghosts.clear();
+     drawing.fittings.clear();
+@@ -1006,7 +1012,7 @@ pub fn build_house(
+     drawing.frames.clear();
+     drawing.surfaces.clear();
+     let drawing = &mut *drawing;
+-    let mut build = Builder { commands: commands, materials: materials, drawing, ghost: show.ghost, wash: None, on_plan: None, pattern: None, flat: on_plan_view, work: None, pale: show.existing, plan_fill: None, last: None, view: view.clone() };
++    let mut build = Builder { commands: commands, materials: materials, drawing, ghost: show.ghost, wash: None, on_plan: None, pattern: None, flat: on_plan_view, work: None, pale: show.existing, plan_fill: None, unshaded: false, last: None, view: view.clone() };
+     let has_walls = snap.drawn.iter().any(|p| p.kind == Kind::Wall);
+ 
+     // Outside trim (call 184, call 193 A). The house is dressed in what the estimate prices: a fascia, a soffit, corner boards
+@@ -1118,7 +1124,17 @@ pub fn build_house(
+         }
+         let colour = theme::system_colour(snap.classification(p.system.as_ref()));
+         build.wash = show.certainty.then(|| theme::certainty(p.status));
+-        match &p.shape {
++        build.unshaded = (p.kind.is_segment() || p.kind.is_placed()) && show.ghost && !on_bench;
++        // With the level over it off, a run is cut at the top of its own, and marked where it is cut.
++        let shape = match if on_plan_view || on_bench { Left::Whole } else { left_of(snap, &show, p) } {
++            Left::Whole => p.shape.clone(),
++            Left::Nothing => continue,
++            Left::Cut(shape, at) => {
++                build.drawing.cuts.extend(cut_mark(&shape, to_view(origin, at)));
++                shape
++            }
++        };
++        match &shape {
+             Shape::Wall { a, b, base, height, thickness, holes } => {
+                 let below_ground = p.storey.as_ref().and_then(|st| snap.storeys.iter().find(|x| &x.path == st)).and_then(|x| x.elevation).is_some_and(|e| e < -0.5);
+                 let (va, vb) = (to_view(origin, [a[0], a[1], *base]), to_view(origin, [b[0], b[1], *base]));
+@@ -1130,6 +1146,9 @@ pub fn build_house(
+                 // else. Where another footing ends at one of its ends it is carried on
+                 // half its width, so the corner closes instead of leaving a notch.
+                 if p.kind == Kind::Footing {
++                    // Its top is at the floor's own height, and a face drawn there fought the floor's: right after a wall was
++                    // moved the footing won, and read as a wide grey band inside the walls. It is drawn 1/4 in under it.
++                    let h = h - FOOTING_UNDER;
+                     let meets = |at: &[f64; 2]| snap.drawn.iter().any(|q| q.kind == Kind::Footing && q.path != p.path && matches!(&q.shape, Shape::Wall { a: qa, b: qb, .. } if [qa, qb].iter().any(|e| (e[0] - at[0]).abs() < 0.01 && (e[1] - at[1]).abs() < 0.01)));
+                     let (back, on) = (if meets(a) { t / 2.0 } else { 0.0 }, if meets(b) { t / 2.0 } else { 0.0 });
+                     let middle = va + along * ((length + on - back) / 2.0) + Vec3::Y * (h / 2.0);
+@@ -1268,10 +1287,48 @@ pub fn build_house(
+                         let corners = dress::return_face(&part, x_end, toward, half_t, [y0, y1]);
+                         let mut skin = dress::Skin::default();
+                         skin.quad(corners, along * toward, Some(dress::Lay { across: out, up: Vec3::Y, tile: pattern.tile }));
++                        // This wall's own face, carried the hair the turn stands clear, so that no slit shows between them.
++                        let (from, to) = (x_end, x_end + dress::PROUD * toward);
++                        skin.quad([part.at(from, y0, half_t), part.at(to, y0, half_t), part.at(to, y1, half_t), part.at(from, y1, half_t)], out, Some(dress::Lay { across: along, up: Vec3::Y, tile: pattern.tile }));
+                         build.pattern = Some(pattern.clone());
+                         build.piece(&p.path, None, meshes.add(skin.mesh()), Transform::IDENTITY, theme::dressed(), pattern.rough, pattern.metal, true);
+                     }
+                 }
++                // The cap on a stone or brick wainscot (contract 490D, point 6): along the top of the stone, left out where a door or
++                // a window and its casing stand in its way, and round the corner as far as the stone turns. For the eye only.
++                if let (false, Some((what, foot)), true) = (on_plan_view, lower_is.filter(|l| l.0.masonry() && l.1 > 0.1 && l.1 < h - 0.5), has_out || both) {
++                    let band = [foot, foot + dress::CAP_THICK];
++                    let mut stops: Vec<[f32; 2]> = holes
++                        .iter()
++                        .filter(|hole| (hole.2[2] as f32) < band[1] && (hole.2[3] as f32) > band[0])
++                        .map(|(path, _, [from, to, ..])| {
++                            let laid = snap.trim.pieces.iter().filter(|t| trim_on && t.kind == PieceKind::Casing && t.of == *path).map(|t| t.width as f32).fold(0.0, f32::max);
++                            let side = if laid > 0.0 { laid } else if show.trim && snap.cased.contains(path) { 3.5 / 12.0 } else { 0.0 };
++                            [*from as f32 - side, *to as f32 + side]
++                        })
++                        .collect();
++                    stops.sort_by(|a, b| a[0].total_cmp(&b[0]));
++                    let turns = |end: usize, at: [f64; 2]| past[end] > 1e-4 && corner_neighbor(&snap.drawn, p, at).is_some();
++                    let (start, stop) = (if turns(0, *a) { -past[0] - dress::CAP_OUT } else { -past[0] }, if turns(1, *b) { length + past[1] + dress::CAP_OUT } else { length + past[1] });
++                    let mut cap = dress::Skin::default();
++                    for toward in if both { vec![1.0_f32, -1.0] } else { vec![1.0] } {
++                        let mut x = start;
++                        for [from, to] in stops.iter().copied().chain([[stop, stop]]) {
++                            let z = [toward * (half_t - 0.02), toward * (half_t + dress::CAP_OUT)];
++                            cap.block(&part, [x, from], band, [z[0].min(z[1]), z[0].max(z[1])]);
++                            x = x.max(to);
++                        }
++                    }
++                    for (end, at, x_end, toward) in [(0, *a, -past[0], -1.0_f32), (1, *b, length + past[1], 1.0)] {
++                        let bare = corner_neighbor(&snap.drawn, p, at).is_some_and(|n| snap.dress.walls.get(&n.path).and_then(|d| d.wainscot.as_ref()).is_none_or(|w| w.0.what != what));
++                        if past[end] > 1e-4 && bare && dress::turns_the_corner(what) {
++                            let x = [x_end, x_end + toward * dress::CAP_OUT];
++                            cap.block(&part, [x[0].min(x[1]), x[0].max(x[1])], band, [half_t - dress::TURN, half_t]);
++                        }
++                    }
++                    build.on_plan = None;
++                    build.piece(&p.path, None, meshes.add(cap.mesh()), Transform::IDENTITY, theme::stone_cap(), 0.85, 0.0, true);
++                }
+                 // The gable (call 192): where a rake or the high edge of a shed roof lies over the wall, the wall is carried up
+                 // from its top to the line the model gives (`gable::figures`: feet along the wall, feet above the datum), and
+                 // what the wall is dressed in on its outside is carried up with it. The window works out no height and no area;
+@@ -1373,12 +1430,18 @@ pub fn build_house(
+                     // Casing is trim as well: off with the Trim switch, on the inside face and the outside (call 472).
+                     if !unit.casing.is_empty() && show.finishes && show.trim {
+                         build.piece(hole_path, None, meshes.add(unit.casing.mesh()), Transform::IDENTITY, theme::trim(), 0.8, 0.0, true);
++                        build.piece(hole_path, None, meshes.add(unit.casing_edge.mesh()), Transform::IDENTITY, theme::trim_edge(), 0.95, 0.0, true);
+                     }
+                     // The casing and sill on the outside face: the window's own standard casing, a drawing and in no quantity, where
+                     // a line prices casing by the each; where the model lays the casing a length prices (below) it is that, and where
+                     // no line prices casing the opening is its unit alone (call 193, A).
+                     if !unit.outer.is_empty() && show.finishes && show.trim && snap.cased.contains(hole_path) && !trimmed_casing.contains(hole_path) {
+                         build.piece(hole_path, None, meshes.add(unit.outer.mesh()), Transform::IDENTITY, theme::trim(), 0.8, 0.0, true);
++                        build.piece(hole_path, None, meshes.add(unit.outer_edge.mesh()), Transform::IDENTITY, theme::trim_edge(), 0.95, 0.0, true);
++                    }
++                    // Where the frame meets the wall outside: under the casing where there is one.
++                    if !unit.frame_edge.is_empty() && show.finishes {
++                        build.piece(hole_path, None, meshes.add(unit.frame_edge.mesh()), Transform::IDENTITY, theme::trim_edge(), 0.95, 0.0, true);
+                     }
+                     if !unit.glass.is_empty() {
+                         build.piece(hole_path, None, meshes.add(unit.glass.mesh()), Transform::IDENTITY, theme::glass(), 0.08, 0.0, true);
+@@ -1605,6 +1668,8 @@ pub fn build_house(
+         }
+     }
+ 
++    build.unshaded = false;
++
+     // ---- The floors' joists (call 177) ----
+     // Where a priced line names them and the way they run is said: the members the model
+     // lays out (`building::frames`), each a board 1 1/2 in thick and as deep as the line
+@@ -1791,7 +1856,7 @@ pub fn build_house(
+             for info in snap.planes.iter().filter(|p| line.planes.contains(&p.path)) {
+                 let Some(solid) = &info.solid else { continue };
+                 let paint = snap.dress.roofs.get(&info.path).map(|r| dress::cap_colour(r.what, r.tone.map(|t| t.rgb))).unwrap_or_else(theme::roof_edge);
+-                let q = cap_strip(a, b, solid).map(|p| to_view(origin, p));
++                let q = cap_past_eave(cap_strip(a, b, solid), solid).map(|p| to_view(origin, p));
+                 let mut normal = (q[1] - q[0]).cross(q[3] - q[0]).normalize_or(Vec3::Y);
+                 if normal.y < 0.0 {
+                     normal = -normal;
+@@ -1802,6 +1867,11 @@ pub fn build_house(
+                 let drop = Vec3::Y * CAP_PROUD_FT as f32;
+                 let toward = ((q[2] + q[3]) / 2.0 - (q[0] + q[1]) / 2.0).with_y(0.0).normalize_or(Vec3::X);
+                 skin.quad([q[3], q[2], q[2] - drop, q[3] - drop], toward, None);
++                // And its two ends, closed down into the roof: an open one showed dark under it.
++                let along = (q[1] - q[0]).with_y(0.0).normalize_or(Vec3::X);
++                for ([top, low], out) in [([q[0], q[3]], -along), ([q[1], q[2]], along)] {
++                    skin.quad([top, low, low - drop * 1.3, top - drop * 1.3], out, None);
++                }
+                 build.piece(&line.path, None, meshes.add(skin.mesh()), Transform::IDENTITY, paint, 0.85, 0.0, true);
+             }
+         }
+@@ -1836,6 +1906,13 @@ pub fn build_house(
+             build.wash = show.certainty.then(|| theme::certainty(piece.status));
+             let turn = Quat::from_mat3(&Mat3::from_cols(to_dir(b.along), to_dir(b.across), to_dir(b.out)));
+             let scale = Vec3::new(b.size[0] as f32, b.size[1] as f32, b.size[2] as f32);
++            // Casing has its line of shadow on the wall behind it, as the casing of `dress` has (contract 490D, point 5).
++            if piece.kind == PieceKind::Casing {
++                let edge = f64::from(dress::EDGE);
++                let behind = v_add(b.centre, v_mul(b.out, 0.03125 / 12.0 - b.size[2] / 2.0));
++                let scale = Vec3::new((b.size[0] + 2.0 * edge) as f32, (b.size[1] + 2.0 * edge) as f32, 0.0625 / 12.0);
++                build.piece(&piece.of, None, solids.cube.clone(), Transform { translation: to_view(origin, behind), rotation: turn, scale }, theme::trim_edge(), 0.95, 0.0, true);
++            }
+             // A corner board stops under the roof: the model takes it to the wall's top at the
+             // wall's center line, and its face stands out past that, where the roof is lower.
+             let under: Vec<buildos_world::roof::SolidPlane> = if show.roof && roof_in_3d && piece.kind == PieceKind::CornerBoard { snap.planes.iter().filter_map(|p| p.solid.clone()).collect() } else { Vec::new() };
+@@ -1872,6 +1949,68 @@ pub fn build_house(
+     build.drawing.wall_ink = opened(joined(&build.drawing.walls), &doors);
+ }
+ 
++/// What is left of a thing with the level over its own off.
++pub enum Left {
++    Whole,
++    /// A run that rises out of its level: the part below the level's top, and where it is cut.
++    Cut(Shape, [f64; 3]),
++    /// All of it is over the level's top.
++    Nothing,
++}
++
++/// A run and its fittings are held by the level they start in and may rise through the next. With a level over theirs off,
++/// they are drawn to that level's floor and no higher: a riser stood in the air above the walls (contract 490D, point 8).
++/// Only what is drawn changes; the run is whole in the job and in every figure.
++pub fn left_of(snap: &Snapshot, show: &crate::model::Show, p: &buildos_world::building::Placement) -> Left {
++    if !(p.kind.is_segment() || p.kind == Kind::Fitting) {
++        return Left::Whole;
++    }
++    let Some(own) = p.storey.as_ref().and_then(|s| snap.storeys.iter().find(|x| x.path == *s)).and_then(|s| s.elevation) else { return Left::Whole };
++    let off = |s: &str| show.storey.as_ref().is_some_and(|alone| alone != s) || show.off_levels.contains(s);
++    let top = snap.storeys.iter().filter(|s| off(&s.path)).filter_map(|s| s.elevation).filter(|e| *e > own + 1e-6).min_by(f64::total_cmp);
++    let Some(top) = top else { return Left::Whole };
++    match &p.shape {
++        Shape::Run { a, b, round, rect } => {
++            let (a_over, b_over) = (a[2] > top + 1e-6, b[2] > top + 1e-6);
++            if a[2].min(b[2]) >= top - 1e-6 {
++                return Left::Nothing;
++            }
++            if !a_over && !b_over {
++                return Left::Whole;
++            }
++            let t = (top - a[2]) / (b[2] - a[2]);
++            let at = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, top];
++            let (a, b) = if a_over { (at, *b) } else { (*a, at) };
++            Left::Cut(Shape::Run { a, b, round: *round, rect: *rect }, at)
++        }
++        Shape::Box { at, size, .. } if at[2] + size[2] / 2.0 >= top - 1e-6 => Left::Nothing,
++        _ => Left::Whole,
++    }
++}
++
++/// The mark on a cut run: its section's outline and a cross in it, as a plan marks a riser cut through. Never under 3 in
++/// across, so that a pipe's is seen.
++fn cut_mark(shape: &Shape, at: Vec3) -> Vec<(Vec3, Vec3)> {
++    let Shape::Run { round, rect, .. } = shape else { return Vec::new() };
++    let half = |v: f64| (v as f32 / 2.0).max(0.125);
++    let at = at + Vec3::Y * 0.02;
++    let (x, z) = rect.map_or_else(|| (half(round.unwrap_or(0.0)), half(round.unwrap_or(0.0))), |(w, d)| (half(w), half(d)));
++    let mut lines = Vec::new();
++    if rect.is_some() {
++        let c = [Vec3::new(-x, 0.0, -z), Vec3::new(x, 0.0, -z), Vec3::new(x, 0.0, z), Vec3::new(-x, 0.0, z)].map(|c| at + c);
++        lines.extend((0..4).map(|i| (c[i], c[(i + 1) % 4])));
++        lines.extend([(c[0], c[2]), (c[1], c[3])]);
++    } else {
++        let on = |i: usize| at + Quat::from_rotation_y(i as f32 * std::f32::consts::TAU / 16.0) * Vec3::X * x;
++        lines.extend((0..16).map(|i| (on(i), on(i + 1))));
++        lines.extend([(on(2), on(10)), (on(6), on(14))]);
++    }
++    lines
++}
++
++/// How far under its own top a footing is drawn, so that the floor on it covers it.
++const FOOTING_UNDER: f32 = 0.25 / 12.0;
++
+ /// The wall that corners with this one at this end of it, on the plan.
+ fn corner_neighbor<'a>(drawn: &'a [buildos_world::building::Placement], wall: &buildos_world::building::Placement, at: [f64; 2]) -> Option<&'a buildos_world::building::Placement> {
+     let Shape::Wall { a, b, thickness, .. } = &wall.shape else { return None };
+@@ -3357,6 +3496,9 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup,
+             }
+         }
+     }
++    for (a, b) in &drawing.cuts {
++        lines.line(*a, *b, theme::ink());
++    }
+     for (a, b, colour, dashed) in &drawing.runs {
+         if *dashed {
+             broken.line(*a, *b, *colour);
+@@ -3595,6 +3737,10 @@ pub fn fascia_ends(pieces: &[Piece], boards: &[Option<Board>]) -> Vec<Option<[V3
+                             if k & 1 == end {
+                                 let short = q.thickness - v_dot(v_sub(*corner, here), level);
+                                 *corner = v_add(*corner, v_mul(past, short / rate));
++                                // Cut level with the eave's board: a board as deep as it, set to the slope, came out
++                                // lower at its plumb end and hung under it as a tab (contract 490D, point 4).
++                                let foot = corners_of_board(other).iter().map(|c| c[2]).fold(f64::MAX, f64::min);
++                                corner[2] = corner[2].max(foot);
+                             }
+                         }
+                     }
+@@ -3644,10 +3790,35 @@ pub fn cap_strip(a: V3, b: V3, plane: &buildos_world::roof::SolidPlane) -> [V3;
+     [on(a, 0.0), on(b, 0.0), low(if hi.is_finite() { hi } else { 1.0 }), low(if lo.is_finite() { lo } else { 0.0 })]
+ }
+ 
++/// A cap's strip carried on past the eave where it ends at one, along the hip, to lap the fascia's outside corner.
++pub fn cap_past_eave(strip: [V3; 4], plane: &buildos_world::roof::SolidPlane) -> [V3; 4] {
++    let [e0, e1] = plane.eave;
++    let eave = v_unit([e1[0] - e0[0], e1[1] - e0[1], 0.0]);
++    let off = |q: V3| (q[0] - e0[0]) * eave[1] - (q[1] - e0[1]) * eave[0];
++    let mut out = strip;
++    for (end, other) in [(0, 1), (1, 0), (2, 3), (3, 2)] {
++        // Feet outside the eave's line for each foot along the cap, from its other end to this one.
++        let way = v_sub(strip[end], strip[other]);
++        let run = way[0].hypot(way[1]);
++        let rate = (off(strip[end]) - off(strip[other])).abs() / run.max(1e-9);
++        if off(strip[end]).abs() < 0.01 && rate > 0.1 {
++            out[end] = v_add(strip[end], v_mul(way, CAP_LAP_FT / rate / run));
++        }
++    }
++    out
++}
++
++/// How far a hip cap laps past the eave: the fascia's 3/4 in and 1/2 in over it.
++const CAP_LAP_FT: f64 = 1.25 / 12.0;
++
+ /// How far down each slope a hip or ridge cap reaches, and how far it stands off the roof.
+ const CAP_HALF_FT: f64 = 0.5;
+ const CAP_PROUD_FT: f64 = 0.07;
+ 
++#[cfg(test)]
++#[path = "scene_drawn.rs"]
++mod drawn_tests;
++
+ #[cfg(test)]
+ mod built_shape_tests {
+     use super::*;
+diff --git a/crates/app/src/scene_drawn.rs b/crates/app/src/scene_drawn.rs
+new file mode 100644
+index 0000000..d9ea7bf
+--- /dev/null
++++ b/crates/app/src/scene_drawn.rs
+@@ -0,0 +1,307 @@
++//! What the window draws of a job, piece by piece, with no window: the job is worked and the house built by the very systems
++//! that do it in the program (`model::refresh`, `scene::rebuild`), and each piece is read back in the job's own feet, so that a
++//! part's place and size are measured and not looked for in a picture (contract 490D, points 4 to 9).
++
++use bevy::ecs::system::RunSystemOnce;
++use buildos_world::editing::{self as ed, Entered};
++use buildos_world::value::Status;
++use buildos_world::Job;
++
++use super::*;
++
++/// One piece as it is drawn: what it is of, where its corners are (east, north, up, in the job's feet), its colour, and
++/// whether it casts a shadow.
++struct Drawn {
++    of: String,
++    at: Vec<[f64; 3]>,
++    colour: Color,
++    casts: bool,
++}
++
++impl Drawn {
++    fn lo(&self, k: usize) -> f64 {
++        self.at.iter().map(|p| p[k]).fold(f64::MAX, f64::min)
++    }
++    fn hi(&self, k: usize) -> f64 {
++        self.at.iter().map(|p| p[k]).fold(f64::MIN, f64::max)
++    }
++}
++
++struct Seen {
++    pieces: Vec<Drawn>,
++    world: World,
++}
++
++impl Seen {
++    fn of<'a>(&'a self, path: &'a str) -> impl Iterator<Item = &'a Drawn> {
++        self.pieces.iter().filter(move |d| d.of == path)
++    }
++    fn snap(&self) -> &Snapshot {
++        self.world.resource::<Snapshot>()
++    }
++    /// A line's or a mark's end in the job's feet.
++    fn feet(&self, v: Vec3) -> [f64; 3] {
++        back(self.world.resource::<Doc>().origin, v)
++    }
++}
++
++fn back(o: [f64; 3], v: Vec3) -> [f64; 3] {
++    [o[0] + f64::from(v.x), o[1] - f64::from(v.z), o[2] + f64::from(v.y)]
++}
++
++/// The job drawn, with the view set as `set` leaves it.
++fn seen(job: &mut Job, set: impl FnOnce(&mut Doc)) -> Seen {
++    let text = buildos_world::file::save(job);
++    let mut doc = crate::build_doc_with("/nonexistent/drawn.json".to_string(), None, Some(text)).expect("the job opens");
++    set(&mut doc);
++    let mut world = World::new();
++    world.insert_resource(doc);
++    world.init_resource::<Snapshot>();
++    world.init_resource::<Drawing>();
++    world.init_resource::<dress::Patterns>();
++    world.init_resource::<crate::plans::Plans>();
++    world.insert_resource(Orbit::new());
++    world.init_resource::<Assets<StandardMaterial>>();
++    world.init_resource::<Assets<Image>>();
++    let mut meshes = Assets::<Mesh>::default();
++    let solids = Solids { cube: meshes.add(Cuboid::new(1.0, 1.0, 1.0)), cylinder: meshes.add(Cylinder::new(0.5, 1.0)), ball: meshes.add(Sphere::new(0.5).mesh().ico(3).expect("a sphere")) };
++    world.insert_resource(meshes);
++    world.insert_resource(solids);
++    world.run_system_once(crate::model::refresh).expect("worked");
++    world.run_system_once(rebuild).expect("drawn");
++    let mut q = world.query::<(&Mesh3d, &MeshMaterial3d<StandardMaterial>, &Transform, Has<NotShadowCaster>)>();
++    let (drawing, meshes, origin) = (world.resource::<Drawing>(), world.resource::<Assets<Mesh>>(), world.resource::<Doc>().origin);
++    let of: std::collections::HashMap<_, _> = drawing.surfaces.iter().map(|s| (s.handle.id(), (s.path.clone(), s.colour))).collect();
++    let pieces = q
++        .iter(&world)
++        .filter_map(|(mesh, material, at, unshaded)| {
++            let (path, colour) = of.get(&material.0.id())?.clone();
++            let points = meshes.get(&mesh.0)?.attribute(Mesh::ATTRIBUTE_POSITION)?.as_float3()?;
++            Some(Drawn { of: path, at: points.iter().map(|p| back(origin, at.transform_point(Vec3::from(*p)))).collect(), colour, casts: !unshaded })
++        })
++        .collect();
++    Seen { pieces, world }
++}
++
++fn how() -> Entered<'static> {
++    Entered { status: Status::Known, source: "made-up plan" }
++}
++
++const T: f64 = 0.75 / 12.0;
++const NEAR: f64 = 1.0 / 192.0;
++
++/// Four 6 in walls, 9 ft high, on center lines 24 by 16 ft (south, east, north, west), on one level.
++fn four_walls(job: &mut Job) -> (String, Vec<String>) {
++    let level = ed::storey(job, "Ground", "0 ft", "9 ft", how()).expect("a level");
++    let t = ed::wall_type(job, "wall 6 in", "6 in", how()).expect("a type");
++    let walls = ed::walls(job, &level, &t, &[[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], true, ed::Top::Height("9 ft"), how()).expect("walls");
++    (level, walls)
++}
++
++#[test]
++fn a_footing_is_drawn_under_the_floor_on_it_and_never_through_it() {
++    let mut job = Job::new("Drawn", "buildos", "test");
++    let (level, _) = four_walls(&mut job);
++    let ft = ed::footing_type(&mut job, "footing 24 in", "24 in", how()).expect("a type");
++    let footings = ed::footings(&mut job, &level, &ft, &[[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], true, "12 in", how()).expect("footings");
++    let fl = ed::floor_type(&mut job, "floor 10 in", "10 in", how()).expect("a type");
++    let floor = ed::floor(&mut job, &level, &fl, ed::FloorBy::Walls, how()).expect("a floor").path;
++    for plan in [true, false] {
++        let s = seen(&mut job, |d| {
++            d.plan = plan;
++            d.show.storey = plan.then(|| level.clone());
++        });
++        let top_of_floor = s.of(&floor).map(|d| d.hi(2)).fold(f64::MIN, f64::max);
++        assert!(top_of_floor.abs() < 1e-6, "{top_of_floor}");
++        for f in &footings {
++            // The two tops are one height in the model; drawn at one height, whichever was drawn last showed.
++            let top = s.of(f).map(|d| d.hi(2)).fold(f64::MIN, f64::max);
++            assert!(top < top_of_floor - 0.01 && top > top_of_floor - 0.05, "plan {plan}: a footing's top at {top}, the floor's at {top_of_floor}");
++        }
++    }
++}
++
++/// A roof over the four walls, its outline 1 ft outside their lines, 6 in 12, its eave at 9 ft.
++fn roof_over(job: &mut Job, gables: bool) {
++    use buildos_world::{units, Footprint, Len, Rise, Val};
++    let known = |r: Rise| Val { value: Some(r), unit: if matches!(r, Rise::Gable) { String::new() } else { units::PITCH.into() }, status: Status::Known, source: "made-up plan".into() };
++    let side = if gables { Rise::Gable } else { Rise::Pitch(6.0) };
++    let points = vec![[-1.0, -1.0], [25.0, -1.0], [25.0, 17.0], [-1.0, 17.0]];
++    let footprint = Footprint {
++        points: Val { value: Some(points), unit: units::FT.into(), status: Status::Known, source: "made-up plan".into() },
++        eave_height: Val { value: Some(Len::One(9.0)), unit: units::FT.into(), status: Status::Known, source: "made-up plan".into() },
++        edges: vec![known(Rise::Pitch(6.0)), known(side.clone()), known(Rise::Pitch(6.0)), known(side)],
++    };
++    buildos_world::solve::new_roof(job, "Main roof", footprint).expect("a roof");
++}
++
++/// Every thing of these kinds priced by one line of these words.
++fn priced(job: &mut Job, kinds: &[Kind], words: &str, by: &str) {
++    job.derive();
++    let all: Vec<String> = job.order.iter().filter(|e| job.world.get::<Kind>(**e).is_some_and(|k| kinds.contains(k))).filter_map(|e| job.world.get::<buildos_world::Node>(*e)).map(|n| n.path.clone()).collect();
++    assert!(!all.is_empty(), "nothing to price as {words}");
++    for path in all {
++        job.add_line(&path, words, by, None, false).expect("a line");
++    }
++}
++
++/// How light a colour is, 0 to 1.
++fn light(c: Color) -> f32 {
++    let c = c.to_srgba();
++    (c.red + c.green + c.blue) / 3.0
++}
++
++#[test]
++fn a_hip_cap_runs_over_the_fascias_corner_and_its_end_is_closed() {
++    let mut job = Job::new("Drawn", "buildos", "test");
++    four_walls(&mut job);
++    roof_over(&mut job, false);
++    priced(&mut job, &[Kind::Eave], "Fascia, 1x8", "true_length");
++    priced(&mut job, &[Kind::Hip], "Hip cap, metal", "true_length");
++    let s = seen(&mut job, |_| ());
++    // The roof's corner is 1 ft out both ways and the fascia's outside corner 3/4 in more: -1.0625, -1.0625.
++    let hip = s.snap().lines.iter().find(|l| l.kind == Kind::Hip && l.ends.is_some_and(|e| e.iter().any(|p| p[0] < 0.0 && p[1] < 0.0))).expect("the southwest hip").path.clone();
++    let caps: Vec<&Drawn> = s.of(&hip).collect();
++    assert_eq!(caps.len(), 2, "one strip down each slope");
++    for c in &caps {
++        assert!(c.lo(0).max(c.lo(1)) <= -1.0 - T + NEAR || c.lo(0).min(c.lo(1)) <= -1.0 - T + NEAR, "a cap ends at {} east, {} north", c.lo(0), c.lo(1));
++    }
++    let at_corner = |c: &Drawn| c.at.iter().filter(|p| p[0] <= -1.0 - T + NEAR && p[1] <= -1.0 - T + NEAR).map(|p| p[2]).fold((f64::MAX, f64::MIN), |(l, h), z| (l.min(z), h.max(z)));
++    for c in &caps {
++        let (low, high) = at_corner(c);
++        assert!(high > low + 0.06, "the cap's end at the corner is open: {low} to {high}");
++        assert!(low <= s.snap().planes[0].solid.as_ref().expect("a plane").eave_height, "a gap under the end: {low}");
++    }
++}
++
++#[test]
++fn no_end_of_a_rakes_fascia_hangs_under_the_eaves() {
++    let mut job = Job::new("Drawn", "buildos", "test");
++    four_walls(&mut job);
++    roof_over(&mut job, true);
++    priced(&mut job, &[Kind::Eave, Kind::Rake], "Fascia, 1x8", "true_length");
++    let s = seen(&mut job, |_| ());
++    let of = |k: Kind| s.snap().lines.iter().filter(|l| l.kind == k).map(|l| l.path.clone()).collect::<Vec<_>>();
++    // The rake's own line is drawn as nothing else; the lowest of an eave's board is the board's bottom edge.
++    let lowest = |paths: &[String]| paths.iter().flat_map(|p| s.of(p)).map(|d| d.lo(2)).fold(f64::MAX, f64::min);
++    let (eave, rake) = (lowest(&of(Kind::Eave)), lowest(&of(Kind::Rake)));
++    assert!(rake >= eave - 1e-4, "the rake hangs {:.3} in under the eave's fascia", (eave - rake) * 12.0);
++}
++
++fn with_openings(cased: Option<&str>) -> (Seen, String, String) {
++    let mut job = Job::new("Drawn", "buildos", "test");
++    let (_, walls) = four_walls(&mut job);
++    let window = ed::opening_type(&mut job, "window 3 ft", Kind::Window, "3 ft", "5 ft", how()).expect("a type");
++    let door = ed::opening_type(&mut job, "door 3 ft", Kind::Door, "3 ft", "7 ft", how()).expect("a type");
++    let w = ed::opening(&mut job, &walls[0], Kind::Window, &window, ed::OnWall::Offset("18 ft"), "2.5 ft", how()).expect("a window");
++    let d = ed::opening(&mut job, &walls[0], Kind::Door, &door, ed::OnWall::Offset("6 ft"), "0 ft", how()).expect("a door");
++    if let Some(by) = cased {
++        priced(&mut job, &[Kind::Window, Kind::Door], "Casing, 1x4 primed", by);
++    }
++    (seen(&mut job, |_| ()), w, d)
++}
++
++/// White on white, a window or a door is told from its wall by the line of shadow round it: a line 1/4 in wide, darker than
++/// the trim by a fifth at least, on each side and over the head, on the wall's face.
++#[test]
++fn trim_on_a_white_wall_has_a_shadow_line_round_it() {
++    for cased in [None, Some("1"), Some("casing_length")] {
++        let (s, window, door) = with_openings(cased);
++        for (path, middle, head, half) in [(&window, 18.0, 7.5, 1.5), (&door, 6.0, 7.0, 1.5)] {
++            // The south wall's outside face is at -0.25: what is drawn at it or out from it.
++            let out: Vec<&Drawn> = s.of(path).filter(|d| d.lo(1) < -0.25 - 1e-4).collect();
++            let dark: Vec<&Drawn> = out.iter().copied().filter(|d| light(d.colour) < light(theme::trim()) - 0.2 && d.hi(1) <= -0.2).collect();
++            assert!(!dark.is_empty(), "{path}, casing {cased:?}: no line of shadow on the outside face");
++            let (west, east, top) = (dark.iter().map(|d| d.lo(0)).fold(f64::MAX, f64::min), dark.iter().map(|d| d.hi(0)).fold(f64::MIN, f64::max), dark.iter().map(|d| d.hi(2)).fold(f64::MIN, f64::max));
++            let white: Vec<&Drawn> = out.iter().copied().filter(|d| light(d.colour) >= light(theme::trim()) - 0.05).collect();
++            let edge = |k: fn(&Drawn) -> f64, start: f64, by: fn(f64, f64) -> f64| white.iter().map(|d| k(d)).fold(start, by);
++            let (w_edge, e_edge, t_edge) = (edge(|d| d.lo(0), middle - half, f64::min), edge(|d| d.hi(0), middle + half, f64::max), edge(|d| d.hi(2), head, f64::max));
++            for (what, gap) in [("west", w_edge - west), ("east", east - e_edge), ("over the head", top - t_edge)] {
++                assert!(gap > 0.015 && gap < 0.03, "{path}, casing {cased:?}, {what}: the line stands {:.3} in clear, not 1/4 in", gap * 12.0);
++            }
++        }
++    }
++}
++
++/// The house of `dressw`: a stone wainscot 3 ft high under shingles on the north wall, brick on the south, stucco and siding
++/// on the other two.
++fn dressed() -> (Seen, Vec<String>) {
++    let mut job = Job::new("Drawn", "buildos", "test");
++    let (_, walls) = four_walls(&mut job);
++    for (wall, words) in [(0, "Brick veneer, red"), (1, "Fiber cement lap siding, white"), (2, "Stone veneer wainscot, 3 ft"), (2, "Cedar shingle siding"), (3, "Stucco, three coat")] {
++        job.add_line(&walls[wall], words, "1", None, false).expect("a line");
++    }
++    (seen(&mut job, |_| ()), walls)
++}
++
++#[test]
++fn a_stone_wainscot_has_its_cap() {
++    let (s, walls) = dressed();
++    // Its foot on the stone at 3 ft, 2 1/4 in thick, 1 1/2 in out from the outside face at 16.25 north.
++    let cap: Vec<&Drawn> = s.of(&walls[2]).filter(|d| (d.lo(2) - 3.0).abs() < 1e-4 && (d.hi(2) - 3.0 - 2.25 / 12.0).abs() < 1e-4).collect();
++    assert!(!cap.is_empty(), "no cap on the stone");
++    let (west, east, out) = (cap.iter().map(|d| d.lo(0)).fold(f64::MAX, f64::min), cap.iter().map(|d| d.hi(0)).fold(f64::MIN, f64::max), cap.iter().map(|d| d.hi(1)).fold(f64::MIN, f64::max));
++    assert!((out - 16.25 - 1.5 / 12.0).abs() < NEAR, "{out}");
++    // It turns both corners with the stone: 1 1/2 in past the outside faces at -0.25 and 24.25, and 8 in back along them.
++    assert!((west + 0.25 + 1.5 / 12.0).abs() < NEAR && (east - 24.25 - 1.5 / 12.0).abs() < NEAR, "{west} to {east}");
++    let back = cap.iter().map(|d| d.lo(1)).fold(f64::MAX, f64::min);
++    assert!((back - (16.25 - 8.0 / 12.0)).abs() < NEAR, "{back}");
++}
++
++#[test]
++fn brick_and_stone_that_turn_a_corner_stop_at_it() {
++    let (s, walls) = dressed();
++    // The outside faces: -0.25 and 24.25 east, -0.25 and 16.25 north. The turn lies 0.015 ft proud of the wall it is on.
++    for (wall, foot) in [(&walls[0], -0.25), (&walls[2], 16.25)] {
++        for d in s.of(wall).filter(|d| d.hi(2) <= 3.0 + 1e-4 || d.hi(2) > 4.0) {
++            let past = if foot < 0.0 { foot - d.lo(1) } else { d.hi(1) - foot };
++            let side = (-0.25 - d.lo(0)).max(d.hi(0) - 24.25);
++            assert!(past < NEAR + 1e-4 && side < 0.0155, "{wall}: {:.3} in past the corner one way, {:.3} in the other", past * 12.0, side * 12.0);
++        }
++    }
++    // And the turn itself is kept (call 472): 8 in of brick on the siding wall and on the stucco wall.
++    for x in [-0.25, 24.25] {
++        assert!(s.of(&walls[0]).any(|d| (d.lo(0) - x).abs() < 0.02 && (d.hi(0) - x).abs() < 0.02 && (d.hi(1) - d.lo(1) - 8.0 / 12.0).abs() < 0.03), "no turn at {x}");
++    }
++}
++
++/// The made-up whole house, its first floor alone: the second floor stands at 10 ft.
++#[test]
++fn with_one_level_in_what_rises_out_of_it_is_cut_at_its_top_and_marked() {
++    let mut job = buildos_world::sample::house();
++    let first = job.order.iter().filter_map(|e| job.world.get::<buildos_world::Node>(*e)).find(|n| n.name == "first floor").expect("a level").path.clone();
++    let all = seen(&mut job, |_| ());
++    let s = seen(&mut job, |d| d.show.storey = Some(first.clone()));
++    let runs: Vec<&buildos_world::building::Placement> = s.snap().drawn.iter().filter(|p| p.storey.as_ref() == Some(&first) && (p.kind.is_segment() || p.kind == Kind::Fitting)).collect();
++    let through: Vec<&&buildos_world::building::Placement> = runs.iter().filter(|p| matches!(&p.shape, Shape::Run { a, b, .. } if a[2].min(b[2]) < 10.0 - 1e-6 && a[2].max(b[2]) > 10.0 + 1e-6)).collect();
++    // The supply riser to the attic and the return riser, by the plan; the hot and cold risers to the second floor.
++    assert!(through.len() >= 4, "{}", through.len());
++    for p in &runs {
++        for d in s.of(&p.path) {
++            assert!(d.hi(2) <= 10.0 + 1e-3, "{} is drawn to {} ft up, over a level that ends at 10", p.name, d.hi(2));
++        }
++    }
++    let marks: Vec<[f64; 3]> = s.world.resource::<Drawing>().cuts.iter().flat_map(|(a, b)| [s.feet(*a), s.feet(*b)]).collect();
++    for p in &through {
++        let Shape::Run { a, b, .. } = &p.shape else { unreachable!() };
++        let t = (10.0 - a[2]) / (b[2] - a[2]);
++        let at = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
++        assert!(marks.iter().any(|m| (m[2] - 10.0).abs() < 0.05 && (m[0] - at[0]).hypot(m[1] - at[1]) < 1.2), "{} is cut with no mark", p.name);
++        // With every level in it is whole, and nothing is marked.
++        assert!((all.of(&p.path).map(|d| d.hi(2)).fold(f64::MIN, f64::max) - a[2].max(b[2])).abs() < 0.05, "{}", p.name);
++    }
++    assert!(all.world.resource::<Drawing>().cuts.is_empty());
++}
++
++#[test]
++fn seen_through_the_house_a_duct_casts_no_shadow_on_the_ground() {
++    let mut job = buildos_world::sample::house();
++    let casting = |s: &Seen| {
++        let runs: Vec<String> = s.snap().drawn.iter().filter(|p| p.kind.is_segment() || p.kind.is_placed()).map(|p| p.path.clone()).collect();
++        s.pieces.iter().filter(|d| runs.contains(&d.of) && d.casts).count()
++    };
++    let solid = seen(&mut job, |d| d.show.ghost = false);
++    let through = seen(&mut job, |d| d.show.ghost = true);
++    assert!(casting(&solid) > 50, "in the solid house, and on a wall, a run casts as any thing does");
++    assert_eq!(casting(&through), 0);
++}
+diff --git a/crates/app/src/theme.rs b/crates/app/src/theme.rs
+index 7c4a165..2fb5277 100644
+--- a/crates/app/src/theme.rs
++++ b/crates/app/src/theme.rs
+@@ -889,6 +889,10 @@ pub fn glass() -> Color { Color::srgba(0.40, 0.52, 0.62, 0.55) }
+ pub fn door_leaf() -> Color { hex(0x7A5A3C) }
+ /// Casing, sills, corner boards and a window nobody has named a color for: trim white.
+ pub fn trim() -> Color { hex(0xF0EEE8) }
++/// The line of shadow between a piece of trim and the wall it is on (contract 490D): white on white reads by it.
++pub fn trim_edge() -> Color { hex(0x8F8A80) }
++/// The cap on a stone or brick wainscot: a pale cut stone, a little darker than a worktop.
++pub fn stone_cap() -> Color { hex(0xC9C5BB) }
+ /// Painted outside trim (fascia, soffit, corner boards, casing): a warm white, a little whiter than the wall it stands on (call 184).
+ pub fn trim_paint() -> Color { hex(0xF8F5EE) }
+ /// The spot beside the Trim switch: the paint a shade darker, to read on a light panel.
+diff --git a/demos/README.md b/demos/README.md
+index 144b44a..55aac06 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -129,7 +129,7 @@ demos/toolsw.sh            # a tool shows the sizes it will place and typing is
+ demos/pricew.sh            # the same in the window: Sample assemblies, an assembly picked from the list and changed, a price typed on the sheet
+ demos/roadw.sh             # the road to a price (call 464, C; demos/roadw.md): the price opens the list of what is not priced, a unit cost typed there goes on every line of the item, brick put on bare says so, and the yard's list goes out and comes back priced; pictures in demos/captured/road
+ demos/dress.sh             # what the house is dressed in, read from what is priced on it: each wall, the roof, a window and a door, with the line that says so
+-demos/dressw.sh            # the same in the window: one cladding to a wall, the priced sample house, and the same house bare; pictures in demos/captured/dress
++demos/dressw.sh            # the same in the window: one cladding to a wall, the priced sample house, the same house bare, and a close look at the trim (dressw.md); pictures in demos/captured/dress
+ demos/vif.sh               # the verify-in-field list: each question, what to measure, and the dollars riding on it, before and after measuring
+ demos/riding.sh            # what rides on a question: an allowance on all its area rests on, no dollars on a value that moves none, the sheets that share lines say so, a confirmed clash stays with its dollars, and who measured a value on what day
+ demos/recalc.sh            # the estimate workbook worked again by LibreOffice (call 462 part F; demos/recalc.md): a yard that quoted nothing reads "no quote" and never 0, a switched-off line is in no row of the recap; needs soffice
+diff --git a/demos/dressw.md b/demos/dressw.md
+new file mode 100644
+index 0000000..7e607f2
+--- /dev/null
++++ b/demos/dressw.md
+@@ -0,0 +1,26 @@
++# The house dressed as built, looked at close (contract 490D, points 4 to 7)
++
++`demos/dressw.sh`, in the window, after its three jobs of call 58. A made-up house: walls 6 in thick on center
++lines 24 by 16 ft, 9 ft high; the south wall stone to 3 ft under white lap siding, with a 3 by 7 ft door centered
++9 ft along it and a 3 by 5 ft window centered 4 ft along it, sill 3 ft 6 in, both cased; a hip roof 6 in 12 whose
++outline is 1 ft outside the center lines, with fascia on its eaves and a cap on each hip; the west wall to demolish.
++
++Worked by hand:
++
++- The stone's cap: its foot at 3 ft, 2 1/4 in thick, out 1 1/2 in from the wall's face. It stops at the door's
++  casing (3 1/2 in each side of the 3 ft opening), passes under the window (its sill is 3 in over the cap's top),
++  and at each corner goes 1 1/2 in past the outside face and 8 in back, as far as the stone turns.
++- Stone and brick turn a corner by 8 in and stop at their own wall's face: 0 in past it (0.18 in before).
++- Round each casing, and round a frame with no casing, a line of shadow 1/4 in wide.
++- The hip cap: the roof's corner is 1 ft out both ways, the fascia's face 3/4 in more; the cap laps it by 1/2 in,
++  1 1/4 in past the eave, and its end is closed down to the roof.
++- A rake's fascia (`builtw`'s gable house) ends level with the bottom of the eave's: 0 in under it. A 1x8 is
++  7 1/4 in, and set to 6 in 12 its plumb end is 7 1/4 x 1.118 = 8.1 in deep: it hung 0.80 in low as measured.
++- The west wall, 16 ft, says "Wall 4 · Demolish" pointed at and picked.
++
++Measured in the window's own drawing, piece by piece, by `crates/app/src/scene_drawn.rs`, which has these besides:
++a footing's top is drawn 1/4 in under the floor on it (both are at 0 ft: `movew`'s picture 04 showed the footing);
++with one level in, a run is cut at the floor of the level over it (10 ft in the sample) and marked with a cross; and
++seen through the house no run and no register casts a shadow.
++
++Read by eye: 01, 02 the ghost and its tag; 03 the cap, the corner, the casing's edge; 04 the hip cap at the corner.
+diff --git a/demos/dressw.sh b/demos/dressw.sh
+index 58a2494..14af8c1 100755
+--- a/demos/dressw.sh
++++ b/demos/dressw.sh
+@@ -5,6 +5,7 @@
+ # stucco), a priced window and door and a standing seam roof; the sample whole house
+ # priced in all sixteen divisions; and the same sample house with nothing priced, which
+ # is bare. Each is dressed in what its own cost lines name, and in nothing else.
++# The close look, and its figures by hand, is demos/dressw.md.
+ # Run from the repository root:  demos/dressw.sh [folder for the pictures]
+ #
+ # It drives the real program with a real pointer and keyboard and has the program save a
+@@ -32,7 +33,7 @@ K=(--status Known --source "made-up plan")
+ made() { sed -E 's/^([a-z]+-[0-9]+).*/\1/' <<<"$1" | head -1; }
+ line() { "$P" line "$J" "$1" "$2" 1 --cost-type material --division "$3" >/dev/null; "$P" set "$J" "$1" unit_cost "$4" --line "$2" --status Known --source "made-up price" >/dev/null; }
+ 
+-echo "== Three jobs: one cladding to a wall; the priced sample house; the same house unpriced =="
++echo "== Four jobs: one cladding to a wall; the priced sample house; the same house unpriced; a close look =="
+ "$P" new "$J" "Dressed (not a real job)"
+ S="$(made "$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
+ WT="$(made "$("$P" type "$J" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
+@@ -58,6 +59,26 @@ line "$DOOR" "Entry door, six panel, prehung" 8 '$2,400'
+ "$P" finishes "$J" | sed 's/^/  /' | cut -c1-170
+ "$P" sixteen "$T/priced.json" >/dev/null
+ "$P" house "$T/bare.json" >/dev/null
++# The close look (contract 490D, points 4 to 7; demos/dressw.md): the same walls with stone under a white wall, casing on its
++# openings, fascia on the eaves, a cap on each hip, and the west wall coming down.
++C="$T/close.json"
++"$P" new "$C" "Looked at close (not a real job)" >/dev/null
++CS="$(made "$("$P" level "$C" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
++CW="$(made "$("$P" type "$C" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
++CD="$(made "$("$P" type "$C" door "door 3 ft" --width "3 ft" --height "7 ft" "${K[@]}")")"
++CN="$(made "$("$P" type "$C" window "window 3 ft" --width "3 ft" --height "5 ft" "${K[@]}")")"
++read -r CSOUTH _ _ CWEST <<<"$("$P" wall "$C" "$CS" "$CW" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
++DOOR2="$(made "$("$P" door "$C" "$CSOUTH" "$CD" --offset "9 ft" --sill "0 ft" "${K[@]}")")"
++WIN4="$(made "$("$P" window "$C" "$CSOUTH" "$CN" --offset "4 ft" --sill "3.5 ft" "${K[@]}")")"
++"$P" roof "$C" "Main roof" --points "-1,-1 25,-1 25,17 -1,17" --pitch 6:12 --eave-height "9 ft" "${K[@]}" >/dev/null
++"$P" show "$C" > "$T/cshow.txt"
++close() { "$P" line "$C" "$1" "$2" 1 --cost-type material >/dev/null; }
++close "$CSOUTH" "Stone veneer wainscot, 3 ft"; close "$CSOUTH" "Fiber cement lap siding, white"
++close "$DOOR2" "Casing, 1x4 primed"; close "$WIN4" "Casing, 1x4 primed"
++for e in $(grep -oE 'eave-[0-9]+' "$T/cshow.txt" | sort -u); do "$P" line "$C" "$e" "Fascia, 1x8" true_length --cost-type material >/dev/null; done
++for h in $(grep -oE '\bhip-[0-9]+' "$T/cshow.txt" | sort -u); do close "$h" "Hip cap, metal"; done
++"$P" mark "$C" "$CWEST" demolish "${K[@]}" >/dev/null
++"$P" check "$C" >/dev/null
+ cp "$J" "$T/before.json"
+ 
+ session() { # $1 job, $2 the folder of $OUT its pictures go in, $3 the steps
+@@ -128,10 +149,37 @@ session "$T/bare.json" bare '
+ shot                        # 01 as opened: no line names a finish, so none is drawn
+ '
+ 
+-for f in one-each/01 one-each/02 one-each/03 one-each/04 priced/01 priced/02 priced/03 bare/01; do
++echo
++echo "== The close look: the stone's cap, the casing's edge, the hip cap at the corner, and a wall to demolish =="
++session "$C" close '
++export MODEL_ORIGIN="12 8"
++wheel_at() { model_to $1 $2 $3; drawn_for 2 1; for i in $(seq 1 $4); do xdotool click 4; drawn_for 2 0.6; done; sleep 6; }
++aside() { xdotool mousemove 1000 60; drawn_for 2 1; }
++sleep 5
++model_to -0.25 8 5; drawn_for 3 3; cp "$BUILDOS_MAP" "$T/map-pointed"
++shot                        # 01 the pointer on the west wall: a red ghost, and its tag says Demolish
++at_model -0.25 8 5; drawn_for 3 3; aside; cp "$BUILDOS_MAP" "$T/map-picked"
++shot                        # 02 the same wall picked: its tag says it too
++esc
++on "Whole job"; sleep 10
++wheel_at 4 -0.25 4 6; aside
++place_xy 1.2 -0.375 3.0937; echo "$PX $PY" > "$T/dots-close"
++place_xy 1.2 -0.25 2.6; echo "$PX $PY" >> "$T/dots-close"
++place_xy 1.2 -0.25 3.45; echo "$PX $PY" >> "$T/dots-close"
++shot                        # 03 the stone, its cap, the corner, and the window in its casing on white siding
++on "Whole job"; sleep 10
++wheel_at -1 -1 8.5 8; aside
++shot                        # 04 the hip cap over the fascia at the corner
++'
++for m in pointed picked; do
++  grep -q "Tag Wall 4 · Demolish" "$T/map-$m" || { echo "FAIL: the wall to demolish, $m, does not say so on its tag"; grep "Tag" "$T/map-$m" | head; exit 1; }
++  echo "    $m: the tag says \"Wall 4 · Demolish\""
++done
++
++for f in close/01 close/02 close/03 close/04 one-each/01 one-each/02 one-each/03 one-each/04 priced/01 priced/02 priced/03 bare/01; do
+   [ "$OUT/$f-model.png" -nt "$T/before.json" ] || { echo "FAIL: no picture $f from this run"; exit 1; }
+ done
+-echo "  8 pictures of the model saved under $OUT (and the sheet beside each)"
++echo "  12 pictures of the model saved under $OUT (and the sheet beside each)"
+ 
+ echo
+ echo "== What the pictures hold, measured: the walls are the colors of what is priced on them =="
+@@ -181,6 +229,14 @@ check("one-each: the north wall, turned to (cedar, brick)", (share("one-each/02"
+ check("one-each: the same, as opened (cedar, brick)", (share("one-each/01", house, cedar), share("one-each/01", house, brick)), lambda c: c[0] < 0.08 and c[1] > 0.10, "the brick front: little cedar, a tenth or more brick")
+ check("one-each: the wainscot under it", stone, lambda c: c[0] - c[2] < 25 and 80 < c[0] < 190, "gray (stone)")
+ check("one-each: the east wall", lap, lambda c: abs(c[0] - c[2]) < 25 and c[0] > 140, "pale and nearly gray (white lap siding)")
++# The close look: the cap on the stone is a pale cut stone: lighter than the stone under it by 15 or more, and warmer (red over
++# blue) than the white siding over it by 5 or more. The first alone is not a check: with no cap the siding comes down to the stone
++# at that place and is lighter too (167 over 139, on the program before the cap; its warmth there was 3 over the siding's).
++cap, under, over = [tuple(map(int, l.split())) for l in open(f"{td}/dots-close")]
++patch = lambda at: mean("close/03", (at[0] - 3, at[1] - 1, at[0] + 4, at[1] + 2))
++c, u, w = patch(cap), patch(under), patch(over)
++check("close: the cap on the stone, against the stone", (sum(c) // 3, sum(u) // 3), lambda v: v[0] - v[1] >= 15, "the cap lighter by 15 or more")
++check("close: the cap's warmth, against the siding over it", (c[0] - c[2], w[0] - w[2]), lambda v: v[0] - v[1] >= 5, "the cap warmer by 5 or more")
+ # The sample house: priced, its walls are cedar siding; unpriced, the same place is bare.
+ p, b = mean("priced/01", box("wall")), mean("bare/01", box("wall"))
+ # This wall is out of the sun, lit by the sky alone since the house has had a sun and
+@@ -204,5 +260,5 @@ check("priced: its roof", p, lambda c: c[0] < 120, "dark (standing seam)")
+ check("bare: its roof", b, lambda c: c[0] > 130, "the light gray of a bare plane")
+ sys.exit(0 if ok else 1)
+ PY
+-echo "  PASS: three jobs opened and pictured; the walls and roofs in the pictures are the colors of what is priced on them, and bare where nothing is"
++echo "  PASS: four jobs opened and pictured; the walls and roofs in the pictures are the colors of what is priced on them, and bare where nothing is"
+ echo "  The pictures are the evidence: read them."
