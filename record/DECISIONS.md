@@ -23518,3 +23518,48 @@ not run here since 487N; `twoplansw`, `vocab4w`, `estimatew` not since
 beside finishes measured on the face. The command line carries no rate
 from one plane to its sisters (call 489). A shape does not record what
 it was kept from. No judge has read any of the eleven.
+
+## Call 492: 490T as built; the clash piece and the five tabs read (2026-12-26)
+
+**490T as built, a checkpoint, not accepted.** It is in commit b5c31ffd,
+whose message names only contract 490T2: two commits were made in one
+command, the first was refused for a first line of 73 characters, and
+the second took what the first had staged. History is not rewritten;
+this entry is that commit's message.
+
+`trimw`'s check "Trim off is the job with no trim line priced" passed on
+two pictures that differed (call 490, point 2). A second reading is
+added: the mean difference at the eight casing places the program
+gives, 3 of 255 at most; red first on the tip (6.00 to 17.28 at all
+eight); the old patch check stands as it was. What was wrong was the
+comparison job, which still held casing by the each at the window and
+the door: both lines come off it, and its trim lines are counted (20 in
+the house, none in the job). The Trim switch and the house were right;
+no program change. Its builder's run only: `trimw`, `dressw`, `builtw`.
+
+**Found by it, contract 490T2:** the same blindness in `benchw`,
+`shapebenchw`, `pricew` (01 against 04), `dressw`'s east wall, `trimw`'s
+corner boards and `gableendw`'s casing; and a house cased only by the
+each shows casing and gets no Trim switch.
+
+**490C (clashes seen where they are), read and sent back once.** The
+merging of marks stands: `saidw`'s two checks that wanted 5 and 7
+separate marks count the clashes the marks stand for. The BCF file
+takes the same sentence of place; the VIF tab's marks see through the
+house. One line of the verify list moved from first floor to second
+floor: its builder is to show which is right by the thing's own
+heights before it goes in.
+
+**473L2 (five tabs), read, to apply after 452B2.** Seven tests added,
+none removed. `quietw`'s line 16 is no longer excused as "not yet";
+`twoplansw` 14a expects one line of at most five tabs (call 487, point
+5). The kit's `sheet` reaches a page under "More" as a person does, so
+every window demonstration runs again after it. Its builder found
+`fixes209w` red at step 7 on 9a3ec90a with and without the piece: the
+lead's to look at.
+
+**Not right.** `pricedcardw` failed with the first mend of call 490's
+point 1 in (the list was measured before it was redrawn); a second
+mend is written and not built. `gableendw` is red on 23b66e66: 464F
+moved its siding figure and did not move the script; the figures are
+moved with 452B2.

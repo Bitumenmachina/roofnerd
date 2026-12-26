@@ -38,8 +38,9 @@ your contract runs a window demonstration). Before you change anything:
 4. **Never weaken, remove, rename or switch off a test or a check** to
    get a pass. An existing expectation moves only as your contract's
    "Does not move" allows: list each before and after with the hand
-   figure. The sample houses' checksums (880d9fd3c364b5f7 for `buildos
-   sixteen <file>`; f4e624b8646cd803 for its printed estimate) do not
+   figure. The sample houses' checksums (whatever `tools/check.sh` holds as HOUSE for `buildos
+   sixteen <file>`, and `demos/samplejob.sh` for its printed estimate: read
+   them on the tip you start from, they move with ruled pieces) do not
    move unless your contract says they do: if one does, stop on that.
 5. Builds and tests go through `tools/quiet.sh`. Anything over 90
    seconds runs in the background and is waited for. Never create,
