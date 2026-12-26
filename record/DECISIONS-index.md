@@ -535,3 +535,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 24274 | Call 501: six more joined, four of them the judges' findings mended (2026-12-26) |
 | 24373 | Call 502: a bid back and a copy back joined; the six of call 499 are all in (2026-12-26) |
 | 24434 | Call 503: three window pieces joined: the next step, the estimate's boxes, everything out and in (2026-12-26) |
+| 24528 | Call 504: a picked thing shows its figures, joined (2026-12-26) |

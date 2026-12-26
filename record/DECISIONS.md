@@ -24524,3 +24524,46 @@ both limits. **Not run on it:** the model's other tests (no file of
 the model's source changed), the whole check, the commit's check,
 and every other window demonstration: those go to cloud runners on
 the pushed tip. They are checkpoints, not accepted.
+
+## Call 504: a picked thing shows its figures, joined (2026-12-26)
+
+Contract 472F was handed back and is joined on 904c4cf6. It removes
+no test and no assertion. Two places in `panels.rs` met work joined
+since its base, and both sides are kept: under what a thing's panel
+leads with stand its sizes, a run's clash in words, and the roof's
+sentence where its eave is off its walls (487R2); the two sets of
+tests both stand.
+
+**Built:** a footing, a roof, a pipe, a panelboard and a fixture
+each show their sizes when picked; a name stands off its thing and a
+size is not written over another at 1366 by 768; a wall a message
+names is numbered on the plan; solids are ready at the first plan;
+a key's label says "Key U" and crosses no control; the line added
+last leads the Unit cost list.
+
+**Ruled.**
+
+- *Point 6, a room's clear width and depth.* Not built: the model
+  gives a room's area and perimeter and not its two clear sizes. It
+  is the model's to give first; owed, with the samples' move.
+- *One expectation moved*, `cabinetsw` check 3: the east wall's
+  16' 0" is looked for outside the house, where an outside wall's
+  size now stands (its point 8), and no longer inside. Accepted.
+- *A picked wall's label* says 160.00 SF under a panel that leads
+  with the outside face, 162.67. Two figures for one wall on one
+  screen: owed to 495L, which sets what a wall's label says.
+
+**The lead's, in the join.** Four items left unused by 498X are
+taken out of the window's crate (`bring_button`, `bring_block`,
+`write_block`, `WriteOut::ALL`); the crate builds with no warning.
+
+**Run on it** (the side copy, 904c4cf6 and 472F): the build; the
+port map (622); `call409`; the window's own tests, 318 passing.
+**Not run on it yet:** the seven window demonstrations it adds
+checks to (foundw, shinglew, clashw, turnw, cabinetsw, planw,
+lightw), which the lead runs next, here; the whole check; the
+commit's check. A checkpoint, not accepted.
+
+**Seen by its builder, not from this piece:** `navw` failed once and
+passed once (the eye at a dive's end, 1.147 ft for 0.8); it depends
+on the angle the dive begins at. Owed a look when the runners report.
