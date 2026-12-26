@@ -1387,6 +1387,12 @@ pub(crate) fn levels_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Do
 
 }
 
+/// What the Trim switch reads: the pieces the model lays, or, where it lays none, the openings cased by the each, whose casing is drawn all the same
+/// (call 193, A). Nothing: the house has no trim and no switch (call 492).
+pub(crate) fn trim_shown(snap: &Snapshot) -> usize {
+    if snap.trim.pieces.is_empty() { snap.cased.len() } else { snap.trim.pieces.len() }
+}
+
 /// The layers this job has, with each one's switch as it reads: the building's (group 0) and the systems' (group 1). A layer a job has nothing of is
 /// not offered (the conditions are those `show_block` draws its rows by). The Layers chip counts what is off from this.
 pub(crate) fn layers_state(doc: &Doc, snap: &Snapshot) -> Vec<(&'static str, bool, u8)> {
@@ -1398,7 +1404,7 @@ pub(crate) fn layers_state(doc: &Doc, snap: &Snapshot) -> Vec<(&'static str, boo
     if finished > 0 {
         out.push(("Finishes", doc.show.finishes, 0));
     }
-    if !snap.trim.pieces.is_empty() {
+    if trim_shown(snap) > 0 {
         out.push(("Trim", doc.show.trim, 0));
     }
     if snap.work.values().any(|w| *w == buildos_world::WorkStatus::Existing) {
@@ -1495,8 +1501,8 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
         }
         // The outside trim the estimate prices (call 184): fascia, soffit, corner boards and casing, each piece a
         // board where the model lays it. The count is the model's.
-        if !snap.trim.pieces.is_empty() {
-            layer(c, "Trim", "", theme::trim_spot(), doc.show.trim, Some(snap.trim.pieces.len()), Box::new(|doc| {
+        if trim_shown(snap) > 0 {
+            layer(c, "Trim", "", theme::trim_spot(), doc.show.trim, Some(trim_shown(snap)), Box::new(|doc| {
                 doc.show.trim = !doc.show.trim;
                 doc.redraw();
             }));
@@ -5382,5 +5388,33 @@ pub fn key_tip(
                 *shown = Visibility::Hidden;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod trim_switch_tests {
+    use super::*;
+    use buildos_world::trim::{Piece, PieceKind};
+
+    fn casing(of: &str) -> Piece {
+        Piece { kind: PieceKind::Casing, of: of.into(), line: "Exterior casing".into(), from: [0.0; 3], to: [0.0, 0.0, 5.0], face: [0.0, -1.0, 0.0], width: 3.5 / 12.0, thickness: 1.0 / 12.0, sized_from: String::new(), status: buildos_world::value::Status::Assumed }
+    }
+    fn offered(doc: &Doc, snap: &Snapshot) -> bool {
+        layers_state(doc, snap).iter().any(|(name, on, _)| *name == "Trim" && *on)
+    }
+
+    /// Call 492, contract 490T2 point 6: whatever trim the house is drawn with has its switch. Casing priced by the each has no pieces and is drawn
+    /// all the same (call 193 A). A house with no trim has no switch, and where the model lays pieces the figure is theirs, as it was.
+    #[test]
+    fn a_house_cased_only_by_the_each_has_its_trim_switch() {
+        let doc = crate::build_doc("/nonexistent/trim-switch.json".to_string(), None).expect("a new job");
+        let mut snap = Snapshot::default();
+        assert!(!offered(&doc, &snap), "no trim: no switch");
+        snap.cased.insert("window-0001".to_string());
+        assert!(offered(&doc, &snap), "a window cased by the each: the switch");
+        assert_eq!(trim_shown(&snap), 1, "one opening cased");
+        snap.trim.pieces.push(casing("door-0001"));
+        assert!(offered(&doc, &snap), "and with a door cased by its length");
+        assert_eq!(trim_shown(&snap), 1, "the model's one piece, as before");
     }
 }

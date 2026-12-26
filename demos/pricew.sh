@@ -51,6 +51,8 @@ open_window "$J"
 # Call 250: the south wall between its door (4.5 to 7.5 ft) and its window (16.5 to 19.5 ft), on its outer face (0.25 ft south of the wall's line): a place to click
 # (11.4 ft east, 3.5 ft up) and the patch the pictures are read at (from 9.4 ft east and 2.35 ft up to 14.5 ft east and 4.4 ft up), from the view as opened.
 place_box wall 9.4 -0.25 2.35 14.5 -0.25 4.4
+place_box low 8.5 -0.25 1 11 -0.25 3        # (call 492, contract 490T2 point 2) two more places of the same face, low by the door and high by the window
+place_box high 13 -0.25 5 16 -0.25 7
 place_xy 11.4 -0.25 3.5; WX=\$PX; WY=\$PY
 shot                                    # 01 as opened: a bare house
 grep -P '^model\tTag ' "\$BUILDOS_MAP" > "\$T/tags-01.txt" || : > "\$T/tags-01.txt"   # the roof's tags as it opened (call 279, demos/tagsw.md)
@@ -159,4 +161,10 @@ for name, what, test, want in [
     print("    picture %s, the south wall (%s): %s  %s" % (name, what, c, "as wanted" if good else "FAIL: wanted " + want))
 sys.exit(0 if ok else 1)
 PY
+# (call 492, contract 490T2 point 2) A bare wall is pale too, and passes for lap siding above. So the wall is read against itself bare
+# (demos/places.py): picked with nothing on it (03) it is as it opened (01), and with lap siding (04) it is not.
+echo "    the wall picked, nothing on it (03), against the bare house (01): as it was"
+python3 -W ignore demos/places.py same 3 "$OUT/01-model.png" "$OUT/03-model.png" "$T" wall low high || exit 1
+echo "    the wall in lap siding (04), against the bare house (01): seen"
+python3 -W ignore demos/places.py seen 3 "$OUT/01-model.png" "$OUT/04-model.png" "$T" wall low high || exit 1
 echo "  PASS: the sample assemblies were brought in with one click, a wall was given one from the list and changed to another, a price and a production rate were typed on the sheet, and the saved job has the brick assembly's lines, the price and its division"

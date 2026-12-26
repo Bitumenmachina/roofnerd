@@ -65,6 +65,15 @@ start "$JA"
 cp "$JA" "$T/saved-0.json"
 open_item "Vanity, 36 in"
 shot; keep_map 01                          # 01 the house, the vanity's panel open: what the bench is entered from
+# (call 492, contract 490T2 point 1) Six pieces of the house's outside trim seen from here, asked of the program: demos/places.md has them by hand.
+place_box casing-west 4.72 -0.34 3 4.99 -0.34 7
+place_box casing-east 29.72 -0.34 3 29.99 -0.34 7
+place_box casing-over-door 17.7 -0.34 12.23 22.3 -0.34 12.48
+place_box corner-west -0.2 -0.34 11 0.19 -0.34 18
+place_box corner-east 39.85 -0.34 11 40.2 -0.34 17.5
+place_box fascia 5 -1.07 18.45 8 -1.07 18.9
+house_view() { grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "\$T/view-\$1.txt"; }
+house_view 01
 on_right "Bench"; sleep 12; park
 shot; keep_map 02                          # 02 the vanity alone on its floor, 36 in wide
 xdotool key 1; drawn_for 3 4; keep_map 02k       # a number is a tool's key: none is taken in hand there
@@ -89,6 +98,7 @@ on_right "Bench"; sleep 10; park
 keep_map 05b
 esc; sleep 12; park
 shot; keep_map 05                          # 06 Esc: the same return
+house_view 05
 on "Undo"; sleep 6; park
 xdotool key F2; drawn_for 3 3; cp "$JA" "$T/saved-2.json"
 open_item "Water heater, 50 gal" 5
@@ -97,6 +107,10 @@ shot; keep_map 06                          # 07 the water heater, never set down
 on_at "Change item Vanity, 36 in" 4; sleep 12; park
 keep_map 07                                # 07 another item's Change, on the bench: that item is on it
 esc; sleep 8
+# (call 492) The house once more with its Trim switch off: what the places look like when the trim is not there.
+on "Show Trim"; sleep 3; park; sleep 4
+[ -n "\$(where model 'Show Trim')" ] && { on "Layers"; sleep 3; park; }
+shot; house_view 08                        # 08 the house, Trim off
 close_window
 SESSION
 chmod +x "$T/session-a.sh"
@@ -129,10 +143,10 @@ if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep
 echo
 echo "== Pictures =="
 ls "$OUT" | tr '\n' ' '; echo
-for n in 01 02 03 04 05 06 07; do
+for n in 01 02 03 04 05 06 07 08; do
   [ "$OUT/$n-model.png" -nt "$T/saved-0.json" ] && [ "$OUT/$n-sheet.png" -nt "$T/saved-0.json" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }
 done
-echo "  14 pictures saved to $OUT (model and sheet, after each of 7 steps)"
+echo "  16 pictures saved to $OUT (model and sheet, after each of 8 steps)"
 
 echo
 echo "== 1 and 2. The bench: alone, with its three sizes; no tool; the panel and the Items list stay =="
@@ -247,6 +261,15 @@ d = np.asarray(ImageChops.difference(a.crop(box), b.crop(box))).astype(float)
 print(f"    the house before and after, over the middle of the model window: mean difference {d.mean():.2f} of 255, {100.0 * (d.max(axis=2) > 24).mean():.2f} % of dots differ by more than 24")
 assert d.mean() < 3.0, "the house is not as it was after the bench"
 PY
+# (call 492, contract 490T2 point 1) One window's casing gone moves that mean by less than a tenth: so the trim is read a place at a time.
+# The limit is 9 here, not 3: this house's trim is pale on cedar, and the renderer alone moves a place by 4.43 (demos/places.md).
+TRIMMED=(casing-west casing-east casing-over-door corner-west corner-east fascia)
+echo "    the trim of the house, before the bench (01) and after (05): as it was"
+python3 demos/places.py view "$T/view-01.txt" "$T/view-05.txt" || exit 1
+python3 -W ignore demos/places.py same 9 "$OUT/01-model.png" "$OUT/05-model.png" "$T" "${TRIMMED[@]}" || exit 1
+echo "    and beside the house with its Trim switch off (08): seen"
+python3 demos/places.py view "$T/view-01.txt" "$T/view-08.txt" || exit 1
+python3 -W ignore demos/places.py seen 9 "$OUT/01-model.png" "$OUT/08-model.png" "$T" "${TRIMMED[@]}" || exit 1
 SAIDN="$(grep -c 'Back to the house\.' "$T/said-a.txt" || true)"
 [ "$SAIDN" -ge 2 ] || { echo "FAIL: 'Back to the house.' was said $SAIDN times, to be at least 2 (button and Esc)"; exit 1; }
 echo "    said: Back to the house. ($SAIDN times)"

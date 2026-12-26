@@ -248,7 +248,7 @@ echo "    the north wall's panel: Gable 208.25 SF, Assumed"
 
 echo
 echo "== The hip roof: the street corner, as the window opens =="
-view_only() {  # view_only <program> <job> <folder> <keys: 1 to take the street view too>
+view_only() {  # view_only <program> <job> <folder> <keys: 1 to take the street view too; trim: the places casing lies at, and the view with Trim off>
 cat > "$T/session-h.sh" <<SESSION
 #!/bin/bash
 export APP="$1" T="$T" OUT="$3" ICD="$ICD" LOG="$T/app-h.log"
@@ -258,6 +258,25 @@ mkdir -p "\$OUT"
 open_window "$2"
 panels_away; park; sleep 6
 shot
+grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "$3/view.txt"
+$([ "${4:-0}" = trim ] && cat <<'TRIM'
+# (call 492, contract 490T2 point 5) Where casing lies round the door and the window, asked of the program: demos/places.md has them by hand.
+export MODEL_ORIGIN="12 8"
+place_box door-west 4.2083 -0.33 0.2 4.5 -0.33 6.5
+place_box door-east 7.5 -0.33 0.2 7.7917 -0.33 6.5
+place_box door-head-west 4.7 -0.33 6.6667 5.3 -0.33 7.0
+place_box door-head-east 6.7 -0.33 6.6667 7.3 -0.33 7.0
+place_box window-west 16.2083 -0.33 2.6 16.5 -0.33 7.4
+place_box window-east 19.5 -0.33 2.6 19.7917 -0.33 7.4
+place_box window-head-west 16.7 -0.33 7.5 17.3 -0.33 7.8333
+place_box window-head-east 18.7 -0.33 7.5 19.3 -0.33 7.8333
+strike Tab; on "Show Trim"; sleep 3; park; sleep 4
+[ -n "$(where model 'Show Trim')" ] && { on "Layers"; sleep 3; park; }
+strike Tab; park; sleep 6
+shot
+grep '^view' "$BUILDOS_MAP.view" | tail -1 > "$OUT/view-off.txt"
+TRIM
+)
 $([ "${4:-0}" = 1 ] && echo 'turn_left; turn_left; turn_left; park; sleep 4; shot')
 close_window
 SESSION
@@ -266,8 +285,10 @@ timeout 1200 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session-h.sh" || true
 [ "$3/01-model.png" -nt "$T/starth" ] || { echo "FAIL: no picture from the view of $2"; exit 1; }
 if grep -q "panicked" "$T/app-h.log"; then echo "FAIL: the program panicked"; exit 1; fi
 }
-view_only "$APP" "$JH" "$T/ph" 0
+view_only "$APP" "$JH" "$T/ph" trim
 cp "$T/ph/01-model.png" "$OUT/08-hip-home.png"
+[ "$T/ph/02-model.png" -nt "$T/starth" ] || { echo "FAIL: no picture of the hip-roofed house with Trim off"; exit 1; }
+cp "$T/ph/02-model.png" "$OUT/08a-hip-trim-off.png"
 if [ -n "$BEFORE_APP" ]; then
   echo
   echo "== The program before this work, the same views =="
@@ -326,5 +347,19 @@ else:
     print("  (no GABLE_BEFORE_BIN: the views on the program before were not made, and the hip house was not compared)")
 sys.exit(0 if ok else 1)
 PY
+# (call 492, contract 490T2 point 5) The casing at every opening of the hip-roofed house, a place at a time (demos/places.py): the count above
+# lets 400 dots by, and the window's east leg or half the door's head is fewer.
+CASED=(door-west door-east door-head-west door-head-east window-west window-east window-head-west window-head-east)
+echo "    the hip-roofed house, its Trim switch on and off: casing is at every place"
+python3 demos/places.py view "$T/ph/view.txt" "$T/ph/view-off.txt" || exit 1
+python3 -W ignore demos/places.py seen 3 "$OUT/08-hip-home.png" "$OUT/08a-hip-trim-off.png" "$T" "${CASED[@]}" || exit 1
+if [ -n "$BEFORE_APP" ]; then
+  echo "    the same places beside the program before: the casing is as it was"
+  python3 demos/places.py view "$T/ph/view.txt" "$T/bh/view.txt" || exit 1
+  python3 -W ignore demos/places.py same 3 "$OUT/08-hip-home.png" "$OUT/before-08.png" "$T" "${CASED[@]}" || exit 1
+else
+  echo "    (no GABLE_BEFORE_BIN: this run proves the gables are closed and sided, what the panels read, and that the hip-roofed house has its"
+  echo "    casing at both openings. It does not prove that the hip-roofed house is as it was before: nothing earlier was looked at)"
+fi
 echo
 echo "gableendw: every step passed; pictures in $OUT"

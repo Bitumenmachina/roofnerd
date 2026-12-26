@@ -329,8 +329,8 @@ pub fn write(
         }
     }
     // The count the Trim switch reads (the model's): `count<TAB>Trim<TAB>27`.
-    if !snap.trim.pieces.is_empty() {
-        out.push_str(&format!("count\tTrim\t{}\n", snap.trim.pieces.len()));
+    if crate::panels::trim_shown(&snap) > 0 {
+        out.push_str(&format!("count\tTrim\t{}\n", crate::panels::trim_shown(&snap)));
     }
     // Where each piece of outside trim the model lays is on screen, at its two ends (call 184), in 3D with the Trim switch on:
     // `trim<TAB>kind<TAB>the thing it trims<TAB>x1<TAB>y1<TAB>x2<TAB>y2<TAB>its width in pixels`. A demonstration measures a picture against these.

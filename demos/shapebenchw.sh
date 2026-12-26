@@ -98,6 +98,11 @@ cp "$JOB" "$T/saved-0.json"
 open_item "Vanity, 36 in"
 on_right "Bench"; sleep 12; park
 shot; keep_map 01                           # 01 the vanity on the bench: Shape, three blocks; no Add block; Keep as a new shape
+# (call 492, contract 490T2 point 1) Four places of the vanity, asked of the program: each half of its front, its west side and its top (demos/places.md).
+place_box front-west 18.8 13.12 0.7 19.85 13.12 2.1
+place_box front-east 20.15 13.12 0.7 21.2 13.12 2.1
+place_box side 18.49 13.4 0.5 18.49 14.6 2.2
+place_box top 18.7 13.3 2.875 19.2 13.7 2.875
 on_right "Shape block 3"; sleep 5; park
 shot; keep_map 02                           # 02 the third block (the top) outlined; its rows
 on_right "Up to"; sleep 3
@@ -159,6 +164,9 @@ diff = np.asarray(ImageChops.difference(a.crop(box), b.crop(box))).astype(float)
 print(f"    the vanity before and after being kept, over the middle of the model window: mean difference {diff.mean():.2f} of 255, {100.0 * (diff.max(axis=2) > 24).mean():.2f} % of dots differ by more than 24")
 assert diff.mean() < 2.0, "the picture is not the vanity as it was"
 PY
+# (call 492) Half of the panel session b adds moves that mean by less than 1: so the vanity is read a place at a time (demos/places.py).
+echo "    the vanity's front, side and top, before and after being kept: as they were"
+python3 -W ignore demos/places.py same 3 "$OUT/a/01-model.png" "$OUT/a/04-model.png" "$T" front-west front-east side top || exit 1
 "$P" check "$T/saved-a.json"
 "$P" shape "$T/saved-a.json" > "$T/a-shapes.txt"
 says "$T/a-shapes.txt" "vanity with a panel: 3 blocks; 1 item drawn as it, 2 things set down from them"
@@ -230,6 +238,8 @@ for f in "block 4, Across from, set to -width / 2 + 2 in" "block 4, Across to, s
 done
 says "$T/said-b-02.txt" "Block 4 reads, at Vanity, 36 in's sizes (36 in x 21 in x 34.5 in): timber: across -16 in to 16 in; back 20 in to 21 in; up 4 in to 28.5 in."
 says "$T/said-b-02.txt" "1 item is drawn as it, and 2 things set down from it follow."
+echo "    the vanity with the panel on it beside the vanity as it was kept (call 492): the panel is seen on each half of its front"
+python3 -W ignore demos/places.py seen 3 "$OUT/a/04-model.png" "$OUT/b/02-model.png" "$T" front-west front-east || exit 1
 echo
 echo "== 5. A figure above the box is refused, in the model's words; the row is as it was; the job is as it was =="
 # (the model's words since call 212: "above the top"; they were "above the box")
@@ -296,6 +306,8 @@ diff = np.asarray(ImageChops.difference(a.crop(box), b.crop(box))).astype(float)
 print(f"    the vanity with the block taken away, beside the vanity as it was kept: mean difference {diff.mean():.2f} of 255")
 assert diff.mean() < 2.5, "the picture is not step 3's"
 PY
+echo "    its front, side and top with the block taken away (call 492): as they were"
+python3 -W ignore demos/places.py same 3 "$OUT/a/04-model.png" "$OUT/c/01-model.png" "$T" front-west front-east side top || exit 1
 echo
 echo "== 7. Back to the house: both vanities show the panel (a close picture of one); Base cabinet, 36 in still has 3 blocks and no panel =="
 shown c-04 "Shape block 3"; absent c-04 "Shape block 4"; shown c-04 "Keep as a new shape"; absent c-04 "Add block"

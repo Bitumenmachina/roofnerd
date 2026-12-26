@@ -162,6 +162,11 @@ place_box window-west 16.2083 -0.33 2.6 16.5 -0.33 7.4
 place_box window-east 19.5 -0.33 2.6 19.7917 -0.33 7.4
 place_box window-head-west 16.7 -0.33 7.5 17.3 -0.33 7.8333
 place_box window-head-east 18.7 -0.33 7.5 19.3 -0.33 7.8333
+# (call 492, contract 490T2 point 4) And the four corner boards seen from here, 0.5 to 7.5 ft up (demos/places.md).
+place_box corner-sw-south -0.2 -0.33 0.5 0.15 -0.33 7.5
+place_box corner-sw-west -0.33 -0.2 0.5 -0.33 0.15 7.5
+place_box corner-se-south 23.85 -0.33 0.5 24.2 -0.33 7.5
+place_box corner-nw-west -0.33 15.85 0.5 -0.33 16.2 7.5
 grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "\$T/view-03.txt"
 strike Tab                              # the glass back before the next control is pressed
 trim_switch; [ "\$(st Trim)" = on ] || fail "Trim does not read on after the switch again"
@@ -428,6 +433,16 @@ park; sleep 6
 cp "\$BUILDOS_MAP" "$T/map-h$n.txt"
 shot                                    # the street view
 grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "$T/view-1$n.txt"
+$([ "$n" = 2 ] && cat <<'TWO'
+# (call 492, contract 490T2 point 6) The house cased only by the each has its Trim switch: put off, as in 03.
+strike Tab; on "Show Trim"; sleep 3; park; sleep 4
+[ -n "$(where model 'Show Trim')" ] && { on "Layers"; sleep 3; park; }
+cp "$BUILDOS_MAP" "$T/map-h2-off.txt"
+strike Tab; park; sleep 6
+shot                                    # the street view, its Trim switch off (picture 14)
+grep '^view' "$BUILDOS_MAP.view" | tail -1 > "$T/view-14.txt"
+TWO
+)
 close_window
 SESSION
   chmod +x "$T/session-h$n.sh"
@@ -440,6 +455,10 @@ done
 echo "    house 1, no trim priced: no Trim count, no pieces, no Trim switch"
 [ "$(awk -F'\t' '$1=="count" && $2=="Trim" {print $3}' "$T/map-h3.txt")" = 15 ] || { echo "FAIL: the switch of house 3 does not read 15"; grep -P '^count' "$T/map-h3.txt" || echo none; exit 1; }
 [ "$(grep -c -P '^trim\t' "$T/map-h3.txt")" = 15 ] || { echo "FAIL: house 3's map does not list 15 pieces"; exit 1; }
+[ "$(awk -F'\t' '$1=="count" && $2=="Trim" {print $3}' "$T/map-h2.txt")" = 1 ] && awk -F'\t' '$2=="Show Trim"' "$T/map-h2.txt" | grep -q . || { echo "FAIL: house 2, a window cased by the each and nothing else, has no Trim switch reading 1"; exit 1; }
+[ "$(awk -F'\t' '$1=="state" && $2=="Trim" {print $3}' "$T/map-h2-off.txt")" = off ] || { echo "FAIL: house 2's Trim does not read off after its switch"; exit 1; }
+cp "$T/h2/02-model.png" "$OUT/14-model.png" || { echo "FAIL: no picture 14"; exit 1; }
+echo "    house 2, a window cased by the each: the switch reads 1, and off once pressed"
 echo "    house 3, casing and corner boards by their lengths: the switch reads 15, the map lists 15 pieces (8 corner boards, 7 of casing)"
 python3 -W ignore -I - "$OUT" "$T" "$W3" "$D3" <<'PY'
 import sys, math
@@ -499,6 +518,18 @@ for of in ("door", "window"):
         check(f"(3) casing at the {of}-{side}", length > SEEN, f"mean difference {length:.2f} of 255 (over {SEEN} wanted)")
 sys.exit(0 if ok else 1)
 PY
+# (call 492, contract 490T2 point 4) The corner boards a place at a time (demos/places.py): one board alone can be under the 80 dots allowed above.
+CORNERS=(corner-sw-south corner-sw-west corner-se-south corner-nw-west)
+read_corners() { echo "    corner boards, $1"; shift; python3 -W ignore demos/places.py "$1" 3 "$OUT/$2-model.png" "$OUT/$3-model.png" "$T" "${CORNERS[@]}" || exit 1; }
+read_corners "with the Trim switch on and off: seen" seen 02 03
+read_corners "Trim off and no trim line priced: none" same 03 10
+read_corners "house 2, with none priced, as house 1: none" same 11 12
+python3 demos/places.py view "$T/view-12.txt" "$T/view-14.txt" || exit 1
+WINDOW=(window-west window-east window-head-west window-head-east)
+echo "    house 2's casing, its Trim switch on and off (14): off, it is gone, and the house is house 1"
+python3 -W ignore demos/places.py seen 3 "$OUT/12-model.png" "$OUT/14-model.png" "$T" "${WINDOW[@]}" || exit 1
+python3 -W ignore demos/places.py same 3 "$OUT/11-model.png" "$OUT/14-model.png" "$T" "${WINDOW[@]}" || exit 1
+read_corners "house 3, with all of them priced, against house 1: seen" seen 11 13
 echo
 echo "== The words said on a click =="
 for w in corner casing fascia; do printf '    %-7s %s\n' "$w" "$(cat "$T/said-$w.txt")"; done

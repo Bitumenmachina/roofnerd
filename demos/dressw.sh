@@ -96,6 +96,14 @@ place_box shingles 22.1 16.25 5.29 18.38 16.25 6.58
 place_box stone 21.11 16.25 0.13 15.83 16.25 0.34
 place_box lap 24.7 -2.2 0 24.25 15.05 8.9
 shot                        # 02 the north wall in shingles over a stone wainscot, the east in white lap siding
+# (call 492, contract 490T2 point 3) the east wall south of its window (which is 6.5 to 9.5 ft along) and north of it, and the same view with Finishes off: the walls bare
+place_box lap-south 24.25 1 2 24.25 6 7
+place_box lap-north 24.25 10 2 24.25 15 7
+finishes() { on "Show Finishes"; sleep 3; park; sleep 4; [ -n "$(where model "Show Finishes")" ] && { on "Layers"; sleep 3; park; }; grep "^view" "$BUILDOS_MAP.view" | tail -1 > "$T/view-$1.txt"; }
+grep "^view" "$BUILDOS_MAP.view" | tail -1 > "$T/view-02.txt"
+finishes 02-bare
+shot                        # 02-bare the same, Finishes off (named so below: the pictures after it keep their numbers)
+finishes 02-again
 turn_at 9.8 5.4 13.3 -26 0 17    # and back
 at_model 9.8 -0.25 7.3      # the south wall, right of its door, picked (call 250: 9.8 ft east, 7.3 ft up, from the view as the two turns left it)
 park
@@ -105,6 +113,9 @@ turn 0 -10 5
 nearer 2
 shot                        # 04 lower and nearer: the courses, the corner, the panel door, the windows
 '
+
+# The program numbers a picture by the order it was taken in: the bare one goes by its own name, and 03 and 04 are what they were.
+( cd "$OUT/one-each" && for w in model sheet; do mv -f "03-$w.png" "02-bare-$w.png" && mv -f "04-$w.png" "03-$w.png" && mv -f "05-$w.png" "04-$w.png"; done ) || { echo "FAIL: the first session did not take its five pictures"; exit 1; }
 
 echo
 echo "== The sample whole house, priced in all sixteen divisions: dressed in what is priced on it =="
@@ -128,10 +139,10 @@ session "$T/bare.json" bare '
 shot                        # 01 as opened: no line names a finish, so none is drawn
 '
 
-for f in one-each/01 one-each/02 one-each/03 one-each/04 priced/01 priced/02 priced/03 bare/01; do
+for f in one-each/01 one-each/02 one-each/02-bare one-each/03 one-each/04 priced/01 priced/02 priced/03 bare/01; do
   [ "$OUT/$f-model.png" -nt "$T/before.json" ] || { echo "FAIL: no picture $f from this run"; exit 1; }
 done
-echo "  8 pictures of the model saved under $OUT (and the sheet beside each)"
+echo "  9 pictures of the model saved under $OUT (and the sheet beside each)"
 
 echo
 echo "== What the pictures hold, measured: the walls are the colors of what is priced on them =="
@@ -204,5 +215,10 @@ check("priced: its roof", p, lambda c: c[0] < 120, "dark (standing seam)")
 check("bare: its roof", b, lambda c: c[0] > 130, "the light gray of a bare plane")
 sys.exit(0 if ok else 1)
 PY
+# (call 492, contract 490T2 point 3) A bare wall is pale and nearly gray too, and passes for white lap siding above. So the east wall is
+# read against itself bare, from the same view (demos/places.py).
+echo "    one-each: the east wall in its siding (02) against itself with Finishes off (02-bare): seen"
+python3 demos/places.py view "$T/view-02.txt" "$T/view-02-bare.txt" || exit 1
+python3 -W ignore demos/places.py seen 3 "$OUT/one-each/02-model.png" "$OUT/one-each/02-bare-model.png" "$T" lap-south lap-north || exit 1
 echo "  PASS: three jobs opened and pictured; the walls and roofs in the pictures are the colors of what is priced on them, and bare where nothing is"
 echo "  The pictures are the evidence: read them."
