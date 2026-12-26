@@ -24160,3 +24160,21 @@ held in all three. What was found is true and is mended by contract:
 493F's builder never to run the window crate's own tests (a `--lib`
 refused for a crate with no library). It is checked next with the
 program built, red first.
+
+**Contract 493F as built (joined 2026-12-26).** The hand-back's four
+files as handed back (`forms.rs` comments, `tests/shapes.rs` one new
+test, `library/shapes.csv` the light's 3 rows to 2, the port map's
+row). No test or assertion was taken away. Expectations moved by the
+one row, as ruled above: `demos/database.sh` (starter 101 rows to 100;
+the job's 102 to 101, six places), `demos/mends1.sh` and its page
+(Shapes 101 to 100), `crates/world/tests/call223m.rs` and
+`crates/cli/tests/call223m.rs` (102 to 101, three places).
+`demos/devices.sh` holds the ceiling light to exactly 2 blocks and
+every other device to at least 3. The counts of forms are set right in
+`scene.rs`, `docs/SPEC.md` and CLAUDE.md's table. Run in the second
+copy on 23d84085 with it: the build; `shapes`, `call223m` (the model
+and the command line), the forms' own tests; `devices`, `database`,
+`mends1`, `shapes`, `items`, `spec`; the port map (610 items). All
+pass. Not run: the whole check, any window demonstration (the light
+is in none of them by its builder's account). Still to do, found by
+its builder: the smoke alarm is built as the old ceiling light was.

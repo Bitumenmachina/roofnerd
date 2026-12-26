@@ -1632,7 +1632,7 @@ pub fn build_house(
                     };
                     // Drawn as what it is, where its name says what that is: a vanity as a
                     // cabinet on its plinth under a worktop, a water closet as a cistern
-                    // and a bowl (`building::forms`: ten are BIMCraft's, three ours). Every block
+                    // and a bowl (`building::forms`: eleven are BIMCraft's, sixteen ours). Every block
                     // is inside the box, which is still what is tested for clashes and
                     // what is outlined when the thing is selected. A thing whose name
                     // names no form is the box it is.

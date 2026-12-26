@@ -471,7 +471,7 @@ inside one frame is lost, so the kit holds each one. F2 saves.
 | a drawing tool (wall, door, run, move), its fields, what typing does | `crates/app/src/tools.rs`, and the entry state in `crates/app/src/main.rs` |
 | the patterns the house is dressed in (brick, lap siding, shingles) | `crates/app/src/dress.rs`; what finish a priced line names: `crates/world/src/finish.rs` |
 | the sun, the sky's light, how the range of light is folded to the screen | `crates/app/src/scene.rs` (`SKY_LIGHT`, `SUN_LIGHT`, `SUN_COLOUR`, `FOLD`), `crates/app/src/skylight.rs` (the two pictures the sky lights the house from) |
-| what a placed thing is drawn as (a tub, a sink, a range, a receptacle: by a word in its name) | `crates/world/src/building/forms.rs` (twenty-seven forms: ten are BIMCraft's, seventeen ours); a shape as rows of a table: `library/shapes.csv`, `crates/world/src/solids.rs`; drawn in `scene.rs`; DECISIONS.md calls 102, 203, 233 |
+| what a placed thing is drawn as (a tub, a sink, a range, a receptacle: by a word in its name) | `crates/world/src/building/forms.rs` (twenty-seven forms: eleven are BIMCraft's, sixteen ours); a shape as rows of a table: `library/shapes.csv`, `crates/world/src/solids.rs`; drawn in `scene.rs`; DECISIONS.md calls 102, 203, 233 |
 | how the view moves (the wheel, a drag, a flight, a double-click, when a label shows) | `crates/app/src/nav.rs`; DECISIONS.md call 218 |
 | the window's place and size, folding panels, lettering size, the recovery copy, what is kept between runs | `crates/app/src/screen.rs`; call 222 |
 | a plan in the second window | `crates/app/src/second.rs`; call 222 part C |

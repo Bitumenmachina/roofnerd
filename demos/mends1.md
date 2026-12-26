@@ -10,7 +10,7 @@ that program before the mend and green after.
 
 Job A: `new`, `import database A starter`, `import assemblies A starter`, then
 `set A "Range, 30 in" priced_as "Electrical equipment"`, then
-`export database A db.xlsx` (tabs: Shapes 101, Items 57, Cabinet codes 8,
+`export database A db.xlsx` (tabs: Shapes 100, Items 57, Cabinet codes 8,
 Connections 5, Assemblies 202, Prices 0).
 
 Job B: `new`, then `import database B db.xlsx`.

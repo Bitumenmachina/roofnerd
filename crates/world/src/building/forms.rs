@@ -2,8 +2,10 @@
 //! worktop, a water closet as a cistern and a bowl, a table as a top on four legs. Not
 //! a box of its sizes.
 //!
-//! Ported from BIMCraft's library of families (`crates/core/src/family.rs`, `library`,
-//! line 1975), at commit f202abd85d1cf165325e2f7b250da0b5e51f5b71 (2026-11-10), under
+//! Eleven of them are ported from BIMCraft's library of families: ten from
+//! `crates/core/src/family.rs` (`library`, line 1975) and the ceiling light from
+//! `crates/core/src/fixtures.rs` (`electrical`, line 276, its Ceiling Luminaire; `library`
+//! takes that file in at `family.rs:2191`), at commit f202abd85d1cf165325e2f7b250da0b5e51f5b71 (2026-11-10), under
 //! its MIT licence (NOTICE). A family there is a list of blocks, each a box (or a round) between
 //! formulas in millimetres of the family's Width, Depth and Height. Here are the same
 //! blocks in the same order, worked for the thing's own width, depth and height. Where
@@ -12,23 +14,20 @@
 //! the box the thing is, and never leaves it: the box is what is tested for clashes,
 //! and what is drawn must be inside what is tested.
 //!
-//! Since call 233 there are twenty-seven (the fourteen after the thirteen are ours: appliances and small devices).
-//! Corrected 2026-12-26 (call 494): call 233 said BIMCraft had no family for them after searching `family.rs` alone. Its
-//! `library` also takes in `crates/core/src/fixtures.rs` (`family.rs:2191`), which has a Kitchen Sink (a bowl and a tap), a
-//! Shower, a Distribution Board, an Outlet, a Switch and a ceiling and a recessed luminaire. Our sink, panelboard, receptacle,
-//! switch, lights and shower base were written without them and are to be compared with them (contract 493F; PORTMAP.md). Since call 198 the thirteen are rows of `library/shapes.csv` (`shape.rs`), one row a block, each
-//! figure a formula in the thing's width, depth and height; `blocks` below works them and nothing else
-//! does. The figures in the rows are the ones the code had (held to it, block for block, at three
-//! sizes, before it was taken out). What is not ported: a family's parameters, types, formulas, connectors
-//! and symbols (`family.rs` is 2,841 lines; this is the forms of ten of its families). A thing
-//! here has no parameters: it has its sizes, each with where it came from.
+//! There are twenty-seven: the eleven above and sixteen of ours. All are rows of
+//! `library/shapes.csv` (`shape.rs`, call 198), one row a block, each figure a formula in the
+//! thing's width, depth and height; `blocks` below works them and nothing else does. The rows of
+//! the first thirteen are held, block for block at three sizes, to the code they replaced, and the
+//! ceiling light's to BIMCraft's figures (`tests/shapes.rs`). What is not ported: a family's
+//! parameters, types, formulas, connectors and symbols. A thing here has no parameters: it has its
+//! sizes, each with where it came from.
 //!
-//! Three forms are ours and not BIMCraft's (`crates/core/src/family.rs` was searched for sink, tank,
-//! heater, boiler, heat pump, condenser and air handler and has only a category for "sink"; its
-//! Kitchen Sink is in `fixtures.rs`, which that search did not read: see the correction above): a sink as a
-//! bowl, two where it is wide enough; a water heater as an upright round tank; an
-//! outdoor unit as a cabinet under its fan guard. They follow the same rule: inside
-//! the thing's box, and reaching each of its sides.
+//! The sixteen of ours. For ten BIMCraft has no family: the tank, the outdoor unit, the range,
+//! the refrigerator, the dishwasher, the laundry machine, the air handler, the smoke alarm, the
+//! thermostat and the register. For six it has one and ours is kept (contract 493F; the reasons
+//! are in PORTMAP.md): the sink, the panelboard, the receptacle, the switch, the recessed light
+//! and the shower base. They follow the same rule: inside the thing's box, and reaching each of
+//! its sides.
 //!
 //! A form stands in the thing's own frame, in feet: x along its width, from the middle;
 //! y from its front (less) to its back (more), from the middle; z up from its
@@ -84,7 +83,7 @@ pub struct Block {
     pub made: Made,
 }
 
-/// Which of BIMCraft's families a thing is drawn as.
+/// What a thing is drawn as: BIMCraft's families first, then ours, but for the ceiling light, which is BIMCraft's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Form {
     BaseCabinet,
@@ -119,7 +118,7 @@ pub enum Form {
     Receptacle,
     /// Ours (call 233): switch.
     Switch,
-    /// Ours (call 233): ceiling light.
+    /// BIMCraft's Ceiling Luminaire (contract 493F): a body against the ceiling and its lens under it.
     CeilingLight,
     /// Ours (call 233): recessed light.
     RecessedLight,

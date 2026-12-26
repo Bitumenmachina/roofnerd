@@ -79,7 +79,7 @@ fn point_1_each_tab_is_its_tables_own_rows() {
     // The counts the program holds: 49 items, 50 rows of shapes (14 shapes), 5 rows of connections, 298 rows of assemblies (47 assemblies; contract 410D: 291 and 45 before; contract 410C: 241 and 43 before; contract 410B: 208 before; call 402: 202 and 42 before), 8 price rows.
     // call 233: the starter chest grew
     // Call 385 point 3: the Prices tab is the 8 and the starter's 54 materials; 63 with contract 410C's nine; 65 with contract 410D's two.
-    assert_eq!(all.iter().map(|(_, r)| r.len() - 1).collect::<Vec<_>>(), [102, 58, 8, 5, 298, 8 + 65, 4], "rows under each tab's headings");
+    assert_eq!(all.iter().map(|(_, r)| r.len() - 1).collect::<Vec<_>>(), [101, 58, 8, 5, 298, 8 + 65, 4], "rows under each tab's headings");
 }
 
 /// Points 2 and 3: brought into an empty job, each tab by its own reader, with counts; written out again it is the same.

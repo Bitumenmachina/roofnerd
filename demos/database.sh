@@ -3,10 +3,10 @@
 # and prices by supplier, written out as one workbook (a tab to a table) or one folder (a file to a table), and brought back whole, all of
 # it or none of it. At the command line, from an empty job, in the seven steps of STATUS.md ("The database in one hand"). The figures the
 # call 233: the starter chest grew
-# program holds on the day: the starter tables are 57 items, 27 shapes (101 rows, a row a block), 5 rows of where items connect (2 items), and
+# program holds on the day: the starter tables are 57 items, 27 shapes (100 rows, a row a block), 5 rows of where items connect (2 items), and
 # 47 assemblies in 298 lines (contract 410D; 45 in 291 at contract 410C); a made-up price list of three suppliers over two materials is 8 rows, and the starter's 65 materials are 65 more; one shape and one item of the job's own
 # call 233: the starter chest grew
-# make it 58 items and 28 shapes in 102 rows.
+# make it 58 items and 28 shapes in 101 rows.
 # contract 493H: the mounting heights joined the database, after the rest: 4 rows, the starter's, the same in every job (demos/mounting.sh).
 # Run from the repository root:  demos/database.sh
 # The job and every figure are made up (no real job data) and live in a temporary folder. Every step fails the script if the program does not
@@ -70,11 +70,11 @@ ROWS
 echo
 echo "== 1. Written out as my database: one workbook, a tab to a table, each tab what the table's own writing-out gives =="
 # call 233: the starter chest grew
-echo "      58 items (57 starter and 1 of its own), 102 rows of shapes (28 shapes), 5 rows of connections, 298 rows of assemblies (47), 73 price rows (2 materials by 3 suppliers and each material's own row, 8; and the starter's 63 materials, not priced: call 385)"
+echo "      58 items (57 starter and 1 of its own), 101 rows of shapes (28 shapes), 5 rows of connections, 298 rows of assemblies (47), 73 price rows (2 materials by 3 suppliers and each material's own row, 8; and the starter's 63 materials, not priced: call 385)"
 "$P" export database "$T/a.json" "$T/my.xlsx" > "$T/out1.txt"
 # call 225: the cabinet rules joined the database (call 223 as built, point 6)
 # call 233: the starter chest grew
-says "$T/out1.txt" "a tab for each table: Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 298, Prices 73, Mounting heights 4"
+says "$T/out1.txt" "a tab for each table: Shapes 101, Items 58, Cabinet codes 8, Connections 5, Assemblies 298, Prices 73, Mounting heights 4"
 for t in shapes items connections assemblies prices; do
   "$P" export $t "$T/a.json" "$T/$t.xlsx" >/dev/null
   name="$(printf '%s' "$t" | awk '{print toupper(substr($0,1,1)) substr($0,2)}')"
@@ -85,7 +85,7 @@ done
 "$P" export database "$T/a.json" "$T/my" > "$T/out1f.txt"
 # call 225: the cabinet rules joined the database (call 223 as built, point 6)
 # call 233: the starter chest grew
-says "$T/out1f.txt" "a file for each table: Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 298, Prices 73, Mounting heights 4"
+says "$T/out1f.txt" "a file for each table: Shapes 101, Items 58, Cabinet codes 8, Connections 5, Assemblies 298, Prices 73, Mounting heights 4"
 for t in shapes items connections assemblies prices; do
   "$P" export $t "$T/a.json" "$T/$t.csv" >/dev/null
   cmp -s "$T/my/$t.csv" "$T/$t.csv" || { echo "FAIL: my/$t.csv is not the $t table written alone"; exit 1; }
@@ -99,7 +99,7 @@ echo "== 2. Brought into a new, empty job: each tab's count is what was written 
 # call 225: the cabinet rules joined the database (call 223 as built, point 6)
 # call 233: the starter chest grew
 # call 233: the starter chest grew
-for line in "(a workbook, 7 tabs): brought in whole" "the tab Shapes: 102 rows under its headings" "the tab Items: 58 rows under its headings" "the tab Connections: 5 rows under its headings" "the tab Assemblies: 298 rows under its headings" "the tab Prices: 73 rows under its headings" "the tab Mounting heights: 4 rows under its headings" "in all: 118 set; no row refused"; do says "$T/in2.txt" "$line"; done
+for line in "(a workbook, 7 tabs): brought in whole" "the tab Shapes: 101 rows under its headings" "the tab Items: 58 rows under its headings" "the tab Connections: 5 rows under its headings" "the tab Assemblies: 298 rows under its headings" "the tab Prices: 73 rows under its headings" "the tab Mounting heights: 4 rows under its headings" "in all: 118 set; no row refused"; do says "$T/in2.txt" "$line"; done
 lacks "$T/in2.txt" "not used: 1"
 
 echo

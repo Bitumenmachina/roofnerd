@@ -76,3 +76,25 @@ fn the_bed_and_the_sink_have_their_blocks_only_where_the_condition_holds() {
     assert_eq!((n(Form::Bed, 0), n(Form::Bed, 1), n(Form::Bed, 2)), (4, 4, 5), "pillows: one below 1200 mm, two above");
     assert_eq!((n(Form::Sink, 0), n(Form::Sink, 1), n(Form::Sink, 2)), (5, 6, 6), "the divider: not below 30 in");
 }
+
+/// Contract 493F: the ceiling light is BIMCraft's Ceiling Luminaire (`crates/core/src/fixtures.rs:307` to 320 at the pin), block for
+/// block and in its order: a round body 300 mm across against the ceiling, from 20 to 60 mm over the lens's underside, and the lens
+/// under it, 0.9 of the body across, 0 to 20 mm. It has no height of its own to set, so it is scaled to the thing. Its plaster is
+/// painted metal here and its glass the white of a lens. The figures are worked by hand from BIMCraft's, at the three sizes.
+#[test]
+fn the_ceiling_light_is_bimcrafts_block_for_block_at_three_sizes() {
+    use buildos_world::building::forms::Made;
+    // The lens's half width and half depth are 135 / 300 of the thing's; the body starts 20 / 60 of its height up.
+    let want: [[([f64; 3], [f64; 3]); 2]; 3] = [
+        [([-0.2, -0.15, 0.5 / 3.0], [0.2, 0.15, 0.5]), ([-0.18, -0.135, 0.0], [0.18, 0.135, 0.5 / 3.0])],
+        [([-1.5, -0.875, 2.875 / 3.0], [1.5, 0.875, 2.875]), ([-1.35, -0.7875, 0.0], [1.35, 0.7875, 2.875 / 3.0])],
+        [([-3.25, -1.5, 2.6 / 3.0], [3.25, 1.5, 2.6]), ([-2.925, -1.35, 0.0], [2.925, 1.35, 2.6 / 3.0])],
+    ];
+    for (size, [body, lens]) in SIZES.iter().zip(want) {
+        let rows = shape::starter_blocks(Form::CeilingLight.name(), *size).unwrap();
+        assert_eq!(rows.len(), 2, "at {size:?}: a body and a lens");
+        for (got, ((lo, hi), made)) in rows.iter().zip([(body, Made::Enamel), (lens, Made::Porcelain)]) {
+            near(got, &Block { lo, hi, round: true, made }, &format!("ceiling light at {size:?}"));
+        }
+    }
+}

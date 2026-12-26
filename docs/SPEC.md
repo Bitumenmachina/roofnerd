@@ -136,8 +136,8 @@ valid IFCX.
   sizes where it holds; the comparison is read in the shape and nowhere else (a cost line's quantity cannot be one). A shape is
   worked at three sizes when it is brought in or read from a file (0.4 x 0.3 x 0.5, 3 x 1.75 x 2.875 and 6.5 x 3 x 2.6 ft) and
   refused, naming the block and the size, if a block that is there reaches outside the box of the item's sizes by more than 1e-8 ft. A shape is a drawing: nothing is priced by it, a clash tests the
-  item's box, and a block carries no Known or Assumed (the item's sizes do). The thirteen shapes
-  the program draws are in the program (`library/shapes.csv`, all thirteen as rows) and are not saved; the file carries only shapes of the job's own. A job
+  item's box, and a block carries no Known or Assumed (the item's sizes do). The shapes
+  the program draws (twenty-seven today) are in the program (`library/shapes.csv`, each as rows) and are not saved; the file carries only shapes of the job's own. A job
   saved before has no `shapes` and reads as it did. An item that names a shape that is neither the
   job's nor the program's is refused on the way in, naming the shape.
 * **`cabinetRules`** (call 215), where there are any: the cabinet rules of its own the job carries,

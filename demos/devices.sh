@@ -92,12 +92,15 @@ items = [("Range, 30 in", 30, 26, 36), ("Refrigerator", 36, 30, 70), ("Dishwashe
          ("Supply register, 4 x 10", 11.625, 0.75, 5.625), ("Return grille, 20 x 20", 21.75, 1, 21.75), ("Shower base, 60 x 32", 60, 32, 2.625)]
 line = re.compile(r"block \d+, [a-z]+(?:, round)?: across (\S+) in to (\S+) in; back (\S+) in to (\S+) in; up (\S+) in to (\S+) in")
 tried = 0
+PORTED = {"Ceiling light": 2}
 for name, w, d, h in items:
     out = subprocess.run([P, "items", J, name], capture_output=True, text=True, check=True).stdout
     sizes = re.search(r"sizes: (\S+) in wide, (\S+) in deep, (\S+) in high", out)
     assert all(abs(float(x) - y) < 0.002 for x, y in zip(sizes.groups(), (w, d, h))), (name, sizes.groups())
     blocks = [[float(x) for x in m.groups()] for m in map(line.search, out.splitlines()) if m]
-    assert len(blocks) >= 3, (name, len(blocks))
+    # A form ported from BIMCraft has the blocks its source has, no more and no fewer (call 499): the ceiling light is a body and a lens.
+    # A form of our own has at least three.
+    assert (len(blocks) == PORTED[name]) if name in PORTED else (len(blocks) >= 3), (name, len(blocks))
     lo = [min(b[i] for b in blocks) for i in (0, 2, 4)]
     hi = [max(b[i + 1] for b in blocks) for i in (0, 2, 4)]
     # across is from the middle, back is from the back (0 to the depth), up is from the foot
