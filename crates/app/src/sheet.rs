@@ -53,6 +53,53 @@ pub struct SheetUi;
 #[derive(Component)]
 pub struct SheetScroll;
 
+/// A list a button opens under it ("Priced as" and its assemblies): it is brought into view when it opens (call 490, point 1).
+#[derive(Component)]
+pub struct OpensInView;
+
+/// How far the sheet scrolls on for a list just opened, in the sheet's own dots: far enough that the list's foot is `ROOM` clear of the
+/// sheet's foot, and never so far that the line it opened under (`HEAD` above the list's top) leaves the sheet's head. Nothing where the
+/// list is already whole in view.
+pub fn opened_shift(list: (f32, f32), sheet: (f32, f32)) -> f32 {
+    const ROOM: f32 = 12.0;
+    const HEAD: f32 = 40.0;
+    let below = list.1 + ROOM - sheet.1;
+    let spare = list.0 - HEAD - sheet.0;
+    below.min(spare).max(0.0)
+}
+
+/// "Priced as" opens its list at the foot of the Estimate, and the list of a type's assemblies opens under that: each was below the window's
+/// edge, half of it or all, and a person saw a button that did nothing (call 490, point 1; pricedcardw). When either opens, the sheet goes
+/// on by `opened_shift` once the list has been laid out.
+pub fn opened_list_in_view(
+    doc: Res<Doc>,
+    sheet: Query<(&ComputedNode, &bevy::ui::UiGlobalTransform, &ScrollPosition), With<SheetScroll>>,
+    lists: Query<(&ComputedNode, &bevy::ui::UiGlobalTransform), With<OpensInView>>,
+    mut was: Local<(bool, Option<(Kind, Option<String>)>)>,
+    mut owed: Local<bool>,
+) {
+    let now = (doc.pricing_groups, doc.pricing_group.clone());
+    if now != *was {
+        *owed = now.0 && (!was.0 || now.1.is_some());
+        *was = now;
+    }
+    if !*owed {
+        return;
+    }
+    let (Ok((panel, at, scrolled)), Ok((list, list_at))) = (sheet.single(), lists.single()) else { return };
+    // Just redrawn and not laid out yet: asked again on the next frame.
+    if panel.size.y <= 0.0 || list.size.y <= 0.0 {
+        return;
+    }
+    let k = panel.inverse_scale_factor;
+    let span = |node: &ComputedNode, place: &bevy::ui::UiGlobalTransform| ((place.translation.y - node.size.y / 2.0) * k, (place.translation.y + node.size.y / 2.0) * k);
+    let by = opened_shift(span(list, list_at), span(panel, at));
+    if by > 0.0 {
+        crate::panels::set_goal(1, scrolled.0.y + by);
+    }
+    *owed = false;
+}
+
 fn stat_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, label: &str, value: String, unit: &str, status: Status, under: String) {
     p.spawn(theme::card(Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, flex_basis: px(0.0), padding: UiRect::axes(px(16.0), px(13.0)), row_gap: px(4.0), ..default() })).with_children(|c| {
         c.spawn(text(fonts, label.to_uppercase(), 11.0, Weight::Semibold, theme::ink_faint()));
@@ -270,7 +317,7 @@ fn unpriced_line(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &
 /// already has a rule offers it alone: nothing priced moves from a list of what is not priced. A group no rule can price has
 /// no control.
 fn priced_as_groups(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
-    t.spawn(Node { flex_direction: FlexDirection::Column, padding: UiRect { left: px(29.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, row_gap: px(1.0), ..default() }).with_children(|c| {
+    t.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect { left: px(29.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, row_gap: px(1.0), ..default() }, OpensInView)).with_children(|c| {
         for g in &snap.not_priced_groups {
             let shown = match &g.type_name {
                 Some(name) => format!("{}, {name}", g.kind.so_many(g.count)),
@@ -2332,6 +2379,21 @@ fn bought_whole_rows(recap: &[(String, Option<f64>, Status, String)]) -> Vec<(St
 
 #[cfg(test)]
 mod tests {
+    /// Call 490, point 1 (pricedcardw): "Priced as" opened its list at the foot of the Estimate with half of it under the window's edge. The
+    /// sheet goes on far enough to show the list's foot, and never so far that the line it opened under is lost.
+    #[test]
+    fn a_list_just_opened_is_brought_into_view() {
+        // The picture that failed: the sheet from 117 to 920 dots, the list from 781 to 1,112 (thirteen assemblies under one group).
+        // Its foot is 192 below the sheet's, and 12 of room: 204. The line it opened under stays: 781 - 40 - 117 = 624 to spare.
+        assert_eq!(super::opened_shift((781.0, 1112.0), (117.0, 920.0)), 204.0);
+        // Whole in view already: the sheet does not move.
+        assert_eq!(super::opened_shift((300.0, 620.0), (117.0, 920.0)), 0.0);
+        // A list longer than the sheet: it goes on only until the line it opened under is at the head (781 - 40 - 117).
+        assert_eq!(super::opened_shift((781.0, 1900.0), (117.0, 920.0)), 624.0);
+        // Opened right at the head with its foot below: nothing to spare above, so it stays.
+        assert_eq!(super::opened_shift((140.0, 1000.0), (117.0, 920.0)), 0.0);
+    }
+
     use super::*;
 
     /// Call 464 part D: what is bought whole is on the screen's recap as the workbook has it, the first three materials by name.
