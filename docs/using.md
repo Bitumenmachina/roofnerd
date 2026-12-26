@@ -278,6 +278,7 @@ fixture, an appliance, a cabinet).
     cargo run -p buildos -- set job.json fixture-0009 allowance 450 --status Assumed --source "budget"   # $450.00 each
     cargo run -p buildos -- set job.json wall-0004 carry lines      # its lines are the price from now on
     cargo run -p buildos -- set job.json wall-0004 carry allowance  # and back
+    cargo run -p buildos -- set job.json walls carry lines          # every wall at once; so floors, roofs, rooms
     cargo run -p buildos -- set job.json wall-0004 allowance off    # none
 
 - **It is the price until you say its lines carry it.** Lines you add under it are shown with
@@ -288,6 +289,10 @@ fixture, an appliance, a cabinet).
 - **What may be in the price twice is named, never taken out**: a floor and the room over it, a
   roof and its planes. Take one off, or leave both where they are two things, as framing under
   a finish is.
+- **A kind at once is all or none**: a wall with a line still to price stops it, by name. A wall
+  with no line, or carried so already, is left as it is and counted.
+- **The estimate ends its list of them with one line**: the allowances, the lines, and how far over
+  or under the lines are. One with a line still to price is counted there as not worked.
 - `show` says which carries a thing ("in the price at"), and `price` sets every allowance
   against its lines.
 - On the homeowner's page each is listed by what it buys. Overhead and profit are in the price,

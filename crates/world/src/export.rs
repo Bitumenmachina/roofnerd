@@ -647,7 +647,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
     // Each allowance that stands over lines, and each thing its lines carry, by name.
     if !est.allowances_standing.is_empty() || !est.carried_by_lines.is_empty() {
         recap.push(vec![]);
-        recap.extend(est.allowances_standing.iter().chain(&est.carried_by_lines).map(|said| vec![text(said.clone())]));
+        recap.extend(est.allowances_standing.iter().chain(est.carried_rows()).map(|said| vec![text(said.clone())]));
     }
     // What is in the price twice, or may be; and the allowances in no total.
     if !twice.is_empty() {
@@ -1231,7 +1231,7 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
                 budget.extend(est.allowances_standing.iter().map(|said| vec![text(said.clone())]));
             }
             if !est.carried_by_lines.is_empty() {
-                budget.extend(est.carried_by_lines.iter().map(|said| vec![text(said.clone())]));
+                budget.extend(est.carried_rows().map(|said| vec![text(said.clone())]));
             }
             budget.extend(est.allowances_out.iter().map(|out| vec![text(out.2.clone())]));
             budget.extend(view::pricing(job).counted_twice_said().into_iter().map(|said| vec![text(said)]));

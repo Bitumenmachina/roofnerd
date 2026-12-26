@@ -886,6 +886,21 @@ impl PricedElement {
         Some(format!("{name} is carried by its lines, {lines}{apart}"))
     }
 
+    /// Why its lines cannot be set against its allowance whole, in a few words; None where they can.
+    fn not_worked(&self) -> Option<&'static str> {
+        if self.allowance.as_ref().is_none_or(|d| d.value.is_none()) {
+            Some("no figure for the allowance")
+        } else if self.live == 0 {
+            Some("no line on")
+        } else if self.to_price > 0 {
+            Some("no price on a line")
+        } else if self.no_type > 0 {
+            Some("no cost type on a line")
+        } else {
+            None
+        }
+    }
+
     /// What carries it, whichever does. None for a thing with no allowance.
     pub fn carry_said(&self) -> Option<String> {
         let bare = || match self.off {
@@ -1102,6 +1117,88 @@ pub fn carry_states(job: &mut Job) -> Vec<(PricedElement, Vec<(String, bool)>)> 
 pub fn carry_changed(before: &[(PricedElement, Vec<(String, bool)>)], after: Vec<(PricedElement, Vec<(String, bool)>)>) -> Vec<PricedElement> {
     let as_it_was = |now: &(PricedElement, Vec<(String, bool)>)| before.iter().find(|was| was.0.path == now.0.path).is_some_and(|was| was.0.carry_said() == now.0.carry_said() && was.1 == now.1);
     after.into_iter().filter(|now| !as_it_was(now)).map(|now| now.0).collect()
+}
+
+/// What `carry_kind` did.
+#[derive(Clone, Debug)]
+pub struct KindCarried {
+    pub kind: Kind,
+    pub carry: Carry,
+    /// The things that are carried the other way now, by path, in the job's order.
+    pub changed: Vec<String>,
+    /// Those left as they were: already carried so, with no line that is on, with no allowance.
+    pub already: usize,
+    pub no_line: usize,
+    pub no_allowance: usize,
+}
+
+impl KindCarried {
+    /// "2 walls now carried by their lines; 2 left as they were: 1 with no line on, 1 with no allowance".
+    pub fn said(&self) -> String {
+        let n = self.changed.len();
+        let by = match (self.carry, n) {
+            (Carry::Lines, 1) => "its lines",
+            (Carry::Lines, _) => "their lines",
+            (Carry::Allowance, 1) => "its allowance",
+            (Carry::Allowance, _) => "their allowances",
+        };
+        let now = if n == 0 { format!("no {} changed", self.kind.said()) } else { format!("{} now carried by {by}", self.kind.so_many(n)) };
+        let left = self.already + self.no_line + self.no_allowance;
+        if left == 0 {
+            return now;
+        }
+        let why: Vec<String> = [(self.already, "already so"), (self.no_line, "with no line on"), (self.no_allowance, "with no allowance")].into_iter().filter(|w| w.0 > 0).map(|(n, why)| format!("{n} {why}")).collect();
+        format!("{now}; {left} left as {}: {}", if left == 1 { "it was" } else { "they were" }, why.join(", "))
+    }
+}
+
+/// Every thing of one kind carried by its lines, or by its allowance: each by the one-thing change (`Job::set`, "carry"),
+/// all of them or none. One whose lines would not all be in the total refuses the whole, by name; one with no line that is
+/// on, no allowance, or carried so already is left as it is and counted.
+pub fn carry_kind(job: &mut Job, kind: Kind, carry: Carry) -> Result<KindCarried, String> {
+    let of_kind = |job: &Job, kind: Kind| job.order.iter().filter(|&&e| job.world.get::<Kind>(e) == Some(&kind)).count();
+    if kind.allowance_by().is_none() {
+        let mut takes: Vec<String> = Vec::new();
+        for kind in job.order.iter().filter_map(|&e| job.world.get::<Kind>(e)).filter(|k| k.allowance_by().is_some()) {
+            if !takes.contains(&kind.plural()) {
+                takes.push(kind.plural());
+            }
+        }
+        let these = if takes.is_empty() { String::new() } else { format!(": in this job {} do", listed(&takes)) };
+        return Err(format!("{} takes no allowance{these}", kind.a()));
+    }
+    job.derive();
+    let all = of_kind(job, kind);
+    if all == 0 {
+        return Err(format!("this job has no {}", kind.said()));
+    }
+    let its: Vec<PricedElement> = priced_elements(job).into_iter().filter(|e| e.kind == kind && e.carry.is_some()).collect();
+    if its.is_empty() {
+        return Err(format!("no {} in this job has an allowance", kind.said()));
+    }
+    let mut done = KindCarried { kind, carry, changed: Vec::new(), already: 0, no_line: 0, no_allowance: all - its.len() };
+    let mut cannot = Vec::new();
+    for e in &its {
+        if e.carry == Some(carry) {
+            done.already += 1;
+        } else if carry == Carry::Lines && e.live == 0 {
+            done.no_line += 1;
+        } else {
+            if carry == Carry::Lines {
+                cannot.extend(lines_can_carry(job, &e.path).err());
+            }
+            done.changed.push(e.path.clone());
+        }
+    }
+    if !cannot.is_empty() {
+        return Err(format!("no {} changed. {}", kind.said(), cannot.join(". ")));
+    }
+    let word = if carry == Carry::Lines { "lines" } else { "allowance" };
+    for path in &done.changed {
+        job.set(path, "carry", Some(word), Status::Known, "")?;
+    }
+    job.derive();
+    Ok(done)
 }
 
 /// After any change: each thing whose allowance was carried in the price before and
@@ -1334,6 +1431,48 @@ impl Pricing {
     /// order (`PricedElement::by_lines_said`).
     pub fn carried_by_lines_said(&self) -> Vec<String> {
         self.elements.iter().filter_map(|e| e.by_lines_said()).collect()
+    }
+
+    /// Those things in one line: what their allowances come to, what their lines come to, and how far apart the two are:
+    /// "carried by lines, in all: allowances $6,120.00, in no total; lines $1,980.00; $4,140.00 under". A thing whose
+    /// difference is not worked is in none of the three, and is counted with why. None where no thing is carried by its lines.
+    pub fn carried_in_all_said(&self) -> Option<String> {
+        let by_lines: Vec<&PricedElement> = self.elements.iter().filter(|e| e.carry == Some(Carry::Lines)).collect();
+        if by_lines.is_empty() {
+            return None;
+        }
+        let mut worked: Vec<(&Derived, f64, Status)> = Vec::new();
+        let mut not_worked: Vec<(&'static str, usize)> = Vec::new();
+        for e in by_lines {
+            match (e.not_worked(), &e.allowance, e.typed) {
+                (None, Some(allowance), Some(lines)) => worked.push((allowance, lines, e.lines_status)),
+                (why, _, _) => {
+                    let why = why.unwrap_or("no figure for its lines");
+                    match not_worked.iter_mut().find(|n| n.0 == why) {
+                        Some(n) => n.1 += 1,
+                        None => not_worked.push((why, 1)),
+                    }
+                }
+            }
+        }
+        let mut parts = Vec::new();
+        if !worked.is_empty() {
+            let allowances = crate::lines::cents(worked.iter().filter_map(|w| w.0.value).sum());
+            let lines = crate::lines::cents(worked.iter().map(|w| w.1).sum());
+            let of_allowances = worked.iter().map(|w| w.0.status).max().unwrap_or(Status::Unknown);
+            let of_lines = worked.iter().map(|w| w.2).max().unwrap_or(Status::Unknown);
+            parts.push(format!("allowance{} {}, in no total", if worked.len() == 1 { "" } else { "s" }, marked(allowances, of_allowances)));
+            parts.push(format!("lines {}", marked(lines, of_lines)));
+            let apart = crate::lines::cents(lines - allowances);
+            parts.push(if apart == 0.0 { "the same".to_string() } else { format!("{} {}", marked(apart.abs(), of_allowances.max(of_lines)), if apart > 0.0 { "over" } else { "under" }) });
+        }
+        let n: usize = not_worked.iter().map(|x| x.1).sum();
+        match not_worked.as_slice() {
+            [] => {}
+            [(why, _)] => parts.push(format!("{n} not worked: {why}")),
+            many => parts.push(format!("{n} not worked: {}", many.iter().map(|(why, n)| format!("{n} with {why}")).collect::<Vec<_>>().join(", "))),
+        }
+        Some(format!("carried by lines, in all: {}", parts.join("; ")))
     }
 
     /// What is priced by an allowance and by no cost line: how many things, and what
@@ -1878,6 +2017,8 @@ pub struct Estimate {
     /// The things with an allowance that their lines carry, each in its sentence, with the
     /// allowance and the difference.
     pub carried_by_lines: Vec<String>,
+    /// Those things in one line, the allowances against the lines (`Pricing::carried_in_all_said`).
+    pub carried_in_all: Option<String>,
     /// The allowances on what is existing to remain or to demolish, in no total (call 480 point 2): each thing by its path
     /// and name, with its sentence.
     pub allowances_out: Vec<(String, String, String)>,
@@ -1969,6 +2110,11 @@ impl Estimate {
     pub fn allowances_over_said(&self) -> String {
         let things = so_many(self.allowance_on.len(), "thing");
         if self.allowances_standing.is_empty() { format!("{things} priced by an allowance and no cost line") } else { format!("{things} carried at an allowance") }
+    }
+
+    /// Each thing its lines carry, against its allowance, then all of them in one line: what every view of the recap lists.
+    pub fn carried_rows(&self) -> impl Iterator<Item = &String> {
+        self.carried_by_lines.iter().chain(&self.carried_in_all)
     }
 
     /// The heading over the allowances in no total: "Left out of the job cost, and of everything taken on it: 1 allowance".
@@ -2141,6 +2287,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
     let pricing = pricing(job);
     let allowances_standing = pricing.allowances_standing_said();
     let carried_by_lines = pricing.carried_by_lines_said();
+    let carried_in_all = pricing.carried_in_all_said();
     let standing: Vec<PricedElement> = pricing.elements.into_iter().filter(PricedElement::allowance_stands).collect();
     let under: std::collections::HashSet<String> = standing.iter().map(|e| e.path.clone()).collect();
     let allowances_out: Vec<(String, String, String)> = standing.iter().filter_map(|e| Some((e.path.clone(), e.name.clone(), e.not_new_said()?))).collect();
@@ -2344,7 +2491,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
     let (under_generic, under_supplier) = side_by_side(lines.iter().filter(|l| l.under_allowance && l.material.is_some()).collect());
     let at_nothing = on.iter().filter(|l| l.amount.value.is_some() && l.amount.note == crate::lines::ZERO_PRICE).count();
     let of_nothing = on.iter().filter(|l| l.amount.note == crate::lines::ZERO_QUANTITY).count();
-    Estimate { lines, columns, classes, not_classed, allowances, allowance_on, allowances_standing, carried_by_lines, allowances_out, job_cost, divisions, no_division, markup, overhead, profit, price, suppliers, at_generic, at_supplier, under_generic, under_supplier, at_nothing, of_nothing }
+    Estimate { lines, columns, classes, not_classed, allowances, allowance_on, allowances_standing, carried_by_lines, carried_in_all, allowances_out, job_cost, divisions, no_division, markup, overhead, profit, price, suppliers, at_generic, at_supplier, under_generic, under_supplier, at_nothing, of_nothing }
 }
 
 // ---------------------------------------------------------------------------------------

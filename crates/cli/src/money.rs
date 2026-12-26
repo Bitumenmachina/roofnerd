@@ -374,7 +374,7 @@ pub(super) fn estimate_by_item(job: &mut buildos_world::Job) -> String {
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
     let items = est.by_item();
     let standing = |out: &mut String| {
-        for said in est.allowances_standing.iter().chain(&est.carried_by_lines).chain(est.allowances_out.iter().map(|out| &out.2)) {
+        for said in est.allowances_standing.iter().chain(est.carried_rows()).chain(est.allowances_out.iter().map(|out| &out.2)) {
             let _ = writeln!(out, "  ! {said}");
         }
     };
@@ -438,7 +438,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
     if est.lines.is_empty() && est.allowance_on.is_empty() {
         // An allowance that is not in the price is said where nothing else is either (call 480 points 2 and 11).
-        let not_in = est.carried_by_lines.iter().chain(est.allowances_out.iter().map(|out| &out.2)).collect::<Vec<_>>();
+        let not_in = est.carried_rows().chain(est.allowances_out.iter().map(|out| &out.2)).collect::<Vec<_>>();
         out.push_str(if not_in.is_empty() { "\nNothing in this job has a cost line.\n" } else { "\nNothing in this job is in the price.\n" });
         for said in not_in {
             let _ = writeln!(out, "  ! {said}");
@@ -637,7 +637,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     if let Some(said) = pricing.allowances_alone_said() {
         let _ = writeln!(out, "  ! {said}");
     }
-    for said in est.allowances_standing.iter().chain(&est.carried_by_lines) {
+    for said in est.allowances_standing.iter().chain(est.carried_rows()) {
         let _ = writeln!(out, "  ! {said}");
     }
     for (_, said) in buildos_world::hidden::cautions(&mut job.world) {
