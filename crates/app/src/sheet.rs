@@ -74,21 +74,28 @@ pub fn opened_shift(list: (f32, f32), sheet: (f32, f32)) -> f32 {
 pub fn opened_list_in_view(
     doc: Res<Doc>,
     sheet: Query<(&ComputedNode, &bevy::ui::UiGlobalTransform, &ScrollPosition), With<SheetScroll>>,
-    lists: Query<(&ComputedNode, &bevy::ui::UiGlobalTransform), With<OpensInView>>,
+    lists: Query<(Entity, &ComputedNode, &bevy::ui::UiGlobalTransform), With<OpensInView>>,
     mut was: Local<(bool, Option<(Kind, Option<String>)>)>,
     mut owed: Local<bool>,
+    mut seen: Local<Option<Entity>>,
+    mut old: Local<Option<Entity>>,
 ) {
+    let here = lists.single().ok();
     let now = (doc.pricing_groups, doc.pricing_group.clone());
     if now != *was {
         *owed = now.0 && (!was.0 || now.1.is_some());
         *was = now;
+        // The list on the sheet before this change: the sheet is drawn again for the change, and the list to bring into view is the new
+        // one. Measured on the old one (still standing in the frame of the click), the sheet did not move (pricedcardw, a second time).
+        *old = *seen;
     }
     if !*owed {
+        *seen = here.map(|(e, ..)| e);
         return;
     }
-    let (Ok((panel, at, scrolled)), Ok((list, list_at))) = (sheet.single(), lists.single()) else { return };
-    // Just redrawn and not laid out yet: asked again on the next frame.
-    if panel.size.y <= 0.0 || list.size.y <= 0.0 {
+    let (Ok((panel, at, scrolled)), Some((entity, list, list_at))) = (sheet.single(), here) else { return };
+    // Not drawn again yet, or drawn and not laid out yet: asked again on the next frame.
+    if Some(entity) == *old || panel.size.y <= 0.0 || list.size.y <= 0.0 {
         return;
     }
     let k = panel.inverse_scale_factor;
@@ -98,6 +105,7 @@ pub fn opened_list_in_view(
         crate::panels::set_goal(1, scrolled.0.y + by);
     }
     *owed = false;
+    *seen = Some(entity);
 }
 
 fn stat_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, label: &str, value: String, unit: &str, status: Status, under: String) {
