@@ -12,7 +12,7 @@ use buildos_world::view;
 use buildos_world::Job;
 
 const HELD_STUDS: &str = "Stud, 2x6: $2,933.06/EA is 428 times the job's $6.85/EA; it reads like the row's total (389 x $7.54)";
-const HELD_SHEATHING: &str = "Wall sheathing: $1,906.74/sheet is 89 times the job's $21.40/sheet; it reads like the row's total (81 x $23.54)";
+const HELD_SHEATHING: &str = "Wall sheathing: $1,930.28/sheet is 90 times the job's $21.40/sheet; it reads like the row's total (82 x $23.54)";
 const HELD_BARRIER: &str = "Weather barrier: $577.50/roll is 3.3 times the job's $175.00/roll; it reads like the row's total (3 x $192.50)";
 
 fn known() -> Entered<'static> {
@@ -143,9 +143,9 @@ fn v2_with_no_price_of_the_jobs_it_is_compared_with_the_yards_middle() {
     for m in ["Stud, 2x6", "Wall sheathing"] {
         buildos_world::pricelist::set_price(&mut job, m, None, None, Entered { status: Status::Unknown, source: "made up: to be quoted" }).unwrap();
     }
-    // 389 x $6.85 + the sheathing's 8 lines, 80.75 sheets at $21.40, $1,728.06 (contract 411D) = $4,392.71 left out, on 18 lines.
+    // 389 x $6.85 + the sheathing's 8 lines, 81.9376 sheets at $21.40, $1,753.44 (contracts 411D, 464F) = $4,418.09 left out, on 18 lines.
     let (mid, left) = cost(&mut job);
-    assert!(near(before.unwrap() - mid.unwrap(), 4_392.71) && left == 18, "{mid:?} {left}");
+    assert!(near(before.unwrap() - mid.unwrap(), 4_418.09) && left == 18, "{mid:?} {left}");
     let sheet = sheet_with(&mut job, "", None, &[("Stud, 2x6", "2933.06", ""), ("Wall sheathing", "22.00", "")]);
     let b = bring(&mut job, &sheet, false).unwrap();
     assert_eq!(b.held, ["Stud, 2x6: $2,933.06/EA is 413 times the yards' $7.10/EA; it reads like the row's total (389 x $7.54)"]);
@@ -153,8 +153,8 @@ fn v2_with_no_price_of_the_jobs_it_is_compared_with_the_yards_middle() {
     // The sheathing had the yards' quotes to be checked against: it is not said to have had nothing.
     assert!(!b.notes.iter().any(|n| n.contains("had none before")), "{:?}", b.notes);
     let (after, left) = cost(&mut job);
-    // The same 8 lines at $22.00: $1,776.50.
-    assert!(near(after.unwrap() - mid.unwrap(), 1_776.50) && left == 10, "{after:?} {left}");
+    // The same 8 lines at $22.00: $1,802.62.
+    assert!(near(after.unwrap() - mid.unwrap(), 1_802.62) && left == 10, "{after:?} {left}");
 }
 
 #[test]
@@ -162,7 +162,7 @@ fn v3_a_row_priced_on_its_lines_is_compared_with_what_its_lines_hold() {
     // The plain sample: Door hardware, 9 lines at $185.00; Paint, two coats, 8 lines at $1.10/SF.
     let mut job = sample::house_priced();
     let (before, _) = cost(&mut job);
-    assert!(near(before.unwrap(), 393_981.66), "{before:?}");
+    assert!(near(before.unwrap(), 394_010.35), "{before:?}");
     let sheet = sheet_with(&mut job, "", None, &[("Door hardware", "1665", "")]);
     let b = bring(&mut job, &sheet, false).unwrap();
     assert_eq!(b.held, ["Door hardware: $1,665.00/EA is 9 times the job's $185.00/EA; it reads like the row's total (9 x $185.00)"]);
@@ -239,7 +239,7 @@ fn v6_what_moved_most_is_said_where_the_job_cost_is_as_it_was() {
     let sheet = sheet_with(&mut job, "", None, &[("Interior door, prehung", "312", ""), ("Stud, 2x6", "6.50", ""), ("Wall sheathing", "22.00", ""), ("Underlayment", "100.00", "")]);
     bring(&mut job, &sheet, false).unwrap();
     let after = job_cost_then(&mut job);
-    assert_eq!(most_of_it_said(&before, &after).as_deref(), Some("moved most: Stud, 2x6 -$136.15; Wall sheathing +$48.44; Interior door, prehung +$16.00"));
+    assert_eq!(most_of_it_said(&before, &after).as_deref(), Some("moved most: Stud, 2x6 -$136.15; Wall sheathing +$49.18; Interior door, prehung +$16.00"));
     // -$16.00 against +$16.00: the job cost is as it was, and both are named, by name where equal.
     let mut job = sample::house_assembled();
     let before = job_cost_then(&mut job);
@@ -272,7 +272,10 @@ fn v7_take_far_takes_them_with_the_note_a_far_price_had() {
     // sheathing's row 49 sheets where it was 45): 63,974,925.83.
     // Call 464 part D: a row's total is its size's. Windows 57 x 1,188 where it was 17 x 17 x 1,188, -275,616.00; doors 32 x 341
     // where it was 64 x 341, -10,912.00: 63,688,397.83.
-    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 63_688_397.83), "{:?}", cost(&mut job));
+    // Call 464 (walls measured on their faces): a row's total grows with its quantity and the line's quantity multiplies it again.
+    // Lap siding 1,863.49 to 1,895.49 SF, about +576,000; gypsum board 228 to 222 sheets, about -39,000; sheathing, paint and
+    // screws about +400: 64,225,408.58.
+    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 64_225_408.58), "{:?}", cost(&mut job));
 }
 
 #[test]

@@ -10,7 +10,7 @@
 # ends with status 0 only if nothing failed.
 set -u
 cd "$(dirname "$0")/.." || exit 1
-HOUSE=945f47204b9a39b0   # (880d9fd3... before call 409) sha256 of `buildos sixteen`, first 16: it moves only with a decision written first
+HOUSE=4ef18e97639121c1   # (945f47204b9a39b0 before call 464: the walls' face figures and the rows that name them, call 483 point 4; 880d9fd3... before call 409) sha256 of `buildos sixteen`, first 16: it moves only with a decision written first
 OUT=target/check; rm -rf "$OUT"; mkdir -p "$OUT"
 T="${CARGO_TARGET_DIR:-target}"
 crates="buildos-world buildos buildos-sheets buildos-ifc buildos-roofing buildos-plans buildos-files buildos-bodies"

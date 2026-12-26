@@ -90,7 +90,7 @@ fn u1_the_yards_sheet_heads_its_last_column_unit_price() {
 fn u2_a_rows_total_typed_as_its_price_is_taken_and_said() {
     let mut job = sample::house_assembled();
     let before = material(&mut job);
-    assert!(near(before, 125_222.09), "{before}");
+    assert!(near(before, 125_257.25), "{before}");
     let sheet = typed_in(to_quote(&mut job), &[("Stud, 2x6", "2664.65")]);
     let b = bring_far(&mut job, &sheet, None, known());
     assert_eq!(b.done, ["Stud, 2x6: $6.85/EA becomes $2,664.65/EA"]);
@@ -98,7 +98,7 @@ fn u2_a_rows_total_typed_as_its_price_is_taken_and_said() {
     assert_eq!(price_notes(&b), [TOTAL]);
     // Taken, as before: 389 x ($2,664.65 - $6.85) = $1,033,884.20.
     let after = material(&mut job);
-    assert!(near(after - before, 1_033_884.20) && near(after, 1_159_106.29), "{before} {after}");
+    assert!(near(after - before, 1_033_884.20) && near(after, 1_159_141.45), "{before} {after}");
     // As Cedar Flats': the price it replaces is the yard's own earlier quote, and the estimator's stands.
     let mut job = sample::house_assembled();
     let b = bring_far(&mut job, &sheet, Some("Cedar Flats Lumber (made up)"), quote());
@@ -132,7 +132,7 @@ fn u4_a_true_new_unit_price_is_not_said() {
     let b = bring(&mut job, &sheet, None, known());
     assert_eq!(b.done, ["Wall sheathing: $21.40/sheet becomes $22.00/sheet"]);
     assert!(price_notes(&b).is_empty(), "{:?}", b.notes);
-    assert!(near(material(&mut job) - before, 48.44));
+    assert!(near(material(&mut job) - before, 49.18));
 }
 
 #[test]
@@ -241,7 +241,7 @@ fn u10_a_sheet_with_both_columns_reads_unit_price() {
     assert_eq!(b.done, ["Stud, 2x6: $6.85/EA becomes $6.50/EA", "Wall sheathing: $21.40/sheet becomes $22.00/sheet"]);
     assert!(b.columns_not_used.contains(&"Price".to_string()) && !b.columns_not_used.contains(&"Unit price".to_string()), "{:?}", b.columns_not_used);
     assert!(price_notes(&b).is_empty(), "{:?}", b.notes);
-    assert!(near(material(&mut job) - before, -87.71), "{}", material(&mut job));
+    assert!(near(material(&mut job) - before, -86.97), "{}", material(&mut job));
 }
 
 #[test]
@@ -260,7 +260,7 @@ fn u11_a_price_that_is_a_formula_with_no_figure_saved_is_named() {
     assert_eq!(b.not_used, [(9, NO_FIGURE.to_string())]);
     // The sheet has 65 rows since call 464 part D (windows and doors by size): 65 less the studs and the sheathing.
     assert!(b.notes.contains(&"63 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
-    assert!(near(material(&mut job) - before, 48.44));
+    assert!(near(material(&mut job) - before, 49.18));
     // Where none is said to be a formula with no figure, the same rows go as they always have.
     let mut job = sample::house_assembled();
     let b = tables::prices_in_book(&mut job, &rows, Some(&numbers), &[], None, false, Some(known())).unwrap();

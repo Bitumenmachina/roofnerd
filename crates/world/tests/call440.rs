@@ -187,7 +187,7 @@ fn a_bid_that_breaks_a_rule_is_refused_in_words() {
 }
 
 // Contract 440S1b (call 449): what comes back is checked. The script's m1 to m13 have the small job's figures; these are the
-// sample's Division 4: four lines, $12,635.00.
+// sample's Division 4: four lines, $12,825.00 (contract 464F: the stone on the outside faces).
 
 /// The request of the sample's Division 4, and its four rows' places.
 fn masonry(job: &mut Job) -> (Vec<Vec<String>>, usize) {
@@ -254,13 +254,13 @@ fn a_bid_with_none_of_the_marks_saves_only_the_keys_it_had() {
     for r in &mut rows[at..at + 4] {
         r[8] = "4000".into();
     }
-    // 4 x 4,000 = 16,000, and 16,000 - 12,635 = 3,365.
+    // 4 x 4,000 = 16,000, and 16,000 - 12,825 = 3,175.
     let path = bring(&mut job, &rows, "Ridge Masonry").unwrap().path;
     let text = serde_json::to_string(&kept(&mut job, &path)).unwrap();
     // The keys: a cell's own words ("Known") are kept now, and hold those letters (call 468 point 1).
     assert!(!text.contains("\"own\":") && !text.contains("\"excluded\":") && !text.contains("\"out\":"), "{text}");
     let said = bids::listed(&mut job, None);
-    assert!(said.contains("+$3,365.00; Submitted") && !said.contains("like for like"), "{said}");
+    assert!(said.contains("+$3,175.00; Submitted") && !said.contains("like for like"), "{said}");
 }
 
 #[test]
@@ -292,7 +292,7 @@ fn price_cells_read_as_subs_write_them() {
 
 // Contract 440S1c (call 451): whole is decided at the reading, and nothing on his sheet goes unread in silence.
 
-/// One Total of $12,000.00 on Division 4 ($12,635.00: $635.00 under), the sheet changed by `change`; the bid, and the list.
+/// One Total of $12,000.00 on Division 4 ($12,825.00: $825.00 under), the sheet changed by `change`; the bid, and the list.
 fn one_total(change: impl Fn(&mut Vec<Vec<String>>, usize)) -> (Bid, String) {
     let mut job = assembled();
     let (mut rows, at) = masonry(&mut job);
@@ -305,10 +305,10 @@ fn one_total(change: impl Fn(&mut Vec<Vec<String>>, usize)) -> (Bid, String) {
 #[test]
 fn a_total_is_whole_only_when_the_reading_saw_every_row_untouched() {
     let (bid, said) = one_total(|_, _| ());
-    assert!(bid.whole && bid.unread.is_empty() && said.contains("-$635.00; Submitted"), "{said}");
+    assert!(bid.whole && bid.unread.is_empty() && said.contains("-$825.00; Submitted"), "{said}");
     // Row numbers down the left are no words of his.
     let (bid, said) = one_total(|rows, _| rows.iter_mut().enumerate().for_each(|(i, r)| r.insert(0, (i + 1).to_string())));
-    assert!(bid.whole && said.contains("-$635.00; Submitted"), "{said}");
+    assert!(bid.whole && said.contains("-$825.00; Submitted"), "{said}");
     let marked: [(&str, fn(&mut Vec<Vec<String>>, usize)); 6] = [
         ("a row gone", |rows, at| drop(rows.remove(at))),
         ("a dash", |rows, at| rows[at][8] = "-".into()),
@@ -370,7 +370,7 @@ fn a_total_of_nothing_alone_is_nothing_filled_in_and_a_whole_bid_saves_back() {
     let text = file::save(&mut job);
     let mut back = file::load(&text).unwrap().0;
     assert_eq!(file::save(&mut back), text);
-    assert!(text.contains("\"whole\": true") && bids::listed(&mut back, None).contains("-$635.00; Submitted"));
+    assert!(text.contains("\"whole\": true") && bids::listed(&mut back, None).contains("-$825.00; Submitted"));
     // A line the job gains after the bid came in is not in his Total.
     let on = on_of(&mut back, &rows[at][0]);
     back.add_line(&on, "Wash down", "1", None, false).unwrap();

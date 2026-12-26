@@ -327,6 +327,9 @@ pub struct StoreyTotals {
     pub walls: Sum,
     pub wall_face: Sum,
     pub wall_net: Sum,
+    /// The same walls' outside faces and inside faces, less the openings in them (call 464): what cladding and board are bought on.
+    pub wall_outside_net: Sum,
+    pub wall_inside_net: Sum,
     pub floors: Sum,
     /// Its rooms: the floor inside their walls, added up.
     pub rooms: Sum,
@@ -422,6 +425,8 @@ pub struct StoreyByWork {
     pub walls: Option<WorkSplit>,
     pub wall_face: Option<WorkSplit>,
     pub wall_net: Option<WorkSplit>,
+    pub wall_outside_net: Option<WorkSplit>,
+    pub wall_inside_net: Option<WorkSplit>,
     pub floors: Option<WorkSplit>,
     pub footings: Option<WorkSplit>,
     pub footing_volume: Option<WorkSplit>,
@@ -476,9 +481,9 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
     for &s in &order {
         let (Some(sn), Some(Kind::Storey)) = (w.get::<Node>(s), w.get::<Kind>(s)) else { continue };
         // 7 is the pads' concrete, 8 the beams' length (call 319).
-        let mut figures: [Vec<(String, Option<f64>, Status)>; 9] = Default::default();
+        let mut figures: [Vec<(String, Option<f64>, Status)>; 11] = Default::default();
         let (mut doors, mut windows, mut posts) = (0, 0, 0);
-        let mut places: [Vec<usize>; 9] = Default::default();
+        let mut places: [Vec<usize>; 11] = Default::default();
         let (mut door_places, mut window_places) = ([0usize; 3], [0usize; 3]);
         let (mut cased_openings, mut openings, mut opening_places) = (0, 0, [0usize; 3]);
         let (mut pad_places, mut post_places) = ([0usize; 3], [0usize; 3]);
@@ -500,6 +505,10 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                     figures[0].push(figure("plan_length"));
                     figures[1].push(figure("face_area"));
                     figures[2].push(figure("net_area"));
+                    for (at, name) in [(9, "outside_net_area"), (10, "inside_net_area")] {
+                        places[at].push(place);
+                        figures[at].push(figure(name));
+                    }
                     let its_type = w.get::<Wall>(e).and_then(|wall| wall.type_name.value.clone()).unwrap_or_default();
                     let at = match of_type.iter().position(|(t, _)| *t == its_type) {
                         Some(at) => at,
@@ -585,6 +594,8 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
             walls: view::sum_of_what_is_there("LF", &figures[0]),
             wall_face: view::sum_of_what_is_there("SF", &figures[1]),
             wall_net: view::sum_of_what_is_there("SF", &figures[2]),
+            wall_outside_net: view::sum_of_what_is_there("SF", &figures[9]),
+            wall_inside_net: view::sum_of_what_is_there("SF", &figures[10]),
             floors: view::sum_of_what_is_there("SF", &figures[3]),
             rooms: view::sum_of_what_is_there("SF", &figures[4]),
             doors,
@@ -601,6 +612,8 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                 walls: view::split_by_work("LF", &figures[0], &places[0]),
                 wall_face: view::split_by_work("SF", &figures[1], &places[1]),
                 wall_net: view::split_by_work("SF", &figures[2], &places[2]),
+                wall_outside_net: view::split_by_work("SF", &figures[9], &places[9]),
+                wall_inside_net: view::split_by_work("SF", &figures[10], &places[10]),
                 floors: view::split_by_work("SF", &figures[3], &places[3]),
                 footings: view::split_by_work("LF", &figures[5], &places[5]),
                 footing_volume: view::split_by_work("CY", &figures[6], &places[6]),

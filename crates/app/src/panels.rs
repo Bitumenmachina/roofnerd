@@ -4135,6 +4135,11 @@ pub(crate) fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
         heading(p, fonts, &format!("Level: {}", storey.name));
         listed(p, fonts, None, "Walls", storey.walls.members.to_string(), total_plain(&storey.walls), if storey.walls.members == 0 { Status::Known } else { storey.walls.status });
         listed(p, fonts, None, "Wall face, less openings", String::new(), total_plain(&storey.wall_net), if storey.wall_net.members == 0 { Status::Known } else { storey.wall_net.status });
+        for (label, sum) in [("Outside face, less openings", &storey.wall_outside_net), ("Inside faces, less openings", &storey.wall_inside_net)] {
+            if sum.members > 0 {
+                listed(p, fonts, None, label, String::new(), total_plain(sum), sum.status);
+            }
+        }
         // A level's footings, where it has any: their length, and the concrete in them.
         if storey.footings.members > 0 {
             listed(p, fonts, None, "Footings", storey.footings.members.to_string(), total_plain(&storey.footings), storey.footings.status);

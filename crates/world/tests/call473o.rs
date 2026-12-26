@@ -26,10 +26,10 @@ fn a_new_job_counts_what_it_holds_and_not_the_price_list() {
     assert_eq!(typed.building, (0, 2, 0));
     assert_eq!(typed.chest, (new.chest.0, new.chest.1 + 1, new.chest.2));
 
-    // One wall of it: the type's thickness is now the job's, with the wall's own 8 Assumed and 1 Known.
+    // One wall of it: the type's thickness is now the job's, with the wall's own 8 Assumed and 1 Known, and the seven figures on its faces (call 464).
     ed::walls(&mut job, &level, &wt, &[[0.0, 0.0], [20.0, 0.0]], false, ed::Top::Height("8 ft"), ASSUMED).unwrap();
     let drawn = counts(&mut job);
-    assert_eq!(drawn.building, (1, 11, 0));
+    assert_eq!(drawn.building, (1, 18, 0));
     assert_eq!(drawn.chest, new.chest);
     let elements = view::elements(&mut job);
     assert_eq!(drawn.total(), view::tally(&elements), "the two make the whole count");

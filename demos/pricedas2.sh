@@ -75,7 +75,7 @@ OUT="$("$P" set "$J1" "Outside, 6 in" priced_as "$LAP" 2>&1)"; RC=$?
 check m1b "$([ $RC = 0 ] && [ "$(all "$OUT" "3 walls take it" "$EAST" "is left as it was: existing to remain" "$WING" "is left as it was: to demolish")" = yes ] && echo yes || echo no)" "the type priced as lap siding: exit $RC; $(tr '\n' '|' <<<"$OUT" | cut -c1-300)"
 EST="$("$P" estimate "$J1" 2>&1)"
 S1="$(line_of "$EST" "$SOUTH" "Lap siding") / $(line_of "$EST" "$NORTH" "Lap siding") / $(line_of "$EST" "$WEST" "Lap siding") / [$(line_of "$EST" "$EAST" "Lap siding")] / [$(line_of "$EST" "$WING" "Lap siding")]"
-check m1c "$([ "$S1" = "226.00 SF / 258.00 SF / 180.00 SF / [] / []" ] && [ "$(sum_sf $SOUTH $EAST $NORTH $WEST $WING)" = 664 ] && echo yes || echo no)" "lap siding south / north / west / [east] / [wing]: $S1 (by hand 226, 258, 180; 664 SF; none on the east wall or the wing)"
+check m1c "$([ "$S1" = "228.25 SF / 262.50 SF / 184.50 SF / [] / []" ] && [ "$(sum_sf $SOUTH $EAST $NORTH $WEST $WING)" = 675.25 ] && echo yes || echo no)" "lap siding south / north / west / [east] / [wing]: $S1 (by hand 228.25, 262.50, 184.50, on the outside faces; 675.25 SF; none on the east wall or the wing)"
 check m1d "$([ "$(count_under "$EST" "$EAST")" = 0 ] && [ "$(count_under "$EST" "$WING")" = 0 ] && [ "$(count_under "$EST" "$SOUTH")" -gt 0 ] && echo yes || echo no)" "no line under the east wall ($(count_under "$EST" "$EAST")) or the wing ($(count_under "$EST" "$WING")); $(count_under "$EST" "$SOUTH") under the south wall"
 check m1e "$(all "$EST" "nothing is priced on 23 things that could be (" "2 walls" "2 doors" "3 windows" "1 floor" "2 rooms" "4 roof planes" "4 eaves" "4 hips" "1 ridge")" "after the rule: $(grep -F 'nothing is priced on' <<<"$EST" | cut -c1-170)"
 TW="$T/m1-twin.json"; cp "$J0" "$TW"
@@ -98,10 +98,10 @@ EST="$("$P" estimate "$J2" 2>&1)"
 names_under "$EST" "$SOUTH" > "$T/a-s.txt"; names_under "$EST" "$NORTH" > "$T/a-n.txt"
 BEFORE=$(( $(comm -23 "$T/b-s.txt" "$T/a-s.txt" | wc -l) + $(comm -23 "$T/b-n.txt" "$T/a-n.txt" | wc -l) ))
 check m2a "$([ $RC = 0 ] && [ "$(all "$OUT" "2 walls take it" "$WEST" "$EAST" "$WING")" = yes ] && [ "$(grep -F "$WEST" <<<"$OUT" | grep -cF 'is left as it was: existing to remain')" = 1 ] && echo yes || echo no)" "stucco: exit $RC; $(tr '\n' '|' <<<"$OUT" | cut -c1-300)"
-check m2b "$([ "$(line_of "$EST" "$WEST" "Lap siding")" = "180.00 SF" ] && [ "$(cond_of "$J2" "$WEST")" = "$LAP" ] && [ "$(cond_of "$J2" "$SOUTH")" = "$STUCCO" ] && [ "$(cond_of "$J2" "$NORTH")" = "$STUCCO" ] && echo yes || echo no)" "the west wall keeps its lap siding: $(line_of "$EST" "$WEST" "Lap siding") (by hand 180 SF); south is \"$(cond_of "$J2" "$SOUTH")\""
+check m2b "$([ "$(line_of "$EST" "$WEST" "Lap siding")" = "184.50 SF" ] && [ "$(cond_of "$J2" "$WEST")" = "$LAP" ] && [ "$(cond_of "$J2" "$SOUTH")" = "$STUCCO" ] && [ "$(cond_of "$J2" "$NORTH")" = "$STUCCO" ] && echo yes || echo no)" "the west wall keeps its lap siding: $(line_of "$EST" "$WEST" "Lap siding") (by hand 184.50 SF); south is \"$(cond_of "$J2" "$SOUTH")\""
 OUT="$("$P" set "$J2" "Outside, 6 in" priced_as unknown 2>&1)"; RC=$?
 EST="$("$P" estimate "$J2" 2>&1)"
-check m2c "$([ $RC = 0 ] && [ "$(has "$OUT" "comes off 2 walls")" = yes ] && [ "$(grep -F "$WEST" <<<"$OUT" | grep -cF 'is left as it was: existing to remain')" = 1 ] && [ "$(line_of "$EST" "$WEST" "Lap siding")" = "180.00 SF" ] && [ -z "$(cond_of "$J2" "$SOUTH")" ] && echo yes || echo no)" "priced as unknown: exit $RC; the west wall's lap siding still $(line_of "$EST" "$WEST" "Lap siding"); $(tr '\n' '|' <<<"$OUT" | cut -c1-200)"
+check m2c "$([ $RC = 0 ] && [ "$(has "$OUT" "comes off 2 walls")" = yes ] && [ "$(grep -F "$WEST" <<<"$OUT" | grep -cF 'is left as it was: existing to remain')" = 1 ] && [ "$(line_of "$EST" "$WEST" "Lap siding")" = "184.50 SF" ] && [ -z "$(cond_of "$J2" "$SOUTH")" ] && echo yes || echo no)" "priced as unknown: exit $RC; the west wall's lap siding still $(line_of "$EST" "$WEST" "Lap siding"); $(tr '\n' '|' <<<"$OUT" | cut -c1-200)"
 
 # ---- m3. Said again, it takes up what missed it ----
 echo "== m3"
@@ -109,7 +109,7 @@ J3="$T/m3.json"; cp "$J1" "$J3"
 "$P" mark "$J3" "$WING" new "${MARK[@]}" >/dev/null 2>&1
 OUT="$("$P" set "$J3" "Outside, 6 in" priced_as "$LAP" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J3" 2>&1)"
-check m3a "$([ $RC = 0 ] && [ "$(has "$OUT" "1 wall takes it")" = yes ] && [ "$(has "$OUT" "$EAST")" = yes ] && [ "$(has "$OUT" "is left as it was: existing to remain")" = yes ] && [ "$(line_of "$EST" "$WING" "Lap siding")" = "90.00 SF" ] && [ "$(sum_sf $SOUTH $EAST $NORTH $WEST $WING)" = 754 ] && echo yes || echo no)" "said again, the wing now new: exit $RC; the wing's lap siding $(line_of "$EST" "$WING" "Lap siding") (by hand 90 SF), $(sum_sf $SOUTH $EAST $NORTH $WEST $WING) SF in the job (754); $(tr '\n' '|' <<<"$OUT" | cut -c1-200)"
+check m3a "$([ $RC = 0 ] && [ "$(has "$OUT" "1 wall takes it")" = yes ] && [ "$(has "$OUT" "$EAST")" = yes ] && [ "$(has "$OUT" "is left as it was: existing to remain")" = yes ] && [ "$(line_of "$EST" "$WING" "Lap siding")" = "87.75 SF" ] && [ "$(sum_sf $SOUTH $EAST $NORTH $WEST $WING)" = 763 ] && echo yes || echo no)" "said again, the wing now new: exit $RC; the wing's lap siding $(line_of "$EST" "$WING" "Lap siding") (by hand 87.75 SF), $(sum_sf $SOUTH $EAST $NORTH $WEST $WING) SF in the job (763); $(tr '\n' '|' <<<"$OUT" | cut -c1-200)"
 cp "$J3" "$T/m3-before.json"
 OUT="$("$P" set "$J3" "Outside, 6 in" priced_as "$LAP" 2>&1)"; RC=$?
 check m3b "$([ $RC = 0 ] && [ "$(all "$OUT" "already priced as" "nothing changes" "$EAST" "existing to remain")" = yes ] && cmp -s "$J3" "$T/m3-before.json" && echo yes || echo no)" "said a third time: exit $RC, the job the same file; $(tr '\n' '|' <<<"$OUT" | cut -c1-240)"
@@ -147,8 +147,9 @@ shows() { local X="$1" J="$2"; { "$X" show "$J" 2>&1; for t in $(grep -oE 'type-
 # Assumed, so the job counts 199 Assumed and not 198. With that value taken back out, the mark is as it was.
 # The job's own count (call 473, contract 473O) leaves out the 65 starter materials nothing here buys: in the building 12 Known,
 # 199 Assumed, 65 Unknown became 4, 177, 0, and those 8, 22 and 65 are the tables'. Nothing else of the cottage's show moved.
+# Since call 464 the five walls say seven face figures each, all Assumed: 199 Assumed became 234, 177 became 212.
 # Since call 470 this floor, which says neither slab nor frame on the lowest level, goes to the outside face.
-EDGE='/~ edge +center lines$/d; /floor 1 edge: center lines/d; s/199 ([Aa])ssumed/198 \1ssumed/; s/177 assumed/176 assumed/'
+EDGE='/~ edge +center lines$/d; /floor 1 edge: center lines/d; s/234 ([Aa])ssumed/233 \1ssumed/; s/212 assumed/211 assumed/'
 "$P" sample "$T/sample.json" >/dev/null 2>&1
 SUM1="$(shows "$P" "$T/plain.json")"; SUM2="$(shows "$P" "$T/sample.json")"
 if [ -n "${BUILDOS_OLD:-}" ]; then
@@ -157,7 +158,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
 else
   # The cottage's mark was 7edf8891d0e57c43 (before call 385).
   SUM0="$(shows "$P" "$T/plain.json" "$EDGE")"
-  check m5c "$([ "$SUM1" = "f15f8929d7f70fbb" ] && [ "$SUM0" = "c5ab61aa651ebf27" ] && [ "$SUM2" = "abe1c2cbba0c2bb0" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is f15f8929d7f70fbb; 23527ebac607d5cd, and aa9c688a0131bf7b without the floor's edge value, before call 483 point 1; c8af37f19f47054a, and 2a9ce523fe76398f without the floor's edge value, before contract 464L gave the starter's labor rows a rate; bda157e953684d8d before contract 473O counted the job apart from its tables: contract 452C2 made the floor's edge a row of show, and call 409 changed the job's id, its first line; 08b2ee452ad6464d with 452C2 alone; without the value that says what its floor is measured to $SUM0, which was ae0b5460b79f22d5 before contract 473O, call 409's own mark, b469ed6a6abdda80 before it; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694 before call 409)"
+  check m5c "$([ "$SUM1" = "5fb87d4630dbd2b6" ] && [ "$SUM0" = "42312f6a29e397ba" ] && [ "$SUM2" = "abe1c2cbba0c2bb0" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is 5fb87d4630dbd2b6; f15f8929d7f70fbb, and c5ab61aa651ebf27 without the floor's edge value, before call 464; 23527ebac607d5cd, and aa9c688a0131bf7b without the floor's edge value, before call 483 point 1; c8af37f19f47054a, and 2a9ce523fe76398f without the floor's edge value, before contract 464L gave the starter's labor rows a rate; bda157e953684d8d before contract 473O counted the job apart from its tables: contract 452C2 made the floor's edge a row of show, and call 409 changed the job's id, its first line; 08b2ee452ad6464d with 452C2 alone; without the value that says what its floor is measured to $SUM0, which was ae0b5460b79f22d5 before contract 473O, call 409's own mark, b469ed6a6abdda80 before it; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694 before call 409)"
 fi
 
 # ---- m6. One thing is said to be priced one way ----
@@ -206,7 +207,7 @@ check m8b "$([ -n "$CLOSE2" ] && [ "$(has "$CLOSE2" "with nothing entered and no
 echo "== m9"
 "$P" sixteen "$T/h.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
-check m9a "$([ "$SUM" = 945f47204b9a39b0 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 945f47204b9a39b0"
+check m9a "$([ "$SUM" = 4ef18e97639121c1 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 4ef18e97639121c1; 945f47204b9a39b0 before call 464"
 # The day a new job is stamped with is set aside (call 372): held whole, this line passed only on the day it was written.
 # The header's two words that name the program (its id and its author) are another in the program as it was (call 409): set aside.
 unnamed() { grep -vE '^    "(id|author)": ' "$1"; }
@@ -215,9 +216,9 @@ SUM="$(unstamped "$T/plain.json")"
 # The drawn cottage's mark was 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of).
 if [ -n "${BUILDOS_OLD:-}" ]; then
   draw "$BUILDOS_OLD/plumbline" "$T/plain-old.json"
-  check m9b "$([ "$SUM" = 223a084d3fe97f9b ] && cmp -s <(unnamed "$T/plain.json") <(unnamed "$T/plain-old.json") && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
+  check m9b "$([ "$SUM" = c1b27f844ffcc2a0 ] && cmp -s <(unnamed "$T/plain.json") <(unnamed "$T/plain-old.json") && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
 else
-  check m9b "$([ "$SUM" = 223a084d3fe97f9b ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 223a084d3fe97f9b; e5f0b39138a5e2f2 before call 483 point 1; 218e449dfdc88e86 before contract 464L; 68879864112db741 before contract 452C4b (the floor laid by its walls is saved as following them: calls 466 point 3 and 476), 0778679709e74910 before call 409 (the header's id and author), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
+  check m9b "$([ "$SUM" = c1b27f844ffcc2a0 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is c1b27f844ffcc2a0; 223a084d3fe97f9b before call 464; e5f0b39138a5e2f2 before call 483 point 1; 218e449dfdc88e86 before contract 464L; 68879864112db741 before contract 452C4b (the floor laid by its walls is saved as following them: calls 466 point 3 and 476), 0778679709e74910 before call 409 (the header's id and author), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
 fi
 
 echo

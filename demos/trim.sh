@@ -293,7 +293,8 @@ done
 # sixteen.estimate.txt (call 194: the 33 lines of outside trim and the totals they move, nothing else) and
 # house.estimate.txt (call 196: one sentence more, saying that nothing is priced on its 239 things). A fourth,
 # priced.estimate.txt, by call 426: its two copper lines say ", includes 10 % waste" after what they are made of (calls 411
-# and 424), and nothing else in it moved. The other four are the checksums of before call 185.
+# and 424), and nothing else in it moved. By call 464 (a wall's finish on its face): sixteen.json, sixteen.estimate.txt, and
+# house.json, whose job gained its walls' face figures and nothing else. The other three are the checksums of before call 185.
 ( cd "$T" && sha256sum -c --quiet "$OLDPWD/demos/trim-before.sha256" ) || { echo "FAIL: a sample house's file or estimate is not what it was (demos/trim-before.sha256)"; exit 1; }
 echo "    (the four sample houses' files and estimates: every checksum as it was, but for what calls 194, 196 and 426 moved and say)"
 

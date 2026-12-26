@@ -28,19 +28,21 @@ TY="$("$P" type "$J" wall "Wall 6 in" --thickness "6 in" "${A[@]}" | grep -oE 't
 check s3 "0 2 0 | 179 194 179"
 "$P" wall "$J" "$L" "$TY" --points "0,0 20,0" --height "8 ft" "${A[@]}" >/dev/null
 W="$(first wall)"
-check s4 "1 11 0 | 179 193 179"
+# Since call 464 a wall says seven face figures more (outside and inside length, area and net area, and both faces'
+# net area), all Assumed here: the job's Assumed is 7 more from s4 on, 11 before it.
+check s4 "1 18 0 | 179 193 179"
 "$P" place "$J" "$L" Refrigerator --at "5,3" "${A[@]}" >/dev/null
 X="$(first equipment)"
-check s5 "5 21 2 | 176 190 177"
+check s5 "5 28 2 | 176 190 177"
 printf '%s\n' "$(head -1 library/items.csv)" '"Made-up bench",12 Furnishings,furnishing,table,48 in,Assumed,made up,18 in,Assumed,made up,18 in,Assumed,made up,,Unknown,not chosen,,Unknown,not chosen,,Unknown,not said,,,Unknown,not said' > "$T/bench.csv"
 "$P" import items "$J" "$T/bench.csv" >/dev/null
-check s6 "5 21 2 | 179 193 179"
+check s6 "5 28 2 | 179 193 179"
 "$P" remove "$J" "$X" >/dev/null
-check s7 "1 11 0 | 182 196 181"
+check s7 "1 18 0 | 182 196 181"
 "$P" line "$J" "$W" "Blocking" net_area --cost-type material >/dev/null
-check s8 "1 12 5 | 182 196 181"
+check s8 "1 19 5 | 182 196 181"
 "$P" set "$J" "$W" made_of "Gravel base, 4 in" --line "Blocking" >/dev/null
-check s9 "4 13 5 | 181 196 180"
+check s9 "4 20 5 | 181 196 180"
 # The total line is the two added.
 SUM="$(counts | awk '{printf "%d Known, %d Assumed, %d Unknown", $1+$5, $2+$6, $3+$7}')"
 grep -qxF "$SUM" <<<"$("$P" show "$J")" && echo "PASS s10: the total is $SUM" || { echo "FAIL s10: no total line $SUM"; FAILED=1; }

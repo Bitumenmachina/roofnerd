@@ -43,7 +43,7 @@ a wall.
   (a line its own at a typed price, its material unpriced) opens and reads as
   it was: nothing is re-read into the material.
 - **t8, nothing else moved.** `buildos sixteen` byte for byte
-  (`945f47204b9a39b0`).
+  (`4ef18e97639121c1 (945f47204b9a39b0 before call 464)`).
 
 Red first: on the program as it was, t1 fails (wall 2 has no price, and the
 line "no longer follows").

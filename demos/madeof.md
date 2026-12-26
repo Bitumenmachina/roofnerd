@@ -55,7 +55,7 @@ By hand, from the starter's rows as they stand:
   `estimate` is the same line for line and its file saved again is the same
   byte for byte (its day stamp set aside).
 - **m9, nothing else moved.** `buildos house` is byte for byte
-  (`945f47204b9a39b0`); `tools/check.sh` passes.
+  (`4ef18e97639121c1 (945f47204b9a39b0 before call 464)`); `tools/check.sh` passes.
 
 Red first: on the program as it was, m0 fails (the price list is empty after
 the starter comes in) and the rest is not run.

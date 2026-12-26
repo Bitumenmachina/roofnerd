@@ -67,7 +67,7 @@ fn operand(on: &On, line: &CostLine, name: &str) -> Result<Operand, String> {
     if on.kind == Kind::Wall && formula::height_entry(name).is_some() {
         let input = formula::height_entry(name).unwrap_or_default();
         // The first an area, the second (call 194) a length: the corner boards above the height.
-        let dim = if name.starts_with(formula::BELOW) { 2 } else { 1 };
+        let dim = if name.starts_with(formula::BELOW) || name.starts_with(formula::OUTSIDE_BELOW) { 2 } else { 1 };
         if !line.inputs.contains_key(input) {
             return Err(format!("uses {:?}, which takes a height the line enters as {:?}, and the line has none", crate::view::words(name), crate::view::words(input)));
         }

@@ -67,9 +67,9 @@ J="$T/gable.json"
 house "$J" "P G P G"
 "$P" gable "$J" > "$T/g1.txt"
 echo "  the roof is 9 ft at its eave (1 ft out) and half a foot higher for each foot in: 9.5 ft over the lines of the south and north walls, 13.5 ft at the ridge, 8 ft in."
-echo "  each end wall, 16 ft: 16 x 0.5 + 16 x 4 / 2 = 8 + 32 = 40.00 SF; its top (0, 9.5), (8, 13.5), (16, 9.5); assumed, as the tracing is:"
-hand "$T/g1.txt" "$EAST" "40 SF, 9.5 13.5 9.5" "[$EAST]: gable ~40 SF; top (0, 9.5) (8, 13.5) (16, 9.5) ft"
-hand "$T/g1.txt" "$WEST" "40 SF, 9.5 13.5 9.5" "[$WEST]: gable ~40 SF; top (0, 9.5) (8, 13.5) (16, 9.5) ft"
+echo "  each end wall, 16 ft: 16 x 0.5 + 16 x 4 / 2 = 8 + 32 = 40.00 SF on the wall's line, and on to the corners of the outside face, 3 in past each end where the roof is 9.375 ft: 2 x 0.25 x (0.375 + 0.5) / 2 = 0.21875, 40.2188 SF; its top (0, 9.5), (8, 13.5), (16, 9.5); assumed, as the tracing is:"
+hand "$T/g1.txt" "$EAST" "40.2188 SF, 9.5 13.5 9.5" "[$EAST]: gable ~40.2188 SF; top (0, 9.5) (8, 13.5) (16, 9.5) ft"
+hand "$T/g1.txt" "$WEST" "40.2188 SF, 9.5 13.5 9.5" "[$WEST]: gable ~40.2188 SF; top (0, 9.5) (8, 13.5) (16, 9.5) ft"
 echo "  each says what it rests on (the wall, the rake over it, the plane of the roof):"
 says "$T/g1.txt" "rests on: $EAST#pl::wall, rake-"
 # Call 197, point 7: "none" is marked ~ where it is Assumed, as `show` marks it (call 192: none takes the weakest of the
@@ -81,7 +81,8 @@ says "$T/g1.txt" "[$NORTH]: ~ none: an eave is over it"
 echo "  a thing no line asks the figure of does not carry it, and net_area is what it was (16 x 9 = 144 SF on the west wall):"
 "$P" show "$J" "$WEST" > "$T/show-west.txt"
 lacks "$T/show-west.txt" "gable area"
-hand "$T/show-west.txt" "$WEST, net area" "144 SF" "net area"
+says "$T/show-west.txt" "~ net area         144 SF"
+hand "$T/show-west.txt" "$WEST, net area" "144 SF" "= ~ net area"
 echo "  the frame of a gable is not counted: said on the wall's framing figures where the wall has one (the starter outside wall names its studs):"
 "$P" import assemblies "$J" starter > "$T/imp.txt"
 says "$T/imp.txt" "not used: 0"
@@ -98,35 +99,36 @@ echo
 echo "== 2. Priced: the starter outside wall, lap siding at a made-up \$4.00 a square foot: the siding is bought over the gable =="
 for w in $SOUTH $EAST $NORTH $WEST; do "$P" set "$J" "$w" unit_cost '$4.00/SF' --line "Lap siding" --status Known --source "made-up price" >/dev/null; done
 "$P" export estimate "$J" "$T/est1.csv" >/dev/null
-echo "  by hand: the end walls 144 + 40 = 184 SF each, the others 24 x 9 = 216 SF each, no opening: 2 x 184 + 2 x 216 = 800.00 SF, \$3200.00 (it was 720.00 SF, \$2880.00):"
-sum "$T/est1.csv" "Lap siding" "800.00" "3200.00"
+# The siding is on the outside face (call 464): 16 + 0.5 = 16.5 ft and 24.5 ft to the outside corners; the gable is as it is said above.
+echo "  by hand: the end walls 16.5 x 9 = 148.5 + 40.21875 = 188.72 SF each, the others 24.5 x 9 = 220.5 SF each, no opening: 2 x 188.71875 + 2 x 220.5 = 818.44 SF, \$3273.76, each line to the cent: 754.88 twice and 882.00 twice (738.00 SF, \$2952.00 without the gable):"
+sum "$T/est1.csv" "Lap siding" "818.44" "3273.76"
 # The weather barrier, by the roll of 900 SF since call 402, each wall's share and not a whole roll (call 408): the end walls
-# 184 / 900 = 0.2044 each, the others 216 / 900 = 0.2400 each; 800 / 900 = 0.8889, 0.89 to the hundredth. Without the gable
-# it would be 720 / 900 = 0.80: the gable shows in the barrier.
-echo "  the weather barrier is bought over it too (800.00 SF, in rolls of 900 SF: 800 / 900 = 0.89 roll; it was 720 / 900 = 0.80), and the sheathing (on face_area + gable_area, the same 144 + 40 and 216) in whole sheets of 32 SF:"
+# 188.72 / 900 = 0.2097 each, the others 220.5 / 900 = 0.2450 each; 818.44 / 900 = 0.9094, 0.91 to the hundredth. Without the gable
+# it would be 738 / 900 = 0.82: the gable shows in the barrier.
+echo "  the weather barrier is bought over it too (818.44 SF, in rolls of 900 SF: 818.44 / 900 = 0.91 roll; 738 / 900 = 0.82 without the gable), and the sheathing (on outside_area + gable_area, the same 188.72 and 220.5) in whole sheets of 32 SF:"
 # Sheets are rounded once on the job since call 423, and a line says its share: call 439 moved this from 26.
-echo "  2 x 184 / 32 = 5.75 sheets each, and 2 x 216 / 32 = 6.75 each: 2 x 5.75 + 2 x 6.75 = 25 sheets, and 25 bought (800 / 32; rounding each wall bought 26; without the gable 720 / 32 = 22.5):"
-sum "$T/est1.csv" "Weather barrier" "0.89" none
-sum "$T/est1.csv" "Wall sheathing" "25.00" none
+echo "  188.72 / 32 = 5.8975 sheets on each end wall, 220.5 / 32 = 6.8906 on each of the others: 25.58 sheets worked out (818.44 / 32), 26 bought (without the gable 738 / 32 = 23.06):"
+sum "$T/est1.csv" "Weather barrier" "0.91" none
+sum "$T/est1.csv" "Wall sheathing" "25.58" none
 "$P" export supplier "$J" "$T/yard1.csv" >/dev/null
 YARD="$(grep "^Wall sheathing," "$T/yard1.csv" || true)"
-[ "$YARD" = "Wall sheathing,25,sheet,Assumed,," ] || { echo "FAIL: the yard's sheet says of the wall sheathing: $YARD"; exit 1; }
+[ "$YARD" = "Wall sheathing,26,sheet,Assumed,25.5762 sheet worked out," ] || { echo "FAIL: the yard's sheet says of the wall sheathing: $YARD"; exit 1; }
 echo "    the yard's sheet: $YARD"
-echo "  the hanging of the siding is in hours on the sheet, so its quantity is read on the west wall itself (144 + 40 = 184 SF):"
+echo "  the hanging of the siding is in hours on the sheet, so its quantity is read on the west wall itself (148.5 + 40.21875 = 188.72 SF):"
 "$P" show "$J" "$WEST" > "$T/show-west2.txt"
-HANG="$(grep -E "quantity: Hang the siding +184 SF" "$T/show-west2.txt" || true)"
-[ -n "$HANG" ] || { echo "FAIL: the west wall's hanging of the siding is not 184 SF"; grep "Hang the siding" "$T/show-west2.txt"; exit 1; }
+HANG="$(grep -E "quantity: Hang the siding +188\.7188 SF" "$T/show-west2.txt" || true)"
+[ -n "$HANG" ] || { echo "FAIL: the west wall's hanging of the siding is not 188.7188 SF"; grep "Hang the siding" "$T/show-west2.txt"; exit 1; }
 printf '    said: %s\n' "$(sed 's/^ *//' <<<"$HANG" | head -1)"
 echo
 echo "== 3. A shed roof (one plane, its eave on the south, rising north): the sides and the high edge rise =="
 J3="$T/shed.json"
 house "$J3" "P G G G"
 "$P" gable "$J3" > "$T/g3.txt"
-echo "  at the south end 9.5 ft, at the north end 9 + 17 x 0.5 = 17.5 ft over the walls' lines. East wall: 16 x (0.5 + 8.5) / 2 = 72.00 SF; west the same:"
-hand "$T/g3.txt" "$EAST" "72 SF, 9.5 to 17.5" "[$EAST]: gable ~72 SF; top (0, 9.5) (16, 17.5) ft"
-hand "$T/g3.txt" "$WEST (runs north to south)" "72 SF, 17.5 to 9.5" "[$WEST]: gable ~72 SF; top (0, 17.5) (16, 9.5) ft"
-echo "  the north wall, under the high edge, rises 8.5 ft along all 24 ft: 204.00 SF, its top level at 17.5 ft; the south, under the eave: none:"
-hand "$T/g3.txt" "$NORTH" "204 SF, level 17.5" "[$NORTH]: gable ~204 SF; top (0, 17.5) (24, 17.5) ft"
+echo "  at the south end 9.5 ft, at the north end 9 + 17 x 0.5 = 17.5 ft over the walls' lines. East wall: 16 x (0.5 + 8.5) / 2 = 72.00 SF on the line; to the outside corners, 0.25 x (0.375 + 0.5) / 2 + 0.25 x (8.5 + 8.625) / 2 = 2.25 more: 74.25; west the same:"
+hand "$T/g3.txt" "$EAST" "74.25 SF, 9.5 to 17.5" "[$EAST]: gable ~74.25 SF; top (0, 9.5) (16, 17.5) ft"
+hand "$T/g3.txt" "$WEST (runs north to south)" "74.25 SF, 17.5 to 9.5" "[$WEST]: gable ~74.25 SF; top (0, 17.5) (16, 9.5) ft"
+echo "  the north wall, under the high edge, rises 8.5 ft along all 24 ft, 24.5 ft to the outside corners: 208.25 SF, its top level at 17.5 ft; the south, under the eave: none:"
+hand "$T/g3.txt" "$NORTH" "208.25 SF, level 17.5" "[$NORTH]: gable ~208.25 SF; top (0, 17.5) (24, 17.5) ft"
 says "$T/g3.txt" "[$SOUTH]: ~ none: an eave is over it"
 
 echo
@@ -141,8 +143,8 @@ for w in $SOUTH $EAST $NORTH $WEST; do
     "$P" set "$J4" "$w" unit_cost '$4.00/SF' --line "Lap siding" --status Known --source "made-up price" >/dev/null
 done
 "$P" export estimate "$J4" "$T/est4.csv" >/dev/null
-echo "  the walls' net areas: 2 x 216 + 2 x 144 = 720.00 SF, \$2880.00:"
-sum "$T/est4.csv" "Lap siding" "720.00" "2880.00"
+echo "  the walls' outside faces, no gable: 2 x 220.5 + 2 x 148.5 = 738.00 SF, \$2952.00:"
+sum "$T/est4.csv" "Lap siding" "738.00" "2952.00"
 
 echo
 echo "== 5. No roof drawn: none, and it says there is no roof over it =="
@@ -204,7 +206,7 @@ says "$T/p3.txt" "corner boards: 8 pieces come to 107.00 LF; the lines price 107
 echo "  6.5 The boards read ~ where the roof is traced (Assumed), as the gable's area does: every line above says \"corner board ~\" and every piece is flagged ~:"
 grep -E '^  wall .*priced by "Corner boards"' "$T/p3.txt" | grep -vqE 'priced by "Corner boards": ~' && { echo "FAIL: a board is not marked ~"; exit 1; }
 echo "      (all eight pieces of the shed read ~; the Known case, a Known wall under a Known roof, is held by crates/world/tests/call204.rs)"
-echo "  6.6 The sample whole house, a hip roof: its corner boards are the 128 LF they were and its price the \$468,050.22 it was:"
+echo "  6.6 The sample whole house, a hip roof: its corner boards are the 128 LF they were and its price the \$468,084.30 it was:"
 "$P" sixteen "$T/sixteen.json" >/dev/null
 "$P" export estimate "$T/sixteen.json" "$T/est6s.csv" >/dev/null
 "$P" estimate "$T/sixteen.json" > "$T/est6s.txt"
@@ -216,7 +218,7 @@ print("    by hand 128.00 LF; said %.2f LF on %d walls" % (q, len(rows)))
 if abs(q - 128.0) > 0.005:
     print("FAIL: the sample's corner boards moved"); sys.exit(1)
 PY
-hand "$T/est6s.txt" "the sample's price" '$468,050.22' '$468,050.22'
+hand "$T/est6s.txt" "the sample's price" '$468,084.30' '$468,084.30'
 echo "  6.7 The shed's east wall over a stone wainscot (the starter wall with its stone line, wainscot 3 ft): the boards start at the top of the stone, each at its own corner's height: (9.5 - 3) + (17.5 - 3) = 21.00 LF:"
 K4="$T/boards-shed-stone.json"; house "$K4" "P G G G"
 "$P" import assemblies "$K4" starter >/dev/null

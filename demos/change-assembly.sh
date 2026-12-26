@@ -29,39 +29,39 @@ echo "== The wall =="
 "$P" apply "$J" wall-0004 "$PLAIN" --source "made-up plan" >/dev/null
 "$P" set "$J" wall-0004 unit_cost '$4.00' --line "Lap siding" "${K[@]}" >/dev/null
 sheet
-echo "-- 1. The plain wall: Lap siding 20 x 10 = 200.00 SF at \$4.00 = \$800.00; Corner boards 2 x 10 = 20.00 LF --"
-says "$T/sheet.txt" "Lap siding 200.00 SF \$4.00/SF \$800.00"
+echo "-- 1. The plain wall: Lap siding, outside face 20.5 x 10 = 205.00 SF at \$4.00 = \$820.00; Corner boards 2 x 10 = 20.00 LF --"
+says "$T/sheet.txt" "Lap siding 205.00 SF \$4.00/SF \$820.00"
 says "$T/sheet.txt" "Corner boards 20.00 LF"
 
 echo
 echo "== 2. Changed for the wall over a stone wainscot =="
 "$P" apply "$J" wall-0004 "$STONE" --source "made-up plan" --change > "$T/said.txt"
 sed 's/^/    | /' "$T/said.txt"
-# Lap siding 200 - 20 x 3 = 140.00 SF, still at $4.00: $560.00. Hang the siding the same 140.00 SF. Corner boards 2 x (10 - 3) = 14.00 LF.
+# Outside face 20 + 0.5 = 20.5 LF. Lap siding 205 - 20.5 x 3 = 143.50 SF, still at $4.00: $574.00. Hang the siding the same 143.50 SF. Corner boards 2 x (10 - 3) = 14.00 LF.
 says "$T/said.txt" "has gained 1 cost line"
 says "$T/said.txt" "Stone veneer wainscot, 3 ft"
 says "$T/said.txt" "3 cost lines it already had now read as the new assembly's quantity"
-says "$T/said.txt" "Lap siding: 200.00 SF to 140.00 SF"
-says "$T/said.txt" "Hang the siding: 200.00 SF to 140.00 SF"
+says "$T/said.txt" "Lap siding: 205.00 SF to 143.50 SF"
+says "$T/said.txt" "Hang the siding: 205.00 SF to 143.50 SF"
 says "$T/said.txt" "Corner boards: 20.00 LF to 14.00 LF"
 lacks "$T/said.txt" "left as entered"
 sheet
 # (Marked ~: the 3 ft the new assembly enters on those lines is Assumed, and what rests on it is flagged so.)
-says "$T/sheet.txt" "Lap siding ~140.00 SF \$4.00/SF ~\$560.00"
+says "$T/sheet.txt" "Lap siding ~143.50 SF \$4.00/SF ~\$574.00"
 says "$T/sheet.txt" "Corner boards ~14.00 LF"
 "$P" show "$J" wall-0004 | tr -s ' ' > "$T/show.txt"
-says "$T/show.txt" "quantity: Hang the siding 140 SF"
+says "$T/show.txt" "quantity: Hang the siding 143.5 SF"
 
 echo
 echo "== 3. Changed back =="
 "$P" apply "$J" wall-0004 "$PLAIN" --source "made-up plan" --change > "$T/back.txt"
 sed 's/^/    | /' "$T/back.txt"
-says "$T/back.txt" "Lap siding: 140.00 SF to 200.00 SF"
+says "$T/back.txt" "Lap siding: 143.50 SF to 205.00 SF"
 says "$T/back.txt" "Corner boards: 14.00 LF to 20.00 LF"
 says "$T/back.txt" "came off"
 says "$T/back.txt" "Stone veneer wainscot, 3 ft"
 sheet
-says "$T/sheet.txt" "Lap siding 200.00 SF \$4.00/SF \$800.00"
+says "$T/sheet.txt" "Lap siding 205.00 SF \$4.00/SF \$820.00"
 says "$T/sheet.txt" "Corner boards 20.00 LF"
 
 echo
@@ -71,7 +71,7 @@ sheet
 says "$T/sheet.txt" "Lap siding 180.00 SF \$4.00/SF \$720.00"
 "$P" apply "$J" wall-0004 "$STONE" --source "made-up plan" --change > "$T/entered.txt"
 sed 's/^/    | /' "$T/entered.txt"
-says "$T/entered.txt" "Lap siding: left as entered, 180.00 SF (net_area * 0.9); the new assembly writes net_area - net_area_below_wainscot + gable_area, wainscot = 3 ft, which comes to 140.00 SF"
+says "$T/entered.txt" "Lap siding: left as entered, 180.00 SF (net_area * 0.9); the new assembly writes outside_net_area - outside_net_area_below_wainscot + gable_area, wainscot = 3 ft, which comes to 143.50 SF"
 says "$T/entered.txt" "Corner boards: 20.00 LF to 14.00 LF"
 sheet
 says "$T/sheet.txt" "Lap siding 180.00 SF \$4.00/SF \$720.00"

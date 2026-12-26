@@ -46,4 +46,4 @@ the door (2 x height + width) at $3/LF. Overhead 10, profit 10.
 8. **A type named for its size** (14). "Duct 16 in x 8 in, assumed" read 10 in deep is
    "Duct 16 in x 10 in, assumed"; its width found as drawn, "Duct 16 in x 10 in". The
    elbows on it keep their sizes and are named.
-9. The sample whole house is the file it was: 945f47204b9a39b0 (880d9fd3c364b5f7 before call 409).
+9. The sample whole house is the file it was: 4ef18e97639121c1 (945f47204b9a39b0 before call 464, 880d9fd3c364b5f7 before call 409).

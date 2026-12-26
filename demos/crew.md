@@ -79,17 +79,22 @@ finishes (9) $52. All made up.
 | Insulate, east and west | 160 SF each | 83 | 1.9277 each | 92.53 each |
 | Underlayment and shingles, two planes | 335.41 SF each | 27 | 12.4226 each | 596.28 each |
 | **7 Thermal and Moisture Protection** | | | 34.3030 | **1,646.54** |
-| Board, south; north; east and west | 225; 240; 160 each | 21 | 10.7143; 11.4286; 7.6190 each | 557.14; 594.29; 396.19 each |
-| Paint, south; north; east and west | 225; 240; 160 each | 67 | 3.3582; 3.5821; 2.3881 each | 174.63; 186.27; 124.18 each |
-| Board, the partition (2 x (160 - 21)) | 278 SF | 21 | 13.2381 | 688.38 |
-| Paint, the partition | 278 SF | 67 | 4.1493 | 215.76 |
-| **9 Finishes** | | | 66.4848 | **3,457.21** |
+| Board, south; north; east and west (inside faces) | 218; 233; 156 each | 21 | 10.3810; 11.0952; 7.4286 each | 539.81; 576.95; 386.29 each |
+| Paint, south; north; east and west | 218; 233; 156 each | 67 | 3.2537; 3.4776; 2.3284 each | 169.19; 180.84; 121.08 each |
+| Board, the partition (2 x (156 - 21)) | 270 SF | 21 | 12.8571 | 668.57 |
+| Paint, the partition | 270 SF | 67 | 4.0299 | 209.55 |
+| **9 Finishes** | | | 64.6085 | **3,359.65** |
+
+Since call 464 the board and paint are measured on the faces indoors. South and north: 30 - 0.5 (the corners) - 0.375
+(the partition's tee) = 29.125 LF x 8 = 233 SF, the south less its 15 SF window: 218. East and west: 19.5 x 8 = 156.
+The partition: two faces 19.5 x 8 = 156 each, each less the 21 SF door: 270. (Before it: 225, 240, 160 and 278 SF;
+Finishes 3,457.21, all the labor 10,997.25.) The framing and insulation lines are as they were.
 
 Lines of labor: 16 on the outside walls (four each), 3 on the partition, 1 on the floor, 4 on the roof, the window's and
 the door's: 26, 10 of them the carpenters', 6 division 7's and 10 the finishers'. Before the first rate, 26 with hours and
 no dollars. (Hours are added at the four places each line shows.)
 
-All the labor: **$10,997.25**, with no labor line left without a price. (The materials have no price: none was entered.)
+All the labor: **$10,899.69**, with no labor line left without a price. (The materials have no price: none was entered.)
 
 ## c3. A rate on the line stands over the crew's
 
@@ -99,12 +104,12 @@ crew's $55.00/hr. The rate marked unknown on the line again: back to $1,571.43.
 ## c4. A price list's row by the hour that names a trade
 
 A list with "Finishes", hr, $54 and "Stud, 2x4", EA, $4: the first sets that crew's rate, 9 Finishes from $52 to $54:
-each line's hours x 54, to the cent, come to **$3,590.18**; the second is a price as before. A row "Helper", hr, names no
+each line's hours x 54, to the cent, come to **$3,488.83**; the second is a price as before. A row "Helper", hr, names no
 trade and is refused, and is told how a trade is named.
 
-Board 11.428571 x 54 = 617.14, 10.714286 x 54 = 578.57, 7.619048 x 54 = 411.43 twice; paint 3.582090 x 54 = 193.43,
-3.358209 x 54 = 181.34, 2.388060 x 54 = 128.96 twice; partition 13.238095 x 54 = 714.86, 4.149254 x 54 = 224.06. The sum:
-617.14 + 578.57 + 822.86 + 193.43 + 181.34 + 257.92 + 714.86 + 224.06 = 3,590.18.
+Board 11.0952 x 54 = 599.14, 10.3810 x 54 = 560.57, 7.4286 x 54 = 401.14 twice; paint 3.4776 x 54 = 187.79,
+3.2537 x 54 = 175.70, 2.3284 x 54 = 125.73 twice; partition 12.8571 x 54 = 694.28, 4.0299 x 54 = 217.61. The sum:
+599.14 + 560.57 + 802.28 + 187.79 + 175.70 + 251.46 + 694.28 + 217.61 = 3,488.83.
 
 ## c5. The table out and back
 

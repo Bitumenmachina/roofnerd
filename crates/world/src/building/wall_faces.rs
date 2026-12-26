@@ -595,7 +595,6 @@ impl Enclosed {
 /// other loop, and no room of the level is in it.
 pub fn enclosed(job: &mut Job, storey: &str) -> Result<Enclosed, String> {
     use crate::skeleton::P2 as V;
-    let tol = crate::check::FIT_TOLERANCE_FT;
     let tree = Tree::of(&mut job.world);
     let mut q = job.world.query::<(&Node, &Kind, Option<&Wall>)>();
     let mut all: Vec<(&Node, Option<&Wall>)> = q.iter(&job.world).filter(|(n, k, _)| **k == Kind::Wall && n.parent.as_deref() == Some(storey)).map(|(n, _, w)| (n, w)).collect();
@@ -609,14 +608,21 @@ pub fn enclosed(job: &mut Job, storey: &str) -> Result<Enclosed, String> {
         }
         placed.push(wall);
     }
+    let mut rq = job.world.query::<(&Node, &Room)>();
+    let rooms_at: Vec<V> = rq.iter(&job.world).filter(|(n, _)| n.parent.as_deref() == Some(storey)).filter_map(|(_, r)| r.point_ft()).map(|p| V(p[0], p[1])).collect();
+    Ok(enclosed_of(&placed, &bounding, &rooms_at))
+}
+
+/// The pieces and courtyards of walls already placed; `bounding` is which of them bound rooms, by place in `placed`.
+pub(super) fn enclosed_of(placed: &[walls::PlanWall], bounding: &[usize], rooms_at: &[crate::skeleton::P2]) -> Enclosed {
+    use crate::skeleton::P2 as V;
+    let tol = crate::check::FIT_TOLERANCE_FT;
     let lines: Vec<(V, V)> = bounding.iter().map(|&i| walls::centre_line(&placed, i, tol)).map(|[a, b]| (a, b)).collect();
     let outlines: Vec<Vec<V>> = rooms::faces(&lines, tol).into_iter().filter(|f| rooms::area(f) < -tol * tol).collect();
     // How many other outlines each lies wholly inside: none, it is a piece; one, it is a
     // loop standing free inside a piece.
     let inside_of = |a: usize| (0..outlines.len()).filter(|&b| b != a && outlines[a].iter().all(|q| rooms::contains(&outlines[b], *q))).count();
     let depth: Vec<usize> = (0..outlines.len()).map(inside_of).collect();
-    let mut rq = job.world.query::<(&Node, &Room)>();
-    let rooms_at: Vec<V> = rq.iter(&job.world).filter(|(n, _)| n.parent.as_deref() == Some(storey)).filter_map(|(_, r)| r.point_ft()).map(|p| V(p[0], p[1])).collect();
     let ring = |f: &Vec<V>| -> Vec<P2> { f.iter().map(|p| [p.0, p.1]).collect() };
     let mut out = Enclosed { pieces: Vec::new(), courtyards: Vec::new() };
     for (i, f) in outlines.iter().enumerate() {
@@ -630,5 +636,5 @@ pub fn enclosed(job: &mut Job, storey: &str) -> Result<Enclosed, String> {
             _ => {}
         }
     }
-    Ok(out)
+    out
 }

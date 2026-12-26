@@ -178,8 +178,9 @@ grep -qF '"shapes"' "$J3" && { echo "FAIL: the job carries a starter shape of it
 echo
 echo "== 6. The sample whole house is what it was (sums of copies made before call 233) =="
 "$P" sixteen "$T/house.json" >/dev/null
-is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "945f47204b9a39b0"
-is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "f4e624b8646cd803"
+# Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 and its estimate f4e624b8646cd803 before.
+is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "4ef18e97639121c1"
+is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "a725434ae45676b0"
 is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "b5f7aca26cc3bb20"
 # 14bd89dcaf5908e3 before call 462 loop 5: the five confirmed clashes are now under its head; no question of it moved.
 is "its verify-in-field list (sha256 begins)" "$("$P" vif "$T/house.json" | sha256sum | cut -c1-16)" "f2f9e668a7bb0a34"   # e199695a562ab455 before call 477 point 3: the findings print after the questions, the same lines

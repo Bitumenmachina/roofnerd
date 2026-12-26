@@ -690,12 +690,12 @@ pub fn house_priced() -> Job {
             // boarded and painted both sides.
             Kind::Wall if name.ends_with(" wall") && name != "wet wall" => {
                 put(&mut job, path, "Wall framing, 2x6 at 16 in", "face_area", Material, 6, "$4.20/SF");
-                put(&mut job, path, "Sheathing and weather barrier", "net_area", Material, 7, "$2.10/SF");
+                put(&mut job, path, "Sheathing and weather barrier", "outside_net_area", Material, 7, "$2.10/SF");
                 put(&mut job, path, "Batt insulation", "net_area", Material, 7, "$1.60/SF");
-                put(&mut job, path, "Cedar lap siding, installed", "net_area", Material, 7, "$9.50/SF");
+                put(&mut job, path, "Cedar lap siding, installed", "outside_net_area", Material, 7, "$9.50/SF");
                 if on_ground {
                     // No siding is bought behind the stone, and no stone across a doorway (call 175).
-                    job.set_formula(path, Some("Cedar lap siding, installed"), "net_area - net_area_below_wainscot", &[("wainscot".to_string(), "3 ft".to_string())], Status::Known, "the 3 ft in the name of the stone line (made-up)").expect(OK);
+                    job.set_formula(path, Some("Cedar lap siding, installed"), "outside_net_area - outside_net_area_below_wainscot", &[("wainscot".to_string(), "3 ft".to_string())], Status::Known, "the 3 ft in the name of the stone line (made-up)").expect(OK);
                 }
                 // Corner boards up each outside corner (call 194). On the ground level the stone turns the corner and
                 // the boards stand on it: they are bought from its 3 ft up, entered on the line as the siding's is.
@@ -703,16 +703,16 @@ pub fn house_priced() -> Job {
                 if on_ground {
                     job.set_formula(path, Some("Corner boards, 5/4 x 6 cedar"), "corner_board_length_above_wainscot", &[("wainscot".to_string(), "3 ft".to_string())], Status::Known, "the 3 ft in the name of the stone line (made-up)").expect(OK);
                 }
-                put(&mut job, path, "Gypsum board, hung and finished", "net_area", Material, 9, "$2.40/SF");
-                put(&mut job, path, "Paint, two coats", "net_area", Material, 9, "$1.10/SF");
+                put(&mut job, path, "Gypsum board, hung and finished", "inside_net_area", Material, 9, "$2.40/SF");
+                put(&mut job, path, "Paint, two coats", "inside_net_area", Material, 9, "$1.10/SF");
                 if on_ground {
-                    put(&mut job, path, "Stone veneer wainscot, 3 ft", "net_length", Subcontract, 4, "$95/LF");
+                    put(&mut job, path, "Stone veneer wainscot, 3 ft", "outside_net_length", Subcontract, 4, "$95/LF");
                 }
             }
             Kind::Wall => {
                 put(&mut job, path, "Partition framing, 2x4 at 16 in", "face_area", Material, 6, "$3.10/SF");
-                put(&mut job, path, "Gypsum board, both sides", "net_area", Material, 9, "$4.80/SF");
-                put(&mut job, path, "Paint, both sides", "net_area", Material, 9, "$2.20/SF");
+                put(&mut job, path, "Gypsum board, both sides", "both_faces_net_area", Material, 9, "$2.40/SF");
+                put(&mut job, path, "Paint, both sides", "both_faces_net_area", Material, 9, "$1.10/SF");
             }
             Kind::Door => {
                 // The front door is the one door in an outside wall; the rest are inside.

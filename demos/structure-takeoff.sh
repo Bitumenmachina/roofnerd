@@ -71,11 +71,14 @@ lacks "$T/sixteen.takeoff.txt" "pad footing"
 lacks "$T/sixteen.takeoff.txt" "posts "
 lacks "$T/sixteen.takeoff.txt" "beams "
 # The checksums of before call 319, taken with the programs of before: the job file, and its takeoff.
+# Since call 464 each level also says its walls' faces, two lines and nothing else moved (the takeoff was fa0f72e1e866d6c3):
+# the two floors 138 x 10 and 138 x 9 ft outside, less openings, 1,215.99 and 1,075.50 SF; foundation 138.67 x 4 = 554.67 SF.
 sha() { sha256sum "$1" | cut -c1-16; }
-[ "$(sha "$T/sixteen.json")" = 945f47204b9a39b0 ] || { echo "FAIL: the sample whole house's file is not 945f47204b9a39b0"; exit 1; }
-echo "    the file: 945f47204b9a39b0, as it was"
-[ "$(sha "$T/sixteen.takeoff.txt")" = fa0f72e1e866d6c3 ] || { echo "FAIL: the sample whole house's takeoff is not what it was (fa0f72e1e866d6c3)"; exit 1; }
-echo "    its takeoff: fa0f72e1e866d6c3, as it was"
+# Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
+[ "$(sha "$T/sixteen.json")" = 4ef18e97639121c1 ] || { echo "FAIL: the sample whole house's file is not 4ef18e97639121c1"; exit 1; }
+echo "    the file: 4ef18e97639121c1, as it was"
+[ "$(sha "$T/sixteen.takeoff.txt")" = 91c26b6c514e3321 ] || { echo "FAIL: the sample whole house's takeoff is not what it was (91c26b6c514e3321)"; exit 1; }
+echo "    its takeoff: 91c26b6c514e3321, as it was"
 
 echo
 echo "== 3. One pad existing to remain, the other and the beam to demolish, one post existing: said three ways, nothing twice"
@@ -215,7 +218,7 @@ if not ok:
     print("FAIL: a trim line's quantity or dollars is not the hand figure"); sys.exit(1)
 PY
 "$P" estimate "$T/sixteen.json" > "$T/sixteen.estimate.txt"
-[ "$(sha "$T/sixteen.estimate.txt")" = f4e624b8646cd803 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
+[ "$(sha "$T/sixteen.estimate.txt")" = a725434ae45676b0 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
 echo "    the sample whole house's estimate: as it was, to the byte"
 
 echo

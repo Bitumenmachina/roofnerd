@@ -20,10 +20,11 @@ cottage. Here it is nine, and what is drawn afterwards arrives priced.
 - a floor type "Floor, 12 in", a floor by the walls; rooms "Living" at 8,10 and "Bath"
   at 24,10; a hip roof "Main roof" over the footprint, 6:12, eave at 9 ft.
 
-By hand: the outside walls are 30, 20, 30 and 20 ft by 9 ft: 270, 180, 270, 180 SF.
-The south wall loses a door (3 x 6.667 = 20 SF) and two windows (2 x 12 = 24 SF): 226
-SF. The north wall loses one window: 258 SF. Siding in all: 226 + 180 + 258 + 180 =
-844 SF.
+By hand (call 464: siding on the outside face, to the outside corners): the walls' lines
+are 30, 20, 30 and 20 ft, their outside faces 30.5, 20.5, 30.5 and 20.5 ft, by 9 ft:
+274.5, 184.5, 274.5, 184.5 SF. The south wall loses a door (3 x 6.667 = 20 SF) and two
+windows (2 x 12 = 24 SF): 230.5 SF. The north wall loses one window: 262.5 SF. Siding in
+all: 230.5 + 184.5 + 262.5 + 184.5 = 862 SF.
 
 ## The lines
 
@@ -38,7 +39,7 @@ SF. The north wall loses one window: 258 SF. Siding in all: 226 + 180 + 258 + 18
   `set "Door, 3 ft" priced_as "Interior door"`, 2 doors;
   `set "Window, 3 ft" priced_as "Window"`, 3 windows;
   `set "Floor, 12 in" priced_as "Framed floor"`, 1 floor.
-  The four walls' "Lap siding" lines read 226, 180, 258 and 180 SF. `show` of the south
+  The four walls' "Lap siding" lines read 230.5, 184.5, 262.5 and 184.5 SF. `show` of the south
   wall says its assembly and that it has it from its type, by name.
 - **p2, by kind, held** (a room has no type). `set <job> rooms priced_as "Room,
   hardwood floor"`: 2 rooms take it.
@@ -51,9 +52,11 @@ SF. The north wall loses one window: 258 SF. Siding in all: 226 + 180 + 258 + 18
   for line, every quantity and every figure, once each line's "where from" is set
   aside. So are `vif` and the estimate's CSV.
 - **p5, drawn after.** A wall of "Outside, 6 in" from 30,0 to 40,0, 9 ft high, arrives
-  with its lap siding, 90 SF, and the command says what it is priced as and that it is
+  with its lap siding, 87.75 SF (its outside face is its north side, the left of the way it
+  was drawn, and runs from the east wall's face: 9.75 ft by 9), and the command says what it is priced as and that it is
   by its type. A window of "Window, 3 ft" put in the east wall at 8 ft arrives priced,
-  and the east wall's siding reads 168 SF (180 - 12). A second hip roof "Porch" over
+  and the east wall's siding reads 168 SF (its face now runs from the new wall's face, 20 ft:
+  180 - 12). A second hip roof "Porch" over
   40,0 60,0 60,10 40,10: its planes, eaves, hips and ridge arrive unpriced (`apply` to a
   kind was once, and is not held) and the estimate says so: 13 things (4 roof planes, 4
   eaves, 4 hips, 1 ridge).
@@ -74,6 +77,6 @@ SF. The north wall loses one window: 258 SF. Siding in all: 226 + 180 + 258 + 18
   are unpriced again (nothing had been entered on their lines), the estimate counts 4
   windows unpriced, and the walls' siding is as it was.
 - **p10, the saved job.** A job where nothing is priced by type or kind is written
-  byte for byte as before: the sample whole house is `945f47204b9a39b0`, and the drawn
+  byte for byte as before: the sample whole house is `4ef18e97639121c1 (945f47204b9a39b0 before call 464)`, and the drawn
   cottage before p1 is the same file from the old program and the new. The cottage
   after p9, read and written again, is the same file.

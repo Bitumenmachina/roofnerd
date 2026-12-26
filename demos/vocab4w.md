@@ -32,7 +32,7 @@ What a person sees, 1600x960, the text at its first size, the house opened:
   "riding". (The names the scripts click a row by, "Verify {name}", are not
   words on the screen and are left out of this check, as the map's own row
   `lettering` was in piece V1.)
-- **a7** The figures have not moved: the price reads $468,050.22 in both
+- **a7** The figures have not moved: the price reads $468,084.30 in both
   windows, and the first row of the VIF list carries the same dollars as
   `buildos vif` gives its first question for the same job.
 
@@ -63,7 +63,7 @@ What a person sees on the Estimate tab, 1600x960, the text at its first size:
 - **d2** (h) The first column of Line items and of Quotes is headed "Item".
 - **d3** (h) The count beside "Line items" ends "line items", and the count
   beside "By item" reads "{n} items from {m} line items", {m} the same number.
-- **d4** (h) The price reads $468,050.22 in both windows, as before the piece.
+- **d4** (h) The price reads $468,084.30 in both windows, as before the piece.
 - **d5** (h) On neither window's map, in any letter case, with the Estimate
   tab open and then the Budget tab: "the recap" as a title, "the sheet" as a
   title, "cost line", "no figure", "no lines", "none entered", "to price",
@@ -119,7 +119,7 @@ What a person sees on the Clashes tab, 1600x960, the text at its first size:
   other", "holes to cut", "laid in a floor", "Where:".
 - **e6** The model window's Clashes switch says Known and VIF beside its
   counts, and not "finding".
-- **e7** The price reads $468,050.22 in both windows, as before the piece.
+- **e7** The price reads $468,084.30 in both windows, as before the piece.
 - **e8** Under Location each row gives its room and, on a line of its own
   under it, east, north and up (call 348). Before, the two stood on one line
   and a long one ("outside any room: 18' 6", 21' 10 5/8", 1' 2 3/8"") lost
@@ -180,7 +180,7 @@ What a person sees on the Estimate tab, 1600x960, the text at its first size:
   the totals row, is not made by this job and is not shown: call 341.)
 - **f11** (u) In a thing's panel, the reason under a line item is whole:
   it wraps and is not cut at the panel's right edge.
-- **f12** (h) The price reads $468,050.22 in both windows, as before the
+- **f12** (h) The price reads $468,084.30 in both windows, as before the
   piece.
 - **f13** (q; call 345) Under the Quotes totals, each line that names what
   a column's total does not hold begins "Not in Mesa Builders total: " or

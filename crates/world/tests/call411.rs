@@ -129,10 +129,10 @@ fn y12_the_yards_columns_and_its_second_row() {
 fn y13_a_row_sold_whole_is_the_whole_number_to_buy_and_says_what_it_was_rounded_from() {
     let mut job = sample::house_assembled();
     let sheet = to_quote(&mut job);
-    assert_eq!(qun(&sheet, "Weather barrier"), three("3", "roll", "2.5039 roll worked out"));
+    assert_eq!(qun(&sheet, "Weather barrier"), three("3", "roll", "2.546 roll worked out"));
     assert_eq!(qun(&sheet, "Underlayment"), three("2", "roll", "1.4088 roll worked out"));
     assert_eq!(qun(&sheet, "Vapor barrier"), three("1", "roll", "0.381 roll worked out"));
-    assert_eq!(qun(&sheet, "Paint"), three("34", "gal", "33.0479 gal worked out"));
+    assert_eq!(qun(&sheet, "Paint"), three("33", "gal", "32.2692 gal worked out"));
     // A unit of measure is left as worked out; a total whole already is not touched and gets no note.
     assert_eq!(qun(&sheet, "Header"), three("198.36", "LF", ""));
     // Ready-mix by the whole yard since contract 411D (call 423 point 3).
@@ -145,7 +145,7 @@ fn y13_a_row_sold_whole_is_the_whole_number_to_buy_and_says_what_it_was_rounded_
     // 16 with contract 410D: the gravel and the slab's concrete are bought whole on the yard's sheet, not on the line.
     assert_eq!(rounded, 16);
     // The estimate is exact, and the sheet did not move it (contract 411D: $125,536.43 - $332.24; contract 410D: +17.90).
-    assert!(near(material(&mut job), 125_222.09));
+    assert!(near(material(&mut job), 125_257.25));
 }
 
 #[test]
@@ -262,12 +262,12 @@ fn y18_a_row_quotes_the_lines_that_have_a_quantity_and_names_the_rest() {
     ed::mark(&mut job, &["wall-0011".to_string()], WorkStatus::Demolish, ed::ItsLines::Keep, k()).unwrap();
     let sheet = to_quote(&mut job);
     let left = "2 of its lines have no quantity and are not in this: living room, office";
-    // Contract 411D: the board exact on the line. The house's 227.2027 sheets, less the living room's 21.131 and the
+    // Contract 411D: the board exact on the line. The house's 221.8487 sheets, less the living room's 21.131 and the
     // office's 6.1855 (179.9414 x 1.10 / 32), and the east wall's two windows marked to demolish with it, so that its
-    // board is its face, 280 x 1.10 / 32 = 9.625 where it was 8.525 (+1.1): 200.9862, 201 to buy. The south wall
-    // 329.99 x 1.10 / 32 = 11.3434.
-    assert_eq!(qun(&sheet, "Gypsum board"), three("201", "sheet", &format!("{left}; includes 11.3434 sheet on work existing to remain, 9.625 sheet on work to demolish; includes 10 % waste; 200.9862 sheet worked out")));
-    assert_eq!(qun(&sheet, "Paint"), three("30", "gal", &format!("{left}; includes 1.65 gal on work existing to remain, 1.4 gal on work to demolish; 29.2346 gal worked out")));
+    // board is its face, 271.25 x 1.10 / 32 = 9.3242 where it was 8.2242 (+1.1): 195.6322, 196 to buy (contract 464F:
+    // the inside faces). The south wall 324.99 x 1.10 / 32 = 11.1715.
+    assert_eq!(qun(&sheet, "Gypsum board"), three("196", "sheet", &format!("{left}; includes 11.1715 sheet on work existing to remain, 9.3242 sheet on work to demolish; includes 10 % waste; 195.6322 sheet worked out")));
+    assert_eq!(qun(&sheet, "Paint"), three("29", "gal", &format!("{left}; includes 1.625 gal on work existing to remain, 1.3563 gal on work to demolish; 28.4559 gal worked out")));
     assert_eq!(qun(&sheet, "Hardwood flooring"), three("1219.292", "SF", &format!("{left}; includes 5 % waste")));
     assert_eq!(qun(&sheet, "Base and trim"), three("342.675", "LF", &format!("{left}; bath: less 6.3 ft behind 2 things set against the walls")));
     // How sure is the counted lines', and never Known where a line is left out (call 419 point 1): the board's and the
@@ -297,7 +297,7 @@ fn y20_a_whole_quantity_is_written_as_a_whole_number_and_a_fraction_as_it_was() 
     let book = export::lens_out(&mut job, Lens::Supplier);
     let quantity = |name: &str| book[0].rows.iter().find(|r| r.first().map(Out::said).as_deref() == Some(name)).map(|r| r[1].clone()).unwrap();
     let paint = quantity("Paint");
-    assert_eq!(paint.said(), "34");
+    assert_eq!(paint.said(), "33");
     assert!(!matches!(paint, Out::Number(_)), "{paint:?}");
     // Ready-mix is bought by the whole yard since contract 411D; the header's LF stays a fraction, as it was.
     assert_eq!(quantity("Concrete"), Out::Whole(25.0));

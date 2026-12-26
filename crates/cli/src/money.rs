@@ -42,6 +42,12 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
         parts(&mut out, &b.wall_face, None);
         let _ = writeln!(out, "  {} wall face, net     {}{}", s.wall_net.status.flag(), said(&s.wall_net), stands(&b.wall_net));
         parts(&mut out, &b.wall_net, None);
+        for (label, sum, by) in [("outside face, net", &s.wall_outside_net, &b.wall_outside_net), ("inside faces, net", &s.wall_inside_net, &b.wall_inside_net)] {
+            if sum.members > 0 {
+                let _ = writeln!(out, "  {} {label:<20} {}{}", sum.status.flag(), said(sum), stands(by));
+                parts(&mut out, by, None);
+            }
+        }
         // What is coming down is counted as it stands, and said (judged 2026-11-21).
         let down: Vec<String> = gone.iter().filter(|p| p.starts_with("wall-") && under.get(&s.path).is_some_and(|c| c.values().any(|x| x == *p))).cloned().collect();
         if !down.is_empty() {

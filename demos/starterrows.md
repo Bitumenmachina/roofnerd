@@ -105,7 +105,7 @@ roll** a plane, 2.6833 on the roof.
 - **r6** the slab's vapor barrier 1.2245 roll.
 - **r7** each of the four materials is ordered at its figure, Assumed, from the maker's
   document named above.
-- **r8** `sixteen` is still 945f47204b9a39b0 (the sample house without the flag is
+- **r8** `sixteen` is still 4ef18e97639121c1 (945f47204b9a39b0 before call 464) (the sample house without the flag is
   priced line by line and takes nothing of the starter).
 
 Red first: on the starter as it was, r1 reads "set: 42", r2 finds "Floor framing", r3
@@ -120,11 +120,11 @@ Written before the rows. The sample house's figures for these rows are worked by
   board, inside face", nothing else of it moved; three Labor rows by the hour at `unknown
   SF/hr`, Unknown, "no production rate entered", `$?/hr`: "Insulate the wall" (Division
   7), "Hang and finish the board" and "Paint the inside face" (Division 9), on
-  `net_area`. 4 x 3 = 12 rows. (Since contract 464L a labor row carries a production rate, Assumed, from a page of a
+  `net_area` (since call 464 the board and the paint on `inside_net_area`; insulation stays on `net_area`). 4 x 3 = 12 rows. (Since contract 464L a labor row carries a production rate, Assumed, from a page of a
   guide it names, here and below: 83, 21 and 67 SF/hr; the board and paint of a partition the same; a ceiling 16 and
   67; hardwood laid 31, tile 6. `demos/crew.md` has the table.)
 - Each of the two partitions: "Hang and finish the board" and "Paint both sides", the same
-  way, on `2 * net_area`, Division 9. 2 x 2 = 4 rows.
+  way, on `both_faces_net_area` (`2 * net_area` before call 464), Division 9. 2 x 2 = 4 rows.
 - The four rooms that had "Ceiling, gypsum board and paint" ("Room, hardwood floor", "Bath,
   tile floor", "Kitchen", "Laundry or utility room"): that row is four, on `floor_area`,
   Division 9: "Ceiling board" (Material, 10 % waste, by the 32 SF sheet, whole, Known, made

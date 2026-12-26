@@ -7,8 +7,8 @@ every line twice. It is `demos/estimatew.sh`, by `tools/window-run.sh`.
 ## The job
 
 The sample whole house (`buildos sixteen`): 432 lines, 56 items, sixteen
-divisions, job cost $393,981.66, overhead at 10 % $39,398.17, profit at 8 %
-$34,670.39, price $468,050.22. The estimate window at 880 by 960.
+divisions, job cost $394,010.35, overhead at 10 % $39,401.04, profit at 8 %
+$34,672.91, price $468,084.30. The estimate window at 880 by 960.
 
 ## What is checked, with the figures
 
@@ -18,10 +18,10 @@ $34,670.39, price $468,050.22. The estimate window at 880 by 960.
    still reaches Building (the way on the map), and what it shows has the rows it
    has today (the script counts them before and after from a build of the commit
    before).
-2. **The head**: the price is written once in the estimate window, $468,050.22;
+2. **The head**: the price is written once in the estimate window, $468,084.30;
    "85 VIF" pressed shows the VIF list.
 3. **At rest**: sixteen division rows, their figures as below, adding to
-   $393,981.66; 56 item rows; no row of a place. The division rows and the items
+   $394,010.35; 56 item rows; no row of a place. The division rows and the items
    under each:
 
    | Division | Figure | Items | Lines |
@@ -42,7 +42,7 @@ $34,670.39, price $468,050.22. The estimate window at 880 by 960.
    | 14 Conveying Systems | $38,000.00 | 1 | 1 |
    | 15 Mechanical | $27,182.24 | 4 | 148 |
    | 16 Electrical | $4,669.09 | 3 | 24 |
-   | | $393,981.66 | 56 | 432 |
+   | | $394,010.35 | 56 | 432 |
 
 4. **A division closed and opened**: Division 6 pressed, 45 item rows; pressed
    again, 56. "Close all": 16 rows and no item; "Open all": 16, 56 and 432.

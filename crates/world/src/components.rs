@@ -298,7 +298,7 @@ impl Kind {
             &[("plan_length", "LF"), ("true_length", "LF")]
         } else if self == Kind::Wall {
             // The four after the thickness only where what is priced on it names its framing (call 137); the last four only where a line names them (calls 175, 185, 192).
-            &[("plan_length", "LF"), ("height", "ft"), ("face_area", "SF"), ("opening_area", "SF"), ("net_area", "SF"), ("thickness", "ft"), ("studs", "EA"), ("plate_length", "LF"), ("header_length", "LF"), ("sill_length", "LF"), ("net_length", "LF"), ("outside_corners", "EA"), ("corner_board_length", "LF"), ("gable_area", "SF")]
+            &[("plan_length", "LF"), ("height", "ft"), ("face_area", "SF"), ("opening_area", "SF"), ("net_area", "SF"), ("thickness", "ft"), ("studs", "EA"), ("plate_length", "LF"), ("header_length", "LF"), ("sill_length", "LF"), ("net_length", "LF"), ("outside_corners", "EA"), ("corner_board_length", "LF"), ("gable_area", "SF"), ("outside_length", "LF"), ("outside_area", "SF"), ("outside_net_area", "SF"), ("outside_net_length", "LF"), ("inside_length", "LF"), ("inside_area", "SF"), ("inside_net_area", "SF"), ("both_faces_net_area", "SF")]
         } else if matches!(self, Kind::Door | Kind::Window | Kind::Opening) {
             // Its casing only where a line of it names it (call 185).
             &[("width", "ft"), ("height", "ft"), ("opening_area", "SF"), ("casing_length", "LF")]

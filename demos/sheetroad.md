@@ -37,3 +37,13 @@ written is compared byte for byte:
   line's, so the command it is held against is the one just built): on sheet A it finds
   the ten new walls, lays twelve and leaves two in doubt, and the job it lays is, byte for byte, the
   job `find-walls --lay` writes.
+
+## Call 464: the job file's sums re-taken
+
+A wall now keeps the measures of its faces (`outside_length`, `outside_area`,
+`outside_net_area`, `inside_length`, `inside_area`, `inside_net_area`,
+`both_faces_net_area`). Eighteen lines that lay walls leave a job file with those in it, so
+their job-file sums in `demos/sheetroad-was.txt` are the program's of today. The replies and
+exits are the kept ones, unchanged, and against the program as it was the job files differ
+by those seven measures and nothing else. `BUILDOS_OLD` naming a program from before call
+464 fails those lines and `record`, for that reason.

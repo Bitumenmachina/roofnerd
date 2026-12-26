@@ -102,7 +102,7 @@ fn step_2_only_runs_brings_the_duct_and_the_air_handler_and_counts_the_rest_as_n
 fn step_3_the_samples_figures_and_price_do_not_move() {
     let mut job = sample::house_priced();
     let before = (count(&mut job, Kind::Wall), count(&mut job, Kind::Room), count(&mut job, Kind::Floor), count(&mut job, Kind::Roof), price(&mut job));
-    assert_eq!(before.4, 468_050.22);
+    assert_eq!(before.4, 468_084.30);
     import_choosing(&mut job, designer().as_bytes(), "designer.ifc", HOW, Bring::RunsOnly).unwrap();
     let after = (count(&mut job, Kind::Wall), count(&mut job, Kind::Room), count(&mut job, Kind::Floor), count(&mut job, Kind::Roof), price(&mut job));
     assert_eq!(after, before);

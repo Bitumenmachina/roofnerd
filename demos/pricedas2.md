@@ -6,8 +6,9 @@ of "Outside, 6 in", from 30,0 to 40,0, 9 ft high (it bounds no room).
 
     demos/pricedas2.sh
 
-By hand: the outside walls' siding is 226 SF (south), 180 (east), 258 (north), 180
-(west), as in `pricedas.md`; the wing is 10 ft by 9 ft: 90 SF.
+By hand (call 464, on the outside faces): with the wing drawn, the south face ends where
+the wing carries on (30.25 ft x 9 - 44 = 228.25 SF), the north is 30.5 x 9 - 12 = 262.5, the
+west 20.5 x 9 = 184.5; the wing's outside face (its north side) runs 9.75 ft: 87.75 SF.
 
 ## The lines
 
@@ -17,19 +18,19 @@ By hand: the outside walls' siding is 226 SF (south), 180 (east), 258 (north), 1
   wing to demolish. The estimate counts 26 things unpriced (5 walls: what is existing
   to remain is not bought and not counted). `set "Outside, 6 in" priced_as "Exterior
   wall, 2x6, lap siding"`: 3 walls take it; the east wall is named as left, existing
-  to remain; the wing is named as left, to demolish. Lap siding in the job: 226 + 258
-  + 180 = 664 SF on three lines; the east wall and the wing carry no line. The
+  to remain; the wing is named as left, to demolish. Lap siding in the job: 228.25 + 262.5
+  + 184.5 = 675.25 SF on three lines; the east wall and the wing carry no line. The
   estimate counts 23 things unpriced (2 walls, 2 doors, 3 windows, 1 floor, 2 rooms, 4
   roof planes, 4 eaves, 4 hips, 1 ridge). A twin where those three walls took the
   assembly by hand estimates the same, line for line.
 - **m2, and leaves marked work as it is.** The west wall, now carrying the rule's
   lines, is marked existing to remain with `--keep`. `set "Outside, 6 in" priced_as
   "Exterior wall, 2x6, stucco"`: 2 walls follow; the west wall is named as left and
-  keeps its lap siding, 180 SF. `priced_as unknown`: what the rule brought comes off 2
+  keeps its lap siding, 184.5 SF. `priced_as unknown`: what the rule brought comes off 2
   walls; the west wall keeps its lines still.
 - **m3, said again, it takes up what missed it.** On the job of m1 the wing's mark is
   set back to new. `set "Outside, 6 in" priced_as "Exterior wall, 2x6, lap siding"`
-  again: 1 wall takes it (the wing, 90 SF; 754 SF in the job), and the east wall is
+  again: 1 wall takes it (the wing, 87.75 SF; 763 SF in the job), and the east wall is
   named as left. Said a third time: already priced as it, nothing changes, the east
   wall named as left; the job is the same bytes.
 - **m4, an assembly a rule names is not taken from under it.** A wall type "Garage, 6

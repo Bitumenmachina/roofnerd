@@ -44,17 +44,17 @@ fn y21a_the_sample_says_what_buying_whole_adds_material_by_material() {
         ("Gravel base, 4 in", "CY", 13.8272, 14.0, 525.43, 6.57),
         ("Concrete, 4 in slab", "CY", 14.5185, 15.0, 2395.55, 79.45),
         ("Vapor barrier", "roll", 0.381, 1.0, 129.54, 210.46),
-        ("Weather barrier", "roll", 2.5039, 3.0, 438.18, 86.82),
+        ("Weather barrier", "roll", 2.546, 3.0, 445.56, 79.45),
         // Contract 411D: compound by the pail; and six rows more, each worked by hand in demos/yard.md (y22).
-        ("Joint compound", "pail", 13.8066, 14.0, 300.33, 4.21),
-        ("Primer", "gal", 18.8844, 19.0, 604.34, 3.70),
-        ("Paint", "gal", 33.0479, 34.0, 1520.23, 43.80),
+        ("Joint compound", "pail", 13.4815, 14.0, 293.25, 11.28),
+        ("Primer", "gal", 18.4394, 19.0, 590.09, 17.94),
+        ("Paint", "gal", 32.2692, 33.0, 1484.40, 33.62),
         ("Thinset mortar", "bag", 1.8826, 2.0, 45.19, 2.82),
         ("Grout", "bag", 0.9041, 1.0, 19.90, 2.11),
         ("Underlayment", "roll", 1.4088, 2.0, 133.84, 56.17),
-        ("Wall sheathing", "sheet", 80.75, 81.0, 1728.06, 5.35),
-        ("Gypsum board", "sheet", 227.2027, 228.0, 3226.30, 11.32),
-        ("Joint tape", "roll", 9.7819, 10.0, 46.94, 1.05),
+        ("Wall sheathing", "sheet", 81.9376, 82.0, 1753.44, 1.34),
+        ("Gypsum board", "sheet", 221.8487, 222.0, 3150.24, 2.15),
+        ("Joint tape", "roll", 9.5514, 10.0, 45.86, 2.15),
         ("Underlayment paper", "roll", 3.9117, 4.0, 226.88, 5.12),
         // Contract 410D: each plane's sheathing with its 10 %.
         ("Roof sheathing", "sheet", 48.4248, 49.0, 1142.84, 13.57),
@@ -69,14 +69,16 @@ fn y21a_the_sample_says_what_buying_whole_adds_material_by_material() {
         assert_eq!(row.adds.map(|d| near(d, added)), Some(true), "{what}: {row:?}");
     }
     // $410.23 - $4.35 + $4.21 + $5.35 + $11.32 + $1.05 + $5.12 + $23.07 + $50.31 = $506.31; contract 410D: - $23.07 + $13.57
-    // + $6.57 + $79.45 = $582.83.
-    assert!(near(adds.dollars.unwrap(), 582.83), "{:?}", adds.dollars);
+    // + $6.57 + $79.45 = $582.83. Contract 464F, the walls measured on their faces: barrier 86.82 to 79.45, compound 4.21 to
+    // 11.28, primer 3.70 to 17.94, paint 43.80 to 33.62, sheathing 5.35 to 1.34, board 11.32 to 2.15, tape 1.05 to 2.15:
+    // 582.83 - 8.32 = $574.51.
+    assert!(near(adds.dollars.unwrap(), 574.51), "{:?}", adds.dollars);
     assert_eq!((adds.materials, adds.not_worked, adds.status), (16, 0, Status::Assumed));
     assert_eq!(adds.said().as_deref(), Some("16 materials sold whole; not in the price"));
     // Nothing is added to the price: the estimate stays exact (call 411 point 1). Contract 411D: -332.24. Contract 410D: +17.90.
-    assert!(near(class(&mut job, Class::Material), 125_222.09));
-    assert!(near(est.job_cost.value.unwrap(), 354_031.94));
-    assert!(near(est.price.value.unwrap(), 420_589.94));
+    assert!(near(class(&mut job, Class::Material), 125_257.25));
+    assert!(near(est.job_cost.value.unwrap(), 353_959.81));
+    assert!(near(est.price.value.unwrap(), 420_504.25));
 }
 
 #[test]
@@ -109,7 +111,7 @@ fn y21a_the_workbooks_recap_says_it_under_no_total() {
     let price = recap.rows.iter().position(|r| r.first().map(Out::said).as_deref() == Some("Price")).unwrap();
     assert!(at > price + 1 && recap.rows[at - 1].is_empty(), "after the price, a blank row between");
     let row = &recap.rows[at];
-    assert!(matches!(row[1], Out::Dollars(x) if near(x, 582.83)), "{:?}", row[1]);
+    assert!(matches!(row[1], Out::Dollars(x) if near(x, 574.51)), "{:?}", row[1]);
     assert_eq!(row[4].said(), "16 materials sold whole; not in the price; as written: Assumed");
     // No formula of the workbook takes it up.
     let r = at + 1;
@@ -143,8 +145,8 @@ fn y21c_a_material_with_no_price_is_counted_and_not_guessed() {
     job.derive();
     let est = view::estimate(&mut job);
     let adds = export::whole_adds(&est);
-    // Paint's $43.80 is not in it; the other fifteen are: 582.83 - 43.80 = 539.03 (contract 410D; 462.51 at contract 411D).
-    assert!(near(adds.dollars.unwrap(), 539.03), "{:?}", adds.dollars);
+    // Paint's $33.62 is not in it; the other fifteen are: 574.51 - 33.62 = 540.89 (contract 410D; 462.51 at contract 411D).
+    assert!(near(adds.dollars.unwrap(), 540.89), "{:?}", adds.dollars);
     assert_eq!((adds.materials, adds.not_worked), (15, 1));
     assert_eq!(adds.said().as_deref(), Some("15 materials sold whole; not in the price; 1 more has a line with no price"));
     assert_eq!(adds.rows.iter().find(|r| r.what == "Paint").map(|r| (r.dollars, r.adds)), Some((None, None)));
@@ -171,11 +173,11 @@ fn y21d_a_line_with_waste_says_so_where_it_is_read() {
     assert_eq!(note(&sheet, "Hardwood flooring"), "includes 5 % waste");
     assert_eq!(note(&sheet, "Tile flooring"), "includes 10 % waste");
     // Rounded once on the job since contract 411D: the figure worked out follows the waste.
-    assert_eq!(note(&sheet, "Gypsum board"), "includes 10 % waste; 227.2027 sheet worked out");
+    assert_eq!(note(&sheet, "Gypsum board"), "includes 10 % waste; 221.8487 sheet worked out");
     assert_eq!(note(&sheet, "Concrete"), "includes 5 % waste; 24.6816 CY worked out");
-    assert_eq!(note(&sheet, "Paint"), "33.0479 gal worked out");
+    assert_eq!(note(&sheet, "Paint"), "32.2692 gal worked out");
     // No quantity and no dollar moves (the sample's Material since contract 411D).
-    assert!(near(class(&mut job, Class::Material), 125_222.09));
+    assert!(near(class(&mut job, Class::Material), 125_257.25));
 }
 
 #[test]

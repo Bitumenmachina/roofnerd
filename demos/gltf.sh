@@ -17,10 +17,11 @@
 #     0.9912 m3 (3 ft x 6 ft 8 in + 2 x 5 ft x 5 ft, all 0.5 ft through).
 #  7. The file is whole by its own table of contents (read here) and passes the Khronos glTF Validator, an outside checker
 #     (tools/gltf-check.sh); where it is not installed this says "not checked" and does not call it passed.
-#  8. `buildos sixteen` writes the job it wrote, byte for byte (sha256 beginning 945f47204b9a39b0), and exporting changes neither it nor
+#  8. `buildos sixteen` writes the job it wrote, byte for byte (sha256 beginning 4ef18e97639121c1), and exporting changes neither it nor
 #     the BIM file.
 # Run from the repository root:  demos/gltf.sh
 # Every figure is made up. Every step fails the script if the program does not say what the step expects.
+# Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
@@ -178,10 +179,10 @@ echo "== 8. The sample house, byte for byte; the BIM file as it was =="
 "$P" sixteen "$T/again.json" >/dev/null
 sha256sum "$T/again.json" | cut -c1-16 > "$T/sum2.txt"
 cmp "$T/sum.txt" "$T/sum2.txt" || fail "the sample whole house moved"
-grep -q "^945f47204b9a39b0" "$T/sum2.txt" || fail "the sample whole house's sum is not 945f47204b9a39b0"
+grep -q "^4ef18e97639121c1" "$T/sum2.txt" || fail "the sample whole house's sum is not 4ef18e97639121c1"
 cmp "$T/house.json" "$T/again.json" || fail "the job is not byte for byte"
 "$P" export ifc "$T/house.json" "$T/before.ifc" > /dev/null
 "$P" export ifc "$T/house.json" "$T/after.ifc" > /dev/null
 diff <(grep -v '^FILE_NAME' "$T/before.ifc") <(grep -v '^FILE_NAME' "$T/after.ifc") > /dev/null || fail "the BIM file changed"
-echo "    sum 945f47204b9a39b0, the job and the BIM file as they were"
+echo "    sum 4ef18e97639121c1, the job and the BIM file as they were"
 echo "gltf: every step passed"

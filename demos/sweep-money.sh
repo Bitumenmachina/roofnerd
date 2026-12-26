@@ -39,8 +39,8 @@ saysnt "$T/wall.txt" "net length"
 says "$T/wall.txt" "face area        400 SF"
 says "$T/wall.txt" "opening area     45 SF"
 says "$T/wall.txt" "net area         355 SF"
-# net_length = 40 - 3 = 37 (the door comes to the floor; the window does not).
-says "$T/wall.txt" "net length       37 LF"
+# The stone runs on the outside face (call 464): a wall alone has no corner to pass, so 40 - 3 = 37 LF (the door comes to the floor; the window does not).
+says "$T/wall.txt" "outside net length 37 LF"
 says "$T/wall.txt" "quantity: Stone veneer wainscot, 3 ft 37 LF"
 # siding and hanging it: 355 - 3 x 37 = 244.
 says "$T/wall.txt" "quantity: Lap siding 244 SF"
@@ -60,7 +60,7 @@ W2="$("$P" wall "$J" "$S" "$WT" --points "0,20 40,20" --height "10 ft" "${K[@]}"
 # The window alone: net 400 - 25 = 375; net_length 40 (a window above the floor takes nothing); stone 40;
 # siding 375 - 3 x 40 = 255. (STATUS.md works this as 380 - 120 = 260; 380 is 400 less a door's 20, and the door is gone.)
 says "$T/wall2.txt" "net area         375 SF"
-says "$T/wall2.txt" "net length       40 LF"
+says "$T/wall2.txt" "outside net length 40 LF"
 says "$T/wall2.txt" "quantity: Stone veneer wainscot, 3 ft 40 LF"
 says "$T/wall2.txt" "quantity: Lap siding 255 SF"
 
@@ -73,8 +73,8 @@ W3="$("$P" wall "$J" "$S" "$WT" --points "0,40 40,40" --height "10 ft" "${K[@]}"
 # Net 355 as before. Below 3 ft: 3 x 40 = 120 less the door's 3 x 3 = 9 less the window's 5 x 2 = 10: 101. Siding 355 - 101 = 254
 # (was 244 with the sill at 3 ft: 10 SF more is bought, the window's part under 3 ft being already out of the net). The stone 37 LF.
 says "$T/wall3.txt" "net area         355 SF"
-says "$T/wall3.txt" "net area below wainscot 101 SF"
-says "$T/wall3.txt" "net length       37 LF"
+says "$T/wall3.txt" "outside net area below wainscot 101 SF"
+says "$T/wall3.txt" "outside net length 37 LF"
 says "$T/wall3.txt" "quantity: Stone veneer wainscot, 3 ft 37 LF"
 says "$T/wall3.txt" "quantity: Lap siding 254 SF"
 says "$T/wall3.txt" "quantity: Hang the siding 254 SF"
@@ -84,7 +84,7 @@ W4="$("$P" wall "$J" "$S" "$WT" --points "0,60 40,60" --height "10 ft" "${K[@]}"
 "$P" apply "$J" "$W4" "Exterior wall, 2x6, lap siding over a stone wainscot" --source "made-up finish schedule" >/dev/null
 "$P" show "$J" > "$T/show.txt"; block "$T/show.txt" "$W4" > "$T/wall4.txt"
 says "$T/wall4.txt" "net area         375 SF"
-says "$T/wall4.txt" "net area below wainscot 110 SF"
+says "$T/wall4.txt" "outside net area below wainscot 110 SF"
 says "$T/wall4.txt" "quantity: Lap siding 265 SF"
 
 echo
@@ -115,23 +115,26 @@ echo "   the sample's walls: stone by the length that is not a doorway, siding n
 N="$(grep -E '^    wall-[0-9]+  north wall  \[wall\]' "$T/s.txt" | head -1 | awk '{print $1}')"
 SO="$(grep -E '^    wall-[0-9]+  south wall  \[wall\]' "$T/s.txt" | head -1 | awk '{print $1}')"
 block "$T/s.txt" "$N" > "$T/north.txt"; block "$T/s.txt" "$SO" > "$T/south.txt"
-# North: no door, 370 SF net, 40 LF: stone 40.00 LF; siding 370 - 120 = 250.
-says "$T/north.txt" "quantity: Stone veneer wainscot, 3 ft 40 LF"
-says "$T/north.txt" "quantity: Cedar lap siding, installed 250 SF"
-# South: the front door, 3 ft: net_length 37, net 329.99; the stone 37 LF (was 40). Below 3 ft: 120 less the door 9 less its two
-# windows with their sills at 2 1/2 ft, 2 x 5 ft x 1/2 ft = 5: 106, and the siding is 329.99 - 106 = 223.99 (call 179, C2: 218.99 took
-# those 5 SF off twice; it was 329.99 before call 175).
+# Call 464: the stone and the siding are on the outside face, 40 + 0.5 = 40.5 ft to the outside corners.
+# North: no door, 375 SF net on the outside face, 40.5 LF: stone 40.50 LF; siding 375 - 121.5 = 253.5.
+says "$T/north.txt" "quantity: Stone veneer wainscot, 3 ft 40.5 LF"
+says "$T/north.txt" "quantity: Cedar lap siding, installed 253.5 SF"
+# South: the front door, 3 ft: outside net length 37.5, outside net 334.99 (net on the center line 329.99); the stone 37.5 LF. Below
+# 3 ft: 121.5 less the door 9 less its two windows with their sills at 2 1/2 ft, 2 x 5 ft x 1/2 ft = 5: 107.5, and the siding is
+# 334.99 - 107.5 = 227.49 (call 179, C2: the 5 SF are not taken off twice).
 says "$T/south.txt" "net area         329.99 SF"
-says "$T/south.txt" "quantity: Stone veneer wainscot, 3 ft 37 LF"
-says "$T/south.txt" "quantity: Cedar lap siding, installed 223.99 SF"
+says "$T/south.txt" "quantity: Stone veneer wainscot, 3 ft 37.5 LF"
+says "$T/south.txt" "quantity: Cedar lap siding, installed 227.49 SF"
 # The totals. Before: the job cost $394,677.48. By hand the fall is the base (427.20), 3 LF less stone at
 # $95 (285.00) and 399 SF less siding at $9.50 (3,790.50): 4,502.70, less the 9 SF of windows below the stone that call 179 (C2)
 # no longer takes off twice, at $9.50 (85.50): 4,417.20, to the cent of each line's rounding.
 # Call 194: the sample house then priced its outside trim, $3,721.40 more (33 lines: STATUS.md, "The sample whole house prices its
 # outside trim"), so the job cost now falls by 4,417.20 - 3,721.40 = 695.80, to the cent of each line's rounding.
+# Call 464: measured on the faces the sample's job cost rose by 28.69 (siding +304.00, wrap +79.80, stone +190.00, board -373.80,
+# paint -171.31): the fall is 695.80 - 28.69 = 667.11, to the same cent of rounding.
 "$P" estimate "$T/sixteen.json" > "$T/est.txt"
 JC="$(grep -E '^  Job cost ' "$T/est.txt" | head -1 | grep -oE '[0-9,]+\.[0-9]+' | head -1 | tr -d ,)"
-awk -v jc="$JC" 'BEGIN { was = 394677.48; fall = was - jc; printf "    job cost was $394,677.48, now $%.2f: it falls by $%.2f (by hand $4,417.20 less the $3,721.40 of outside trim the sample now prices: $695.80)\n", jc, fall; if (fall < 695.75 || fall > 695.85) exit 1 }' || { echo "FAIL: the job cost did not fall by what was worked by hand"; exit 1; }
+awk -v jc="$JC" 'BEGIN { was = 394677.48; fall = was - jc; printf "    job cost was $394,677.48, now $%.2f: it falls by $%.2f (by hand $4,417.20 less the $3,721.40 of outside trim the sample now prices, less the $28.69 the faces add: $667.11)\n", jc, fall; if (fall < 667.06 || fall > 667.16) exit 1 }' || { echo "FAIL: the job cost did not fall by what was worked by hand"; exit 1; }
 
 echo
 echo

@@ -120,15 +120,16 @@ NROWS="$(( $(grep -c . <<<"$LIB") - 1 ))"
 # One labor row of the rows given: line, quantity, production rate, division. Its rate is Assumed, from a page of a guide it
 # names (contract 464L; until then "unknown SF/hr", Unknown, "no production rate entered").
 labor_row() { [ "$(awk -F'|' -v l="$2" -v q="$3" -v at="$4" -v d="$5" '$1 == l && $2 == "Labor" && $3 == q && $4 == "" && $5 == "hr" && $6 == at && $7 == "no" && $8 == "Assumed" && index($9, "starter, to be confirmed: ") == 1 && index($9, ", p. ") && $10 == "$?/hr" && $11 == d && $12 == ""' <<<"$1" | grep -c .)" = 1 ]; }
+# Since call 464 the board's and the paint's labor is measured on the faces, as their materials are; insulation stays on net_area.
 for a in "Exterior wall, 2x6, lap siding" "Exterior wall, 2x6, lap siding over a stone wainscot" "Exterior wall, 2x6, brick veneer" "Exterior wall, 2x6, stucco"; do
   R="$(of "$a")"
-  [ "$(grep -c '^Gypsum board, inside face|Material|net_area|10|sheet|32 SF/sheet|no|Known|' <<<"$R")" = 1 ] || OK=no
+  [ "$(grep -c '^Gypsum board, inside face|Material|inside_net_area|10|sheet|32 SF/sheet|no|Known|' <<<"$R")" = 1 ] || OK=no
   [ "$(grep -c '^Gypsum board, hung and finished|' <<<"$R")" = 0 ] || OK=no
-  labor_row "$R" "Insulate the wall" net_area "83 SF/hr" 7 && labor_row "$R" "Hang and finish the board" net_area "21 SF/hr" 9 && labor_row "$R" "Paint the inside face" net_area "67 SF/hr" 9 || OK=no
+  labor_row "$R" "Insulate the wall" net_area "83 SF/hr" 7 && labor_row "$R" "Hang and finish the board" inside_net_area "21 SF/hr" 9 && labor_row "$R" "Paint the inside face" inside_net_area "67 SF/hr" 9 || OK=no
 done
 for a in "Interior partition, 2x4" "Interior partition, 2x6"; do
   R="$(of "$a")"
-  labor_row "$R" "Hang and finish the board" "2 * net_area" "21 SF/hr" 9 && labor_row "$R" "Paint both sides" "2 * net_area" "67 SF/hr" 9 || OK=no
+  labor_row "$R" "Hang and finish the board" both_faces_net_area "21 SF/hr" 9 && labor_row "$R" "Paint both sides" both_faces_net_area "67 SF/hr" 9 || OK=no
 done
 CEIL=0
 for a in "Room, hardwood floor" "Bath, tile floor" "Kitchen" "Laundry or utility room"; do
@@ -148,7 +149,7 @@ for a in "Room, hardwood floor" "Bath, tile floor" "Kitchen" "Laundry or utility
 done
 [ "$CEIL" = 4 ] && [ "$(grep -c '^Ceiling, gypsum board and paint|' <<<"$LIB")" = 0 ] || OK=no
 [ "$(grep -cxF 'Set the cabinets and tops|Labor|1||hr|unknown hr/EA|no|Unknown|no production rate entered|$?/hr|6|' <<<"$(of Kitchen)")" = 1 ] || OK=no
-check r9 "$OK" "$NROWS rows (by hand 208 + 33 + 50 + 7 = 298); the four outside walls' board \"Gypsum board, inside face\" and three labor rows each, the two partitions' two, on 2 * net_area; ceilings in $CEIL rooms (by hand 4) as four rows;$SAID"
+check r9 "$OK" "$NROWS rows (by hand 208 + 33 + 50 + 7 = 298); the four outside walls' board \"Gypsum board, inside face\" and three labor rows each, the four outside walls' on inside_net_area, the two partitions' two on both_faces_net_area; ceilings in $CEIL rooms (by hand 4) as four rows;$SAID"
 
 # ---- r10. The roof's members, waste, and what a finisher buys beside the board (call 410 point 5 (c), contract 410C) ----
 echo "== r10"
@@ -172,9 +173,9 @@ fin() { awk -F'|' -v a="$1" '$1 == a && ($28 == "Joint compound" || $28 == "Join
 # Compound by the pail and tape by the roll since contract 411D (call 429): the maker's rate over the package.
 four() { echo "Joint compound$2|Material|$1|pail|0.002088889 pail/SF|no|Assumed|9|Joint compound;Joint tape$2|Material|$1|roll|0.00148 roll/SF|no|Assumed|9|Joint tape;Board screws$2|Material|$1|lb|0.0027 lb/SF|no|Assumed|9|Board screws;Primer, ${2:+both sides, }one coat|Material|$1|gal|350 SF/gal|no|Assumed|9|Primer"; }
 for a in "Exterior wall, 2x6, lap siding" "Exterior wall, 2x6, lap siding over a stone wainscot" "Exterior wall, 2x6, brick veneer" "Exterior wall, 2x6, stucco"; do
-  [ "$(fin "$a")" = "$(four net_area "")" ] || OK=no
+  [ "$(fin "$a")" = "$(four inside_net_area "")" ] || OK=no
 done
-for a in "Interior partition, 2x4" "Interior partition, 2x6"; do [ "$(fin "$a")" = "$(four "2 * net_area" ", both sides")" ] || OK=no; done
+for a in "Interior partition, 2x4" "Interior partition, 2x6"; do [ "$(fin "$a")" = "$(four both_faces_net_area ", both sides")" ] || OK=no; done
 TILE="Thinset mortar|Material|floor_area|bag|85 SF/bag|no|Assumed|9|Thinset mortar;Grout|Material|floor_area|bag|177 SF/bag|no|Assumed|9|Grout"
 PAPER="Underlayment paper|Material|floor_area|roll|500 SF/roll|no|Assumed|9|Underlayment paper"
 for a in "Room, hardwood floor" "Kitchen"; do [ "$(fin "$a")" = "$PAPER;$(four floor_area "")" ] || OK=no; done
@@ -241,7 +242,8 @@ check r11 "$OK" "the ceiling ($CEILING): $CL; the porch roof ($PORCH): $PL; orde
 echo "== r8"
 "$P" sixteen "$T/s.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/s.json" | cut -c1-16)"
-check r8 "$([ "$SUM" = 945f47204b9a39b0 ] && echo yes || echo no)" "(sha256 begins) sixteen $SUM, was 945f47204b9a39b0"
+# Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
+check r8 "$([ "$SUM" = 4ef18e97639121c1 ] && echo yes || echo no)" "(sha256 begins) sixteen $SUM, was 4ef18e97639121c1"
 
 echo
 if [ $FAILS = 0 ]; then echo "starterrows: every point passes"; else echo "starterrows: $FAILS points fail"; exit 1; fi

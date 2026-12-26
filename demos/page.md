@@ -57,7 +57,7 @@ Wall 2 is 10 ft by 9 ft, every value Known, and nothing is priced on it.
 - **s1** row for row: the yard's 42 rows (36 before call 464 part D: the 17 windows are 6 sizes
   and the 8 interior doors 2, 36 - 2 + 8), the bid request's 190, the PM's 432 lines, his
   budget and his list to verify, each against that party's CSV written from the same job.
-  The owner's price is the estimate's, $468,050.22.
+  The owner's price is the estimate's, $468,084.30.
 - **s2** every unit cost, amount, hour, class and division total, overhead, profit and markup
   of the estimate is looked for in the yard's, the subcontractor's, the architect's and
   the owner's file (source and unpacked 3D file). A figure that is also a quantity on that
@@ -66,7 +66,7 @@ Wall 2 is 10 ft by 9 ft, every value Known, and nothing is priced on it.
 - **s3** no address in any of the five files, no tag that fetches (`src`, `href`, `url(`,
   `@import`, `fetch(`, a socket), and the page forbids itself any request.
 - **s4** the 3D file carried is `export gltf`'s, byte for byte.
-- **s5** the job is not changed: 880d9fd3c364b5f7 before and after.
+- **s5** the job is not changed: d0b95578b3c203c7 before and after.
 
 ## In a browser (where Chromium with Playwright is on the machine; said where it is not)
 

@@ -61,6 +61,9 @@ struct Entry {
 
 const KNOWN_KEYS: [&str; 51] = [K_CREW_RATES, K_MEASURED_ON, crate::building::K_FLOOR_EDGE, K_BID, K_PRICED_AS, K_HIDDEN, K_ITEM, K_ITEM_CONNECTIONS, crate::tables::K_PRIOR, crate::plans::K_DRAWING, K_MATERIAL, K_SUPPLY, K_MARKUP, K_CLASS, K_JOB, K_FOOTPRINT, K_SOLVE, K_SOLVED, K_OUTLINE, K_PITCH, K_TAPER, K_WORK, K_RUN, K_HEIGHT, K_CONDITION, K_COST, K_SCHEDULE, K_RECIPE, K_MEASURE, K_LINE_QUANTITIES, K_ALLOWANCE, K_PRICED, K_LEVEL, K_WALL, K_WALL_TYPE, K_OPENING, K_OPENING_TYPE, K_FLOOR, K_FLOOR_TYPE, K_SEGMENT, K_SEGMENT_TYPE, K_FITTING, K_CONNECTORS, K_ROOM, K_ROOM_LINE, K_PLACED, K_COLUMN, K_JOISTS_SPAN, K_JOISTS_BEAR, K_SYSTEM, K_IN_SYSTEM];
 
+/// The figures of a wall's faces (call 464), newer than jobs saved before it.
+const FACE_FIGURES: [&str; 8] = ["outside_length", "outside_area", "outside_net_area", "outside_net_length", "inside_length", "inside_area", "inside_net_area", "both_faces_net_area"];
+
 /// What loading found that the reader should know about. Not errors: the job loaded.
 #[derive(Debug, Default)]
 pub struct LoadReport {
@@ -745,8 +748,14 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
     job.derive();
     let mut q = job.world.query::<(&Node, Option<&Measure>, Option<&LineQuantities>, Option<&Priced>)>();
     for (node, measure, line_quantities, priced) in q.iter(&job.world) {
-        let now = measure.cloned().unwrap_or_default();
+        let mut now = measure.cloned().unwrap_or_default();
         let then = file_measures.remove(&node.path).unwrap_or_default();
+        // A job saved before a wall's faces were figured (call 464) has none of them: that is no disagreement with what is drawn.
+        for name in FACE_FIGURES {
+            if !then.0.contains_key(name) {
+                now.0.remove(name);
+            }
+        }
         let now_lq = line_quantities.cloned().unwrap_or_default();
         let then_lq = file_line_quantities.remove(&node.path).unwrap_or_default();
         let now_p = priced.cloned().unwrap_or_default();

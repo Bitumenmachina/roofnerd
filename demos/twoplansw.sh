@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A plan in the second window (DECISIONS.md call 222, part C, and call 224; STATUS.md "A plan in the second window:
 # a demonstration"; contract handoff/contracts/contract-222WC.md). The job is the made-up whole house (three levels:
-# foundation at -4 ft, first floor at 0, second floor at 10 ft; price $468,050.22), with the made-up plan
+# foundation at -4 ft, first floor at 0, second floor at 10 ft; price $468,084.30), with the made-up plan
 # (demos/plans/made-up-plan.pdf, 30 ft by 20 ft) added to a copy in step 6.
 #
 # The program writes what the second window shows to the map (BUILDOS_MAP): `second<TAB>plan`, for each plan
@@ -173,7 +173,7 @@ cat > "$T/steps-c.sh" <<'STEPS'
 open_window "$JOB"
 sheet "Window Plan"; sleep 10
 sheet "Two plans"; sleep 10; rest 1; rest 2
-note price-model "$(grep -cE '^text	model	\$468,050.22	' "$BUILDOS_MAP" || true)"
+note price-model "$(grep -cE '^text	model	\$468,084.30	' "$BUILDOS_MAP" || true)"
 # 7. a wall clicked in the model window (on its plan) is marked in the second window's plan of that level
 on "Plan"; sleep 12
 xdotool key Escape; drawn_for 3 2
@@ -192,9 +192,9 @@ read -r WX WY <<<"$(px 1 7.5 0)"; double_click "$WX" "$WY"; rest 1; sleep 10; pa
 note flight "$(mcol marked model 3)|$(grep -E '^selected	' "$BUILDOS_MAP" | head -1 || true)|$(half 1)|$WX $WY|$(grep -E '^window	model' "$BUILDOS_MAP")"
 keep_map flight; shot
 # 11. the price, in both windows
-note price-after "$(grep -cE '^text	model	\$468,050.22	' "$BUILDOS_MAP" || true) $(grep -cE '^text	sheet	\$468,050.22	' "$BUILDOS_MAP" || true)"
+note price-after "$(grep -cE '^text	model	\$468,084.30	' "$BUILDOS_MAP" || true) $(grep -cE '^text	sheet	\$468,084.30	' "$BUILDOS_MAP" || true)"
 sheet "Window Estimate"; sleep 12
-note price-estimate "$(grep -cE '^text	sheet	\$468,050.22	' "$BUILDOS_MAP" || true)"
+note price-estimate "$(grep -cE '^text	sheet	\$468,084.30	' "$BUILDOS_MAP" || true)"
 keep_map estimate; shot
 close_window
 STEPS
@@ -363,7 +363,7 @@ if "b" in ONLY:
     ok("Draw in the model window. This window is for looking." in s, f"10: with the Wall tool in hand, a click in the plan says where to draw: {s!r}")
     ok(sha(f"{T}/b-before.json") == sha(f"{T}/house.json") and os.path.exists(f"{T}/b-after.json") and sha(f"{T}/b-after.json") == sha(f"{T}/b-before.json"), "10: and nothing was drawn: the job is byte for byte as it was")
 if "c" in ONLY:
-    ok(int(note("c", "price-model") or 0) >= 1, f"11: the price reads $468,050.22 in the model window (the bar and the Job panel): {note('c','price-model')}")
+    ok(int(note("c", "price-model") or 0) >= 1, f"11: the price reads $468,084.30 in the model window (the bar and the Job panel): {note('c','price-model')}")
     mc = (note("c", "model-click") or "").split("|")
     ok(len(mc) == 3 and mc[0] != "none" and mc[1] == mc[0], f"7: a wall clicked in the model window is marked in the first-floor plan: {mc}")
     ok(len(mc) == 3 and mc[2] == "none", f"7: and not in the second-floor plan (another wall there): {mc[2:]}")
@@ -384,7 +384,7 @@ if "c" in ONLY:
             side = max(float(sel[4]), float(sel[5]))
             ok(wh / 3 <= side <= 2 * wh / 3 + 0.05 * wh, f"7: the model window ends with it between a third and two thirds of its view: {side:.0f} dots of {wh:.0f}")
     pa = nums(note("c", "price-after"))
-    ok(pa and pa[0] >= 1, f"11: the price still reads $468,050.22 in the model window after all of it: {pa}")
+    ok(pa and pa[0] >= 1, f"11: the price still reads $468,084.30 in the model window after all of it: {pa}")
     ok(note("c", "price-estimate") == "1", f"11: and in the second window on the estimate: {note('c','price-estimate')}")
 if "g" in ONLY:
     names = (note("g", "sheet-names") or "").split("|")
@@ -425,7 +425,7 @@ if "e" in ONLY:
     nr = f"{T}/m-e-narrow.txt"
     t = [r for r in rows(nr, "text") if r[1] == "model"]
     words = [r[2] for r in t]
-    ok(any(w == "$468,050.22" for w in words), "14b: at 720 wide the price is on the bar")
+    ok(any(w == "$468,084.30" for w in words), "14b: at 720 wide the price is on the bar")
     ok("Saved" in words or "Save" in words, "14b: and whether the job is saved")
     ok(any(re.match(r"\d+ VIF", w) for w in words), f"14b: and the VIF count: {[w for w in words if 'VIF' in w]}")
     ok(not any("known" in w or "assumed" in w or "unknown" in w for w in words if w[:1].isdigit() or w[:1] == "3"), "14b: the counts of Known, Assumed and Unknown have given way")

@@ -81,6 +81,7 @@ pub mod walls;
 pub use connections::{Facing, ItemConnection, ItemConnections};
 pub use model::*;
 
+pub(crate) mod faces;
 mod faults;
 mod figures;
 mod room_figures;

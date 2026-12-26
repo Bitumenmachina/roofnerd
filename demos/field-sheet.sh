@@ -180,7 +180,8 @@ echo
 echo "== 9. Nothing of the sample whole house moves =="
 "$P" sixteen "$T/house.json" >/dev/null
 SUM="$(sha256sum "$T/house.json" | cut -c1-16)"
-[ "$SUM" = "945f47204b9a39b0" ] || { echo "FAIL: the sample whole house is $SUM"; exit 1; }
+# Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
+[ "$SUM" = "4ef18e97639121c1" ] || { echo "FAIL: the sample whole house is $SUM"; exit 1; }
 echo "    buildos sixteen: sha256 $SUM"
 "$P" export field-sheet "$T/house.json" "$T/house-sheet.csv" > "$T/out.txt"
 head -2 "$T/out.txt" | sed 's/^/    /' | cut -c1-200

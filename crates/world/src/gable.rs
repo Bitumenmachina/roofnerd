@@ -3,7 +3,8 @@
 //! Under an eave a wall stops at its top and the soffit closes it. Under a rake (a gable end; the sloping sides of a shed
 //! roof) and under the high edge of a shed roof the wall is carried up to the roof's surface over the wall's line, and the
 //! triangle or trapezoid between the wall's top and the roof is the gable: bought as siding, sheathing and weather barrier,
-//! and never counted in the wall's `net_area`. Two figures of the wall, worked out here and never typed:
+//! and never counted in the wall's `net_area`. Its area is taken to the corners of the wall's outside face, as the siding
+//! under it is (call 483 point 4); its top line stays on the wall's line. Two figures of the wall, worked out here and never typed:
 //!
 //! * `gable_area` (SF): the area between the wall's top and the roof's surface over its line, over the stretch of the wall's
 //!   line a rake or a high edge lies over (end to end of the wall where the roof's edge runs the whole of it);
@@ -186,6 +187,7 @@ pub(crate) fn gables(world: &mut World, wanted: Option<&HashSet<String>>) -> Has
         }
     }
 
+    let faced = building::faces::all(world, &tree);
     for (i, w) in walls.iter().enumerate() {
         if !asked(&w.path) {
             continue;
@@ -320,8 +322,37 @@ pub(crate) fn gables(world: &mut World, wanted: Option<&HashSet<String>>) -> Has
                 k += 1;
             }
         }
-        let area: f64 = top.windows(2).map(|p| (p[1].0 - p[0].0) * ((p[0].1 + p[1].1) / 2.0 - wall_top)).sum();
+        let mut area: f64 = top.windows(2).map(|p| (p[1].0 - p[0].0) * ((p[0].1 + p[1].1) / 2.0 - wall_top)).sum();
+        // Where the gable reaches an end of the wall, it is taken on to (or back to) that corner of the outside face.
+        let face = match faced.get(&w.path) {
+            Some(Ok(f)) => f,
+            other => {
+                let why = other.and_then(|f| f.as_ref().err()).map(String::as_str).unwrap_or("no wall line entered");
+                out.insert(w.path.clone(), refused(&w.path, why, &inputs));
+                continue;
+            }
+        };
+        let on_line = area;
+        if let Some((a, b)) = face.ends {
+            let along = |p: crate::skeleton::P2| (p.0 - w.line[0][0]) * u[0] + (p.1 - w.line[0][1]) * u[1];
+            let (f0, f1) = (along(a).min(along(b)), along(a).max(along(b)));
+            // At each end of the wall the gable reaches: the end, the face's corner there, and the way outward from the wall.
+            for (reaches, end, corner, outward, mid) in [(s0 <= TOL, 0.0, f0, -1.0, (cuts[0] + cuts[1]) / 2.0), (s1 >= long - TOL, long, f1, 1.0, (cuts[cuts.len() - 2] + cuts[cuts.len() - 1]) / 2.0)] {
+                let past = (corner - end) * outward;
+                if !reaches || past.abs() <= TOL {
+                    continue;
+                }
+                let Some(pl) = roof_over(&planes, at(mid)) else { continue };
+                // Past the end the roof's plane runs on; short of it (an inside corner) what was counted comes off.
+                let (from, to) = (end.min(corner), end.max(corner));
+                let part = over_the_top(pl.height_at(at(from)) - wall_top, pl.height_at(at(to)) - wall_top, to - from);
+                area += if past > 0.0 { part } else { -part };
+            }
+        }
         let mut statuses = vec![w.status, w.height_status];
+        if (area - on_line).abs() > 1e-9 {
+            statuses.push(face.status);
+        }
         statuses.extend(rising.iter().map(|o| o.status));
         statuses.extend(used.iter().map(|(_, s)| *s));
         for (p, _) in &used {
@@ -335,6 +366,18 @@ pub(crate) fn gables(world: &mut World, wanted: Option<&HashSet<String>>) -> Has
         out.insert(w.path.clone(), Gable { path: w.path.clone(), area, top, why: String::new() });
     }
     out
+}
+
+/// The area above nothing under a straight line from `a` to `b` over a run.
+fn over_the_top(a: f64, b: f64, run: f64) -> f64 {
+    match (a > 0.0, b > 0.0) {
+        (true, true) => run * (a + b) / 2.0,
+        (false, false) => 0.0,
+        _ => {
+            let high = a.max(b);
+            run * high * high / (2.0 * (a - b).abs())
+        }
+    }
 }
 
 /// The wall's top at `s` feet along its line from its first end: read off the top line (`Gable::top`) between the two points

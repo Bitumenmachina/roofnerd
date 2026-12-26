@@ -176,6 +176,9 @@ CABLE="$("$P" run "$H" "$S" cable "$CT" --points "14,2 22,2" --height "8.5 ft" -
 # goes to the walls' outside faces, 24.5 by 16.5 = 404.25 SF (it was 24 by 16 = 384.00 SF).
 # Since contract 452C2 the floor laid by its walls has a line of its own under it: its area, its edge, 2 x (24.5 + 16.5) = 82 LF, and
 # the line of the walls they are to.
+# Since call 464 a level says its walls' faces too. Outside face: 2 x (24.5 + 16.5) = 82 LF x 9 = 738, less the door's 21
+# and the window's 15: 702. Inside faces: the four outside walls 2 x (23.5 + 15.5) = 78 LF, less 6 in at each end of the
+# partition: 77; the partition 2 x 15.5 = 31; 108 LF x 9 = 972, less the 36: 936.
 cat > "$T/house-before.txt" <<'TAKEOFF'
 flags:  ~ Assumed    ? Unknown    (no mark) Known
 
@@ -183,6 +186,8 @@ ground  (level-0002)
     walls 5            96.00 LF
     wall face, gross   864.00 SF
     wall face, net     828.00 SF
+    outside face, net    702.00 SF
+    inside faces, net    936.00 SF
     floors 1           404.25 SF
       floor 1: 404.25 SF, 82 LF, to the outside face of the walls
     rooms 2            356.50 SF  (the floor inside the walls)

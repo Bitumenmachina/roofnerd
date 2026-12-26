@@ -35,14 +35,15 @@ done
 
 echo "== 1. Cut and framed as a door's opening is =="
 OUT="$("$P" show "$J" "$A")"; AS="$OUT"
-hasre "A's net face" 'net area +146\.6667 SF'
+# (The row "net area" itself, as at the end of this script.)
+hasre "A's net face" '= (~)? *net area +146\.6667 SF'
 hasre "A's header" 'header length +5\.25 LF'
 OUT="$("$P" show "$J" "$B")"
-hasre "B's net face" 'net area +146\.6667 SF'
+hasre "B's net face" '= (~)? *net area +146\.6667 SF'
 hasre "B's header" 'header length +5\.25 LF'
 [ "$(grep -E 'studs ' <<<"$AS" | head -1 | grep -oE '[0-9]+ EA')" = "$(grep -E 'studs ' <<<"$OUT" | head -1 | grep -oE '[0-9]+ EA')" ] || { echo "FAIL: studs differ"; echo "$AS"; echo "$OUT"; exit 1; }
 OUT="$("$P" show "$J" "$C")"
-hasre "C's net face" 'net area +174(\.00)? SF'
+hasre "C's net face" '= (~)? *net area +174(\.00)? SF'
 
 echo "== 2. The word: Opening until it is cased =="
 OUT="$("$P" show "$J" "$OA")"
@@ -76,5 +77,6 @@ OUT="$("$P" takeoff "$T/back.json")"
 has "back in" "doors 1, windows 0"
 has "back in" "openings 2"
 OUT="$("$P" show "$T/back.json")"
-[ "$(grep -cE 'net area +146\.6667 SF' <<<"$OUT")" = 2 ] && [ "$(grep -cE 'net area +174(\.00)? SF' <<<"$OUT")" = 1 ] || { echo "FAIL: net areas back"; grep 'net area' <<<"$OUT"; exit 1; }
+# The row "net area" itself: since call 464 a wall also says its faces' net areas, whose names end in the same words.
+[ "$(grep -cE '= (~)? *net area +146\.6667 SF' <<<"$OUT")" = 2 ] && [ "$(grep -cE '= (~)? *net area +174(\.00)? SF' <<<"$OUT")" = 1 ] || { echo "FAIL: net areas back"; grep 'net area' <<<"$OUT"; exit 1; }
 echo "PASS"

@@ -148,7 +148,7 @@ for who in ("architect",):
     row_for_row(who, "verify", verify, lambda r, s: r.get("what") == s["What"] and r.get("where", "") == s["Where"] and r.get("note") == s["What to do"] and not r.get("figure"))
 price = re.search(r"^\s*PRICE\s+(\S+)", open(T + "/h-estimate.txt").read(), re.M).group(1)
 got = [r.get("figure") for r in hp["owner"].of("price")]
-check("s1", got == [price] == ["$468,050.22"], "the owner's price %s, the estimate's %s" % (got, price))
+check("s1", got == [price] == ["$468,084.30"], "the owner's price %s, the estimate's %s" % (got, price))
 
 est = open(T + "/h-estimate.txt").read() + "\n" + open(T + "/h-pm.csv").read() + "\n" + open(T + "/h-estimate.csv").read()
 money = {float(m.replace(",", "")) for m in re.findall(r"\$(-?[\d,]+\.\d+)", est)}

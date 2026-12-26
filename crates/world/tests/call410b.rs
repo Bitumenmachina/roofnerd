@@ -48,11 +48,11 @@ fn the_outside_walls_name_the_board_by_its_face_and_carry_three_labor_rows() {
         let board = find(&r, "Gypsum board, inside face");
         assert_eq!(board.len(), 1, "{a}");
         let b = board[0];
-        assert_eq!((b["Cost type"].as_str(), b["Quantity"].as_str(), b["Waste %"].as_str(), b["Ordered by"].as_str(), b["Ordered at"].as_str(), b["Whole ones only"].as_str(), b["Made of"].as_str(), b["Division"].as_str()), ("Material", "net_area", "10", "sheet", "32 SF/sheet", "no", "Gypsum board", "9"), "{a}");
+        assert_eq!((b["Cost type"].as_str(), b["Quantity"].as_str(), b["Waste %"].as_str(), b["Ordered by"].as_str(), b["Ordered at"].as_str(), b["Whole ones only"].as_str(), b["Made of"].as_str(), b["Division"].as_str()), ("Material", "inside_net_area", "10", "sheet", "32 SF/sheet", "no", "Gypsum board", "9"), "{a}");
         for (line, per, division) in [("Insulate the wall", "83 SF/hr", "7"), ("Hang and finish the board", "21 SF/hr", "9"), ("Paint the inside face", "67 SF/hr", "9")] {
             let l = find(&r, line);
             assert_eq!(l.len(), 1, "{a}: {line}");
-            is_labor_row(l[0], "net_area", per, division);
+            is_labor_row(l[0], if line == "Insulate the wall" { "net_area" } else { "inside_net_area" }, per, division);
         }
     }
     for a in ["Interior partition, 2x4", "Interior partition, 2x6"] {
@@ -60,7 +60,7 @@ fn the_outside_walls_name_the_board_by_its_face_and_carry_three_labor_rows() {
         for (line, per) in [("Hang and finish the board", "21 SF/hr"), ("Paint both sides", "67 SF/hr")] {
             let l = find(&r, line);
             assert_eq!(l.len(), 1, "{a}: {line}");
-            is_labor_row(l[0], "2 * net_area", per, "9");
+            is_labor_row(l[0], "both_faces_net_area", per, "9");
         }
     }
 }
@@ -133,15 +133,15 @@ fn the_sample_house_puts_the_finish_trades_to_work_and_prices_its_ceilings_as_wo
     let mut job = sample::house_assembled();
     let est = view::estimate(&mut job);
     let a = Status::Assumed;
-    // The east wall (wall-0011): the board by its new name; three new labor lines. Contract 411D: 248 SF x 1.10 / 32 =
-    // 8.525 sheet x $14.20 = $121.055, $121.06 (it was 9 sheets, $127.80).
-    assert_eq!(line(&est, "wall-0011", "Gypsum board, inside face").1, Some(121.06));
+    // The east wall (wall-0011): the board by its new name; three new labor lines. Contract 464F: the inside face
+    // is 27.125 ft, 239.25 SF: x 1.10 / 32 x $14.20 = $116.78; 239.25 / 30 SF/hr = 7.975 hr; 239.25 / 100 = 2.3925 hr.
+    assert_eq!(line(&est, "wall-0011", "Gypsum board, inside face").1, Some(116.78));
     assert_eq!(line(&est, "wall-0011", "Insulate the wall"), (Some(1.6533), Some(79.36), a));
-    assert_eq!(line(&est, "wall-0011", "Hang and finish the board"), (Some(8.2667), Some(462.94), a));
-    assert_eq!(line(&est, "wall-0011", "Paint the inside face"), (Some(2.48), Some(128.96), a));
-    // The partition at 24 (wall-0016), both sides.
-    assert_eq!(line(&est, "wall-0016", "Hang and finish the board"), (Some(7.2), Some(403.20), a));
-    assert_eq!(line(&est, "wall-0016", "Paint both sides"), (Some(2.16), Some(112.32), a));
+    assert_eq!(line(&est, "wall-0011", "Hang and finish the board"), (Some(7.975), Some(446.60), a));
+    assert_eq!(line(&est, "wall-0011", "Paint the inside face"), (Some(2.3925), Some(124.41), a));
+    // The partition at 24 (wall-0016), both sides: 203.625 SF of face (contract 464F).
+    assert_eq!(line(&est, "wall-0016", "Hang and finish the board"), (Some(6.7875), Some(380.10), a));
+    assert_eq!(line(&est, "wall-0016", "Paint both sides"), (Some(2.0363), Some(105.89), a));
     // The living room (room-0039), hardwood, and the bath (room-0041), tile.
     // Contract 411D: 614.7188 SF x 1.10 / 32 = 21.131 sheet x $14.20 = $300.06 (was 22 sheets, $312.40); the bath's
     // 53.5391 x 1.10 / 32 = 1.8404 sheet x $14.20 = $26.13 (was 2, $28.40).
@@ -164,10 +164,10 @@ fn the_sample_house_puts_the_finish_trades_to_work_and_prices_its_ceilings_as_wo
     // The recap, as worked by hand.
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
     // Contract 410C (round 8): +2,200.01. Contract 411D: -332.24. Contract 410D (round 9): +17.90.
-    assert_eq!(row(Class::Material), Some(125_222.09));
-    assert_eq!(row(Class::Labor), Some(42_195.62));
+    assert_eq!(row(Class::Material), Some(125_257.25));
+    assert_eq!(row(Class::Labor), Some(41_881.53));
     let hours = est.classes.iter().find(|x| x.class == Class::Labor).and_then(|x| x.hours).map(|(h, _)| (h * 1.0e4).round() / 1.0e4);
-    assert_eq!(hours, Some(759.7489));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(354_031.94));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(420_589.94));
+    assert_eq!(hours, Some(754.0668));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(353_959.81));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(420_504.25));
 }

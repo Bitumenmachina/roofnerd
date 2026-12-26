@@ -45,6 +45,7 @@ fn wall() -> (Job, String) {
     let level = ed::storey(&mut job, "ground", "0 ft", "10 ft", known()).unwrap();
     let w6 = ed::wall_type(&mut job, "w6", "6 in", known()).unwrap();
     // A ring 20 ft by 16 ft: its first wall is 20 ft long and 10 ft high, with no opening and two outside corners.
+    // Its outside face is 20 ft + 3 in at each corner = 20.5 ft: 205 SF (contract 464F); over a 3 ft wainscot, 205 - 61.5 = 143.5 SF.
     let wall = ed::walls(&mut job, &level, &w6, &[[0.0, 0.0], [20.0, 0.0], [20.0, 16.0], [0.0, 16.0]], true, ed::Top::Height("10 ft"), known()).unwrap().remove(0);
     tables::assemblies_in(&mut job, &rows(tables::STARTER_LIBRARY), None).unwrap();
     job.apply(&wall, PLAIN, "made-up").unwrap();
@@ -65,33 +66,33 @@ fn amount(job: &mut Job, wall: &str, line: &str) -> Option<f64> {
 #[test]
 fn a_plain_wall_changed_for_the_wainscot_wall_writes_the_new_quantities_and_keeps_the_price() {
     let (mut job, wall) = wall();
-    assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(200.0), "SF".into()));
+    assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(205.0), "SF".into()));
     assert_eq!(quantity(&mut job, &wall, "Corner boards"), (Some(20.0), "LF".into()));
-    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(800.0));
+    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(820.0));
     // 2. The wall over a stone wainscot.
     let changed = job.change_assembly_said(&wall, WAINSCOT, Status::Known, "made-up").unwrap();
     job.derive();
-    assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(140.0), "SF".into()));
-    assert_eq!(quantity(&mut job, &wall, "Hang the siding"), (Some(140.0), "SF".into()));
+    assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(143.5), "SF".into()));
+    assert_eq!(quantity(&mut job, &wall, "Hang the siding"), (Some(143.5), "SF".into()));
     assert_eq!(quantity(&mut job, &wall, "Corner boards"), (Some(14.0), "LF".into()));
-    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(560.0), "the price stays: $4.00 on 140 SF");
+    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(574.0), "the price stays: $4.00 on 143.5 SF");
     // The reply names each line whose quantity changed, with the old and the new.
     let named: Vec<(&str, &str, &str)> = changed.rewritten.iter().map(|r| (r.line.as_str(), r.was.as_str(), r.now.as_str())).collect();
-    assert!(named.contains(&("Lap siding", "200.00 SF", "140.00 SF")), "{named:?}");
-    assert!(named.contains(&("Hang the siding", "200.00 SF", "140.00 SF")), "{named:?}");
+    assert!(named.contains(&("Lap siding", "205.00 SF", "143.50 SF")), "{named:?}");
+    assert!(named.contains(&("Hang the siding", "205.00 SF", "143.50 SF")), "{named:?}");
     assert!(named.contains(&("Corner boards", "20.00 LF", "14.00 LF")), "{named:?}");
     assert_eq!(named.len(), 3, "{named:?}");
     assert!(changed.added.iter().any(|a| a.starts_with("Stone veneer wainscot")), "{:?}", changed.added);
     assert!(changed.left.is_empty(), "{:?}", changed.left);
     // What the formula and the entry now are.
     let siding = changed.rewritten.iter().find(|r| r.line == "Lap siding").unwrap();
-    assert_eq!(siding.now_written, "net_area - net_area_below_wainscot + gable_area, wainscot = 3 ft");
+    assert_eq!(siding.now_written, "outside_net_area - outside_net_area_below_wainscot + gable_area, wainscot = 3 ft");
     // 3. Changed back.
     let back = job.change_assembly_said(&wall, PLAIN, Status::Known, "made-up").unwrap();
     job.derive();
-    assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(200.0), "SF".into()));
+    assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(205.0), "SF".into()));
     assert_eq!(quantity(&mut job, &wall, "Corner boards"), (Some(20.0), "LF".into()));
-    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(800.0));
+    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(820.0));
     assert!(back.taken.iter().any(|t| t.starts_with("Stone veneer wainscot")), "{:?}", back.taken);
     assert_eq!(back.rewritten.len(), 3);
     // The entry the new assembly's formula took is not left on a line that no longer uses it.
@@ -111,9 +112,9 @@ fn a_quantity_a_person_changed_stays_and_the_reply_says_what_the_new_assembly_wo
     assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(180.0), "SF".into()), "left as entered");
     assert_eq!(quantity(&mut job, &wall, "Corner boards"), (Some(14.0), "LF".into()), "an untouched line follows");
     let left = changed.left.iter().find(|l| l.line == "Lap siding").unwrap_or_else(|| panic!("{:?}", changed.left));
-    assert_eq!((left.has.as_str(), left.would.as_str()), ("180.00 SF", "140.00 SF"));
+    assert_eq!((left.has.as_str(), left.would.as_str()), ("180.00 SF", "143.50 SF"));
     assert_eq!(left.has_written, "net_area * 0.9");
-    assert_eq!(left.would_written, "net_area - net_area_below_wainscot + gable_area, wainscot = 3 ft");
+    assert_eq!(left.would_written, "outside_net_area - outside_net_area_below_wainscot + gable_area, wainscot = 3 ft");
     assert_eq!(left.why, buildos_world::LeftAsIs::Entered);
     assert!(changed.rewritten.iter().all(|r| r.line != "Lap siding"));
     assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(720.0), "its price stays: $4.00 on 180 SF");
@@ -128,10 +129,10 @@ fn where_the_old_assembly_is_no_longer_in_the_job_a_line_stays_and_the_reply_say
     job.derive();
     let changed = job.change_assembly_said(&wall, WAINSCOT, Status::Known, "made-up").unwrap();
     job.derive();
-    assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(200.0), "SF".into()), "its lines cannot be compared: it stays");
+    assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(205.0), "SF".into()), "its lines cannot be compared: it stays");
     let left = changed.left.iter().find(|l| l.line == "Lap siding").unwrap_or_else(|| panic!("{:?}", changed.left));
     assert_eq!(left.why, buildos_world::LeftAsIs::OldAssemblyGone);
-    assert_eq!(left.would, "140.00 SF");
+    assert_eq!(left.would, "143.50 SF");
     assert!(changed.rewritten.is_empty(), "{:?}", changed.rewritten);
 }
 

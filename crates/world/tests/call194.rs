@@ -246,7 +246,7 @@ fn the_starter_wainscot_wall_buys_its_corner_boards_from_the_top_of_the_stone() 
 fn the_sample_house_prices_its_outside_trim_to_the_hand_table() {
     let mut job = sample::house_priced();
     let est = view::estimate(&mut job);
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(393_981.66), "job cost was 390,260.26: 3,721.40 more");
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(394_010.35), "job cost was 390,288.95 with the walls measured on their faces (contract 464F): 3,721.40 more");
     assert_eq!(est.job_cost.members, 432, "was 399 lines: 33 more");
     let sum = |word: &str| -> (usize, f64, f64) {
         let ls: Vec<_> = est.lines.iter().filter(|l| !l.off && l.description.starts_with(word)).collect();

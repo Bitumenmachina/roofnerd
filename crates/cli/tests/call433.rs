@@ -5,7 +5,8 @@
 //!     with its waste, bought at 32 SF/sheet for $14.20 a sheet: 227.2027 sheets. Said to be bought at 48 SF/sheet it
 //!     is 151.4685 sheets, 75.7342 fewer, $1,075.44 less at the same $14.20 (each line to its own cent). Nothing else
 //!     moves, so the job cost goes from $358,552.98 to $357,477.54 ($358,570.88 to $357,495.44 since contract 410D: the
-//!     slab's yards and the roof's sheathing).
+//!     slab's yards and the roof's sheathing). Contract 464F (the board on the inside faces): 221.8487 sheets, 73.9496
+//!     fewer at 48, so $358,498.75 to $357,448.70.
 //! D11. An "ordered at" is shown in full: 9.4 gal of compound to 1,000 SF in 4.5 gal pails is 0.002088889 pail/SF,
 //!     and 370 LF of tape to 1,000 SF in 250 LF rolls is 0.00148 roll/SF. Neither is shown cut to four places.
 
@@ -38,13 +39,13 @@ fn d1_an_order_changed_says_the_job_cost_before_and_after() {
     let said = ok(&dir, &args);
     let lines: Vec<&str> = said.lines().collect();
     assert_eq!(lines[0], "set Gypsum board order = 48 SF/sheet (Known)", "{said}");
-    assert_eq!(lines[1], "  the job cost was $354,031.94 and is now $352,956.50", "{said}");
+    assert_eq!(lines[1], "  the job cost was $353,959.81 and is now $352,909.76", "{said}");
     assert_eq!(lines[2], "  its price is as it was: check it is the price of what is now bought", "{said}");
 
     // Said again, nothing moves, and the price is not spoken of.
     let again = ok(&dir, &args);
     let lines: Vec<&str> = again.lines().collect();
-    assert_eq!(lines[1], "  the job cost is as it was: $352,956.50", "{again}");
+    assert_eq!(lines[1], "  the job cost is as it was: $352,909.76", "{again}");
     assert!(!again.contains("its price is as it was"), "{again}");
     let _ = std::fs::remove_dir_all(&dir);
 }

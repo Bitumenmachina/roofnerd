@@ -85,7 +85,7 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
   is $0.00 as entered"). The workbook the same.
 - **y6, nothing else moved.** `buildos kind back.csv` says what it is in a
   builder's words (a price list). `buildos house` is byte for byte
-  (`945f47204b9a39b0`). `madeof`, `pricelist`, `imports`, `lists`, `export`,
+  (`4ef18e97639121c1 (945f47204b9a39b0 before call 464)`). `madeof`, `pricelist`, `imports`, `lists`, `export`,
   `judged-1125` and `database` pass unchanged; `tools/check.sh` passes.
 
 Red first: on the program as it was, y0 fails (the sheet has no Price column)
@@ -338,7 +338,7 @@ no price cannot be worked, and is counted, not guessed.
   carries no such row.
 - **y21b, the plain house does not move.** `sixteen` without `--assembled` has no
   material sold whole that is not whole and no line with waste: its printed estimate
-  is the same bytes (sha256 begins f4e624b8646cd803), with no "Bought whole".
+  is the same bytes (sha256 begins a725434ae45676b0), with no "Bought whole".
 - **y21c, a row with a line with no price.** y19's job, "Stock" by the roll at 250 SF
   to the roll to the exact amount, two lines of 600 SF and 250 SF: 3.4 roll worked
   out, 4 to buy. With no price on Stock: no "Bought whole" figure can be worked;
@@ -519,3 +519,7 @@ lines and a plane's sheathing on the estimate. Red first: on the program as it i
 ## Retaken for call 483 point 1 (forms are priced once)
 
 The assembled sample's four poured walls are no longer formed twice: their labor places the concrete by the CY (`net_area * thickness`, 1.5 CY/hr, $50/hr, made up) where it was "Form and place the wall" by both faces at 12 SF/hr, $55/hr. Two walls 26.6667 hr $1,466.67 > 2.6337 hr $131.69; two 18.6667 hr $1,026.67 > 1.8436 hr $92.18; together -$4,538.94. Labor $46,734.56 > $42,195.62, hours 841.4611 > 759.7489, Division 3 $20,490.95 > $15,952.01, job cost $358,570.88 > $354,031.94, overhead $35,857.09 > $35,403.19, profit $31,554.24 > $31,154.81, price $425,982.21 > $420,589.94. Every other figure above that is built on these moves by the same $4,538.94; the figures above are as they were first worked.
+
+## Retaken for call 464 (a wall's finish is measured on its face)
+
+y21a and y22d: Material $125,222.09 > $125,257.25, job cost $354,031.94 > $353,959.81, overhead $35,403.19 > $35,395.98, profit $31,154.81 > $31,148.46, price $420,589.94 > $420,504.25, Bought whole ~+$582.83 > ~+$574.51 on the same 16 materials. The seven that moved are worked in `demos/samplejob.md`, "Retaken for call 464".

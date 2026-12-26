@@ -145,9 +145,11 @@ fn the_sample_prices_its_wet_walls_as_2x6_and_buys_paint_by_the_gallon_and_three
         let s = &have.iter().find(|(n, _)| n == material).unwrap().1;
         assert_eq!((s.price.value, s.price.unit.as_str(), s.price.status, s.price.source.as_str()), (Some(price), unit, Status::Assumed, buildos_world::sample::assembled::BOOK), "{material}");
     }
+    // Contract 464F: paint on the inside faces (32.2692 gal; was 33.0479) and the barrier on the outside faces (2.546 rolls;
+    // was 2.5039: 37.9 SF more at the outside corners).
     // What each orders over the house, the lines' shares added (call 408; the job's total is not rounded up yet): 25.6778
     // gal, 2.5039 rolls, 1.4088 rolls (four shares at four places), 0.3810 roll. The paint is 33.0479 gal with the ten
     // ceilings' 10.5796 (contract 410B, samplejob.md round 7; 22.4683 at round 6).
     let ordered = |m: &str| -> f64 { (est.lines.iter().filter(|l| l.made_of.as_deref() == Some(m)).filter_map(|l| l.priced.value).sum::<f64>() * 1.0e4).round() / 1.0e4 };
-    assert_eq!((ordered("Paint"), ordered("Weather barrier"), ordered("Underlayment"), ordered("Vapor barrier")), (33.0479, 2.5039, 1.4088, 0.381));
+    assert_eq!((ordered("Paint"), ordered("Weather barrier"), ordered("Underlayment"), ordered("Vapor barrier")), (32.2692, 2.546, 1.4088, 0.381));
 }

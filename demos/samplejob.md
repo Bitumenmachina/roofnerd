@@ -158,7 +158,7 @@ price (call 108), so only the job's own prices move the total.
 - **s6** the three yards stand side by side on Stud, 2x6 in the price list.
 - **s7** `estimate` marks an Assumed amount with its mark (~, the partition's
   framing labor) and a Known one with none (an elbow's "Fitting, installed").
-- **s8** `sixteen` with no flag is still 945f47204b9a39b0, and `house` is unchanged.
+- **s8** `sixteen` with no flag is still 4ef18e97639121c1 (945f47204b9a39b0 before call 464), and `house` is unchanged.
 
 Red first: on the program as it was, `sixteen <file> --assembled` is refused
 ("sixteen takes one file and nothing else") and the rest is not run.
@@ -722,7 +722,7 @@ $2.82, grout $2.11, underlayment $56.17, **$410.23**, Assumed: `Bought whole  ~+
 the price`, in no total. A line whose quantity holds waste says it where "made of" is said: `made of "Hardwood
 flooring", includes 5 % waste` (85 lines of the sample: 61 at 10 %, 16 at 5 %, 8 at 12.5 %). The printed estimate of the
 sample moves by those 86 rows and nothing else; the plain `sixteen` house holds no line with waste and nothing to buy
-whole above what was worked out, and its printed estimate keeps its fingerprint (f4e624b8646cd803).
+whole above what was worked out, and its printed estimate keeps its fingerprint (a725434ae45676b0).
 On the yard's sheet a row every counted line of which holds one waste says it after the work: the slab's "Concrete,
 4 in slab" 15 CY, `includes 5 % waste`.
 **Points moved**: s9 reads the Bought whole row too (by hand 410.23); s13's yard row for the slab's concrete reads
@@ -856,3 +856,9 @@ sheet. Red first: on the program as it is, s9, s13 and s14 fail.
 ## Retaken for call 483 point 1 (forms are priced once)
 
 The assembled sample's four poured walls are no longer formed twice: their labor places the concrete by the CY (`net_area * thickness`, 1.5 CY/hr, $50/hr, made up) where it was "Form and place the wall" by both faces at 12 SF/hr, $55/hr. Two walls 26.6667 hr $1,466.67 > 2.6337 hr $131.69; two 18.6667 hr $1,026.67 > 1.8436 hr $92.18; together -$4,538.94. Labor $46,734.56 > $42,195.62, hours 841.4611 > 759.7489, Division 3 $20,490.95 > $15,952.01, job cost $358,570.88 > $354,031.94, overhead $35,857.09 > $35,403.19, profit $31,554.24 > $31,154.81, price $425,982.21 > $420,589.94. Every other figure above that is built on these moves by the same $4,538.94; the figures above are as they were first worked.
+
+## Retaken for call 464 (a wall's finish is measured on its face)
+
+Line by line on the assembled sample: labor, hang and finish the board 149.787 > 144.595 hr (-$290.72), hang the siding +1.067 hr (+$57.60), paint both sides -0.892 hr (-$46.40), paint the inside face -0.665 hr (-$34.57): -5.682 hr and -$314.09, so $42,195.62 > $41,881.53 and 759.7489 > 754.0668 hr. Material +$35.16 ($125,222.09 > $125,257.25), subcontract +$206.80 (stone 133 > 135 LF, dampproofing 408 > 416 SF). Job cost $354,031.94 > $353,959.81, overhead $35,403.19 > $35,395.98, profit $31,154.81 > $31,148.46, price $420,589.94 > $420,504.25. Division 6 $29,969.53 > $29,994.91.
+
+Bought whole $582.83 > $574.51, seven materials: wall sheathing 5.35 > 1.34 (82 - 81.9376 sheets), weather barrier 86.82 > 79.45 (3 - 2.546 rolls), gypsum board 11.32 > 2.15 (222 - 221.8487), joint compound 4.21 > 11.28 (14 - 13.4815), joint tape 1.05 > 2.15 (10 - 9.5514), primer 3.70 > 17.94 (19 - 18.4394), paint 43.80 > 33.62 (33 - 32.2692).

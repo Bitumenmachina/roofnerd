@@ -81,7 +81,7 @@ fn every_board_row_has_compound_tape_and_screws_beside_it_and_every_paint_row_a_
     let rows = starter();
     let usg = "USG, Sheetrock finishing handbook";
     let mut found = 0;
-    for (assemblies, board, paint, qty, s) in [(&OUTSIDE[..], "Gypsum board, inside face", "Paint, inside face, two coats", "net_area", ""), (&PARTITIONS[..], "Gypsum board, both sides", "Paint, both sides", "2 * net_area", ", both sides"), (&ROOMS[..], "Ceiling board", "Ceiling paint, two coats", "floor_area", "")] {
+    for (assemblies, board, paint, qty, s) in [(&OUTSIDE[..], "Gypsum board, inside face", "Paint, inside face, two coats", "inside_net_area", ""), (&PARTITIONS[..], "Gypsum board, both sides", "Paint, both sides", "both_faces_net_area", ", both sides"), (&ROOMS[..], "Ceiling board", "Ceiling paint, two coats", "floor_area", "")] {
         for a in assemblies {
             let r = rows_of(&rows, a);
             let names: Vec<&str> = r.iter().map(|x| x["Line"].as_str()).collect();
@@ -174,10 +174,11 @@ fn the_sample_house_prices_the_new_rows_as_worked_by_hand() {
     assert_eq!(line(&est, "floor-0009", "Concrete, 4 in slab"), (Some(14.5185), Some(2395.55), a));
     // What a finisher buys, on the east wall, the partition at 24 and the living room's ceiling. Contract 411D: compound by
     // the pail (SF x 0.002088889, $21.75), tape by the roll (SF x 0.00148, $4.80): 248 SF 0.518 pail $11.27, 0.367 roll
-    // $1.76; 216 SF 0.4512 pail $9.81, 0.3197 roll $1.53; 614.7188 SF 1.2841 pail $27.93, 0.9098 roll $4.37.
+    // $1.76; (contract 464F: the east wall's inside face is
+    // 239.25 SF, 0.4998 pail $10.87, 0.3541 roll $1.70; the partition's two faces 203.625 SF, 0.4254 pail $9.25, 0.3014 roll $1.45) 614.7188 SF 1.2841 pail $27.93, 0.9098 roll $4.37.
     for (path, s, want) in [
-        ("wall-0011", "", [(0.518, 11.27), (0.367, 1.76), (0.6696, 4.02), (0.7086, 22.68)]),
-        ("wall-0016", ", both sides", [(0.4512, 9.81), (0.3197, 1.53), (0.5832, 3.50), (0.6171, 19.75)]),
+        ("wall-0011", "", [(0.4998, 10.87), (0.3541, 1.70), (0.646, 3.88), (0.6836, 21.88)]),
+        ("wall-0016", ", both sides", [(0.4254, 9.25), (0.3014, 1.45), (0.5498, 3.30), (0.5818, 18.62)]),
         ("room-0039", "", [(1.2841, 27.93), (0.9098, 4.37), (1.6597, 9.96), (1.7563, 56.20)]),
     ] {
         let primer = if s.is_empty() { "Primer, one coat".to_string() } else { "Primer, both sides, one coat".to_string() };
@@ -200,10 +201,10 @@ fn the_sample_house_prices_the_new_rows_as_worked_by_hand() {
     // The recap, as worked by hand.
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
     // Contract 411D: -332.24 (demos/yard.md y22). Contract 410D: +17.90 (demos/samplejob.md round 9).
-    assert_eq!(row(Class::Material), Some(125_222.09));
-    assert_eq!(row(Class::Labor), Some(42_195.62));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(354_031.94));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(420_589.94));
+    assert_eq!(row(Class::Material), Some(125_257.25));
+    assert_eq!(row(Class::Labor), Some(41_881.53));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(353_959.81));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(420_504.25));
     // 354 Material lines and 121 more (104 beside the board, 6 beside the tile, 7 of paper, 4 hip rafters; the ridge's one for one).
     assert_eq!(est.classes.iter().find(|x| x.class == Class::Material).map(|x| x.total.members), Some(475));
 }

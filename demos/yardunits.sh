@@ -36,7 +36,8 @@ bring eight "$T/eight.csv"
 check y1a "$([ $RC = 0 ] && [ "$(all "$OUT" "  set: 6" "  not used: 2" "Wall sheathing: \$21.40/sheet becomes \$22.00/sheet" "Roof sheathing: \$23.60/sheet becomes \$24.00/sheet" "Subfloor: \$36.50/sheet becomes \$37.00/sheet" "Welded wire reinforcing: \$0.28/SF becomes \$0.30/SF" "Batt insulation: \$0.95/SF becomes \$1.00/SF" "Paint: \$46.00/gal becomes \$48.00/gal")" = yes ] && echo yes || echo no)" "exit $RC; $(told) (by hand set 6, not used 2)"
 check y1b "$([ "$(all "$OUT" "Weather barrier: priced by the SF; the job buys Weather barrier by the roll" "Plate, 2x6: priced by the LF; the job buys Plate, 2x6 by the piece")" = yes ] && echo yes || echo no)" "the SF against the roll and the LF against the piece are refused by name"
 MOVED="$(grep -E '^  the job cost was' <<<"$OUT" | python3 -I -c 'import re,sys; m=re.findall(r"\$([0-9,]+\.\d\d)", sys.stdin.read()); print("%.2f" % (float(m[1].replace(",",""))-float(m[0].replace(",",""))) if len(m)>1 else "none")')"
-check y1c "$(python3 -I -c 'import sys; print("yes" if sys.argv[1]!="none" and abs(float(sys.argv[1])-286.49)<=0.10 else "no")' "$MOVED")" "the job cost moved by $MOVED (by hand 286.49, within ten cents)"
+# 286.49 before call 464: the sheathing is 81.9376 sheets (80.75) and the paint 32.2692 gal (33.0479), on the faces.
+check y1c "$(python3 -I -c 'import sys; print("yes" if sys.argv[1]!="none" and abs(float(sys.argv[1])-285.64)<=0.10 else "no")' "$MOVED")" "the job cost moved by $MOVED (by hand 285.64, within ten cents)"
 
 echo "== y2"
 python3 -I - "$T/nine.xlsx" <<'Y'

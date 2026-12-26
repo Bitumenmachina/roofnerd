@@ -122,9 +122,10 @@ done
 "$P" show "$J" > "$T/show.txt"
 block "$W_S" > "$T/ws.txt"
 block "$W_E" > "$T/we.txt"
-# 40 x 3 1/3 = 133.3333 SF; 28 x 3 1/3 = 93.3333 SF; 453.3333 SF round.
-says "$T/ws.txt" "quantity: Dampproofing, outside face 133.3333 SF"
-says "$T/we.txt" "quantity: Dampproofing, outside face 93.3333 SF"
+# The outside face runs to the outside corners (call 464): 40 + 8/12 = 40.6667 ft and 28.6667 ft. x 3 1/3 = 135.5556 SF
+# and 95.5556 SF; 462.2222 SF round.
+says "$T/ws.txt" "quantity: Dampproofing, outside face 135.5556 SF"
+says "$T/we.txt" "quantity: Dampproofing, outside face 95.5556 SF"
 
 echo
 echo "== A basement wall has a foundation drain; a crawl space's foundation wall does not =="
@@ -135,7 +136,7 @@ echo "== A basement wall has a foundation drain; a crawl space's foundation wall
 says "$T/items.txt" "Foundation drain, perforated pipe in gravel Subcontract 1 40.00 LF"
 "$P" show "$J" > "$T/show.txt"
 block "$W_S" > "$T/ws.txt"
-says "$T/ws.txt" "quantity: Dampproofing, outside face 133.3333 SF"
+says "$T/ws.txt" "quantity: Dampproofing, outside face 135.5556 SF"
 
 echo "== A price typed on the footing concrete: what it comes to, footing by footing and round the ring =="
 for f in "$F_S" "$F_E" "$F_N" "$F_W"; do

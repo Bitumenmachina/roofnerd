@@ -157,6 +157,8 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
     let gone = crate::components::demolished(world);
     let tree = Tree::of(world);
 
+    // Each wall's two faces, from every wall of its level (call 464).
+    let mut faced = super::faces::all(world, &tree);
     // Openings first: each one's size and area, and each wall's list of them.
     let mut holes: HashMap<String, Vec<Hole>> = HashMap::new();
     // In the order of their paths, whatever order the world holds them in: a wall's
@@ -325,7 +327,27 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                 // Its length less what comes down to its floor (call 175): a door, and a window
                 // whose sill is at the floor. Given only where a line of this wall's names it,
                 // as the frame's figures are: a wall that prices nothing on it has no new figure.
-                let names_net_length = cost.is_some_and(|c| c.lines.iter().any(|l| !l.off && crate::formula::parse(&l.quantity).is_ok_and(|e| crate::formula::names(&e).iter().any(|n| n == "net_length"))));
+                let names = |name: &str| cost.is_some_and(|c| c.lines.iter().any(|l| !l.off && crate::formula::parse(&l.quantity).is_ok_and(|e| crate::formula::names(&e).iter().any(|n| n == name))));
+                let names_net_length = names("net_length");
+                let faced = faced.remove(me).unwrap_or_else(|| Err("no wall line entered".into()));
+                // Its length on the outside face less what comes down to its floor there, only where a line names it.
+                let outside_net_length = names("outside_net_length").then(|| {
+                    let f = "outside_length − the widths of the doors and of the windows whose sill is at the floor";
+                    match (&fault, &faced) {
+                        _ if unit_fault => Derived::refused("LF", f, &inputs, &format!("the wall line {NOT_CONVERTED}")),
+                        (Some(why), _) => Derived::refused("LF", f, &inputs, why),
+                        (None, Err(why)) => Derived::refused("LF", f, &inputs, why),
+                        (None, Ok(faces)) => match mine.iter().find(|h| h.span.is_none()) {
+                            Some(h) => Derived::refused("LF", f, &inputs, &format!("{} has no size, so how much of the wall it takes is not known", h.path)),
+                            None => {
+                                let cut: f64 = mine.iter().filter_map(|h| h.span).filter(|s| s[2] <= crate::check::FIT_TOLERANCE_FT).map(|s| (0..2).filter(|&side| faces.at(side, (s[0] + s[1]) / 2.0) == Some(true)).count() as f64 * (s[1] - s[0])).sum();
+                                let mut st: Vec<Status> = mine.iter().map(|h| h.status).collect();
+                                st.push(faces.status);
+                                Derived::new(Some(faces.length(true) - cut), "LF", &st, f, &inputs)
+                            }
+                        },
+                    }
+                });
                 let net_length = if !names_net_length {
                     None
                 } else {
@@ -353,19 +375,21 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                 let mut below: Vec<(String, Derived)> = Vec::new();
                 for l in cost.iter().flat_map(|c| c.lines.iter()).filter(|l| !l.off) {
                     let Ok(e) = crate::formula::parse(&l.quantity) else { continue };
-                    for name in crate::formula::names(&e).into_iter().filter(|n| n.starts_with(crate::formula::BELOW)) {
+                    for name in crate::formula::names(&e).into_iter().filter(|n| n.starts_with(crate::formula::BELOW) || n.starts_with(crate::formula::OUTSIDE_BELOW)) {
+                        let on_outside = name.starts_with(crate::formula::OUTSIDE_BELOW);
+                        let prefix = if on_outside { crate::formula::OUTSIDE_BELOW } else { crate::formula::BELOW };
                         if below.iter().any(|(n, _)| *n == name) {
                             // A second line with the same name: the two have to give one height.
                             let first = below.iter().position(|(n, _)| *n == name).unwrap_or(0);
-                            let height_of = |x: &crate::components::CostLine| x.inputs.get(&name[crate::formula::BELOW.len()..]).map(|v| v.feet());
+                            let height_of = |x: &crate::components::CostLine| x.inputs.get(&name[prefix.len()..]).map(|v| v.feet());
                             let one = cost.iter().flat_map(|c| c.lines.iter()).filter(|x| !x.off && crate::formula::parse(&x.quantity).is_ok_and(|e| crate::formula::names(&e).contains(&name))).map(height_of).collect::<Vec<_>>();
                             if one.windows(2).any(|w| w[0] != w[1]) {
                                 let f_below = "the face up to that height less the parts of its openings below it";
-                                below[first].1 = Derived::refused("SF", f_below, &inputs, &format!("two lines of this wall give {:?} two heights", &name[crate::formula::BELOW.len()..]));
+                                below[first].1 = Derived::refused("SF", f_below, &inputs, &format!("two lines of this wall give {:?} two heights", &name[prefix.len()..]));
                             }
                             continue;
                         }
-                        let input_name = &name[crate::formula::BELOW.len()..];
+                        let input_name = &name[prefix.len()..];
                         let f_below = "the face up to that height less the parts of its openings below it";
                         let figure = match l.inputs.get(input_name) {
                             None => Derived::refused("SF", f_below, &inputs, &format!("{:?} is not a height entered on the line", crate::view::words(input_name))),
@@ -377,10 +401,18 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                                 (None, Some(l_ft), Some(h_ft)) => match mine.iter().find(|h| h.span.is_none()) {
                                     Some(h) => Derived::refused("SF", f_below, &inputs, &format!("{} has no size, so how much of the wall it takes is not known", h.path)),
                                     None => {
-                                        let cut: f64 = mine.iter().filter_map(|h| h.span).map(|[from, to, sill, head]| (to - from) * (head.clamp(0.0, h_ft) - sill.clamp(0.0, h_ft))).sum();
+                                        let under = |[from, to, sill, head]: [f64; 4]| (to - from) * (head.clamp(0.0, h_ft) - sill.clamp(0.0, h_ft));
                                         let mut st: Vec<Status> = mine.iter().map(|h| h.status).collect();
                                         st.extend([w.length_status(), hv.status]);
-                                        Derived::new(Some(l_ft * h_ft - cut), "SF", &st, f_below, &inputs)
+                                        match &faced {
+                                            _ if !on_outside => Derived::new(Some(l_ft * h_ft - mine.iter().filter_map(|h| h.span).map(under).sum::<f64>()), "SF", &st, f_below, &inputs),
+                                            Err(why) => Derived::refused("SF", f_below, &inputs, why),
+                                            Ok(faces) => {
+                                                let cut: f64 = mine.iter().filter_map(|h| h.span).map(|s| (0..2).filter(|&side| faces.at(side, (s[0] + s[1]) / 2.0) == Some(true)).count() as f64 * under(s)).sum();
+                                                st.push(faces.status);
+                                                Derived::new(Some(faces.length(true) * h_ft - cut), "SF", &st, f_below, &inputs)
+                                            }
+                                        }
                                     }
                                 },
                             },
@@ -429,6 +461,61 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                         above.push((name, figure));
                     }
                 }
+                // Each face: its length, its area, and its area less the openings in it (call 464).
+                let face_figures = {
+                    let tall_ok = heights.height.as_ref().ok().copied().filter(|_| !unit_fault);
+                    let why_face = face.note.clone();
+                    let mut got: Vec<(&str, Derived)> = Vec::new();
+                    for (kind, outside) in [("outside", true), ("inside", false)] {
+                        let names = if outside { ["outside_length", "outside_area", "outside_net_area"] } else { ["inside_length", "inside_area", "inside_net_area"] };
+                        let f_length = match &faced {
+                            Ok(f) if outside => format!("its face out of doors, to the outside corners: {}", f.said(outside)),
+                            Ok(f) => format!("its faces indoors, between the walls that come into them: {}", f.said(outside)),
+                            Err(_) => format!("the length of its {kind} face"),
+                        };
+                        let f_area = format!("{} × height", names[0]);
+                        let f_net = format!("{} − the openings in that face", names[1]);
+                        match &faced {
+                            Err(why) => got.extend([
+                                (names[0], Derived::refused("LF", &f_length, &input, why)),
+                                (names[1], Derived::refused("SF", &f_area, &heights.inputs, why)),
+                                (names[2], Derived::refused("SF", &f_net, &inputs, why)),
+                            ]),
+                            Ok(f) => {
+                                let length = f.length(outside);
+                                got.push((names[0], Derived::new(Some(length), "LF", &[f.status], &f_length, &input)));
+                                let area = tall_ok.map(|h| length * h);
+                                got.push((names[1], match area {
+                                    Some(a) => Derived::new(Some(a), "SF", &[f.status, heights.status], &f_area, &heights.inputs),
+                                    None => Derived::refused("SF", &f_area, &heights.inputs, &why_face),
+                                }));
+                                let cut = mine.iter().try_fold(0.0, |sum, h| {
+                                    let [from, to, _, _] = h.span?;
+                                    let on = (0..2).filter(|&side| f.at(side, (from + to) / 2.0) == Some(outside)).count() as f64;
+                                    Some(sum + on * h.area?)
+                                });
+                                got.push((names[2], match (&fault, area, cut) {
+                                    (Some(why), _, _) => Derived::refused("SF", &f_net, &inputs, why),
+                                    (None, None, _) => Derived::refused("SF", &f_net, &inputs, &why_face),
+                                    (None, _, None) => Derived::refused("SF", &f_net, &inputs, "an opening in this wall has no size or no place"),
+                                    (None, Some(a), Some(c)) => {
+                                        let mut s: Vec<Status> = mine.iter().map(|h| h.status).collect();
+                                        s.extend([f.status, heights.status]);
+                                        Derived::new(Some(a - c), "SF", &s, &f_net, &inputs)
+                                    }
+                                }));
+                            }
+                        }
+                    }
+                    let f_both = "outside_net_area + inside_net_area";
+                    let (o, n) = (&got[2].1, &got[5].1);
+                    let both = match (o.worked(), n.worked()) {
+                        (Some(a), Some(b)) => Derived::new(Some(a + b), "SF", &[o.status, n.status], f_both, &inputs),
+                        _ => Derived::refused("SF", f_both, &inputs, if o.note.is_empty() { &n.note } else { &o.note }),
+                    };
+                    got.push(("both_faces_net_area", both));
+                    got
+                };
                 let f_net = "face_area − opening_area";
                 let net = match (fault, face.value, open.value) {
                     (Some(why), _, _) => Derived::refused("SF", f_net, &inputs, &why),
@@ -460,6 +547,10 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                 if let Some(nl) = net_length {
                     m.insert("net_length".into(), nl);
                 }
+                if let Some(nl) = outside_net_length {
+                    m.insert("outside_net_length".into(), nl);
+                }
+                m.extend(face_figures.into_iter().map(|(n, d)| (n.to_string(), d)));
                 for (name, figure) in below.into_iter().chain(above) {
                     m.insert(name, figure);
                 }
