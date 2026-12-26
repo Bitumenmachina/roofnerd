@@ -84,7 +84,7 @@ check("y24", got[0].endswith("; 1 of 3 to verify on site") and got[1].endswith("
 
 # ---- y25. Doors ----
 got = of(yard, "Interior door, prehung")
-want = [("1", "EA", "3'-0\" x 6'-8\", LH (hardware), left hand (yard), hinges left from the push side, swings away", "Assumed"), ("1", "EA", "2'-8\" x 6'-8\", hand not said", "Known"), ("1", "EA", "2'-8\" x 6'-8\", a pocket door", "Known")]
+want = [("1", "EA", "3'-0\" x 6'-8\", LH (hardware), left hand (yard), hinges left from the push side, swings away", "Assumed"), ("1", "EA", "2'-8\" x 6'-8\", hand not said", "Assumed"), ("1", "EA", "2'-8\" x 6'-8\", a pocket door", "Known")]
 check("y25", got == want, "the doors: %s" % got)
 
 # ---- y26. Framing lumber ----
@@ -92,7 +92,7 @@ FOOT = "by the foot: the job has its length, not its pieces"
 for what, want in {
     "Stud, 2x6": [("11", "EA", "8'-0\" wall", "Assumed"), ("18", "EA", "9'-0\" wall", "Assumed")],
     "Plate, 2x6": [("8", "piece", "16 ft", "Assumed")],
-    "Headers, two 2x10": [("37.6667", "LF", "8 ft", "Assumed"), ("16.5", "LF", "10 ft", "Assumed")],
+    "Headers, two 2x10": [("37.67", "LF", "8 ft", "Assumed"), ("16.5", "LF", "10 ft", "Assumed")],
     "Joist, 2x10": [("1", "EA", "8 ft", "Assumed"), ("9", "EA", "12 ft", "Assumed"), ("7", "EA", "18 ft", "Assumed"), ("24", "EA", "over 20 ft: ask the yard", "Assumed")],
     "Rafter, 2x8": [("24", "EA", "8 ft", "Known"), ("12", "EA", "10 ft", "Known")],
     "Hip rafter, 2x10": [("48", "LF", "12 ft", "Known")],
@@ -102,7 +102,7 @@ for what, want in {
     got = of(yard, what)
     check("y26", got == want, "%s: %s" % (what, got))
 got = [note("Headers, two 2x10", "8 ft"), note("Headers, two 2x10", "10 ft"), note("Hip rafter, 2x10", "12 ft")]
-check("y26", [re.search(r"(\d+) pieces?(;|$)", n) and re.search(r"(\d+) pieces?(;|$)", n)[1] for n in got] == ["12", "2", "4"], "priced by the foot, their pieces said: %s" % got)
+check("y26", got == ["8 ft; 12 cuts from 8 ft, the longest 3'-3\"", "10 ft; 2 pieces", "12 ft; 4 pieces"], "priced by the foot, their pieces said: %s" % got)
 check("y26", FOOT in note("Rim joist", "size not said") and sum(FOOT in r["Note"] for r in yard if r["What to quote"] == "Rim joist") == 1, "the rim: %s" % note("Rim joist", ""))
 check("y26", "longest 22'-0\"" in note("Joist, 2x10", "over 20 ft"), "the long joists: %s" % note("Joist, 2x10", "over 20 ft"))
 
@@ -158,7 +158,8 @@ for job in ("small", "sample", "assembled"):
             sums[key] = sums.get(key, 0) + worked(r)
             many[key] = many.get(key, 0) + 1
     lines = {k: x for k, x in lines.items() if round(x, 4)}
-    wrong = [(k, round(lines.get(k, 0), 4), round(sums.get(k, 0), 4)) for k in sorted(set(lines) | set(sums)) if abs(lines.get(k, 0) - sums.get(k, 0)) > 0.0005 + 0.0001 * many.get(k, 0)]
+    # A row is written to two places, as a counter writes it (contract 469Y2): it is within half a hundredth of its lines, and no more.
+    wrong = [(k, round(lines.get(k, 0), 4), round(sums.get(k, 0), 4)) for k in sorted(set(lines) | set(sums)) if abs(lines.get(k, 0) - sums.get(k, 0)) > 0.0005 + (0.005 + 0.0001) * many.get(k, 0)]
     check("y30", len(sums) > 8 and not wrong, "%s: %d groups, %d of them in more than one row, each adding up to the estimate's lines; that do not: %s" % (job, len(sums), sum(n > 1 for n in many.values()), wrong[:4]))
     sheet = [(r["What to quote"], num(r["Quantity"]), r["Unit"], r["Note"], r["How sure"]) for r in yard]
     lens = [(r["What to quote"], num(r["Quantity"]), r["Unit"], r["Note"], r["How sure"]) for r in book(job + "-yard", "What to quote")]

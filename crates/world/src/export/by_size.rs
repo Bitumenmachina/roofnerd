@@ -43,7 +43,7 @@ pub(super) struct Row {
 
 /// Whether a part of the yard's Note is one of a row's own words on its size: what a page for the yard keeps.
 pub(crate) fn is_of_the_size(part: &str) -> bool {
-    let pieces = part.split_once(' ').is_some_and(|(n, w)| n.parse::<usize>().is_ok() && matches!(w, "piece" | "pieces"));
+    let pieces = part.split_once(' ').is_some_and(|(n, w)| n.parse::<usize>().is_ok() && (matches!(w, "piece" | "pieces") || w.starts_with("cut from ") || w.starts_with("cuts from ")));
     pieces || part == BY_THE_FOOT || part.ends_with(TO_VERIFY) || part.starts_with("longest ")
 }
 
@@ -52,8 +52,22 @@ pub(crate) fn as_scheduled(feet: f64) -> String {
     feet_as_ft_in(feet, 8).replacen("' ", "'-", 1)
 }
 
-/// The rows of the yard's sheet, each at one size.
+/// The rows of the yard's sheet, each at one size, as they go out of the builder's hands. What a quantity rests on is the
+/// builder's working note, and the yard's sheet does not have it (call 482 point 6); a door whose hand is not said is a
+/// question still, and its row does not read Known.
 pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
+    let hands = crate::building::hand::said(job);
+    let mut out = sized_rows(job, est);
+    for l in out.iter_mut().flat_map(|r| &mut r.lines) {
+        l.quantity.note.clear();
+        if super::hand_of(l, &hands).is_some_and(|h| h.starts_with(crate::building::hand::NOT_SAID)) {
+            l.priced.status = l.priced.status.max(Status::Assumed);
+        }
+    }
+    out
+}
+
+fn sized_rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
     let groups = yard_rows_by_size(job, est);
     let list = groups.iter().any(|g| g.size.is_some()).then(|| crate::vif::vif(job));
     let held = Held::of(job, est);
@@ -70,6 +84,8 @@ pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
             };
             let n = paths.iter().filter(|p| asked(job, p)).count();
             let said = if n > 0 { vec![format!("{n} of {}{TO_VERIFY}", paths.len())] } else { Vec::new() };
+            // What is still to verify is not Known.
+            let size = size.map(|(s, sure)| (s, if n > 0 { sure.max(Status::Assumed) } else { sure }));
             out.push(Row { what, unit, size, lines: lines.into_iter().cloned().collect(), said, opening: true });
             continue;
         }
@@ -101,7 +117,15 @@ pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
         for p in parts {
             let mut said = Vec::new();
             if p.pieces > 0 {
-                said.push(view::so_many(p.pieces, "piece"));
+                // Where two can come out of one stick they are cuts, and no count of sticks; the job has their lengths and no
+                // cutting list. A cut over half its stick takes one, and the pieces are the sticks to send.
+                let stick = stock(p.longest);
+                if p.longest <= LONGEST_FT + NEAR_FT && p.shortest <= stick / 2.0 + NEAR_FT {
+                    let longest = if p.pieces > 1 { format!(", the longest {}", as_scheduled(p.longest)) } else { format!(", {}", as_scheduled(p.longest)) };
+                    said.push(format!("{} from {} ft{longest}", view::so_many(p.pieces, "cut"), view::num(stick)));
+                } else {
+                    said.push(view::so_many(p.pieces, "piece"));
+                }
             }
             if p.longest > LONGEST_FT + NEAR_FT {
                 said.push(format!("longest {}", as_scheduled(p.longest)));
@@ -113,6 +137,21 @@ pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
         }
     }
     out
+}
+
+/// What a yard's row is written as, and the figure it was rounded up from where it is sold whole (`super::bought_whole`): so
+/// many whole, or feet, square feet and pounds to two places, as a counter writes them. The job's own figure stays as it is,
+/// and a row stands within half a hundredth of its lines. What would be written as nothing keeps its four places.
+pub(super) fn at_the_counter(total: f64, unit: &str) -> (f64, Option<f64>) {
+    let (held, worked) = super::bought_whole(total, unit);
+    let two = (held * 100.0).round() / 100.0;
+    (if two == 0.0 { held } else { two }, worked)
+}
+
+/// Whether a quantity on a sheet come back is the one the job's sheet writes: a sheet sent before contract 469Y2 has it to
+/// four places.
+pub(crate) fn as_sent(theirs: f64, ours: f64) -> bool {
+    (theirs - ours).abs() <= 0.005 + 1e-9
 }
 
 /// A row of the yard's sheet as the job has it now, for reading one back (contract 469Y2).
@@ -129,7 +168,7 @@ pub(crate) struct Asked {
 impl Asked {
     /// The quantity the sheet writes for it.
     pub fn as_written(&self) -> String {
-        view::num(super::bought_whole(self.quantity, &self.unit).0)
+        view::num(at_the_counter(self.quantity, &self.unit).0)
     }
 }
 
@@ -178,6 +217,7 @@ struct Part {
     lines: Vec<SheetLine>,
     pieces: usize,
     longest: f64,
+    shortest: f64,
     by_the_foot: bool,
 }
 
@@ -188,6 +228,7 @@ fn join(parts: &mut Vec<Part>, p: Part) {
             q.lines.extend(p.lines);
             q.pieces += p.pieces;
             q.longest = q.longest.max(p.longest);
+            q.shortest = q.shortest.min(p.shortest);
             q.by_the_foot |= p.by_the_foot;
         }
         None => parts.push(p),
@@ -357,7 +398,7 @@ impl Held {
         }
         let part = |length: &str, sure: Status, rank: f64, line: SheetLine| {
             let size = lead.iter().map(String::as_str).chain([length]).filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
-            Part { size, sure, rank, lines: vec![line], pieces: 0, longest: 0.0, by_the_foot: false }
+            Part { size, sure, rank, lines: vec![line], pieces: 0, longest: 0.0, shortest: f64::MAX, by_the_foot: false }
         };
         let by_foot = one_unit(unit, "LF");
         if m == Member::Stud && !by_foot {
@@ -388,7 +429,7 @@ impl Held {
                 line.waste = None;
             }
             let mut p = part(&size, sure, rank, line);
-            p.longest = *feet;
+            (p.longest, p.shortest) = (*feet, *feet);
             p.pieces = if by_foot { times } else { 0 };
             // One line in one row is there once, with its pieces added.
             match out.iter_mut().find(|q| q.size == p.size) {
@@ -398,6 +439,7 @@ impl Held {
                     }
                     q.pieces += p.pieces;
                     q.longest = q.longest.max(p.longest);
+                    q.shortest = q.shortest.min(p.shortest);
                 }
                 None => out.push(p),
             }
@@ -433,7 +475,7 @@ impl Held {
         }
         // The sheet, then how thick: "4x8, 7/16 in".
         said.reverse();
-        Part { size: said.join(", "), sure, rank: 0.0, lines: vec![l.clone()], pieces: 0, longest: 0.0, by_the_foot: false }
+        Part { size: said.join(", "), sure, rank: 0.0, lines: vec![l.clone()], pieces: 0, longest: 0.0, shortest: f64::MAX, by_the_foot: false }
     }
 }
 

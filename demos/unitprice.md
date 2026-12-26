@@ -362,7 +362,7 @@ the same $1,034.02 (u2a, u8a, u8b, u9a, u9b, u12b, u13, u16b, u17, u18a, u21c, u
 - u19b, the shed: siding 594 x 1.10 x 3.00 = 1,960.20 (+178.20); sheathing 6.0539 and 3.6914 sheets, twice each, x 22.00, line by
   line 428.80 (+20.44); wrap 0.2255 and 0.1375 roll, twice each, x 150.00 = 108.92 (+9.92): 5,796.48 + 208.56 = **$6,005.04**.
 - u21b: the sheathing's row is 87 sheets x $23.54 = $2,047.98, 2,047.98 / 21.40 = 95.7, **96 times** ($1,930.28, 82, 90 times).
-- u23: **+$67,862,077.33** (+$64,225,408.58): each of the five at its row's total on its own order, worked in
+- u23: **+$67,862,163.51** (+$67,862,077.33 until contract 469Y2 wrote the sheet's feet and pounds to two places; +$64,225,408.58): each of the five at its row's total on its own order, worked in
   `crates/world/tests/call410y4.rs` v7.
 - u24: 2,664.65 + 1,841.14 = **4,505.79** left out (4,418.09); the sheathing back at $22.00, 86.0346 sheets, line by line
   **+1,892.76** (+1,802.62).

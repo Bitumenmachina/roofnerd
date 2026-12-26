@@ -1008,7 +1008,7 @@ pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>
                 let (quantity, worked) = if counted.is_empty() || comes_to_nothing {
                     (text("no quantity"), None)
                 } else {
-                    let (q, worked) = bought_whole(counted.iter().filter_map(|l| l.priced.value).sum::<f64>(), unit);
+                    let (q, worked) = by_size::at_the_counter(counted.iter().filter_map(|l| l.priced.value).sum::<f64>(), unit);
                     (if q == q.round() { Out::Whole(q) } else { Out::Number(q) }, worked)
                 };
                 // The places left out are parted by ", ": "; " parts the Note's parts and nothing inside one (call 419 point 2).

@@ -91,13 +91,14 @@ fn the_lenses_are_the_estimates_quantities_with_none_of_our_prices() {
     let mut job = job();
     let supplier = &lens_out(&mut job, Lens::Supplier)[0];
     let rows: Vec<(String, f64, String, String)> = supplier.rows[supplier.head + 1..].iter().take_while(|r| !r.is_empty()).map(|r| (r[0].said(), number(&r[1]), r[2].said(), r[3].said())).collect();
-    // 461.1890 + 276.7134 lb; 419.2627 + 251.5576 SF; 123.6931 + 30 lb, Assumed.
+    // 461.1890 + 276.7134 = 737.9024 lb; 419.2627 + 251.5576 = 670.8203 SF; 123.6931 + 30 = 153.6931 lb, Assumed: each to two
+    // places, as a counter writes it (contract 469Y2).
     assert_eq!(
         rows,
         vec![
-            ("Copper, 16 oz".to_string(), 737.9024, "lb".to_string(), "Known".to_string()),
-            ("Underlayment".to_string(), 670.8203, "SF".to_string(), "Known".to_string()),
-            ("Copper, 20 oz".to_string(), 153.6931, "lb".to_string(), "Assumed".to_string()),
+            ("Copper, 16 oz".to_string(), 737.9, "lb".to_string(), "Known".to_string()),
+            ("Underlayment".to_string(), 670.82, "SF".to_string(), "Known".to_string()),
+            ("Copper, 20 oz".to_string(), 153.69, "lb".to_string(), "Assumed".to_string()),
         ]
     );
     let sub = &lens_out(&mut job, Lens::Subcontractor)[0];

@@ -296,7 +296,10 @@ fn v7_take_far_takes_them_with_the_note_a_far_price_had() {
     // Contract 452B2, the starter's waste on five materials, each line's order and its row's total: siding +3,613,256.97 (2,085.039
     // SF at $9,987.34), wall sheathing +17,946.94 (86.0346 sheets at $2,047.98), subfloor +5,346.33 (36.75 at $1,485.55), weather
     // barrier +102.47 (2.8006 rolls at $577.50), underlayment +16.04 (1.5496 at $209.00): 67,862,077.33.
-    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 67_862_077.33), "{:?}", cost(&mut job));
+    // Contract 469Y2, the yard's quantities to two places: hardwood's row total at 2,053.69 SF is $17,620.66, 4 cents more on each of
+    // 2,053.6852 SF, +82.15; tile's 2 cents on 176.0173, +3.52; the screws' 3 cents on 17.4251 lb, +0.52; a cent less in the lines'
+    // rounding: 67,862,163.51.
+    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 67_862_163.51), "{:?}", cost(&mut job));
 }
 
 #[test]
