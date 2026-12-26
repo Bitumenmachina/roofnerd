@@ -1,0 +1,420 @@
+diff --git a/crates/app/src/tools.rs b/crates/app/src/tools.rs
+index 92c26a0..e6edd00 100644
+--- a/crates/app/src/tools.rs
++++ b/crates/app/src/tools.rs
+@@ -2542,18 +2542,51 @@ pub fn select_all_on_level(doc: &mut Doc, path: &str, kind: Kind) {
+     doc.touch();
+ }
+ 
++/// One thing taken out of the job: what went, and what the model has to say besides (call 484). A piece a fitting's cut had
++/// made, joined back into its run, did not go and took no money with it: it is not in what went, and `before`, the estimate
++/// what went is told from, no longer has it. Last, whether a run it had cut was left in two pieces.
++fn take_out(doc: &mut Doc, path: &str, before: &mut buildos_world::view::Estimate) -> Result<(Vec<String>, Vec<String>, bool), String> {
++    let fitting = doc.job.kind(path) == Some(Kind::Fitting);
++    let (gone, more) = ed::remove_said(&mut doc.job, path)?;
++    if !fitting {
++        return Ok((gone, more, false));
++    }
++    let joined = |p: &String| p != path && gone.contains(p);
++    before.lines.retain(|l| !joined(&l.path));
++    before.allowance_on.retain(|a| !joined(&a.0));
++    // Each thing said of a fitting's cut is of a pair that was joined or of one that was not.
++    let left = more.len() > gone.len() - 1;
++    Ok((vec![path.to_string()], more, left))
++}
++
++/// Said after a delete: what went, what went out of the price with it, and what the model says besides, a line each. Runs
++/// left in two pieces have to be seen, as money that went does.
++fn deleted_said(doc: &mut Doc, said: String, went: Option<String>, more: &[String], left: bool) {
++    let tone = if went.is_some() || left { Tone::Warned } else { Tone::Done };
++    let said = went.map_or(said.clone(), |went| format!("{said} {}", theme::capital(&went)));
++    doc.say(tone, more.iter().fold(said, |said, m| format!("{said}\n{}.", theme::capital(m))));
++}
++
+ /// Take what is selected out of the job.
+ pub fn delete(doc: &mut Doc) {
+     // Several selected (call 169): all go, in one step that one Undo takes back.
+     if !doc.together.is_empty() {
+-        let before = buildos_world::view::estimate(&mut doc.job);
+-        let mut gone = Vec::new();
+-        for path in doc.all_selected() {
++        let mut before = buildos_world::view::estimate(&mut doc.job);
++        let (mut gone, mut more, mut left) = (Vec::new(), Vec::new(), false);
++        // Fittings last: a fitting joins the run it cut, and a piece picked with it would take the piece that was not
++        // picked along (call 484).
++        let mut picked = doc.all_selected();
++        picked.sort_by_key(|p| doc.job.kind(p) == Some(Kind::Fitting));
++        for path in picked {
+             if doc.job.find(&path).is_none() {
+                 continue;
+             }
+-            match ed::remove(&mut doc.job, &path) {
+-                Ok(g) => gone.extend(g),
++            match take_out(doc, &path, &mut before) {
++                Ok((went, said, apart)) => {
++                    gone.extend(went);
++                    more.extend(said);
++                    left |= apart;
++                }
+                 Err(why) => {
+                     if gone.is_empty() {
+                         return cant(doc, "delete them", why);
+@@ -2569,10 +2602,7 @@ pub fn delete(doc: &mut Doc) {
+         doc.let_go_of_what_is_gone();
+         doc.edit("deleted it");
+         let said = format!("Deleted {}: {}.", buildos_world::view::so_many(gone.len(), "thing"), gone.join(", "));
+-        match went {
+-            Some(went) => doc.say(Tone::Warned, format!("{said} {}", theme::capital(&went))),
+-            None => doc.say(Tone::Done, said),
+-        }
++        deleted_said(doc, said, went, &more, left);
+         doc.redraw();
+         return;
+     }
+@@ -2582,9 +2612,9 @@ pub fn delete(doc: &mut Doc) {
+             // A drawing taken away leaves what was traced over it: how much is said.
+             let traced = buildos_world::plans::traced_over(&mut doc.job, &sel).ok().map(|t| (doc.job.find(&sel).and_then(|e| doc.job.world.get::<buildos_world::Node>(e).map(|n| n.name.clone())).unwrap_or_default(), t.len()));
+             // What is priced on it, and on what goes with it, is said as it goes.
+-            let before = buildos_world::view::estimate(&mut doc.job);
+-            match ed::remove(&mut doc.job, &sel) {
+-            Ok(gone) => {
++            let mut before = buildos_world::view::estimate(&mut doc.job);
++            match take_out(doc, &sel, &mut before) {
++            Ok((gone, more, left)) => {
+                 let went = buildos_world::view::went_with_said(&before, &mut doc.job);
+                 doc.selected = None;
+                 doc.hover = None;
+@@ -2598,10 +2628,7 @@ pub fn delete(doc: &mut Doc) {
+                     _ if gone.len() > 4 => format!("Deleted {}, and {} with it.", gone.last().cloned().unwrap_or_default(), buildos_world::view::so_many(gone.len() - 1, "thing")),
+                     _ => format!("Deleted {}.", gone.join(", ")),
+                 };
+-                match went {
+-                    Some(went) => doc.say(Tone::Warned, format!("{said} {}", theme::capital(&went))),
+-                    None => doc.say(Tone::Done, said),
+-                }
++                deleted_said(doc, said, went, &more, left);
+             }
+             Err(why) => cant(doc, "delete it", why),
+             }
+@@ -3863,3 +3890,109 @@ mod w452c5_tests {
+         assert_eq!((figure(&mut doc, "floor-", "plan_area"), figure(&mut doc, "floor-", "perimeter")), (986.56, 130.33));
+     }
+ }
++
++/// Call 484, contract 484W: a tee taken off with Delete. The figures are those of `demos/teeoffw.md`.
++#[cfg(test)]
++mod taken_off {
++    use super::*;
++
++    const HOW: ed::Entered = ed::Entered { status: Status::Known, source: "made-up plan" };
++
++    /// The 54 LF duct at $10.00/LF, cut by a tee at 12 ft: the job, the duct, the piece the cut made, the tee.
++    fn teed(price: impl Fn(&mut buildos_world::Job, &str)) -> (Doc, String, String, String) {
++        let mut doc = crate::build_doc("/nonexistent/w484-test.json".to_string(), None).expect("a new job");
++        let level = ed::storey(&mut doc.job, "Ground", "0 ft", "9 ft", HOW).expect("a level");
++        let of = ed::segment_type(&mut doc.job, "6 in round", Kind::Duct, "6 in", None, HOW).expect("a type");
++        let run = ed::runs(&mut doc.job, &level, Kind::Duct, &of, &[[0.0, 5.0], [54.0, 5.0]], "8 ft", None, HOW).expect("the run").remove(0);
++        ed::runs(&mut doc.job, &level, Kind::Duct, &of, &[[12.0, 5.0], [12.0, 14.0]], "8 ft", None, HOW).expect("the branch");
++        doc.job.derive();
++        price(&mut doc.job, &run);
++        let made = ed::fitting(&mut doc.job, &level, [12.0, 5.0], None, None, HOW).expect("the tee");
++        let piece = made.cut[0].1.clone();
++        doc.job.derive();
++        doc.carried = buildos_world::view::carried_now(&mut doc.job);
++        (doc, run, piece, made.path)
++    }
++
++    fn by_line(job: &mut buildos_world::Job, run: &str) {
++        job.add_line(run, "Duct", "true_length", Some(buildos_world::Class::Material), false).expect("a line");
++        job.set_on_line(run, "unit_cost", Some("Duct"), Some("10"), Status::Known, "made-up").expect("a price");
++    }
++
++    fn by_allowance(job: &mut buildos_world::Job, run: &str) {
++        job.set(run, "allowance", Some("10"), Status::Known, "made-up").expect("an allowance");
++    }
++
++    fn job_cost(doc: &mut Doc) -> Option<f64> {
++        doc.job.derive();
++        buildos_world::view::estimate(&mut doc.job).job_cost.value
++    }
++
++    /// 12 LF and 42 LF at $10.00 are $540.00 before and after, by its line or by its allowance: nothing is said to have left.
++    #[test]
++    fn a_tee_taken_off_takes_nothing_out_of_the_job_cost() {
++        for price in [by_line as fn(&mut buildos_world::Job, &str), by_allowance] {
++            let (mut doc, run, piece, tee) = teed(price);
++            assert_eq!(job_cost(&mut doc), Some(540.0));
++            doc.selected = Some(tee.clone());
++            delete(&mut doc);
++            assert_eq!(doc.message, format!("Deleted {tee}.\n{} and {piece} are one run again: {run}.", theme::capital(&run)));
++            assert!(doc.tone == Tone::Done);
++            assert!(doc.job.find(&piece).is_none() && doc.job.find(&tee).is_none());
++            assert_eq!(job_cost(&mut doc), Some(540.0));
++        }
++    }
++
++    /// What was picked goes, in whichever order it was picked, and what was not picked stays: with the 12 LF, $120.00 goes; with
++    /// the 42 LF, $420.00.
++    #[test]
++    fn a_tee_picked_with_a_piece_of_its_run_leaves_the_other_piece() {
++        for tee_first in [true, false] {
++            for kept_picked in [true, false] {
++                let (mut doc, run, piece, tee) = teed(by_line);
++                let (picked, other, went, left) = if kept_picked { (run, piece, "$120.00", 420.0) } else { (piece, run, "$420.00", 120.0) };
++                let (a, b) = if tee_first { (&tee, &picked) } else { (&picked, &tee) };
++                doc.together = vec![a.clone()];
++                doc.selected = Some(b.clone());
++                delete(&mut doc);
++                assert!(doc.job.find(&other).is_some(), "{}", doc.message);
++                assert!(doc.job.find(&picked).is_none() && doc.job.find(&tee).is_none());
++                assert!(doc.message.starts_with(&format!("Deleted 2 things: {picked}, {tee}. ")) && doc.message.contains(&format!(": {went} is out of the job cost.\n")), "{}", doc.message);
++                assert_eq!(job_cost(&mut doc), Some(left));
++            }
++        }
++    }
++
++    /// Everything of the run picked, and the tee alone picked with a thing of another run: the first takes all of it, the
++    /// second joins what the tee cut.
++    #[test]
++    fn a_tee_picked_with_both_pieces_or_with_neither() {
++        let (mut doc, run, piece, tee) = teed(by_line);
++        (doc.together, doc.selected) = (vec![tee.clone(), piece.clone()], Some(run.clone()));
++        delete(&mut doc);
++        assert!([&run, &piece, &tee].iter().all(|p| doc.job.find(p).is_none()));
++        assert!(doc.message.starts_with("Deleted 3 things: ") && doc.message.contains(": $540.00 is out of the job cost."), "{}", doc.message);
++
++        let (mut doc, run, piece, tee) = teed(by_line);
++        let branch = doc.job.children().values().flat_map(|c| c.values()).find(|p| p.starts_with("duct-") && **p != run && **p != piece).cloned().expect("the branch");
++        (doc.together, doc.selected) = (vec![tee.clone()], Some(branch.clone()));
++        delete(&mut doc);
++        assert_eq!(doc.message, format!("Deleted 2 things: {branch}, {tee}.\n{} and {piece} are one run again: {run}.", theme::capital(&run)));
++        assert_eq!(job_cost(&mut doc), Some(540.0));
++    }
++
++    /// Pieces of two sizes stay two, and why is said.
++    #[test]
++    fn pieces_that_cannot_be_one_run_stay_two_and_it_is_said() {
++        let (mut doc, run, piece, tee) = teed(by_line);
++        let of = ed::segment_type(&mut doc.job, "8 in round", Kind::Duct, "8 in", None, HOW).expect("a type");
++        let e = doc.job.find(&piece).expect("the piece");
++        doc.job.world.get_mut::<buildos_world::Segment>(e).expect("its line").type_name.value = Some(of);
++        doc.selected = Some(tee.clone());
++        delete(&mut doc);
++        assert_eq!(doc.message, format!("Deleted {tee}.\n{} and {piece} not joined: they are no longer one size, type and system.", theme::capital(&run)));
++        assert!(doc.tone == Tone::Warned);
++        assert!(doc.job.find(&run).is_some() && doc.job.find(&piece).is_some());
++        assert_eq!(job_cost(&mut doc), Some(540.0));
++    }
++}
+diff --git a/demos/README.md b/demos/README.md
+index d3d6b61..dd24b74 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -179,6 +179,7 @@ demos/taper.sh             # drains on a low-slope roof and the tapered insulati
+ demos/receptacles.sh       # the fewest receptacles a room's walls need, by NEC 210.52(A) (call 147)
+ demos/reno.sh              # a renovation: existing to remain, to demolish, new; the taking down priced (call 148)
+ demos/renow.sh             # the same renovation marked in the window (call 149)
++demos/teeoffw.sh           # a tee taken off in the window (call 484; demos/teeoffw.md): the run it cut is one piece again and nothing is said to have left the job cost; a tee picked with a piece of its run takes only what was picked; pieces that cannot be one run stay two, and why; one Undo after each
+ demos/roomline.sh          # an open plan: a room line parts two rooms with no wall (call 152)
+ demos/roomlinew.sh         # a room line drawn in the window (call 153)
+ demos/options.sh           # two or three alternates of one house side by side: rooms, walls, job cost and each one's price, or what the price needs (calls 154, 318)
+diff --git a/demos/teeoffw.md b/demos/teeoffw.md
+new file mode 100644
+index 0000000..538115e
+--- /dev/null
++++ b/demos/teeoffw.md
+@@ -0,0 +1,33 @@
++# A tee taken off in the window (call 484, contract 484W)
++
++A tee cuts the run it is set on. Picked and deleted in the window, the run is one piece
++again, as it is on the command line (`demos/fittingkeeps.md`), and nothing is said to have
++left the job cost, since nothing did. What was picked goes; what was not picked stays.
++
++`demos/teeoffw.sh` makes the job on the command line and does the rest in the window, on the
++plan, with the pointer, Delete and Undo. The job is made up.
++
++A tee as wide as its run lies wholly inside it on the screen and a click there picks the run, so
++such a tee is picked by its row on the VIF list. A's branch is 8 in, so A's tee stands 1 in out
++past its 6 in run: for step 2 the piece is clicked first and the tee last, with Shift, which is the
++order that took the whole run before.
++
++## The figures, by hand
++
++One level at 0 ft. Every duct 8 ft up, supply air, 6 in round but A's branch, 8 in. Each run has a line "Duct", its true length,
++at $10.00/LF. The tees are Assumed ("made-up eye"), the ducts Known.
++
++| Run | Line | Branch | Tee | Pieces | Lines |
++| A | (0, 5) to (54, 5), 54 LF | (12, 5) to (12, 14) | (12, 5) | 12 and 42 LF | $120.00 and $420.00, $540.00 |
++| B | (0, 20) to (30, 20), 30 LF | (10, 20) to (10, 28) | (10, 20) | 10 and 20 LF, the 20 LF moved 1 ft north | $100.00 and $200.00, $300.00 |
++| C | (0, 34) to (30, 34), 30 LF | (10, 34) to (10, 41) | (10, 34) | 10 and 20 LF, the 20 LF made 8 in round | $100.00 and $200.00, $300.00 |
++
++No verb gives a drawn duct another size, so the script writes C's second size in the saved job.
++The branches carry no line. The job cost is 540 + 300 + 300 = $1,140.00.
++
++| | picked and deleted | what holds |
++| 1 | A's tee | A is one duct, 54 LF, Known, one line, $540.00; its second piece is gone; job cost $1,140.00; the window says the two "are one run again", and does not say a cost line went nor that anything is out of the job cost |
++| 2 | A's tee and A's 12 LF piece, together | the 42 LF piece stays, 42 LF, $420.00; the tee and the 12 LF go, and are the "2 things" named; "1 cost line went with it: $120.00 is out of the job cost"; job cost $1,020.00 |
++| 3 | B's tee | the pieces stay, 10 and 20 LF; "not joined: they no longer meet end to end in line"; job cost $1,140.00 |
++| 3b | C's tee | the pieces stay, 10 and 20 LF; "not joined: they are no longer one size, type and system"; job cost $1,140.00 |
++| 4 | Undo, once, after each | the saved job is the one before the delete, whole |
+diff --git a/demos/teeoffw.sh b/demos/teeoffw.sh
+new file mode 100755
+index 0000000..7e56fd9
+--- /dev/null
++++ b/demos/teeoffw.sh
+@@ -0,0 +1,155 @@
++#!/usr/bin/env bash
++# A tee taken off in the window (call 484, contract 484W): the run it cut is one piece again and nothing is said to have left
++# the job cost; a tee picked with a piece of its run takes only what was picked; pieces that cannot be one run stay two and
++# the window says why; one Undo after each puts the job back whole. The figures are worked by hand in demos/teeoffw.md.
++# The job is made up. Run from the repository root:  demos/teeoffw.sh [folder for the pictures]
++set -euo pipefail
++cd "$(dirname "$0")/.."
++for tool in xvfb-run xdotool; do
++  command -v "$tool" >/dev/null || { echo "demos/teeoffw.sh needs $tool, which is not installed"; exit 2; }
++done
++ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
++[ -e "$ICD" ] || { echo "demos/teeoffw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
++P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"; APP="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos-app"
++OUT="${1:-$PWD/demos/captured/teeoffw}"; mkdir -p "$OUT"
++T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
++J="$T/job.json"
++K=(--status Known --source "made-up plan")
++fail() { echo "FAIL: $*"; exit 1; }
++made() { sed -E 's/^([a-z]+-[0-9]+).*/\1/' <<<"$1"; }
++last() { sed -nE '1{s/^[^:]*: //; p}' <<<"$1"; }
++
++echo "== The job: three ducts, each cut by a tee where its branch meets it =="
++"$P" new "$J" "A tee taken off (not a real job)" >/dev/null
++S="$(made "$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
++DT="$(made "$("$P" type "$J" duct "6 in round" --round "6 in" "${K[@]}")")"
++D8="$(made "$("$P" type "$J" duct "8 in round" --round "8 in" "${K[@]}")")"
++AIR="$(made "$("$P" system "$J" "Supply air" "Supply Air")")"
++duct() { last "$("$P" run "$J" "$S" duct "${2:-$DT}" --points "$1" --height "8 ft" --system "$AIR" "${K[@]}")"; }
++# rig <run> <branch> <where they meet> [the branch's size]: the run with its line at $10.00/LF, cut by a tee; sets RUN TEE PIECE
++rig() {
++  local out
++  RUN="$(duct "$1")"; duct "$2" "${4:-$DT}" >/dev/null
++  "$P" line "$J" "$RUN" "Duct" true_length --cost-type material >/dev/null
++  "$P" set "$J" "$RUN" unit_cost 10 --line "Duct" "${K[@]}" >/dev/null
++  out="$("$P" fitting "$J" "$S" --at "$3" --status Assumed --source "made-up eye")"
++  TEE="$(grep -oE "^fitting-[0-9]+" <<<"$out")"; PIECE="$(grep -oE "duct-[0-9]+" <<<"$out" | tail -1)"
++}
++rig "0,5 54,5" "12,5 12,14" "12,5" "$D8"; A="$RUN" TA="$TEE" A2="$PIECE"
++rig "0,20 30,20" "10,20 10,28" "10,20"; B="$RUN" TB="$TEE" B2="$PIECE"
++"$P" move "$J" "$B2" --by "0,1" "${K[@]}" >/dev/null
++rig "0,34 30,34" "10,34 10,41" "10,34"; C="$RUN" TC="$TEE" C2="$PIECE"
++# No verb gives a drawn duct another size, so the second size is written in the saved job; `check` below reads it.
++python3 -I - "$J" "$C2" "$D8" <<'PY'
++import json, sys
++path, piece, size = sys.argv[1:]
++job = json.load(open(path))
++[of] = [e["attributes"]["pl::segment"] for e in job["data"] if e.get("path") == piece]
++of["type"]["value"] = size
++json.dump(job, open(path, "w"), indent=2)
++PY
++# Its price set again as it was: the program works the piece's figures out for its new size and writes them.
++"$P" set "$J" "$C2" unit_cost 10 --line "Duct" "${K[@]}" >/dev/null
++"$P" check "$J"
++
++# piece <job> <run> <length> <Known|Assumed>: show's true length of it
++piece() {
++  "$P" show "$1" "$2" > "$T/show.txt" || fail "$2 is not in the job"
++  local want="^    = +true length +$3 LF"; [ "$4" = Assumed ] && want="^    = ~ true length +$3 LF"
++  grep -qE "$want" "$T/show.txt" || { cat "$T/show.txt"; fail "$2: wanted $3 LF, $4"; }
++  echo "    $2: $3 LF, $4"
++}
++gone() { ! "$P" show "$1" "$2" >/dev/null 2>&1 || fail "$2 is still in the job"; echo "    $2: gone"; }
++cost() { "$P" estimate "$1" | tr -s ' ' > "$T/est.txt"; grep -qE " Job cost ~?\\\$$2 " "$T/est.txt" || { grep "Job cost" "$T/est.txt"; fail "job cost: wanted \$$2"; }; echo "    job cost \$$2"; }
++line_of() { grep -qE "extension: Duct +$1 [$]" "$T/show.txt" || { cat "$T/show.txt"; fail "its line: wanted \$$1"; }; echo "    its line: \$$1"; }
++piece "$J" "$A" 12 Assumed; piece "$J" "$A2" 42 Assumed
++piece "$J" "$B" 10 Assumed; piece "$J" "$B2" 20 Assumed
++piece "$J" "$C" 10 Assumed; piece "$J" "$C2" 20 Assumed
++cost "$J" "1,140.00"
++cp "$J" "$T/start.json"
++# name <path>: what the job calls it
++name() { "$P" show "$J" "$1" | sed -nE "1s/^ *$1  (.*[^ ])  \\[.*/\\1/p"; }
++echo "    the tees: $(name "$TA"), $(name "$TB"), $(name "$TC")"
++
++echo
++echo "== The session: on the plan, each tee picked and deleted, and one Undo after each =="
++cat > "$T/session.sh" <<SESSION
++#!/bin/bash
++export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
++. "$PWD/demos/window.sh"
++# done_as <name>: the job saved and kept under that name
++done_as() { focus; xdotool key F2; drawn_for 3 3; cp "$J" "$T/\$1.json"; }
++# off <name>: what is picked deleted, what the window said of it kept, the job saved; then one Undo, and the job saved again
++off() {
++  local said
++  park; shot                              # what is picked
++  said=\$(wc -l < "$T/map.txt.said")
++  on "Delete"; sleep 2; park
++  tail -n +\$((said + 1)) "$T/map.txt.said" > "$T/\$1.said"
++  shot                                    # what the window says of it
++  done_as "\$1"
++  on "Undo"; sleep 2; park
++  done_as "\$1-undone"
++}
++open_window "$J"
++on "Plan"; sleep 5; park
++# A tee as wide as its run lies wholly inside it, and a click there picks the run: such a tee is picked by its row on the VIF list.
++sheet "VIF list"
++sheet "Verify $(name "$TA")"; off one                      # 01 02 A's tee
++at 6 5; shift_at 12 4.85; off two                          # 03 04 A's 12 LF piece, and its tee with Shift: it stands out past the run
++sheet "Verify $(name "$TB")"; off three                    # 05 06 B's tee: its second piece was moved
++sheet "Verify $(name "$TC")"; off size                     # 07 08 C's tee: its second piece is 8 in
++close_window
++SESSION
++chmod +x "$T/session.sh"
++timeout 1500 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session.sh" || true
++[ ! -s "$T/missing.txt" ] || { cat "$T/missing.txt"; fail "the session stopped"; }
++! grep -A3 panicked "$T/app.log" || fail "the program stopped"
++for n in 01 02 03 04 05 06 07 08; do [ "$OUT/$n-model.png" -nt "$T/start.json" ] || fail "no picture $n from this run"; done
++
++bad=0
++# has / hasnt <case> <words>: what the window said of that delete. Every one is looked at before the script fails.
++has() { if grep -qiF -- "$2" "$T/$1.said"; then echo "    said: $2"; else echo "    NOT SAID: $2"; bad=1; fi; }
++hasnt() { if grep -qiF -- "$2" "$T/$1.said"; then echo "    WRONGLY SAID: $2"; bad=1; else echo "    not said: $2"; fi; }
++held() { if ( "$@" ); then :; else bad=1; fi; }
++# back <case>: the job after the one Undo is the job before the delete, whole
++back() {
++  python3 -I - "$T/start.json" "$T/$1-undone.json" <<'PY' || bad=1
++import json, sys
++a, b = (json.load(open(p)) for p in sys.argv[1:])
++def diff(x, y, at=""):
++    if isinstance(x, dict) and isinstance(y, dict):
++        for k in sorted(set(x) | set(y)): yield from diff(x.get(k), y.get(k), at + "/" + k)
++    elif isinstance(x, list) and isinstance(y, list) and len(x) == len(y):
++        for i, (p, q) in enumerate(zip(x, y)): yield from diff(p, q, "%s/%d" % (at, i))
++    elif x != y: yield at, x, y
++d = list(diff(a, b))
++if d: sys.exit("    NOT PUT BACK by one Undo: %r" % d[:4])
++print("    one Undo: the saved job is the one before, whole")
++PY
++}
++say() { echo; echo "== $1 =="; sed 's/^/    | /' "$T/$2.said"; }
++
++say "1: A's tee deleted" one
++has one "are one run again"; hasnt one "went with it"; hasnt one "out of the job cost"; hasnt one "2 things"
++held piece "$T/one.json" "$A" 54 Known; held line_of 540
++held gone "$T/one.json" "$A2"; held gone "$T/one.json" "$TA"; held cost "$T/one.json" "1,140.00"; back one
++
++say "2: A's tee and its 12 LF piece deleted together" two
++has two "Deleted 2 things"; has two "1 cost line went with it: \$120.00 is out of the job cost"; hasnt two "one run again"
++held gone "$T/two.json" "$A"; held gone "$T/two.json" "$TA"
++held piece "$T/two.json" "$A2" 42 Known; held line_of 420; held cost "$T/two.json" "1,020.00"; back two
++
++say "3: B's tee deleted, its pieces not in line" three
++has three "not joined: they no longer meet end to end in line"; hasnt three "went with it"; hasnt three "out of the job cost"
++held gone "$T/three.json" "$TB"; held piece "$T/three.json" "$B" 10 Known; held piece "$T/three.json" "$B2" 20 Known
++held cost "$T/three.json" "1,140.00"; back three
++
++say "3b: C's tee deleted, its pieces two sizes" size
++has size "not joined: they are no longer one size, type and system"; hasnt size "went with it"; hasnt size "out of the job cost"
++held gone "$T/size.json" "$TC"; held piece "$T/size.json" "$C" 10 Known; held piece "$T/size.json" "$C2" 20 Known
++held cost "$T/size.json" "1,140.00"; back size
++echo
++[ "$bad" = 0 ] || fail "what is marked above"
++echo "  PASS (pictures in $OUT)"
