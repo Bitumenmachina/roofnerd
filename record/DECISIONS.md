@@ -24178,3 +24178,95 @@ and the command line), the forms' own tests; `devices`, `database`,
 pass. Not run: the whole check, any window demonstration (the light
 is in none of them by its builder's account). Still to do, found by
 its builder: the smoke alarm is built as the old ceiling light was.
+
+## Call 500: three more joined; the name in a string; the whole check runs each program's own tests (2026-12-26)
+
+**A red test on the tip, the lead's own.** `call409` (the name is in
+one place) has failed since 54d764e6: contract 464W2's new test in
+`crates/app/src/plans.rs` wrote the name in a string for a scratch
+folder, and the join of call 496 ran the window crate's tests and not
+the command line's, where `call409` lives and reads every source
+file. Contract 475W's builder found it. Mended: the folder's name is
+made from `name::WORD`. A join that touches any source file runs
+`call409` from now on (`record/handoff/README.md`).
+
+**The whole check did not run two crates' own tests.** Contract
+493F's builder said `tools/check.sh --window` could never pass. So:
+the check asked every crate for `--lib --bins`; cargo, asked for a
+library a crate does not have, stops and runs nothing, and the check
+took that line out of what it read. The command line's crate and the
+window's have no library. Their own tests (3 in
+`crates/cli/src/copyback.rs`, 267 in the window's crate) were never
+run by the whole check; the commit's check (`cargo test --workspace`)
+did run them, which is why none was ever red unseen for longer than
+one commit's check. Proved on the tip: `cargo test -p buildos --lib
+--bins` and `-p buildos-app --lib --bins` each answer "no library
+targets found" and run nothing; `--bins` alone runs 267 for the
+window. The check now asks each crate for what it has, by cargo's own
+account of the crate, and no longer hides cargo's refusal. The
+whole check's count of tests rises by 3, and `--window` can pass.
+
+**Contract 475W as built: a wall drawn inside is offered the job's
+partition.** As handed back. No test or assertion taken away; its
+tests are in a file of their own. Two public items are on the port
+map as ours, with what was searched. Its limit, accepted for now: a
+partition is known by its assembly's name.
+
+**Contract 469Y2 as built: a yard prices each size.** As handed back.
+Tests of calls 410 changed their setup to the sheet by size; no
+expected figure moved. Ruled on what its builder asked: (1) the
+yard's rows are the money: a line's amount is the sum of the yard's
+rows to the cent, and where a material's price is an average of its
+sizes the unit cost is carried and shown to four places, its source
+saying so; (2) a size's price more than three times another size's
+of the same material is carried as typed and cautioned in one line
+that names the row; (3) one price on some sizes with another blank is
+refused, in words that name the sizes with no price, and the yard's
+part quote is kept as its quote. A second difference (469Y2b) builds
+these and what two judges found on the yard's sheet (call 499).
+
+**Contract 490E as built: the estimate window's figures.** As handed
+back, joined with 487R2 in `vif.rs` (the roof-and-walls question is
+given the lines its dollars are, as every question now is) and with
+469Y2 in `tables/prices.rs` (both sides kept). Words moved, each in
+its contract's points: "N lines not priced" is "N lines, no price";
+"N things not priced" is "N drawn, no line"; a unit after a count is
+plural ("49 sheets", "2 rolls"); a question whose dollars are the
+very lines of another says "with" that other; the bar says "N VIF,
+the whole price" where every dollar is in question. Expectations
+moved, as its notes list: `riding.sh` r1 and r2, `vif.sh` (the "with"
+words); `samplejob.sh` s14, `shingle.sh`, `yard.sh` y21a (plurals);
+`linesure/check.py` h2, a printed estimate's sum, 117df238df8f1265 to
+0f82a7c4ba42f2d9 (plurals and the heading, compared line by line by
+its builder); `startw.sh`, `roadw.sh`, `layoutsw.sh` and seven of the
+window's tests (the words above); `roadw.sh` r3. Ruled, point 6: the
+contract's example reason was wrong and the builder's reading is
+right; the window says what happened (prices set, materials added,
+lines priced by name), each row counted once.
+
+**What was run**, in the second copy, on b7f58db6 with the name's
+mend and the three joined: the build of both programs; the port map
+(612 items); every test of the model, of the command line (`call409`
+among them), of the files' crate, and the window's own 277: none
+failed; sixteen command-line demonstrations (`yard`, `unitprice`,
+`figuresaid`, `riding`, `vif`, `samplejob`, `shingle`, `linesure`,
+`lists`, `bids`, `roofmeets`, `carry`, `database`, `mends1`,
+`pricelist`, `printing`): all pass. Not run on it: the whole check,
+the commit's check, any window demonstration (475W's and 490E's
+builders ran theirs on their own bases; `roadw` r7 failed for 490E's
+builder on a line since mended).
+
+**A second runner on the tip's program** (ced96376; nine window
+demonstrations, each passing on its first run; the README as written
+on a clean clone): `record/research/window-read-1226b.md`. What it
+saw that no contract out covers is contract 500W, held for the
+window's files. With the three run here (call 499), twelve of twelve
+run on this program pass.
+
+**490E's second difference.** Its builder asked that the first be
+held for a second version. The first was already joined and tested
+with two others; it goes in as a checkpoint, and the rest comes as a
+difference on top of the tip (490E2).
+
+**Contract 499Y** (what a copy carries, call 499) is written and held
+for 499C.

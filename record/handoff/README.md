@@ -76,6 +76,11 @@ so, and `../../README.md` says what the program does.
   lead's were caught in one week by a worker or a judge who was told not to bend the
   program to them. Keep telling them that.
 
+- **A join that touches any source file runs `call409`** (`cargo test -p buildos
+  --test call409`): it reads every source file for the name written in a string,
+  and it is the command line's test, so a run of only the crate that changed does
+  not reach it (call 500: it was red on the tip for five joins).
+
 - **Four lists a change is run against before the whole check**, and a worker's
   hand-back names each demonstration on them and what it showed. A change that
   moves words on the printed estimate: every demonstration that holds a checksum,
