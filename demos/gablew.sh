@@ -123,6 +123,6 @@ echo "    the siding's line is gone from the estimate"
 [ "$(grep -cF "Asphalt shingles ~6.1716 bundle ~\$33.3333/bundle ~\$205.72" <<<"$AFTER")" = 2 ] && [ "$(grep -cF "Asphalt shingles ~2.4684 bundle ~\$33.3333/bundle ~\$82.28" <<<"$AFTER")" = 1 ] || { echo "FAIL: the shingles are not \$205.72 on two planes and \$82.28 on one"; echo "$AFTER" | head -60; exit 1; }
 echo "    shingles: \$205.72 on the two long planes, \$82.28 on the west hip; three planes"
 says "the job cost" "~\$493.72" "$AFTER"
-says "bundles bought once for the roof" "Asphalt shingles: 15 bundle, 14.8116 worked out" "$BEFORE"
-says "the same count as a gable" "Asphalt shingles: 15 bundle, 14.8116 worked out" "$AFTER"
+says "bundles bought once for the roof" "Asphalt shingles: 15 bundles, 14.8116 worked out" "$BEFORE"
+says "the same count as a gable" "Asphalt shingles: 15 bundles, 14.8116 worked out" "$AFTER"
 echo "  PASS: a wall's assembly was changed and a roof's hip made a gable in the window, each said what came off to the cent, the roof change said the job cost before and after, and the saved job says the same"
