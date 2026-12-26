@@ -1,0 +1,549 @@
+diff --git a/crates/app/src/clusters.rs b/crates/app/src/clusters.rs
+index 013334f..c87c9b3 100644
+--- a/crates/app/src/clusters.rs
++++ b/crates/app/src/clusters.rs
+@@ -299,7 +299,7 @@ fn selection_ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
+         }
+     };
+     let mut price: Vec<String> = ["Assembly", "Unit cost", "Add line item", "Material", "Labor on or off"].map(String::from).to_vec();
+-    if let Some((_, unit)) = el.kind.priced_by() {
++    if let Some((_, unit)) = el.kind.allowance_by() {
+         price.push(format!("Allowance, $/{unit}"));
+     }
+     let mut lines: Vec<&str> = Vec::new();
+diff --git a/crates/app/src/main.rs b/crates/app/src/main.rs
+index 64679b3..855a277 100644
+--- a/crates/app/src/main.rs
++++ b/crates/app/src/main.rs
+@@ -280,6 +280,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
+         trade: None,
+         before_trade: None,
+         also: None,
++        twice: Vec::new(),
+         walk: false,
+         sun: model::SunStudy::default(),
+         tilt_dive: true,
+@@ -474,21 +475,14 @@ fn change(doc: &mut Doc, what: &str, change: impl FnOnce(&mut Doc, &str, usize)
+             }
+             if !lost.is_empty() {
+                 more.push_str(&format!("\nLost with them: the assembly or line items on {}", lost.join(", ")));
+-                if let Some(went) = buildos_world::view::went_with_said(&priced_before, &mut doc.job) {
+-                    more.push_str(&format!("\n{}", theme::capital(&went)));
+-                }
+-                // The planes that stay change size when one goes, and what is priced on
+-                // them changes with it: a hip made a gable drops a plane's dollars and
+-                // the two beside it take nearly all of them back. What went is said
+-                // above; here is what the job cost was and is, so the first is not
+-                // read as the whole of it.
+-                if let Some(said) = buildos_world::view::job_cost_was_and_is_said(&priced_before, &mut doc.job) {
+-                    more.push_str(&format!("\n{said}"));
+-                }
+-            } else if let Some(said) = buildos_world::view::job_cost_moved_said(&priced_before, &mut doc.job) {
+-                // Nothing went, and the dollars moved all the same: Steeper took the
+-                // price up $6.10 with not a word about it (J25A-13).
+-                more.push_str(&format!("\n{said}"));
++            }
++            // What it did to what is priced on the roof, in the command line's words (call 480 point 4): the lines or the
++            // allowance that went with a plane, by its name; the job cost before and after, since the planes that stay change
++            // size and take nearly all of it back, or since Steeper moved it with nothing gone (J25A-13); and a new plane that
++            // nothing is priced on.
++            let went = buildos_world::view::went_with_said(&priced_before, &mut doc.job).is_some();
++            for said in buildos_world::view::roof_changed_said(&priced_before, &report.added, &mut doc.job) {
++                more.push_str(&format!("\n{}", theme::capital(&said)));
+             }
+             for moved in &report.renumbered {
+                 more.push_str(&format!("\n{moved}"));
+@@ -497,7 +491,7 @@ fn change(doc: &mut Doc, what: &str, change: impl FnOnce(&mut Doc, &str, usize)
+             doc.pointer = None;
+             doc.hover = None;
+             doc.edit(what);
+-            let tone = if lost.is_empty() && report.renumbered.is_empty() && !unmeasured { Tone::Done } else { Tone::Warned };
++            let tone = if lost.is_empty() && !went && report.renumbered.is_empty() && !unmeasured { Tone::Done } else { Tone::Warned };
+             // "9 lines" called a roof's eaves and hips what the estimate calls a cost line
+             // (J22A-16, call 91).
+             doc.say(tone, format!("{what} on edge {edge} of {roof_path}. The roof is now {}; its eaves, hips, valleys and ridges follow{more}", buildos_world::view::so_many(report.planes, "plane")));
+@@ -941,13 +935,6 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
+                             }
+                             Ok(None) => {
+                                 doc.job.derive();
+-                                doc.edit(match field {
+-                                    Entry::Allowance => "Allowance",
+-                                    Entry::UnitCost => "Unit cost",
+-                                    Entry::Quantity => "Quantity",
+-                                    Entry::Rate => "Production rate",
+-                                    _ => "Stretch-out",
+-                                });
+                                 let carried = line.clone();
+                                 let of = line.map(|l| format!(" of {l:?}")).unwrap_or_default();
+                                 // A price typed as a bare figure is said back as money: "24"
+@@ -957,6 +944,9 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
+                                     Ok(x) if !matches!(field, Entry::StretchOut | Entry::Rate | Entry::Quantity) => buildos_world::view::money(x),
+                                     _ => typed.to_string(),
+                                 };
++                                // An allowance on a thing set down is for each of it (call 480 point 10).
++                                let each = field == Entry::Allowance && doc.job.kind(&sel).and_then(|k| k.allowance_by()).is_some_and(|by| by.0.is_none());
++                                let said = if each { format!("{said} each") } else { said };
+                                 // A roof is priced once: the same line on the roof's other
+                                 // planes, where it has no price (or no rate) yet, takes what
+                                 // was typed here, and it is said. One that has its own is
+@@ -980,6 +970,14 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
+                                         doc.job.derive();
+                                     }
+                                 }
++                                // Told once the roof's other planes have it too: what it puts in the price twice is of them all.
++                                doc.edit(match field {
++                                    Entry::Allowance => "Allowance",
++                                    Entry::UnitCost => "Unit cost",
++                                    Entry::Quantity => "Quantity",
++                                    Entry::Rate => "Production rate",
++                                    _ => "Stretch-out",
++                                });
+                                 let also = match also.len() {
+                                     0 => String::new(),
+                                     1 => format!(" The same line on {} had none and takes it too.", buildos_world::view::listed(&also)),
+@@ -989,8 +987,16 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
+                                 // in no line of the price: said the moment it is typed, with
+                                 // what to do, and not only as a figure on the top bar (J24A-9;
+                                 // whether it belongs in the price is QUESTIONS.md Q26).
++                                // Over lines, what carries it and the difference (call 462 points 1 and 4).
+                                 let bare = field == Entry::Allowance && doc.job.find(&sel).is_some_and(|e| doc.job.world.get::<buildos_world::Cost>(e).is_none_or(|c| c.lines.is_empty()));
+-                                let also = if bare { format!("{also} It is carried in the price as an allowance, and noted as one, until every line is priced (Assembly, or Add line item).") } else { also };
++                                let also = match field {
++                                    Entry::Allowance if bare => format!("{also} It is carried in the price as an allowance until its lines carry it."),
++                                    Entry::Allowance => {
++                                        let its = buildos_world::view::pricing(&mut doc.job).elements.into_iter().find(|e| e.path == sel).and_then(|e| e.carry_said());
++                                        format!("{also}{}", its.map(|s| format!("\n{}.", theme::capital(&s))).unwrap_or_default())
++                                    }
++                                    _ => also,
++                                };
+                                 let left = followed.map(|m| format!(" {}.", crate::theme::capital(&buildos_world::view::left_material_said(&m)))).unwrap_or_default();
+                                 doc.say(Tone::Done, format!("{sel}: {}{of} set to {said}.{also}{left}", if field == Entry::Rate { "production rate".to_string() } else { what.replace('_', " ") }));
+                             }
+@@ -1241,7 +1247,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
+                 Some(sel) => {
+                     let kind = doc.job.kind(&sel);
+                     let lines: Vec<(String, bool)> = doc.job.find(&sel).and_then(|e| doc.job.world.get::<buildos_world::Cost>(e)).map(|c| c.lines.iter().map(|l| (l.description.clone(), l.unit_cost.value.is_some())).collect()).unwrap_or_default();
+-                    match (field, kind.and_then(|k| k.priced_by())) {
++                    match (field, kind.and_then(|k| k.allowance_by())) {
+                         (Entry::Allowance, None) => Err(format!("a {} has no area or length an allowance could be a rate on", kind.map(|k| theme::kind_name(k).to_lowercase()).unwrap_or_default())),
+                         (Entry::Allowance, Some(_)) => Ok(None),
+                         _ if lines.is_empty() => Err(format!("{sel} has no line item to price. Give it an assembly first.")),
+diff --git a/crates/app/src/model.rs b/crates/app/src/model.rs
+index e2068b7..1a9b336 100644
+--- a/crates/app/src/model.rs
++++ b/crates/app/src/model.rs
+@@ -440,6 +440,8 @@ pub struct Doc {
+     /// with the next message because one of them no longer is (call 126).
+     pub carried: Vec<(String, String, Option<f64>)>,
+     pub also: Option<String>,
++    /// What the job's price counted twice, or may have, when it was last read: a step is answered with what it added (call 480 point 6).
++    pub twice: Vec<String>,
+     /// On foot inside the model, at eye height.
+     pub walk: bool,
+     pub show: Show,
+@@ -490,6 +492,36 @@ impl Doc {
+             self.also = Some(dropped);
+         }
+         self.carried = view::carried_now(&mut self.job);
++        // What this change put in the price twice, or may have, is said by the step that made it (call 480 point 6).
++        let twice = view::pricing(&mut self.job).counted_twice_said();
++        for said in view::newly_twice(&self.twice, &twice) {
++            let said = format!("{}.", crate::theme::capital(&said));
++            self.also = Some(self.also.take().map_or(said.clone(), |also| format!("{also}\n{said}")));
++        }
++        self.twice = twice;
++    }
++    /// What a thing is carried in the price by, its lines or its allowance (call 462 point 2), answered as the command line
++    /// answers `set <thing> carry lines`: what carries it, the job cost before and after, and the two set against each other.
++    pub fn carry_by(&mut self, path: &str, by: buildos_world::components::Carry) {
++        use buildos_world::{components::Carry, pricelist};
++        let word = if by == Carry::Lines { "lines" } else { "allowance" };
++        self.job.derive();
++        let before = pricelist::job_cost_now(&mut self.job);
++        if let Err(why) = self.job.set(path, "carry", Some(word), Status::Known, "") {
++            crate::tools::cant(self, &format!("carry {word}"), why);
++            return self.touch();
++        }
++        self.job.derive();
++        // Said here in full, so not again as an allowance that is no longer carried.
++        self.carried = view::carried_now(&mut self.job);
++        self.edit(&format!("carry {word}"));
++        let cost = pricelist::job_cost_said(before, pricelist::job_cost_now(&mut self.job));
++        let its = view::pricing(&mut self.job).elements.into_iter().find(|e| e.path == path);
++        let name = its.as_ref().map_or(path.to_string(), |e| e.name.clone());
++        let mut said = vec![format!("{name}: carried by its {word}"), cost];
++        said.extend(its.and_then(|e| e.carry_said()));
++        self.say(Tone::Done, said.iter().map(|s| format!("{}.", crate::theme::capital(s))).collect::<Vec<_>>().join("\n"));
++        self.redraw();
+     }
+     /// The job has changed under the window (a thing deleted, a step taken back): let
+     /// go of whatever the window was holding that is no longer in the job. What is
+@@ -909,7 +941,9 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
+     // What each thing is called, for everything written on screen (`theme::spoken`).
+     // The job itself has no name but its path in the file: it is "the job".
+     crate::theme::name_these(elements.iter().map(|e| (e.path.clone(), if e.name == e.path && e.kind == Kind::Job { "the job".to_string() } else { e.name.clone() })).collect());
+-    s.pricing = Some(view::pricing(&mut doc.job));
++    let pricing = view::pricing(&mut doc.job);
++    doc.twice = pricing.counted_twice_said();
++    s.pricing = Some(pricing);
+     s.not_priced_groups = view::not_priced_groups(&mut doc.job);
+     s.not_priced_paths = view::not_priced_paths(&mut doc.job);
+     s.estimate = Some(view::estimate(&mut doc.job));
+diff --git a/crates/app/src/panels.rs b/crates/app/src/panels.rs
+index 4db87f3..e091926 100644
+--- a/crates/app/src/panels.rs
++++ b/crates/app/src/panels.rs
+@@ -2474,6 +2474,7 @@ fn entry_words(doc: &Doc, snap: &Snapshot, field: Entry) -> (String, &'static st
+     let hint = match field {
+         Entry::Pitch => "Rise in 12, like 8:12",
+         Entry::Move => "Out is +, like 1' 6\" or -6 in",
++        Entry::Allowance if snap.selected.as_ref().and_then(|s| s.kind.allowance_by()).is_some_and(|by| by.0.is_none()) => "Dollars each, like 450",
+         Entry::Allowance => "Dollars per SF or LF, like 28 or $28.00",
+         Entry::UnitCost => "Dollars for what the line is priced in, like 31.50",
+         Entry::Quantity => "A figure of the thing, a number, or the two worked together, like face area x 1.10",
+@@ -3435,7 +3436,7 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
+             press(r, "Assembly", "C", KeyCode::KeyC);
+         }
+         // Only what can carry an allowance is offered one, in the unit it is priced by.
+-        if let Some((_, unit)) = el.kind.priced_by() {
++        if let Some((_, unit)) = el.kind.allowance_by() {
+             press(r, &format!("Allowance, $/{unit}"), "B", KeyCode::KeyB);
+         }
+         if built {
+@@ -4332,13 +4333,16 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+     // What it costs, where the eye already is (call 117: a wall's panel led with its
+     // area and length, and its cost was under "more below"). Its cost lines added up,
+     // with what that is for each SF or LF of it; or its allowance, named as one,
+-    // where it has no cost line. The figures are the model's (`view::pricing`).
++    // where it has no cost line or the allowance is what carries it (call 480 point 9).
++    // The figures are the model's (`view::pricing`).
+     if let Some(priced) = snap.pricing.as_ref().and_then(|p| p.elements.iter().find(|e| e.path == el.path)) {
+-        let cost = priced.detail.as_ref().map(|d| ("Cost", d, priced.detail_rate.as_ref())).or(priced.allowance.as_ref().map(|a| ("Allowance", a, None)));
++        let allowance = priced.allowance.as_ref().map(|a| ("Allowance", a, None));
++        let cost = allowance.filter(|_| priced.allowance_stands()).or(priced.detail.as_ref().map(|d| ("Cost", d, priced.detail_rate.as_ref()))).or(allowance);
++        let each = if el.kind.allowance_by().is_some_and(|by| by.0.is_none()) { "each" } else { "" };
+         if let Some((label, d, rate)) = cost {
+             p.spawn(Node { margin: UiRect::top(px(8.0)), column_gap: px(12.0), flex_shrink: 0.0, ..default() }).with_children(|r| {
+                 match d.value {
+-                    Some(x) => stat(r, fonts, label, view::money(x), "", d.status),
++                    Some(x) => stat(r, fonts, label, view::money(x), if label == "Allowance" { each } else { "" }, d.status),
+                     None => stat(r, fonts, label, "Unknown".into(), "", Status::Unknown),
+                 }
+                 if let Some((x, rate)) = rate.and_then(|rate| rate.value.map(|x| (x, rate))) {
+@@ -4346,6 +4350,22 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+                 }
+             });
+         }
++        // Which carries it, what each comes to and the difference, in the estimate's sentence, and the one control that
++        // switches it (calls 462 and 480 point 9). An allowance alone is said by its figure above; one in no total says why.
++        let over_lines = priced.live + priced.off > 0 || !priced.allowance_stands();
++        if let Some(said) = priced.carry_said().filter(|_| over_lines || priced.not_new.is_some()) {
++            p.spawn(Node { margin: UiRect::top(px(6.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, format!("{}.", theme::capital(&said)), 12.0, Weight::Regular, theme::ink_soft()));
++            if over_lines {
++                use buildos_world::components::Carry;
++                let (label, by) = if priced.allowance_stands() { ("Carry lines", Carry::Lines) } else { ("Carry allowance", Carry::Allowance) };
++                let path = el.path.clone();
++                p.spawn(Node { margin: UiRect::top(px(6.0)), flex_shrink: 0.0, ..default() }).with_children(|r| {
++                    let mut e = button(r, fonts, label, "", false);
++                    e.insert(Named { name: label.into(), scrolls: true });
++                    on_click(&mut e, move |doc| doc.carry_by(&path, by));
++                });
++            }
++        }
+     }
+     // The main button, one at most, chosen by the thing's state (contract 240B1): Measure while its key figure is Assumed or Unknown, Price it when
+     // nothing prices it; none when it is Known and priced.
+diff --git a/crates/app/src/sheet.rs b/crates/app/src/sheet.rs
+index e5008ba..5638577 100644
+--- a/crates/app/src/sheet.rs
++++ b/crates/app/src/sheet.rs
+@@ -195,6 +195,24 @@ fn flagged_line(t: &mut ChildSpawnerCommands, fonts: &Fonts, status: Status, sai
+     });
+ }
+ 
++/// What is in the price twice, or may be: each in the one sentence every view says it with (call 480 point 6).
++fn twice_lines(t: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot) {
++    for said in snap.pricing.as_ref().map(|p| p.counted_twice_said()).unwrap_or_default() {
++        flagged_line(t, fonts, Status::Unknown, format!("{}.", theme::capital(&said)), Weight::Medium);
++    }
++}
++
++/// The allowances in no total, what comes down or is there already, under the estimate's own heading (call 480 point 2).
++fn allowances_out_lines(t: &mut ChildSpawnerCommands, fonts: &Fonts, est: &view::Estimate) {
++    if est.allowances_out.is_empty() {
++        return;
++    }
++    flagged_line(t, fonts, Status::Unknown, est.allowances_out_said(), Weight::Medium);
++    for (_, _, said) in &est.allowances_out {
++        t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, ..default() }).with_children(|u| long(u, fonts, format!("{}.", theme::capital(said)), 11.5, Weight::Regular, theme::ink_soft()));
++    }
++}
++
+ /// The mark column of a row whose figures each carry their own mark: it keeps the columns in line and says nothing twice.
+ fn no_mark(p: &mut ChildSpawnerCommands) {
+     p.spawn(Node { width: px(MARK_W), flex_shrink: 0.0, ..default() });
+@@ -1436,6 +1454,8 @@ fn not_priced(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Sna
+                 doc.touch();
+             });
+         });
++        twice_lines(t, fonts, snap);
++        allowances_out_lines(t, fonts, est);
+         unpriced_line(t, fonts, doc, snap);
+         item_rows(t, fonts, doc, est, &items, true);
+     });
+@@ -1448,7 +1468,12 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+     use buildos_world::{Class, Column};
+     let Some(est) = &snap.estimate else { return };
+     if est.lines.is_empty() && est.allowance_on.is_empty() {
+-        nothing(p, fonts, "No line items or allowances in this job.");
++        // An allowance that is in no total is said where nothing else is either (call 480 points 2 and 11).
++        let out: Vec<String> = est.carried_by_lines.iter().chain(est.allowances_out.iter().map(|out| &out.2)).map(|s| format!("{}.", theme::capital(s))).collect();
++        nothing(p, fonts, if out.is_empty() { "No line items or allowances in this job." } else { "Nothing in this job is in the price." });
++        for said in &out {
++            nothing(p, fonts, said);
++        }
+         // What is set down and not priced is said here too (call 197, point 10): it is in no line and no total.
+         // Where the model names things a rule can price (walls, roofs, rooms), its sentence stands here with "Priced as" (call 374);
+         // else what is set down is said as it was.
+@@ -1580,13 +1605,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+                 // A roof priced whole and plane by plane is in the price twice (call 136).
+                 // And a room priced by its wall area whose walls carry board (call 146), and an
+                 // allowance over another or over lines (call 462).
+-                for said in snap.pricing.as_ref().map(|p| p.counted_twice_said()).unwrap_or_default() {
+-                    let mut said = said;
+-                    if let Some(first) = said.get_mut(0..1) {
+-                        first.make_ascii_uppercase();
+-                    }
+-                    flagged_line(t, fonts, Status::Unknown, format!("{said}."), Weight::Medium);
+-                }
++                twice_lines(t, fonts, snap);
+                 // What is placed and not priced is named once (call 332, point 7). Two lines named it: the window's own ("2 furnishings
+                 // placed, not priced.", `set_down_said`) and the model's ("Nothing is priced on 2 things that could be (2 furnishings) ...",
+                 // `view::not_priced_said`). Where the model's line stands it names them, and the window's is not shown above it.
+@@ -1629,6 +1648,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+                 long(u, fonts, format!("and {} more, each marked below", left.len() - 3), 11.5, Weight::Medium, theme::ink_soft());
+             });
+         }
++        allowances_out_lines(t, fonts, est);
+         // What is built and in no line, with "Priced as" and its list: last under the price, so that the list opens below what
+         // the price says of itself and not in the middle of it (call 376, P23).
+         unpriced_line(t, fonts, doc, snap);
+diff --git a/demos/README.md b/demos/README.md
+index b7de99a..a241f59 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -122,6 +122,7 @@ demos/vocab1w.sh           # the job's menu in the trade's words (call 299, piec
+ demos/vocab4w.sh           # the estimate window in the trade's words, piece a (call 299, contract 299V4a; demos/vocab4w.md): the VIF list tab and table, Cost impact, the price's caption "84 VIF, $17,683.44 cost impact", Getting started's step Clear the VIF list, none of Verify in field, to verify or riding; the figures unmoved; pictures in demos/captured/vocab4
+ demos/boxesw.sh            # cabinet boxes typed by hand before a run is started (call 305; demos/boxesw.md): S, B, 3, 6 and Enter, a key at a time, with a wall selected: the cabinet line is said once, no allowance is opened or set, the view does not walk, and the saved job's estimate is the estimate of before
+ demos/twoplansw.sh         # a plan in the second window (call 222, part C; call 224): Estimate and Plan, one plan or two, each with its own wheel, drag, level and layers; what is selected in one marked in the other; looking, never drawing; kept between runs; the estimate's tabs on two lines; six sessions (ONLY="a b c g d e"); pictures in demos/captured/twoplansw
++demos/allowancew2.sh       # an allowance in the window (call 480, contract 464M; demos/allowancew2.md): each on a fixture, a light, an appliance and a cabinet; which carries a wall, its allowance or its lines, and the control that switches it; one in no total listed; a roof plane that takes its allowance with it; what is counted twice; pictures in demos/captured/allowancew2 (ONLY=house or ONLY=roof runs one session)
+ demos/carryw.sh            # a vanity picked up in the model and carried clear of a clash, red while it is in it; pictures in demos/captured/carry
+ demos/itemsw.sh            # in the window: a maker's sheet made into an item, one set down with a click, and the BIM model, workbook, CSV and lenses written out; pictures in demos/captured/items
+ demos/toolsw.sh            # a tool shows the sizes it will place and typing is never thrown away; pictures in demos/captured/tools
+diff --git a/demos/allowancew2.md b/demos/allowancew2.md
+new file mode 100644
+index 0000000..ee6dbfa
+--- /dev/null
++++ b/demos/allowancew2.md
+@@ -0,0 +1,43 @@
++# allowancew2: an allowance in the window (call 480, contract 464M)
++
++Written before it was built. Two made-up jobs; every name and price is made up.
++
++    tools/window-run.sh allowancew2
++
++## By hand
++
++**The house.** Wall 1 stands by itself, 20 ft by 9 ft, 180 SF: at $24.00/SF its allowance is
++$4,320.00. Its lines: Siding 180 x 6.00 = $1,080.00, Wrap 180 x 0.50 = $90.00, Hang with no
++price. Four walls 6 in thick, 36 ft by 24 ft on their center lines, with floor 1 on those lines,
++864 SF, and Den inside them, 35.5 x 23.5 = 834.25 SF. Oak on floor 1 at $9.00: $7,776.00. Oak on
++Den, no price. South of the house a water closet, a pendant light, a range and a base cabinet.
++
++    as opened          7,776.00 + 4,320.00                         12,096.00
++    each at 450        + 450.00, four times    12,546  12,996  13,446  13,896.00
++    Hang at 1.50       180 x 1.50 = 270.00, under the allowance    13,896.00
++    carry lines        1,440.00 for 4,320.00: 2,880.00 under       11,016.00
++    carry allowance                                                13,896.00
++    to demolish        4,320.00 is in no total                      9,576.00
++    Oak on Den, 9.00   834.25 x 9.00 = 7,508.25                    17,084.25
++
++**The roof.** 40 ft by 24 ft at 6:12, each plane at $10.00/SF. The plane on a 40 ft eave is 336 SF
++on plan x 1.118034 = 375.6594 SF, $3,756.59; the one on a 24 ft eave 144 x 1.118034 = 160.9969,
++$1,609.97. The four: $10,733.12. The south side made a gable: 447.2136 + 2 x 313.0495 SF,
++$4,472.14 + 2 x $3,130.50 = $10,733.14.
++
++## The points (the contract's numbers)
++
++- **w1** Each of the four things picked and given B, 450: the field reads "Dollars each, like 450",
++  the job cost moves by $450.00 each time, and the thing's panel reads Allowance, $450.00, each.
++  The control on the panel is "Allowance, $/EA"; a wall's is still "Allowance, $/SF".
++- **w2** Wall 1's panel says which carries it, in the estimate's sentence, with what each comes to and the
++  difference, and has one control, "Carry lines". Pressed with Hang not priced it is refused, naming Hang,
++  and nothing moves. Hang priced and pressed: $2,880.00 less, in the words of `set <wall 1> carry lines`.
++  The control is then "Carry allowance", and pressed it puts back the $2,880.00 in the command line's words.
++- **w3** Wall 1 marked To demolish, its lines kept: $4,320.00 less, and the panel says why. The price's
++  sheet, its list of what is not priced and the whole estimate alike, lists the allowance as left out in the
++  estimate's own two lines.
++- **w4** The plane on the south side made a gable: the message names plane 1's allowance, $3,756.59, and
++  the job cost before and after. One Undo puts back $10,733.12.
++- **w5** Oak on Den priced: the message says "counted twice" with the estimate's sentence, and so do the
++  list of what is not priced and the whole estimate.
+diff --git a/demos/allowancew2.sh b/demos/allowancew2.sh
+new file mode 100755
+index 0000000..6d09246
+--- /dev/null
++++ b/demos/allowancew2.sh
+@@ -0,0 +1,152 @@
++#!/usr/bin/env bash
++# An allowance in the window (call 480, contract 464M): the jobs, the points w1 to w5 and the figures by hand are in
++# demos/allowancew2.md, written before it was built. The real program, a real pointer and keyboard, on a virtual display.
++# Run from the root:  [BUILDOS_BIN=<folder>] demos/allowancew2.sh [folder for the pictures]
++# ONLY=house or ONLY=roof runs one of its two sessions. Every job, name and price is made up.
++set -uo pipefail
++cd "$(dirname "$0")/.."
++for tool in xvfb-run xdotool python3; do command -v "$tool" >/dev/null || { echo "demos/allowancew2.sh needs $tool, which is not installed"; exit 2; }; done
++ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
++[ -e "$ICD" ] || { echo "demos/allowancew2.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet || exit 1; fi
++P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
++OUT="${1:-$PWD/demos/captured/allowancew2}"; mkdir -p "$OUT"
++T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
++ONLY="${ONLY:-house roof}"
++K=(--status Known --source made-up)
++FAILS=0
++check() { if [ "$2" = yes ]; then echo "PASS $1: $3"; else echo "FAIL $1: $3"; FAILS=$((FAILS + 1)); fi; }
++first() { grep -oE "${2:-[a-z]+}-[0-9]{4}" <<<"$1" | head -1; }
++# The job cost of a saved job, as the estimate has it, with no mark.
++cost() { "$P" estimate "$T/$1.json" 2>/dev/null | awk '/^THE RECAP/ {on=1} on && /^  Job cost / {print $3; exit}' | tr -d '~'; }
++costs() { local c; c="$(cost "$2")"; check "$1" "$([ "$c" = "$3" ] && echo yes || echo no)" "$4: the job cost is ${c:-not there}, by hand $3"; }
++# The words of a window on a map kept, one to a line; and what was said by then, the last message.
++words() { awk -F'\t' -v w="$2" '$1=="text" && $2==w {print $3}' "$T/map-$1.txt" 2>/dev/null; }
++# The words of the panel of the thing selected, at the right of the model window: the message card says some of the same.
++panel() { awk -F'\t' '$1=="text" && $2=="model" && $4>1264 && $5>70 {print $3}' "$T/map-$1.txt" 2>/dev/null; }
++control() { awk -F'\t' -v w="$2" -v n="$3" '($1==w || $1=="way" || $1=="away") && ($2==n) {f=1} END {exit !f}' "$T/map-$1.txt" 2>/dev/null && echo yes || echo no; }
++last() { tail -1 "$T/said-$1.txt" 2>/dev/null; }
++# Two sentences alike but for a capital at the head, a full stop at the end and the marks a list puts before one.
++holds() { python3 -I -c 'import sys
++plain = lambda s: " ".join(s.replace("\u201c", "\"").replace("\u201d", "\"").split()).lower().strip(" .!?")
++sys.exit(0 if plain(sys.argv[2]) and plain(sys.argv[2]) in " ".join(sys.argv[1].split()).lower() else 1)' "$1" "$2" && echo yes || echo no; }
++says() { check "$1" "$(holds "$2" "$3")" "$4 says: $3$([ "$(holds "$2" "$3")" = yes ] || echo " (it says: $(tr '\n' '|' <<<"$2" | cut -c1-420))")"; }
++session() {
++  mkdir -p "$3"
++  cat > "$T/session.sh" <<WRAP
++#!/bin/bash
++export APP="$APP" T="$T" OUT="$3" ICD="$ICD" JOB="$1" MODEL_ORIGIN="$2"
++. "$PWD/demos/window.sh"
++keep_map() { sleep 1.5; cp "\$T/map.txt" "\$T/map-\$1.txt"; cp "\$T/map.txt.said" "\$T/said-\$1.txt" 2>/dev/null || : > "\$T/said-\$1.txt"; }
++save_as() { xdotool key F2; drawn_for 3 2; cp "\$JOB" "\$T/\$1.json"; }
++# A control pressed if the window has it; where it does not, the checks below say so and the session goes on.
++if_there() { if [ -n "\$(where model "\$1")\$(way_of "\$1")\$(away "\$1")" ]; then on "\$1"; else echo "not there: \$1"; fi; }
++# The estimate window read from where it is to four turns of the wheel down, kept as one map.
++read_sheet() { local i; sleep 1.5; cp "\$T/map.txt" "\$T/map-\$1.txt"; for i in 1 2 3 4; do xdotool mousemove 2000 600; drawn_for 1 0.3; xdotool click --repeat 3 --delay 60 5; drawn_for 2 1.2; sleep 0.5; cat "\$T/map.txt" >> "\$T/map-\$1.txt"; done; }
++. "$T/steps.sh"
++WRAP
++  timeout 2400 xvfb-run -a -s "-screen 0 2500x980x24" bash "$T/session.sh" || true
++  if [ -s "$T/missing.txt" ]; then check session no "the session stopped: $(head -1 "$T/missing.txt")"; cp "$T/missing.txt" "$OUT/"; rm -f "$T/missing.txt"; fi
++  if grep -q panicked "$T/app.log"; then check session no "the program panicked: $(grep -A2 panicked "$T/app.log" | tr '\n' ' ')"; fi
++}
++begin() { "$P" new "$J" "Made-up" >/dev/null; LEVEL="$(first "$("$P" level "$J" Main --elevation "0 ft" --height "9 ft" "${K[@]}")")"; "$P" set "$J" job-0001 overhead 10 "${K[@]}" >/dev/null 2>&1; "$P" set "$J" job-0001 profit 10 "${K[@]}" >/dev/null 2>&1; }
++line() { "$P" line "$J" "$1" "$2" "$3" --cost-type "$4" --division "$5" >/dev/null; [ -z "${6:-}" ] || "$P" set "$J" "$1" unit_cost "$6" --line "$2" "${K[@]}" >/dev/null; }
++
++if [[ $ONLY == *house* ]]; then
++echo "== The house =="
++J="$T/house.json"; begin
++WT="$(first "$("$P" type "$J" wall "Out 6" --thickness "6 in" "${K[@]}")")"
++W1="$(first "$("$P" wall "$J" "$LEVEL" "$WT" --points "8,28 28,28" --height "9 ft" "${K[@]}")" wall)"
++"$P" set "$J" "$W1" allowance 24 "${K[@]}" >/dev/null
++line "$W1" Siding net_area material 7 6; line "$W1" Wrap net_area material 7 0.5; line "$W1" Hang net_area subcontract 7
++"$P" wall "$J" "$LEVEL" "$WT" --points "0,0 36,0 36,24 0,24 0,0" --height "9 ft" "${K[@]}" >/dev/null
++FT="$(first "$("$P" type "$J" floor "Wood floor 12" --thickness "12 in" "${K[@]}")")"
++FLOOR="$(first "$("$P" floor "$J" "$LEVEL" "$FT" --points "0,0 36,0 36,24 0,24" "${K[@]}")" floor)"
++DEN="$(first "$("$P" room "$J" "$LEVEL" Den --at 6,8 "${K[@]}")" room)"
++line "$FLOOR" Oak plan_area material 9 9; line "$DEN" Oak floor_area material 9
++put() { "$P" place "$J" "$LEVEL" "$1" "$2" --at "$3,-4" --offset "0 ft" --size "$4" "${K[@]}" >/dev/null; }
++put fixture "Water closet" 6 "1.5,2.25,2.5"; put fixture "Pendant light" 14 "1.5,1.5,1"; put equipment "Range" 22 "2.5,2,3"; put furnishing "Base cabinet" 30 "3,2,3"
++cp "$J" "$T/open.json"
++cat > "$T/steps.sh" <<'STEPS'
++open_window "$JOB"
++strike t 3; view_rest; park
++n=0
++for x in 6 14 22 30; do                    # w1: each thing picked and given B, 450
++  n=$((n + 1)); at $x -4
++  keep_map "pick$n"
++  strike b 1; keep_map "field$n"; [ $n != 1 ] || shot            # 01 the field, open
++  typed 450; keep_map "given$n"; [ $n != 2 ] || shot             # 02 the light at its allowance
++  esc; save_as "given$n"
++done
++at 18 28; park; keep_map w2open; shot      # 03 w2: wall 1 at its allowance, a line not priced
++if_there "Carry lines"; park; keep_map w2no; shot   # 04 refused
++save_as w2no
++at 18 28; strike u 1; typed 1.50; park; keep_map w2hang; save_as w2hang
++if_there "Carry lines"; park; keep_map w2lines; shot; save_as w2lines              # 05 its lines carry it
++if_there "Carry allowance"; park; keep_map w2back; save_as w2back
++on "To demolish"; park                     # w3
++on "Keep its lines"; park; keep_map w3; shot; save_as w3      # 06 to demolish
++esc; on "Job price"; park; shot; read_sheet w3list            # 07 the price's sheet
++sheet_at "Whole estimate" 4; park; shot; read_sheet w3whole   # 08
++sheet_at "Den"; park; keep_map w5pick; strike u 1; typed 9; park; keep_map w5; shot; save_as w5   # 09 w5: the same floor twice
++esc; on "Job price"; park; shot; read_sheet w5list            # 10
++sheet_at "Whole estimate" 4; park; shot; read_sheet w5whole   # 11
++close_window
++STEPS
++session "$J" "18 12" "$OUT"
++costs w1 open '$12,096.00' "as opened"
++i=0; for want in '$12,546.00' '$12,996.00' '$13,446.00' '$13,896.00'; do
++  i=$((i + 1)); name="$(sed -n "${i}p" <<<$'the water closet\nthe pendant light\nthe range\nthe base cabinet')"
++  costs w1 "given$i" "$want" "$name given B, 450"
++  says w1 "$(panel "field$i")" "Dollars each, like 450" "the field on $name"
++  check w1 "$(control "pick$i" model 'Allowance, $/EA')" "$name's panel has the control \"Allowance, \$/EA\""
++  check w1 "$(panel "given$i" | grep -A4 -xF Allowance | grep -A2 -xF '$450.00' | grep -qxF each && echo yes || echo no)" "$name's panel reads Allowance, \$450.00, each"
++done
++check w1 "$(control w2open model 'Allowance, $/SF')" "wall 1's control is still \"Allowance, \$/SF\""
++# What the estimate says of wall 1 on a saved job, and what the command line says to the same step.
++of_wall() { "$P" estimate "$T/$1.json" 2>/dev/null | sed -n 's/^ *! //p' | grep -i '^wall 1' | head -1; }
++cli() { cp "$T/$1.json" "$T/cli.json"; "$P" set "$T/cli.json" "$W1" carry "$2" 2>&1 | grep -v "$T"; }
++says w2 "$(panel w2open)" "$(of_wall given4)" "wall 1's panel"
++says w2 "$(last w2no)" "\"Hang\" has no figure" "Carry lines, refused,"; costs w2 w2no '$13,896.00' "refused"
++costs w2 w2hang '$13,896.00' "Hang priced under the allowance"
++says w2 "$(panel w2hang)" "$(of_wall w2hang)" "wall 1's panel"
++costs w2 w2lines '$11,016.00' "Carry lines"
++while read -r said; do says w2 "$(last w2lines)" "$said" "the message"; done < <(cli w2hang lines)
++says w2 "$(panel w2lines)" "$(of_wall w2lines)" "wall 1's panel"
++check w2 "$([ "$(control w2lines model "Carry allowance")$(control w2lines model "Carry lines")" = yesno ] && echo yes || echo no)" "the control is then \"Carry allowance\", and is one"
++costs w2 w2back '$13,896.00' "Carry allowance"
++while read -r said; do says w2 "$(last w2back)" "$said" "the message"; done < <(cli w2lines allowance)
++costs w3 w3 '$9,576.00' "wall 1 to demolish"
++OUTS="$("$P" estimate "$T/w3.json" | grep -A1 'left out of the job cost, and of everything taken on it: 1 allowance' | sed 's/^ *! //')"
++[ -n "$OUTS" ] || check w3 no "the command line's estimate lists no allowance left out"
++while read -r said; do for map in w3list w3whole; do says w3 "$(words $map sheet)" "$said" "the price's sheet ($map)"; done; done <<<"$OUTS"
++says w3 "$(panel w3)" "$(tail -1 <<<"$OUTS")" "wall 1's panel"
++costs w5 w5 '$17,084.25' "Oak on Den at 9"
++TWICE="$("$P" estimate "$T/w5.json" | grep -m1 'counted twice: ' | sed 's/^ *! //')"
++says w5 "$TWICE" "counted twice: Oak on floor 1" "the estimate"
++says w5 "$(last w5)" "$TWICE" "the step that made it"
++for map in w5list w5whole; do says w5 "$(words $map sheet)" "$TWICE" "the price's sheet ($map)"; done
++check w5 "$(words w3whole sheet | grep -qi "counted twice" && echo no || echo yes)" "before it, nothing was said to be counted twice"
++fi
++
++if [[ $ONLY == *roof* ]]; then
++echo "== The roof =="
++J="$T/roof.json"; begin
++"$P" roof "$J" "Main roof" --points "0,0 40,0 40,24 0,24" --pitch 6:12 --eave-height "9 ft" "${K[@]}" >/dev/null
++for p in $("$P" show "$J" | grep -oE 'plane-[0-9]{4}' | sort -u); do "$P" set "$J" "$p" allowance 10 "${K[@]}" >/dev/null; done
++cp "$J" "$T/ropen.json"
++cat > "$T/steps.sh" <<'STEPS'
++open_window "$JOB"
++at_model 20 5 11.5; park; keep_map r1; shot      # roof/01 w4: the plane on the south side
++on "Gable"; park; keep_map r2; shot; save_as r2  # roof/02 a gable
++on "Undo"; park; save_as r3
++close_window
++STEPS
++session "$J" "20 12" "$OUT/roof"
++costs w4 ropen '$10,733.12' "four planes"; costs w4 r2 '$10,733.14' "the south side a gable"; costs w4 r3 '$10,733.12' "undone"
++says w4 "$(last r2)" "plane 1's allowance went with it: \$3,756.59 is out of the job cost" "the message"
++says w4 "$(last r2)" "the job cost was \$10,733.12 and is \$10,733.14" "the message"
++fi
++cp "$T"/map-*.txt "$T"/said-*.txt "$OUT/" 2>/dev/null
++echo
++if [ $FAILS = 0 ]; then echo "PASS: an allowance in the window, every point"; else echo "FAIL: $FAILS checks"; exit 1; fi
