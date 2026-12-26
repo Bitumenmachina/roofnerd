@@ -11,24 +11,24 @@ homeowner, an architect, a builder, a supplier and a subcontractor (call 395).
 **Who is working** (calls 459, 471, 476). Builders, runners and judges are cloud sessions
 that hand a difference back to the branch (`record/handoff/diffs/`); the lead reads
 it for what it takes away, rules and commits.
-- **In, as checkpoints, and pushed** (calls 491, 493, 494): the eleven of call
-  491; then the starter's waste (452B2); five tabs (473L2); a door's hand
-  (485D, 485D2); the bid's two mends (440S1f, 440S1g); a cut run back whole
-  (472K2); how sure a row is on every sheet (482E); allowances in the window
-  (464M); things that read as what they are and a panel that hangs (490D1,
-  490D1b); six checks made to see (490T2); a wall drawn by its face (452C5);
-  the pages with sizes (482P); clashes seen where they are (490C); the
-  house's edges, caps and corners (490D2); the port map true (493P).
-- **Out, running:** eight runners with all sixty-six window demonstrations
-  between them (`record/handoff/cloud-runner-window.md`).
-- **Out, building:** the next step and its count (473M, re-basing); a
-  partition taken off as one (475W); yard and sub quotes from sizes (469Y); an
-  allowance at the command line (464M2); a roof and its walls (487R2); seven
-  forms compared with BIMCraft's (493F); a tee taken off in the window (484W);
-  the window draws a door's swing (485O); the estimate window's figures (490E).
-- **Written, held:** 490S and 472F (after 473M); 464W (three), 465W (four).
-  **To write:** 488F with the samples' one move; the table of mounting heights
-  into the job's database.
+- **In, as checkpoints, and pushed:** the pieces of calls 491, 493 and 494
+  (each call lists its own), and since (calls 496, 497): the yard's and the
+  subs' rows by size (469Y); a tee taken off in the window (484W); an
+  allowance for a kind at once (464M2); a plan set's pages and the card for
+  work not saved (464W2); a door's swing drawn (485O); a roof and its walls
+  (487R2); mounting heights as the builder's table (493H).
+- **The eight runners are done** (call 495): all sixty-six window
+  demonstrations run on clean clones, every picture read by seat
+  (`record/research/window-read-1226.md`).
+- **Out, building:** the next step and its count (473M); a partition taken
+  off as one (475W); seven forms compared with BIMCraft's (493F); the estimate
+  window's figures (490E); a picked thing shows its figures (472F); a yard
+  prices each size (469Y2); drawn as it is priced (496D).
+- **Written, held for a file to come free:** what the program says (490S); a
+  wall's size on the drawing (495L); a legend (495K); one count of what the
+  price leaves out (495N); a run's fitting and its size (496T); 464W (two
+  pieces), 465W (four). **To write:** 488F with the samples' one move; the
+  tables in the window; the window at a small size.
 
 ## What works, what works in part, what does not
 
@@ -53,27 +53,39 @@ changed is left for a hand (a checkpoint, call 474).
 **Not yet.** A way for any party but the estimator to open a job in the window. Orders, stock on hand, billing. An installer. Items 9 to 12
 judged fresh.
 
-## What is not right, worst first (calls 452 to 494 have each ruling)
+## What is not right, worst first (calls 452 to 497 have each ruling)
 
-- **Nothing since f6bc88ed is accepted.** Everything since is a checkpoint. The
-  whole check ran on the thirteen of call 493 and all but the port map passed
-  (two checks' own readers mended after); the commit's check has not run, and
-  the window demonstrations on this tip are with the runners, not yet read.
-- **What three runners read from the seats** (call 490): the pieces for the
-  clash marks, the things and the house are in and not yet judged. Still so:
-  the price bar's "cost impact" is the whole job cost on a first job; a roof's
-  dollars show on the roof and again on its plane; "128 prices read, 130 set"
-  (490E, out). Two cards that disagree stand at once (490S). The electrician
-  has no panel or circuits to see and the framer a mass of studs: not taken.
+- **Nothing since f6bc88ed is accepted.** Everything since is a checkpoint,
+  and the seven of calls 496 and 497 were each run only for what they touch.
+  The whole check on 5ccf93c8 passed every line but one, "window lock", with
+  the lead's own build running beside it (call 496): it is to be run again
+  alone. The commit's check has not finished on any commit since f6bc88ed.
+- **The window demonstrations** (call 495): on dd192515, 60 of 66 passed on
+  their first run and one on its second (`roomlinew`, not explained); five
+  failed on a stale line of their own script, four since mended and not yet
+  run again, `fixes209w` not mended. None has been run on this tip.
+- **What the eight runners read from the seats** (call 495; each is a piece
+  named above): figures cut off at the left of the estimate window's boxes;
+  messages cut mid-sentence and two that disagree; two counts of what is not
+  priced in one window; a length on the drawing that is not the length typed;
+  shingles that read as speckle, a copper roof drawn grey, a window on plan a
+  solid bar; no legend for what the colours mean; Import on an empty folder
+  says to look in a folder and lists none.
+- **Still so from call 490's reading:** the price bar's "cost impact" is the
+  whole job cost on a first job; a roof's dollars show on the roof and again
+  on its plane (490E, out). The electrician has no panel or circuits to see
+  and the framer a mass of studs: not taken.
 - **Seven of our forms were written where BIMCraft has its own** (call 494): a
   sink, a shower, a panelboard, a receptacle, a switch and two lights. Call 233
   searched one file and said it had none. 493F compares and ports.
 - **The bid** (call 481): its mends are in and not judged. Not to be shown to a
   subcontractor until a fresh judge has tried it.
-- **A party's page** (call 482): sizes are in; no sizes a yard can quote from
-  (469Y, out). The roofer's roof reads as glass.
-- **A plan draws no door swing** (485O, out), **and the window draws a door in
-  an opening that has none**.
+- **A party's page** (call 482): sizes are in, and the yard's rows go out by
+  size (469Y, not judged); a yard's price for each size is not yet read
+  (469Y2, out). The roofer's roof reads as glass.
+- **A door's swing** is drawn on plan and an opening as an opening (485O, not
+  judged); in 3D which way a door opens is weak, and no tool of the window
+  draws an opening.
 - **A first job in the window**: walls are drawn by their face now (452C5), not
   judged. A drawn wall's tag gives its center line's length where the face's
   was typed. The count of steps goes down when work is added (473M, out).
@@ -82,8 +94,9 @@ judged fresh.
   off as an exterior wall (475W). A picked thing does not show its figures, a
   picked window no width, height or sill (472F, 464W). An allowance is set one
   thing at a time, and the Recap does not list allowances carried by lines.
-- **A roof stands off its walls with nothing said** once its eave is measured;
-  the command line's roof has no overhang (487R2, out).
+- **A roof off its walls** says so and the command line's roof takes an
+  overhang (487R2, not judged); the eave line's arithmetic is still in two
+  places, held alike by a test.
 - **The words fail the deliverable's item 9** (calls 465, 490): 33 places speak
   the machine's words, 29 things have two names, 12 units are not the trades' way;
   "Where it came from" is answered with a type's name.
@@ -93,8 +106,8 @@ judged fresh.
 - **The starter**: 110 material rows carry no waste; **a typed count reads
   Known on a thing that is Assumed** (452D). The sheet's "net area" is still
   center line where finishes are priced on the face.
-- **A table the builder does not own**: mounting heights ship with the program
-  and are not in the job's database (call 493, point 2).
+- **Mounting heights** are the builder's table at the command line (493H,
+  not judged); neither it nor crew rates is in the window.
 - **Left by the clash piece**: carrying a thing marks clashes without seeing
   through the house; the Clashes switch says "switched off" while marks stay on
   the Clashes tab; marks above a cut level still show. The stone's cap is drawn
@@ -116,26 +129,26 @@ judged fresh.
 - **The lead, on dc6cd915 (2026-12-25): `tools/check.sh` whole, PASS**, the last
   commit on which it passed whole (1,927 tests, 109 command-line demonstrations;
   its counts by crate are in call 491).
-- **The lead, on a93cd833 (2026-12-26), the thirteen of call 493 together:**
-  `tools/check.sh` whole. The model 1,205, the command line 190, sheets 12, the
-  BIM file 150, roofing 122, plans 241, files 11, bodies 84, none failed; the
-  window crate 231; 114 command-line demonstrations pass and two failed
-  (`linesure`, `page`: their own readers, mended in d685e17e, both pass); gates
-  and licences pass; the sample 4ef18e97639121c1; **the port map failed** (65
-  rows; 493P's rows pass it with BIMCraft's source beside).
-- **The lead, on 5ccf93c8 (call 494: the clash piece, the house piece, the wall's
-  panel, the port map), in a second copy:** the model, the command line and the
-  BIM file 1,552, none failed; the window crate 245; `devices`, `bcf`, `vif`,
-  `linesure` pass; the port map passes; the sample 4ef18e97639121c1. The whole
-  check and the commit's check are running on it.
-- **Window demonstrations on these tips: none run by the lead yet.** Before the
-  thirteen, first run each: `saidw`, `vocab4w`, `navw`, `thingsw` on 23b66e66;
-  `roofw`, `pricew`, `moneyw` on 9a3ec90a; `shapebenchw`, `benchw`, `itemneww`
-  on c1d6ad4b.
-- **Eight cloud runners on clean clones of dd192515** (call 493): the README
-  installed as written eight times, first build 10 to 15 minutes on four cores.
-  Their window runs and readings are coming in; `jobcountsw` failed on a stale
-  figure, since moved (call 494).
+- **The lead, on a93cd833, the thirteen of call 493:** `tools/check.sh` whole;
+  all passed but two demonstrations' own readers (mended, d685e17e) and the
+  port map (true since 493P). Its counts are in call 493.
+- **The lead, on 5ccf93c8, `tools/check.sh` whole:** 2,019 tests, none failed
+  (the model 1,208, the command line 190, sheets 12, the BIM file 151, roofing
+  122, plans 241, files 11, bodies 84); 116 command-line demonstrations, none
+  failed; gates, licences and the port map pass; the sample 4ef18e97639121c1.
+  **One line failed: "window lock"**, with a build of the lead's running
+  beside it. The commit's check on it is still running.
+- **The lead, in a second copy, the seven of calls 496 and 497** as they were
+  joined (9a225c03 with three, 3f651a29 with three, f6706b66 with one): the
+  build each time; the tests each touches (all 267 of the window's crate on
+  the second join); 27 command-line demonstrations between them; the port
+  map (610 items). All pass. Not the whole check, and no window run.
+- **Window demonstrations on this tip: none run yet.**
+- **Eight cloud runners on clean clones of dd192515** (call 495): the README
+  installed as written eight times, first build 10 to 15 minutes on four
+  cores; 66 window demonstrations, 60 passed first run, `roomlinew` on its
+  second, five failed on their own stale lines (`jobcountsw`, `gableendw`,
+  `quantityw`, `roadw`, `fixes209w`).
 - **Three cloud judges on 58658701** (calls 480 to 482): allowances and the roof,
   a bid coming back, the pages from ten seats; their findings are the pieces of
   calls 480 to 482, now in as checkpoints and not judged again.
@@ -167,12 +180,14 @@ None is complete with evidence on one commit. The review's finding, then the lea
 By what a person would see wrong first. Each mend is proved red first, and each
 hand-back is read for what it takes away before it is committed.
 
-1. Read what the eight runners find on the tip and rule it; mend what a person
-   would see wrong first.
-2. Join the pieces out as they come (473M, 475W, 469Y, 464M2, 487R2, 493F,
-   484W, 485O, 490E), each read for what it takes away.
-3. The whole check, the commit's check and every window demonstration on one commit.
-4. The pass of words, in four pieces (calls 465, 490); a picked thing's figures.
+1. Join the pieces out as they come (473M, 475W, 493F, 490E, 472F, 469Y2,
+   496D), each read for what it takes away, built and tested with the others.
+2. Issue each held piece as its files come free (490S, 495L, 495K, 495N, 496T,
+   464W, 465W): they are what the eight runners saw wrong.
+3. Run the mended window scripts here and mend `fixes209w`; the window lock's
+   check alone.
+4. The whole check, the commit's check and every window demonstration on one
+   commit; a second reading of the pictures by seat.
 5. The samples' one move: `sixteen` becomes the assembled house.
 6. Fresh judges of the bid, the allowance and the pages; then items 9 to 12 judged
    fresh on one commit; the tag; the production ruling.
