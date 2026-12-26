@@ -2542,18 +2542,51 @@ pub fn select_all_on_level(doc: &mut Doc, path: &str, kind: Kind) {
     doc.touch();
 }
 
+/// One thing taken out of the job: what went, and what the model has to say besides (call 484). A piece a fitting's cut had
+/// made, joined back into its run, did not go and took no money with it: it is not in what went, and `before`, the estimate
+/// what went is told from, no longer has it. Last, whether a run it had cut was left in two pieces.
+fn take_out(doc: &mut Doc, path: &str, before: &mut buildos_world::view::Estimate) -> Result<(Vec<String>, Vec<String>, bool), String> {
+    let fitting = doc.job.kind(path) == Some(Kind::Fitting);
+    let (gone, more) = ed::remove_said(&mut doc.job, path)?;
+    if !fitting {
+        return Ok((gone, more, false));
+    }
+    let joined = |p: &String| p != path && gone.contains(p);
+    before.lines.retain(|l| !joined(&l.path));
+    before.allowance_on.retain(|a| !joined(&a.0));
+    // Each thing said of a fitting's cut is of a pair that was joined or of one that was not.
+    let left = more.len() > gone.len() - 1;
+    Ok((vec![path.to_string()], more, left))
+}
+
+/// Said after a delete: what went, what went out of the price with it, and what the model says besides, a line each. Runs
+/// left in two pieces have to be seen, as money that went does.
+fn deleted_said(doc: &mut Doc, said: String, went: Option<String>, more: &[String], left: bool) {
+    let tone = if went.is_some() || left { Tone::Warned } else { Tone::Done };
+    let said = went.map_or(said.clone(), |went| format!("{said} {}", theme::capital(&went)));
+    doc.say(tone, more.iter().fold(said, |said, m| format!("{said}\n{}.", theme::capital(m))));
+}
+
 /// Take what is selected out of the job.
 pub fn delete(doc: &mut Doc) {
     // Several selected (call 169): all go, in one step that one Undo takes back.
     if !doc.together.is_empty() {
-        let before = buildos_world::view::estimate(&mut doc.job);
-        let mut gone = Vec::new();
-        for path in doc.all_selected() {
+        let mut before = buildos_world::view::estimate(&mut doc.job);
+        let (mut gone, mut more, mut left) = (Vec::new(), Vec::new(), false);
+        // Fittings last: a fitting joins the run it cut, and a piece picked with it would take the piece that was not
+        // picked along (call 484).
+        let mut picked = doc.all_selected();
+        picked.sort_by_key(|p| doc.job.kind(p) == Some(Kind::Fitting));
+        for path in picked {
             if doc.job.find(&path).is_none() {
                 continue;
             }
-            match ed::remove(&mut doc.job, &path) {
-                Ok(g) => gone.extend(g),
+            match take_out(doc, &path, &mut before) {
+                Ok((went, said, apart)) => {
+                    gone.extend(went);
+                    more.extend(said);
+                    left |= apart;
+                }
                 Err(why) => {
                     if gone.is_empty() {
                         return cant(doc, "delete them", why);
@@ -2569,10 +2602,7 @@ pub fn delete(doc: &mut Doc) {
         doc.let_go_of_what_is_gone();
         doc.edit("deleted it");
         let said = format!("Deleted {}: {}.", buildos_world::view::so_many(gone.len(), "thing"), gone.join(", "));
-        match went {
-            Some(went) => doc.say(Tone::Warned, format!("{said} {}", theme::capital(&went))),
-            None => doc.say(Tone::Done, said),
-        }
+        deleted_said(doc, said, went, &more, left);
         doc.redraw();
         return;
     }
@@ -2582,9 +2612,9 @@ pub fn delete(doc: &mut Doc) {
             // A drawing taken away leaves what was traced over it: how much is said.
             let traced = buildos_world::plans::traced_over(&mut doc.job, &sel).ok().map(|t| (doc.job.find(&sel).and_then(|e| doc.job.world.get::<buildos_world::Node>(e).map(|n| n.name.clone())).unwrap_or_default(), t.len()));
             // What is priced on it, and on what goes with it, is said as it goes.
-            let before = buildos_world::view::estimate(&mut doc.job);
-            match ed::remove(&mut doc.job, &sel) {
-            Ok(gone) => {
+            let mut before = buildos_world::view::estimate(&mut doc.job);
+            match take_out(doc, &sel, &mut before) {
+            Ok((gone, more, left)) => {
                 let went = buildos_world::view::went_with_said(&before, &mut doc.job);
                 doc.selected = None;
                 doc.hover = None;
@@ -2598,10 +2628,7 @@ pub fn delete(doc: &mut Doc) {
                     _ if gone.len() > 4 => format!("Deleted {}, and {} with it.", gone.last().cloned().unwrap_or_default(), buildos_world::view::so_many(gone.len() - 1, "thing")),
                     _ => format!("Deleted {}.", gone.join(", ")),
                 };
-                match went {
-                    Some(went) => doc.say(Tone::Warned, format!("{said} {}", theme::capital(&went))),
-                    None => doc.say(Tone::Done, said),
-                }
+                deleted_said(doc, said, went, &more, left);
             }
             Err(why) => cant(doc, "delete it", why),
             }
@@ -3861,5 +3888,111 @@ mod w452c5_tests {
         ed::measure(&mut doc.job, &t, "wall thickness", ed::Reading::Length("8 in"), None, "taped").expect("taped");
         lies(&mut doc, 0, [[1.0 / 3.0, 1.0 / 3.0], [E - 1.0 / 3.0, 1.0 / 3.0]]);
         assert_eq!((figure(&mut doc, "floor-", "plan_area"), figure(&mut doc, "floor-", "perimeter")), (986.56, 130.33));
+    }
+}
+
+/// Call 484, contract 484W: a tee taken off with Delete. The figures are those of `demos/teeoffw.md`.
+#[cfg(test)]
+mod taken_off {
+    use super::*;
+
+    const HOW: ed::Entered = ed::Entered { status: Status::Known, source: "made-up plan" };
+
+    /// The 54 LF duct at $10.00/LF, cut by a tee at 12 ft: the job, the duct, the piece the cut made, the tee.
+    fn teed(price: impl Fn(&mut buildos_world::Job, &str)) -> (Doc, String, String, String) {
+        let mut doc = crate::build_doc("/nonexistent/w484-test.json".to_string(), None).expect("a new job");
+        let level = ed::storey(&mut doc.job, "Ground", "0 ft", "9 ft", HOW).expect("a level");
+        let of = ed::segment_type(&mut doc.job, "6 in round", Kind::Duct, "6 in", None, HOW).expect("a type");
+        let run = ed::runs(&mut doc.job, &level, Kind::Duct, &of, &[[0.0, 5.0], [54.0, 5.0]], "8 ft", None, HOW).expect("the run").remove(0);
+        ed::runs(&mut doc.job, &level, Kind::Duct, &of, &[[12.0, 5.0], [12.0, 14.0]], "8 ft", None, HOW).expect("the branch");
+        doc.job.derive();
+        price(&mut doc.job, &run);
+        let made = ed::fitting(&mut doc.job, &level, [12.0, 5.0], None, None, HOW).expect("the tee");
+        let piece = made.cut[0].1.clone();
+        doc.job.derive();
+        doc.carried = buildos_world::view::carried_now(&mut doc.job);
+        (doc, run, piece, made.path)
+    }
+
+    fn by_line(job: &mut buildos_world::Job, run: &str) {
+        job.add_line(run, "Duct", "true_length", Some(buildos_world::Class::Material), false).expect("a line");
+        job.set_on_line(run, "unit_cost", Some("Duct"), Some("10"), Status::Known, "made-up").expect("a price");
+    }
+
+    fn by_allowance(job: &mut buildos_world::Job, run: &str) {
+        job.set(run, "allowance", Some("10"), Status::Known, "made-up").expect("an allowance");
+    }
+
+    fn job_cost(doc: &mut Doc) -> Option<f64> {
+        doc.job.derive();
+        buildos_world::view::estimate(&mut doc.job).job_cost.value
+    }
+
+    /// 12 LF and 42 LF at $10.00 are $540.00 before and after, by its line or by its allowance: nothing is said to have left.
+    #[test]
+    fn a_tee_taken_off_takes_nothing_out_of_the_job_cost() {
+        for price in [by_line as fn(&mut buildos_world::Job, &str), by_allowance] {
+            let (mut doc, run, piece, tee) = teed(price);
+            assert_eq!(job_cost(&mut doc), Some(540.0));
+            doc.selected = Some(tee.clone());
+            delete(&mut doc);
+            assert_eq!(doc.message, format!("Deleted {tee}.\n{} and {piece} are one run again: {run}.", theme::capital(&run)));
+            assert!(doc.tone == Tone::Done);
+            assert!(doc.job.find(&piece).is_none() && doc.job.find(&tee).is_none());
+            assert_eq!(job_cost(&mut doc), Some(540.0));
+        }
+    }
+
+    /// What was picked goes, in whichever order it was picked, and what was not picked stays: with the 12 LF, $120.00 goes; with
+    /// the 42 LF, $420.00.
+    #[test]
+    fn a_tee_picked_with_a_piece_of_its_run_leaves_the_other_piece() {
+        for tee_first in [true, false] {
+            for kept_picked in [true, false] {
+                let (mut doc, run, piece, tee) = teed(by_line);
+                let (picked, other, went, left) = if kept_picked { (run, piece, "$120.00", 420.0) } else { (piece, run, "$420.00", 120.0) };
+                let (a, b) = if tee_first { (&tee, &picked) } else { (&picked, &tee) };
+                doc.together = vec![a.clone()];
+                doc.selected = Some(b.clone());
+                delete(&mut doc);
+                assert!(doc.job.find(&other).is_some(), "{}", doc.message);
+                assert!(doc.job.find(&picked).is_none() && doc.job.find(&tee).is_none());
+                assert!(doc.message.starts_with(&format!("Deleted 2 things: {picked}, {tee}. ")) && doc.message.contains(&format!(": {went} is out of the job cost.\n")), "{}", doc.message);
+                assert_eq!(job_cost(&mut doc), Some(left));
+            }
+        }
+    }
+
+    /// Everything of the run picked, and the tee alone picked with a thing of another run: the first takes all of it, the
+    /// second joins what the tee cut.
+    #[test]
+    fn a_tee_picked_with_both_pieces_or_with_neither() {
+        let (mut doc, run, piece, tee) = teed(by_line);
+        (doc.together, doc.selected) = (vec![tee.clone(), piece.clone()], Some(run.clone()));
+        delete(&mut doc);
+        assert!([&run, &piece, &tee].iter().all(|p| doc.job.find(p).is_none()));
+        assert!(doc.message.starts_with("Deleted 3 things: ") && doc.message.contains(": $540.00 is out of the job cost."), "{}", doc.message);
+
+        let (mut doc, run, piece, tee) = teed(by_line);
+        let branch = doc.job.children().values().flat_map(|c| c.values()).find(|p| p.starts_with("duct-") && **p != run && **p != piece).cloned().expect("the branch");
+        (doc.together, doc.selected) = (vec![tee.clone()], Some(branch.clone()));
+        delete(&mut doc);
+        assert_eq!(doc.message, format!("Deleted 2 things: {branch}, {tee}.\n{} and {piece} are one run again: {run}.", theme::capital(&run)));
+        assert_eq!(job_cost(&mut doc), Some(540.0));
+    }
+
+    /// Pieces of two sizes stay two, and why is said.
+    #[test]
+    fn pieces_that_cannot_be_one_run_stay_two_and_it_is_said() {
+        let (mut doc, run, piece, tee) = teed(by_line);
+        let of = ed::segment_type(&mut doc.job, "8 in round", Kind::Duct, "8 in", None, HOW).expect("a type");
+        let e = doc.job.find(&piece).expect("the piece");
+        doc.job.world.get_mut::<buildos_world::Segment>(e).expect("its line").type_name.value = Some(of);
+        doc.selected = Some(tee.clone());
+        delete(&mut doc);
+        assert_eq!(doc.message, format!("Deleted {tee}.\n{} and {piece} not joined: they are no longer one size, type and system.", theme::capital(&run)));
+        assert!(doc.tone == Tone::Warned);
+        assert!(doc.job.find(&run).is_some() && doc.job.find(&piece).is_some());
+        assert_eq!(job_cost(&mut doc), Some(540.0));
     }
 }
