@@ -20,6 +20,7 @@ demos/carry.sh             # an allowance is carried by the estimator's choice (
 demos/facefigures.sh          # a wall's finish on its face (call 464; demos/facefigures.md): siding, sheathing and wrap on the outside face to the outside corners, board and paint on each inside face; a wall alone, a corner, a tee and a partition
 demos/roofwhole.sh         # a roof priced whole is not asked for again (call 452; demos/roofwhole.md): its planes, eaves, hips and ridge not counted as unpriced; a hip cap put on a hip as well is said, a hip rafter is not
 demos/rooftwice.sh         # a roof at an allowance, and what is counted twice (call 462; demos/rooftwice.md): a roof's allowance by its surface; a plane's allowance under it, a room's over a floor's, and lines on one edge in other words, each said; a line by the roof's area is its planes and not its edges
+demos/roofmeets.sh         # a roof and its walls (contract 487R2; demos/roofmeets.md): `roof --overhang` works the eave line from the walls' corners, by hand; an eave not at its walls' tops is said, with its dollars, on the list to verify
 demos/d4.sh                # the D4 demonstration: priced from allowances, priced from its lines, rolled up, reconciled
 demos/d5.sh                # the D5 demonstration: the estimate sheet, the recap, suppliers side by side, a change of material
 demos/d5w.sh               # the same in the window

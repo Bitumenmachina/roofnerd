@@ -82,7 +82,7 @@ pub(super) fn drawings(job: &mut buildos_world::Job, path: &str) -> String {
     out
 }
 
-/// `buildos roof <file> <name> --points "x,y x,y ..." --pitch <p> --eave-height <len> --status <S> --source <where>`
+/// `buildos roof <file> <name> --points "x,y x,y ..." --pitch <p> --eave-height <len> [--overhang <len>] --status <S> --source <where>`
 /// The drawing verbs: a job started from nothing, and a building put into it a storey, a
 /// type, a wall, an opening, a run and a fixture at a time. Each is one call into
 /// `buildos_world::editing`, which the window calls too.
@@ -726,13 +726,14 @@ fn priced_said(job: &mut buildos_world::Job, made: &[String]) -> String {
 
 pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
     let [_, path, name, rest @ ..] = args else { return Err(usage()) };
-    let (mut points, mut pitch, mut eave, mut status, mut source) = (None, None, None, None, None);
+    let (mut points, mut pitch, mut eave, mut overhang, mut status, mut source) = (None, None, None, None, None, None);
     let mut it = rest.iter();
     while let Some(flag) = it.next() {
         let slot = match flag.as_str() {
             "--points" => &mut points,
             "--pitch" => &mut pitch,
             "--eave-height" => &mut eave,
+            "--overhang" => &mut overhang,
             "--status" => &mut status,
             "--source" => &mut source,
             other => return Err(format!("unexpected {other:?}\n{}", usage())),
@@ -756,15 +757,30 @@ pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
     }
     let rise = units::parse_pitch(&pitch.ok_or("--pitch is required: the pitch every edge starts at, like 6:12")?)?;
     let (len, unit) = units::parse_length(&eave.ok_or("--eave-height is required, like \"10 ft\"")?)?;
+    let (mut job, _) = read(path)?;
+    // With an overhang the points are the walls' corners, as the window's Roof tool takes them, and the eave line goes out from
+    // the walls; with none they are the eave line. The outline is no surer than the walls it is worked from.
+    let (mut outline_status, mut outline_source, mut went_out) = (status, source.clone(), None);
+    if let Some(typed) = &overhang {
+        let out = units::parse_length(typed).and_then(|(len, unit)| len.feet(unit))?;
+        let line = buildos_world::building::eave_line(&mut job, &pts, out)?;
+        let said = line.said(typed.trim(), "typed", "the line given");
+        outline_status = status.max(line.sure);
+        outline_source = format!("{source}; {said}");
+        went_out = Some(said);
+        pts = line.points;
+    }
     let footprint = Footprint {
         edges: pts.iter().map(|_| Val { value: Some(Rise::Pitch(rise)), unit: units::PITCH.into(), status, source: source.clone() }).collect(),
-        points: Val { value: Some(pts), unit: units::FT.into(), status, source: source.clone() },
+        points: Val { value: Some(pts), unit: units::FT.into(), status: outline_status, source: outline_source },
         eave_height: Val { value: Some(len), unit: unit.into(), status, source: source.clone() },
     };
-    let (mut job, _) = read(path)?;
     let (roof_path, report) = solve::new_roof(&mut job, name, footprint)?;
     std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
     say!("{roof_path} {name:?} solved from its footprint");
+    if let Some(said) = went_out {
+        say!("  {said}");
+    }
     say_solve(&report);
     let made: Vec<String> = std::iter::once(roof_path.clone()).chain(report.added.iter().cloned()).collect();
     for said in buildos_world::editing::drawn_said(&mut job, &made) {

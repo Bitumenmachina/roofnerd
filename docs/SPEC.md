@@ -1200,12 +1200,25 @@ largest piece they make). Ported from BIMCraft (PORTMAP.md), with every value fl
 * A room is a point and a name (`editing::room`). Its floor area is the area inside the
   faces of the walls round its point; with no walls round it, it has no figure and says
   why (it is not refused: its walls may be drawn next).
-* A roof drawn in the window is a footprint (its corners in turn, closed on the first)
-  with one pitch on every side and the height of its eaves, solved as 5.5 has it. A
-  plane is made a gable afterwards.
+* A roof is drawn by its walls' corners in turn (closed on the first in the window), with
+  one pitch on every side, the height of its eaves and an overhang (calls 487 and 490). Its
+  footprint is the eave line: a side along a wall, anywhere in the wall's thickness, is that
+  wall's outside face and the overhang; a side with no wall under it goes out from the line
+  given, and is said. The footprint is solved as 5.5 has it, and a plane is made a gable
+  afterwards. The window's overhang opens on 1 ft; the command line's `roof` takes
+  `--overhang`, and without it its points are the eave line itself (`building::eave_line`).
+  The overhang is said in the outline's source and is not a value of its own. The outline
+  from the window is Assumed; from the command line it is no surer than the walls it is
+  worked from.
+* **A roof whose eave is not at its walls' tops says so** (`building::eaves_off`): "eave 1 ft
+  2 in above the walls' top", worked from the footprint's eave height and the top of the
+  highest wall at each place under each sloping edge, and as sure as the less sure of the two. Where it
+  meets some of its walls the others are named. A wall marked to demolish, one under a gable
+  and one whose line is outside the footprint are not compared, nor is a roof plane entered
+  by its own outline. Nothing is moved.
 
 In the window: Floor is one click on the level; Room a click and a name; Roof its
-corners. On the plan of one level the roof over it is drawn in broken lines, as a plan
+walls' corners. On the plan of one level the roof over it is drawn in broken lines, as a plan
 draws what is overhead.
 
 ### 5.16 The verify-in-field list
@@ -1222,6 +1235,9 @@ asks of the building (DECISIONS.md call 54):
   wall or a floor (a hole to cut) and rests on anything not Known is a question too:
   where the hole goes is still to verify. A thing in a door's way that is not Known
   is a question; a thing set against another is not (call 462, E).
+* **A roof whose eave is not at its walls' tops** (5.15), in a row of its own beside the
+  roof's. It is as sure as the two heights and stays while they differ, Known or not. What
+  is priced on the roof, its planes and edges, and on the walls it does not meet rides on it.
 
 **The dollars riding on a thing** are the amounts of the estimate's live lines whose
 quantity is worked from a figure that rests on that thing (each worked-out figure names

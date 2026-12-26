@@ -527,3 +527,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 23568 | Call 493: thirteen pieces as built on one tip; what the lead joined and ruled (2026-12-26) |
 | 23659 | Call 494: the clash piece, the house piece and the port map as built; BIMCraft has fixtures (2026-12-26) |
 | 23748 | Call 495: the window read by eight runners on clean clones; what is decided (2026-12-26) |
+| 23880 | Call 496: six hand-backs joined; a roof off its walls stays on the list; the whole check (2026-12-26) |
