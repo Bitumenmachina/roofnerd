@@ -168,6 +168,10 @@ pub fn total(sum: &view::Sum) -> String {
 }
 
 pub fn pretty(label: &str) -> String {
+    // A file's name is written as the file is named: no capital put on it, and its own marks kept (contract 473M point 5).
+    if label.split_once(" written to ").and_then(|(name, _)| name.rsplit_once('.')).is_some_and(|(_, ending)| (2..=6).contains(&ending.len()) && ending.chars().all(|c| c.is_ascii_alphanumeric())) {
+        return label.to_string();
+    }
     // What a thing's assembly is is kept in the job under its older name.
     // What a thing's lines come to is said as an estimator says it (call 119): the
     // job keeps these under "comes to, ...".
@@ -293,8 +297,50 @@ mod place_words {
 }
 
 /// How many letters the bar along the bottom holds beside where the pointer is.
-const CARD_LINES: usize = 4;
 pub const BAR_HOLDS: usize = 110;
+/// How many letters a message's one line holds: it fits the card and the strip at every step of lettering, in the narrowest window (contract
+/// 473M point 3: the card is 640 units at most, and the window is never under 682).
+pub const SAID_HOLDS: usize = 78;
+
+/// A message as it is shown: its one line, and what goes under More (contract 473M point 3). The line is as many whole sentences of the
+/// message's first line as it holds; a first sentence longer than that (a long name in it) is kept whole and goes on to a second line, and is
+/// never cut.
+pub fn said_split(message: &str) -> (String, Vec<String>) {
+    let mut lines = message.lines().map(str::trim).filter(|l| !l.is_empty()).map(|l| pretty(&theme::spoken(l)));
+    let Some(first) = lines.next() else { return (String::new(), Vec::new()) };
+    let mut head = String::new();
+    let mut rest = Vec::new();
+    for sentence in sentences(&first) {
+        let fits = head.is_empty() || head.chars().count() + 1 + sentence.chars().count() <= SAID_HOLDS;
+        if fits && rest.is_empty() {
+            head = if head.is_empty() { sentence.to_string() } else { format!("{head} {sentence}") };
+        } else {
+            rest.push(sentence.to_string());
+        }
+    }
+    let under = if rest.is_empty() { Vec::new() } else { vec![rest.join(" ")] };
+    (head, under.into_iter().chain(lines).collect())
+}
+
+/// The sentences of a line: each ends at a period, a question or an exclamation mark with a space and a capital or an opening quote after it.
+/// (Not after a single letter, "W. 12 in", nor before a figure, "1/2 in. 3 of them".)
+fn sentences(line: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut from = 0;
+    let marks: Vec<(usize, char)> = line.char_indices().collect();
+    for w in marks.windows(3).enumerate() {
+        let (i, [(at, end), (space, gap), (next, c)]) = w else { continue };
+        let lone = i == 0 || (marks[i - 1].1.is_uppercase() && (i == 1 || marks[i - 2].1 == ' '));
+        if matches!(end, '.' | '?' | '!') && *gap == ' ' && (c.is_uppercase() || matches!(c, '"' | '\u{201c}')) && !lone {
+            out.push(line[from..*space].trim());
+            from = *next;
+            let _ = at;
+        }
+    }
+    out.push(line[from..].trim());
+    out.retain(|s| !s.is_empty());
+    out
+}
 
 /// A message cut to what a one-line bar can hold. The whole of it is in the card over
 /// the model whenever it is more than a plain "done".
@@ -370,7 +416,9 @@ pub fn bar_message(doc: &Doc, most: usize) -> String {
     if doc.hint_only || (message_card_up(doc) && !refused_here) {
         return String::new();
     }
-    pretty(&one_line(&doc.message, most))
+    // The message's one line, whole: a long name in it goes on to a second line of the bar and is never cut (contract 473M point 3).
+    let (head, rest) = said_split(&doc.message);
+    if rest.is_empty() || head.chars().count() + 1 + SAID_REST.chars().count() > most { head } else { format!("{head} {SAID_REST}") }
 }
 
 pub fn tone_ink(tone: Tone) -> (Color, Color) {
@@ -652,6 +700,11 @@ pub fn strip_h(lines: usize) -> f32 {
     (10.0 + 16.0 * lines as f32).max(28.0)
 }
 
+/// The strip's lines: the message's one line, and a second only where a long name in it asks one.
+fn strip_lines(doc: &Doc) -> Vec<String> {
+    said_in_lines(&said_split(&doc.message).0, SAID_HOLDS, 4)
+}
+
 /// How much higher the foot of the panel for a thing ends so that it stands clear of the strip of what was said (call 290, point 3): the strip
 /// grows upward, to four lines, over the chip of where the pointer is and the card of the tool in hand, and at a window narrow enough for the
 /// strip to reach under the panel the panel ends above it. Nothing when no message stands, or when the strip, as wide as its longest line
@@ -661,7 +714,7 @@ pub fn said_clear(doc: &Doc) -> f32 {
     if !message_exists(doc) {
         return 0.0;
     }
-    let lines = said_in_lines(&doc.message, 78, 4);
+    let lines = strip_lines(doc);
     let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f32;
     let reach = crate::clusters::MARGIN + said_inset(doc) + (44.0 + 6.5 * longest).min(560.0);
     let panel_left = bar_width(doc) - crate::clusters::MARGIN - if bar_width(doc) < 1440.0 { 300.0 } else { RIGHT_W };
@@ -1247,12 +1300,20 @@ pub(crate) struct Step {
     pub done: bool,
     pub what: &'static str,
     pub how: String,
+    /// The control the step is done with, by its word on the screen and its name on the map (call 487, point 6).
+    pub control: &'static str,
 }
 
 /// The step that is open whenever a line is not priced, whatever is still to be drawn (call 464, C).
 pub(crate) const PRICE_IT: &str = "Price it";
 
-pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
+/// Whether a level is the foundation's: more than 6 in below the ground, as Show has it.
+fn below_ground(s: &buildos_world::building::StoreyTotals) -> bool {
+    s.elevation.is_some_and(|e| e < -0.5)
+}
+
+/// The nine steps, read from the job. Saving is not one: an edit took it back, and the count went down as work was added (call 490).
+pub(crate) fn steps_of(snap: &Snapshot) -> Vec<Step> {
     let walls = snap.fabric.iter().any(|(_, el)| el.kind == Kind::Wall);
     let floors = snap.fabric.iter().any(|(_, el)| el.kind == Kind::Floor);
     let rooms = snap.fabric.iter().any(|(_, el)| el.kind == Kind::Room);
@@ -1261,6 +1322,10 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
     // is still to come.
     let doors = snap.storeys.iter().any(|s| s.doors > 0);
     let windows = snap.storeys.iter().any(|s| s.windows > 0);
+    // The walls of the house over a foundation: a foundation by itself takes no doors (call 490). A house whose walls all stand on a level
+    // below the ground has its doors or windows in them.
+    let house = doors || windows || snap.fabric.iter().any(|(on, el)| el.kind == Kind::Wall && !snap.storeys.iter().any(|s| s.path == *on && below_ground(s)));
+    let level_over = snap.storeys.iter().any(|s| !below_ground(s));
     let scaled = snap.drawings.iter().any(|l| l.scale_said().is_some());
     let services = snap.counts.iter().any(|(d, n)| *d != Discipline::Architecture && *n > 0);
     // Priced is a figure, not a line with no price on it: the step was ticked the
@@ -1270,17 +1335,26 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
     let figure = |d: &Option<buildos_world::Derived>| d.as_ref().and_then(|d| d.value).is_some_and(|x| x > 0.0);
     let priced = snap.pricing.as_ref().is_some_and(|p| p.elements.iter().any(|e| figure(&e.detail) || figure(&e.allowance)));
     let unsure = snap.verify.questions.len();
+    // The price is a control while a line waits for one (`clusters::price_cluster`): it opens the list of them.
+    let waits = snap.estimate.as_ref().is_some_and(|e| !e.job_cost.left_out.is_empty()) || snap.pricing.as_ref().is_some_and(|p| p.not_priced.iter().any(|x| x.1 > 0));
     vec![
-        Step { done: !snap.storeys.is_empty(), what: "Add a level", how: "Press Levels at the lower right, then Add level. Type its name, the elevation of its floor, and floor-to-floor.".into() },
+        Step { done: !snap.storeys.is_empty(), what: "Add level", how: "Press Levels, then Add level. Type its name, floor elevation, and floor-to-floor.".into(), control: "Add level" },
         Step {
             // Tracing is the usual way in, not the only one: walls drawn without a drawing count.
-            done: scaled || (walls && snap.drawings.is_empty()),
+            // One brought in after the walls takes nothing back; its scale is asked for on the line by itself.
+            done: scaled || walls,
             // Ticked with no drawing added, the step read as a thing done that was
             // not (J22B-47): it says what happened instead.
-            what: if walls && snap.drawings.is_empty() { "Import a drawing (optional: walls are drawn)" } else { "Import a drawing and set its scale" },
+            what: if walls && !scaled { "Import a drawing (optional: walls are drawn)" } else { "Import a drawing and set its scale" },
             how: if snap.drawings.is_empty() { "In the job's menu press Import, then Drawing, and pick the drawing from the list (PDF, PNG or JPEG), or drop the file on this window.".into() } else { "Click Set scale, beside the next step, then click the two ends of one dimension on the drawing, and type the dimension.".into() },
+            control: if snap.drawings.is_empty() { "Drawing" } else { "Set scale" },
         },
-        Step { done: walls, what: "Draw the walls", how: "Click Wall in the bar at the bottom, or press 1. Type its thickness and height, then click each corner.".into() },
+        Step {
+            done: walls && house,
+            what: "Draw the walls",
+            how: if walls && !level_over { "The foundation is in. Press Levels, then Add level for the floor over it, then click Wall.".into() } else { "Click Wall in the bar at the bottom, or press 1. Type its thickness and height, then click each corner.".into() },
+            control: if walls && !level_over { "Add level" } else { "Wall" },
+        },
         Step {
             done: doors && windows,
             what: "Add doors and windows",
@@ -1289,13 +1363,13 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
                 (false, true) => "A window is in; no door yet. Click Door, then click the place on a wall.".into(),
                 _ => "Click Door or Window, then click the place on a wall.".into(),
             },
+            control: if doors { "Window" } else { "Door" },
         },
-        Step { done: floors && rooms, what: "Add the floor and name the rooms", how: if floors { "Click Room, click inside a room, and type its name.".into() } else { "Click Floor, then anywhere on the level. Then Room, for each room.".into() } },
-        Step { done: !snap.planes.is_empty(), what: "Add the roof", how: "Click Roof. Type its pitch and eave height, then click each corner of its outline and the first again.".into() },
-        Step { done: services, what: "Run the ducts, pipes and wiring", how: "Click Duct, Pipe, Conduit or Cable, then click along its run. Equipment and Fixture stand where you click.".into() },
-        Step { done: priced, what: PRICE_IT, how: if lined { "Click the price at the top right: it lists what is not priced. Type a unit cost there and it goes on every line of the item. Or send the yard its list: Export, Supplier report. When it comes back priced: Import, Price list.".into() } else { "In the job's menu, under Import, Sample assemblies gives the job a set to price with. Then click a wall or a roof plane, Assembly, and pick one; or Allowance for a price per SF. The sheet window shows the estimate.".into() } },
-        Step { done: priced && unsure == 0, what: "Clear the VIF list", how: format!("{unsure} VIF. Open the VIF list in the Estimate window: sorted by cost impact. Click one, click a value marked Measure, and type what the tape or laser reads.") },
-        Step { done: !doc.edited && walls, what: "Save", how: format!("Click Save, or press {}.", crate::screen::command_key('s')) },
+        Step { done: floors && rooms, what: "Add the floor and name the rooms", how: if floors { "Click Room, click inside a room, and type its name.".into() } else { "Click Floor, then anywhere on the level. Then Room, for each room.".into() }, control: if floors { "Room" } else { "Floor" } },
+        Step { done: !snap.planes.is_empty(), what: "Add the roof", how: "Click Roof. Type its pitch and eave height, then click each corner of its outline and the first again.".into(), control: "Roof" },
+        Step { done: services, what: "Run the ducts, pipes and wiring", how: "Click Duct, Pipe, Conduit or Cable, then click along its run. Equipment and Fixture stand where you click.".into(), control: "Duct" },
+        Step { done: priced, what: PRICE_IT, how: if lined { "Click the price: it lists what is not priced. Type a unit cost there and it goes on every line of the item. Or send the yard its list: Export, Supplier report. When it comes back priced: Import, Price list.".into() } else { "In the job's menu, under Import, Sample assemblies gives the job a set to price with. Then click a wall or a roof plane, Assembly, and pick one; or Allowance for a price per SF. The sheet window shows the estimate.".into() }, control: if lined && waits { "Job price" } else if snap.not_priced_paths.is_empty() || snap.assemblies.is_empty() { "Sample assemblies" } else { "Assembly" } },
+        Step { done: priced && unsure == 0, what: "Clear the VIF list", how: format!("{unsure} VIF. Open the VIF list in the Estimate window: sorted by cost impact. Click one, click a value marked Measure, and type what the tape or laser reads."), control: "VIF list" },
     ]
 }
 
@@ -1688,7 +1762,7 @@ fn bring_button(b: &mut ChildSpawnerCommands, fonts: &Fonts, what: crate::model:
 pub(crate) fn ask_file(doc: &mut Doc, what: crate::model::Bring) {
     doc.browse = None;
     doc.open(Entry::BringIn(what), "");
-    doc.say(Tone::Done, format!("{}: click the file in the list to bring it in, or drop it on this window.", what.name()));
+    doc.say(Tone::Done, format!("{}: click the file in the list, or drop it on this window.", what.name()));
     set_goal(2, 0.0);
 }
 
@@ -1814,7 +1888,7 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
             c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), flex_shrink: 0.0, ..default() }).with_children(|b| {
                 on_click(&mut button(b, fonts, "New item", "", false), |doc| {
                     doc.open_form(Entry::NewItem, vec![String::new(); 5], 0);
-                    doc.say(Tone::Done, "New item: type what it is called, its kind (equipment, fixture or furnishing), and its width, depth and height.");
+                    doc.say(Tone::Done, "New item: type its name, kind, width, depth and height. A kind is equipment, fixture or furnishing.");
                 });
             });
         }
@@ -2116,8 +2190,9 @@ fn toast(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
         return;
     }
     message_card(stack, fonts, doc);
-    // Up to four lines (call 290, point 5); only the first is given its capital (call 293): a second line goes on the sentence as it is.
-    let said: Vec<String> = said_in_lines(&doc.message, 78, 4).into_iter().enumerate().map(|(i, l)| if i == 0 { pretty(&l) } else { l }).collect();
+    // One line, and the rest under More (contract 473M point 3).
+    let said = strip_lines(doc);
+    let more = !said_split(&doc.message).1.is_empty();
     let mut last = stack.spawn((glass_card(Node { display: if message_card_up(doc) || said_aside(doc) { Display::None } else { Display::Flex }, flex_direction: FlexDirection::Column, justify_content: JustifyContent::Center, min_height: px(28.0), padding: UiRect::axes(px(12.0), px(4.0)), align_items: AlignItems::FlexStart, overflow: Overflow::clip(), flex_shrink: 1.0, min_width: px(0.0), max_width: px(560.0), margin: UiRect::left(px(said_inset(doc))), ..default() }), named("Last message"), theme::Washed, theme::LastMessage));
     // The same look as the card: the round mark of its tone, then the words (call 267, point 6).
     let ink = match doc.tone {
@@ -2134,10 +2209,15 @@ fn toast(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
                     l.spawn((text(fonts, line, 13.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
                 }
             });
+            if more {
+                r.spawn((text(fonts, "More", 13.0, Weight::Medium, theme::accent()), TextLayout::no_wrap(), Pickable::IGNORE));
+            }
         });
     });
-    on_click(&mut last, |doc| {
+    // Pressed, the card comes back with the whole of it.
+    on_click(&mut last, move |doc| {
         doc.card_away = false;
+        doc.card_more = more;
         doc.touch();
     });
 }
@@ -3054,21 +3134,36 @@ pub(crate) fn message_card(mid: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
                     // The mark of its tone is a small round dot (an upright bar read as a text cursor: the judge's L11).
                     card.spawn((Node { width: px(10.0), height: px(10.0), margin: UiRect::top(px(4.0)), align_self: AlignSelf::FlexStart, flex_shrink: 0.0, border_radius: BorderRadius::all(px(5.0)), ..default() }, BackgroundColor(ink), Pickable::IGNORE));
                     card.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(3.0), flex_shrink: 1.0, ..default() }, Pickable::IGNORE)).with_children(|c| {
-                        // Four lines, the first being what happened; More opens the rest (call 178).
-                        let total = doc.message.lines().count();
-                        let shown = if doc.card_more { total } else { total.min(CARD_LINES) };
-                        for (i, line) in doc.message.lines().take(shown).enumerate() {
-                            c.spawn((text(fonts, if i == 0 { pretty(line) } else { line.to_string() }, 12.5, if i == 0 { Weight::Semibold } else { Weight::Regular }, if i == 0 { ink } else { theme::ink() }), Pickable::IGNORE));
+                        // One line, being what happened; More opens the rest (contract 473M point 3).
+                        let (head, rest) = said_split(&doc.message);
+                        c.spawn((text(fonts, head, 12.5, Weight::Semibold, ink), Pickable::IGNORE));
+                        if doc.card_more {
+                            for line in &rest {
+                                c.spawn((text(fonts, line.clone(), 12.5, Weight::Regular, theme::ink()), Pickable::IGNORE));
+                            }
                         }
-                        if total > CARD_LINES {
-                            let word = if doc.card_more { "Less" } else { "More" };
-                            c.spawn(Node::default()).with_children(|row| {
-                                let mut e = button(row, fonts, word, "", false);
-                                e.insert((Named { name: format!("Card {word}"), scrolls: false }, BackgroundColor(theme::accent_glass()), BorderColor::all(theme::accent())));
-                                on_click(&mut e, |doc| {
-                                    doc.card_more = !doc.card_more;
-                                    doc.touch();
-                                });
+                        let earlier = doc.glass.waiting;
+                        if !rest.is_empty() || earlier > 0 {
+                            c.spawn(Node { column_gap: px(4.0), ..default() }).with_children(|row| {
+                                if !rest.is_empty() {
+                                    let word = if doc.card_more { "Less" } else { "More" };
+                                    let mut e = button(row, fonts, word, "", false);
+                                    e.insert((Named { name: format!("Card {word}"), scrolls: false }, BackgroundColor(theme::accent_glass()), BorderColor::all(theme::accent())));
+                                    on_click(&mut e, |doc| {
+                                        doc.card_more = !doc.card_more;
+                                        doc.touch();
+                                    });
+                                }
+                                // The messages this one took the place of before they were put away: how many, and the way to them (point 2).
+                                if earlier > 0 {
+                                    let mut e = button(row, fonts, &earlier_said(earlier), "", false);
+                                    e.insert(Named { name: "Earlier messages".to_string(), scrolls: false });
+                                    on_click(&mut e, |doc| {
+                                        doc.glass.waiting = 0;
+                                        doc.glass.menu = Some(crate::clusters::Menu::Messages);
+                                        doc.touch();
+                                    });
+                                }
                             });
                         }
                         // A scan that came in with its way up in doubt: one button, under the
@@ -3087,6 +3182,7 @@ pub(crate) fn message_card(mid: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
                         e.insert(Named { name: "Put the message away".to_string(), scrolls: false });
                         on_click(&mut e, |doc| {
                             doc.card_away = true;
+                            doc.glass.waiting = 0;
                             doc.touch();
                         });
                     });
@@ -3274,14 +3370,150 @@ fn plain(doc: &Doc) -> bool {
     doc.tone == Tone::Done && doc.message.lines().count() <= 1 && !["left out", "not read", "not been read", "could not", "cannot", "lost", "missing"].iter().any(|w| said.contains(w))
 }
 
+/// What stood when a message was said, for telling when what it names no longer does (contract 473M point 1).
+#[derive(Clone, Debug, PartialEq)]
+pub struct About {
+    picked: Vec<String>,
+    tool: Option<crate::tools::Tool>,
+    entry: Option<Entry>,
+    choosing: bool,
+    marking: bool,
+    /// On plan, on foot, on the bench.
+    looking: (bool, bool, bool),
+    edits: u64,
+    edited: bool,
+    guide_away: bool,
+    /// Where the view stands, or is going: read each frame until it has come to rest.
+    view: Option<crate::nav::Pose>,
+}
+
+impl About {
+    pub fn of(doc: &Doc, view: Option<crate::nav::Pose>) -> About {
+        About {
+            picked: doc.all_selected(),
+            tool: doc.draw.tool,
+            entry: doc.entry.as_ref().map(|e| e.0),
+            choosing: doc.choosing,
+            marking: doc.marking.is_some(),
+            looking: (doc.plan, doc.walk, doc.bench.is_some()),
+            edits: doc.draw.edits as u64,
+            edited: doc.edited,
+            guide_away: doc.glass.guide_away,
+            view,
+        }
+    }
+}
+
+/// Whether a name stands in a text whole: "wall 1" is not in "wall 12".
+fn holds_word(text: &str, name: &str) -> bool {
+    let (text, name) = (text.to_lowercase(), name.to_lowercase());
+    !name.is_empty() && text.match_indices(&name).any(|(at, _)| {
+        !text[..at].chars().next_back().is_some_and(char::is_alphanumeric) && !text[at + name.len()..].chars().next().is_some_and(char::is_alphanumeric)
+    })
+}
+
+/// Two poses a person would call the same view.
+fn same_view(a: &crate::nav::Pose, b: &crate::nav::Pose) -> bool {
+    let far = a.distance.max(1.0);
+    a.target.distance(b.target) < far * 0.02 && (a.yaw - b.yaw).abs() < 0.03 && (a.pitch - b.pitch).abs() < 0.03 && (a.distance / b.distance.max(0.01) - 1.0).abs() < 0.03
+}
+
+/// A message that says what to do next ("Click the wall's face ...", "Press Enter ..."), and not only what was done.
+fn says_what_to_do(doc: &Doc) -> bool {
+    doc.tone == Tone::Ask || doc.message.split(|c: char| !c.is_alphanumeric()).any(|w| matches!(w.to_lowercase().as_str(), "click" | "press" | "type" | "pick" | "next"))
+}
+
+/// Whether the message names the view ("The whole job, in view.", "North is up.", "On plan: ...").
+fn of_the_view(message: &str) -> bool {
+    let first = message.lines().next().unwrap_or("");
+    first.ends_with("in view.") || first == "North is up."
+}
+
+/// Whether what the message names is no longer so: the thing it names is unpicked, the tool or the field it speaks of is put away, the step it
+/// asks for is done, the view it names has moved (contract 473M point 1). What was done stays said, until something else is.
+pub fn no_longer_so(doc: &Doc, was: &About, now: &About) -> bool {
+    let said = &doc.message;
+    if of_the_view(said) {
+        return was.looking != now.looking || matches!((&was.view, &now.view), (Some(a), Some(b)) if !same_view(a, b));
+    }
+    if (said.starts_with("On plan") || said.starts_with("In 3D") || said.starts_with("On foot")) && was.looking != now.looking {
+        return true;
+    }
+    // A thing by its name, or by its place in the job (which the screen says as its name).
+    let names = |path: &String| holds_word(said, path) || holds_word(&theme::spoken(said), &theme::spoken(path));
+    if was.picked.iter().any(|p| !now.picked.contains(p) && names(p)) {
+        return true;
+    }
+    let asks = doc.tone == Tone::Ask || doc.tone == Tone::Refused;
+    if (asks || says_what_to_do(doc)) && ((was.tool.is_some() && was.tool != now.tool) || (was.entry.is_some() && was.entry != now.entry) || (was.choosing && !now.choosing) || (was.marking && !now.marking)) {
+        return true;
+    }
+    // A step done, or the line that says it put away; a job saved since it was said not to be.
+    (says_what_to_do(doc) && (was.edits != now.edits || (!was.guide_away && now.guide_away))) || (asks && was.edited && !now.edited)
+}
+
+/// Where a slab's edge is measured to: the word on its button, and the word the model has for it.
+pub const EDGES: [(&str, &str); 2] = [("Outside face", "outside face"), ("Centerline", "center lines")];
+
+/// The slab's edge picked on its panel, as `set <floor> edge` does it: Assumed, as every value entered on screen is.
+fn floor_edge(doc: &mut Doc, word: &str) {
+    let Some(sel) = doc.selected.clone() else { return };
+    match buildos_world::editing::floor_edge(&mut doc.job, &sel, word, buildos_world::editing::Entered { status: Status::Assumed, source: crate::model::PRICED }) {
+        Ok(said) => {
+            doc.job.derive();
+            doc.edit("moved the slab's edge");
+            doc.say(Tone::Done, format!("Slab edge to the {}.\n{}", edge_said(word), said.join("\n")));
+        }
+        Err(why) => crate::tools::cant(doc, "move the slab's edge", why),
+    }
+    doc.redraw();
+}
+
+/// How many messages gave way to the one that is up, as the card says it.
+fn earlier_said(n: usize) -> String {
+    format!("{n} earlier")
+}
+
+/// The message that is up gives way to a newer one (contract 473M point 2: one card at a time). One that would have stayed until it was put
+/// away is counted, unless what it named was no longer so or the person has acted since, which puts it away.
+pub fn giving_way(doc: &mut Doc, newer: &str) {
+    let up = message_card_up(doc);
+    let now = About::of(doc, None);
+    let acted = doc.glass.about.as_ref().is_some_and(|was| was.edits != now.edits || was.picked != now.picked || was.tool.is_some() != now.tool.is_some() || no_longer_so(doc, was, &now));
+    let first = doc.message.lines().next().unwrap_or("").trim();
+    let same = !first.is_empty() && newer.contains(first);
+    if !up || acted {
+        doc.glass.waiting = 0;
+    } else if !plain(doc) && !same {
+        doc.glass.waiting += 1;
+    }
+    doc.glass.about = None;
+}
+
 /// A message is up for a few seconds and then goes by itself, kept in the status line (call 240, point 7). One with a button on it (a scan
-/// lying on its side) or opened to its last lines stays until it is answered or put away.
-pub fn message_goes(mut doc: ResMut<Doc>, mut orbit: ResMut<crate::scene::Orbit>, buttons: Res<ButtonInput<MouseButton>>, mut seen: Local<(String, Option<std::time::Instant>, (u64, Option<String>, bool))>) {
-    // A message that names the view is gone when the view moves off (call 487, point 3): it is no longer so, and is not kept in the status line.
-    if orbit.left_the_named() {
-        orbit.named = None;
-        if doc.message.ends_with(" in view.") {
-            doc.bypass_change_detection().message.clear();
+/// lying on its side) or opened to its last lines stays until it is answered or put away. Card or strip, one whose words have stopped being so
+/// is taken down whole: it is in the Activity log.
+pub fn message_goes(mut doc: ResMut<Doc>, buttons: Res<ButtonInput<MouseButton>>, orbit: Option<Res<crate::scene::Orbit>>, mut seen: Local<(String, Option<std::time::Instant>, (u64, Option<String>, bool))>) {
+    let held = buttons.any_pressed([MouseButton::Left, MouseButton::Right, MouseButton::Middle]);
+    if message_exists(&doc) {
+        let now = About::of(&doc, orbit.as_ref().map(|o| o.pose()));
+        // The view goes on to where the message says it went: until the flight ends it is read again.
+        let flying = orbit.as_ref().is_some_and(|o| o.flight.is_some());
+        match doc.glass.about.clone() {
+            // (Read from the frame it comes to rest: a slow machine carries a whole flight in one frame.)
+            None if flying && of_the_view(&doc.message) => {}
+            None => doc.bypass_change_detection().glass.about = Some(now),
+            Some(was) if flying && of_the_view(&doc.message) => doc.bypass_change_detection().glass.about = Some(About { view: now.view, ..was }),
+            // Not while a button is held: the panels are made again, and a press that spans that is lost (call 255, point 1).
+            Some(was) if !held && no_longer_so(&doc, &was, &now) => {
+                doc.message.clear();
+                doc.card_away = true;
+                doc.card_more = false;
+                doc.glass.waiting = 0;
+                doc.glass.about = None;
+                doc.touch();
+            }
+            _ => {}
         }
     }
     if doc.card_away || doc.message.trim().is_empty() || doc.hint_only {
@@ -3299,13 +3531,15 @@ pub fn message_goes(mut doc: ResMut<Doc>, mut orbit: ResMut<crate::scene::Orbit>
     if doc.card_more || doc.scan_side.is_some() {
         return;
     }
-    let by_itself = plain(&doc) && seen.1.is_some_and(|at| at.elapsed().as_secs_f32() > 8.0) && !buttons.any_pressed([MouseButton::Left, MouseButton::Right, MouseButton::Middle]);
+    let by_itself = plain(&doc) && seen.1.is_some_and(|at| at.elapsed().as_secs_f32() > 8.0) && !held;
     // The person's next act on the model puts a message that stayed away: an edit, another thing picked, a tool taken or put down.
     let next_act = seen.2 != acts;
     if by_itself || next_act {
         // What goes by itself changes only itself (call 255, point 1): the flag is set and `message_display` hides the card and shows the status
         // line's control; no panel is taken down, so a press that spans the moment is not lost.
-        doc.bypass_change_detection().card_away = true;
+        let doc = doc.bypass_change_detection();
+        doc.card_away = true;
+        doc.glass.waiting = 0;
         seen.1 = None;
     }
 }
@@ -3984,7 +4218,7 @@ fn behind_the_wall(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap:
             on_click(&mut button(r, fonts, "In the wall", "", matches!(doc.entry, Some((Entry::InTheWall, _)))), move |doc| {
                 doc.open(Entry::InTheWall, now.clone());
                 doc.fresh = true;
-                doc.say(Tone::Done, "In the wall: type what runs inside it, in words, like a 2 in drain and two cables, or nothing. Enter sets it.");
+                doc.say(Tone::Done, "In the wall: type what runs inside it, like a 2 in drain, or nothing. Enter sets it.");
             });
         });
         if matches!(doc.entry, Some((Entry::InTheWall, _))) {
@@ -4162,7 +4396,7 @@ fn listed(p: &mut ChildSpawnerCommands, fonts: &Fonts, colour: Option<Color>, na
 pub(crate) fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     title_block(p, fonts, "Job", &snap.title, String::new());
     if snap.storeys.is_empty() && snap.totals.is_none() {
-        p.spawn(Node { margin: UiRect::top(px(10.0)), ..default() }).with_child(text(fonts, "Nothing is drawn yet. Getting started, at the top left, says where to start.", 12.0, Weight::Regular, theme::ink_soft()));
+        p.spawn(Node { margin: UiRect::top(px(10.0)), ..default() }).with_child(text(fonts, if doc.glass.guide_away { "Nothing is drawn yet. Getting started, in the job's menu, says where to start." } else { "Nothing is drawn yet. Next, at the top left, says where to start." }, 12.0, Weight::Regular, theme::ink_soft()));
     }
     // What the job comes to, first: the price, what it is made of, and the job cost
     // division by division (call 118). Every figure is the estimate's own.
@@ -4639,6 +4873,14 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                             entry_box(p, fonts, doc, snap);
                         }
                     }
+                }
+                // Which face of its walls a slab is measured to is picked, the one it has lit (contract 473M point 7).
+                if el.kind == Kind::Floor && row.label == "edge" {
+                    p.spawn(Node { column_gap: px(4.0), padding: UiRect::axes(px(6.0), px(2.0)), flex_shrink: 0.0, ..default() }).with_children(|r| {
+                        for (label, word) in EDGES {
+                            on_click(&mut button(r, fonts, label, "", row.text == word), move |doc| floor_edge(doc, word));
+                        }
+                    });
                 }
             }
         }
@@ -5638,3 +5880,7 @@ mod roof_meets_tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "panels_473m.rs"]
+mod w473m_tests;

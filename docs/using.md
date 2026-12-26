@@ -23,7 +23,7 @@ round corners and a shadow:
   Save, Save as, Activity log, Shortcuts, Getting started, Smaller and Larger text), Undo and Redo
   once something has been done, and Save, which reads Saved when there is nothing to
   save; under it, while the first job is not done, one line: the next
-  step ("Next: Add doors and windows · 3 of 10"), which opens the ten steps.
+  step ("Next: Add doors and windows · 3 of 9"), which opens the nine steps.
 * **At the top right**: the job's price in the color of how sure it is, what is to
   verify and the dollars riding on it.
 * **At the foot, right**: the view's cluster: the level (Levels: each level with its

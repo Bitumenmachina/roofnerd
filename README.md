@@ -58,7 +58,7 @@ earlier roofing program only.)
 
 The window opens on an empty job with the next step in one line at the top left, under
 the job's name: add a level, add a drawing and set its scale, draw the walls, and so on
-to a price. Click it to see all ten steps. To try it on a real plan,
+to a price. Click it to see all nine steps. To try it on a real plan,
 `tools/fetch-plans.sh` fetches a public-domain USDA farmhouse plan into `plans/` (it
 needs the network once); in the window, Drawing (in the job's menu, under Import)
 lists it to pick.

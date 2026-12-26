@@ -20,8 +20,8 @@ What a person sees, 1600x960, the text at its first size, the house opened:
 
 - **a1** The caption under the price, in the model window, reads
   "93 VIF, $27,003.44 cost impact".
-- **a2** The line under the job's name reads "Next: Clear the VIF list · 9 of
-  10".
+- **a2** The line under the job's name reads "Next: Clear the VIF list · 8 of
+  9".
 - **a3** The estimate window has a tab named "VIF list", with 93 beside it. He
   clicks it (the price's caption opens it too).
 - **a4** The table's title reads "VIF list", and its count line begins "93  ·

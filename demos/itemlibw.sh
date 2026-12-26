@@ -70,10 +70,10 @@ echo "  10 pictures saved to $OUT (model and sheet, after each of 5 steps)"
 echo
 echo "== What the program said as it went =="
 LOG="$(cat "$T/map.txt.said")"
-says "the starter" "Imported 57 sample items, trade by trade, at typical sizes: each size is Assumed until the product is chosen." "$LOG"
+says "the starter" "Imported 57 sample items, each size Assumed until the product is chosen." "$LOG"
 says "one set down" "Set one down on Ground." "$LOG"
 says "what it is drawn as" "Vanity, 36 in is drawn as a box, wherever one stands." "$LOG"
-says "the library written out" "Wrote “bench items”, beside the job: the job's tool chest, 57 items under their headings." "$LOG"
+says "the library written out" "bench items.csv written to job. | The job's tool chest, 57 items under their headings." "$LOG"
 
 echo
 echo "== What the session left: the saved job, and the library beside it =="

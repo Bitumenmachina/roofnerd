@@ -290,16 +290,16 @@ pub fn read(mut commands: Commands, mut doc: ResMut<Doc>, mut plans: ResMut<Plan
                 let image = sheet_image(rgba, width, height);
                 // "The drawing" first: a drawing is named for its file, and a sentence that
                 // began with the name gave it a capital it does not have ("Usda-7213").
-                let mut said = format!("The drawing {path}: its page is read ({})", if page.lines.is_empty() { "it is a scan: there are no drawn lines on it to snap to".to_string() } else { format!("{} drawn lines to snap to", page.lines.len()) });
+                let mut said = format!("The drawing {path}: its page is read. {}.", if page.lines.is_empty() { "It is a scan: there are no drawn lines on it to snap to".to_string() } else { format!("It has {} drawn lines to snap to", page.lines.len()) });
                 if !page.lost.is_empty() {
-                    said.push_str(&format!("; {} not read from it: select the drawing to see what", if page.lost.len() == 1 { "1 thing".to_string() } else { format!("{} things", page.lost.len()) }));
+                    said.push_str(&format!(" Not read from it: {}. Select the drawing to see what.", if page.lost.len() == 1 { "1 thing".to_string() } else { format!("{} things", page.lost.len()) }));
                 }
                 if changed {
-                    said.push_str("; ITS FILE HAS CHANGED since the drawing was made from it");
+                    said = format!("The file of {path} has changed since the drawing was made from it. {said}");
                 }
                 // What to do next is not covered by this: the line that says to set the scale is said again (contract 452E).
                 if laid(&mut doc.job).iter().any(|l| l.path == path && l.drawing.feet_per_unit().is_none()) {
-                    said.push_str(&format!(". {NO_SCALE_YET}"));
+                    said.push_str(&format!(" {NO_SCALE_YET}"));
                 }
                 // A scan's sheet read says nothing of its own: what the scan came to was
                 // said when it was brought in, and is not to be covered by this (call 161).

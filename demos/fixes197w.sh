@@ -362,7 +362,7 @@ print("    the saved job has no mark on anything")
 PY
 # 7 (point 15).
 says "$T/said-c-10.txt" "Made an item from vanity.pdf: Harbor Vanity 36"
-says "$T/said-c-10.txt" "Its trade is not said yet: pick it under Trade, on the right, with the item selected."
+says "$T/said-c-10.txt" "Its trade is not said yet: click it in the tool chest, then Trade."
 fi
 
 # ---------------------------------------------------------------------------------------------------------------------

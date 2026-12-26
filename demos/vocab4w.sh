@@ -285,7 +285,7 @@ rest, lst, steps, cap = load("rest"), load("list"), load("steps"), load("caption
 # a1, a2: the model window's caption and the next-step line, on the house opened.
 mw = words(rest, "model")
 line("a1", "the caption under the price reads \"93 VIF, $27,003.44 cost impact\"", "93 VIF, $27,003.44 cost impact" in mw, [w for w in mw if "VIF" in w or "verify" in w.lower()])
-line("a2", "the line under the job's name reads \"Next: Clear the VIF list · 9 of 10\"", "Next: Clear the VIF list · 9 of 10" in mw, [w for w in mw if w.startswith("Next:")])
+line("a2", "the line under the job's name reads \"Next: Clear the VIF list · 8 of 9\"", "Next: Clear the VIF list · 8 of 9" in mw, [w for w in mw if w.startswith("Next:")])
 # a3: the tab named VIF list with 93 beside it, and the price's caption opens the list too.
 def tab_of(m):
     ws = [(y, x, w) for win, w, x, y in (m["text"] if m else []) if win == "sheet"]
@@ -302,7 +302,7 @@ count = [w for w in sw if re.match(r"93 · \$27,003\.44 cost impact", w)]
 line("a4", "the table's title reads \"VIF list\", its count begins \"93 · $27,003.44 cost impact\", its second column is headed \"Cost impact\"", sw.count("VIF list") >= 2 and bool(count) and "cost impact" in [w.lower() for w in sw], f"title x{sw.count('VIF list')}; count {count[:1]}; column {'cost impact' in [w.lower() for w in sw]} (the screen letters a heading in capitals)")
 # a5: Getting started's ninth step.
 st = words(steps, "model")
-line("a5", "Getting started's ninth step reads \"Clear the VIF list\"", "Clear the VIF list" in st and "Next: Clear the VIF list · 9 of 10" in st, [w for w in st if "VIF" in w][:3])
+line("a5", "Getting started's ninth step reads \"Clear the VIF list\"", "Clear the VIF list" in st and "Next: Clear the VIF list · 8 of 9" in st, [w for w in st if "VIF" in w][:3])
 # a6: none of the old words, in any letter case, on either window's map with the list open and with Getting started open.
 def spoken(m):
     # The words the model writes into a row of the list ("Where it stands is still to verify.") are piece V5's, not this piece's (demos/vocab4w.md).

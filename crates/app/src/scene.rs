@@ -124,8 +124,6 @@ pub struct Orbit {
     /// What the view was carried over by for the plan (the house brought to the free middle, the card of fields made room for): taken back when
     /// the plan is left, so that going to the plan and back does not move the 3D view (call 255: what is asked changes only what is asked).
     pub plan_delta: Vec3,
-    /// Where the view a message names stands ("The whole job, in view."): the message goes when the view goes anywhere else (call 487, point 3).
-    pub named: Option<crate::nav::Pose>,
 }
 
 pub const HOME_YAW: f32 = -0.66;
@@ -133,7 +131,7 @@ pub const HOME_PITCH: f32 = 0.27;
 
 impl Orbit {
     pub fn new() -> Orbit {
-        Orbit { target: Vec3::ZERO, yaw: HOME_YAW, pitch: HOME_PITCH, distance: 120.0, now: (Vec3::ZERO, HOME_YAW, HOME_PITCH, 120.0), home: (Vec3::ZERO, 120.0), wish: HOME_PITCH, flight: None, arrow_click: -10.0, view_h: 960.0, k: 1.0, fit_centre: Vec3::ZERO, plan_delta: Vec3::ZERO, named: None }
+        Orbit { target: Vec3::ZERO, yaw: HOME_YAW, pitch: HOME_PITCH, distance: 120.0, now: (Vec3::ZERO, HOME_YAW, HOME_PITCH, 120.0), home: (Vec3::ZERO, 120.0), wish: HOME_PITCH, flight: None, arrow_click: -10.0, view_h: 960.0, k: 1.0, fit_centre: Vec3::ZERO, plan_delta: Vec3::ZERO }
     }
     /// Where the view is going, as a pose.
     pub fn pose(&self) -> crate::nav::Pose {
@@ -155,11 +153,6 @@ impl Orbit {
     /// rest on that); it is the pose that is carried over by what the glass takes.
     pub fn fly_to_thing(&mut self, to: crate::nav::Pose, plan: bool, off: Vec2) {
         self.fly(shift_pose(to, off, self.view_h, plan));
-    }
-    /// Whether the view a message named is no longer where the view is, or is on its way to: a hand, a key or another flight has moved it.
-    pub fn left_the_named(&self) -> bool {
-        let bound = self.flight.map_or(self.pose(), |f| f.to);
-        self.named.is_some_and(|n| n.target.distance(bound.target) > n.distance * 1e-3 || (n.distance - bound.distance).abs() > n.distance * 1e-3 || crate::nav::turn_between(n.yaw, bound.yaw).abs() > 1e-3 || (n.pitch - bound.pitch).abs() > 1e-3)
     }
     pub fn go_home(&mut self) {
         self.target = self.home.0;
@@ -2678,7 +2671,6 @@ pub fn frame(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
             doc.say(Tone::Done, "The whole job, in view.");
         }
     }
-    orbit.named = orbit.flight.map(|f| f.to);
 }
 
 /// The ray under a place in the window, from where the view is going (not where it has

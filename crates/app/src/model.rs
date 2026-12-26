@@ -138,7 +138,7 @@ impl Bring {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Entry {
     Pitch,
     Move,
@@ -578,6 +578,8 @@ impl Doc {
     }
 
     pub fn say(&mut self, tone: Tone, message: impl Into<String>) {
+        let message = message.into();
+        crate::panels::giving_way(self, &message);
         self.card_away = false;
         self.card_more = false;
         self.hint_only = false;
@@ -585,11 +587,11 @@ impl Doc {
         match self.lost.take() {
             Some(lost) => {
                 self.tone = if tone == Tone::Refused { Tone::Refused } else { Tone::Warned };
-                self.message = format!("{lost} {}", message.into());
+                self.message = format!("{lost} {message}");
             }
             None => {
                 self.tone = tone;
-                self.message = message.into();
+                self.message = message;
             }
         }
         // What the change before this message took out of the price is said with it.

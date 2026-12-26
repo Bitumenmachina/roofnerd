@@ -112,6 +112,63 @@ session_steps() {   # $1 the letter, capital; $2 how many presses of Larger
   fi
   close_window
 }
+# Contract 473M: a new job, points 1 to 6 and the nine steps (T1 to T8 of demos/saidw.md), each through its control.
+card_up() { [ -n "$(where model 'Put the message away')" ]; }
+step_to() {   # $1 the map's name, $2 the step as the list says it: its row pressed, and the map kept with what that brought into view
+  press "Step: $2"; sleep 3; park; keep_map "$1"; esc; sleep 1; if card_up; then card_away; fi
+}
+ten_steps() {   # $1 the letter of the maps; the rows are read off the list itself
+  press "Getting started"; sleep 3; keep_map "$1-list"
+  local i=0 what; grep $'^model\tStep: ' "$OUT/m-$1-list.txt" | sort -t $'\t' -k4,4n | cut -f2 | sed 's/^Step: //' > "$OUT/$1-steps.txt"; esc
+  while IFS= read -r what <&7; do i=$((i + 1)); step_to "$1-$i" "$what"; done 7< "$OUT/$1-steps.txt"
+}
+new_steps() {
+  export BUILDOS_SETTINGS="$T/settings-n.txt"; rm -f "$BUILDOS_SETTINGS"
+  open_window "$JOB"
+  sleep 6; park; keep_map N-new; shot                  # 01 a new job: Next names its control
+  ten_steps E
+  press "Next step: Add level"; sleep 3; keep_map N-next; shot   # 02 the control beside Next brings Add level into view
+  on "Add level"; sleep 2; typed "Ground, 0 ft, 9 ft"; park
+  # T1: what a tool said goes with the tool.
+  press "Cabinets"; sleep 3; park; typed "B18"; sleep 2; keep_map N-tool; shot   # 03
+  press "Door"; sleep 3; park; keep_map N-tool-gone; shot      # 04 another tool taken: what was said of the first is gone
+  esc; sleep 2
+  # T5: a file written out.
+  press "Catalog (CSV)"; sleep 6; park; keep_map N-file; shot    # 05
+  # T6: a plan, and its scale.
+  press "Drawing"; sleep 3; on "File made-up-plan.pdf"; sleep 2; xdotool key Return; drawn_for 3 3; sleep 8; park
+  on "Set scale"; park; at 13.02 8.78; at 66.18 8.78; typed "30 ft"; sleep 4; park; keep_map N-scale; shot    # 06
+  # The first job: a house brought in, its walls, floor, room and runs.
+  press "IFC model"; sleep 3; on "File made-up-house.ifc"; sleep 2; xdotool key Return; drawn_for 3 3; sleep 10; park; keep_map N-house; shot  # 07
+  # T2 and T3: two refusals one after the other, nothing done between: one card, and how many came before it.
+  if card_up; then card_away; fi
+  xdotool windowraise "$(win)"; focus; strike q 3; keep_map N-first; strike c 3; park; keep_map N-second; shot   # 08
+  press "Card More"; sleep 3; park; keep_map N-more; shot        # 09
+  press "Earlier messages"; sleep 3; park; keep_map N-log; shot  # 10
+  esc; park
+  # T1: what names the view goes when the view moves.
+  xdotool windowraise "$(win)"; focus; strike f 3; view_rest; park; keep_map N-view; shot     # 11
+  xdotool mousemove 700 420; drawn_for 2 1; local k; for k in 1 2 3; do xdotool click 4; drawn_for 2 1; done; view_rest; park; sleep 2; keep_map N-view-gone; shot  # 12
+  ten_steps D
+  close_window
+}
+# T7: the slab clicked on the plan, its edge moved to the center lines of its walls on its panel and back, saved after each.
+edge_steps() {
+  export BUILDOS_SETTINGS="$T/settings-k.txt"; rm -f "$BUILDOS_SETTINGS"
+  open_window "$JOB"
+  sleep 6; press "Plan"; view_rest; park; at 16 8; sleep 4; park; keep_map K-picked; shot                         # 01 the slab's panel
+  press "Centerline"; sleep 4; park; keep_map K-center; strike F2 3; sleep 4; cp "$JOB" "$OUT/K-center.json"; shot   # 02
+  press "Outside face"; sleep 4; park; keep_map K-outside; strike F2 3; sleep 4; cp "$JOB" "$OUT/K-outside.json"; shot  # 03
+  close_window
+}
+# T9: a job with only its foundation, saved; the sample assemblies brought in.
+foundation_steps() {
+  export BUILDOS_SETTINGS="$T/settings-g.txt"; rm -f "$BUILDOS_SETTINGS"
+  open_window "$JOB"
+  sleep 6; park; keep_map G-saved; shot                                # 01 what comes next over a foundation
+  press "Sample assemblies"; sleep 6; park; keep_map G-added; shot     # 02 the count after
+  close_window
+}
 roof_steps() {
   export BUILDOS_SETTINGS="$T/settings-r.txt"; rm -f "$BUILDOS_SETTINGS"
   open_window "$JOB"
@@ -131,7 +188,7 @@ export APP="$APP" T="$T" OUT="$OUT/$1" ICD="$ICD" JOB="$4"
 mkdir -p "\$OUT"; rm -f "\$OUT"/*.png "\$OUT"/m-*.txt "\$OUT"/said.txt
 . "$PWD/demos/window.sh"
 . "$T/kit.sh"
-if [ "$1" = r ]; then roof_steps; else session_steps ${1^^} $3; fi
+if [ "$1" = r ]; then roof_steps; elif [ "$1" = n ]; then new_steps; elif [ "$1" = k ]; then edge_steps; elif [ "$1" = g ]; then foundation_steps; else session_steps ${1^^} $3; fi
 touch "$T/end-$1"
 WRAP
   chmod +x "$T/session-$1.sh"; rm -f "$T/end-$1"
@@ -147,7 +204,21 @@ echo "---- session f (1024 by 768, the fourth step)"; session_at f 1024x768 3 "$
 echo "---- session t (1024 by 768, the third step)"; session_at t 1024x768 2 "$T/t/house.json" | tee "$T/t.log"
 echo "---- session s (720 by 520, the first step)"; session_at s 720x520 0 "$T/s/house.json" | tee "$T/s.log"
 echo "---- session r (2560 by 1440: the roof sample, two runs crossing above its ridge)"; session_at r 2560x1440 0 "$R" | tee "$T/r.log"
-cat "$T/w.log" "$T/f.log" "$T/t.log" "$T/s.log" "$T/r.log" > "$OUT/sessions.log"
+mkdir -p "$T/n/Downloads"; cp demos/plans/made-up-plan.pdf demos/ifc/made-up-house.ifc "$T/n/Downloads/"
+echo "---- session n (2500 by 980: a new job, contract 473M)"; session_at n 2500x980 0 "$T/n/Downloads/house.json" | tee "$T/n.log"
+# T7's job: four 6 in walls on center lines 32 by 24 ft and the slab they make, on its own level.
+E="$T/k/slab.json"; mkdir -p "$T/k"; "$P" new "$E" "A slab (not a real job)" >/dev/null
+EL="$(made "$("$P" level "$E" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
+EW="$(made "$("$P" type "$E" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"; EF="$(made "$("$P" type "$E" floor "slab 4 in" --thickness "4 in" "${K[@]}")")"
+"$P" wall "$E" "$EL" "$EW" --points "0,0 32,0 32,24 0,24" --closed --height "9 ft" "${K[@]}" >/dev/null
+"$P" floor "$E" "$EL" "$EF" --walls "${K[@]}" >/dev/null
+echo "---- session k (2500 by 980: a slab and its edge, contract 473M)"; session_at k 2500x980 0 "$E" | tee "$T/k.log"
+# T9's job: four 8 in foundation walls 4 ft high on a level 4 ft down, and nothing over them.
+G="$T/g/foundation.json"; mkdir -p "$T/g"; "$P" new "$G" "A foundation (not a real job)" >/dev/null
+GL="$(made "$("$P" level "$G" foundation --elevation "-4 ft" --height "4 ft" "${K[@]}")")"; GW="$(made "$("$P" type "$G" wall "foundation wall, 8 in" --thickness "8 in" "${K[@]}")")"
+"$P" wall "$G" "$GL" "$GW" --points "0,0 40,0 40,28 0,28" --closed --height "4 ft" "${K[@]}" >/dev/null
+echo "---- session g (2500 by 980: a foundation by itself, call 490)"; session_at g 2500x980 0 "$G" | tee "$T/g.log"
+cat "$T/w.log" "$T/f.log" "$T/t.log" "$T/s.log" "$T/r.log" "$T/n.log" "$T/k.log" "$T/g.log" > "$OUT/sessions.log"
 
 # What is asserted, line by line of demos/saidw.md (the lines above are the evidence).
 python3 -I - "$OUT" <<'PY'
@@ -189,13 +260,15 @@ def dock_of(m):
             f = smallest([f for f in m["floats"] if holds(f, r)])
             if f: return f
     return None
-# The strip: its box, and its lines, top down (the lettering at 13 inside the box of "Last message").
+# The strip: its box, and its lines, top down (the lettering at 13 inside the box of "Last message"). "More", which says there is more of it than
+# its line, is not a line of the message (contract 473M).
 def strip(m):
     if m is None: return None, []
     b = m["rect"].get("Last message")
     if b is None: return None, []
     rows = sorted([t for t in m["types"] if t[0] == 13.0 and inside(b, t[2], 1.0)], key=lambda t: t[2][1])
-    return b, [t[3] for t in rows]
+    return b, [t[3] for t in rows if t[3] != "More"]
+def more_of(m): return any(t[3] == "More" and inside(m["rect"]["Last message"], t[2], 1.0) for t in m["types"]) if m and "Last message" in m["rect"] else False
 # The rule of the strip, in Python: lines of 78 letters at most, broken between words; four at most, a fifth and more is "More in Activity
 # log." in place of the fourth.
 def broken(said, per=78, most=4):
@@ -206,16 +279,23 @@ def broken(said, per=78, most=4):
         now = w if not now else now + " " + w
     if now: lines.append(now)
     return lines if len(lines) <= most else lines[:most - 1] + ["More in Activity log."]
+# The one line of a message (contract 473M point 3, `said_split`): as many whole sentences of its first line as 78 letters hold; a first sentence
+# longer than that is whole, and goes on to a second line.
+def one_line(said, per=78):
+    first = said.split(" | ")[0]
+    parts, start = [], 0
+    for k in re.finditer(r"(?<!\b[A-Z])[.!?] (?=[A-Z\"\u201c])", first):
+        parts.append(first[start:k.start() + 1]); start = k.end()
+    parts.append(first[start:])
+    head = parts[0]
+    for p in parts[1:]:
+        if len(head) + 1 + len(p) > per: break
+        head += " " + p
+    return head
 lines = []
 def line(name, what, ok, seen): lines.append((name, ok)); print(f"LINE {name} {'PASS' if ok else 'FAIL'}: {what}: {seen}")
-A = ["No run is started yet, so the boxes typed were not set. Click the wall's face",
-     "where the run starts, on the room's side, then type the boxes, like B18 SB36",
-     "B24."]
-B = ["Added the item \"Base cabinet\": its sizes are Assumed, as typed, until they are",
-     "checked against its spec sheet. Its trade is not said yet: pick it under",
-     "Trade, on the right. It is under Items, on the left: click it there, then",
-     "click where one stands."]
-REST = "More in Activity log."
+A = ["No run is started yet, so the boxes typed were not set."]
+B = ["Added the item \"Base cabinet\"."]
 LONG = "Base cabinet with two drawers over one door, soft maple, for the west island end"
 seen_lines = []
 heights = []
@@ -224,19 +304,19 @@ for S, s, size, step_row in (("W", "w", "1600 960", "0 1.00 0"), ("F", "f", "102
     m1, mA, mB = (load(os.path.join(out, s, f"m-{S}-{n}.txt")) for n in ("one", "A", "B"))
     (b1, l1), (bA, lA), (bB, lB) = strip(m1), strip(mA), strip(mB)
     seen_lines += lA + lB
-    line(f"{s}-S1", "message A: the strip's lines are the three of the hand figures, letter for letter", lA == A, " | ".join(lA) or "no strip")
-    line(f"{s}-S2", "message B: four lines as the hand figures; the last is \"click where one stands.\"", lB == B, " | ".join(lB) or "no strip")
+    line(f"{s}-S1", "message A: the strip's one line is the hand figure, letter for letter, and says there is more", lA == A and more_of(mA), (" | ".join(lA) or "no strip") + (" [More]" if more_of(mA) else ""))
+    line(f"{s}-S2", "message B: one line, the hand figure, and says there is more", lB == B and more_of(mB), (" | ".join(lB) or "no strip") + (" [More]" if more_of(mB) else ""))
     k = (m1 or mA or mB or {}).get("step") or 1.0
     # The strip's height (S4, call 296): 28, 58 and 74 units with one, three and four lines (10 and 16 a line, never under 28), each to within
     # one dot of the window (1/step units).
     if b1 and bA and bB:
         hs = (b1[3] / k, bA[3] / k, bB[3] / k)
-        heights.append(f"{s}: one line {hs[0]:.1f}, three {hs[1]:.1f}, four {hs[2]:.1f} units (step x{k:.2f})")
-        ok = len(l1) == 1 and len(lA) == 3 and len(lB) == 4 and all(abs(h - w) <= 1.0 / k + 1e-6 for h, w in zip(hs, (28.0, 58.0, 74.0)))
-        line(f"{s}-S4h", "the strip 28, 58 and 74 units high with one, three and four lines, each to within one dot", ok,
+        heights.append(f"{s}: {hs[0]:.1f}, A {hs[1]:.1f}, B {hs[2]:.1f} units (step x{k:.2f})")
+        ok = len(l1) == 1 and len(lA) == 1 and len(lB) == 1 and all(abs(h - w) <= 1.0 / k + 1e-6 for h, w in zip(hs, (28.0, 28.0, 28.0)))
+        line(f"{s}-S4h", "the strip 28 units high whatever was said, one line, to within one dot", ok,
              f"{hs[0]:.2f}, {hs[1]:.2f}, {hs[2]:.2f} units (one dot {1.0 / k:.2f}); lines {len(l1)}, {len(lA)}, {len(lB)}")
     else:
-        line(f"{s}-S4h", "the strip 28, 58 and 74 units high with one, three and four lines, each to within one dot", False, f"strip boxes: one {box(b1)}, A {box(bA)}, B {box(bB)}")
+        line(f"{s}-S4h", "the strip 28 units high whatever was said, one line, to within one dot", False, f"strip boxes: one {box(b1)}, A {box(bA)}, B {box(bB)}")
     # S4: with B standing, the strip is whole inside the window and overlaps no other glass; the dock and the Getting started line are where they
     # were with one line standing. The same with A standing (the Cabinets card over the dock).
     for tag, m, b in (("A", mA, bA), ("B", mB, bB)):
@@ -267,14 +347,15 @@ on_bench = mC is not None and "Back to the house" in mC["rect"]
 whole_c = bool(c) and c[-1].endswith("Back to the house, or Esc, goes back to where you were.") and "Nothing of the house is drawn here." in c[-1]
 under = [box(f) for f in (mC or {}).get("floats", []) if bC and not same(f, bC, 1.5) and over(f, bC)]
 line("w-S3", "message C on the bench: the strip holds it, whole in the window, over no other glass; Activity log holds C whole",
-     on_bench and whole_c and bC is not None and lC == broken(c[-1]) and inside(mC["win"], bC) and not under,
+     on_bench and whole_c and bC is not None and lC == broken(one_line(c[-1])) and inside(mC["win"], bC) and not under,
      f"on the bench: {on_bench}; strip {box(bC) if bC else 'none'}: {' | '.join(lC)}; glass over it: {'; '.join(under) or 'none'}; said: {c[-1] if c else 'not said'}")
 # S5: a name of 80 letters: the fourth line is where the rest is; Activity log holds the whole message.
-bL, lL = strip(load(os.path.join(out, "w", "m-W-L.txt")))
+mL = load(os.path.join(out, "w", "m-W-L.txt"))
+bL, lL = strip(mL)
 seen_lines += lL
 whole = [l for l in said if l.startswith(f"Added the item \"{LONG}\"")]
-line("w-S5", "a name of 80 letters: four lines, the fourth \"More in Activity log.\"", len(lL) == 4 and lL[-1] == REST and whole and lL == broken(whole[-1]),
-     f"{len(lL)} lines: {' | '.join(lL) or 'no strip'}; said: {len(whole[-1]) if whole else 'not'} letters")
+line("w-S5", "a name of 80 letters: its sentence whole on two lines, the strip 42 units high, and it says there is more", len(lL) == 2 and more_of(mL) and whole and lL == broken(one_line(whole[-1])) and abs(bL[3] / (mL["step"] or 1.0) - 42.0) <= 1.01,
+     f"{len(lL)} lines, {box(bL)}: {' | '.join(lL) or 'no strip'}; said: {len(whole[-1]) if whole else 'not'} letters")
 mM = load(os.path.join(out, "w", "m-W-M.txt"))
 texts = [t[3] for t in mM["types"]] if mM else []
 held = bool(whole) and (whole[-1] in texts or whole[-1] in " ".join(texts))
@@ -316,7 +397,64 @@ mR = load(os.path.join(out, "r", "m-R.txt"))
 ms = marks(mR)
 line("r-S8", "the roof sample's clash, where no room is: the mark is the pair alone (\"duct and pipe\")", ms == ["duct and pipe"], "; ".join(ms) or "no marks")
 print("HEIGHTS: " + " || ".join(heights))
-for s in "wftsr":
+# T1 to T8 (contract 473M): the new job.
+def N(name): return load(os.path.join(out, "n", f"m-{name}.txt"))
+def names(m): return set((m or {}).get("names", [])) | set((m or {}).get("rect", {}))
+def sheet_words(m): return [t[0] for t in (m or {}).get("texts", [])]
+def card(m):
+    """The words on the card of messages, top down: the smallest glass that holds the mark that puts it away."""
+    if not m or "Put the message away" not in m["rect"]: return []
+    box_ = smallest([f for f in m["floats"] if holds(f, m["rect"]["Put the message away"])])
+    return [t[3] for t in sorted(m["types"], key=lambda t: t[2][1]) if box_ and inside(box_, t[2], 1.0) and t[3] != "\u00d7"]
+def shown(m): return card(m) or strip(m)[1]
+told = open(os.path.join(out, "n", "said.txt")).read().splitlines() if os.path.exists(os.path.join(out, "n", "said.txt")) else []
+a, b = N("N-tool"), N("N-tool-gone")
+line("n-T1a", "what a tool in hand said is taken down when another is taken in its place", A[0] in shown(a) and b is not None and A[0] not in shown(b), f"in hand: {shown(a)[:1]}; put away: {shown(b) or 'nothing'}")
+a, b = N("N-view"), N("N-view-gone")
+line("n-T1b", "\"The whole job, in view.\" goes when the view moves", "The whole job, in view." in shown(a) and b is not None and not shown(b), f"at rest: {shown(a)[:1]}; moved: {shown(b) or 'nothing'}")
+a, b = N("N-first"), N("N-second")
+line("n-T2", "one card at a time; the newer takes the older's place and says one came before it", len(card(a)) >= 1 and card(b)[:1] == ["Can't give an assembly: nothing is selected."] and "1 earlier" in card(b) and card(a)[0] not in card(b), f"first: {card(a)}; second: {card(b)}")
+m = N("N-log"); ts_ = [t[3] for t in (m or {}).get("types", [])]
+line("n-T2l", "the count opens the Activity log, which has both", any(t.startswith("Can't turn it") for t in ts_) and any(t.startswith("Can't give an assembly") for t in ts_), "; ".join(t for t in ts_ if t.startswith("Can't"))[:200] or "neither")
+m = N("N-more")
+line("n-T3", "the card is one line; More opens the rest and says Less", b is not None and "More" in card(b) and "Click a wall, a floor, a room, a roof plane, a door or a window first." not in " ".join(card(b)) and "Click a wall" in " ".join(card(m)) and "Less" in card(m), f"{card(b)} then {card(m)}")
+long_ = [one_line(t) for t in told if len(one_line(t)) > 78]
+line("n-T3l", "every message of the session has a line of 78 letters or fewer", len(told) > 6 and not long_, f"{len(told)} messages; longer: {long_ or 'none'}")
+sides = [t for t in told if re.search(r"on the (left|right)\b", t)]
+new = N("N-new")
+gs = new["rect"].get("Getting started") if new else None
+line("n-T4", "no message says left or right of a thing; the new job's \"Next, at the top left\" is there", bool(told) and not sides and "at the top left" in told[0] and gs is not None and gs[0] < 100 and gs[1] < 140, f"{sides or 'none'}; Getting started at {box(gs)}")
+f_ = [t for t in told if "house items.csv" in t]
+line("n-T5", "a file written says its name and where, on its line", bool(f_) and one_line(f_[-1]) == "house items.csv written to Downloads." and "house items.csv written to Downloads." in shown(N("N-file")), (f_ or ["not said"])[-1][:160])
+g = [t for t in told if t.startswith("Scale set")]
+line("n-T6", "a scale is said as the drawing says it", bool(g) and one_line(g[-1]) == "Scale set: 1/4\" = 1'-0\"." and shown(N("N-scale"))[:1] == [one_line(g[-1])], (g or ["not said"])[-1][:160])
+line("n-T6r", "\"no price\" says its reason once", not any("(no price entered)" in t for t in told), "never said twice")
+# T8: each step's control, by the words of the step; what may stand in its place as the job grows.
+CONTROL = [("Add level", ["Add level"]), ("Import a drawing", ["Drawing", "Set scale"]), ("Set the drawing", ["Set scale"]), ("Draw the walls", ["Wall"]), ("Add doors", ["Door", "Window"]), ("Add the floor", ["Floor", "Room"]), ("Add the roof", ["Roof"]), ("Run the ducts", ["Duct"]), ("Price it", ["Sample assemblies", "Assembly", "Not priced"]), ("Clear the VIF", ["VIF list"])]
+for S, which in (("E", "an empty job"), ("D", "a first job")):
+    try: steps = open(os.path.join(out, "n", f"{S}-steps.txt")).read().splitlines()
+    except OSError: steps = []
+    bad = []
+    for i, what in enumerate(steps, 1):
+        m = N(f"{S}-{i}"); want = next((c for w, c in CONTROL if what.startswith(w)), [])
+        if not (names(m) | set(sheet_words(m))) & set(want): bad.append(f"{what}: none of {want}")
+    line(f"n-T8{S}", f"{which}: each of the nine steps, pressed, brings the control it names into view", len(steps) == 9 and not bad, f"{len(steps)} steps; " + ("; ".join(bad) or "all in view"))
+line("n-T8n", "the control stands beside Next by its own word, and pressing it brings Add level into view", new is not None and "Next step: Add level" in names(new) and "Add level" not in new["rect"] and "Add level" in names(N("N-next")), "it does" if new and "Next step: Add level" in names(new) else "no such control")
+# T7: 32.5 by 24.5 ft is 796.25 SF to the outside face; 32 by 24 ft is 768 SF to the center lines.
+import json
+def slab(name):
+    try: e = next(x for x in json.load(open(os.path.join(out, "k", name)))["data"] if "plan_area" in x["attributes"].get("pl::measure", {}) and x["attributes"].get("pl::class") == "Floor")
+    except (OSError, StopIteration): return None
+    return round(e["attributes"]["pl::measure"]["plan_area"]["value"], 2)
+k0, k1, k2 = (load(os.path.join(out, "k", f"m-{n}.txt")) for n in ("K-picked", "K-center", "K-outside"))
+line("n-T7", "a slab's panel has Outside face and Centerline; each, pressed, moves its edge", k0 is not None and {"Outside face", "Centerline"} <= names(k1) and slab("K-center.json") == 768.0 and slab("K-outside.json") == 796.25, f"center lines {slab('K-center.json')} SF by hand 768; outside face {slab('K-outside.json')} SF by hand 796.25")
+# T9: the level and the drawing (walls are drawn without one) are 2 of the 9, before and after.
+def next_line(name):
+    m = load(os.path.join(out, "g", f"m-{name}.txt"))
+    return next((t[3] for t in (m or {}).get("types", []) if t[3].startswith("Next:")), None)
+g0, g1 = next_line("G-saved"), next_line("G-added")
+line("n-T9", "a foundation by itself is told to draw the walls, and the count stands when assemblies are brought in", g0 == g1 == "Next: Draw the walls \u00b7 2 of 9", f"saved: {g0}; after: {g1}")
+for s in "wftsrnkg":
     if f"END: session {s} reached its end" not in log: line(f"{s}-end", f"session {s} reached its end", False, "it did not")
 red = [n for n, ok in lines if not ok]
 print(f"lines: {len(lines)}, red: {', '.join(red) or 'none'}")

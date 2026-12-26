@@ -197,3 +197,48 @@ How many marks stand, by hand, off the two pictures. A mark of one is some 190 t
 **Red proof**, on the programs of before (`SCRATCH/281WL/bin`): S1 (two lines, the
 third missing), S2, S5, S7 and S8 are red; S3 (as it then read) and S6 are green
 there too.
+
+## Contract 473M: one line, one card, and only while it is so
+
+Written before the change. It moves the figures above for messages A, B and the name of 80 letters, and leaves S3's
+rule, S6, S7 and S8 as they are.
+
+A message is **one line of whole sentences, 78 letters at most**; the rest is under **More** (on the card), and the
+strip says "More" and opens the card with all of it. A first sentence longer than 78, which only a long name makes, is
+whole and goes on to a second line; it is never cut. The line, by hand:
+
+| Message | Its line | Letters | Was |
+|---|---|---|---|
+| A | No run is started yet, so the boxes typed were not set. | 55 | three lines |
+| B | Added the item "Base cabinet". | 30 | four lines |
+| C | the first sentence, and as many more as 78 letters hold | | three lines |
+| the name of 80 | Added the item "Base cabinet with two drawers over one door, soft maple, for / the west island end". | 98 | "More in Activity log." |
+
+A: "Click the wall's face ..." after it makes 55 + 1 + 102, over 78, so it goes under More. B: 30 + 1 + 80 is over.
+The name of 80: 15 before the name's first mark, the mark, 80, the mark and the period is 98 letters. Broken at 78,
+the first line ends at "for" (76; "the" would make 80) and the second is `the west island end".` (21).
+The strip is 28 units high with one line and 10 + 32 = 42 with two: S4h reads 28 for A and B (they were 58 and 74), and
+S5 reads 42 for the name of 80.
+
+The new session **n** starts from a job that is not there yet, and every step is through its control:
+
+- **T1a** boxes typed with Cabinets in hand and no run begun say A; Door is taken in
+  its place, and A is gone (it stood until something else was said).
+- **T1b** F says "The whole job, in view."; three turns of the wheel move the view, and it is gone.
+- **T2, T2l** Q and then C with nothing selected: one card, "Can't give an assembly: nothing is selected.", and
+  "1 earlier" on it; pressed, the Activity log has both.
+- **T3, T3l** the card is one line, More opens the rest and then reads Less; no message of the session has a line of
+  more than 78 letters.
+- **T4** no message says "on the left" or "on the right"; "Next, at the top left" is said while Next stands there.
+- **T5** Export, Catalog (CSV), with the job in a folder named Downloads: "house items.csv written to Downloads."
+- **T6** the made-up plan's own 30 ft dimension picked: "Scale set: 1/4" = 1'-0"." (a page point is 1/72 in; 30 ft at
+  a quarter inch to the foot is 7.5 in, 540 points).
+- **T7** (session **k**) four 6 in walls on center lines 32 by 24 ft and their slab: the slab clicked on the plan, Centerline
+  pressed is 32 x 24 = 768 SF, Outside face pressed is 32.5 x 24.5 = 796.25 SF.
+- **T8E, T8D, T8n** (call 487, point 6) on the empty job and again on the first job, each of the nine steps of Getting
+  started is pressed, and the control it names is then in view: Add level; Drawing or Set scale; Wall; Door or Window;
+  Floor or Room; Roof; Duct; Sample assemblies, Assembly or Not priced; the VIF list. Beside Next stands the same
+  control, where it is not in view already.
+- **T9** (session **g**; call 490) four foundation walls on a level 4 ft down and nothing over them, saved: "Next: Draw
+  the walls · 2 of 9" (the level, and the drawing, which walls drawn without one do not need). The sample assemblies
+  brought in: the same line. It read "Next: Add doors and windows · 4 of 10", then 3 of 10: saving was a step.

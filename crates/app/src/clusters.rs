@@ -30,7 +30,7 @@ pub enum Menu {
     Bring,
     /// Write out: one row for each kind of file that goes out.
     Write,
-    /// The ten steps of the first job.
+    /// The nine steps of the first job.
     Steps,
     /// What was said, newest first.
     Messages,
@@ -106,6 +106,11 @@ pub struct Glass {
     pub came: Came,
     /// What was said, oldest first, the last thirty.
     pub said: Vec<String>,
+    /// What stood when the message that is up was said: it goes when what it names no longer does (contract 473M point 1). None until the
+    /// frame after it was said.
+    pub about: Option<crate::panels::About>,
+    /// How many messages gave way to the one that is up before they were read or put away (contract 473M point 2).
+    pub waiting: usize,
     /// The layers' sheet is pinned open: it stays while the others come and go.
     pub pinned: bool,
     /// The tool last used from each group of the dock, which the group's button then shows.
@@ -166,7 +171,8 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
             out.extend(crate::model::WriteOut::ALL.map(|what| what.name().to_string()));
             out.extend(crate::bring::HANDED.map(|what| what.name.to_string()));
         }
-        Menu::Steps | Menu::Messages | Menu::Keys => {}
+        Menu::Steps => out.extend(crate::panels::steps_of(snap).iter().map(|s| format!("Step: {}", s.what))),
+        Menu::Messages | Menu::Keys => {}
         Menu::Levels => {
             if snap.storeys.len() > 1 {
                 out.push("All levels".into());
@@ -320,6 +326,9 @@ fn selection_ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
     }
     if el.rows.iter().any(|r| r.label == buildos_world::hidden::IN_THE_WALL) {
         came.push("In the wall".to_string());
+    }
+    if el.kind == Kind::Floor && el.rows.iter().any(|r| r.label == "edge") {
+        came.extend(crate::panels::EDGES.map(|e| e.0.to_string()));
     }
     add(came, 1, "Where it came from");
     add(["Existing", "To demolish", "New work", "Take its lines off", "Keep its lines", "Pitch", "Steeper", "Flatter", "Move eave", "Eave out 6 in", "Eave in 6 in", "Gable", "Whole roof", "Turn a quarter", "Select all on this level"].map(String::from).to_vec(), 2, "Work");
@@ -495,14 +504,14 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
 
 // ---------------------------------------------------------------- the next step
 
-/// The one thing to do next, as one line under the job's cluster, with how far the first job is; pressed, the ten steps; a mark puts it away, and
+/// The one thing to do next, as one line under the job's cluster, with how far the first job is; pressed, the nine steps; a mark puts it away, and
 /// afterwards the steps are under Help (call 242, point 6).
 /// The next-step line's words, or none once it is put away or every step is done.
 pub fn next_step_text(doc: &Doc, snap: &Snapshot) -> Option<String> {
     if !next_step_stands(doc) {
         return None;
     }
-    let all = crate::panels::steps_of(doc, snap);
+    let all = crate::panels::steps_of(snap);
     let done = all.iter().filter(|s| s.done).count();
     // Nothing is traced over a plan with no scale: that comes before whatever step is next.
     if doc.glass.unscaled {
@@ -539,6 +548,83 @@ pub fn next_step_height(lines: usize) -> f32 {
     32.0 + 17.0 * (lines.max(1) - 1) as f32
 }
 
+/// The control the next step is done with, while there is one and it is not Set scale, which the line holds by itself.
+fn next_control(doc: &Doc, snap: &Snapshot) -> Option<&'static str> {
+    if doc.glass.unscaled {
+        return None;
+    }
+    crate::panels::steps_of(snap).into_iter().find(|s| !s.done).map(|s| s.control)
+}
+
+/// The control that stands beside the next-step line: the one the step names, where that is not on the window already by the same word
+/// (Wall on the dock, how many VIF by the price). Standing twice, it was one thing more to press than a quiet window
+/// has (docs/VISUAL.md, section G, line 2).
+pub fn beside_next(doc: &Doc, snap: &Snapshot) -> Option<&'static str> {
+    let on_the_dock = |control: &str| crate::panels::BUILDING_SIX[..crate::panels::dock_plan(doc).building].iter().any(|t| t.name() == control);
+    next_control(doc, snap).filter(|control| match *control {
+        "VIF list" => !doc.glass.came.price || snap.verify.questions.is_empty(),
+        "Job price" => !doc.glass.came.price,
+        control => !on_the_dock(control),
+    })
+}
+
+/// How wide the control beside the next-step line stands, with its gap (a letter at 13 is about 6.9, and its padding and edges 24).
+fn control_width(word: &str) -> f32 {
+    word.chars().count() as f32 * 6.9 + 26.0
+}
+
+/// The room the next-step line's words are laid in, as `next_step_lines` counts it: the window less what stands on the line beside them.
+fn next_step_room(doc: &Doc, snap: &Snapshot) -> f32 {
+    // Set scale, about 84 wide, stands on the line in the place of the mark that puts it away, about 28.
+    let beside = if doc.glass.unscaled { 56.0 } else { beside_next(doc, snap).map_or(0.0, control_width) };
+    crate::panels::bar_width(doc) - beside / 0.6
+}
+
+/// Bring the control a step names into view, or, where it is in view already, press it (call 487, point 6). `menu` is the one the control is in
+/// while that one is shut; `thing` is what an assembly is to go on.
+fn go_to_step(doc: &mut Doc, control: &str, menu: Option<Menu>, thing: Option<String>) {
+    use crate::tools::{start, Tool};
+    let tool = crate::panels::BUILDING_SIX.into_iter().find(|t| t.name() == control);
+    match (control, menu, tool) {
+        ("Assembly", ..) => {
+            // On the panel of the first thing nothing is priced on, its Price row open.
+            doc.glass.menu = None;
+            if let Some(path) = thing {
+                doc.select(&path);
+            }
+            doc.glass.rows_open[0] = true;
+        }
+        ("VIF list", ..) => {
+            doc.glass.menu = None;
+            crate::second::set_mode(doc, crate::second::Mode::Estimate);
+            doc.tab = crate::model::Tab::Verify;
+        }
+        ("Job price", ..) => {
+            doc.glass.menu = None;
+            crate::sheet::open_not_priced(doc);
+        }
+        // Beside the next step while a plan has no scale; under Plans, in Layers, once it has.
+        ("Set scale", ..) if doc.glass.unscaled => start(doc, Tool::Scale),
+        (_, Some(menu), _) => doc.glass.menu = Some(menu),
+        (_, None, Some(tool)) => start(doc, tool),
+        // In view already, in a sheet that is open.
+        _ => {}
+    }
+    doc.redraw();
+}
+
+/// What a press on a step does, worked out as the panels are made: the control, the menu it is in, and the first thing with no price on it.
+fn step_way(doc: &Doc, snap: &Snapshot, control: &'static str) -> impl Fn(&mut Doc) + Send + Sync + 'static {
+    let stand = crate::panels::dock_plan(doc).groups_stand;
+    let menu = [Menu::Levels, Menu::Bring, Menu::Layers, Menu::Systems, Menu::More].into_iter().find(|m| match m {
+        Menu::Systems => stand,
+        Menu::More => !stand,
+        _ => true,
+    } && names_in(*m, doc, snap).iter().any(|n| n == control));
+    let thing = snap.not_priced_paths.iter().find(|p| snap.fabric.iter().any(|(_, el)| el.path == **p && snap.assemblies.iter().any(|a| a.1.contains(&el.kind)))).or(snap.not_priced_paths.first()).cloned();
+    move |doc| go_to_step(doc, control, menu, thing.clone())
+}
+
 pub fn next_step(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     let Some(words) = next_step_text(doc, snap) else { return };
     p.spawn(glass_card(Node { position_type: PositionType::Absolute, top: px(MARGIN + CLUSTER_H + 8.0), left: px(MARGIN), min_height: px(32.0), padding: UiRect::axes(px(6.0), px(0.0)), align_items: AlignItems::Center, column_gap: px(2.0), max_width: percent(60.0), overflow: Overflow::clip(), ..default() })).with_children(|bar| {
@@ -549,6 +635,12 @@ pub fn next_step(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &
         if doc.glass.unscaled {
             on_click(&mut theme::button(bar, fonts, "Set scale", "", doc.draw.tool == Some(crate::tools::Tool::Scale)), |doc| crate::tools::start(doc, crate::tools::Tool::Scale));
             return;
+        }
+        // The control the step names, beside its words, by its own word (call 487, point 6), where it is not in view already.
+        if let Some(control) = beside_next(doc, snap) {
+            let mut go = theme::button(bar, fonts, control, "", false);
+            go.insert(Named { name: format!("Next step: {control}"), scrolls: false });
+            on_click(&mut go, step_way(doc, snap, control));
         }
         let mut away = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed, named("Put the next step away")));
         away.with_child((text(fonts, "\u{d7}", 13.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
@@ -622,8 +714,7 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
         layers_sheet(p, fonts, doc, snap, plans, if other { 0.0 } else { scrolled }, !other);
     }
     let Some(menu) = open else { return };
-    // Set scale, about 84 wide, stands on the line in the place of the mark that puts it away, about 28.
-    let room = crate::panels::bar_width(doc) - if doc.glass.unscaled { 56.0 / 0.6 } else { 0.0 };
+    let room = next_step_room(doc, snap);
     let lines = next_step_text(doc, snap).map_or(1, |w| next_step_lines(&w, room));
     let (top, bottom) = sheet_room_for(doc, lines);
     // Nothing else stands over the tools while one of these sheets is open: what was said and the chip that reads the pointer stand aside (call 264,
@@ -748,16 +839,19 @@ const KEYS: &[(&str, &str)] = &[
     ("F12", "Save picture"),
 ];
 
-/// The ten steps of the first job, each with how it is done where it is the next.
+/// The nine steps of the first job, each with how it is done where it is the next.
 fn steps_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
-    let all = crate::panels::steps_of(doc, snap);
+    let all = crate::panels::steps_of(snap);
     let next = all.iter().position(|s| !s.done);
     // How a thing is priced is there to read as soon as a line waits for a price, not only once the ducts are run (call 464, C).
     let to_price = snap.estimate.as_ref().is_some_and(|e| !e.job_cost.left_out.is_empty());
     for (i, step) in all.iter().enumerate() {
         let now = next == Some(i);
         let open = now || (to_price && step.what == crate::panels::PRICE_IT);
-        c.spawn((Node { column_gap: px(7.0), padding: UiRect::axes(px(6.0), px(3.0)), align_items: AlignItems::FlexStart, flex_shrink: 0.0, border_radius: BorderRadius::all(px(6.0)), ..default() }, BackgroundColor(if now { theme::accent_wash() } else { Color::NONE }), Pickable::IGNORE)).with_children(|r| {
+        // The whole row is pressed: it opens the way to the control the step names (call 487, point 6).
+        let mut row = c.spawn((Node { column_gap: px(7.0), padding: UiRect::axes(px(6.0), px(3.0)), min_height: px(24.0), align_items: AlignItems::FlexStart, flex_shrink: 0.0, border_radius: BorderRadius::all(px(6.0)), ..default() }, BackgroundColor(if now { theme::accent_wash() } else { Color::NONE }), theme::Washed, Named { name: format!("Step: {}", step.what), scrolls: true }));
+        on_click(&mut row, step_way(doc, snap, step.control));
+        row.with_children(|r| {
             r.spawn(Node { margin: UiRect::top(px(3.0)), ..default() }).with_children(|m| crate::panels::step_mark(m, step.done, if step.done { theme::ink_soft() } else if now { theme::accent() } else { theme::ink_faint() }));
             r.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_children(|col| {
                 col.spawn((text(fonts, step.what, 13.0, if now { Weight::Semibold } else { Weight::Regular }, if step.done { theme::ink_faint() } else { theme::ink() }), Pickable::IGNORE));
@@ -1157,14 +1251,14 @@ mod w452e_tests {
             doc.glass.unscaled = unscaled(doc, &snap);
             next_step_text(doc, &snap)
         };
-        // One step of ten is done: a level is in.
-        assert_eq!(line(&mut doc), Some("Next: Set the drawing's scale \u{b7} 1 of 10".to_string()));
+        // One step of nine is done: a level is in.
+        assert_eq!(line(&mut doc), Some("Next: Set the drawing's scale \u{b7} 1 of 9".to_string()));
         let ground = doc.show.storey.replace(upper);
         assert_eq!(line(&mut doc), None, "the plan is under the other level");
         doc.show.storey = ground;
         plans::calibrate(&mut doc.job, &sheet, [100.0, 100.0], [640.0, 100.0], "30 ft", how).expect("its scale");
         assert_eq!(line(&mut doc), None, "scaled: put away as it was");
         doc.glass.guide_away = false;
-        assert_eq!(line(&mut doc), Some("Next: Draw the walls \u{b7} 2 of 10".to_string()));
+        assert_eq!(line(&mut doc), Some("Next: Draw the walls \u{b7} 2 of 9".to_string()));
     }
 }

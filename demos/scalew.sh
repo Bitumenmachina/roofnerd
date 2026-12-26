@@ -64,10 +64,10 @@ beside() { python3 -I -c 'import sys
 a = sys.argv[1:]
 print("yes" if len(a) == 4 and abs(float(a[1]) - float(a[3])) < 12 and 0 < float(a[2]) - float(a[0]) < 420 else "no")' $(at_of "$1" "Getting started") $(at_of "$1" "Set scale"); }
 
-[ "$(line_of in)" = "Next: Set the drawing's scale · 1 of 10" ] && r=yes || r=no; check 1a $r "the line reads: $(line_of in)"
+[ "$(line_of in)" = "Next: Set the drawing's scale · 1 of 9" ] && r=yes || r=no; check 1a $r "the line reads: $(line_of in)"
 check 1b "$(beside in)" "Set scale at ($(at_of in "Set scale")), beside the next step at ($(at_of in "Getting started")); Layers is shut"
 [[ "$(last_said in)" == *"It has no scale yet: click Set scale, then the two ends of one dimension on it."* ]] && r=yes || r=no; check 1c $r "the last thing said: $(last_said in)"
-[ "$(line_of set)" = "Next: Draw the walls · 2 of 10" ] && [ -z "$(at_of set "Set scale")" ] && [ "$(way set "Set scale")" = Layers ] && r=yes || r=no; check 3 $r "the line reads: $(line_of set); Set scale on screen: ($(at_of set "Set scale")); the way to it: $(way set "Set scale")"
+[ "$(line_of set)" = "Next: Draw the walls · 2 of 9" ] && [ -z "$(at_of set "Set scale")" ] && [ "$(way set "Set scale")" = Layers ] && r=yes || r=no; check 3 $r "the line reads: $(line_of set); Set scale on screen: ($(at_of set "Set scale")); the way to it: $(way set "Set scale")"
 [ -n "$(at_of layers "Set scale")" ] && r=yes || r=no; check 4 $r "in Layers, at ($(at_of layers "Set scale"))"
 [[ "$(line_of upper)" == "Next: Set the drawing's scale"* ]] && [ "$(beside upper)" = yes ] && r=yes || r=no; check 5a $r "the next step put away, a plan with no scale: $(line_of upper); Set scale at ($(at_of upper "Set scale"))"
 [ -s "$T/map-ground.txt" ] && [ -z "$(at_of ground "Set scale")" ] && [ -z "$(line_of ground)" ] && r=yes || r=no; check 5b $r "back on the first level: Set scale on screen ($(at_of ground "Set scale")), the line \"$(line_of ground)\""

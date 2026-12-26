@@ -156,7 +156,8 @@ echo "---- session d (1024 by 768, the largest lettering: the dock's opener, and
 session_at d 1024x768 | tee "$T/d.log"
 if [ -e "$T/missing-b.txt" ]; then cp "$T/missing-b.txt" "$T/missing.txt"; else rm -f "$T/missing.txt"; fi
 # What is asserted (the lines above are the evidence)
-grep -q "^WAYROWS: [2-9]" "$T/a.log" || { echo "FAIL: the map has no way rows for the lettering"; exit 1; }
+# Two rows or more: ten and up begin with any digit, and 100 is more than two (the lead's ruling, contract 473M).
+grep -qE "^WAYROWS: ([2-9]|[1-9][0-9]+)$" "$T/a.log" || { echo "FAIL: the map has no way rows for the lettering"; exit 1; }
 grep -q "^SHUT: " "$T/a.log" || { echo "FAIL: Larger text was in view with the job's menu shut"; exit 1; }
 grep -q "^LETTERING after Larger: 1" "$T/a.log" && grep -q "^LETTERING after Smaller: 0" "$T/a.log" || { echo "FAIL: the lettering did not follow the way"; exit 1; }
 grep -q "not on screen in the model window: No such control" "$T/missing.txt" || { echo "FAIL: a control with no way did not fail with the kit's message"; exit 1; }

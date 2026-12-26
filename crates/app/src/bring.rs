@@ -159,14 +159,14 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
                 }
                 // The sheet does not say which trade's it is (call 197, point 15), as New item does not either.
                 if made.item.division.is_none() {
-                    out.push_str("\nIts trade is not said yet: pick it under Trade, on the right, with the item selected.");
+                    out.push_str("\nIts trade is not said yet: click it in the tool chest, then Trade.");
                 }
                 out.push_str("\nIt is in the tool chest (Cabinets and items, then All items): click it there, then click where one stands.");
                 Ok((out, !made.missing.is_empty()))
             }
             Bring::Model => {
                 let b = buildos_ifc::import(&mut doc.job, &bytes, &file, how)?;
-                let mut out = format!("Imported the IFC model \u{201c}{}\u{201d} ({}): {}.", titled(&file), b.schema, b.made.iter().map(|(what, n)| format!("{n} {}", if *n == 1 { what.strip_suffix('s').unwrap_or(what) } else { what })).collect::<Vec<_>>().join(", "));
+                let mut out = format!("Imported the IFC model \u{201c}{}\u{201d} ({}). In it: {}.", titled(&file), b.schema, b.made.iter().map(|(what, n)| format!("{n} {}", if *n == 1 { what.strip_suffix('s').unwrap_or(what) } else { what })).collect::<Vec<_>>().join(", "));
                 let left: usize = b.left_out.iter().map(|l| l.1).sum();
                 if left > 0 {
                     out.push_str(&format!("\nNot imported: {}", count(left, "thing", "things")));
@@ -259,7 +259,7 @@ pub fn dropped(doc: &mut Doc, file: &str) {
         bring(doc, Bring::Scan, file);
     } else if lower.ends_with(".csv") || lower.ends_with(".xlsx") || lower.ends_with(".xlsm") || lower.ends_with(".xls") {
         doc.dropped = Some(file.to_string());
-        doc.say(Tone::Ask, format!("{} is a table. Say what it is: click Price list, Assemblies, Estimate or Catalog, in the job's menu, under Import.", Path::new(file).file_name().and_then(|f| f.to_str()).unwrap_or(file)));
+        doc.say(Tone::Ask, format!("{} is a table. Say what it is. In the job's menu, under Import, click Price list, Assemblies, Estimate or Catalog.", Path::new(file).file_name().and_then(|f| f.to_str()).unwrap_or(file)));
         doc.touch();
     } else {
         crate::plans::add(doc, file);
@@ -276,7 +276,7 @@ pub fn starter(doc: &mut Doc) {
         Ok(b) => {
             doc.job.derive();
             doc.edit("imported the sample assemblies");
-            doc.say(Tone::Done, format!("Imported {} sample assemblies: walls, floors, rooms, roofs, doors, windows and runs, with no prices. Click one of those on the model, then Assembly.", b.done.len()));
+            doc.say(Tone::Done, format!("Imported {} sample assemblies, with no prices. They go on walls, floors, rooms, roofs, doors, windows and runs. Click one of those on the model, then Assembly.", b.done.len()));
         }
         Err(why) => crate::tools::cant(doc, "import the sample assemblies", why),
     }
@@ -294,11 +294,11 @@ pub fn starter_items(doc: &mut Doc) {
         n => format!(" {n} are in the job already and were left as they are here: what was changed on them is kept."),
     };
     match done {
-        Ok((b, _)) if b.done.is_empty() => doc.say(Tone::Done, "The sample catalog is already in this job, and each item was left as it is here. They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands."),
+        Ok((b, _)) if b.done.is_empty() => doc.say(Tone::Done, "The sample catalog is already in this job. Each item was left as it is here. They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands."),
         Ok((b, kept)) => {
             doc.job.derive();
             doc.edit("imported the sample catalog");
-            doc.say(Tone::Done, format!("Imported {} sample items, trade by trade, at typical sizes: each size is Assumed until the product is chosen.{} They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands; Change opens it to be changed.", b.done.len(), left(&kept)));
+            doc.say(Tone::Done, format!("Imported {} sample items, each size Assumed until the product is chosen. They are typical sizes, trade by trade.{} They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands; Change opens it to be changed.", b.done.len(), left(&kept)));
         }
         Err(why) => crate::tools::cant(doc, "import the sample catalog", why),
     }
@@ -338,9 +338,12 @@ pub fn hand_out(doc: &mut Doc, what: Handed) {
     let done = write::refuse_over_a_job(&job, &file).and_then(|_| write::write(&mut doc.job, &job, &file, what.out, &buildos_files::bring::Flags::new("export", what.word)));
     match done {
         Ok(told) => {
-            let mut said = by_name(told.trim_end());
-            if let Some(rest) = said.strip_prefix("wrote ") {
-                said = format!("Wrote {rest}");
+            // What the command line says of it, after its "wrote <file>:", goes under the one line every file written says (contract 473M point 5).
+            let told = by_name(told.trim_end());
+            let rest = told.strip_prefix("wrote ").and_then(|r| r.strip_prefix(shown.as_str())).map(|r| r.trim_start_matches([':', ',', '.', ' '])).unwrap_or(&told);
+            let mut said = written(&to);
+            if !rest.is_empty() {
+                said.push_str(&format!("\n{}", crate::panels::pretty(rest)));
             }
             if again {
                 said.push_str(&format!("\nIt takes the place of the {shown} that was there."));
@@ -350,6 +353,16 @@ pub fn hand_out(doc: &mut Doc, what: Handed) {
         Err(why) => crate::tools::cant(doc, &format!("export the {}", what.said), by_name(&why)),
     }
     doc.touch();
+}
+
+/// What every file written says first, and whole on its one line: its name with its ending, and the folder it is in (contract 473M point 5).
+fn written(to: &Path) -> String {
+    let name = to.file_name().and_then(|n| n.to_str()).unwrap_or("The file");
+    let folder = std::path::absolute(to).ok().and_then(|p| p.parent().and_then(Path::file_name).map(|f| f.to_string_lossy().into_owned()));
+    match folder {
+        Some(folder) => format!("{name} written to {folder}."),
+        None => format!("{name} written beside the job."),
+    }
 }
 
 /// Write something out of the job, from the window: beside the job, under the job's
@@ -377,7 +390,7 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
                 let written = buildos_ifc::write::export(&mut doc.job, &name, &buildos_world::job::now())?;
                 wrote(written.text.as_bytes())?;
                 let one = |what: &str| what.strip_prefix("pieces ").map(|rest| format!("piece {rest}")).unwrap_or_else(|| what.strip_suffix('s').unwrap_or(what).to_string());
-                let mut out = format!("Wrote {shown}, beside the job: the building as a BIM model (IFC4, lengths in feet). In it: {}.", written.made.iter().map(|(what, n)| format!("{n} {}", if *n == 1 { one(what) } else { what.clone() })).collect::<Vec<_>>().join(", "));
+                let mut out = format!("The building as a BIM model (IFC4, lengths in feet). In it: {}.", written.made.iter().map(|(what, n)| format!("{n} {}", if *n == 1 { one(what) } else { what.clone() })).collect::<Vec<_>>().join(", "));
                 if !written.not_written.is_empty() {
                     out.push_str(&format!("\nNot in it: {}.", written.not_written.iter().map(|(what, n, why)| format!("{n} x {what} ({})", where_written(why))).collect::<Vec<_>>().join("; ")));
                 }
@@ -390,18 +403,18 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
                 let (rows, n) = buildos_world::vif::verify_sheet(&mut doc.job);
                 let tab = buildos_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 28.0, 30.0] };
                 wrote(&buildos_sheets::xlsx_of(&export::title(&doc.job), &[tab])?)?;
-                Ok(if n == 0 && rows.len() > 1 { format!("Wrote {shown}, beside the job: no VIF is left. It has the clashes that are Known.") } else if n == 0 { format!("Wrote {shown}, beside the job: the VIF list is empty, so it has its headings and no rows.") } else { format!("Wrote {shown}, beside the job: {n} VIF, the most dollars first, each with where it is, what to do, a box to tick and a blank for what was found. Print it, take it to the job, and type what was measured back in here.") })
+                Ok(if n == 0 && rows.len() > 1 { "No VIF is left. It has the clashes that are Known.".to_string() } else if n == 0 { "The VIF list is empty: headings only.".to_string() } else { format!("{n} VIF, the most dollars first, each with where it is, what to do, a box to tick and a blank for what was found. Print it, take it to the job, and type what was measured back in here.") })
             }
             WriteOut::Items => {
                 let rows = tables::items_out(&mut doc.job);
                 wrote(buildos_sheets::csv(&rows).as_bytes())?;
-                Ok(format!("Wrote {shown}, beside the job: the job's tool chest, {} under their headings. Open it, change a size or add an item, and bring it back in with Catalog, under Import.", count(rows.len().saturating_sub(1), "item", "items")))
+                Ok(format!("The job's tool chest, {} under their headings. Open it, change a size or add an item, and bring it back in with Catalog, under Import.", count(rows.len().saturating_sub(1), "item", "items")))
             }
             WriteOut::Rows => {
                 let sheets = export::estimate_out(&mut doc.job, false);
                 let rows: Vec<Vec<String>> = sheets[0].rows[sheets[0].head..].iter().map(|r| r.iter().map(export::Out::said).collect()).collect();
                 wrote(buildos_sheets::csv(&rows).as_bytes())?;
-                Ok(format!("Wrote {shown}, beside the job: the estimate's lines as values, {} under their headings.", count(rows.len().saturating_sub(1), "line", "lines")))
+                Ok(format!("The estimate's lines as values, {} under their headings.", count(rows.len().saturating_sub(1), "line", "lines")))
             }
             _ => {
                 let (sheets, said) = match what {
@@ -412,19 +425,19 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
                 };
                 let (bytes, formulas) = buildos_sheets::workbook(&export::title(&doc.job), &sheets)?;
                 wrote(&bytes)?;
-                Ok(format!("Wrote {shown}, beside the job: {said}. {}: {}{}.", count(sheets.len(), "sheet", "sheets"), sheets.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "), if formulas > 0 { format!("; {formulas} of its figures are formulas") } else { String::new() }))
+                Ok(format!("{}. {}: {}{}.", crate::panels::pretty(said), count(sheets.len(), "sheet", "sheets"), sheets.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "), if formulas > 0 { format!("; {formulas} of its figures are formulas") } else { String::new() }))
             }
         }
     })();
     match done {
         Ok(mut out) => {
             if bare {
-                out.push_str(" The job has no line items yet: the file has its headings and nothing under them.");
+                out = format!("No line items yet: headings only.\n{out}");
             }
             if again {
                 out.push_str(&format!(" It takes the place of the {shown} that was there."));
             }
-            doc.say(Tone::Done, out)
+            doc.say(Tone::Done, format!("{}{}{out}", written(&to), if bare { " " } else { "\n" }))
         }
         Err(why) => crate::tools::cant(doc, &format!("export the {}", what.said()), why),
     }

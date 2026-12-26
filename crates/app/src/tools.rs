@@ -857,7 +857,7 @@ fn begin(doc: &mut Doc, tool: Tool, ask: bool) {
             None => {
                 // Nothing to draw on yet: the first thing a job needs is asked for.
                 doc.open_form(Entry::Storey, vec![String::new(); 3], 0);
-                doc.say(Tone::Done, "Add a level to draw on first: its name, the elevation of its floor, and floor-to-floor.");
+                doc.say(Tone::Done, "Add a level to draw on first: its name, floor elevation, and floor-to-floor.");
                 doc.redraw();
                 return;
             }
@@ -980,7 +980,7 @@ pub fn new_item(doc: &mut Doc, values: &[String]) {
             doc.job.derive();
             doc.edit("made an item");
             doc.selected = Some(path);
-            doc.say(Tone::Done, format!("Added the item {name:?}: its sizes are Assumed, as typed, until they are checked against its spec sheet. Its trade is not said yet: pick it under Trade, on the right. It is under Items, on the left: click it there, then click where one stands."));
+            doc.say(Tone::Done, format!("Added the item {name:?}. Its sizes are Assumed, as typed, until they are checked against its spec sheet. Its trade is not said yet: pick it under Trade. It is in the tool chest: click it there, then click where one stands."));
         }
         Err(why) => {
             let at = (0..values.len()).rev().find(|&i| !values[i].trim().is_empty() && why.contains(&format!("{:?}", values[i].trim()))).or_else(|| values.iter().position(|v| v.trim().is_empty())).unwrap_or(0);
@@ -1399,7 +1399,7 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
                 Ok((wall, room, from)) => {
                     doc.draw.cabinets = Some((wall.clone(), room.clone()));
                     doc.open_form(Entry::Cabinets, vec![units::feet_as_ft_in(from, 16), String::new()], 1);
-                    doc.say(Tone::Done, format!("Cabinets: the run starts where you click, {} along {wall}, in {room}; type another start in Starts at. Type the boxes, like B18 SB36 B24 (an appliance by its name in square brackets, like [Dishwasher]), then Enter.", units::feet_as_ft_in(from, 16)));
+                    doc.say(Tone::Done, format!("Cabinets: the run starts where you click, {} along {wall}, in {room}. To change it, type another start in Starts at. Type the boxes, like B18 SB36 B24 (an appliance by its name in square brackets, like [Dishwasher]), then Enter.", units::feet_as_ft_in(from, 16)));
                 }
             }
             doc.touch();
@@ -1993,12 +1993,12 @@ pub fn other_side(doc: &mut Doc) {
     };
     let faces = faces_of(doc, &run);
     if !run_stands(&mut doc.job, &run) {
-        cant(doc, "lay the walls on the other side", "those walls have been changed since they were laid. Undo back to where they were laid and press Other side again, or trace them again");
+        cant(doc, "lay the walls on the other side", "they have changed since. Undo back to where they were laid and press Other side again, or trace them again");
         doc.touch();
         return;
     }
     if run.centre {
-        cant(doc, "lay the walls on the other side", "they are laid on the center line, which has no other side. Press Face to lay them by the face first");
+        cant(doc, "lay the walls on the other side", "a center line has none. Press Face to lay them by the face first");
         doc.touch();
         return;
     }
@@ -2644,9 +2644,13 @@ pub fn scale_entered(doc: &mut Doc, text: &str) {
             Some(l) => {
                 let (from, to) = (l.on_page(*a), l.on_page(*b));
                 buildos_world::plans::calibrate(&mut doc.job, &l.path, from, to, text, ed::Entered { status: Status::Assumed, source: "read off the drawing" }).map(|done| {
-                    let mut said = format!("{}: {} between the two points; the drawing is {} wide", l.name, text.trim(), units::feet_as_ft_in(l.drawing.size[0] * done.feet_per_unit, 16));
+                    // The scale first, as a drawing says it (1/4" = 1'-0"): contract 473M point 6.
+                    let scale = crate::plans::laid(&mut doc.job).into_iter().find(|d| d.path == l.path).and_then(|d| d.scale_said()).map(|s| format!("Scale set: {s}.")).unwrap_or_else(|| "Scale set.".into());
+                    let measured = format!("Measured {} between the two points on {}; the drawing is {} wide.", text.trim(), l.name, units::feet_as_ft_in(l.drawing.size[0] * done.feet_per_unit, 16));
+                    let mut said = format!("{scale} {measured}");
                     if !done.left_at_earlier_scale.is_empty() {
-                        said.push_str(&format!(". NOT MOVED: {} traced at the scale it had before; check {} against the sheet", if done.left_at_earlier_scale.len() == 1 { "1 thing".to_string() } else { format!("{} things", done.left_at_earlier_scale.len()) }, if done.left_at_earlier_scale.len() == 1 { "it" } else { "them" }));
+                        let one = done.left_at_earlier_scale.len() == 1;
+                        said = format!("{scale} Not moved: {} traced at the scale before. Check {} against the sheet. {measured}", if one { "1 thing".to_string() } else { format!("{} things", done.left_at_earlier_scale.len()) }, if one { "it" } else { "them" });
                     }
                     (said, !done.left_at_earlier_scale.is_empty())
                 })
@@ -2698,7 +2702,7 @@ pub fn said_of_wall(doc: &mut Doc, what: &str, word: &str) {
     let Some(sel) = doc.selected.clone() else { return cant(doc, "say it", "nothing is selected") };
     let name = doc.job.find(&sel).and_then(|e| doc.job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| sel.clone());
     if word.is_empty() {
-        return cant(doc, "say what is in the wall", "type it in words, like a 2 in drain and two cables, or nothing");
+        return cant(doc, "say what is in the wall", "type it, like a 2 in drain, or nothing");
     }
     match doc.job.set(&sel, what, Some(word), Status::Assumed, crate::model::PRICED) {
         Ok(()) => {

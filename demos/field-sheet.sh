@@ -191,5 +191,29 @@ head -2 "$T/out.txt" | sed 's/^/    /' | cut -c1-200
 "$P" export vif "$T/house.json" "$T/house-vif-2.csv" >/dev/null
 same_file "$T/house-vif-1.csv" "$T/house-vif-2.csv" "export vif is not steady"
 echo "    export vif of the sample house: $(sha256sum "$T/house-vif-1.csv" | cut -c1-16)"
+
+echo
+echo "== 10. Which line of its walls a slab goes to, said on the sheet (contract 473M) =="
+# Walls 6 in thick on center lines 32 by 24 ft. To the outside face the slab is 32.5 x 24.5 = 796.25 SF; to the center lines 32 x 24 = 768 SF.
+E="$T/edge.json"; KN=(--status Known --source "made-up plan")
+made() { sed -E 's/^([a-z]+-[0-9]+).*/\1/' | head -1; }
+"$P" new "$E" "A slab's edge (not a real job)" >/dev/null
+LV="$("$P" level "$E" ground --elevation "0 ft" --height "9 ft" "${KN[@]}" | made)"
+WT="$("$P" type "$E" wall "wall 6 in" --thickness "6 in" "${KN[@]}" | made)"
+FT="$("$P" type "$E" floor "slab 4 in" --thickness "4 in" "${KN[@]}" | made)"
+"$P" wall "$E" "$LV" "$WT" --points "0,0 32,0 32,24 0,24" --closed --height "9 ft" "${KN[@]}" >/dev/null
+FL="$("$P" floor "$E" "$LV" "$FT" --walls "${KN[@]}" | made)"
+"$P" set "$E" "$FL" edge "outside face" --status Assumed --source "read off a made-up plan" >/dev/null
+"$P" export field-sheet "$E" "$T/edge.csv" > "$T/out.txt"
+says "$T/edge.csv" "outside face or centerline"
+cp "$E" "$T/edge-kept.json"; cp "$T/edge.csv" "$T/edge-bad.csv"; fill "$T/edge-bad.csv" "$FL edge" "6 in"
+if "$P" import field-sheet "$E" "$T/edge-bad.csv" > "$T/out.txt" 2>&1; then echo "FAIL: a length was taken for an edge"; exit 1; fi
+same_file "$E" "$T/edge-kept.json" "a refused edge changed the job"
+echo "    a length is refused, and the job is as it was"
+fill "$T/edge.csv" "$FL edge" "center lines"
+"$P" import field-sheet "$E" "$T/edge.csv" > "$T/out.txt"
+says "$T/out.txt" "768 SF and 112 LF now, now Known"
+"$P" takeoff "$E" > "$T/show.txt"
+says "$T/show.txt" "768.00 SF"
 echo
 echo "field sheet: PASS"

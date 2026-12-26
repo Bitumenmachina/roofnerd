@@ -1180,7 +1180,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                 // Boxes typed before the run has a wall to start on (call 197, point 11): said in the cabinetmaker's words.
                 doc.say(Tone::Refused, BOXES_NO_RUN);
             } else {
-                doc.say(Tone::Refused, "A reading came in with no value picked to take it, and was not used. Click the value first (in the panel on the right), then shoot or type.");
+                doc.say(Tone::Refused, "A reading came in with no value picked, and was not used. Click a value, then shoot or type.");
             }
             doc.touch();
         }
@@ -1475,7 +1475,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                     doc.say(Tone::Done, "The list of assemblies is put away.");
                 } else if fits {
                     doc.choosing = true;
-                    doc.say(Tone::Done, format!("Pick an assembly for this {a} from the list on the right."));
+                    doc.say(Tone::Done, format!("Pick an assembly for this {a} from the list."));
                 } else {
                     tools::cant(doc, "give an assembly", format!("this job has no assembly that goes on a {a}. In the job's menu, under Import, Sample assemblies imports a set for a whole house"));
                 }

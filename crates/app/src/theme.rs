@@ -308,8 +308,11 @@ pub fn name_these(names: std::collections::HashMap<String, String>) {
 ///   and a name followed by its own path in brackets is said once;
 /// * a figure's name in a formula (`plan_length`) is said as its words ("plan length");
 ///   a formula can be typed either way;
-/// * the machine's number for a failure ("(os error 2)") is left out.
+/// * the machine's number for a failure ("(os error 2)") is left out;
+/// * a reason is said once: "has no price (no price entered)" is "has no price" (contract 473M point 6).
 pub fn spoken(text: &str) -> String {
+    let text = text.replace("no price (no price entered)", "no price");
+    let text = text.as_str();
     let names = NAMES.get().and_then(|n| n.read().ok());
     let mut said: Vec<String> = Vec::new();
     let mut out = String::with_capacity(text.len());

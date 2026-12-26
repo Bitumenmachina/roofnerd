@@ -155,7 +155,9 @@ pub fn write(
     if *said != doc.message {
         *said = doc.message.clone();
         use std::io::Write;
-        if let Ok(mut log) = std::fs::OpenOptions::new().create(true).append(true).open(format!("{file}.said")) {
+        // (One taken down because it is no longer so leaves nothing to write.)
+        if doc.message.is_empty() {
+        } else if let Ok(mut log) = std::fs::OpenOptions::new().create(true).append(true).open(format!("{file}.said")) {
             // Line by line, as the screen writes it: a name at the head of a second
             // line was left as the job keeps it ("fixture-0030 is one of it") where
             // the screen read "Lavatory is one of it" (J25A, minor).

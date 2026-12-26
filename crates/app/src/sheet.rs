@@ -751,7 +751,7 @@ pub fn foot(root: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     // The last thing that happened. It cannot push the sheet wider than its window.
     // Written as the model window writes it, with its first letter a capital.
     let first = crate::panels::bar_message(doc, crate::panels::BAR_HOLDS);
-    let height = Node { height: px(28.0), flex_shrink: 0.0, margin: UiRect { left: px(theme::GAP), right: px(theme::GAP), top: px(4.0), bottom: px(theme::GAP) }, ..default() };
+    let height = Node { min_height: px(28.0), flex_shrink: 0.0, margin: UiRect { left: px(theme::GAP), right: px(theme::GAP), top: px(4.0), bottom: px(theme::GAP) }, ..default() };
     // With nothing to say there is no box and no dot, only the room it takes, so that nothing above it moves when a message comes (call 472).
     if first.is_empty() {
         root.spawn(height);
@@ -760,7 +760,7 @@ pub fn foot(root: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     let (tone_dot, ink) = tone_ink(doc.tone);
     root.spawn((rounded(Node { padding: UiRect::horizontal(px(14.0)), align_items: AlignItems::Center, column_gap: px(9.0), border: UiRect::all(px(1.0)), overflow: Overflow::clip(), ..height }, theme::BUTTON_RADIUS + 6.0), BackgroundColor(theme::panel()), BorderColor::all(theme::hairline()), theme::card_shadow())).with_children(|bar| {
         bar.spawn((rounded(Node { width: px(7.0), height: px(7.0), flex_shrink: 0.0, ..default() }, 4.0), BackgroundColor(tone_dot)));
-        bar.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), overflow: Overflow::clip(), ..default() }).with_children(|m| words(m, fonts, first, 12.0, Weight::Regular, ink));
+        bar.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), overflow: Overflow::clip(), ..default() }).with_children(|m| long(m, fonts, first, 12.0, Weight::Regular, ink));
     });
 }
 

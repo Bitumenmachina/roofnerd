@@ -98,7 +98,9 @@ PY
 # (call 268, point 2; call 499) The place is the card's own box, taken from the map's `message` row at a moment when a card stands. The
 # ground beside it is the nearest piece of the window, of the card's size where there is room, that no panel stands on by the map of the
 # quiet moment (its `float` rows): to the right, to the left, above, below, in that order. The card stands at the top now and the Layers
-# panel may be open to its right; a place written as "to the right" compared the plan with that panel.
+# panel may be open to its right; a place written as "to the right" compared the plan with that panel. A short message's card stands at
+# the lower left (contract 473M), where the line of what was last said stands once the card has gone: that line is on the map, and what
+# the map has there is left out of the place that is read (call 503). The two limits are as they were.
 corner_card() { python3 -I - "$1" "$2" $3 $4 $5 $6 <<'PY'
 import sys
 from PIL import Image
@@ -116,8 +118,18 @@ for name, box in (("to-its-right", (x + w + 20, y, w, h)), ("to-its-left", (x - 
 else:
     print("none 0 0"); sys.exit(0)
 bx, by, bw, bh = box
-card, beside = a[y:y + h, x:x + w], a[by:by + bh, bx:bx + bw]
-print(f"{name} {abs(card.mean() - beside.mean()):.1f} {card.std():.1f}")
+# What the map of the quiet moment says stands in the card's place (the one line of what was last said, since contract 473M) is not
+# the card: it is left out of what is read, with the soft shadow about it, and what is left of the place must be a quarter of it.
+PAD = 14
+keep = np.ones((h, w), dtype=bool)
+for fx, fy, fw, fh in floats:
+    x0, x1 = max(int(fx) - PAD - x, 0), min(int(fx + fw) + PAD - x, w)
+    y0, y1 = max(int(fy) - PAD - y, 0), min(int(fy + fh) + PAD - y, h)
+    if x0 < x1 and y0 < y1: keep[y0:y1, x0:x1] = False
+if keep.sum() * 4 < w * h:
+    print("covered 0 0"); sys.exit(0)
+card, beside = a[y:y + h, x:x + w][keep], a[by:by + bh, bx:bx + bw]
+print(f"{name} {abs(card.mean() - beside.mean()):.1f} {card.std():.1f} {100 * keep.sum() // (w * h)}")
 PY
 }
 
@@ -226,9 +238,10 @@ box="$(awk -F'\t' '$1=="message" {printf "%d %d %d %d", $3, $4, $5, $6; exit}' "
 [ -n "$box" ] || { echo "FAIL: the map has no message card at picture 01, so there is no card's place to read"; exit 1; }
 quiet=07; [ -s "$OUT/b/$quiet-model.png" ] && [ "$OUT/b/$quiet-model.png" -nt "$T/stamp-b" ] || { echo "FAIL: no picture 07 (nothing said) from this run"; exit 1; }
 if grep -q $'^message\t' "$T/map-b-$quiet.txt"; then echo "FAIL: the map still has a message card at picture 07, where nothing is to be said"; exit 1; fi
-read -r side diff sd <<<"$(corner_card "$OUT/b/$quiet-model.png" "$T/map-b-$quiet.txt" $box)"
+read -r side diff sd part <<<"$(corner_card "$OUT/b/$quiet-model.png" "$T/map-b-$quiet.txt" $box)"
 [ "$side" != none ] || { echo "FAIL: no ground clear of every panel beside the place where the card stood, so there is nothing to set it against"; exit 1; }
-echo "    where the card stood (picture $quiet, no message on the map) differs from the ground ${side//-/ } by $diff of 255 (spread $sd): no card"
+[ "$side" != covered ] || { echo "FAIL: what the map says stands where the card stood leaves less than a quarter of the place to read"; exit 1; }
+echo "    where the card stood (picture $quiet, no message on the map; $part % of the place has nothing of the map's on it) differs from the ground ${side//-/ } by $diff of 255 (spread $sd): no card"
 python3 -I -c "import sys; sys.exit(0 if float('$diff') < 12.0 and float('$sd') < 12.0 else 1)" || { echo "FAIL: something is still drawn where the card stood with nothing said there"; exit 1; }
 echo
 echo "== 6. The red dashed line: a pipe with no size. Not red until the certainty layer is on; under the Plumbing switch; listed so =="
