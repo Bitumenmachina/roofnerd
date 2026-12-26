@@ -5,7 +5,8 @@ at 904c4cf6, each following the README to install and build, then
 running its group of the 71 window demonstrations through
 `tools/window-run.sh` and reading the pictures from the seats call 286
 names. Their brief is `record/handoff/cloud-runner-window.md`. What is
-below is what each sent, as sent; the lead's ruling is call 508 in
+below is what each sent, as sent (the last reports; a group's earlier
+messages said the same in less); the lead's ruling is call 508 in
 `record/DECISIONS.md`. Runners find; they do not decide.
 
 **The README, nine times:** every runner built from it as written, in
@@ -23,9 +24,7 @@ not bring what a window demonstration needs; the second apt line, under
 | `cardw` | the dock moves a dot when a tool is taken; the Door card is two rows | the program's (contract 498S, out) |
 | `outinw` | a line added in a copy is listed as its thing; a file's name and folder said | the first is the program's (mended in call 506); the second was two rules meeting (ruled in call 506) |
 
-Group 6's last report had not come when this was filed; its interim
-messages gave `renow` to `scanw`, `shapebenchw` passing and `screensw`
-failing as above, with `sheetsw` and `shinglew` running.
+All nine groups' last reports are below.
 
 ### Group 1
 
@@ -385,6 +384,87 @@ roofw. Quiet; with a plane selected the right panel is dense. Words: "VIF", "Ext
 - Builder/homeowner: "5 VIF, the whole price" does not read. roofw/03-model
 
 Done; stopping.
+
+### Group 6
+
+26c group 6: FINAL report.
+
+COMMIT 904c4cf6. Nothing committed or pushed; tree clean.
+
+README: the apt line, rustup, cargo build (13m59s, 4 cores), cargo run -p buildos-app under xvfb-run (up until my timeout stopped it, no panic), the sample-house verbs, the checks' apt and pip lines and tools/fetch-plans.sh all worked as written. Not exercised: git clone (used the checkout already here, hopeful-cannon-kng8eo; README names nifty-tesla-qmn44n). rustup was already on the machine. cargo test and tools/check.sh not run.
+
+RESULTS
+roomlinew PASS
+saidw PASS (48 min)
+scalew PASS
+scanw PASS
+screensw FAIL (run 1 and run 2)
+shapebenchw PASS
+sheetsw PASS
+shinglew PASS
+All passes on run 1.
+
+FAILURE: screensw
+Line: "FAIL: the taken job is, byte for byte, the job the command line makes by drawing the same wall and door" (same in both runs; its other checks ok). Last pictures of that part, screensw/f/02-model and f/03-model, show the recovered wall and door, then "Saved.": nothing looks wrong.
+Cause seen: I ran part f again through window-run.sh (ONLY=f, STATE kept, separate WINDOW_RUN_OUT; failed both runs again) and compared the two job files. The only difference: the window's door has "hinge" (value "first", source "offered: the jamb nearer the wall's end", Assumed) and "swing" (value "right", "offered: the side it was set from", Assumed); the script's command-line `door` call sets neither. An expectation left behind.
+
+PICTURES: I read roomlinew, scalew, shinglew. Sonnet helpers read all of saidw, scanw, shapebenchw, sheetsw; I spot-checked the main ones. screensw (failed): only f/02, f/03.
+
+roomlinew
+- Estimator/framer: the wall marked demolish (wall 2, 16 LF) has no mark on its Takeoff row and is counted in "Walls, total 120.00 LF / 1,080.00 SF" (01-sheet and all later).
+- Estimator: "Living: 6 figures are not worked out" while the Living row shows its figures (01-sheet).
+- Builder/homeowner: the red dashed outline (the demolished wall) has no label; the blue room line lies on top of it (03-model).
+- Builder: "Den" sits on the plan with no area and no Unknown mark, unlike its neighbours (04-model).
+- Estimator: rooms 368.12 + 182.12 show a total of 550.25 (03-sheet).
+Window: quiet, room.
+
+saidw
+- Finish carpenter: the Cabinets tool shows three messages at once that disagree ("No run is started yet...", "This job has no cabinet boxes to set. Import the sample catalog first", "Click a wall's face... Then type the boxes"); at 720x520 and 1024x768 they cover the south wall and its dimension (s/02, f/02; also t/02, w/02; n/05 asks for a wall's face on a job with no walls).
+- Framer: "2 clashes", the right-hand cross is on the duct with nothing crossing it; the VIF list names the Ridge beam, which the plan does not draw (n/09-n/12).
+- Concrete: four 8 in foundation walls show in 3D as a hair-thin white outline; "Next: Draw the walls" though drawn, with an "Add level" button beside it (g/01).
+- Estimator: empty job says "No VIF: every value that can be measured is Known" under a header of "0 values known" (n/02-sheet).
+- Plumber/HVAC: duct and pipe tagged "ground" hang above the ridge and the walls read as a dark band on the ground; this is the See through state on a made-up crossing, but reads wrong cold (r/01-model).
+Window: quiet at first; cramped with Cabinets at small sizes, busy with item list plus item panel (w/08, where "More" is clipped to "Mo").
+Words: "snap to", "drop it on this window", "Tab to the next. Enter", "Bench", "starter shape", "Layers", British "timber"/"worktop".
+
+scalew
+- Builder: after a level is added, the same drawing shows under "Upper" and Next says "Set the drawing's scale" again; nothing on the plan says which level the drawing belongs to (05-model).
+- Homeowner: "Made-up-plan, corner on the plan: E 0' 0", N 0' 0"" means nothing to them (03-sheet).
+- Builder: "1/4" = 1'-0"" is letter-spaced apart in the message (03-model).
+- Estimator: the "Estimate" button is lit while the sheet shows Takeoff (01-sheet; also roomlinew).
+Window: quiet, room. Words: "its page is read ... to snap to".
+
+scanw
+- Builder: the warning reads only "If that is not the size of the house, choose the other measure at the head of the list..." with no size, no scan name and the list shut; under it "It is lying on its side: stand it up" on a scan whose only doubt was the measure (13-model; helper traced the button to crates/app/src/bring.rs).
+- Builder: "no point of it is at that height: nothing to draw" names no height (11-model, 12-model).
+- Framer: an unlabeled solid gray square at the scan's corner reads as a post or pier (04-model on).
+- Framer: two scans lie over each other in one gray; cannot tell which to trace (10-model to 12-model).
+- Estimator: "1 value known", "27 assumed", "VIF list 6", "Open items 10" do not reconcile on screen; scan rows cut off at "(measured in meters..." (13-sheet, 15-sheet).
+Window: quiet, room. Words: "file", "folder", "this window", "Activity log".
+
+shapebenchw
+- Builder/estimator: wall 1's tag says 200.00 SF, its panel "Outside face 205.00 SF"; nothing on the tag says it is another measure (d/01-model, d/02-model).
+- Finish carpenter: block field shows "height - min(40 mm, 0.06 * height)" on an inch job; block list reads "timber, box" two or three times over (a/02, c/01, c/02).
+- Finish carpenter: with the new front panel, bits of the door pulls show through it (b/02, b/03, c/02).
+- Estimator: the assembly-change message is a five-line paragraph; "(2 of them had no price yet)" is hard to tie to what came off (d/02).
+- Homeowner: message text runs under its "More" link, clipped to "Mo"/"Mor" (a/01, c/04).
+Window: plan screens quiet; bench screens busy, item list and item panel take about 40% of the width.
+Words: "min(... * height)", "Form", "There when", "worktop", "timber".
+
+sheetsw
+- Builder: Tool chest says "No items yet. Import the Sample catalog" on the fully priced sample house (1600/04, 1366/04).
+- Estimator: Recap shows Labor "None" and Fabrication "None" on a 16-division house, with no word on whether labor is inside another figure (1600/01-sheet). Sums check.
+- Builder: at 1366 with the largest lettering, Getting started shows only the ticked steps; the one open step is under "more below", a blue sliver (1366/07).
+- Mason/framer: in Move, what is being moved is a short blue stub with a small square below the house, no name (1600/11, 1366/11).
+- Homeowner: "93 VIF, $27,003.44 cost impact" is not explained on the first screen; the sheet says "$20,146.70 of it Assumed" (1600/01).
+Window: quiet, room; tighter at 1366 largest lettering. Words: "Database", "Activity log", "Orbit", "Pan", "Right-drag".
+
+shinglew
+- Estimator: three counts for one roof: message "14 line items added. 14 not priced", price chip "12 lines, no price", Recap "10 not priced" plus "2 not priced" (04-model, 04-sheet).
+- Estimator: "Bought whole: 1 material sold whole has a line with no price; 1 has a line with no quantity, not in this" cannot be parsed; "80.35 hr more on 2 lines" does not say more than what (04-sheet).
+- Homeowner: "Next: Import a drawing and set its scale" on a house already built and roofed (01-05 model).
+Surface 1,408.72 SF and hips 22' 6" check by hand.
+Window: quiet until the roof panel opens with 14 line items; then dense at the right, model still keeps most of it. No software word seen.
 
 ### Group 7
 
