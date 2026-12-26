@@ -84,11 +84,16 @@ for word in ("bathtub", "water closet", "lavatory"):
     check("q3", bool(mine) and min(blocks, default=0) > 1 and not out, "%s: %d in the 3D file, blocks %s, %d outside the box %s" % (word, len(mine), blocks, len(out), out[:3]))
 
 # q4: what has no shape in the 3D is said on its row, and once how many
+paths = {"n%d" % int(p.rsplit("-", 1)[1]): p for p in re.findall(r'"([a-z]+(?:-[a-z]+)*-\d{4,})"', open(T + "/h.json", encoding="utf-8").read())}
 NOT_THINGS = ("job", "level", "storey", "system", "type", "condition", "material", "drawing", "prior", "bid", "room line")
 for who in ("h-architect", "h-owner", "h-subcontractor", "h-pm"):
     text = source(who); d, _ = model(text)
     have = {n["extras"]["path"] for n in d.get("nodes", []) if n.get("extras", {}).get("path")}
     r = Rows(text); missing, wrong = set(), []
+    # A page handed out has each thing under its number (482P): back to the job's path, by which its kind is told.
+    for row in r.rows:
+        row["at"] = [paths.get(a, a) for a in row["at"]]
+    have = {paths.get(a, a) for a in have}
     for row in r.rows:
         things = [a for a in row["at"] if a.rsplit("-", 1)[0] not in NOT_THINGS]
         lacks = bool(things) and not any(a in have for a in row["at"])

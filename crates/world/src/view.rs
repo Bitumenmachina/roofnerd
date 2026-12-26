@@ -1433,7 +1433,7 @@ fn names_any(line: &CostLine, figures: &[&str]) -> bool {
 /// of it that is on is worked from its area, and its eaves, rakes, hips, valleys, ridges or
 /// headwalls where one is worked from their length (call 462, B3). A roof carried at an
 /// allowance is priced whole by it, edges and all.
-fn not_priced_things(job: &Job) -> Vec<(bevy_ecs::entity::Entity, Kind)> {
+pub(crate) fn not_priced_things(job: &Job) -> Vec<(bevy_ecs::entity::Entity, Kind)> {
     let w = &job.world;
     let carried: std::collections::HashSet<String> = priced_elements(job).into_iter().filter(|el| el.kind == Kind::Roof && el.allowance_stands()).map(|el| el.path).collect();
     let lines: std::collections::HashMap<&str, &[CostLine]> = job.order.iter().filter(|&&e| w.get::<Kind>(e) == Some(&Kind::Roof)).filter_map(|&e| Some((w.get::<Node>(e)?.path.as_str(), w.get::<Cost>(e)?.lines.as_slice()))).collect();

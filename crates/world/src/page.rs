@@ -114,6 +114,12 @@ pub fn page_good_until(job: &mut Job, party: Party, division: Option<&str>, hous
         let _ = write!(body, "\n<p class=\"full\">{}</p>", safe(&title));
     }
     body.push_str(&set.html);
+    // A page that leaves the builder's hands names no thing by the program's tag (call 482 point 6): in its rows, in what the
+    // viewer is told and in the 3D file it carries, each stands under its number alone. The PM's page is the builder's.
+    let keys = if party == Party::Pm { HashMap::new() } else { keys(job) };
+    let mut body = unnamed(&body, &keys);
+    let told = unnamed(&data(&trades(job, &set.work)), &keys);
+    let house_of = house.ok().map(|b| unnamed_house(b, &keys));
     if !set.not_drawn.is_empty() {
         let n = set.not_drawn.len();
         let _ = write!(body, "\n<p class=\"said\">{} listed {} not in the 3D.</p>", view::so_many(n, "thing"), if n == 1 { "is" } else { "are" });
@@ -133,12 +139,57 @@ pub fn page_good_until(job: &mut Job, party: Party, division: Option<&str>, hous
             ("body", &body),
             // The homeowner's rows carry no marks: the price says for itself that it is not firm.
             ("legend", if party == Party::Owner { "" } else { "<p>Assumed: not yet measured. Unknown: no figure yet. No mark: Known.</p>\n" }),
-            ("trades", &data(&trades(job, &set.work))),
-            ("house", &house.map(base64).unwrap_or_default()),
+            ("trades", &told),
+            ("house", &house_of.as_deref().map(base64).unwrap_or_default()),
             ("viewer", VIEWER),
         ],
     );
     Ok(Page { html, lists: set.lists })
+}
+
+/// Each thing's path, and the key it stands under on a page handed out: its number, which no other thing of the job has.
+fn keys(job: &mut Job) -> HashMap<String, String> {
+    let mut q = job.world.query::<&Node>();
+    q.iter(&job.world).filter_map(|n| n.path.rsplit_once('-').map(|(_, number)| (n.path.clone(), format!("n{}", number.trim_start_matches('0'))))).collect()
+}
+
+/// The words with each of those paths, where it stands whole, written as its key.
+fn unnamed(text: &str, keys: &HashMap<String, String>) -> String {
+    let part = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while !rest.is_empty() {
+        let at = rest.find(part).unwrap_or(rest.len());
+        out.push_str(&rest[..at]);
+        rest = &rest[at..];
+        let end = rest.find(|c| !part(c)).unwrap_or(rest.len());
+        let word = &rest[..end];
+        out.push_str(keys.get(word).map_or(word, String::as_str));
+        rest = &rest[end..];
+    }
+    out
+}
+
+/// The 3D file with the same done to its words (its first part); its shapes are as they were. What is not such a file is
+/// left as it is.
+fn unnamed_house(glb: &[u8], keys: &HashMap<String, String>) -> Vec<u8> {
+    let long = glb.get(12..16).and_then(|b| b.try_into().ok()).map(|b| u32::from_le_bytes(b) as usize);
+    let Some((words, rest)) = long.and_then(|n| Some((std::str::from_utf8(glb.get(20..20 + n)?).ok()?, glb.get(20 + n..)?))) else {
+        return glb.to_vec();
+    };
+    if keys.is_empty() {
+        return glb.to_vec();
+    }
+    let mut words = unnamed(words, keys).trim_end().to_string();
+    while words.len() % 4 != 0 {
+        words.push(' ');
+    }
+    let mut out = glb[..20].to_vec();
+    out[8..12].copy_from_slice(&((20 + words.len() + rest.len()) as u32).to_le_bytes());
+    out[12..16].copy_from_slice(&(words.len() as u32).to_le_bytes());
+    out.extend_from_slice(words.as_bytes());
+    out.extend_from_slice(rest);
+    out
 }
 
 // ---- What each party is given ----
@@ -194,7 +245,7 @@ fn supplier(job: &mut Job, set: &mut Set) -> Result<(), String> {
     set.count(sheet.rows.iter().map(|r| sheet.sure(r)));
     set.none_yet(sheet.rows.len());
     for r in &sheet.rows {
-        let cells = Cells { what: sheet.said(r, "What to quote"), figure: sheet.quantity(r, "Quantity", "Unit"), sure: sheet.sure(r), note: sheet.said(r, "Note"), ..Cells::default() };
+        let cells = Cells { what: sheet.said(r, "What to quote"), figure: sheet.quantity(r, "Quantity", "Unit"), sure: sheet.sure(r), note: quoted(&sheet.said(r, "Note"), sheet.said(r, "Quantity") != "no quantity"), ..Cells::default() };
         set.row("quote", "", &cells);
     }
     sheet.under(set);
@@ -217,6 +268,9 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
     if division.is_some() {
         set.work = sheet.rows.iter().filter_map(|r| read_ref(&sheet.said(r, "Ref")).map(|(on, _)| names.path(&on))).collect();
     }
+    // A thing is named with its level (call 482 point 6).
+    let storeys = crate::building::storeys_of(job);
+    let levels: HashMap<String, String> = view::elements(job).into_iter().filter(|e| e.kind == Kind::Storey).map(|e| (e.path, e.name)).collect();
     let by_division = grouped(&sheet.rows, |r| sheet.said(r, "Division"));
     for (title, rows) in &by_division {
         if by_division.len() > 1 {
@@ -227,12 +281,16 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
             for r in rows {
                 let reference = sheet.said(r, "Ref");
                 let work = sheet.said(r, "Work");
+                let mut place = sheet.said(r, "Where");
+                if let Some(level) = read_ref(&reference).and_then(|(on, _)| storeys.get(&names.path(&on)).and_then(|s| levels.get(s))).filter(|l| !place.ends_with(l.as_str())) {
+                    place = format!("{place}, {level}");
+                }
                 let cells = Cells {
                     what: scope.clone(),
-                    place: sheet.said(r, "Where"),
+                    place,
                     figure: sheet.quantity(r, "Quantity", "Unit"),
                     sure: sheet.sure(r),
-                    note: sheet.said(r, "Note"),
+                    note: quoted(&sheet.said(r, "Note"), false),
                     also: [if work == "new work" { String::new() } else { work }, sheet.said(r, "System")].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", "),
                     at: read_ref(&reference).map(|(on, _)| vec![names.path(&on)]).unwrap_or_default(),
                     reference,
@@ -246,6 +304,9 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
     sheet.under(set);
     set.close();
     set.listed("lines of scope", sheet.rows.len());
+    if let Some(d) = division {
+        drawn_unlisted(job, d, set);
+    }
     Ok(())
 }
 
@@ -253,7 +314,14 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
 fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
     let sheets = lens_out_for(job, Lens::Pm, None, None)?;
     let named = |name: &str| sheets.iter().find(|s| s.name == name).ok_or_else(|| format!("the PM's workbook has no sheet {name}"));
-    budget(named("Budget")?, set);
+    let empty = view::estimate(job).lines.is_empty() && !view::elements(job).iter().any(|e| building(e.kind));
+    if empty {
+        set.open("Budget", "budget");
+        set.note("Nothing yet.");
+        set.close();
+    } else {
+        budget(named("Budget")?, set);
+    }
     set.open("", "budget");
     set.note("Overhead, profit and the price are not on this page.");
     set.close();
@@ -261,7 +329,7 @@ fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
     let list = vif::vif(job);
     set.open("To verify in the field", "verify");
     if list.questions.is_empty() {
-        set.note("Nothing to verify.");
+        set.note(if empty { "Nothing yet." } else { "Nothing to verify." });
     }
     const FIRST: usize = 8;
     let of = |q: &Question| Cells { figure: q.dollars.map(view::money).unwrap_or_else(|| "no dollars".into()), ..asked(q) };
@@ -327,6 +395,8 @@ fn budget(sheet: &OutSheet, set: &mut Set) {
     set.open("Budget", "budget");
     let mut rows = 0;
     let (mut empty, mut seen) = (Vec::new(), false);
+    // What the builder has yet to enter, and why a figure is as sure as it is: under one shut fold with its count.
+    let mut held: Vec<String> = Vec::new();
     for r in &sheet.rows[sheet.head + 1..] {
         let cell = |i: usize| r.get(i).map(Out::said).unwrap_or_default();
         match r.as_slice() {
@@ -338,7 +408,7 @@ fn budget(sheet: &OutSheet, set: &mut Set) {
                 seen = true;
             }
             // A sentence under the figures.
-            [Out::Text(said)] => set.note(said),
+            [Out::Text(said)] => held.push(said.clone()),
             [_, Out::Text(none), ..] if none == "none" => empty.push(cell(0)),
             _ => {
                 let sure = cell(4);
@@ -354,9 +424,11 @@ fn budget(sheet: &OutSheet, set: &mut Set) {
                         _ => String::new(),
                     },
                     sure: status,
-                    note: more,
                     ..Cells::default()
                 };
+                if !more.is_empty() {
+                    held.push(format!("{}: {more}", cells.what));
+                }
                 set.row("budget", if cells.what == "Job cost" { "total" } else { "" }, &cells);
                 rows += 1;
             }
@@ -364,6 +436,13 @@ fn budget(sheet: &OutSheet, set: &mut Set) {
     }
     if !empty.is_empty() {
         set.note(&format!("Nothing in {}: {}.", if seen { "these" } else { "this" }, empty.join(", ")));
+    }
+    if !held.is_empty() {
+        set.fold("Notes on the budget", &held.len().to_string(), false, std::iter::empty());
+        for said in &held {
+            set.note(said);
+        }
+        set.unfold();
     }
     set.close();
     set.listed("rows of budget", rows);
@@ -414,20 +493,99 @@ fn asked(q: &Question) -> Cells {
     Cells { what: q.what(), place: q.where_said(), note: q.to_do(), at, ..Cells::default() }
 }
 
-/// Which of a kind's sizes are said, few and the ones it is known by.
-fn sizes_of(kind: Kind) -> &'static [&'static str] {
+/// Which of a kind's sizes are said, after the name of its type: each with the word it is said under (none for what a
+/// placed thing is) and the figure of the job it is.
+fn sizes_of(kind: Kind) -> &'static [(&'static str, &'static str)] {
     match kind {
-        Kind::Wall | Kind::Footing => &["type", "plan length", "height"],
-        Kind::Door => &["type", crate::building::hand::HAND, crate::building::hand::OPENS],
-        Kind::Window | Kind::Opening => &["type"],
-        Kind::Floor => &["type", "plan area"],
-        Kind::Room => &["floor area"],
-        Kind::Roof => &["surface area"],
-        Kind::RoofPlane => &["pitch", "surface area"],
-        k if k.is_segment() || k.is_framing() => &["type", "true length"],
-        k if k.is_placed() => &["what it is"],
-        _ => &["true length"],
+        Kind::Wall => &[("length", "plan length"), ("height", "height")],
+        Kind::Footing => &[("length", "plan length"), ("depth", "depth")],
+        // A door's hand and how it opens are said after its size, bare, as they were before sizes took words (call 485).
+        Kind::Door => &[("width", "width"), ("height", "height"), ("", crate::building::hand::HAND), ("", crate::building::hand::OPENS)],
+        Kind::Window | Kind::Opening => &[("width", "width"), ("height", "height")],
+        Kind::Floor => &[("area", "plan area")],
+        Kind::Room => &[("area", "floor area")],
+        Kind::Roof => &[("area", "surface area")],
+        Kind::RoofPlane => &[("area", "surface area"), ("pitch", "pitch")],
+        Kind::Beam => &[("length", "length")],
+        Kind::Post => &[("height", "height")],
+        k if k.is_placed() => &[("", "what it is")],
+        _ => &[("length", "true length")],
     }
+}
+
+/// A thing's size as the list says it. A figure that is not known is said so under its word.
+fn size_said(kind: Kind, rows: &[view::Row]) -> String {
+    let row = |label: &str| rows.iter().filter(|r| view::words(&r.label) == label).max_by_key(|r| r.number.is_some());
+    let of_type = row("type").filter(|r| r.text != "unknown").map(|r| r.text.rsplit_once(" (").map_or(r.text.as_str(), |t| t.0).to_string());
+    let sizes = sizes_of(kind).iter().filter_map(|(word, label)| {
+        let r = row(label)?;
+        let figure = if *word == "pitch" { r.text.clone() } else { sized(r) };
+        match (word.is_empty(), figure.is_empty()) {
+            (true, _) => (r.text != "unknown").then_some(figure),
+            (false, false) => Some(format!("{word} {figure}")),
+            (false, true) => None,
+        }
+    });
+    of_type.into_iter().chain(sizes).collect::<Vec<_>>().join(", ")
+}
+
+/// How the part of a request's Note that says what is still to verify opens.
+const TO_VERIFY_ON_SITE: &str = "to verify on site: ";
+
+/// What of a note of the yard's or a sub's sheet is for them (call 482 point 6): the waste it holds, work that is not new
+/// and what a whole number was rounded from. Why a quantity is Assumed and what the builder has yet to enter are the
+/// builder's; lines a row's quantity leaves out are still counted, so that it is not read as whole.
+fn quoted(note: &str, has_quantity: bool) -> String {
+    // What is still to verify on a sub's row is for them (482E writes it in the Note, last): kept whole, semicolons and all.
+    let (note, to_verify) = match note.find(TO_VERIFY_ON_SITE) {
+        Some(at) => (note[..at].trim_end_matches("; "), Some(&note[at..])),
+        None => (note, None),
+    };
+    let said = note.split("; ").filter_map(|p| {
+        if let Some((n, _)) = p.split_once(" of its lines ") {
+            return has_quantity.then(|| format!("{n} {} not in this quantity", if n == "1" { "line" } else { "lines" }));
+        }
+        (p.starts_with("includes ") || p.starts_with("all of it on ") || p.ends_with(" worked out")).then(|| p.to_string())
+    });
+    said.chain(to_verify.map(str::to_string)).collect::<Vec<_>>().join("; ")
+}
+
+/// What of a sub's trade is drawn and has nothing priced on it (call 482 point 7). The trade is its system's; with no
+/// system, what it is drawn as.
+fn drawn_unlisted(job: &mut Job, division: Division, set: &mut Set) {
+    if !matches!(division, Division::Mechanical | Division::Electrical) {
+        return;
+    }
+    let bare: Vec<String> = view::not_priced_things(job).into_iter().filter_map(|(e, _)| job.world.get::<Node>(e).map(|n| n.path.clone())).collect();
+    let of_trade = |job: &mut Job, path: &str| -> Option<Division> {
+        let e = job.find(path)?;
+        let (kind, name) = (*job.world.get::<Kind>(e)?, job.world.get::<Node>(e)?.name.clone());
+        let system = job.world.get::<crate::building::InSystem>(e).and_then(|s| s.0.value.clone());
+        match system.and_then(|s| job.find(&s)).and_then(|s| job.world.get::<SystemInfo>(s)).map_or(kind.discipline(), |s| s.discipline) {
+            Discipline::Plumbing | Discipline::Mechanical => Some(Division::Mechanical),
+            Discipline::Electrical => Some(Division::Electrical),
+            // On no system: by what it is drawn as, which its name says.
+            _ => match forms::form_of(&name)? {
+                forms::Form::Wc | forms::Form::Washbasin | forms::Form::Bathtub | forms::Form::Sink | forms::Form::Tank | forms::Form::OutdoorUnit | forms::Form::AirHandler => Some(Division::Mechanical),
+                forms::Form::Panelboard | forms::Form::Receptacle | forms::Form::Switch | forms::Form::CeilingLight | forms::Form::RecessedLight => Some(Division::Electrical),
+                _ => None,
+            },
+        }
+    };
+    let storeys = crate::building::storeys_of(job);
+    let elements = view::elements(job);
+    let names: HashMap<&str, &str> = elements.iter().map(|e| (e.path.as_str(), e.name.as_str())).collect();
+    let here: Vec<&String> = bare.iter().filter(|p| of_trade(job, p) == Some(division)).collect();
+    if here.is_empty() {
+        return;
+    }
+    set.open("Drawn, not in this list:", "scope");
+    for path in here {
+        let level = storeys.get(path).and_then(|s| names.get(s.as_str())).map(|s| s.to_string()).unwrap_or_default();
+        set.row("unlisted", "", &Cells { what: names.get(path.as_str()).map(|n| n.to_string()).unwrap_or_default(), place: level, at: vec![path.clone()], ..Cells::default() });
+        set.work.push(path.clone());
+    }
+    set.close();
 }
 
 /// Everything drawn, by level and by kind: its size and how sure it is.
@@ -448,8 +606,7 @@ fn drawn(job: &mut Job, set: &mut Set) {
             continue;
         }
         let sure = sure_of.get(&e.path).copied().unwrap_or(Status::Unknown);
-        let size = e.rows.iter().filter(|r| sizes_of(e.kind).contains(&r.label.as_str())).filter(|r| r.text != "unknown");
-        let size = size.map(|r| if r.label == "type" { r.text.rsplit_once(" (").map(|(name, _)| name.to_string()).unwrap_or(r.text.clone()) } else { sized(r) }).collect::<Vec<_>>().join(", ");
+        let size = size_said(e.kind, &e.rows);
         let level = storeys.get(&e.path).and_then(|s| names.get(s.as_str())).map(|s| s.to_string()).unwrap_or_else(|| "roof".to_string());
         things.push(Thing { level, kind: e.kind, name: &e.name, cells: Cells { what: e.name.clone(), size, sure: Some(sure), at: vec![e.path.clone()], ..Cells::default() } });
     }
@@ -708,8 +865,16 @@ impl<'a> Read<'a> {
     }
 
     fn under(&self, set: &mut Set) {
-        for n in &self.notes {
-            set.note(n);
+        let mut notes = self.notes.iter();
+        while let Some(said) = notes.next() {
+            // The lines with no cost type are the builder's to see to: they are counted here, and not named.
+            match said.strip_prefix("Not in this list: ").and_then(|s| s.split_once(" line")).and_then(|(n, _)| n.parse::<usize>().ok()) {
+                Some(n) => {
+                    set.note(&format!("{} of the estimate {} not in this list", view::so_many(n, "line"), if n == 1 { "is" } else { "are" }));
+                    notes.by_ref().take(n).for_each(drop);
+                }
+                None => set.note(said),
+            }
         }
     }
 }
@@ -958,6 +1123,15 @@ mod tests {
         for (plain, said) in [("", ""), ("f", "Zg=="), ("fo", "Zm8="), ("foo", "Zm9v"), ("foob", "Zm9vYg=="), ("fooba", "Zm9vYmE="), ("foobar", "Zm9vYmFy")] {
             assert_eq!(base64(plain.as_bytes()), said);
         }
+    }
+
+    #[test]
+    fn a_subs_note_keeps_what_is_to_verify_and_drops_why_it_is_assumed() {
+        // What is to verify has its own semicolons and is kept whole, with whatever else the Note holds for him.
+        let said = "to verify on site: Measure its height; check its type and its wall line.";
+        assert_eq!(super::quoted(said, false), said);
+        assert_eq!(super::quoted(&format!("its quantity: counted off a sketch; includes 10 % waste; {said}"), false), format!("includes 10 % waste; {said}"));
+        assert_eq!(super::quoted("its quantity: counted off a sketch", false), "");
     }
 
     #[test]

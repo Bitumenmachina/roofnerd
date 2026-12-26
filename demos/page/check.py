@@ -70,6 +70,149 @@ def ways(x):
 NUMBER = re.compile(r"(?<![\w.,#-])\d[\d,]*(?:\.\d+)?(?![\w]*\.?\d)")
 def numbers(text): return {n.rstrip(",") for n in NUMBER.findall(text)}
 
+def own(P):
+    """482P (demos/page.md, "A party's page says its own work, in its own words"): read off the pages as written."""
+    import subprocess
+    jobs = {"h": T + "/h.json", "a": T + "/a.json", "s": T + "/studio.json"}
+    paths = {n: set(re.findall(r'"([a-z]+(?:-[a-z]+)*-\d{4,})"', open(j, encoding="utf-8").read())) for n, j in jobs.items()}
+    by_number = {n: {int(p.rsplit("-", 1)[1]): p for p in ps} for n, ps in paths.items()}
+    def thing(n, token):
+        """A row's thing: its key on a party's page ("n17"), or its path on the builder's."""
+        return by_number[n].get(int(re.sub(r"\D", "", token.rsplit("-", 1)[-1]) or 0), "")
+    shown = {}
+    def show(n, path):
+        if (n, path) not in shown:
+            out = subprocess.run([P, "show", jobs[n], path], capture_output=True, text=True).stdout
+            shown[n, path] = {m[3].strip(): (m[2] or "", m[4].split("  (")[0].strip()) for m in re.finditer(r"^\s*(=)?\s*([~?])?\s+(\S(?:.*?\S)?)\s{2,}(.*)$", out, re.M)}
+        return shown[n, path]
+    def near(said, figure):
+        """The page's figure is the program's, to the places the page shows."""
+        a, b = re.match(r"(-?[\d,.]+) *(.*)$", said or ""), re.match(r"(-?[\d,.]+) *(.*)$", figure or "")
+        if not a or not b or a.group(2) != b.group(2): return False
+        places = len(a.group(1).partition(".")[2])
+        return abs(float(a.group(1).replace(",", "")) - float(b.group(1).replace(",", ""))) <= 0.5 * 10 ** -places + 1e-9
+    def page(name): return source("own-" + name)
+
+    # 5. The architect's page gives each thing its size.
+    wants = {"wall": [("length", "plan length"), ("height", "height")], "floor": [("area", "plan area")], "room": [("area", "floor area")],
+             "plane": [("area", "surface area"), ("pitch", "pitch")], "pipe": [("length", "true length")], "duct": [("length", "true length")],
+             "cable": [("length", "true length")], "beam": [("length", "length")], "door": [("width", "width"), ("height", "height")],
+             "window": [("width", "width"), ("height", "height")], "opening": [("width", "width"), ("height", "height")]}
+    for n in jobs:
+        seen, wrong = {}, []
+        for r in Page(page(n + "-architect")).of("drawn"):
+            path = thing(n, r["at"].split(" ")[0])
+            kind = path.rsplit("-", 1)[0]
+            if kind not in wants: continue
+            seen[kind] = seen.get(kind, 0) + 1
+            size, facts = r.get("size", ""), show(n, path)
+            for word, label in wants[kind]:
+                flag, figure = facts.get(label, ("", ""))
+                m = re.search(r"\b%s (-?[\d,.]+ [A-Za-z0-9/]+)" % word, size)
+                ok = bool(m) and (m.group(1) == figure if label == "pitch" else near(m.group(1).rstrip(","), figure))
+                if not ok or r["sure"] not in ("Known", "Assumed", "Unknown") or (flag and r["sure"] == "Known"):
+                    wrong.append((path, word, figure, size, r["sure"]))
+        need = set(wants) if n == "s" else {"wall", "floor", "room", "plane", "pipe", "door", "window"}
+        check("482P-5", not wrong and need <= set(seen), "%s, the architect: %s things with their sizes, %d sizes wrong %s" % (n, sum(seen.values()), len(wrong), wrong[:2]) + ("" if need <= set(seen) else "; none of %s" % sorted(need - set(seen))))
+
+    # 6. No page for the owner, the architect, the supplier or a subcontractor holds a tag of the program, or the builder's working notes.
+    def chunk(text):
+        b = glb(text)
+        return b[20:20 + struct.unpack("<I", b[12:16])[0]].decode("utf-8") if b else ""
+    in_3d = {}
+    for n, j in jobs.items():
+        subprocess.run([P, "export", "gltf", j, T + "/own-%s.glb" % n], capture_output=True)
+        b = open(T + "/own-%s.glb" % n, "rb").read()
+        in_3d[n] = {x["extras"]["path"] for x in json.loads(b[20:20 + struct.unpack("<I", b[12:16])[0]])["nodes"] if "path" in x.get("extras", {})}
+    for n in jobs:
+        for who in ("owner", "architect", "supplier", "subcontractor", "15", "16"):
+            text = page(n + "-" + who)
+            if who in ("15", "16") and not text: continue
+            all_of = re.sub(r'(id="house">)[^<]*', r"\1", text) + chunk(text)
+            found = sorted(p for p in paths[n] if re.search(re.escape(p) + r"(?!\d)", all_of))
+            check("482P-6", bool(text) and not found, "%s, %s: %d tags of the program in the file and its 3D %s" % (n, who, len(found), found[:4]))
+            # A tap still finds its thing: every thing a row is on that the 3D has is there under the row's own word for it.
+            keys = {str(x["extras"]["path"]) for x in json.loads(chunk(text) or '{"nodes":[]}')["nodes"] if "path" in x.get("extras", {})}
+            rows_at = {t for r in Page(text).rows for t in r["at"].split()}
+            lost = sorted(t for t in rows_at if thing(n, t) in in_3d[n] and t not in keys)
+            check("482P-6", not lost, "%s, %s: %d things on rows that the 3D file has are not under their row's key %s" % (n, who, len(lost), lost[:4]))
+        levels = re.findall(r"^\s+level-\d{4}\s+(.*?)\s+\[level\]", subprocess.run([P, "show", jobs[n]], capture_output=True, text=True).stdout, re.M)
+        rows_ = [r for r in Page(page(n + "-subcontractor")).of("scope") if thing(n, r["at"] or "-0").rsplit("-", 1)[0] in ("wall", "floor", "room", "door", "window", "pipe")]
+        bare = [r.get("where", "") for r in rows_ if not any(r.get("where", "").endswith(", " + l) for l in levels)]
+        check("482P-6", bool(rows_) and not bare, "%s, a sub's rows are named with their level: %d rows, %d without %s" % (n, len(rows_), len(bare), bare[:3]))
+        for who, which, sheet, first in (("supplier", "quote", "supplier", "What to quote"), ("subcontractor", "scope", "subcontractor", "Ref")):
+            text = Page(page(n + "-" + who)).text()
+            r = list(csv.reader(open("%s/own-%s-%s.csv" % (T, n, sheet), newline="")))
+            i = next(k for k, x in enumerate(r) if x and x[0] == first)
+            notes = [dict(zip(r[i], x)).get("Note", "") for x in r[i + 1:] if len(x) == len(r[i])]
+            parts = [p for note in notes for p in note.split("; ") if p]
+            why = [p for p in parts if p.startswith("its quantity: ") or "of its lines" in p]
+            held = [p for p in why if p.replace("its quantity: ", "") in text or p in text]
+            waste = [p for p in parts if "waste" in p.lower()]
+            lost = [p for p in waste if p not in text]
+            named = re.findall(r"its quantity:|of its lines|no quantity:|Not in this list: [^.]*cost type", text)
+            check("482P-6", not held and not lost and not named, "%s, %s: %d working notes on the sheet, on the page %s %s; %d wastes, lost %s" % (n, who, len(why), held[:2], named[:3], len(waste), lost[:2]))
+    pm = page("s-pm")
+    out_of_fold = re.sub(r"<details(?! open)[^>]*>.*?</details>", "", pm, flags=re.S)
+    folds = [m for m in re.findall(r"<details(?! open)[^>]*><summary>(.*?)</summary>(.*?)</details>", pm, re.S) if "leaves out" in m[1]]
+    check("482P-6", "leaves out" not in out_of_fold and len(folds) == 1 and re.search(r"<span>\d+", folds[0][0]) is not None, "the PM's working notes are under a shut fold with a count: %d fold, %s out of it" % (len(folds), "something" if "leaves out" in out_of_fold else "nothing"))
+
+    # The keys hide no loss: each stands for one thing of the job, and no two things share one.
+    for n in jobs:
+        shared = len(paths[n]) - len(by_number[n])
+        check("482P-6", shared == 0, "%s: %d things, %d that share a key with another" % (n, len(paths[n]), shared))
+        for who in ("owner", "architect", "supplier", "subcontractor", "15", "16"):
+            text = page(n + "-" + who)
+            if not text: continue
+            rows_ = Page(text).rows
+            keys = [t for r in rows_ for t in r["at"].split()] + [r["ref"].split()[0] for r in rows_ if r["ref"]]
+            keys += [x["extras"]["path"] for x in json.loads(chunk(text) or '{"nodes":[]}')["nodes"] if "path" in x.get("extras", {})]
+            told_ = re.search(r'<script type="application/json" id="told">(.*?)</script>', text, re.S) or re.search(r'id="trades">(.*?)</script>', text, re.S)
+            if told_:
+                told_ = json.loads(told_.group(1))
+                keys += [k for part in ("of", "carries", "shapes", "runs") for k in told_[part]] + told_["work"]
+            lost = sorted({k for k in keys if not re.fullmatch(r"n?\d+", k) or int(k.lstrip("n")) not in by_number[n]})
+            check("482P-6", not lost and (bool(keys) or not rows_) and bool(told_), "%s, %s: %d keys, %d that are no thing of the job %s" % (n, who, len(keys), len(lost), lost[:4]))
+
+    read = Page(page("s-pm")).text()
+    tags = [p for p in paths["s"] if re.search(re.escape(p) + r"(?!\d)", read)]
+    check("482P-6", not tags and 'wall 2 on Ground floor' in read, "the PM reads no tag of the program, a thing by its name and level: %s" % tags[:4])
+
+    # 7. A sub's page for 15 or 16 says what of its trade is drawn and not priced.
+    said = lambda name: re.search(r"Drawn, not in this list:(.*?)(?:</section>|$)", page(name), re.S)
+    got = said("s-15")
+    # Its name is what is read: a row under a list's scope (class "placed") hides what it is, and these have no scope.
+    check("482P-7", not re.search(r'class="row [^"]*placed[^"]*" data-row="unlisted"', page("s-15")), "the unlisted rows show their names")
+    words = re.sub(r"<[^>]+>", " ", got.group(1)) if got else ""
+    check("482P-7", "Kitchen sink" in words and "Water heater" in words and "Ceiling light" not in words, "the studio's division 15: %s" % (re.sub(r"\s+", " ", words).strip()[:160] or "says nothing"))
+    check("482P-7", bool(page("h-15")) and "Drawn, not in this list:" not in page("h-15"), "the sample, all of it priced, does not say it")
+    bare = re.search(r"Drawn, not in this list:(.*?)(?:</section>|$)", source("b-15"), re.S)
+    words = re.sub(r"<[^>]+>", " ", bare.group(1)) if bare else ""
+    check("482P-7", "duct 1" in words and "Kitchen sink" not in words and "Water heater" not in words, "with no fixture drawn it names the duct alone")
+
+    # 8. The homeowner's count is of things with dollars.
+    for n in jobs:
+        r = list(csv.reader(open("%s/own-%s-vif.csv" % (T, n), newline="")))
+        rows_ = [x for x in r[1:] if len(x) > 3 and x[0] == "[  ]"]
+        dollars = sum(1 for x in rows_ if x[1].startswith("$"))
+        rest = len(rows_) - dollars
+        for who, text in (("page", Page(page(n + "-owner")).text()), ("proposal", open("%s/own-%s-proposal.txt" % (T, n)).read())):
+            ok = (not dollars or re.search(r"\b%d things?\b" % dollars, text)) and (not rest or re.search(r"\b%d items? not priced yet" % rest, text) and "no dollars" not in text)
+            got = re.findall(r"rests on \d+ things?|\d+ more [a-z ]+yet|\d+ items? not priced yet|^\s*\d+ things?\s*$", text, re.M)
+            check("482P-8", bool(ok), "%s, the %s: %d with dollars, %d without; it says %s" % (n, who, dollars, rest, got))
+    text = open(T + "/own-s-proposal.txt").read()
+    part = re.search(r"Yours to decide\n(.*?)(?:\n\n|$)", text, re.S)
+    part = part.group(1) if part else ""
+    wrong = re.findall(r"opening|pipe|duct|wiring|beam|footing", part)
+    check("482P-8", bool(part) and not wrong and "beam" in text, "under Yours to decide nothing with nothing to decide: %s; said elsewhere: %s" % (wrong, "beam" in text))
+
+    # 9. An empty job's PM page says "Nothing yet".
+    text = Page(source("empty-pm")).text()
+    check("482P-9", "Nothing yet" in text and "Nothing in these" not in text and "Nothing to verify" not in text, "the empty PM's page: %s" % text[:200])
+
+if len(sys.argv) > 2:
+    own(sys.argv[2]); sys.exit(1 if fails else 0)
+
 shed = {who: source("shed-" + who) for who in ("owner", "architect", "supplier", "subcontractor", "pm")}
 page = {who: Page(t) for who, t in shed.items()}
 def rows(who, which, *cells): return [tuple(r.get(c, "") for c in cells) for r in page[who].of(which)]
@@ -77,7 +220,7 @@ def rows(who, which, *cells): return [tuple(r.get(c, "") for c in cells) for r i
 got = rows("supplier", "quote", "what", "figure", "sure")
 check("p1", got == [("Lap siding", "180 SF", "Assumed")], "the yard's rows: %s" % got)
 got = rows("subcontractor", "scope", "what", "where", "figure", "sure")
-check("p2", got == [("Paint", "wall 1", "180 SF", "Assumed")], "the subcontractor's rows in division 9: %s" % got)
+check("p2", got == [("Paint", "wall 1, Main", "180 SF", "Assumed")], "the subcontractor's rows in division 9: %s" % got)
 got = {r[0]: r[1:] for r in rows("pm", "budget", "what", "figure", "hours")}
 want = {"Material": ("$1,103.40", ""), "Labor": ("$274.95", "4.5 hr"), "Subcontract": ("$246.60", ""), "Job cost": ("$1,624.95", "")}
 check("p3", all(got.get(k) == v for k, v in want.items()), "the PM's budget: %s" % {k: got.get(k) for k in want})
@@ -127,8 +270,13 @@ def row_for_row(who, which, sheet, fits):
         else: left.pop(k)
     check("s1", len(mine) == len(sheet) and not wrong and not left, "%s, %s: %d rows on the page, %d on the sheet, %d that differ%s" % (who, which, len(mine), len(sheet), len(wrong), ": %s" % wrong[:2] if wrong else ""))
 
-row_for_row("supplier", "quote", table("supplier", "What to quote"), lambda r, s: r.get("what") == s["What to quote"] and same(r.get("figure", ""), s["Quantity"], s["Unit"]) and r["sure"] == s["How sure"] and r.get("note", "") == s["Note"])
-row_for_row("subcontractor", "scope", table("subcontractor", "Ref"), lambda r, s: r["ref"] == s["Ref"] and r.get("what") == s["Scope"] and r.get("where") == s["Where"] and same(r.get("figure", ""), s["Quantity"], s["Unit"]) and r["sure"] == s["How sure"] and r.get("note", "") == s["Note"])
+def quoted(note):
+    """What of the sheet's Note is the yard's or a sub's (482P): the waste, work not new, what was rounded from."""
+    head, mark, to_verify = note.partition("to verify on site: ")
+    said = [p for p in head.split("; ") if p.startswith(("includes ", "all of it on ")) or p.endswith(" worked out")]
+    return "; ".join(said + ([mark + to_verify] if mark else []))
+row_for_row("supplier", "quote", table("supplier", "What to quote"), lambda r, s: r.get("what") == s["What to quote"] and same(r.get("figure", ""), s["Quantity"], s["Unit"]) and r["sure"] == s["How sure"] and r.get("note", "") == quoted(s["Note"]))
+row_for_row("subcontractor", "scope", table("subcontractor", "Ref"), lambda r, s: r["ref"] == s["Ref"] and r.get("what") == s["Scope"] and (r.get("where") == s["Where"] or r.get("where", "").startswith(s["Where"] + ", ")) and same(r.get("figure", ""), s["Quantity"], s["Unit"]) and r["sure"] == s["How sure"] and r.get("note", "") == quoted(s["Note"]))
 row_for_row("pm", "line", table("pm", "Element"), lambda r, s: r.get("where") == s["Element"] and r.get("what") == s["Line"] and same(r.get("figure", ""), s["Amount"]) and (not s["Hours"] or same(r.get("hours", ""), s["Hours"], "hr")) and r["sure"] == s["How sure"])
 budget = [dict(zip(("n", "a"), (x[0], x[1]))) for x in csv.reader(open(T + "/h-pm.csv", newline="")) if len(x) == 5 and re.match(r"^\d+\.\d\d$", x[1] or "") and x[4] in ("Known", "Assumed")]
 row_for_row("pm", "budget", budget, lambda r, s: r.get("what") == s["n"] and same(r.get("figure", ""), s["a"]))
@@ -179,6 +327,12 @@ for who in ("supplier", "subcontractor", "architect", "owner"):
     dollars = re.findall(r"\$\s?\d[\d,.]*", hp[who].text())
     check("s2", dollars == (proposal if who == "owner" else []), "dollars read on the %s's page: %s" % (who, dollars))
 
+def keyed(b):
+    """The 3D file with each path written as the key the page has it under (482P): the job's numbers, on a page handed out."""
+    n = struct.unpack("<I", b[12:16])[0]
+    words = re.sub(r'(?<![a-z0-9-])[a-z]+(?:-[a-z]+)*-0*(\d+)(?![a-z0-9-])', r"n\1", b[20:20 + n].decode("utf-8")).rstrip().encode()
+    words += b" " * (-len(words) % 4)
+    return b[:8] + struct.pack("<II", 20 + len(words) + len(b) - 20 - n, len(words)) + b[16:20] + words + b[20 + n:]
 real = open(T + "/h.glb", "rb").read()
 for who, text in house.items():
     bare = re.sub(r'(id="house">)[^<]*', r"\1", text)
@@ -186,5 +340,5 @@ for who, text in house.items():
     tags = [a for a in Page(text).attrs if a[0] in ("src", "href", "action", "srcset", "poster", "data")]
     shut = "default-src 'none'" in text
     check("s3", bool(text) and not hits and not tags and shut, "the %s's file names no address and fetches nothing (%d KB)%s" % (who, len(text) // 1024, " but %s %s" % (hits[:3], tags[:3]) if hits or tags else ""))
-    check("s4", glb(text) == real, "the %s's file carries the 3D file `export gltf` writes, byte for byte" % who)
+    check("s4", glb(text) == (real if who == "pm" else keyed(real)), "the %s's file carries the 3D file `export gltf` writes, byte for byte" % who)
 sys.exit(1 if fails else 0)

@@ -179,7 +179,9 @@ fn a_row_of_the_subs_page_still_finds_its_thing_in_the_house() {
     let paths: Vec<String> = view::elements(&mut job).into_iter().map(|e| e.path).collect();
     let html = page(&mut job, Party::Subcontractor, Some("4"), Err("not drawn here"), "2026-01-31").unwrap().html;
     let at: Vec<&str> = html.split(" data-at=\"").skip(1).map(|s| s.split('"').next().unwrap()).collect();
-    assert!(!at.is_empty() && at.iter().all(|a| paths.iter().any(|p| p == a)), "{at:?}");
+    // A page handed out has each thing under its number, "n17", never its tag (call 482 point 6).
+    let keys: Vec<String> = paths.iter().filter_map(|p| p.rsplit_once('-')).map(|(_, n)| format!("n{}", n.trim_start_matches('0'))).collect();
+    assert!(!at.is_empty() && at.iter().all(|a| keys.iter().any(|k| k == a)), "{at:?}");
 }
 
 #[test]

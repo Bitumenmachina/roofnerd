@@ -51,8 +51,12 @@ pub struct Proposal {
     /// What is drawn and has nothing priced on it, and what is drawn with every line of it switched off, in words.
     pub not_priced: Vec<String>,
     pub switched_off: Vec<String>,
-    /// How many things are still to be checked on site, and what of the price rests on them.
+    /// What has nothing priced on it and nothing to choose: framing, footings and what runs in the walls.
+    pub not_priced_yet: Vec<String>,
+    /// How many things with dollars on them are still to be checked on site, and what of the price rests on them; and how
+    /// many more have no dollars yet (call 482 point 8).
     pub to_check: usize,
+    pub to_check_no_dollars: usize,
     pub riding: Option<f64>,
     /// Whether it could be worked out that what is drawn fits together.
     pub fit_checked: bool,
@@ -105,6 +109,11 @@ fn so_many_drawn(kind: Kind, n: usize) -> String {
         other => return other.so_many(n),
     };
     format!("{n} {}", if n == 1 { one } else { many })
+}
+
+/// What a homeowner has nothing to choose in.
+fn nothing_to_choose(kind: Kind) -> bool {
+    matches!(kind, Kind::Opening | Kind::Footing | Kind::PadFooting | Kind::Beam | Kind::Post | Kind::Duct | Kind::Pipe | Kind::Conduit | Kind::Cable | Kind::Fitting)
 }
 
 /// What a homeowner calls the roof: its planes and edges are not counted to them (call 469 point 3).
@@ -267,6 +276,9 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
         }
     }
 
+    let (to_decide, yet): (Vec<(Kind, usize)>, Vec<(Kind, usize)>) = pricing.not_priced.iter().copied().partition(|k| !nothing_to_choose(k.0));
+    let with_dollars = checks.questions.iter().filter(|q| q.dollars.is_some()).count();
+
     // A total that leaves something out reads Assumed for that alone, and the page says that apart.
     let markup_assumed = est.markup.as_ref().is_some_and(|m: &Markup| m.overhead.status != Status::Known || m.profit.status != Status::Known);
     let assumed = est.price.status != Status::Known && (est.job_cost.left_out.is_empty() || est.job_cost.assumed != 0.0 || markup_assumed);
@@ -291,9 +303,11 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
         parts,
         allowance_at: buys.iter().map(|b| b.2.clone()).collect(),
         allowances: buys.into_iter().map(|(what, sum, _)| (what, sum)).collect(),
-        not_priced: drawn_said(&pricing.not_priced, part_of_roof),
+        not_priced: drawn_said(&to_decide, part_of_roof),
+        not_priced_yet: drawn_said(&yet, part_of_roof),
         switched_off: drawn_said(&off, part_of_roof),
-        to_check: checks.questions.len(),
+        to_check: with_dollars,
+        to_check_no_dollars: checks.questions.len() - with_dollars,
         riding,
         fit_checked: checks.clashes_not_tested.is_none(),
         good_until: None,
@@ -406,8 +420,12 @@ impl Proposal {
             }
             rows.extend(said(&self.not_priced, "drawn and not priced"));
         }
+        if !self.not_priced_yet.is_empty() {
+            rows.push(Row::Heading("Not priced yet"));
+            rows.extend(said(&self.not_priced_yet, "drawn and not priced"));
+        }
         // That it covers everything is said only of a price that is there and leaves nothing out.
-        if self.not_priced.is_empty() && self.switched_off.is_empty() && n == 0 && self.price.is_some() {
+        if self.not_priced.is_empty() && self.not_priced_yet.is_empty() && self.switched_off.is_empty() && n == 0 && self.price.is_some() {
             rows.push(Row::Heading("Included"));
             rows.push(Row::Line("The price covers everything drawn".into()));
         }
@@ -415,13 +433,17 @@ impl Proposal {
             rows.push(Row::Heading("Not included"));
             rows.extend(said(&self.switched_off, "drawn and left out of this price"));
         }
-        if self.to_check > 0 || !self.fit_checked {
+        let rest = self.to_check_no_dollars;
+        if self.to_check + rest > 0 || !self.fit_checked {
             rows.push(Row::Heading("Still to be checked on site"));
             let things = view::so_many(self.to_check, "thing");
             match self.riding {
-                Some(x) => rows.push(Row::Line(format!("{} of this price rests on {things}", view::money(x)))),
+                Some(x) if self.to_check > 0 => rows.push(Row::Line(format!("{} of this price rests on {things}", view::money(x)))),
                 None if self.to_check > 0 => rows.push(Row::Line(things)),
-                None => {}
+                _ => {}
+            }
+            if rest > 0 {
+                rows.push(Row::Line(format!("{} not priced yet", view::so_many(rest, "item"))));
             }
             if !self.fit_checked {
                 rows.push(Row::Line("Whether everything drawn fits together".into()));

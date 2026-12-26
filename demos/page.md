@@ -120,3 +120,34 @@ ours too: none is the red of hot water. The key on the page says which is which.
   of the window, and the whole title is still on the page.
 - **q9** with scripts off one line says the 3D needs them, and the old line does not show.
 - **q10** with the network off the division 15 page draws, asking for nothing.
+
+## A party's page says its own work, in its own words (contract 482P, call 482 points 5 to 9)
+
+Written before it was built, and run red on the program as it was. Three jobs: the sample house, the
+assembled sample, and a made-up studio the script makes (two levels, 20 ft by 12 ft, 9 ft and 8 ft
+walls, a door, a window, a cased opening, a floor with an allowance of $6.00/SF, a room, a hip roof
+at 6:12, a pipe, a duct, a cable, a beam; a sink, a water heater and a ceiling light drawn and not
+priced; one line with no cost type). Each size is read against what `buildos show` says of the thing.
+
+By hand, the studio: wall 1 is 20 ft long and 9 ft high, so its row reads "length 20 LF, height 9 ft".
+The beam runs (10, 0) to (10, 12): "length 12 LF". The sink (by its name) and the water heater (by its
+name) are division 15's; the ceiling light is division 16's; the duct, unpriced, is division 15's.
+
+- **5** the architect's page: after the type's name, a wall says its length and height; a footing its
+  length and depth; a floor and a room their area; a roof plane its area and pitch; a pipe, duct,
+  cable and beam their length; a door, window and opening its width and height; each row with its mark.
+- **6** no page for the owner, architect, supplier or a subcontractor holds a path of the job, in its
+  source or its 3D file: a thing stands under its number alone ("n17"), and a tap still finds it. A
+  subcontractor's row says the level ("wall 5, first floor"). The yard's and a sub's Note says waste,
+  work not new and what a whole number was rounded from, and how many lines a quantity leaves out;
+  not why it is Assumed or what the builder has yet to enter. A note on the PM's page names a thing as the
+  screen does, with its level ("wall 2 on Ground floor"), never by its path. Lines with no cost type are counted,
+  not named. What is still to verify on a sub's row ("to verify on site: ...", 482E) stays on it. Every key
+  stands for one thing of the job and no two share one. On the PM's page the budget's notes are under a shut fold with a count.
+- **7** a subcontractor's page for 15 or 16 lists, under "Drawn, not in this list:", the things of that
+  trade with nothing priced on them; with none it says nothing of it.
+- **8** the homeowner's page and the printed proposal count the things to check that have dollars, and
+  say apart how many have no price yet ("30 items not priced yet"). Openings, footings, beams, posts, ducts, pipes, conduit,
+  cables and fittings that are not priced stand under "Not priced yet", not under "Yours to decide".
+  **Not done: the firm's name.** The job holds no such field, so there is none to print.
+- **9** the PM's page of an empty job says "Nothing yet."

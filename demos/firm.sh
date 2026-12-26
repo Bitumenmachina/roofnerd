@@ -55,7 +55,7 @@ def request(n):
         body.append(dict(zip(rows[head], r)))
     return rows, body
 # A request names a thing by its number (call 464); the pages place it by its path.
-def number(path): return re.sub(r"^[a-z]+-0*", "", path)
+def number(path): return re.sub(r"^(?:[a-z]+-0*|n)", "", path)  # "n17" on a page handed out (482P)
 def rows_of(page, which):
     # A finding stands under its own heading (call 474) and is not one of the things to verify.
     return re.findall(r'<div class="row (?!finding)[^"]*" data-row="%s"(?: data-sure="(\w+)")?(?: data-at="([^"]*)")?' % which, page)
