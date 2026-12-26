@@ -114,7 +114,7 @@ check("n5b", not [r for r in asked if r["Quantity"] == "0"] and any("Re-flash th
 
 def of(name):
     return [(r["Quantity"], r["Note"].split(";")[0], r["How sure"]) for r in quote if r["What to quote"] == name]
-check("n6", sorted(of("Window unit")) == [("1", "6' 0\" × 4' 0\"", "Assumed"), ("2", "3' 0\" × 4' 0\"", "Assumed")] and of("Entry door, prehung") == [("1", "3' 0\" × 6' 8\"", "Assumed")] and of("Door hardware") == [("1", "door 1: hand not said", "Assumed")], f"Window unit {of('Window unit')}; Entry door {of('Entry door, prehung')}; Door hardware {of('Door hardware')}")
+check("n6", sorted(of("Window unit")) == [("1", "6'-0\" x 4'-0\", Window B", "Assumed"), ("2", "3'-0\" x 4'-0\", Window A", "Assumed")] and of("Entry door, prehung") == [("1", "3'-0\" x 6'-8\", hand not said", "Assumed")] and of("Door hardware") == [("1", "door 1: hand not said", "Assumed")], f"Window unit {of('Window unit')}; Entry door {of('Entry door, prehung')}; Door hardware {of('Door hardware')}")
 
 def back(name, prices, *how):
     job, sent = f"{T}/{name}.json", f"{T}/{name}.csv"
@@ -129,7 +129,7 @@ def back(name, prices, *how):
     run("export", "estimate", job, f"{T}/{name}-est.csv")
     amounts = {r["Element"]: r["Amount"] for r in under(rows(f"{T}/{name}-est.csv"), "Element") if r["Line"] == "Window unit"}
     return code, amounts, round(sum(float(x or 0) for x in amounts.values()), 2), out
-SMALL, LARGE = "3' 0\" × 4' 0\"", "6' 0\" × 4' 0\""
+SMALL, LARGE = "3'-0\" x 4'-0\", Window A", "6'-0\" x 4'-0\", Window B"
 for name, prices, how, want in [("n7a", {SMALL: "410", LARGE: "760"}, [], (1580.00, "760.00")), ("n7b", {SMALL: "400", LARGE: "400"}, [], (1200.00, "400.00")), ("n7c", {SMALL: "410"}, [], (820.00, "")), ("n7d", {SMALL: "410", LARGE: "760"}, ["--supplier", "North Yard", "--add"], (1580.00, "760.00"))]:
     code, amounts, total, out = back(name, prices, *how)
     ok = code == 0 and (total, amounts.get("window 2")) == want and "added, bought by" not in out

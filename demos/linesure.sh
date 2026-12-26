@@ -96,6 +96,8 @@ head = next(i for i, r in enumerate(now) if r and r[0] == "Ref")
 was = [list(r) for r in now]
 for r in was[head + 1:head + 4]: r[6] = ""
 was.insert(head + 3, [f'{wall} "Corner bead"', "wall 1", "Corner bead", "0", "EA", "Known", "", "", "", "new work", "9 Finishes", ""])
+# Nor the columns Level and Size, which contract 469Y added.
+for r in was[head:]: del r[12:]
 left = next(i for i, r in enumerate(was) if r and r[0].startswith("Not in this list: none on the job:"))
 del was[left - 1:left + 1]
 was[-1] = ["4 rows are on things still to verify on site"]

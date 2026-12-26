@@ -21,7 +21,30 @@ fn sample(tag: &str) -> PathBuf {
     std::fs::create_dir_all(&dir).unwrap();
     ok(&dir, &["sixteen", "j.json", "--assembled"]);
     ok(&dir, &["export", "supplier", "j.json", "quote.csv"]);
+    one_row_each(&dir);
     dir
+}
+
+/// The sheet as a yard had it before contract 469Y: the studs and rafters that now stand a row a size, on one row again
+/// with their pieces added up and no size said. The new sheet's own way back is demos/yard.sh, y31.
+fn one_row_each(dir: &Path) {
+    let text = std::fs::read_to_string(dir.join("quote.csv")).unwrap();
+    let mut out: Vec<(String, f64, String)> = Vec::new();
+    for line in text.lines() {
+        let cut = ["\"Stud, ", "\"Rafter, "].iter().any(|n| line.starts_with(n)).then(|| line.split_once("\",")).flatten();
+        let Some((name, rest)) = cut else {
+            out.push((line.to_string(), 0.0, String::new()));
+            continue;
+        };
+        let cells: Vec<&str> = rest.splitn(4, ',').collect();
+        let pieces: f64 = cells[0].parse().unwrap();
+        match out.iter_mut().find(|r| r.0 == name) {
+            Some(r) => r.1 += pieces,
+            None => out.push((name.to_string(), pieces, format!("{},{}", cells[1], cells[2]))),
+        }
+    }
+    let lines: Vec<String> = out.into_iter().map(|(name, n, rest)| if rest.is_empty() { name } else { format!("{name}\",{n},{rest},,") }).collect();
+    std::fs::write(dir.join("quote.csv"), lines.join("\n") + "\n").unwrap();
 }
 
 /// The yard's sheet with one price typed in its last column, by what is quoted.

@@ -47,7 +47,7 @@ says "$T/roof.txt" "with waste: Roof sheathing 1549.5951 SF"
 # call 439 moved this), and the yard's sheet buys 49.
 says "$T/roof.txt" "to order: Roof sheathing 48.4248 sheet"
 "$P" export supplier "$J" "$T/yard.csv" >/dev/null
-says "$T/yard.csv" "Roof sheathing,49,sheet,Assumed,includes 10 % waste; 48.4248 sheet worked out,"
+says "$T/yard.csv" "Roof sheathing,49,sheet,Unknown,\"4x8, thickness not said; includes 10 % waste; 48.4248 sheet worked out\","
 says "$T/roof.txt" "with waste: Underlayment, synthetic 15.4959 SQ"
 says "$T/roof.txt" "to order: Underlayment, synthetic 2 roll"
 says "$T/roof.txt" "quantity: Ice barrier, eaves and valleys 432 SF"

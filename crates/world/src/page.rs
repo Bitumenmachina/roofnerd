@@ -19,7 +19,7 @@ use std::fmt::Write as _;
 
 use crate::building::{forms, placements, Discipline, Placement, Shape};
 
-use crate::export::{lens_out_for, read_ref, things_sure, Lens, Out, OutSheet};
+use crate::export::{by_size, laid_out_by_size, lens_out_for, read_ref, things_sure, Lens, Out, OutSheet};
 use crate::names_out::Names;
 use crate::owner::Row;
 use crate::value::Status;
@@ -239,13 +239,15 @@ fn architect(job: &mut Job, set: &mut Set) {
 
 /// The yard: the rows of its sheet.
 fn supplier(job: &mut Job, set: &mut Set) -> Result<(), String> {
-    let sheets = lens_out_for(job, Lens::Supplier, None, None)?;
-    let sheet = Read::of(&sheets[0]);
+    let laid = laid_out_by_size(job, Lens::Supplier, None, None, false)?;
+    let sheet = Read::of(&laid.sheets[0]);
     set.open("To quote", "quote");
     set.count(sheet.rows.iter().map(|r| sheet.sure(r)));
     set.none_yet(sheet.rows.len());
-    for r in &sheet.rows {
-        let cells = Cells { what: sheet.said(r, "What to quote"), figure: sheet.quantity(r, "Quantity", "Unit"), sure: sheet.sure(r), note: quoted(&sheet.said(r, "Note"), sheet.said(r, "Quantity") != "no quantity"), ..Cells::default() };
+    // The size a row is of stands in its name (contract 469Y); on the sheet, which is read back by the name, it leads the Note.
+    for (r, size) in sheet.rows.iter().zip(&laid.sizes) {
+        let what = [Some(sheet.said(r, "What to quote")), size.clone()].into_iter().flatten().collect::<Vec<_>>().join(", ");
+        let cells = Cells { what, figure: sheet.quantity(r, "Quantity", "Unit"), sure: sheet.sure(r), note: quoted(&sheet.said(r, "Note"), sheet.said(r, "Quantity") != "no quantity"), ..Cells::default() };
         set.row("quote", "", &cells);
     }
     sheet.under(set);
@@ -257,10 +259,10 @@ fn supplier(job: &mut Job, set: &mut Set) -> Result<(), String> {
 /// The subcontractor: the rows of the bid request, under each division and each kind of work.
 fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Result<(), String> {
     let cut = division.map(|d| d.number().to_string());
-    let sheets = lens_out_for(job, Lens::Subcontractor, cut.as_deref(), None)?;
+    let laid = laid_out_by_size(job, Lens::Subcontractor, cut.as_deref(), None, false)?;
     // A Ref has the thing's number (call 464 part D); the house on the page finds it by its place in the job.
     let names = Names::of(job);
-    let sheet = Read::of(&sheets[0]);
+    let sheet = Read::of(&laid.sheets[0]);
     set.open("Scope", "scope");
     set.count_and_verify(sheet.rows.iter().map(|r| sheet.sure(r)), sheet.rows.iter().filter(|r| crate::export::carries_to_verify(&sheet.said(r, "Note"))).count());
     set.none_yet(sheet.rows.len());
@@ -268,26 +270,43 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
     if division.is_some() {
         set.work = sheet.rows.iter().filter_map(|r| read_ref(&sheet.said(r, "Ref")).map(|(on, _)| names.path(&on))).collect();
     }
-    // A thing is named with its level (call 482 point 6).
-    let storeys = crate::building::storeys_of(job);
-    let levels: HashMap<String, String> = view::elements(job).into_iter().filter(|e| e.kind == Kind::Storey).map(|e| (e.path, e.name)).collect();
-    let by_division = grouped(&sheet.rows, |r| sheet.said(r, "Division"));
+    // Plumbing stands apart from HVAC, and rough carpentry from finish; a run's rows are together by its size and its level
+    // (contract 469Y). A row names its thing with its level (call 482 point 6).
+    let on = |r: &[Out]| read_ref(&sheet.said(r, "Ref")).map(|(on, _)| names.path(&on)).unwrap_or_default();
+    let trades: HashMap<String, Option<&str>> = sheet.rows.iter().map(|r| (sheet.said(r, "Ref"), trade_in(job, &on(r), &sheet.said(r, "Division"), &sheet.said(r, "Scope")))).collect();
+    let by_division = grouped(&sheet.rows, |r| match (sheet.said(r, "Division"), trades.get(&sheet.said(r, "Ref")).copied().flatten()) {
+        (division, Some(trade)) => format!("{division}: {trade}"),
+        (division, None) => division,
+    });
+    let run = |r: &[Out]| {
+        let size = sheet.said(r, "Size");
+        (!size.is_empty()).then(|| (sheet.said(r, "Scope"), size, sheet.said(r, "Level")))
+    };
     for (title, rows) in &by_division {
         if by_division.len() > 1 {
             set.heading(if title.is_empty() { "No division" } else { title });
         }
-        for (scope, rows) in grouped(rows, |r| sheet.said(r, "Scope")) {
-            set.fold(&scope, &view::so_many(rows.len(), "place"), sheet.rows.len() <= 12, rows.iter().map(|r| sheet.sure(r)));
+        // A scope's sizes stand together, and a size's levels.
+        let first = |of: &dyn Fn(&[Out]) -> bool| rows.iter().position(|r| of(r)).unwrap_or(rows.len());
+        let mut rows = rows.clone();
+        rows.sort_by_cached_key(|r| {
+            let (scope, size) = (sheet.said(r, "Scope"), run(r).map(|k| k.1));
+            (first(&|q| sheet.said(q, "Scope") == scope), first(&|q| sheet.said(q, "Scope") == scope && run(q).map(|k| k.1) == size))
+        });
+        for (title, rows) in grouped(&rows, |r| run(r).map_or_else(|| sheet.said(r, "Scope"), |(scope, size, level)| [scope, size, level].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", "))) {
+            // The feet of a size on a level, as the sheet's own sums under its rows have them.
+            let feet = run(rows[0]).and_then(|(scope, size, level)| laid.feet.iter().find(|f| f.scope == scope && f.size == size)?.levels.iter().find(|l| l.0 == level).map(|l| l.1));
+            let many = [Some(view::so_many(rows.len(), "place")), feet.map(|x| format!("{} LF", by_size::feet(x)))].into_iter().flatten().collect::<Vec<_>>().join(", ");
+            set.fold(&title, &many, sheet.rows.len() <= 12, rows.iter().map(|r| sheet.sure(r)));
             for r in rows {
                 let reference = sheet.said(r, "Ref");
                 let work = sheet.said(r, "Work");
-                let mut place = sheet.said(r, "Where");
-                if let Some(level) = read_ref(&reference).and_then(|(on, _)| storeys.get(&names.path(&on)).and_then(|s| levels.get(s))).filter(|l| !place.ends_with(l.as_str())) {
-                    place = format!("{place}, {level}");
-                }
                 let cells = Cells {
-                    what: scope.clone(),
-                    place,
+                    what: sheet.said(r, "Scope"),
+                    place: match (sheet.said(r, "Where"), sheet.said(r, "Level")) {
+                        (place, level) if place.ends_with(&level) => place,
+                        (place, level) => format!("{place}, {level}"),
+                    },
                     figure: sheet.quantity(r, "Quantity", "Unit"),
                     sure: sheet.sure(r),
                     note: quoted(&sheet.said(r, "Note"), false),
@@ -545,32 +564,59 @@ fn quoted(note: &str, has_quantity: bool) -> String {
         if let Some((n, _)) = p.split_once(" of its lines ") {
             return has_quantity.then(|| format!("{n} {} not in this quantity", if n == "1" { "line" } else { "lines" }));
         }
-        (p.starts_with("includes ") || p.starts_with("all of it on ") || p.ends_with(" worked out")).then(|| p.to_string())
+        (p.starts_with("includes ") || p.starts_with("all of it on ") || p.ends_with(" worked out") || by_size::is_of_the_size(p)).then(|| p.to_string())
     });
     said.chain(to_verify.map(str::to_string)).collect::<Vec<_>>().join("; ")
 }
 
-/// What of a sub's trade is drawn and has nothing priced on it (call 482 point 7). The trade is its system's; with no
-/// system, what it is drawn as.
+/// Which trade a thing is of: its system's; with no system, what it is drawn as.
+fn discipline_of(job: &mut Job, path: &str) -> Option<Discipline> {
+    let e = job.find(path)?;
+    let (kind, name) = (*job.world.get::<Kind>(e)?, job.world.get::<Node>(e)?.name.clone());
+    let system = job.world.get::<crate::building::InSystem>(e).and_then(|s| s.0.value.clone());
+    match system.and_then(|s| job.find(&s)).and_then(|s| job.world.get::<SystemInfo>(s)).map_or(kind.discipline(), |s| s.discipline) {
+        d @ (Discipline::Plumbing | Discipline::Mechanical | Discipline::Electrical) => Some(d),
+        // On no system: by what it is drawn as, which its name says.
+        _ => match forms::form_of(&name)? {
+            forms::Form::Wc | forms::Form::Washbasin | forms::Form::Bathtub | forms::Form::Sink | forms::Form::Tank => Some(Discipline::Plumbing),
+            forms::Form::OutdoorUnit | forms::Form::AirHandler => Some(Discipline::Mechanical),
+            forms::Form::Panelboard | forms::Form::Receptacle | forms::Form::Switch | forms::Form::CeilingLight | forms::Form::RecessedLight => Some(Discipline::Electrical),
+            _ => None,
+        },
+    }
+}
+
+/// The trade within a division that two subs share: plumbing or HVAC, rough or finish carpentry; None where the job does not tell.
+fn trade_in(job: &mut Job, path: &str, division: &str, scope: &str) -> Option<&'static str> {
+    match division.split(' ').next()? {
+        // A fitting on no system may be a duct's or a pipe's.
+        "15" if job.find(path).is_some_and(|e| job.world.get::<Kind>(e) == Some(&Kind::Fitting) && job.world.get::<crate::building::InSystem>(e).is_none()) => None,
+        "15" => match discipline_of(job, path)? {
+            Discipline::Plumbing => Some("Plumbing"),
+            Discipline::Mechanical => Some("HVAC"),
+            _ => None,
+        },
+        "6" => {
+            const FINISH: [&str; 16] = ["trim", "base", "baseboard", "casing", "cabinet", "countertop", "shelving", "shelf", "mantel", "handrail", "wainscot", "crown", "molding", "millwork", "paneling", "finish"];
+            const ROUGH: [&str; 20] = ["frame", "framing", "stud", "plate", "header", "sill", "joist", "rafter", "sheathe", "sheathing", "subfloor", "underlayment", "rough", "truss", "beam", "post", "blocking", "hanger", "plywood", "deck"];
+            let words: Vec<String> = scope.to_lowercase().split(|c: char| !c.is_alphabetic()).map(|w| w.trim_end_matches('s').to_string()).collect();
+            let any = |of: &[&str]| words.iter().any(|w| of.iter().any(|o| o.trim_end_matches('s') == w));
+            if any(&FINISH) { Some("Finish carpentry") } else if any(&ROUGH) { Some("Rough carpentry") } else { None }
+        }
+        _ => None,
+    }
+}
+
+/// What of a sub's trade is drawn and has nothing priced on it (call 482 point 7).
 fn drawn_unlisted(job: &mut Job, division: Division, set: &mut Set) {
     if !matches!(division, Division::Mechanical | Division::Electrical) {
         return;
     }
     let bare: Vec<String> = view::not_priced_things(job).into_iter().filter_map(|(e, _)| job.world.get::<Node>(e).map(|n| n.path.clone())).collect();
-    let of_trade = |job: &mut Job, path: &str| -> Option<Division> {
-        let e = job.find(path)?;
-        let (kind, name) = (*job.world.get::<Kind>(e)?, job.world.get::<Node>(e)?.name.clone());
-        let system = job.world.get::<crate::building::InSystem>(e).and_then(|s| s.0.value.clone());
-        match system.and_then(|s| job.find(&s)).and_then(|s| job.world.get::<SystemInfo>(s)).map_or(kind.discipline(), |s| s.discipline) {
-            Discipline::Plumbing | Discipline::Mechanical => Some(Division::Mechanical),
-            Discipline::Electrical => Some(Division::Electrical),
-            // On no system: by what it is drawn as, which its name says.
-            _ => match forms::form_of(&name)? {
-                forms::Form::Wc | forms::Form::Washbasin | forms::Form::Bathtub | forms::Form::Sink | forms::Form::Tank | forms::Form::OutdoorUnit | forms::Form::AirHandler => Some(Division::Mechanical),
-                forms::Form::Panelboard | forms::Form::Receptacle | forms::Form::Switch | forms::Form::CeilingLight | forms::Form::RecessedLight => Some(Division::Electrical),
-                _ => None,
-            },
-        }
+    let of_trade = |job: &mut Job, path: &str| match discipline_of(job, path)? {
+        Discipline::Plumbing | Discipline::Mechanical => Some(Division::Mechanical),
+        Discipline::Electrical => Some(Division::Electrical),
+        _ => None,
     };
     let storeys = crate::building::storeys_of(job);
     let elements = view::elements(job);

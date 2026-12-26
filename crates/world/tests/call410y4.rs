@@ -19,8 +19,25 @@ fn known() -> Entered<'static> {
     Entered { status: Status::Known, source: "a yard's prices on our sheet (made up)" }
 }
 
+/// The sheet as a yard had it before contract 469Y: the studs and rafters that now stand a row a size, on one row again
+/// with their pieces added up and no size said. The new sheet's own way back is demos/yard.sh, y31.
+fn one_row_each(sheet: Vec<Vec<String>>) -> Vec<Vec<String>> {
+    let mut out: Vec<Vec<String>> = Vec::new();
+    for mut r in sheet {
+        if r.len() > 4 && (r[0].starts_with("Stud, ") || r[0].starts_with("Rafter, ")) {
+            if let Some(had) = out.iter_mut().find(|h| h.first() == r.first()) {
+                had[1] = (had[1].parse::<f64>().unwrap() + r[1].parse::<f64>().unwrap()).to_string();
+                continue;
+            }
+            r[4] = String::new();
+        }
+        out.push(r);
+    }
+    out
+}
+
 fn to_quote(job: &mut Job) -> Vec<Vec<String>> {
-    export::values(&export::lens_out(job, Lens::Supplier))
+    one_row_each(export::values(&export::lens_out(job, Lens::Supplier)))
 }
 
 fn heading_row(sheet: &[Vec<String>]) -> usize {

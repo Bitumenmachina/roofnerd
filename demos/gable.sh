@@ -112,7 +112,7 @@ sum "$T/est1.csv" "Weather barrier" "1.00" none
 sum "$T/est1.csv" "Wall sheathing" "26.86" none
 "$P" export supplier "$J" "$T/yard1.csv" >/dev/null
 YARD="$(grep "^Wall sheathing," "$T/yard1.csv" || true)"
-[ "$YARD" = "Wall sheathing,27,sheet,Assumed,includes 5 % waste; 26.855 sheet worked out," ] || { echo "FAIL: the yard's sheet says of the wall sheathing: $YARD"; exit 1; }
+[ "$YARD" = 'Wall sheathing,27,sheet,Unknown,"4x8, thickness not said; includes 5 % waste; 26.855 sheet worked out",' ] || { echo "FAIL: the yard's sheet says of the wall sheathing: $YARD"; exit 1; }
 echo "    the yard's sheet: $YARD"
 echo "  the hanging of the siding is in hours on the sheet, so its quantity is read on the west wall itself (148.5 + 40.21875 = 188.72 SF):"
 "$P" show "$J" "$WEST" > "$T/show-west2.txt"

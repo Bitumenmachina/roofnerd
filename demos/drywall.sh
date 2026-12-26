@@ -63,7 +63,7 @@ echo
 echo "== The board is bought whole once, on the yard's sheet (call 439) =="
 # 8.1469 + 6.6 = 14.7469 sheets worked out: 15 bought.
 "$P" export supplier "$J" "$T/yard.csv" >/dev/null
-says "$T/yard.csv" "Gypsum board,15,sheet,Assumed,includes 10 % waste; 14.7469 sheet worked out,"
+says "$T/yard.csv" "Gypsum board,15,sheet,Unknown,\"4x8, thickness not said; includes 10 % waste; 14.7469 sheet worked out\","
 echo
 echo "== Two rooms: each one's walls at their faces, less its doors and windows (call 144) =="
 WEST="$(made "$("$P" room "$J" "$S" "West room" --at "6,8" "${K[@]}")")"

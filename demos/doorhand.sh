@@ -95,7 +95,7 @@ R="$(grep -cE "check: .*[?~](hand|hinge|swing)" "$T/vif.txt")"; check "2 alone" 
 "$P" export supplier "$J" "$T/yard.csv" >/dev/null
 YARD="$(rows "$T/yard.csv")"
 N9="$("$P" show "$J" "$D9" | sed -n 1p | sed -E "s/^$D9  (.*)  \[.*/\1/")"
-R="$(grep "^Street door, prehung" <<<"$YARD")"; check "2 yard" "$(has "$R" "$N9: hand not said")" "$R"
+R="$(grep "^Street door, prehung" <<<"$YARD")"; check "2 yard" "$(has "$R" "3'-0\" x 7'-0\", hand not said")" "$R"
 
 echo "== 3. One fact at a time"
 cp "$J" "$T/three.json"; J3="$T/three.json"
@@ -131,7 +131,9 @@ for i in 4 5 6 7; do grep "^Hall door, prehung" <<<"$YARD" | grep -qF "${HANDS[$
 check "5 yard" "$([ -z "$missing" ] && echo yes || echo no)" "$(grep "^Hall door, prehung" <<<"$YARD")${missing:+; without:$missing}"
 R="$(grep "^Door casing" <<<"$YARD")"; check "5 casing" "$([ "$(has "$R" "hand")" = no ] && echo yes || echo no)" "a row by the foot says no hand: $R"
 "$P" export supplier "$T/bare.json" "$T/bare.csv" >/dev/null
-check "5 quantities" "$(same "$(rows "$T/bare.csv" | cut -d'|' -f1-4,6)" "$(cut -d'|' -f1-4,6 <<<"$YARD")")" "the yard's rows, quantities and units are those of the same plan with no hand said"
+# A row for each hand since contract 469Y: what is bought, its unit and its quantity over its rows.
+bought() { awk -F'|' '/^What to quote/ {on = 1; next} on && NF >= 6 {n[$1 "|" $3] += $2} END {for (k in n) print k "|" n[k]}' | sort; }
+check "5 quantities" "$([ -n "$(bought <<<"$YARD")" ] && same "$(rows "$T/bare.csv" | bought)" "$(bought <<<"$YARD")")" "what the yard is asked for, over its rows, is that of the same plan with no hand said"
 "$P" export subcontractor "$J" "$T/sub.csv" --division 8 >/dev/null
 SUB="$(rows "$T/sub.csv")"; missing=""
 # A row's Ref is the thing's number since call 464 (`19 "..."` for door-0019), and no longer its path.

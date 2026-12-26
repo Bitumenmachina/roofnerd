@@ -74,7 +74,37 @@ HEAD="What to quote|Quantity|Unit|How sure|Note|Unit price"
 BODY="$(awk -v h="$HEAD" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET" | grep -vE '^Not in this list|^\|')"
 N="$(grep -c . <<<"$BODY")"; EMPTY="$(grep -cE '\|$' <<<"$BODY")"
 BOOK="$(book "$T/quote.xlsx" 2>&1)"
-check u1 "$([ "$(grep -cxF "$HEAD" <<<"$SHEET")" = 1 ] && [ "$N" = 65 ] && [ "$EMPTY" = 65 ] && [ "$(grep -cxF "$HEAD" <<<"$BOOK")" = 1 ] && echo yes || echo no)" "quote.csv: $(grep -E '^What to quote' <<<"$SHEET"); $N rows, $EMPTY with the last column empty (by hand 65 and 65, the windows in 6 sizes and the doors in 2 since call 464: contract 410C's nine materials more, the steel ridge beam off); quote.xlsx: $(grep -E '^What to quote' <<<"$BOOK")"
+check u1 "$([ "$(grep -cxF "$HEAD" <<<"$SHEET")" = 1 ] && [ "$N" = 73 ] && [ "$EMPTY" = 73 ] && [ "$(grep -cxF "$HEAD" <<<"$BOOK")" = 1 ] && echo yes || echo no)" "quote.csv: $(grep -E '^What to quote' <<<"$SHEET"); $N rows, $EMPTY with the last column empty (by hand 73 and 73: 65 before contract 469Y made the 2x6 studs three rows, the 2x4 two and the 2x8 rafters six; the windows in 6 sizes and the doors in 2 since call 464: contract 410C's nine materials more, the steel ridge beam off); quote.xlsx: $(grep -E '^What to quote' <<<"$BOOK")"
+
+# From here the sheet is the one a yard had before contract 469Y: the studs and rafters that now stand a row a size are on
+# one row again, their pieces added up and no size said, so every figure below stands as it was worked. The new sheet's own
+# way back is demos/yard.sh, y31.
+one_row_each() { python3 -I - "$1" <<'PY'
+import csv, sys, openpyxl
+name = sys.argv[1]
+wide = lambda n: str(n).startswith(("Stud, ", "Rafter, "))
+if name.endswith(".csv"):
+    out, had = [], {}
+    for r in csv.reader(open(name)):
+        if len(r) > 4 and wide(r[0]):
+            if r[0] in had:
+                had[r[0]][1] = "%g" % (float(had[r[0]][1]) + float(r[1])); continue
+            r[4] = ""; had[r[0]] = r
+        out.append(r)
+    csv.writer(open(name, "w", newline=""), lineterminator="\n").writerows(out)
+else:
+    book = openpyxl.load_workbook(name); ws = book.active; had, gone = {}, []
+    for r in ws.iter_rows():
+        if len(r) > 4 and wide(r[0].value):
+            if r[0].value in had:
+                had[r[0].value][1].value += r[1].value; gone.append(r[0].row); continue
+            r[4].value = None; had[r[0].value] = r
+    for at in reversed(gone): ws.delete_rows(at)
+    book.save(name)
+PY
+}
+one_row_each "$T/quote.csv"; one_row_each "$T/quote.xlsx"
+SHEET="$(rows "$T/quote.csv")"
 
 # ---- u2. A row's total typed as the price ----
 echo "== u2"
@@ -293,12 +323,13 @@ check u17 "$([ $RC = 0 ] && [ "$(has "$OUT" "Interior door, prehung: \$312.00/EA
 
 # ---- u18. The quantity the yard changed ----
 echo "== u18"
-QNOTE="Stud, 2x6: the sheet says 400 EA; the job has 389 EA: the quantity is the job's; the price is taken"
-made "$T/qty.csv" "Stud, 2x6=7.00||400"
+# On a material with one row: since contract 469Y the studs have three, and a changed quantity is said where a name has one.
+QNOTE="Wall sheathing: the sheet says 100 sheet; the job has 87 sheet: the quantity is the job's; the price is taken"
+made "$T/qty.csv" "Wall sheathing=22.00||100"
 bring qty "$T/qty.csv" "${K[@]}"
-"$P" export supplier "$T/qty.json" "$T/qty-again.csv" >/dev/null 2>&1
-AGAIN="$(rows "$T/qty-again.csv" | grep -E '^Stud, 2x6\|' | cut -d'|' -f1-3)"
-check u18a "$([ $RC = 0 ] && [ "$(grep -cxF "  NOTE: $QNOTE" <<<"$OUT")" = 1 ] && [ "$(has "$OUT" "Stud, 2x6: \$6.85/EA becomes \$7.00/EA")" = yes ] && [ "$(costline "$OUT")" = "  the job cost was \$354,993.83 and is now \$355,052.18" ] && [ "$AGAIN" = "Stud, 2x6|389|EA" ] && echo yes || echo no)" "exit $RC; $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT"); the sheet again: $AGAIN (by hand 389 x 0.15 = 58.35, to 355,052.18; 389 EA)"
+"$P" export supplier "$T/qty.json" "$T/qty-again.csv" >/dev/null 2>&1; one_row_each "$T/qty-again.csv"
+AGAIN="$(rows "$T/qty-again.csv" | grep -E '^Wall sheathing\|' | cut -d'|' -f1-3)"
+check u18a "$([ $RC = 0 ] && [ "$(grep -cxF "  NOTE: $QNOTE" <<<"$OUT")" = 1 ] && [ "$(has "$OUT" "Wall sheathing: \$21.40/sheet becomes \$22.00/sheet")" = yes ] && [ "$(costline "$OUT")" = "  the job cost was \$354,993.83 and is now \$355,045.45" ] && [ "$AGAIN" = "Wall sheathing|87|sheet" ] && echo yes || echo no)" "exit $RC; $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT"); the sheet again: $AGAIN (by hand 86.0346 sheets x 0.60 = 51.62, to 355,045.45; 87 sheets)"
 check u18b "$([ "$(grep -c 'the sheet says' "$T/true.txt" "$T/four.txt" | grep -vc ':0$')" = 0 ] && echo yes || echo no)" "the sheets as the program wrote them, typed only in their price: no quantity note (u4, u16)"
 
 # ---- u19. A row made of no material ----

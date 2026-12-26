@@ -1086,7 +1086,9 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
             bid.unread.push(his_words(h));
         }
     }
-    for (k, _) in columns.iter().enumerate().filter(|(_, c)| c.is_none()) {
+    // Level and Size (contract 469Y) say where a row is and what size; a request sent before them has neither, and a bid on
+    // it is like for like: nothing priced is read from them, so their absence is not said as a column taken out.
+    for (k, _) in columns.iter().enumerate().filter(|(k, c)| c.is_none() && !matches!(export::BID_HEADINGS[*k], "Level" | "Size")) {
         // Written over: his own heading in its place is said.
         if rows[head].get(at_ref + k).is_none_or(|h| h.trim().is_empty() || our_columns.contains(&(at_ref + k))) {
             bid.unread.push(format!("{GONE}: the {} column", export::BID_HEADINGS[k]));

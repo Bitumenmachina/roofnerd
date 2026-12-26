@@ -103,7 +103,7 @@ assert rows[0] == ["Sample whole house (not a real job): bid request"], rows[0]
 assert rows[1] == ["Scope and quantities. Price each row, or write one Total. None of our prices or hours are in this list."], rows[1]
 head = next(i for i, r in enumerate(rows) if r and r[0] == "Ref")
 h = rows[head]
-assert h == ["Ref", "Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Unit price", "Amount", "Work", "Division", "System"], h
+assert h == ["Ref", "Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Unit price", "Amount", "Work", "Division", "System", "Level", "Size"], h
 body = []
 for r in rows[head + 1:]:
     if not any(r): break
@@ -138,7 +138,7 @@ check b1 "$([ $RC = 0 ] && echo yes || echo no)" "$(tail -n 1 <<<"$OUT" | cut -c
 "$P" export subcontractor "$J" "$T/r-added.csv" --division 9 >/dev/null
 refs() { python3 -I -c 'import csv,sys
 for r in csv.reader(open(sys.argv[1])):
-    if len(r) == 12 and r[0] != "Ref": print(r[0], "|", r[1], "|", r[2])' "$1"; }
+    if len(r) == 14 and r[0] != "Ref": print(r[0], "|", r[1], "|", r[2])' "$1"; }
 KEPT="$(comm -12 <(refs "$T/r.csv" | sort) <(refs "$T/r-added.csv" | sort) | grep -c .)"
 check b1r "$([ "$KEPT" = 6 ] && [ "$(refs "$T/r-added.csv" | grep -c .)" = 7 ] && echo yes || echo no)" "a line added to wall 1: $KEPT of 6 Refs as they were, 7 rows; the first is $(refs "$T/r.csv" | sed -n 1p)"
 cp "$T/clean.json" "$J"

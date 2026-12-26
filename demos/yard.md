@@ -539,3 +539,61 @@ The starter's waste, Assumed (siding, wrap and roofing underlayment 10 %, sheath
 - y21a, y22d: the recap of `samplejob.md`, round 10. Bought whole $545.03 on 17 (574.51 on 16): sheathing 0.9654 x 21.40 =
   20.66, wrap 0.1994 x 175 = 34.90, underlayment 0.4504 x 95 = 42.79, subfloor 0.25 x 36.50 = 9.13, new; the
   underlayment is sixteenth.
+
+## A yard and a sub quote from sizes (contract 469Y; calls 469 point 7, 482 point 10)
+
+Written before it was built. `demos/yard.sh` draws the job and writes the sheets; `demos/yard.py` reads them. What a row is
+bought as keeps its own name, for the sheet is read back by it (call 389); its size leads the Note, and stands in the row's
+name on the page.
+
+**The made-up job.** First floor at 0 ft, 9 ft high; second at 10 ft, 8 ft high. Wall 1, 20 ft, first floor, 9 ft high, and
+wall 1 of the second floor, 12 ft, 8 ft high: "Exterior wall, 2x6, lap siding". Wall 2, 44 ft, first floor: framed 2x6 at
+16 in, `2 * header_length` of "Headers, two 2x10"; in it three casements 3 ft x 5 ft (where one is, Assumed), a picture
+window 8 ft x 4 ft (its type Assumed), a 3 ft door hinged at the wall's first end and swung left, a 2 ft 8 in door with no
+hand said, and a 2 ft 8 in pocket door, each door 6 ft 8 in high. Two framed floors on the second level: an L (0,0 20,0 20,12
+9,12 9,18 0,18) with 23/32 in plywood underlayment on it, and 30 ft x 22 ft. A hip roof 24 ft x 16 ft at 6:12, its hips
+priced. Copper 3/4 in: 10, 8 (first floor) and 12 ft (second); PVC drain 3 in: 6 ft (first). Round duct 6 in: 10 ft (first)
+and 14 ft (second); trunk 12 x 8 in: 20 ft (first).
+
+By hand:
+
+- **y24, windows.** 3 at `3'-0" x 5'-0", Casement`, Assumed (one of the three), 1 of 3 to verify; 1 at `8'-0" x 4'-0",
+  Picture`, Assumed (its size), 1 of 1 to verify. No row of 4 windows.
+- **y25, doors.** 1 at `3'-0" x 6'-8"` with its hand as call 485 prints it (hinges at the first end, swung left: the yard's
+  left hand; one wall closes round nothing, so which side is outdoors is not told, and it is Assumed); 1 at `2'-8" x 6'-8",
+  hand not said`; 1 at `2'-8" x 6'-8", a pocket door`, with no hand.
+- **y26, lumber.** Studs: the 12 ft wall has one at each end and one on each 16 in from 1.33 to 10.67 ft: 2 + 8 = 10, with
+  10 % 11, at `8'-0" wall`; the 20 ft wall 2 + 14 = 16, 17.6, so 18 at `9'-0" wall`; 29 as before. Plates: 3 x 20 x 1.1 / 16 =
+  4.125, 5 pieces; 3 x 12 x 1.1 / 16 = 2.475, 3 pieces; 8 of 16 ft. Headers, jack to jack 3 in over each opening, two plies:
+  2 x (3 x 3.25 + 3.25 + 2 x 2.9167) = 37.6667 LF, 12 pieces cut from 8 ft; 2 x 8.25 = 16.5 LF, 2 pieces from 10 ft;
+  54.1667 LF as before. Joists the short way: the L has 17 (7 of 18 ft, 9 of 12 ft, 1 of 6 ft, bought at 8 ft); the 22 ft
+  floor 2 + 22 = 24, over 20 ft; 41 as before. Rafters every 2 ft at 6:12 (x 1.1180): each long side 6 of 6.71 ft or under
+  (8 ft) and 5 of 8.94 ft (10 ft), each hip end 6 and 1; 24 of 8 ft and 12 of 10 ft; 36 as before. Hips: the root of
+  8 x 8 + 8 x 8 + 4 x 4 is 12 ft, 4 pieces, 48 LF. The treated sill plate, 20 LF of wall, is its own row, by the foot. Rim 40 + 60 = 100 LF, by the foot, its size not said: Unknown.
+- **y27, sheets.** Wall sheathing (20 x 9 + 12 x 8) x 1.05 / 32 = 9.0563, 10 sheets, 4x8, thickness not said, Unknown.
+  Subfloor: the L is 20 x 12 + 9 x 6 = 294 SF, with 660 SF 954 x 1.05 / 32 = 31.3031, 32 sheets, the same. Underlayment
+  294 / 32 = 9.1875, 10 sheets, 4x8, 23/32 in in its name, Known.
+- **y28, the subs' rows.** A row a thing as before, for a bid is read back by it; its level and a run's size stand in the last
+  two columns, Level and Size, so that a bid already held is set against the job as it was. Under them each size's feet: copper 18 on the first floor and 12 on the second, 30 in all; drain 6; round duct 10 and
+  14, 24; trunk 20. The page folds a run's rows by size and level with that level's feet, four rows under Plumbing and three
+  under HVAC, and "Base and trim" under finish carpentry, apart from the framing.
+- **y29, y30, on this job, the sample and the assembled sample.** No row of 0. The rows of each thing bought add up, before a
+  whole number is taken, to the estimate's own lines of it; each scope of a sub's sheet to the estimate's. The CSV, the
+  workbook and the page have the same rows.
+- **y31, the money.** The job's own price written on every row of the assembled sample's sheet and brought in: the job cost
+  is what it was, to the cent.
+
+Red first, on the program as it was (base dd192515): 30 points of y24 to y30 fail. y29 and the sums of y30 pass on it too,
+which is what holds them: the sums are the same before and after.
+
+**Expectations moved** (old, then new; no quantity of a thing bought, no price and no total among them):
+
+- `yard.sh` y12a, y20a, y22d: 65 rows, now 73: the 2x6 studs 3 rows (10 + 195 + 184 = 389), the 2x4 2 (68 + 68 = 136), the
+  2x8 rafters 6 (24 + 8 + 8 + 8 + 8 + 12 = 68): 2 + 1 + 5 = 8 more.
+- y13, y14, y17a, y17b, y18, y21d, y22a, y22c, y22e: the Note says the size first: `8'-0" wall`, `16 ft`, `8 ft`, `over 20 ft: ask
+  the yard; longest 28'-0"`, `4x8, thickness not said`; y13's first stud row is 10, was 389. The Header's Note, empty before,
+  is `size not said, 8 ft; 52 pieces`. y18's gypsum board is Unknown, was Assumed: its thickness is not said.
+- The same moves where other scripts and tests read this sheet: `drywall`, `gable`, `shingle`, `taper`, `samplejob` s13 and s14,
+  `namesout` n6 and n7, `doorhand` 2 and 5; `unitprice` u1, and u2 to u29 read the sheet with its split rows added up on one
+  row, as a yard was sent it before, so each of their figures stands; u18a is asked of the wall sheathing (87 sheets) and not
+  of the studs. `bids` b1 and `lists` read two columns more, Level and Size.

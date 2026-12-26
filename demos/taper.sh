@@ -104,7 +104,7 @@ says "$T/area.txt" "with waste: Tapered polyiso insulation 10886.4 BF"
 # (it read 76: sheets are rounded once on the job since call 423; call 439 moved this), and the yard's sheet buys 76.
 says "$T/area.txt" "to order: Cover board, 1/2 in 75.6164 sheet"
 "$P" export supplier "$T/lib.json" "$T/yard.csv" >/dev/null
-says "$T/yard.csv" "\"Cover board, 1/2 in\",76,sheet,Assumed,includes 5 % waste; 75.6164 sheet worked out,"
+says "$T/yard.csv" "\"Cover board, 1/2 in\",76,sheet,Assumed,4x8; includes 5 % waste; 75.6164 sheet worked out,"
 # 2,304.4999 x 1.10 = 2,534.9499 SF; / 1,000: 3 rolls.
 says "$T/area.txt" "to order: TPO membrane, 60 mil 3 roll"
 says "$T/area.txt" "quantity: Roof drain, set 1 EA"

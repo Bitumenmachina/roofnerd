@@ -32,7 +32,7 @@ fn a_row_to_verify_says_what_is_to_verify_and_keeps_its_lines_mark() {
     let est = view::estimate(&mut job);
     for division in ["6", "15", "16"] {
         let rows = export::values(&export::lens_out_for(&mut job, Lens::Subcontractor, Some(division), None).unwrap());
-        let body: Vec<&Vec<String>> = rows.iter().filter(|r| r.len() == 12 && r[0] != "Ref").collect();
+        let body: Vec<&Vec<String>> = rows.iter().filter(|r| r.len() == export::BID_HEADINGS.len() && r[0] != "Ref").collect();
         let mut listed = 0;
         for r in &body {
             // A row's Ref is the thing's number since call 464, and no longer its path.

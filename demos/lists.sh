@@ -100,8 +100,8 @@ DUCT="$("$P" run "$J" "$S" duct "$UT" --points "2,4 10,4" --height "8 ft" --syst
 rows "$T/sub.csv" > "$T/sub.txt"
 # The face of a wall is its length by 9 ft: 12 x 9 = 108, 16 x 9 = 144, 12 x 9 = 108; the
 # partition 16 x 9 = 144 SF; the pipe and the duct 8 LF each.
-says "$T/sub.txt" "Ref|Where|Scope|Quantity|Unit|How sure|Note|Unit price|Amount|Work|Division|System"
-[ "$(grep -c '|new work|6 Wood and Plastics|$' "$T/sub.txt")" = 3 ] || { echo "FAIL: three new walls' lines are not each new work, Division 6"; cat "$T/sub.txt"; exit 1; }
+says "$T/sub.txt" "Ref|Where|Scope|Quantity|Unit|How sure|Note|Unit price|Amount|Work|Division|System|Level|Size"
+[ "$(grep -c '|new work|6 Wood and Plastics||ground|$' "$T/sub.txt")" = 3 ] || { echo "FAIL: three new walls' lines are not each new work, Division 6"; cat "$T/sub.txt"; exit 1; }
 echo "    the three walls' lines: new work, 6 Wood and Plastics, on no system"
 # Contract 482E point 3: a row on a thing still to verify says what is to verify in its Note (blank before); its mark is the estimate's.
 says "$T/sub.txt" "Demolish partition, haul off|144|SF|Known|to verify on site: Check whether it is bearing and what is in the wall.|||to demolish|2 Site Construction|"

@@ -43,8 +43,8 @@ fn priced(job: &mut Job, windows: &[String]) -> Vec<Option<f64>> {
     windows.iter().map(|w| est.lines.iter().find(|l| l.path == *w).unwrap().amount.value).collect()
 }
 
-const A: &str = "3' 0\" × 4' 0\"";
-const B: &str = "6' 0\" × 4' 0\"";
+const A: &str = "3'-0\" x 4'-0\", Window A";
+const B: &str = "6'-0\" x 4'-0\", Window B";
 
 /// Every inside name in a text: letters, a hyphen and four figures or more.
 fn inside(text: &str) -> bool {
@@ -73,7 +73,7 @@ fn a_window_goes_to_the_yard_by_its_size_and_comes_back_by_it() {
     let (mut job, windows) = small();
     let sheet = quoted(&mut job, &[(A, "410"), (B, "760")]);
     let rows: Vec<String> = sheet.iter().filter(|r| r.first().is_some_and(|c| c == "Window unit")).map(|r| r[1..5].join("|")).collect();
-    assert_eq!(rows, [format!("2|EA|Assumed|{A}"), format!("1|EA|Assumed|{B}")]);
+    assert_eq!(rows, [format!("2|EA|Assumed|{A}; 2 of 2 to verify on site"), format!("1|EA|Assumed|{B}; 1 of 1 to verify on site")]);
     // 410 on each A and 760 on the B: 2 x 410 + 760 = 1,580.
     let b = tables::prices_in(&mut job, &sheet, None, None, false, Some(QUOTE)).unwrap();
     assert!(b.not_used.is_empty() && b.held.is_empty(), "{b:?}");
@@ -107,8 +107,8 @@ fn a_size_the_job_has_none_of_is_not_set_on_another() {
     let (mut job, windows) = small();
     let mut sheet = quoted(&mut job, &[(A, "410"), (B, "760")]);
     // Window B is made 5 ft wide after the sheet went out.
-    for row in sheet.iter_mut().filter(|r| r.len() > 4 && r[4] == B) {
-        row[4] = "5' 0\" × 4' 0\"".to_string();
+    for row in sheet.iter_mut().filter(|r| r.len() > 4 && r[4].starts_with(B)) {
+        row[4] = row[4].replace("6'-0\"", "5'-0\"");
     }
     let b = tables::prices_in(&mut job, &sheet, None, None, false, Some(QUOTE)).unwrap();
     assert!(b.not_used.iter().any(|(_, why)| why.contains("the job has none of that size")), "{b:?}");

@@ -226,13 +226,34 @@ fn is_sized(l: &SheetLine) -> bool {
         && !["hardware", "lockset", "hinge", "closer"].iter().any(|w| words.contains(w))
 }
 
-/// The rows of the yard's sheet as they go out: `yard_rows`, with windows and doors a row for each size.
+/// A window or a door as a yard's row has it: its size as a schedule writes it (`3'-0" x 5'-0"`); then a window's type, by its
+/// name, or a door's hand or how it opens (`hands`: `building::hand::said`), its mark taken into the size's.
+fn sized_as(job: &mut Job, l: &SheetLine, hands: &HashMap<String, String>) -> Option<(String, Status)> {
+    let (size, status) = opening_size(job, &l.path)?;
+    let size = size.replace("' ", "'-").replace('×', "x");
+    if l.kind == Kind::Door {
+        let Some(hand) = hands.get(&l.path) else { return Some((size, status)) };
+        return Some(match hand.strip_suffix(" (Assumed)") {
+            Some(hand) => (format!("{size}, {hand}"), status.max(Status::Assumed)),
+            None => (format!("{size}, {hand}"), status),
+        });
+    }
+    let type_name = job.find(&l.path).and_then(|e| job.world.get::<Opening>(e)?.type_name.value.clone());
+    let name = type_name.and_then(|t| job.find(&t)).and_then(|t| job.world.get::<Node>(t)).map(|n| n.name.replace(';', ","));
+    // "Window 3 ft × 4 ft" is no more than its size.
+    let named = |name: &String| name.to_lowercase().split(|c: char| !c.is_alphabetic()).any(|w| !["", "window", "opening", "ft", "in", "x", "by"].contains(&w));
+    Some((if let (Some(name), true) = (name.filter(named), status != Status::Unknown) { format!("{size}, {name}") } else { size }, status))
+}
+
+/// The rows of the yard's sheet as they go out: `yard_rows`, with windows a row for each size and type, and doors one for each
+/// size, way of opening and hand (contract 469Y).
 pub(crate) fn yard_rows_by_size<'a>(job: &mut Job, est: &'a Estimate) -> Vec<YardRow<'a>> {
+    let hands = crate::building::hand::said(job);
     let mut out: Vec<YardRow> = Vec::new();
     for (what, unit, lines) in yard_rows(est) {
         let first = out.len();
         for l in lines {
-            let size = if is_sized(l) { opening_size(job, &l.path) } else { None };
+            let size = if is_sized(l) { sized_as(job, l, &hands) } else { None };
             let alike = |r: &YardRow| r.size.as_ref().map(|s| &s.0) == size.as_ref().map(|s| &s.0);
             match out[first..].iter_mut().find(|r| alike(r)) {
                 Some(r) => {

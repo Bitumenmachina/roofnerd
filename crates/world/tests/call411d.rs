@@ -48,12 +48,12 @@ fn d1_a_walls_gypsum_line_is_a_fraction_and_the_yards_row_is_whole() {
     assert!((wall.priced.value.unwrap() - 324.99 * 1.1 / 32.0).abs() < 1e-3, "{:?}", wall.priced.value);
     assert!(near(wall.amount.value.unwrap(), 324.99 * 1.1 / 32.0 * 14.20), "{:?}", wall.amount.value);
     let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
-    assert_eq!(yard_row(&sheet, "Gypsum board"), "222|sheet|Assumed|includes 10 % waste; 221.8487 sheet worked out");
+    assert_eq!(yard_row(&sheet, "Gypsum board"), "222|sheet|Unknown|4x8, thickness not said; includes 10 % waste; 221.8487 sheet worked out");
     // Contract 452B2: 2,622 x 1.05 / 32, wall by wall, 86.0346 sheets of wall sheathing (81.9376, 82 to buy, with no waste), and
     // 1,120 x 1.05 / 32 = 36.75 of subfloor (35); each Assumed as its waste is.
-    assert_eq!(yard_row(&sheet, "Wall sheathing"), "87|sheet|Assumed|includes 5 % waste; 86.0346 sheet worked out");
-    assert_eq!(yard_row(&sheet, "Roof sheathing"), "49|sheet|Assumed|includes 10 % waste; 48.4248 sheet worked out");
-    assert_eq!(yard_row(&sheet, "Subfloor"), "37|sheet|Assumed|includes 5 % waste; 36.75 sheet worked out");
+    assert_eq!(yard_row(&sheet, "Wall sheathing"), "87|sheet|Unknown|4x8, thickness not said; includes 5 % waste; 86.0346 sheet worked out");
+    assert_eq!(yard_row(&sheet, "Roof sheathing"), "49|sheet|Unknown|4x8, thickness not said; includes 10 % waste; 48.4248 sheet worked out");
+    assert_eq!(yard_row(&sheet, "Subfloor"), "37|sheet|Unknown|4x8, thickness not said; includes 5 % waste; 36.75 sheet worked out");
 }
 
 #[test]
@@ -133,7 +133,7 @@ fn d4_cy_is_asked_for_whole_and_lf_sf_and_lb_are_not() {
     let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
     assert_eq!(yard_row(&sheet, "Concrete"), "25|CY|Assumed|includes 5 % waste; 24.6816 CY worked out");
     assert_eq!(yard_row(&sheet, "Gravel base, 4 in"), "14|CY|Known|13.8272 CY worked out");
-    assert_eq!(yard_row(&sheet, "Header"), "198.36|LF|Known|");
+    assert_eq!(yard_row(&sheet, "Header"), "198.36|LF|Unknown|size not said, 8 ft; 52 pieces");
     assert_eq!(yard_row(&sheet, "Joint tape"), "10|roll|Assumed|9.5514 roll worked out");
     assert_eq!(yard_row(&sheet, "Joint compound"), "14|pail|Assumed|13.4815 pail worked out");
     assert_eq!(yard_row(&sheet, "Board screws"), "17.4251|lb|Assumed|");
@@ -154,10 +154,10 @@ fn d5_a_note_on_many_lines_is_written_once_with_its_places() {
     let mut job = sample::house_assembled();
     let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
     let note = |name: &str| yard_row(&sheet, name).splitn(4, '|').nth(3).unwrap().to_string();
-    assert_eq!(note("Rafter, 2x8"), "4 roof planes: 1 piece under 6 in left out; blocking, hangers and doubled members are not in this count");
+    assert_eq!(note("Rafter, 2x8"), "8 ft; 4 roof planes: 1 piece under 6 in left out; blocking, hangers and doubled members are not in this count");
     assert_eq!(note("Anchor bolt, 1/2 in, with nut and washer"), "4 walls: a count is whole");
     // One place, as it was.
-    assert_eq!(note("Joist, 2x10"), "floor: joists usually span the short way: say which way these run; blocking, hangers and doubled members are not in this count");
+    assert_eq!(note("Joist, 2x10"), "over 20 ft: ask the yard; longest 28'-0\"; floor: joists usually span the short way: say which way these run; blocking, hangers and doubled members are not in this count");
 }
 
 #[test]

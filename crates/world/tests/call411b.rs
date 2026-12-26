@@ -177,7 +177,7 @@ fn y21d_a_line_with_waste_says_so_where_it_is_read() {
     assert_eq!(note(&sheet, "Hardwood flooring"), "includes 5 % waste");
     assert_eq!(note(&sheet, "Tile flooring"), "includes 10 % waste");
     // Rounded once on the job since contract 411D: the figure worked out follows the waste.
-    assert_eq!(note(&sheet, "Gypsum board"), "includes 10 % waste; 221.8487 sheet worked out");
+    assert_eq!(note(&sheet, "Gypsum board"), "4x8, thickness not said; includes 10 % waste; 221.8487 sheet worked out");
     assert_eq!(note(&sheet, "Concrete"), "includes 5 % waste; 24.6816 CY worked out");
     assert_eq!(note(&sheet, "Paint"), "32.2692 gal worked out");
     // No quantity and no dollar moves (the sample's Material since contract 452B2).

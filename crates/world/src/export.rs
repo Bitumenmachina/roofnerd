@@ -20,10 +20,12 @@
 //! would not, the job's figure is written as a figure and the row says so.
 
 use crate::lines::cents;
-use crate::names_out::{in_names, places_said, yard_rows_by_size, Names, Place, YardRow};
+use crate::names_out::{in_names, places_said, Names, Place};
 use crate::value::Status;
 use crate::view::{self, SheetLine};
 use crate::{Class, Job, Kind, WorkCode};
+
+pub(crate) mod by_size;
 
 /// One cell of what is written out.
 #[derive(Clone, Debug, PartialEq)]
@@ -808,8 +810,10 @@ pub(crate) fn system_said(job: &mut Job, path: &str) -> String {
     job.find(&sys).and_then(|e| job.world.get::<crate::components::Node>(e)).map(|n| n.name.clone()).unwrap_or_default()
 }
 
-/// The headings of the bid request (call 440), in the order they are written; it is read back by them.
-pub const BID_HEADINGS: [&str; 12] = ["Ref", "Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Unit price", "Amount", "Work", "Division", "System"];
+/// The headings of the bid request (call 440), in the order they are written; it is read back by them. The level a row is on and the
+/// size of a run stand last, in columns of their own (contract 469Y): a bid held from before says nothing under them and is set
+/// against the job as it was.
+pub const BID_HEADINGS: [&str; 14] = ["Ref", "Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Unit price", "Amount", "Work", "Division", "System", "Level", "Size"];
 
 /// The rows under the lines of the bid request, each with an empty cell after it.
 pub const BID_UNDER: [&str; 6] = ["Total", "Includes", "Excludes", "Bid by", "Date", "Good until"];
@@ -902,6 +906,20 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
 
 /// The same; with `with_nothing`, a request's rows of 0 are in it, for a bid priced on a request that had them (call 482 point 3).
 pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: Option<&str>, with_nothing: bool) -> Result<Vec<OutSheet>, String> {
+    laid_out_by_size(job, lens, division, system, with_nothing).map(|l| l.sheets)
+}
+
+/// A lens laid out, and what its rows are by size, for the page that sets them under it (contract 469Y).
+pub(crate) struct LaidOut {
+    pub sheets: Vec<OutSheet>,
+    /// The yard's rows in their order: the size of each, where it has one.
+    pub sizes: Vec<Option<String>>,
+    /// The subs': the feet of each size of a run, level by level.
+    pub feet: Vec<by_size::Feet>,
+}
+
+pub(crate) fn laid_out_by_size(job: &mut Job, lens: Lens, division: Option<&str>, system: Option<&str>, with_nothing: bool) -> Result<LaidOut, String> {
+    let (mut sizes, mut by_feet) = (Vec::new(), Vec::new());
     let division = match division {
         None => None,
         Some(d) if lens == Lens::Subcontractor => Some(crate::components::Division::parse(d)?),
@@ -964,10 +982,12 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
                 ["What to quote", "Quantity", "Unit", "How sure", "Note", "Unit price"].iter().map(|h| text(*h)).collect(),
             ];
             // By what is bought and its unit, in the order the estimate first names each: the one rule `whole_adds` reads.
-            // A window or a door is a row for each size it comes in, the size first in its Note (call 464 part D).
-            let groups = yard_rows_by_size(job, &est);
+            // A window, a door, framing lumber and sheets are a row for each size they come in, the size first in its Note
+            // (call 464 part D; contract 469Y).
+            let groups = by_size::rows(job, &est);
             let mut none_on_the_job: Vec<String> = Vec::new();
-            for YardRow { what, unit, size, lines } in &groups {
+            for by_size::Row { what, unit, size, lines, said, opening } in &groups {
+                let lines: Vec<&SheetLine> = lines.iter().collect();
                 let counted: Vec<&SheetLine> = lines.iter().copied().filter(|l| l.priced.value.is_some()).collect();
                 let missing: Vec<&SheetLine> = lines.iter().copied().filter(|l| l.priced.value.is_none()).collect();
                 // A row quotes the lines that have a quantity and names the rest (call 418 point 4); a row none of whose
@@ -1009,7 +1029,7 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
                 // The Note's parts, `; ` between them (call 418 point 4): what is not in it, the work that is not new, what a
                 // rounded row was rounded from, then what a quantity rests on. The work and the How sure are the counted
                 // lines'; of a row with none, every line's.
-                let basis: &[&SheetLine] = if counted.is_empty() { lines } else { &counted };
+                let basis: &[&SheetLine] = if counted.is_empty() { &lines } else { &counted };
                 // A row that leaves a line out is never Known: its quantity can change before the order (call 419 point 1).
                 let how_sure = basis.iter().map(|l| l.sure_of(&l.priced)).max().unwrap_or(Status::Known);
                 let how_sure = if !missing.is_empty() && !counted.is_empty() { how_sure.max(Status::Assumed) } else { how_sure };
@@ -1020,8 +1040,10 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
                     Some((one, rest)) if !counted.is_empty() && one.waste.is_some() && rest.iter().all(|l| l.waste == one.waste) => one.waste_said().unwrap_or_default(),
                     _ => String::new(),
                 };
-                let hung = said_once(&lines.iter().filter_map(|l| Some((on(l), hand_of(l, &hands)?.clone()))).collect::<Vec<_>>());
-                let note = [size.as_ref().map(|s| s.0.clone()).unwrap_or_default(), left, work_not_new(basis, unit, &work), waste, worked.map(|x| format!("{} {unit} worked out", x + 0.0)).unwrap_or_default(), held, hung]
+                // A door's hand is in its own row's size; what goes on it says whose hand it is for.
+                let hung = if *opening { String::new() } else { said_once(&lines.iter().filter_map(|l| Some((on(l), hand_of(l, &hands)?.clone()))).collect::<Vec<_>>()) };
+                sizes.push(size.as_ref().map(|s| s.0.clone()));
+                let note = [size.as_ref().map(|s| s.0.clone()).unwrap_or_default(), said.join("; "), left, work_not_new(basis, unit, &work), waste, worked.map(|x| format!("{} {unit} worked out", x + 0.0)).unwrap_or_default(), held, hung]
                     .into_iter()
                     .filter(|s| !s.is_empty())
                     .collect::<Vec<_>>()
@@ -1056,6 +1078,8 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
             // says in its Note what is to verify, and how many there are is said under them (call 482 point 2).
             let list = crate::vif::vif(job);
             let mut on_the_list = 0;
+            // Each row says its level, and a run its size; what each size comes to is said under the rows (contract 469Y).
+            let at = by_size::Places::of(job);
             for l in live.iter().filter(|l| cut || l.class == Some(Class::Subcontract)) {
                 if !wanted(l) {
                     leave(l);
@@ -1069,6 +1093,10 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
                         continue;
                     }
                 }
+                let run = at.runs.get(&l.path).filter(|_| q.unit == "LF");
+                if let (Some((size, _)), false) = (run, nothing) {
+                    by_size::Feet::add(&mut by_feet, &l.description, size, at.level(&l.path).unwrap_or_default(), q.value);
+                }
                 let to_verify = list.to_verify_on(&l.path);
                 on_the_list += usize::from(to_verify.is_some() && !nothing);
                 // The waste is in what is priced, not in the work a line of hours is on.
@@ -1079,7 +1107,7 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
                     text(l.description.clone()),
                     q.value.map(Out::Number).unwrap_or_else(|| text("no quantity")),
                     text(q.unit.clone()),
-                    text(sure(l.sure_of(&q))),
+                    text(sure(run.map_or(l.sure_of(&q), |r| r.1.max(l.sure_of(&q))))),
                     // A quantity that holds waste says how much (call 421 point 4), after what it rests on; then what is to verify.
                     text([if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", names.note(&l.quantity.note)) } else { String::new() }, waste.unwrap_or_default(), hand_of(l, &hands).cloned().unwrap_or_default(), to_verify.map(|said| format!("{HAS_TO_VERIFY}{said}")).unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
                     Out::None,
@@ -1087,6 +1115,8 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
                     text(work[&l.path]),
                     text(l.division.map(|d| format!("{} {}", d.number(), d.title())).unwrap_or_default()),
                     text(systems.get(&l.path).cloned().unwrap_or_default()),
+                    text(at.level(&l.path).unwrap_or_default()),
+                    text(run.map(|r| r.0.clone()).unwrap_or_default()),
                 ]);
             }
             // A request cut to what has no line asks for nothing (call 449 point 6).
@@ -1105,6 +1135,10 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
             }
             rows.push(vec![]);
             rows.extend(BID_UNDER.iter().map(|w| vec![text(*w), Out::None]));
+            if !by_feet.is_empty() {
+                rows.push(vec![]);
+                rows.extend(by_feet.iter().map(|f: &by_size::Feet| vec![text(f.said())]));
+            }
             none_of(&mut rows, &none_on_the_job);
             if !cut {
                 left_out(&mut rows);
@@ -1123,7 +1157,7 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
                 rows.push(vec![]);
                 rows.push(vec![text(format!("{left} other {}, {whose}, {} not in this list", if left == 1 { "line" } else { "lines" }, if left == 1 { "is" } else { "are" }))]);
             }
-            vec![OutSheet { name: "Scope".into(), rows, head: 3, widths: vec![24.0, 22.0, 48.0, 14.0, 8.0, 10.0, 60.0, 12.0, 14.0, 20.0, 30.0, 24.0], wrap: vec![] }]
+            vec![OutSheet { name: "Scope".into(), rows, head: 3, widths: vec![24.0, 22.0, 48.0, 14.0, 8.0, 10.0, 60.0, 12.0, 14.0, 20.0, 30.0, 24.0, 16.0, 30.0], wrap: vec![] }]
         }
         Lens::Pm => {
             let mut code = |path: &str| job.find(path).and_then(|e| job.world.get::<WorkCode>(e)).and_then(|c| c.wbs.value.clone()).unwrap_or_default();
@@ -1248,7 +1282,7 @@ pub(crate) fn laid_out_for(job: &mut Job, lens: Lens, division: Option<&str>, sy
             ]
         }
     };
-    Ok(in_names(&names, sheets))
+    Ok(LaidOut { sheets: in_names(&names, sheets), sizes, feet: by_feet })
 }
 
 /// What is written out as rows of values, for a CSV file: each sheet after the last,
