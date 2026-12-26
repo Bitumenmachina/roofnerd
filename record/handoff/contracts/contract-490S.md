@@ -66,6 +66,23 @@ nothing else of the model is:
 15. A message on a job with no drawing does not ask for one where the
    house was built without ("No drawing under this level. Import one"
    over a built house: trimw 01).
+16. **A list of files never ends in a dead end** (calls 495 and 496;
+   vocab1w w/07). Import on a folder with no file of the kind and no
+   folder in it says "No drawing here. Look in a folder, or go back."
+   with no folder to look in (`panels.rs`, the list under `files
+   .is_empty()`). It says only what can be done from where the list
+   is: with folders listed, look in one; with none and a way back,
+   "No drawing here." and the row that goes back is the one thing
+   lit; with neither, where drawings are looked for, in the words the
+   list's head has. The field "Or type its name" stays (call 98: a
+   name in the folder on show, never where a file lies).
+17. **The card for work not saved** (contract 464W2). Its sentence is
+   drawn in `panels.rs` (near line 473) and rewritten after by
+   `screen.rs`; it is written once, where it is drawn. Its two
+   answers are in `docs/VOCABULARY.md` as "Recover; Discard": the
+   buttons keep those two words as their names on the map and their
+   first words, and what each does to the job on screen is the short
+   line under it, as 464W2 has it.
 
 **Checks, first:** tests in the window crate for points 1 to 4 and 6;
 `demos/saidw.md` gains the parts; `tools/window-run.sh saidw movew
