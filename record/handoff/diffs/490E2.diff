@@ -1,5 +1,5 @@
 diff --git a/crates/app/src/sheet.rs b/crates/app/src/sheet.rs
-index 715de71..171b915 100644
+index 715de71..837e6bb 100644
 --- a/crates/app/src/sheet.rs
 +++ b/crates/app/src/sheet.rs
 @@ -273,6 +273,45 @@ fn marked(p: &mut ChildSpawnerCommands, status: Status, build: impl FnOnce(&mut
@@ -109,6 +109,15 @@ index 715de71..171b915 100644
                  });
              }
              set_down(t, fonts, snap, &storey.path, &pretty(&storey.name));
+@@ -1930,7 +1973,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+             // out, that it is the price of what is in it and not of the job.
+             if (d.value.is_none() || !d.note.is_empty()) && !said_why.contains(&d.note) {
+                 said_why.push(d.note.clone());
+-                t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(6.0) }, ..default() }).with_child(text(fonts, d.note.clone(), 11.5, Weight::Regular, theme::ink_soft()));
++                t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(6.0) }, ..default() }).with_child(text(fonts, theme::capital(&d.note), 11.5, Weight::Regular, theme::ink_soft()));
+             }
+             // Under the price: what is built and is in no line of it. The price is not
+             // the price of the building until this is gone, and it is said here, where
 @@ -2058,6 +2101,9 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
              item_rows(t, fonts, doc, est, &items, false);
          });
@@ -208,7 +217,7 @@ index 715de71..171b915 100644
                      });
                  }
              }
-@@ -3315,4 +3359,138 @@ mod tests {
+@@ -3315,4 +3359,150 @@ mod tests {
          std::fs::remove_file(&list).unwrap();
          std::fs::remove_dir(&folder).unwrap();
      }
@@ -317,6 +326,18 @@ index 715de71..171b915 100644
 +            assert!(said.iter().any(|t| t == want), "{want} is on the sheet: {said:?}");
 +        }
 +        assert_eq!(cut(&mut world), Vec::new());
++    }
++
++    /// What the price leaves out is a sentence under it on the Recap, and starts as one.
++    #[test]
++    fn a_sentence_under_the_recaps_price_starts_with_a_capital() {
++        let mut world = laid_out(shingled(), Tab::Estimate, 880);
++        let card = card(&mut world, "Recap");
++        let said = said_on(&mut world, card);
++        for t in said.iter().filter(|t| t.ends_with('.') || t.contains("named below") || t.contains("; enter a percentage") || t.contains("there is no job cost")) {
++            assert!(!t.starts_with(char::is_lowercase), "{t:?}");
++        }
++        assert!(said.iter().any(|t| t.starts_with("Overhead has not been entered")), "{said:?}");
 +    }
 +
 +    /// Point 12: a total that has no figure says so whole, on the level's rooms as on its walls. One room of three is on a side with no wall.
