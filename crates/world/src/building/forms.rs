@@ -12,17 +12,20 @@
 //! the box the thing is, and never leaves it: the box is what is tested for clashes,
 //! and what is drawn must be inside what is tested.
 //!
-//! Since call 233 there are twenty-seven (the fourteen after the thirteen are ours: appliances and small devices, no BIMCraft family;
-//! BIMCraft's library was searched, see PORTMAP.md). Since call 198 the thirteen are rows of `library/shapes.csv` (`shape.rs`), one row a block, each
+//! Since call 233 there are twenty-seven (the fourteen after the thirteen are ours: appliances and small devices).
+//! Corrected 2026-12-26 (call 494): call 233 said BIMCraft had no family for them after searching `family.rs` alone. Its
+//! `library` also takes in `crates/core/src/fixtures.rs` (`family.rs:2191`), which has a Kitchen Sink (a bowl and a tap), a
+//! Shower, a Distribution Board, an Outlet, a Switch and a ceiling and a recessed luminaire. Our sink, panelboard, receptacle,
+//! switch, lights and shower base were written without them and are to be compared with them (contract 493F; PORTMAP.md). Since call 198 the thirteen are rows of `library/shapes.csv` (`shape.rs`), one row a block, each
 //! figure a formula in the thing's width, depth and height; `blocks` below works them and nothing else
 //! does. The figures in the rows are the ones the code had (held to it, block for block, at three
 //! sizes, before it was taken out). What is not ported: a family's parameters, types, formulas, connectors
 //! and symbols (`family.rs` is 2,841 lines; this is the forms of ten of its families). A thing
 //! here has no parameters: it has its sizes, each with where it came from.
 //!
-//! Three forms are ours and not BIMCraft's, whose library has no family for them (searched
-//! `crates/core/src/family.rs` for sink, tank, heater, boiler, heat pump,
-//! condenser and air handler: only a category for "sink", no blocks): a sink as a
+//! Three forms are ours and not BIMCraft's (`crates/core/src/family.rs` was searched for sink, tank,
+//! heater, boiler, heat pump, condenser and air handler and has only a category for "sink"; its
+//! Kitchen Sink is in `fixtures.rs`, which that search did not read: see the correction above): a sink as a
 //! bowl, two where it is wide enough; a water heater as an upright round tank; an
 //! outdoor unit as a cabinet under its fan guard. They follow the same rule: inside
 //! the thing's box, and reaching each of its sides.
