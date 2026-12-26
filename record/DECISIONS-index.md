@@ -529,3 +529,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 23748 | Call 495: the window read by eight runners on clean clones; what is decided (2026-12-26) |
 | 23880 | Call 496: six hand-backs joined; a roof off its walls stays on the list; the whole check (2026-12-26) |
 | 23974 | Call 497: mounting heights are the builder's table, as built (2026-12-26) |
+| 24033 | Call 498: out of the window and into it, everything the command line has (2026-12-26) |

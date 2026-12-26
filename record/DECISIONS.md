@@ -24029,3 +24029,36 @@ alone, and `kind` for its file (`crates/files`). Rows for a wall
 cabinet and a vanity light, when something is drawn by those words
 (493F has `forms.rs`). `thingsw` and `tradesw` in the window: a
 panelboard, receptacles and switches are placed there.
+
+## Call 498: out of the window and into it, everything the command line has (2026-12-26)
+
+**What is so.** The window's Export has ten rows and its Import ten.
+The command line writes and reads more: the whole database as one
+workbook (call 223), each table alone, the field's sheet (call 234),
+a bid request and a bid back (call 449), a party's page and a party's
+copy back (calls 474, 482), an order, the plan set. The fixed rule is
+"Everything that can be written out can be written out from the
+window", and call 220's second test asks that every table be the
+builder's, written out and brought back whole. Mounting heights
+(call 497) and crew rates are the latest two tables a builder can
+reach only at the command line. A supplier or a subcontractor shown
+the window today could not be handed his own sheet from it.
+
+**Decided.** One contract, 498X: every kind the command line writes
+or reads gets a row in the window, each calling the one writer or
+reader behind `crates/files` (a kind not behind it yet is moved
+there first, its output unchanged, held by a test). The two sheets
+stay quiet: the rows a person needs first, the rest under heads a
+builder would use, each row there today keeping its name.
+
+**An expectation that will move, decided here:** `demos/vocab1w.sh`'s
+lists of the Import and Export rows grow by the rows added and gain
+the heads; no row there today is renamed or removed.
+
+**Not decided here:** a table shown and edited as a table in the
+window (crew rates, mounting heights, cabinet codes). Written out,
+changed in any spreadsheet and brought back is what call 220 asks
+first, and it is what this builds. A table edited in place comes
+after the demo's five seats have used the first.
+
+Held for 473M (the two sheets are in `clusters.rs`).
