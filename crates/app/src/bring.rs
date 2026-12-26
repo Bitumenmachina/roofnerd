@@ -55,7 +55,9 @@ fn said(file: &str, what: Bring, lost: &[String], b: &Brought) -> (String, bool)
         _ => ("line", "lines"),
     };
     let held = if b.held.is_empty() { String::new() } else { format!(", {} held", b.held.len()) };
-    let mut out = format!("Imported the {} \u{201c}{}\u{201d}: {} read, {} set on the job{held}.", what.said(), titled(file), count(b.rows, one, many), b.done.len());
+    // A price list and a prior estimate say their count in one unit, worked in the model (contract 490E, call 490 point 6).
+    let counted = b.count_said().unwrap_or_else(|| format!("{} read, {} set on the job{held}", count(b.rows, one, many), b.done.len()));
+    let mut out = format!("Imported the {} \u{201c}{}\u{201d}: {counted}.", what.said(), titled(file));
     for d in b.done.iter().take(6) {
         out.push_str(&format!("\n{d}"));
     }
@@ -181,6 +183,7 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
                 let sheet = buildos_sheets::read(&bytes, None).map_err(|why| format!("{file}: {why}"))?;
                 // The job cost before a price list lands, to say it beside what it is after (call 413).
                 let before = (what == Bring::Prices).then(|| pricelist::job_cost_then(&mut doc.job));
+                let lines_before = (what == Bring::Prices).then(|| buildos_world::view::estimate(&mut doc.job));
                 let b = match what {
                     // The list's own words for how sure each price is, where it has
                     // them; otherwise Assumed, from this file. A price cell that holds a
@@ -209,6 +212,17 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
                             out.push_str(&format!("\n{}{}", first.to_uppercase(), letters.as_str()));
                         }
                     }
+                }
+                // What a price list priced is looked for on the Estimate: the estimate window is on it, with a line the list priced in view
+                // (contract 490E, call 490 point 10). A list that set nothing leaves the window where it is.
+                if let (Some(before), false) = (lines_before, b.done.is_empty()) {
+                    doc.job.derive();
+                    let after = buildos_world::view::estimate(&mut doc.job);
+                    crate::second::set_mode(doc, crate::second::Mode::Estimate);
+                    doc.tab = crate::model::Tab::Estimate;
+                    doc.not_priced_list = false;
+                    doc.sheet_more = false;
+                    doc.show_line = pricelist::first_priced(&before, &after);
                 }
                 Ok((out, to_see))
             }

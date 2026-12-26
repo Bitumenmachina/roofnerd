@@ -51,7 +51,7 @@ p type "$J" wall w --thickness "6 in" "${K[@]}"
 p wall "$J" level-0002 type-0004 --points "0,0 20,0" --top level-0003 "${K[@]}"
 p set "$J" wall-0005 allowance 24 "${K[@]}"
 is r1 "$(row "$J" level-0002)" '~$4,320.00, 1 line' "on the ground level:"
-is r1 "$(row "$J" level-0003)" '~$4,320.00, 1 line' "on the upper level:"
+is r1 "$(row "$J" level-0003)" 'with ground (~$4,320.00, 1 line)' "on the upper level:"
 has r1 "$("$P" vif "$J")" 'Verify in field: 2 questions. ~$4,320.00 rides on them (1 line of the estimate, each counted once).'
 p measure "$J" level-0002 "level height" "10 ft" --source JM
 is r1 "$(cost "$J")" '~$4,800.00' "measured 10 ft, the job cost is"
@@ -61,7 +61,7 @@ p type "$J" door entry --width "3 ft" --height "7 ft" "${A[@]}"
 p wall "$J" level-0002 type-0004 --points "0,0 20,0" --top level-0003 "${K[@]}"
 p door "$J" wall-0006 type-0005 --offset "5 ft" --sill "0 ft" "${K[@]}"
 p set "$J" wall-0006 allowance 10 "${K[@]}"
-is r1 "$(row "$J" type-0005)" '~$1,590.00, 1 line' "on the door's type:"
+is r1 "$(row "$J" type-0005)" 'with door 1 (~$1,590.00, 1 line)' "on the door's type:"
 p measure "$J" type-0005 width "4 ft" --source JM
 is r1 "$(cost "$J")" '~$1,520.00' "measured 4 ft wide, the job cost is"
 J="$T/r.json"; p new "$J" "A roof (not a real job)"
@@ -83,7 +83,7 @@ is r2 "$(row "$J" level-0003)" 'no dollars riding on it' "on the upper level:"
 has r2 "$("$P" vif "$J")" 'measure: ~level height'
 is r2 "$(row "$J" wall-0006)" '~$994.00, 2 lines' "on wall 1:"
 is r2 "$(row "$J" door-0008)" '~$1,005.00, 2 lines' "on door 1:"
-is r2 "$(row "$J" type-0005)" '~$1,005.00, 2 lines' "on the door's type:"
+is r2 "$(row "$J" type-0005)" 'with door 1 (~$1,005.00, 2 lines)' "on the door's type:"
 is r2 "$(row "$J" wall-0007)" '~$540.00, 1 line' "on wall 2:"
 "$P" export field-sheet "$J" "$T/f.csv" >/dev/null
 rides() { python3 -c 'import csv,sys

@@ -11,7 +11,7 @@ drawn from an empty one at the command line; every name and price is made up.
 * **The wall.** One wall, all Known, 20 ft long, from a ground level (0 ft, 9 ft high,
   Assumed) to an upper one (9 ft, Assumed). Its allowance is $24.00/SF:
   20 x 9 = 180 SF, 180 x 24 = $4,320.00. It rides on the ground level and on the upper
-  level, one line, counted once. Measured 10 ft: 20 x 10 x 24 = $4,800.00.
+  level, one line, counted once: the ground level's row gives it and the upper level's says "with ground" (call 490 point 5). Measured 10 ft: 20 x 10 x 24 = $4,800.00.
 * **The door type.** A wall 20 ft by 9 ft at an allowance of $10.00/SF with a door in it
   whose type, 3 ft by 7 ft, is Assumed: (180 - 21) x 10 = $1,590.00 rides on the type.
   Measured 4 ft wide: (180 - 28) x 10 = $1,520.00.

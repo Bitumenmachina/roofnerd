@@ -312,6 +312,48 @@ pub struct Brought {
     /// the list that was overruled, a row read whose figures do not agree with each
     /// other, part of a row that was not read.
     pub notes: Vec<String>,
+    /// The rows counted, for a price list and for a prior estimate.
+    pub counts: Option<RowCounts>,
+}
+
+/// What a list's rows came to, each row counted once, for a list whose rows are each one of a thing: prices, or the lines of an
+/// estimate (contract 490E, call 490 point 6).
+#[derive(Clone, Debug, PartialEq)]
+pub struct RowCounts {
+    /// What a row is, one and many.
+    pub one: &'static str,
+    pub many: &'static str,
+    /// What is done with it: "set", "kept to compare".
+    pub done: &'static str,
+    /// How many rows it was done with.
+    pub taken: usize,
+    /// Rows that hold no price for the job to take: left empty by a yard, or the job's own come back.
+    pub no_price: usize,
+    /// Materials the job did not have, added for a row.
+    pub new: usize,
+    /// Line items that are only named as a row is, and took its price.
+    pub named: usize,
+}
+
+impl Brought {
+    /// The count of a list brought in, in one unit, with the reason where its figures differ and what the list did besides: "128
+    /// prices read, 128 set; 2 materials new to the job", "5 prices read, 3 set: 2 not used". It was the rows read beside the number
+    /// of replies ("128 prices read, 130 set"). None for a table whose rows are not each one of a thing.
+    pub fn count_said(&self) -> Option<String> {
+        let c = self.counts.as_ref()?;
+        let mut said = format!("{} {} read, {} {}", self.rows, if self.rows == 1 { c.one } else { c.many }, c.taken, c.done);
+        let why: Vec<String> = [(self.same, "already in the job"), (self.held.len(), "held"), (c.no_price, "with no price to take"), (self.not_used.len(), "not used")].iter().filter(|(n, _)| *n > 0).map(|(n, what)| format!("{n} {what}")).collect();
+        if !why.is_empty() {
+            said.push_str(&format!(": {}", why.join(", ")));
+        }
+        if c.new > 0 {
+            said.push_str(&format!("; {} new to the job", crate::view::so_many(c.new, "material")));
+        }
+        if c.named > 0 {
+            said.push_str(&format!("; {} of the same name priced by it", crate::view::so_many(c.named, "line item")));
+        }
+        Some(said)
+    }
 }
 
 /// The item library the program ships with: a few things of each trade that has any,

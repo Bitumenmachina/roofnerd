@@ -187,6 +187,7 @@ pub fn prior_in(job: &mut Job, name: &str, rows: &[Vec<String>], numbers: Option
         }
         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
         let count = lines.len();
+        out.counts = Some(super::RowCounts { one: "line", many: "lines", done: "kept to compare", taken: count, no_price: 0, new: 0, named: 0 });
         let prior = Prior { lines: Val { value: Some(lines), unit: String::new(), status: how.status, source: how.source.to_string() } };
         let path = job.add(&root, Kind::Prior, name.trim())?;
         check_prior(&path, Kind::Prior, &prior)?;

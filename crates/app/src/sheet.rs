@@ -57,6 +57,42 @@ pub struct SheetScroll;
 #[derive(Component)]
 pub struct OpensInView;
 
+/// A line a price list just priced, with the drawing of the sheet it stands on: it is brought into view (contract 490E, call 490 point 10).
+#[derive(Component)]
+pub struct JustPriced(u64);
+
+/// How far the sheet scrolls to show a line, in its own dots: nothing where the line is whole in view; else as far as puts it under the
+/// sheet's head with its division and its column names over it (`HEAD`).
+pub fn line_shift(line: (f32, f32), sheet: (f32, f32)) -> f32 {
+    const HEAD: f32 = 110.0;
+    if line.0 >= sheet.0 && line.1 <= sheet.1 { 0.0 } else { line.0 - HEAD - sheet.0 }
+}
+
+/// The estimate window after a price list: on the Estimate, with the first line it priced in view once the sheet has been drawn and laid out.
+pub fn priced_line_in_view(
+    mut doc: ResMut<Doc>,
+    snap: Res<Snapshot>,
+    sheet: Query<(&ComputedNode, &bevy::ui::UiGlobalTransform, &ScrollPosition), With<SheetScroll>>,
+    lines: Query<(&JustPriced, &ComputedNode, &bevy::ui::UiGlobalTransform)>,
+) {
+    if doc.show_line.is_none() || snap.revision != doc.revision {
+        return;
+    }
+    let Some((_, line, line_at)) = lines.iter().find(|(drawn, ..)| drawn.0 == snap.revision) else { return };
+    let Ok((panel, at, scrolled)) = sheet.single() else { return };
+    // Drawn and not laid out yet: asked again on the next frame.
+    if panel.size.y <= 0.0 || line.size.y <= 0.0 {
+        return;
+    }
+    let k = panel.inverse_scale_factor;
+    let span = |node: &ComputedNode, place: &bevy::ui::UiGlobalTransform| ((place.translation.y - node.size.y / 2.0) * k, (place.translation.y + node.size.y / 2.0) * k);
+    let by = line_shift(span(line, line_at), span(panel, at));
+    if by != 0.0 {
+        crate::panels::set_goal(1, (scrolled.0.y + by).max(0.0));
+    }
+    doc.show_line = None;
+}
+
 /// How far the sheet scrolls on for a list just opened, in the sheet's own dots: far enough that the list's foot is `ROOM` clear of the
 /// sheet's foot, and never so far that the line it opened under (`HEAD` above the list's top) leaves the sheet's head. Nothing where the
 /// list is already whole in view.
@@ -291,6 +327,11 @@ fn header_row(p: &mut ChildSpawnerCommands, fonts: &Fonts, columns: &[(&str, f32
 }
 
 fn row(p: &mut ChildSpawnerCommands, selected: bool, select: Option<String>, build: impl FnOnce(&mut ChildSpawnerCommands)) {
+    row_of(p, selected, select, build);
+}
+
+/// A row, and which it is, for one the sheet has to find again.
+fn row_of(p: &mut ChildSpawnerCommands, selected: bool, select: Option<String>, build: impl FnOnce(&mut ChildSpawnerCommands)) -> Entity {
     let mut e = p.spawn((
         Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::FlexEnd, padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(31.0), border: UiRect::bottom(px(1.0)), ..default() },
         BackgroundColor(if selected { theme::accent_wash() } else { Color::NONE }),
@@ -306,6 +347,7 @@ fn row(p: &mut ChildSpawnerCommands, selected: bool, select: Option<String>, bui
             }
         });
     }
+    e.id()
 }
 
 /// The model's sentence of what nothing is priced on, with "Priced as" beside it and the groups under it when it is open (call 374).
@@ -739,7 +781,8 @@ fn folds(notes: &[(Status, String, String)]) -> Vec<Fold> {
         let n = f.items.len();
         f.said = if f.key == "price" && n > 1 {
             let lines = f.items.iter().all(|i| notes[*i].1.starts_with("Extension:"));
-            format!("{n} {}not priced", if lines { "lines " } else { "" })
+            // In the price bar's words (contract 490E, call 490 point 9).
+            if lines { view::no_price_said(n) } else { format!("{n} not priced") }
         } else if n > 1 {
             // The first item and how many stand with it, as the list has said it (the reason goes under).
             format!("{}, and {} more for the same reason", notes[f.items[0]].1, n - 1)
@@ -963,13 +1006,17 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
             // added) says so in one line: a table of "none" in the colour of something
             // not known read as a fault.
             if here.is_empty() && storey.footings.members == 0 {
-                t.spawn(Node { padding: UiRect::axes(px(16.0), px(10.0)), ..default() }).with_child(text(fonts, "Nothing drawn on this level.", 12.5, Weight::Regular, theme::ink_soft()));
+                // Not over a list of what is placed on it (contract 490E, call 490 point 11).
+                if storey.set_down.kinds.is_empty() {
+                    t.spawn(Node { padding: UiRect::axes(px(16.0), px(10.0)), ..default() }).with_child(text(fonts, "Nothing drawn on this level.", 12.5, Weight::Regular, theme::ink_soft()));
+                }
                 set_down(t, fonts, snap, &storey.path, &pretty(&storey.name));
                 return;
             }
-            header_row(t, fonts, &[("", MARK_W, false), ("Wall or floor", 0.0, false), ("Length", 100.0, true), ("Face, one side", 110.0, true), ("Openings", 100.0, true), ("Net, one side", 110.0, true)]);
+            // Each kind of thing under a heading of its own, naming its own figures: a floor's area stood under a wall's "Net, one side", and a
+            // footing's concrete with it (contract 490E, call 490 point 8).
             let rooms: Vec<&view::ElementRows> = here.iter().copied().filter(|el| el.kind == Kind::Room).collect();
-            for el in here.iter().copied().filter(|el| el.kind != Kind::Room) {
+            let element = |t: &mut ChildSpawnerCommands, el: &view::ElementRows| {
                 let selected = doc.selected.as_deref() == Some(el.path.as_str());
                 let worst = el.rows.iter().filter(|r| r.derived).map(|r| r.status).max().unwrap_or(Status::Unknown);
                 // A thing in no line of the estimate says so on its row, with the mark of what is not known (call 381, the
@@ -996,50 +1043,56 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                         }
                     } else {
                         let (value, status) = of_row(el, "plan_area");
-                        cell(r, 100.0, true, |_| {});
-                        cell(r, 110.0, true, |_| {});
-                        cell(r, 100.0, true, |_| {});
                         cell(r, 110.0, true, |c| figure(c, fonts, amount(value, 2, "SF"), 12.5, Weight::Medium, status));
                     }
                 });
+            };
+            // The walls and their total, where the level has a wall: a level with a floor and no wall has nothing to total, and three "none" in
+            // the colour of something not known read as a fault.
+            if here.iter().any(|el| el.kind == Kind::Wall) {
+                header_row(t, fonts, &[("", MARK_W, false), ("Wall", 0.0, false), ("Length", 100.0, true), ("Face, one side", 110.0, true), ("Openings", 100.0, true), ("Net, one side", 110.0, true)]);
+                for el in here.iter().copied().filter(|el| el.kind == Kind::Wall) {
+                    element(t, el);
+                }
+                t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::FlexEnd, padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(34.0), ..default() }, BackgroundColor(theme::panel_alt()))).with_children(|r| {
+                    no_mark(r);
+                    cell(r, 0.0, false, |c| words(c, fonts, "Walls, total", 12.5, Weight::Semibold, theme::ink()));
+                    cell(r, 100.0, true, |c| figure(c, fonts, total(&storey.walls), 12.5, Weight::Semibold, storey.walls.status));
+                    cell(r, 110.0, true, |c| figure(c, fonts, total(&storey.wall_face), 12.5, Weight::Semibold, storey.wall_face.status));
+                    cell(r, 100.0, true, |_| {});
+                    cell(r, 110.0, true, |c| figure(c, fonts, total(&storey.wall_net), 12.5, Weight::Semibold, storey.wall_net.status));
+                });
+                // The same walls by their type, where the level has more than one: the
+                // model's own sums, not the window's.
+                if storey.walls_by_type.len() > 1 {
+                    for of in &storey.walls_by_type {
+                        t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::FlexEnd, padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(28.0), ..default() }, BackgroundColor(theme::panel_alt()))).with_children(|r| {
+                            no_mark(r);
+                            cell(r, 0.0, false, |c| long(c, fonts, format!("{}, total", of.name), 12.0, Weight::Medium, theme::ink_soft()));
+                            cell(r, 100.0, true, |c| figure(c, fonts, total(&of.length), 12.0, Weight::Medium, of.length.status));
+                            cell(r, 110.0, true, |c| figure(c, fonts, total(&of.face), 12.0, Weight::Medium, of.face.status));
+                            cell(r, 100.0, true, |_| {});
+                            cell(r, 110.0, true, |c| figure(c, fonts, total(&of.net), 12.0, Weight::Medium, of.net.status));
+                        });
+                    }
+                }
             }
-            // The walls' total, where the level has a wall: a level with a floor and no
-            // wall has nothing to total, and three "none" in the colour of something
-            // not known read as a fault.
-            let walled = here.iter().any(|el| el.kind == Kind::Wall);
-            t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::FlexEnd, padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(34.0), display: if walled { Display::Flex } else { Display::None }, ..default() }, BackgroundColor(theme::panel_alt()))).with_children(|r| {
-                no_mark(r);
-                cell(r, 0.0, false, |c| words(c, fonts, "Walls, total", 12.5, Weight::Semibold, theme::ink()));
-                cell(r, 100.0, true, |c| figure(c, fonts, total(&storey.walls), 12.5, Weight::Semibold, storey.walls.status));
-                cell(r, 110.0, true, |c| figure(c, fonts, total(&storey.wall_face), 12.5, Weight::Semibold, storey.wall_face.status));
-                cell(r, 100.0, true, |_| {});
-                cell(r, 110.0, true, |c| figure(c, fonts, total(&storey.wall_net), 12.5, Weight::Semibold, storey.wall_net.status));
-            });
+            if here.iter().any(|el| el.kind == Kind::Floor) {
+                header_row(t, fonts, &[("", MARK_W, false), ("Floor", 0.0, false), ("Area", 110.0, true)]);
+                for el in here.iter().copied().filter(|el| el.kind == Kind::Floor) {
+                    element(t, el);
+                }
+            }
             // The level's strip footings, where it has any: their length and, in the
             // last column, the concrete in them. They are never in the walls above.
             if storey.footings.members > 0 {
+                header_row(t, fonts, &[("", MARK_W, false), ("Footings", 0.0, false), ("Length", 100.0, true), ("Concrete", 110.0, true)]);
                 t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::FlexEnd, padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(34.0), ..default() }, BackgroundColor(theme::panel_alt()))).with_children(|r| {
                     no_mark(r);
-                    cell(r, 0.0, false, |c| words(c, fonts, format!("Footings, {}", storey.footings.members), 12.5, Weight::Semibold, theme::ink()));
+                    cell(r, 0.0, false, |c| words(c, fonts, view::so_many(storey.footings.members, "footing"), 12.5, Weight::Semibold, theme::ink()));
                     cell(r, 100.0, true, |c| figure(c, fonts, total(&storey.footings), 12.5, Weight::Semibold, storey.footings.status));
-                    cell(r, 110.0, true, |_| {});
-                    cell(r, 100.0, true, |_| {});
                     cell(r, 110.0, true, |c| figure(c, fonts, total(&storey.footing_volume), 12.5, Weight::Semibold, storey.footing_volume.status));
                 });
-            }
-            // The same walls by their type, where the level has more than one: the
-            // model's own sums, not the window's.
-            if storey.walls_by_type.len() > 1 {
-                for of in &storey.walls_by_type {
-                    t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::FlexEnd, padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(28.0), ..default() }, BackgroundColor(theme::panel_alt()))).with_children(|r| {
-                        no_mark(r);
-                        cell(r, 0.0, false, |c| long(c, fonts, format!("{}, total", of.name), 12.0, Weight::Medium, theme::ink_soft()));
-                        cell(r, 100.0, true, |c| figure(c, fonts, total(&of.length), 12.0, Weight::Medium, of.length.status));
-                        cell(r, 110.0, true, |c| figure(c, fonts, total(&of.face), 12.0, Weight::Medium, of.face.status));
-                        cell(r, 100.0, true, |_| {});
-                        cell(r, 110.0, true, |c| figure(c, fonts, total(&of.net), 12.0, Weight::Medium, of.net.status));
-                    });
-                }
             }
             // The storey's rooms: how far round each is, its area to the centre lines of
             // its walls, and the floor inside them.
@@ -1298,6 +1351,8 @@ fn verify(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
                 let worst = q.values.iter().map(|v| v.1).max().unwrap_or(Status::Assumed);
                 cell(r, MARK_W, false, |x| theme::sure_mark(x, worst));
                 cell(r, 118.0, true, |x| match q.dollars {
+                    // Dollars already on a row above are that row's, and are not said again as if they were more (contract 490E, point 5).
+                    Some(_) if q.with.is_some() => long(x, fonts, q.with_said().unwrap_or_default(), 12.0, Weight::Regular, theme::ink_soft()),
                     Some(d) => {
                         theme::sure_mark(x, q.dollars_status);
                         named(x, fonts, money(d), theme::ink(), lines(q.lines), theme::ink_faint())
@@ -1484,7 +1539,7 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
             let narrow: Vec<Option<&str>> = r.figures.iter().map(|f| match f { view::OptionFigure::Needs(n) => Some(n.said_in_a_cell()), _ => None }).collect();
             let mut diff = r.difference_said();
             let name = format!("Alternates row | {} | {} | {diff}", r.label.trim(), figures.join(" | "));
-            // "Left out: None" never stands beside "2 things not priced": where no line is left out and things have no line at all, the
+            // "Left out: None" never stands beside "2 drawn, no line": where no line is left out and things have no line at all, the
             // cell says what the top bar says, and the difference is not one the rows of lines can give.
             let things = |i: usize| if r.group == view::OptionGroup::Cost && r.unit == "lines" { bare.get(i).copied().unwrap_or(0) } else { 0 };
             let bare_here: Vec<usize> = (0..r.figures.len()).map(things).collect();
@@ -1512,7 +1567,7 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                     let mut ink = if status == Status::Known && (shown == "None" || shown == "Unknown") { theme::ink_faint() } else { theme::ink() };
                     let mut status = status;
                     if bare_here[i] > 0 && shown == "None" {
-                        shown = crate::clusters::not_priced_said(bare_here[i], "thing");
+                        shown = view::no_line_said(bare_here[i]);
                         (status, ink) = (Status::Unknown, theme::ink());
                     }
                     cell(row, col_w, true, |c| {
@@ -1572,13 +1627,6 @@ fn set_down_said(snap: &Snapshot) -> Option<String> {
 pub fn price_label(est: &view::Estimate, snap: &Snapshot) -> &'static str {
     let waits = !est.job_cost.left_out.is_empty() || snap.pricing.as_ref().is_some_and(|p| p.not_priced.iter().any(|(_, n)| *n > 0));
     if est.price.value.is_some() && waits { "Price so far" } else { "Price" }
-}
-
-/// The divisions with no line item in them, under a price: "No line items in Mechanical, Electrical." None where each has one. (A
-/// house with no plumbing, heat or wiring in its price said so nowhere by the price.)
-fn empty_divisions_said(est: &view::Estimate) -> Option<String> {
-    let none: Vec<&str> = est.divisions.iter().filter(|d| d.total.members == 0 && d.total.left_out.is_empty()).map(|d| d.division.title()).collect();
-    (!none.is_empty()).then(|| format!("No line items in {}.", none.join(", ")))
 }
 
 /// An item of the estimate, by what its lines have in common (`Estimate::by_item`).
@@ -1889,7 +1937,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
             // the price is read (J19-48: two doors and a window were drawn, the price
             // went DOWN by the wall they cut out, and only the command line said why).
             if name == "Price" {
-                if let Some(said) = empty_divisions_said(est).filter(|_| d.value.is_some()) {
+                if let Some(said) = est.empty_divisions_said().filter(|_| d.value.is_some()) {
                     t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, ..default() }).with_child(text(fonts, said, 11.5, Weight::Medium, theme::ink_soft()));
                 }
                 // A roof priced whole and plane by plane is in the price twice (call 136).
@@ -1919,7 +1967,12 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
             }
         }
         // What buying whole adds, in no figure above, as the workbook's recap has it (call 464 part D).
-        for (name, about, dollars, status) in bought_whole_rows(&buildos_world::export::whole_adds(est).recap()) {
+        // Its dollars stand under a name of their own: they are what rounding up to whole ones adds (contract 490E, call 490 point 7).
+        let whole = bought_whole_rows(&buildos_world::export::whole_adds(est).recap());
+        if !whole.is_empty() {
+            header_row(t, fonts, &[("", MARK_W, false), ("", 0.0, false), (buildos_world::export::ROUNDING_UP, 130.0, true)]);
+        }
+        for (name, about, dollars, status) in whole {
             line(t, name, about, String::new(), dollars, status, false);
         }
         // What the job cost leaves out: the first three by name, then how many more.
@@ -2056,7 +2109,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     });
                 });
             }
-            row(t, selected, Some(l.path.clone()), |r| {
+            let priced_row = row_of(t, selected, Some(l.path.clone()), |r| {
                 no_mark(r);
                 let tag = match (l.class, &l.material) {
                     (_, Some(m)) if !m.is_empty() => format!("made of {m}"),
@@ -2189,6 +2242,10 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     });
                 }
             });
+            // The line a price list just priced is the one the sheet goes to.
+            if doc.show_line.as_ref().is_some_and(|(path, line)| *path == l.path && *line == l.description) {
+                t.commands_mut().entity(priced_row).insert(JustPriced(snap.revision));
+            }
             let mut under: Vec<(String, Status)> = Vec::new();
             // What the line itself already says in a field ("no price", "no production
             // rate") is not said again under it: a sheet of nine lines to price was
@@ -2900,7 +2957,7 @@ mod tests {
         assert!(world.query::<&theme::SureMark>().iter(&world).count() > 0, "the sheet draws the model window's mark");
     }
 
-    /// The model window says "N things not priced"; the Alternates tab never says "None" left out beside it.
+    /// The model window says "N drawn, no line"; the Alternates tab never says "None" left out beside it.
     #[test]
     fn left_out_is_never_none_where_things_are_not_priced() {
         let mut job = buildos_world::sample::house();
@@ -2910,7 +2967,7 @@ mod tests {
         let mut world = drawn(buildos_world::sample::house(), Tab::Layouts, vec![buildos_world::sample::house()]);
         let row = world.query::<(Entity, &theme::Named)>().iter(&world).find(|(_, n)| n.name.starts_with("Alternates row | left out")).map(|(e, _)| e).expect("the row");
         let said: Vec<String> = lettering(&mut world, row).into_iter().map(|(t, _)| t).collect();
-        let want = crate::clusters::not_priced_said(n, "thing");
+        let want = view::no_line_said(n);
         assert_eq!(said.iter().filter(|t| **t == want).count(), 2, "both layouts say what the model window says: {said:?}");
         assert!(!said.iter().any(|t| t == "None"), "{said:?}");
     }
@@ -2957,7 +3014,7 @@ mod tests {
         let card = card(&mut world, "Open items");
         let said: Vec<String> = lettering(&mut world, card).into_iter().map(|(t, _)| t).collect();
         assert!(said.iter().any(|t| t == "81"), "the count of items: {said:?}");
-        assert!(said.iter().any(|t| t == "80 lines not priced"), "{said:?}");
+        assert!(said.iter().any(|t| t == "80 lines, no price"), "{said:?}");
         assert!(!said.iter().any(|t| t.starts_with("Extension:")), "shut, the list is not shown: {} rows", said.len());
         assert!(said.len() <= 8, "with the fold shut the card is a few lines: {said:?}");
     }
@@ -3049,7 +3106,7 @@ mod tests {
         let shut = card(&mut world, "Open items");
         // Three reasons are unknown: not priced stands, and the other three items are one line. Two unknown marks, as G12 allows.
         let said: Vec<String> = lettering(&mut world, shut).into_iter().map(|(t, _)| t).collect();
-        assert!(said.iter().any(|t| t == "80 lines not priced") && said.iter().any(|t| t == "3 more unknown"), "{said:?}");
+        assert!(said.iter().any(|t| t == "80 lines, no price") && said.iter().any(|t| t == "3 more unknown"), "{said:?}");
         let marks = |world: &mut World, root: Entity| under(world, root).into_iter().filter(|e| world.get::<theme::SureMark>(*e).is_some()).count();
         assert_eq!(marks(&mut world, shut), 3, "not priced, more unknown and the one assumed");
         let keys: Vec<String> = folds(&notes).into_iter().map(|f| f.key).chain(["more".to_string()]).collect();
@@ -3078,5 +3135,184 @@ mod tests {
         let mut priced = opened(buildos_world::sample::house_priced());
         let root_ = root(&mut priced);
         assert!(!names(&mut priced, root_).iter().any(|n| n == "Takeoff"));
+    }
+
+    // ---- Contract 490E (call 490, points 4 to 11): figures a reader can trust. The sentences are the model's; here each is on the sheet. ----
+
+    const DRAWN: buildos_world::editing::Entered = buildos_world::editing::Entered { status: Status::Assumed, source: "a made-up plan" };
+
+    /// A first job: four walls round 24 ft by 30 ft, 9 ft high, a line at $10.00 on each, by its length.
+    fn four_walls() -> Job {
+        use buildos_world::editing as ed;
+        let mut job = Job::new("A first job (not a real job)", "test", "test");
+        let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", DRAWN).unwrap();
+        let t = ed::wall_type(&mut job, "Outside, 6 in", "6 in", DRAWN).unwrap();
+        let walls = ed::walls(&mut job, &level, &t, &[[0.0, 0.0], [24.0, 0.0], [24.0, 30.0], [0.0, 30.0]], true, ed::Top::Height("9 ft"), DRAWN).unwrap();
+        for w in &walls {
+            job.add_line(w, "Plate", "plan_length", Some(buildos_world::Class::Material), false).unwrap();
+            job.set_on_line(w, "unit_cost", Some("Plate"), Some("$10.00/LF"), Status::Known, "a made-up price").unwrap();
+        }
+        job.derive();
+        job
+    }
+
+    /// The lettering below an entity as it is read: row by row, each from its left (`lettering` goes by how deep a thing lies).
+    fn said_on(world: &mut World, at: Entity) -> Vec<String> {
+        let mut said: Vec<String> = world.get::<Text>(at).map(|t| t.0.clone()).into_iter().collect();
+        let below: Vec<Entity> = world.get::<Children>(at).map(|c| c.iter().collect()).unwrap_or_default();
+        for e in below {
+            said.extend(said_on(world, e));
+        }
+        said
+    }
+
+    /// Point 8: under a level each kind has its own headings, and no figure of one stands under another's.
+    #[test]
+    fn each_kind_on_the_takeoff_has_its_own_headings() {
+        let mut world = drawn(buildos_world::sample::house_priced(), Tab::Building, Vec::new());
+        let levels: Vec<String> = world.resource::<Snapshot>().storeys.iter().map(|s| pretty(&s.name)).collect();
+        let mut footed = 0;
+        for level in levels {
+            let card = card(&mut world, &level);
+            let said = said_on(&mut world, card);
+            assert!(!said.iter().any(|t| t == "WALL OR FLOOR"), "{level}: {said:?}");
+            // The heading over a figure is the last one above it: a footing's concrete (CY) is never under a wall's or a floor's.
+            let mut over = String::new();
+            for t in &said {
+                if ["WALL", "FLOOR", "FOOTINGS", "ROOM", "PLACED ON THIS LEVEL"].contains(&t.as_str()) {
+                    over = t.clone();
+                }
+                if t.ends_with(" CY") {
+                    footed += 1;
+                    assert_eq!(over, "FOOTINGS", "{level}: {t} stands under {over}");
+                }
+                if t.starts_with("Walls, total") {
+                    assert_eq!(over, "WALL", "{level}");
+                }
+            }
+            for (heading, its) in [("WALL", "NET, ONE SIDE"), ("FLOOR", "AREA"), ("FOOTINGS", "CONCRETE")] {
+                if let Some(at) = said.iter().position(|t| t == heading) {
+                    assert!(said[at..].iter().take(5).any(|t| t == its), "{level}: {heading} names {its}: {:?}", &said[at..(at + 5).min(said.len())]);
+                }
+            }
+        }
+        assert!(footed > 0, "the sample has a footing with its concrete");
+    }
+
+    /// Point 11: a level with a thing placed on it and nothing drawn does not say that nothing is drawn over the list of what is placed.
+    #[test]
+    fn nothing_drawn_is_not_said_over_a_list_of_placed_things() {
+        for (at, mut job) in [("the made-up house", buildos_world::sample::house()), ("the priced one", buildos_world::sample::house_priced())] {
+            // A level above the others with nothing on it, to have the sentence somewhere.
+            buildos_world::editing::storey(&mut job, "Loft", "30 ft", "8 ft", DRAWN).unwrap();
+            let mut world = drawn(job, Tab::Building, Vec::new());
+            let levels: Vec<(String, bool, bool)> = world.resource::<Snapshot>().storeys.iter().map(|s| (pretty(&s.name), s.set_down.kinds.is_empty(), s.footings.members == 0)).collect();
+            let mut empty = 0;
+            for (level, none_placed, _) in levels {
+                let card = card(&mut world, &level);
+                let said = said_on(&mut world, card);
+                let nothing = said.iter().any(|t| t == "Nothing drawn on this level.");
+                empty += usize::from(nothing);
+                assert!(!(nothing && !none_placed), "{at}, {level}: {said:?}");
+            }
+            assert!(empty > 0, "{at}: the loft has nothing on it and says so");
+        }
+        // A level with a placed thing alone: its list, and not the sentence.
+        let mut job = Job::new("A level with a tub (not a real job)", "test", "test");
+        let level = buildos_world::editing::storey(&mut job, "Ground", "0 ft", "9 ft", DRAWN).unwrap();
+        buildos_world::editing::place(&mut job, &level, Kind::Fixture, "Tub", [4.0, 4.0], "0 ft", None, None, DRAWN).unwrap();
+        let mut world = drawn(job, Tab::Building, Vec::new());
+        let card = card(&mut world, "Ground");
+        let said = said_on(&mut world, card);
+        assert!(said.iter().any(|t| t == "PLACED ON THIS LEVEL") && !said.iter().any(|t| t == "Nothing drawn on this level."), "{said:?}");
+    }
+
+    /// Points 7 and 11: the recap counts the divisions with no line and leaves their names to the table; what rounding up adds is headed so.
+    #[test]
+    fn the_recap_counts_the_empty_divisions_and_heads_what_rounding_up_adds() {
+        let mut job = four_walls();
+        let root = job.world.get::<buildos_world::Node>(job.root()).unwrap().path.clone();
+        for what in ["overhead", "profit"] {
+            job.set(&root, what, Some("10"), Status::Known, "a made-up rate").unwrap();
+        }
+        let mut world = drawn(job, Tab::Estimate, Vec::new());
+        let recap = card(&mut world, "Recap");
+        let said = said_on(&mut world, recap);
+        // Four plates in no division: all sixteen have no line.
+        assert!(said.iter().any(|t| t == "16 divisions with no line"), "{said:?}");
+        assert!(!said.iter().any(|t| t.starts_with("No line items in")), "{said:?}");
+        assert!(!said.iter().any(|t| t == "ROUNDING UP"), "nothing is bought whole: {said:?}");
+        let mut world = drawn(buildos_world::sample::house_assembled(), Tab::Estimate, Vec::new());
+        let recap = card(&mut world, "Recap");
+        let said = said_on(&mut world, recap);
+        let (over, whole) = (said.iter().position(|t| t == "ROUNDING UP").expect("the heading"), said.iter().position(|t| t == "Bought whole").expect("the row"));
+        assert_eq!(over + 1, whole, "{said:?}");
+        assert!(!said.iter().any(|t| t.contains(" sheet, ") && !t.starts_with("1 ")), "a count over one is plural: {said:?}");
+    }
+
+    /// Point 5: a row whose dollars are another's says whose, and not the dollars again.
+    #[test]
+    fn a_row_whose_dollars_are_anothers_says_with() {
+        // A wall as high as its level, 24 ft by 9 ft at $10.00/SF: its own row and the level's are of the one line.
+        use buildos_world::editing as ed;
+        let mut job = Job::new("One wall (not a real job)", "test", "test");
+        let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", DRAWN).unwrap();
+        let upper = ed::storey(&mut job, "Upper", "9 ft", "8 ft", DRAWN).unwrap();
+        let t = ed::wall_type(&mut job, "Outside, 6 in", "6 in", DRAWN).unwrap();
+        let wall = ed::walls(&mut job, &level, &t, &[[0.0, 0.0], [24.0, 0.0]], false, ed::Top::Level(&upper), DRAWN).unwrap().remove(0);
+        job.add_line(&wall, "Siding", "face_area", Some(buildos_world::Class::Material), false).unwrap();
+        job.set_on_line(&wall, "unit_cost", Some("Siding"), Some("$10.00/SF"), Status::Known, "a made-up price").unwrap();
+        job.derive();
+        let mut world = drawn(job, Tab::Verify, Vec::new());
+        let list: Vec<(Option<String>, Option<f64>)> = world.resource::<Snapshot>().verify.questions.iter().map(|q| (q.with_said(), q.dollars)).collect();
+        let withs = list.iter().filter_map(|(w, _)| w.clone()).collect::<Vec<_>>();
+        assert!(!withs.is_empty(), "the rows of one line: {list:?}");
+        let table = card(&mut world, "VIF list");
+        let said = said_on(&mut world, table);
+        assert_eq!(said.iter().filter(|t| t.starts_with("with ")).cloned().collect::<Vec<_>>(), withs);
+        let own: Vec<String> = list.iter().filter(|(w, d)| w.is_none() && d.is_some()).map(|(_, d)| view::money(d.unwrap())).collect();
+        assert_eq!(said.iter().filter(|t| t.starts_with('$') && !t.contains(' ')).cloned().collect::<Vec<_>>(), own);
+    }
+
+    /// Point 10: the sheet goes on to a line that is out of view, with its headings over it, and stays where the line is seen.
+    #[test]
+    fn a_line_just_priced_is_brought_into_view() {
+        // The sheet from 117 to 920; the line's top at 1,500: 1,500 - 110 - 117 = 1,273 on.
+        assert_eq!(super::line_shift((1500.0, 1531.0), (117.0, 920.0)), 1273.0);
+        assert_eq!(super::line_shift((400.0, 431.0), (117.0, 920.0)), 0.0);
+        // Above the sheet's head (the sheet had been scrolled past it): back by 117 + 110 + 83 = 310.
+        assert_eq!(super::line_shift((-83.0, -52.0), (117.0, 920.0)), -310.0);
+    }
+
+    /// Point 10: after a price list the estimate window is on the Estimate and the line it priced is the one marked; the price's bar is up
+    /// from the first line on, priced or not, and stays up.
+    #[test]
+    fn after_a_price_list_the_estimate_shows_a_line_it_priced() {
+        let mut job = four_walls();
+        let walls: Vec<String> = view::estimate(&mut job).lines.iter().map(|l| l.path.clone()).collect();
+        job.add_line(&walls[2], "Felt", "face_area", Some(buildos_world::Class::Material), false).unwrap();
+        let folder = std::env::temp_dir().join(format!("first-job-490e-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let list = folder.join("prices.csv");
+        std::fs::write(&list, "Material,Unit,Price\nFelt,SF,0.20\n").unwrap();
+        let mut world = drawn(job, Tab::Building, Vec::new());
+        {
+            let mut doc = world.resource_mut::<Doc>();
+            doc.second.mode = crate::second::Mode::Plan;
+            doc.not_priced_list = true;
+            crate::bring::bring(&mut doc, crate::model::Bring::Prices, list.to_str().unwrap());
+            assert!(doc.message.contains("1 price read, 1 set"), "{}", doc.message);
+            assert!(doc.second.mode == crate::second::Mode::Estimate && doc.tab == Tab::Estimate && !doc.not_priced_list);
+            assert_eq!(doc.show_line, Some((walls[2].clone(), "Felt".to_string())));
+        }
+        world.run_system_cached(crate::model::refresh).unwrap();
+        world.run_system_cached(rebuild).unwrap();
+        let marked: Vec<Entity> = world.query_filtered::<Entity, With<JustPriced>>().iter(&world).collect();
+        assert_eq!(marked.len(), 1);
+        assert!(said_on(&mut world, marked[0]).iter().any(|t| t == "Felt"));
+        world.run_system_cached(crate::clusters::grow).unwrap();
+        assert!(world.resource::<Doc>().glass.came.price, "the price's bar is up once the job has a line");
+        std::fs::remove_file(&list).unwrap();
+        std::fs::remove_dir(&folder).unwrap();
     }
 }

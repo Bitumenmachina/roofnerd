@@ -5172,10 +5172,10 @@ mod bar_tests {
     #[test]
     fn the_words_of_call_281_as_a_person_reads_them() {
         assert_eq!(crate::clusters::next_said("Clear the VIF list", 9, 10), "Next: Clear the VIF list \u{b7} 9 of 10");
-        assert_eq!(crate::clusters::not_priced_said(1, "thing"), "1 thing not priced");
-        assert_eq!(crate::clusters::not_priced_said(3, "thing"), "3 things not priced");
-        assert_eq!(crate::clusters::not_priced_said(1, "line"), "1 line not priced");
-        assert_eq!(crate::clusters::not_priced_said(2, "line"), "2 lines not priced");
+        assert_eq!(buildos_world::view::no_line_said(1), "1 drawn, no line");
+        assert_eq!(buildos_world::view::no_line_said(3), "3 drawn, no line");
+        assert_eq!(buildos_world::view::no_price_said(1), "1 line, no price");
+        assert_eq!(buildos_world::view::no_price_said(2), "2 lines, no price");
         let steps: Vec<&str> = (0..4).map(crate::screen::lettering_said).collect();
         assert_eq!(steps, ["Text size: 1 of 4", "Text size: 2 of 4", "Text size: 3 of 4", "Text size: 4 of 4"]);
         assert_eq!(crate::screen::lettering_said(9), "Text size: 4 of 4", "a step past the last is the last");

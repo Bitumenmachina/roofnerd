@@ -153,7 +153,7 @@ check s5 "$([ "$(figure_of "$T/s5.json" "floor 1" floor "Excavation and grading"
 # s6
 "$P" estimate "$T/s5.json" > "$T/est5.txt" 2>&1 || true
 DOLLARS="$(grep -cE '\$[0-9]' "$T/est5.txt" || true)"
-NOTP="$(awk -F'\t' '$1=="text" && $2=="model" && $3 ~ /lines? not priced/ {print $3}' "$M-s6.txt" | head -1)"
+NOTP="$(awk -F'\t' '$1=="text" && $2=="model" && $3 ~ /^[0-9]+ lines?, no price$/ {print $3}' "$M-s6.txt" | head -1)"
 check s6 "$([ "$DOLLARS" = 0 ] && [ -n "$NOTP" ] && echo yes || echo no)" "the estimate's lines with a dollar figure: $DOLLARS; a line as it reads: $(grep -m1 -F 'Lap siding' "$T/est5.txt" | tr -s ' ' | cut -c1-140); the window's price: $NOTP"
 # s7: what the window dresses each wall in is the model's (`finish::dress`, which the scene draws from); `buildos finishes`
 # says it from the same function. And the picture 06, read.

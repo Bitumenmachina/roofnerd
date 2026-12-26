@@ -88,6 +88,10 @@ pub struct Question {
     /// What rides on it, to the cent. None when nothing priced rests on it.
     pub dollars: Option<f64>,
     pub dollars_status: Status,
+    /// Where these dollars are already on a row above: that row, as the list names it. Its lines are this one's too, all of them (a
+    /// roof and its plane, a wall and the type it is), so the two are never added (contract 490E, call 490 point 5). The figure
+    /// is kept in `dollars`: the order and the total are as they were.
+    pub with: Option<String>,
     /// How many of the estimate's lines that is.
     pub lines: usize,
     /// Lines that ride on it and have no figure yet (no price entered): they are in
@@ -111,6 +115,8 @@ pub struct Vif {
     pub riding_lines: usize,
     /// Lines that ride on some question and have no figure yet, each counted once.
     pub riding_unpriced: usize,
+    /// What rides on them is the job's whole cost.
+    pub whole_price: bool,
     /// The clashes that are findings: two things in the same space with everything they rest
     /// on Known. Largest first. Nothing is left to verify in them; one of the two has to move.
     pub findings: Vec<Question>,
@@ -127,7 +133,7 @@ pub struct Vif {
 
 impl Default for Vif {
     fn default() -> Vif {
-        Vif { questions: Vec::new(), riding: None, riding_status: Status::Known, riding_lines: 0, riding_unpriced: 0, findings: Vec::new(), on_findings: None, on_findings_status: Status::Known, on_findings_lines: 0, on_both: None, clashes_not_tested: None }
+        Vif { questions: Vec::new(), riding: None, riding_status: Status::Known, riding_lines: 0, riding_unpriced: 0, whole_price: false, findings: Vec::new(), on_findings: None, on_findings_status: Status::Known, on_findings_lines: 0, on_both: None, clashes_not_tested: None }
     }
 }
 
@@ -366,12 +372,13 @@ pub fn vif(job: &mut Job) -> Vif {
         }
         m
     };
-    let mut with: Vec<Question> = Vec::new();
+    // Each with the priced lines its dollars are, by their place in `lines`.
+    let mut with: Vec<(Question, BTreeSet<usize>)> = Vec::new();
     let mut without: Vec<Question> = Vec::new();
     let mut counted: BTreeSet<(String, String)> = BTreeSet::new();
-    let place = |q: Question, with: &mut Vec<Question>, without: &mut Vec<Question>| {
+    let place = |q: Question, rides: BTreeSet<usize>, with: &mut Vec<(Question, BTreeSet<usize>)>, without: &mut Vec<Question>| {
         if q.dollars.is_some() {
-            with.push(q);
+            with.push((q, rides.into_iter().filter(|&i| lines[i].amount.is_some()).collect()));
         } else {
             without.push(q);
         }
@@ -404,6 +411,7 @@ pub fn vif(job: &mut Job) -> Vif {
                     on_values: Vec::new(),
                     dollars,
                     dollars_status,
+                    with: None,
                     lines: n,
                     unpriced,
                     also: Vec::new(),
@@ -426,7 +434,8 @@ pub fn vif(job: &mut Job) -> Vif {
                 if !c.through {
                     counted.extend(lines.iter().filter(|l| l.on == c.a || l.on == c.b).map(|l| l.key.clone()));
                 }
-                place(q, &mut with, &mut without);
+                let rides = (0..lines.len()).filter(|&i| !c.through && (lines[i].on == c.a || lines[i].on == c.b)).collect();
+                place(q, rides, &mut with, &mut without);
             }
             // Two things in the same space, or one in a door's way, with everything they rest on Known: a finding (calls 462, 467).
             // It asks nothing, and it is not settled: what is priced on the two sits on it. (A hole
@@ -591,18 +600,19 @@ pub fn vif(job: &mut Job) -> Vif {
         }
         counted.extend(picked.iter().map(|l| l.key.clone()));
         let (dollars, dollars_status, n, unpriced) = sum(&picked);
-        place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, clash: None, in_the_way: None, eave_off: None, values, on_values, dollars, dollars_status, lines: n, unpriced, also }, &mut with, &mut without);
+        place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, clash: None, in_the_way: None, eave_off: None, values, on_values, dollars, dollars_status, with: None, lines: n, unpriced, also }, riding, &mut with, &mut without);
     }
 
     // A roof whose eave is not at its walls' tops (contract 487R2): one sentence, and what is priced on the roof and on those walls
     // rides on it, as what is priced on the two things of a clash does. It stays while the two do not meet, Known or not.
     for off in crate::building::eaves_off(job) {
         let picked: Vec<&Line> = lines.iter().filter(|l| l.on == off.roof || solved_from.get(&l.on) == Some(&off.roof) || off.walls.contains(&l.on)).collect();
+        let rides: BTreeSet<usize> = (0..lines.len()).filter(|&i| { let l = &lines[i]; l.on == off.roof || solved_from.get(&l.on) == Some(&off.roof) || off.walls.contains(&l.on) }).collect();
         counted.extend(picked.iter().map(|l| l.key.clone()));
         let (dollars, dollars_status, n, unpriced) = sum(&picked);
         let (path, name) = (off.roof.clone(), names.get(off.roof.as_str()).copied().unwrap_or("").to_string());
         let values = vec![(off.said(), off.status, false)];
-        place(Question { path, name, kind: Kind::Roof, storey: String::new(), room: None, clash: None, in_the_way: None, eave_off: Some(off), values, on_values: vec![dollars], dollars, dollars_status, lines: n, unpriced, also: Vec::new() }, &mut with, &mut without);
+        place(Question { path, name, kind: Kind::Roof, storey: String::new(), room: None, clash: None, in_the_way: None, eave_off: Some(off), values, on_values: vec![dollars], dollars, dollars_status, with: None, lines: n, unpriced, also: Vec::new() }, rides, &mut with, &mut without);
     }
 
     // What is in the way of a wall that comes down: cap it, reroute it or take it out.
@@ -614,8 +624,10 @@ pub fn vif(job: &mut Job) -> Vif {
                 let picked: Vec<&Line> = lines.iter().filter(|l| l.on == w.thing).collect();
                 counted.extend(picked.iter().map(|l| l.key.clone()));
                 let (dollars, dollars_status, n, unpriced) = sum(&picked);
+                let rides = (0..lines.len()).filter(|&i| lines[i].on == w.thing).collect();
                 place(
-                    Question { path: w.thing.clone(), name: w.thing_name.clone(), kind: w.thing_kind, storey: storey_name(&w.thing, w.thing_kind), room: None, clash: None, in_the_way: Some(w), eave_off: None, values: Vec::new(), on_values: Vec::new(), dollars, dollars_status, lines: n, unpriced, also: Vec::new() },
+                    Question { path: w.thing.clone(), name: w.thing_name.clone(), kind: w.thing_kind, storey: storey_name(&w.thing, w.thing_kind), room: None, clash: None, in_the_way: Some(w), eave_off: None, values: Vec::new(), on_values: Vec::new(), dollars, dollars_status, with: None, lines: n, unpriced, also: Vec::new() },
+                    rides,
                     &mut with,
                     &mut without,
                 );
@@ -624,11 +636,14 @@ pub fn vif(job: &mut Job) -> Vif {
     }
 
     // Largest first; a tie keeps the order found, which is clashes and then the job's.
-    with.sort_by(|a, b| b.dollars.unwrap_or(0.0).total_cmp(&a.dollars.unwrap_or(0.0)));
+    with.sort_by(|a, b| b.0.dollars.unwrap_or(0.0).total_cmp(&a.0.dollars.unwrap_or(0.0)));
+    let mut with = said_with(with, &solved_from);
     let all: Vec<&Line> = lines.iter().filter(|l| counted.contains(&l.key)).collect();
     let (riding, riding_status, riding_lines, riding_unpriced) = sum(&all);
     findings.sort_by(|a, b| b.dollars.unwrap_or(-1.0).total_cmp(&a.dollars.unwrap_or(-1.0)));
     let (on_findings, on_findings_status, on_findings_lines, _) = sum(&lines.iter().filter(|l| on_found.contains(&l.key)).collect::<Vec<_>>());
+    // To the cent, as each is said.
+    let whole_price = riding.is_some() && riding == estimate.job_cost.value.map(cents);
     let on_both = sum(&lines.iter().filter(|l| on_found.contains(&l.key) && counted.contains(&l.key)).collect::<Vec<_>>()).0;
     with.extend(without);
     // Where each is, to the room: a list a person walks with says "first floor, Bath",
@@ -653,7 +668,21 @@ pub fn vif(job: &mut Job) -> Vif {
         };
         q.room = rooms.iter().find(|(of, _, outline)| of == storey && inside(outline, at)).map(|r| r.1.clone());
     }
-    Vif { questions: with, riding, riding_status, riding_lines, riding_unpriced, findings, on_findings, on_findings_status, on_findings_lines, on_both, clashes_not_tested }
+    Vif { questions: with, riding, riding_status, riding_lines, riding_unpriced, whole_price, findings, on_findings, on_findings_status, on_findings_lines, on_both, clashes_not_tested }
+}
+
+/// The rows in their order, each whose dollars are already on a row above saying which (`Question::with`): a plane's, on the
+/// roof it was solved from; any row's, on the first of the same lines. Another row's lines and more are two figures, and each is given.
+fn said_with(rows: Vec<(Question, BTreeSet<usize>)>, solved_from: &BTreeMap<String, String>) -> Vec<Question> {
+    let mut out: Vec<(Question, BTreeSet<usize>)> = Vec::with_capacity(rows.len());
+    for (mut q, rides) in rows {
+        let roof = if q.clash.is_none() && q.in_the_way.is_none() { solved_from.get(&q.path) } else { None };
+        let on_its_roof = out.iter().find(|(above, its)| above.clash.is_none() && Some(&above.path) == roof && rides.is_subset(its));
+        let on = on_its_roof.or_else(|| out.iter().find(|(_, its)| *its == rides));
+        q.with = on.map(|(above, _)| above.with.clone().unwrap_or_else(|| above.what()));
+        out.push((q, rides));
+    }
+    out.into_iter().map(|(q, _)| q).collect()
 }
 
 /// Words that opened a sentence, set after others.
@@ -830,6 +859,18 @@ impl Vif {
         self.questions.iter().filter_map(|q| q.eave_off.as_ref()).find(|off| off.roof == path)
     }
 
+    /// The list as the price's bar has it: how many, and the dollars riding on them, or that they are the whole price: "15 VIF, the
+    /// whole price", "93 VIF, $27,003.44 cost impact", "5 VIF" (contract 490E, call 490 point 4: every dollar of a first job read
+    /// as an impact).
+    pub fn bar_said(&self) -> String {
+        let n = self.questions.len();
+        match self.riding {
+            Some(_) if self.whole_price => format!("{n} VIF, the whole price"),
+            Some(x) => format!("{n} VIF, {} cost impact", view::money(x)),
+            None => format!("{n} VIF"),
+        }
+    }
+
     /// What a sheet says of its rows, so that nobody adds its column up: they share lines, and
     /// what rides on them with each line counted once.
     pub fn once_said(&self) -> String {
@@ -921,6 +962,11 @@ impl Question {
     /// What rides on one of its values, by the name the list has it under.
     pub fn on_value(&self, label: &str) -> Option<f64> {
         self.values.iter().position(|v| v.0 == label).and_then(|i| self.on_values.get(i).copied()).flatten()
+    }
+
+    /// In the dollars' place, where they are already on a row above: "with Main roof". None where they are its own.
+    pub fn with_said(&self) -> Option<String> {
+        self.with.as_ref().map(|row| format!("with {row}"))
     }
 
     /// What it is, as the list names it: the thing, or the two things of a clash.

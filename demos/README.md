@@ -137,6 +137,7 @@ demos/roadw.sh             # the road to a price (call 464, C; demos/roadw.md): 
 demos/dress.sh             # what the house is dressed in, read from what is priced on it: each wall, the roof, a window and a door, with the line that says so
 demos/dressw.sh            # the same in the window: one cladding to a wall, the priced sample house, the same house bare, and a close look at the trim (dressw.md); pictures in demos/captured/dress
 demos/vif.sh               # the verify-in-field list: each question, what to measure, and the dollars riding on it, before and after measuring
+demos/figuresaid.sh        # the figures the estimate says are ones a reader can trust (call 490, contract 490E; demos/figuresaid.md): a plane's dollars said with its roof's on the VIF list, a price list and a prior estimate counted in one unit with the reason, what is bought whole plural and headed Rounding up
 demos/riding.sh            # what rides on a question: an allowance on all its area rests on, no dollars on a value that moves none, the sheets that share lines say so, a confirmed clash stays with its dollars, and who measured a value on what day
 demos/recalc.sh            # the estimate workbook worked again by LibreOffice (call 462 part F; demos/recalc.md): a yard that quoted nothing reads "no quote" and never 0, a switched-off line is in no row of the recap; needs soffice
 demos/export.sh            # the estimate as a workbook of formulas (worked again by a second hand), as CSV, three lenses, and the building as IFC4 checked by IfcOpenShell

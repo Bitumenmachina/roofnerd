@@ -460,10 +460,10 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
             bar.spawn((Node { align_items: AlignItems::Center, column_gap: px(6.0), flex_shrink: 0.0, ..default() }, Pickable::IGNORE)).with_children(|b| {
                 theme::sure_mark(b, Status::Unknown);
                 if let Some(n) = built {
-                    b.spawn((text(fonts, not_priced_said(n, "thing"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                    b.spawn((text(fonts, view::no_line_said(n), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
                 }
                 if let Some(n) = unpriced {
-                    b.spawn((text(fonts, not_priced_said(n, "line"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                    b.spawn((text(fonts, view::no_price_said(n), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
                 }
             });
         }
@@ -473,10 +473,7 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
         let questions = snap.verify.questions.len();
         if questions > 0 {
             // One control, in ink: how many questions, and the dollars that ride on them; it opens Verify in field.
-            let said = match snap.verify.riding {
-                Some(x) => format!("{questions} VIF, ${} cost impact", view::figure(x, 2)),
-                None => format!("{questions} VIF"),
-            };
+            let said = snap.verify.bar_said();
             let on = doc.tab == crate::model::Tab::Verify;
             let mut go = bar.spawn((theme::rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(if on { theme::accent_glass() } else { Color::NONE }), theme::Washed, named("VIF")));
             go.with_child((text(fonts, said, 13.0, Weight::Medium, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
@@ -528,11 +525,6 @@ fn unscaled(doc: &Doc, snap: &Snapshot) -> bool {
 /// The next-step line's words: the step, and how many of the steps are done (call 281: "9 of 10" beside "85 to verify" read as nine verified).
 pub fn next_said(what: &str, done: usize, of: usize) -> String {
     format!("Next: {what} \u{b7} {done} of {of}")
-}
-
-/// What the price leaves out, counted with its noun, one word for one fact (call 281): "3 things not priced", "1 thing not priced", "2 lines not priced".
-pub fn not_priced_said(n: usize, noun: &str) -> String {
-    format!("{} not priced", view::so_many(n, noun))
 }
 
 /// How many lines the next-step line takes: the room it has is 60% of the window less its padding (6 each side), the line's own (8 each side) and the mark

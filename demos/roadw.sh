@@ -98,7 +98,7 @@ if grep -q panicked "$T/app.log"; then echo "FAIL: the program panicked"; grep -
 cp "$T"/map-*.txt "$T"/said-*.txt "$OUT/" 2>/dev/null || true
 
 words() { awk -F'\t' -v w="$2" '$1=="text" && $2==w {print $3}' "$T/map-$1.txt" 2>/dev/null || true; }
-unpriced() { words "$1" model | grep -oE '[0-9]+ lines? not priced' | head -1 | grep -oE '^[0-9]+' || true; }
+unpriced() { words "$1" model | grep -oE '^[0-9]+ lines?, no price$' | head -1 | grep -oE '^[0-9]+' || true; }
 has() { grep -qF -- "$2" <<<"$1"; }
 last() { tail -1 "$T/said-$1.txt" 2>/dev/null || true; }
 # What a saved job's estimate says: the lines of one description (its cost type after it, or its quantity), and the recap's row of a name.
@@ -115,8 +115,12 @@ check r9 "$([ -s "$T/said-r9.txt" ] && has "$(last r9)" "Can't set that price" &
 N2="$(unpriced r2)"; FOUR="$(line_of r2 "Lap siding" | grep -cF '$4.00/SF' || true)"
 check r2a "$([ "$FOUR" = 4 ] && [ "$(sum_of r2 "Lap siding")" = 3088.80 ] && [ "$(recap r2 PRICE)" = '$3,669.49' ] && echo yes || echo no)" "$FOUR walls at \$4.00 (4); $(sum_of r2 "Lap siding") (3088.80); price $(recap r2 PRICE) (\$3,669.49)"
 check r2b "$([ -n "$N2" ] && [ $((N0 - N2)) = 4 ] && ! has "$(words r2 sheet)" "Lap siding" && has "$(grep -v '^Saved' "$T/said-r2.txt" | tail -1)" "4 lines" && echo yes || echo no)" "$N0 then $N2 not priced (4 fewer); said: $(last r2)"
-W="$(words whole sheet)"; NONE="$(grep -F 'No line items in' <<<"$W" || true)"
-check r3 "$([ "$(words whole model | grep -cx 'Price so far')" = 1 ] && has "$(words whole model)" '$3,669.49' && grep -qx 'Price so far' <<<"$W" && has "$NONE" Mechanical && has "$NONE" Electrical && ! has "$NONE" "Wood" && grep -qx 'No line items' <<<"$W" && echo yes || echo no)" "model: $(words whole model | grep -m1 '^Price' || true); under the price: $NONE"
+W="$(words whole sheet)"
+# Under the price their count alone (call 490 point 11: they were named here and again in By division), with the title's to make sixteen; which
+# they are is said on their own rows of By division.
+NONE="$(grep -oE '^[0-9]+ divisions with no line$' <<<"$W" | head -1 || true)"; WITH="$(grep -oE '^[0-9]+ of 16 with work' <<<"$W" | head -1 || true)"
+none_in() { words r4 sheet | grep -xA1 "$1" | grep -qx 'No line items'; }   # r4's map: By division's lower rows are in view there
+check r3 "$([ "$(words whole model | grep -cx 'Price so far')" = 1 ] && has "$(words whole model)" '$3,669.49' && grep -qx 'Price so far' <<<"$W" && [ -n "$NONE" ] && [ -n "$WITH" ] && [ $((${NONE%% *} + ${WITH%% *})) = 16 ] && none_in Mechanical && none_in Electrical && ! none_in "Wood and Plastics" && ! has "$W" "No line items in" && grep -qx 'No line items' <<<"$W" && echo yes || echo no)" "model: $(words whole model | grep -m1 '^Price' || true); under the price: $NONE; By division: $WITH"
 check r4 "$([ "$(sum_of r4 "Wall sheathing")" = 484.30 ] && [ "$(line_of r4 "Wall sheathing" | grep -cF '$20.00/' || true)" = 4 ] && echo yes || echo no)" "sheathing $(sum_of r4 "Wall sheathing") (484.30); said: $(last r4)"
 HOW="$(words steps model)"
 check r5 "$(has "$HOW" "Supplier report" && has "$HOW" "Price list" && has "$HOW" "Next: Add the floor" && echo yes || echo no)" "$(grep -F 'Supplier report' <<<"$HOW" | head -1 || true)"

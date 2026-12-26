@@ -88,7 +88,7 @@ on "Item Vanity, 36 in"; sleep 4
 at_model -22.7 -38.5 0; sleep 5
 esc; park
 xdotool key F2; drawn_for 3 3
-shot; keep_map 01                           # 01 two vanities set down: the top bar says 2 things not priced
+shot; keep_map 01                           # 01 two vanities set down: the top bar says 2 drawn, no line
 cp "$JOB" "$T/a-vanities.json"
 sheet "Takeoff"; sleep 4; park
 shot; keep_map 02                           # 02 the sheet's Building list: 2 furnishings on the level

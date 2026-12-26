@@ -82,7 +82,7 @@ says "$T/est.txt" "Pipe boots 3.00 EA"
 says "$T/est.txt" "\$1,862.00"
 says "$T/est.txt" "Roof sheathing ~48.4248 sheet \$24.00/sheet ~\$1,162.20"
 says "$T/est.txt" "Bought whole ~+\$13.80 1 material sold whole; not in the price"
-says "$T/est.txt" "~+\$13.80 Roof sheathing: 49 sheet, 48.4248 worked out"
+says "$T/est.txt" "~+\$13.80 Roof sheathing: 49 sheets, 48.4248 worked out"
 echo
 echo "== A plane given the plane-by-plane assembly as well: counted twice, and said by the lines that are there (calls 136 and 462) =="
 cp "$J" "$T/twice.json"

@@ -993,6 +993,13 @@ pub struct Pricing {
 }
 
 impl Estimate {
+    /// How many of the sixteen have no line, priced or not: "12 divisions with no line". None where each has one. Which they are,
+    /// the table by division says (contract 490E, call 490 point 11).
+    pub fn empty_divisions_said(&self) -> Option<String> {
+        let n = self.divisions.iter().filter(|d| d.total.members == 0 && d.total.left_out.is_empty()).count();
+        (n > 0).then(|| format!("{} with no line", so_many(n, "division")))
+    }
+
     /// The sixteen divisions together, to the cent: what the divisions that come to a
     /// figure add to (None where none does), no surer than the least sure of them, and
     /// how many lines the divisions leave out. Worked here and nowhere else: the
@@ -1030,6 +1037,17 @@ pub fn listed(names: &[String]) -> String {
 
 pub fn so_many(n: usize, one: &str) -> String {
     if n == 1 { format!("1 {one}") } else { format!("{n} {one}s") }
+}
+
+/// What the price leaves out, of the things that are drawn and are on no line of the estimate: "7 drawn, no line" (contract 490E,
+/// call 490 point 9: "7 things not priced 5 lines not priced" did not say which was which).
+pub fn no_line_said(n: usize) -> String {
+    format!("{n} drawn, no line")
+}
+
+/// And of the lines it leaves out for want of a price: "5 lines, no price".
+pub fn no_price_said(n: usize) -> String {
+    format!("{}, no price", so_many(n, "line"))
 }
 
 /// Overhead or profit typed over 100 %: taken, and answered, since it is a slip (250

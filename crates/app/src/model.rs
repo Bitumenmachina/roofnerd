@@ -406,6 +406,8 @@ pub struct Doc {
     pub pricing_group: Option<(Kind, Option<String>)>,
     /// The Estimate tab shows what is not priced alone, as the price opens it (call 464, C).
     pub not_priced_list: bool,
+    /// The line a price list just priced, by its thing and its words, until the sheet has it in view (contract 490E, call 490 point 10).
+    pub show_line: Option<(String, String)>,
     /// The estimate's list of the pages under its "More" tab is open (call 487, point 5).
     pub sheet_more: bool,
     /// The lines of Open items that are open, each by its reason (call 487, point 4).

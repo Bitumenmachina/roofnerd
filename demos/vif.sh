@@ -28,7 +28,7 @@ eval "$(demos/field-job.sh "$J")"
 # each. Nothing is priced on the duct or the pipes. In all, one line, counted once.
 says "$T/vif.txt" "Verify in field: 5 questions. ~\$518.40 rides on them (1 line of the estimate, each counted once)."
 says "$T/vif.txt" "  ground [$GROUND] (level): ~\$518.40, 1 line"
-says "$T/vif.txt" "  upper [$UPPER] (level): ~\$518.40, 1 line"
+says "$T/vif.txt" "  upper [$UPPER] (level): with ground (~\$518.40, 1 line)"
 says "$T/vif.txt" "      measure: ~elevation, ~level height"
 says "$T/vif.txt" "  $(name "$DUCT") [$DUCT] and $(name "$PIPE_A") [$PIPE_A] in the same space by 2.00 in, on ground"
 says "$T/vif.txt" "  $(name "$DUCT") [$DUCT] and $(name "$PIPE_B") [$PIPE_B] in the same space by 5.00 in, on ground"

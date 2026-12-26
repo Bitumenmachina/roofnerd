@@ -172,6 +172,30 @@ impl PriceSet {
     }
 }
 
+/// The first line of the estimate, in its own order, whose cost a price list changed: by its thing and its words, so that the window can
+/// show it (contract 490E, call 490 point 10). None where the list moved no line.
+pub fn first_priced(before: &view::Estimate, after: &view::Estimate) -> Option<(String, String)> {
+    let mut then: HashMap<(&str, &str), Vec<Option<f64>>> = HashMap::new();
+    for l in &before.lines {
+        then.entry((l.path.as_str(), l.description.as_str())).or_default().push(l.amount.value);
+    }
+    let moved = |a: Option<f64>, b: Option<f64>| match (a, b) {
+        (Some(a), Some(b)) => (a - b).abs() > 1e-9,
+        (a, b) => a.is_some() != b.is_some(),
+    };
+    let mut at: HashMap<(&str, &str), usize> = HashMap::new();
+    for l in &after.lines {
+        let key = (l.path.as_str(), l.description.as_str());
+        let n = at.entry(key).or_default();
+        let was = then.get(&key).and_then(|v| v.get(*n)).copied().flatten();
+        *n += 1;
+        if l.amount.value.is_some() && moved(was, l.amount.value) {
+            return Some((l.path.clone(), l.description.clone()));
+        }
+    }
+    None
+}
+
 /// The job cost before and after a price changed, in one line: each figure to the cent and how many lines it leaves out,
 /// as the estimate has them. The words of `set ... price`, and of `import prices` (contract 410Y2 point 5).
 pub fn job_cost_said(before: (Option<f64>, usize), after: (Option<f64>, usize)) -> String {

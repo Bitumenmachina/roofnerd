@@ -101,7 +101,7 @@ read and set beside this); hardwood with 5 %: **700.35 SF** (was 727.91).
 Quantities, and no dollars: no line has a unit cost, and no labor line has a rate, so no
 line has hours either. Each line says its price is owed in the words the sheet uses today
 (found in the program, not coined: they are written here when the script reads them). The
-price in the window says what it leaves out: "N lines not priced".
+price in the window says what it leaves out: "N lines, no price".
 
 ### s1b: a new job has no open items of the starter's (call 446)
 

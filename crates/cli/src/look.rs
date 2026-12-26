@@ -34,6 +34,11 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
             (None, 0) => "no dollars riding on it".to_string(),
             (None, u) => format!("no dollars yet: of what rides on it, {}", more(u)),
         };
+        // Dollars already on a row above are said as that row's (contract 490E, point 5).
+        let riding = match q.with_said() {
+            Some(with) => format!("{with} ({riding})"),
+            None => riding,
+        };
         if let Some(w) = &q.in_the_way {
             let _ = writeln!(out, "  {} [{}] ({}){on}: {riding}", q.name, q.path, q.kind.said());
             let _ = writeln!(out, "      {}", w.said());

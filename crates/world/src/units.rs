@@ -557,6 +557,28 @@ const UNIT_WORDS: [(&str, &[&str]); 23] = [
     ("hr", &["hr", "hrs", "hour", "hours"]),
 ];
 
+/// The units a count over one is written in the plural of: what is counted by the package or the piece. The one table of them
+/// (contract 490E, call 490 point 7). An abbreviation (SF, CY, EA, SQ, gal, lb) is written one way whatever the count.
+const UNIT_PLURALS: [(&str, &str); 10] = [
+    ("piece", "pieces"),
+    ("sheet", "sheets"),
+    ("roll", "rolls"),
+    ("box", "boxes"),
+    ("bundle", "bundles"),
+    ("bag", "bags"),
+    ("carton", "cartons"),
+    ("pail", "pails"),
+    ("tube", "tubes"),
+    ("case", "cases"),
+];
+
+/// So many of a unit, as a trade writes it: "31 sheets", "1 sheet", "2 boxes", "14 CY".
+pub fn counted(x: f64, unit: &str) -> String {
+    let x = x + 0.0;
+    let many = if x > 1.0 { UNIT_PLURALS.iter().find(|(one, _)| *one == unit).map(|(_, many)| *many) } else { None };
+    format!("{x} {}", many.unwrap_or(unit))
+}
+
 /// The unit a word means, by `UNIT_WORDS`; None for a word it does not have.
 pub fn unit_word(word: &str) -> Option<&'static str> {
     let key: String = word.to_lowercase().chars().filter(|c| *c != '.' && !c.is_whitespace()).map(|c| match c { '\u{b2}' => '2', '\u{b3}' => '3', c => c }).collect();

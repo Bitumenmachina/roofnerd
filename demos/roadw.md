@@ -31,9 +31,10 @@ nothing priced, no roof and no ducts. Overhead 10 %, profit 8 %.
   8 % of 3,009.60 = 240.77: the price **$3,250.37**. The window says how many lines took it.
   Four lines fewer are not priced, and the siding is off the list.
 - **r3, a price with lines left out reads as so far**: "Price so far" beside the
-  $3,250.37 in the model window and in the Recap. Under it the divisions with no line
-  item are named (Mechanical and Electrical among them), and By division says "No line
-  items" on their rows.
+  $3,250.37 in the model window and in the Recap. Under it the divisions with no line are
+  counted, that count and By division's "of 16 with work" making 16 (call 490 point 11:
+  they were named there too), and By division says "No line items" on their rows
+  (Mechanical and Electrical among them).
 - **r4, By item's own cell.** "Whole estimate" pressed: the Recap, By division, By item
   and Line items stand as before. 20 typed in By item for Wall sheathing: 22.5 x 20 =
   **$450.00** over the four walls.

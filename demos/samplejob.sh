@@ -267,7 +267,7 @@ YW='Gravel base, 4 in|14|CY|13.8272 CY worked out;Concrete, 4 in slab|15|CY|incl
 [ "$YS" = "$YW" ] || OK=no
 BW="$(awk '/^  Bought whole /{on=1; print; next} on && / worked out$/ {print; next} on {exit}' <<<"$EST")"
 BWS="$(grep -E 'Gravel base, 4 in:|Concrete, 4 in slab:|Roof sheathing:' <<<"$BW" | tr -s ' ' | sed 's/^ //' | paste -sd';')"
-[ "$BWS" = '~+$6.57 Gravel base, 4 in: 14 CY, 13.8272 worked out;~+$79.45 Concrete, 4 in slab: 15 CY, 14.5185 worked out;~+$13.57 Roof sheathing: 49 sheet, 48.4248 worked out' ] && [ "$(has "$(sed -n 1p <<<"$BW")" "17 materials sold whole")" = yes ] || OK=no
+[ "$BWS" = '~+$6.57 Gravel base, 4 in: 14 CY, 13.8272 worked out;~+$79.45 Concrete, 4 in slab: 15 CY, 14.5185 worked out;~+$13.57 Roof sheathing: 49 sheets, 48.4248 worked out' ] && [ "$(has "$(sed -n 1p <<<"$BW")" "17 materials sold whole")" = yes ] || OK=no
 DV="$(for d in "2 Site Construction" "3 Concrete" "6 Wood and Plastics"; do grep -E "^ +$d " <<<"$EST" | grep -oE '\$[0-9,]+\.[0-9]{2}' | sed -n 1p; done | paste -sd';')"
 [ "$DV" = '$19,781.43;$15,952.01;$30,146.49' ] || OK=no
 check s14 "$OK" "the slab (floor-0009):$S_S $SQ (by hand 1,120 / 81 = 13.8272 CY x \$38 = \$525.43; 1,176 / 81 = 14.5185 CY x \$165 = \$2,395.55); the planes' sheathing:$S_P (by hand x 1.10 / 32: 15.5651 sheet \$367.34, 8.6473 sheet \$204.08, Assumed, includes 10 % waste); the yard's sheet: $YS (by hand $YW); bought whole: $BWS (by hand \$6.57, \$79.45, \$13.57; 17 materials); divisions 2, 3, 6: $DV (by hand \$19,781.43, \$15,952.01, \$30,146.49)"

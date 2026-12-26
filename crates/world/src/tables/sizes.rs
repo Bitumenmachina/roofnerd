@@ -22,10 +22,12 @@ pub(super) struct Sheet<'a> {
 }
 
 /// What was read by size: the rows (by their place in the table) that are dealt with, and how many prices had none before.
+/// `set` is how many of the rows set a price.
 #[derive(Default)]
 pub(super) struct Read {
     pub rows: HashSet<usize>,
     pub had_none: usize,
+    pub set: usize,
 }
 
 /// A size as two are compared, however its marks were typed: `3' 0" × 4' 0"` is 3 0 x 4 0.
@@ -111,7 +113,10 @@ pub(super) fn by_size(job: &mut Job, sheet: &Sheet, out: &mut Brought) -> Read {
                 continue;
             }
             match set(job, ours, *price, &called, row, sheet, out) {
-                Ok(none_before) => read.had_none += usize::from(none_before),
+                Ok(none_before) => {
+                    read.had_none += usize::from(none_before);
+                    read.set += 1;
+                }
                 Err(why) => out.not_used.push((number, why)),
             }
         }

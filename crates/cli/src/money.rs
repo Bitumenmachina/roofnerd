@@ -620,6 +620,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     let whole = buildos_world::export::whole_adds(&est);
     if let Some(said) = whole.said() {
         let plus = |x: Option<f64>, status: buildos_world::Status| x.map(|x| format!("{}+{}", status.flag().trim_end(), money(x))).unwrap_or_else(|| "no figure".to_string());
+        let _ = writeln!(out, "  {:<20}{:>14}", "", buildos_world::export::ROUNDING_UP);
         let _ = writeln!(out, "  {:<20}{:>14}   {}{said}", "Bought whole", plus(whole.dollars, whole.status), if whole.dollars.is_none() { "? " } else { "" });
         for row in &whole.rows {
             let _ = writeln!(out, "  {:<20}{:>14}     {}{}", "", plus(row.adds, row.status), row.said(), if row.adds.is_none() { ": a line has no price" } else { "" });

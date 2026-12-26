@@ -10,7 +10,10 @@ pub fn count(n: usize, one: &str, many: &str) -> String {
 /// accounted for: used, the same as the job already had, or not used and why.
 pub fn brought_said(file: &str, sheet: &buildos_sheets::Sheet, b: &buildos_world::tables::Brought) -> String {
     let from = if sheet.name.is_empty() { sheet.sort.said().to_string() } else { format!("{}, sheet {:?}", sheet.sort.said(), sheet.name) };
-    format!("{file} ({from}): {} under its headings\n{}", count(b.rows, "row", "rows"), brought_body(b, &sheet.lost))
+    // The rows of a price list or of an estimate counted in one unit, over the replies: a reply is said for a material added and for each
+    // line priced by its name too, so their number is not the rows' (contract 490E).
+    let counted = b.count_said().map(|said| format!("  {said}\n")).unwrap_or_default();
+    format!("{file} ({from}): {} under its headings\n{counted}{}", count(b.rows, "row", "rows"), brought_body(b, &sheet.lost))
 }
 
 /// Said once under the held rows of a price list brought in at the command line (contract 410Y4 point 1).

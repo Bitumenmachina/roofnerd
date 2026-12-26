@@ -76,7 +76,9 @@ check("1d", cost("known") == "$4,902.00", f"all measured, the job cost {cost('kn
 # Joined with the starter's later waste (call 464 and after): h2's job cost went $358,570.88 > $354,031.94 before contract 482E
 # was applied, so its two figures are retaken from the program without 482E: ab795b3cd8f6ec7a and 345513.13 on 482E's own base.
 # Joined over 464F and 452B2: they were 96f21a0f2fec9b9f and 0d292a8c5fbb4ec6, $340,974.19; the program without 482E gives these.
-WAS = {"h": "82f1897630c70cc4", "h2": "117df238df8f1265"}
+# Contract 490E (call 490 point 7): h2 prints "49 sheets" for "49 sheet" and "Rounding up" over Bought whole, and nothing else moved
+# (the two printed estimates compared line by line): it was 117df238df8f1265.
+WAS = {"h": "82f1897630c70cc4", "h2": "0f82a7c4ba42f2d9"}
 RESTS = {"h": 20146.70, "h2": 349541.77}
 for h in ("h", "h2"):
     things = {k: v for k, v in thing_marks(f"{h}-arch.html").items() if v != "Known"}

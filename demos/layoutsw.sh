@@ -363,8 +363,8 @@ priced = sheet_texts(t + "/table-priced.txt")
 line("p4", "with overhead 10 and profit 8 typed on this job: its price is a figure, ~$6,863.08, once; the other job's cell reads needs markup; no $0.00", priced.count("$6,863.08") == 1 and priced.count("needs markup") == 1 and "$0.00" not in " ".join(priced), [w for w in priced if w.startswith("needs") or w == "$6,863.08" or "$0.00" in w] or "no such words")
 line("p3", "no word or figure of the estimate window is cut at the side of its cell, with one alternate, with two, with another job, and with a price in the row", not any(cuts.values()), {f: c for f, c in cuts.items() if c} or "none cut")
 line("b6", "with two compared the card reads: " + most, most in alike and "this job and 2 alternates" in alike and not any("compared, the most" in w for w in alike), [w for w in alike if "the most" in w] or "no such line")
-# Contract 473L, point 5: with things that have no line (the model window's "N things not priced"), no cell of the row says None left out.
-left_row = [w for w in kept if re.fullmatch(r"\d+ things? not priced", w)]
+# Contract 473L, point 5: with things that have no line (the model window's "N drawn, no line"), no cell of the row says None left out.
+left_row = [w for w in kept if re.fullmatch(r"\d+ drawn, no line", w)]
 line("p5", "where no line is left out and things have no line at all, the left-out cells say so in the top bar's words, one for each job", len(left_row) >= 2, left_row or "no such words")
 old = re.compile(r"layout|set beside|take it away|lets go", re.I)
 found = []

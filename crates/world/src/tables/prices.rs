@@ -413,6 +413,9 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
         // supplier's own list says that (call 390, Y4).
         let ours_back = as_ours.contains(&AsOurs::Unchanged) || as_ours.contains(&AsOurs::FilledIn);
         let mut typed_over = 0usize;
+        // The rows of the list, each counted once by what became of it (contract 490E): `out.done` holds a reply for a material added
+        // and for each line named as one, besides one for a price set. (`sized` is read above, since contract 469Y2.)
+        let (mut taken, mut new_here) = (sized.set, 0usize);
         let mut two_prices: std::collections::HashMap<(String, Option<String>, String), Vec<(usize, Option<f64>)>> = std::collections::HashMap::new();
         for (i, row) in rows.iter().enumerate().skip(cols.row + 1) {
             let typed = cols.cell(row, "price");
@@ -624,6 +627,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                     Ok(CrewSet::Held(why)) => out.held.push(why),
                     Ok(CrewSet::Set { done, note, had_none: none }) => {
                         out.done.push(done);
+                        taken += 1;
                         out.notes.extend(note);
                         had_none += usize::from(none);
                     }
@@ -718,6 +722,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                     } else {
                         out.done.push(with(format!("{name}: no material of that name; set on {}", lines(set + same)), &converted));
                         out.notes.extend(by_size.changed.get(&i).into_iter().flatten().cloned());
+                        taken += 1;
                         had_none += usize::from(none_before);
                     }
                     continue;
@@ -728,6 +733,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                 None if add => match job.add_material_not_there(name, &row_unit) {
                     Ok(path) => {
                         out.done.push(format!("{name}: added, bought by the {row_unit}"));
+                        new_here += 1;
                         by_plain.insert(plain, path.clone());
                         path
                     }
@@ -942,6 +948,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             }
             job.put(&path, supply)?;
             out.done.push(what);
+            taken += 1;
             if compared.is_none() && price.is_some() {
                 had_none += 1;
             }
@@ -1098,6 +1105,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
         };
         // The lines priced are said first: they are what the list did to the estimate
         // (J25A-12: they were last, behind "and 16 more").
+        out.counts = Some(super::RowCounts { one: "price", many: "prices", done: "set", taken, no_price: not_quoted + ours + if quote_sheet { under_other } else { 0 }, new: new_here, named: took.len() });
         out.done.splice(0..0, took);
         let shown = |all: &[String]| if all.len() > 4 { format!("{}, and {} more", all[..4].join("; "), all.len() - 4) } else { all.join("; ") };
         if !left.is_empty() {

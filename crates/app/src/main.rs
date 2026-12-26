@@ -157,7 +157,7 @@ fn main() {
         .add_systems(Update, (clashmarks::with_the_tab.after(tools::clicks).before(model::refresh), clashmarks::draw.after(scene::place_camera).after(panels::rebuild).before(panels::place_labels)))
         .add_systems(Update, panels::let_go_of_the_undrawn.after(scene::rebuild))
         // A list a button opens on the sheet is brought into view (call 490, point 1), before the panels ease to where they are going.
-        .add_systems(Update, sheet::opened_list_in_view.before(panels::scroll_panels))
+        .add_systems(Update, (sheet::opened_list_in_view, sheet::priced_line_in_view).before(panels::scroll_panels))
         .add_systems(Update, pointed::name_pointed.after(sheet::rebuild).before(panels::place_labels))
         .add_systems(Update, (panels::hover_wash, panels::key_tip, panels::message_goes, panels::message_display, clusters::measure_view_cluster).after(panels::rebuild))
         .add_systems(Update, (clusters::close_on_outside_click.after(scene::orbit_input), clusters::grow.after(model::refresh)).before(panels::rebuild))
@@ -268,6 +268,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
         pricing_groups: false,
         pricing_group: None,
         not_priced_list: false,
+        show_line: None,
         sheet_more: false,
         open_folds: Default::default(),
         item_typed: None,

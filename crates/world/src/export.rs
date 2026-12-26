@@ -203,11 +203,15 @@ impl WholeRow {
     pub fn said(&self) -> String {
         format!("{}: {}", self.what, self.bought())
     }
-    /// What is bought of it, and what was worked out: "1 roll, 0.381 worked out".
+    /// What is bought of it, and what was worked out: "1 roll, 0.381 worked out", "31 sheets, 30.375 worked out".
     pub fn bought(&self) -> String {
-        format!("{} {}, {} worked out", self.whole + 0.0, self.unit, self.worked + 0.0)
+        format!("{}, {} worked out", crate::units::counted(self.whole, &self.unit), self.worked + 0.0)
     }
 }
+
+/// What heads the dollars of what is bought whole, on both windows' and the command line's recap: they are the cost of rounding up, and not what the sheets
+/// cost (contract 490E, call 490 point 7).
+pub const ROUNDING_UP: &str = "Rounding up";
 
 /// What buying whole adds to the estimate's Material, which the estimate does not carry (call 411 point 5): the rows of
 /// the yard's sheet rounded up, each with its dollars; their sum and how many; and what the figure leaves out, so that
