@@ -1,0 +1,1381 @@
+diff --git a/crates/cli/tests/call410.rs b/crates/cli/tests/call410.rs
+index 172bb67..b190794 100644
+--- a/crates/cli/tests/call410.rs
++++ b/crates/cli/tests/call410.rs
+@@ -21,12 +21,12 @@ fn sample(tag: &str) -> PathBuf {
+     std::fs::create_dir_all(&dir).unwrap();
+     ok(&dir, &["sixteen", "j.json", "--assembled"]);
+     ok(&dir, &["export", "supplier", "j.json", "quote.csv"]);
+-    one_row_each(&dir);
+     dir
+ }
+ 
+ /// The sheet as a yard had it before contract 469Y: the studs and rafters that now stand a row a size, on one row again
+-/// with their pieces added up and no size said. The new sheet's own way back is demos/yard.sh, y31.
++/// with their pieces added up and no size said: for the point that asks of a row's total (y4). Every other point reads
++/// the sheet as it is written now.
+ fn one_row_each(dir: &Path) {
+     let text = std::fs::read_to_string(dir.join("quote.csv")).unwrap();
+     let mut out: Vec<(String, f64, String)> = Vec::new();
+@@ -206,6 +206,7 @@ fn u20_a_unit_with_a_full_stop_comes_back_in_the_programs_own_price_list() {
+ fn y4_a_far_price_is_held_and_said_and_taken_only_with_take_far() {
+     // Studs at their row's total, 389 x $7.54 = $2,933.06 (demos/unitprice.md u21), and wall sheathing at $22.00.
+     let dir = sample("held");
++    one_row_each(&dir);
+     typed_many(&dir, &[("Stud, 2x6", "2933.06"), ("Wall sheathing", "22.00")]);
+     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
+     let lines: Vec<&str> = said.lines().collect();
+diff --git a/crates/world/src/export/by_size.rs b/crates/world/src/export/by_size.rs
+index 6a354b1..5478091 100644
+--- a/crates/world/src/export/by_size.rs
++++ b/crates/world/src/export/by_size.rs
+@@ -18,6 +18,10 @@ use crate::{Job, Kind, Len, Measure};
+ 
+ const SIZE_NOT_SAID: &str = "size not said";
+ const LENGTH_NOT_SAID: &str = "length not said";
++const WASTE_LENGTH: &str = "length not said: the waste";
++const THICKNESS_NOT_SAID: &str = "thickness not said";
++const SHEET_NOT_SAID: &str = "sheet size not said";
++const OVER_LONGEST: &str = "over 20 ft: ask the yard";
+ const BY_THE_FOOT: &str = "by the foot: the job has its length, not its pieces";
+ const TO_VERIFY: &str = " to verify on site";
+ /// The longest a yard is asked for without a word: past it the row says to ask.
+@@ -111,6 +115,56 @@ pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
+     out
+ }
+ 
++/// A row of the yard's sheet as the job has it now, for reading one back (contract 469Y2).
++pub(crate) struct Asked {
++    pub what: String,
++    pub unit: String,
++    /// The size as the sheet writes it; empty where its row says none.
++    pub size: String,
++    /// What the row's lines come to, before a whole number is taken: what a price is multiplied by.
++    pub quantity: f64,
++    pub opening: bool,
++}
++
++impl Asked {
++    /// The quantity the sheet writes for it.
++    pub fn as_written(&self) -> String {
++        view::num(super::bought_whole(self.quantity, &self.unit).0)
++    }
++}
++
++/// The rows the yard's sheet of the job asks a price on: those with a quantity.
++pub(crate) fn asked(job: &mut Job) -> Vec<Asked> {
++    let est = view::estimate(job);
++    let quantity = |r: &Row| r.lines.iter().filter_map(|l| l.priced.value).sum::<f64>();
++    rows(job, &est)
++        .into_iter()
++        .map(|r| Asked { quantity: quantity(&r), what: r.what, unit: r.unit, size: r.size.map(|s| s.0).unwrap_or_default(), opening: r.opening })
++        .filter(|a| super::bought_whole(a.quantity, &a.unit).0 != 0.0)
++        .collect()
++}
++
++/// A size as two are compared, however its marks were typed: `8' 0" wall` is `8'-0" wall`.
++pub(crate) fn plain_size(size: &str) -> String {
++    let spaced: String = size.to_lowercase().chars().map(|c| if c.is_alphanumeric() || matches!(c, '/' | '.') { c } else { ' ' }).collect();
++    spaced.split_whitespace().collect::<Vec<_>>().join(" ")
++}
++
++/// The size a row of the yard's sheet says it is of, first in its Note, in the words `lumber` and `sheet` write; None where
++/// the Note begins with something else, as on every sheet written before the rows were by size.
++pub(crate) fn size_on(note: &str) -> Option<&str> {
++    let first = note.split(';').next()?.trim();
++    let figure = |s: &str| s.parse::<f64>().is_ok();
++    let is_one = |part: &str| {
++        [SIZE_NOT_SAID, LENGTH_NOT_SAID, WASTE_LENGTH, OVER_LONGEST, THICKNESS_NOT_SAID, SHEET_NOT_SAID, "treated"].contains(&part)
++            || by(part).is_some()
++            || part.strip_suffix(" ft").is_some_and(figure)
++            || part.strip_suffix(" wall").is_some_and(|h| h.contains('\'') && h.starts_with(|c: char| c.is_ascii_digit()))
++            || thickness(part).is_some_and(|t| t == part)
++    };
++    (!first.is_empty() && first.split(", ").all(is_one)).then_some(first)
++}
++
+ fn one_unit(a: &str, b: &str) -> bool {
+     a.trim().trim_end_matches(['s', 'S']).eq_ignore_ascii_case(b)
+ }
+@@ -326,7 +380,7 @@ impl Held {
+         for feet in its {
+             let bought = stock(*feet);
+             let over = *feet > LONGEST_FT + NEAR_FT;
+-            let size = if over { "over 20 ft: ask the yard".to_string() } else { format!("{} ft", view::num(bought)) };
++            let size = if over { OVER_LONGEST.to_string() } else { format!("{} ft", view::num(bought)) };
+             let its_part = if by_foot { quantity * feet / all } else { times as f64 };
+             let rank = if over { LONGEST_FT + 1.0 } else { bought };
+             let mut line = with(l, its_part);
+@@ -351,7 +405,7 @@ impl Held {
+         // What waste adds is of no one length.
+         let counted = its.len() as f64 * times as f64;
+         if !by_foot && quantity - counted > 1.0e-6 {
+-            out.push(part(&format!("{LENGTH_NOT_SAID}: the waste"), Status::Unknown, f64::MAX, with(l, quantity - counted)));
++            out.push(part(WASTE_LENGTH, Status::Unknown, f64::MAX, with(l, quantity - counted)));
+         }
+         out
+     }
+@@ -363,7 +417,7 @@ impl Held {
+         if thickness(what).is_none() {
+             said.push(thickness(&l.description).unwrap_or_else(|| {
+                 sure = Status::Unknown;
+-                "thickness not said".into()
++                THICKNESS_NOT_SAID.into()
+             }));
+         }
+         if sheet_size(what).is_none() {
+@@ -374,7 +428,7 @@ impl Held {
+                 sheet_size(&o.factor.source)
+             }).unwrap_or_else(|| {
+                 sure = Status::Unknown;
+-                "sheet size not said".into()
++                SHEET_NOT_SAID.into()
+             }));
+         }
+         // The sheet, then how thick: "4x8, 7/16 in".
+@@ -530,6 +584,18 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn a_size_is_read_back_from_the_note_and_nothing_else_is_taken_for_one() {
++        for size in ["8'-0\" wall", "8'-1 1/2\" wall", "16 ft", "over 20 ft: ask the yard", "size not said, 8 ft", "2x10, 12 ft", "4x8, 7/16 in", "4x8, thickness not said", "treated", "length not said: the waste"] {
++            assert_eq!(size_on(&format!("{size}; includes 10 % waste")), Some(size));
++        }
++        for note in ["", "includes 10 % waste", "12 pieces", "3.4 roll worked out", "by the foot: the job has its length, not its pieces", "4 walls: a count is whole", "in stock"] {
++            assert_eq!(size_on(note), None, "{note}");
++        }
++        assert_eq!(plain_size("8' 0\" Wall"), plain_size("8'-0\" wall"));
++        assert_ne!(plain_size("8.5 ft"), plain_size("85 ft"));
++    }
++
+     #[test]
+     fn a_size_is_read_as_it_is_written_and_never_guessed() {
+         assert_eq!(section("Headers, two 2x10").as_deref(), Some("2x10"));
+diff --git a/crates/world/src/tables/prices.rs b/crates/world/src/tables/prices.rs
+index bd0b38b..bbfe4c8 100644
+--- a/crates/world/src/tables/prices.rs
++++ b/crates/world/src/tables/prices.rs
+@@ -1,4 +1,5 @@
+ use super::*;
++use crate::export::by_size::{self, Asked};
+ 
+ /// The number a row has in its file: what the reader of the file gave, or its place in
+ /// the rows counted from 1.
+@@ -314,8 +315,8 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+             q.iter(&job.world).filter(|sup| sup.quotes.get(s).is_some_and(|v| v.value.is_some())).count()
+         }).unwrap_or(0);
+         let mut changed_quotes = 0usize;
+-        // Rows not quoted whose material already holds that supplier's price (call 390, Y3).
+-        let mut earlier_stands = 0usize;
++        // Materials not quoted, on however many rows, that already hold that supplier's price (call 390, Y3).
++        let mut earlier_stands: std::collections::HashSet<String> = std::collections::HashSet::new();
+         if overruled {
+             let how = how.as_ref().expect("overruled only with a how");
+             out.notes.push(format!("the list's own columns for how sure each price is and where it came from were not read: every price is {}, {}, as you said", status_said(how.status), how.source));
+@@ -323,6 +324,18 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+         // What each row of this list has priced so far: a thing priced twice at two
+         // prices is not taken a second time.
+         let mut priced: Vec<(String, Option<String>, usize, Option<f64>)> = Vec::new();
++        // Windows and doors priced by their size on the sheet to quote: read apart, and no row below (call 464 part D). Then
++        // framing lumber and sheets, whose sizes come to one price a material (contract 469Y2).
++        let list = List { cols: &cols, numbers, unsaved, head_unit: head_unit.as_deref(), supplier };
++        let sized = match how.as_ref().filter(|_| quote_sheet) {
++            Some(how) => openings_by_size(job, rows, &list, how, take_far, &mut out),
++            None => Default::default(),
++        };
++        had_none += sized.had_none;
++        let mut rows = rows.to_vec();
++        let by_size = if quote_sheet { materials_by_size(job, &mut rows, &list, &by_plain, &sized.rows, how.as_ref().map(|h| h.source).unwrap_or_default(), &mut out) } else { Default::default() };
++        let rows = &rows[..];
++        let read_apart = |i: usize| sized.rows.contains(&i) || by_size.taken.contains(&i);
+         // Rows of the sheet to quote that the yard left empty: not quoted, and nothing is set for them (call 389 point 2).
+         let mut not_quoted = 0usize;
+         // Rows that are the job's own price come back under a supplier's name, unchanged (call 389 point 3).
+@@ -400,16 +413,10 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+         // supplier's own list says that (call 390, Y4).
+         let ours_back = as_ours.contains(&AsOurs::Unchanged) || as_ours.contains(&AsOurs::FilledIn);
+         let mut typed_over = 0usize;
+-        // Windows and doors priced by their size on the sheet to quote: read apart, and no row below (call 464 part D).
+-        let sized = match how.as_ref().filter(|_| quote_sheet) {
+-            Some(how) => super::sizes::by_size(job, &super::sizes::Sheet { rows, cols: &cols, numbers, supplier, how, take_far }, &mut out),
+-            None => Default::default(),
+-        };
+-        had_none += sized.had_none;
+         let mut two_prices: std::collections::HashMap<(String, Option<String>, String), Vec<(usize, Option<f64>)>> = std::collections::HashMap::new();
+         for (i, row) in rows.iter().enumerate().skip(cols.row + 1) {
+             let typed = cols.cell(row, "price");
+-            if cols.cell(row, "material").is_empty() || (quote_sheet && typed.is_empty()) || sized.rows.contains(&i) {
++            if cols.cell(row, "material").is_empty() || (quote_sheet && typed.is_empty()) || read_apart(i) {
+                 continue;
+             }
+             if !typed.is_empty() && keyed[i].1.is_none() {
+@@ -437,7 +444,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+         }
+         let by_row: std::collections::HashMap<usize, String> = rows.iter().enumerate().skip(cols.row + 1).filter_map(|(i, row)| crew_of(row).map(|t| (i, t))).collect();
+         two_prices.retain(|_, priced| priced.iter().any(|(_, p)| *p != priced[0].1));
+-        for (i, row) in rows.iter().enumerate().skip(cols.row + 1).filter(|(i, _)| !sized.rows.contains(i)) {
++        for (i, row) in rows.iter().enumerate().skip(cols.row + 1).filter(|(i, _)| !read_apart(*i)) {
+             let number = row_number(numbers, i);
+             let mut skip = |why: String| out.not_used.push((number, why));
+             let name = cols.cell(row, "material");
+@@ -462,7 +469,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+                 not_quoted += 1;
+                 if let Some(s) = supplier {
+                     if by_plain.get(&check::plain_name(name)).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).is_some_and(|sup| sup.quotes.get(s).is_some_and(|v| v.value.is_some())) {
+-                        earlier_stands += 1;
++                        earlier_stands.insert(check::plain_name(name));
+                     }
+                 }
+                 continue;
+@@ -550,6 +557,12 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+             // A price by the square or another unit of area on what is bought by the bundle, so many to the square, goes by the row's own figure for it
+             // (contract 452B2, ruling 8), and is no surer than that figure is.
+             let mut status = status;
++            // Prices by size: the one the job carries says so, and names each (contract 469Y2).
++            let carried = by_size.carried.get(&i);
++            if let Some(c) = carried {
++                source = c.source.clone();
++                converted = Some(format!("{} by size, carried by quantity", crate::view::so_many(c.prices, "price")));
++            }
+             let ordered: Option<crate::components::Order> = by_plain.get(&check::plain_name(name)).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).filter(|s| same_unit(&row_unit, s.price.unit.trim_start_matches("$/")) || units::price_by(1.0, &row_unit, "SQ").is_some()).and_then(|s| s.order.clone());
+             if let (Some(x), Some(o)) = (price, &ordered) {
+                 if let Some(at) = units::price_of_the_square(x, &unit, &o.unit, Some(o)) {
+@@ -704,6 +717,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+                         out.same += 1;
+                     } else {
+                         out.done.push(with(format!("{name}: no material of that name; set on {}", lines(set + same)), &converted));
++                        out.notes.extend(by_size.changed.get(&i).into_iter().flatten().cloned());
+                         had_none += usize::from(none_before);
+                     }
+                     continue;
+@@ -802,14 +816,18 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+                 _ => None,
+             };
+             if let (Some(far), Some((c, label)), Some(x), false) = (far_by, compared.as_ref(), price, take_far) {
+-                let q = quantity_for(job, &mut yard_quantity, name, &unit).or_else(|| sized_row(row));
++                let q = match by_size.changed.contains_key(&i) {
++                    _ if carried.is_some() || by_size.quantities_differ.contains(&i) => None,
++                    true => sized_row(row),
++                    false => quantity_for(job, &mut yard_quantity, name, &unit).or_else(|| sized_row(row)),
++                };
+                 let whom = whose.as_ref().map(|s| format!("{known} from {s}")).unwrap_or_else(|| known.clone());
+                 out.held.push(with(held_said(&whom, x, *c, &by, label, far, q.as_ref()), &converted));
+                 continue;
+             }
+             let far = match (replaced, price) {
+                 (Some(old), Some(x)) if old > 0.0 && x > 0.0 => {
+-                    let quantity = quantity_at.and_then(|at| row.get(at)).and_then(|c| list_figure(c).ok()).filter(|q| (q - 1.0).abs() > 1e-9 && same_unit(&row_unit, &by));
++                    let quantity = quantity_at.and_then(|at| row.get(at)).and_then(|c| list_figure(c).ok()).filter(|q| (q - 1.0).abs() > 1e-9 && same_unit(&row_unit, &by) && !by_size.quantities_differ.contains(&i));
+                     let bare = |x: f64| dollars(x, &by).trim_end_matches(&format!("/{by}")).to_string();
+                     match quantity {
+                         Some(q) if (x - q * old).abs() <= 1.0 + 1e-9 && (x - old).abs() > 1.0 + 1e-9 => {
+@@ -839,7 +857,10 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+                 // Where how sure is as it was, only where it came from changed, and that alone is said (call 390, Y5).
+                 what = if was.as_ref().is_some_and(|old| old.status == new.status) { format!("{known}{from}: {} still, where from now {source}", said(&new)) } else { format!("{known}{from}: {} still, now {} ({})", said(&new), status_said(status), source) };
+             }
+-            what = with(what, &converted);
++            what = match (carried, price) {
++                (Some(c), Some(x)) => format!("{known}{}: {} by size; {} carried", whose.as_ref().map(|s| format!(" from {s}")).unwrap_or_default(), crate::view::so_many(c.prices, "price"), dollars(x, &by)),
++                _ => with(what, &converted),
++            };
+             // A price of the named supplier's that the job held, changed by this list (call 390, Y2).
+             let quote_changed = whose.is_some() && whose.as_deref() == supplier && was.as_ref().is_some_and(|old| old.value.is_some() && old.value != new.value);
+             match &whose {
+@@ -852,7 +873,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+                     // a line is priced by). A price the job has is not written over;
+                     // the quote stands beside it.
+                     if supply.price.value.is_none() && new.value.is_some() && !no_price.contains(&check::plain_name(name)) {
+-                        supply.price = Val { value: new.value, unit: new.unit.clone(), status: new.status, source: format!("{s}'s price list: {}", new.source) };
++                        supply.price = Val { value: new.value, unit: new.unit.clone(), status: new.status, source: format!("{s}'s price list: {}", new.source.strip_prefix(&format!("{s}: ")).unwrap_or(&new.source)) };
+                         what.push_str(&format!("; the job had no price for it and takes {s}'s"));
+                         changed = true;
+                     }
+@@ -924,13 +945,15 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+             if compared.is_none() && price.is_some() {
+                 had_none += 1;
+             }
+-            // The quantity the yard changed: the job's stands, and the price is taken (call 417).
+-            if let (Some(at), Some((ours, our_unit))) = (quantity_at, job_quantity.get(&(check::plain_name(name), list_unit(&unit).to_lowercase()))) {
++            // The quantity the yard changed: the job's stands, and the price is taken (call 417); of a material of more than one
++            // size, each row's against its own size's (contract 469Y2).
++            out.notes.extend(by_size.changed.get(&i).into_iter().flatten().cloned());
++            if let (Some(at), Some((ours, our_unit)), false) = (quantity_at, job_quantity.get(&(check::plain_name(name), list_unit(&unit).to_lowercase())), by_size.changed.contains_key(&i)) {
+                 let theirs = row.get(at).map(|c| c.trim()).unwrap_or("");
+                 if let (Ok(a), Ok(b)) = (list_figure(theirs), list_figure(ours)) {
+                     if (a - b).abs() > 1e-9 {
+                         let as_written = cols.cell(row, "unit");
+-                        out.notes.push(format!("{known}: the sheet says {theirs} {}; the job has {ours} {our_unit}: the quantity is the job's; the price is taken", if as_written.is_empty() { our_unit.as_str() } else { as_written }));
++                        out.notes.push(quantity_said(&known, theirs, as_written, ours, our_unit));
+                     }
+                 }
+             }
+@@ -972,7 +995,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+                 Some(s) => format!("{} {s} did not quote: nothing is set for {them}", crate::view::so_many(not_quoted, "row")),
+                 None => format!("{} {} no price: nothing is set for {them}", crate::view::so_many(not_quoted, "row"), if not_quoted == 1 { "has" } else { "have" }),
+             });
+-            if let (Some(s), 1..) = (supplier, earlier_stands) {
++            if let (Some(s), earlier_stands @ 1..) = (supplier, earlier_stands.len()) {
+                 out.notes.push(if earlier_stands == 1 { format!("1 of them has {s}'s earlier price; it stands") } else { format!("{earlier_stands} materials among them have {s}'s earlier price; it stands") });
+             }
+         }
+@@ -1321,16 +1344,271 @@ pub(super) fn held_said(whom: &str, x: f64, c: f64, by: &str, label: &str, far:
+     said
+ }
+ 
+-/// The quantity the job's yard's sheet writes for each material and unit, and that unit as it writes it. A window or a door
+-/// on a row for each size has no one row to be set against, and is not in it (call 464 part D).
++/// The quantity the job's yard's sheet writes for each material and unit, and that unit as it writes it: of a material of more
++/// than one size, all of them, as a sheet written before contract 469Y has it on one row. A window or a door on a row for
++/// each size has no one row to be set against, and is not in it (call 464 part D).
+ fn yard_quantities(job: &mut Job) -> std::collections::HashMap<(String, String), (String, String)> {
+-    let ours = crate::export::values(&crate::export::lens_out(job, crate::export::Lens::Supplier));
+-    let head = ours.iter().position(|r| r.first().map(String::as_str) == Some("What to quote")).unwrap_or(ours.len());
+-    let mut of = std::collections::HashMap::new();
+-    for r in ours.iter().skip(head + 1).take_while(|r| r.iter().any(|c| !c.is_empty())).filter(|r| r.len() > 2) {
+-        of.entry((check::plain_name(&r[0]), list_unit(&r[2]).to_lowercase())).and_modify(|q| *q = None).or_insert_with(|| Some((r[1].clone(), r[2].clone())));
++    let mut of: std::collections::HashMap<(String, String), Option<Asked>> = std::collections::HashMap::new();
++    for a in by_size::asked(job) {
++        let key = (check::plain_name(&a.what), list_unit(&a.unit).to_lowercase());
++        match of.get_mut(&key) {
++            None => {
++                of.insert(key, Some(a));
++            }
++            Some(Some(held)) if !a.opening && !held.opening => held.quantity += a.quantity,
++            Some(held) => *held = None,
++        }
++    }
++    of.into_iter().filter_map(|(k, a)| a.map(|a| (k, (a.as_written(), a.unit)))).collect()
++}
++
++/// What a list's rows are read with.
++struct List<'a> {
++    cols: &'a Columns,
++    numbers: Option<&'a [usize]>,
++    unsaved: &'a [(usize, usize)],
++    head_unit: Option<&'a str>,
++    supplier: Option<&'a str>,
++}
++
++/// The windows' and the doors' rows, read by size (`sizes::by_size`). One written before contract 469Y has its size in other
++/// words (`3' 0" × 4' 0"`, with no type and no hand): it is read as each row the job now has of that size.
++fn openings_by_size(job: &mut Job, rows: &[Vec<String>], list: &List, how: &Entered, take_far: bool, out: &mut Brought) -> super::sizes::Read {
++    let List { cols, numbers, supplier, .. } = *list;
++    let read = |job: &mut Job, rows: &[Vec<String>], numbers, out: &mut Brought| super::sizes::by_size(job, &super::sizes::Sheet { rows, cols, numbers, supplier, how, take_far }, out);
++    let head = &rows[cols.row];
++    let Some(note) = head.iter().position(|c| heading(c) == "note") else { return read(job, rows, numbers, out) };
++    let quantity = head.iter().position(|c| heading(c) == "quantity");
++    let of_old = |row: &[String]| row.get(note).and_then(|n| n.split(';').next()).map(str::trim).filter(|s| s.contains('×')).map(str::to_string);
++    if !rows.iter().skip(cols.row + 1).any(|r| of_old(r).is_some()) {
++        return read(job, rows, numbers, out);
++    }
++    let ours: Vec<Asked> = by_size::asked(job).into_iter().filter(|a| a.opening).collect();
++    // The rows as they are read, each with its place in the list and its number there.
++    let (mut as_now, mut place, mut number) = (Vec::new(), Vec::new(), Vec::new());
++    // The old rows whose quantity is not the job's: the place, and what is said of it.
++    let mut changed: Vec<(usize, String)> = Vec::new();
++    for (i, row) in rows.iter().enumerate() {
++        let mut add = |r: Vec<String>| {
++            as_now.push(r);
++            place.push(i);
++            number.push(row_number(numbers, i));
++        };
++        let old = of_old(row).filter(|_| i > cols.row);
++        let name = check::plain_name(cols.cell(row, "material"));
++        let its: Vec<&Asked> = old.iter().flat_map(|old| ours.iter().filter(|a| check::plain_name(&a.what) == name && by_size::plain_size(a.size.split(", ").next().unwrap_or_default()) == by_size::plain_size(&old.replace('×', "x")))).collect();
++        // One row of that size and no more said of it is found as it is.
++        let as_it_is = its.len() == 1 && !its[0].size.contains(", ");
++        if its.is_empty() || as_it_is {
++            add(row.clone());
++            continue;
++        }
++        for a in &its {
++            let mut r = row.clone();
++            r[note] = a.size.clone();
++            if let Some(q) = quantity.and_then(|q| r.get_mut(q)) {
++                *q = a.as_written();
++            }
++            add(r);
++        }
++        let all: f64 = its.iter().map(|a| a.quantity).sum();
++        if let Some(theirs) = quantity.and_then(|q| row.get(q)).filter(|q| list_figure(q).is_ok_and(|q| (q - all).abs() > 1e-9)) {
++            changed.push((i, quantity_said(&format!("{}, {}", cols.cell(row, "material"), old.unwrap_or_default()), theirs.trim(), cols.cell(row, "unit"), &crate::view::num(all), &its[0].unit)));
++        }
++    }
++    let (held, not_used) = (out.held.len(), out.not_used.len());
++    let mut done = read(job, &as_now, Some(&number), out);
++    done.rows = done.rows.into_iter().map(|i| place[i]).collect();
++    // Said only of a row whose price was taken.
++    if out.held.len() == held {
++        out.notes.extend(changed.into_iter().filter(|(i, _)| done.rows.contains(i) && !out.not_used[not_used..].iter().any(|(n, _)| *n == row_number(numbers, *i))).map(|(_, said)| said));
++    }
++    done
++}
++
++/// A quantity the yard changed, as it is said (call 417).
++fn quantity_said(called: &str, theirs: &str, their_unit: &str, ours: &str, our_unit: &str) -> String {
++    format!("{called}: the sheet says {theirs} {}; the job has {ours} {our_unit}: the quantity is the job's; the price is taken", if their_unit.is_empty() { our_unit } else { their_unit })
++}
++
++/// Prices by size that the job carries as one.
++struct Carried {
++    /// How many prices they are.
++    prices: usize,
++    /// Whose, and each size's.
++    source: String,
++}
++
++/// The rows of materials the sheet asks for by size, read (contract 469Y2): each by its place in the list.
++#[derive(Default)]
++struct BySize {
++    /// Dealt with, and no row of the list's reader's.
++    taken: std::collections::HashSet<usize>,
++    /// The one row a material's prices by size are read from, their average on it.
++    carried: std::collections::HashMap<usize, Carried>,
++    /// The one row a material of more than one size is read from: the quantities the yard changed on any of its rows.
++    changed: std::collections::HashMap<usize, Vec<String>>,
++    /// Of those rows, the ones whose sizes are not all of one quantity: one price on them all is no row's total.
++    quantities_differ: std::collections::HashSet<usize>,
++}
++
++/// Framing lumber and sheets on a row for each size, as the job holds them: one price a material (the lead's rule, call 495
++/// ruling 7). One price on every size is that price. More than one come in as their average by the job's own quantity of each
++/// size, to the cent, and only where every size is quoted: nothing is filled in. A material whose rows say no size, as on a
++/// sheet written before they did, is left to the list's reader, by its name.
++fn materials_by_size(job: &mut Job, rows: &mut [Vec<String>], list: &List, by_plain: &std::collections::HashMap<String, String>, dealt_with: &std::collections::HashSet<usize>, source: &str, out: &mut Brought) -> BySize {
++    let cols = list.cols;
++    let mut read = BySize::default();
++    let head = &rows[cols.row];
++    let (Some(note), Some(&price_at)) = (head.iter().position(|c| heading(c) == "note"), cols.at.get("price")) else { return read };
++    let quantity_at = head.iter().position(|c| heading(c) == "quantity");
++    // The materials with a price on a row, in the list's order.
++    let mut names: Vec<(String, Vec<usize>)> = Vec::new();
++    for (i, row) in rows.iter().enumerate().skip(cols.row + 1).filter(|(_, r)| !cols.cell(r, "material").is_empty()) {
++        let name = check::plain_name(cols.cell(row, "material"));
++        match names.iter_mut().find(|n| n.0 == name) {
++            Some(n) => n.1.push(i),
++            None => names.push((name, vec![i])),
++        }
++    }
++    names.retain(|(_, its)| its.iter().any(|i| !cols.cell(&rows[*i], "price").is_empty()) && its.iter().all(|i| cols.cell(&rows[*i], "supplier").is_empty()));
++    if names.is_empty() {
++        return read;
++    }
++    let asked = by_size::asked(job);
++    for (name, its) in names {
++        let ours: Vec<&Asked> = asked.iter().filter(|a| check::plain_name(&a.what) == name).collect();
++        let opening = ours.iter().any(|a| a.opening);
++        let size_of = |i: usize| -> Option<String> {
++            let on = rows[i].get(note)?;
++            if opening { on.split(';').next().map(|s| s.trim().to_string()) } else { by_size::size_on(on).map(str::to_string) }
++        };
++        if !its.iter().any(|i| size_of(*i).is_some()) || (ours.is_empty() && !by_plain.contains_key(&name)) {
++            continue;
++        }
++        // One material asked for by two units is the reader's, row by row.
++        if ours.iter().any(|a| !same_unit(&a.unit, &ours[0].unit)) {
++            continue;
++        }
++        let ours_of = |i: usize| {
++            let size = by_size::plain_size(&size_of(i).unwrap_or_default());
++            ours.iter().position(|a| by_size::plain_size(&a.size) == size)
++        };
++        let quoted = |i: usize| !cols.cell(&rows[i], "price").is_empty();
++        let what = cols.cell(&rows[its[0]], "material").to_string();
++        let number = |i: usize| row_number(list.numbers, i);
++        // What the yard changed of the quantities, each on its own row.
++        let changed = |its: &[usize]| -> Vec<String> {
++            let of = |i: usize| {
++                let (a, theirs) = (ours[ours_of(i)?], rows[i].get(quantity_at?)?.trim());
++                let differs = (list_figure(theirs).ok()? - list_figure(&a.as_written()).ok()?).abs() > 1e-9;
++                let called = if a.size.is_empty() { what.clone() } else { format!("{what}, {}", a.size) };
++                differs.then(|| quantity_said(&called, theirs, cols.cell(&rows[i], "unit"), &a.as_written(), &a.unit))
++            };
++            its.iter().filter_map(|i| of(*i)).collect()
++        };
++        if opening {
++            // Windows and doors at one price are the reader's; their quantities are set against their own sizes' here.
++            let theirs: Vec<usize> = its.iter().copied().filter(|i| quoted(*i) && !dealt_with.contains(i)).collect();
++            if let (Some(first), true) = (theirs.first(), ours.len() > 1) {
++                read.changed.insert(*first, changed(&theirs));
++            }
++            continue;
++        }
++        // A size the job has none of, and a row that says none on a sheet that says them.
++        for i in its.iter().copied().filter(|i| quoted(*i) && ours_of(*i).is_none()) {
++            out.not_used.push((number(i), match size_of(i) {
++                Some(size) => format!("{what}, {size}: the job has none of that size"),
++                None => format!("{what}: its row does not say which size it is"),
++            }));
++            read.taken.insert(i);
++        }
++        let priced: Vec<usize> = its.iter().copied().filter(|i| quoted(*i) && ours_of(*i).is_some()).collect();
++        let Some(&first) = priced.first() else { continue };
++        if ours.len() == 1 {
++            continue;
++        }
++        // Each row's price by the unit the job buys the material by; None where the reader will refuse it, and say why.
++        let by = by_plain.get(&name).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).map(|s| s.price.unit.trim_start_matches("$/").to_string()).unwrap_or_else(|| ours[0].unit.clone());
++        let at = |i: usize| -> Option<f64> {
++            let (typed, unit) = (cols.cell(&rows[i], "price"), cols.cell(&rows[i], "unit"));
++            let (x, on_it) = price_cell_by(typed, &unit_as_written(unit), true).ok()?;
++            let row_unit = if unit.is_empty() { by.clone() } else { unit_as_written(unit) };
++            let priced_by = on_it.or_else(|| list.head_unit.map(str::to_string)).map(|u| unit_as_written(&u)).unwrap_or_else(|| row_unit.clone());
++            let to = |x: f64, unit: &str| if same_unit(unit, &by) { Some(x) } else { units::price_by(x, unit, &by) };
++            to(1.0, &row_unit)?;
++            to(x, &priced_by).filter(|x| *x > 0.0)
++        };
++        // No row of it can be read: the reader says why, once for the rows that are typed alike.
++        if priced.iter().all(|i| at(*i).is_none()) {
++            let typed = |i: usize| (cols.cell(&rows[i], "price"), cols.cell(&rows[i], "unit"));
++            read.taken.extend(priced.iter().enumerate().filter(|(n, i)| priced[..*n].iter().any(|j| typed(*j) == typed(**i))).map(|(_, i)| *i));
++            continue;
++        }
++        let mut prices: Vec<Option<f64>> = Vec::new();
++        let mut without: Vec<String> = Vec::new();
++        for (k, a) in ours.iter().enumerate() {
++            let theirs: Vec<usize> = priced.iter().copied().filter(|i| ours_of(*i) == Some(k)).collect();
++            let each: Vec<Option<f64>> = theirs.iter().map(|i| at(*i)).collect();
++            let size = if a.size.is_empty() { "the row with no size" } else { &a.size };
++            let one = each.first().copied().flatten().filter(|x| each.iter().all(|y| y.is_some_and(|y| (y - x).abs() < 1e-9)));
++            if one.is_none() {
++                let unsaved = its.iter().any(|i| ours_of(*i) == Some(k) && list.unsaved.contains(&(number(*i), price_at)));
++                without.push(format!("{size} not {}", if theirs.is_empty() && !unsaved { "quoted" } else { "read" }));
++                if each.len() > 1 && each.iter().all(Option::is_some) {
++                    out.not_used.push((number(theirs[0]), format!("{what}, {size}: this list gives that size two prices; neither was used")));
++                }
++            }
++            prices.push(one);
++        }
++        if !without.is_empty() {
++            let blank = its.iter().copied().find(|i| !quoted(*i) && ours_of(*i).is_some()).unwrap_or(first);
++            // "9'-0" wall and 10'-0" wall not quoted", the two reasons apart.
++            let of = |why: &str| {
++                let sizes: Vec<&str> = without.iter().filter_map(|w| w.strip_suffix(why)).collect();
++                (!sizes.is_empty()).then(|| format!("{}{why}", sizes.join(" and ")))
++            };
++            let said: Vec<String> = [" not quoted", " not read"].into_iter().filter_map(of).collect();
++            out.not_used.push((number(blank), format!("{what}: {}; not priced from this sheet", said.join("; "))));
++            read.taken.extend(priced.iter().copied().filter(|i| at(*i).is_some()));
++            continue;
++        }
++        let prices: Vec<f64> = prices.into_iter().flatten().collect();
++        read.changed.insert(first, changed(&priced));
++        read.taken.extend(priced.iter().copied().filter(|i| *i != first));
++        let mut apart: Vec<f64> = Vec::new();
++        for x in &prices {
++            if !apart.iter().any(|y| (x - y).abs() < 1e-9) {
++                apart.push(*x);
++            }
++        }
++        if apart.len() == 1 {
++            if ours.iter().any(|a| (a.quantity - ours[0].quantity).abs() > 1e-9) {
++                read.quantities_differ.insert(first);
++            }
++            continue;
++        }
++        let (dollars_in_all, quantity) = ours.iter().zip(&prices).fold((0.0, 0.0), |(d, q), (a, x)| (d + a.quantity * x, q + a.quantity));
++        let average = (dollars_in_all / quantity * 100.0 + 1e-9).round() / 100.0;
++        let each: Vec<String> = ours.iter().zip(&prices).map(|(a, x)| format!("{} {}", if a.size.is_empty() { "size not said" } else { &a.size }, dollars(*x, "").trim_end_matches('/'))).collect();
++        let each = format!("{}; carried by quantity", each.join(", "));
++        let source = match list.supplier {
++            Some(yard) => format!("{yard}: {each}; {source}"),
++            None => format!("{source}: {each}"),
++        };
++        let row = &mut rows[first];
++        let mut set = |at: Option<usize>, to: String| {
++            if let Some(c) = at.and_then(|at| row.get_mut(at)) {
++                *c = to;
++            }
++        };
++        set(Some(price_at), format!("{average:.2}/{by}"));
++        set(cols.at.get("unit").copied(), by.clone());
++        // The quantity of one size is not the average's.
++        set(quantity_at, String::new());
++        read.carried.insert(first, Carried { prices: apart.len(), source });
+     }
+-    of.into_iter().filter_map(|(k, q)| Some((k, q?))).collect()
++    read
+ }
+ 
+ /// The quantity the job's yard's sheet writes for a material in a unit, and that unit as it writes it: worked once for a
+diff --git a/crates/world/tests/call410.rs b/crates/world/tests/call410.rs
+index d74ecea..093f7c3 100644
+--- a/crates/world/tests/call410.rs
++++ b/crates/world/tests/call410.rs
+@@ -25,7 +25,8 @@ fn quote() -> Entered<'static> {
+ }
+ 
+ /// The sheet as a yard had it before contract 469Y: the studs and rafters that now stand a row a size, on one row again
+-/// with their pieces added up and no size said. The new sheet's own way back is demos/yard.sh, y31.
++/// with their pieces added up and no size said: for the points that ask of a row's total or count the rows (u2, u8, u11, u15).
++/// Every other point reads the sheet as it is written now.
+ fn one_row_each(sheet: Vec<Vec<String>>) -> Vec<Vec<String>> {
+     let mut out: Vec<Vec<String>> = Vec::new();
+     for mut r in sheet {
+@@ -43,7 +44,7 @@ fn one_row_each(sheet: Vec<Vec<String>>) -> Vec<Vec<String>> {
+ 
+ /// The supplier's sheet as a CSV file has it: rows of words.
+ fn to_quote(job: &mut Job) -> Vec<Vec<String>> {
+-    one_row_each(export::values(&export::lens_out(job, Lens::Supplier)))
++    export::values(&export::lens_out(job, Lens::Supplier))
+ }
+ 
+ fn heading_row(sheet: &[Vec<String>]) -> usize {
+@@ -108,7 +109,7 @@ fn u2_a_rows_total_typed_as_its_price_is_taken_and_said() {
+     let mut job = sample::house_assembled();
+     let before = material(&mut job);
+     assert!(near(before, 126_291.27), "{before}");
+-    let sheet = typed_in(to_quote(&mut job), &[("Stud, 2x6", "2664.65")]);
++    let sheet = typed_in(one_row_each(to_quote(&mut job)), &[("Stud, 2x6", "2664.65")]);
+     let b = bring_far(&mut job, &sheet, None, known());
+     assert_eq!(b.done, ["Stud, 2x6: $6.85/EA becomes $2,664.65/EA"]);
+     assert!(b.not_used.is_empty(), "{:?}", b.not_used);
+@@ -220,7 +221,11 @@ fn u8_a_rows_total_rounded_is_said() {
+     assert_eq!(price_notes(&b), [TWICE_DOORS]);
+     assert!(near(moved, 17_520.00), "{moved}");
+     // 389 studs typed 2664.00: $0.65 from 389 x $6.85 = $2,664.65, within a dollar of the row's total.
+-    let (b, moved) = one_typed_far("Stud, 2x6", "2664.00");
++    let mut job = sample::house_assembled();
++    let before = material(&mut job);
++    let sheet = typed_in(one_row_each(to_quote(&mut job)), &[("Stud, 2x6", "2664.00")]);
++    let b = bring_far(&mut job, &sheet, None, known());
++    let moved = material(&mut job) - before;
+     assert_eq!(price_notes(&b), [TOTAL_TO_THE_DOLLAR]);
+     assert!(near(moved, 1_033_631.35), "{moved}");
+ }
+@@ -270,7 +275,7 @@ fn u11_a_price_that_is_a_formula_with_no_figure_saved_is_named() {
+     let mut job = sample::house_assembled();
+     let before = material(&mut job);
+     // The workbook's studs' price cell holds a formula and no figure: the reader gives it empty, and says where it is.
+-    let sheet = typed_in(to_quote(&mut job), &[("Wall sheathing", "22")]);
++    let sheet = typed_in(one_row_each(to_quote(&mut job)), &[("Wall sheathing", "22")]);
+     let (rows, numbers) = as_read(&sheet);
+     let h = heading_row(&sheet);
+     let price_at = sheet[h].len() - 1;
+@@ -353,7 +358,7 @@ fn u14_a_heading_that_says_per_one_is_read_alone() {
+ #[test]
+ fn u15_a_figure_under_the_column_not_read_is_said_once() {
+     let mut job = sample::house_assembled();
+-    let sheet = with_columns(&mut job, "Unit price", Some("Price"), &[("Interior door, prehung", "", "2496"), ("Stud, 2x6", "", "7.00")]);
++    let sheet = one_row_each(with_columns(&mut job, "Unit price", Some("Price"), &[("Interior door, prehung", "", "2496"), ("Stud, 2x6", "", "7.00")]));
+     let b = bring(&mut job, &sheet, None, known());
+     assert!(b.done.is_empty(), "{:?}", b.done);
+     let said: Vec<&String> = b.notes.iter().filter(|n| n.contains("a unit price was wanted")).collect();
+@@ -375,7 +380,7 @@ fn u17_a_price_with_none_before_it_is_said() {
+     assert!(price_notes(&b).is_empty(), "{:?}", b.notes);
+ }
+ 
+-// On a material with one row: since contract 469Y the studs have three, and a changed quantity is said where a name has one.
++// On a material of one row; the studs, on a row of one size, are below (contract 469Y2).
+ #[test]
+ fn u18_a_quantity_the_yard_changed_is_said_and_the_price_taken() {
+     let mut job = sample::house_assembled();
+@@ -395,6 +400,24 @@ fn u18_a_quantity_the_yard_changed_is_said_and_the_price_taken() {
+     assert!(again.iter().any(|r| r.len() > 2 && r[0] == "Wall sheathing" && r[1] == "87" && r[2] == "sheet"), "{again:?}");
+ }
+ 
++#[test]
++fn u18_a_quantity_the_yard_changed_on_a_size_is_said_and_the_price_taken() {
++    let mut job = sample::house_assembled();
++    let before = material(&mut job);
++    let mut sheet = typed_in(to_quote(&mut job), &[("Stud, 2x6", "7.00")]);
++    let h = heading_row(&sheet);
++    let q = sheet[h].iter().position(|c| c == "Quantity").unwrap();
++    let row = sheet.iter_mut().skip(h + 1).find(|r| r[0] == "Stud, 2x6").unwrap();
++    assert_eq!(row[q], "10");
++    row[q] = "12".into();
++    let b = bring(&mut job, &sheet, None, known());
++    assert_eq!(b.done, ["Stud, 2x6: $6.85/EA becomes $7.00/EA"]);
++    assert_eq!(price_notes(&b), ["Stud, 2x6, 8'-0\" wall: the sheet says 12 EA; the job has 10 EA: the quantity is the job's; the price is taken"]);
++    // 389 x $0.15 = $58.35, and no part of the 2 more; the yard's sheet written again says 10.
++    assert!(near(material(&mut job) - before, 58.35), "{}", material(&mut job));
++    assert!(to_quote(&mut job).iter().any(|r| r.len() > 4 && r[0] == "Stud, 2x6" && r[1] == "10" && r[4].starts_with("8'-0\" wall")));
++}
++
+ #[test]
+ fn u20_the_earlier_prices_that_stand_say_of_what() {
+     let mut job = sample::house_assembled();
+diff --git a/crates/world/tests/call410s.rs b/crates/world/tests/call410s.rs
+new file mode 100644
+index 0000000..67e357a
+--- /dev/null
++++ b/crates/world/tests/call410s.rs
+@@ -0,0 +1,351 @@
++//! Contract 469Y2 (call 495, ruling 7): a yard prices each size, and the job hears it. The job keeps one price a material:
++//! prices by size come in as their average by the job's own quantities, and only where every size is quoted. The figures are
++//! worked by hand in `demos/yard.md`, y32 on: the sample whole house priced from the starter has 389 studs, 2x6, 10 at an
++//! 8 ft wall, 195 at 9 ft and 184 at 10 ft, at $6.85. A made-up job; every name, price and figure is invented.
++
++use buildos_world::editing::Entered;
++use buildos_world::export::{self, Lens};
++use buildos_world::sample;
++use buildos_world::tables::{self, Brought};
++use buildos_world::value::{Status, Val};
++use buildos_world::{view, Class, Job, Supply};
++
++const STUD: &str = "Stud, 2x6";
++const EIGHT: &str = "8'-0\" wall";
++const NINE: &str = "9'-0\" wall";
++const TEN: &str = "10'-0\" wall";
++const YARD: &str = "Tinners Yard (made up)";
++
++/// The sample whole house priced from the starter, made once and read again for each check.
++fn house() -> Job {
++    static SAVED: std::sync::OnceLock<String> = std::sync::OnceLock::new();
++    let saved = SAVED.get_or_init(|| buildos_world::file::save(&mut sample::house_assembled()));
++    buildos_world::file::load(saved).unwrap().0
++}
++
++fn how() -> Entered<'static> {
++    Entered { status: Status::Assumed, source: "made-up quote" }
++}
++
++/// The yard's sheet as it is written: its rows, and none of them changed.
++fn sheet(job: &mut Job) -> Vec<Vec<String>> {
++    export::values(&export::lens_out(job, Lens::Supplier)).into_iter().filter(|r| r.iter().any(|c| !c.is_empty())).collect()
++}
++
++/// A cell typed on the row of a thing at a size (the first part of its Note; empty: whatever it says): 5 is the price, 1 the quantity.
++fn typed(sheet: &mut [Vec<String>], name: &str, size: &str, cell: usize, text: &str) {
++    let mut n = 0;
++    for r in sheet.iter_mut().filter(|r| r.len() > 4 && r[0] == name && (size.is_empty() || r[4].split(';').next() == Some(size))) {
++        r.resize(6, String::new());
++        r[cell] = text.into();
++        n += 1;
++    }
++    assert!(n > 0, "no row of {name}, {size}");
++}
++
++fn studs(sheet: &mut [Vec<String>], prices: &[(&str, &str)]) {
++    for (size, price) in prices {
++        typed(sheet, STUD, size, 5, price);
++    }
++}
++
++fn bring(job: &mut Job, sheet: &[Vec<String>], supplier: Option<&str>) -> Brought {
++    tables::prices_in(job, sheet, None, supplier, false, Some(how())).unwrap()
++}
++
++fn material(job: &mut Job) -> f64 {
++    view::estimate(job).classes.iter().find(|c| c.class == Class::Material).and_then(|c| c.total.value).unwrap()
++}
++
++fn supply(job: &mut Job, name: &str) -> Supply {
++    let e = job.order.clone().into_iter().find(|e| job.world.get::<buildos_world::components::Node>(*e).is_some_and(|n| n.name == name) && job.world.get::<Supply>(*e).is_some()).unwrap();
++    job.world.get::<Supply>(e).unwrap().clone()
++}
++
++fn near(a: f64, b: f64) -> bool {
++    (a - b).abs() < 0.005
++}
++
++fn refused(b: &Brought) -> Vec<&str> {
++    b.not_used.iter().map(|(_, w)| w.as_str()).collect()
++}
++
++/// The notes of quantities the yard changed.
++fn of_quantity(b: &Brought) -> Vec<&str> {
++    b.notes.iter().map(String::as_str).filter(|n| n.contains("the sheet says")).collect()
++}
++
++#[test]
++fn prices_by_size_are_carried_at_their_average_by_the_jobs_quantities() {
++    let mut job = house();
++    let before = material(&mut job);
++    let mut s = sheet(&mut job);
++    studs(&mut s, &[(EIGHT, "6.85"), (NINE, "7.60"), (TEN, "8.45")]);
++    let b = bring(&mut job, &s, None);
++    // 10 x 6.85 + 195 x 7.60 + 184 x 8.45 = 68.50 + 1,482.00 + 1,554.80 = 3,105.30; over 389 studs $7.98.
++    assert_eq!(b.done, ["Stud, 2x6: 3 prices by size; $7.98/EA carried"]);
++    assert!(b.not_used.is_empty() && b.held.is_empty() && b.same == 0, "{b:?}");
++    let source = "made-up quote: 8'-0\" wall $6.85, 9'-0\" wall $7.60, 10'-0\" wall $8.45; carried by quantity";
++    assert_eq!(supply(&mut job, STUD).price, Val { value: Some(7.98), unit: "$/EA".into(), status: Status::Assumed, source: source.into() });
++    // 389 x ($7.98 - $6.85) = $439.57.
++    assert!(near(material(&mut job) - before, 439.57), "{}", material(&mut job) - before);
++    // The same sheet twice: nothing new.
++    let again = bring(&mut job, &s, None);
++    assert!(again.done.is_empty() && again.same == 1, "{again:?}");
++}
++
++#[test]
++fn a_named_yards_average_is_its_quote_and_its_source_names_the_yard() {
++    let mut job = house();
++    let before = material(&mut job);
++    let mut s = sheet(&mut job);
++    studs(&mut s, &[(EIGHT, "6.85"), (NINE, "7.60"), (TEN, "8.45")]);
++    let b = bring(&mut job, &s, Some(YARD));
++    assert_eq!(b.done, [format!("Stud, 2x6 from {YARD}: 3 prices by size; $7.98/EA carried")]);
++    let held = supply(&mut job, STUD);
++    assert_eq!(held.quotes[YARD].value, Some(7.98));
++    assert_eq!(held.quotes[YARD].source, format!("{YARD}: 8'-0\" wall $6.85, 9'-0\" wall $7.60, 10'-0\" wall $8.45; carried by quantity; made-up quote"));
++    // The estimator's price stands.
++    assert_eq!(held.price.value, Some(6.85));
++    assert!(near(material(&mut job), before));
++}
++
++#[test]
++fn a_material_with_no_price_takes_the_yards_average_and_names_the_yard_once() {
++    let mut job = house();
++    buildos_world::pricelist::set_price(&mut job, STUD, None, None, Entered { status: Status::Unknown, source: "made up: to be quoted" }).unwrap();
++    let mut s = sheet(&mut job);
++    studs(&mut s, &[(EIGHT, "6.85"), (NINE, "7.60"), (TEN, "8.45")]);
++    let b = bring(&mut job, &s, Some(YARD));
++    assert_eq!(b.done, [format!("Stud, 2x6 from {YARD}: 3 prices by size; $7.98/EA carried; the job had no price for it and takes {YARD}'s")]);
++    assert_eq!(supply(&mut job, STUD).price.source, format!("{YARD}'s price list: 8'-0\" wall $6.85, 9'-0\" wall $7.60, 10'-0\" wall $8.45; carried by quantity; made-up quote"));
++}
++
++#[test]
++fn one_price_on_every_size_is_taken_and_said_once() {
++    let mut job = house();
++    let mut s = sheet(&mut job);
++    studs(&mut s, &[(EIGHT, "7.10"), (NINE, "7.10"), (TEN, "$7.10/EA")]);
++    let b = bring(&mut job, &s, None);
++    assert_eq!(b.done, ["Stud, 2x6: $6.85/EA becomes $7.10/EA"]);
++    assert!(b.same == 0 && b.not_used.is_empty(), "{b:?}");
++    assert_eq!(supply(&mut job, STUD).price.source, "made-up quote");
++    // A far one is held, and said once.
++    studs(&mut s, &[(EIGHT, "68.50"), (NINE, "68.50"), (TEN, "68.50")]);
++    let b = bring(&mut job, &s, None);
++    assert_eq!(b.held.len(), 1, "{:?}", b.held);
++}
++
++#[test]
++fn a_far_average_is_held_and_says_it_is_one() {
++    let mut job = house();
++    let mut s = sheet(&mut job);
++    // Each row's total typed for its price: 10 x 68.50 + 195 x 1,335.75 + 184 x 1,260.40 = 685.00 + 260,471.25 + 231,913.60 =
++    // 493,069.85; over 389 studs $1,267.53, which is 185 times $6.85.
++    studs(&mut s, &[(EIGHT, "68.50"), (NINE, "1335.75"), (TEN, "1260.40")]);
++    let b = bring(&mut job, &s, None);
++    assert!(b.done.is_empty(), "{b:?}");
++    assert_eq!(b.held, ["Stud, 2x6: $1,267.53/EA is 185 times the job's $6.85/EA; 3 prices by size, carried by quantity"]);
++    assert_eq!(supply(&mut job, STUD).price.value, Some(6.85));
++}
++
++#[test]
++fn a_size_left_blank_leaves_the_material_unpriced_and_is_named() {
++    // Whether the two quoted are at one price or two.
++    for (eight, ten) in [("6.85", "8.45"), ("7.10", "7.10")] {
++        let mut job = house();
++        let mut s = sheet(&mut job);
++        studs(&mut s, &[(EIGHT, eight), (TEN, ten)]);
++        typed(&mut s, "Wall sheathing", "", 5, "22.00");
++        let b = bring(&mut job, &s, None);
++        assert_eq!(b.done, ["Wall sheathing: $21.40/sheet becomes $22.00/sheet"]);
++        assert_eq!(refused(&b), ["Stud, 2x6: 9'-0\" wall not quoted; not priced from this sheet"]);
++        assert_eq!(supply(&mut job, STUD).price.value, Some(6.85));
++    }
++    // Two of them, and the row of one taken off the sheet altogether.
++    let mut job = house();
++    let mut s = sheet(&mut job);
++    studs(&mut s, &[(EIGHT, "6.85")]);
++    s.retain(|r| !(r[0] == STUD && r[4].starts_with(TEN)));
++    assert_eq!(refused(&bring(&mut job, &s, None)), ["Stud, 2x6: 9'-0\" wall and 10'-0\" wall not quoted; not priced from this sheet"]);
++}
++
++#[test]
++fn a_price_that_cannot_be_read_is_not_averaged_round() {
++    for (bad, why) in [("call us", "is not a figure"), ("0", "$0.00 is not taken from a list as a price"), ("8.45/LF", "it is bought by the EA and priced by the LF")] {
++        let mut job = house();
++        let mut s = sheet(&mut job);
++        studs(&mut s, &[(EIGHT, "6.85"), (NINE, "7.60"), (TEN, bad)]);
++        let b = bring(&mut job, &s, None);
++        let r = refused(&b);
++        assert!(b.done.is_empty() && r.len() == 2, "{bad}: {b:?}");
++        assert!(r.contains(&"Stud, 2x6: 10'-0\" wall not read; not priced from this sheet") && r.iter().any(|x| x.contains(why)), "{bad}: {r:?}");
++        assert_eq!(supply(&mut job, STUD).price.value, Some(6.85), "{bad}");
++    }
++    // The same slip on every size is said once.
++    let mut job = house();
++    let mut s = sheet(&mut job);
++    typed(&mut s, STUD, "", 5, "7.00/LF");
++    assert_eq!(refused(&bring(&mut job, &s, None)), ["Stud, 2x6: it is bought by the EA and priced by the LF"]);
++    // One size at two prices: which is right is not the program's to guess.
++    let mut job = house();
++    let mut s = sheet(&mut job);
++    studs(&mut s, &[(EIGHT, "6.85"), (NINE, "7.60"), (TEN, "8.45")]);
++    let mut twice = s.iter().find(|r| r[0] == STUD && r[4].starts_with(NINE)).unwrap().clone();
++    twice[5] = "7.75".into();
++    s.insert(12, twice);
++    let b = bring(&mut job, &s, None);
++    assert!(b.done.is_empty(), "{b:?}");
++    assert_eq!(refused(&b), ["Stud, 2x6, 9'-0\" wall: this list gives that size two prices; neither was used", "Stud, 2x6: 9'-0\" wall not read; not priced from this sheet"]);
++}
++
++#[test]
++fn prices_by_another_unit_of_the_same_measure_are_carried_in_the_jobs() {
++    let mut job = house();
++    let mut s = sheet(&mut job);
++    // By the thousand: $6,850/M is $6.85 each.
++    studs(&mut s, &[(EIGHT, "6850/M"), (NINE, "7.60"), (TEN, "8.45")]);
++    assert_eq!(bring(&mut job, &s, None).done, ["Stud, 2x6: 3 prices by size; $7.98/EA carried"]);
++    // The heading says each: the average is not read by another heading's unit.
++    let mut job = house();
++    let h = s.iter().position(|r| r[0] == "What to quote").unwrap();
++    s[h][5] = "Price/EA".into();
++    assert_eq!(bring(&mut job, &s, None).done, ["Stud, 2x6: 3 prices by size; $7.98/EA carried"]);
++}
++
++#[test]
++fn a_size_the_job_no_longer_has_says_so_by_its_size() {
++    let mut job = house();
++    let mut s = sheet(&mut job);
++    studs(&mut s, &[(EIGHT, "6.85"), (NINE, "7.60"), (TEN, "8.45")]);
++    let mut gone = s.iter().find(|r| r[0] == STUD).unwrap().clone();
++    gone[4] = "12'-0\" wall; includes 10 % waste".into();
++    gone[5] = "11.00".into();
++    s.insert(9, gone);
++    let b = bring(&mut job, &s, None);
++    assert_eq!(refused(&b), ["Stud, 2x6, 12'-0\" wall: the job has none of that size"]);
++    assert_eq!(b.done, ["Stud, 2x6: 3 prices by size; $7.98/EA carried"]);
++    // Of a material of one size, too.
++    let mut job = house();
++    let mut s = sheet(&mut job);
++    let at = s.iter().position(|r| r[0] == "Plate, 2x6").unwrap();
++    s[at][4] = "12 ft; includes 10 % waste".into();
++    s[at][5] = "9.00".into();
++    let b = bring(&mut job, &s, None);
++    assert_eq!(refused(&b), ["Plate, 2x6, 12 ft: the job has none of that size"]);
++    assert!(b.done.is_empty(), "{b:?}");
++}
++
++#[test]
++fn a_quantity_the_yard_changed_is_said_by_its_size() {
++    let note = "Stud, 2x6, 8'-0\" wall: the sheet says 12 EA; the job has 10 EA: the quantity is the job's; the price is taken";
++    for (nine, ten) in [("6.95", "6.95"), ("7.60", "8.45")] {
++        let mut job = house();
++        let mut s = sheet(&mut job);
++        studs(&mut s, &[(EIGHT, "6.95"), (NINE, nine), (TEN, ten)]);
++        typed(&mut s, STUD, EIGHT, 1, "12");
++        let b = bring(&mut job, &s, None);
++        assert_eq!(b.done.len(), 1, "{b:?}");
++        assert_eq!(of_quantity(&b), [note]);
++        // As it was written, nothing is said.
++        typed(&mut s, STUD, EIGHT, 1, "10");
++        assert!(of_quantity(&bring(&mut house(), &s, None)).is_empty());
++    }
++    // The average is by the job's 10, not the sheet's 12000: (12,000 x 6.85 + ...) would be $6.90.
++    let mut job = house();
++    let mut s = sheet(&mut job);
++    studs(&mut s, &[(EIGHT, "6.85"), (NINE, "7.60"), (TEN, "8.45")]);
++    typed(&mut s, STUD, EIGHT, 1, "12000");
++    assert_eq!(bring(&mut job, &s, None).done, ["Stud, 2x6: 3 prices by size; $7.98/EA carried"]);
++    // A window at one price on every size.
++    let mut job = house();
++    let mut s = sheet(&mut job);
++    typed(&mut s, "Window unit", "", 5, "1000.00");
++    typed(&mut s, "Window unit", "3'-0\" x 4'-0\"", 1, "5");
++    let b = bring(&mut job, &s, None);
++    assert_eq!(of_quantity(&b), ["Window unit, 3'-0\" x 4'-0\": the sheet says 5 EA; the job has 4 EA: the quantity is the job's; the price is taken"]);
++}
++
++/// The sheet as it went out before contract 469Y: one row a material with no size in its Note, and a window or a door by the
++/// words its size was in then, `3' 0" × 4' 0"`.
++fn as_before(sheet: Vec<Vec<String>>) -> Vec<Vec<String>> {
++    let mut out: Vec<Vec<String>> = Vec::new();
++    for mut r in sheet {
++        if r.len() > 4 && (r[0].starts_with("Stud, ") || r[0].starts_with("Rafter, ")) {
++            if let Some(had) = out.iter_mut().find(|h| h[0] == r[0]) {
++                had[1] = (had[1].parse::<f64>().unwrap() + r[1].parse::<f64>().unwrap()).to_string();
++                continue;
++            }
++            r[4] = "includes 10 % waste".into();
++        } else if r.len() > 4 && r[4].contains("\" x ") {
++            let size = r[4].split([',', ';']).next().unwrap().replace("'-", "' ").replace(" x ", " × ");
++            r[4] = size;
++        } else if r.len() > 4 && r[0] == "Plate, 2x6" {
++            r[4] = "includes 10 % waste".into();
++        }
++        out.push(r);
++    }
++    out
++}
++
++#[test]
++fn a_sheet_written_before_the_sizes_comes_back_as_it_did() {
++    let mut job = house();
++    let before = material(&mut job);
++    let mut s = as_before(sheet(&mut job));
++    typed(&mut s, STUD, "", 5, "7.10");
++    typed(&mut s, "Plate, 2x6", "", 5, "12.00");
++    let b = bring(&mut job, &s, None);
++    assert!(b.done.contains(&"Stud, 2x6: $6.85/EA becomes $7.10/EA".to_string()) && b.done.len() == 2 && b.not_used.is_empty(), "{b:?}");
++    assert!(of_quantity(&b).is_empty(), "{:?}", b.notes);
++    // 389 studs x $0.25 = $97.25, and 66 plates x ($12.00 - $13.60) = -$105.60.
++    assert_eq!(supply(&mut job, STUD).price.value, Some(7.10));
++    assert!(near(material(&mut job) - before, -8.35), "{}", material(&mut job) - before);
++    // A quantity changed on the one row is set against the whole.
++    let mut job = house();
++    typed(&mut s, STUD, "", 1, "400");
++    let b = bring(&mut job, &s, None);
++    assert_eq!(of_quantity(&b), ["Stud, 2x6: the sheet says 400 EA; the job has 389 EA: the quantity is the job's; the price is taken"]);
++}
++
++/// A door's size now says its hand ("2'-8" x 6'-8", hand not said"); the old words had none.
++#[test]
++fn the_old_words_of_a_doors_size_find_its_rows() {
++    const DOOR: &str = "Interior door, prehung";
++    let mut job = house();
++    let mut s = as_before(sheet(&mut job));
++    let old: Vec<String> = s.iter().filter(|r| r[0] == DOOR).map(|r| r[4].clone()).collect();
++    assert_eq!(old, ["2' 8\" × 6' 8\"", "2' 6\" × 6' 8\""]);
++    typed(&mut s, DOOR, &old[0], 5, "310");
++    typed(&mut s, DOOR, &old[1], 5, "240");
++    typed(&mut s, DOOR, &old[1], 1, "5");
++    let b = bring(&mut job, &s, None);
++    assert!(b.not_used.is_empty() && b.held.is_empty(), "{b:?}");
++    assert_eq!(b.done.len(), 2, "{:?}", b.done);
++    assert!(b.done.iter().all(|d| d.contains("set on its 4 lines")), "{:?}", b.done);
++    assert_eq!(of_quantity(&b).len(), 1, "{:?}", b.notes);
++    assert!(of_quantity(&b)[0].contains("the sheet says 5 EA; the job has 4 EA"), "{:?}", b.notes);
++}
++
++#[test]
++fn the_old_words_of_a_windows_size_find_its_rows() {
++    let mut job = house();
++    let mut s = as_before(sheet(&mut job));
++    let old: Vec<String> = s.iter().filter(|r| r[0] == "Window unit").map(|r| r[4].clone()).collect();
++    assert_eq!(old.len(), 6, "{old:?}");
++    assert!(old.contains(&"3' 0\" × 4' 0\"".to_string()), "{old:?}");
++    for (i, size) in old.iter().enumerate() {
++        typed(&mut s, "Window unit", size, 5, &format!("{}", 1000 + i));
++    }
++    typed(&mut s, "Window unit", "3' 0\" × 4' 0\"", 1, "5");
++    let b = bring(&mut job, &s, None);
++    assert!(b.not_used.is_empty(), "{:?}", b.not_used);
++    assert_eq!(b.done.len(), 6, "{:?}", b.done);
++    assert!(b.done.iter().any(|d| d.contains("3' 0\" × 4' 0\"") && d.contains("set on its 4 lines")), "{:?}", b.done);
++    assert_eq!(of_quantity(&b).len(), 1, "{:?}", b.notes);
++    assert!(of_quantity(&b)[0].contains("the sheet says 5 EA; the job has 4 EA"), "{:?}", b.notes);
++    // A size the job has not, in the old words, still says so.
++    typed(&mut s, "Window unit", "3' 0\" × 4' 0\"", 4, "9' 0\" × 4' 0\"");
++    let b = bring(&mut house(), &s, None);
++    assert_eq!(refused(&b), ["Window unit, 9' 0\" × 4' 0\": the job has none of that size"]);
++}
+diff --git a/crates/world/tests/call410y4.rs b/crates/world/tests/call410y4.rs
+index c60af23..d2e223a 100644
+--- a/crates/world/tests/call410y4.rs
++++ b/crates/world/tests/call410y4.rs
+@@ -20,7 +20,8 @@ fn known() -> Entered<'static> {
+ }
+ 
+ /// The sheet as a yard had it before contract 469Y: the studs and rafters that now stand a row a size, on one row again
+-/// with their pieces added up and no size said. The new sheet's own way back is demos/yard.sh, y31.
++/// with their pieces added up and no size said: for the points that ask of a row's total or count the rows (v1, v2, v7, v8).
++/// Every other point reads the sheet as it is written now.
+ fn one_row_each(sheet: Vec<Vec<String>>) -> Vec<Vec<String>> {
+     let mut out: Vec<Vec<String>> = Vec::new();
+     for mut r in sheet {
+@@ -37,7 +38,7 @@ fn one_row_each(sheet: Vec<Vec<String>>) -> Vec<Vec<String>> {
+ }
+ 
+ fn to_quote(job: &mut Job) -> Vec<Vec<String>> {
+-    one_row_each(export::values(&export::lens_out(job, Lens::Supplier)))
++    export::values(&export::lens_out(job, Lens::Supplier))
+ }
+ 
+ fn heading_row(sheet: &[Vec<String>]) -> usize {
+@@ -101,7 +102,7 @@ fn total_at_a_tenth_over(p: f64, q: f64) -> String {
+ /// "Price".
+ fn totals(job: &mut Job) -> Vec<Vec<String>> {
+     let own: Vec<(String, f64)> = tables::prices_out(job).into_iter().skip(1).filter(|r| r.len() > 3 && r[3].is_empty() && !r[2].is_empty()).map(|r| (r[0].clone(), r[2].parse::<f64>().unwrap())).collect();
+-    let mut sheet = to_quote(job);
++    let mut sheet = one_row_each(to_quote(job));
+     let h = heading_row(&sheet);
+     let at = sheet[h].len() - 1;
+     sheet[h][at] = "Price".into();
+@@ -163,7 +164,7 @@ fn v2_with_no_price_of_the_jobs_it_is_compared_with_the_yards_middle() {
+     // 389 x $6.85 + the sheathing's 8 lines, 86.0346 sheets at $21.40, $1,841.14 (contract 452B2) = $4,505.79 left out, on 18 lines.
+     let (mid, left) = cost(&mut job);
+     assert!(near(before.unwrap() - mid.unwrap(), 4_505.79) && left == 18, "{mid:?} {left}");
+-    let sheet = sheet_with(&mut job, "", None, &[("Stud, 2x6", "2933.06", ""), ("Wall sheathing", "22.00", "")]);
++    let sheet = one_row_each(sheet_with(&mut job, "", None, &[("Stud, 2x6", "2933.06", ""), ("Wall sheathing", "22.00", "")]));
+     let b = bring(&mut job, &sheet, false).unwrap();
+     assert_eq!(b.held, ["Stud, 2x6: $2,933.06/EA is 413 times the yards' $7.10/EA; it reads like the row's total (389 x $7.54)"]);
+     assert_eq!(b.done, ["Wall sheathing: $22.00/sheet"]);
+diff --git a/demos/unitprice.md b/demos/unitprice.md
+index 79a95d9..448773a 100644
+--- a/demos/unitprice.md
++++ b/demos/unitprice.md
+@@ -366,3 +366,17 @@ the same $1,034.02 (u2a, u8a, u8b, u9a, u9b, u12b, u13, u16b, u17, u18a, u21c, u
+   `crates/world/tests/call410y4.rs` v7.
+ - u24: 2,664.65 + 1,841.14 = **4,505.79** left out (4,418.09); the sheathing back at $22.00, 86.0346 sheets, line by line
+   **+1,892.76** (+1,802.62).
++
++## Contract 469Y2 (call 495, ruling 7): the sheet as it is written now
++
++The studs stand on three rows since contract 469Y: 10 at an 8 ft wall, 195 at 9 ft, 184 at 10 ft, 389 as before. `demos/unitprice.sh`
++types on that sheet as it is written, one price on each of the three, and every figure above stands: u9, u10, u16, u20, u22b,
++u22c, u27, u29. The points that ask of a row's total (389 x a price) or count the rows still read the sheet a yard had before
++(`before.csv`): u2, u5, u8a, u11, u15, u21, u23, u24, u28.
++
++- **u18c, the quantity changed on one of the three.** 12 typed for the 10 at 8 ft, $7.00 on all three: one note, `Stud, 2x6,
++  8'-0" wall: the sheet says 12 EA; the job has 10 EA: the quantity is the job's; the price is taken`; the price said once,
++  `Stud, 2x6: $6.85/EA becomes $7.00/EA`; the job cost moves by 389 x $0.15 = +$58.35, to **$355,052.18**.
++- One price on sizes of different quantities is no row's total: $67.82 on all three (u9) is `twice it or more`, though 10 x
++  $6.85 is within a dollar of it.
++- Prices that differ by size are worked in `demos/yard.md`, y32 on.
+diff --git a/demos/unitprice.sh b/demos/unitprice.sh
+index 50a841f..27ee76d 100755
+--- a/demos/unitprice.sh
++++ b/demos/unitprice.sh
+@@ -76,9 +76,9 @@ N="$(grep -c . <<<"$BODY")"; EMPTY="$(grep -cE '\|$' <<<"$BODY")"
+ BOOK="$(book "$T/quote.xlsx" 2>&1)"
+ check u1 "$([ "$(grep -cxF "$HEAD" <<<"$SHEET")" = 1 ] && [ "$N" = 73 ] && [ "$EMPTY" = 73 ] && [ "$(grep -cxF "$HEAD" <<<"$BOOK")" = 1 ] && echo yes || echo no)" "quote.csv: $(grep -E '^What to quote' <<<"$SHEET"); $N rows, $EMPTY with the last column empty (by hand 73 and 73: 65 before contract 469Y made the 2x6 studs three rows, the 2x4 two and the 2x8 rafters six; the windows in 6 sizes and the doors in 2 since call 464: contract 410C's nine materials more, the steel ridge beam off); quote.xlsx: $(grep -E '^What to quote' <<<"$BOOK")"
+ 
+-# From here the sheet is the one a yard had before contract 469Y: the studs and rafters that now stand a row a size are on
+-# one row again, their pieces added up and no size said, so every figure below stands as it was worked. The new sheet's own
+-# way back is demos/yard.sh, y31.
++# before.csv is the sheet a yard had before contract 469Y: the studs and rafters that now stand a row a size are on one row,
++# their pieces added up and no size said. The points that ask of a row's total or count the rows read it (u2, u5, u8a, u11,
++# u15, u21 to u28); every other reads quote.csv, the sheet as it is written now, and its figures stand (contract 469Y2).
+ one_row_each() { python3 -I - "$1" <<'PY'
+ import csv, sys, openpyxl
+ name = sys.argv[1]
+@@ -103,13 +103,13 @@ else:
+     book.save(name)
+ PY
+ }
+-one_row_each "$T/quote.csv"; one_row_each "$T/quote.xlsx"
+-SHEET="$(rows "$T/quote.csv")"
++cp "$T/quote.csv" "$T/before.csv"; one_row_each "$T/before.csv"
++SHEET="$(rows "$T/before.csv")"
+ 
+ # ---- u2. A row's total typed as the price ----
+ echo "== u2"
+ STUDS="$(grep -E '^Stud, 2x6\|' <<<"$SHEET" | cut -d'|' -f1-3)"
+-typed "$T/quote.csv" "$T/total.csv" "Stud, 2x6=2664.65"
++typed "$T/before.csv" "$T/total.csv" "Stud, 2x6=2664.65"
+ # Contract 410Y4: a far price is held; u2, u3, u5, u8 and u9 bring theirs in with --take-far, and hold as they did.
+ bring total "$T/total.csv" "${K[@]}" --take-far
+ TOTAL_NOTE="Stud, 2x6: \$2,664.65/EA is 389 times \$6.85: it reads like the row's total; a unit price was wanted"
+@@ -143,8 +143,8 @@ check u4 "$([ $RC = 0 ] && [ "$(has "$OUT" "Wall sheathing: \$21.40/sheet become
+ echo "== u5"
+ FOUR=("Stud, 2x6=2664.65" "Underlayment=9.50" "Paint=460" "Wall sheathing=22.00")
+ mkdir -p "$T/unit" "$T/plain"
+-HEADED="Unit price" typed "$T/quote.csv" "$T/unit/back.csv" "${FOUR[@]}"
+-HEADED="Price" typed "$T/quote.csv" "$T/plain/back.csv" "${FOUR[@]}"
++HEADED="Unit price" typed "$T/before.csv" "$T/unit/back.csv" "${FOUR[@]}"
++HEADED="Price" typed "$T/before.csv" "$T/plain/back.csv" "${FOUR[@]}"
+ bring unit "$T/unit/back.csv" "${K[@]}" --take-far; R1="$(sed "s|$T/unit/||" <<<"$OUT")"; C1=$RC
+ bring plain "$T/plain/back.csv" "${K[@]}" --take-far; R2="$(sed "s|$T/plain/||" <<<"$OUT")"; C2=$RC
+ E1="$("$P" estimate "$T/unit.json" 2>&1)"; E2="$("$P" estimate "$T/plain.json" 2>&1)"
+@@ -168,7 +168,7 @@ check u7b "$([ "$(has "$(tr -s ' ' <<<"$PROFIT")" "Profit at 8.00 % ~\$31,239.46
+ notes() { grep -F "NOTE: " <<<"$1" | grep -v "have no price: nothing is set for them"; }
+ # One sheet typed and brought in: `one_in <name> name=price ...`; the reply in $OUT, Material in $M.
+ # `TAKE=--take-far one_in ...` takes a far price (contract 410Y4).
+-one_in() { local n="$1"; shift; typed "$T/quote.csv" "$T/$n.csv" "$@"; bring "$n" "$T/$n.csv" "${K[@]}" ${TAKE:-}; M="$(material "$T/$n.json")"; }
++one_in() { local n="$1"; shift; typed "$T/${FROM:-quote}.csv" "$T/$n.csv" "$@"; bring "$n" "$T/$n.csv" "${K[@]}" ${TAKE:-}; M="$(material "$T/$n.json")"; }
+ 
+ # ---- u8. A row's total, rounded ----
+ echo "== u8"
+@@ -176,7 +176,7 @@ DOORS="$(grep -E '^Interior door, prehung\|' <<<"$SHEET" | cut -d'|' -f1-3 | tr
+ TAKE=--take-far one_in doors "Interior door, prehung=2500"
+ WANT="Interior door, prehung: \$2,500.00/EA was \$310.00/EA: twice it or more; check the unit"
+ check u8a "$([ "$DOORS" = "Interior door, prehung|4|EA;Interior door, prehung|4|EA;" ] && [ $RC = 0 ] && [ "$(has "$OUT" "Interior door, prehung: \$310.00/EA becomes \$2,500.00/EA")" = yes ] && [ "$(notes "$OUT")" = "  NOTE: $WANT" ] && [ "$(moved "$BEFORE" "$M")" = 17520.00 ] && [ "$M" = 143811.27 ] && echo yes || echo no)" "$DOORS; exit $RC; the notes: $(notes "$OUT" | tr -s ' ' | tr '\n' ';') (by hand once: $WANT); Material \$$M, moved $(moved "$BEFORE" "$M") (by hand 8 x 2,190.00 = 17,520.00, to 143,811.27)"
+-TAKE=--take-far one_in dollar "Stud, 2x6=2664.00"
++FROM=before TAKE=--take-far one_in dollar "Stud, 2x6=2664.00"
+ WANT="Stud, 2x6: \$2,664.00/EA is about 389 times \$6.85: it reads like the row's total; a unit price was wanted"
+ check u8b "$([ $RC = 0 ] && [ "$(notes "$OUT")" = "  NOTE: $WANT" ] && [ "$(moved "$BEFORE" "$M")" = 1033631.35 ] && [ "$M" = 1159922.62 ] && echo yes || echo no)" "studs at 2664.00: the notes: $(notes "$OUT" | tr -s ' ' | tr '\n' ';') (by hand once: $WANT); Material \$$M, moved $(moved "$BEFORE" "$M") (by hand 389 x 2,657.15 = 1,033,631.35, to 1,159,922.62)"
+ 
+@@ -231,7 +231,7 @@ if os.environ["SAVED"]:
+     parts["xl/worksheets/sheet1.xml"] = sheet.replace("<f>6.5*1</f><v></v>", "<f>6.5*1</f><v>6.5</v>").encode()
+     with zipfile.ZipFile(sys.argv[2], "w", zipfile.ZIP_DEFLATED) as out:
+         for n, b in parts.items(): out.writestr(n, b)
+-' "$T/quote.csv" "$1"; }
++' "$T/before.csv" "$1"; }
+ workbook "$T/unsaved.xlsx"; SAVED=1 workbook "$T/saved.xlsx"
+ STUDROW="$(python3 -I -c 'import openpyxl,sys; print(next(r[0].row for r in openpyxl.load_workbook(sys.argv[1]).active.iter_rows() if r[0].value == "Stud, 2x6"))' "$T/unsaved.xlsx")"
+ bring unsaved "$T/unsaved.xlsx" "${K[@]}"; M="$(material "$T/unsaved.json")"
+@@ -253,7 +253,7 @@ check u12c "$([ $RC = 0 ] && [ "$(has "$OUT" "  set: 0")" = yes ] && [ "$(has "$
+ # ---- Contract 410Y3: u13 to u20 (demos/unitprice.md, "Contract 410Y3") ----
+ # A sheet made from the yard's: `made <out.csv> [last=<heading>] [add=<heading>] "<what>=<last>[|<added>[|<quantity>]]" ...`:
+ # the last column's heading written over, a column added after it, and each named row's cells typed.
+-made() { python3 -I - "$T/quote.csv" "$@" <<'PY'
++made() { python3 -I - "$T/${FROM:-quote}.csv" "$@" <<'PY'
+ import csv, sys
+ src, dst, *args = sys.argv[1:]
+ rows = list(csv.reader(open(src)))
+@@ -299,7 +299,7 @@ check u14 "$([ $CA = 0 ] && [ $CB = 0 ] && [ "$RA" = "$RB" ] && [ "$(has "$RA" "
+ 
+ # ---- u15. A figure under the column not read ----
+ echo "== u15"
+-made "$T/m6.csv" add=Price "Interior door, prehung=|2496" "Stud, 2x6=|7.00"
++FROM=before made "$T/m6.csv" add=Price "Interior door, prehung=|2496" "Stud, 2x6=|7.00"
+ bring m6 "$T/m6.csv" "${K[@]}"
+ M6NOTE="3 rows have a figure under \"Price\" and none under \"Unit price\": not read; a unit price was wanted"
+ check u15 "$([ $RC = 0 ] && [ "$(has "$OUT" "  set: 0")" = yes ] && [ "$(grep -cxF "  NOTE: $M6NOTE" <<<"$OUT")" = 1 ] && [ "$(has "$OUT" "  NOTE: 62 rows have no price: nothing is set for them")" = yes ] && [ "$(has "$OUT" "the job cost")" = no ] && echo yes || echo no)" "exit $RC; $(grep -E 'set: |NOTE' <<<"$OUT" | tr -s ' ' | tr '\n' ';') (by hand set 0, the note once, 62 rows with no price, no job cost line)"
+@@ -323,13 +323,23 @@ check u17 "$([ $RC = 0 ] && [ "$(has "$OUT" "Interior door, prehung: \$312.00/EA
+ 
+ # ---- u18. The quantity the yard changed ----
+ echo "== u18"
+-# On a material with one row: since contract 469Y the studs have three, and a changed quantity is said where a name has one.
++# On a material of one row; then on the studs, on one of their three rows, by its size (contract 469Y2).
+ QNOTE="Wall sheathing: the sheet says 100 sheet; the job has 87 sheet: the quantity is the job's; the price is taken"
+ made "$T/qty.csv" "Wall sheathing=22.00||100"
+ bring qty "$T/qty.csv" "${K[@]}"
+-"$P" export supplier "$T/qty.json" "$T/qty-again.csv" >/dev/null 2>&1; one_row_each "$T/qty-again.csv"
++"$P" export supplier "$T/qty.json" "$T/qty-again.csv" >/dev/null 2>&1
+ AGAIN="$(rows "$T/qty-again.csv" | grep -E '^Wall sheathing\|' | cut -d'|' -f1-3)"
+ check u18a "$([ $RC = 0 ] && [ "$(grep -cxF "  NOTE: $QNOTE" <<<"$OUT")" = 1 ] && [ "$(has "$OUT" "Wall sheathing: \$21.40/sheet becomes \$22.00/sheet")" = yes ] && [ "$(costline "$OUT")" = "  the job cost was \$354,993.83 and is now \$355,045.45" ] && [ "$AGAIN" = "Wall sheathing|87|sheet" ] && echo yes || echo no)" "exit $RC; $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT"); the sheet again: $AGAIN (by hand 86.0346 sheets x 0.60 = 51.62, to 355,045.45; 87 sheets)"
++made "$T/qty8.csv" "Stud, 2x6=7.00"
++python3 -I - "$T/qty8.csv" <<'PY'
++import csv, sys
++rows = list(csv.reader(open(sys.argv[1])))
++next(r for r in rows if r and r[0] == "Stud, 2x6" and r[4].startswith("8'-0\" wall"))[1] = "12"
++csv.writer(open(sys.argv[1], "w", newline=""), lineterminator="\n").writerows(rows)
++PY
++bring qty8 "$T/qty8.csv" "${K[@]}"
++QNOTE8="Stud, 2x6, 8'-0\" wall: the sheet says 12 EA; the job has 10 EA: the quantity is the job's; the price is taken"
++check u18c "$([ $RC = 0 ] && [ "$(grep -cxF "  NOTE: $QNOTE8" <<<"$OUT")" = 1 ] && [ "$(all "$OUT" "    Stud, 2x6: \$6.85/EA becomes \$7.00/EA" "  set: 1")" = yes ] && [ "$(costline "$OUT")" = "  the job cost was \$354,993.83 and is now \$355,052.18" ] && echo yes || echo no)" "exit $RC; $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT") (by hand 389 x 0.15 = 58.35, to 355,052.18)"
+ check u18b "$([ "$(grep -c 'the sheet says' "$T/true.txt" "$T/four.txt" | grep -vc ':0$')" = 0 ] && echo yes || echo no)" "the sheets as the program wrote them, typed only in their price: no quantity note (u4, u16)"
+ 
+ # ---- u19. A row made of no material ----
+@@ -386,7 +396,7 @@ COST() { dollars "$(grep -E '^  Job cost ' <<<"$("$P" estimate "$1" 2>&1)")"; }
+ # The sheet of row totals at a tenth over the job's price (u21): each price for one is the job's and a tenth, to the cent,
+ # times the sheet's quantity, to the cent; the last column headed "Price".
+ "$P" export prices "$J" "$T/prices.csv" >/dev/null 2>&1
+-python3 -I - "$T/quote.csv" "$T/prices.csv" "$T/totals.csv" <<'PY2'
++python3 -I - "$T/before.csv" "$T/prices.csv" "$T/totals.csv" <<'PY2'
+ import csv, sys
+ from decimal import Decimal, ROUND_HALF_UP
+ quote, prices, out = sys.argv[1:]
+@@ -451,7 +461,7 @@ echo "== u24"
+ cp "$T/fresh.json" "$T/mid.json"
+ for m in "Stud, 2x6" "Wall sheathing"; do "$P" set "$T/mid.json" "$m" price unknown --status Unknown --source "made up: to be quoted" >/dev/null 2>&1; done
+ MID0="$(COST "$T/mid.json")"
+-made "$T/mid.csv" "Stud, 2x6=2933.06" "Wall sheathing=22.00"
++FROM=before made "$T/mid.csv" "Stud, 2x6=2933.06" "Wall sheathing=22.00"
+ OUT="$("$P" import prices "$T/mid.json" "$T/mid.csv" "${K[@]}" 2>&1)"; RC=$?
+ MIDHELD="Stud, 2x6: \$2,933.06/EA is 413 times the yards' \$7.10/EA; it reads like the row's total (389 x \$7.54)"
+ check u24 "$([ $RC = 0 ] && [ "$(moved "$JOB0" "$(tr -d '$,' <<<"$MID0")")" = -4505.79 ] && [ "$(grep -cxF "    $MIDHELD" <<<"$OUT")" = 1 ] && [ "$(all "$OUT" "    Wall sheathing: \$22.00/sheet" "  set: 1" "  held: 1")" = yes ] && [ "$(has "$OUT" "had none before")" = no ] && [ "$(costline "$OUT" | grep -c '(18 lines left out of it) and is now .* (10 lines left out of it)$')" = 1 ] && [ "$(moved "$(tr -d '$,' <<<"$MID0")" "$(dollars "$(costline "$OUT" | sed 's/.*is now//')")")" = 1892.76 ] && [ "$(moved2 "$OUT")" = "  moved most: Wall sheathing +\$1,892.76" ] && echo yes || echo no)" "exit $RC; before $MID0 (by hand the job cost before less 4,505.79); $(grep -E '^    (Stud, 2x6|Wall sheathing):' <<<"$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT") (by hand +1,892.76; 18 lines left out, then 10)"
+diff --git a/demos/yard.md b/demos/yard.md
+index ab45a39..cd31bc3 100644
+--- a/demos/yard.md
++++ b/demos/yard.md
+@@ -597,3 +597,39 @@ which is what holds them: the sums are the same before and after.
+   `namesout` n6 and n7, `doorhand` 2 and 5; `unitprice` u1, and u2 to u29 read the sheet with its split rows added up on one
+   row, as a yard was sent it before, so each of their figures stands; u18a is asked of the wall sheathing (87 sheets) and not
+   of the studs. `bids` b1 and `lists` read two columns more, Level and Size.
++
++## A yard prices each size, and the job hears it (contract 469Y2; call 495, ruling 7)
++
++Written before it was built. The job keeps one price a material. A yard's sheet with a price on each size comes in as the
++average of them by the job's own quantity of each size, to the cent, and only where every size is quoted; what each size was
++quoted at is in where the price is from. y24's small job has no price in it; the assembled sample has $6.85 on its studs.
++
++By hand:
++
++- **y32, two stud sizes at two prices.** On the small job, 11 studs at `8'-0" wall` at $6.85 and 18 at `9'-0" wall` at
++  $7.14: 75.35 + 128.52 = **$203.87**; over 29 studs **$7.03**. The reply: `Stud, 2x6: 2 prices by size; $7.03/EA carried`.
++  The estimate's two lines: 11 x 7.03 = $77.33 and 18 x 7.03 = $126.54, **$203.87**, the yard's two rows. Nothing else of
++  the job is priced, so the job cost is $203.87. Assumed, as it was brought in, from `Tinners Yard (made up): 8'-0" wall
++  $6.85, 9'-0" wall $7.14; carried by quantity`.
++- **y33, three sizes on the assembled sample.** 10 at 8 ft at $6.85, 195 at 9 ft at $7.60, 184 at 10 ft at $8.45: 68.50 +
++  1,482.00 + 1,554.80 = $3,105.30; over 389 it is 7.98278, **$7.98** to the cent. The lines come to 389 x 7.98 = $3,104.22:
++  **$1.08 under the yard's rows**, which is what the cent leaves (at most half a cent a stud, $1.95 on 389). The job cost
++  moves by 389 x (7.98 - 6.85) = $439.57, $354,993.83 to **$355,433.40**. Brought in under a yard's name, the job's $6.85
++  stands, the job cost is as it was, and the yard's quote is $7.98.
++- **y34, one size blank.** The small job's 8 ft studs at $6.85 and the 9 ft left empty: `Stud, 2x6: 9'-0" wall not quoted; not
++  priced from this sheet`; no stud has a price, the job cost has no figure. Not $6.85 on all 29.
++- **y35, one price on both.** $7.00 on each row: said once, `Stud, 2x6: $7.00/EA`, `set: 1`, nothing `the same`; 29 x 7.00 =
++  **$203.00**.
++- **y36, a quantity changed on one size.** y32's sheet with 12 typed for the 11 at 8 ft: `Stud, 2x6, 8'-0" wall: the sheet
++  says 12 EA; the job has 11 EA: the quantity is the job's; the price is taken`, once. Still $7.03 and $203.87: by the
++  sheet's 12 it would be (82.20 + 128.52) / 30 = $7.02.
++- **y37, the job changed after the sheet went out.** The second floor's wall measured at 10 ft, then y32's sheet: `Stud, 2x6,
++  8'-0" wall: the job has none of that size`, and the 10 ft studs the sheet never asked for: `Stud, 2x6: 10'-0" wall not
++  quoted; not priced from this sheet`. No price set.
++- **y38, a sheet sent before contract 469Y.** One row of 29 studs, its Note `includes 10 % waste`, at $7.00; windows `3' 0" ×
++  5' 0"` (3, at $300) and `8' 0" × 4' 0"` (1, at $420); doors `3' 0" × 6' 8"` (1, at $310) and `2' 8" × 6' 8"` (2, at $240: the
++  one with no hand said and the pocket door, two rows now). 203 + 900 + 420 + 310 + 480 = **$2,313.00**, nothing refused, no
++  quantity said to have changed.
++
++Red first: on the program as it was (3f651a29) y32 to y38 fail, 8 points: `rows 5 and 6 of this list give it two prices ...;
++neither was used`, $6.85 taken for all 29 with the 9 ft blank, and the old doors' and windows' rows `the job has none of that size`.
+diff --git a/demos/yard.sh b/demos/yard.sh
+index 0ce2c8d..5b235d9 100755
+--- a/demos/yard.sh
++++ b/demos/yard.sh
+@@ -581,6 +581,80 @@ OUT="$("$P" import prices "$B/assembled.json" "$B/filled.csv" --status Known --s
+ IS="$(job_cost "$("$P" estimate "$B/assembled.json")")"
+ check y31 "$([ $RC = 0 ] && [ -n "$WAS" ] && [ "$WAS" = "$IS" ] && [ "$(has "$OUT" "neither was used")" = no ] && echo yes || echo no)" "the job's own price on every row, brought in: exit $RC; job cost $WAS before, $IS after"
+ 
++# ---- y32 to y38. A yard prices each size, and the job hears it (contract 469Y2) ----
++echo "== y32 to y38"
++YH=(--status Assumed --source "Tinners Yard (made up)")
++# Cells typed on the sheet, by the name and the size its Note begins with: `at_size <in.csv> <out.csv> "name|size|column=text" ...`.
++at_size() { python3 -I - "$@" <<'PY'
++import csv, sys
++src, dst, *cells = sys.argv[1:]
++rows = list(csv.reader(open(src, encoding="utf-8-sig")))
++head = next(i for i, r in enumerate(rows) if r and r[0] == "What to quote")
++for c in cells:
++    where, text = c.split("=", 1)
++    name, size, column = where.split("|")
++    hit = [r for r in rows[head + 1:] if len(r) > 5 and r[0] == name and r[4].split(";")[0] == size]
++    assert hit, "no row of " + where
++    for r in hit: r[rows[head].index(column)] = text
++csv.writer(open(dst, "w", newline=""), lineterminator="\n").writerows(rows)
++PY
++}
++# A sheet brought into a fresh copy of a job: `sizes_in <job> <sheet> [flags]`; the reply in $OUT, its exit in $RC, the job in $JN.
++sizes_in() { JN="$B/new.json"; cp "$1" "$JN"; OUT="$("$P" import prices "$JN" "$2" "${@:3}" 2>&1)"; RC=$?; }
++once() { [ "$(grep -cF -- "$2" <<<"$1")" = 1 ] && echo yes || echo no; }
++S8="Stud, 2x6|8'-0\" wall"; S9="Stud, 2x6|9'-0\" wall"; S10="Stud, 2x6|10'-0\" wall"
++stud_dollars() { "$P" export estimate "$1" "$B/new.csv" >/dev/null 2>&1; python3 -I -c 'import csv, sys
++print("+".join(sorted((r[6] for r in csv.reader(open(sys.argv[1], encoding="utf-8-sig")) if len(r) > 8 and "made of \"Stud, 2x6\"" in r[8]), key=lambda x: float(x or 0))))' "$B/new.csv"; }
++
++at_size "$B/small-yard.csv" "$B/two.csv" "$S8|Unit price=6.85" "$S9|Unit price=7.14"
++sizes_in "$JB" "$B/two.csv" "${YH[@]}"
++LINES="$(stud_dollars "$JN")"; COST="$(job_cost "$("$P" estimate "$JN" 2>&1)")"
++"$P" export prices "$JN" "$B/list.csv" >/dev/null 2>&1; HELD="$(rows "$B/list.csv" | grep -F 'Stud, 2x6|' || true)"
++check y32 "$([ $RC = 0 ] && [ "$(once "$OUT" "    Stud, 2x6: 2 prices by size; \$7.03/EA carried")" = yes ] && [ "$(all "$OUT" "  set: 1" "  not used: 0")" = yes ] && [ "$LINES" = "77.33+126.54" ] && [ "$COST" = '$203.87' ] && [ "$(has "$HELD" "Stud, 2x6|EA|7.03||Assumed|Tinners Yard (made up): 8'-0\" wall \$6.85, 9'-0\" wall \$7.14; carried by quantity")" = yes ] && echo yes || echo no)" "exit $RC; $(grep -F 'Stud, 2x6' <<<"$OUT" | tr -s ' ' | tr '\n' ';') the lines $LINES, job cost $COST (by hand 11 x 6.85 + 18 x 7.14 = 203.87, over 29 7.03; 77.33 + 126.54 = 203.87); held: $HELD"
++
++at_size "$B/assembled-yard.csv" "$B/three.csv" "$S8|Unit price=6.85" "$S9|Unit price=7.60" "$S10|Unit price=8.45"
++sizes_in "$B/assembled.json" "$B/three.csv" "${YH[@]}"; COST="$(job_cost "$("$P" estimate "$JN" 2>&1)")"
++check y33a "$([ $RC = 0 ] && [ "$(once "$OUT" "    Stud, 2x6: 3 prices by size; \$7.98/EA carried")" = yes ] && [ "$COST" = '$355,433.40' ] && echo yes || echo no)" "exit $RC; $(grep -F 'Stud, 2x6' <<<"$OUT" | tr -s ' '); job cost $COST (by hand 3,105.30 / 389 = 7.98; 354,993.83 + 389 x 1.13 = 355,433.40; the lines are 1.08 under the yard's rows)"
++sizes_in "$B/assembled.json" "$B/three.csv" --supplier "Tinners Yard (made up)" --status Assumed --source "made-up quote"; COST="$(job_cost "$("$P" estimate "$JN" 2>&1)")"
++"$P" export prices "$JN" "$B/list.csv" >/dev/null 2>&1; HELD="$(rows "$B/list.csv" | grep -F 'Stud, 2x6|' | grep -F 'Tinners' || true)"
++check y33b "$([ $RC = 0 ] && [ "$(once "$OUT" "    Stud, 2x6 from Tinners Yard (made up): 3 prices by size; \$7.98/EA carried")" = yes ] && [ "$COST" = '$354,993.83' ] && [ "$(all "$HELD" "Stud, 2x6|EA|7.98|Tinners Yard (made up)|Assumed|Tinners Yard (made up): 8'-0\" wall \$6.85, 9'-0\" wall \$7.60, 10'-0\" wall \$8.45; carried by quantity; made-up quote")" = yes ] && echo yes || echo no)" "as the yard's quote: exit $RC; job cost $COST (by hand as it was); held: $HELD"
++
++at_size "$B/small-yard.csv" "$B/blank.csv" "$S8|Unit price=6.85"
++sizes_in "$JB" "$B/blank.csv" "${YH[@]}"; LINES="$(stud_dollars "$JN")"
++check y34 "$([ $RC = 0 ] && [ "$(once "$OUT" "Stud, 2x6: 9'-0\" wall not quoted; not priced from this sheet")" = yes ] && [ "$(all "$OUT" "  set: 0" "  not used: 1")" = yes ] && [ "$LINES" = "+" ] && echo yes || echo no)" "exit $RC; $(grep -F 'Stud, 2x6' <<<"$OUT" | tr -s ' '); the lines' dollars \"$LINES\" (by hand none on either)"
++
++at_size "$B/small-yard.csv" "$B/one.csv" "$S8|Unit price=7.00" "$S9|Unit price=7.00"
++sizes_in "$JB" "$B/one.csv" "${YH[@]}"; COST="$(job_cost "$("$P" estimate "$JN" 2>&1)")"
++check y35 "$([ $RC = 0 ] && [ "$(once "$OUT" "    Stud, 2x6:")" = yes ] && [ "$(all "$OUT" "    Stud, 2x6: \$7.00/EA" "  set: 1" "  the same as the job already has: 0" "  not used: 0")" = yes ] && [ "$COST" = '$203.00' ] && echo yes || echo no)" "exit $RC; $(grep -E 'Stud, 2x6|set: |the same' <<<"$OUT" | tr -s ' ' | tr '\n' ';') job cost $COST (by hand 29 x 7.00 = 203.00)"
++
++at_size "$B/two.csv" "$B/twelve.csv" "$S8|Quantity=12"
++sizes_in "$JB" "$B/twelve.csv" "${YH[@]}"; COST="$(job_cost "$("$P" estimate "$JN" 2>&1)")"
++check y36 "$([ $RC = 0 ] && [ "$(once "$OUT" "  NOTE: Stud, 2x6, 8'-0\" wall: the sheet says 12 EA; the job has 11 EA: the quantity is the job's; the price is taken")" = yes ] && [ "$(once "$OUT" "the sheet says")" = yes ] && [ "$(has "$OUT" "\$7.03/EA carried")" = yes ] && [ "$COST" = '$203.87' ] && echo yes || echo no)" "exit $RC; $(grep -F 'the sheet says' <<<"$OUT" | tr -s ' '); job cost $COST (by hand 203.87, by the job's 11)"
++
++cp "$JB" "$B/taller.json"; "$P" measure "$B/taller.json" "$WALL2" height "10 ft" --source made-up >/dev/null 2>&1
++sizes_in "$B/taller.json" "$B/two.csv" "${YH[@]}"
++check y37 "$([ $RC = 0 ] && [ "$(once "$OUT" "Stud, 2x6, 8'-0\" wall: the job has none of that size")" = yes ] && [ "$(once "$OUT" "Stud, 2x6: 10'-0\" wall not quoted; not priced from this sheet")" = yes ] && [ "$(has "$OUT" "  set: 0")" = yes ] && echo yes || echo no)" "exit $RC; $(grep -F 'Stud, 2x6' <<<"$OUT" | tr -s ' ' | tr '\n' ';')"
++
++# The sheet as it went out before the rows were by size: one row a material, and a window's or a door's size in its old words.
++python3 -I - "$B/small-yard.csv" "$B/before.csv" <<'PY'
++import csv, sys
++rows, out, had = list(csv.reader(open(sys.argv[1], encoding="utf-8-sig"))), [], {}
++price = {"3' 0\" × 5' 0\"": "300", "8' 0\" × 4' 0\"": "420", "3' 0\" × 6' 8\"": "310", "2' 8\" × 6' 8\"": "240"}
++for r in rows:
++    if len(r) > 5 and r[0] in ("Stud, 2x6", "Window unit", "Interior door, prehung"):
++        if r[0] == "Stud, 2x6": note, at = "includes 10 % waste", "7.00"
++        else:
++            note = r[4].split(";")[0].split(",")[0].replace("'-", "' ").replace(" x ", " × "); at = price[note]
++        if (r[0], note) in had:
++            first = had[r[0], note]; first[1] = "%g" % (float(first[1]) + float(r[1])); continue
++        r[4], r[5] = note, at; had[r[0], note] = r
++    out.append(r)
++csv.writer(open(sys.argv[2], "w", newline=""), lineterminator="\n").writerows(out)
++PY
++SENT="$(rows "$B/before.csv" | grep -E '^(Stud, 2x6|Window unit|Interior door, prehung)\|' | cut -d'|' -f2 | tr '\n' ' ')"
++sizes_in "$JB" "$B/before.csv" "${YH[@]}"; COST="$(job_cost "$("$P" estimate "$JN" 2>&1)")"
++check y38 "$([ $RC = 0 ] && [ "$SENT" = "29 3 1 1 2 " ] && [ "$(all "$OUT" "    Stud, 2x6: \$7.00/EA" "  not used: 0")" = yes ] && [ "$(has "$OUT" "the sheet says")" = no ] && [ "$COST" = '$2,313.00' ] && echo yes || echo no)" "rows of $SENT; exit $RC; $(grep -E 'set: |not used: |none of that size' <<<"$OUT" | tr -s ' ' | tr '\n' ';') job cost $COST (by hand 203 + 900 + 420 + 310 + 480 = 2,313.00)"
++
+ # ---- y6. Nothing else moved ----
+ echo "== y6"
+ KIND="$("$P" kind "$T/back.csv" 2>&1)"
