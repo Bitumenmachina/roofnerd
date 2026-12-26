@@ -99,7 +99,10 @@ p measure "$T/a2.json" door-0008 "center, along the wall" "9 ft" --source JM
 p measure "$T/a2.json" door-0008 sill "1 in" --source JM
 is r2 "$(cost "$T/a2.json")" '~$1,585.00' "the upper level 10 ft, the center 4 ft over and the sill 1 in up, the job cost is"
 cp "$J" "$T/a3.json"; p measure "$T/a3.json" door-0008 type same --source JM
-is r2 "$(row "$T/a3.json" door-0008)" 'no dollars riding on it' "its type found as drawn, on door 1:"
+# "no dollars" at once before call 485: its hand is a question of its own now, and the same two lines ride on that until it is said.
+is r2 "$(row "$T/a3.json" door-0008)" '~$1,005.00, 2 lines' "its type found as drawn and its hand not said, on door 1:"
+p set "$T/a3.json" door-0008 hinge first --status Known --source JM; p set "$T/a3.json" door-0008 swing left --status Known --source JM
+is r2 "$(row "$T/a3.json" door-0008)" 'no dollars riding on it' "its type found as drawn and its hand said, on door 1:"
 
 echo "== r3. The sheets say their rows share lines"
 ONCE='Rows share lines of the estimate: do not add them up. Each line counted once, $1,585.00 (Assumed) rides on them (4 lines).'

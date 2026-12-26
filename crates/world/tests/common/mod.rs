@@ -131,7 +131,7 @@ pub fn path_named(job: &mut Job, name: &str) -> String {
 /// A door or window type of a size, added to the job for a test.
 pub fn opening_type(job: &mut Job, kind: Kind, width: Val<Len>, height: Val<Len>) -> Val<String> {
     let t = job.add("job-0001", Kind::Type, &format!("test type {}", job.order.len())).unwrap();
-    job.put(&t, buildos_world::OpeningType { category: kind, width, height, priced_as: None }).unwrap();
+    job.put(&t, buildos_world::OpeningType { category: kind, width, height, priced_as: None, operation: None }).unwrap();
     Val::known(t, "", "test")
 }
 

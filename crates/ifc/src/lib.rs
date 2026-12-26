@@ -42,7 +42,7 @@ pub use entry::*;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use buildos_world::building::{self, Floor, FloorType, InSystem, Room, Segment, Wall};
+use buildos_world::building::{self, Floor, Hinge, Operation, Swing, FloorType, InSystem, Room, Segment, Wall};
 use buildos_world::editing::{self as ed, Entered};
 use buildos_world::units::{self, Len};
 use buildos_world::{solve, FittingKind, Footprint, Placed, Rise};

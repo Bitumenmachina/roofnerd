@@ -3,7 +3,7 @@ use super::*;
 // ---------------------------------------------------------------- reading it back
 
 /// The rows a flat reading of the job shows for this module's components on one element.
-pub fn rows(w: &World, e: Entity, path: &str, names: &HashMap<String, String>) -> Vec<Row> {
+pub fn rows(w: &World, e: Entity, path: &str, names: &HashMap<String, String>, hands: &HashMap<String, hand::Opens>) -> Vec<Row> {
     let mut rows = Vec::new();
     let pair = |[a, b]: &[P2; 2]| format!("({}, {}) to ({}, {})", view::num(a[0]), view::num(a[1]), view::num(b[0]), view::num(b[1]));
     let plain = |label: &str, text: String, basis: &str| Row { path: path.into(), label: label.into(), text, status: Status::Known, basis: basis.into(), note: String::new(), derived: false, number: None, unit: String::new() };
@@ -70,6 +70,9 @@ pub fn rows(w: &World, e: Entity, path: &str, names: &HashMap<String, String>) -
         rows.push(plain("a type of", format!("{:?}", c.category).to_lowercase(), "what the type is for"));
         rows.push(view::length(path, "width", &c.width));
         rows.push(view::length(path, "height", &c.height));
+        if let Some(o) = &c.operation {
+            rows.push(view::entered(path, hand::OPENS, o, |o| o.said().to_string()));
+        }
     }
     // A footing is held as a wall is, and is listed in a footing's words: its line, how
     // deep it is, and where its top is.
@@ -111,6 +114,9 @@ pub fn rows(w: &World, e: Entity, path: &str, names: &HashMap<String, String>) -
         rows.push(view::entered(path, "type", &c.type_name, named));
         rows.push(view::length(path, "center, along the wall", &c.offset));
         rows.push(view::length(path, "sill", &c.sill));
+        if w.get::<Kind>(e) == Some(&Kind::Door) {
+            rows.extend(hand::rows(path, c, hands.get(path)));
+        }
     }
     if let Some(c) = w.get::<JoistsSpan>(e) {
         rows.push(view::entered(path, "joists span", &c.0, |s| s.clone()));

@@ -221,7 +221,8 @@ fn the_made_up_whole_house_has_a_sheet_that_says_what_it_could_not_make_rows_of(
     let dir = folder("house");
     ok(&dir, &["sixteen", "house.json"]);
     let said = ok(&dir, &["export", "field-sheet", "house.json", "sheet.csv"]);
-    assert!(said.contains("84 questions"), "{said}");
+    // 84 before call 485: the house has nine doors, and nobody has said the hand of one.
+    assert!(said.contains("93 questions"), "{said}");
     let table = read_table(&dir.join("sheet.csv"));
     // Every row that has a reference names a value; none is Known.
     for row in table.iter().skip(1).filter(|r| r.get(REFERENCE).is_some_and(|x| !x.is_empty())) {

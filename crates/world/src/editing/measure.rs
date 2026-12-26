@@ -115,6 +115,14 @@ fn apply(slot: Slot, name: &str, what: &str, reading: Do, source: &str) -> Resul
             *v = Val { value: Some(len), unit: unit.into(), status: Status::Known, source: source.into() };
             Ok(format!("{name}: {what} is {}, measured ({was})", said(v)))
         }
+        (Slot::Other(_), Do::Length(_)) if matches!(what, "hinge" | "swing" | building::hand::OPENS) => {
+            let is = match what {
+                "hinge" => "first or second",
+                "swing" => "left or right",
+                _ => "a way a door opens",
+            };
+            Err(format!("{name}'s {what} is {is}, not a length: say \"same\" where it is as drawn, or set it"))
+        }
         (Slot::Other(_), Do::Length(_)) => Err(format!("{name}'s {what} is not one length, so one measurement does not give it; move it to where it is, then say \"same\"")),
         (Slot::Length(v), Do::Same) => {
             if !v.settled() {
@@ -477,6 +485,7 @@ pub(super) fn put(job: &mut Job, e: Entity, path: &str, kind: Kind, name: &str, 
         on!(OpeningType, |c: &OpeningType| building::check_opening_type(path, kind, c), |c| match what {
             "width" => Some(Slot::Length(&mut c.width)),
             "height" => Some(Slot::Length(&mut c.height)),
+            building::hand::OPENS => c.operation.as_mut().map(|v| Slot::Other(v)),
             _ => None,
         });
         on!(Wall, |c: &Wall| building::check_wall(path, kind, c), |c| match what {
@@ -498,6 +507,8 @@ pub(super) fn put(job: &mut Job, e: Entity, path: &str, kind: Kind, name: &str, 
             "type" => Some(Slot::Other(&mut c.type_name)),
             "center, along the wall" => Some(Slot::Length(&mut c.offset)),
             "sill" => Some(Slot::Length(&mut c.sill)),
+            "hinge" => c.hinge.as_mut().map(|v| Slot::Other(v)),
+            "swing" => c.swing.as_mut().map(|v| Slot::Other(v)),
             _ => None,
         });
         on!(Floor, |c: &Floor| building::check_floor(path, kind, c), |c| match what {

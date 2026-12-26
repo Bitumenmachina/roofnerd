@@ -375,6 +375,24 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
     // The holes a door or a window came in for, and where each stands on its wall, in feet: along, then up.
     let mut filled: HashSet<u64> = HashSet::new();
     let mut taken: HashMap<u64, Vec<[f64; 4]>> = HashMap::new();
+    // How each door works (call 485): what its type says, and its own word where it has no type that says.
+    let mut works: HashMap<u64, (String, String)> = HashMap::new();
+    for (_, rel) in of(&["IFCRELDEFINESBYTYPE"]) {
+        let said = r.get(r.arg(rel, 5)).and_then(|(_, t)| match t.name.as_str() {
+            "IFCDOORTYPE" => Some((r.arg(t, 10), Reader::text(r.arg(t, 12)))),
+            "IFCDOORSTYLE" => Some((r.arg(t, 8), None)),
+            _ => None,
+        });
+        if let Some((V::Enum(how), own)) = said {
+            for thing in Reader::list(r.arg(rel, 4)) {
+                if let V::Ref(id) = thing {
+                    works.insert(*id, (how.clone(), own.unwrap_or_default().to_string()));
+                }
+            }
+        }
+    }
+    // What is not brought in of how a door opens, and the doors it is of.
+    let mut no_hand: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for (id, e) in of(&["IFCDOOR", "IFCDOORSTANDARDCASE", "IFCWINDOW", "IFCWINDOWSTANDARDCASE"]) {
         let kind = if e.name.starts_with("IFCDOOR") { Kind::Door } else { Kind::Window };
         if only_runs {
@@ -400,11 +418,29 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             Some(called) => ed::opening_type_named(job, kind, called, &size(width), &size(height), entered),
             None => ed::opening_type_for(job, kind, &size(width), &size(height), entered),
         };
+        let said = works.get(&id).filter(|w| w.0 != "NOTDEFINED").cloned().or_else(|| if let V::Enum(w) = r.arg(e, 11) { Some((w.clone(), Reader::text(r.arg(e, 12)).unwrap_or_default().to_string())) } else { None });
+        let working = said.filter(|w| kind == Kind::Door && w.0 != "NOTDEFINED").map(|(w, own)| hangs(&w, &own, frame.y, *way));
+        let type_for = type_for.and_then(|t| if kind == Kind::Door { ed::door_type_opening(job, &t, if let Some(Works::Opens(o, _)) = &working { Some(*o) } else { None }, entered) } else { Ok(t) });
         let done = type_for.and_then(|t| ed::opening(job, wall, kind, &t, ed::OnWall::Offset(&feet(along * k)), &feet(sill * k), entered)).and_then(|path| marks(job, &path, id, &source, kind).map(|()| path));
         match done {
             Ok(path) => {
                 keep_name(job, &path, &r.name(e), id);
                 made(if kind == Kind::Door { "doors" } else { "windows" });
+                let lost = match working {
+                    Some(Works::Swings(hinge, swing)) => {
+                        for (field, word) in [("hinge", hinge.said()), ("swing", swing.said())] {
+                            job.set(&path, field, Some(word), how.status, &source)?;
+                        }
+                        None
+                    }
+                    Some(Works::Opens(_, lost)) => lost.map(str::to_string),
+                    Some(Works::Not(what)) => Some(format!("hand not said: the model has {what}, which is not one this program holds")),
+                    None => None,
+                };
+                if let Some(why) = lost {
+                    let called = job.find(&path).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| path.clone());
+                    no_hand.entry(why).or_default().push(called);
+                }
                 if let Some(hole) = fills.get(&id) {
                     filled.insert(*hole);
                     if let Some(wall) = hole_in.get(hole) {
@@ -415,6 +451,9 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             }
             Err(why) => leave(&e.name, &why),
         }
+    }
+    for (why, doors) in no_hand {
+        out.notes.push(format!("{why}: {}", doors.join(", ")));
     }
     for (path, id, source) in &wall_marks {
         if let Err(why) = marks(job, path, *id, source, Kind::Wall) {
@@ -1778,4 +1817,51 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         }
     }
     Ok(out)
+}
+
+/// How a door of a model opens, as this program holds it.
+enum Works {
+    Swings(Hinge, Swing),
+    /// Another way its type holds, and what the model said of it that is not kept.
+    Opens(Operation, Option<&'static str>),
+    /// What it is, where neither a hand nor a type of door here says it.
+    Not(String),
+}
+
+/// How a door opens from what the model says of it (`own`: the model's own word, where it says one). A door opens along its own y
+/// (`opens`), and the hinges of SINGLE_SWING_LEFT "are on the left side as viewed in the direction of the positive y-axis"
+/// (buildingSMART, IfcDoorTypeOperationEnum, the same in IFC2x3, IFC4 and IFC4x3; `demos/doorhand.md` has each sentence).
+/// `along`: its wall, first end to second.
+fn hangs(how: &str, own: &str, opens: P3, along: P3) -> Works {
+    const BOTH: Option<&str> = Some("not brought in: which way each leaf of a pair of doors swings");
+    let hinges_left = match how {
+        "SINGLE_SWING_LEFT" => true,
+        "SINGLE_SWING_RIGHT" => false,
+        "DOUBLE_DOOR_SINGLE_SWING" => return Works::Opens(Operation::Pair, None),
+        "DOUBLE_DOOR_SINGLE_SWING_OPPOSITE_LEFT" | "DOUBLE_DOOR_SINGLE_SWING_OPPOSITE_RIGHT" | "DOUBLE_DOOR_DOUBLE_SWING" => return Works::Opens(Operation::Pair, BOTH),
+        "SLIDING_TO_LEFT" | "SLIDING_TO_RIGHT" => return Works::Opens(Operation::Sliding, Some("not brought in: which side a sliding door slides to")),
+        "DOUBLE_DOOR_SLIDING" => return Works::Opens(Operation::Bypass, Some("two sliding panels read as a bypass door; check that they pass each other")),
+        "FOLDING_TO_LEFT" | "FOLDING_TO_RIGHT" => return Works::Opens(Operation::Bifold, Some("not brought in: which side a bifold door folds to")),
+        "DOUBLE_DOOR_FOLDING" => return Works::Opens(Operation::Bifold, Some("not brought in: that a bifold door has two panels, one folding each way")),
+        "ROLLINGUP" => return Works::Opens(Operation::Overhead, None),
+        "USERDEFINED" => {
+            return match Operation::read(own) {
+                Ok(o) if o != Operation::Swing => Works::Opens(o, None),
+                _ if own.trim().is_empty() => Works::Not("a door that opens a way of its own".into()),
+                _ => Works::Not(format!("a door that opens a way of its own ({:?})", own.trim())),
+            }
+        }
+        "DOUBLE_SWING_LEFT" | "DOUBLE_SWING_RIGHT" => return Works::Not("a door that swings both ways".into()),
+        "SWING_FIXED_LEFT" | "SWING_FIXED_RIGHT" => return Works::Not("a door beside a fixed panel".into()),
+        h if h.starts_with("REVOLVING") => return Works::Not("a revolving door".into()),
+        h if h.contains("LIFTING") => return Works::Not("a door that lifts".into()),
+        _ => return Works::Not(format!("a door that opens another way ({})", how.replace('_', " ").to_lowercase())),
+    };
+    let left_of_wall = [-along[1], along[0], 0.0];
+    let square = dot(opens, left_of_wall);
+    if square.abs() < 0.7 {
+        return Works::Not("a door that does not open square to its wall".into());
+    }
+    let swing = if square > 0.0 { Swing::Left } else { Swing::Right };
+    Works::Swings(if (swing == Swing::Left) == hinges_left { Hinge::First } else { Hinge::Second }, swing)
 }

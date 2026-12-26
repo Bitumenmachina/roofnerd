@@ -37,7 +37,8 @@ fn the_sample_whole_house_and_what_is_said_of_it_are_what_they_were() {
     ok(&dir, &["sixteen", "h.json"]);
     assert_eq!(sum(&std::fs::read(dir.join("h.json")).unwrap()), "4ef18e97639121c1");
     // The verify list: e199695a562ab455 before call 477 point 3 (the findings print after the questions; the same lines, in another order).
-    for (verb, want) in [("estimate", "a725434ae45676b0"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "f2f9e668a7bb0a34")] {
+    // The list was f2f9e668a7bb0a34 before call 485: its nine doors are each asked their hand, and no other row moved.
+    for (verb, want) in [("estimate", "a725434ae45676b0"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "24a2db0e530cee92")] {
         let said = ok(&dir, &[verb, "h.json"]);
         assert_eq!(sum(said.as_bytes()), want, "{verb} of the sample house moved");
     }

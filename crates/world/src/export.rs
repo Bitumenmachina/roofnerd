@@ -866,6 +866,12 @@ pub(crate) fn things_sure(job: &mut Job, elements: &[view::ElementRows]) -> std:
         .collect()
 }
 
+/// The hand a door's row is sent with (call 485), so that nobody quotes or hangs it from a guess: a line on a door counted by the
+/// each, the door itself and what is ordered with it. Its casing by the foot has none. `hands`: `building::hand::said`.
+fn hand_of<'a>(l: &SheetLine, hands: &'a std::collections::HashMap<String, String>) -> Option<&'a String> {
+    hands.get(&l.path).filter(|_| of_the_work(l).unit == "EA")
+}
+
 /// How many rows of a bid request are on things in the list to verify, as it says it under them.
 fn to_verify_said(rows: usize, clashes_looked_for: bool) -> String {
     let on = if rows == 1 { "1 row is on a thing".to_string() } else { format!("{rows} rows are on things") };
@@ -919,6 +925,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
     // it is on (call 158).
     let work: std::collections::HashMap<String, &'static str> = est.lines.iter().map(|l| (l.path.clone(), work_said(job, &l.path))).collect();
     let systems: std::collections::HashMap<String, String> = if lens == Lens::Subcontractor { est.lines.iter().map(|l| (l.path.clone(), system_said(job, &l.path))).collect() } else { Default::default() };
+    let hands = crate::building::hand::said(job);
     // Whether the filter, if there is one, lets a line through.
     let wanted = |l: &SheetLine| division.is_none_or(|d| l.division == Some(d)) && system.as_ref().is_none_or(|s| systems.get(&l.path) == Some(s));
     let unclassed_all: Vec<&&SheetLine> = live.iter().filter(|l| l.class.is_none()).collect();
@@ -1016,7 +1023,8 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                     Some((one, rest)) if !counted.is_empty() && one.waste.is_some() && rest.iter().all(|l| l.waste == one.waste) => one.waste_said().unwrap_or_default(),
                     _ => String::new(),
                 };
-                let note = [size.as_ref().map(|s| s.0.clone()).unwrap_or_default(), left, work_not_new(basis, unit, &work), waste, worked.map(|x| format!("{} {unit} worked out", x + 0.0)).unwrap_or_default(), held]
+                let hung = said_once(&lines.iter().filter_map(|l| Some((on(l), hand_of(l, &hands)?.clone()))).collect::<Vec<_>>());
+                let note = [size.as_ref().map(|s| s.0.clone()).unwrap_or_default(), left, work_not_new(basis, unit, &work), waste, worked.map(|x| format!("{} {unit} worked out", x + 0.0)).unwrap_or_default(), held, hung]
                     .into_iter()
                     .filter(|s| !s.is_empty())
                     .collect::<Vec<_>>()
@@ -1074,7 +1082,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                     text(q.unit.clone()),
                     text(sure(q.status.max(things.get(&l.path).copied().unwrap_or(Status::Known)))),
                     // A quantity that holds waste says how much (call 421 point 4), after what it rests on.
-                    text([if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", names.note(&l.quantity.note)) } else { String::new() }, waste.unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
+                    text([if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", names.note(&l.quantity.note)) } else { String::new() }, waste.unwrap_or_default(), hand_of(l, &hands).cloned().unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
                     Out::None,
                     Out::None,
                     text(work[&l.path]),

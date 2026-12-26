@@ -212,6 +212,61 @@ pub struct OpeningType {
     /// one takes. None: not said, and left out of the file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub priced_as: Option<String>,
+    /// How a door of it opens (call 485 point 5), a door's type only. None: it swings, and nothing is written in the file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operation: Option<Val<Operation>>,
+}
+
+impl OpeningType {
+    /// How a door of it opens, where it does not swing: such a door has no hand.
+    pub fn opens(&self) -> Option<(Operation, Status)> {
+        self.operation.as_ref().and_then(|v| Some((v.value?, v.status))).filter(|(o, _)| *o != Operation::Swing)
+    }
+}
+
+/// How a door opens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Operation {
+    Swing,
+    Pair,
+    Sliding,
+    Pocket,
+    Bypass,
+    Bifold,
+    Overhead,
+}
+
+impl Operation {
+    pub const ALL: [Operation; 7] = [Operation::Swing, Operation::Pair, Operation::Sliding, Operation::Pocket, Operation::Bypass, Operation::Bifold, Operation::Overhead];
+
+    pub fn said(self) -> &'static str {
+        match self {
+            Operation::Swing => "swing",
+            Operation::Pair => "pair",
+            Operation::Sliding => "sliding",
+            Operation::Pocket => "pocket",
+            Operation::Bypass => "bypass",
+            Operation::Bifold => "bifold",
+            Operation::Overhead => "overhead",
+        }
+    }
+    /// A door that opens so, as a person says it.
+    pub fn door(self) -> &'static str {
+        match self {
+            Operation::Swing => "a swinging door",
+            Operation::Pair => "a pair of doors",
+            Operation::Sliding => "a sliding door",
+            Operation::Pocket => "a pocket door",
+            Operation::Bypass => "a bypass door",
+            Operation::Bifold => "a bifold door",
+            Operation::Overhead => "an overhead door",
+        }
+    }
+    pub fn read(word: &str) -> Result<Operation, String> {
+        let word = word.trim();
+        Operation::ALL.into_iter().find(|o| o.said().eq_ignore_ascii_case(word)).ok_or_else(|| format!("{word:?} is not a way a door opens: {}", Operation::ALL.map(Operation::said).join(", ")))
+    }
 }
 
 /// `pl::wall`: a wall by its location line on the plan, from its first end to its second.
@@ -310,6 +365,61 @@ pub struct Opening {
     pub type_name: Val<String>,
     pub offset: Val<Len>,
     pub sill: Val<Len>,
+    /// A door's alone (call 485): the jamb its hinges are on, by the end of the wall's line it is nearer. Left out where
+    /// nobody said, as is `swing`; the hand is worked out from the two (`hand`) and never kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hinge: Option<Val<Hinge>>,
+    /// A door's alone: the side of the wall's line it opens to, going from its first end to its second.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swing: Option<Val<Swing>>,
+}
+
+/// Which jamb a door's hinges are on: the one nearer the first or the second end of its wall's line.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Hinge {
+    First,
+    Second,
+}
+
+impl Hinge {
+    pub fn said(self) -> &'static str {
+        match self {
+            Hinge::First => "first",
+            Hinge::Second => "second",
+        }
+    }
+    pub fn read(word: &str) -> Result<Hinge, String> {
+        match word.trim().to_lowercase().as_str() {
+            "first" => Ok(Hinge::First),
+            "second" => Ok(Hinge::Second),
+            _ => Err(format!("{:?} is not a jamb: a door's hinge is first or second, the end of the wall's line its hinges are nearer", word.trim())),
+        }
+    }
+}
+
+/// Which side of its wall's line a door opens to, going from the line's first end to its second.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Swing {
+    Left,
+    Right,
+}
+
+impl Swing {
+    pub fn said(self) -> &'static str {
+        match self {
+            Swing::Left => "left",
+            Swing::Right => "right",
+        }
+    }
+    pub fn read(word: &str) -> Result<Swing, String> {
+        match word.trim().to_lowercase().as_str() {
+            "left" => Ok(Swing::Left),
+            "right" => Ok(Swing::Right),
+            _ => Err(format!("{:?} is not a side: a door's swing is left or right of its wall's line, first end to second", word.trim())),
+        }
+    }
 }
 
 /// `pl::floor`: a slab under its top, along `boundary`. Its top is at its storey's floor
@@ -1040,6 +1150,12 @@ pub fn check_opening_type(path: &str, kind: Kind, t: &OpeningType) -> Result<(),
         return Err(format!("{path} opening type: is for a {:?}; an opening type is for a Door, a Window or an Opening", t.category));
     }
     check_priced_as(&format!("{path} opening type"), &t.priced_as)?;
+    if let Some(o) = &t.operation {
+        if t.category != Kind::Door {
+            return Err(format!("{path} opening type: is for {:#}; how it opens is a door's to say", t.category));
+        }
+        o.check(&format!("{path} operation"), "")?;
+    }
     positive(&format!("{path} opening width"), &t.width, false)?;
     positive(&format!("{path} opening height"), &t.height, false)
 }
@@ -1105,7 +1221,27 @@ pub fn check_opening(path: &str, kind: Kind, o: &Opening) -> Result<(), String> 
     type_ref(&format!("{path} opening type"), &o.type_name)?;
     positive(&format!("{path} offset along the wall"), &o.offset, true)?;
     // Its sill on or over the wall's base (BIMCraft `model.rs:6690`).
-    positive(&format!("{path} sill height"), &o.sill, true)
+    positive(&format!("{path} sill height"), &o.sill, true)?;
+    if kind != Kind::Door && (o.hinge.is_some() || o.swing.is_some()) {
+        return Err(no_hand(path, kind));
+    }
+    if let Some(h) = &o.hinge {
+        h.check(&format!("{path} hinge"), "")?;
+    }
+    if let Some(s) = &o.swing {
+        s.check(&format!("{path} swing"), "")?;
+    }
+    Ok(())
+}
+
+/// Why a hinge or a swing is refused on a door that does not swing.
+pub fn no_hand_as(path: &str, opens: Operation) -> String {
+    format!("{path} is {}, and has no hand: a hinge and a swing are a swinging door's", opens.door())
+}
+
+/// Why a hinge or a swing is refused on what is no door.
+pub fn no_hand(path: &str, kind: Kind) -> String {
+    format!("{path} is {kind:#}, and has no hand: a hinge and a swing are a door's")
 }
 
 pub fn check_floor(path: &str, kind: Kind, f: &Floor) -> Result<(), String> {

@@ -46,7 +46,8 @@ The ground level's elevation and height are measured as drawn. Then:
 * **entry**, the door's type: width and height each move both, $1,005.00.
 * On the field sheet each row has the dollars of its own value: the type's row
   $1,005.00, the center's and the sill's "no dollars".
-* The door's type found as drawn: door 1 is still on the list, with no dollars on it.
+* The door's type found as drawn: door 1 is still on the list. Its hand is not said (call 485), so its $1,005.00 rides on that; with its
+  hinge and swing said, no dollars are on it.
 
 ## r3. The sheets say their rows share lines (finding 12)
 

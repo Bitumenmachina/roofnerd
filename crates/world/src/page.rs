@@ -418,7 +418,8 @@ fn asked(q: &Question) -> Cells {
 fn sizes_of(kind: Kind) -> &'static [&'static str] {
     match kind {
         Kind::Wall | Kind::Footing => &["type", "plan length", "height"],
-        Kind::Door | Kind::Window | Kind::Opening => &["type"],
+        Kind::Door => &["type", crate::building::hand::HAND, crate::building::hand::OPENS],
+        Kind::Window | Kind::Opening => &["type"],
         Kind::Floor => &["type", "plan area"],
         Kind::Room => &["floor area"],
         Kind::Roof => &["surface area"],

@@ -100,7 +100,11 @@ pub fn check_whole(job: &mut Job) -> Result<(), String> {
             match tree.opening_types.get(p) {
                 None => return Err(format!("{me}: its type is {p:?}, which is not a door or window type in this job")),
                 Some(t) if t.category != *kind => return Err(format!("{me}: is {kind:#}, but its type, {p}, is {:#}'s", t.category)),
-                Some(_) => {}
+                Some(t) => {
+                    if let Some((opens, _)) = t.opens().filter(|_| opening.is_some_and(|o| o.hinge.is_some() || o.swing.is_some())) {
+                        return Err(no_hand_as(me, opens));
+                    }
+                }
             }
         }
         if let Some(p) = floor.and_then(|f| f.type_name.value.as_ref()) {

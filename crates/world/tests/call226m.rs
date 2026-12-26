@@ -66,7 +66,7 @@ fn the_other_sentences_about_a_wall_say_lengths_as_a_builder_does() {
     let window_type = ed::opening_type(&mut job, "Window 3030", Kind::Window, "3 ft", "3 ft", KNOWN).unwrap();
     let len = |x: f64| value::Val::known(units::Len::One(x), "ft", "test");
     let w = job.add(&walls[0], Kind::Window, "too far").unwrap();
-    job.put(&w, Opening { type_name: value::Val::known(window_type, "", "test"), offset: len(21.0), sill: len(3.0) }).unwrap();
+    job.put(&w, Opening { type_name: value::Val::known(window_type, "", "test"), offset: len(21.0), sill: len(3.0), hinge: None, swing: None }).unwrap();
     job.derive();
     let e = job.find(&walls[0]).unwrap();
     let note = job.world.get::<Measure>(e).unwrap().0.get("net_area").unwrap().note.clone();

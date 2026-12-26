@@ -283,22 +283,22 @@ def line(name, what, ok, seen): lines.append((name, ok)); print(f"LINE {name} {'
 rest, lst, steps, cap = load("rest"), load("list"), load("steps"), load("caption")
 # a1, a2: the model window's caption and the next-step line, on the house opened.
 mw = words(rest, "model")
-line("a1", "the caption under the price reads \"84 VIF, $17,683.44 cost impact\"", "84 VIF, $17,683.44 cost impact" in mw, [w for w in mw if "VIF" in w or "verify" in w.lower()])
+line("a1", "the caption under the price reads \"93 VIF, $27,003.44 cost impact\"", "93 VIF, $27,003.44 cost impact" in mw, [w for w in mw if "VIF" in w or "verify" in w.lower()])
 line("a2", "the line under the job's name reads \"Next: Clear the VIF list · 9 of 10\"", "Next: Clear the VIF list · 9 of 10" in mw, [w for w in mw if w.startswith("Next:")])
-# a3: the tab named VIF list with 84 beside it, and the price's caption opens the list too.
+# a3: the tab named VIF list with 93 beside it, and the price's caption opens the list too.
 def tab_of(m):
     ws = [(y, x, w) for win, w, x, y in (m["text"] if m else []) if win == "sheet"]
     tabs = sorted((y, x) for y, x, w in ws if w == "VIF list")
     return tabs[0] if tabs else None
 tab = tab_of(lst)
-beside = [w for win, w, x, y in (lst["text"] if lst else []) if win == "sheet" and tab and w == "84" and abs(y - tab[0]) < 8 and x > tab[1]]
-line("a3", "the estimate window has a tab named \"VIF list\" with 84 beside it", tab is not None and bool(beside), f"tab at {tab}; beside {beside}")
+beside = [w for win, w, x, y in (lst["text"] if lst else []) if win == "sheet" and tab and w == "93" and abs(y - tab[0]) < 8 and x > tab[1]]
+line("a3", "the estimate window has a tab named \"VIF list\" with 93 beside it", tab is not None and bool(beside), f"tab at {tab}; beside {beside}")
 opened = [w for w in words(cap, "sheet") if w == "VIF list"]
 line("a3b", "the price's caption opens the VIF list", len(opened) >= 2, f"\"VIF list\" read {len(opened)} times on the sheet after the caption was clicked")
 # a4: the table's title, its count line, its second column.
 sw = words(lst, "sheet")
-count = [w for w in sw if re.match(r"84 · \$17,683\.44 cost impact", w)]
-line("a4", "the table's title reads \"VIF list\", its count begins \"84 · $17,683.44 cost impact\", its second column is headed \"Cost impact\"", sw.count("VIF list") >= 2 and bool(count) and "cost impact" in [w.lower() for w in sw], f"title x{sw.count('VIF list')}; count {count[:1]}; column {'cost impact' in [w.lower() for w in sw]} (the screen letters a heading in capitals)")
+count = [w for w in sw if re.match(r"93 · \$27,003\.44 cost impact", w)]
+line("a4", "the table's title reads \"VIF list\", its count begins \"93 · $27,003.44 cost impact\", its second column is headed \"Cost impact\"", sw.count("VIF list") >= 2 and bool(count) and "cost impact" in [w.lower() for w in sw], f"title x{sw.count('VIF list')}; count {count[:1]}; column {'cost impact' in [w.lower() for w in sw]} (the screen letters a heading in capitals)")
 # a5: Getting started's ninth step.
 st = words(steps, "model")
 line("a5", "Getting started's ninth step reads \"Clear the VIF list\"", "Clear the VIF list" in st and "Next: Clear the VIF list · 9 of 10" in st, [w for w in st if "VIF" in w][:3])

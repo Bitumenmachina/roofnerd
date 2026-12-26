@@ -45,21 +45,21 @@ fn an_opening_that_does_not_fit_its_wall_leaves_no_net_area() {
     // A window 4 ft wide centred 40 ft along a 40 ft wall runs past its end.
     let four_by_three = opening_type(&mut job, Kind::Window, len(4.0), len(3.0));
     let w = job.add(&south, Kind::Window, "too far").unwrap();
-    job.put(&w, Opening { type_name: four_by_three, offset: len(40.0), sill: len(3.0) }).unwrap();
+    job.put(&w, Opening { type_name: four_by_three, offset: len(40.0), sill: len(3.0), hinge: None, swing: None }).unwrap();
     job.derive();
     let net = measure_of(&mut job, &south, "net_area");
     assert_eq!((net.value, net.status), (None, Status::Unknown));
     assert!(net.note.contains("ends 42 ft along a wall 40 ft long"), "{}", net.note);  // call 226: a length in a sentence is said as a builder says it
     // One that lies over another: 2 ft wide centred at 7 ft, over the west window (5 to 10 ft).
     let two_by_three = opening_type(&mut job, Kind::Window, len(2.0), len(3.0));
-    job.put(&w, Opening { type_name: two_by_three, offset: len(7.0), sill: len(3.0) }).unwrap();
+    job.put(&w, Opening { type_name: two_by_three, offset: len(7.0), sill: len(3.0), hinge: None, swing: None }).unwrap();
     job.derive();
     let net = measure_of(&mut job, &south, "net_area");
     assert_eq!(net.value, None);
     assert!(net.note.contains("lie over each other"), "{}", net.note);
     // One whose width nobody has: no opening area, so no net area, and the gross stands.
     let no_width = opening_type(&mut job, Kind::Window, Val::unknown("ft", "not on the plan"), len(3.0));
-    job.put(&w, Opening { type_name: no_width, offset: len(13.0), sill: len(3.0) }).unwrap();
+    job.put(&w, Opening { type_name: no_width, offset: len(13.0), sill: len(3.0), hinge: None, swing: None }).unwrap();
     job.derive();
     assert_eq!(measure_of(&mut job, &south, "opening_area").value, None);
     assert_eq!(measure_of(&mut job, &south, "net_area").value, None);
@@ -351,7 +351,7 @@ fn an_opening_that_cannot_be_cut_is_said_and_a_listing_keeps_a_door_under_its_wa
     // A door moved past the end of its wall is not cut, and is listed as not cut, with why.
     let door_entity = job.find(&door).unwrap();
     let door_type = job.world.get::<Opening>(door_entity).unwrap().type_name.clone();
-    job.put(&door, Opening { type_name: door_type, offset: len(40.5), sill: len(0.0) }).unwrap();
+    job.put(&door, Opening { type_name: door_type, offset: len(40.5), sill: len(0.0), hinge: None, swing: None }).unwrap();
     job.derive();
     let (drawn, not_drawn) = placements(&mut job);
     let wall = drawn.iter().find(|p| p.path == south).unwrap();
@@ -362,7 +362,7 @@ fn an_opening_that_cannot_be_cut_is_said_and_a_listing_keeps_a_door_under_its_wa
     assert!(not_drawn.contains(&(door.clone(), format!("it runs past the end of {south}, so it is not cut in it"))), "{not_drawn:?}");
     // One whose width nobody has is said too.
     let no_width = opening_type(&mut job, Kind::Door, Val::unknown("ft", "not on the plan"), len(6.67));
-    job.put(&door, Opening { type_name: no_width, offset: len(20.0), sill: len(0.0) }).unwrap();
+    job.put(&door, Opening { type_name: no_width, offset: len(20.0), sill: len(0.0), hinge: None, swing: None }).unwrap();
     let (_, not_drawn) = placements(&mut job);
     let said: Vec<&(String, String)> = not_drawn.iter().filter(|x| x.0 == door).collect();
     assert_eq!(said.len(), 1);
@@ -441,17 +441,17 @@ fn a_size_is_entered_once_on_a_type_and_every_opening_of_it_follows() {
     // Make the 5 ft by 5 ft type 6 ft wide. Both south windows are of it: each is 30 SF,
     // the wall's openings are 20.01 + 60 = 80.01 SF and its net is 319.99.
     let five = path_named(&mut job, "Window 5 ft × 5 ft");
-    job.put(&five, OpeningType { category: Kind::Window, width: ft(6.0), height: ft(5.0), priced_as: None }).unwrap();
+    job.put(&five, OpeningType { category: Kind::Window, width: ft(6.0), height: ft(5.0), priced_as: None, operation: None }).unwrap();
     job.derive();
     assert_eq!(measure_of(&mut job, &west_window, "opening_area").value, Some(30.0));
     assert_eq!(measure_of(&mut job, &south, "opening_area").value, Some(80.01));
     assert_eq!(measure_of(&mut job, &south, "net_area").value, Some(319.99));
     // A width in inches on the type is the same width: 72 in.
-    job.put(&five, OpeningType { category: Kind::Window, width: Val::known(Len::One(72.0), "in", "test"), height: ft(5.0), priced_as: None }).unwrap();
+    job.put(&five, OpeningType { category: Kind::Window, width: Val::known(Len::One(72.0), "in", "test"), height: ft(5.0), priced_as: None, operation: None }).unwrap();
     job.derive();
     assert_eq!(measure_of(&mut job, &south, "net_area").value, Some(319.99));
     // An assumed size on the type makes every wall with one of its windows Assumed.
-    job.put(&five, OpeningType { category: Kind::Window, width: Val::assumed(Len::One(6.0), "ft", "scaled"), height: ft(5.0), priced_as: None }).unwrap();
+    job.put(&five, OpeningType { category: Kind::Window, width: Val::assumed(Len::One(6.0), "ft", "scaled"), height: ft(5.0), priced_as: None, operation: None }).unwrap();
     job.derive();
     assert_eq!(measure_of(&mut job, &south, "net_area").status, Status::Assumed);
     // An opening is placed by its centre. The sample's front door is 3 ft wide, centred
@@ -466,7 +466,7 @@ fn a_size_is_entered_once_on_a_type_and_every_opening_of_it_follows() {
     let net = measure_of(&mut job, &south, "net_area");
     assert!(net.note.contains("starts 6 in before the start of its wall"), "{}", net.note);  // call 226: a length in a sentence is said as a builder says it
     // An opening whose type nobody knows has no size, and its wall no net area.
-    job.put(&door, buildos_world::Opening { type_name: Val::unknown("", "not on the door schedule"), offset: ft(20.0), sill: ft(0.0) }).unwrap();
+    job.put(&door, buildos_world::Opening { type_name: Val::unknown("", "not on the door schedule"), offset: ft(20.0), sill: ft(0.0), hinge: None, swing: None }).unwrap();
     job.derive();
     let area = measure_of(&mut job, &door, "opening_area");
     assert_eq!(area.value, None);

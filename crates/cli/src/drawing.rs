@@ -264,7 +264,17 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 // (Held as a wall type is; what is wrong with it is said as a footing's.)
                 "footing" => ed::footing_type(&mut job, name, &need(flag("--width"), "--width", "\"24 in\"")?, how)?,
                 "floor" => ed::floor_type(&mut job, name, &need(flag("--thickness"), "--thickness", "\"4 in\"")?, how)?,
-                "door" | "window" | "opening" => ed::opening_type(&mut job, name, kind_of(what)?, &need(flag("--width"), "--width", "\"3 ft\"")?, &need(flag("--height"), "--height", "\"7 ft\"")?, how)?,
+                "door" | "window" | "opening" => {
+                    let opens = flag("--operation");
+                    if opens.is_some() && what != "door" {
+                        return Err(format!("--operation is how a door opens: it is a door's type's, not {} {what}'s", if what == "opening" { "an" } else { "a" }));
+                    }
+                    let made = ed::opening_type(&mut job, name, kind_of(what)?, &need(flag("--width"), "--width", "\"3 ft\"")?, &need(flag("--height"), "--height", "\"7 ft\"")?, how)?;
+                    if let Some(opens) = opens {
+                        job.set(&made, "operation", Some(&opens), status, &source)?;
+                    }
+                    made
+                }
                 "duct" | "pipe" | "conduit" | "cable" => {
                     let (round, width, depth) = (flag("--round"), flag("--width"), flag("--depth"));
                     match (round, width, depth) {
@@ -414,7 +424,16 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 (None, Some(p)) if p.len() == 1 => ed::OnWall::Point(p[0]),
                 _ => return Err("say where along the wall its center is: --offset \"5 ft\" from the wall's first end, or --at \"5,0\" a point on the plan; one of them".into()),
             };
+            let (hinge, swing) = (flag("--hinge"), flag("--swing"));
+            if cmd != "door" && (hinge.is_some() || swing.is_some()) {
+                return Err(format!("{} {cmd} has no hand: --hinge and --swing are a door's", if cmd == "opening" { "an" } else { "a" }));
+            }
             let made = ed::opening(&mut job, wall, kind_of(cmd)?, type_path, place, &need(flag("--sill"), "--sill", "\"0 ft\" for a door, \"3 ft\" for a window")?, ed::Entered { status, source: &source })?;
+            for (field, word) in [("hinge", &hinge), ("swing", &swing)] {
+                if let Some(word) = word {
+                    job.set(&made, field, Some(word), status, &source)?;
+                }
+            }
             format!("{made}: {} {cmd} in {wall}{}", if cmd == "opening" { "an" } else { "a" }, priced_said(&mut job, std::slice::from_ref(&made)))
         }
         ("floor", [storey, type_path]) => {

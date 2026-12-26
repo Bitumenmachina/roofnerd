@@ -183,6 +183,6 @@ is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)"
 is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "a725434ae45676b0"
 is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "b5f7aca26cc3bb20"
 # 14bd89dcaf5908e3 before call 462 loop 5: the five confirmed clashes are now under its head; no question of it moved.
-is "its verify-in-field list (sha256 begins)" "$("$P" vif "$T/house.json" | sha256sum | cut -c1-16)" "f2f9e668a7bb0a34"   # e199695a562ab455 before call 477 point 3: the findings print after the questions, the same lines
+is "its verify-in-field list (sha256 begins)" "$("$P" vif "$T/house.json" | sha256sum | cut -c1-16)" "24a2db0e530cee92"   # f2f9e668a7bb0a34 before call 485: its nine doors are each asked their hand, and no other row moved; e199695a562ab455 before call 477 point 3: the findings print after the questions, the same lines
 echo
 echo "PASS: the chest is 57 items; the seven that were boxes are drawn as a range, a refrigerator, a dishwasher, a laundry machine (washer and dryer), an air handler and a panelboard at the sizes they had; the nine new items are Assumed; each of the 14 new shapes fills its item's box at its size and at half again as wide; a receptacle on a wall at 18 in is its plate's size and set against the wall; the two tables come back to the byte; the sample whole house is what it was."

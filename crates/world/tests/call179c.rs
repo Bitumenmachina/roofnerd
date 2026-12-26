@@ -237,7 +237,7 @@ fn a_job_that_already_holds_such_a_thing_still_opens_says_so_and_can_be_changed(
     let dt = ed::opening_type(&mut job, "door 3", Kind::Door, "3 ft", "6 ft 8 in", known()).unwrap();
     let door = job.add(&wall, Kind::Door, "door 1").unwrap();
     let val = |x: Len| Val { value: Some(x), unit: "ft".to_string(), status: Status::Known, source: "made-up plan".into() };
-    let opening = Opening { type_name: Val { value: Some(dt.clone()), unit: String::new(), status: Status::Known, source: "made-up plan".into() }, offset: val(Len::One(0.0)), sill: val(Len::One(0.0)) };
+    let opening = Opening { type_name: Val { value: Some(dt.clone()), unit: String::new(), status: Status::Known, source: "made-up plan".into() }, offset: val(Len::One(0.0)), sill: val(Len::One(0.0)), hinge: None, swing: None };
     job.put(&door, opening).unwrap();
     job.derive();
     let text = file::save(&mut job);

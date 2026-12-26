@@ -24,6 +24,7 @@ use buildos_world::solids::along;
 use std::collections::{BTreeMap, HashMap};
 
 use buildos_world::building::{self, ConnectorKind, Connectors, Domain, Flow, FittingKind, InSystem, Shape, SystemInfo};
+use buildos_world::building::{Hinge, Operation, Swing};
 use buildos_world::{roof, view, Cost, Discipline, Fitting, Footprint, Job, JobInfo, Kind, Level, Node, Placed, Rise};
 
 type P3 = [f64; 3];
@@ -478,6 +479,29 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
     // How much longer (or, below nought, shorter) each end of each is written.
     let carried = buildos_world::solids::corner_carry(&placed);
 
+    // Each door's hinge and swing, where both are said, and how many say one of the two (call 485).
+    let mut hung: HashMap<String, (Hinge, Swing)> = HashMap::new();
+    // How each door that does not swing opens, by its type (call 485 point 5).
+    let mut opens: HashMap<String, Operation> = HashMap::new();
+    let mut half_said = 0;
+    for (path, how) in building::hand::hands(job) {
+        if let building::hand::Opens::Otherwise(how, _) = how {
+            opens.insert(path, how);
+        }
+    }
+    {
+        let mut q = job.world.query::<(&buildos_world::Node, &buildos_world::Opening)>();
+        for (n, o) in q.iter(&job.world) {
+            match (o.hinge.as_ref().and_then(|v| v.value), o.swing.as_ref().and_then(|v| v.value)) {
+                (Some(h), Some(s)) => {
+                    hung.insert(n.path.clone(), (h, s));
+                }
+                (None, None) => {}
+                _ => half_said += 1,
+            }
+        }
+    }
+
     for p in &placed {
         // Where it is placed from: its level's floor, or the building's zero.
         let (level, within, floor) = match p.storey.as_ref().and_then(|s| level_of.get(s)) {
@@ -524,13 +548,32 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
                         written.push((path.clone(), hole));
                         continue;
                     }
-                    let in_at = o.placed(Some(at), [*from, 0.0, *sill], up, [1.0, 0.0, 0.0]);
+                    // A door opens along its own y, and its hinges are to the left or the right as that way is looked
+                    // (buildingSMART, IfcDoor and IfcDoorTypeOperationEnum; the sentences and the four cases are in
+                    // `demos/doorhand.md`). One that opens to the right of its wall is placed from its other corner, turned about.
+                    let hangs = hung.get(path);
+                    let about = hangs.is_some_and(|(_, swing)| *swing == Swing::Right);
+                    let in_at = o.placed(Some(at), [if about { *to } else { *from }, 0.0, *sill], up, [if about { -1.0 } else { 1.0 }, 0.0, 0.0]);
                     let in_body = o.pushed_rect([wide / 2.0, 0.0], wide, *thickness, high);
                     let called = name_or_none(names.get(path).map(String::as_str).unwrap_or(""));
                     let filling = match kind {
                         Kind::Door => {
                             count("doors");
-                            o.add(format!("IFCDOOR({},$,{called},$,$,#{in_at},#{in_body},$,{},{},.DOOR.,.NOTDEFINED.,$)", o.id(path), real(high), real(wide)))
+                            let operation = match hangs {
+                                Some((Hinge::First, Swing::Left) | (Hinge::Second, Swing::Right)) => "SINGLE_SWING_LEFT",
+                                Some(_) => "SINGLE_SWING_RIGHT",
+                                // buildingSMART's own word where it holds all of ours; a single sliding or folding door has a side
+                                // there and none here, so it goes by our word, and no side is made up (`demos/doorhand.md`).
+                                None => match opens.get(path) {
+                                    Some(Operation::Pair) => "DOUBLE_DOOR_SINGLE_SWING",
+                                    Some(Operation::Bypass) => "DOUBLE_DOOR_SLIDING",
+                                    Some(Operation::Overhead) => "ROLLINGUP",
+                                    Some(Operation::Sliding | Operation::Pocket | Operation::Bifold) => "USERDEFINED",
+                                    Some(Operation::Swing) | None => "NOTDEFINED",
+                                },
+                            };
+                            let own = if operation == "USERDEFINED" { opens.get(path).map_or("$".into(), |o| text(o.said())) } else { "$".to_string() };
+                            o.add(format!("IFCDOOR({},$,{called},$,$,#{in_at},#{in_body},$,{},{},.DOOR.,.{operation}.,{own})", o.id(path), real(high), real(wide)))
                         }
                         _ => {
                             count("windows");
@@ -1016,6 +1059,9 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         o.add(format!("IFCRELDEFINESBYPROPERTIES({},$,$,$,(#{id}),#{q})", o.id(&format!("{path} has quantities"))));
     }
     // ---- What a model has no place for, counted.
+    if half_said > 0 {
+        not_written.push(("door's hinge or swing".into(), half_said, "one of the two is said and not the other, so which way the door opens is not written; what is said stays among its values".into()));
+    }
     for (path, why) in &not_drawn {
         if written_without_size.contains(path.as_str()) {
             continue;

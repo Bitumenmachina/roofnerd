@@ -127,6 +127,7 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
         q.iter(&job.world).filter(|(_, k, _)| **k == Kind::Material).map(|(n, _, s)| (n.name.clone(), n.path.clone(), s.clone())).collect()
     };
     let crews = job.crew_rates();
+    let hands = crate::building::hand::hands(job);
     let w = &job.world;
     // How deep each element sits. The tree was checked on load; the step limit is only
     // so that a world built wrongly in code cannot hang a view.
@@ -280,7 +281,7 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
             rows.push(entered(p, "overhead", &m.overhead, |x| num(*x)));
             rows.push(entered(p, "profit", &m.profit, |x| num(*x)));
         }
-        rows.extend(crate::building::rows(w, e, p, &names));
+        rows.extend(crate::building::rows(w, e, p, &names, &hands));
         rows.extend(crate::plans::rows(w, e, p));
         rows.extend(crate::tables::rows(w, e, p));
         if let Some(c) = w.get::<WorkCode>(e) {

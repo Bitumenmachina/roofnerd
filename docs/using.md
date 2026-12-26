@@ -120,6 +120,18 @@ At the command line: `buildos drawing job.json <level> "A-1" --file plans/a-1.pd
 `buildos drawings job.json`, and `--on <drawing>` on `wall`, `door`, `window`, `room`,
 `run` and `place` to give points as places on the page.
 
+A door has a hand. `buildos door job.json <wall> <type> --offset "4 ft" --sill "0 ft" --hinge first --swing left` says it as
+the door is drawn, and `buildos set job.json <door> hinge second --status Known --source "door schedule"` (or `swing`)
+afterwards. The hinge is `first` or `second`: the end of the wall, as it was drawn, that the hinges are nearer. The swing is
+`left` or `right` of the wall, looking from its first end to its second. `buildos show job.json <door>` then gives the hand
+both ways, hardware's and the yard's, with where the hinges are and which way it opens, so nobody orders from a bare word.
+A door with either one not said reads "hand not said" and is on the list to verify; `none` takes one off.
+
+A pair, a slider, a pocket, a bypass, a bifold or an overhead door has no hand. Say so once, on its type:
+`buildos type job.json door "Closet, 5-0" --width "5 ft" --height "7 ft" --operation bypass`, or
+`buildos set job.json <type> operation bypass --status Known --source "door schedule"`. Its doors then read "a bypass door" and
+are not asked their hand.
+
 `buildos wall` takes its points on the walls' center line unless it is told otherwise. For
 dimensions to the outside of the walls add `--face outside`, for a room measured between its
 walls `--face inside`; a run that does not close also says which side of the points its walls

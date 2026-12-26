@@ -285,6 +285,7 @@ impl Job {
         let field = if field == "assembly" { "condition" } else { field };
         // What is said of a wall is named by its words, in any capitals ("In The Wall").
         let lower = field.to_ascii_lowercase();
+        let field = if matches!(lower.as_str(), "hinge" | "swing" | "operation") { lower.as_str() } else { field };
         let field = if matches!(lower.as_str(), "bearing" | "in_the_wall" | "inthewall") { if lower == "bearing" { "bearing" } else { "in_the_wall" } } else { field };
         // A material's "ordered at" is set by its name as its price is (call 387, N1), or by its path.
         let by_name;
@@ -300,7 +301,7 @@ impl Job {
         };
         let e = self.find(path).ok_or_else(|| format!("no element {path}"))?;
         let kind = *self.world.get::<Kind>(e).ok_or_else(|| format!("{path} has no kind"))?;
-        let on_element = matches!(field, "pitch" | "height" | "eave_height" | "condition" | "wbs" | "allowance" | "carry" | "material" | "overhead" | "profit" | "price" | "bearing" | "in_the_wall") || (field == "order" && kind == Kind::Material) || (field == "type" && kind.is_framing()) || (matches!(field, "joists_span" | "joists_bear_on") && kind == Kind::Floor);
+        let on_element = matches!(field, "pitch" | "height" | "eave_height" | "condition" | "wbs" | "allowance" | "carry" | "material" | "overhead" | "profit" | "price" | "bearing" | "in_the_wall" | "hinge" | "swing" | "operation") || (field == "order" && kind == Kind::Material) || (field == "type" && kind.is_framing()) || (matches!(field, "joists_span" | "joists_bear_on") && kind == Kind::Floor);
         if line.is_some() && on_element {
             return Err(format!("{field} belongs to the element, not to one of its cost lines; leave --line off"));
         }
@@ -484,6 +485,52 @@ impl Job {
                     new.in_the_wall = Some(Val { value: value.map(|t| t.split_whitespace().collect::<Vec<_>>().join(" ")), unit: String::new(), status, source: source.into() });
                 }
                 check::hidden(path, kind, &new)?;
+                self.world.entity_mut(e).insert(new);
+            }
+            "hinge" | "swing" => {
+                // Which jamb a door's hinges are on, and which side it opens to (call 485): a door's alone.
+                if kind != Kind::Door {
+                    return Err(crate::building::no_hand(path, kind));
+                }
+                let mut new = self.world.get::<crate::Opening>(e).cloned().ok_or_else(|| missing("place in a wall"))?;
+                // "none" takes the fact off, as if nobody had said it.
+                let off = value.is_some_and(|v| v.trim().eq_ignore_ascii_case("none"));
+                let of = new.type_name.value.as_deref().and_then(|t| self.find(t)).and_then(|t| self.world.get::<crate::OpeningType>(t)?.opens());
+                if let Some((opens, _)) = of.filter(|_| !off) {
+                    return Err(crate::building::no_hand_as(path, opens));
+                }
+                if off {
+                    if field == "hinge" { new.hinge = None } else { new.swing = None }
+                } else if field == "hinge" {
+                    new.hinge = Some(Val { value: value.map(crate::building::Hinge::read).transpose()?, unit: String::new(), status, source: source.into() });
+                } else {
+                    new.swing = Some(Val { value: value.map(crate::building::Swing::read).transpose()?, unit: String::new(), status, source: source.into() });
+                }
+                crate::building::check_opening(path, kind, &new)?;
+                self.world.entity_mut(e).insert(new);
+            }
+            "operation" => {
+                // How a door opens is its type's (call 485 point 5).
+                let Some(mut new) = self.world.get::<crate::OpeningType>(e).cloned() else {
+                    let of = self.world.get::<crate::Opening>(e).filter(|_| kind == Kind::Door).and_then(|o| o.type_name.value.clone());
+                    return Err(match of {
+                        Some(t) => format!("how a door opens is its type's: set it on {t}"),
+                        None => format!("{path} is {kind:#}: how it opens is said on a door's type"),
+                    });
+                };
+                let opens = value.map(crate::building::Operation::read).transpose()?.ok_or_else(|| format!("how a door of {path} opens is one of: {}", crate::building::Operation::ALL.map(crate::building::Operation::said).join(", ")))?;
+                let swings = opens == crate::building::Operation::Swing;
+                new.operation = (!swings || new.category != Kind::Door).then(|| Val { value: Some(opens), unit: String::new(), status, source: source.into() });
+                crate::building::check_opening_type(path, kind, &new)?;
+                if !swings {
+                    let mut q = self.world.query::<(&Node, &crate::Opening)>();
+                    let mut handed: Vec<(String, String)> = q.iter(&self.world).filter(|(_, o)| o.type_name.value.as_deref() == Some(path) && (o.hinge.is_some() || o.swing.is_some())).map(|(n, _)| (n.path.clone(), n.name.clone())).collect();
+                    handed.sort();
+                    if !handed.is_empty() {
+                        let named = handed.iter().map(|(p, n)| format!("{n} ({p})")).collect::<Vec<_>>().join(", ");
+                        return Err(format!("{} has no hand, and a hand is said of {named}: set {} hinge and swing to none first, or make a type of its own for {}", opens.door(), if handed.len() == 1 { "its" } else { "their" }, opens.door()));
+                    }
+                }
                 self.world.entity_mut(e).insert(new);
             }
             "overhead" | "profit" => {
@@ -830,7 +877,7 @@ impl Job {
             return Err(if matches!(field, "stretch_out" | "quantity" | "waste" | "order" | "unit_cost") {
                 format!("{path} has no cost line to set a {field} on")
             } else {
-                format!("{field:?} is not a field that can be set on {path}; an element takes pitch, height, eave_height, assembly, wbs, allowance or carry (allowance or lines), a wall also takes bearing (bearing or not bearing) and in the wall (what runs in it), a roof drawn from its footprint takes edge:<n> (a pitch, or gable) and move:<n>, and a cost line takes stretch_out, quantity, waste, order, unit_cost, made_of or a value its formula names")
+                format!("{field:?} is not a field that can be set on {path}; an element takes pitch, height, eave_height, assembly, wbs, allowance or carry (allowance or lines), a wall also takes bearing (bearing or not bearing) and in the wall (what runs in it), a door hinge (first, second or none) and swing (left, right or none), a door's type operation (how it opens), a roof drawn from its footprint takes edge:<n> (a pitch, or gable) and move:<n>, and a cost line takes stretch_out, quantity, waste, order, unit_cost, made_of or a value its formula names")
             });
         };
         let mut new = cost.clone();
@@ -1384,6 +1431,9 @@ impl Job {
             "wbs" => self.world.get::<WorkCode>(e).map(|c| c.wbs.value.clone().unwrap_or_else(|| "unknown".into())),
             "bearing" => self.world.get::<Hidden>(e).and_then(|h| h.bearing.as_ref()).map(|b| b.value.map(|v| v.said().to_string()).unwrap_or_else(|| "unknown".into())),
             "in_the_wall" => self.world.get::<Hidden>(e).and_then(|h| h.in_the_wall.as_ref()).map(|b| b.value.clone().unwrap_or_else(|| "unknown".into())),
+            "operation" => self.world.get::<crate::OpeningType>(e).filter(|t| t.category == Kind::Door).map(|t| t.opens().map_or("swing", |o| o.0.said()).into()),
+            "hinge" => self.world.get::<crate::Opening>(e).and_then(|o| o.hinge.as_ref()).map(|v| v.value.map_or("unknown", |h| h.said()).into()),
+            "swing" => self.world.get::<crate::Opening>(e).and_then(|o| o.swing.as_ref()).map(|v| v.value.map_or("unknown", |s| s.said()).into()),
             // Held by path, however it was named (call 431).
             "joists_bear_on" => self.world.get::<crate::JoistsBear>(e).map(|b| b.0.value.clone().unwrap_or_else(|| "unknown".into())),
             _ => {

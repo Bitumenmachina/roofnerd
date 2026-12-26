@@ -251,6 +251,8 @@ fn copy_in(job: &mut Job, path: &str, east: f64, north: f64, how: Entered) -> Re
                 lowered(&mut o.type_name, &kname, who);
                 lowered(&mut o.offset, &kname, who);
                 lowered(&mut o.sill, &kname, who);
+                lowered_opt(&mut o.hinge, &kname, who);
+                lowered_opt(&mut o.swing, &kname, who);
                 let kc = add_numbered(job, &copy, kkind)?;
                 building::check_opening(&kc, kkind, &o)?;
                 job.put(&kc, o)?;

@@ -265,7 +265,7 @@ pub fn house() -> Job {
         }
         let name = format!("{} {} ft × {} ft", if kind == Kind::Door { "Door" } else { "Window" }, crate::view::num(width), crate::view::num(height));
         let t = job.add(&root, Kind::Type, &name).expect(OK);
-        job.put(&t, OpeningType { category: kind, width: ft(width, A), height: ft(height, A), priced_as: None }).expect(OK);
+        job.put(&t, OpeningType { category: kind, width: ft(width, A), height: ft(height, A), priced_as: None, operation: None }).expect(OK);
         opening_types.push((kind, width, height, t.clone()));
         t
     };
@@ -299,7 +299,7 @@ pub fn house() -> Job {
         let mut open = |job: &mut Job, wall: &str, kind: Kind, name: &str, starts: f64, width: f64, height: f64, sill: f64| {
             let t = opening_type(job, kind, width, height);
             let o = job.add(wall, kind, name).expect(OK);
-            job.put(&o, Opening { type_name: named(&t, A), offset: ft(starts + width / 2.0, A), sill: ft(sill, A) }).expect(OK);
+            job.put(&o, Opening { type_name: named(&t, A), offset: ft(starts + width / 2.0, A), sill: ft(sill, A), hinge: None, swing: None }).expect(OK);
         };
         let south = outside_wall(&mut job, "south wall", [0.0, 0.0], [40.0, 0.0]);
         let east = outside_wall(&mut job, "east wall", [40.0, 0.0], [40.0, 28.0]);

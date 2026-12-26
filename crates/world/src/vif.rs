@@ -18,6 +18,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::building::clash::{self, ClashKind};
+use crate::building::hand::{HAND, OPENS};
 use crate::riding::{self, Figure, Priced, Try};
 use crate::value::Status;
 use crate::{formula, view, Cost, Job, Kind, Measure, P3};
@@ -190,7 +191,7 @@ fn how_it_moves(job: &mut Job, path: &str, label: &str, length: bool) -> Moves {
     match label {
         "work" => Moves::AllAndOpenings,
         l if l == crate::hidden::BEARING || l == crate::hidden::IN_THE_WALL => Moves::AllAndOpenings,
-        "type" | "what it is" | "size" => Moves::All,
+        "type" | "what it is" | "size" | HAND | OPENS | "hinge" | "swing" => Moves::All,
         "system" | "number" => Moves::Nothing,
         l if !length && l.starts_with("connection ") => Moves::Nothing,
         l if (length || l == "position" || l == "turned") && riding::can_try(job, path, l) => Moves::Try,
@@ -467,6 +468,10 @@ pub fn vif(job: &mut Job) -> Vif {
         let taken = crate::editing::takes_among(job, &el.path, &labels);
         let sure = |label: &str| el.rows.iter().find(|r| r.label == label).map(|r| r.status).unwrap_or(Status::Unknown);
         let mut values: Vec<(String, Status, bool)> = taken.into_iter().map(|(label, length)| (label.clone(), sure(&label), length)).collect();
+        // A door whose hand nobody has said: it is ordered by its hand, so what is priced on it rides on that (call 485).
+        if labels.iter().any(|l| l == HAND) {
+            values.push((HAND.to_string(), Status::Unknown, false));
+        }
         // Which line of its walls a floor is measured to, where that is a guess: asked whether or not anything on it is
         // priced (call 466 point 4). `set <floor> edge` answers it.
         if el.kind == Kind::Floor && labels.iter().any(|l| l == "edge") && !values.iter().any(|v| v.0 == "edge") {

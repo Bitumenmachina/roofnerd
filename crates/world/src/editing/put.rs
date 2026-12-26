@@ -88,7 +88,7 @@ pub fn floor_type(job: &mut Job, name: &str, thickness: &str, how: Entered) -> R
 pub fn opening_type(job: &mut Job, name: &str, kind: Kind, width: &str, height: &str, how: Entered) -> Result<String, String> {
     all_or_nothing(job, |job| {
         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
-        let t = OpeningType { category: kind, width: how.length(width)?, height: how.length(height)?, priced_as: None };
+        let t = OpeningType { category: kind, width: how.length(width)?, height: how.length(height)?, priced_as: None, operation: None };
         let path = add_named(job, &root, Kind::Type, name)?;
         building::check_opening_type(&path, Kind::Type, &t)?;
         job.put(&path, t)?;
@@ -464,7 +464,7 @@ pub fn opening(job: &mut Job, wall: &str, kind: Kind, type_path: &str, at: OnWal
                 how.val(Len::One((along * 10_000.0).round() / 10_000.0), "ft")
             }
         };
-        let opening = Opening { type_name: how.path(type_path), offset, sill: how.length(sill)? };
+        let opening = Opening { type_name: how.path(type_path), offset, sill: how.length(sill)?, hinge: None, swing: None };
         let path = add_numbered(job, wall, kind)?;
         building::check_opening(&path, kind, &opening)?;
         job.put(&path, opening)?;
@@ -632,11 +632,43 @@ pub fn floor_type_for(job: &mut Job, thickness: &str, how: Entered) -> Result<St
     }
 }
 
-/// The door or window type of this width and height, or a new one named for them.
+/// A door's type as `type_path` is, its doors opening as `opens` says (None: it swings): that type where it opens so already or
+/// nothing is drawn of it, else the job's other type of its size that does, else a new one named for both.
+pub fn door_type_opening(job: &mut Job, type_path: &str, opens: Option<building::Operation>, how: Entered) -> Result<String, String> {
+    let e = job.find(type_path).ok_or_else(|| format!("no element {type_path}"))?;
+    let (Some(t), Some(name)) = (job.world.get::<OpeningType>(e).cloned(), job.world.get::<Node>(e).map(|n| n.name.clone())) else { return Err(format!("{type_path} is not a door type")) };
+    let opens = opens.filter(|o| *o != building::Operation::Swing);
+    let is = |t: &OpeningType| t.opens().map(|o| o.0) == opens;
+    if is(&t) {
+        return Ok(type_path.to_string());
+    }
+    let new = OpeningType { operation: opens.map(|o| how.val(o, "")), ..t.clone() };
+    let mut q = job.world.query::<&Opening>();
+    if !q.iter(&job.world).any(|o| o.type_name.value.as_deref() == Some(type_path)) {
+        job.put(type_path, new)?;
+        return Ok(type_path.to_string());
+    }
+    let mut q = job.world.query::<(&Node, &OpeningType)>();
+    let mut found: Vec<String> = q.iter(&job.world).filter(|(_, o)| o.category == t.category && is(o) && o.width.feet() == t.width.feet() && o.height.feet() == t.height.feet() && o.priced_as == t.priced_as).map(|(n, _)| n.path.clone()).collect();
+    found.sort();
+    if let Some(path) = found.into_iter().next() {
+        return Ok(path);
+    }
+    all_or_nothing(job, |job| {
+        let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
+        let name = free_type_name(job, &format!("{name}, {}", opens.unwrap_or(building::Operation::Swing).said()));
+        let path = add_named(job, &root, Kind::Type, &name)?;
+        building::check_opening_type(&path, Kind::Type, &new)?;
+        job.put(&path, new)?;
+        Ok(path)
+    })
+}
+
+/// The door or window type of this width and height, or a new one named for them. A door's is one that swings.
 pub fn opening_type_for(job: &mut Job, kind: Kind, width: &str, height: &str, how: Entered) -> Result<String, String> {
     let (w, h) = (how.length(width)?.feet().ok_or("the width is not a length this program converts")?, how.length(height)?.feet().ok_or("the height is not a length this program converts")?);
     let mut q = job.world.query::<(&Node, &OpeningType)>();
-    let mut found: Vec<String> = q.iter(&job.world).filter(|(_, t)| t.category == kind && t.width.feet().is_some_and(|x| (x - w).abs() < 1e-9) && t.height.feet().is_some_and(|x| (x - h).abs() < 1e-9)).map(|(n, _)| n.path.clone()).collect();
+    let mut found: Vec<String> = q.iter(&job.world).filter(|(_, t)| t.category == kind && t.opens().is_none() && t.width.feet().is_some_and(|x| (x - w).abs() < 1e-9) && t.height.feet().is_some_and(|x| (x - h).abs() < 1e-9)).map(|(n, _)| n.path.clone()).collect();
     found.sort();
     match found.into_iter().next() {
         Some(path) => Ok(path),
@@ -722,7 +754,7 @@ pub fn opening_type_priced(job: &mut Job, kind: Kind, width: &str, height: &str,
     let named = priced_as.and_then(|a| rule_name_asked(job, a));
     let found: Vec<String> = {
         let mut q = job.world.query::<(&Node, &OpeningType)>();
-        q.iter(&job.world).filter(|(_, t)| t.category == kind && t.width.feet().is_some_and(|x| (x - w).abs() < 1e-9) && t.height.feet().is_some_and(|x| (x - h).abs() < 1e-9) && rule_is(t.priced_as.as_deref(), priced_as, named.as_deref())).map(|(n, _)| n.path.clone()).collect()
+        q.iter(&job.world).filter(|(_, t)| t.category == kind && t.opens().is_none() && t.width.feet().is_some_and(|x| (x - w).abs() < 1e-9) && t.height.feet().is_some_and(|x| (x - h).abs() < 1e-9) && rule_is(t.priced_as.as_deref(), priced_as, named.as_deref())).map(|(n, _)| n.path.clone()).collect()
     };
     type_for_card(job, found, &format!("{} {} by {}", kind.stem(), width.trim(), height.trim()), &format!("{} by {}", width.trim(), height.trim()), priced_as, |job, name| opening_type(job, name, kind, width, height, how))
 }
@@ -756,7 +788,7 @@ pub fn wall_type_priced_now(job: &mut Job, thickness: &str, how: Entered) -> Res
 pub fn opening_type_priced_now(job: &mut Job, kind: Kind, width: &str, height: &str, how: Entered) -> Result<Option<String>, String> {
     let (w, h) = (how.length(width)?.feet().ok_or("the width is not a length this program converts")?, how.length(height)?.feet().ok_or("the height is not a length this program converts")?);
     let mut q = job.world.query::<(&Node, &OpeningType)>();
-    let mut found: Vec<(String, Option<String>)> = q.iter(&job.world).filter(|(_, t)| t.category == kind && t.width.feet().is_some_and(|x| (x - w).abs() < 1e-9) && t.height.feet().is_some_and(|x| (x - h).abs() < 1e-9)).map(|(n, t)| (n.path.clone(), t.priced_as.clone())).collect();
+    let mut found: Vec<(String, Option<String>)> = q.iter(&job.world).filter(|(_, t)| t.category == kind && t.opens().is_none() && t.width.feet().is_some_and(|x| (x - w).abs() < 1e-9) && t.height.feet().is_some_and(|x| (x - h).abs() < 1e-9)).map(|(n, t)| (n.path.clone(), t.priced_as.clone())).collect();
     found.sort();
     Ok(found.into_iter().next().and_then(|f| f.1))
 }
