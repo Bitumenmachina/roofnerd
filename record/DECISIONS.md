@@ -23563,3 +23563,95 @@ point 1 in (the list was measured before it was redrawn); a second
 mend is written and not built. `gableendw` is red on 23b66e66: 464F
 moved its siding figure and did not move the script; the figures are
 moved with 452B2.
+
+
+## Call 493: thirteen pieces as built on one tip; what the lead joined and ruled (2026-12-26)
+
+**In, each a checkpoint, not accepted, in this order.** 452B2 (the
+starter's waste; whole bundles once a roof, call 491); the second mend
+of the opened list (call 490, point 1); 473L2 (five tabs and More);
+485D and 485D2 (a door's hand; a door nobody buys is not asked it);
+440S1f and 440S1g (the bid); 472K2 (a cut run comes back whole); 482E
+(how sure a row is, on every sheet); 464M (allowances in the window);
+490D1 and 490D1b (things read as what they are; a panelboard hangs;
+housed in); 490T2 (six blind checks made to see); 452C5 (a wall is
+drawn by its face); 482P (the pages sent out say sizes). The six from
+485D to 440S1g were joined over 464F by a runner, which ran the whole
+check on that tree. Each commit names what its builder ran.
+
+**Read before each went in:** no test is removed or renamed in any of
+them. Asserts that moved, each by a call written first: the field
+sheet's 84 questions are 93 (call 485: nine doors whose hand nobody has
+said); the sample's job cost and amounts carry the mark of what they
+rest on (call 482); one older test of the Wall tool, four asserts (call
+487: Face stays on off the sheet and on a level with no sheet; with no
+choice pressed over a plan a wall is laid by its face). 482E's "N rows
+of 0 left off" is not here (call 491).
+
+**Joined by the lead.**
+- `main.rs` and `tables.rs`: two pairs of lines that both stay.
+- `docs/SPEC.md`: a placed thing's row takes 490D1b's sentence on its
+  height; a fitting's row keeps 472K2's on what it cut.
+- `page.rs` (482P over 485D): a door says its width and height by
+  word, then its hand and how it opens, bare, as before.
+- `demos/startw.sh` and `.md`, by hand: 452B2 put waste on what is
+  bought and 452C5 drew the walls by their face, and each had moved
+  s3b, s4 and s10b. Together: wall 1 on 216 SF, sheathing 6.75 x 1.05
+  = 7.09 sheets, siding 216 x 1.10 = 237.60 SF, barrier 0.26 roll;
+  wall 2 on 270 SF, 8.86 sheets, 297.00 SF, 0.33 roll, 26 studs; wall
+  1's siding with its door and window 184.00 x 1.10 = 202.40 SF; wall
+  2's siding 297 x $4.35 = $1,291.95; the slab $1,539.99.
+
+**Expectations the lead moved, left behind by 464F** (a finish is
+measured on the outside face, call 464): `gableendw` (gable 40.22 SF,
+208.25 and 188.72 SF), `pricew` (brick 24.5 x 9 - 36 = 184.50 SF,
+$4,428.00; was 180.00 and $4,320.00). 452B2's diff moved `fixes197w`,
+`roofw`, `gablew`, `roadw` and `pricedw` the same way.
+
+**Ruled.**
+1. 490T2 changed two lines of `map.rs`, outside its contract, so that
+   a script can read the Trim switch's figure: kept. Its `benchw`
+   limit is 9 of 255 and not 3, because that house moves up to 4.43
+   between two pictures of the same thing: stands, with that reason.
+2. The table of mounting heights (490D1b) ships with the program and
+   is not in the job's database. Every table is the builder's (call
+   220): it goes into the workbook of tables, out and back. Owed.
+3. Housed in (490D1b): a wall oven in a tall cabinet, a sink or a
+   cooktop in a base cabinet, is not a clash. Stands. A side effect is
+   right: a sink base run in where its sink stands is not refused.
+4. **A wall's panel leads with what is priced.** It leads with "Net
+   face", the figure on the wall's line, while a finish on that wall is
+   priced on its outside face: 180.00 SF beside brick at 184.50 SF on
+   one screen. An outside wall's panel leads with "Outside face"; a
+   partition's with "Face". The lead's to mend, in `panels.rs`.
+5. The port map has 65 faults that came in with pieces built where
+   BIMCraft's source was not: 37 rows "not searched", 25 public items
+   with no row, 3 names twice. Contract 493P, a worker's.
+
+**Not right.** A drawn wall's tag gives its center line's length where
+the face's was typed (452C5). Centerline over a scan that shows one
+face lays the wall half its thickness out, and says so (452C5). 464M
+sets one thing at a time; the job cost before and after a wall is
+marked to demolish is not said; the Recap does not list allowances
+carried by lines. 110 material rows of the starter carry no waste
+(452B2). A housed pair is listed nowhere.
+
+**What was run, by the lead, on a93cd833 (the thirteen together).**
+`JOBS=4 tools/check.sh`: every crate's tests pass (the model 1,205,
+the command line 190, sheets 12, the BIM file 150, roofing 122, plans
+241, files 11, bodies 84); 114 command-line demonstrations pass and
+two failed, `linesure` and `page`; the gates and licences pass; the
+plain sample is 4ef18e97639121c1, as it was; the port map fails (point
+5). The window crate's tests: 231 pass. The two that failed were each
+a reader inside the check, where two pieces met: `page` read a thing's
+facts with a gap that ran over a line's end, and lost a wall's plan
+length once "outside net length" (call 464) stood before it; `linesure`
+found a thing on the architect's page by the program's tag, which 482P
+took off that page. Both read a row and a key as they now are
+(d685e17e); both pass, 189 and 55 points, and no expectation moved.
+The stack is on the branch as the merge 8b52c87c.
+
+**Not run by the lead on this tip:** any window demonstration. Eight
+runners have the sixty-six between them
+(`record/handoff/cloud-runner-window.md`); what they find is a call.
+`tools/committed.sh` has not been run on it.

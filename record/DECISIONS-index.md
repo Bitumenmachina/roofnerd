@@ -524,3 +524,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 23362 | Call 490: the three runners' reading of the window, ruled (2026-12-25) |
 | 23461 | Call 491: eleven checkpoints as built, and four rulings on work in hand (2026-12-26) |
 | 23522 | Call 492: 490T as built; the clash piece and the five tabs read (2026-12-26) |
+| 23568 | Call 493: thirteen pieces as built on one tip; what the lead joined and ruled (2026-12-26) |
