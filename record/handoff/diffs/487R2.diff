@@ -1,0 +1,1173 @@
+diff --git a/crates/app/src/panels.rs b/crates/app/src/panels.rs
+index cb93003..b245f6c 100644
+--- a/crates/app/src/panels.rs
++++ b/crates/app/src/panels.rs
+@@ -4375,6 +4375,13 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+             }
+         });
+     }
++    // A roof whose eave is not at its walls' tops says so (contract 487R2): the model's one sentence, as the list to verify has it.
++    if let Some(off) = snap.verify.eave_off_on(&el.path) {
++        p.spawn(Node { margin: UiRect::top(px(8.0)), column_gap: px(6.0), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() }).with_children(|r| {
++            theme::sure_mark(r, off.status);
++            r.spawn(text(fonts, theme::capital(&off.said()), 12.0, Weight::Regular, theme::ink()));
++        });
++    }
+     // What it costs, where the eye already is (call 117: a wall's panel led with its
+     // area and length, and its cost was under "more below"). Its cost lines added up,
+     // with what that is for each SF or LF of it; or its allowance, named as one,
+@@ -5437,3 +5444,101 @@ mod trim_switch_tests {
+         assert_eq!(trim_shown(&snap), 1, "the model's one piece, as before");
+     }
+ }
++
++/// Contract 487R2: the window's Roof tool and the command line's `roof` are one roof on the same walls, and a roof whose eave is not
++/// at its walls' tops has the model's sentence for its panel.
++#[cfg(test)]
++mod roof_meets_tests {
++    use super::*;
++    use crate::tools::{pick, settings_entered, Tool};
++    use buildos_world::{building, editing as ed, solve, Footprint, Measure, Rise, Val};
++
++    const HOW: ed::Entered = ed::Entered { status: Status::Known, source: "made-up plan" };
++
++    /// 6 in walls 9 ft high along this ring, drawn on it.
++    fn walled(ring: &[[f64; 2]], location: buildos_world::Location) -> Doc {
++        let mut doc = crate::build_doc("/nonexistent/roof-meets-test.json".to_string(), None).expect("a new job");
++        doc.draw.priced.clear();
++        let level = ed::storey(&mut doc.job, "Ground", "0 ft", "9 ft", HOW).expect("a level");
++        let of = ed::wall_type_for(&mut doc.job, "6 in", HOW).expect("a wall type");
++        ed::walls(&mut doc.job, &level, &of, ring, true, ed::Top::Height("9 ft"), HOW).expect("the walls");
++        for e in doc.job.order.clone() {
++            if let Some(mut w) = doc.job.world.get_mut::<buildos_world::Wall>(e) {
++                w.location = location;
++            }
++        }
++        doc.job.derive();
++        doc.show.storey = Some(level);
++        doc
++    }
++
++    /// The eave line, and each figure of the roof, by the name of the thing it is of.
++    fn roof_of(job: &mut buildos_world::Job) -> (Vec<[f64; 2]>, std::collections::BTreeMap<String, f64>) {
++        job.derive();
++        let points = job.world.query::<&Footprint>().iter(&job.world).next().and_then(|f| f.points.value.clone()).expect("an outline");
++        let mut figures = std::collections::BTreeMap::new();
++        let mut q = job.world.query::<(&buildos_world::Node, &Kind, &Measure, &buildos_world::Solved)>();
++        for (node, kind, m, _) in q.iter(&job.world) {
++            for name in ["plan_area", "surface_area", "true_length"] {
++                if let Some(x) = m.0.get(name).and_then(|d| d.value) {
++                    figures.insert(format!("{kind:?} {} {name}", node.name), x);
++                }
++            }
++        }
++        (points, figures)
++    }
++
++    #[test]
++    fn the_window_and_the_command_line_draw_one_roof_on_the_same_walls() {
++        use buildos_world::Location;
++        let ell = vec![[0.0, 0.0], [40.0, 0.0], [40.0, 14.0], [24.0, 14.0], [24.0, 26.0], [0.0, 26.0]];
++        let rect = vec![[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]];
++        let partway = vec![[0.0, 0.0], [10.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]];
++        let porch = vec![[0.0, 0.0], [32.0, 0.0], [32.0, 16.0], [0.0, 16.0]];
++        for (ring, clicked, location, over) in [
++            (&rect, &rect, Location::Centre, "1 ft"),
++            (&rect, &rect, Location::ExteriorFinish, "1 ft"),
++            (&rect, &partway, Location::Centre, "16 in"),
++            (&rect, &porch, Location::Centre, "1 ft"),
++            (&ell, &ell, Location::Centre, "0"),
++            (&ell, &ell, Location::ExteriorCore, "2 ft"),
++        ] {
++            let mut window = walled(ring, location);
++            settings_entered(&mut window, Tool::Roof, &["6:12", "9 ft", over].map(str::to_string));
++            for at in clicked.iter().chain(clicked.first()) {
++                pick(&mut window, *at, None);
++                assert!(!window.message.starts_with("Can't"), "{}", window.message);
++            }
++            // As the verb does it (`crates/cli/src/drawing.rs`): the model's eave line, and the model's roof on it.
++            let mut verb = walled(ring, location);
++            let out = units::parse_length(over).and_then(|(len, unit)| len.feet(unit)).expect("a length");
++            let line = building::eave_line(&mut verb.job, clicked, out).expect("an eave line");
++            let known = |x| Val { value: Some(x), unit: units::PITCH.into(), status: Status::Assumed, source: "made-up plan".to_string() };
++            let footprint = Footprint {
++                edges: line.points.iter().map(|_| known(Rise::Pitch(6.0))).collect(),
++                points: Val { value: Some(line.points), unit: units::FT.into(), status: Status::Assumed, source: "made-up plan".to_string() },
++                eave_height: Val { value: Some(units::Len::One(9.0)), unit: units::FT.into(), status: Status::Assumed, source: "made-up plan".to_string() },
++            };
++            solve::new_roof(&mut verb.job, "roof", footprint).expect("a roof");
++            let (drawn, typed) = (roof_of(&mut window.job), roof_of(&mut verb.job));
++            assert!(!drawn.1.is_empty());
++            assert_eq!(drawn, typed, "{clicked:?} {location:?} {over}");
++        }
++    }
++
++    #[test]
++    fn a_roof_off_its_walls_tops_has_a_line_for_its_panel_and_one_on_them_has_none() {
++        let rect = [[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]];
++        for (eave, said) in [("9 ft", None), ("10 ft 2 in", Some("eave 1 ft 2 in above the walls' top")), ("8 ft", Some("eave 1 ft below the walls' top"))] {
++            let mut doc = walled(&rect, buildos_world::Location::Centre);
++            settings_entered(&mut doc, Tool::Roof, &["6:12", eave, "1 ft"].map(str::to_string));
++            for at in rect.iter().chain(rect.first()) {
++                pick(&mut doc, *at, None);
++            }
++            let roof = doc.roof.clone().expect("a roof");
++            let list = buildos_world::vif::vif(&mut doc.job);
++            assert_eq!(list.eave_off_on(&roof).map(|off| off.said()).as_deref(), said);
++            assert!(list.eave_off_on(&roof).is_none_or(|off| off.status == Status::Assumed));
++        }
++    }
++}
+diff --git a/crates/cli/src/drawing.rs b/crates/cli/src/drawing.rs
+index e0062b2..d5de98d 100644
+--- a/crates/cli/src/drawing.rs
++++ b/crates/cli/src/drawing.rs
+@@ -82,7 +82,7 @@ pub(super) fn drawings(job: &mut buildos_world::Job, path: &str) -> String {
+     out
+ }
+ 
+-/// `buildos roof <file> <name> --points "x,y x,y ..." --pitch <p> --eave-height <len> --status <S> --source <where>`
++/// `buildos roof <file> <name> --points "x,y x,y ..." --pitch <p> --eave-height <len> [--overhang <len>] --status <S> --source <where>`
+ /// The drawing verbs: a job started from nothing, and a building put into it a storey, a
+ /// type, a wall, an opening, a run and a fixture at a time. Each is one call into
+ /// `buildos_world::editing`, which the window calls too.
+@@ -726,13 +726,14 @@ fn priced_said(job: &mut buildos_world::Job, made: &[String]) -> String {
+ 
+ pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
+     let [_, path, name, rest @ ..] = args else { return Err(usage()) };
+-    let (mut points, mut pitch, mut eave, mut status, mut source) = (None, None, None, None, None);
++    let (mut points, mut pitch, mut eave, mut overhang, mut status, mut source) = (None, None, None, None, None, None);
+     let mut it = rest.iter();
+     while let Some(flag) = it.next() {
+         let slot = match flag.as_str() {
+             "--points" => &mut points,
+             "--pitch" => &mut pitch,
+             "--eave-height" => &mut eave,
++            "--overhang" => &mut overhang,
+             "--status" => &mut status,
+             "--source" => &mut source,
+             other => return Err(format!("unexpected {other:?}\n{}", usage())),
+@@ -756,15 +757,30 @@ pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
+     }
+     let rise = units::parse_pitch(&pitch.ok_or("--pitch is required: the pitch every edge starts at, like 6:12")?)?;
+     let (len, unit) = units::parse_length(&eave.ok_or("--eave-height is required, like \"10 ft\"")?)?;
++    let (mut job, _) = read(path)?;
++    // With an overhang the points are the walls' corners, as the window's Roof tool takes them, and the eave line goes out from
++    // the walls; with none they are the eave line. The outline is no surer than the walls it is worked from.
++    let (mut outline_status, mut outline_source, mut went_out) = (status, source.clone(), None);
++    if let Some(typed) = &overhang {
++        let out = units::parse_length(typed).and_then(|(len, unit)| len.feet(unit))?;
++        let line = buildos_world::building::eave_line(&mut job, &pts, out)?;
++        let said = line.said(typed.trim(), "typed", "the line given");
++        outline_status = status.max(line.sure);
++        outline_source = format!("{source}; {said}");
++        went_out = Some(said);
++        pts = line.points;
++    }
+     let footprint = Footprint {
+         edges: pts.iter().map(|_| Val { value: Some(Rise::Pitch(rise)), unit: units::PITCH.into(), status, source: source.clone() }).collect(),
+-        points: Val { value: Some(pts), unit: units::FT.into(), status, source: source.clone() },
++        points: Val { value: Some(pts), unit: units::FT.into(), status: outline_status, source: outline_source },
+         eave_height: Val { value: Some(len), unit: unit.into(), status, source: source.clone() },
+     };
+-    let (mut job, _) = read(path)?;
+     let (roof_path, report) = solve::new_roof(&mut job, name, footprint)?;
+     std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
+     say!("{roof_path} {name:?} solved from its footprint");
++    if let Some(said) = went_out {
++        say!("  {said}");
++    }
+     say_solve(&report);
+     let made: Vec<String> = std::iter::once(roof_path.clone()).chain(report.added.iter().cloned()).collect();
+     for said in buildos_world::editing::drawn_said(&mut job, &made) {
+diff --git a/crates/cli/src/main.rs b/crates/cli/src/main.rs
+index 217ab3b..6261263 100644
+--- a/crates/cli/src/main.rs
++++ b/crates/cli/src/main.rs
+@@ -14,8 +14,9 @@
+ //!   buildos check  <file>                      load, re-derive, confirm the file is exactly what a save would write
+ //!   buildos lines  <file>                      the lines the planes imply, set against the lines entered
+ //!   buildos apply  <file> <path> <condition> --source "<who says>"   give an element a condition's cost lines
+-//!   buildos roof   <file> <name> --points "0,0 40,0 40,30 0,30" --pitch 6:12 --eave-height "10 ft" --status <S> --source "<where from>"
+-//!                                                a new roof solved from a footprint (coordinates in feet)
++//!   buildos roof   <file> <name> --points "0,0 40,0 40,30 0,30" --pitch 6:12 --eave-height "10 ft" [--overhang "1 ft"] --status <S> --source "<where from>"
++//!                                                a new roof solved from a footprint (coordinates in feet): the points are the
++//!                                                eave line, or with an overhang the walls' corners
+ //!
+ //! On a roof solved from a footprint, `set` also takes `edge:<n>` (a pitch, or `gable`) and
+ //! `move:<n>` (a length; the edge moves out by it, in if it is negative), and solves again.
+@@ -153,7 +154,7 @@ fn carried_said(path: &str, was: &mut buildos_world::Job, report: &file::LoadRep
+ }
+ 
+ fn usage() -> String {
+-    format!("usage:\n  {WORD} sample <file>\n  {WORD} house <file>\n  {WORD} sixteen <file>   (the sample whole house with a made-up price on everything, in all sixteen divisions)\n  {WORD} sixteen <file> --assembled   (the same house priced as a job is: the starter's assemblies, and a made-up price list of three made-up yards and the estimator's own)\n  {WORD} show <file> [<thing>]   (a thing alone, with its rows; a wall also says what stands on it and what it stands on)\n  {WORD} set <file> <path> <field> <value|unknown> --status <Known|Assumed|Unknown> --source \"<where from>\" [--line \"<cost line>\"] [--with \"name=value\"]\n  {WORD} set <file> <item or material, by its name> price <$/unit|unknown> [--supplier \"<name>\"] --status <Known|Assumed|Unknown> --source \"<where from>\"   (the estimator's price, or a named supplier's with --supplier (a supplier new to the job is added); unknown: no price, never $0.00; it says the lines the price prices, on how many things, and the job cost before and after; the same price again changes nothing; a material by its path goes by the same road)\n  {WORD} set <file> <thing> made_of \"<material>\" --line \"<line>\"   (the line is priced from that material of the price list, its own price and \"ordered at\" dropped; a price or an \"ordered at\" set on the line makes them its own again)\n  {WORD} set <file> <item> priced_as \"<assembly>\"|unknown   (what an item is priced as: an assembly that goes on its kind, which each of it set down takes, those already set down following; unknown: priced as nothing, and what came by it comes off; no --status or --source: it is a name)\n  {WORD} set <file> \"<wall, floor, door or window type>\" priced_as \"<assembly>\"|unknown   (what each drawn of the type is priced as: those drawn take it, and each drawn after; one given its own is left; unknown: what came by it comes off)\n  {WORD} set <file> <rooms|roofs|roof planes|eaves|rakes|hips|ridges|valleys|low-slope areas> priced_as \"<assembly>\"|unknown   (the same, for a kind of thing that has no type)\n  {WORD} check <file>\n  {WORD} lines <file>\n  {WORD} takeoff <file>\n  {WORD} drawings <file>\n  {WORD} clashes <file> [--clearance \"2 in\"]\n  {WORD} vif <file>   (what is still to be verified in the field, and the dollars riding on each)\n  {WORD} trim <file> [--pieces]   (--pieces: where each piece of outside trim lies, one by one, drawn only where a cost line prices it, with each kind's total beside what its lines price; the outside trim's figures, worked from what is drawn and priced by nothing here: each eave's and rake's length and how far it overhangs the wall under it, each wall's outside corners and the corner board they take, each window's and door's casing; a cost line names the figure it is priced by, like \"true_length * overhang\")\n  {WORD} gable <file>   (each wall that rises to the roof under a rake or the high edge of a shed roof: the gable's area, which a line prices as \"outside_net_area + gable_area\", and the wall's top as points, how far along the wall and how high; a wall under an eave, or with no roof over it, has none and says so; the frame of a gable is not counted)\n  {WORD} finishes <file>   (what each wall, roof plane, window and door is finished with, read from what is priced on it)\n  {WORD} price <file> [list]   (list: the price list, a row for each material of the job and each item a line is made of or that has a price; what a line waits on is first, what no line is made of last: its unit, the estimator's price and each supplier's, how sure and where from, the lines it prices, the things they are on and the dollars riding)\n  {WORD} estimate <file> [by-item]   (every line under the thing it is on; by-item: each item once, with its places, division by division)\n  {WORD} priced <file>\n  {WORD} material <file> \"<name>\" <unit it is bought by: lb, sheet, SF>\n  {WORD} proposal <file> [--good-until <2027-01-31>]   (the homeowner's page, as export owner writes it)\n  {WORD} line <file> <path> \"<description>\" <quantity, or a measure like \"60 SF\" with --status and --source> [--cost-type <material|labor|...>] [--division <1 to 16>] [--of-material]\n  {WORD} remove-line <file> <path> \"<cost line>\"   (takes that one line off the thing)\n  {WORD} division <file> <path> <1 to 16, or its title> [--line \"<cost line>\"]\n  {WORD} trade <file> <path> <1 to 16, its title, or a trade of your own like Painter> [--line \"<cost line>\"]   (whose crew does a labor line, where it is not its division's)\n  {WORD} crew <file>   (each trade: its labor lines, their hours, its rate an hour and what they come to)\n  {WORD} crew <file> <trade> <$/hr|unknown> --status <Known|Assumed> --source \"<where from>\"   (what an hour of that trade costs: it prices every labor line of the trade; a rate on a line stands over it)\n  {WORD} export crew-rates <file> <out.csv|out.xlsx>   (the crew rates, a row a trade, to fill in and bring back)\n  {WORD} import crew-rates <file> <a table of crew rates: CSV or XLSX> [--sheet \"<name>\"]\n  {WORD} cost-type <file> <path> <material|labor|fabrication|supervision|subcontract|general> [--line \"<cost line>\"]\n  {WORD} labor <file> <path> <on|off> [--line \"<cost line>\"]\n  {WORD} apply <file> <path> <assembly> --source \"<who says>\" [--change]   (--change: in place of the assembly it has; lines the two share keep their prices, and take the new assembly's quantity where nobody changed it by hand; each is named with what it was and what it is)\n  {WORD} apply <file> <walls|doors|windows|floors|rooms|roof planes|eaves|hips|ridges|...> <assembly> [--source \"<who says>\"]   (once, now, on every one of the kind that has no assembly; one that has one is left; nothing is held for what is drawn after: that is priced_as)\n  {WORD} export <prices|assemblies> <file> <out.csv|out.xlsx>\n  {WORD} export estimate <file> <out.xlsx|out.csv>   (.xlsx: a workbook whose amounts, recap and price are formulas; .csv: the lines as values)\n  {WORD} export ifc <file> <out.ifc>   (the building as an IFC4 model, for another trade or a designer)\n  {WORD} export gltf <file> <out.glb>   (the house as one file to look at in a browser, on a phone or in any 3D program, in metres, each wall, floor, roof plane and thing a named part coloured by what it is finished in; what it does not carry is said)\n  {WORD} export page <file> <out.html> --for <owner|architect|supplier|subcontractor|pm> [--division <1 to 16>] [--good-until <2027-01-31>]   (the job as one page that party opens in a browser, on a phone, with nothing installed: the house in 3D with a switch for each trade, and what that party is given; none of our prices where its sheet has none)\n  {WORD} export bcf <file> <out.bcfzip> [--holes]   (the clashes as an issue list another program opens, each naming its two things as the IFC file does; --holes adds each hole to cut)\n  {WORD} export <supplier|subcontractor|pm> <file> <out.xlsx|out.csv> [--division <1 to 16>] [--system \"<name>\"]   (--division and --system cut the subcontractor's list to one trade's or one system's scope; one lens on the estimate: what to quote, with an empty Price column for the yard to fill; the bid request, with a Unit price and an Amount to fill, of every line of the division or system it is cut to, or uncut of the lines of cost type Subcontract; the lines, budget and what is to verify)\n  {WORD} import prices <file> <a price list, or the sheet to quote filled in: CSV or XLSX> [--sheet \"<name>\"] [--supplier \"<whose prices>\"] [--add] [--take-far] [--status <Known|Assumed> --source \"<where from>\"]\n  {WORD} import assemblies <file> <an assembly library this program wrote: CSV or XLSX> [--sheet \"<name>\"]\n  {WORD} import assemblies <file> starter   (the starter library the program ships with: whole assemblies for walls, floors, rooms, roofs, openings and runs, a line in every division, each material line made of a material of the price list, no prices)\n  {WORD} import items <file> <an item library: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (the things that can be placed, by trade: each row an item, its kind, what it is drawn as and its sizes; a row whose item the job has changes it)\n  {WORD} export owner <file> <out.pdf> [--good-until <2027-01-31>]   (the homeowner's page: the Price, the work by part, the allowances, what is not included and what is still to be checked; no cost, quantity, overhead or profit on it)\n  {WORD} export items <file> <out.csv>   (the job's items as that table, to open, change and bring back in)\n  {WORD} export vif <file> <out.xlsx|out.csv>   (what is to verify in the field, as a sheet to print and take to the job: a box to tick, the dollars riding, where, what, what to do, and a blank for what was found)\n  {WORD} export field-sheet <file> <out.xlsx|out.csv>   (the same list as a sheet to fill on site: a row for each value to measure, the most dollars first, each with a reference of its own and what the job has now; fill As found, Measured by and On)\n  {WORD} import field-sheet <file> <filled.xlsx|filled.csv> [--anyway]   (each row with something As found sets that value Known, as a typed measurement does; all of it or none of it, a refusal named by its row; --anyway puts a row over a value changed or measured since the sheet went out)\n  {WORD} export database <file> <my database.xlsx, or a folder>   (every table of the job, items, shapes, where the items connect, assemblies and prices, one tab each, to keep or to take to another program)\n  {WORD} import database <file> <my database.xlsx, a folder of tables, or starter>   (each tab by its own table, whole or not at all; a tab or a column it does not know is named and left alone)\n  {WORD} export shapes <file> <out.csv>   (the shapes the job's items are drawn as, one row a block: each figure a formula in width, depth and height, such as min(100 mm, 0.14 * height); across from the middle, back from the back, up from the foot; the rest of the tool chest with the items)\n  {WORD} export cabinet-rules <file> <out.csv|out.xlsx>   (how the codes of cabinets are read, one row a rule: the letters (B, SB, W), what it is, how its number reads, its width, depth and height, where it stands, what it is drawn as and the widths stocked, each Assumed; to open, change and bring back in)\n  {WORD} import cabinet-rules <file> <a table of cabinet rules: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (a code the tool chest has not is made by its rule when a run asks for it; boxes already made keep their sizes)\n  {WORD} import shapes <file> <a shape table: CSV or XLSX> [--sheet \"<name>\"]   (shapes of your own, for items to be drawn as; bring them in before the items that name them; a shape that cannot be worked is not used and says which block and which figure)\n  {WORD} items <file> [\"<item>\"]   (the job's items, trade by trade, each with how many connections it has and, after them, how many of the starter items have none; with an item's name, its shape's blocks and its connections at its sizes, each between its figures)\n  {WORD} connection <file> \"<item>\" add \"<name>\" --takes <pipe|duct|conduit|power> [--carries <cold|hot|waste|vent|storm|gas>] [--goes <in|out|both>] --across \"-4 in\" --back \"0\" --up \"height - 12 in\" [--faces <back|front|left|right|up|down>] [--size \"1/2 in\"] --status Assumed --source \"<where from>\"   (a place on the item where a pipe, a duct, a conduit or power meets it: across from the middle, back from the back, up from the foot, each a formula in width, depth and height, and on or inside the item at its own size; every thing set down from the item has it, and it says how many)\n  {WORD} connection <file> \"<item>\" set \"<name>\" <takes|carries|goes|across|back|up|faces|size> \"<value>\" [--status Assumed --source \"<where from>\", for a size]   (one thing about a connection changed; a size typed with nothing else says it was typed at the command line; the things set down from the item follow, and a run left standing off its connection is counted)\n  {WORD} connection <file> \"<item>\" take \"<name>\"   (a connection taken away from the item and from what is set down from it)\n  {WORD} export connections <file> <out.csv>   (where the job's items connect, one row a connection, to open, change and bring back in)\n  {WORD} import connections <file> <a connections table: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (an item that has connections already keeps them when the starter ones come in; one that is not in the job is not used)\n  {WORD} shape <file> [\"<shape>\"]   (the job's own shapes; with a name, its blocks, and the items drawn as it)\n  {WORD} shape <file> keep \"<item>\" \"<new name>\"   (the shape the item is drawn as is copied into the job under a new name, and the item is drawn as the copy)\n  {WORD} shape <file> add \"<shape>\" [--made timber|worktop|porcelain|fabric|steel|enamel]   (a block the whole size of the item)\n  {WORD} shape <file> set \"<shape>\" <block> \"<across from|across to|back from|back to|up from|up to|made of|form|there when>\" \"<value>\"   (form: box or round; there when: none for always; a figure is a formula in width, depth and height)\n  {WORD} shape <file> take \"<shape>\" <block>   (a block taken away; the others are numbered again; a starter shape is never changed: keep it first)\n  {WORD} import prior <file> <an estimate made before: CSV or XLSX> [--sheet \"<name>\"] [--name \"<what to call it>\"] --status <Known|Assumed> --source \"<where from>\"\n  {WORD} import bid <file> <the bid request filled in: CSV or XLSX> --from \"<whose bid>\" [--tab \"<name>\"]   (a subcontractor's bid, by the row or one Total, kept beside the estimate and in none of its figures; a second from the same name on the same scope takes the first's place)\n  {WORD} bids <file> [--division <1 to 16>]   (the bids on the job, each beside the Estimate for the same lines)\n  {WORD} import scan <file> <a scan: a PLY, LAS, LAZ or E57 point cloud> --level <level> [--units m|ft] [--up z|y] [--cut \"4 ft\"]   (a scan of the building, cut above its floor into a sheet to trace over: to scale, in the scan's own place, Assumed; taken as meters with z up unless said, or unless a LAS or LAZ file says its own unit, which is then said; a LAZ or E57 that cannot be read is said so and what to save it as)\n  {WORD} find-walls <file> <a scan: a PLY point cloud> --level <level> [--units m|ft] [--up z|y] [--by-ceiling] [--lay [--outside \"<wall type>\"] [--take <n>] [--anyway]]   (the walls, doors and windows a scan shows, said in full and not laid; --by-ceiling finds them by the points near the ceiling, where furniture does not reach: the dense parts of those points laid on the plan, their outlines made straight, opposite faces paired into walls; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the scan: two faces make a wall and give its thickness, a wall seen from one side is laid as the wall type named with --outside, and not laid without one; what stood short of the ceiling is not a wall, and what is not seen behind something is taken as wall, both said)\n  {WORD} find-walls <file> <a drawing of the job, scaled> [--plan <n>] [--within \"x,y\" \"x,y\"] [--dimensions] [--scale-by <n> [--anyway]] [--lay [--take <n>] [--doors \"<head>\"] [--windows \"<sill>\" \"<head>\"]]   (the walls, doors and windows a drawn plan shows, said in full and not laid; a sheet of more than one drawing of like size (a plan and a roof plan), or where the wall found outside the largest drawing is half of it or more, says so and lays none until --plan <n> (the drawings are numbered, largest first; it takes that drawing's walls and no others) or --within (two corners, in feet on the plan; it says which walls it cuts) says which is the plan; walls within 8 ft of one another are one drawing, and a gap in a wall wider than 8 ft is an opening only where something is drawn in it, else two walls; a wall drawn with its faces twice is found once, and says how many pairs of lines were joined; lines inside a wall with a room on both sides and its faces running on past them (a shower's glass) are no window, and a tag is no opening; where the page holds its dimensions as words, --dimensions lists each string with where it is and the line it stands by, and the scale most of them give, and says which do not agree, and --scale-by <n> scales the sheet by one (Assumed, its source the string; nothing else is changed, and what was traced or laid at the scale it had is named as not moved; a scale that is Known is not replaced unless you say --anyway; a lone string is said to be alone; a string of no length, inches alone or metric is counted and not used); the drawing is a PDF with lines of its own, and must have its scale; two lines a wall's thickness apart make a wall and give its thickness, a line across ends it, evenly spaced lines (treads, boards) are not walls, a pair that meets nothing is in doubt and laid only with --take; a break in both lines is a door, or a window if lines are drawn across it inside the wall, and a pier between two openings is part of its wall however short; a wall drawn in its layers (several lines a side) is one wall, a line already a wall's face is no second wall, and a house drawn with one line a wall is told so; a wall's lines are solid, so dashed lines (a beam, cabinets above, a property line, a wall to be demolished) are never walls and are said as what they may be; where part of the sheet is a picture, or a clip or the page's edge cuts the lines off, it says so and the walls are not said to close; a scale no drawing is made at is cautioned, with the nearest; a sheet not lined up with the job says where it lays the walls; a plan gives no head or sill, so --doors and --windows say them (each above the floor, a head above its sill) and an opening they do not say is not laid, the walls then standing across it; dimension lines, lettering, the border, the title block and the key are left out and counted, and what could not be told is said with where; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the sheet, and a second laying from the same sheet is refused)\n  {WORD} import spec <file> <a maker's sheet: PDF> [--page <n>] [--as <equipment|fixture|furnishing>] [--name \"<what it is called>\"]   (an item to place: its name, maker, model, width, depth, height and weight read off the sheet, each Assumed and sourced to its line; what is not there is Unknown)\n  {WORD} import maker-model <file> <a maker's model: IFC2x3 or IFC4> [--as <equipment|fixture|furnishing>]   (items to place, one for each kind of thing in a maker's own model, which needs no building and no level and sets nothing down: its sizes are the extent of its body, its maker and model are read off the model's manufacturer information, where it connects is read off its connection points; each Assumed and sourced to the file, what the model does not say Unknown; an item is drawn as a box of its sizes, and the body's own shape is not kept; a thing of no stated kind is left out and named unless --as says what such things are; a name the tool chest has is refused for that item and the rest come in)\n  {WORD} import maker-model <file> <a maker's OBJ, STEP or DWG file> --as <equipment|fixture|furnishing> [--unit <in|ft|mm|cm|m>] [--up y] [--name \"<name>\"]   (one item, sized by the extent of its body; the file does not say what the thing is, so --as does; an OBJ file states no unit and without --unit its sizes are Unknown; --up y is for a file that stands on y; the body is read apart, under a limit of 60 s and 2 GB)\n  {WORD} import ifc <file> <a model: IFC2x3 or IFC4> --status <Known|Assumed> --source \"<where from>\" [--only runs]   (--only runs: of a model another trade made of the same building, only its runs and what they serve: ducts, pipes, conduit and cable, their fittings, every fixture and piece of equipment, whether a run reaches it or not (an air handler is wanted before its ducts are drawn), their systems and what is connected to what; its walls, floors, roofs, footings, doors, windows and rooms are not asked for and are counted as that; no level is added, a run on a level at a height the job does not have goes on the job's level it stands within; it says how many clashes the things brought in make with what the job has, by kind, and the job's own count of each before and after)\n  {WORD} plan-set <file> <level> <out.pdf> [--scale \"1/4\"] [--paper \"ARCH A\"] [--date <the day>] [--list]   (the plan of a level as it stands, the demolition plan and the proposed plan, a page each, as line work to print: walls joined, doors and windows, room names and areas, a dimension along each wall (VIF after a length that is not Known), a title box and notes; 1/4 in to the foot unless said (1/8, 3/16, 1/4, 3/8, 1/2); the smallest of ARCH A, B, C and D it fits unless said; a level with no mark on anything gets one page, FLOOR PLAN; --list says what is on each page, wall by wall; the name ends .pdf; a plan set already there is written over and it says so, and a file there that is not a PDF is not; the job is not changed)\n  {WORD} page <file> [--page <n>] [--lines [--longer-than <points>]] [--png <out.png>]   (what a page of a PDF holds as this program reads it: its size, the straight lines it draws; --png writes the page as a picture)\n  {WORD} marks <a marked-up PDF> [--page <n>]   (the measured marks on a page, in the page's own order: each length, run of lengths, area and count with its label and the figure the mark itself says, and where it is; a note that measures nothing is a note; where a mark's points, at the scale it carries, work out to another figure, both are said and the mark is flagged; what cannot be read is named and why)\n  {WORD} import marks <file> <a marked-up PDF> [--page <n>] [--counts]   (each measured mark a line of the estimate under the file's name: its label, its figure in LF, SF or EA, Assumed, naming the mark, the page and the file, not priced, with no division until one is set; symbols of one label are one count, which the file does not state and so comes in as a line only with --counts (the line says how many symbols of which label it counted); brought in again, a mark is known by its name in the file and is not added twice, a figure that changed moves its line, a mark gone from the file is named and its line left; what cannot be read is named and left out)\n  {WORD} compare <file>\n  {WORD} me \"<name>\" \"<trade>\"   (who is working on this machine, said in the source of each change made from then on; me alone says who; me none forgets)\n  {WORD} copy <job> <file> --for \"<party>\"   (a copy of the job for another party, which says which job it was made from and when)\n  {WORD} compare <job> <copy>   (a copy that came back: what it added, removed and changed, what both changed, and the job cost with each taken)\n  {WORD} take <job> <copy> --all | --only \"<name>\" \"<name>\" | --but \"<name>\"   (the copy's changes made in the job, each taken or left; what both changed is left)\n  {WORD} options <layout> <layout> [<layout>]   (two or three layouts of a job, each a job file, set side by side: each room's floor area, the walls by what the work does to them, the job cost and each division; the last less the first, and the lines each job cost leaves out; nothing is changed)\n  {WORD} rename <file> \"<item>\" \"<new name>\"   (an item called something else: each of it set down is called that too, and the price list has it under the new name)\n  {WORD} remove-cabinet-rule <file> <code>   (a cabinet rule taken away: a rule of the job's own goes; one of the program's own that the job changed goes back to the program's own; one the job does not carry is said to be the program's own and is left; boxes already made by it stay in the tool chest)\n  {WORD} price-item <file> \"<item>\" '$180' --status <Known|Assumed|Unknown> --source \"<where from>\"   (one price on the line named for the item, on every one of it set in the job; it says how many; one set later takes none)\n\ndrawing (each but new and system takes --status <Known|Assumed> --source \"<where from>\"; points are x,y in feet):\n  {WORD} new <file> \"<title>\"\n  {WORD} level <file> \"<name>\" --elevation \"0 ft\" --height \"9 ft\"\n  {WORD} type <file> wall \"<name>\" --thickness \"6 in\"\n  {WORD} type <file> floor \"<name>\" --thickness \"4 in\"\n  {WORD} type <file> <door|window|opening> \"<name>\" --width \"3 ft\" --height \"7 ft\" [--operation <swing|pair|sliding|pocket|bypass|bifold|overhead>]   (--operation: how a door of it opens, a door's alone; only one that swings has a hinge, a swing and a hand)\n  {WORD} type <file> <duct|pipe|conduit|cable> \"<name>\" (--round \"6 in\" | --width \"12 in\" --depth \"8 in\")\n  {WORD} system <file> \"<name>\" \"<Supply Air|Domestic Cold Water|...>\"\n  {WORD} wall <file> <level> <type> --points \"0,0 20,0 20,10\" [--closed] [--face outside|inside|center] [--side left|right] (--height \"9 ft\" | --top <level>)   (the points are on the walls' center line unless --face is given: outside or inside, the face the dimensions are to; a run that does not close says which side of the points its walls are on, --side left or right, walking the points in order; it says each wall's length)\n  {WORD} type <file> footing \"<name>\" --width \"24 in\"\n  {WORD} type <file> <beam|post|pad> \"<name>\" (--round \"6 in\" | --width \"3 1/2 in\" --depth \"11 7/8 in\") [--weight \"18 lb/ft\"]   (a beam's, a post's or a pad footing's section, typed: nothing here sizes anything; --weight is a beam's, what a foot of it weighs)\n  {WORD} beam <file> <level> <type> --points \"12,0 12,16\" --top \"9 ft\"   (a beam for each pair of points, its top that high above the level's floor)\n  {WORD} post <file> <level> <type> --at \"12,0\" [--height \"8 ft\"] [--base \"0 ft\"]   (with no height it stands to its level's height, Assumed)\n  {WORD} pad <file> <level> <type> --at \"12,0\" --thickness \"18 in\" --top \"-1 ft\"   (a pad footing: a post laid flat; its top above the level's floor, below it a minus height)\n  {WORD} carries <file> [<level or wall>]   (for each wall, what is drawn standing on it and what it stands on, worked from the levels above and below and the roof; it is what is drawn and no engineer's finding; and how many walls whose bearing is not said have something standing on them)\n  {WORD} structure <file>   (what carries the building, for the engineer: the walls the work opens, each beam, post and pad footing with its size, how sure that is and where it came from; and how many are to be sized)\n  {WORD} footing <file> <level> <type> --points \"0,0 40,0 40,28\" [--closed] --depth \"12 in\"   (strip footings under a level's floor; the type gives the width)\n  {WORD} <door|window|opening> <file> <wall> <type> (--offset \"5 ft\" | --at \"5,0\") --sill \"0 ft\" [--hinge <first|second>] [--swing <left|right>]   (opening: a cased opening, a pass-through or an arch, with no door or window in it; a door's --hinge: the end of the wall's line its hinges are nearer; --swing: the side of that line, first end to second, it opens to; its hand is worked out from the two, and set changes either)\n  {WORD} floor <file> <level> <type> (--walls [--at \"60,10\"] [--open \"20,20\"] [--edge <outside|center>] | --points \"0,0 30,0 30,20 0,20\")   (--walls: the outline the level's walls enclose, followed when they change; --at: the outline that point is in, the largest without it; --open: a closed space left out of the floor, by a point in it; --edge: to the outside face or the center lines of the walls, by its type's words without it)\n  {WORD} room <file> <level> \"<name>\" --at \"6,8\"\n  {WORD} room-line <file> <level> --points \"24,0 24,16\"   (parts the rooms of a level where no wall stands: one room line for each pair of points that follow one another; it is no wall, and is not priced or counted)\n  {WORD} low-slope <file> \"<name>\" --points \"0,0 48,0 48,48 0,48\" --pitch 1/4:12 --height \"11 ft\"   (a low-slope roof: its outline, the slope it finishes at, how high its deck is)\n  {WORD} drains <file> <low-slope area> --at \"24,24\" --at-drain \"1/2 in\"   (its roof drains; the tapered insulation is laid out to them at the area's pitch, NRCA's four-way layout)\n  {WORD} roof <file> \"<name>\" --points \"0,0 30,0 30,20 0,20\" --pitch 6:12 --eave-height \"8 ft\"   (a hip roof over its footprint: every edge rises at the pitch)\n  {WORD} run <file> <level> <duct|pipe|conduit|cable> <type> --points \"2,2 14,2\" --height \"8 ft\" [--system <system>]\n  {WORD} run <file> <level> <duct|pipe|conduit|cable> <type> --points \"6,5\" --height \"2 ft\" --rises-to \"9 ft\" [--system <system>]   (a riser: one upright piece, from one height up to the other; pieces end to end are one riser)\n  {WORD} place <file> <level> <fixture|equipment|furnishing> \"<what>\" --at \"14,7\" --offset \"0 ft\" [--size \"2,2,6\"] [--system <system>]\n  {WORD} place <file> <level> <item> --at \"x,y\" [--offset \"0 ft\"] --status <Known|Assumed> --source \"<where from>\"   (one of an item made from a maker's sheet: its size is the item's)\n  {WORD} cabinets <file> <level> <wall> --in <room> --from \"1 ft\" --boxes \"B18 SB36 B24\" [--countertop] --status <Known|Assumed> --source \"<where from>\"   (a run of cabinet boxes by their codes, side by side along the wall's face on the room's side, backs to the wall, from so far along the wall from its first end; base and tall boxes stand on the floor, wall boxes (W...) hang 54 in up; each box carries one line, 1 EA, Division 12, to be priced; any item of the job goes in by its name, a name with a space or a comma in square brackets (\"B18 [Dishwasher] SB36 [Range, 30 in]\"), standing on the floor like a base box; --countertop sets one over the base boxes and what stands no taller than they do, 25 1/2 in deep; a box that would stand in another thing, or across a window, is refused; it says the run's length and what is left to the corner)\n  {WORD} drawing <file> <level> \"<name>\" --file <a PDF, PNG, JPEG, TIFF or CAD drawing (DXF) of the plan> [--page 1]   (a TIFF may be of several pages: --page picks one; the measured marks of a marked-up PDF are kept with the sheet; a CAD drawing comes in at true size where it says what it is drawn in, its scale Assumed from that; its layers come with it, the ones its file has off off; what it holds that is not brought in is counted by kind; a DWG, a Revit or a SketchUp file is refused by name, with what to save it as)\n  {WORD} layers <file> <drawing>   (a CAD drawing's layers, each on or off, with what it holds)\n  {WORD} layer <file> <drawing> \"<layer>\" <on|off>   (a layer of a CAD drawing switched; what is off is not among the lines to snap to, and the walls finder does not see it)\n  {WORD} export dxf <file> <out.dxf> --level <level>   (the plan of a level as a CAD drawing, in inches at true size: walls as drawn on plan, doors, windows, room names and areas, things set in place as outlines, runs by their centerlines, each on a layer named the way US practice names them; what is not written is said)\n  {WORD} calibrate <file> <drawing> --from \"126,90\" --to \"666,90\" --distance \"30 ft\"   (two places on the page and the dimension between them)\n  {WORD} lineup <file> <drawing> --page-point \"126,126\" --plan-point \"0,0\"\n  tracing: wall, floor, door, window, room, run and place take --on <drawing> in place of --status and --source; their points are then places on the drawing's page\n  {WORD} mark <file> <path> [<path> ...] <new|existing|demolish|temporary> [--clear|--keep]   (what the work does to a thing; --clear takes the lines for building it off, --keep leaves them priced as work done to it; what is to demolish bounds no room and is in nothing's way; a thing with no mark is new)\n  {WORD} turn <file> <fixture or equipment> --by <degrees> --status <Known|Assumed> --source \"<where from>\"   (turned that many degrees counter-clockwise from east, and further than it was; 90 is a quarter turn; what is joined to its connections is not moved)\n  {WORD} move <file> <door or window> (--by \"5 ft east\" | --offset \"6 ft\" [--to <wall>]) --status <Known|Assumed> --source \"<where from>\"   (a door or a window slid along its wall, or put at a distance from the first end of its wall, or put in another wall; its middle is what is measured; refused where it would run past an end of its wall or lie over another opening, saying by how much; each wall's face less openings follows)\n  {WORD} copy <file> <thing> --by \"6 ft north\" [--source \"<who copies>\"]   (a copy is Assumed whatever it was copied from, and says what it was copied from; a wall is copied with its doors and windows; a fixture, equipment, a furnishing, a run, a footing or a wall)\n  {WORD} repeat <file> <thing> --times 4 --apart \"3 ft east\" [--source \"<who copies>\"]   (a row of copies, each that far from the last; all of it or none, and a refusal says which copy)\n  {WORD} try <file> <wall|door|window|run|place|move|turn|copy|repeat> <as that verb takes it>   (what it would make, what it would be in the same space as, what hole it would cut, or why it would be refused; the file is not changed; any other verb that makes or takes away a thing (floor, room, footing, level, remove, ...) is tried on a copy and says what the verb says)\n  {WORD} find <file> \"<words>\"   (every level, room, thing, type, item, system and line of the estimate with those words in its name: the whole name first, then names that begin with it, then names with every word)\n  {WORD} move <file> <path> --by \"3,2\" [--alone]   (a wall takes with it the ends of the walls that meet it, and says which followed; --alone moves it and nothing else)\n  {WORD} measure <file> <path> \"<the value, as it is listed: level height, sill, ...>\" <what was read: 8' 10 1/2\", or same> [--anyway: take a reading over twice or under half what was drawn] [--to <bottom|center|top>] [--line \"<cost line>\", for a value entered on it]  --source \"<who measured, or with what>\" [--on <the day, 2026-12-20; today where none is given>]\n  {WORD} remove <file> <path>\n  {WORD} fitting <file> <level> --at \"10,2\" [--height \"8 ft\"] [--kind <bend|tee|cross|transition|coupling>]\n  {WORD} fitting <file> --all [--system <system>]\n  {WORD} connect <file> <fixture or equipment> <run>\n  {WORD} split <file> <run> --at \"6,2\"\n\nfields: pitch (6, 6:12, 1/4:12), joists_span (\"the short way\" or \"the long way\": which way a floor's joists run), edge (outside or center: which line of its walls a floor laid by them is measured to), joists_bear_on (the walls and beams of the job a floor's joists bear on between their ends, by name, parted by commas), type (a beam's, a post's or a pad footing's, another type of its kind), height, eave_height, on a roof drawn from its footprint edge:<n> (a pitch, or gable) and move:<n> (how far that edge moves out, like \"6 in\"), stretch_out (2.5 ft, 30 in, 19 1/2\", 25' 6 1/2\"), assembly, wbs, allowance (28, $28.00/SF; or off), carry (allowance or lines: which of the two is the price of a thing with an allowance; carry and off take no --status and no --source), material (a material's name)\non the job: overhead (10), profit (8)\non a material: price ($4.10/lb), order (\"1.25 lb/SF\", \"30 SF/sheet\"), quote ($4.25/lb --supplier \"<name>\")\non a cost line (--line): a stretch-out and the quantity that uses it go on together (set <file> <path> quantity \"plan_length * stretch_out\" --line \"<line>\" --with \"stretch_out=19 1/2 in\"); once it is on, stretch_out alone changes it; quantity (\"plan_length * stretch_out\"), waste (10), order (\"30 SF/sheet\", \"1.25 lb/SF\"), unit_cost (4.25, $4.25/SF), or a value the formula names (spacing \"12 in\")")
++    format!("usage:\n  {WORD} sample <file>\n  {WORD} house <file>\n  {WORD} sixteen <file>   (the sample whole house with a made-up price on everything, in all sixteen divisions)\n  {WORD} sixteen <file> --assembled   (the same house priced as a job is: the starter's assemblies, and a made-up price list of three made-up yards and the estimator's own)\n  {WORD} show <file> [<thing>]   (a thing alone, with its rows; a wall also says what stands on it and what it stands on)\n  {WORD} set <file> <path> <field> <value|unknown> --status <Known|Assumed|Unknown> --source \"<where from>\" [--line \"<cost line>\"] [--with \"name=value\"]\n  {WORD} set <file> <item or material, by its name> price <$/unit|unknown> [--supplier \"<name>\"] --status <Known|Assumed|Unknown> --source \"<where from>\"   (the estimator's price, or a named supplier's with --supplier (a supplier new to the job is added); unknown: no price, never $0.00; it says the lines the price prices, on how many things, and the job cost before and after; the same price again changes nothing; a material by its path goes by the same road)\n  {WORD} set <file> <thing> made_of \"<material>\" --line \"<line>\"   (the line is priced from that material of the price list, its own price and \"ordered at\" dropped; a price or an \"ordered at\" set on the line makes them its own again)\n  {WORD} set <file> <item> priced_as \"<assembly>\"|unknown   (what an item is priced as: an assembly that goes on its kind, which each of it set down takes, those already set down following; unknown: priced as nothing, and what came by it comes off; no --status or --source: it is a name)\n  {WORD} set <file> \"<wall, floor, door or window type>\" priced_as \"<assembly>\"|unknown   (what each drawn of the type is priced as: those drawn take it, and each drawn after; one given its own is left; unknown: what came by it comes off)\n  {WORD} set <file> <rooms|roofs|roof planes|eaves|rakes|hips|ridges|valleys|low-slope areas> priced_as \"<assembly>\"|unknown   (the same, for a kind of thing that has no type)\n  {WORD} check <file>\n  {WORD} lines <file>\n  {WORD} takeoff <file>\n  {WORD} drawings <file>\n  {WORD} clashes <file> [--clearance \"2 in\"]\n  {WORD} vif <file>   (what is still to be verified in the field, and the dollars riding on each)\n  {WORD} trim <file> [--pieces]   (--pieces: where each piece of outside trim lies, one by one, drawn only where a cost line prices it, with each kind's total beside what its lines price; the outside trim's figures, worked from what is drawn and priced by nothing here: each eave's and rake's length and how far it overhangs the wall under it, each wall's outside corners and the corner board they take, each window's and door's casing; a cost line names the figure it is priced by, like \"true_length * overhang\")\n  {WORD} gable <file>   (each wall that rises to the roof under a rake or the high edge of a shed roof: the gable's area, which a line prices as \"outside_net_area + gable_area\", and the wall's top as points, how far along the wall and how high; a wall under an eave, or with no roof over it, has none and says so; the frame of a gable is not counted)\n  {WORD} finishes <file>   (what each wall, roof plane, window and door is finished with, read from what is priced on it)\n  {WORD} price <file> [list]   (list: the price list, a row for each material of the job and each item a line is made of or that has a price; what a line waits on is first, what no line is made of last: its unit, the estimator's price and each supplier's, how sure and where from, the lines it prices, the things they are on and the dollars riding)\n  {WORD} estimate <file> [by-item]   (every line under the thing it is on; by-item: each item once, with its places, division by division)\n  {WORD} priced <file>\n  {WORD} material <file> \"<name>\" <unit it is bought by: lb, sheet, SF>\n  {WORD} proposal <file> [--good-until <2027-01-31>]   (the homeowner's page, as export owner writes it)\n  {WORD} line <file> <path> \"<description>\" <quantity, or a measure like \"60 SF\" with --status and --source> [--cost-type <material|labor|...>] [--division <1 to 16>] [--of-material]\n  {WORD} remove-line <file> <path> \"<cost line>\"   (takes that one line off the thing)\n  {WORD} division <file> <path> <1 to 16, or its title> [--line \"<cost line>\"]\n  {WORD} trade <file> <path> <1 to 16, its title, or a trade of your own like Painter> [--line \"<cost line>\"]   (whose crew does a labor line, where it is not its division's)\n  {WORD} crew <file>   (each trade: its labor lines, their hours, its rate an hour and what they come to)\n  {WORD} crew <file> <trade> <$/hr|unknown> --status <Known|Assumed> --source \"<where from>\"   (what an hour of that trade costs: it prices every labor line of the trade; a rate on a line stands over it)\n  {WORD} export crew-rates <file> <out.csv|out.xlsx>   (the crew rates, a row a trade, to fill in and bring back)\n  {WORD} import crew-rates <file> <a table of crew rates: CSV or XLSX> [--sheet \"<name>\"]\n  {WORD} cost-type <file> <path> <material|labor|fabrication|supervision|subcontract|general> [--line \"<cost line>\"]\n  {WORD} labor <file> <path> <on|off> [--line \"<cost line>\"]\n  {WORD} apply <file> <path> <assembly> --source \"<who says>\" [--change]   (--change: in place of the assembly it has; lines the two share keep their prices, and take the new assembly's quantity where nobody changed it by hand; each is named with what it was and what it is)\n  {WORD} apply <file> <walls|doors|windows|floors|rooms|roof planes|eaves|hips|ridges|...> <assembly> [--source \"<who says>\"]   (once, now, on every one of the kind that has no assembly; one that has one is left; nothing is held for what is drawn after: that is priced_as)\n  {WORD} export <prices|assemblies> <file> <out.csv|out.xlsx>\n  {WORD} export estimate <file> <out.xlsx|out.csv>   (.xlsx: a workbook whose amounts, recap and price are formulas; .csv: the lines as values)\n  {WORD} export ifc <file> <out.ifc>   (the building as an IFC4 model, for another trade or a designer)\n  {WORD} export gltf <file> <out.glb>   (the house as one file to look at in a browser, on a phone or in any 3D program, in metres, each wall, floor, roof plane and thing a named part coloured by what it is finished in; what it does not carry is said)\n  {WORD} export page <file> <out.html> --for <owner|architect|supplier|subcontractor|pm> [--division <1 to 16>] [--good-until <2027-01-31>]   (the job as one page that party opens in a browser, on a phone, with nothing installed: the house in 3D with a switch for each trade, and what that party is given; none of our prices where its sheet has none)\n  {WORD} export bcf <file> <out.bcfzip> [--holes]   (the clashes as an issue list another program opens, each naming its two things as the IFC file does; --holes adds each hole to cut)\n  {WORD} export <supplier|subcontractor|pm> <file> <out.xlsx|out.csv> [--division <1 to 16>] [--system \"<name>\"]   (--division and --system cut the subcontractor's list to one trade's or one system's scope; one lens on the estimate: what to quote, with an empty Price column for the yard to fill; the bid request, with a Unit price and an Amount to fill, of every line of the division or system it is cut to, or uncut of the lines of cost type Subcontract; the lines, budget and what is to verify)\n  {WORD} import prices <file> <a price list, or the sheet to quote filled in: CSV or XLSX> [--sheet \"<name>\"] [--supplier \"<whose prices>\"] [--add] [--take-far] [--status <Known|Assumed> --source \"<where from>\"]\n  {WORD} import assemblies <file> <an assembly library this program wrote: CSV or XLSX> [--sheet \"<name>\"]\n  {WORD} import assemblies <file> starter   (the starter library the program ships with: whole assemblies for walls, floors, rooms, roofs, openings and runs, a line in every division, each material line made of a material of the price list, no prices)\n  {WORD} import items <file> <an item library: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (the things that can be placed, by trade: each row an item, its kind, what it is drawn as and its sizes; a row whose item the job has changes it)\n  {WORD} export owner <file> <out.pdf> [--good-until <2027-01-31>]   (the homeowner's page: the Price, the work by part, the allowances, what is not included and what is still to be checked; no cost, quantity, overhead or profit on it)\n  {WORD} export items <file> <out.csv>   (the job's items as that table, to open, change and bring back in)\n  {WORD} export vif <file> <out.xlsx|out.csv>   (what is to verify in the field, as a sheet to print and take to the job: a box to tick, the dollars riding, where, what, what to do, and a blank for what was found)\n  {WORD} export field-sheet <file> <out.xlsx|out.csv>   (the same list as a sheet to fill on site: a row for each value to measure, the most dollars first, each with a reference of its own and what the job has now; fill As found, Measured by and On)\n  {WORD} import field-sheet <file> <filled.xlsx|filled.csv> [--anyway]   (each row with something As found sets that value Known, as a typed measurement does; all of it or none of it, a refusal named by its row; --anyway puts a row over a value changed or measured since the sheet went out)\n  {WORD} export database <file> <my database.xlsx, or a folder>   (every table of the job, items, shapes, where the items connect, assemblies and prices, one tab each, to keep or to take to another program)\n  {WORD} import database <file> <my database.xlsx, a folder of tables, or starter>   (each tab by its own table, whole or not at all; a tab or a column it does not know is named and left alone)\n  {WORD} export shapes <file> <out.csv>   (the shapes the job's items are drawn as, one row a block: each figure a formula in width, depth and height, such as min(100 mm, 0.14 * height); across from the middle, back from the back, up from the foot; the rest of the tool chest with the items)\n  {WORD} export cabinet-rules <file> <out.csv|out.xlsx>   (how the codes of cabinets are read, one row a rule: the letters (B, SB, W), what it is, how its number reads, its width, depth and height, where it stands, what it is drawn as and the widths stocked, each Assumed; to open, change and bring back in)\n  {WORD} import cabinet-rules <file> <a table of cabinet rules: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (a code the tool chest has not is made by its rule when a run asks for it; boxes already made keep their sizes)\n  {WORD} import shapes <file> <a shape table: CSV or XLSX> [--sheet \"<name>\"]   (shapes of your own, for items to be drawn as; bring them in before the items that name them; a shape that cannot be worked is not used and says which block and which figure)\n  {WORD} items <file> [\"<item>\"]   (the job's items, trade by trade, each with how many connections it has and, after them, how many of the starter items have none; with an item's name, its shape's blocks and its connections at its sizes, each between its figures)\n  {WORD} connection <file> \"<item>\" add \"<name>\" --takes <pipe|duct|conduit|power> [--carries <cold|hot|waste|vent|storm|gas>] [--goes <in|out|both>] --across \"-4 in\" --back \"0\" --up \"height - 12 in\" [--faces <back|front|left|right|up|down>] [--size \"1/2 in\"] --status Assumed --source \"<where from>\"   (a place on the item where a pipe, a duct, a conduit or power meets it: across from the middle, back from the back, up from the foot, each a formula in width, depth and height, and on or inside the item at its own size; every thing set down from the item has it, and it says how many)\n  {WORD} connection <file> \"<item>\" set \"<name>\" <takes|carries|goes|across|back|up|faces|size> \"<value>\" [--status Assumed --source \"<where from>\", for a size]   (one thing about a connection changed; a size typed with nothing else says it was typed at the command line; the things set down from the item follow, and a run left standing off its connection is counted)\n  {WORD} connection <file> \"<item>\" take \"<name>\"   (a connection taken away from the item and from what is set down from it)\n  {WORD} export connections <file> <out.csv>   (where the job's items connect, one row a connection, to open, change and bring back in)\n  {WORD} import connections <file> <a connections table: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (an item that has connections already keeps them when the starter ones come in; one that is not in the job is not used)\n  {WORD} shape <file> [\"<shape>\"]   (the job's own shapes; with a name, its blocks, and the items drawn as it)\n  {WORD} shape <file> keep \"<item>\" \"<new name>\"   (the shape the item is drawn as is copied into the job under a new name, and the item is drawn as the copy)\n  {WORD} shape <file> add \"<shape>\" [--made timber|worktop|porcelain|fabric|steel|enamel]   (a block the whole size of the item)\n  {WORD} shape <file> set \"<shape>\" <block> \"<across from|across to|back from|back to|up from|up to|made of|form|there when>\" \"<value>\"   (form: box or round; there when: none for always; a figure is a formula in width, depth and height)\n  {WORD} shape <file> take \"<shape>\" <block>   (a block taken away; the others are numbered again; a starter shape is never changed: keep it first)\n  {WORD} import prior <file> <an estimate made before: CSV or XLSX> [--sheet \"<name>\"] [--name \"<what to call it>\"] --status <Known|Assumed> --source \"<where from>\"\n  {WORD} import bid <file> <the bid request filled in: CSV or XLSX> --from \"<whose bid>\" [--tab \"<name>\"]   (a subcontractor's bid, by the row or one Total, kept beside the estimate and in none of its figures; a second from the same name on the same scope takes the first's place)\n  {WORD} bids <file> [--division <1 to 16>]   (the bids on the job, each beside the Estimate for the same lines)\n  {WORD} import scan <file> <a scan: a PLY, LAS, LAZ or E57 point cloud> --level <level> [--units m|ft] [--up z|y] [--cut \"4 ft\"]   (a scan of the building, cut above its floor into a sheet to trace over: to scale, in the scan's own place, Assumed; taken as meters with z up unless said, or unless a LAS or LAZ file says its own unit, which is then said; a LAZ or E57 that cannot be read is said so and what to save it as)\n  {WORD} find-walls <file> <a scan: a PLY point cloud> --level <level> [--units m|ft] [--up z|y] [--by-ceiling] [--lay [--outside \"<wall type>\"] [--take <n>] [--anyway]]   (the walls, doors and windows a scan shows, said in full and not laid; --by-ceiling finds them by the points near the ceiling, where furniture does not reach: the dense parts of those points laid on the plan, their outlines made straight, opposite faces paired into walls; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the scan: two faces make a wall and give its thickness, a wall seen from one side is laid as the wall type named with --outside, and not laid without one; what stood short of the ceiling is not a wall, and what is not seen behind something is taken as wall, both said)\n  {WORD} find-walls <file> <a drawing of the job, scaled> [--plan <n>] [--within \"x,y\" \"x,y\"] [--dimensions] [--scale-by <n> [--anyway]] [--lay [--take <n>] [--doors \"<head>\"] [--windows \"<sill>\" \"<head>\"]]   (the walls, doors and windows a drawn plan shows, said in full and not laid; a sheet of more than one drawing of like size (a plan and a roof plan), or where the wall found outside the largest drawing is half of it or more, says so and lays none until --plan <n> (the drawings are numbered, largest first; it takes that drawing's walls and no others) or --within (two corners, in feet on the plan; it says which walls it cuts) says which is the plan; walls within 8 ft of one another are one drawing, and a gap in a wall wider than 8 ft is an opening only where something is drawn in it, else two walls; a wall drawn with its faces twice is found once, and says how many pairs of lines were joined; lines inside a wall with a room on both sides and its faces running on past them (a shower's glass) are no window, and a tag is no opening; where the page holds its dimensions as words, --dimensions lists each string with where it is and the line it stands by, and the scale most of them give, and says which do not agree, and --scale-by <n> scales the sheet by one (Assumed, its source the string; nothing else is changed, and what was traced or laid at the scale it had is named as not moved; a scale that is Known is not replaced unless you say --anyway; a lone string is said to be alone; a string of no length, inches alone or metric is counted and not used); the drawing is a PDF with lines of its own, and must have its scale; two lines a wall's thickness apart make a wall and give its thickness, a line across ends it, evenly spaced lines (treads, boards) are not walls, a pair that meets nothing is in doubt and laid only with --take; a break in both lines is a door, or a window if lines are drawn across it inside the wall, and a pier between two openings is part of its wall however short; a wall drawn in its layers (several lines a side) is one wall, a line already a wall's face is no second wall, and a house drawn with one line a wall is told so; a wall's lines are solid, so dashed lines (a beam, cabinets above, a property line, a wall to be demolished) are never walls and are said as what they may be; where part of the sheet is a picture, or a clip or the page's edge cuts the lines off, it says so and the walls are not said to close; a scale no drawing is made at is cautioned, with the nearest; a sheet not lined up with the job says where it lays the walls; a plan gives no head or sill, so --doors and --windows say them (each above the floor, a head above its sill) and an opening they do not say is not laid, the walls then standing across it; dimension lines, lettering, the border, the title block and the key are left out and counted, and what could not be told is said with where; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the sheet, and a second laying from the same sheet is refused)\n  {WORD} import spec <file> <a maker's sheet: PDF> [--page <n>] [--as <equipment|fixture|furnishing>] [--name \"<what it is called>\"]   (an item to place: its name, maker, model, width, depth, height and weight read off the sheet, each Assumed and sourced to its line; what is not there is Unknown)\n  {WORD} import maker-model <file> <a maker's model: IFC2x3 or IFC4> [--as <equipment|fixture|furnishing>]   (items to place, one for each kind of thing in a maker's own model, which needs no building and no level and sets nothing down: its sizes are the extent of its body, its maker and model are read off the model's manufacturer information, where it connects is read off its connection points; each Assumed and sourced to the file, what the model does not say Unknown; an item is drawn as a box of its sizes, and the body's own shape is not kept; a thing of no stated kind is left out and named unless --as says what such things are; a name the tool chest has is refused for that item and the rest come in)\n  {WORD} import maker-model <file> <a maker's OBJ, STEP or DWG file> --as <equipment|fixture|furnishing> [--unit <in|ft|mm|cm|m>] [--up y] [--name \"<name>\"]   (one item, sized by the extent of its body; the file does not say what the thing is, so --as does; an OBJ file states no unit and without --unit its sizes are Unknown; --up y is for a file that stands on y; the body is read apart, under a limit of 60 s and 2 GB)\n  {WORD} import ifc <file> <a model: IFC2x3 or IFC4> --status <Known|Assumed> --source \"<where from>\" [--only runs]   (--only runs: of a model another trade made of the same building, only its runs and what they serve: ducts, pipes, conduit and cable, their fittings, every fixture and piece of equipment, whether a run reaches it or not (an air handler is wanted before its ducts are drawn), their systems and what is connected to what; its walls, floors, roofs, footings, doors, windows and rooms are not asked for and are counted as that; no level is added, a run on a level at a height the job does not have goes on the job's level it stands within; it says how many clashes the things brought in make with what the job has, by kind, and the job's own count of each before and after)\n  {WORD} plan-set <file> <level> <out.pdf> [--scale \"1/4\"] [--paper \"ARCH A\"] [--date <the day>] [--list]   (the plan of a level as it stands, the demolition plan and the proposed plan, a page each, as line work to print: walls joined, doors and windows, room names and areas, a dimension along each wall (VIF after a length that is not Known), a title box and notes; 1/4 in to the foot unless said (1/8, 3/16, 1/4, 3/8, 1/2); the smallest of ARCH A, B, C and D it fits unless said; a level with no mark on anything gets one page, FLOOR PLAN; --list says what is on each page, wall by wall; the name ends .pdf; a plan set already there is written over and it says so, and a file there that is not a PDF is not; the job is not changed)\n  {WORD} page <file> [--page <n>] [--lines [--longer-than <points>]] [--png <out.png>]   (what a page of a PDF holds as this program reads it: its size, the straight lines it draws; --png writes the page as a picture)\n  {WORD} marks <a marked-up PDF> [--page <n>]   (the measured marks on a page, in the page's own order: each length, run of lengths, area and count with its label and the figure the mark itself says, and where it is; a note that measures nothing is a note; where a mark's points, at the scale it carries, work out to another figure, both are said and the mark is flagged; what cannot be read is named and why)\n  {WORD} import marks <file> <a marked-up PDF> [--page <n>] [--counts]   (each measured mark a line of the estimate under the file's name: its label, its figure in LF, SF or EA, Assumed, naming the mark, the page and the file, not priced, with no division until one is set; symbols of one label are one count, which the file does not state and so comes in as a line only with --counts (the line says how many symbols of which label it counted); brought in again, a mark is known by its name in the file and is not added twice, a figure that changed moves its line, a mark gone from the file is named and its line left; what cannot be read is named and left out)\n  {WORD} compare <file>\n  {WORD} me \"<name>\" \"<trade>\"   (who is working on this machine, said in the source of each change made from then on; me alone says who; me none forgets)\n  {WORD} copy <job> <file> --for \"<party>\"   (a copy of the job for another party, which says which job it was made from and when)\n  {WORD} compare <job> <copy>   (a copy that came back: what it added, removed and changed, what both changed, and the job cost with each taken)\n  {WORD} take <job> <copy> --all | --only \"<name>\" \"<name>\" | --but \"<name>\"   (the copy's changes made in the job, each taken or left; what both changed is left)\n  {WORD} options <layout> <layout> [<layout>]   (two or three layouts of a job, each a job file, set side by side: each room's floor area, the walls by what the work does to them, the job cost and each division; the last less the first, and the lines each job cost leaves out; nothing is changed)\n  {WORD} rename <file> \"<item>\" \"<new name>\"   (an item called something else: each of it set down is called that too, and the price list has it under the new name)\n  {WORD} remove-cabinet-rule <file> <code>   (a cabinet rule taken away: a rule of the job's own goes; one of the program's own that the job changed goes back to the program's own; one the job does not carry is said to be the program's own and is left; boxes already made by it stay in the tool chest)\n  {WORD} price-item <file> \"<item>\" '$180' --status <Known|Assumed|Unknown> --source \"<where from>\"   (one price on the line named for the item, on every one of it set in the job; it says how many; one set later takes none)\n\ndrawing (each but new and system takes --status <Known|Assumed> --source \"<where from>\"; points are x,y in feet):\n  {WORD} new <file> \"<title>\"\n  {WORD} level <file> \"<name>\" --elevation \"0 ft\" --height \"9 ft\"\n  {WORD} type <file> wall \"<name>\" --thickness \"6 in\"\n  {WORD} type <file> floor \"<name>\" --thickness \"4 in\"\n  {WORD} type <file> <door|window|opening> \"<name>\" --width \"3 ft\" --height \"7 ft\" [--operation <swing|pair|sliding|pocket|bypass|bifold|overhead>]   (--operation: how a door of it opens, a door's alone; only one that swings has a hinge, a swing and a hand)\n  {WORD} type <file> <duct|pipe|conduit|cable> \"<name>\" (--round \"6 in\" | --width \"12 in\" --depth \"8 in\")\n  {WORD} system <file> \"<name>\" \"<Supply Air|Domestic Cold Water|...>\"\n  {WORD} wall <file> <level> <type> --points \"0,0 20,0 20,10\" [--closed] [--face outside|inside|center] [--side left|right] (--height \"9 ft\" | --top <level>)   (the points are on the walls' center line unless --face is given: outside or inside, the face the dimensions are to; a run that does not close says which side of the points its walls are on, --side left or right, walking the points in order; it says each wall's length)\n  {WORD} type <file> footing \"<name>\" --width \"24 in\"\n  {WORD} type <file> <beam|post|pad> \"<name>\" (--round \"6 in\" | --width \"3 1/2 in\" --depth \"11 7/8 in\") [--weight \"18 lb/ft\"]   (a beam's, a post's or a pad footing's section, typed: nothing here sizes anything; --weight is a beam's, what a foot of it weighs)\n  {WORD} beam <file> <level> <type> --points \"12,0 12,16\" --top \"9 ft\"   (a beam for each pair of points, its top that high above the level's floor)\n  {WORD} post <file> <level> <type> --at \"12,0\" [--height \"8 ft\"] [--base \"0 ft\"]   (with no height it stands to its level's height, Assumed)\n  {WORD} pad <file> <level> <type> --at \"12,0\" --thickness \"18 in\" --top \"-1 ft\"   (a pad footing: a post laid flat; its top above the level's floor, below it a minus height)\n  {WORD} carries <file> [<level or wall>]   (for each wall, what is drawn standing on it and what it stands on, worked from the levels above and below and the roof; it is what is drawn and no engineer's finding; and how many walls whose bearing is not said have something standing on them)\n  {WORD} structure <file>   (what carries the building, for the engineer: the walls the work opens, each beam, post and pad footing with its size, how sure that is and where it came from; and how many are to be sized)\n  {WORD} footing <file> <level> <type> --points \"0,0 40,0 40,28\" [--closed] --depth \"12 in\"   (strip footings under a level's floor; the type gives the width)\n  {WORD} <door|window|opening> <file> <wall> <type> (--offset \"5 ft\" | --at \"5,0\") --sill \"0 ft\" [--hinge <first|second>] [--swing <left|right>]   (opening: a cased opening, a pass-through or an arch, with no door or window in it; a door's --hinge: the end of the wall's line its hinges are nearer; --swing: the side of that line, first end to second, it opens to; its hand is worked out from the two, and set changes either)\n  {WORD} floor <file> <level> <type> (--walls [--at \"60,10\"] [--open \"20,20\"] [--edge <outside|center>] | --points \"0,0 30,0 30,20 0,20\")   (--walls: the outline the level's walls enclose, followed when they change; --at: the outline that point is in, the largest without it; --open: a closed space left out of the floor, by a point in it; --edge: to the outside face or the center lines of the walls, by its type's words without it)\n  {WORD} room <file> <level> \"<name>\" --at \"6,8\"\n  {WORD} room-line <file> <level> --points \"24,0 24,16\"   (parts the rooms of a level where no wall stands: one room line for each pair of points that follow one another; it is no wall, and is not priced or counted)\n  {WORD} low-slope <file> \"<name>\" --points \"0,0 48,0 48,48 0,48\" --pitch 1/4:12 --height \"11 ft\"   (a low-slope roof: its outline, the slope it finishes at, how high its deck is)\n  {WORD} drains <file> <low-slope area> --at \"24,24\" --at-drain \"1/2 in\"   (its roof drains; the tapered insulation is laid out to them at the area's pitch, NRCA's four-way layout)\n  {WORD} roof <file> \"<name>\" --points \"0,0 30,0 30,20 0,20\" --pitch 6:12 --eave-height \"8 ft\" [--overhang \"1 ft\"]   (a hip roof over its footprint: every edge rises at the pitch; the points are the eave line, or, with an overhang, the walls' corners, and the eaves go out from the walls' outside face)\n  {WORD} run <file> <level> <duct|pipe|conduit|cable> <type> --points \"2,2 14,2\" --height \"8 ft\" [--system <system>]\n  {WORD} run <file> <level> <duct|pipe|conduit|cable> <type> --points \"6,5\" --height \"2 ft\" --rises-to \"9 ft\" [--system <system>]   (a riser: one upright piece, from one height up to the other; pieces end to end are one riser)\n  {WORD} place <file> <level> <fixture|equipment|furnishing> \"<what>\" --at \"14,7\" --offset \"0 ft\" [--size \"2,2,6\"] [--system <system>]\n  {WORD} place <file> <level> <item> --at \"x,y\" [--offset \"0 ft\"] --status <Known|Assumed> --source \"<where from>\"   (one of an item made from a maker's sheet: its size is the item's)\n  {WORD} cabinets <file> <level> <wall> --in <room> --from \"1 ft\" --boxes \"B18 SB36 B24\" [--countertop] --status <Known|Assumed> --source \"<where from>\"   (a run of cabinet boxes by their codes, side by side along the wall's face on the room's side, backs to the wall, from so far along the wall from its first end; base and tall boxes stand on the floor, wall boxes (W...) hang 54 in up; each box carries one line, 1 EA, Division 12, to be priced; any item of the job goes in by its name, a name with a space or a comma in square brackets (\"B18 [Dishwasher] SB36 [Range, 30 in]\"), standing on the floor like a base box; --countertop sets one over the base boxes and what stands no taller than they do, 25 1/2 in deep; a box that would stand in another thing, or across a window, is refused; it says the run's length and what is left to the corner)\n  {WORD} drawing <file> <level> \"<name>\" --file <a PDF, PNG, JPEG, TIFF or CAD drawing (DXF) of the plan> [--page 1]   (a TIFF may be of several pages: --page picks one; the measured marks of a marked-up PDF are kept with the sheet; a CAD drawing comes in at true size where it says what it is drawn in, its scale Assumed from that; its layers come with it, the ones its file has off off; what it holds that is not brought in is counted by kind; a DWG, a Revit or a SketchUp file is refused by name, with what to save it as)\n  {WORD} layers <file> <drawing>   (a CAD drawing's layers, each on or off, with what it holds)\n  {WORD} layer <file> <drawing> \"<layer>\" <on|off>   (a layer of a CAD drawing switched; what is off is not among the lines to snap to, and the walls finder does not see it)\n  {WORD} export dxf <file> <out.dxf> --level <level>   (the plan of a level as a CAD drawing, in inches at true size: walls as drawn on plan, doors, windows, room names and areas, things set in place as outlines, runs by their centerlines, each on a layer named the way US practice names them; what is not written is said)\n  {WORD} calibrate <file> <drawing> --from \"126,90\" --to \"666,90\" --distance \"30 ft\"   (two places on the page and the dimension between them)\n  {WORD} lineup <file> <drawing> --page-point \"126,126\" --plan-point \"0,0\"\n  tracing: wall, floor, door, window, room, run and place take --on <drawing> in place of --status and --source; their points are then places on the drawing's page\n  {WORD} mark <file> <path> [<path> ...] <new|existing|demolish|temporary> [--clear|--keep]   (what the work does to a thing; --clear takes the lines for building it off, --keep leaves them priced as work done to it; what is to demolish bounds no room and is in nothing's way; a thing with no mark is new)\n  {WORD} turn <file> <fixture or equipment> --by <degrees> --status <Known|Assumed> --source \"<where from>\"   (turned that many degrees counter-clockwise from east, and further than it was; 90 is a quarter turn; what is joined to its connections is not moved)\n  {WORD} move <file> <door or window> (--by \"5 ft east\" | --offset \"6 ft\" [--to <wall>]) --status <Known|Assumed> --source \"<where from>\"   (a door or a window slid along its wall, or put at a distance from the first end of its wall, or put in another wall; its middle is what is measured; refused where it would run past an end of its wall or lie over another opening, saying by how much; each wall's face less openings follows)\n  {WORD} copy <file> <thing> --by \"6 ft north\" [--source \"<who copies>\"]   (a copy is Assumed whatever it was copied from, and says what it was copied from; a wall is copied with its doors and windows; a fixture, equipment, a furnishing, a run, a footing or a wall)\n  {WORD} repeat <file> <thing> --times 4 --apart \"3 ft east\" [--source \"<who copies>\"]   (a row of copies, each that far from the last; all of it or none, and a refusal says which copy)\n  {WORD} try <file> <wall|door|window|run|place|move|turn|copy|repeat> <as that verb takes it>   (what it would make, what it would be in the same space as, what hole it would cut, or why it would be refused; the file is not changed; any other verb that makes or takes away a thing (floor, room, footing, level, remove, ...) is tried on a copy and says what the verb says)\n  {WORD} find <file> \"<words>\"   (every level, room, thing, type, item, system and line of the estimate with those words in its name: the whole name first, then names that begin with it, then names with every word)\n  {WORD} move <file> <path> --by \"3,2\" [--alone]   (a wall takes with it the ends of the walls that meet it, and says which followed; --alone moves it and nothing else)\n  {WORD} measure <file> <path> \"<the value, as it is listed: level height, sill, ...>\" <what was read: 8' 10 1/2\", or same> [--anyway: take a reading over twice or under half what was drawn] [--to <bottom|center|top>] [--line \"<cost line>\", for a value entered on it]  --source \"<who measured, or with what>\" [--on <the day, 2026-12-20; today where none is given>]\n  {WORD} remove <file> <path>\n  {WORD} fitting <file> <level> --at \"10,2\" [--height \"8 ft\"] [--kind <bend|tee|cross|transition|coupling>]\n  {WORD} fitting <file> --all [--system <system>]\n  {WORD} connect <file> <fixture or equipment> <run>\n  {WORD} split <file> <run> --at \"6,2\"\n\nfields: pitch (6, 6:12, 1/4:12), joists_span (\"the short way\" or \"the long way\": which way a floor's joists run), edge (outside or center: which line of its walls a floor laid by them is measured to), joists_bear_on (the walls and beams of the job a floor's joists bear on between their ends, by name, parted by commas), type (a beam's, a post's or a pad footing's, another type of its kind), height, eave_height, on a roof drawn from its footprint edge:<n> (a pitch, or gable) and move:<n> (how far that edge moves out, like \"6 in\"), stretch_out (2.5 ft, 30 in, 19 1/2\", 25' 6 1/2\"), assembly, wbs, allowance (28, $28.00/SF; or off), carry (allowance or lines: which of the two is the price of a thing with an allowance; carry and off take no --status and no --source), material (a material's name)\non the job: overhead (10), profit (8)\non a material: price ($4.10/lb), order (\"1.25 lb/SF\", \"30 SF/sheet\"), quote ($4.25/lb --supplier \"<name>\")\non a cost line (--line): a stretch-out and the quantity that uses it go on together (set <file> <path> quantity \"plan_length * stretch_out\" --line \"<line>\" --with \"stretch_out=19 1/2 in\"); once it is on, stretch_out alone changes it; quantity (\"plan_length * stretch_out\"), waste (10), order (\"30 SF/sheet\", \"1.25 lb/SF\"), unit_cost (4.25, $4.25/SF), or a value the formula names (spacing \"12 in\")")
+ }
+ 
+ fn read(path: &str) -> Result<(buildos_world::Job, file::LoadReport), String> {
+diff --git a/crates/cli/tests/roofmeets.rs b/crates/cli/tests/roofmeets.rs
+new file mode 100644
+index 0000000..202544d
+--- /dev/null
++++ b/crates/cli/tests/roofmeets.rs
+@@ -0,0 +1,72 @@
++//! `buildos roof --overhang` (contract 487R2): the roof it makes, what it says and what it refuses. The figures are worked by
++//! hand in `demos/roofmeets.md`; the window's Roof tool is held to the same ones in the window's own crate. A made-up house.
++
++use std::path::{Path, PathBuf};
++use std::process::Command;
++
++const K: [&str; 4] = ["--status", "Known", "--source", "made-up plan"];
++
++fn run(dir: &Path, args: &[&str]) -> (Option<i32>, String) {
++    let out = Command::new(env!("CARGO_BIN_EXE_buildos")).current_dir(dir).args(args).output().unwrap();
++    (out.status.code(), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
++}
++
++fn done(dir: &Path, args: &[&str]) -> String {
++    let (code, said) = run(dir, &[args, &K[..]].concat());
++    assert_eq!(code, Some(0), "{args:?}\n{said}");
++    said
++}
++
++fn walled(tag: &str) -> PathBuf {
++    let dir = std::env::temp_dir().join(format!("buildos-roofmeets-{tag}-{}", std::process::id()));
++    let _ = std::fs::remove_dir_all(&dir);
++    std::fs::create_dir_all(&dir).unwrap();
++    assert_eq!(run(&dir, &["new", "j.json", "A roof and its walls (not a real job)"]).0, Some(0));
++    let first = |said: String| said.split(':').next().unwrap().to_string();
++    let level = first(done(&dir, &["level", "j.json", "ground", "--elevation", "0 ft", "--height", "9 ft"]));
++    let six = first(done(&dir, &["type", "j.json", "wall", "wall 6 in", "--thickness", "6 in"]));
++    done(&dir, &["wall", "j.json", &level, &six, "--points", "0,0 24,0 24,16 0,16", "--closed", "--height", "9 ft", "--face", "outside"]);
++    dir
++}
++
++fn roof<'a>(points: &'a str, more: &[&'a str]) -> Vec<&'a str> {
++    [&["roof", "j.json", "Main roof", "--points", points, "--pitch", "6:12", "--eave-height", "9 ft"][..], more].concat()
++}
++
++/// The roof's figures, kind by kind, to a hundredth, off the saved job.
++fn figures(dir: &Path) -> Vec<(&'static str, f64)> {
++    let job: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.join("j.json")).unwrap()).unwrap();
++    [("RoofPlane", "plan_area"), ("RoofPlane", "surface_area"), ("Eave", "true_length"), ("Ridge", "true_length"), ("Hip", "true_length")]
++        .map(|(kind, name)| {
++            let sum: f64 = job["data"].as_array().unwrap().iter().filter(|e| e["attributes"]["pl::class"] == kind).map(|e| e["attributes"]["pl::measure"][name]["value"].as_f64().unwrap()).sum();
++            (name, (sum * 100.0).round() / 100.0)
++        })
++        .to_vec()
++}
++
++#[test]
++fn a_roof_with_an_overhang_is_the_one_worked_by_hand() {
++    let hand = vec![("plan_area", 468.0), ("surface_area", 523.24), ("true_length", 88.0), ("true_length", 8.0), ("true_length", 54.0)];
++    let dir = walled("hand");
++    let said = done(&dir, &roof("0,0 24,0 24,16 0,16", &["--overhang", "1 ft"]));
++    assert!(said.contains("  overhang 1 ft from the walls' outside face"), "{said}");
++    assert_eq!(figures(&dir), hand);
++    // The eave line itself, with no overhang said, as the verb always took it.
++    let dir = walled("line");
++    let said = done(&dir, &roof("-1,-1 25,-1 25,17 -1,17", &[]));
++    assert!(!said.contains("overhang"), "{said}");
++    assert_eq!(figures(&dir), hand);
++}
++
++#[test]
++fn an_overhang_that_is_no_length_is_refused_and_the_file_is_left() {
++    let dir = walled("refused");
++    let before = std::fs::read(dir.join("j.json")).unwrap();
++    for (over, words) in [("12", "12 ft or 12 in"), ("-1 ft", "overhang")] {
++        let (code, said) = run(&dir, &[&roof("0,0 24,0 24,16 0,16", &["--overhang", over])[..], &K[..]].concat());
++        assert!(code != Some(0) && said.contains(words), "{over}: {said}");
++        assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
++    }
++    let (_, usage) = run(&dir, &["help"]);
++    assert!(usage.contains("--overhang"), "{usage}");
++}
+diff --git a/crates/world/src/building.rs b/crates/world/src/building.rs
+index 00d3484..dd1a1c2 100644
+--- a/crates/world/src/building.rs
++++ b/crates/world/src/building.rs
+@@ -64,6 +64,7 @@ use crate::view::{self, Row, Sum, WorkSplit};
+ pub mod cabinet;
+ pub mod clash;
+ pub mod connections;
++mod eaves;
+ mod footings;
+ pub mod forms;
+ pub mod shape;
+@@ -91,6 +92,7 @@ mod takeoffs;
+ mod to_draw;
+ mod wall_faces;
+ 
++pub use eaves::{eave_line, eaves_off, EaveLine, EaveOff};
+ pub use faults::*;
+ pub use figures::*;
+ use room_figures::*;
+diff --git a/crates/world/src/building/eaves.rs b/crates/world/src/building/eaves.rs
+new file mode 100644
+index 0000000..670724b
+--- /dev/null
++++ b/crates/world/src/building/eaves.rs
+@@ -0,0 +1,267 @@
++//! A roof's eave and the walls under it (contract 487R2; calls 487 and 490): the eave line worked from the walls' corners and an
++//! overhang, and whether an eave stands at its walls' tops. Nothing is moved to make them meet: both figures are a person's.
++
++use bevy_ecs::prelude::*;
++
++use super::{walls::wall_faces, Tree, Wall, WallType};
++use crate::carries::{self, Body};
++use crate::check::{FIT_TOLERANCE_FT, MIN_FOOTPRINT_EDGE_FT};
++use crate::components::*;
++use crate::job::Job;
++use crate::trim::{body, lies_over, path_number, walls_of, WallRec};
++use crate::units::length_said;
++use crate::value::Status;
++
++type Side = (P2, P2);
++
++fn dot(a: P2, b: P2) -> f64 {
++    a[0] * b[0] + a[1] * b[1]
++}
++fn cross(a: P2, b: P2) -> f64 {
++    a[0] * b[1] - a[1] * b[0]
++}
++fn less(a: P2, b: P2) -> P2 {
++    [a[0] - b[0], a[1] - b[1]]
++}
++fn along(p: P2, u: P2, d: f64) -> P2 {
++    [p[0] + u[0] * d, p[1] + u[1] * d]
++}
++fn way(a: P2, b: P2) -> P2 {
++    let (d, long) = (less(b, a), crate::geom::dist(a, b));
++    [d[0] / long, d[1] / long]
++}
++/// The outside of a side that runs counter-clockwise is to its right.
++fn right(u: P2) -> P2 {
++    [u[1], -u[0]]
++}
++
++/// A roof's eave line, worked from its walls' corners and an overhang.
++#[derive(Clone, Debug, PartialEq)]
++pub struct EaveLine {
++    /// Its corners in turn, counter-clockwise, in feet.
++    pub points: Vec<P2>,
++    /// How many of its sides have no wall under them.
++    pub loose: usize,
++    /// As sure as the least sure of the walls it is worked from; Known where it is worked from none.
++    pub sure: Status,
++    overhang: f64,
++}
++
++impl EaveLine {
++    /// What the overhang is and from what, as the outline's source says it. `typed` is the overhang as a person gave it, `how` says
++    /// whether they typed it or it is a tool's starting figure, and `line` is what a side with no wall is worked from.
++    pub fn said(&self, typed: &str, how: &str, line: &str) -> String {
++        let from = if self.loose == self.points.len() { line } else { "the walls' outside face" };
++        let mut said = if self.overhang == 0.0 { format!("no overhang from {from}") } else { format!("overhang {typed} from {from}, {how}") };
++        if self.loose > 0 && self.loose < self.points.len() {
++            said.push_str(&format!("; no wall under {} side{}, worked from {line}", self.loose, if self.loose == 1 { "" } else { "s" }));
++        }
++        said
++    }
++}
++
++/// The eave line over these corners, given either way round. A side along a wall, anywhere in its thickness, is that wall's outside
++/// face and the overhang; one along no wall is the line given and the overhang. The wall under a side is the one the eave's overhang
++/// is read from (`trim::OVERHANG`): the one it shares most length with, and of equal ones the highest.
++pub fn eave_line(job: &mut Job, corners: &[P2], overhang: f64) -> Result<EaveLine, String> {
++    if !overhang.is_finite() || overhang < 0.0 {
++        return Err("an overhang is a length out from the walls, zero or more".to_string());
++    }
++    let n = corners.len();
++    if n < 3 {
++        return Err("a roof has at least 3 corners".to_string());
++    }
++    if let Some(i) = (0..n).find(|&i| crate::geom::dist(corners[i], corners[(i + 1) % n]) < MIN_FOOTPRINT_EDGE_FT) {
++        return Err(format!("corners {} and {} are the same place", i + 1, (i + 1) % n + 1));
++    }
++    let mut corners = corners.to_vec();
++    if (0..n).map(|i| cross(corners[i], corners[(i + 1) % n])).sum::<f64>() < 0.0 {
++        corners.reverse();
++    }
++    let walls = carries::bodies(job);
++    let tree = Tree::of(&mut job.world);
++    let recs = walls_of(&mut job.world, &tree).0;
++    let (mut loose, mut sure) = (0, Status::Known);
++    let mut sides: Vec<Side> = Vec::with_capacity(n);
++    for i in 0..n {
++        let (a, b) = (corners[i], corners[(i + 1) % n]);
++        let u = way(a, b);
++        let under = walls
++            .iter()
++            .enumerate()
++            .filter_map(|(k, w)| {
++                let others: Vec<&Body> = walls.iter().filter(|o| o.path != w.path).collect();
++                carries::edge_on(w, [a, b], &others, &corners).filter(|on| on.across <= w.thick + FIT_TOLERANCE_FT)?;
++                let (v, long) = (way(w.line[0], w.line[1]), crate::geom::dist(w.line[0], w.line[1]));
++                let (s, t) = (dot(less(a, w.line[0]), v), dot(less(b, w.line[0]), v));
++                Some((s.max(t).min(long) - s.min(t).max(0.0), k, w, v))
++            })
++            .max_by(|x, y| x.0.total_cmp(&y.0).then(x.2.top.total_cmp(&y.2.top)).then(y.1.cmp(&x.1)));
++        let face = under.and_then(|(_, _, w, v)| {
++            let at = job.find(&w.path)?;
++            let wall = job.world.get::<Wall>(at)?.clone();
++            let of = job.find(wall.type_name.value.as_deref()?)?;
++            let of = job.world.get::<WallType>(of)?;
++            let layers: Vec<_> = of.layers.iter().filter_map(|l| Some((l.function, l.thickness.feet()?))).collect();
++            // How far to the left of its line its two faces are.
++            let (left, other) = wall_faces(w.thick, &layers, wall.location);
++            let (v, off) = if dot(v, u) > 0.0 { (v, -other) } else { ([-v[0], -v[1]], left) };
++            let rests = recs.iter().find(|r| r.path == w.path).map_or(Status::Assumed, |r| r.status);
++            Some((along(w.line[0], right(v), off), v, rests))
++        });
++        let (on, v) = match face {
++            Some((on, v, rests)) => {
++                sure = sure.max(rests);
++                (on, v)
++            }
++            None => {
++                loose += 1;
++                (a, u)
++            }
++        };
++        sides.push((along(on, right(v), overhang), v));
++    }
++    // A corner given partway along a straight side leaves the eave straight: both sides are the one farther out.
++    let straight = |i: usize| {
++        let (u, v) = (way(corners[(i + n - 1) % n], corners[i]), way(corners[i], corners[(i + 1) % n]));
++        cross(u, v).abs() < 1.0_f64.to_radians().sin() && dot(u, v) > 0.0
++    };
++    for i in (0..n).chain(0..n).filter(|&i| straight(i)) {
++        let before = (i + n - 1) % n;
++        let out = |side: Side| dot(less(side.0, corners[i]), right(side.1));
++        let farther = if out(sides[before]) >= out(sides[i]) { sides[before] } else { sides[i] };
++        (sides[before], sides[i]) = (farther, farther);
++    }
++    let kept = |x: f64| (x * 1.0e6).round() / 1.0e6 + 0.0;
++    let points = (0..n)
++        .map(|i| {
++            let ((p, u), (q, v)) = (sides[(i + n - 1) % n], sides[i]);
++            let turn = cross(u, v);
++            let at = if turn.abs() < 1.0e-9 { along(q, v, dot(less(corners[i], q), v)) } else { along(p, u, cross(less(q, p), v) / turn) };
++            [kept(at[0]), kept(at[1])]
++        })
++        .collect();
++    Ok(EaveLine { points, loose, sure, overhang })
++}
++
++/// A roof whose eave is not at the tops of the walls under it.
++#[derive(Clone, Debug, PartialEq)]
++pub struct EaveOff {
++    pub roof: String,
++    /// The walls it does not meet, in the job's order.
++    pub walls: Vec<String>,
++    /// As sure as the less sure of the eave's height and those walls' tops.
++    pub status: Status,
++    /// The eave's height, in feet above the job's zero, as a wall's top is.
++    eave: f64,
++    /// Each height those walls' tops are at, with the names of the walls at it.
++    tops: Vec<(f64, Vec<String>)>,
++    /// None of the walls under it meets it, and their tops are all at one height.
++    all: bool,
++}
++
++impl EaveOff {
++    /// "eave 1 ft 2 in above the walls' top". Where it meets some of its walls, or misses them by different heights, the walls are named.
++    pub fn said(&self) -> String {
++        let each = self.tops.iter().map(|(top, names)| {
++            let by = format!("{} {}", length_said((self.eave - top).abs()), if self.eave > *top { "above" } else { "below" });
++            if self.all { format!("{by} the walls' top") } else { format!("{by} the top of {}", names.join(", ")) }
++        });
++        format!("eave {}", each.collect::<Vec<_>>().join("; "))
++    }
++
++    /// The two figures it is worked from: "eave height 10 ft 2 in; walls' top 9 ft".
++    pub fn drawn(&self) -> String {
++        let tops = self.tops.iter().map(|(top, names)| if self.all { format!("walls' top {}", length_said(*top)) } else { format!("top of {} {}", names.join(", "), length_said(*top)) });
++        std::iter::once(format!("eave height {}", length_said(self.eave))).chain(tops).collect::<Vec<_>>().join("; ")
++    }
++}
++
++/// The walls an eave stands over: at each place along it, the highest wall there. A wall that comes down carries nothing, and one
++/// whose line is outside the roof's outline (the house a lower roof runs up to) is not under it.
++fn under_eave<'a>(walls: &'a [WallRec], bodies: &[Body], edge: [P2; 2], ring: &[P2]) -> Vec<&'a WallRec> {
++    let long = crate::geom::dist(edge[0], edge[1]);
++    if long <= FIT_TOLERANCE_FT {
++        return Vec::new();
++    }
++    let u = way(edge[0], edge[1]);
++    let in_ring = |p: P2| crate::vif::inside(ring, p) || crate::geom::point_to_outline(p, ring) <= FIT_TOLERANCE_FT;
++    let over: Vec<(f64, f64, &WallRec)> = walls
++        .iter()
++        .filter(|w| in_ring(along(w.line[0], less(w.line[1], w.line[0]), 0.5)) && lies_over(w, bodies, edge, ring).is_some())
++        .map(|w| {
++            let (s, t) = (dot(less(w.line[0], edge[0]), u), dot(less(w.line[1], edge[0]), u));
++            (s.min(t).max(0.0), s.max(t).min(long), w)
++        })
++        .collect();
++    let mut cuts: Vec<f64> = over.iter().flat_map(|(s, t, _)| [*s, *t]).collect();
++    cuts.sort_by(f64::total_cmp);
++    let mut found: Vec<&WallRec> = Vec::new();
++    for piece in cuts.windows(2).filter(|c| c[1] - c[0] > FIT_TOLERANCE_FT) {
++        let mid = (piece[0] + piece[1]) / 2.0;
++        let highest = over.iter().filter(|(s, t, _)| *s < mid && mid < *t).map(|o| o.2).reduce(|a, b| if b.top > a.top { b } else { a });
++        if let Some(w) = highest.filter(|w| !found.iter().any(|f| f.path == w.path)) {
++            found.push(w);
++        }
++    }
++    found
++}
++
++/// Every roof worked out from its outline whose eave is not at the tops of the walls under it. An eave whose height is not known, and
++/// a wall that cannot be placed, are asked for where they stand and are not compared.
++pub fn eaves_off(job: &mut Job) -> Vec<EaveOff> {
++    let mut roofs: Vec<(String, Vec<P2>, Vec<bool>, f64, Status)> = {
++        let mut q = job.world.query::<(&Node, &Footprint)>();
++        q.iter(&job.world)
++            .filter_map(|(node, f)| {
++                let eave = f.eave_height.feet()?;
++                let sloped = f.edges.iter().map(|e| matches!(e.value, Some(Rise::Pitch(_)))).collect();
++                Some((node.path.clone(), f.points_ft()?, sloped, eave, f.eave_height.status))
++            })
++            .collect()
++    };
++    if roofs.is_empty() {
++        return Vec::new();
++    }
++    roofs.sort_by_key(|r| path_number(&r.0));
++    let tree = Tree::of(&mut job.world);
++    let coming_down: std::collections::HashSet<String> = {
++        let mut q = job.world.query::<(&Node, &Work)>();
++        q.iter(&job.world).filter(|(_, w)| w.status.value == Some(WorkStatus::Demolish)).map(|(n, _)| n.path.clone()).collect()
++    };
++    let mut walls = walls_of(&mut job.world, &tree).0;
++    walls.retain(|w| !coming_down.contains(&w.path) && w.height.is_ok());
++    let bodies: Vec<Body> = walls.iter().map(body).collect();
++    let mut out = Vec::new();
++    for (roof, ring, sloped, eave, sure) in roofs {
++        let mut under: Vec<&WallRec> = Vec::new();
++        for i in (0..ring.len()).filter(|&i| sloped.get(i) == Some(&true)) {
++            for w in under_eave(&walls, &bodies, [ring[i], ring[(i + 1) % ring.len()]], &ring) {
++                if !under.iter().any(|u| u.path == w.path) {
++                    under.push(w);
++                }
++            }
++        }
++        under.sort_by_key(|w| path_number(&w.path));
++        let missed: Vec<&WallRec> = under.iter().copied().filter(|w| (eave - w.top).abs() > FIT_TOLERANCE_FT).collect();
++        if missed.is_empty() {
++            continue;
++        }
++        let mut tops: Vec<(f64, Vec<String>)> = Vec::new();
++        for w in &missed {
++            match tops.iter_mut().find(|t| (t.0 - w.top).abs() <= FIT_TOLERANCE_FT) {
++                Some(t) => t.1.push(tree.called(&w.path)),
++                None => tops.push((w.top, vec![tree.called(&w.path)])),
++            }
++        }
++        out.push(EaveOff {
++            roof,
++            all: missed.len() == under.len() && tops.len() == 1,
++            walls: missed.iter().map(|w| w.path.clone()).collect(),
++            status: missed.iter().map(|w| w.height_status).fold(sure, Status::max),
++            eave,
++            tops,
++        });
++    }
++    out
++}
+diff --git a/crates/world/src/vif.rs b/crates/world/src/vif.rs
+index 6e09bbf..5d38cc4 100644
+--- a/crates/world/src/vif.rs
++++ b/crates/world/src/vif.rs
+@@ -1,11 +1,13 @@
+ //! The verify-in-field list: each question the job still asks of the building, where it
+ //! is, what to measure or check to settle it, and the dollars riding on it.
+ //!
+-//! A question is one of two things (DECISIONS.md call 54):
++//! A question is one of three things (DECISIONS.md call 54; contract 487R2):
+ //!
+ //! * a thing with a value that can be measured or checked on site and is not Known;
+ //! * a clash that rests on anything not Known (one that rests only on what is Known is
+-//!   a finding, and is not on this list).
++//!   a finding, and is not on this list);
++//! * a roof whose eave is not at its walls' tops, as sure as the two heights: it stays, Known or
++//!   not, until the two meet or somebody changes one, since nothing is moved to make them.
+ //!
+ //! The dollars riding on a thing are what the estimate's lines come to that its values
+ //! can move (call 462): each value asked is put off and the figures worked again
+@@ -73,6 +75,8 @@ pub struct Question {
+     pub clash: Option<Between>,
+     /// For a thing in a wall that comes down (call 160): which wall, and where.
+     pub in_the_way: Option<crate::hidden::InTheWay>,
++    /// For a roof whose eave is not at its walls' tops (contract 487R2): by how much, and which walls.
++    pub eave_off: Option<crate::building::EaveOff>,
+     /// What to measure (true) or check (false) to settle it: each value as the screen
+     /// names it, with how sure it is now. Empty for a clash, whose two things each
+     /// have a row of their own when they have such a value.
+@@ -391,6 +395,7 @@ pub fn vif(job: &mut Job) -> Vif {
+                     room: None,
+                     clash: Some(Between { other: c.b.clone(), other_name: c.b_name.clone(), how: c.how, through: c.through, joists: c.hole.and_then(|h| found.holes.get(h)).filter(|h| h.joists.is_some()).map(clash::Hole::said), door_way: c.door_way.as_ref().map(clash::DoorWay::said), by: c.by, at: c.at, found: c.status == Status::Known }),
+                     in_the_way: None,
++                    eave_off: None,
+                     values: Vec::new(),
+                     on_values: Vec::new(),
+                     dollars,
+@@ -582,7 +587,18 @@ pub fn vif(job: &mut Job) -> Vif {
+         }
+         counted.extend(picked.iter().map(|l| l.key.clone()));
+         let (dollars, dollars_status, n, unpriced) = sum(&picked);
+-        place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, clash: None, in_the_way: None, values, on_values, dollars, dollars_status, lines: n, unpriced, also }, &mut with, &mut without);
++        place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, clash: None, in_the_way: None, eave_off: None, values, on_values, dollars, dollars_status, lines: n, unpriced, also }, &mut with, &mut without);
++    }
++
++    // A roof whose eave is not at its walls' tops (contract 487R2): one sentence, and what is priced on the roof and on those walls
++    // rides on it, as what is priced on the two things of a clash does. It stays while the two do not meet, Known or not.
++    for off in crate::building::eaves_off(job) {
++        let picked: Vec<&Line> = lines.iter().filter(|l| l.on == off.roof || solved_from.get(&l.on) == Some(&off.roof) || off.walls.contains(&l.on)).collect();
++        counted.extend(picked.iter().map(|l| l.key.clone()));
++        let (dollars, dollars_status, n, unpriced) = sum(&picked);
++        let (path, name) = (off.roof.clone(), names.get(off.roof.as_str()).copied().unwrap_or("").to_string());
++        let values = vec![(off.said(), off.status, false)];
++        place(Question { path, name, kind: Kind::Roof, storey: String::new(), room: None, clash: None, in_the_way: None, eave_off: Some(off), values, on_values: vec![dollars], dollars, dollars_status, lines: n, unpriced, also: Vec::new() }, &mut with, &mut without);
+     }
+ 
+     // What is in the way of a wall that comes down: cap it, reroute it or take it out.
+@@ -595,7 +611,7 @@ pub fn vif(job: &mut Job) -> Vif {
+                 counted.extend(picked.iter().map(|l| l.key.clone()));
+                 let (dollars, dollars_status, n, unpriced) = sum(&picked);
+                 place(
+-                    Question { path: w.thing.clone(), name: w.thing_name.clone(), kind: w.thing_kind, storey: storey_name(&w.thing, w.thing_kind), room: None, clash: None, in_the_way: Some(w), values: Vec::new(), on_values: Vec::new(), dollars, dollars_status, lines: n, unpriced, also: Vec::new() },
++                    Question { path: w.thing.clone(), name: w.thing_name.clone(), kind: w.thing_kind, storey: storey_name(&w.thing, w.thing_kind), room: None, clash: None, in_the_way: Some(w), eave_off: None, values: Vec::new(), on_values: Vec::new(), dollars, dollars_status, lines: n, unpriced, also: Vec::new() },
+                     &mut with,
+                     &mut without,
+                 );
+@@ -693,7 +709,7 @@ impl Wording {
+         let whole = plainly(said);
+         let mut left = whole.trim();
+         while !left.is_empty() {
+-            let Some(rest) = self.after_things(left).or_else(|| self.after_values(left, path)).or_else(|| left.strip_prefix("what stands on it.")) else { return false };
++            let Some(rest) = self.after_things(left).or_else(|| self.after_values(left, path)).or_else(|| self.after_eave(left)).or_else(|| left.strip_prefix("what stands on it.")) else { return false };
+             left = rest.trim_start();
+         }
+         true
+@@ -728,6 +744,30 @@ impl Wording {
+         (by.is_empty() || by.strip_prefix(", by ").is_some_and(|by| crate::units::parse_length(by).is_ok())).then(|| &left[end + CLOSE.len()..])
+     }
+ 
++    /// "Eave 1 ft 2 in above the walls' top."; "Eave 1 ft above the top of wall 1, wall 2; 6 in below the top of wall 3."
++    fn after_eave<'a>(&self, said: &'a str) -> Option<&'a str> {
++        let mut left = said.strip_prefix(EAVE_OFF)?;
++        loop {
++            let at = [" above the ", " below the "].iter().filter_map(|w| left.find(w).map(|i| (i, i + w.len()))).min()?;
++            crate::units::parse_length(&left[..at.0]).ok()?;
++            left = &left[at.1..];
++            left = match left.strip_prefix("top of ") {
++                None => left.strip_prefix("walls' top")?,
++                Some(mut named) => loop {
++                    named = after_longest(named, &self.names)?;
++                    match named.strip_prefix(", ") {
++                        Some(next) => named = next,
++                        None => break named,
++                    }
++                },
++            };
++            match left.strip_prefix("; ") {
++                Some(next) => left = next,
++                None => return left.strip_prefix('.'),
++            }
++        }
++    }
++
+     /// "Measure its width and its height; check what it is."
+     fn after_values<'a>(&self, said: &'a str, path: &str) -> Option<&'a str> {
+         let (asked, lines) = (self.asked_of.get(path)?, self.lines_on.get(path));
+@@ -782,6 +822,11 @@ impl Vif {
+         (!said.is_empty()).then(|| said.into_iter().map(|(to_do, with)| if with.is_empty() { to_do } else { format!("With {}: {}", with.join(", "), small_first(&to_do)) }).collect::<Vec<_>>().join(" "))
+     }
+ 
++    /// Whether this roof's eave is not at its walls' tops, and by how much (contract 487R2): the row's own, for the roof's panel.
++    pub fn eave_off_on(&self, path: &str) -> Option<&crate::building::EaveOff> {
++        self.questions.iter().filter_map(|q| q.eave_off.as_ref()).find(|off| off.roof == path)
++    }
++
+     /// What a sheet says of its rows, so that nobody adds its column up: they share lines, and
+     /// what rides on them with each line counted once.
+     pub fn once_said(&self) -> String {
+@@ -846,6 +891,8 @@ pub(crate) fn to_do_word(name: &str) -> String {
+         n if n.starts_with("what ") => n.to_string(),
+         // A measure typed on a line: the line and what was typed, as they read.
+         n if n.starts_with('"') => n.to_string(),
++        // An eave that is not at its walls' tops is said as it is.
++        n if n.strip_prefix(EAVE_OFF).is_some_and(|by| by.starts_with(|c: char| c.is_ascii_digit())) => n.to_string(),
+         // A room is kept by a point inside it: on site that is where it is.
+         "a point inside it" => "where it is".to_string(),
+         n if shown_as(n) != n => shown_as(n).to_string(),
+@@ -863,6 +910,8 @@ pub fn shown_as(name: &str) -> &str {
+ pub(crate) fn named_by(shown: &str) -> &str {
+     SHOWN.iter().find(|s| s.1 == shown).map_or(shown, |s| s.0)
+ }
++/// How the sentence for a roof whose eave is not at its walls' tops opens (`building::EaveOff::said`): an eave, then a length.
++const EAVE_OFF: &str = "eave ";
+ const SHOWN: [(&str, &str); 2] = [("position", "where it is"), ("turned", "which way it faces")];
+ 
+ impl Question {
+@@ -905,6 +954,10 @@ impl Question {
+         if let Some(w) = &self.in_the_way {
+             return w.said();
+         }
++        if let Some(off) = &self.eave_off {
++            let said = off.said();
++            return format!("{}{}.", said[..1].to_uppercase(), &said[1..]);
++        }
+         match &self.clash {
+             Some(Between { joists: Some(said), .. }) => format!("Through the floor's joists: {said}. Which way the joists run, and where it is, are still to verify."),
+             Some(Between { door_way: Some(said), found: true, .. }) => format!("In the door's way: {said}. One has to move."),
+@@ -971,7 +1024,7 @@ fn question_rows(job: &mut Job, list: &Vif) -> Vec<Vec<String>> {
+             names.said(&q.where_said()),
+             names.said(&q.what()),
+             names.said(&q.to_do()),
+-            drawn,
++            q.eave_off.as_ref().map_or(drawn, |off| names.said(&off.drawn())),
+             String::new(),
+         ]);
+     }
+@@ -1032,4 +1085,18 @@ mod wording_tests {
+             assert!(read > 5, "{read}");
+         }
+     }
++
++    /// Contract 487R2: the list's own words of an eave off its walls' tops are told from a person's, whatever the job says now.
++    #[test]
++    fn the_words_of_an_eave_off_its_walls_are_the_lists_own() {
++        let wording = Wording { asked_of: BTreeMap::new(), lines_on: BTreeMap::new(), names: vec!["wall 1".into(), "wall 12".into(), "wall 3".into()] };
++        for said in ["Eave 1 ft 2 in above the walls' top.", "Eave 7 1/2 in below the top of wall 12, wall 3.", "Eave 1 ft above the top of wall 1, wall 12; 6 in below the top of wall 3."] {
++            assert!(wording.wrote(said, "roof-0001"), "{said}");
++        }
++        for his in ["Eave 1 ft 2 in above the walls' top. By others.", "Eave looks above the walls' top.", "Eave 1 ft above the top of wall 1 and mine.", "Eave height by others."] {
++            assert!(!wording.wrote(his, "roof-0001"), "{his}");
++        }
++        assert_eq!(to_do_word("eave height"), "its eave height");
++        assert_eq!(to_do_word("eave 1 ft above the walls' top"), "eave 1 ft above the walls' top");
++    }
+ }
+diff --git a/crates/world/tests/roofmeets.rs b/crates/world/tests/roofmeets.rs
+new file mode 100644
+index 0000000..df9d1ca
+--- /dev/null
++++ b/crates/world/tests/roofmeets.rs
+@@ -0,0 +1,167 @@
++//! A roof and its walls say when they do not meet (contract 487R2): the eave line past the walls, and the sentence for an
++//! eave that is not at its walls' tops. The figures are worked by hand in `demos/roofmeets.md`. A made-up house.
++
++use buildos_world::building::{eave_line, eaves_off};
++use buildos_world::editing::{self as ed, Entered, Reading, Top};
++use buildos_world::value::{Status, Val};
++use buildos_world::vif::vif;
++use buildos_world::*;
++
++const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
++const TRACED: Entered = Entered { status: Status::Assumed, source: "scaled off a made-up plan" };
++const BOX: [[f64; 2]; 4] = [[0.25, 0.25], [23.75, 0.25], [23.75, 15.75], [0.25, 15.75]];
++
++/// One level and four 6 in walls, 24 ft by 16 ft to their outside faces, 9 ft high: the walls run round from the south one.
++fn walled(how: Entered) -> (Job, String, String, Vec<String>) {
++    let mut job = Job::new("A roof and its walls (not a real job)", "test", "test");
++    let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", KNOWN).unwrap();
++    let six = ed::wall_type(&mut job, "wall 6 in", "6 in", KNOWN).unwrap();
++    let walls = ed::walls(&mut job, &level, &six, &BOX, true, Top::Height("9 ft"), how).unwrap();
++    job.derive();
++    (job, level, six, walls)
++}
++
++fn roofed(job: &mut Job, name: &str, points: &[[f64; 2]], eave: f64) -> String {
++    let val = |x| Val { value: Some(x), unit: units::PITCH.into(), status: Status::Known, source: "made-up plan".to_string() };
++    let footprint = Footprint {
++        edges: points.iter().map(|_| val(Rise::Pitch(6.0))).collect(),
++        points: Val { value: Some(points.to_vec()), unit: units::FT.into(), status: Status::Known, source: "made-up plan".to_string() },
++        eave_height: Val { value: Some(units::Len::One(eave)), unit: units::FT.into(), status: Status::Assumed, source: "made-up plan".to_string() },
++    };
++    let roof = solve::new_roof(job, name, footprint).unwrap().0;
++    job.derive();
++    roof
++}
++
++fn said(job: &mut Job) -> Vec<String> {
++    eaves_off(job).iter().map(|o| o.said()).collect()
++}
++
++#[test]
++fn the_eave_line_is_the_walls_outside_face_and_the_overhang() {
++    let (mut job, _, _, _) = walled(KNOWN);
++    let hand = vec![[-1.0, -1.0], [25.0, -1.0], [25.0, 17.0], [-1.0, 17.0]];
++    let outside = [[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]];
++    for clicked in [BOX, outside, [[0.5, 0.5], [23.5, 0.5], [23.5, 15.5], [0.5, 15.5]]] {
++        let line = eave_line(&mut job, &clicked, 1.0).unwrap();
++        assert_eq!((line.points, line.loose, line.sure), (hand.clone(), 0, Status::Known), "{clicked:?}");
++    }
++    // Taken the other way round, the same outline.
++    let mut backwards = outside;
++    backwards.reverse();
++    let mut points = eave_line(&mut job, &backwards, 1.0).unwrap().points;
++    points.sort_by(|a, b| a.partial_cmp(b).unwrap());
++    assert_eq!(points, vec![[-1.0, -1.0], [-1.0, 17.0], [25.0, -1.0], [25.0, 17.0]]);
++    // The plan 26 x 18 = 468 SF.
++    let roof = roofed(&mut job, "Main roof", &hand, 9.0);
++    let area = job.find(&roof).and_then(|e| job.world.get::<Measure>(e)).and_then(|m| m.0.get("plan_area").and_then(|d| d.value));
++    assert!(area.is_none_or(|a| (a - 468.0).abs() < 1.0e-6), "{area:?}");
++}
++
++#[test]
++fn a_side_with_no_wall_goes_out_from_its_line_and_the_outline_is_no_surer_than_the_walls() {
++    let (mut job, _, _, _) = walled(TRACED);
++    let line = eave_line(&mut job, &[[0.0, 0.0], [32.0, 0.0], [32.0, 16.0], [0.0, 16.0]], 1.0).unwrap();
++    assert_eq!((line.loose, line.sure), (1, Status::Assumed));
++    assert_eq!(line.points[1], [33.0, -1.0]);
++    assert_eq!(line.said("1 ft", "typed", "the line given"), "overhang 1 ft from the walls' outside face, typed; no wall under 1 side, worked from the line given");
++    // No wall at all: worked from the points alone, and it rests on none.
++    let far = eave_line(&mut job, &[[60.0, 0.0], [70.0, 0.0], [70.0, 10.0], [60.0, 10.0]], 0.0).unwrap();
++    assert_eq!((far.loose, far.sure), (4, Status::Known));
++    assert_eq!(far.said("0", "typed", "the line given"), "no overhang from the line given");
++    for (points, over) in [(&[[0.0, 0.0], [0.0, 0.0], [24.0, 0.0], [24.0, 16.0]][..], 1.0), (&[[0.0, 0.0], [24.0, 0.0]][..], 1.0), (&BOX[..], -1.0)] {
++        assert!(eave_line(&mut job, points, over).is_err(), "{points:?} {over}");
++    }
++}
++
++#[test]
++fn an_eave_off_its_walls_tops_is_said_as_sure_as_its_two_figures() {
++    let hand = [[-1.0, -1.0], [25.0, -1.0], [25.0, 17.0], [-1.0, 17.0]];
++    let (mut job, _, _, walls) = walled(KNOWN);
++    let roof = roofed(&mut job, "Main roof", &hand, 9.0);
++    assert!(eaves_off(&mut job).is_empty());
++    // 10 ft 2 in less 9 ft.
++    ed::measure(&mut job, &roof, "eave height", Reading::Length("10' 2\""), None, "laser").unwrap();
++    job.derive();
++    let off = eaves_off(&mut job);
++    assert_eq!(off.len(), 1);
++    assert_eq!((off[0].said().as_str(), off[0].status, &off[0].roof), ("eave 1 ft 2 in above the walls' top", Status::Known, &roof));
++    assert_eq!(off[0].walls, walls);
++    // The walls are where they were, and the roof is where it was put.
++    assert_eq!(job.find(&walls[0]).and_then(|e| job.world.get::<Measure>(e)).and_then(|m| m.0["height"].value), Some(9.0));
++    // Known walls and an Assumed eave: Assumed.
++    let (mut job, _, _, _) = walled(KNOWN);
++    roofed(&mut job, "Main roof", &hand, 8.0);
++    let off = eaves_off(&mut job);
++    assert_eq!((off[0].said().as_str(), off[0].status), ("eave 1 ft below the walls' top", Status::Assumed));
++}
++
++#[test]
++fn a_wall_the_eave_is_not_over_or_that_comes_down_is_not_asked_of() {
++    let hand = [[-1.0, -1.0], [25.0, -1.0], [25.0, 17.0], [-1.0, 17.0]];
++    let (mut job, level, six, walls) = walled(KNOWN);
++    // A low partition inside, and a taller house beside the west wall, whose wall is not under this roof.
++    ed::walls(&mut job, &level, &six, &[[12.0, 0.5], [12.0, 15.5]], false, Top::Height("4 ft"), KNOWN).unwrap();
++    ed::walls(&mut job, &level, &six, &[[-1.25, -10.0], [-1.25, 30.0]], false, Top::Height("20 ft"), KNOWN).unwrap();
++    job.derive();
++    roofed(&mut job, "Main roof", &hand, 9.0);
++    assert_eq!(said(&mut job), Vec::<String>::new());
++    // One wall higher than the rest: the walls it does not meet are named.
++    let second = ed::storey(&mut job, "second", "9 ft", "8 ft", KNOWN).unwrap();
++    let upper = ed::walls(&mut job, &second, &six, &[BOX[0], BOX[1]], false, Top::Height("8 ft"), KNOWN).unwrap();
++    job.derive();
++    let name = |job: &mut Job, p: &str| job.find(p).and_then(|e| job.world.get::<Node>(e)).unwrap().name.clone();
++    // Over the south wall stands one 8 ft high from 9 ft: its top is at 17 ft and it is the one under the eave there.
++    let (up, low) = (name(&mut job, &upper[0]), name(&mut job, &walls[0]));
++    assert_eq!(said(&mut job), vec![format!("eave 8 ft below the top of {up}")], "not {low}");
++    // Marked to come down, it carries nothing.
++    ed::mark(&mut job, std::slice::from_ref(&upper[0]), WorkStatus::Demolish, ed::ItsLines::Keep, KNOWN).unwrap();
++    job.derive();
++    assert_eq!(said(&mut job), Vec::<String>::new());
++}
++
++#[test]
++fn a_gables_wall_is_not_asked_to_meet_the_eave() {
++    let hand = [[-1.0, -1.0], [25.0, -1.0], [25.0, 17.0], [-1.0, 17.0]];
++    let (mut job, _, _, walls) = walled(KNOWN);
++    let roof = roofed(&mut job, "Main roof", &hand, 10.0);
++    for edge in [2, 4] {
++        solve::edit(&mut job, &roof, solve::Change::Rise { edge, rise: Val { value: Some(Rise::Gable), unit: String::new(), status: Status::Known, source: "made-up plan".into() } }).unwrap();
++    }
++    job.derive();
++    let off = eaves_off(&mut job);
++    assert_eq!((off[0].said().as_str(), &off[0].walls), ("eave 1 ft above the walls' top", &vec![walls[0].clone(), walls[2].clone()]));
++}
++
++#[test]
++fn the_list_to_verify_has_the_row_with_the_dollars_of_the_roof_and_its_walls() {
++    let hand = [[-1.0, -1.0], [25.0, -1.0], [25.0, 17.0], [-1.0, 17.0]];
++    let (mut job, level, six, walls) = walled(KNOWN);
++    let inside = ed::walls(&mut job, &level, &six, &[[12.0, 0.5], [12.0, 15.5]], false, Top::Height("9 ft"), KNOWN).unwrap();
++    let roof = roofed(&mut job, "Main roof", &hand, 9.0);
++    let plane = {
++        let mut q = job.world.query::<(&Node, &Solved)>();
++        q.iter(&job.world).find(|(_, s)| s.edge == Some(1)).map(|(n, _)| n.path.clone()).unwrap()
++    };
++    // 23.5 x 9 = 211.50 SF at $2.00, $423.00; the south plane (26 + 8) / 2 x 9 x 1.118034 = 171.0592 SF at $0.50, $85.53.
++    for (path, line, by, price) in [(&walls[0], "Gypsum board", "net_area", "$2.00/SF"), (&inside[0], "Gypsum board", "net_area", "$2.00/SF"), (&plane, "Underlayment", "surface_area", "$0.50/SF")] {
++        job.add_line(path, line, by, Some(Class::Material), false).unwrap();
++        job.set_on_line(path, "unit_cost", Some(line), Some(price), Status::Known, "made-up price").unwrap();
++    }
++    job.derive();
++    let before = vif(&mut job);
++    assert!(before.questions.iter().all(|q| q.eave_off.is_none()));
++    ed::measure(&mut job, &roof, "eave height", Reading::Length("10' 2\""), None, "laser").unwrap();
++    job.derive();
++    let list = vif(&mut job);
++    let rows: Vec<_> = list.questions.iter().filter(|q| q.eave_off.is_some()).collect();
++    assert_eq!(rows.len(), 1);
++    let row = rows[0];
++    assert_eq!((row.path.as_str(), row.dollars, row.lines, row.values[0].1), (roof.as_str(), Some(508.53), 2, Status::Known));
++    assert_eq!((row.to_do().as_str(), row.where_said().as_str()), ("Eave 1 ft 2 in above the walls' top.", "Roof"));
++    assert_eq!(list.eave_off_on(&roof).map(|o| o.said()), Some("eave 1 ft 2 in above the walls' top".to_string()));
++    assert_eq!(list.riding, Some(508.53));
++    let sheet = buildos_world::vif::field_list(&mut job);
++    let on_sheet = sheet.iter().find(|r| r[4].starts_with("Eave 1 ft 2 in")).unwrap();
++    assert_eq!(on_sheet[5], "eave height 10 ft 2 in; walls' top 9 ft");
++}
+diff --git a/demos/roofmeets.md b/demos/roofmeets.md
+new file mode 100644
+index 0000000..91a662e
+--- /dev/null
++++ b/demos/roofmeets.md
+@@ -0,0 +1,60 @@
++# roofmeets: a roof and its walls say when they do not meet (contract 487R2; calls 487 and 490)
++
++A command-line demonstration on a made-up job. Written before it is built.
++
++    demos/roofmeets.sh
++
++The job: one level at 0 ft; four 6 in walls laid by their outside face, 24 ft by 16 ft outside to
++outside, 9 ft high, Known; a partition across the middle, 9 ft high, Known.
++
++## 1. The command line's roof takes an overhang
++
++`buildos roof <file> "Main roof" --points "0,0 24,0 24,16 0,16" --pitch 6:12 --eave-height "9 ft"
++--overhang "1 ft"`: with an overhang said the points are the walls' corners, clicked anywhere in the
++walls' thickness in the window, and the eave line goes out from the walls' outside face. With none said
++the points are the eave line itself, as they were: no figure of any job made before moves.
++
++At 6:12 a foot on plan is the root of 1.25, 1.118034 ft, up the slope; a hip runs 1.5 ft for each foot
++of its run on plan (the root of 1 + 1 + 0.25).
++
++| | By hand |
++|---|---|
++| eave line on plan | (24 + 2) by (16 + 2) = 26 by 18, (-1, -1) to (25, 17) |
++| area on plan | 26 x 18 = 468 SF |
++| area on the slope | 468 x 1.118034 = 523.24 SF |
++| eaves | 2 x (26 + 18) = 88 LF |
++| ridge | 26 - 18 = 8 LF |
++| hips | 4 x (9 x 1.5) = 54 LF |
++| overhang at each eave (`trim`) | 1 ft |
++
++- **m1** The roof is the table's, and its outline says "overhang 1 ft from the walls' outside face, typed".
++- **m2** The same corners taken on the walls' center lines, (0.25, 0.25) to (23.75, 15.75), and the same
++  taken the other way round, make the same roof.
++- **m3** `--points` at the eave line worked by hand and no `--overhang` make the same figures.
++- **m4** The outline is no surer than the walls it is worked from: on Assumed walls a roof entered as
++  Known has an Assumed outline.
++- **m5** A bare number, a length below zero and a corner given twice are refused, and the file is untouched.
++
++## 2. A roof whose eave is not at its walls' tops says so
++
++Priced: board on the south wall's net face, $2.00/SF; board on the partition at the same price;
++underlayment on the south plane, $0.50/SF. All made up.
++
++| | By hand |
++|---|---|
++| south wall, on its center line | 23.5 ft x 9 ft = 211.50 SF, $423.00 |
++| south plane | (26 + 8) / 2 x 9 = 153 SF on plan, x 1.118034 = 171.0592 SF, $85.53 |
++| the roof and the walls between them | $423.00 + $85.53 = $508.53, 2 lines |
++
++The partition is under no eave: its board rides on nothing here.
++
++- **m6** Eave 9 ft, walls 9 ft: nothing is said.
++- **m7** The eave set 10 ft 2 in, Assumed: 10 ft 2 in less 9 ft is 1 ft 2 in. The list to verify has a row
++  "~eave 1 ft 2 in above the walls' top" with $508.53 on it, 2 lines, beside the roof's own row.
++- **m8** The eave measured 10 ft 2 in, Known: the same row, no longer marked ~, since both figures are Known.
++- **m9** The eave 8 ft: "eave 1 ft below the walls' top".
++- **m10** Nothing is moved: the walls are 9 ft and the eave is what was typed.
++- **m11** The east wall made 10 ft 2 in high, the eave at 10 ft 2 in: it meets that wall and not the other
++  three: "eave 1 ft 2 in above the top of wall 1, wall 3, wall 4".
++- **m12** The list written out for the field has the row in the same words, with "eave height 10 ft 2 in;
++  walls' top 9 ft" as drawn.
+diff --git a/demos/roofmeets.sh b/demos/roofmeets.sh
+new file mode 100755
+index 0000000..c213344
+--- /dev/null
++++ b/demos/roofmeets.sh
+@@ -0,0 +1,111 @@
++#!/usr/bin/env bash
++# A roof and its walls say when they do not meet (contract 487R2; calls 487 and 490). From an empty job: four walls 24 ft by
++# 16 ft to their outside faces; the command line's roof with a 1 ft overhang, its plan, slope and edges beside the figures
++# worked by hand; the eave set 1 ft 2 in above the walls' top, Assumed and then Known, and 1 ft below it: the list to verify
++# says so in one sentence, with what is priced on the roof and on those walls riding on it, and nothing is moved.
++# Run from the repository root:  demos/roofmeets.sh
++# The job and every price are made up (no real job data) and live in a temporary folder. The figures are worked by hand in
++# demos/roofmeets.md. Every step fails the script if the program does not say what the step expects.
++set -euo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
++P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
++T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
++K=(--status Known --source "made-up plan")
++A=(--status Assumed --source "made-up plan")
++says() { grep -qF -- "$2" "$1" || { echo "FAIL: it does not say: $2"; cat "$1"; exit 1; }; printf '    %s\n' "$2"; }
++lacks() { if grep -qF -- "$2" "$1"; then echo "FAIL: it says what it should not: $2"; cat "$1"; exit 1; fi; printf '    (not said: %s)\n' "$2"; }
++made() { grep -oE '[a-z]+-[0-9]+' <<<"$1" | head -1; }
++# walled <file> <Known|Assumed>: the level and the four walls
++walled() {
++  "$P" new "$1" "A roof and its walls (not a real job)" >/dev/null
++  S="$(made "$("$P" level "$1" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
++  WT="$(made "$("$P" type "$1" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
++  read -r SOUTH EAST NORTH WEST _ <<<"$("$P" wall "$1" "$S" "$WT" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" --face outside --status "$2" --source "made-up plan" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
++}
++# roof <file> <points> [more]: the roof, its reply in $T/said.txt
++roof() { local f="$1" pts="$2"; shift 2; "$P" roof "$f" "Main roof" --points "$pts" --pitch 6:12 --eave-height "9 ft" "$@" > "$T/said.txt"; }
++# figures <file>: the roof's figures beside the hand figures
++figures() {
++  python3 -I - "$1" <<'PY'
++import json, sys
++data = json.load(open(sys.argv[1]))["data"]
++of = lambda k: [e["attributes"]["pl::measure"] for e in data if e["attributes"].get("pl::class") == k]
++total = lambda k, n: round(sum(m[n]["value"] for m in of(k)), 2)
++got = {"plan": total("RoofPlane", "plan_area"), "slope": total("RoofPlane", "surface_area"), "eaves": total("Eave", "true_length"), "ridge": total("Ridge", "true_length"), "hips": total("Hip", "true_length")}
++want = {"plan": 468.0, "slope": 523.24, "eaves": 88.0, "ridge": 8.0, "hips": 54.0}
++for k in want:
++    print("    %-6s by hand %7.2f   the program %7.2f" % (k, want[k], got[k]))
++points = [e["attributes"]["pl::footprint"]["points"] for e in data if "pl::footprint" in e["attributes"]][0]
++print("    the eave line: %s, %s, %s" % (points["value"], points["status"], points["source"]))
++corners = sorted(map(tuple, points["value"]))
++sys.exit(0 if got == want and corners == [(-1, -1), (-1, 17), (25, -1), (25, 17)] else "FAIL: not the roof worked by hand")
++PY
++}
++
++echo "== 1. The command line's roof, 1 ft past its walls (m1 to m5) =="
++J="$T/job.json"; walled "$J" Known; cp "$J" "$T/walls.json"
++roof "$J" "0,0 24,0 24,16 0,16" --overhang "1 ft" "${A[@]}"
++says "$T/said.txt" "overhang 1 ft from the walls' outside face"
++figures "$J" | tee "$T/fig.txt"
++says "$T/fig.txt" "overhang 1 ft from the walls' outside face, typed"
++"$P" trim "$J" > "$T/trim.txt"
++[ "$(grep -cE 'eave [1-4] .*overhang ~1 ft' "$T/trim.txt")" = 4 ] || { echo "FAIL: not 1 ft at each of the four eaves"; cat "$T/trim.txt"; exit 1; }
++echo "    trim: 1 ft of overhang on each of the four eaves"
++for pts in "0.25,0.25 23.75,0.25 23.75,15.75 0.25,15.75" "0,16 24,16 24,0 0,0"; do
++  cp "$T/walls.json" "$T/other.json"; roof "$T/other.json" "$pts" --overhang "1 ft" "${A[@]}"; figures "$T/other.json" >/dev/null
++  echo "    the same from $pts"
++done
++cp "$T/walls.json" "$T/other.json"; roof "$T/other.json" "-1,-1 25,-1 25,17 -1,17" "${A[@]}"; figures "$T/other.json" > "$T/fig.txt"
++lacks "$T/fig.txt" "overhang"
++echo "    the same from the eave line itself, with no overhang said"
++cp "$T/walls.json" "$T/other.json"; roof "$T/other.json" "40,0 50,0 50,10 40,10" --overhang "1 ft" "${A[@]}"
++says "$T/said.txt" "overhang 1 ft from the line given"
++walled "$T/unsure.json" Assumed; roof "$T/unsure.json" "0,0 24,0 24,16 0,16" --overhang "1 ft" "${K[@]}"
++figures "$T/unsure.json" > "$T/fig.txt"; says "$T/fig.txt" "Assumed, made-up plan; overhang 1 ft"
++for over in "12" "-1 ft"; do
++  cp "$T/walls.json" "$T/refused.json"
++  if roof "$T/refused.json" "0,0 24,0 24,16 0,16" --overhang "$over" "${A[@]}" 2> "$T/why.txt"; then echo "FAIL: an overhang of $over was taken"; exit 1; fi
++  cmp -s "$T/walls.json" "$T/refused.json" || { echo "FAIL: a refused roof changed the file"; exit 1; }
++  echo "    refused: $(head -1 "$T/why.txt")"
++done
++if roof "$T/refused.json" "0,0 0,0 24,0 24,16 0,16" --overhang "1 ft" "${A[@]}" 2> "$T/why.txt"; then echo "FAIL: a corner given twice was taken"; exit 1; fi
++echo "    refused: $(head -1 "$T/why.txt")"
++
++echo "== 2. The eave and the walls' tops (m6 to m12) =="
++PART="$("$P" wall "$J" "$S" "$WT" --points "12,0.5 12,15.5" --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | head -1)"
++ALL="$("$P" show "$J")"
++ROOF="$(awk '$2=="Main" && $3=="roof"{print $1; exit}' <<<"$ALL")"
++PLANE="$(awk -v r="$ROOF" '$1==r{on=1} on&&$2=="plane"&&$3=="1"{print $1; exit}' <<<"$ALL")"
++price() { "$P" line "$J" "$1" "$2" "$3" --cost-type material --division "$4" >/dev/null; "$P" set "$J" "$1" unit_cost "$5" --line "$2" --status Known --source "made-up price" >/dev/null; }
++price "$SOUTH" "Gypsum board" net_area 9 '$2.00/SF'
++price "$PART" "Gypsum board" net_area 9 '$2.00/SF'
++price "$PLANE" "Underlayment" surface_area 7 '$0.50/SF'
++eave() { "$P" set "$J" "$ROOF" eave_height "$1" --status "$2" --source "made-up reading" >/dev/null; "$P" vif "$J" > "$T/vif.txt"; }
++"$P" vif "$J" > "$T/vif.txt"; lacks "$T/vif.txt" "the walls' top"
++eave "10 ft 2 in" Assumed
++says "$T/vif.txt" "~eave 1 ft 2 in above the walls' top"
++says "$T/vif.txt" "Main roof [$ROOF] (roof): ~\$508.53, 2 lines"
++says "$T/vif.txt" "Main roof [$ROOF] (roof): ~\$85.53, 1 line"
++"$P" export vif "$J" "$T/verify.csv" >/dev/null
++says "$T/verify.csv" "Eave 1 ft 2 in above the walls' top."
++says "$T/verify.csv" "eave height 10 ft 2 in; walls' top 9 ft"
++eave "10 ft 2 in" Known
++says "$T/vif.txt" "check: eave 1 ft 2 in above the walls' top"
++"$P" show "$J" > "$T/show.txt"
++python3 -I - "$J" "$ROOF" "$SOUTH" <<'PY'
++import json, sys
++d = {e["path"]: e["attributes"] for e in json.load(open(sys.argv[1]))["data"]}
++eave, wall = d[sys.argv[2]]["pl::footprint"]["eave_height"], d[sys.argv[3]]["pl::measure"]["height"]["value"]
++print("    in the file: eave %s %s, the wall %s ft: nothing moved" % (eave["value"], eave["unit"], wall))
++sys.exit(0 if eave["value"] == [10, 2] and wall == 9 else 1)
++PY
++eave "8 ft" Assumed
++says "$T/vif.txt" "~eave 1 ft below the walls' top"
++"$P" measure "$J" "$EAST" height "10 ft 2 in" --source "tape" >/dev/null
++eave "10 ft 2 in" Known
++says "$T/vif.txt" "eave 1 ft 2 in above the top of wall 1, wall 3, wall 4"
++for w in "$SOUTH" "$NORTH" "$WEST"; do "$P" measure "$J" "$w" height "10 ft 2 in" --source "tape" >/dev/null; done
++"$P" vif "$J" > "$T/vif.txt"; lacks "$T/vif.txt" "above the"
++"$P" check "$J"
++echo "  PASS: the command line's roof went 1 ft past its walls and is the roof worked by hand; an eave off its walls' tops was said once, with its dollars, and nothing was moved"
+diff --git a/docs/SPEC.md b/docs/SPEC.md
+index 630aa3a..7b15196 100644
+--- a/docs/SPEC.md
++++ b/docs/SPEC.md
+@@ -1200,12 +1200,25 @@ largest piece they make). Ported from BIMCraft (PORTMAP.md), with every value fl
+ * A room is a point and a name (`editing::room`). Its floor area is the area inside the
+   faces of the walls round its point; with no walls round it, it has no figure and says
+   why (it is not refused: its walls may be drawn next).
+-* A roof drawn in the window is a footprint (its corners in turn, closed on the first)
+-  with one pitch on every side and the height of its eaves, solved as 5.5 has it. A
+-  plane is made a gable afterwards.
++* A roof is drawn by its walls' corners in turn (closed on the first in the window), with
++  one pitch on every side, the height of its eaves and an overhang (calls 487 and 490). Its
++  footprint is the eave line: a side along a wall, anywhere in the wall's thickness, is that
++  wall's outside face and the overhang; a side with no wall under it goes out from the line
++  given, and is said. The footprint is solved as 5.5 has it, and a plane is made a gable
++  afterwards. The window's overhang opens on 1 ft; the command line's `roof` takes
++  `--overhang`, and without it its points are the eave line itself (`building::eave_line`).
++  The overhang is said in the outline's source and is not a value of its own. The outline
++  from the window is Assumed; from the command line it is no surer than the walls it is
++  worked from.
++* **A roof whose eave is not at its walls' tops says so** (`building::eaves_off`): "eave 1 ft
++  2 in above the walls' top", worked from the footprint's eave height and the top of the
++  highest wall at each place under each sloping edge, and as sure as the less sure of the two. Where it
++  meets some of its walls the others are named. A wall marked to demolish, one under a gable
++  and one whose line is outside the footprint are not compared, nor is a roof plane entered
++  by its own outline. Nothing is moved.
+ 
+ In the window: Floor is one click on the level; Room a click and a name; Roof its
+-corners. On the plan of one level the roof over it is drawn in broken lines, as a plan
++walls' corners. On the plan of one level the roof over it is drawn in broken lines, as a plan
+ draws what is overhead.
+ 
+ ### 5.16 The verify-in-field list
+@@ -1222,6 +1235,9 @@ asks of the building (DECISIONS.md call 54):
+   wall or a floor (a hole to cut) and rests on anything not Known is a question too:
+   where the hole goes is still to verify. A thing in a door's way that is not Known
+   is a question; a thing set against another is not (call 462, E).
++* **A roof whose eave is not at its walls' tops** (5.15), in a row of its own beside the
++  roof's. It is as sure as the two heights and stays while they differ, Known or not. What
++  is priced on the roof, its planes and edges, and on the walls it does not meet rides on it.
+ 
+ **The dollars riding on a thing** are the amounts of the estimate's live lines whose
+ quantity is worked from a figure that rests on that thing (each worked-out figure names
+diff --git a/docs/using.md b/docs/using.md
+index 940b006..e04898d 100644
+--- a/docs/using.md
++++ b/docs/using.md
+@@ -81,9 +81,12 @@ elevation of its floor, and floor-to-floor, like `Ground`, `0 ft`, `9 ft`). Then
+ * A door or a window is one click on a wall. A fixture or equipment is one click.
+ * **Floor** is one click on the level: the floor fills the outline its walls enclose;
+   a slab goes to the outside face of those walls.
+-  **Room** is a click inside the room, then its name. **Roof** is each corner of its
+-  outline, then the first again; every side has the pitch typed, and a plane is made a
+-  gable afterwards with its Gable button.
++  **Room** is a click inside the room, then its name. **Roof** is each corner of the
++  walls, then the first again. It asks the pitch, the eave height and the overhang, which
++  opens on 1 ft: the eaves go that far out from the walls' outside face. Every side has the
++  pitch typed, and a plane is made a gable afterwards with its Gable button. A roof whose
++  eave is not at its walls' tops says so on its panel and on the VIF list ("Eave 1 ft 2 in
++  above the walls' top"); nothing is moved to make them meet.
+ * Select something and use Move (two points, or one and a typed length) or Delete.
+   On plan, a click on a door or window in its wall selects the opening.
+ * Fitting: one click on a joint. What meets says what it is (two ends at an angle, an
