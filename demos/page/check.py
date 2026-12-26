@@ -81,9 +81,11 @@ def own(P):
         return by_number[n].get(int(re.sub(r"\D", "", token.rsplit("-", 1)[-1]) or 0), "")
     shown = {}
     def show(n, path):
+        # Read a row at a time: a name longer than its column has one space before its figure, and a reader that let the
+        # gap run over the line's end took the next row with it (a wall's plan length, after outside net length came in).
         if (n, path) not in shown:
             out = subprocess.run([P, "show", jobs[n], path], capture_output=True, text=True).stdout
-            shown[n, path] = {m[3].strip(): (m[2] or "", m[4].split("  (")[0].strip()) for m in re.finditer(r"^\s*(=)?\s*([~?])?\s+(\S(?:.*?\S)?)\s{2,}(.*)$", out, re.M)}
+            shown[n, path] = {m[3].strip(): (m[2] or "", m[4].split("  (")[0].strip()) for m in re.finditer(r"^[ \t]*(=)?[ \t]*([~?])?[ \t]+(\S(?:.*?\S)?)[ \t]{2,}(.*)$", out, re.M)}
         return shown[n, path]
     def near(said, figure):
         """The page's figure is the program's, to the places the page shows."""

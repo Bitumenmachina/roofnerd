@@ -39,7 +39,14 @@ def estimate(n):
         out.append((path, l.strip(), MARK[money[-1]] if money else "no figure"))
     return out
 def thing_marks(n):
-    return {at: sure or "Known" for sure, at in re.findall(r'data-row="drawn"(?: data-sure="(\w+)")?(?: data-at="([^"]*)")?', read(n))}
+    """Each drawn thing of the architect's page and how sure it is, by the thing's path. Since contract 482P a party's page
+    names a thing by a key ("n17") in place of the program's tag; the key's number is the path's, as demos/page/check.py reads it."""
+    job = read(n.replace("-arch.html", ".json"))
+    numbered = {int(p.rsplit("-", 1)[1]): p for p in set(re.findall(r'"([a-z]+(?:-[a-z]+)*-\d{4,})"', job))}
+    def path(at):
+        m = re.fullmatch(r"n(\d+)", at or "")
+        return numbered.get(int(m.group(1)), at) if m else at
+    return {path(at): sure or "Known" for sure, at in re.findall(r'data-row="drawn"(?: data-sure="(\w+)")?(?: data-at="([^"]*)")?', read(n))}
 
 check("run", not read("refused").strip(), "every verb was taken" if not read("refused").strip() else read("refused")[:300])
 
