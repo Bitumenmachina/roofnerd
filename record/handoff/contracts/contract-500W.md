@@ -80,3 +80,70 @@ one move, 488F: they need the sample's kitchen to have a counter and
 the architect's page its marks from contract 499P).
 
 Hand back by `record/handoff/cloud-builder.md`, a piece at a time.
+
+## Added 2026-12-26 from the nine runners' read (call 508; `record/research/window-read-1226c.md`)
+
+**Piece B gains** (the same files; prove each red on the tip from the
+picture named, and say so where a later piece already mended it):
+
+B1. A placed thing's tag says what it is, not its footprint: a water
+    closet read "3.38 SF", a receptacle "0.03 SF", a panelboard
+    "0.42 SF", a water heater "3.36 SF", a vanity "5.25 SF"
+    (allowancew2 01, navw a/03, turnw 02, thingsw 08, carryw 02). A
+    thing counted by the each is tagged by its name; its size is on
+    its panel. Walls, floors, rooms and roofs keep their figures.
+B2. A thing set against a wall does not stand through it unsaid: a
+    lavatory went through the outside wall and a panelboard through
+    the wall's face with only a red fill and no word (turnw 02; group
+    2's `facew`). It is a clash the screen names where it is, as the
+    clashes of two things are named.
+B3. A sink set down with no height lies on the floor while its panel
+    says it hangs (thingsw 04 to 06); a kitchen sink hangs in the air
+    with no counter (navw a/03). A thing is drawn at the height the
+    model holds for it; where the model holds none it is drawn at its
+    item's mounting height and the panel says Assumed.
+B4. A power run meets a receptacle at its box, not through its face
+    (navw a/03 to a/09).
+B5. The hip cap ends in a black block at the eave corner (lightw 03);
+    a white bar hangs off the eave with a dark gap behind it when Trim
+    is off (trimw 03, 05); a stray white line lies under the ridge of
+    a shed roof (gableendw 06). Each is found and mended or said why
+    it is right.
+B6. A demolished wall's foot shows a red spike, and a white wire cage
+    stands at a corner (group 2 and 5's reports name the pictures).
+B7. In the second window's plan the trades' runs have no room names
+    and no sizes while the first window's plan has both (twoplansw
+    a/02-sheet): the two plans are drawn by one code and read the
+    same.
+B8. A plan brought in is pale on pale in 3D and reads as a blank card
+    before walls are drawn (wholejobw 01, 02): its lines are drawn at
+    a weight that reads on the ground.
+
+**Piece C gains** (`clusters.rs`, `panels.rs` `steps_of`, the top
+bar):
+
+C1. The next step is read from the job, not from a count of steps
+    passed: a job with walls and a roof was told "Draw the walls" and
+    "Add level" (foundw 04, others); "Add doors and windows" stood at
+    "3 of 9" and again at "4 of 9", and with a door already in
+    (tracew 07, 08; builtw); the same step was 5 of 9 on one job and
+    4 of 9 on another. A step that is done is not offered; the count
+    is of the steps this job has left to it and reads the same for
+    two jobs in the same state. Tests first, over made jobs.
+C2. The top bar's short marks are a builder's: "5 VIF, the whole
+    price" and "1 VIF, the whole price" after every check (moneyw 02,
+    03; layoutsw 01; startw) say how many things to verify and the
+    dollars riding on them, and when the dollars are the whole price,
+    why, in three words or fewer with the rest one step away; "2
+    drawn, no line" and "64 lines, no price" (495N owns the counts:
+    build on it) say "2 not priced" in the words the sheet uses.
+C3. One word for one thing: "needs overhead and profit" on the model
+    and "needs markup" on Compare (layoutsw 01, 04-sheet); "20 lines"
+    and "20 line items" (pricew 03).
+C4. The Layers panel does not open over a picked thing's panel or the
+    Drawing panel (trimw 01, 04 to 07; group 2); a hover card does
+    not cover the clash it is about (carryw 03).
+C5. Walk says how to move and how to come back, in one line (waysw
+    c/03). "Saved. What is being typed is not in it yet: Enter sets
+    it." names what "it" is (toolsw 06).
+
