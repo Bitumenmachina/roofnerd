@@ -16,8 +16,8 @@
 //! * **Overhang** is how far the roof's edge lies outside the outside face of the wall under it, on the plan:
 //!   the edge's distance from the wall's line, less the distance from that line to the wall's face on the edge's
 //!   side. The wall under an edge is found as a roof is found over a wall (call 180, A2: `carries::edge_on`, by the
-//!   plan alone: along the edge within the wall's thickness, or outside it by no more than 4 ft with no other wall
-//!   between). Where several walls lie under an edge the one it shares most length with is taken, and of equal ones
+//!   plan alone: along the edge within the wall's thickness, or outside its face by no more than the roof's reach, 4 ft or the
+//!   overhang it was drawn with (`building::eave_reach`, call 499), with no other wall between). Where several walls lie under an edge the one it shares most length with is taken, and of equal ones
 //!   the highest. An edge that lies inside the wall's outside face has no overhang and says so.
 //! * **Outside corners.** A corner is where two walls of one level end at one point (within the half of their
 //!   thicknesses added, and 0.05 ft). It is an outside corner when it points out of the ring of walls it is in:
@@ -146,7 +146,7 @@ pub(crate) fn walls_of(world: &mut World, tree: &Tree) -> (Vec<WallRec>, HashMap
 }
 
 pub(crate) fn body(w: &WallRec) -> Body {
-    Body { path: w.path.clone(), storey: w.storey.clone(), line: w.line, thick: w.thick, base: w.base, top: w.top }
+    Body { path: w.path.clone(), storey: w.storey.clone(), line: w.line, thick: w.thick, ext: w.ext, base: w.base, top: w.top }
 }
 
 pub(crate) fn feet_said(x: f64) -> String {
@@ -156,13 +156,13 @@ pub(crate) fn feet_said(x: f64) -> String {
 // ------------------------------------------------------------------------------------------ overhang
 
 /// Does this roof edge (of the roof whose footprint is `ring`) lie over this wall, by the plan alone (call 180, A2)? Along the edge
-/// within the wall's thickness, or outside it by no more than 4 ft with no other wall between. The one rule trim's overhangs and a
+/// within the wall's thickness, or outside its face by no more than the roof's `reach` (`building::eave_reach`) with no other wall between. The one rule trim's overhangs and a
 /// gable's wall (call 192) both find the wall under an edge by.
-pub(crate) fn lies_over(w: &WallRec, bodies: &[Body], edge: [P2; 2], ring: &[P2]) -> Option<carries::EdgeOn> {
+pub(crate) fn lies_over(w: &WallRec, bodies: &[Body], edge: [P2; 2], ring: &[P2], reach: f64) -> Option<carries::EdgeOn> {
     let b = body(w);
     let others: Vec<&Body> = bodies.iter().filter(|o| o.path != w.path).collect();
     let on = carries::edge_on(&b, edge, &others, ring)?;
-    (on.across <= w.thick + TOL || (on.across <= carries::ROOF_REACH_FT + TOL && on.outward)).then_some(on)
+    on.goes_with_eave(w.thick, reach).then_some(on)
 }
 
 
@@ -183,9 +183,9 @@ pub(crate) fn overhangs(world: &mut World, wanted: Option<&HashSet<String>>) -> 
         let mut q = world.query::<&Node>();
         q.iter(world).map(|n| (n.path.clone(), n.parent.clone())).collect()
     };
-    let rings: HashMap<String, Option<Vec<P2>>> = {
+    let rings: HashMap<String, Option<(Vec<P2>, f64)>> = {
         let mut q = world.query::<(&Node, &Footprint)>();
-        q.iter(world).map(|(n, f)| (n.path.clone(), f.points_ft())).collect()
+        q.iter(world).map(|(n, f)| (n.path.clone(), f.points_ft().map(|ring| (ring, building::eave_reach(f))))).collect()
     };
     let formula = "how far the roof's edge lies outside the outside face of the wall under it, on the plan: its distance from the wall's line, less the distance from that line to the wall's face on its side";
     let mut out = HashMap::new();
@@ -197,14 +197,14 @@ pub(crate) fn overhangs(world: &mut World, wanted: Option<&HashSet<String>>) -> 
             continue;
         };
         let roof = run.planes.first().and_then(|p| parents.get(p)).cloned().flatten();
-        let Some(Some(ring)) = roof.as_ref().and_then(|r| rings.get(r)).cloned() else {
+        let Some(Some((ring, reach))) = roof.as_ref().and_then(|r| rings.get(r)).cloned() else {
             out.insert(path.clone(), refused("its roof has no footprint on the plan to find the wall under it by"));
             continue;
         };
         // The walls under it: by the plan alone, with the length each shares with it.
         let mut under: Vec<(f64, &WallRec, f64)> = Vec::new();
         for w in &walls {
-            let Some(on) = lies_over(w, &bodies, line, &ring) else { continue };
+            let Some(on) = lies_over(w, &bodies, line, &ring, reach) else { continue };
             let (dx, dy) = (w.line[1][0] - w.line[0][0], w.line[1][1] - w.line[0][1]);
             let long = dx.hypot(dy);
             let s = |p: P2| ((p[0] - w.line[0][0]) * dx + (p[1] - w.line[0][1]) * dy) / long;
@@ -213,7 +213,7 @@ pub(crate) fn overhangs(world: &mut World, wanted: Option<&HashSet<String>>) -> 
         }
         under.sort_by(|a, b| b.0.total_cmp(&a.0).then(b.1.top.total_cmp(&a.1.top)).then(path_number(&a.1.path).cmp(&path_number(&b.1.path))));
         let Some((_, w, _)) = under.first() else {
-            out.insert(path.clone(), refused("no wall is found under this edge: none lies along it within 4 ft with no other wall between"));
+            out.insert(path.clone(), refused(&format!("no wall is found under this edge: none lies along it within {} with no other wall between", building::ft_in_said(reach))));
             continue;
         };
         let (dx, dy) = (w.line[1][0] - w.line[0][0], w.line[1][1] - w.line[0][1]);

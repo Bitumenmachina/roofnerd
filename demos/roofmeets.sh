@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A roof and its walls say when they do not meet (contract 487R2; calls 487 and 490). From an empty job: four walls 24 ft by
+# A roof and its walls say when they do not meet (contracts 487R2 and 499R; calls 487, 490 and 499). From an empty job: four walls 24 ft by
 # 16 ft to their outside faces; the command line's roof with a 1 ft overhang, its plan, slope and edges beside the figures
 # worked by hand; the eave set 1 ft 2 in above the walls' top, Assumed and then Known, and 1 ft below it: the list to verify
 # says so in one sentence, with what is priced on the roof and on those walls riding on it, and nothing is moved.
@@ -108,4 +108,64 @@ says "$T/vif.txt" "eave 1 ft 2 in above the top of wall 1, wall 3, wall 4"
 for w in "$SOUTH" "$NORTH" "$WEST"; do "$P" measure "$J" "$w" height "10 ft 2 in" --source "tape" >/dev/null; done
 "$P" vif "$J" > "$T/vif.txt"; lacks "$T/vif.txt" "above the"
 "$P" check "$J"
-echo "  PASS: the command line's roof went 1 ft past its walls and is the roof worked by hand; an eave off its walls' tops was said once, with its dollars, and nothing was moved"
+echo "== 3. One reach for every reader (n1, n2) =="
+# out <file> <points> <eave> [more]: a roof with its eave at that height, Known
+out() { local f="$1" pts="$2" high="$3"; shift 3; "$P" roof "$f" "Main roof" --points "$pts" --pitch 6:12 --eave-height "$high" "$@" "${K[@]}" > "$T/said.txt"; "$P" trim "$f" > "$T/trim.txt"; "$P" check "$f" > "$T/check.txt"; "$P" vif "$f" > "$T/vif.txt"; }
+eaves() { local n; n="$(grep -cF -- "overhang $1" "$T/trim.txt" || true)"; [ "$n" = "$2" ] || { echo "FAIL: overhang $1 on $n eaves, not $2"; cat "$T/trim.txt"; exit 1; }; echo "    trim: overhang $1 on $2 eaves"; }
+for pair in "3 ft 10 in|3.8333 ft" "5 ft|5 ft"; do
+  cp "$T/walls.json" "$T/deep.json"; out "$T/deep.json" "0,0 24,0 24,16 0,16" "12 ft" --overhang "${pair%|*}"
+  says "$T/said.txt" "overhang ${pair%|*} from the walls' outside face"
+  eaves "${pair#*|}" 4; lacks "$T/check.txt" "reaches"; says "$T/vif.txt" "eave 3 ft above the walls' top"
+done
+cp "$T/walls.json" "$T/deep.json"; out "$T/deep.json" "-5,-5 29,-5 29,21 -5,21" "12 ft"
+says "$T/check.txt" "Main roof reaches 5 ft past wall 1: more than 4 ft"
+says "$T/trim.txt" "no wall is found under this edge: none lies along it within 4 ft"
+
+echo "== 4. An L (n3) =="
+ELL="0,0 40,0 40,20 20,20 20,34 0,34"
+"$P" new "$T/ell.json" "An L (not a real job)" >/dev/null
+ES="$(made "$("$P" level "$T/ell.json" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
+ET="$(made "$("$P" type "$T/ell.json" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
+"$P" wall "$T/ell.json" "$ES" "$ET" --points "$ELL" --closed --height "9 ft" --face outside "${K[@]}" >/dev/null
+out "$T/ell.json" "$ELL" "9 ft" --overhang "18 in"
+lacks "$T/check.txt" "reaches"; eaves "1.5 ft" 6
+
+echo "== 5. A house and a garage (n4, n5) =="
+walled "$T/house.json" Known
+"$P" wall "$T/house.json" "$S" "$WT" --points "24,0.25 39.75,0.25 39.75,15.75 24,15.75" --height "8 ft" "${K[@]}" >/dev/null
+"$P" roof "$T/house.json" "House roof" --points "0,0 24,0 24,16 0,16" --pitch 6:12 --eave-height "9 ft" --overhang "1 ft" "${K[@]}" >/dev/null
+cp "$T/house.json" "$T/high.json"
+out "$T/house.json" "24,0 40,0 40,16 24,16" "8 ft" --overhang "1 ft"
+lacks "$T/check.txt" "no longer reaches"; lacks "$T/vif.txt" "eave "
+out "$T/high.json" "24,0 40,0 40,16 24,16" "8 ft 6 in" --overhang "1 ft"
+says "$T/vif.txt" "eave 6 in above the walls' top"
+
+echo "== 6. No wall under a side (n6, n7) =="
+cp "$T/walls.json" "$T/off.json"; out "$T/off.json" "-1,-1 25,-1 25,17 -1,17" "9 ft" --overhang "18 in"
+says "$T/said.txt" "no wall under any side (south, east, north, west)"
+cp "$T/walls.json" "$T/off.json"; out "$T/off.json" "0,0 24,0 24,17 0,16" "9 ft" --overhang "18 in"
+says "$T/said.txt" "no wall under 1 side (north), worked from the line given"
+
+echo "== 7. A tape, and the field's sheet (n8, n9) =="
+cp "$T/walls.json" "$T/tape.json"; out "$T/tape.json" "0,0 24,0 24,16 0,16" "9 ft 1/4 in" --overhang "1 ft"
+lacks "$T/vif.txt" "the walls' top"
+cp "$T/walls.json" "$T/tape.json"; out "$T/tape.json" "0,0 24,0 24,16 0,16" "9 ft 3/8 in" --overhang "1 ft"
+says "$T/vif.txt" "eave 3/8 in above the walls' top"
+cp "$T/walls.json" "$T/tape.json"; out "$T/tape.json" "0,0 24,0 24,16 0,16" "10 ft 2 in" --overhang "1 ft"
+"$P" export field-sheet "$T/tape.json" "$T/sheet.csv" > "$T/wrote.txt"
+says "$T/wrote.txt" "1 row to measure"; lacks "$T/wrote.txt" "not rows"
+says "$T/sheet.csv" "Eave height, Main roof: ____ (drawn 1 ft 2 in above the walls' top)"
+python3 -I - "$T/sheet.csv" "$T/filled.csv" <<'PY'
+import csv, sys
+rows = list(csv.reader(open(sys.argv[1], encoding="utf-8-sig")))
+head = next(r for r in rows if "As found" in r)
+for r in rows:
+    if r[-1].endswith(" eave height"):
+        r[head.index("As found")], r[head.index("Measured by")] = "9 ft", "made-up framer"
+csv.writer(open(sys.argv[2], "w", newline="")).writerows(rows)
+PY
+if "$P" import field-sheet "$T/tape.json" "$T/filled.csv" > "$T/back.txt" 2>&1; then echo "FAIL: a second reading was put over a Known one"; cat "$T/back.txt"; exit 1; fi
+"$P" import field-sheet "$T/tape.json" "$T/filled.csv" --anyway > "$T/back.txt"
+says "$T/back.txt" "1 value was measured"
+"$P" vif "$T/tape.json" > "$T/vif.txt"; lacks "$T/vif.txt" "eave "
+echo "  PASS: the command line's roof went 1 ft past its walls and is the roof worked by hand; an eave off its walls' tops was said once, with its dollars, and nothing was moved; one reach held for every reader, an L and a garage passed check, a side with no wall was named, and the eave has its line on the field's sheet"

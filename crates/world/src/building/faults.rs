@@ -351,8 +351,8 @@ pub fn reach_cautions(job: &mut Job) -> Vec<(String, String)> {
     }
     // A floor or a roof that no longer reaches the walls under it, or reaches past them (call 180, B1): an edge
     // along a wall with no other wall between, the wall outside it by more than its thickness, or the edge
-    // beyond a wall inside it by more than a floor's 2 ft or an eave's 4 ft. A floor is looked at against the
-    // walls of its own level, a roof against every wall (a roof is over a wall by the plan alone).
+    // beyond a wall inside it by more than a floor's 2 ft or an eave's reach. A floor is looked at against the
+    // walls of its own level, a roof against the walls that go with it (`held_to_roof`).
     {
         let roofs: Vec<(&Node, Vec<P2>)> = nodes.iter().filter(|(_, e)| w.get::<Kind>(*e) == Some(&Kind::Roof)).filter_map(|(n, e)| Some((*n, w.get::<Footprint>(*e)?.points_ft()?))).filter(|(n, _)| !gone.contains(&n.path)).collect();
         let several = bodies.iter().map(|b| b.storey.as_str()).collect::<std::collections::BTreeSet<_>>().len() > 1;
@@ -392,14 +392,17 @@ pub fn reach_cautions(job: &mut Job) -> Vec<(String, String)> {
         let at_its_walls = |path: &str| nodes.iter().any(|(m, e)| m.path == path && w.get::<Floor>(*e).is_some_and(|f| f.follows() && f.enclosed()));
         let things: Vec<(&Node, &Vec<P2>, bool)> = floors.iter().filter(|(n, _)| !at_its_walls(&n.path)).map(|(n, r)| (*n, r, false)).chain(roofs.iter().map(|(n, r)| (*n, r, true))).collect();
         for (thing, ring, is_roof) in things {
-            let reach = crate::carries::ROOF_REACH_FT;
+            let reach = nodes.iter().find(|(m, _)| m.path == thing.path).and_then(|(_, e)| w.get::<Footprint>(*e)).map_or(crate::carries::ROOF_REACH_FT, eave_reach);
+            let others: Vec<&Vec<P2>> = roofs.iter().filter(|(n, _)| n.path != thing.path).map(|(_, r)| r).collect();
             for b in bodies.iter().filter(|b| !gone.contains(&b.path) && (is_roof || Some(b.storey.as_str()) == thing.parent.as_deref())) {
                 let found = crate::carries::edges_all(b, ring, &bodies.iter().filter(|o| !gone.contains(&o.path)).cloned().collect::<Vec<_>>(), is_roof);
-                let Some((_, e)) = found.iter().filter(|(_, e)| (!e.wall_inside && e.across > b.thick + tol) || (is_roof && e.wall_inside && e.outward && e.across > reach + tol)).min_by(|x, y| x.1.across.total_cmp(&y.1.across)) else { continue };
+                let wrong = if is_roof { held_to_roof(b, ring, &found, reach, &others) } else { found.iter().map(|(_, e)| e).filter(|e| !e.wall_inside && e.across > b.thick + tol).min_by(|x, y| x.across.total_cmp(&y.across)) };
+                let Some(e) = wrong else { continue };
                 let name = if thing.name.is_empty() { thing.path.clone() } else { thing.name.clone() };
                 let wall = called(&b.path, &b.storey);
                 out.push((format!("{} off {}", b.path, thing.path), if e.wall_inside {
-                    format!("{name} reaches {} past {wall}: more than {} ft, the most a roof's eave is drawn out from a wall that goes with it", ft_in_said(e.across), reach)
+                    let most = if reach > crate::carries::ROOF_REACH_FT { "the overhang it was drawn with" } else { "the most a roof's eave is drawn out from a wall that goes with it" };
+                    format!("{name} reaches {} past {wall}: more than {}, {most}", ft_in_said(e.past), ft_in_said(reach))
                 } else {
                     format!("{wall} stands {} outside {name}: {name} no longer reaches it", ft_in_said(e.across))
                 }));
@@ -451,6 +454,26 @@ pub fn reach_cautions(job: &mut Job) -> Vec<(String, String)> {
         }
     }
     out
+}
+
+/// The edge of a roof that a wall going with it is wrongly placed from, of those that run along the wall (`found`); None where the
+/// two are right, or where the wall does not go with this roof (call 499). A wall under the roof's plan is measured to the edge nearest
+/// it, not to a far wing's: wrong where that is past the roof's reach. A wall outside the plan went with the roof only where it stands
+/// off the outer side of an eave within the reach, and is under no other roof (`others`: their outlines).
+fn held_to_roof<'a>(wall: &crate::carries::Body, ring: &[P2], found: &'a [(usize, crate::carries::EdgeOn)], reach: f64, others: &[&Vec<P2>]) -> Option<&'a crate::carries::EdgeOn> {
+    let tol = crate::check::FIT_TOLERANCE_FT;
+    let mid = [(wall.line[0][0] + wall.line[1][0]) / 2.0, (wall.line[0][1] + wall.line[1][1]) / 2.0];
+    // To the left of a side is inside an outline that runs counter-clockwise.
+    let left = |a: P2, b: P2, p: P2| (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+    let turns: f64 = (0..ring.len()).map(|i| ring[i][0] * ring[(i + 1) % ring.len()][1] - ring[(i + 1) % ring.len()][0] * ring[i][1]).sum();
+    let outer = |i: usize| left(ring[i], ring[(i + 1) % ring.len()], mid) * turns < 0.0;
+    let (_, e) = found.iter().filter(|(i, e)| e.wall_inside || outer(*i)).min_by(|x, y| x.1.across.total_cmp(&y.1.across))?;
+    let wrong = if e.wall_inside {
+        e.outward && !e.goes_with_eave(wall.thick, reach)
+    } else {
+        e.across > wall.thick + tol && e.past <= reach + tol && !others.iter().any(|o| crate::vif::inside(o, mid) || geom::point_to_outline(mid, o) <= wall.thick + tol)
+    };
+    wrong.then_some(e)
 }
 
 /// Whether two outlines have any area in common: their edges cross, one has a corner strictly

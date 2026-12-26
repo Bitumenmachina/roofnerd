@@ -920,26 +920,26 @@ fn bring_along(job: &mut Job, mo: &Motion, goes: &carries::GoesWith, bodies: &[c
     }
 
     // Roofs with an edge over it, by the plan alone (call 180, A2 and B1): the edge outside it by no more than
-    // 4 ft with no other wall between, whatever the height of the eave.
+    // the roof's reach with no other wall between, whatever the height of the eave.
     let mut seen: Vec<String> = Vec::new();
-    let all_roofs: Vec<(String, Vec<P>)> = {
+    let all_roofs: Vec<(String, Vec<P>, f64)> = {
         let mut q = job.world.query::<(&Node, &Footprint)>();
-        let mut v: Vec<(String, Vec<P>)> = q.iter(&job.world).filter_map(|(n, f)| Some((n.path.clone(), f.points_ft()?))).collect();
-        v.sort_by_key(|(p, _)| number_of(p));
+        let mut v: Vec<(String, Vec<P>, f64)> = q.iter(&job.world).filter_map(|(n, f)| Some((n.path.clone(), f.points_ft()?, building::eave_reach(f)))).collect();
+        v.sort_by_key(|(p, ..)| number_of(p));
         v
     };
-    for (rp, ring) in all_roofs {
+    for (rp, ring, reach) in all_roofs {
         if seen.contains(&rp) || report.roofs.iter().any(|r| r.path == rp) {
             continue;
         }
         seen.push(rp.clone());
         let Some(me) = me else { continue };
         let n = ring.len();
-        let edges = carries::edges_with(me, &ring, bodies, carries::ROOF_REACH_FT, true);
+        let edges = carries::edges_with(me, &ring, bodies, reach, true);
         if edges.is_empty() {
             if write {
-                if let Some((_, e)) = carries::edges_beyond(me, &ring, bodies, carries::ROOF_REACH_FT, true).first() {
-                    report.left.push(format!("{} was left where it was: its edge over {wall} is {} outside it, more than {} ft", called(&rp), feet_said(e.across), carries::ROOF_REACH_FT));
+                if let Some((_, e)) = carries::edges_beyond(me, &ring, bodies, reach, true).first() {
+                    report.left.push(format!("{} was left where it was: its edge over {wall} is {} outside it, more than {}", called(&rp), feet_said(e.past), feet_said(reach)));
                 }
             }
             continue;
