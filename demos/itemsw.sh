@@ -180,9 +180,13 @@ for f in cli-glb cli-bcf; do
   while IFS= read -r l; do
     l="$(sed -e "s|$T/cli.glb|“ducts”|; s|$T/cli.bcfzip|“ducts clashes”|; s|$J2|“ducts”|; s|metres|meters|g; s|colour|color|g" <<<"$l")"; l="${l#"${l%%[![:space:]]*}"}"
     l="${l#wrote }"
+    # The window leads with the file and where it was written, and the command line's words follow it as a sentence of their own
+    # (contract 473M, call 503): the file's name is not said a second time.
+    l="$(sed -E 's/^“[^”]*”[:,.] *//' <<<"$l")"; l="${l^}"
     grep -qF -- "$l" "$SAID" || { echo "FAIL: the window did not say: $l"; cat "$SAID"; exit 1; }
   done < "$T/$f.txt"
 done
+for f in "ducts.glb written to" "ducts clashes.bcfzip written to"; do grep -qF -- "$f" "$SAID" || { echo "FAIL: the window did not say: $f"; cat "$SAID"; exit 1; }; done
 echo "    each reply is the command line's"
 for r in "3D file" "Clash list"; do grep -q "^model	$r	" "$T/map-export.txt" || { echo "FAIL: Export has no $r"; exit 1; }; done
 

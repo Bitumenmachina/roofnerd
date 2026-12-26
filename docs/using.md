@@ -222,7 +222,9 @@ buildos take job.json plumber.json --all              # or --only "Lavatory" "pi
 buildos take job.json plumber.json --use-copy "wall-0010: Lap siding, waste"   # the copy's side of one row both changed
 ```
 
-The copy is the whole job, prices with it. `compare` changes neither file. It lists the party's
+The copy is the whole takeoff with no costs in it; `--with costs` sends your unit costs and labor
+rates too, `--with price` those and overhead, profit and the price. Another party's price is never
+sent. `compare` changes neither file. It lists the party's
 own division first and then the others, each change with what the job has, what the copy has, the
 party and where the value came from, and the job cost with it and without (for overhead and
 profit, the price). A thing added is said by its size, where it is and whether it is priced. A

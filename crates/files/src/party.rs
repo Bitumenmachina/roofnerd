@@ -5,7 +5,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use buildos_world::copyback::{self, Comparison, Which};
+use buildos_world::copyback::{self, Comparison, Sent, Which};
 use buildos_world::name::WORD;
 use buildos_world::page::{page_cut, Party};
 use buildos_world::{view, Job};
@@ -132,11 +132,12 @@ pub fn copy_refuse(to: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// A copy of the job for a party (contract 379C), and what is said of it.
-pub fn copy(job: &mut Job, from: &str, to: &str, party: &str) -> Result<String, String> {
-    let text = copyback::copy_for(job, party)?;
-    std::fs::write(to, text).map_err(|e| format!("cannot write {to}: {e}"))?;
-    Ok(format!("wrote {to}: a copy for {}. When it comes back: {WORD} compare {from} {to}\n", party.trim()))
+/// A copy of the job for a party (contract 379C), with what `sent` says goes with it and no other party's price (contract 499Y),
+/// and what is said of it: where it is, how it comes back, and what went and what did not.
+pub fn copy(job: &mut Job, from: &str, to: &str, party: &str, sent: Sent) -> Result<String, String> {
+    let copy = copyback::copy_sent(job, party, sent)?;
+    std::fs::write(to, copy.text).map_err(|e| format!("cannot write {to}: {e}"))?;
+    Ok(format!("wrote {to}: a copy for {}. When it comes back: {WORD} compare {from} {to}\n{}\n", party.trim(), copy.said.join("\n")))
 }
 
 /// What a copy that came back has that the job has not. Neither is changed. `file` is the copy as it is said.

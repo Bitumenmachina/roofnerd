@@ -270,7 +270,10 @@ fi
 
 # Nothing the window said names a flag, a command, a folder of the machine or an ending of a file.
 if cat "$OUT"/*/said.txt > "$T/said-all.txt" 2>/dev/null; then
-  odd="$(grep -nE -- '(^|[ (`])--[a-z]|`|buildos |/tmp/|\.(json|csv|xlsx|html|dxf|glb|ifc)\b' "$T/said-all.txt" | head -5 || true)"
+  # A file written is said first by its name as it lies in its folder, ending and all, and by the folder's own name (contract 473M
+  # point 5, call 503: "house.ifc written to Downloads."). That one sentence is let through, in that form and no other; an ending or
+  # a folder anywhere else in what was said is still refused (call 506).
+  odd="$(sed -E 's/[^|\t]*\.[a-z0-9]{2,6} written (to [^|.]*|beside the job)\.//g' "$T/said-all.txt" | grep -nE -- '(^|[ (`])--[a-z]|`|buildos |/tmp/|\.(json|csv|xlsx|html|dxf|glb|ifc)\b' | head -5 || true)"
   line x4 "$([ -z "$odd" ] && echo yes || echo no)" "no flag, command, folder or file's ending in the $(wc -l < "$T/said-all.txt") lines said${odd:+: $odd}"
 fi
 echo "lines red: $red"

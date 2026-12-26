@@ -52,10 +52,14 @@ fn a_partys_page_and_a_copy_are_the_models_own_and_are_refused_as_they_were() {
     let own = buildos_world::page::page_good_until(&mut job, Party::Architect, None, house.as_ref().map(|h| h.bytes.as_slice()).map_err(String::as_str), &buildos_world::job::now(), None).unwrap();
     assert_eq!(undated(&std::fs::read_to_string(at("page.html")).unwrap()), undated(&own.html));
 
-    let said = party::copy(&mut job, "job.json", &at("copy.json"), " Reyes Plumbing ").unwrap();
-    assert_eq!(said, format!("wrote {}: a copy for Reyes Plumbing. When it comes back: buildos compare job.json {}\n", at("copy.json"), at("copy.json")));
-    let own = buildos_world::copyback::copy_for(&mut job, " Reyes Plumbing ").unwrap();
+    // The copy is the model's own for that party, the takeoff alone, and says what went and what did not (contract 499Y, call 506).
+    let said = party::copy(&mut job, "job.json", &at("copy.json"), " Reyes Plumbing ", buildos_world::copyback::Sent::Unpriced).unwrap();
+    let sent = buildos_world::copyback::copy_sent(&mut job, " Reyes Plumbing ", buildos_world::copyback::Sent::Unpriced).unwrap();
+    assert!(!sent.said.is_empty());
+    assert_eq!(said, format!("wrote {}: a copy for Reyes Plumbing. When it comes back: buildos compare job.json {}\n{}\n", at("copy.json"), at("copy.json"), sent.said.join("\n")));
+    let own = sent.text;
     assert_eq!(undated(&std::fs::read_to_string(at("copy.json")).unwrap()), undated(&own));
+    assert_ne!(undated(&own), undated(&buildos_world::copyback::copy_for(&mut job, " Reyes Plumbing ").unwrap()), "a copy with every price in it is not what is sent");
     assert_eq!(party::copy_refuse(&at("copy.json")).unwrap_err(), format!("{} is already there; a copy is not written over a file. Give it a name that is not in use", at("copy.json")));
     // Back with nothing changed: nothing is taken, and the job is not to be saved.
     let (mut copy, _) = file::load(&own).unwrap();
