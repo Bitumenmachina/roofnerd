@@ -1,0 +1,718 @@
+diff --git a/crates/app/src/panels.rs b/crates/app/src/panels.rs
+index 4b5e86b..7b8b09b 100644
+--- a/crates/app/src/panels.rs
++++ b/crates/app/src/panels.rs
+@@ -2162,8 +2162,8 @@ fn pointer_chip(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
+     // It stands only with a place to say: a chip that says only "Plan" is a bar with nothing in it (call 264, point 8).
+     stack.spawn((glass_card(Node { display: if chip_stands(doc) { Display::Flex } else { Display::None }, align_self: AlignSelf::FlexStart, height: px(28.0), padding: UiRect::horizontal(px(12.0)), align_items: AlignItems::Center, column_gap: px(9.0), flex_shrink: 0.0, ..default() }), PointerChip)).with_children(|bar| {
+         bar.spawn(Node { flex_shrink: 0.0, ..default() }).with_child((text(fonts, if doc.bench.is_some() { "Bench" } else if doc.walk { "On foot" } else if doc.plan { "Plan" } else { "3D" }, 11.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
+-        // A width of its own, so that the chip does not slide as the pointer comes onto the model and leaves it.
+-        bar.spawn(Node { flex_shrink: 0.0, width: px(250.0), ..default() }).with_child((text(fonts, "", 11.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), PointerText, Pickable::IGNORE));
++        // A width of its own, so that the chip does not slide as the pointer comes onto the model and leaves it; wider where its words are.
++        bar.spawn(Node { flex_shrink: 0.0, min_width: px(250.0), ..default() }).with_child((text(fonts, "", 11.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), PointerText, Pickable::IGNORE));
+     });
+ }
+ 
+@@ -2586,12 +2586,20 @@ pub struct ClearOf(pub Vec<Vec3>);
+ 
+ /// A wall's size on a plan (contract 472F, point 8): the wall's own corners, which it does not lie on, and the places along the
+ /// wall it may stand, each a place on the wall's line and the way off it, the best first.
+-#[derive(Component)]
++#[derive(Component, Clone)]
+ pub struct SizeOf {
+     pub corners: Vec<Vec3>,
+     pub places: Vec<(Vec3, Vec3)>,
++    /// How far off the wall's line its middle stands at the least, and how far off the wall its edge does, in feet (contract 495L).
++    pub off: f32,
++    pub gap: f32,
+ }
+ 
++/// Where a dimension stands, in feet on a plan at 1/4 in to the foot: its line 1/2 in off what it measures, and what is written beside
++/// a wall 1/16 in off it (the handouts named in contract 495L's notes: first line 1/2 in from the outline, a gap of 1/16 in).
++const DIMENSION_OFF: f32 = 2.0;
++const DIMENSION_GAP: f32 = 0.25;
++
+ /// The corners of a thing where it stands, in the view. None for a floor: its label is written on it.
+ fn corners_of(origin: [f64; 3], shape: &Shape) -> Vec<Vec3> {
+     let on_plan = |ring: [[f64; 2]; 4], low: f64, high: f64| [low, high].iter().flat_map(|z| ring.map(|q| to_view(origin, [q[0], q[1], *z]))).collect();
+@@ -2702,6 +2710,37 @@ fn size_places(origin: [f64; 3], shape: &Shape, out: Option<[f64; 2]>) -> Vec<(V
+         .collect()
+ }
+ 
++/// Where a wall's size stands on the screen, the best first: `seen` gives a place of the view as a dot, `wall` is the wall's own corners there.
++/// It is clear of the wall by the gap, and on the dimension line where the wall has one: whichever is further off.
++fn size_stands(size: &SizeOf, wall: &[Vec2], half: Vec2, seen: impl Fn(Vec3) -> Option<Vec2>) -> Vec<Vec2> {
++    size.places
++        .iter()
++        .filter_map(|(on, way)| Some((seen(*on)?, seen(*on + *way)?)))
++        .map(|(on, off)| {
++            let foot = off - on;
++            let clear = off_along(wall, on, half + Vec2::splat(foot.length() * size.gap), foot);
++            let line = on + foot * size.off;
++            if clear.distance(on) > line.distance(on) { clear } else { line }
++        })
++        .collect()
++}
++
++/// The length a wall wears, how sure it is, and whether it is of its outside face: the length its panel leads with (`wall_lead`), so that
++/// a wall has one length on one screen (call 504). None where the model gives it none.
++pub(crate) fn wall_long(rows: &[view::Row]) -> Option<(f64, Status, bool)> {
++    let figure = |name: &str| rows.iter().find(|r| r.label == name);
++    let name = wall_lead(figure("outside_net_area").and_then(|r| r.number))[1].0;
++    figure(name).and_then(|r| Some((r.number?, r.status, name == "outside_length")))
++}
++
++/// A picked wall's length and area on its tag, each the one its panel leads with, as sure as the less sure of the two.
++fn wall_figure(rows: &[view::Row]) -> Option<(String, Status)> {
++    let (long, sure, outside) = wall_long(rows)?;
++    let long = format!("{}{}", units::feet_as_ft_in(long, 16), if outside { " outside" } else { "" });
++    let area = rows.iter().find(|r| r.label == if outside { "outside_net_area" } else { "net_area" });
++    Some(area.map_or((long.clone(), sure), |a| (format!("{long} \u{b7} {}", shown(a)), sure.max(a.status))))
++}
++
+ /// Whether what was said names this wall by its number: "along wall 6" names wall 6 and not wall 60, nor wall 1 in "wall 16".
+ pub(crate) fn names_wall(said: &str, name: &str) -> bool {
+     let (said, name) = (said.to_lowercase(), name.to_lowercase());
+@@ -2723,11 +2762,14 @@ fn room_places(snap: &Snapshot, storey: &str, from: [f64; 2]) -> Vec<[f64; 2]> {
+ }
+ 
+ /// What a picked thing's label says after its name: a thing set down its size, as its item is sized ("22 × 22 × 60 in"), and never
+-/// the area it covers; a run its length, a wall and a floor their area (contract 472F, point 4).
++/// the area it covers; a run its length, a floor its area (contract 472F, point 4), a wall its length and its area as its panel has them (contract 495L).
+ fn picked_figure(snap: &Snapshot, placed: &buildos_world::building::Placement) -> Option<(String, Status)> {
+     if let (Kind::Equipment | Kind::Fixture | Kind::Furnishing, Shape::Box { size, .. }) = (placed.kind, &placed.shape) {
+         return Some((units::size_said(*size), placed.status));
+     }
++    if let Some(figure) = snap.selected.as_ref().filter(|el| el.kind == Kind::Wall).and_then(|el| wall_figure(&el.rows)) {
++        return Some(figure);
++    }
+     snap.selected.as_ref().and_then(|el| el.rows.iter().find(|r| r.label == "true_length" || r.label == "net_area" || r.label == "plan_area")).map(|r| (shown(r), r.status))
+ }
+ 
+@@ -2974,20 +3016,26 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
+         }
+         // On the plan of a level each wall carries its length, as a drawing carries
+         // its dimensions (call 117: a plan with no dimension on it cannot be checked
+-        // against the takeoff). Along its centre line, in feet and inches, set just
+-        // outside the wall's line so it does not sit on the room's name; in the
+-        // colour of how sure the wall is. Short returns (under 3 ft) are left bare.
++        // against the takeoff): an outside wall its outside length, as a plan's dimension
++        // string gives it (contract 495L). In feet and inches, off the wall as a dimension
++        // line is; in the colour of how sure the length is. Short returns (under 3 ft) are left bare.
+         if doc.plan && doc.show.architecture && !doc.walk {
+             if let Some(level) = &doc.show.storey {
+                 let walls: Vec<([f64; 2], [f64; 2])> = walls_on(snap, level);
+                 for placed in snap.drawn.iter().filter(|d| d.kind == Kind::Wall && d.storey.as_ref() == Some(level)) {
+                     let Shape::Wall { a, b, .. } = &placed.shape else { continue };
+-                    let length = (b[0] - a[0]).hypot(b[1] - a[1]);
+-                    if length < 3.0 {
++                    if (b[0] - a[0]).hypot(b[1] - a[1]) < 3.0 {
+                         continue;
+                     }
++                    let Some((length, sure, _)) = snap.fabric.iter().find(|(_, el)| el.path == placed.path).and_then(|(_, el)| wall_long(&el.rows)) else { continue };
+                     let out = outside_way(snap, placed, &walls);
+-                    let places = size_places(doc.origin, &placed.shape, out);
++                    let mut places = size_places(doc.origin, &placed.shape, out);
++                    // A partition's is looked for away from the rooms' names first: beside one it reads as the room's (contract 495L, point 4).
++                    if out.is_none() {
++                        let names: Vec<Vec3> = snap.fabric.iter().filter(|(s, el)| el.kind == Kind::Room && s == level).filter_map(|(_, el)| snap.room_points.get(&el.path)).map(|p| to_view(doc.origin, [p[0], p[1], 0.0])).collect();
++                        let away = |on: Vec3| names.iter().map(|n| Vec2::new(on.x - n.x, on.z - n.z).length()).fold(f32::MAX, f32::min).round();
++                        places.sort_by(|a, b| away(b.0).total_cmp(&away(a.0)));
++                    }
+                     // An outside wall's size is the house's: outside the house, and the heavier. A partition's lies beside it, in
+                     // light lettering, so that neither is read as the other (call 473, point 7).
+                     o.spawn((
+@@ -2996,9 +3044,14 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
+                         BackgroundColor(theme::panel().with_alpha(0.75)),
+                         Pickable::IGNORE,
+                         Label { at: places[0].0, facing: None, rank: 3 },
+-                        SizeOf { corners: corners_of(doc.origin, &placed.shape), places },
++                        SizeOf {
++                            corners: corners_of(doc.origin, &placed.shape),
++                            places,
++                            off: if let (Some(_), Shape::Wall { thickness, .. }) = (out, &placed.shape) { *thickness as f32 / 2.0 + DIMENSION_OFF } else { 0.0 },
++                            gap: DIMENSION_GAP,
++                        },
+                     ))
+-                    .with_children(|l| quiet(l, fonts, units::feet_as_ft_in(length, 16), 11.0, if out.is_some() { Weight::Semibold } else { Weight::Regular }, theme::figure_ink(placed.status)));
++                    .with_children(|l| quiet(l, fonts, units::feet_as_ft_in(length, 16), 11.0, if out.is_some() { Weight::Semibold } else { Weight::Regular }, theme::figure_ink(sure)));
+                 }
+                 // A wall the tool in hand or the last message names by its number wears it (contract 472F, point 7): "along wall 6"
+                 // is no place where no wall is numbered.
+@@ -5129,7 +5182,7 @@ pub fn place_labels(doc: Res<Doc>, snap: Res<Snapshot>, camera: Query<(&Camera,
+     let seen = |corners: &[Vec3]| -> Option<Vec<Vec2>> { corners.iter().map(|c| camera.world_to_viewport(eye, *c).ok().map(|p| p / k)).collect() };
+     let sized = doc.plan && labels.iter().any(|l| l.7.is_some());
+     let on_this_plan = |of: fn(Kind) -> bool| -> Vec<Vec<Vec2>> { snap.drawn.iter().filter(|p| sized && of(p.kind) && p.storey == doc.show.storey && on_show(&doc, p)).filter_map(|p| seen(&corners_of(doc.origin, &p.shape))).collect() };
+-    let (things, runs) = (on_this_plan(Kind::is_placed), on_this_plan(Kind::is_segment));
++    let (things, runs, walls) = (on_this_plan(Kind::is_placed), on_this_plan(Kind::is_segment), on_this_plan(|k| k == Kind::Wall));
+     for (entity, label, _, _, computed, detail, clear, size, clash) in &labels {
+         // A thing's name is written over it only while it is a fit size on the screen (call 218, point 2). On plan the drawing
+         // keeps its words as it always did.
+@@ -5159,13 +5212,8 @@ pub fn place_labels(doc: Res<Doc>, snap: Res<Snapshot>, camera: Query<(&Camera,
+         // A wall's size on a plan: off the wall, and at the first place along it where it lies on nothing set down.
+         if let Some(size) = size {
+             let Some(wall) = seen(&size.corners) else { continue };
+-            let mut places: Vec<Vec2> = size
+-                .places
+-                .iter()
+-                .filter_map(|(on, way)| Some((camera.world_to_viewport(eye, *on).ok()? / k, camera.world_to_viewport(eye, *on + *way).ok()? / k)))
+-                .map(|(on, off)| off_along(&wall, on, half, off - on))
+-                .filter(|p| !things.iter().any(|t| lies_over(t, *p, half)))
+-                .collect();
++            let mut places = size_stands(size, &wall, half, |at| camera.world_to_viewport(eye, at).ok().map(|p| p / k));
++            places.retain(|p| !things.iter().chain(&walls).any(|t| lies_over(t, *p, half)));
+             // A place clear of every run comes before one over a run, each in its order.
+             places.sort_by_key(|p| runs.iter().any(|r| lies_over(r, *p, half)));
+             if !places.is_empty() {
+@@ -5232,8 +5280,25 @@ pub fn place_labels(doc: Res<Doc>, snap: Res<Snapshot>, camera: Query<(&Camera,
+     }
+ }
+ 
++/// The wall being drawn: as long as the line the person is on (call 487), or as long as is being typed, and the face it is by: the
++/// house's outside, or its own where it is inside the house or by a scan's face (contract 495L, point 5).
++fn wall_so_far(doc: &Doc, snap: &Snapshot) -> Option<String> {
++    let ahead = doc.draw.ahead.as_ref().filter(|_| doc.draw.tool == Some(crate::tools::Tool::Wall) && doc.draw.found.is_some())?;
++    let typed = match &doc.entry {
++        Some((Entry::Length, text)) => units::parse_length(text.trim()).ok().and_then(|(long, unit)| long.feet(unit).ok()).filter(|x| *x > 0.0),
++        _ => None,
++    };
++    let over_a_scan = || doc.pointer.is_some_and(|p| snap.drawings.iter().any(|l| crate::plans::is_scan(l) && Some(&l.storey) == doc.show.storey.as_ref() && l.holds([p[0], p[1]])));
++    let by = match ahead.side {
++        None => "",
++        Some(_) if ahead.inside || over_a_scan() => " on its face",
++        Some(_) => " outside",
++    };
++    typed.or(ahead.length).map(|x| format!("{}{by}", units::feet_as_ft_in(x, 16)))
++}
++
+ /// Where the pointer is on the model, to the sixteenth, in the status bar.
+-pub fn write_pointer(doc: Res<Doc>, mut out: Query<&mut Text, With<PointerText>>, mut chip: Query<&mut Node, With<PointerChip>>) {
++pub fn write_pointer(doc: Res<Doc>, snap: Res<Snapshot>, mut out: Query<&mut Text, With<PointerText>>, mut chip: Query<&mut Node, With<PointerChip>>) {
+     let want = if chip_stands(&doc) { Display::Flex } else { Display::None };
+     for mut node in &mut chip {
+         if node.display != want {
+@@ -5243,8 +5308,7 @@ pub fn write_pointer(doc: Res<Doc>, mut out: Query<&mut Text, With<PointerText>>
+     let Ok(mut text) = out.single_mut() else { return };
+     // With a tool in hand, what the next pick would snap to is said beside where it is.
+     let snapped = doc.draw.found.as_ref().map(|f| f.kind.name()).filter(|n| !n.is_empty()).map(|n| format!("     {n}")).unwrap_or_default();
+-    // The wall being drawn, as long as the line the person is on (call 487).
+-    let long = doc.draw.ahead.as_ref().filter(|_| doc.draw.tool == Some(crate::tools::Tool::Wall) && doc.draw.found.is_some()).and_then(|a| a.length).map(|l| format!("{}     ", units::feet_as_ft_in(l, 16))).unwrap_or_default();
++    let long = wall_so_far(&doc, &snap).map(|l| format!("{l}     ")).unwrap_or_default();
+     let s = match doc.pointer {
+         Some(p) => format!("{long}{}     {}     {}{snapped}", compass(p[0], 0), compass(p[1], 1), compass(p[2], 2)),
+         None => String::new(),
+@@ -6165,6 +6229,10 @@ mod roof_meets_tests {
+ #[path = "panels_473m.rs"]
+ mod w473m_tests;
+ 
++#[cfg(test)]
++#[path = "panels_495l.rs"]
++mod w495l_tests;
++
+ /// Contract 472F: what a thing's panel and its label hold, read back from what the panels put on the screen, with no window.
+ #[cfg(test)]
+ mod picked_thing_tests {
+diff --git a/crates/app/src/panels_495l.rs b/crates/app/src/panels_495l.rs
+new file mode 100644
+index 0000000..ef1ee5e
+--- /dev/null
++++ b/crates/app/src/panels_495l.rs
+@@ -0,0 +1,173 @@
++//! Contract 495L: a wall's size on the drawing is the size a builder reads, read back from what the panels put on the screen.
++
++use super::*;
++use bevy::ecs::system::RunSystemOnce;
++use buildos_world::editing::{self as ed, Entered};
++use buildos_world::Job;
++
++const HOW: Entered = Entered { status: Status::Known, source: "made-up plan" };
++
++fn opened(job: &mut Job, set: impl FnOnce(&mut Doc)) -> World {
++    let text = buildos_world::file::save(job);
++    let mut doc = crate::build_doc_with("/nonexistent/w495l.json".to_string(), None, Some(text)).expect("the job opens");
++    set(&mut doc);
++    let mut world = World::new();
++    world.insert_resource(doc);
++    world.init_resource::<Snapshot>();
++    world.insert_resource(Fonts { regular: Handle::default(), medium: Handle::default(), semibold: Handle::default() });
++    world.run_system_once(crate::model::refresh).expect("worked");
++    world
++}
++
++fn gather(world: &World, e: Entity, out: &mut Vec<String>) {
++    out.extend(world.get::<Text>(e).map(|t| t.0.clone()));
++    if let Some(children) = world.get::<Children>(e) {
++        children.iter().for_each(|c| gather(world, c, out));
++    }
++}
++
++fn drawn(world: &mut World, draw: impl Fn(&mut ChildSpawnerCommands, &Fonts, &Doc, &Snapshot) + Send + Sync + 'static) -> Vec<String> {
++    let root = world.run_system_once(move |mut commands: Commands, fonts: Res<Fonts>, doc: Res<Doc>, snap: Res<Snapshot>| commands.spawn(Node::default()).with_children(|p| draw(p, &fonts, &doc, &snap)).id()).expect("drawn");
++    let mut out = Vec::new();
++    gather(world, root, &mut out);
++    out
++}
++
++/// Made up: 41' 3" by 23' 11" outside, 6 in walls 8 ft high, center lines 3 in inside; a partition across it at 20 ft east from
++/// the south wall's inside face to the north wall's, 23' 11" - 2 x 6" = 22' 11"; two rooms. The level, the four walls, the partition.
++fn house() -> (Job, String, Vec<String>, String) {
++    let (e, n) = (41.25, 23.0 + 11.0 / 12.0);
++    let mut job = Job::new("a traced house", "made-up", "2026-12-26");
++    let level = ed::storey(&mut job, "Ground", "0 ft", "8 ft", HOW).expect("a level");
++    let t = ed::wall_type(&mut job, "wall 6 in", "6 in", HOW).expect("a type");
++    let ring = [[0.25, 0.25], [e - 0.25, 0.25], [e - 0.25, n - 0.25], [0.25, n - 0.25]];
++    let walls = ed::walls(&mut job, &level, &t, &ring, true, ed::Top::Height("8 ft"), HOW).expect("walls");
++    let partition = ed::walls(&mut job, &level, &t, &[[20.0, 0.5], [20.0, n - 0.5]], false, ed::Top::Height("8 ft"), HOW).expect("a partition").remove(0);
++    ed::room(&mut job, &level, "Living", [10.0, 12.0], HOW).expect("a room");
++    ed::room(&mut job, &level, "Kitchen", [30.0, 12.0], HOW).expect("a room");
++    (job, level, walls, partition)
++}
++
++/// Each wall's size on the plan: its words, its places and its lettering.
++fn sizes(world: &mut World) -> Vec<(String, SizeOf)> {
++    drawn(world, overlay);
++    let found: Vec<(Entity, SizeOf)> = world.query::<(Entity, &SizeOf)>().iter(world).map(|(e, s)| (e, s.clone())).collect();
++    found
++        .into_iter()
++        .map(|(e, s)| {
++            let mut words = Vec::new();
++            gather(world, e, &mut words);
++            (words.concat(), s)
++        })
++        .collect()
++}
++
++/// Point 1, on the plan: 41' 3" and 23' 11", the plan's own, and never the center lines' 40' 9" and 23' 5".
++#[test]
++fn an_outside_wall_wears_its_outside_length_on_the_plan() {
++    let (mut job, level, ..) = house();
++    let mut said: Vec<String> = sizes(&mut opened(&mut job, |doc| (doc.plan, doc.show.storey) = (true, Some(level)))).into_iter().map(|s| s.0).collect();
++    said.sort();
++    assert_eq!(said, ["22' 11\"", "23' 11\"", "23' 11\"", "41' 3\"", "41' 3\""]);
++}
++
++/// Point 1 and call 504: a picked wall's tag has the length and the area its panel leads with. 41.25 x 8 = 330.00 SF outside, where
++/// its line's is 40.75 x 8 = 326.00; the partition's 22.9167 x 8 = 183.33 SF.
++#[test]
++fn a_picked_walls_tag_says_what_its_panel_says() {
++    for (outside, long, area) in [(true, "41' 3\" outside", "330.00"), (false, "22' 11\"", "183.33")] {
++        let (mut job, _, walls, partition) = house();
++        let picked = if outside { walls[0].clone() } else { partition };
++        let mut world = opened(&mut job, |doc| doc.selected = Some(picked));
++        let tag = drawn(&mut world, overlay);
++        assert!(tag.iter().any(|w| *w == format!("{long} \u{b7} {area} SF")), "{tag:?}");
++        assert!(!tag.iter().any(|w| w.contains("326.00")), "{tag:?}");
++        let panel = drawn(&mut world, |p, fonts, doc, snap| selection(p, fonts, doc, snap, snap.selected.as_ref().expect("a wall picked")));
++        assert!(panel.iter().any(|w| w == area), "{panel:?}");
++    }
++}
++
++/// Where a size stands with the plan at so many dots a foot, its lettering half 24 by 9 dots (`half`), as `place_labels` asks it.
++fn stands(size: &SizeOf, dots: f32) -> Vec<Vec2> {
++    let seen = |at: Vec3| Some(Vec2::new(at.x, at.z) * dots);
++    let wall: Vec<Vec2> = size.corners.iter().filter_map(|c| seen(*c)).collect();
++    size_stands(size, &wall, Vec2::new(24.0, 9.0), seen)
++}
++
++/// Point 3. An outside wall's size is on a dimension line 1/2 in off the wall on a 1/4 in plan, 2 ft: outside the house at every size of
++/// the plan, never on a wall's line. A partition's is beside it, off its face by the 1/16 in gap, 3 in, and off every other wall.
++#[test]
++fn a_dimension_stands_off_the_wall() {
++    let (mut job, level, ..) = house();
++    let mut world = opened(&mut job, |doc| (doc.plan, doc.show.storey) = (true, Some(level)));
++    let all = sizes(&mut world);
++    let origin = world.resource::<Doc>().origin;
++    let (lo, hi) = (to_view(origin, [0.0, 23.0 + 11.0 / 12.0, 0.0]), to_view(origin, [41.25, 0.0, 0.0]));
++    let half = Vec2::new(24.0, 9.0);
++    for dots in [6.0, 12.0, 24.0, 48.0_f32] {
++        let walls: Vec<Vec<Vec2>> = all.iter().map(|(_, s)| s.corners.iter().map(|c| Vec2::new(c.x, c.z) * dots).collect()).collect();
++        let house = Rect::from_corners(Vec2::new(lo.x, lo.z) * dots, Vec2::new(hi.x, hi.z) * dots);
++        for (words, size) in &all {
++            let places = stands(size, dots);
++            assert!(!places.is_empty(), "{words} at {dots} dots a foot has no place");
++            for at in places {
++                assert!(!walls.iter().any(|w| lies_over(w, at, half)) || words == "22' 11\"", "{words} at {at} lies on a wall, {dots} dots a foot");
++                let off = (house.min - at).max(at - house.max).max_element();
++                if words == "22' 11\"" {
++                    assert!(off < 0.0, "a partition's size is in the house: {at}");
++                    let face = (at.x - (20.0 - origin[0] as f32) * dots).abs() - 0.25 * dots - half.x;
++                    assert!(face >= 0.25 * dots - 0.1, "{words} is {face} dots off the face at {dots} dots a foot");
++                } else {
++                    assert!(off >= 2.0 * dots - 0.1, "{words} stands {off} dots outside the house at {dots} dots a foot, not 2 ft");
++                }
++            }
++        }
++    }
++}
++
++/// Points 3 and 4. No wall's size is written on a room's name and area, and a partition's stands nearer its own wall than the room's name.
++#[test]
++fn a_partitions_size_is_not_read_as_a_rooms() {
++    let (mut job, level, ..) = house();
++    let mut world = opened(&mut job, |doc| (doc.plan, doc.show.storey) = (true, Some(level)));
++    let all = sizes(&mut world);
++    let origin = world.resource::<Doc>().origin;
++    let (_, partition) = all.iter().find(|(w, _)| w == "22' 11\"").expect("the partition's size");
++    // The names are at 12 ft north, the wall's middle: its size is first looked for a fifth of the way along, 7 ft from being level with them.
++    let north = f64::from(-partition.places[0].0.z) + origin[1];
++    assert!((north - 12.0).abs() > 6.0, "beside the rooms' names, at {north} ft north");
++    let (dots, own) = (12.0, (20.0 - origin[0] as f32) * 12.0);
++    for at in stands(partition, dots) {
++        for room in [[10.0, 12.0], [30.0, 12.0]] {
++            let named = to_view(origin, [room[0], room[1], 0.0]);
++            assert!((at.x - own).abs() < at.distance(Vec2::new(named.x, named.z) * dots), "{at}");
++        }
++    }
++}
++
++/// Point 5. While a wall is drawn by its face the readout says the face; while a length is typed it says the length typed.
++#[test]
++fn the_readout_says_the_length_typed_and_the_face() {
++    let said = |entry: Option<&str>, by_face: bool, inside: bool| {
++        let mut world = World::new();
++        let mut doc = crate::build_doc("/nonexistent/w495l-readout.json".to_string(), None).expect("a new job");
++        doc.plan = true;
++        doc.draw.tool = Some(crate::tools::Tool::Wall);
++        doc.draw.picked = vec![[0.0, 0.0]];
++        doc.draw.found = Some(buildos_world::editing::snap::Found { at: [30.5, 0.0], kind: buildos_world::editing::snap::SnapKind::Free, guide: None, source: None });
++        doc.pointer = Some([30.5, 0.0, 0.0]);
++        doc.draw.ahead = Some(crate::tools::Ahead { by_face, inside, side: by_face.then(|| "Face on the south side".to_string()), length: Some(30.5), ..Default::default() });
++        doc.entry = entry.map(|t| (Entry::Length, t.to_string()));
++        world.insert_resource(doc);
++        world.init_resource::<Snapshot>();
++        let text = world.spawn((Text::new(""), PointerText)).id();
++        world.run_system_once(write_pointer).expect("written");
++        world.get::<Text>(text).expect("the readout").0.clone()
++    };
++    assert!(said(None, true, false).starts_with("30' 6\" outside "), "{}", said(None, true, false));
++    assert!(said(Some("41' 3\""), true, false).starts_with("41' 3\" outside "), "{}", said(Some("41' 3\""), true, false));
++    // Inside the house a face is not the house's outside; a centerline is said as it was; a word half typed is no length.
++    assert!(said(Some("12 ft"), true, true).starts_with("12' 0\" on its face "), "{}", said(Some("12 ft"), true, true));
++    assert!(said(Some("12 ft"), false, true).starts_with("12' 0\"     E "), "{}", said(Some("12 ft"), false, true));
++    assert!(said(Some("12' x"), false, true).starts_with("30' 6\"     E "), "{}", said(Some("12' x"), false, true));
++}
+diff --git a/crates/app/src/sheet.rs b/crates/app/src/sheet.rs
+index 25717c9..5c1f503 100644
+--- a/crates/app/src/sheet.rs
++++ b/crates/app/src/sheet.rs
+@@ -10,7 +10,7 @@ use bevy::picking::pointer::PointerButton;
+ use bevy::prelude::*;
+ 
+ use crate::model::{Doc, Entry, Snapshot, Tab, Tone, PRICED};
+-use crate::panels::{pretty, row as pick_row, tone_ink, total, Cameras, Scrolls};
++use crate::panels::{pretty, row as pick_row, tone_ink, total, wall_long, Cameras, Scrolls};
+ use crate::theme::{self, rounded, swatch, text, Fonts, Weight};
+ use buildos_world::value::Status;
+ use buildos_world::{units, view, Discipline, Job, Kind};
+@@ -1034,6 +1034,17 @@ fn lines(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
+     });
+ }
+ 
++/// How wide the walls' length is drawn: the word for which length it is, and the figure.
++const LONG_W: f32 = 170.0;
++
++/// Before a length, the word for which it is: of a wall's outside face, or for a total on the walls' centerlines, which is what the
++/// model adds up. No word where there is none to say.
++fn length_of(c: &mut ChildSpawnerCommands, fonts: &Fonts, which: &str) {
++    if !which.is_empty() {
++        words(c, fonts, which, 11.0, Weight::Regular, theme::ink_faint());
++    }
++}
++
+ /// The walls and floors, storey by storey.
+ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+     if snap.storeys.is_empty() {
+@@ -1080,7 +1091,13 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+                         }
+                     });
+                     if el.kind == Kind::Wall {
+-                        for (name, unit, width) in [("plan_length", "LF", 100.0), ("face_area", "SF", 110.0), ("opening_area", "SF", 100.0), ("net_area", "SF", 110.0)] {
++                        // The length its panel and the plan give it, and of which face (contract 495L, point 2).
++                        let long = wall_long(&el.rows);
++                        cell(r, LONG_W, true, |c| {
++                            length_of(c, fonts, if long.is_some_and(|l| l.2) { "outside" } else { "" });
++                            figure(c, fonts, amount(long.map(|l| l.0), 2, "LF"), 12.5, Weight::Regular, long.map_or(Status::Unknown, |l| l.1));
++                        });
++                        for (name, unit, width) in [("face_area", "SF", 110.0), ("opening_area", "SF", 100.0), ("net_area", "SF", 110.0)] {
+                             let (value, status) = of_row(el, name);
+                             cell(r, width, true, |c| figure(c, fonts, amount(value, 2, unit), 12.5, if name == "net_area" { Weight::Medium } else { Weight::Regular }, status));
+                         }
+@@ -1093,14 +1110,17 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+             // The walls and their total, where the level has a wall: a level with a floor and no wall has nothing to total, and three "none" in
+             // the colour of something not known read as a fault.
+             if here.iter().any(|el| el.kind == Kind::Wall) {
+-                header_row(t, fonts, &[("", MARK_W, false), ("Wall", 0.0, false), ("Length", 100.0, true), ("Face, one side", 110.0, true), ("Openings", 100.0, true), ("Net, one side", 110.0, true)]);
++                header_row(t, fonts, &[("", MARK_W, false), ("Wall", 0.0, false), ("Length", LONG_W, true), ("Face, one side", 110.0, true), ("Openings", 100.0, true), ("Net, one side", 110.0, true)]);
+                 for el in here.iter().copied().filter(|el| el.kind == Kind::Wall) {
+                     element(t, el);
+                 }
+                 t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::FlexEnd, padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(34.0), ..default() }, BackgroundColor(theme::panel_alt()))).with_children(|r| {
+                     no_mark(r);
+                     cell(r, 0.0, false, |c| words(c, fonts, "Walls, total", 12.5, Weight::Semibold, theme::ink()));
+-                    cell(r, 100.0, true, |c| summed(c, fonts, &storey.walls, 12.5, Weight::Semibold));
++                    cell(r, LONG_W, true, |c| {
++                        length_of(c, fonts, "on centerlines");
++                        summed(c, fonts, &storey.walls, 12.5, Weight::Semibold);
++                    });
+                     cell(r, 110.0, true, |c| summed(c, fonts, &storey.wall_face, 12.5, Weight::Semibold));
+                     cell(r, 100.0, true, |_| {});
+                     cell(r, 110.0, true, |c| summed(c, fonts, &storey.wall_net, 12.5, Weight::Semibold));
+@@ -1112,7 +1132,10 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+                         t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::FlexEnd, padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(28.0), ..default() }, BackgroundColor(theme::panel_alt()))).with_children(|r| {
+                             no_mark(r);
+                             cell(r, 0.0, false, |c| long(c, fonts, format!("{}, total", of.name), 12.0, Weight::Medium, theme::ink_soft()));
+-                            cell(r, 100.0, true, |c| summed(c, fonts, &of.length, 12.0, Weight::Medium));
++                            cell(r, LONG_W, true, |c| {
++                                length_of(c, fonts, "on centerlines");
++                                summed(c, fonts, &of.length, 12.0, Weight::Medium);
++                            });
+                             cell(r, 110.0, true, |c| summed(c, fonts, &of.face, 12.0, Weight::Medium));
+                             cell(r, 100.0, true, |_| {});
+                             cell(r, 110.0, true, |c| summed(c, fonts, &of.net, 12.0, Weight::Medium));
+@@ -2741,6 +2764,10 @@ fn bought_whole_rows(recap: &[(String, Option<f64>, Status, String)]) -> Vec<(St
+     rows
+ }
+ 
++#[cfg(test)]
++#[path = "sheet_495l.rs"]
++mod w495l_tests;
++
+ #[cfg(test)]
+ mod tests {
+     /// Call 490, point 1 (pricedcardw): "Priced as" opened its list at the foot of the Estimate with half of it under the window's edge. The
+diff --git a/crates/app/src/sheet_495l.rs b/crates/app/src/sheet_495l.rs
+new file mode 100644
+index 0000000..e9189f5
+--- /dev/null
++++ b/crates/app/src/sheet_495l.rs
+@@ -0,0 +1,44 @@
++//! Contract 495L, point 2: the Takeoff says which length a column is.
++
++use super::*;
++use bevy::ecs::system::RunSystemOnce;
++use buildos_world::editing::{self as ed, Entered};
++use buildos_world::Job;
++
++fn said_on(world: &World, at: Entity, out: &mut Vec<String>) {
++    out.extend(world.get::<Text>(at).map(|t| t.0.clone()));
++    if let Some(below) = world.get::<Children>(at) {
++        below.iter().for_each(|e| said_on(world, e, out));
++    }
++}
++
++/// A made-up house 40 ft by 26 ft outside, 6 in walls 9 ft high, a partition of 25 LF wall to wall, and a slab.
++/// Outside lengths 40 and 26; on the walls' lines 39.5 + 25.5 + 39.5 + 25.5 + 25 = 155 LF.
++#[test]
++fn each_walls_length_says_which_it_is_and_so_does_their_total() {
++    const HOW: Entered = Entered { status: Status::Known, source: "made-up plan" };
++    let mut job = Job::new("a takeoff", "made-up", "2026-12-26");
++    let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", HOW).expect("a level");
++    let t = ed::wall_type(&mut job, "wall 6 in", "6 in", HOW).expect("a type");
++    ed::walls(&mut job, &level, &t, &[[0.25, 0.25], [39.75, 0.25], [39.75, 25.75], [0.25, 25.75]], true, ed::Top::Height("9 ft"), HOW).expect("walls");
++    ed::walls(&mut job, &level, &t, &[[15.75, 0.5], [15.75, 25.5]], false, ed::Top::Height("9 ft"), HOW).expect("a partition");
++    let text = buildos_world::file::save(&mut job);
++    let doc = crate::build_doc_with("/nonexistent/w495l-sheet.json".to_string(), None, Some(text)).expect("the job opens");
++    let mut world = World::new();
++    world.insert_resource(doc);
++    world.init_resource::<Snapshot>();
++    world.insert_resource(Fonts { regular: Handle::default(), medium: Handle::default(), semibold: Handle::default() });
++    world.run_system_once(crate::model::refresh).expect("worked");
++    let root = world
++        .run_system_once(|mut commands: Commands, fonts: Res<Fonts>, doc: Res<Doc>, snap: Res<Snapshot>| commands.spawn(Node::default()).with_children(|p| building(p, &fonts, &doc, &snap)).id())
++        .expect("drawn");
++    let mut said = Vec::new();
++    said_on(&world, root, &mut said);
++    let before = |figure: &str| said.iter().enumerate().filter(|(_, t)| *t == figure).map(|(i, _)| said[i - 1].clone()).collect::<Vec<_>>();
++    assert_eq!(before("40.00 LF"), ["outside", "outside"], "{said:?}");
++    assert_eq!(before("26.00 LF"), ["outside", "outside"], "{said:?}");
++    assert!(!said.iter().any(|t| t == "39.50 LF" || t == "25.50 LF"), "{said:?}");
++    // The partition's is its own, with no word; the total is the model's, on the walls' lines, and says so.
++    assert_eq!(before("25.00 LF"), ["wall 6 in"], "{said:?}");
++    assert_eq!(before("155.00 LF"), ["on centerlines"], "{said:?}");
++}
+diff --git a/demos/facew.md b/demos/facew.md
+index f0f2b4e..39d44e3 100644
+--- a/demos/facew.md
++++ b/demos/facew.md
+@@ -32,6 +32,8 @@ the outside line of the plan: the house came out 40 ft 6 in by 26 ft 6 in.
+ | the east room | 16 to 39.5 by 0.5 to 25.5: 23.5 x 25 = 587.5 SF |
+ | the slab | 40 x 26 = 1,040 SF, 2 x (40 + 26) = 132 LF round |
+ | the face each outside wall holds in the saved job | outside face |
++| what the outside walls wear on the plan (contract 495L) | 40' 0" and 26' 0", outside the house; before, 39.5 and 25.5 (39' 6", 25' 6") |
++| what the partition wears | 25' 0", from the south wall's inside face to the north wall's |
+ | walls after step 6 | 5, as before it |
+ 
+ Places are given in feet on the plan and the program says where each is on the screen.
+diff --git a/demos/facew.sh b/demos/facew.sh
+index 724ed27..11d437b 100755
+--- a/demos/facew.sh
++++ b/demos/facew.sh
+@@ -76,6 +76,7 @@ save_as ring
+ tool "Wall"
+ at 15.5 0.5                                # the partition, up its west line
+ at 15.5 25.5
++echo "$(plan_px 0 0) $(plan_px 40 26)" > "$T/house-box"
+ park; keep part; shot                      # 04 the partition, wall to wall
+ esc; esc
+ save_as part
+@@ -98,6 +99,10 @@ if [ -s "$T/missing.txt" ]; then echo "FAIL: the session stopped: a control it w
+ if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app.log" | head; exit 1; fi
+ echo "  pictures in $OUT"
+ 
++echo "== Each outside wall wears its outside length, outside the house; the partition its own (contract 495L) =="
++python3 -I demos/picked.py "$T/map-part.txt" sizes "40' 0\"" "26' 0\"" "25' 0\"" || exit 1
++python3 -I demos/picked.py "$T/map-part.txt" outside $(cat "$T/house-box") 40 "40' 0\"" "26' 0\"" || exit 1
++
+ python3 -W ignore -I - "$T" "$OUT" <<'PY'
+ import json, os, sys
+ from PIL import Image
+diff --git a/demos/firstw.md b/demos/firstw.md
+index a3f9ae1..beecc97 100644
+--- a/demos/firstw.md
++++ b/demos/firstw.md
+@@ -20,3 +20,14 @@ The roof is clicked on the walls' four corners, and its eaves are 1 ft out from
+ center lines it was 43.75 by 26.4167: 1,292.14, 17.33, 79.25 and 140.33.)
+ 
+ Each wall holds, in the saved job, the outside face it was drawn by.
++
++## What the walls wear (contract 495L)
++
++| | on its center line, before | as drawn |
++|---|---|---|
++| south and north | 41.25 - 2 x 0.25 = 40' 9" | **41' 3"**, the plan's own |
++| east and west | 23.9167 - 2 x 0.25 = 23' 5" | **23' 11"** |
++
++Each stands outside the house, its middle 2 ft or more off the outside face: a dimension line is 1/2 in off
++what it measures, which at 1/4 in to the foot is 2 ft. The message for each wall says the length typed, on its
++outside face.
+diff --git a/demos/firstw.sh b/demos/firstw.sh
+index 9bc0821..13fe405 100755
+--- a/demos/firstw.sh
++++ b/demos/firstw.sh
+@@ -74,6 +74,8 @@ len \$(plan_px 35.21 51.87) "41' 3\""   # west
+ from_corner 0 0                         # and closed on the first corner
+ esc; esc
+ park
++cp "\$BUILDOS_MAP" "$T/f-03.txt"          # the walls' sizes, and where the house's outside corners are (contract 495L)
++echo "\$(plan_px \$E0 \$N0) \$(plan_px \$(awk -v e="\$E0" -v n="\$N0" 'BEGIN { print e + 41.25, n + 23.9167 }'))" > "$T/house-box"
+ shot                                    # 03 the outside walls
+ tool "Door" "3 ft, 7 ft, 0 ft"
+ from_corner 10 0                        # 10 ft along the south wall
+@@ -114,6 +116,15 @@ for n in 01 02 03 04 05 06; do
+ done
+ echo "  12 pictures saved to $OUT (model and sheet, after each of 6 steps)"
+ 
++echo
++echo "== Each wall wears the length the plan gives it, outside the house (contract 495L) =="
++python3 -I demos/picked.py "$T/f-03.txt" sizes "41' 3\"" "23' 11\"" || exit 1
++python3 -I demos/picked.py "$T/f-03.txt" outside $(cat "$T/house-box") 41.25 "41' 3\"" "23' 11\"" || exit 1
++for long in "41' 3\"" "23' 11\""; do
++  grep -qF "$long on its outside face" "$T/map.txt.said" || { echo "FAIL: no message says a wall is $long on its outside face"; cat "$T/map.txt.said"; exit 1; }
++  echo "    said: $long on its outside face"
++done
++
+ echo
+ echo "== What the session left in the saved job =="
+ [ -s "$J" ] || { echo "FAIL: the new job was not written when it was saved"; exit 1; }
+diff --git a/demos/picked.py b/demos/picked.py
+index 4c6d78f..3c93658 100644
+--- a/demos/picked.py
++++ b/demos/picked.py
+@@ -5,6 +5,9 @@
+ #   picked.py MAP clear "Tag Wall 6" X0 Y0 X1 Y1  the label lies on no part of the box, in dots
+ #   picked.py MAP numbered "Tag Wall 6"         the label is on the screen
+ #   picked.py MAP key "Unit cost"               the pointer on a control: its key's label says "Key ..." and crosses no control
++#   picked.py MAP sizes "41' 3\"" "23' 11\""      the plan's walls wear these sizes, each at least once, and no other (contract 495L)
++#   picked.py MAP outside X0 Y0 X1 Y1 FEET "41' 3\"" ...  these sizes stand outside the house, whose outside corners are these dots and
++#                                               which is FEET wide, their middles 2 ft or more off it: 1/2 in on a 1/4 in plan
+ #   picked.py MAP apart                         no two of the plan's sizes and room names lie on each other
+ import re
+ import sys
+@@ -83,5 +86,29 @@ elif what == "apart":
+             if cross(a, b):
+                 fail(f"\"{x}\" at {a} lies on \"{y}\" at {b}")
+     print(f"    {len(on)} names and sizes on the plan, none on another; the rooms: {', '.join(sorted(names)) or 'none'}")
++elif what in ("sizes", "outside"):
++    floats = [[float(v) for v in r[2:6]] for r in rows if r[0] == "float" and r[1] == "model"]
++    on = [(b, w) for b, w, _ in types if re.fullmatch(r"\d+' \d+( \d+/\d+)?\"", w) and not any(cross(b, f) for f in floats)]
++    wanted = args if what == "sizes" else args[5:]
++    missing = [w for w in wanted if w not in {x for _, x in on}]
++    if missing:
++        fail(f"no wall wears {missing}; the plan's sizes are {sorted({w for _, w in on})}")
++    if what == "sizes":
++        other = sorted({w for _, w in on} - set(wanted))
++        if other:
++            fail(f"a wall wears {other}, not one of {wanted}")
++        print(f"    the walls wear {', '.join(wanted)}, and nothing else")
++    else:
++        x0, y0, x1, y1, feet = (float(v) for v in args[:5])
++        (x0, x1), (y0, y1) = sorted((x0, x1)), sorted((y0, y1))
++        foot = (x1 - x0) / feet
++        for b, w in on:
++            if w in wanted:
++                x, y = b[0] + b[2] / 2, b[1] + b[3] / 2
++                off = max(x0 - x, x - x1, y0 - y, y - y1) / foot
++                # A dot either way in the box and the corners.
++                if off < 2.0 - 2.0 / foot:
++                    fail(f"{w} stands {off:.2f} ft off the house, not 2 ft")
++                print(f"    {w} stands {off:.2f} ft outside the house")
+ else:
+     fail(f"picked.py does not know {what}")
+diff --git a/demos/planw.md b/demos/planw.md
+new file mode 100644
+index 0000000..d1c3a24
+--- /dev/null
++++ b/demos/planw.md
+@@ -0,0 +1,20 @@
++# Plans under the tracing (call 100 on), and what the walls wear (contract 495L)
++
++`demos/planw.sh`, in the window: a scanned page in the public domain (USDA Plan No. 7213) traced by typed
++lengths, and a made-up plan drawn in lines, traced by snapping to them. The script's own comments hold the
++figures of the saved jobs. Both are traced with the Wall tool on **Centerline**: what is typed is the center
++line's length, and the house is half a wall bigger each way.
++
++## The walls' sizes, by hand (6 in walls)
++
++An outside wall wears the length of its outside face: its center line and half a wall at each corner.
++
++| | center line, as typed or snapped | worn before | worn now |
++|---|---|---|---|
++| the scanned page, south and north | 41' 3" | 41' 3" | 41' 3" + 6" = **41' 9"** |
++| the scanned page, east and west | 23' 11" | 23' 11" | 23' 11" + 6" = **24' 5"** |
++| the made-up plan, south and north | 30' 0" | 30' 0" | **30' 6"** |
++| the made-up plan, east and west | 20' 0" | 20' 0" | **20' 6"** |
++
++No size lies on another (contract 472F), and each stands outside the house, 2 ft or more off it.
++The saved jobs' lengths, on the walls' lines, do not move.
+diff --git a/demos/planw.sh b/demos/planw.sh
+index d9fadae..ef25a28 100755
+--- a/demos/planw.sh
++++ b/demos/planw.sh
+@@ -96,6 +96,7 @@ hold_button 1; drawn_for 3 4
+ esc; esc
+ park
+ cp "\$BUILDOS_MAP" "$T/f-07.txt"
++echo "\$(plan_px 20.23 27.71) \$(plan_px 61.98 52.1267)" > "$T/box-07"   # the outside corners: 3 in outside the lines typed
+ shot                                    # 07 the outside walls, traced over the sheet
+ xdotool key t; drawn_for 3 8
+ shot                                    # 08 the house in 3D, standing on its sheet
+@@ -137,6 +138,7 @@ esc; esc
+ on "Drawing made-up-plan"               # the drawing, selected
+ park
+ cp "\$BUILDOS_MAP" "$T/f-made.txt"
++echo "\$(plan_px 6.75 6.75) \$(plan_px 37.25 27.25)" > "$T/box-made"
+ shot                                    # made-up/03 traced; the drawing's scale as its title block writes it
+ xdotool key F2; drawn_for 3 3                 # save
+ close_window
+@@ -156,6 +158,11 @@ echo
+ echo "== No wall's size lies on another (contract 472F) =="
+ python3 -I demos/picked.py "$T/f-07.txt" apart || exit 1
+ python3 -I demos/picked.py "$T/f-made.txt" apart || exit 1
++echo "== Each outside wall wears its outside length: its center line and half a wall at each corner (contract 495L, demos/planw.md) =="
++python3 -I demos/picked.py "$T/f-07.txt" sizes "41' 9\"" "24' 5\"" || exit 1
++python3 -I demos/picked.py "$T/f-07.txt" outside $(cat "$T/box-07") 41.75 "41' 9\"" "24' 5\"" || exit 1
++python3 -I demos/picked.py "$T/f-made.txt" sizes "30' 6\"" "20' 6\"" || exit 1
++python3 -I demos/picked.py "$T/f-made.txt" outside $(cat "$T/box-made") 30.5 "30' 6\"" "20' 6\"" || exit 1
+ 
+ echo
+ echo "== What the first session left in the saved job: the farmhouse's outside walls =="
