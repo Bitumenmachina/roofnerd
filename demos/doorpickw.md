@@ -2,8 +2,8 @@
 
 `demos/doorpickw.sh`, in the window, from a job that has no file yet. A house 24 ft by 16 ft on
 its center lines, 6 in walls, 9 ft high, and a partition across it at 12 ft. Every wall is
-drawn as the Wall card offers it, so the partition too is priced as an exterior wall: what tells
-it from the others is where it stands, with a room on both its sides.
+drawn as the Wall card offers it, the partition as a partition (contract 475W; it was offered as
+an exterior wall): what tells it from the others is where it stands, inside the outside walls.
 
 Before this, the Door card kept one pick for every wall, and a door in the partition was priced
 as an entry door.

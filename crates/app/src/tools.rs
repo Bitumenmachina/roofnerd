@@ -202,6 +202,9 @@ pub struct Draw {
     pub priced: BTreeMap<&'static str, Option<String>>,
     /// The card's "Priced as" list is open.
     pub pricing_open: bool,
+    /// The person picked the Wall card's make-up: it is kept for the next walls, inside and out, until the tool is put away
+    /// (contract 475W).
+    pub wall_picked: bool,
     /// The person picked the Door card's make-up himself: it is kept for every wall (contract 452E).
     pub door_picked: bool,
     /// The wall the Door tool was last over, as the job then stood, and the door of the starter that goes in it.
@@ -238,11 +241,16 @@ impl Tool {
 /// What the card reads (call 378 point 2): the pick where one was made, else what the type of these sizes is priced as now
 /// (`editing::wall_type_priced_now` and its two fellows), nothing made. None where the sizes are not yet a size.
 ///
-/// The Door card, until a person picks on it, reads the door of the wall it is over (contract 452E).
+/// The Door card, until a person picks on it, reads the door of the wall it is over (contract 452E); the Wall card the job's
+/// partition where the wall would be inside the house (contract 475W).
 pub fn card_reads(doc: &mut Doc, tool: Tool, sizes: &[String]) -> Option<Option<String>> {
     let read = card_kept(doc, tool, sizes)?;
     let over = doc.draw.door_over.as_ref().and_then(|o| o.2);
-    Some(if tool == Tool::Door { door_of_the_wall(doc, read, over) } else { read })
+    Some(match tool {
+        Tool::Door => door_of_the_wall(doc, read, over),
+        Tool::Wall if doc.draw.ahead.as_ref().is_some_and(|a| a.inside) => partition_offered(doc, sizes).ok().flatten().or(read),
+        _ => read,
+    })
 }
 
 /// The starter's two doors: the one for an outside wall, and the one for a partition.
@@ -264,27 +272,54 @@ fn has_assembly(job: &mut buildos_world::Job, name: &str) -> bool {
     q.iter(&job.world).any(|(n, _)| n.name == name)
 }
 
-/// The starter's door for a wall: the interior one where both its faces are indoors, the entry one where one is out. Where the
-/// level's walls enclose nothing yet, what the wall is priced as says which; where that says nothing, neither.
+/// The partition the Wall card offers for a wall drawn inside the house, where no person picked on the card (contract 475W):
+/// `Ok(None)` where one was picked, and `Err` where the job has no partition.
+fn partition_offered(doc: &mut Doc, sizes: &[String]) -> Result<Option<String>, ()> {
+    if doc.draw.wall_picked {
+        return Ok(None);
+    }
+    let thickness = sizes.first().map(|t| t.trim().to_string()).unwrap_or_default();
+    match ed::partition_for(&mut doc.job, &thickness, how(SOURCE)) {
+        Ok(None) => Err(()),
+        Ok(found) => Ok(found),
+        // The thickness is not a length yet: the wall itself says so.
+        Err(_) => Ok(None),
+    }
+}
+
+/// What a wall from `a` to `b` is priced as: the job's partition where it is inside the house and no person picked, else the
+/// card's pick; and what to say where the job has no partition.
+fn wall_pick(doc: &mut Doc, storey: &str, a: [f64; 2], b: [f64; 2], thickness: &str) -> (Option<Option<String>>, &'static str) {
+    let kept = doc.draw.priced.get(Tool::Wall.name()).cloned();
+    if !inside_there(doc, storey, Some(a), b) {
+        return (kept, "");
+    }
+    match partition_offered(doc, &[thickness.to_string()]) {
+        Ok(Some(partition)) => (Some(Some(partition)), ""),
+        Ok(None) => (kept, ""),
+        Err(()) => (kept, " This job has no partition type."),
+    }
+}
+
+/// The starter's door for a wall: the interior one in a wall inside the house, the entry one in any other (the model's
+/// `Enclosed::wall_is_inside`, which the Wall tool asks too). Where the level's walls enclose nothing yet, what the wall is
+/// priced as says which; where that says nothing, neither.
 fn door_for(doc: &mut Doc, wall: &str) -> Option<&'static str> {
-    use buildos_world::finish::Outside;
-    let outside = buildos_world::finish::dress(&mut doc.job).walls.get(wall)?.outside;
-    match outside {
-        Outside::Neither => Some(INTERIOR_DOOR),
-        Outside::NotKnown => {
-            let e = doc.job.find(wall)?;
-            let of = doc.job.world.get::<buildos_world::Wall>(e)?.type_name.value.clone()?;
-            let t = doc.job.find(&of)?;
-            let priced = doc.job.world.get::<buildos_world::WallType>(t)?.priced_as.clone()?.to_lowercase();
-            if priced.contains("partition") || priced.contains("interior") {
-                Some(INTERIOR_DOOR)
-            } else if priced.contains("exterior") {
-                Some(ENTRY_DOOR)
-            } else {
-                None
-            }
-        }
-        Outside::Left | Outside::Right | Outside::Both | Outside::Mixed => Some(ENTRY_DOOR),
+    let e = doc.job.find(wall)?;
+    let of = doc.job.world.get::<buildos_world::Wall>(e)?;
+    let (line, of) = (of.line_ft(), of.type_name.value.clone());
+    let storey = doc.job.world.get::<buildos_world::Node>(e)?.parent.clone()?;
+    if let (Some([a, b]), Some(enclosed)) = (line, enclosed_now(doc, &storey).filter(|e| !e.pieces.is_empty())) {
+        return Some(if enclosed.wall_is_inside(a, b) { INTERIOR_DOOR } else { ENTRY_DOOR });
+    }
+    let t = doc.job.find(&of?)?;
+    let priced = doc.job.world.get::<buildos_world::WallType>(t)?.priced_as.clone()?;
+    if ed::is_partition(&priced) {
+        Some(INTERIOR_DOOR)
+    } else if priced.to_lowercase().contains("exterior") {
+        Some(ENTRY_DOOR)
+    } else {
+        None
     }
 }
 
@@ -438,6 +473,9 @@ pub fn card_priced_as(doc: &mut Doc, tool: Tool, pick: Option<String>) {
     if tool == Tool::Door {
         doc.draw.door_picked = true;
     }
+    if tool == Tool::Wall {
+        doc.draw.wall_picked = true;
+    }
     doc.draw.pricing_open = false;
     doc.touch();
 }
@@ -498,6 +536,8 @@ pub struct Faced {
 pub struct Ahead {
     /// By its face, and not by its centerline.
     pub by_face: bool,
+    /// It is drawn inside a closed outline: a partition (call 475 point 4).
+    pub inside: bool,
     /// Which side its face is on, as the tool's bar says it: "Face on the south side".
     pub side: Option<String>,
     /// The two faces of the wall, in feet on the plan: what is drawn of its thickness.
@@ -516,16 +556,22 @@ fn corner_refused(doc: &mut Doc, tool: Tool, why: &str) {
 /// Whether a wall from `from` to `to`, or one begun at `to`, is laid by its face (call 487): as the person chose, and where no
 /// choice was made, by its face unless it is drawn inside a closed outline. What is inside is the model's to say.
 fn by_face_there(doc: &mut Doc, storey: &str, from: Option<[f64; 2]>, to: [f64; 2]) -> bool {
-    if let Some(chosen) = doc.draw.face_choice {
-        return chosen;
-    }
+    doc.draw.face_choice.unwrap_or_else(|| !inside_there(doc, storey, from, to))
+}
+
+/// Whether a wall from `from` to `to`, or one begun at `to`, is inside what the level's walls enclose.
+fn inside_there(doc: &mut Doc, storey: &str, from: Option<[f64; 2]>, to: [f64; 2]) -> bool {
+    enclosed_now(doc, storey).is_some_and(|enclosed| from.map_or_else(|| enclosed.holds(to), |from| enclosed.wall_is_inside(from, to)))
+}
+
+/// What the level's walls enclose as the job stands, asked of the model once for each edit.
+fn enclosed_now<'a>(doc: &'a mut Doc, storey: &str) -> Option<&'a buildos_world::building::Enclosed> {
     let now = (doc.geometry, doc.draw.edits);
     if !doc.draw.enclosed.as_ref().is_some_and(|(geometry, edits, of, _)| (*geometry, *edits) == now && of == storey) {
         let enclosed = buildos_world::building::enclosed(&mut doc.job, storey).ok();
         doc.draw.enclosed = Some((now.0, now.1, storey.to_string(), enclosed));
     }
-    let Some((_, _, _, Some(enclosed))) = &doc.draw.enclosed else { return true };
-    !from.map_or_else(|| enclosed.holds(to), |from| enclosed.wall_is_inside(from, to))
+    doc.draw.enclosed.as_ref().and_then(|e| e.3.as_ref())
 }
 
 /// The side a wall's face is on, as a builder says it, for a wall from `a` to `b` with its body to the left of that way or to
@@ -543,7 +589,7 @@ fn face_side(a: [f64; 2], b: [f64; 2], body_left: bool) -> String {
 pub fn wall_ahead(doc: &mut Doc, at: [f64; 2]) -> Ahead {
     let Some(storey) = doc.show.storey.clone() else { return Ahead::default() };
     let from = if doc.draw.picked_on.as_deref() == Some(storey.as_str()) { doc.draw.picked.last().copied() } else { None };
-    let mut ahead = Ahead { by_face: by_face_there(doc, &storey, from, at), ..Ahead::default() };
+    let mut ahead = Ahead { by_face: by_face_there(doc, &storey, from, at), inside: inside_there(doc, &storey, from, at), ..Ahead::default() };
     let thick = doc.draw.settings.get(Tool::Wall.name()).and_then(|s| s.first()).and_then(|t| units::parse_length(t.trim()).ok()).and_then(|(len, unit)| len.feet(unit).ok());
     let (Some(a), Some(thick)) = (from.filter(|a| !near(*a, at, 1e-6)), thick) else { return ahead };
     let line = [a, at];
@@ -798,6 +844,7 @@ fn begin(doc: &mut Doc, tool: Tool, ask: bool) {
     doc.draw.door_over = None;
     doc.draw.door_ahead = None;
     doc.draw.door_flips = [false; 2];
+    doc.draw.wall_picked = false;
     doc.letting_go(Some(Entry::Settings(tool)));
     if doc.entry.take().is_some() {
         doc.form.clear();
@@ -1218,7 +1265,7 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
                     pts = line[0];
                 }
             }
-            let pick = doc.draw.priced.get(tool.name()).cloned();
+            let (pick, no_partition) = if tool == Tool::Wall { wall_pick(doc, &storey, picked[0], picked[1], s[0]) } else { (None, "") };
             let result = ed::all_or_nothing(&mut doc.job, |job| match tool {
                 Tool::Wall => {
                     let t = wall_type_of(job, pick.as_ref(), s[0])?;
@@ -1244,6 +1291,7 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
                     Some(feet) => format!("Added {}, {} long.", made.join(", "), units::feet_as_ft_in(feet, 16)),
                     None => format!("Added {}.", made.join(", ")),
                 };
+                said.push_str(no_partition);
                 said.push_str(&priced_said(doc, &made));
                 said
             }))
@@ -1843,7 +1891,7 @@ fn wall_by_face(doc: &mut Doc, storey: &str, at: [f64; 2], s: &[&str], traced: &
         doc.draw.picked = vec![a];
         return ByFace::Off("no wall of the plan runs between those two points");
     }
-    let pick = doc.draw.priced.get(Tool::Wall.name()).cloned();
+    let (pick, no_partition) = wall_pick(doc, storey, a, b, s[0]);
     let result = ed::all_or_nothing(&mut doc.job, |job| {
         let t = wall_type_of(job, pick.as_ref(), s[0])?;
         let made = ed::walls(job, storey, &t, &[a, b], false, ed::Top::Height(s[1]), how(traced))?;
@@ -1917,6 +1965,7 @@ fn wall_by_face(doc: &mut Doc, storey: &str, at: [f64; 2], s: &[&str], traced: &
                 }
                 said.push_str(&format!(" {sentence}."));
             }
+            said.push_str(no_partition);
             if let Some(last) = run.walls.last().cloned() {
                 said.push_str(&priced_said(doc, &[last]));
             }
@@ -2913,7 +2962,7 @@ pub fn pointer(mut doc: ResMut<Doc>, snap_shot: Res<Snapshot>, plans: Res<crate:
     if tool == Tool::Wall {
         let ahead = wall_ahead(doc, found.at);
         // The bar is laid out again where it reads differently, and not with every inch the pointer moves.
-        let reads = |a: &Ahead| (a.by_face, a.side.clone());
+        let reads = |a: &Ahead| (a.by_face, a.inside, a.side.clone());
         let changed = doc.draw.ahead.as_ref().map(reads) != Some(reads(&ahead));
         doc.draw.ahead = Some(ahead);
         if changed {
@@ -3762,6 +3811,11 @@ mod w452e_tests {
         }
     }
 }
+
+/// Contract 475W: a wall drawn inside the house is offered the job's partition, until a person picks on the card.
+#[cfg(test)]
+#[path = "tools_475w.rs"]
+mod w475w_tests;
 
 /// Contract 452C5 (call 487): an outside wall is drawn by its outside face, over a plan or not; one inside by its centerline.
 #[cfg(test)]

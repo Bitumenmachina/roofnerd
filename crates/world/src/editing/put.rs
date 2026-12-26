@@ -789,6 +789,30 @@ pub fn wall_type_priced_now(job: &mut Job, thickness: &str, how: Entered) -> Res
     Ok(found.into_iter().find(|f| own.contains(&f.0)).and_then(|f| f.1))
 }
 
+/// Whether an assembly is a partition's by its name, as an estimator names one: "Interior partition, 2x4".
+pub fn is_partition(assembly: &str) -> bool {
+    let name = assembly.to_lowercase();
+    name.contains("partition") || name.contains("interior")
+}
+
+/// The job's partition for a wall this thick (call 475 point 4): what the partition type it has of this thickness is priced as,
+/// else its assembly for a partition, on the stud that fits in the wall (a 2x6 where there is room for its 5 1/2 in, else a
+/// 2x4), else the first it has. None where the job has no partition.
+pub fn partition_for(job: &mut Job, thickness: &str, how: Entered) -> Result<Option<String>, String> {
+    let wanted = how.length(thickness)?.feet().ok_or("the thickness is not a length this program converts")?;
+    let mut types = job.world.query::<(&Node, &WallType)>();
+    let mut of: Vec<(String, String)> = types.iter(&job.world).filter(|(_, t)| !t.footing && t.layers.is_empty() && t.thickness.feet().is_some_and(|x| (x - wanted).abs() < 1e-9)).filter_map(|(n, t)| t.priced_as.clone().filter(|p| is_partition(p)).map(|p| (n.path.clone(), p))).collect();
+    of.sort();
+    if let Some((_, name)) = of.into_iter().next() {
+        return Ok(Some(name));
+    }
+    let mut recipes = job.world.query::<(&Node, &Recipe)>();
+    let mut all: Vec<(String, String)> = recipes.iter(&job.world).filter(|(n, r)| r.applies_to.contains(&Kind::Wall) && is_partition(&n.name)).map(|(n, _)| (n.path.clone(), n.name.clone())).collect();
+    all.sort();
+    let stud = if wanted >= 5.5 / 12.0 { "2x6" } else { "2x4" };
+    Ok(all.iter().find(|a| a.1.contains(stud)).or(all.first()).map(|a| a.1.clone()))
+}
+
 /// What the Door's or the Window's card reads when it is left alone: what the type `opening_type_for` would find is
 /// priced as, without making one.
 pub fn opening_type_priced_now(job: &mut Job, kind: Kind, width: &str, height: &str, how: Entered) -> Result<Option<String>, String> {
