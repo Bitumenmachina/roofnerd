@@ -25739,3 +25739,33 @@ that the wall was picked before the tool was taken.
 **As built.** `demos/boxesw.sh` and `demos/boxesw.md`, B7. Not run
 at the commit: the side copy was mid-run of the join's tests after
 a restart of the machine; run when it ends.
+
+## Call 525: the crew demonstration's hand figures follow the outside face (2026-12-27)
+
+The join's own run of the command-line demonstrations on 635f00ce:
+`demos/crew.sh` fails c2 and c5, and nothing else of 209 steps.
+Its small house is drawn on its center lines, 30 by 20 ft, with
+6 in outside walls. Since call 521 an outside wall's frame,
+sheathing and batts are by the SF to its outside face, so each
+wall is 6 in longer than the page worked it. Piece 2a's builder
+did not search the old figures here (call 495's list); the lead did
+not either.
+
+**Worked again by hand.** South and north 30.5 LF x 8 = 244 SF;
+east and west 20.5 x 8 = 164 SF.
+
+- Frame and sheathe at 15 SF/hr and $55: 16.2667 hr, $894.67 each;
+  10.9333 hr, $601.33 each. The four: $2,992.00 (was $2,933.34).
+- Division 6: 108.2211 hr; $5,594.66 in the recap, $5,952.16 by
+  the carpenters with the window's and the door's $357.50.
+- Batts at 83 SF/hr and $48: south 244 - 15 = 229 SF, $132.43;
+  north 244, $141.11; east and west 164, $94.84 each.
+- Division 7: 34.4958 hr, $1,655.78 (was 34.3030, $1,646.54).
+- Finishes are on the faces indoors and do not move: $3,359.65.
+- All the labor: $10,967.59 (was $10,899.69).
+
+The program gives each of these. The expectations of c2 and c5 and
+the page move to them.
+
+**As built.** `demos/crew.sh` c2, c5; `demos/crew.md` c2's table.
+Run on the join's build before the commit.
