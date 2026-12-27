@@ -1,9 +1,9 @@
 diff --git a/crates/app/src/drawn_500wb.rs b/crates/app/src/drawn_500wb.rs
 new file mode 100644
-index 0000000..12a6920
+index 0000000..8ff631e
 --- /dev/null
 +++ b/crates/app/src/drawn_500wb.rs
-@@ -0,0 +1,162 @@
+@@ -0,0 +1,174 @@
 +//! Contract 500W, piece B: things drawn so a trade knows them. Measured in the window's own drawing, as `scene_drawn.rs` measures it.
 +
 +use super::*;
@@ -166,6 +166,18 @@ index 0000000..12a6920
 +    assert!(!down.is_empty() && down.iter().all(|e| *e), "{down:?}");
 +    assert!(!stays.is_empty() && stays.iter().all(|e| !*e), "{stays:?}");
 +}
++
++/// Point B6: with a system picked, what is set down on it is outlined through the walls in the system's color, as its runs are. The
++/// sample's water heater was outlined in its own white: a wire cage at the corner of the house.
++#[test]
++fn a_picked_systems_water_heater_is_outlined_in_the_systems_color() {
++    let s = seen(&mut buildos_world::sample::house(), |_| ());
++    let heater = s.snap().drawn.iter().find(|p| p.name.to_lowercase().contains("water heater")).expect("a water heater").clone();
++    let system = heater.system.clone().expect("on a system");
++    let own = theme::system_colour(s.snap().classification(Some(&system)));
++    let lines = system_outlined(s.snap(), s.world.resource::<Drawing>(), &system);
++    assert!(lines.len() > 12 && lines.iter().all(|l| l.2 == own.with_alpha(1.0)), "{:?}", lines.iter().find(|l| l.2 != own.with_alpha(1.0)));
++}
 diff --git a/crates/app/src/plans.rs b/crates/app/src/plans.rs
 index ab3590d..f52a3ef 100644
 --- a/crates/app/src/plans.rs
@@ -207,7 +219,7 @@ index ab3590d..f52a3ef 100644
  }
  
 diff --git a/crates/app/src/scene.rs b/crates/app/src/scene.rs
-index aa9f047..797c5bc 100644
+index aa9f047..10f7a61 100644
 --- a/crates/app/src/scene.rs
 +++ b/crates/app/src/scene.rs
 @@ -472,6 +472,41 @@ pub(crate) fn parts_of(snap: &Snapshot, p: &buildos_world::building::Placement,
@@ -371,6 +383,49 @@ index aa9f047..797c5bc 100644
                  }
                  build.piece(&line.path, None, meshes.add(skin.mesh()), Transform::IDENTITY, paint, 0.85, 0.0, true);
              }
+@@ -3665,21 +3744,31 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup,
+         }
+         // A selected system: every run on it is drawn over in its own colour, so even a
+         // half-inch pipe can be followed through the building.
+-        let mut done: Vec<&str> = Vec::new();
+-        for surface in drawing.surfaces.iter().filter(|s| s.system.as_ref() == Some(selected)) {
+-            if done.contains(&surface.path.as_str()) || drawing.fittings.contains(&surface.path) {
+-                continue;
+-            }
+-            done.push(&surface.path);
+-            for (_, frame) in drawing.frames.iter().filter(|(p, _)| *p == surface.path) {
+-                for (a, b) in frame {
+-                    highlight.line(*a, *b, surface.colour.with_alpha(1.0));
+-                }
+-            }
++        for (a, b, colour) in system_outlined(snap, drawing, selected) {
++            highlight.line(a, b, colour);
+         }
+     }
+ }
+ 
++/// The lines a picked system is followed by, through the walls: each run in the color it is drawn in, and what is set down on it (its water
++/// heater, its panelboard) in the system's own. In the thing's own white a water heater was a wire cage at the corner of the house.
++fn system_outlined(snap: &Snapshot, drawing: &Drawing, system: &str) -> Vec<(Vec3, Vec3, Color)> {
++    let mut done: Vec<&str> = Vec::new();
++    let mut out = Vec::new();
++    for surface in drawing.surfaces.iter().filter(|s| s.system.as_deref() == Some(system)) {
++        if done.contains(&surface.path.as_str()) || drawing.fittings.contains(&surface.path) {
++            continue;
++        }
++        done.push(&surface.path);
++        let set_down = snap.drawn.iter().any(|p| p.path == surface.path && p.kind.is_placed());
++        let colour = if set_down { theme::system_colour(snap.classification(Some(&system.to_string()))) } else { surface.colour };
++        for (_, frame) in drawing.frames.iter().filter(|(p, _)| *p == surface.path) {
++            out.extend(frame.iter().map(|(a, b)| (*a, *b, colour.with_alpha(1.0))));
++        }
++    }
++    out
++}
++
+ /// A board's eight corners (bit 0 along, bit 1 across, bit 2 out, each the far end when set), cut under the roof.
+ pub fn cut_under(board: &Board, planes: &[buildos_world::roof::SolidPlane]) -> Option<[V3; 8]> {
+     let mut corners = [[0.0; 3]; 8];
 diff --git a/crates/app/src/scene_drawn.rs b/crates/app/src/scene_drawn.rs
 index 15a0e87..8b6b4b0 100644
 --- a/crates/app/src/scene_drawn.rs
