@@ -420,7 +420,7 @@ for s in ("a", "b"):
     if r:
         pt, P, rows, worst, wi = r
         ns = sum(1 for _ in rows)
-        check(f"2  the dive, {s}: clicks of the wheel (two lines, a notch each, on this display) from the lot to the end", ns + 9, True, "about 58 notches")
+        check(f"2  the dive, {s}: clicks of the wheel (two lines, a notch each, on this display) from the lot to the end", ns + 9, 20 <= ns + 9 <= 32, "about 26: 52 notches of a tenth from 278 ft to 1.2 ft (20 to 32)")
         check(f"2  the receptacle under the pointer at every notch of the second part, worst, dots", f"{worst:.2f} at click {wi} ({[round(x[1],1) for x in rows if x[0]==wi]} ft)", worst <= 3.0, "3 or less")
         print("          (click, ft off, tilt, dots from the pointer): " + "; ".join(f"{i}: {d:.1f}, {t:.1f}, {o:.1f}" for i, d, t, o in rows[::3]))
         sel = mapline(s, f"p{rows[-1][0]}", "selected")
