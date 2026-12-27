@@ -25221,3 +25221,50 @@ CLAUDE.md says is a worker's.
   three pieces: it is to find what five joins left behind in the
   window while those three are still out. Runners are not builders;
   call 512 stands.
+
+## Call 514: the window at a small size, joined; 490S goes back to its builder (2026-12-27)
+
+**Contract 498S** was handed back on its own base and is joined on
+9293dad7. Three places met calls 510 and 511, each kept both ways: a
+job with nothing priced still says "Not priced" and nothing before
+it (495N), and a price's name is never left out, the figure giving
+way to whole dollars first (498S); the legend's and the tool
+panel's measures both run. It takes away no test and no
+expectation.
+
+*Built:* under 1,100 units wide the house is fitted to the room the
+panels leave; a tool's panel over a third of the window's height
+folds to its head and first fields, the rest behind More; "Price"
+always stands by its figure; the Price holds at the foot of the
+recap. The two red lines of `cardw` the runners found (the dock
+moved a dot when a tool was taken; the Door card was two rows) are
+mended: both came with the door's flip buttons.
+
+*Ruled:* at 720 wide `quietw` counts the folded dock's Tools and
+asks two boxes or more, where five tools by name cannot stand (the
+dock has 285 units, one tool by name asks 334); at 1,600 and 1,024
+it asks five as before. A new size, a new line; nothing eased.
+From 1,100 units up the framing is as it was: left. A double-click
+on the ground flies to that place and does not frame the house:
+right as it is. "In thousands" was never needed.
+
+*Run on the join:* the build; the window's own tests (372); the
+name's test. The builder ran thirteen window demonstrations on its
+base; none was run on the join. Checkpoint, not accepted.
+
+**On 9293dad7, before it** (the join copy, one step at a time
+against a list): every command-line demonstration the whole check
+runs, 123, all pass; the four gates, the licences, the window
+lock's check and the port map pass; the sample whole house is
+84659020e179c83e. With call 512's tests that is the whole check's
+content, run in parts and not as one run.
+
+**Contract 490S** (one message, never two that disagree) was handed
+back on 904c4cf6. Read for what it takes away: no test; nine
+expectations, each to shorter words of the same message. It does
+not join: its one card for a tool and 498S's folded panel rebuild
+the same 500 lines of `panels.rs` (eight places, 542 lines). Two
+designs met in one function is not a join for the lead to guess at.
+It goes back to its builder, to be laid on this tip with both
+pieces' tests passing and handed back again. No new piece; call
+512 stands.

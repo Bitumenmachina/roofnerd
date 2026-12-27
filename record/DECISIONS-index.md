@@ -545,3 +545,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 25073 | Call 511: one wall, one length and one area: 488F piece 1 joined (2026-12-27) |
 | 25166 | Call 512: nothing new is issued until what is in is accepted (2026-12-27) |
 | 25201 | Call 513: the window demonstrations go to runners again (2026-12-27) |
+| 25225 | Call 514: the window at a small size, joined; 490S goes back to its builder (2026-12-27) |
