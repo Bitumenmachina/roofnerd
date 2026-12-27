@@ -42,6 +42,7 @@ priced: the estimate before is the estimate after, line for line.
   said once: 1 line of the four keys, not 4.
 - **B5** the saved job's estimate is the estimate of before, byte for byte, and the
   saved job passes `buildos check`.
-- **B7** (call 472, point 3; `docs/VISUAL.md` G14) after steps 3 and 4 nothing that
-  floats lies on the picked south wall, 0 dots over: the card of what was said goes to
-  the edge clear of it, and the list of boxes and the tool's card end above it.
+- **B7** (call 472, point 3; `docs/VISUAL.md` G14; call 524) after steps 3 and 4 the
+  card of what was said lies off the house on the plan, (0, 0) to (14, 10) ft, 0 dots
+  over, and nothing is picked: a tool that draws lets go of what was picked (490S), so
+  the work left in view is the house and not one wall of it.
