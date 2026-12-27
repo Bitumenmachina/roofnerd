@@ -742,8 +742,59 @@ pub fn rebuild(mut commands: Commands, mut doc: ResMut<Doc>, snap: Res<Snapshot>
             notes(body, fonts, &doc, &snap);
             cost_lines(body, fonts, &snap);
         });
+        price_foot(root, fonts, &doc, &snap);
         foot(root, fonts, &doc);
     });
+}
+
+/// How tall the line of the price at the foot of the recap is, in units, with the gap over it.
+const PRICE_FOOT_H: f32 = 32.0;
+const PRICE_FOOT_GAP: f32 = 4.0;
+
+/// The recap's own Price line, and the line that stands for it at the foot of the sheet while it is out of sight below (contract 498S, point 4).
+#[derive(Component)]
+pub struct PriceRow;
+#[derive(Component)]
+pub struct PriceFoot;
+
+/// The price at the foot of the recap: on a low window, or at a large lettering, the recap ended at Overhead and the price was a scroll away. It is a
+/// strip of its own under what scrolls, never over it, and says the recap's own words and figure. `price_foot_shown` shows it.
+fn price_foot(root: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+    let Some(est) = snap.estimate.as_ref().filter(|e| doc.tab == Tab::Estimate && !(e.lines.is_empty() && e.allowance_on.is_empty())) else { return };
+    let (said, status) = price_said(est, true);
+    let node = Node { height: px(0.0), flex_shrink: 0.0, margin: UiRect::horizontal(px(18.0)), padding: UiRect::horizontal(px(17.0)), align_items: AlignItems::Center, justify_content: JustifyContent::SpaceBetween, column_gap: px(12.0), overflow: Overflow::clip(), ..default() };
+    root.spawn((rounded(node, theme::BUTTON_RADIUS + 2.0), BackgroundColor(theme::control()), Visibility::Hidden, PriceFoot)).with_children(|r| {
+        words(r, fonts, price_label(est, snap), 12.5, Weight::Semibold, theme::ink());
+        r.spawn(Node { align_items: AlignItems::Center, flex_shrink: 0.0, ..default() }).with_children(|c| figure(c, fonts, said, 13.5, Weight::Semibold, status));
+    });
+}
+
+/// Whether the line at the foot is wanted: the recap's own ends below what is seen of the sheet with nothing at its foot. `row` is the bottom of the
+/// recap's Price line, `seen` the bottom of the sheet as it stands, `shown` whether the line stands now (all in units). Asked of the sheet as it is
+/// without the line, so that showing it cannot change the answer, and the price is not written twice where the recap's own has room.
+pub fn price_foot_wanted(row: f32, seen: f32, shown: bool) -> bool {
+    let without = if shown { seen + PRICE_FOOT_H + PRICE_FOOT_GAP } else { seen };
+    row > without + 0.5
+}
+
+/// Shows the price at the foot of the sheet while the recap's own is below it, and puts it away (no height, and not seen) when that comes into view.
+pub fn price_foot_shown(
+    sheet: Query<(&ComputedNode, &bevy::ui::UiGlobalTransform), With<SheetScroll>>,
+    rows: Query<(&ComputedNode, &bevy::ui::UiGlobalTransform), With<PriceRow>>,
+    mut feet: Query<(&mut Node, &mut Visibility), With<PriceFoot>>,
+) {
+    let (Ok((body, body_at)), Ok((row, row_at)), Ok((mut foot, mut seen))) = (sheet.single(), rows.single(), feet.single_mut()) else { return };
+    if body.size.y <= 0.0 || row.size.y <= 0.0 {
+        return;
+    }
+    let end = |node: &ComputedNode, at: &bevy::ui::UiGlobalTransform| (at.translation.y + node.size.y / 2.0) * node.inverse_scale_factor;
+    let shown = *seen != Visibility::Hidden;
+    let want = price_foot_wanted(end(row, row_at), end(body, body_at), shown);
+    if want != shown {
+        *seen = if want { Visibility::Inherited } else { Visibility::Hidden };
+        foot.height = px(if want { PRICE_FOOT_H } else { 0.0 });
+        foot.margin.top = px(if want { PRICE_FOOT_GAP } else { 0.0 });
+    }
 }
 
 /// The last thing that happened, along the foot of the window. It cannot push the sheet wider than its window.
@@ -1929,8 +1980,10 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
     // The recap first: what the job comes to and how the price is built is what the
     // sheet is opened for. Then the same cost by division, then every line.
     table(p, fonts, "Recap", String::new(), |t| {
+        // The row last written: the Price line is marked by it (`PriceRow`).
+        let last = std::cell::Cell::new(None);
         let line = |t: &mut ChildSpawnerCommands, name: String, about: String, note: String, said: String, status: Status, strong: bool| {
-            row(t, false, None, |r| {
+            let written = row_of(t, false, None, |r| {
                 no_mark(r);
                 cell(r, 0.0, false, |c| {
                     long(c, fonts, name, 12.5, if strong { Weight::Semibold } else { Weight::Medium }, theme::ink());
@@ -1942,6 +1995,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 }
                 cell(r, 130.0, true, |c| figure(c, fonts, said, if strong { 13.5 } else { 12.5 }, Weight::Semibold, status));
             });
+            last.set(Some(written));
         };
         let lines_of = |n: usize| view::so_many(n, "line item");
         let rests = |assumed: f64| if assumed != 0.0 { format!("${} of it Assumed", view::figure(assumed, 2)) } else { String::new() };
@@ -2023,6 +2077,9 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     });
                     cell(r, 130.0, true, |c| figure(c, fonts, said.clone(), 12.5, Weight::Semibold, status));
                 }),
+            }
+            if let (true, Some(written)) = (name == "Price", last.get()) {
+                t.commands().entity(written).insert(PriceRow);
             }
             // Why there is no figure; or, on a price over a job cost that leaves lines
             // out, that it is the price of what is in it and not of the job.
@@ -2928,6 +2985,29 @@ mod tests {
         assert_eq!(added_bare_said(&est, &mut job), None);
         let bare = view::estimate(&mut Job::new("empty", "a test", "2026-12-25"));
         assert_eq!(added_bare(&bare, &mut job), est.lines.iter().filter(|l| !l.off && l.amount.value.is_none()).count());
+    }
+
+    /// Contract 498S, point 4. By hand, a sheet that ends at 372: the line at the foot takes 32 and 4 over it, so a Price line that ends at 336 is seen
+    /// with it there and is not said twice; one that ends at 337 is not. Asked with the line standing, the sheet ends at 336 and the answers are the same.
+    #[test]
+    fn the_price_stands_at_the_foot_while_its_own_line_is_below() {
+        for (row, want) in [(300.0, false), (336.0, false), (372.0, false), (373.0, true), (900.0, true)] {
+            assert_eq!(price_foot_wanted(row, 372.0, false), want, "{row}");
+            assert_eq!(price_foot_wanted(row, 336.0, true), want, "{row}, with the line standing");
+        }
+    }
+
+    /// The line at the foot is on the Estimate alone, with the recap's own word and figure.
+    #[test]
+    fn the_line_at_the_foot_says_the_recaps_price() {
+        let mut world = drawn(buildos_world::sample::house_priced(), Tab::Estimate, Vec::new());
+        let own = world.query_filtered::<Entity, With<PriceRow>>().single(&world).expect("the recap's Price line");
+        let foot = world.query_filtered::<Entity, With<PriceFoot>>().single(&world).expect("the line at the foot");
+        let said = |world: &mut World, e: Entity| lettering(world, e).into_iter().filter(|(t, _)| !t.is_empty()).collect::<Vec<_>>();
+        let (own, foot) = (said(&mut world, own), said(&mut world, foot));
+        assert_eq!(foot, own);
+        let mut world = drawn(buildos_world::sample::house_priced(), Tab::Building, Vec::new());
+        assert_eq!(world.query_filtered::<Entity, With<PriceFoot>>().iter(&world).count(), 0);
     }
 
     #[test]

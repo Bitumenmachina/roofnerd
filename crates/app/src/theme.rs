@@ -945,6 +945,10 @@ pub const HARDWARE_HAND: &str = "Hardware hand";
 pub const YARD_HAND: &str = "Yard hand";
 pub const FLIP_HINGE: &str = "Flip hinge";
 pub const FLIP_SWING: &str = "Flip swing";
+/// The same two on the Door tool's card, where one word stands over both.
+pub const FLIP: &str = "Flip";
+pub const HINGE: &str = "Hinge";
+pub const SWING: &str = "Swing";
 
 /// A window as a plan draws it: its span through the wall, with the glass down the middle.
 pub fn plan_window() -> Color {

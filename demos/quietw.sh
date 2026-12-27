@@ -18,6 +18,8 @@
 #   l  2560x1440: 1600 by 960 at each step of lettering (and the estimate window's row of tabs at the largest)
 #   m  1920x1080: at rest and at the largest lettering
 #   x  2560x1440 with the model window drawn out to 2560 wide: at rest and at the largest lettering
+#   e  1024x792 and f 720x792: the window at a small size, 1024 by 720 and 720 by 720 (contract 498S): as it opens, after F, on the plan, after F there
+#   p  2560x1440 with the estimate window made 880 by 420, the least it is: at each step of lettering
 # Run from the repository root:  [BUILDOS_BIN=<folder>] [ONLY="r n s l m x"] demos/quietw.sh [pictures]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -29,7 +31,7 @@ ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
 P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/quiet}"; mkdir -p "$OUT"
-ONLY="${ONLY:-r a w n s l m x}"
+ONLY="${ONLY:-r a w n s l m x e f p}"
 if [ -n "${STATE:-}" ]; then T="$STATE"; mkdir -p "$T"; else T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; fi
 wants() { case " $ONLY " in *" $1 "*) return 0;; *) return 1;; esac; }
 J="$T/house.json"
@@ -173,6 +175,45 @@ park; keep_map rest; shot
 bigger l1; bigger l2; bigger l3
 close_window
 STEPS
+# Contract 498S: the window at a small size. The maps are kept as k-*, not m-*: the lines above are read from every m-*.
+cat > "$T/steps-e.sh" <<'STEPS'
+export BUILDOS_SETTINGS="$T/settings-$NAME.txt" MODEL_ORIGIN="20 14"; rm -f "$BUILDOS_SETTINGS"
+park() { xdotool mousemove 5 5; drawn_for 2 1; }
+small() { view_rest; park; drawn_for 2 2; cp "$BUILDOS_MAP" "$T/k-$NAME-$1.txt"; tail -1 "$BUILDOS_MAP.view" > "$T/kv-$NAME-$1.txt"; shot; }
+open_window "$JOB"
+small open
+focus; strike f 4; small fit
+focus; strike t 4; small plan
+focus; strike f 4; small planfit
+close_window
+STEPS
+cp "$T/steps-e.sh" "$T/steps-f.sh"
+cat > "$T/steps-p.sh" <<'STEPS'
+export BUILDOS_SETTINGS="$T/settings-p.txt"; rm -f "$BUILDOS_SETTINGS"
+open_window "$JOB"
+xdotool windowsize "$(xdotool search --name 'BuildOS: sheet' | head -1)" 880 420; settle 10
+for i in 0 1 2 3; do
+  if [ "$i" -gt 0 ]; then
+    xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1; on "Larger text"
+    n=0; while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$i" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$BUILDOS_MAP"; do sleep 3; n=$((n + 1)); done
+    drawn_for 4 6
+  fi
+  xdotool windowraise "$(xdotool search --name 'BuildOS: sheet' | head -1)"; park; drawn_for 2 2
+  cp "$BUILDOS_MAP" "$T/k-p-$i.txt"; shot
+done
+# The recap's own Price line brought into view with the wheel: the line at the foot has gone.
+read -r SX SY SW SH < <(geom sheet)
+xdotool mousemove $((SX + SW / 2)) $((SY + SH / 2)); drawn_for 2 1
+# (A notch at a time, until Price stands above the place it had at the foot: twelve notches went past the whole recap, on the program before too.)
+price_at() { awk -F'\t' '$1=="text" && $2=="sheet" && ($3=="Price" || $3=="Price so far") {print $5; exit}' "$BUILDOS_MAP"; }
+P0="$(price_at)"
+for i in $(seq 1 14); do
+  at="$(price_at)"; [ -n "$at" ] && [ -n "$P0" ] && [ "$at" -lt $((P0 - 10)) ] && break
+  xdotool click 5; drawn_for 3 2
+done
+drawn_for 3 3; cp "$BUILDOS_MAP" "$T/k-p-down.txt"; shot
+close_window
+STEPS
 
 wants r && session r 2560x1440
 wants a && session a 2560x1440
@@ -182,6 +223,9 @@ wants s && session s 1366x768
 wants l && session l 2560x1440
 wants m && session m 1920x1080
 wants x && session x 2560x1440
+wants e && session e 1024x792
+wants f && session f 720x792
+wants p && session p 2560x1440
 
 cat > "$T/measure.py" <<'PY'
 import glob, os, re, sys
@@ -262,7 +306,7 @@ def view(name):
     p = os.path.join(T, name)
     return load(p) if os.path.exists(p) else None
 
-def at_rest(label, m):
+def at_rest(label, m, narrow=False):   # narrow (contract 498S): the dock folded to its opener, which reads "Tools", with Move and Delete
     W, H = m["win"][2], m["win"][3]
     s = m["lettering"][1] if m["lettering"] else 1.0
     floats = [rel(m, f) for f in m["floats"]]
@@ -277,7 +321,7 @@ def at_rest(label, m):
     ntools = len(m["tools"])
     report(2, "things that can be pressed in view", f"{len(pressable)} ({ntools} of them tools)", len(pressable) <= 24, "(at most 24; 16 on a new job)")
     # G3 and G4
-    tools_words = {w[0] for w in m["toolwords"]}
+    tools_words = {w[0] for w in m["toolwords"]} | ({"Tools"} if narrow else set())
     sizes = sorted({t[0] for t in m["types"]})
     key_text = {k[0] for k in m["keylabels"]}
     smallest = min((t[0] for t in m["types"]), default=0)
@@ -309,7 +353,7 @@ def at_rest(label, m):
     small = [(n, round(b[2]), round(b[3])) for n, b in boxes.items() if b[2] < 56 or b[3] < 52]
     tight = [(n, round(b[4]), round(b[2])) for n, b in boxes.items() if b[4] + 12 > b[2]]
     mn_w = min((b[2] for b in boxes.values()), default=0); mn_h = min((b[3] for b in boxes.values()), default=0)
-    report(5, "smallest tool box; words wider than box less 12", f"{mn_w:.0f} by {mn_h:.0f}; {len(tight)} too wide" + (f" ({', '.join(f'{n} {w}>{b - 12}' for n, w, b in tight[:4])})" if tight else ""), not small and not tight and len(boxes) >= 5, f"({len(boxes)} tools found; at least 56 by 52, word inside by 6 each side)")
+    report(5, "smallest tool box; words wider than box less 12", f"{mn_w:.0f} by {mn_h:.0f}; {len(tight)} too wide" + (f" ({', '.join(f'{n} {w}>{b - 12}' for n, w, b in tight[:4])})" if tight else ""), not small and not tight and len(boxes) >= (2 if narrow else 5), f"({len(boxes)} tools found; at least 56 by 52, word inside by 6 each side)")
     rows = {}
     for n, b in boxes.items(): rows.setdefault(round(b[1] / 8), []).append((b[0], b[0] + b[2], n))
     within, between = [], []
@@ -422,6 +466,10 @@ for name, label in (("r", "1600x960"), ("s", "1366x768"), ("m", "1920x1080"), ("
     if m:
         print()
         at_rest(f"At rest, {label} (session {name})", m)
+# The same held at a small size (contract 498S).
+for s, size in (("e", "1024x720"), ("f", "720x720")):
+    if view(f"k-{s}-open.txt"):
+        print(); at_rest(f"At rest, {size} (session {s})", view(f"k-{s}-open.txt"), s == "f")
 for tag in ("r", "w"):
     m = view(f"m-{tag}-work.txt")
     if m:
@@ -812,6 +860,92 @@ def title_marks(T):
 
 seenT, tallT = title_marks(T)
 reportM("N9", "the title card's marks stand on one line", f"{seenT} views; " + (" | ".join(tallT) if tallT else "one line in each"), seenT >= 8 and not tallT, "(one line: 26 units or less)")
+
+# ---------------------------------------------------------------- contract 498S: the window at a small size (quietw.md, F1 to F3)
+def small_sizes(T):
+    import math
+    HOUSE = [(x, y, 0.0) for x in (0.0, 40.0) for y in (0.0, 28.0)] + [(x, y, 19.0) for x in (-1.0, 41.0) for y in (-1.0, 29.0)] + [(14.0, 14.0, 26.5), (26.0, 14.0, 26.5)]
+    PLAN = [(x, y, 0.0) for x in (0.0, 40.0) for y in (0.0, 28.0)]
+    def rows_of(path): return [l.rstrip("\n").split("\t") for l in open(path)]
+    def dots(view, W, H, p):          # a place of the job (ft east, north, up) through the view the program says it has
+        eye, at = view["eye"], view["at"]
+        f = norm(sub(at, eye)); up = (0, 0, -1) if view["tilt"] > 85.9 else (0, 1, 0)
+        r = norm(cross(f, up)); u = cross(r, f); d = sub((p[0] - 20.0, p[2], -(p[1] - 14.0)), eye); z = dot(d, f)
+        t = math.tan(0.698_131_7 / 2)
+        return ((dot(d, r) / (z * t * W / H) + 1) / 2 * W, (1 - dot(d, u) / (z * t)) / 2 * H)
+    def sub(a, b): return tuple(a[i] - b[i] for i in range(3))
+    def dot(a, b): return sum(a[i] * b[i] for i in range(3))
+    def cross(a, b): return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
+    def norm(a): l = math.sqrt(dot(a, a)); return tuple(x / l for x in a)
+    for s, W, H in (("e", 1024.0, 720.0), ("f", 720.0, 720.0)):
+        for tag, said in (("open", "as the job opens"), ("fit", "after F"), ("plan", "on the plan"), ("planfit", "on the plan, after F")):
+            path = os.path.join(T, f"k-{s}-{tag}.txt")
+            if not os.path.exists(path): continue
+            rows, m = rows_of(path), load(path)
+            k = m["lettering"][1]
+            if (m["win"][2], m["win"][3]) != (W, H):
+                reportM("F1", f"{W:.0f} by {H:.0f}, {said}", f"the window is {m['win'][2]:.0f} by {m['win'][3]:.0f}", False); continue
+            # The boxes of what stands always: the card of what was said, its strip and the pointer's chip come and go.
+            comes = [rel(m, b) for b in m["messages"]] + [rel(m, tuple(float(v) for v in r[3:7])) for r in rows if r[0] == "rect" and r[1] == "model" and r[2] == "Last message"]
+            chips = [t for t in m["types"] if t[0] == 11.0 and t[6] in ("Plan", "3D")]
+            def gone(b):
+                if any(abs(b[i] - c[i]) <= 1.5 for c in comes for i in (0,)) and any(abs(b[1] - c[1]) <= 1.5 and abs(b[3] - c[3]) <= 1.5 for c in comes): return True
+                return 26 * k <= b[3] <= 31 * k and any(b[0] <= t[2] - m["win"][0] <= b[0] + 40 * k and b[1] <= t[3] - m["win"][1] <= b[1] + b[3] for t in chips)
+            boxes = [b for b in (rel(m, f) for f in m["floats"]) if not gone(b)]
+            top = max([b[1] + b[3] for b in boxes if b[1] + b[3] / 2 < H / 2], default=0.0) ; bottom = min([b[1] for b in boxes if b[1] + b[3] / 2 >= H / 2], default=H)
+            on_plan = tag.startswith("plan")
+            if on_plan: bottom -= (104 + 8) * k        # the card of a tool's fields: its room is kept, with a tool in hand or not
+            left, right = 16 * k, W - 16 * k
+            if on_plan:
+                zero = next((tuple(float(v) for v in r[1:4]) for r in rows if r[0] == "plan"), None)
+                if zero is None: reportM("F1", f"{W:.0f} by {H:.0f}, {said}", "the plan is not on the map", False); continue
+                seen = [(zero[0] - m["win"][0] + p[0] * zero[2], zero[1] - m["win"][1] - p[1] * zero[2]) for p in PLAN]
+            else:
+                f = open(os.path.join(T, f"kv-{s}-{tag}.txt")).read().rstrip("\n").split("\t")
+                v = {"eye": tuple(map(float, f[2].split())), "at": tuple(map(float, f[3].split())), "tilt": float(f[5])}
+                seen = [dots(v, W, H, p) for p in HOUSE]
+            x0, x1 = min(p[0] for p in seen), max(p[0] for p in seen); y0, y1 = min(p[1] for p in seen), max(p[1] for p in seen)
+            dx, dy = (x0 + x1 - left - right) / 2, (y0 + y1 - top - bottom) / 2
+            whole = x0 >= left and x1 <= right and y0 >= top and y1 <= bottom
+            reportM("F1", f"{W:.0f} by {H:.0f}, {said}: the house in the room the panels leave", f"room {left:.0f} to {right:.0f} by {top:.0f} to {bottom:.0f}; the house {x0:.0f} to {x1:.0f} by {y0:.0f} to {y1:.0f}; its middle off by {dx:.1f}, {dy:.1f}",
+                    whole and abs(dx) <= 0.05 * (right - left) and abs(dy) <= 0.05 * (bottom - top), f"(whole, and off by no more than {0.05 * (right - left):.1f}, {0.05 * (bottom - top):.1f})")
+    # F2: the price's word and its figure, on one line of the price's cluster, in every small view.
+    seen, bad = 0, []
+    for path in sorted(glob.glob(os.path.join(T, "k-*.txt"))):
+        m = load(path); seen += 1; tag = os.path.basename(path)[2:-4]
+        k = m["lettering"][1]
+        top = [t for t in m["types"] if t[3] - m["win"][1] < 60 * k]
+        fig = next((t for t in top if re.fullmatch(r"\$[\d,]+(\.\d\d)?", t[6])), None)
+        word = fig and next((t for t in top if t[6] in ("Price", "Price so far") and abs(t[3] + t[5] / 2 - fig[3] - fig[5] / 2) <= 4 * k and t[2] + t[4] <= fig[2]), None)
+        want = r"\$\d{1,3}(,\d{3})*" + ("" if m["win"][2] / k < 900 else r"\.\d\d")
+        if not fig: bad.append(f"{tag}: no figure in dollars")
+        elif not word: bad.append(f"{tag}: {fig[6]} with no word Price")
+        elif not re.fullmatch(want, fig[6]): bad.append(f"{tag}: {fig[6]} at {m['win'][2] / k:.0f} units wide")
+    if seen: reportM("F2", "the price has its word and its dollars", f"{seen} views; " + ("; ".join(bad) if bad else "Price in each"), not bad)
+    # F3: the price on the first screen of the estimate window.
+    names = ["0", "1", "2", "3", "down"]
+    for n in names:
+        path = os.path.join(T, f"k-p-{n}.txt")
+        if not os.path.exists(path): continue
+        rows, m = rows_of(path), load(path)
+        k = m["lettering"][1]; wx, wy, ww, wh = m["sheetwin"]
+        text = [(r[2], float(r[3]), float(r[4])) for r in rows if r[0] == "text" and r[1] == "sheet"]
+        words = [t for t in text if t[0] in ("Price", "Price so far")]
+        good = [(t, f) for t in words for f in text if re.fullmatch(r"\$[\d,]+\.\d\d", f[0]) and abs(f[2] - t[2]) <= 12 * k and f[1] > t[1] and t[2] + 9 * k <= wy + wh - 38 * k]
+        what = "with the recap's own Price line scrolled to" if n == "down" else f"lettering x{k:.2f}"
+        size = (ww, wh) == (880.0, 420.0)
+        reportM("F3", f"the estimate window {ww:.0f} by {wh:.0f}, {what}: the price on the screen, once", ", ".join(f"{t[0]} {f[0]} at {t[2] - wy:.0f} of {wh:.0f}" for t, f in good) or f"no Price ({len(words)} words Price)", size and len(good) == 1)
+small_sizes(T)
+# No floating thing over another in any view at a small size.
+crossed, small = [], sorted(glob.glob(os.path.join(T, "k-[ef]-*.txt")))
+for path in small:
+    m = load(path); fs = m["floats"]
+    for i in range(len(fs)):
+        for j in range(i + 1, len(fs)):
+            a, b = fs[i], fs[j]
+            w, h = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]), min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+            if w > 0.005 and h > 0.005: crossed.append(f"{os.path.basename(path)[2:-4]}: {w:.0f} by {h:.0f}")
+if small: reportM("N7", "at 1024 and 720 no floating thing lies over another", f"{len(small)} views; " + ("; ".join(crossed) or "none"), not crossed, "(exact)")
 
 print("Lines 8 and 9 (colour) are the test in crates/app/src/theme.rs; run `cargo test -p buildos-app contrast`.")
 if FAILED:

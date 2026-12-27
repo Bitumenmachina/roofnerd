@@ -159,10 +159,12 @@ fn main() {
         .add_systems(Update, panels::let_go_of_the_undrawn.after(scene::rebuild))
         // A list a button opens on the sheet is brought into view (call 490, point 1), before the panels ease to where they are going.
         .add_systems(Update, (sheet::opened_list_in_view, sheet::priced_line_in_view).before(panels::scroll_panels))
+        // The price stands at the foot of the recap while its own line is below what is seen (contract 498S, point 4).
+        .add_systems(Update, sheet::price_foot_shown.after(sheet::rebuild))
         .add_systems(Update, pointed::name_pointed.after(sheet::rebuild).before(panels::place_labels))
         // The legend's rows are what the scene has just drawn, kept for the panels drawn after it; a mark's word, once the panels stand (contract 495K).
         .add_systems(Update, (legend::keep.after(scene::rebuild).before(panels::rebuild), pointed::mark_said.after(sheet::rebuild).after(scene::place_camera)))
-        .add_systems(Update, (panels::hover_wash, panels::key_tip, panels::message_goes, panels::message_display, clusters::measure_view_cluster).after(panels::rebuild))
+        .add_systems(Update, (panels::hover_wash, panels::key_tip, panels::message_goes, panels::message_display, clusters::measure_view_cluster, panels::measure_tool_panel).after(panels::rebuild))
         .add_systems(Update, (clusters::close_on_outside_click.after(scene::orbit_input), clusters::grow.after(model::refresh)).before(panels::rebuild))
         .run();
 }
@@ -380,7 +382,7 @@ pub fn set_view(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, plan: bool, w
         doc.plan_level = None;
     }
     // Leaving the plan takes back what the plan was carried over by.
-    if !plan && doc.plan {
+    if !plan && doc.plan && !orbit.leave_plan(walk) {
         let back = orbit.plan_delta;
         orbit.target -= back;
         orbit.plan_delta = Vec3::ZERO;
@@ -397,7 +399,11 @@ pub fn set_view(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, plan: bool, w
         };
         if let Some(centre) = centre {
             let near = (orbit.target.x - centre.x).abs() + (orbit.target.z - centre.z).abs() < orbit.home.1 * 0.5;
-            if near {
+            // On a small window the house is fitted to the room the panels leave the plan, both ways (contract 498S, point 1).
+            let fit = near.then(|| scene::small_fit(doc, snap, orbit.pose(), true)).flatten();
+            if let Some(fit) = fit {
+                orbit.set_plan(orbit.pose(), fit);
+            } else if near {
                 scene::plan_back_off(doc, orbit, snap);
                 let off = scene::free_offset(doc, orbit.k, true);
                 let at = scene::shift_pose(nav::Pose { target: Vec3::new(centre.x, orbit.target.y, centre.z), yaw: 0.0, pitch: nav::STRAIGHT_DOWN, distance: orbit.distance }, off, orbit.view_h, true);

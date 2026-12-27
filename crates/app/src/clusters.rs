@@ -130,6 +130,10 @@ pub struct Glass {
     /// How wide the view's cluster stood when it last stood in full, measured as `view_real` is (0: not yet): whether it folds is worked from this
     /// alone (call 278), so that folding cannot change it.
     pub view_full: f32,
+    /// The panel of the tool in hand on a small window (contract 498S, point 2): how tall it stood with all it has, as the last layout measured it.
+    pub tool_panel: Option<crate::panels::ToolPanel>,
+    /// What that panel folded away has been opened with its "More".
+    pub tool_more: bool,
     /// The head of Import or Export that is open (one at a time; shut again with the sheet).
     pub head: Option<crate::bring::sheets::Head>,
     /// The colours and marks that are on the drawing now, as the legend lists them (contract 495K).
@@ -303,6 +307,7 @@ pub fn ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
     out.extend(crate::bring::sheets::ways(doc, open));
     out.extend(selection_ways(doc, snap));
     out.extend(crate::sheet::ways(doc, snap));
+    out.extend(crate::panels::tool_ways(doc));
     out
 }
 
@@ -437,7 +442,10 @@ pub fn job_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap:
 
 // ---------------------------------------------------------------- the price's cluster
 
-/// The price once, with its cents and the mark of how sure it is; what it leaves out, said once; and how many things are to verify, which opens
+/// Under this many units wide the price is in whole dollars.
+const PRICE_WHOLE_BELOW: f32 = 900.0;
+
+/// The price once, with its cents (whole dollars in a narrow window) and the mark of how sure it is; what it leaves out, said once; and how many things are to verify, which opens
 /// Verify in field in the estimate window. The counts of Known, Assumed and Unknown are said when the pointer rests on the price.
 pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     if !doc.glass.came.price {
@@ -455,7 +463,11 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
         // Nothing in the job cost: "Not priced", whether nothing has a line or no line has a price (contract 495N, point 3).
         let priced = snap.estimate.as_ref().is_some_and(|e| e.job_cost.value.is_some());
         let (price, status) = match (&snap.estimate, priced) {
-            (Some(e), true) => crate::sheet::price_said(e, false),
+            // Short of room the figure gives way before its name does: whole dollars, as the recap parts them (contract 498S, point 3).
+            (Some(e), true) => match (crate::sheet::price_said(e, false), e.price.value) {
+                ((_, status), Some(x)) if crate::panels::bar_width(doc) < PRICE_WHOLE_BELOW => (format!("${}", view::figure(x, 0)), status),
+                (said, _) => said,
+            },
             _ => ("Not priced".to_string(), Status::Known),
         };
         let (known, assumed, unknown) = snap.tally;
@@ -476,14 +488,11 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
         whole.with_children(|bar| {
         bar.spawn((Node { align_items: AlignItems::Center, column_gap: px(7.0), flex_shrink: 0.0, ..default() }, theme::Keyed(counts))).with_children(|b| {
             // A dollar figure without its name is not a builder's figure: job cost and price are two (call 248, point 1). Over lines not
-            // priced it is the price so far (call 464, C), said in a narrow window too, where the name is left out.
+            // priced it is the price so far (call 464, C). The name is never left out, however narrow the window (contract 498S, point 3).
             let label = snap.estimate.as_ref().map_or("Price", |e| crate::sheet::price_label(e, snap));
-            if !priced {
-                // "Not priced" is the whole of it: no name before it.
-            } else if crate::panels::bar_width(doc) >= 900.0 {
+            // "Not priced" is the whole of it: no name before it. A price's name is never left out (contract 498S, point 3).
+            if priced {
                 b.spawn((text(fonts, label, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
-            } else if label != "Price" {
-                b.spawn((text(fonts, "So far", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
             }
             if priced {
                 theme::sure_mark(b, status);

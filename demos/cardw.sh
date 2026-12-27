@@ -13,6 +13,8 @@ P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/d
 OUT="${1:-$PWD/demos/captured/card}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 J="$T/house.json"; "$P" sixteen "$J" >/dev/null
+# The same house with the items the program ships with, so that the Cabinets tool has its lists (contract 498S, P1 to P4).
+JC="$T/cabinets.json"; cp "$J" "$JC"; "$P" import items "$JC" starter >/dev/null
 
 # What every session has beside the kit (as demos/lettersw.sh has it).
 cat > "$T/kit.sh" <<'KIT'
@@ -50,17 +52,30 @@ session_steps() {   # $1 the letter, capital; $2 how many presses of Larger
   in_hand "$1" Fixture
   close_window
 }
+# Contract 498S: the panel of the Cabinets tool on a small window, as it is taken in hand, with its "More" pressed, and with it pressed again.
+fold_steps() {   # $1 the letter, capital
+  export BUILDOS_SETTINGS="$T/settings-$1.txt"; rm -f "$BUILDOS_SETTINGS"
+  open_window "$JOB"; park
+  echo "$1 WINDOW: $(window_size)"
+  focus; strike t 4; view_rest; park; drawn_for 4 4; keep_map "$1-0"
+  press "Cabinets"; drawn_for 4 4; park; drawn_for 2 2; keep_map "$1-1"; shot
+  if [ -n "$(where model 'Tool more')" ]; then
+    on "Tool more"; drawn_for 4 4; park; drawn_for 2 2; keep_map "$1-2"; shot
+    on "Tool more"; drawn_for 4 4; park; drawn_for 2 2; keep_map "$1-3"
+  fi
+  close_window
+}
 KIT
 
 session_at() {   # $1 name, $2 screen WxH, $3 presses of Larger
   rm -f "$T/map.txt" "$T/map.txt.said" "$T/missing.txt"
   cat > "$T/session-$1.sh" <<WRAP
 #!/bin/bash
-export APP="$APP" T="$T" OUT="$OUT/$1" ICD="$ICD" JOB="$J"
+export APP="$APP" T="$T" OUT="$OUT/$1" ICD="$ICD" JOB="${5:-$J}"
 mkdir -p "\$OUT"; rm -f "\$OUT"/*.png "\$OUT"/m-*.txt "\$OUT"/said.txt
 . "$PWD/demos/window.sh"
 . "$T/kit.sh"
-session_steps ${1^^} $3
+${4:-session_steps} ${1^^} $3
 touch "$T/end-$1"
 WRAP
   chmod +x "$T/session-$1.sh"; rm -f "$T/end-$1"
@@ -75,7 +90,9 @@ echo "---- session f (1024 by 768, the fourth step)"; session_at f 1024x768 3 | 
 echo "---- session t (1024 by 768, the third step)"; session_at t 1024x768 2 | tee "$T/t.log"
 echo "---- session s (720 by 520, the first step)"; session_at s 720x520 0 | tee "$T/s.log"
 echo "---- session w (2560 by 1440, the window 1600 by 960, the first step)"; session_at w 2560x1440 0 | tee "$T/w.log"
-cat "$T/f.log" "$T/t.log" "$T/s.log" "$T/w.log" > "$OUT/sessions.log"
+echo "---- session c (1024 by 792, the window 1024 by 720, the first step: Cabinets)"; session_at c 1024x792 0 fold_steps "$JC" | tee "$T/c.log"
+echo "---- session d (720 by 520, the least window, the first step: Cabinets)"; session_at d 720x520 0 fold_steps "$JC" | tee "$T/d.log"
+cat "$T/f.log" "$T/t.log" "$T/s.log" "$T/w.log" "$T/c.log" "$T/d.log" > "$OUT/sessions.log"
 
 # What is asserted, line by line of demos/cardw.md (the lines above are the evidence).
 python3 -I - "$OUT" <<'PY'
@@ -220,8 +237,36 @@ for S, s, size, step_row in (("F", "f", "1024 696", "3 1.50 3"), ("T", "t", "102
         line(f"{n}-K5", "the dock's left, top and height as before the tool was taken", ok, f"before {box(d0)}; in hand {box(d)}")
         bad = crossed(m)
         line(f"{n}-K6", "no box over another", not bad, f"{len(m['floats'])} boxes; " + ("; ".join(bad) or "none over another"))
+# Contract 498S, point 2 (cardw.md, P1 to P4): the panel in hand folds before it covers the model.
+def panel(m):   # the cards of the tool in hand: the Cabinets card and the card its name stands in; from the top of the first to the foot of the last
+    w = m["win"]; name = nearest(m, "Cabinets", (w[0] + w[2] / 2, w[1] + w[3], 0, 0), 13.0, ACCENT)
+    card = smallest([f for f in m["floats"] if name and holds(f, name[2])])
+    if card is None: return None, None
+    lists = [f for f in m["floats"] if f[1] + f[3] <= card[1] and card[1] - f[1] - f[3] <= 9 * (m["step"] or 1.0) and any(t[3] == "Boxes" and holds(f, t[2]) for t in m["types"])]
+    top = min([card[1]] + [f[1] for f in lists])
+    return card, (card[1] + card[3] - top, bool(lists))
+for s, size in (("c", "1024 720"), ("d", "720 520")):
+    S = s.upper(); ms = [load(os.path.join(out, s, f"m-{S}-{i}.txt")) for i in range(4)]
+    ways = []
+    p1 = os.path.join(out, s, f"m-{S}-1.txt")
+    if os.path.exists(p1): ways = [tuple(l.rstrip("\n").split("\t")[1:3]) for l in open(p1) if l.startswith("way\t")]
+    if got(f"{S} WINDOW") != size or not ms[0] or not ms[1]: line(f"{s}-Cabinets", f"Cabinets in hand at {size}", False, f"window {got(S + ' WINDOW')}"); continue
+    card, tall = panel(ms[1]); third = ms[1]["win"][3] / 3
+    line(f"{s}-Cabinets-P1", f"the panel in hand no taller than a third of the window ({third:.0f})", card is not None and tall[0] <= third, f"{'none' if tall is None else f'{tall[0]:.0f}'} tall, {'with' if tall and tall[1] else 'without'} its lists; card {box(card)}")
+    folds = "Tool more" in ms[1]["rect"]
+    hint = card and next((t for t in ms[1]["types"] if t[0] == 13.0 and t[1] != ACCENT and len(t[3]) > 40 and holds(card, t[2])), None)
+    line(f"{s}-Cabinets-P2", "its name and its hint whole in its card", bool(card and hint and inside(card, hint[2])), "none" if not hint else hint[3])
+    d0, d1 = dock_of(ms[0]), dock_of(ms[1])
+    line(f"{s}-Cabinets-P4", "the dock's left, top and height as before", d0 is not None and d1 is not None and all(abs(d0[i] - d1[i]) <= 0.5 for i in (0, 1, 3)), f"before {box(d0)}; in hand {box(d1)}")
+    if folds:
+        way = ("Countertop", "Tool more") in ways
+        opened = ms[2] and panel(ms[2]); again = ms[3] and panel(ms[3])
+        ok = way and "Countertop" not in ms[1]["rect"] and opened and opened[1] and opened[1][1] and opened[1][0] > third and "Countertop" in ms[2]["rect"] and again and again[1] and abs(again[1][0] - tall[0]) <= 1
+        line(f"{s}-Cabinets-P3", "folded, what it folds has its way through More; More opens it, over a third; pressed again it folds", bool(ok), f"way {way}; opened {opened and opened[1]}; again {again and again[1]}")
+    else:
+        line(f"{s}-Cabinets-P3", "there is room for all it has: it stands open, with no More", bool(tall and tall[1] and tall[0] <= third and "Countertop" in ms[1]["rect"]), f"{tall}")
 print("K7 BOXES: " + "; ".join(f"{t} {box(cards.get(t))}" for t in ("Wall", "Door", "Fixture")))
-for s in "ftsw":
+for s in "ftswcd":
     if f"END: session {s} reached its end" not in log: line(f"{s}-end", f"session {s} reached its end", False, "it did not")
 red = [n for n, ok in lines if not ok]
 print(f"lines: {len(lines)}, red: {', '.join(red) or 'none'}")

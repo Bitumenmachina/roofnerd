@@ -181,3 +181,30 @@ near face of the house lies left of the middle of the window; its box and the pa
 - **N9, the title card's marks stand on one line.** The box round the three marks ("values known", "assumed", "unknown") is 26 units high or less at every screen and step
   of lettering. Worked by hand: a mark is 11 px lettering in one line, under 20 units; broken as the picture of 2026-12-25 showed it ("3,575 / values / known") it is
   three lines, over 40.
+
+## What contract 498S added: the window at a small size
+
+Two sessions: **e**, a screen of 1024 by 792 (the window is 1024 by 720), and **f**, 720 by 792 (the window is 720 by 720), the first step of lettering; and
+**p**, the estimate window made the least it is let be, 880 by 420, at the four steps of lettering.
+
+- **F1, the house is fitted to the room the panels leave.** In e and f, in four views: as the job opens, after the key F, on the plan as it is come onto, and on
+  the plan after F. The free rectangle is worked from the map's boxes (`float`), the card of what was said, its strip and the pointer's chip left out (they come
+  and go). By hand at the first step: the clusters at the top are 40 high from 16, 8 clear, the next step's line 32 and 8 clear, so the room begins at 16 + 40 +
+  8 + 40 = 104, less 8 = 96 at the line's own foot; the dock is 64 high and 16 from the foot, so the room ends at 720 - 80 = 640 (632 with 8 clear). At 1024 the
+  rectangle is 16 to 1008 by 96 to 640, its middle 512, 368, and 5 in the hundred of it 49.6 by 27.2; at 720 it is 16 to 704 by 96 to 640, its middle 360, 368,
+  and 5 in the hundred 34.4 by 27.2. On the plan the room for the card of a tool's fields is kept, with or without a tool in hand (call 250 point 3), and it is
+  part of what the panels take: 104 units and 8 over the dock, so the plan's room ends at 640 - 112 = 528.
+  The house's box is worked from the sample house by hand and not from the program: walls 40 ft by 28 ft from the job's zero, on the ground
+  at 0; the hip roof's eaves 1 ft out all round at 19 ft, 6 in 12, so half of 30 ft in and 15 x 6 / 12 = 7.5 ft up its ridge is at 26.5 ft from (14, 14) to
+  (26, 14); each corner put through the view the program says it has. Wanted: the box whole inside the rectangle, and its
+  middle within 5 in the hundred of the rectangle's width and height of the rectangle's middle.
+- **F2, the price keeps its word.** In every view of e, f and p's model window, a word "Price" or "Price so far" stands in the price's cluster on the figure's
+  own line, and the figure has its dollar sign. Where the window is under 900 units wide the figure is in whole dollars, the thousands parted as the recap parts them:
+  the sample house's $468,084.30 is "$468,084".
+- **F3, the price is on the estimate's first screen.** In p at each step the lettering "Price" (or "Price so far") with the figure the recap has at its right
+  edge is whole inside the sheet, above the foot line, with nothing scrolled; once the recap's own Price line is scrolled into view it is written once, not twice.
+- **G at 1024 and at 720.** Lines 1 to 7, 10 to 13 and 15 are held in e and f as the job opens, and N7 in each of their views, at the figures the table has
+  (line 1 at 85, as at 1366). At 720 the dock is its opener with Move and Delete, three things in place of the five or more line 5 looks for, and the opener reads
+  "Tools" at a tool's 12; the size and the room of each are held as they are. What cannot be held: **N8 (a)** at 720, where Wall, Door and Window do not stand by
+  name: the dock has 720 - 32 - 371 (the folded cluster) - 20 - 12 = 285 units beside the cluster and one tool by name asks 334 (`demos/waysw.md` point 5).
+  Lines 8 and 9 are the colours, the same at every size; line 14 is held at 1366 and 1600, where a wall is picked; line 16 at 880 wide, in l and m.

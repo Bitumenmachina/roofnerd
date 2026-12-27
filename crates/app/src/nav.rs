@@ -113,6 +113,89 @@ impl Flight {
     }
 }
 
+/// Under this many units wide a window is small (a laptop on a tailgate): what is fitted into it is fitted to the room its panels leave, both
+/// ways (contract 498S). Wider, the job is framed as it always was, with room for the panel of a thing not yet picked.
+pub const SMALL_BELOW: f32 = 1100.0;
+/// How much of that room the job fills, by whichever of its width and its height fills it first: the rest is ground to see round it.
+pub const FILLS: f32 = 0.86;
+
+/// The box round `points` as a pose shows them in a window this size: left, top, right and bottom, in dots. None where one is behind the eye.
+pub fn seen_box(points: &[Vec3], pose: &Pose, window: Vec2, plan: bool) -> Option<[f32; 4]> {
+    let mut out: Option<[f32; 4]> = None;
+    let mut take = |p: Vec2| {
+        out = Some(match out {
+            None => [p.x, p.y, p.x, p.y],
+            Some(b) => [b[0].min(p.x), b[1].min(p.y), b[2].max(p.x), b[3].max(p.y)],
+        })
+    };
+    if plan {
+        let per_dot = crate::scene::plan_feet_per_dot(pose.distance, window.y);
+        for p in points {
+            take(window / 2.0 + Vec2::new(p.x - pose.target.x, p.z - pose.target.z) / per_dot);
+        }
+        return out;
+    }
+    let (right, up, back) = axes(pose);
+    let eye = pose.target + back * pose.distance;
+    let half = (crate::scene::LENS / 2.0).tan();
+    for p in points {
+        let to = *p - eye;
+        let deep = -to.dot(back);
+        if deep < 0.1 {
+            return None;
+        }
+        take(window / 2.0 + Vec2::new(to.dot(right), -to.dot(up)) * (window.y / 2.0) / (deep * half));
+    }
+    out
+}
+
+/// Right, up, and back toward the eye, for a pose looked at in 3D.
+fn axes(pose: &Pose) -> (Vec3, Vec3, Vec3) {
+    let (sy, cy) = pose.yaw.sin_cos();
+    let (sp, cp) = pose.pitch.sin_cos();
+    let back = Vec3::new(sy * cp, sp, cy * cp);
+    let right = Vec3::new(cy, 0.0, -sy);
+    (right, right.cross(-back), back)
+}
+
+/// The pose, looking the way `from` looks, that shows `points` in the middle of `free` (left, top, right, bottom, in dots of a window this
+/// size) and filling `FILLS` of it (contract 498S, point 1); and `also`, what stands round it, whole in the room. In 3D nearer things are bigger, so it is come to by steps; each step sets the
+/// distance by how much of the room is filled and moves the view by how far the middle is off.
+pub fn fit_in(points: &[Vec3], also: &[Vec3], from: Pose, window: Vec2, free: [f32; 4], plan: bool) -> Option<Pose> {
+    let (middle, radius) = crate::scene::sphere_of(points)?;
+    let room = Vec2::new(free[2] - free[0], free[3] - free[1]);
+    if radius <= 0.0 || room.x < 1.0 || room.y < 1.0 {
+        return None;
+    }
+    let centre = Vec2::new(free[0] + free[2], free[1] + free[3]) / 2.0;
+    let mut pose = Pose { target: if plan { middle.with_y(from.target.y) } else { middle }, distance: if plan { crate::scene::plan_distance_for(radius) } else { radius * 4.0 }, ..from };
+    for _ in 0..40 {
+        let Some(b) = seen_box(points, &pose, window, plan) else {
+            pose.distance *= 2.0;
+            continue;
+        };
+        // `also` reaches so far from the house's middle on the side it reaches farther, against half the room.
+        let c = Vec2::new(b[0] + b[2], b[1] + b[3]) / 2.0;
+        let round = seen_box(also, &pose, window, plan).map_or(0.0, |a| ((c.x - a[0]).max(a[2] - c.x) / (room.x / 2.0)).max((c.y - a[1]).max(a[3] - c.y) / (room.y / 2.0)));
+        let filled = ((b[2] - b[0]) / (room.x * FILLS)).max((b[3] - b[1]) / (room.y * FILLS)).max(round);
+        if !filled.is_finite() || filled <= 0.0 {
+            return None;
+        }
+        pose.distance = (pose.distance * filled).max(MIN_DISTANCE);
+        let Some(b) = seen_box(points, &pose, window, plan) else { continue };
+        let off = Vec2::new(b[0] + b[2], b[1] + b[3]) / 2.0 - centre;
+        if plan {
+            let per_dot = crate::scene::plan_feet_per_dot(pose.distance, window.y);
+            pose.target += Vec3::new(off.x, 0.0, off.y) * per_dot;
+        } else {
+            let (right, up, _) = axes(&pose);
+            let per_dot = 2.0 * (crate::scene::LENS / 2.0).tan() * pose.distance / window.y;
+            pose.target += (right * off.x - up * off.y) * per_dot;
+        }
+    }
+    Some(pose)
+}
+
 /// How far the eye stands from a thing of this radius (feet) for it to fill `fill` of the
 /// window's height (a sphere round it spans that much).
 pub fn framing_distance(radius: f32, fill: f32) -> f32 {
@@ -1088,3 +1171,7 @@ mod dive_tests {
         assert_eq!(held_notch(&o, &held, place, -3.0, true, ASPECT), -3.0);
     }
 }
+
+#[cfg(test)]
+#[path = "nav_498s.rs"]
+mod nav_498s;

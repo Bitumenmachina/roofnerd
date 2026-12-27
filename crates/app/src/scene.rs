@@ -124,6 +124,9 @@ pub struct Orbit {
     /// What the view was carried over by for the plan (the house brought to the free middle, the card of fields made room for): taken back when
     /// the plan is left, so that going to the plan and back does not move the 3D view (call 255: what is asked changes only what is asked).
     pub plan_delta: Vec3,
+    /// On a small window the plan is fitted to its room, nearer or farther than the 3D view was (`small_fit`): the view as it was, and the plan's as it
+    /// was set. Leaving the plan gives the 3D view back as it was, where the plan has not been moved by hand.
+    pub before_plan: Option<(crate::nav::Pose, crate::nav::Pose)>,
 }
 
 pub const HOME_YAW: f32 = -0.66;
@@ -131,7 +134,7 @@ pub const HOME_PITCH: f32 = 0.27;
 
 impl Orbit {
     pub fn new() -> Orbit {
-        Orbit { target: Vec3::ZERO, yaw: HOME_YAW, pitch: HOME_PITCH, distance: 120.0, now: (Vec3::ZERO, HOME_YAW, HOME_PITCH, 120.0), home: (Vec3::ZERO, 120.0), wish: HOME_PITCH, flight: None, arrow_click: -10.0, view_h: 960.0, k: 1.0, fit_centre: Vec3::ZERO, plan_delta: Vec3::ZERO }
+        Orbit { target: Vec3::ZERO, yaw: HOME_YAW, pitch: HOME_PITCH, distance: 120.0, now: (Vec3::ZERO, HOME_YAW, HOME_PITCH, 120.0), home: (Vec3::ZERO, 120.0), wish: HOME_PITCH, flight: None, arrow_click: -10.0, view_h: 960.0, k: 1.0, fit_centre: Vec3::ZERO, plan_delta: Vec3::ZERO, before_plan: None }
     }
     /// Where the view is going, as a pose.
     pub fn pose(&self) -> crate::nav::Pose {
@@ -153,6 +156,35 @@ impl Orbit {
     /// rest on that); it is the pose that is carried over by what the glass takes.
     pub fn fly_to_thing(&mut self, to: crate::nav::Pose, plan: bool, off: Vec2) {
         self.fly(shift_pose(to, off, self.view_h, plan));
+    }
+    /// The home, as a pose: what F gives back, from the side the job is first seen from.
+    pub fn pose_home(&self) -> crate::nav::Pose {
+        crate::nav::Pose { target: self.home.0, yaw: HOME_YAW, pitch: HOME_PITCH, distance: self.home.1 }
+    }
+    /// The view set to a plan fitted to its room, with the 3D view it is to give back (`small_fit`).
+    pub fn set_plan(&mut self, before: crate::nav::Pose, plan: crate::nav::Pose) {
+        self.target = plan.target;
+        self.distance = plan.distance;
+        self.plan_delta = Vec3::ZERO;
+        self.before_plan = Some((before, plan));
+    }
+    /// Leaving a plan fitted to its room: the 3D view as it was, where the plan stands as it was set (or is on its way there); where a hand has moved
+    /// it, the place it was moved to, carried back by what the plan was carried over by. False where the plan was not so fitted.
+    pub fn leave_plan(&mut self, on_foot: bool) -> bool {
+        let Some((before, plan)) = self.before_plan.take() else { return false };
+        // Gone on foot, the eye is already where the walk begins.
+        if on_foot {
+            return true;
+        }
+        let at = self.flight.map_or(self.pose(), |f| f.to);
+        if at.target.distance(plan.target) < 0.05 && (at.distance - plan.distance).abs() < 0.05 {
+            self.flight = None;
+            self.target = before.target;
+            self.distance = before.distance;
+        } else {
+            self.target += (before.target - plan.target).with_y(0.0);
+        }
+        true
     }
     pub fn go_home(&mut self) {
         self.target = self.home.0;
@@ -842,6 +874,12 @@ pub fn rebuild(
             let carried = shift_pose(crate::nav::Pose { target: orbit.target, yaw: HOME_YAW, pitch: HOME_PITCH, distance: orbit.distance }, free_offset(&*doc, orbit.k, false), orbit.view_h, false);
             orbit.target = carried.target;
             orbit.home = (orbit.target, orbit.distance);
+            // On a small window the job is fitted to the room its panels leave, both ways (contract 498S, point 1).
+            if let (None, Some(fit)) = (sheet, small_fit(&*doc, &snap, orbit.pose_home(), false)) {
+                orbit.target = fit.target;
+                orbit.distance = fit.distance;
+                orbit.home = (fit.target, fit.distance);
+            }
             // On the plan the same framing is made for the plan: the middle of the sheet or the house in what the glass leaves free, with room for the
             // card of a tool's fields; and leaving the plan takes the view back to the 3D framing (`plan_delta`).
             if doc.plan && !doc.walk {
@@ -849,6 +887,10 @@ pub fn rebuild(
                 orbit.plan_delta = Vec3::new(on_plan.target.x - orbit.home.0.x, 0.0, on_plan.target.z - orbit.home.0.z);
                 orbit.target.x = on_plan.target.x;
                 orbit.target.z = on_plan.target.z;
+                let before = orbit.pose_home();
+                if let (None, Some(fit)) = (sheet, small_fit(&*doc, &snap, before, true)) {
+                    orbit.set_plan(before, fit);
+                }
             }
             // As the job opens the eye is set where it frames it. After that no view
             // jumps (R21-21: a file brought in, a drawing added or a scale set cut to
@@ -2270,6 +2312,16 @@ pub fn free_offset(doc: &Doc, k: f32, panel: bool) -> Vec2 {
     Vec2::new((left - right) * k / 2.0, (top - bottom) * k / 2.0)
 }
 
+/// How far the middle of the room the panels leave is from the middle of the window, in dots, on a small window (contract 498S): None on a wider one.
+fn small_offset(doc: &Doc, snap: &Snapshot) -> Option<Vec2> {
+    let (w, h) = doc.fit.window?;
+    if doc.fit.width <= 0.0 || doc.fit.width >= crate::nav::SMALL_BELOW || doc.bench.is_some() {
+        return None;
+    }
+    let free = crate::panels::free_room(doc, snap.verify.questions.len(), doc.plan).map(|v| v * w / doc.fit.width);
+    Some(Vec2::new(free[0] + free[2] - w, free[1] + free[3] - h) / 2.0)
+}
+
 /// The band of the window the glass leaves free for a plan, as dots from the top and from the foot: the clusters and the next step at the top, and at
 /// the foot the tools with room for the card of a tool's fields, whether or not a tool is in hand yet (call 258, point 3).
 pub fn free_band(doc: &Doc, k: f32) -> (f32, f32) {
@@ -2715,6 +2767,31 @@ pub fn built_pose(built: ([f64; 2], [f64; 2], f64), origin: [f64; 3]) -> crate::
     crate::nav::Pose { target, yaw: HOME_YAW, pitch: HOME_PITCH, distance: size * 1.6 }
 }
 
+/// The corners of what is drawn of the job over the ground, in the view's own space: the house (its walls, floors and roof), which a fit puts in the
+/// middle of its room, and all the rest (a condenser on its pad, a drain run out to the street), which it holds in view. Where there is no house, what
+/// there is stands for it. (What is under the ground is not seen, and does not lift the house in its room.)
+fn job_points(doc: &Doc, snap: &Snapshot) -> (Vec<Vec3>, Vec<Vec3>) {
+    let over = |path: &String| corners_of(doc, snap, path).into_iter().map(|p| p.with_y(p.y.max(0.0)));
+    let (house, rest): (Vec<_>, Vec<_>) = snap.drawn.iter().partition(|p| matches!(p.shape, Shape::Wall { .. } | Shape::Floor { .. }));
+    let mut house: Vec<Vec3> = house.iter().flat_map(|p| over(&p.path)).collect();
+    house.extend(snap.planes.iter().flat_map(|p| over(&p.path)));
+    let rest: Vec<Vec3> = rest.iter().flat_map(|p| over(&p.path)).collect();
+    if house.is_empty() { (rest, Vec::new()) } else { (house, rest) }
+}
+
+/// The whole job fitted to the room the panels leave, on a window under `nav::SMALL_BELOW` units wide (contract 498S, point 1): `from` says which way
+/// it is looked at. None on a wider window, on the bench and on a job with nothing drawn, which are framed as they were.
+pub fn small_fit(doc: &Doc, snap: &Snapshot, from: crate::nav::Pose, plan: bool) -> Option<crate::nav::Pose> {
+    let (w, h) = doc.fit.window?;
+    if doc.fit.width <= 0.0 || doc.fit.width >= crate::nav::SMALL_BELOW || doc.bench.is_some() {
+        return None;
+    }
+    let k = w / doc.fit.width;
+    let free = crate::panels::free_room(doc, snap.verify.questions.len(), plan).map(|v| v * k);
+    let (house, rest) = job_points(doc, snap);
+    crate::nav::fit_in(&house, &rest, from, Vec2::new(w, h), free, plan)
+}
+
 /// F: the selected thing in view from the side the view is on, or, with nothing selected, the whole job (call 218, point 6).
 /// Says what it framed.
 pub fn frame(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
@@ -2729,6 +2806,18 @@ pub fn frame(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
             doc.say(Tone::Done, format!("{} in view.", crate::panels::pretty(&name)));
         }
         None => {
+            // On a small window, all that is drawn in the room the panels leave (contract 498S, point 1).
+            let fit = small_fit(doc, snap, orbit.pose_home(), doc.plan);
+            if let Some(fit) = fit {
+                if doc.plan {
+                    let before = small_fit(doc, snap, orbit.pose_home(), false).unwrap_or(orbit.pose_home());
+                    orbit.plan_delta = Vec3::ZERO;
+                    orbit.before_plan = Some((before, fit));
+                }
+                orbit.fly(fit);
+                doc.say(Tone::Done, "The whole job, in view.");
+                return;
+            }
             // Where a drawing is laid in the job and something is built, the whole job is what is built (call 349); else it is the home.
             let to = match (snap.built, snap.drawings.is_empty()) {
                 (Some(built), false) => {
@@ -3342,7 +3431,9 @@ pub fn orbit_input(mut orbit: ResMut<Orbit>, mut feel: ResMut<Feel>, buttons: Re
                         }
                         None => {
                             let close = crate::nav::Pose { target: to, yaw: orbit.yaw, pitch: orbit.pitch, distance: (orbit.distance * 0.45).clamp(10.0, 6000.0) };
-                            orbit.fly(close)
+                            // On a small window the place comes to the middle of the room the panels leave (contract 498S, point 1).
+                            let off = small_offset(&doc, &snap).unwrap_or(Vec2::ZERO);
+                            orbit.fly_to_thing(close, doc.plan, off)
                         }
                     }
                     feel.hold = None;
