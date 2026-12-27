@@ -24966,3 +24966,105 @@ builder ran both on its own machine, passing. The lead read
 `firstw`'s plan: the traced house wears 41' 3", the figure the
 public drawing prints for that wall, and the sizes stand clear of
 the walls. Checkpoint, not accepted.
+
+## Call 510: a legend, the command line's words, one count of what the price leaves out, joined (2026-12-27)
+
+Contracts 495K, 465W3 and 495N were handed back and are joined on
+c150a893. Three conflicts, each two sides kept: a line of
+`scene_drawn.rs` naming two test modules, and the two estimate
+checksums of `demos/trim-before.sha256` with the note beside them in
+`demos/trim.sh`, which 465W3 and 495N each moved.
+
+**What each takes away, read in its difference.** 495K: nothing.
+495N: one expectation, to a longer line of the same check ("1 line"
+to "1 line, no cost type"). 465W3: 34 expectations in 21 test
+programs, each to the new words of the same check, none dropped;
+and the command line's one long usage function, which became a
+file of its own (`crates/cli/src/usage.rs`). Five scripts it asked
+the lead to read were read (`fit`, `starterrows`, `samplejob`,
+`roofmeets`, `startw`): the same checks in the new words; `fit`'s
+refusal of a kind of fitting is tried with another word because
+"elbow" is now a kind, and a second refusal is added.
+
+**Built.** *495K:* a Legend one step from the view, worked from
+what the view has drawn: the trades' systems by colour, work to
+build, existing and to demolish, a roof's edges, the red "?" of a
+door with no hand, a clash's dot, the marks of Known, Assumed and
+Unknown; the second window's plan has its own. Five systems'
+colours were moved apart so that no two read alike (the least
+distance between two was 7.6 and is 16.8 by the published measure
+the survey names): Return, Exhaust, Refrigerant, Cold water, Vent.
+In 3D a demolished wall's edges and a run with no size no longer
+show through what stands in front of them. *465W3:* the command
+line's replies and usage in the trades' words from the judgment
+call 465 adopted: a verb with a word missing prints its own lines;
+a quantity over one is plural and a whole one is written without
+its zeros ("4 sheets", "40 hr"); a factor under a hundredth is
+written per 1,000; an overhang is "3 ft 10 in", not 3.8333 ft; an
+empty price is "Unknown"; "bend" is "elbow", "turned" is "rotated",
+"lie over each other" is "overlaps". No figure is rounded anew.
+*495N:* one rule for a line the job cost leaves out
+(`SheetLine::left_out_why`), and one count from it in the price,
+in Open items, in the workbook and as printed: "51 lines, no
+price" where one window said 35 and another 5 more.
+
+**The estimates' checksums, retaken by the lead.** With the tip's
+program and the join's, the four sample jobs are written byte for
+byte the same (`sixteen` 4ef18e97639121c1). `house` and `sixteen`
+print what 465W3 found (2bc92e42a592fba9, 1dbf7c35fc5d40ac).
+`sample` and `priced`, which both pieces moved, were read line by
+line against the tip's: 5 lines of 48 and 12 of 79 differ, in
+words alone (the heading, "Unknown" for "no figure", "40 hr" for
+"40.0000 hr", "10%", "of it Assumed", the left-out line's ", no
+cost type"), and every figure of each, taken out in its order, is
+the same. They are 2450852083024cca and 648d7d381073393b.
+
+**Ruled.**
+
+- *495K, the colours moved* change what a person sees and are
+  accepted: two systems that read alike is the fault the runners
+  named. `tradesw`'s bands by which it tells a pipe from a duct
+  moved with them; every count it asks is as it was, and a pipe
+  painted into the HVAC picture is still caught.
+- *495K, where the Legend stands*: on the opening view it is a row
+  of the View list (the line already holds the 24 things section G
+  allows); on a plan or seen through it is on the line. Accepted;
+  `quietw` owes a count of those two views.
+- *495K, left:* New and Existing read alike in 3D's legend because
+  bare walls are drawn alike (to 500W piece B's builder's next
+  piece); Layers' "Demolition" swatch is gray where the work is red
+  (contract 508D point 4); "Pinned view" has no demonstration; the
+  manual has no section for the Legend yet (owed by call 286, with
+  the next pictures).
+- *465W3, hours and quantities keep the places the model holds*,
+  less their trailing zeros ("7.975 hr" beside "24.5888 hr"). A
+  line's amount is its quantity times its unit cost, and a figure
+  printed shorter than the one multiplied would not check by hand
+  to the cent, which is what an estimator does first. Stands on the
+  printed estimate. The windows show two places with the whole
+  figure one step away (contract 508S and 465W2).
+- *465W3, left and accepted:* "480 SF/pail" is not written (it
+  would be a new rounding of 478.72); a clash's hole stays at
+  hundredths (call 226); sentences the model shares with a window
+  or a file wait for pieces W1, W2 and W4; `tools/words-retired.txt`
+  gains its words when all four are in.
+- *495N, the recap's counts by cost type* still say "N not priced"
+  and add to the one count: left, said. An allowance alone prints
+  "1 allowance" on the homeowner's page (499O's test) and "1
+  allowance, no price" in the box: both true, left.
+- *495N, not named by its contract and accepted:* `view/twice.rs`,
+  `export.rs` (the budget's sentence), `model.rs`, and four window
+  scripts that now read the tool's card below the price box.
+
+**Run on the join** (the side copy, c150a893 with the three): the
+build; `trim` with the retaken checksums; the port map; every test
+of the command line, of the files and the window's own (357);
+eight named test programs of the model, those the three pieces
+touch; every command-line demonstration that holds a checksum and
+six more, 36 steps in all, none failed. **Not run: the model's
+whole suite.** The machine restarted under it, the second restart
+in an hour (the first killed a window run), so this is committed
+on what passed and the whole suite is run next; what it shows is
+the next call's. No window demonstration was run on the join; the
+builders ran theirs on their own machines (495K `legendw`,
+`quietw`; 495N thirteen). Checkpoints, not accepted.
