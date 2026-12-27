@@ -12,6 +12,8 @@ fn roofed() -> (Job, String) {
         points: Val::known(vec![[-1.0, -1.0], [25.0, -1.0], [25.0, 17.0], [-1.0, 17.0]], "ft", "made-up plan"),
         eave_height: Val::known(Len::One(9.0), "ft", "made-up plan"),
         edges: vec![Val::known(Rise::Pitch(6.0), units::PITCH, "made-up plan"); 4],
+        overhang: None,
+        height_above_plate: None,
     };
     solve::new_roof(&mut job, "Main roof", footprint).unwrap();
     let plane = job.order.iter().filter(|e| job.world.get::<Kind>(**e) == Some(&Kind::RoofPlane)).find_map(|e| job.world.get::<Node>(*e).map(|n| n.path.clone())).unwrap();
