@@ -317,7 +317,7 @@ fill "$T/r.csv" "$T/n3.csv" "Total=1000"; bid "$T/n3.csv" "Whole Again"
 check n3 "$([ $RC = 0 ] && grep -qF -- '-$53.00; Submitted' <<<"$LIST" && [ "$(none "$OUT$LIST" "like for like")" = yes ] && grep -qF '"whole": true' "$M" && echo yes || echo no)" "$(short "$LIST" 300)"
 C="$("$P" check "$M" 2>&1)"; RC=$?; AGAIN="$("$P" bids "$M" 2>&1)"
 "$P" set "$M" $W2 quantity 14 --line "Tile border" "${A[@]}" >/dev/null; LATER="$("$P" bids "$M" 2>&1)"
-check n8 "$([ $RC = 0 ] && grep -qF '"whole": true' "$M" && [ "$AGAIN" = "$LIST" ] && [ "$(all "$C" "saving it back writes the same file")" = yes ] && all "$LATER" "not like for like" "the job has 14 EA; his sheet says 12 EA")" "exit $RC; $(short "$LATER" 400)"
+check n8 "$([ $RC = 0 ] && grep -qF '"whole": true' "$M" && [ "$AGAIN" = "$LIST" ] && [ "$(all "$C" "job checks out")" = yes ] && all "$LATER" "not like for like" "the job has 14 EA; his sheet says 12 EA")" "exit $RC; $(short "$LATER" 400)"
 # ---- his sheet is the request, cell for cell (call 454, contract 440S1d)
 echo "== c1 to c9: every other difference is not read, is said, and marks the bid"
 marked() { # the things not read, as said by both; and no whole set against the Estimate

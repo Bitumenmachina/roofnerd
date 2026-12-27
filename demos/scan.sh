@@ -144,7 +144,7 @@ cp "$J" "$T/before.json"
 printf 'solid not a scan\n' > "$T/not.ply"
 printf 'ply\nformat ascii 1.0\nelement vertex 1\nproperty float x\nend_header\n1\n' > "$T/nox.ply"
 head -c 4000 "$T/room.ply" > "$T/short.ply"
-refused "not a PLY" "it is not a PLY file" "$P" import scan "$J" "$T/not.ply" --level "$L"
+refused "not a PLY" "Not a scan file: " "$P" import scan "$J" "$T/not.ply" --level "$L"
 refused "no x, y, z" "its points have no x, y and z" "$P" import scan "$J" "$T/nox.ply" --level "$L"
 refused "cut short" "it is cut short: it says 36924 points and holds" "$P" import scan "$J" "$T/short.ply" --level "$L"
 refused "units" "--units \"yd\": a scan is in m or ft" "$P" import scan "$J" "$T/room.ply" --level "$L" --units yd

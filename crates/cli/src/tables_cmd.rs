@@ -62,7 +62,7 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
     } else {
         match Kind::from_import_word(what) {
             Some(kind) => {
-                let done = bring(&mut job, path, other, kind, &flags)?;
+                let done = bring(&mut job, path, other, kind, &flags).map_err(crate::said::not_a_scan)?;
                 if done.changed {
                     std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
                 }
@@ -71,7 +71,7 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
             }
             None => {
                 flags.how()?;
-                Err(format!("import {what}: what is brought in is prices, assemblies, items, prior (an estimate made before) or ifc (a model)\n{}", usage()))
+                Err(format!("import {what}: what is imported is prices, assemblies, items, prior (an estimate made before) or ifc (a model)\n{}", usage()))
             }
         }
     }
@@ -145,12 +145,7 @@ pub(super) fn award_verb(args: &[String]) -> Result<(), String> {
         }
         *slot = Some(rest.next().ok_or_else(|| format!("{flag} needs a value after it"))?);
     }
-    let status = match status {
-        Some("Known") => Status::Known,
-        Some("Assumed") => Status::Assumed,
-        Some(other) => return Err(format!("{other:?} is not how sure a bid is awarded or declined; use Known or Assumed")),
-        None => return Err("--status is required: say whether that is Known or Assumed".into()),
-    };
+    let status = said::status(status, &said::SURE)?;
     let source = source.filter(|s| !s.trim().is_empty()).ok_or("--source is required: say where that is from, like \"signed letter\"")?;
     let (mut job, _) = read(path)?;
     let what = if verb == "award" { BidStatus::Awarded } else { BidStatus::Declined };
@@ -220,13 +215,7 @@ pub(super) fn price_item(args: &[String]) -> Result<(), String> {
             other => return Err(format!("price-item does not take {other:?}: it takes --status and --source")),
         }
     }
-    let status = match status.as_deref() {
-        Some("Known") => Status::Known,
-        Some("Assumed") => Status::Assumed,
-        Some("Unknown") => Status::Unknown,
-        Some(other) => return Err(format!("{other:?} is not a status; use Known, Assumed or Unknown")),
-        None => return Err("--status is required: say whether the price is Known, Assumed or Unknown".into()),
-    };
+    let status = said::status(status.as_deref(), &said::ANY)?;
     let source = source.ok_or("--source is required: say where the price came from")?;
     let (mut job, _) = read(path)?;
     let done = ed::price_item(&mut job, item, price, status, &source)?;
@@ -264,10 +253,10 @@ pub(super) fn price_list_said(job: &mut buildos_world::Job) -> String {
         let lines = if r.lines == 0 {
             "no line of the job is made of it".to_string()
         } else {
-            format!("{} on {}{}", view::so_many(r.lines, "line"), view::so_many(r.things, "thing"), if r.waiting > 0 { format!("; {} with no figure", r.waiting) } else { String::new() })
+            format!("{} on {}{}", view::so_many(r.lines, "line"), view::so_many(r.things, "thing"), if r.waiting > 0 { format!("; {} Unknown", r.waiting) } else { String::new() })
         };
         let riding = |c: &PriceCell| match c.riding {
-            Some(x) => format!("   {}{} riding{}", c.riding_status.flag().replace(' ', ""), view::money(x), if c.lines_at_it < r.lines { format!(" (on {} of {} lines)", c.lines_at_it, r.lines) } else { String::new() }),
+            Some(x) => format!("   {}{} cost impact{}", c.riding_status.flag().replace(' ', ""), view::money(x), if c.lines_at_it < r.lines { format!(" (on {} of {} lines)", c.lines_at_it, r.lines) } else { String::new() }),
             None => String::new(),
         };
         let _ = writeln!(out, "    estimator   {}{}", price_said(&r.price, &r.unit), riding(&r.price));
@@ -297,7 +286,7 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
     let all = tables::compare(job);
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
     if all.is_empty() {
-        out.push_str(&format!("No prior estimate has been brought into this job: {WORD} import prior <file> <estimate.csv> --status Assumed --source \"...\"\n"));
+        out.push_str(&format!("No prior estimate has been imported into this job: {WORD} import prior <file> <estimate.csv> --status Assumed --source \"...\"\n"));
     }
     for c in all {
         let _ = writeln!(out, "\n{}{} [{}], set against this job  ({})", match c.status { Status::Known => "", Status::Assumed => "~ ", Status::Unknown => "? " }, c.name, c.path, c.source);
@@ -330,7 +319,7 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
                         None if j.unit.is_empty() => "its lines are in more than one unit and do not add".to_string(),
                         None => "no quantity".to_string(),
                     };
-                    let amount = j.amount.map(|a| format!("{flag}{}", money(a))).unwrap_or_else(|| format!("no figure: {}", j.why));
+                    let amount = j.amount.map(|a| format!("{flag}{}", money(a))).unwrap_or_else(|| format!("Unknown: {}", j.why));
                     let _ = writeln!(out, "      this job:  {qty}: {amount}  ({} on {})", count(j.on.len(), "line", "lines"), j.on.join(", "));
                     // A difference is as sure as the less sure of the two it is between.
                     let flag = match j.status.max(c.status) { Status::Known => "", Status::Assumed => "~", Status::Unknown => "?" };
@@ -356,7 +345,7 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
         let _ = writeln!(out, "  IN THIS JOB AND NOT IN THE PRIOR ESTIMATE: {}", c.only_in_job.len());
         for (description, on, amount, status) in &c.only_in_job {
             let flag = match status { Status::Known => "", Status::Assumed => "~", Status::Unknown => "?" };
-            let _ = writeln!(out, "    {description}: {}  ({})", amount.map(|a| format!("{flag}{}", money(a))).unwrap_or_else(|| "no figure".into()), on.join(", "));
+            let _ = writeln!(out, "    {description}: {}  ({})", amount.map(|a| format!("{flag}{}", money(a))).unwrap_or_else(|| "Unknown".into()), on.join(", "));
         }
         let unmatched: Vec<&tables::ComparedLine> = c.lines.iter().filter(|l| l.job.is_none()).collect();
         let _ = writeln!(out, "  IN THE PRIOR ESTIMATE AND NOT IN THIS JOB: {}", unmatched.len());
@@ -369,7 +358,7 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
         }
         let job_cost = match est.job_cost.value {
             Some(x) => format!("{}{}", match est.job_cost.status { Status::Known => "", Status::Assumed => "~", Status::Unknown => "?" }, money(x)),
-            None => "no figure".to_string(),
+            None => "Unknown".to_string(),
         };
         let _ = writeln!(out, "  this job's cost is {job_cost}; nothing of the prior estimate is in it");
     }

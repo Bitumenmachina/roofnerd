@@ -426,7 +426,7 @@ check y21a "$([ "$BOOK21" = '545.03|17 materials sold whole; not in the price; a
 "$P" sixteen "$T/plain.json" >/dev/null 2>&1
 PLAIN="$("$P" estimate "$T/plain.json" 2>&1)"
 # The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
-check y21b "$([ "$(sha256sum <<<"$PLAIN" | cut -c1-16)" = 9cad1d90dcab7a82 ] && [ "$(has "$PLAIN" "Bought whole")" = no ] && echo yes || echo no)" "the plain house's printed estimate (sha256 begins) $(sha256sum <<<"$PLAIN" | cut -c1-16), was 9cad1d90dcab7a82"
+check y21b "$([ "$(sha256sum <<<"$PLAIN" | cut -c1-16)" = 1dbf7c35fc5d40ac ] && [ "$(has "$PLAIN" "Bought whole")" = no ] && echo yes || echo no)" "the plain house's printed estimate (sha256 begins) $(sha256sum <<<"$PLAIN" | cut -c1-16), was 9cad1d90dcab7a82"
 # y19's Stock, by the roll at 250 SF to it to the exact amount, lines of 600 and 250 SF: `stock21 <job>`.
 stock21() {
   "$P" new "$1" "One made-up material (not a real job)" >/dev/null
@@ -446,13 +446,13 @@ PRICED="$("$P" estimate "$J21" 2>&1)"
 "$P" line "$J21" job-0001 "Wrap, deck" "100 SF" --cost-type material "${A[@]}" >/dev/null
 "$P" set "$J21" job-0001 made_of Wrap --line "Wrap, deck" >/dev/null
 MIXED="$("$P" estimate "$J21" 2>&1)"
-check y21c "$([ "$NOPRICE" = "$(recap_row "Bought whole" "no figure" "? 1 material sold whole has a line with no price")" ] && [ "$(grep -E '^  Bought whole ' <<<"$PRICED")" = "$(recap_row "Bought whole" '~+$30.00' "1 material sold whole; not in the price")" ] && [ "$(grep -E '^  Bought whole ' <<<"$MIXED")" = "$(recap_row "Bought whole" '~+$30.00' "1 material sold whole; not in the price; 1 more has a line with no price")" ] && [ "$(has "$(grep -E '^  Material ' <<<"$MIXED")" '~$170.00')" = yes ] && echo yes || echo no)" "no price: \"$NOPRICE\"; at \$50: \"$(grep -E '^  Bought whole ' <<<"$PRICED")\"; with Wrap unpriced: \"$(grep -E '^  Bought whole ' <<<"$MIXED")\" (by hand \$170.00 x (4 / 3.4 - 1) = \$30.00); Material $(grep -E '^  Material ' <<<"$MIXED" | tr -s ' ')"
+check y21c "$([ "$NOPRICE" = "$(recap_row "Bought whole" "Unknown" "? 1 material sold whole has a line with no price")" ] && [ "$(grep -E '^  Bought whole ' <<<"$PRICED")" = "$(recap_row "Bought whole" '~+$30.00' "1 material sold whole; not in the price")" ] && [ "$(grep -E '^  Bought whole ' <<<"$MIXED")" = "$(recap_row "Bought whole" '~+$30.00' "1 material sold whole; not in the price; 1 more has a line with no price")" ] && [ "$(has "$(grep -E '^  Material ' <<<"$MIXED")" '~$170.00')" = yes ] && echo yes || echo no)" "no price: \"$NOPRICE\"; at \$50: \"$(grep -E '^  Bought whole ' <<<"$PRICED")\"; with Wrap unpriced: \"$(grep -E '^  Bought whole ' <<<"$MIXED")\" (by hand \$170.00 x (4 / 3.4 - 1) = \$30.00); Material $(grep -E '^  Material ' <<<"$MIXED" | tr -s ' ')"
 FLOOR="$(block "$EST21" "room-0039" "Hardwood flooring" | sed -n 2p)"
 TILE="$(block "$EST21" "room-0041" "Tile flooring" | sed -n 2p)"
 CSVN="$(python3 -I -c 'import csv,sys
 for r in csv.reader(open(sys.argv[1])):
     if r[:2] == ["living room", "Hardwood flooring"]: print(r[8])' "$T/e21.csv")"
-check y21d "$([ "$FLOOR" = '      made of "Hardwood flooring", includes 5 % waste' ] && [ "$TILE" = '      made of "Tile flooring", includes 10 % waste' ] && [ "$CSVN" = 'made of "Hardwood flooring"; includes 5 % waste' ] && echo yes || echo no)" "under the living room's floor: \"$FLOOR\"; the bath's tile: \"$TILE\"; the CSV's Note: \"$CSVN\""
+check y21d "$([ "$FLOOR" = '      made of "Hardwood flooring", includes 5% waste' ] && [ "$TILE" = '      made of "Tile flooring", includes 10% waste' ] && [ "$CSVN" = 'made of "Hardwood flooring"; includes 5 % waste' ] && echo yes || echo no)" "under the living room's floor: \"$FLOOR\"; the bath's tile: \"$TILE\"; the CSV's Note: \"$CSVN\""
 for want in "Hardwood flooring=2053.69|SF|includes 5 % waste" "Tile flooring=176.02|SF|includes 10 % waste" "Gypsum board=222|sheet|4x8, thickness not said; includes 10 % waste; 221.8487 sheet worked out" "Concrete=25|CY|includes 5 % waste; 24.6816 CY worked out" "Paint=33|gal|32.2692 gal worked out"; do
   name="${want%%=*}"; got="$(qun "$T/c20.csv" "$name")"
   check "y21d ($name)" "$([ "$got" = "${want#*=}" ] && echo yes || echo no)" "the yard's sheet: $name: $got (by hand ${want#*=})"
@@ -462,7 +462,7 @@ OVER="$("$P" set "$JW" room-0039 waste 60 --line "Hardwood flooring" "${A[@]}" 2
 HALF="$("$P" set "$JW" room-0039 waste 50 --line "Hardwood flooring" "${A[@]}" 2>&1 | sed -n 1p)"
 "$P" set "$JW" room-0039 waste 60 --line "Hardwood flooring" "${A[@]}" >/dev/null 2>&1
 SIXTY="$(block "$("$P" estimate "$JW" 2>&1)" "room-0039" "Hardwood flooring" | sed -n 1p | grep -oE '[0-9.]+ SF')"
-check y21e "$([ "$OVER" = 'set room-0039 waste = 60 % (Assumed): over half again; check it' ] && [ "$HALF" = 'set room-0039 waste = 50 % (Assumed)' ] && [ "$SIXTY" = '983.55 SF' ] && echo yes || echo no)" "\"$OVER\"; \"$HALF\"; the floor at 60 %: $SIXTY (by hand 614.7188 x 1.6 = 983.5501 SF, shown 983.55)"
+check y21e "$([ "$OVER" = 'set room-0039 waste = 60% (Assumed): over half again; check it' ] && [ "$HALF" = 'set room-0039 waste = 50% (Assumed)' ] && [ "$SIXTY" = '983.55 SF' ] && echo yes || echo no)" "\"$OVER\"; \"$HALF\"; the floor at 60 %: $SIXTY (by hand 614.7188 x 1.6 = 983.5501 SF, shown 983.55)"
 
 # ---- y22. Sheets rounded once on the job; paper by the roll; ready-mix by the whole yard; a note said once (contract 411D) ----
 echo "== y22"
@@ -501,7 +501,7 @@ echo "== y23"
 SG="$(block "$EST21" "floor-0009" "Gravel base, 4 in" | sed -n 1p | tr -s ' ')"; SC="$(block "$EST21" "floor-0009" "Concrete, 4 in slab" | sed -n 1p | tr -s ' ')"
 check y23a "$([ "$(all "$SG" "13.8272 CY" '$525.43')" = yes ] && [ "$(all "$SC" "14.5185 CY" '$2,395.55')" = yes ] && echo yes || echo no)" "the slab's gravel: \"$SG\"; its concrete: \"$SC\" (by hand 1,120 / 81 = 13.8272 CY, \$525.43 at \$38; 1,176 / 81 = 14.5185 CY, \$2,395.55 at \$165)"
 P1="$(block "$EST21" "plane-0073" "Roof sheathing")"; P2="$(block "$EST21" "plane-0074" "Roof sheathing")"
-check y23b "$([ "$(all "$(sed -n 1p <<<"$P1")" "15.5651 sheet" '~$367.34')" = yes ] && [ "$(all "$(sed -n 1p <<<"$P2")" "8.6473 sheet" '~$204.08')" = yes ] && [ "$(has "$P1" "includes 10 % waste")" = yes ] && echo yes || echo no)" "plane 1: \"$(sed -n 1p <<<"$P1" | tr -s ' ')\", \"$(sed -n 2p <<<"$P1" | tr -s ' ')\"; plane 2: \"$(sed -n 1p <<<"$P2" | tr -s ' ')\" (by hand 452.8038 x 1.10 / 32 = 15.5651 sheet ~\$367.34; 251.5576 x 1.10 / 32 = 8.6473 sheet ~\$204.08; includes 10 % waste)"
+check y23b "$([ "$(all "$(sed -n 1p <<<"$P1")" "15.5651 sheets" '~$367.34')" = yes ] && [ "$(all "$(sed -n 1p <<<"$P2")" "8.6473 sheets" '~$204.08')" = yes ] && [ "$(has "$P1" "includes 10% waste")" = yes ] && echo yes || echo no)" "plane 1: \"$(sed -n 1p <<<"$P1" | tr -s ' ')\", \"$(sed -n 2p <<<"$P1" | tr -s ' ')\"; plane 2: \"$(sed -n 1p <<<"$P2" | tr -s ' ')\" (by hand 452.8038 x 1.10 / 32 = 15.5651 sheet ~\$367.34; 251.5576 x 1.10 / 32 = 8.6473 sheet ~\$204.08; includes 10 % waste)"
 
 # ---- y24 to y31. The yard's rows and the subs' by size (contract 469Y); read by demos/yard.py ----
 echo "== y24 to y31"

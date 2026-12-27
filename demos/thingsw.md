@@ -53,5 +53,5 @@ Read from the window's map, where every tag is listed as "Tag <its words>".
 hood over its end. Neither is on the job: a boot and a hood are drawings, and the saved job is unchanged by looking.
 
 **The oven in its cabinet is no clash (490D1b).** The oven and its cabinet are two things set down, 24 in in each other: made to
-be. Of the row, `clashes` says "In the same space: 0" (it said 1 before). A thing in anything but the cabinet that houses it is
+be. Of the row, `clashes` says "Hard clashes: 0" (it said 1 before). A thing in anything but the cabinet that houses it is
 a clash as it was (`crates/world/tests/call490d1b.rs`).

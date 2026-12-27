@@ -45,9 +45,9 @@ says "$T/part.txt" "net area         123 SF"
 # (it read 9: sheets are rounded once on the job since call 423; call 439 moved this).
 says "$T/part.txt" "quantity: Gypsum board, both sides 237 SF"
 says "$T/part.txt" "with waste: Gypsum board, both sides 260.7 SF"
-says "$T/part.txt" "to order: Gypsum board, both sides 8.1469 sheet"
+says "$T/part.txt" "to order: Gypsum board, both sides 8.1469 sheets"
 says "$T/part.txt" "quantity: Interior paint, both sides 237 SF"
-says "$T/part.txt" "~ waste: Gypsum board, both sides 10 %"
+says "$T/part.txt" "~ waste: Gypsum board, both sides 10%"
 
 echo
 echo "== The south wall: its inside face =="
@@ -57,7 +57,7 @@ block "$SOUTH" > "$T/south.txt"
 # 192 SF; with waste 211.2 SF; / 32 = 6.6 sheet.
 says "$T/south.txt" "net area         201 SF"
 says "$T/south.txt" "with waste: Gypsum board, inside face 211.2 SF"
-says "$T/south.txt" "to order: Gypsum board, inside face 6.6 sheet"
+says "$T/south.txt" "to order: Gypsum board, inside face 6.6 sheets"
 says "$T/south.txt" "quantity: Paint, inside face, two coats 192 SF"
 echo
 echo "== The board is bought whole once, on the yard's sheet (call 439) =="

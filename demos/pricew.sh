@@ -115,7 +115,7 @@ says() { grep -qF -- "$2" <<<"$3" || { echo "FAIL: $1: not said: $2"; echo "$3" 
 says "the brick, priced" "Brick veneer [Subcontract] 184.50 SF ~\$24.00/SF ~\$4,428.00" "$OUT_TEXT"
 says "in Division 4" " 4 Masonry ~\$4,428.00 1 line" "$OUT_TEXT"
 # The wall's face is 24 by 9, 216 SF: at 40 SF/hr, 5.4 hr. It has no wage yet, so no dollars.
-says "the framing labor has hours" "Frame and sheathe the wall ~5.4000 hr no price" "$OUT_TEXT"
+says "the framing labor has hours" "Frame and sheathe the wall ~5.4 hr no price" "$OUT_TEXT"
 if grep -qF "Hang the siding" <<<"$OUT_TEXT"; then echo "FAIL: the siding's labor is still on the wall"; exit 1; fi
 if grep -qF "Lap siding" <<<"$OUT_TEXT"; then echo "FAIL: the lap siding line is still on the wall"; exit 1; fi
 echo "    no Lap siding line is left on it"

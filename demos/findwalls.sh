@@ -217,7 +217,7 @@ cmp -s "$JN" "$T/nc.before" || { echo "FAIL: a scan with no ceiling changed the 
 echo "    nothing was laid"
 refused "units" "--units \"yd\": a scan is in m or ft" "$P" find-walls "$J" "$T/house.ply" --level "$L" --units yd
 refused "no level said" "say which level the scan is of" "$P" find-walls "$J" "$T/house.ply"
-refused "not a PLY" "it is not a PLY file" "$P" find-walls "$J" "$T/before.json" --level "$L"
+refused "not a PLY" "Not a scan file: " "$P" find-walls "$J" "$T/before.json" --level "$L"
 refused "outside without laying" "--outside says what the walls seen from one side are laid as: it goes with --lay" "$P" find-walls "$J" "$T/house.ply" --level "$L" --outside "$WT"
 
 echo

@@ -184,7 +184,7 @@ refused '--for "<party>"' "$P" copy house.json forgot.json
 "$P" line sub.json "$W5" "Blocking" face_area --cost-type material --division 6 >/dev/null
 NEW="$("$P" run sub.json level-0002 pipe type-0004 --points "2,4 12,4" --height "1 ft" --system system-0005 "${K[@]}" | grep -o 'pipe-[0-9]*')"
 OUT="$("$P" set sub.json job-0001 overhead 20 "${K[@]}")"
-says "overhead was 10 % and is now 20 %" "$OUT"
+says "overhead was 10% and is now 20%" "$OUT"
 says 'the price was $1,869.45 and is now $2,039.40' "$OUT"
 never "no measure changed" "$OUT"
 OUT="$("$P" compare house.json sub.json)"; echo "$OUT"
@@ -272,7 +272,7 @@ says "gone  Water closet and 3 in waste stack: second floor" "$OUT"
 says "new   3/4 in cold water and 3 in waste stack: first floor" "$OUT"
 says "new   3/4 in cold water and 3 in waste stack: second floor" "$OUT"
 # The clash list's own words, of the two files: the same two pairs go and the same two come.
-stack() { sed -n '/^In the same space/,/^Set against/p' "$1" | grep -F "[pipe-0246]" | grep -c "$2"; }
+stack() { sed -n '/^Hard clashes/,/^Within tolerance/p' "$1" | grep -F "[pipe-0246]" | grep -c "$2"; }
 is "closets on the stack, before" "$(stack was.txt 'Water closet')" 2
 is "closets on the stack, after" "$(stack is.txt 'Water closet' || true)" 0
 is "cold water on the stack, before" "$(stack was.txt 'cold' || true)" 0

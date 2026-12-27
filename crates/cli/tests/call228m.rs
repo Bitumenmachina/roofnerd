@@ -55,7 +55,7 @@ fn the_clashes_are_written_as_an_issue_list_and_the_reply_says_what_went_and_wha
     assert_eq!(f.iter().filter(|(n, _)| n.ends_with("/markup.bcf")).count(), 13);
     // The first is the first-floor trunk and the soil stack, as the clash list writes it.
     let list = ok(&dir, &["clashes", "h.json"]);
-    assert!(list.contains("first-floor trunk, west, piece 2 of 3 [duct-0100] and soil stack [pipe-0246]: in each other by 3.50 in"));
+    assert!(list.contains("first-floor trunk, west, piece 2 of 3 [duct-0100] and soil stack [pipe-0246]: overlap 3 1/2 in"));
     assert!(f[1].1.contains("<Title>first-floor trunk, west, piece 2 of 3 and soil stack: in each other by 3.50 in</Title>"), "{}", f[1].1);
     // 5 findings and 6 questions.
     let markups: Vec<&String> = f.iter().filter(|(n, _)| n.ends_with("markup.bcf")).map(|(_, t)| t).collect();

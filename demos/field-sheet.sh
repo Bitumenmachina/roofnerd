@@ -112,7 +112,7 @@ done
 says "$T/sheet.txt" "Gypsum board, hung and finished 213.00 SF \$2.40/SF \$511.20"
 says "$T/sheet.txt" "PRICE \$607.31"
 "$P" clashes "$J" > "$T/clashes.txt"
-says "$T/clashes.txt" "In the same space: 1 (1 finding)"
+says "$T/clashes.txt" "Hard clashes: 1 (1 Known)"
 says "$J" 'measured in the field by JM on 2026-11-26: field sheet \"one.csv\", row '
 
 echo

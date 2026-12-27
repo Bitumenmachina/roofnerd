@@ -40,12 +40,12 @@ const BOX: &str = "0,0 24,0 24,16 0,16";
 
 #[test]
 fn a_deep_overhang_is_one_figure_to_the_roof_the_trim_the_check_and_the_list() {
-    for (over, trimmed) in [("3 ft 10 in", "3.8333 ft"), ("5 ft", "5 ft")] {
+    for (over, trimmed) in [("3 ft 10 in", "3 ft 10 in"), ("5 ft", "5 ft")] {
         let dir = walled("deep", BOX);
         let said = roof(&dir, BOX, "12 ft", &["--overhang", over]);
         assert!(said.contains(&format!("overhang {over} from the walls' outside face")), "{said}");
         let trim = run(&dir, &["trim", "j.json"]);
-        assert_eq!(trim.matches(&format!("overhang {trimmed}")).count(), 4, "{trim}");
+        assert_eq!(trim.matches(&format!("{trimmed} overhang.")).count(), 4, "{trim}");
         assert!(!trim.contains("no wall is found"), "{trim}");
         assert!(!run(&dir, &["check", "j.json"]).contains("reaches"), "{over}");
         let list = run(&dir, &["vif", "j.json"]);

@@ -100,7 +100,7 @@ cmp -s "$S" "$T/held.json" && { echo "FAIL: the job was not changed by hand"; ex
 "$P" check "$T/held.json" > "$T/said.txt" || true
 sed 's/^/    | /' "$T/said.txt"
 says "$T/said.txt" '! shape "x", block 1: on Narrow thing (144 in wide, 24 in deep and 96 in high) it would stand 24 in above the top'
-says "$T/said.txt" "reads"
+says "$T/said.txt" "job checks out"
 echo "-- a block set so that an item stands outside is refused naming the item --"
 "$P" new "$T/y.json" "Shapes (not a real job)" >/dev/null
 printf 'Shape,Made of,Form,Across from,Across to,Back from,Back to,Up from,Up to,There when\ny,timber,box,-width / 2,width / 2,0,depth,0,height,\n' > "$T/y.csv"
@@ -275,7 +275,7 @@ fails "$T/said.txt" "wainscot is below nothing (-1 ft)" -- "$P" set "$T/f.json" 
 echo
 echo "== 14. An item renamed from the command line =="
 "$P" rename "$T/f7.json" Refrigerator "Icebox" > "$T/said.txt"
-says "$T/said.txt" '"Refrigerator" is now called "Icebox"; the 1 set down from it is called that too'
+says "$T/said.txt" '"Refrigerator" is now called "Icebox"; the 1 placed from it is called that too'
 fails "$T/said.txt" 'another item is called "wine cooler" already' -- "$P" rename "$T/f7.json" "Icebox" "wine cooler"
 "$P" estimate "$T/f7.json" | tr -s ' ' > "$T/sheet.txt"
 says "$T/sheet.txt" "Icebox"
@@ -288,7 +288,7 @@ printf 'Shape,Made of,Form,Across from,Across to,Back from,Back to,Up from,Up to
 sed -i 's/"zzmine"/"Bathtub"/' "$T/s.json"
 "$P" check "$T/s.json" > "$T/said.txt"
 sed 's/^/    | /' "$T/said.txt"
-says "$T/said.txt" "reads, its figures agree with what is drawn"
+says "$T/said.txt" "job checks out"
 says "$T/said.txt" '! "Bathtub" is a starter shape'"'"'s name, and this job holds a shape of its own under it'
 says "$T/said.txt" "keep it under another name"
 
@@ -315,7 +315,7 @@ echo "== 17. An item renamed renames every thing set down, each keeping its numb
 for x in 5 10 15; do "$P" place "$T/rn.json" level-0002 "Vanity, 36 in" --at "$x,5" "${K[@]}" >/dev/null; done
 "$P" rename "$T/rn.json" "Vanity, 36 in" "Vanity, 42 in" > "$T/said.txt"
 sed 's/^/    | /' "$T/said.txt"
-says "$T/said.txt" "the 3 set down from it are called that too"
+says "$T/said.txt" "the 3 placed from it are called that too"
 "$P" takeoff "$T/rn.json" > "$T/take.txt"
 says "$T/take.txt" "3 furnishings: Vanity, 42 in, Vanity, 42 in 2, Vanity, 42 in 3"
 lacks "$T/take.txt" "36 in 2"
@@ -340,14 +340,14 @@ echo "== 19. The building and the tool chest are counted apart (call 209 point 8
 "$P" import items "$T/ch.json" starter >/dev/null
 "$P" show "$T/ch.json" > "$T/show.txt"
 says "$T/show.txt" "  in the building: 0 known, 0 assumed, 0 unknown"
-grep -E "^  in the tool chest: " "$T/show.txt" | sed 's/^/    | /'
+grep -E "^  in the catalog: " "$T/show.txt" | sed 's/^/    | /'
 # The one old count is the two added.
 OLD="$(grep -E "^[0-9]+ Known, " "$T/show.txt" | tr -dc '0-9 ' )"
-CHEST="$(grep -E "^  in the tool chest: " "$T/show.txt" | tr -dc '0-9 ')"
+CHEST="$(grep -E "^  in the catalog: " "$T/show.txt" | tr -dc '0-9 ')"
 [ "$(echo $OLD)" = "$(echo $CHEST)" ] || { echo "FAIL: the old count '$OLD' is not the chest '$CHEST' with an empty building"; exit 1; }
 "$P" level "$T/ch.json" ground --elevation "0 ft" --height "9 ft" "${K[@]}" >/dev/null
 "$P" show "$T/ch.json" > "$T/show.txt"
-B="$(grep -E "^  in the building: " "$T/show.txt" | tr -dc '0-9 ')"; C="$(grep -E "^  in the tool chest: " "$T/show.txt" | tr -dc '0-9 ')"; T3="$(grep -E "^[0-9]+ Known, " "$T/show.txt" | tr -dc '0-9 ')"
+B="$(grep -E "^  in the building: " "$T/show.txt" | tr -dc '0-9 ')"; C="$(grep -E "^  in the catalog: " "$T/show.txt" | tr -dc '0-9 ')"; T3="$(grep -E "^[0-9]+ Known, " "$T/show.txt" | tr -dc '0-9 ')"
 SUM="$(paste <(echo $B | tr ' ' '\n') <(echo $C | tr ' ' '\n') | awk '{printf "%d ", $1+$2}')"
 [ "$(echo $T3)" = "$(echo $SUM)" ] || { echo "FAIL: total '$T3' is not building '$B' plus chest '$C'"; exit 1; }
 printf '    total %s = building %s + chest %s\n' "$(echo $T3)" "$(echo $B)" "$(echo $C)"

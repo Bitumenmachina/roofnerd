@@ -155,8 +155,8 @@ says "16" "16 Electrical \$1,200.00 3 lines"
 says "the sixteen" "the sixteen divisions \$87,526.90"
 says "the job cost is their sum" "Job cost \$87,526.90 46 lines"
 # Overhead 10%: 8,752.69. Profit 8% of 96,279.59: 7,702.37. Price 103,981.96.
-says "overhead" "Overhead at 10.00 % \$8,752.69"
-says "profit" "Profit at 8.00 % \$7,702.37"
+says "overhead" "Overhead at 10% \$8,752.69"
+says "profit" "Profit at 8% \$7,702.37"
 says "the price" "PRICE \$103,981.96"
 
 echo

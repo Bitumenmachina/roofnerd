@@ -115,7 +115,7 @@ refused "a run that crosses itself" "crosses itself" "$J" "$W" "0,0 20,20 20,0 0
 refused "a bump too narrow for its walls" "too short for a wall 6 in thick" "$J" "$W" "0,0 20,0 20,10 10.2,10 10.2,11 10,11 10,10 0,10" --closed --face outside
 
 echo "== The verb list =="
-is "says the points are on the center line unless --face is given" "$("$P" 2>&1 | grep '^  buildos wall <file>' | grep -F -- '--face outside|inside|center' | grep -cF 'center line unless --face')" "1"
+is "says the points are on the center line unless --face is given" "$("$P" wall 2>&1 | grep '^  buildos wall <file>' | grep -F -- '--face outside|inside|center' | grep -cF 'center line unless --face')" "1"
 
 echo "== 7. A name already in the job =="
 J="$T/name.json"; start "$J"

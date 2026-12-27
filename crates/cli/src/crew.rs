@@ -28,7 +28,7 @@ pub(super) fn crew(args: &[String]) -> Result<(), String> {
                 let _ = writeln!(out, "{:<40}{:>7}{hours:>15}{rate:>14}{amount:>15}{}", t.name, t.lines, if also.is_empty() { String::new() } else { format!("   {}", also.join(", ")) });
                 // An amount that leaves lines out says how many.
                 if t.total.value.is_some() && !t.total.left_out.is_empty() {
-                    let _ = writeln!(out, "      ? {} left out of that amount: no figure yet", counted(t.total.left_out.len()));
+                    let _ = writeln!(out, "      ? {} left out of that amount: Unknown", counted(t.total.left_out.len()));
                 }
             }
             let quiet: Vec<&str> = trades.iter().filter(|t| t.lines + t.in_no_total == 0 && t.rate.is_none()).map(|t| t.name.as_str()).collect();
@@ -60,7 +60,7 @@ pub(super) fn crew(args: &[String]) -> Result<(), String> {
                 (true, None | Some(Status::Unknown)) => Status::Unknown,
                 (true, Some(_)) => return Err("a rate that is unknown is marked Unknown".into()),
                 (false, None) => return Err("say how sure the rate is: --status Known or Assumed".into()),
-                (false, Some(Status::Unknown)) => return Err(format!("a rate marked Unknown has no figure: {WORD} crew <file> <trade> unknown")),
+                (false, Some(Status::Unknown)) => return Err(format!("an Unknown rate takes no amount: {WORD} crew <file> <trade> unknown")),
                 (false, Some(s)) => s,
             };
             let source = source.ok_or("say where the rate came from: --source")?;

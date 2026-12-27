@@ -101,12 +101,7 @@ fn kind_of(word: &str) -> Result<Kind, String> {
 
 /// How sure what is entered is, and who says so: `--status` and `--source`, both given.
 fn how_of(t: &mut Typed) -> Result<(Status, String), String> {
-    let status = match t.flag("--status").as_deref() {
-        Some("Known") => Status::Known,
-        Some("Assumed") => Status::Assumed,
-        Some(other) => return Err(format!("{other:?} is not a status a thing can be drawn with; use Known or Assumed")),
-        None => return Err("--status is required: say whether what is drawn is Known or Assumed".into()),
-    };
+    let status = crate::said::status(t.flag("--status").as_deref(), &crate::said::SURE)?;
     Ok((status, t.flag("--source").ok_or("--source is required: say where it came from")?))
 }
 
@@ -245,7 +240,7 @@ fn write_back(job: &mut Job, path: &str) -> Result<(), String> {
 pub fn run(args: &[String]) -> Result<(), String> {
     let cmd = args[0].as_str();
     let path = args.get(1).ok_or_else(|| format!("{cmd} takes a job file"))?;
-    let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?;
+    let text = std::fs::read_to_string(path).map_err(|e| crate::said::not_read(path, &e))?;
     let (mut job, _) = file::load(&text).map_err(|e| format!("{path}: {e}"))?;
     match cmd {
         "find" => {

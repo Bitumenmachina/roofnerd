@@ -117,7 +117,7 @@ says "the change, and what stands" "Panelboard, 200 A: changed: its width; the o
 echo
 echo "== What the session left in the saved job =="
 "$P" check "$J"
-says "nothing in the same space" "In the same space: 0" "$("$P" clashes "$J")"
+says "nothing in the same space" "Hard clashes: 0" "$("$P" clashes "$J")"
 says "the item, in the job" "~20 in wide, ~4 in deep, ~30 in high; 1 placed" "$("$P" items "$J" | grep -A1 "Panelboard, 200 A")"
 python3 - "$J" "$SAID_IN" <<'PY'
 import json, sys

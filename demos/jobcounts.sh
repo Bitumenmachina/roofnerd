@@ -10,7 +10,7 @@ trap 'rm -rf "$T"' EXIT
 A=(--status Assumed --source "made-up sketch")
 J="$T/counts.json"
 FAILED=0
-counts() { "$P" show "$J" | awk '/^  in the building: / {sub(/^ *in the building: /,""); gsub(/[^0-9 ]/,""); b=$1" "$2" "$3} /^  in the tool chest: / {sub(/^ *in the tool chest: /,""); gsub(/[^0-9 ]/,""); c=$1" "$2" "$3} END {print b" | "c}'; }
+counts() { "$P" show "$J" | awk '/^  in the building: / {sub(/^ *in the building: /,""); gsub(/[^0-9 ]/,""); b=$1" "$2" "$3} /^  in the catalog: / {sub(/^ *in the catalog: /,""); gsub(/[^0-9 ]/,""); c=$1" "$2" "$3} END {print b" | "c}'; }
 check() { # check <step> <what the job and the tables should be>
   local got; got="$(counts)"
   if [ "$got" = "$2" ]; then echo "PASS $1: job | tables = $got"; else echo "FAIL $1: job | tables = $got, by hand $2"; FAILED=1; fi

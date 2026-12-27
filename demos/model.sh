@@ -50,8 +50,8 @@ says "gross" "~ wall face, gross 800.00 SF" "$OUT"
 says "net" "~ wall face, net 767.00 SF" "$OUT"
 says "floor" "~ floors 1 600.00 SF" "$OUT"
 says "room" "~ rooms 1 575.25 SF" "$OUT"
-says "duct" "~ Duct 6 in round 1 piece 20.00 LF" "$OUT"
-says "pipe" "~ Pipe 1 in round 1 piece 10.00 LF" "$OUT"
+says "duct" "~ Duct 6\" round 1 piece 20.00 LF" "$OUT"
+says "pipe" "~ Pipe 1\" round 1 piece 10.00 LF" "$OUT"
 
 echo
 echo "== What the model hid: its duct and its pipe are in the same space =="
@@ -61,9 +61,9 @@ echo "$OUT" | sed 's/^/    /' | sed -n 1,4p
 # center height: 3 in + 1/2 in. A question for the field: the model is Assumed.
 # Call 204, point 5: the ridge beam is in the job now (it was left out), and the duct, 6 in round and 7 ft up along y = 10 ft, lies in it: the beam's
 # bottom is 2.15 m = 7.0538 ft up and the duct's top 7.25 ft, so 7.25 - 7.0538 = 0.1962 ft = 2.35 in, at the duct's middle (15, 10, 7.15): a second question.
-says "the clashes" "In the same space: 2 (2 to verify in the field)" "$OUT"
-says "by how much, and where" "in each other by 3.50 in, at (10, 10, 7)" "$OUT"
-says "the beam and the duct" "Supply duct [duct-0019] and Ridge beam [beam-0023]: in each other by 2.35 in, at (15, 10, 7.1519)" "$OUT"
+says "the clashes" "Hard clashes: 2 (2 to verify)" "$OUT"
+says "by how much, and where" "overlap 3 1/2 in, at (10, 10, 7)" "$OUT"
+says "the beam and the duct" "Supply duct [duct-0019] and Ridge beam [beam-0023]: overlap 2 3/8 in, at (15, 10, 7.1519)" "$OUT"
 
 echo
 echo "== What is refused, and leaves the job as it was =="

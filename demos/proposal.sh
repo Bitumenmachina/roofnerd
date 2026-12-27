@@ -71,7 +71,7 @@ is p2 "$(awk -v h="$WORK" '$0 == h {on=1; next} on && /^[^ ]/ {exit} on && /[A-Z
 is p2 "$(row "$PAGE" "Yours to decide" "Allowance: Wood floor")" '$1,500.00' "floor 1's allowance is"
 has p2 "$PAGE" "2 windows are drawn and not priced"
 has p2 "$PAGE" '$279.44 of this price rests on 1 thing'
-is p2 "$("$P" vif "$J" | grep -oE '\$[0-9,.]+ rides on them' | head -1)" '$211.50 rides on them' "the verify list, in cost, says"
+is p2 "$("$P" vif "$J" | grep -oE '\$[0-9,.]+ cost impact' | head -1)" '$211.50 cost impact' "the verify list, in cost, says"
 hasnt p2 "$("$P" proposal "$J" 2>/dev/null)" "Price good until"
 has p2 "$PAGE" "$A201"
 for x in "Contract price" "Still to verify" "no overhead"; do hasnt p2 "$PAGE" "$x"; done
@@ -164,7 +164,7 @@ for m in overhead profit; do "$P" set "$J" job-0001 $m 10 "${K[@]}" >/dev/null; 
 page
 is p8 "$(grep -E '^Price ' <<<"$PAGE" | grep -oE '\$[0-9,.]+')" '$3,605.80' "the Price is"
 is p8 "$(added "$PAGE")" 3605.80 "the rows add up to"
-is p8 "$("$P" vif "$J" | grep -oE '\$[0-9,.]+ rides on them' | head -1)" '$1,980.00 rides on them' "the verify list, in cost, says"
+is p8 "$("$P" vif "$J" | grep -oE '\$[0-9,.]+ cost impact' | head -1)" '$1,980.00 cost impact' "the verify list, in cost, says"
 has p8 "$PAGE" '$2,075.46 of this price rests on 2 things'
 
 echo "== p11. Allowances alone: what overhead and profit are said to be (the judge's job)"

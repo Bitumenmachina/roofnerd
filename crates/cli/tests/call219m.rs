@@ -136,7 +136,7 @@ fn a_door_is_moved_to_another_wall() {
     let said = okv(&h.dir, with(&["move", "j.json", &h.door, "--to", &h.walls[2], "--offset", "6 ft"], &A));
     assert!(said.contains("wall 1: face less openings was 160.00 SF, now 180.00 SF") && said.contains("wall 3: face less openings was 180.00 SF, now 160.00 SF"), "{said}");
     assert!(said.contains("in wall 3") && said.contains("6 ft from the east end"), "{said}");
-    assert!(ok(&h.dir, &["check", "j.json"]).contains("agree"), "the job still opens");
+    assert!(ok(&h.dir, &["check", "j.json"]).contains("job checks out"), "the job still opens");
     let why = refused(&h.dir, &with(&["move", "j.json", &h.door, "--offset", "19 ft"], &A).iter().map(String::as_str).collect::<Vec<_>>());
     assert!(why.contains("would run 6 in past"), "{why}");
 }
@@ -177,7 +177,7 @@ fn a_wall_is_copied_with_its_door() {
     assert_eq!(bytes(&h), before);
     let said = ok(&h.dir, &["copy", "j.json", &h.walls[0], "--by", "6 ft north"]);
     assert!(said.contains("wall 5 is a copy of wall 1, with its 1 door or window"), "{said}");
-    assert!(ok(&h.dir, &["check", "j.json"]).contains("agree"));
+    assert!(ok(&h.dir, &["check", "j.json"]).contains("job checks out"));
 }
 
 /// Step 9: find.

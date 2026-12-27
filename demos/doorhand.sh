@@ -258,11 +258,11 @@ for i in 0 1 2; do
 done
 "$P" mark "$J9" "${NINE[1]}" existing --keep --status Known --source made-up >/dev/null; "$P" mark "$J9" "${NINE[2]}" demolish --keep --status Known --source made-up >/dev/null
 "$P" vif "$J9" > "$T/vif9.txt"
-R="$(sed -n 1p "$T/vif9.txt")"; check "9 one question" "$([ "$(has "$R" "1 question.")" = yes ] && [ "$(has "$R" '$100.00 rides on')" = yes ] && echo yes || echo no)" "$R"
+R="$(sed -n 1p "$T/vif9.txt")"; check "9 one question" "$([ "$(has "$R" "1 item,")" = yes ] && [ "$(has "$R" '$100.00 cost impact')" = yes ] && echo yes || echo no)" "$R"
 R="$(asked "$T/vif9.txt" "${NINE[0]}")"; check "9 the new door" "$(grep -qE '\$100\.00.*check: \?hand$' <<<"$R" && echo yes || echo no)" "$R"
 for i in 1 2; do R="$(row "$J9" "${NINE[$i]}" hand)"; check "9 its row" "$(same "$R" "? hand hand not said")" "the $([ $i = 1 ] && echo existing || echo "to demolish") one: $R"; done
 "$P" set "$J9" "${NINE[1]}" hinge first --status Assumed --source made-up >/dev/null; "$P" vif "$J9" > "$T/vif9b.txt"
-R="$(sed -n 1p "$T/vif9b.txt")"; check "9 nor half of it" "$([ "$(has "$R" "1 question.")" = yes ] && [ "$(has "$R" '$100.00 rides on')" = yes ] && echo yes || echo no)" "one fact Assumed on the existing one: $R"
+R="$(sed -n 1p "$T/vif9b.txt")"; check "9 nor half of it" "$([ "$(has "$R" "1 item,")" = yes ] && [ "$(has "$R" '$100.00 cost impact')" = yes ] && echo yes || echo no)" "one fact Assumed on the existing one: $R"
 "$P" mark "$J9" "${NINE[1]}" new --status Known --source made-up >/dev/null; "$P" vif "$J9" > "$T/vif9c.txt"
 R="$(asked "$T/vif9c.txt" "${NINE[1]}")"; check "9 new again" "$(has "$R" "hand")" "$R"
 
@@ -282,6 +282,6 @@ check "7 read and written back" "$A" "every opening of the house is as it was af
 "$P" sixteen "$T/sixteen.json" >/dev/null
 S="$(sha256sum < "$T/sixteen.json" | cut -c1-16)"; check "7 the sample" "$(same "$S" 4ef18e97639121c1)" "$S"
 # Joined: f4e624b8646cd803 before contract 482E, which marks the lines on things not Known. A hand not said changes no mark: this is 482E's own sum (86f84087f34a32d9 before 464F and 452B2).
-S="$("$P" estimate "$T/sixteen.json" | sha256sum | cut -c1-16)"; check "7 its estimate" "$(same "$S" 9cad1d90dcab7a82)" "$S"
+S="$("$P" estimate "$T/sixteen.json" | sha256sum | cut -c1-16)"; check "7 its estimate" "$(same "$S" 1dbf7c35fc5d40ac)" "$S"
 
 if [ "$FAILS" = 0 ]; then echo "demos/doorhand.sh: every point passes"; else echo "demos/doorhand.sh: $FAILS failed"; exit 1; fi

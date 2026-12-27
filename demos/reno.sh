@@ -85,7 +85,7 @@ refused "$P" mark "$J" "$R" existing "${K[@]}"
 says "$T/out.txt" "is not a thing that is built"
 cmp -s "$J" "$T/before.json" || { echo "FAIL: the refusal changed the job"; exit 1; }
 "$P" check "$J" > "$T/check.txt"
-says "$T/check.txt" "its figures agree with what is drawn, and saving it back writes the same file"
+says "$T/check.txt" "job checks out"
 echo
 echo "== 7. A wall to demolish with boxes set against it (call 157): it says what still stands, and moves nothing =="
 "$P" import items "$J" starter >/dev/null

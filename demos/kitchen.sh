@@ -149,9 +149,9 @@ says "$T/nocab-est.txt" "$TOPS 10 things"
 # With a line off, the assembly reads less it; put on again, it adds that line back and no other; put
 # on a third time it says the room has every line of it (call 167).
 "$P" show "$T/nocab.json" | sed -n "/^ *$R  /,/^ *[a-z]*-[0-9]*  /p" > "$T/nocab-room.txt"
-says "$T/nocab-room.txt" "condition        Kitchen without its line \"Cabinets\""
+says "$T/nocab-room.txt" "assembly         Kitchen without its line \"Cabinets\""
 "$P" apply "$T/nocab.json" "$R" "Kitchen" --source "the starter library" > "$T/again.txt"
-says "$T/again.txt" "$R is now \"Kitchen\" and has gained 1 cost line:"
+says "$T/again.txt" "$R is now \"Kitchen\" and has gained 1 line item:"
 says "$T/again.txt" "  Cabinets"
 lacks "$T/again.txt" "Hardwood flooring"
 lacks "$T/again.txt" "Countertops"
@@ -191,7 +191,7 @@ says "$T/room.txt" "wall run         51 LF"
 "$P" show "$J" > "$T/show.txt"
 says "$T/show.txt" "Kitchen base run: 40 LF (less 11 ft behind 3 things set against the walls)"
 "$P" check "$J" > "$T/check.txt"
-says "$T/check.txt" "its figures agree with what is drawn, and saving it back writes the same file"
+says "$T/check.txt" "job checks out"
 
 echo
 echo "  PASS: base ran 51 LF with nothing set and 37 LF behind five things covering 14 ft, still 37 with wall boxes hung, 40 with run B taken down; the countertops came to 17 SF with the leg over the corner box said and 6.375 SF, priced at \$62 together \$1,449.25; the countertops by the LF of their front edge came to \$640.00 and \$240.00 and back by their area; the lump lines Cabinets and Countertops were said to be in the price beside the things set in the room, and Kitchen appliances only where a dishwasher is, a line of 1 + 1 or 4 EA too and one of 0 not; the Kitchen assembly less a line said so and was made whole; place took B36 by its name, to the figures worked by hand"

@@ -88,7 +88,7 @@ refused "cut short" "it is cut short: it says 9474 points and holds 188" R cut.l
 refused "degrees" "degrees of latitude and longitude, which are not lengths" R degrees.las
 refused "two units" "it says feet across and meters up: say which it is with --units m or --units ft" R mixed.las
 printf 'solid not a scan\n' > "$T/not.xyz"
-refused "a file that is none of them" "nor a LAS, LAZ or E57 file" R not.xyz
+refused "a file that is none of them" "not.xyz (PLY, LAS, LAZ or E57)" R not.xyz
 refused "a scan handed over as a drawing" "it is a LAS scan, a cloud of points, not a drawing: bring it in with \`buildos import scan\`" "$P" drawing "$T/refuse/job.json" "$(level refuse)" "scan as drawing" --file "$T/room.las" --status Assumed --source "x"
 cmp -s "$T/refuse/job.json" "$T/refuse/before.json" || { echo "FAIL: a refused scan changed the job"; exit 1; }
 echo "    the job is as it was after each"

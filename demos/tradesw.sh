@@ -55,7 +55,7 @@ for f in "${FLOORS[@]}"; do "$P" line "$J2" "$f" "Floor joists, 2x10 at 16 in" j
 ROOF="$("$P" show "$J2" | awk '/\[roof\]/ {print $1; exit}')"
 "$P" line "$J2" "$ROOF" "Rafters, 2x8 at 24 in" rafters --cost-type material >/dev/null
 "$P" estimate "$J2" | grep -F "PRICE" > "$T/price2-before.txt"
-"$P" clashes "$J2" | grep -oP '^In the same space: \K[0-9]+' > "$T/clash-count.txt"
+"$P" clashes "$J2" | grep -oP '^Hard clashes: \K[0-9]+' > "$T/clash-count.txt"
 sed 's/^/    /' "$T/price2-before.txt"
 
 echo
@@ -421,7 +421,7 @@ echo "== The window's clash counts are the model's (calls 175, 177, 179 C5): in 
 "$P" clashes "$J2" > "$T/clashes.txt"
 window_count() { { grep -F "Count of $1" "$T/counts.txt" || true; } | head -1 | sed -E "s/.*Count of $1: ([0-9]+).*/\\1/"; }
 model_n() { grep -E "^$1" "$T/clashes.txt" | head -1 | grep -oE '\): [0-9]+|: [0-9]+' | tail -1 | grep -oE '[0-9]+'; }
-for pair in "Hard clashes|In the same space" "Within tolerance, not clashes|Set against" "Penetrations|Through a wall or a floor" "Embedded, no hole|Laid in a floor or a wall"; do
+for pair in "Hard clashes|Hard clashes" "Within tolerance, not clashes|Within tolerance" "Penetrations|Penetrations" "Embedded, no hole|Embedded in a floor or a wall"; do
   win="${pair%%|*}"; mod="${pair##*|}"
   w="$(window_count "$win")"; m="$(model_n "$mod")"
   [ -n "$m" ] || { echo "FAIL: the command line gives no count for: $mod"; cat "$T/clashes.txt"; exit 1; }

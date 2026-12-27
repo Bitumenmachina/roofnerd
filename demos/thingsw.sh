@@ -37,8 +37,8 @@ set_item "Water heater, 50 gal" "19,8"; set_item "Air handler" "22,8"; set_item 
 set_item "Kitchen sink, double bowl" "29,8"; set_item "Heat pump, outdoor unit" "33.5,7.45"
 "$P" place "$J" "$S" fixture "receptacle" --at "27,8.95" --offset "1 ft" --size "0.25,0.1,0.4" "${K[@]}" >/dev/null
 "$P" check "$J"
-SAME="$("$P" clashes "$J" | grep -m1 "^In the same space")"; echo "    $SAME"
-[[ "$SAME" == "In the same space: 0"* ]] || { echo "FAIL: the oven in its cabinet is listed as a clash"; exit 1; }
+SAME="$("$P" clashes "$J" | grep -m1 "^Hard clashes")"; echo "    $SAME"
+[[ "$SAME" == "Hard clashes: 0"* ]] || { echo "FAIL: the oven in its cabinet is listed as a clash"; exit 1; }
 UPS="$("$P" show "$J" | grep -A12 "Panelboard, 200 A.*\[equipment\]" | grep -m1 "height above")"; echo "    the panel: $UPS"
 [[ "$UPS" == *"3.5 ft"* ]] || { echo "FAIL: the panel does not hang 3 ft 6 in up"; exit 1; }
 cp "$J" "$T/before.json"

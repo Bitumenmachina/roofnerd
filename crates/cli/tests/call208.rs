@@ -100,7 +100,7 @@ fn check_says_of_a_job_with_a_shape_under_a_starter_shapes_name_that_it_does() {
     let text = std::fs::read_to_string(dir.join("s.json")).unwrap().replace("\"zzmine\"", "\"Bathtub\"");
     std::fs::write(dir.join("s.json"), text).unwrap();
     let said = ok(&dir, &["check", "s.json"]);
-    assert!(said.contains("reads, its figures agree") && said.contains("! \"Bathtub\" is a starter shape's name") && said.contains("keep it under another name"), "{said}");
+    assert!(said.contains("job checks out") && said.contains("! \"Bathtub\" is a starter shape's name") && said.contains("keep it under another name"), "{said}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

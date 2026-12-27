@@ -52,13 +52,13 @@ echo
 echo "== A fitting at every joint of the supply air: what meets says what it is =="
 "$P" fitting "$J" --all --system "$AIR" "${K[@]}" | tee "$T/fitted.txt"
 grep -q "^2 fittings" "$T/fitted.txt" || { echo "FAIL: wanted 2 fittings"; exit 1; }
-grep -q "a bend" "$T/fitted.txt" && grep -q "a tee; $D1 was cut there" "$T/fitted.txt" || { echo "FAIL: wanted a bend, and a tee that cut $D1"; exit 1; }
+grep -q "an elbow" "$T/fitted.txt" && grep -q "a tee; $D1 was cut there" "$T/fitted.txt" || { echo "FAIL: wanted an elbow, and a tee that cut $D1"; exit 1; }
 "$P" check "$J"
 takeoff
 # The first piece was cut at the branch, 8 LF into 4 and 4: the duct is still 28 LF.
 says "the duct, cut" "28.00 LF"
-says "the elbow" "Bend 6 in round elbow: 1 EA"
-says "the tee" "Tee 6 in round tee: 1 EA"
+says "the elbow" "Elbow 6\" round elbow: 1 EA"
+says "the tee" "Tee 6\" round tee: 1 EA"
 says "after" "joined: 1 network; 3 open ends"
 
 echo
@@ -91,11 +91,12 @@ cp "$J" "$T/before.json"
 refused "a fitting joins two, three or four runs' ends" "$P" fitting "$J" "$S" --at "10,14" "${K[@]}"
 refused "is already the fitting" "$P" fitting "$J" "$S" --at "10,2" "${K[@]}"
 refused "nothing meets at (20, 20)" "$P" fitting "$J" "$S" --at "20,20" "${K[@]}"
-refused "is not a kind of fitting" "$P" fitting "$J" "$S" --at "10,2" --kind elbow "${K[@]}"
+refused "is not a kind of fitting" "$P" fitting "$J" "$S" --at "10,2" --kind offset "${K[@]}"
+refused "is already the fitting at" "$P" fitting "$J" "$S" --at "10,2" --kind elbow "${K[@]}"
 refused "neither end of $BRANCH is at $AHU" "$P" connect "$J" "$AHU" "$BRANCH" "${K[@]}"
 refused "already has a connection where" "$P" connect "$J" "$AHU" "$D1" "${K[@]}"
 refused "is not on $D2" "$P" split "$J" "$D2" --at "11,6" "${K[@]}"
-refused "--status is required" "$P" fitting "$J" "$S" --at "10,14"
+refused "--status: Known or Assumed?" "$P" fitting "$J" "$S" --at "10,14"
 cmp -s "$J" "$T/before.json" || { echo "FAIL: a refused verb changed the file"; exit 1; }
 echo "    the file is byte for byte what it was before the refusals"
 

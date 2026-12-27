@@ -1,9 +1,10 @@
 use super::*;
 
 /// What is in the same space as what, what passes through a wall or a floor, and, when a
-/// clearance is asked for, what is closer than it. Lengths are in inches, to two places.
+/// clearance is asked for, what is closer than it. Lengths are in inches, to a sixteenth; a hole's size is the
+/// model's own writing of it for a list, to two places.
 /// The verify-in-field list as text: each question, where it is, what to measure or
-/// check, and the dollars riding on it, largest first.
+/// check, and its cost impact, largest first.
 pub(super) fn vif(job: &mut buildos_world::Job) -> String {
     let list = buildos_world::vif::vif(job);
     let money = |dollars: Option<f64>, status: Status| match dollars {
@@ -11,16 +12,21 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
         None => "no dollars".to_string(),
     };
     let lines = |n: usize| buildos_world::view::so_many(n, "line");
+    let overlap = |c: &buildos_world::vif::Between| match c.by {
+        Some(by) if c.door_way.is_none() && c.joists.is_none() => format!("overlap {}", units::inches_said(by)),
+        None if c.door_way.is_none() && c.joists.is_none() => "overlap Unknown".to_string(),
+        _ => c.meets_said(|_| String::new()),
+    };
     let mut out = String::new();
     let n = list.questions.len();
     let _ = match (n, list.riding) {
-        (0, _) => writeln!(out, "Verify in field: nothing. Every value that can be measured is Known, and no clash is a question."),
-        (_, Some(x)) => writeln!(out, "Verify in field: {n} {}. {} rides on them ({} of the estimate, each counted once).", if n == 1 { "question" } else { "questions" }, money(Some(x), list.riding_status), lines(list.riding_lines)),
-        (_, None) => writeln!(out, "Verify in field: {n} {}. Nothing priced rides on {}.", if n == 1 { "question" } else { "questions" }, if n == 1 { "it" } else { "them" }),
+        (0, _) => writeln!(out, "VIF list (verify in field): nothing. Every value that can be measured is Known, and no clash is left to verify."),
+        (_, Some(x)) => writeln!(out, "VIF list (verify in field): {}, {} cost impact on {}, each counted once.", buildos_world::view::so_many(n, "item"), money(Some(x), list.riding_status), buildos_world::view::so_many(list.riding_lines, "line item")),
+        (_, None) => writeln!(out, "VIF list (verify in field): {}, no cost impact yet: nothing on it is priced.", buildos_world::view::so_many(n, "item")),
     };
     // What rides on a question and has no price yet is in no figure above, and is said.
     if list.riding_unpriced > 0 {
-        let _ = writeln!(out, "  Not in that: {} that {} on them and {} no price yet.", lines(list.riding_unpriced), if list.riding_unpriced == 1 { "rides" } else { "ride" }, if list.riding_unpriced == 1 { "has" } else { "have" });
+        let _ = writeln!(out, "  Not in that: {} with no price yet.", buildos_world::view::so_many(list.riding_unpriced, "line item"));
     }
     if let Some(why) = &list.clashes_not_tested {
         let _ = writeln!(out, "  The clashes are not on this list: they could not be worked out ({why}).");
@@ -30,9 +36,9 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
         let more = |n: usize| if n == 1 { "1 line has no price yet".to_string() } else { format!("{n} lines have no price yet") };
         let riding = match (q.dollars, q.unpriced) {
             (Some(_), 0) => format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)),
-            (Some(_), u) => format!("{}, {}; of what else rides on it, {}", money(q.dollars, q.dollars_status), lines(q.lines), more(u)),
-            (None, 0) => "no dollars riding on it".to_string(),
-            (None, u) => format!("no dollars yet: of what rides on it, {}", more(u)),
+            (Some(_), u) => format!("{}, {}; {}", money(q.dollars, q.dollars_status), lines(q.lines), more(u)),
+            (None, 0) => "no cost impact".to_string(),
+            (None, u) => format!("no cost impact yet: {}", more(u)),
         };
         // Dollars already on a row above are said as that row's (contract 490E, point 5).
         let riding = match q.with_said() {
@@ -49,12 +55,12 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
                 let by = match (c.how, c.by) {
                     _ if c.joists.is_some() => format!("{} (to verify)", c.joists.as_deref().unwrap_or_default()),
                     _ if c.door_way.is_some() => format!("in the door's way, {}", c.door_way.as_deref().unwrap_or_default()),
-                    _ if c.through => "passes through it (a hole to cut: where is still to verify)".to_string(),
-                    (buildos_world::building::clash::ClashKind::Hard, _) => c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0)),
-                    (_, Some(by)) => format!("{:.2} in apart", by * 12.0 + 0.0),
+                    _ if c.through => "penetration, verify location".to_string(),
+                    (buildos_world::building::clash::ClashKind::Hard, _) => overlap(c),
+                    (_, Some(by)) => format!("{} apart", units::inches_said(by)),
                     (_, None) => "too close".to_string(),
                 };
-                let riding = if c.through { "nothing priced rides on the hole itself".to_string() } else { riding };
+                let riding = if c.through { "no cost on the hole itself".to_string() } else { riding };
                 let _ = writeln!(out, "  {} [{}] and {} [{}] {by}{on}, at ({}, {}, {}): {riding}", q.name, q.path, c.other_name, c.other, view::num(c.at[0]), view::num(c.at[1]), view::num(c.at[2]));
             }
             None => {
@@ -80,13 +86,17 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
     }
     // What was confirmed in the field is off the list and not settled: it is said, with its dollars (call 462),
     // after the questions, so that each count is followed by its own rows (call 477).
-    if let Some(said) = list.findings_said(true) {
-        let _ = writeln!(out, "{said}");
+    if !list.findings.is_empty() {
+        let both = list.on_both.map(|x| format!(" {} of that is on the list too.", view::money(x))).unwrap_or_default();
+        let _ = match list.on_findings {
+            Some(x) => writeln!(out, "Hard clashes, all of it Known: {}. {} cost impact on {}.{both}", list.findings.len(), money(Some(x), list.on_findings_status), view::so_many(list.on_findings_lines, "line item")),
+            None => writeln!(out, "Hard clashes, all of it Known: {}. No cost impact: nothing on them is priced.", list.findings.len()),
+        };
         for q in &list.findings {
             let Some(c) = &q.clash else { continue };
-            let met = c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0));
+            let met = overlap(c);
             let on = if q.storey.is_empty() { String::new() } else { format!(", on {}", q.storey) };
-            let _ = writeln!(out, "  {} [{}] and {} [{}] {met}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { "nothing priced sits on it".to_string() });
+            let _ = writeln!(out, "  {} [{}] and {} [{}] {met}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { "no cost impact".to_string() });
         }
     }
     out
@@ -99,20 +109,20 @@ pub(super) fn clashes(job: &mut buildos_world::Job, clearance: Option<f64>) -> R
     let (at, holes_at) = clash::places_of(job, &found);
     let nth = |c: &clash::Clash| found.found.iter().position(|x| std::ptr::eq(x, c));
     let sited = |c: &clash::Clash| nth(c).and_then(|i| at.get(i)).map(|w| format!("; {}", w.said())).unwrap_or_default();
-    let inches = |feet: f64| format!("{:.2} in", feet * 12.0 + 0.0);
+    let inches = units::inches_said;
     let place = |c: &clash::Clash| format!("({}, {}, {})", view::num(c.at[0]), view::num(c.at[1]), view::num(c.at[2]));
     let pairs = |c: &clash::Clash| format!("{} {} [{}] and {} [{}]", c.status.flag(), c.a_name, c.a, c.b_name, c.b);
-    // Between things that are Known a clash is a finding; where either rests on something
-    // assumed it is a question for the field.
+    // Between things that are Known a clash is Known; where either rests on something
+    // assumed it is to verify.
     let assumed = |list: &[&clash::Clash]| {
         let field = list.iter().filter(|c| c.status != Status::Known).count();
         let found = list.len() - field;
         let mut parts = Vec::new();
         if found > 0 {
-            parts.push(format!("{found} {}", if found == 1 { "finding" } else { "findings" }));
+            parts.push(format!("{found} Known"));
         }
         if field > 0 {
-            parts.push(format!("{field} to verify in the field"));
+            parts.push(format!("{field} to verify"));
         }
         if parts.is_empty() { String::new() } else { format!(" ({})", parts.join(", ")) }
     };
@@ -133,18 +143,18 @@ pub(super) fn clashes(job: &mut buildos_world::Job, clearance: Option<f64>) -> R
         }).collect()
     };
     let close: Vec<&clash::Clash> = found.found.iter().filter(|c| c.how == ClashKind::Clearance).collect();
-    let _ = writeln!(out, "In the same space: {}{}", hard.len(), assumed(&hard));
+    let _ = writeln!(out, "Hard clashes: {}{}", hard.len(), assumed(&hard));
     for c in &hard {
-        let by = c.depth_listed();
+        let by = c.by.map(|by| format!("overlap {}", inches(by))).unwrap_or_else(|| "overlap Unknown".to_string());
         // Where a run ends inside a thing that says where it connects: which connection is open and how far away (call 211).
         let connection = clash::connection_words(job, c).map(|words| format!("; {words}")).unwrap_or_default();
         let _ = writeln!(out, "  {}: {by}, at {}{connection}{}", pairs(c), place(c), sited(c));
     }
     // A thing standing against a wall, hung on it or set in it, and a run at its joint, by no
     // more than two inches: not two things in one place, and counted apart (call 175).
-    let _ = writeln!(out, "Set against (stands against it, or is joined to it, by no more than {}: not a clash): {}{}", inches(clash::SET_AGAINST_FT), against.len(), assumed(&against));
+    let _ = writeln!(out, "Within tolerance ({} or less, not a clash): {}{}", inches(clash::SET_AGAINST_FT), against.len(), assumed(&against));
     for c in &against {
-        let _ = writeln!(out, "  {}: set {} into it, at {}{}", pairs(c), inches(c.by.unwrap_or(0.0)), place(c), sited(c));
+        let _ = writeln!(out, "  {}: overlap {}, at {}{}", pairs(c), inches(c.by.unwrap_or(0.0)), place(c), sited(c));
     }
     // In no one's space, and in a door's way: listed apart (call 462, E).
     let ways = found.in_a_door_way();
@@ -154,7 +164,7 @@ pub(super) fn clashes(job: &mut buildos_world::Job, clearance: Option<f64>) -> R
     }
     // A run across a floor's joists is a hole in each, and each is counted.
     let each: Vec<&clash::Clash> = through.iter().flat_map(|c| std::iter::repeat_n(*c, found.holes_at(c))).collect();
-    let _ = writeln!(out, "Through a wall or a floor (a hole to cut): {}{}", each.len(), assumed(&each));
+    let _ = writeln!(out, "Penetrations (a hole to cut): {}{}", each.len(), assumed(&each));
     for c in &through {
         match c.hole.and_then(|h| found.holes.get(h)) {
             Some(h) => {
@@ -172,7 +182,7 @@ pub(super) fn clashes(job: &mut buildos_world::Job, clearance: Option<f64>) -> R
     }
     // A run that lies in a floor or a wall along its length is no hole: it never comes out (call 179, C5).
     let laid = found.laid_in();
-    let _ = writeln!(out, "Laid in a floor or a wall (it runs inside it, along its length: no hole to cut): {}{}", laid.len(), assumed(&laid));
+    let _ = writeln!(out, "Embedded in a floor or a wall (no hole to cut): {}{}", laid.len(), assumed(&laid));
     for c in &laid {
         let joist = c.on_a_joist.map(|by| format!("; it lies on a joist, {} to clear it", buildos_world::units::inches_said(by))).unwrap_or_default();
         let _ = writeln!(out, "  {}, at {}{joist}{}", pairs(c), place(c), sited(c));
@@ -251,7 +261,7 @@ pub(super) fn trim_said(job: &mut buildos_world::Job) -> String {
     let corners = trim::soffit_corners(&mut job.world);
     let shown = |d: &buildos_world::Derived, unit: &str| match d.value {
         Some(v) => format!("{}{} {unit}", d.status.flag().trim_end(), view::num(v)),
-        None => format!("? no figure ({})", if d.note.is_empty() { "not worked out" } else { d.note.as_str() }),
+        None => format!("? Unknown ({})", if d.note.is_empty() { "not worked out" } else { d.note.as_str() }),
     };
     // Each thing's name, its kind and, for an eave or a rake, its length.
     let mut info: std::collections::HashMap<String, (String, Kind, String)> = std::collections::HashMap::new();
@@ -264,12 +274,12 @@ pub(super) fn trim_said(job: &mut buildos_world::Job) -> String {
         let kind = job.world.get::<Kind>(e).copied().unwrap_or(Kind::Wall);
         let length = match job.world.get::<Measure>(e).and_then(|m| m.0.get("true_length")) {
             Some(d) => shown(d, "LF"),
-            None => "? no figure".to_string(),
+            None => "? Unknown".to_string(),
         };
         info.insert(f.path.clone(), (name, kind, length));
     }
     let mut out = String::new();
-    let _ = writeln!(out, "The outside trim, as it is worked out from what is drawn. Nothing is priced here: a cost line names the figure it is priced by.");
+    let _ = writeln!(out, "Outside trim, from what is drawn. Not priced here: a line item names the figure it is priced by.");
     let _ = writeln!(out, "(~ is assumed, ? is not known; a corner is counted on both its walls.)");
     let section = |out: &mut String, title: &str, names: &[&str], kinds: &[Kind]| {
         let mine: Vec<&trim::Figure> = figures.iter().filter(|f| names.contains(&f.name) && info.get(&f.path).is_some_and(|i| kinds.contains(&i.1))).collect();
@@ -287,22 +297,24 @@ pub(super) fn trim_said(job: &mut buildos_world::Job) -> String {
             let said = match f.name {
                 trim::OVERHANG => {
                     let d = &f.figure;
-                    let under = d.inputs.iter().find(|i| i.starts_with("wall-")).and_then(|i| i.split('#').next()).map(|w| format!(", the outside face of {w}")).unwrap_or_default();
-                    let name_of = |p: &str| info.get(p).map(|i| format!("{} [{p}]", i.0)).unwrap_or_else(|| p.to_string());
-                    let at_corner: Vec<String> = corners
-                        .iter()
-                        .filter(|c| c.a == f.path || c.b == f.path)
-                        .map(|c| {
-                            let (other, sq) = (name_of(if c.a == f.path { &c.b } else { &c.a }), view::num((c.area * 10_000.0).round() / 10_000.0));
-                            if c.inside {
-                                format!("its soffit and {other}'s leave the square at the inside corner at ({}, {}) uncovered: {sq} SF is in neither run when soffit is taken as length times overhang", view::num(c.at[0]), view::num(c.at[1]))
-                            } else {
-                                format!("its soffit and {other}'s lie over one another at the corner at ({}, {}): {sq} SF is in both runs when soffit is taken as length times overhang", view::num(c.at[0]), view::num(c.at[1]))
-                            }
-                        })
-                        .collect();
-                    let corner = if at_corner.is_empty() { String::new() } else { format!("; {}", at_corner.join("; ")) };
-                    format!("{} long; overhang {}{}{corner}", info[&f.path].2, shown(d, "ft"), if d.value.is_some() { under } else { String::new() })
+                    // Where two runs of soffit meet, the square at the corner is in both when soffit is taken as length times overhang; at an
+                    // inside corner it is in neither.
+                    let at = |inside: bool| corners.iter().filter(|c| c.inside == inside && (c.a == f.path || c.b == f.path)).map(|c| c.area).collect::<Vec<_>>();
+                    let square = |areas: &[f64]| view::num((areas.iter().sum::<f64>() * 10_000.0).round() / 10_000.0);
+                    let mut said = match d.value {
+                        Some(feet) => format!("{}, {}{} overhang.", info[&f.path].2, d.status.flag().trim_end(), units::length_said(feet)),
+                        None => format!("{}, overhang {}.", info[&f.path].2, shown(d, "ft")),
+                    };
+                    for (areas, what) in [(at(false), "Corners counted twice"), (at(true), "Inside corners not counted")] {
+                        if !areas.is_empty() {
+                            said.push_str(&format!(" {what}: {} SF.", square(&areas)));
+                        }
+                    }
+                    // The wall the overhang is measured from, by its number.
+                    if let Some(wall) = d.inputs.iter().find(|i| i.starts_with("wall-")).and_then(|i| i.split('#').next()).filter(|_| d.value.is_some()) {
+                        said.push_str(&format!(" Overhang from {wall}."));
+                    }
+                    said
                 }
                 trim::OUTSIDE_CORNERS => {
                     let (n, l) = (of(trim::OUTSIDE_CORNERS), of(trim::CORNER_BOARD_LENGTH));
@@ -315,7 +327,7 @@ pub(super) fn trim_said(job: &mut buildos_world::Job) -> String {
     };
     section(&mut out, "Eaves and rakes:", &[trim::OVERHANG], &[Kind::Eave, Kind::Rake]);
     if !corners.is_empty() {
-        let _ = writeln!(out, "  Soffit is taken off as the length of the edges times the overhang, with waste on top, and that counts {} (the formula stays; this is how much of the soffit it is).", soffit_corners_said(&corners));
+        let _ = writeln!(out, "  Soffit is length times overhang, plus waste. That counts {}.", soffit_corners_said(&corners));
     }
     section(&mut out, "Walls:", &[trim::OUTSIDE_CORNERS], &[Kind::Wall]);
     section(&mut out, "Windows and doors:", &[trim::CASING_LENGTH], &[Kind::Window, Kind::Door]);
@@ -330,7 +342,7 @@ pub(super) fn gable_said(job: &mut buildos_world::Job) -> String {
     use buildos_world::{gable, Node};
     let figures = gable::figures(job);
     let mut out = String::new();
-    let _ = writeln!(out, "The gable ends, as they are worked out from what is drawn. A wall under a rake, or under the high edge of a shed roof, rises to the roof; its area is priced by a line that names it (\"net_area + gable_area\"), and the frame of a gable is not counted.");
+    let _ = writeln!(out, "Gable ends, from what is drawn: each wall under a rake, or under the high edge of a shed roof. Price one with \"net area + gable area\" on a line item. The frame of a gable is not counted.");
     let _ = writeln!(out, "(~ is assumed, ? is not known; a top is how far along the wall's line from its first end, and how high above the datum.)");
     if figures.is_empty() {
         let _ = writeln!(out, "Nothing drawn has a wall.");
@@ -351,7 +363,7 @@ pub(super) fn gable_said(job: &mut buildos_world::Job) -> String {
                 let _ = writeln!(out, "      rests on: {}", d.inputs.join(", "));
             }
             None => {
-                let _ = writeln!(out, "  {name} [{}]: ? no figure ({})", g.path, if d.note.is_empty() { "not worked out" } else { d.note.as_str() });
+                let _ = writeln!(out, "  {name} [{}]: ? Unknown ({})", g.path, if d.note.is_empty() { "not worked out" } else { d.note.as_str() });
             }
         }
     }
@@ -376,7 +388,7 @@ pub(super) fn trim_pieces_said(job: &mut buildos_world::Job) -> String {
         }
     };
     let mut out = String::new();
-    let _ = writeln!(out, "The outside trim, piece by piece: where each lies. A piece is drawn only where a cost line prices it, and the pieces of a kind add up to what the line prices.");
+    let _ = writeln!(out, "Outside trim, piece by piece. A piece is drawn only where a line item prices it, and the pieces of a kind add up to what the line prices.");
     let _ = writeln!(out, "(~ is assumed, ? is not known. Places are in feet: east, north, up. A piece's from and to are the middle of its back, the side against what it is fixed to; width is across its face, thick is out from the wall or roof.)");
     for kind in PieceKind::ALL {
         let mine: Vec<&trim::Piece> = laid.pieces.iter().filter(|p| p.kind == kind).collect();
@@ -405,11 +417,11 @@ pub(super) fn trim_pieces_said(job: &mut buildos_world::Job) -> String {
         let area = kind.unit() == "SF";
         let sum: f64 = mine.iter().map(|p| ((p.to[0] - p.from[0]).powi(2) + (p.to[1] - p.from[1]).powi(2) + (p.to[2] - p.from[2]).powi(2)).sqrt() * if area { p.width } else { 1.0 }).sum();
         let drawn = format!("{} piece{} {} to {} {}", mine.len(), if mine.len() == 1 { "" } else { "s" }, if mine.len() == 1 { "comes" } else { "come" }, view::figure2(sum), kind.unit());
-        let lacking = if no_figure == 0 { String::new() } else { format!("; {} of its lines {} no figure", no_figure, if no_figure == 1 { "has" } else { "have" }) };
+        let lacking = if no_figure == 0 { String::new() } else { format!("; {} of its lines Unknown", no_figure) };
         match priced {
             // The lines price it and every one has no figure: "no figure", not nothing (call 191 item 11).
             None => {
-                let _ = writeln!(out, "  {}: {drawn}; the lines price no figure: {no_figure} of its lines {} no figure (see what is left out)", kind.words(), if no_figure == 1 { "has" } else { "have" });
+                let _ = writeln!(out, "  {}: {drawn}; the lines price Unknown: {no_figure} of its lines Unknown (see what is left out)", kind.words());
             }
             Some(priced) => {
                 // The same to the cent is the same: both are said as the estimate says them, to 2 places (call 191 item 13).
@@ -425,11 +437,11 @@ pub(super) fn trim_pieces_said(job: &mut buildos_world::Job) -> String {
         let drawn_soffit: std::collections::HashSet<&str> = laid.pieces.iter().filter(|p| matches!(p.kind, PieceKind::Soffit | PieceKind::RakeSoffit)).map(|p| p.of.as_str()).collect();
         let both: Vec<_> = trim::soffit_corners(&mut job.world).into_iter().filter(|c| drawn_soffit.contains(c.a.as_str()) && drawn_soffit.contains(c.b.as_str())).collect();
         if !both.is_empty() {
-            let _ = writeln!(out, "  Of the soffit the lines price, {}: that is how soffit is taken off, the length of the edges times the overhang, and the pieces drawn lie over one another at the corners that are counted twice.", soffit_corners_said_priced(&both));
+            let _ = writeln!(out, "  Of the soffit the lines price, {}: that is how soffit is taken off, the length of the edges times the overhang, and the pieces drawn overlap at the corners that are counted twice.", soffit_corners_said_priced(&both));
         }
     }
     if laid.pieces.is_empty() && laid.left_out.is_empty() {
-        let _ = writeln!(out, "No cost line prices any outside trim here, so no piece is drawn.");
+        let _ = writeln!(out, "No line item prices any outside trim here, so no piece is drawn.");
     }
     if !laid.left_out.is_empty() {
         let _ = writeln!(out, "Left out:");

@@ -36,7 +36,7 @@ BB="$(duct "12,25 12,30" "${K[@]}")"
 # clashed <when> <how many> <findings> <how many to verify>
 clashed() {
   "$P" clashes "$J" > "$T/clashes.txt"
-  grep -qF "In the same space: $2 ($3 finding$([ "$3" = 1 ] || echo s), $4 to verify in the field)" "$T/clashes.txt" || { cat "$T/clashes.txt"; fail "$1: wanted $2 clashes, $4 to verify"; }
+  grep -qF "Hard clashes: $2 ($3 Known, $4 to verify)" "$T/clashes.txt" || { cat "$T/clashes.txt"; fail "$1: wanted $2 clashes, $4 to verify"; }
   echo "    $1: $2 in the same space, $4 to verify in the field"
 }
 # is <finding|question> <thing> <thing>: the report marks a question with ~ and a finding with nothing.
@@ -148,9 +148,9 @@ echo "    the tee names [$A, $A2]"
 piece "$A" 12 Assumed; piece "$A2" 42 Assumed
 grep -q "cut at 6 in round tee" "$T/show.txt" || { cat "$T/show.txt"; fail "the piece does not say where it was cut"; }
 cost '~$540.00'
-"$P" vif "$J" > "$T/vif.txt"; has "$T/vif.txt" "Verify in field: 1 question."; has "$T/vif.txt" '$540.00'; has "$T/vif.txt" "the pieces add to the run's length wherever the cut is"
+"$P" vif "$J" > "$T/vif.txt"; has "$T/vif.txt" "VIF list (verify in field): 1 item"; has "$T/vif.txt" '$540.00'; has "$T/vif.txt" "the pieces add to the run's length wherever the cut is"
 sed 's/^/      /' "$T/vif.txt"
-"$P" clashes "$J" > "$T/clashes.txt"; has "$T/clashes.txt" "In the same space: 1 (1 finding)"
+"$P" clashes "$J" > "$T/clashes.txt"; has "$T/clashes.txt" "Hard clashes: 1 (1 Known)"
 echo "-- 2: the tee's place marked Known"
 "$P" measure "$J" "$TEE" position same --source "made-up tape" >/dev/null
 piece "$A" 12 Known; piece "$A2" 42 Known

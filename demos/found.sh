@@ -65,7 +65,7 @@ says "$T/takeoff.txt" "footing concrete   10.07 CY"
 
 echo "== Nothing built is tested against itself: no clash between a wall and its footing, or at the corners =="
 "$P" clashes "$J" > "$T/clashes.txt"
-says "$T/clashes.txt" "In the same space: 0"
+says "$T/clashes.txt" "Hard clashes: 0"
 says "$T/clashes.txt" "a footing is tested against neither, nor against another footing"
 
 echo "== A pipe through a footing is a clash, not a hole to cut =="
@@ -73,8 +73,8 @@ echo "== A pipe through a footing is a clash, not a hole to cut =="
 PT="$(made "$("$P" type "$J" pipe "2 in pipe" --round "2 in" "${K[@]}")")"
 "$P" run "$J" "$L" pipe "$PT" --points "10,-3 10,3" --height "-6 in" "${K[@]}" >/dev/null
 "$P" clashes "$J" > "$T/pipe.txt"
-says "$T/pipe.txt" "In the same space: 1"
-says "$T/pipe.txt" "Through a wall or a floor (a hole to cut): 0"
+says "$T/pipe.txt" "Hard clashes: 1"
+says "$T/pipe.txt" "Penetrations (a hole to cut): 0"
 PIPE="$("$P" show "$J" | sed -n 's/^ *\(pipe-[0-9]*\) .*/\1/p' | head -1)"
 "$P" remove "$J" "$PIPE" >/dev/null
 
@@ -127,7 +127,7 @@ says "$T/nowidth.txt" "footing type width: must be more than zero"
 
 echo "== Priced by the cubic yard =="
 "$P" estimate "$J" > "$T/before.txt" || true
-says "$T/before.txt" "Nothing in this job has a cost line."
+says "$T/before.txt" "Nothing in this job has a line item."
 "$P" line "$J" "$F1" "Concrete footing, in place" volume --cost-type subcontract --division 3 > "$T/line.txt"
 says "$T/line.txt" "= volume, with no price yet; Division 3, Concrete"
 "$P" set "$J" "$F1" unit_cost '$185.00/CY' --line "Concrete footing, in place" --status Known --source "made-up price" >/dev/null
@@ -139,7 +139,7 @@ says "$T/after.txt" "nothing is priced on 7 things that could be (3 footings, 4 
 
 echo "== The saved job reads back the same =="
 "$P" check "$J" > "$T/check.txt"
-says "$T/check.txt" "reads, its figures agree with what is drawn, and saving it back writes the same file"
+says "$T/check.txt" "job checks out"
 
 echo "== The BIM file: four footings as footings, four walls as walls =="
 "$P" export ifc "$J" "$T/f.ifc" > "$T/ifc.txt"

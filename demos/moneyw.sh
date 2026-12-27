@@ -131,7 +131,7 @@ echo "    the wall's lines are gone from the estimate"
 # The roof is Known now: 143.1084 SF at \$0.50 is \$71.55, no longer flagged. Overhead
 # typed in the window at 20 % is Assumed: 14.31. Profit at 10 % of 85.86 is 8.59. Price 94.45.
 says "the underlayment, Known" "Underlayment 143.1084 SF \$0.50/SF \$71.55" "$AFTER"
-says "overhead, as typed last" "Overhead at ~20.00 % ~\$14.31" "$AFTER"
+says "overhead, as typed last" "Overhead at ~20% ~\$14.31" "$AFTER"
 says "the price" "PRICE ~\$94.45" "$AFTER"
 # The roof's own figures ask nothing now. One row stays (contract 487R2, call 496): the eave was shot at 9 ft 2 in and
 # the walls stand 9 ft, so the eave is 2 in above the walls' top, and the plane's $71.55 rides on it until the two meet.

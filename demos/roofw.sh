@@ -98,10 +98,10 @@ AFTER="$("$P" estimate "$J" | tr -s ' ')"
 # 2.1054, 6.3162 bundles, \$221.07. Two of each: \$1,360.44; 38.8698 bundles, 39 bought once for the roof. Laying at 2 hr
 # a square is 0.02 hr/SF: 380.25 x 0.02 = 7.6050 hr, and 183.0833 x 0.02 = 3.6617 hr.
 # Everything rests on a roof scaled off a plan, so every figure is flagged.
-[ "$(grep -cF "Asphalt shingles ~13.1187 bundle ~\$35.00/bundle ~\$459.15" <<<"$AFTER")" = 2 ] || { echo "FAIL: not two planes of 13.1187 bundles at \$35.00"; echo "$AFTER" | head -50; exit 1; }
-[ "$(grep -cF "Asphalt shingles ~6.3162 bundle ~\$35.00/bundle ~\$221.07" <<<"$AFTER")" = 2 ] || { echo "FAIL: not two planes of 6.3162 bundles at \$35.00"; echo "$AFTER" | head -50; exit 1; }
+[ "$(grep -cF "Asphalt shingles ~13.1187 bundles ~\$35.00/bundle ~\$459.15" <<<"$AFTER")" = 2 ] || { echo "FAIL: not two planes of 13.1187 bundles at \$35.00"; echo "$AFTER" | head -50; exit 1; }
+[ "$(grep -cF "Asphalt shingles ~6.3162 bundles ~\$35.00/bundle ~\$221.07" <<<"$AFTER")" = 2 ] || { echo "FAIL: not two planes of 6.3162 bundles at \$35.00"; echo "$AFTER" | head -50; exit 1; }
 echo "    shingles: 13.1187 bundles and \$459.15 on two planes, 6.3162 bundles and \$221.07 on two"
-[ "$(grep -cF "Lay underlayment and shingles ~7.6050 hr" <<<"$AFTER")" = 2 ] && [ "$(grep -cF "Lay underlayment and shingles ~3.6617 hr" <<<"$AFTER")" = 2 ] || { echo "FAIL: the hours are not 7.6050 and 3.6617, two planes each"; echo "$AFTER" | head -50; exit 1; }
+[ "$(grep -cF "Lay underlayment and shingles ~7.605 hr" <<<"$AFTER")" = 2 ] && [ "$(grep -cF "Lay underlayment and shingles ~3.6617 hr" <<<"$AFTER")" = 2 ] || { echo "FAIL: the hours are not 7.6050 and 3.6617, two planes each"; echo "$AFTER" | head -50; exit 1; }
 echo "    laying: 7.6050 hr on two planes, 3.6617 hr on two"
 python3 - "$J" <<'PY'
 import sys, json
@@ -183,6 +183,6 @@ if points["status"] != "Assumed" or not points["source"].endswith("overhang 1 ft
 print("    the outline is Assumed and says: " + points["source"])
 PY
 TRIM="$("$P" trim "$E")"
-[ "$(grep -cE 'eave [1-4] .*overhang ~1 ft' <<<"$TRIM")" = 4 ] || { echo "FAIL: not 1 ft of overhang on each of the four eaves"; echo "$TRIM" | head -20; exit 1; }
+[ "$(grep -cE 'eave [1-4] .*, ~1 ft overhang' <<<"$TRIM")" = 4 ] || { echo "FAIL: not 1 ft of overhang on each of the four eaves"; echo "$TRIM" | head -20; exit 1; }
 echo "    trim: 1 ft of overhang on each of the four eaves"
 echo "  PASS: a roof drawn on the walls went out past their outside faces by the overhang the tool offers, and is the roof the command line makes there"

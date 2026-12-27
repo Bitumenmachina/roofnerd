@@ -60,7 +60,7 @@ TOP="$(grep -oE '[a-z]+-[0-9]+: countertop' "$T/run.txt" | head -1 | sed 's/:.*/
 grep -F "Countertop, quartz" "$T/est.txt" | head -3 | sed 's/^/    | /'
 says "$T/est.txt" "\$1,449.25"
 "$P" check "$J" > "$T/check.txt"
-says "$T/check.txt" "its figures agree with what is drawn, and saving it back writes the same file"
+says "$T/check.txt" "job checks out"
 
 echo
 echo "== 3. Wall boxes on the same wall from 1 ft: W3030 W3630 W1830 =="
@@ -90,7 +90,7 @@ cp "$J" "$T/pushed.json"
 FIRST="$(grep -oE 'furnishing-[0-9]+' "$T/run.txt" | head -1)"
 "$P" move "$T/pushed.json" "$FIRST" --by "0.3,0" "${N[@]}" >/dev/null
 "$P" clashes "$T/pushed.json" > "$T/pushed.txt"
-grep -q "In the same space: 1" "$T/pushed.txt" || { echo "FAIL: a box in the wall is not found"; cat "$T/pushed.txt"; exit 1; }
+grep -q "Hard clashes: 1" "$T/pushed.txt" || { echo "FAIL: a box in the wall is not found"; cat "$T/pushed.txt"; exit 1; }
 echo "    (a box pushed 0.3 ft into its wall is found: the check is live)"
 
 echo

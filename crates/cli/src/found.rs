@@ -233,7 +233,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 let mut q = job.world.query::<(&buildos_world::Node, &Kind)>();
                 let mut names: Vec<(String, String)> = q.iter(&job.world).filter(|(_, k)| **k == Kind::Drawing).map(|(n, _)| (n.path.clone(), n.name.clone())).collect();
                 names.sort();
-                let listed = if names.is_empty() { format!("the job has no drawing yet: bring a sheet in with {WORD} drawing") } else { format!("the job's drawings are: {}", names.iter().map(|(p, n)| format!("{n:?} ({p})")).collect::<Vec<_>>().join(", ")) };
+                let listed = if names.is_empty() { format!("the job has no drawing yet: import a sheet with {WORD} drawing") } else { format!("the job's drawings are: {}", names.iter().map(|(p, n)| format!("{n:?} ({p})")).collect::<Vec<_>>().join(", ")) };
                 return Err(format!("{second:?} is no drawing of this job and no scan is on hand by that name; {listed}"));
             }
         }
@@ -297,11 +297,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Some(other) => return Err(format!("{level} is a {other:?}, not a level")),
         None => return Err(format!("no element {level}")),
     }
-    let bytes = std::fs::read(scan_path).map_err(|e| format!("cannot read {scan_path}: {e}"))?;
+    let bytes = std::fs::read(scan_path).map_err(|e| crate::said::not_read(scan_path, &e))?;
     let called = std::path::Path::new(scan_path).file_stem().and_then(|s| s.to_str()).unwrap_or("scan").to_string();
+    let refused = |why: String| crate::said::not_a_scan(format!("{scan_path}: {why}"));
     // A LAS or LAZ file's own word for its unit is taken where none is said (call 230); a PLY has none, and is in meters.
-    let units_of = buildos_plans::scan::units_to_use(&bytes, said_units).map_err(|why| format!("{scan_path}: {why}"))?;
-    let mut scan = buildos_plans::scan::read(&bytes, units_of, up).map_err(|why| format!("{scan_path}: {why}"))?;
+    let units_of = buildos_plans::scan::units_to_use(&bytes, said_units).map_err(refused)?;
+    let mut scan = buildos_plans::scan::read(&bytes, units_of, up).map_err(refused)?;
     scan.level_by_floor();
     let taken = format!("read as {}{}", if units_of == Units::Metres { "meters" } else { "feet" }, if up == Up::Z { "" } else { ", with the file's other direction taken as up (--up y)" });
     // Where the scan holds more than one level, the one asked for is found by its floor: the level's elevation above the job's lowest level (call 183, 8).

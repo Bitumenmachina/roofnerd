@@ -71,7 +71,7 @@ echo "== m2"
 OUT="$("$P" set "$J" "Wall sheathing" price '$18.40/sheet' "${A[@]}" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"
 S1="$(priced_of "$EST" "$W1" "Wall sheathing") $(amount_of "$EST" "$W1" "Wall sheathing")"; S2="$(priced_of "$EST" "$W2" "Wall sheathing") $(amount_of "$EST" "$W2" "Wall sheathing")"
-check m2a "$([ $RC = 0 ] && [ "$(has "$OUT" "prices 2 lines on 2 things")" = yes ] && [ "$S1" = '5.9063 sheet $108.68' ] && [ "$S2" = '5.9063 sheet $108.68' ] && echo yes || echo no)" "sheathing at \$18.40/sheet: exit $RC; wall 1 $S1, wall 2 $S2 (by hand 180 x 1.05 = 189 SF with the line's 5% waste, 189 / 32 = 5.9063 sheets, \$108.68 each); $(grep -F 'prices' <<<"$OUT" | cut -c1-120)"
+check m2a "$([ $RC = 0 ] && [ "$(has "$OUT" "prices 2 lines on 2 things")" = yes ] && [ "$S1" = '5.9063 sheets $108.68' ] && [ "$S2" = '5.9063 sheets $108.68' ] && echo yes || echo no)" "sheathing at \$18.40/sheet: exit $RC; wall 1 $S1, wall 2 $S2 (by hand 180 x 1.05 = 189 SF with the line's 5% waste, 189 / 32 = 5.9063 sheets, \$108.68 each); $(grep -F 'prices' <<<"$OUT" | cut -c1-120)"
 OUT="$("$P" set "$J" "Lap siding" price '$4.25/SF' "${A[@]}" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"
 check m2b "$([ $RC = 0 ] && [ "$(has "$OUT" "prices 1 line on 1 thing")" = yes ] && [ "$(amount_of "$EST" "$W1" "Lap siding")" = '$841.50' ] && echo yes || echo no)" "lap siding at \$4.25/SF: exit $RC; wall 1 $(amount_of "$EST" "$W1" "Lap siding") (by hand 198 x \$4.25 = \$841.50); $(grep -F 'prices' <<<"$OUT" | cut -c1-120)"
@@ -82,7 +82,7 @@ OUT="$("$P" set "$J" "Gypsum board" price '$14.75/sheet' "${A[@]}" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"
 G="Gypsum board, inside face"
 G1="$(priced_of "$EST" "$W1" "$G") $(amount_of "$EST" "$W1" "$G")"; G2="$(priced_of "$EST" "$W2" "$G") $(amount_of "$EST" "$W2" "$G")"
-check m3 "$([ $RC = 0 ] && [ "$G1" = '6.1875 sheet $91.27' ] && [ "$G2" = '6.1875 sheet $91.27' ] && echo yes || echo no)" "gypsum board at \$14.75/sheet: exit $RC; wall 1 $G1, wall 2 $G2 (by hand 198 SF with the line's 10% waste, 198 / 32 = 6.1875 sheets, \$91.27)"
+check m3 "$([ $RC = 0 ] && [ "$G1" = '6.1875 sheets $91.27' ] && [ "$G2" = '6.1875 sheets $91.27' ] && echo yes || echo no)" "gypsum board at \$14.75/sheet: exit $RC; wall 1 $G1, wall 2 $G2 (by hand 198 SF with the line's 10% waste, 198 / 32 = 6.1875 sheets, \$91.27)"
 
 # ---- m4. A supplier's list lands ----
 echo "== m4"
@@ -149,7 +149,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
   cp "$J8" "$T/before-saved.json"
   OUT="$("$P" set "$J8" "$W1" unit_cost '$4.25' --line "Lap siding" "${A[@]}" 2>&1)"; RC=$?
   CHECK="$("$P" check "$J8" 2>&1)"
-  check m8b "$([ $RC = 0 ] && [ "$(nostamp "$J8")" = "$(nostamp "$T/before-saved.json")" ] && [ "$(has "$CHECK" "saving it back writes the same file")" = yes ] && echo yes || echo no)" "the same price set again by this program and the job saved: $(diff <(nostamp "$J8") <(nostamp "$T/before-saved.json") | grep -c '^[<>]') lines differ, its day stamp set aside; check: $(grep -F 'saving it back' <<<"$CHECK" | tr -s ' ' | cut -c1-120)"
+  check m8b "$([ $RC = 0 ] && [ "$(nostamp "$J8")" = "$(nostamp "$T/before-saved.json")" ] && [ "$(has "$CHECK" "job checks out")" = yes ] && echo yes || echo no)" "the same price set again by this program and the job saved: $(diff <(nostamp "$J8") <(nostamp "$T/before-saved.json") | grep -c '^[<>]') lines differ, its day stamp set aside; check: $(grep -F 'job checks out' <<<"$CHECK" | tr -s ' ' | cut -c1-120)"
 else
   echo "SKIP m8: a job made by the program as it was (BUILDOS_OLD not given)"
 fi

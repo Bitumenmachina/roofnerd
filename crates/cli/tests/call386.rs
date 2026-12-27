@@ -138,7 +138,7 @@ fn n1_the_advice_of_the_refusal_runs_as_written_and_the_line_then_comes_to_its_f
     // 180 SF at 48 SF/sheet: 3.75, whole: 4 sheets; at $10/sheet, $40.00.
     let est = ok(&dir, &["estimate", "j.json"]);
     let line = est.lines().find(|l| l.trim_start().starts_with("Wall sheathing ")).unwrap_or_else(|| panic!("{est}"));
-    assert!(line.contains("4.00 sheet") && line.contains("$40.00"), "{line}");
+    assert!(line.contains("4 sheets") && line.contains("$40.00"), "{line}");
     // The path still works.
     let path = ok(&dir, &["price", "j.json", "list"]).lines().find(|l| l.starts_with("Test sheet  [")).and_then(|l| l.split('(').nth(1)).and_then(|l| l.split(')').next()).map(str::to_string).unwrap();
     ok(&dir, &[&["set", "j.json", &path, "order", "40 SF/sheet"][..], &A[..]].concat());

@@ -103,7 +103,7 @@ fn a_made_up_job_is_not_written_over_a_file_and_a_missing_file_is_said_plainly()
         assert_eq!(std::fs::read(dir.join("mine.json")).unwrap(), before, "{verb}");
     }
     let (ok, said) = run(&dir, &["estimate", "nothing.json"]);
-    assert!(!ok && said.contains("cannot read nothing.json") && !said.contains("os error"), "{said}");
+    assert!(!ok && said.contains("File not found: nothing.json") && !said.contains("os error"), "{said}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -117,7 +117,7 @@ fn a_refusal_says_what_to_give_instead() {
     assert!(run(&dir, &[&["level", "j.json", "Ground", "--elevation", "0 ft", "--height", "8 ft"][..], &KNOWN[..]].concat()).0);
     assert!(run(&dir, &[&["type", "j.json", "wall", "w6", "--thickness", "6 in"][..], &KNOWN[..]].concat()).0);
     let (ok, said) = run(&dir, &[&["wall", "j.json", "ground", "type-0003", "--points", "0,0 20,0", "--height", "8 ft"][..], &KNOWN[..]].concat());
-    assert!(!ok && said.contains("\"ground\" is the name of level-0002: give level-0002"), "{said}");
+    assert!(!ok && said.contains("\"ground\" is the name of level-0002: type level-0002"), "{said}");
     assert!(run(&dir, &[&["wall", "j.json", "level-0002", "type-0003", "--points", "0,0 20,0", "--height", "8 ft"][..], &KNOWN[..]].concat()).0);
     assert!(run(&dir, &["material", "j.json", "Siding", "SF"]).0);
     assert!(run(&dir, &[&["set", "j.json", "material-0005", "price", "$6.25/SF"][..], &KNOWN[..]].concat()).0);
@@ -233,7 +233,7 @@ fn an_assembly_is_changed_for_another_and_what_they_share_keeps_its_price() {
     assert!(!ok && said.contains("--change"), "{said}");
     assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
     let (ok, said) = run(&dir, &["apply", "j.json", "wall-0004", "Exterior wall, 2x6, brick veneer", "--source", "the plans", "--change"]);
-    assert!(ok && said.contains("has gained 2 cost lines") && said.contains("Brick veneer") && said.contains("3 cost lines of the assembly it had came off") && said.contains("Lap siding") && said.contains("Hang the siding"), "{said}");
+    assert!(ok && said.contains("has gained 2 line items") && said.contains("Brick veneer") && said.contains("3 line items of the assembly it had came off") && said.contains("Lap siding") && said.contains("Hang the siding"), "{said}");
     // The framing labor is in both assemblies (call 92), so it stayed: it is not gained and did not come off.
     assert!(!said.contains("Frame and sheathe the wall"), "{said}");
     let said = run(&dir, &["estimate", "j.json"]).1;
@@ -266,9 +266,9 @@ fn a_starter_assemblys_labor_has_no_hours_until_its_production_rate_is_typed() {
     // Studs, plates, headers and sills in place of one line by the SF (call 137): seven; and the board's and the paint's labor
     // (call 410 point 5 (b), contract 410B): nine; the finisher's compound, tape and screws and the primer (contract 410C):
     // thirteen.
-    assert!(ok && said.contains("has gained 13 cost lines") && said.contains("Frame the partition"), "{said}");
+    assert!(ok && said.contains("has gained 13 line items") && said.contains("Frame the partition"), "{said}");
     let said = run(&dir, &["estimate", "j.json"]).1;
-    assert!(said.contains("~6.0000 hr") && said.contains("\"Frame the partition\": the line has no price (no price entered)"), "{said}");
+    assert!(said.contains("~6 hr") && said.contains("\"Frame the partition\": the line has no price (no price entered)"), "{said}");
     assert!(run(&dir, &["set", "j.json", "wall-0004", "order", "unknown", "--line", "Frame the partition", "--status", "Unknown", "--source", "no production rate entered"]).0);
     let said = run(&dir, &["estimate", "j.json"]).1;
     assert!(said.contains("\"Frame the partition\": the line has no production rate (no production rate entered) and no price (no price entered)"), "{said}");
@@ -278,7 +278,7 @@ fn a_starter_assemblys_labor_has_no_hours_until_its_production_rate_is_typed() {
     assert!(said.contains("\"Frame the partition\": the line has no production rate (no production rate entered), so no hours to price"), "{said}");
     assert!(run(&dir, &[&["set", "j.json", "wall-0004", "order", "30 SF/hr", "--line", "Frame the partition"][..], &assumed[..]].concat()).0);
     let said = run(&dir, &["estimate", "j.json"]).1;
-    assert!(said.contains("~6.0000 hr") && said.contains("~$360.00"), "{said}");
+    assert!(said.contains("~6 hr") && said.contains("~$360.00"), "{said}");
     assert!(!said.contains("\"Frame the partition\": the line has no"), "{said}");
     assert!(run(&dir, &["check", "j.json"]).0);
     std::fs::remove_dir_all(&dir).unwrap();

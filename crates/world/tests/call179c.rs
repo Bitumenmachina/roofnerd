@@ -213,7 +213,7 @@ fn an_opening_lies_within_its_wall_and_clear_of_every_other_opening_in_it() {
     assert_ne!(file::save(&mut job), before);
     let first = ed::opening(&mut job, &wall, Kind::Window, &nt, ed::OnWall::Offset("20 ft"), "3 ft", known()).unwrap();
     let said = refused(ed::opening(&mut job, &wall, Kind::Window, &nt, ed::OnWall::Offset("20.5 ft"), "3 ft", known()));
-    assert!(said.contains("lie over each other"), "{said}");
+    assert!(said.contains("overlaps"), "{said}");
     // Touching is clear; a door under the window's sill, over the same stretch, is clear of it.
     let touching = ed::opening(&mut job, &wall, Kind::Window, &nt, ed::OnWall::Offset("25 ft"), "3 ft", known()).unwrap();
     ed::opening(&mut job, &wall, Kind::Door, &dt, ed::OnWall::Offset("10 ft"), "0 ft", known()).unwrap();
@@ -223,7 +223,7 @@ fn an_opening_lies_within_its_wall_and_clear_of_every_other_opening_in_it() {
     let said = refused(ed::measure(&mut job, &first, "center, along the wall", ed::Reading::Length("41 ft"), None, "made-up tape"));
     assert!(said.contains("an opening lies within its wall"), "{said}");
     let said = refused(ed::measure(&mut job, &touching, "center, along the wall", ed::Reading::Length("21 ft"), None, "made-up tape"));
-    assert!(said.contains("lie over each other"), "{said}");
+    assert!(said.contains("overlaps"), "{said}");
     ed::measure(&mut job, &touching, "center, along the wall", ed::Reading::Length("30 ft"), None, "made-up tape").unwrap();
     assert!(building::drawn_faults(&mut job).is_empty());
 }

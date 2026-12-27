@@ -102,7 +102,7 @@ check t6 "$([ $RC = 0 ] && [ "$(amount_of "$EST" "$W2" "Wall sheathing")" = none
 echo "== t7"
 cp "$T/t1.json" "$T/t7.json"
 OUT="$("$P" check "$T/t7.json" 2>&1)"
-check t7a "$([ "$(has "$OUT" "saving it back writes the same file")" = yes ] && echo yes || echo no)" "the job after t1, opened and saved again: $(grep -F 'saving it back' <<<"$OUT" | tr -s ' ' | cut -c1-120)"
+check t7a "$([ "$(has "$OUT" "job checks out")" = yes ] && echo yes || echo no)" "the job after t1, opened and saved again: $(grep -F 'job checks out' <<<"$OUT" | tr -s ' ' | cut -c1-120)"
 if [ -n "${BUILDOS_OLD:-}" ]; then
   O="$BUILDOS_OLD/plumbline"; J7="$T/before.json"
   draw "$O" "$J7"
@@ -110,7 +110,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
   "$O" estimate "$J7" > "$T/e-old.txt" 2>&1
   "$P" estimate "$J7" > "$T/e-new.txt" 2>&1
   CHECK="$("$P" check "$J7" 2>&1)"
-  check t7b "$(cmp -s "$T/e-old.txt" "$T/e-new.txt" && [ "$(amount_of "$(cat "$T/e-new.txt")" "$W2" "Wall sheathing")" = none ] && [ "$(has "$CHECK" "saving it back writes the same file")" = yes ] && echo yes || echo no)" "a job the program as it was made (wall 1's sheathing its own at \$18.40), read by this one: $(diff "$T/e-old.txt" "$T/e-new.txt" | grep -c '^[<>]') lines of the estimate differ; wall 2 $(amount_of "$(cat "$T/e-new.txt")" "$W2" "Wall sheathing"); check: $(grep -F 'saving it back' <<<"$CHECK" | tr -s ' ' | cut -c1-80)"
+  check t7b "$(cmp -s "$T/e-old.txt" "$T/e-new.txt" && [ "$(amount_of "$(cat "$T/e-new.txt")" "$W2" "Wall sheathing")" = none ] && [ "$(has "$CHECK" "job checks out")" = yes ] && echo yes || echo no)" "a job the program as it was made (wall 1's sheathing its own at \$18.40), read by this one: $(diff "$T/e-old.txt" "$T/e-new.txt" | grep -c '^[<>]') lines of the estimate differ; wall 2 $(amount_of "$(cat "$T/e-new.txt")" "$W2" "Wall sheathing"); check: $(grep -F 'job checks out' <<<"$CHECK" | tr -s ' ' | cut -c1-80)"
 else
   echo "SKIP t7b: a job made by the program as it was (BUILDOS_OLD not given)"
 fi

@@ -65,10 +65,10 @@ echo "== 2. In-house labor is a production rate =="
 # 419.2627 SF at 25 SF to the hour: 16.7705 hours, shown as 16.77; x 72.00 = 1,207.476.
 says "hours from the rate, then dollars from the hours" "Install panels 16.7705 hr \$72.00/hr \$1,207.48"
 # The other way up: 12 LF at a quarter of an hour each is 3 hours. Assumed, like the headwall.
-says "a rate in hours to the LF" "Install headwall flashing ~3.0000 hr \$72.00/hr ~\$216.00"
+says "a rate in hours to the LF" "Install headwall flashing ~3 hr \$72.00/hr ~\$216.00"
 # Labor: 1,207.48 + 724.49 + 216.00 = 2,147.97; 16.7705 + 10.0623 + 3 = 29.8328 hours.
 says "the labor row, with its hours" "Labor ~\$2,147.97 3 lines ~29.8328 hr"
-says "how much of it rests on an assumption" "\$216.00 of it rests on something assumed"
+says "how much of it rests on an assumption" "\$216.00 of it Assumed"
 
 echo
 echo "== 3. Labor toggles per line =="
@@ -97,8 +97,8 @@ echo "== 5. Fabrication and supervision are lines of their own =="
 # Fabrication: 4.1926 hr x 60 = 251.56 and 2.5156 hr x 60 = 150.94: 402.50, 6.7082 hours.
 says "shop work" "Fabricate panels [Fabrication] 4.1926 hr \$60.00/hr \$251.56"
 says "its row" "Fabrication \$402.50 2 lines 6.7082 hr"
-says "the foreman, on the job itself" "Foreman, days on site [Supervision] 40.0000 hr \$95.00/hr \$3,800.00"
-says "its row" "Supervision \$3,800.00 1 line 40.0000 hr"
+says "the foreman, on the job itself" "Foreman, days on site [Supervision] 40 hr \$95.00/hr \$3,800.00"
+says "its row" "Supervision \$3,800.00 1 line 40 hr"
 
 echo
 echo "== 6. General conditions, typed by hand =="
@@ -123,28 +123,28 @@ echo "== 7. The recap =="
 # 8,628.10 + 2,147.97 + 402.50 + 3,800.00 + 10,313.86 + 3,150.00 = 28,442.43
 says "the job cost is the six rows added up" "Job cost ~\$28,442.43 15 lines"
 says "a line in no class is named and left out" '? plane-0005: "Copper standing seam, installed": the line has no cost type, so it is in no row of the recap'
-says "with no overhead entered there is no price, and it says why" "PRICE no figure ? overhead has not been entered; enter a percentage, 0 if there is none"
+says "with no overhead entered there is no price, and it says why" "PRICE Unknown ? overhead has not been entered; enter a percentage, 0 if there is none"
 
 echo
 echo "== 8. O&P is editable =="
 "$P" set "$J" job-0001 overhead 10 $K "made-up markup" >/dev/null
 sheet
 # 28,442.43 x 10 % = 2,844.243 -> 2,844.24. Profit is still not entered.
-says "overhead on the job cost" "Overhead at 10.00 % ~\$2,844.24"
-says "still no price: no profit" "PRICE no figure ? profit is not known (not entered)"
+says "overhead on the job cost" "Overhead at 10% ~\$2,844.24"
+says "still no price: no profit" "PRICE Unknown ? profit is not known (not entered)"
 "$P" set "$J" job-0001 profit 8 $K "made-up markup" >/dev/null
 sheet
 # (28,442.43 + 2,844.24) x 8 % = 31,286.67 x 0.08 = 2,502.9336 -> 2,502.93.
 # Price: 28,442.43 + 2,844.24 + 2,502.93 = 33,789.60.
-says "profit on the job cost and the overhead together" "Profit at 8.00 % ~\$2,502.93"
+says "profit on the job cost and the overhead together" "Profit at 8% ~\$2,502.93"
 says "the price" "PRICE ~\$33,789.60"
 "$P" set "$J" job-0001 overhead 12 $K "made-up markup" >/dev/null
 "$P" check "$J"
 sheet
 # 12 %: 3,413.0916 -> 3,413.09. Profit: 31,855.52 x 0.08 = 2,548.4416 -> 2,548.44.
 # Price: 28,442.43 + 3,413.09 + 2,548.44 = 34,403.96.
-says "changed" "Overhead at 12.00 % ~\$3,413.09"
-says "" "Profit at 8.00 % ~\$2,548.44"
+says "changed" "Overhead at 12% ~\$3,413.09"
+says "" "Profit at 8% ~\$2,548.44"
 says "" "PRICE ~\$34,403.96"
 
 echo

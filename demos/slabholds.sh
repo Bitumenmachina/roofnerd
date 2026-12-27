@@ -55,7 +55,7 @@ OUT="$("$P" measure "$J" "$W" "wall thickness" "8 in" --source tape)"
 is "taped 8 in: 40 x 28 still" "$(fig "$J" "$F")" "1120.0 SF 136.0 LF Known"
 is "the front's center line moved in to 4 in" "$(line "$J" "$FRONT")" "0.3333,0.3333 39.6667,0.3333"
 says "the reply says the walls kept their face" "$OUT" "kept on the outside face"
-says "it reads and saves back the same" "$("$P" check "$J")" "saving it back writes the same file"
+says "it reads and saves back the same" "$("$P" check "$J")" "job checks out"
 start "$J"; "$P" wall "$J" "$S" "$W" --points "0,0 14,0 14,12 0,12" --closed --face inside --height "9 ft" "${K[@]}" >/dev/null
 R="$("$P" room "$J" "$S" "den" --at "7,6" "${K[@]}" | made)"
 is "a room 14 x 12 inside" "$(fig "$J" "$R")" "168.0 SF Known"

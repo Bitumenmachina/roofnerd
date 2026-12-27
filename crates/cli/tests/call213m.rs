@@ -80,7 +80,7 @@ fn point_1_an_item_cannot_take_the_name_of_a_material() {
     let said = refused(&dir, &["rename", "q.json", "Refrigerator", "Plywood"]);
     assert!(said.contains("there is already something called \"Plywood\"") && said.contains("two things in one place cannot go by one name"), "{said}");
     assert_eq!(std::fs::read(dir.join("q.json")).unwrap(), before, "the job is byte for byte what it was");
-    assert!(ok(&dir, &["check", "q.json"]).contains("agree"), "the job still opens");
+    assert!(ok(&dir, &["check", "q.json"]).contains("job checks out"), "the job still opens");
     // The same item renamed to a name nothing has goes on working.
     ok(&dir, &["rename", "q.json", "Refrigerator", "Fridge, 36 in"]);
     ok(&dir, &["check", "q.json"]);
@@ -206,12 +206,12 @@ fn point_7_a_turn_is_said_one_way_and_a_turn_by_nothing_changes_nothing() {
     let dir = folder("p7");
     let (_, _, thing) = lavatory(&dir);
     let said = ok(&dir, &["turn", "j.json", &thing, "--by", "270", "--status", "Assumed", "--source", "x"]);
-    assert!(said.contains("turned 270 degrees from east"), "{said}");
+    assert!(said.contains("rotated 270 degrees from east"), "{said}");
     assert!(ok(&dir, &["show", "j.json", &thing]).contains("270 deg"), "show says it the same way");
     let said = ok(&dir, &["turn", "j.json", &thing, "--by", "180", "--status", "Assumed", "--source", "x"]);
-    assert!(said.contains("turned 90 degrees from east"), "{said}");
+    assert!(said.contains("rotated 90 degrees from east"), "{said}");
     let said = ok(&dir, &["turn", "j.json", &thing, "--by", "450", "--status", "Assumed", "--source", "x"]);
-    assert!(said.contains("turned 180 degrees from east"), "{said}");
+    assert!(said.contains("rotated 180 degrees from east"), "{said}");
     let before = std::fs::read(dir.join("j.json")).unwrap();
     for by in ["0", "360"] {
         let said = refused(&dir, &["turn", "j.json", &thing, "--by", by, "--status", "Assumed", "--source", "x"]);
@@ -222,7 +222,7 @@ fn point_7_a_turn_is_said_one_way_and_a_turn_by_nothing_changes_nothing() {
     assert!(said.contains("number of degrees"), "{said}");
     // Four quarters come back to 0 and say 0.
     let said = ok(&dir, &["turn", "j.json", &thing, "--by", "180", "--status", "Assumed", "--source", "x"]);
-    assert!(said.contains("turned 0 degrees from east"), "{said}");
+    assert!(said.contains("rotated 0 degrees from east"), "{said}");
 }
 
 // ------------------------------------------------------------------ point 8 (F8, F20)

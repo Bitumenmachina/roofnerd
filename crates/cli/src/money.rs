@@ -125,7 +125,7 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
             let _ = writeln!(out, "    ~ {name}: {said}");
         }
         // What is set down on the level, counted by the model (call 197 point 10), in the words the sheet window uses.
-        let _ = writeln!(out, "  Set down on this level:");
+        let _ = writeln!(out, "  Placed on this level:");
         for line in s.set_down.said() {
             let _ = writeln!(out, "    {line}");
         }    }
@@ -143,7 +143,7 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
                 let _ = writeln!(out, "  {} predominant pitch  {}", status.flag(), view::pitch_said(pitch));
             }
             None => {
-                let _ = writeln!(out, "  ? predominant pitch  not said: {}", t.pitch_note);
+                let _ = writeln!(out, "  ? predominant pitch  Unknown: {}", t.pitch_note);
             }
         }
         for ((kind, sum), by) in t.lines.iter().zip(&t.lines_by_work) {
@@ -163,13 +163,13 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
         }
         parts(&mut out, &t.runs_by_work, Some(("straight piece", "straight pieces")));
         for line in &t.lines {
-            let _ = writeln!(out, "  {} {:<8} {:<16} {:>2} {:<6}  {:>10}", line.size_status.max(line.length.status).flag(), capital(line.kind.said()), line.size, line.length.members, if line.length.members == 1 { "piece" } else { "pieces" }, said(&line.length));
+            let _ = writeln!(out, "  {} {:<8} {:<16} {:>2} {:<6}  {:>10}", line.size_status.max(line.length.status).flag(), capital(line.kind.said()), said::size(&line.size), line.length.members, if line.length.members == 1 { "piece" } else { "pieces" }, said(&line.length));
             parts(&mut out, &line.length_by_work, Some(("piece", "pieces")));
         }
         // Each is counted as it stands, and given three ways where one is not new work.
         let marked = |by: &[usize; 3]| by[1] + by[2] > 0;
         for ((kind, what, count, status), by) in t.fittings.iter().zip(&t.fittings_by_work) {
-            let _ = writeln!(out, "  {} {:<9} {what}: {count} EA{}", status.flag(), kind.map(|k| k.title()).unwrap_or("Fitting"), if marked(by) { " as it stands" } else { "" });
+            let _ = writeln!(out, "  {} {:<9} {}: {count} EA{}", status.flag(), kind.map(said::fitting).unwrap_or("Fitting"), said::size(what), if marked(by) { " as it stands" } else { "" });
             if marked(by) {
                 let _ = writeln!(out, "      {}", counted(by, "EA"));
             }
@@ -213,30 +213,30 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
     let p = view::pricing(job);
     let money = view::money;
     let amount = |d: &Option<buildos_world::Derived>| match d {
-        None => "none entered".to_string(),
+        None => "none".to_string(),
         Some(d) => match d.value {
             Some(x) if d.unit == "$" => format!("{}{}", d.status.flag().trim_end(), money(x)).trim().to_string(),
-            Some(x) if d.unit == "%" => format!("{}{} %", d.status.flag().trim_end(), view::figure(x, 2)).trim().to_string(),
+            Some(x) if d.unit == "%" => format!("{}{}%", d.status.flag().trim_end(), view::figure(x, 2)).trim().to_string(),
             Some(x) => format!("{}${} per {}", d.status.flag().trim_end(), view::rate(x), d.unit.trim_start_matches("$/")).trim().to_string(),
-            None => "no figure".to_string(),
+            None => "Unknown".to_string(),
         },
     };
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
     if p.elements.is_empty() {
-        out.push_str("\nNothing in this job has an allowance or a cost line.\n");
+        out.push_str("\nNothing in this job has an allowance or a line item.\n");
     }
     for e in &p.elements {
         let word = view::called(job, &e.path).unwrap_or(e.kind.said());
         let _ = writeln!(out, "\n{}  [{word}]  ({})", e.name, e.path);
         if let Some((name, unit, d)) = &e.figure {
-            let _ = writeln!(out, "    priced by its {}: {}", view::words(name), d.value.map(|x| format!("{}{} {unit}", d.status.flag().trim_end(), view::figure(x, 2))).unwrap_or_else(|| format!("no figure ({})", if d.note.is_empty() { "a value it is worked out from is not known" } else { d.note.as_str() })));
+            let _ = writeln!(out, "    priced by its {}: {}", view::words(name), d.value.map(|x| format!("{}{} {unit}", d.status.flag().trim_end(), view::figure(x, 2))).unwrap_or_else(|| format!("Unknown ({})", if d.note.is_empty() { "a value it is worked out from is not known" } else { d.note.as_str() })));
         }
         let rate = e.rate.as_ref().map(|r| match r.value {
             Some(x) => format!(" at {}${} per {}", r.status.flag().trim_end(), view::rate(x), r.unit.trim_start_matches("$/")),
             None => format!(" (rate not known: {})", r.source),
         });
         let _ = writeln!(out, "    allowance   {}{}", amount(&e.allowance), rate.unwrap_or_default());
-        let detail = if e.all_off { "none: every cost line it has is switched off".to_string() } else { amount(&e.detail) };
+        let detail = if e.all_off { "none: every line item it has is switched off".to_string() } else { amount(&e.detail) };
         let _ = writeln!(out, "    detail      {detail}{}", e.detail_rate.as_ref().filter(|d| d.value.is_some()).map(|d| format!(", which is {}", amount(&Some(d.clone())))).unwrap_or_default());
         if let Some(d) = e.detail.as_ref().filter(|d| d.value.is_none() || !d.note.is_empty()) {
             let _ = writeln!(out, "      {} {}", if d.value.is_none() { "?" } else { "!" }, d.note);
@@ -261,21 +261,25 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
                     let _ = writeln!(out, "    the detail is {flag}the same as the allowance");
                 } else {
                     let word = if x > 0.0 { "over" } else { "under" };
-                    let _ = writeln!(out, "    the detail is {flag}{} {word} the allowance{}", money(x.abs()), pct.value.map(|v| format!(" ({}{} %)", pct.status.flag().trim_end(), view::figure(v, 2))).unwrap_or_default());
+                    let _ = writeln!(out, "    the detail is {flag}{} {word} the allowance{}", money(x.abs()), pct.value.map(|v| format!(" ({}{}%)", pct.status.flag().trim_end(), view::figure(v, 2))).unwrap_or_default());
                 }
             }
         }
     }
+    let none_allowed = p.elements.iter().all(|e| e.rate.is_none());
     let total = |name: &str, t: &view::MoneyTotal, what: &str| {
         let mut s = String::new();
         match t.value {
+            None if name == "allowances" && none_allowed => {
+                let _ = writeln!(s, "  Allowances: none.");
+            }
             None => {
                 let _ = writeln!(s, "  {name:<12} none: no element has {what}");
             }
             Some(x) => {
                 let _ = writeln!(s, "  {name:<12} {}{} over {} element{}", t.status.flag().trim_end(), money(x), t.members, if t.members == 1 { "" } else { "s" });
                 if t.assumed != 0.0 {
-                    let _ = writeln!(s, "               of which {} rests on something assumed", money(t.assumed));
+                    let _ = writeln!(s, "               of which {} Assumed", money(t.assumed));
                 }
             }
         }
@@ -288,18 +292,18 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
     out.push_str(&total("allowances", &p.allowance, if p.allowance_not_carried.is_empty() { "an allowance that comes to a figure" } else { "an allowance in the price" }));
     // The estimate's own total of them, and what is not in it by name (call 480 point 9).
     for (name, sum, why) in &p.allowance_not_carried {
-        let _ = writeln!(out, "             ! not carried: {} on {name} ({why})", sum.as_deref().unwrap_or("no figure"));
+        let _ = writeln!(out, "             ! not carried: {} on {name} ({why})", sum.as_deref().unwrap_or("Unknown"));
     }
     // What each total does not cover at all, by name: a total says what it leaves out.
     let named = |list: Vec<&view::PricedElement>| list.iter().map(|e| e.path.clone()).collect::<Vec<_>>().join(", ");
     let no_allowance: Vec<&view::PricedElement> = p.elements.iter().filter(|e| e.rate.is_none()).collect();
-    if !no_allowance.is_empty() {
-        let _ = writeln!(out, "             ? no allowance entered on {} element{} with cost lines: {}", no_allowance.len(), if no_allowance.len() == 1 { "" } else { "s" }, named(no_allowance));
+    if !no_allowance.is_empty() && !none_allowed {
+        let _ = writeln!(out, "             ? no allowance on {} element{} with line items: {}", no_allowance.len(), if no_allowance.len() == 1 { "" } else { "s" }, named(no_allowance));
     }
     out.push_str(&total("detail", &p.detail, "a detail that is whole"));
     let no_lines: Vec<&view::PricedElement> = p.elements.iter().filter(|e| e.detail.is_none() && e.rate.is_some() && !e.all_off).collect();
     if !no_lines.is_empty() {
-        let _ = writeln!(out, "             ? no cost line on {} element{} with an allowance: {}", no_lines.len(), if no_lines.len() == 1 { "" } else { "s" }, named(no_lines));
+        let _ = writeln!(out, "             ? no line item on {} element{} with an allowance: {}", no_lines.len(), if no_lines.len() == 1 { "" } else { "s" }, named(no_lines));
     }
     match p.both {
         None => out.push_str("  like for like: no element has both an allowance and a whole detail to compare\n"),
@@ -314,7 +318,7 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
             let said = if diff == 0.0 {
                 format!("the detail is {flag}the same")
             } else {
-                let pct = percent.map(|x| format!(" ({flag}{} %)", view::figure(x, 2))).unwrap_or_default();
+                let pct = percent.map(|x| format!(" ({flag}{}%)", view::figure(x, 2))).unwrap_or_default();
                 format!("the detail is {flag}{} {}{pct}", money(diff.abs()), if diff > 0.0 { "over" } else { "under" })
             };
             let _ = writeln!(out, "  like for like, over the {n} element{} that have both: allowances {fa}{}, detail {fd}{}: {said}", if n == 1 { "" } else { "s" }, money(a), money(d));
@@ -337,32 +341,49 @@ pub(super) fn capital(word: &str) -> String {
     c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }
 
-/// The estimate sheet: every cost line under its element, in three money columns; the
-/// recap; and the suppliers side by side.
-/// A refusal as a builder reads it (J17A-16, J17B-21): without the machine's number
-/// for why a file could not be read, and, where a thing was named that is not in the
-/// job, with what to give instead: a thing is given by its path, and if what was typed
-/// is the name of one thing, that thing's path is said.
+/// A refusal as a builder reads it (J17A-16, J17B-21; call 465, row 28): without the machine's number for why a file could not be read,
+/// and, where a thing was named that is not in the job, that it is not in this job, with what is typed for it: where what was typed
+/// is the name of one thing, that thing's number.
 pub(super) fn plainly(why: &str, args: &[String]) -> String {
     let mut said = why.to_string();
     while let Some(i) = said.find(" (os error ") {
         let end = said[i..].find(')').map(|j| i + j + 1).unwrap_or(said.len());
         said.replace_range(i..end, "");
     }
-    if let Some(i) = said.find("no element ") {
-        let typed: String = said[i + "no element ".len()..].chars().take_while(|c| !c.is_whitespace() && *c != ':' && *c != ',').collect();
+    if let Some(short) = not_a_figure(&said) {
+        return short;
+    }
+    const NONE: &str = "no element ";
+    if let Some(i) = said.find(NONE) {
+        let typed: String = said[i + NONE.len()..].chars().take_while(|c| !c.is_whitespace() && *c != ':' && *c != ',').collect();
+        said.replace_range(i..i + NONE.len(), if i == 0 { "Not in this job: " } else { "not in this job: " });
         let job = args.get(1).and_then(|file| std::fs::read_to_string(file).ok()).and_then(|text| file::load(&text).ok());
         if let (false, Some((mut job, _))) = (typed.is_empty(), job) {
             let named: Vec<String> = view::elements(&mut job).into_iter().filter(|e| e.name.eq_ignore_ascii_case(&typed)).map(|e| e.path).collect();
             let hint = match named.as_slice() {
-                [one] => format!("\n  a thing is given by its path, and {typed:?} is the name of {one}: give {one}"),
-                [] => format!("\n  a thing is given by its path, like wall-0004; `{WORD} show <file>` lists everything in the job with its path"),
-                many => format!("\n  a thing is given by its path, and {} things are called {typed:?}: {}", many.len(), many.join(", ")),
+                [one] => format!("\n  {typed:?} is the name of {one}: type {one}"),
+                [] => format!("\n  `{WORD} show <file>` lists everything in the job, each with its number"),
+                many => format!("\n  {} things are called {typed:?}; type the number of one: {}", many.len(), many.join(", ")),
             };
             said.push_str(&hint);
         }
     }
     said
+}
+
+/// A quantity that names what a thing has not (call 465, row 39): `No "foo area" on a wall. Try net area.` The figures named are those
+/// of the thing that share a word with what was typed; where none does, all it has.
+fn not_a_figure(why: &str) -> Option<String> {
+    let (typed, rest) = why.split_once(", which is not a figure of this thing (")?;
+    let typed = typed.rsplit_once("uses \"")?.1.strip_suffix('"')?;
+    let (has, _) = rest.split_once(") and is not a value entered on the line")?;
+    let Some((thing, figures)) = has.split_once(" has ").filter(|(_, f)| !f.starts_with("no figure of its own")) else {
+        return Some(format!("No {typed:?} on {}: it has no figure of its own. Type a count or a measure, like 60 SF.", has.split(" has ").next().unwrap_or_default()));
+    };
+    let figures: Vec<&str> = figures.split(", ").collect();
+    let alike: Vec<&str> = figures.iter().copied().filter(|f| f.split(' ').any(|w| typed.split(' ').any(|t| t.trim_end_matches('s').eq_ignore_ascii_case(w.trim_end_matches('s'))))).collect();
+    let tries = if alike.contains(&"net area") { "net area".to_string() } else if alike.is_empty() { figures.join(", ") } else { alike.join(", ") };
+    Some(format!("No {typed:?} on {thing}. Try {tries}."))
 }
 
 /// The estimate read item by item: every line of one description, one cost type, one
@@ -380,7 +401,7 @@ pub(super) fn estimate_by_item(job: &mut buildos_world::Job) -> String {
         }
     };
     if items.is_empty() {
-        out.push_str(if est.allowances_standing.is_empty() { "\nNothing in this job has a cost line.\n" } else { "\nNo cost line is in the price yet.\n" });
+        out.push_str(if est.allowances_standing.is_empty() { "\nNothing in this job has a line item.\n" } else { "\nNo line item is in the price yet.\n" });
         standing(&mut out);
         // What is set down and has nothing priced on it is in no total, and is said so (call 196).
         if let Some(said) = view::not_priced_said(&view::pricing(job).not_priced) {
@@ -397,7 +418,7 @@ pub(super) fn estimate_by_item(job: &mut buildos_world::Job) -> String {
     let _ = writeln!(out, "{:<50}{:<20}{:>6} {:>16} {:>14} {:>15}", "", "cost type", "places", "quantity", "unit cost", "amount");
     let total = |t: &view::MoneyTotal| match t.value {
         Some(x) => format!("{}{}", t.status.flag().trim_end(), money(x)),
-        None => "no figure".to_string(),
+        None => "Unknown".to_string(),
     };
     let mut division: Option<Option<u8>> = None;
     for it in &items {
@@ -411,8 +432,8 @@ pub(super) fn estimate_by_item(job: &mut buildos_world::Job) -> String {
             let _ = writeln!(out, "{heading:<108}{sum:>15}");
         }
         let quantity = match it.quantity_said() {
-            Some(q) => format!("{}{q} {}", it.quantity_status.flag().trim_end(), it.unit),
-            None => "no figure".to_string(),
+            Some(q) => format!("{}{}", it.quantity_status.flag().trim_end(), said::counted(&q, q.replace(',', "").parse().unwrap_or_default(), &it.unit)),
+            None => "Unknown".to_string(),
         };
         let at = match it.unit_cost {
             Some(x) => format!("${}/{}", view::rate(x), it.unit),
@@ -434,13 +455,13 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     let money = view::money;
     let flagged = |d: &Derived| match d.value {
         Some(x) => format!("{}{}", d.status.flag().trim_end(), money(x)),
-        None => "no figure".to_string(),
+        None => "Unknown".to_string(),
     };
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
     if est.lines.is_empty() && est.allowance_on.is_empty() {
         // An allowance that is not in the price is said where nothing else is either (call 480 points 2 and 11).
         let not_in = est.carried_rows().chain(est.allowances_out.iter().map(|out| &out.2)).collect::<Vec<_>>();
-        out.push_str(if not_in.is_empty() { "\nNothing in this job has a cost line.\n" } else { "\nNothing in this job is in the price.\n" });
+        out.push_str(if not_in.is_empty() { "\nNothing in this job has a line item.\n" } else { "\nNothing in this job is in the price.\n" });
         for said in not_in {
             let _ = writeln!(out, "  ! {said}");
         }
@@ -454,7 +475,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         }
         return out;
     }
-    let _ = writeln!(out, "\n{:<58}{:>14} {:>16} {:>13} {:>13} {:>13}", "THE SHEET", "priced", "at", "MATERIAL", "LABOR", "GENERAL");
+    let _ = writeln!(out, "\n{:<58}{:>14} {:>16} {:>13} {:>13} {:>13}", "THE ESTIMATE", "priced", "at", "MATERIAL", "LABOR", "SUB, GENERAL");
     let mut last = String::new();
     // The lines the marks of a marked-up PDF made stand under the file's name (call 227 point 4).
     let from_marks: std::collections::HashMap<String, (String, usize)> = buildos_world::marks::lines_from_marks(job).into_iter().map(|(d, _, s)| (d, (s.file, s.page))).collect();
@@ -482,8 +503,8 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         // (The rule is the model's, `SheetLine::priced_places`: the window shows the same.)
         let places = |_: &str, _: f64| l.priced_places(4);
         let priced = match l.priced.value {
-            Some(x) => format!("{}{} {}", l.priced.status.flag().trim_end(), view::figure(x, places(&l.priced.unit, x)), l.priced.unit),
-            None => "no figure".to_string(),
+            Some(x) => format!("{}{}", l.priced.status.flag().trim_end(), said::counted(&view::figure(x, places(&l.priced.unit, x)), x, &l.priced.unit)),
+            None => "Unknown".to_string(),
         };
         let at = match l.unit_cost.as_ref() {
             Some(v) => match v.value {
@@ -509,11 +530,13 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         if let Some(c) = l.class.filter(|c| !matches!(c, Class::Material | Class::Labor)) {
             what.push_str(&format!(" [{}]", c.title()));
         }
-        let _ = writeln!(out, "  {:<56}{:>14} {:>16} {:>13} {:>13} {:>13}", what, priced, at, m, b, g);
+        // A unit written plural is a letter or two longer: it takes them from the gap before it, and no column moves.
+        let gap = 70usize.saturating_sub(priced.chars().count().max(14)).max((what.chars().count() + 1).min(56));
+        let _ = writeln!(out, "  {what:<gap$}{priced:>14} {at:>16} {m:>13} {b:>13} {g:>13}");
         // A quantity that holds waste says how much, where "made of" is said (call 421 point 4).
-        let waste = l.waste_said();
+        let waste = l.waste_said().map(said::waste);
         if let Some(material) = &l.material {
-            let _ = writeln!(out, "      made of {}{}", if material.is_empty() { "the element's material, which is not said".to_string() } else { format!("{material:?}") }, waste.as_ref().map(|w| format!(", {w}")).unwrap_or_default());
+            let _ = writeln!(out, "      made of {}{}", if material.is_empty() { "the element's material, Unknown".to_string() } else { format!("{material:?}") }, waste.as_ref().map(|w| format!(", {w}")).unwrap_or_default());
         } else if let Some(w) = &waste {
             let _ = writeln!(out, "      {w}");
         }
@@ -542,22 +565,22 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
 
     let _ = writeln!(out, "\nTHE RECAP");
     for c in &est.classes {
-        let hours = c.hours.filter(|_| c.total.value.is_some()).map(|(h, s)| format!("   {}{} hr", s.flag().trim_end(), view::figure(h, 4))).unwrap_or_default();
+        let hours = c.hours.filter(|_| c.total.value.is_some()).map(|(h, s)| format!("   {}{}", s.flag().trim_end(), said::counted(&view::figure(h, 4), h, "hr"))).unwrap_or_default();
         match c.total.value {
             Some(x) => {
                 let _ = writeln!(out, "  {:<20}{:>14}   {} line{}{hours}", c.class.title(), format!("{}{}", c.total.status.flag().trim_end(), money(x)), c.total.members, if c.total.members == 1 { "" } else { "s" });
                 if c.total.assumed != 0.0 {
-                    let _ = writeln!(out, "  {:<20}{:>14}   of it rests on something assumed", "", money(c.total.assumed));
+                    let _ = writeln!(out, "  {:<20}{:>14}   of it Assumed", "", money(c.total.assumed));
                 }
             }
             // Lines of this cost type that come to no figure are not "none": a labor
             // row read "none" over four labor lines with no production rate (J23-4).
             None => {
-                let _ = writeln!(out, "  {:<20}{:>14}{}", c.class.title(), c.total.no_figure(), c.total.to_price_said().map(|n| format!("   ? {n}")).unwrap_or_default());
+                let _ = writeln!(out, "  {:<20}{:>14}{}", c.class.title(), said::absent(&c.total), c.total.to_price_said().map(|n| format!("   ? {n}")).unwrap_or_default());
             }
         }
         if c.total.value.is_some() && !c.total.left_out.is_empty() {
-            let _ = writeln!(out, "  {:<20}{:>14}   ? leaves out {} of this cost type with no figure yet", "", "", view::so_many(c.total.left_out.len(), "line"));
+            let _ = writeln!(out, "  {:<20}{:>14}   ? leaves out {} of this cost type: Unknown", "", "", view::so_many(c.total.left_out.len(), "line"));
         }
         if let Some(said) = est.under_allowance_said(|l| l.class == Some(c.class)) {
             let _ = writeln!(out, "  {:<20}{:>14}   ! {said}", "", "");
@@ -579,7 +602,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
                 let _ = writeln!(out, "  {:<20}{:>14}   {}", "Allowances", format!("{}{}", est.allowances.status.flag().trim_end(), money(x)), est.allowances_over_said());
             }
             None => {
-                let _ = writeln!(out, "  {:<20}{:>14}   ? {things} priced by an allowance, none with a figure", "Allowances", "no figure");
+                let _ = writeln!(out, "  {:<20}{:>14}   ? {things} priced by an allowance, all Unknown", "Allowances", "Unknown");
             }
         }
     }
@@ -605,7 +628,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     if est.of_nothing > 0 {
         let _ = writeln!(out, "  {:<20}{:>14}   {} of 0", "", "", view::so_many(est.of_nothing, "line"));
     }
-    let rate = |v: Option<&buildos_world::Val<f64>>| v.and_then(|v| v.value.map(|x| format!(" at {}{} %", v.status.flag().trim_end(), view::rate(x)))).unwrap_or_default();
+    let rate = |v: Option<&buildos_world::Val<f64>>| v.and_then(|v| v.value.map(|x| format!(" at {}{}%", v.status.flag().trim_end(), view::num(x)))).unwrap_or_default();
     out.push_str(&line(&format!("Overhead{}", rate(est.markup.as_ref().map(|m| &m.overhead))), &est.overhead));
     // What profit is taken on, said on its row after the figure, as the allowances' row says its own (call 410, E5): the
     // job cost and the overhead together. The figure stays in the column of the others.
@@ -620,7 +643,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     // point 5): said under the price, since it is in no total (call 424 point 2), with each material it is made of.
     let whole = buildos_world::export::whole_adds(&est);
     if let Some(said) = whole.said() {
-        let plus = |x: Option<f64>, status: buildos_world::Status| x.map(|x| format!("{}+{}", status.flag().trim_end(), money(x))).unwrap_or_else(|| "no figure".to_string());
+        let plus = |x: Option<f64>, status: buildos_world::Status| x.map(|x| format!("{}+{}", status.flag().trim_end(), money(x))).unwrap_or_else(|| "Unknown".to_string());
         let _ = writeln!(out, "  {:<20}{:>14}", "", buildos_world::export::ROUNDING_UP);
         let _ = writeln!(out, "  {:<20}{:>14}   {}{said}", "Bought whole", plus(whole.dollars, whole.status), if whole.dollars.is_none() { "? " } else { "" });
         for row in &whole.rows {
@@ -676,7 +699,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
             // yet (the same two words the workbook and the PM's lens use, J17C-7).
             let said = match d.total.value {
                 Some(x) => format!("{}{}", d.total.status.flag().trim_end(), money(x)),
-                None => d.total.no_figure().to_string(),
+                None => said::absent(&d.total).to_string(),
             };
             let name = format!("{:>2} {}", d.division.number(), d.division.title());
             let _ = writeln!(out, "  {name:<36}{said:>14}   {}", if d.total.members == 0 { String::new() } else { lines(d.total.members) });
@@ -697,7 +720,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         let _ = writeln!(out, "  {:<36}{said:>14}{}", "the sixteen divisions", if out_of_them == 0 { String::new() } else { format!("   leaves out {}, named above", lines(out_of_them)) });
         let none = &est.no_division;
         if none.members > 0 || !none.left_out.is_empty() {
-            let said = none.value.map(|x| format!("{}{}", none.status.flag().trim_end(), money(x))).unwrap_or_else(|| "no figure".to_string());
+            let said = none.value.map(|x| format!("{}{}", none.status.flag().trim_end(), money(x))).unwrap_or_else(|| "Unknown".to_string());
             let _ = writeln!(out, "  in no division: {}, {said}: in the job cost, and in none of the sixteen", lines(none.members));
             for l in est.lines.iter().filter(|l| l.counts() && l.class.is_some() && l.division.is_none()) {
                 match l.amount.value {
@@ -719,7 +742,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
                     let _ = writeln!(out, "  allowances: {}, {}{}: carried in the job cost as allowances, and in none of the sixteen", view::so_many(a.members, "allowance"), a.status.flag().trim_end(), money(x));
                 }
                 None => {
-                    let _ = writeln!(out, "  allowances: no figure: {} left out, named above", view::so_many(a.left_out.len(), "allowance"));
+                    let _ = writeln!(out, "  allowances: Unknown: {} left out, named above", view::so_many(a.left_out.len(), "allowance"));
                 }
             }
         }

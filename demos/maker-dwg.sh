@@ -202,7 +202,7 @@ says "$T/take.txt" "fixture"
 
 echo "== 18. The saved job is read back and written again byte for byte (check says so) =="
 cat "$T/check.txt"
-says "$T/check.txt" "saving it back writes the same file"
+says "$T/check.txt" "job checks out"
 
 echo "== 19. The sample whole house is what it was =="
 "$P" sixteen "$T/house.json" > /dev/null

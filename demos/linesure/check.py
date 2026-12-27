@@ -34,9 +34,9 @@ def estimate(n):
         m = re.match(r"^\S.*\]  \(([a-z]+-\d{4})\)$", l)
         if m: path = m.group(1); continue
         if path is None or not re.match(r"^  \S", l) or l.startswith("  column totals") or l.startswith("  from "): continue
-        if len(re.findall(r"(?:[~?]?\$[\d,.]+/|no price|no figure)", l)) == 0: continue
+        if len(re.findall(r"(?:[~?]?\$[\d,.]+/|no price|Unknown)", l)) == 0: continue
         money = re.findall(r"([~?]?)\$[\d,]+\.\d\d(?=\s|\)|$)", l)
-        out.append((path, l.strip(), MARK[money[-1]] if money else "no figure"))
+        out.append((path, l.strip(), MARK[money[-1]] if money else "Unknown"))
     return out
 def thing_marks(n):
     """Each drawn thing of the architect's page and how sure it is, by the thing's path. Since contract 482P a party's page
@@ -64,7 +64,7 @@ for said, got in marks_of("three"):
     check("1a", got == ["Known", "Assumed", "Assumed"], f"the {said}: {dict(zip(LINES, got))}")
 def cost(name): return (re.search(r"Job cost +(\S+)", read(f"{name}.txt")) or ["", "none"])[1]
 check("1b", cost("three") == "~$4,902.00", f"the job cost {cost('three')} (by hand 90 + 4,200 + 612, Assumed)")
-rests = lambda n: sum(round(float(x.replace(",", "")) * 100) for x in re.findall(r"^\s+\$([\d,.]+)   of it rests on something assumed$", read(n), re.M)) / 100
+rests = lambda n: sum(round(float(x.replace(",", "")) * 100) for x in re.findall(r"^\s+\$([\d,.]+)   of it Assumed$", read(n), re.M)) / 100
 check("1e", rests("three.txt") == 4812.00 and rests("known.txt") == 0, f"the recap says ${rests('three.txt'):,.2f} rests on something assumed (by hand 4,200 + 612), and all measured ${rests('known.txt'):,.2f}")
 arch = thing_marks("three-arch.html")
 check("1c", [v for k, v in arch.items() if k.startswith("window")] == ["Assumed"], f"the architect's page: {arch}")
@@ -78,7 +78,9 @@ check("1d", cost("known") == "$4,902.00", f"all measured, the job cost {cost('kn
 # Joined over 464F and 452B2: they were 96f21a0f2fec9b9f and 0d292a8c5fbb4ec6, $340,974.19; the program without 482E gives these.
 # Contract 490E (call 490 point 7): h2 prints "49 sheets" for "49 sheet" and "Rounding up" over Bought whole, and nothing else moved
 # (the two printed estimates compared line by line): it was 117df238df8f1265.
-WAS = {"h": "82f1897630c70cc4", "h2": "0f82a7c4ba42f2d9"}
+# Contract 465W3 (the replies in the trade's words): 82f1897630c70cc4 and 0f82a7c4ba42f2d9 before it. Of the 719 and the 3,182 lines, every
+# figure is as it was and in its order; what moved is words, a unit's plural and noughts after the point.
+WAS = {"h": "c3807bbe8d578506", "h2": "04636f63ff17db43"}
 RESTS = {"h": 20146.70, "h2": 349541.77}
 for h in ("h", "h2"):
     things = {k: v for k, v in thing_marks(f"{h}-arch.html").items() if v != "Known"}
@@ -112,7 +114,7 @@ for h in ("h", "h2"):
     # What a total says rests on something assumed is a statement of the marks (ruled): it moves with them, so it is held to them.
     marked = sum(round(float(r["Amount"]) * 100) for r in rows_of(f"{h}.csv", "Element")[0] if r["How sure"] != "Known" and r["Amount"]) / 100
     check("2c", rests(f"{h}.txt") == marked == RESTS[h], f"{h}: ${rests(f'{h}.txt'):,.2f} rests on something assumed; its marked lines come to ${marked:,.2f}")
-    kept = "\n".join(l for l in read(f"{h}.txt").splitlines() if not (h == "h" and "of it rests on something assumed" in l) and not re.match(r"^\s+\d+ lines? of 0$", l))
+    kept = "\n".join(l for l in read(f"{h}.txt").splitlines() if not (h == "h" and "of it Assumed" in l) and not re.match(r"^\s+\d+ lines? of 0$", l))
     noughts = len(re.findall(r"the line's quantity is 0", read(f"{h}.txt")))
     check("2d", re.findall(r"^\s+(\d+) lines? of 0$", read(f"{h}.txt"), re.M) == ([str(noughts)] if noughts else []) and noughts == {"h": 0, "h2": 4}[h], f"{h}: {noughts} lines of 0, and the recap counts them")
     plain = " ".join(re.sub(r"[~?]", " ", kept).split())

@@ -95,9 +95,9 @@ fn a_bid_is_awarded_or_declined_with_how_sure_and_where_from() {
     let before = std::fs::read(dir.join("j.json")).unwrap();
     // Refused in the trade's words, the job as it was.
     for (args, want) in [
-        (vec!["award", "j.json", first.as_str()], "--status is required"),
+        (vec!["award", "j.json", first.as_str()], "--status: Known or Assumed?"),
         (vec!["award", "j.json", first.as_str(), "--status", "Known"], "--source is required"),
-        (vec!["award", "j.json", first.as_str(), "--status", "Unknown", "--source", "x"], "use Known or Assumed"),
+        (vec!["award", "j.json", first.as_str(), "--status", "Unknown", "--source", "x"], "\"Unknown\": Known or Assumed?"),
         (vec!["award", "j.json", "wall-0010", "--status", "Known", "--source", "x"], "is not a bid"),
         (vec!["award", "j.json", "bid-9999", "--status", "Known", "--source", "x"], "no bid bid-9999"),
         (vec!["set", "j.json", first.as_str(), "status", "Accepted", "--status", "Known", "--source", "x"], "a bid is awarded or declined: "),
@@ -116,7 +116,7 @@ fn a_bid_is_awarded_or_declined_with_how_sure_and_where_from() {
     assert!(ok(&dir, &["show", "j.json", &first]).contains("Awarded (signed letter, made up)"));
     // It moves no figure, and the job saves back to itself.
     assert_eq!(ok(&dir, &["estimate", "j.json"]), estimate);
-    assert!(ok(&dir, &["check", "j.json"]).contains("saving it back writes the same file"));
+    assert!(ok(&dir, &["check", "j.json"]).contains("job checks out"));
     // A second award on one scope is said, and so is a bid that takes the place of one decided.
     let said = ok(&dir, &["award", "j.json", &second, "--status", "Known", "--source", "letter"]);
     assert!(said.contains("it was ~Declined (by phone)") && said.contains(&format!("also awarded on Division 7, Thermal and Moisture Protection: Birch ({first})")), "{said}");

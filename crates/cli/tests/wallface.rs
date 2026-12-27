@@ -66,7 +66,10 @@ fn the_verb_list_says_which_line_a_walls_points_are_on() {
     let dir = std::env::temp_dir();
     let (_, list) = run(&dir, &[]);
     let wall = list.lines().find(|l| l.trim_start().starts_with("buildos wall <file>")).unwrap();
-    assert!(wall.contains("[--face outside|inside|center] [--side left|right]") && wall.contains("center line unless --face"), "{wall}");
+    assert!(wall.contains("[--face outside|inside|center] [--side left|right]"), "{wall}");
+    // The note stands with the verb's own lines (contract 465W3): `buildos wall` with nothing after it prints them.
+    let (_, own) = run(&dir, &["wall"]);
+    assert!(own.contains("[--face outside|inside|center] [--side left|right]") && own.contains("center line unless --face"), "{own}");
 }
 
 #[test]

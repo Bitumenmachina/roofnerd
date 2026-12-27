@@ -202,7 +202,7 @@ pub fn drawn_faults(job: &mut Job) -> Vec<(String, String)> {
             // A door or a window does not go above the top of its wall (call 180, C5).
             if let Some(high) = wall_high {
                 if head > high + tol {
-                    out.push((format!("{} over the top", c.path), format!("{} goes up {} from the floor and its wall is only {} high: an opening lies within the height of its wall", c.path, ft_in_said(head), ft_in_said(high))));
+                    out.push((format!("{} over the top", c.path), format!("{}: head at {}, wall is {}", c.path, ft_in_said(head), ft_in_said(high))));
                 }
             }
             if from < -tol {
@@ -212,7 +212,7 @@ pub fn drawn_faults(job: &mut Job) -> Vec<(String, String)> {
             }
             for (other, s) in &spans {
                 if from < s[1] && s[0] < to && span[2] < s[3] && s[2] < span[3] {
-                    out.push((format!("{} over {other}", c.path), format!("{} and {other} lie over each other: an opening is clear of every other opening in its wall", c.path)));
+                    out.push((format!("{} over {other}", c.path), format!("{} overlaps {other}", c.path)));
                 }
             }
             spans.push((c.path.as_str(), span));

@@ -47,7 +47,10 @@ fn the_sample_whole_house_and_what_is_said_of_it_are_what_they_were() {
     // Call 490 (contract 490C), joined over the above: the clash list was b5f7aca26cc3bb20 and each of its lines gained where it is,
     // nothing else; the verify list was 3f7245a43711f4d0 and one line moved, the riser and the vent at 20 ft up, from "on first floor"
     // to "on second floor". The estimate did not move.
-    for (verb, want) in [("estimate", "9cad1d90dcab7a82"), ("clashes", "1f538a7c93fc60cd"), ("vif", "c4ae422e48e9670a")] {
+    // Contract 465W3 (the replies in the trade's words): the estimate was 9cad1d90dcab7a82, the clash list 1f538a7c93fc60cd, the verify list
+    // c4ae422e48e9670a. Read line by line against those: every figure of the estimate's 719 lines is as it was; the two lists moved in words,
+    // and an overlap said in hundredths of an inch is said in sixteenths, as a tape reads.
+    for (verb, want) in [("estimate", "1dbf7c35fc5d40ac"), ("clashes", "c2d67c53d6a49645"), ("vif", "bcb36534b406dd1f")] {
         let said = ok(&dir, &[verb, "h.json"]);
         assert_eq!(sum(said.as_bytes()), want, "{verb} of the sample house moved");
     }

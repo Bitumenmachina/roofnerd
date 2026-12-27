@@ -153,16 +153,16 @@ TUB="$(made "$("$P" place "$J3" "$L3" fixture "tub" --at "6,1.4625" --offset "0 
 "$P" run "$J3" "$L3" pipe "$PIPE" --points "6,3 6,7" --height "6 ft" "${K[@]}" >/dev/null
 "$P" clashes "$J3" > "$T/clash3.txt"
 # The duct and the pipe are in the same space: 1. The tub and its wall are set against: 1, listed under its own heading.
-says "$T/clash3.txt" "In the same space: 1 "
-says "$T/clash3.txt" "Set against (stands against it, or is joined to it, by no more than 2.00 in: not a clash): 1 "
-says "$T/clash3.txt" "set 0.45 in into it"
-sed -n '/^In the same space/,/^Set against/p' "$T/clash3.txt" > "$T/same3.txt"
+says "$T/clash3.txt" "Hard clashes: 1 "
+says "$T/clash3.txt" "Within tolerance (2 in or less, not a clash): 1 "
+says "$T/clash3.txt" "overlap 7/16 in"
+sed -n '/^Hard clashes/,/^Within tolerance/p' "$T/clash3.txt" > "$T/same3.txt"
 saysnt "$T/same3.txt" "tub"
 echo "   the tub moved 6 in into the wall: past 2 in it is in the wall, not against it"
 "$P" move "$J3" "$TUB" --by "0,-0.4625" "${K[@]}" >/dev/null
 "$P" clashes "$J3" > "$T/clash3.txt"
-says "$T/clash3.txt" "In the same space: 2 "
-says "$T/clash3.txt" "Set against (stands against it, or is joined to it, by no more than 2.00 in: not a clash): 0"
+says "$T/clash3.txt" "Hard clashes: 2 "
+says "$T/clash3.txt" "Within tolerance (2 in or less, not a clash): 0"
 says "$T/clash3.txt" "tub"
 
 echo
@@ -181,7 +181,7 @@ for h in "8 ft:8.4 ft" "8.4 ft:8.8 ft" "8.8 ft:9.5 ft"; do
 done
 "$P" clashes "$J4" > "$T/clash4.txt"
 # Each of the three pieces is in the floor's slab (8 ft 2 in to 9 ft): three pieces, one hole to cut.
-says "$T/clash4.txt" "Through a wall or a floor (a hole to cut): 1 "
+says "$T/clash4.txt" "Penetrations (a hole to cut): 1 "
 says "$T/clash4.txt" "1 hole, 4.00 in round, through 3 pieces of the run"
 says "$T/clash4.txt" "floor 1 [floor-"
 echo "   the same riser carried up through a second floor"
@@ -190,7 +190,7 @@ for h in "9.5 ft:17.3 ft" "17.3 ft:17.9 ft" "17.9 ft:18.6 ft"; do
   "$P" run "$J4" "$G4" pipe "$PT4" --points "6,5" --height "${h%%:*}" --rises-to "${h##*:}" "${K[@]}" >/dev/null
 done
 "$P" clashes "$J4" > "$T/clash4.txt"
-says "$T/clash4.txt" "Through a wall or a floor (a hole to cut): 2 "
+says "$T/clash4.txt" "Penetrations (a hole to cut): 2 "
 [ "$(grep -c " 1 hole, 4.00 in round" "$T/clash4.txt")" = 2 ] || { echo "FAIL: not one line for each floor"; cat "$T/clash4.txt"; exit 1; }
 "$P" vif "$J4" > "$T/vif4.txt"
 echo
@@ -213,7 +213,7 @@ echo "   a pipe cut again at (6, 0.1), across the wall: still one hole, at (6, 0
 "$P" split "$J9" "$(made "$("$P" show "$J9" | grep -E 'pipe-[0-9]+' | tail -1)")" --at "6,0.1" "${K[@]}" >/dev/null
 "$P" clashes "$J9" > "$T/clash9.txt"
 says "$T/clash9.txt" "at (6, 0, 4)"
-says "$T/clash9.txt" "Through a wall or a floor (a hole to cut): 1 "
+says "$T/clash9.txt" "Penetrations (a hole to cut): 1 "
 
 echo
 echo "== 4c. A pipe laid in a slab is laid in, not a hole (call 179, C5) =="
@@ -227,14 +227,14 @@ P10T="$(made "$("$P" type "$J10" pipe "pipe 1 in" --round "1 in" "${K[@]}")")"
 "$P" floor "$J10" "$S10" "$F10T" --points "0,0 12,0 12,10 0,10" "${K[@]}" >/dev/null
 "$P" run "$J10" "$G10" pipe "$P10T" --points "2,5 10,5" --height "8.6 ft" "${K[@]}" >/dev/null
 "$P" clashes "$J10" > "$T/clash10.txt"
-says "$T/clash10.txt" "Through a wall or a floor (a hole to cut): 0"
-says "$T/clash10.txt" "Laid in a floor or a wall (it runs inside it, along its length: no hole to cut): 1"
+says "$T/clash10.txt" "Penetrations (a hole to cut): 0"
+says "$T/clash10.txt" "Embedded in a floor or a wall (no hole to cut): 1"
 saysnt "$T/clash10.txt" "1 hole"
 echo "   the same pipe rising from 8 ft to 9 ft 6 in comes out of the slab: one hole, and the first pipe is still the one laid in"
 "$P" run "$J10" "$G10" pipe "$P10T" --points "6,8" --height "8 ft" --rises-to "9.5 ft" "${K[@]}" >/dev/null
 "$P" clashes "$J10" > "$T/clash10.txt"
-says "$T/clash10.txt" "Through a wall or a floor (a hole to cut): 1"
-says "$T/clash10.txt" "Laid in a floor or a wall (it runs inside it, along its length: no hole to cut): 1"
+says "$T/clash10.txt" "Penetrations (a hole to cut): 1"
+says "$T/clash10.txt" "Embedded in a floor or a wall (no hole to cut): 1"
 echo
 
 echo "== 7. The BIM file says existing, demolished and new in its own word =="
@@ -371,7 +371,7 @@ refuses "$P" door "$J12" "$W12" "$D12T" --offset "0 ft" --sill "0 ft" "${K[@]}";
 "$P" door "$J12" "$W12" "$D12T" --offset "1.5 ft" --sill "0 ft" "${K[@]}" >/dev/null
 echo "    a door whose edge is at the end of the wall (middle at 1.5 ft) is taken"
 "$P" window "$J12" "$W12" "$N12T" --offset "10 ft" --sill "3 ft" "${K[@]}" >/dev/null
-refuses "$P" window "$J12" "$W12" "$N12T" --offset "10.5 ft" --sill "3 ft" "${K[@]}"; says "$T/refused.txt" "lie over each other"
+refuses "$P" window "$J12" "$W12" "$N12T" --offset "10.5 ft" --sill "3 ft" "${K[@]}"; says "$T/refused.txt" "overlaps"
 "$P" window "$J12" "$W12" "$N12T" --offset "15 ft" --sill "3 ft" "${K[@]}" >/dev/null
 echo "    a second window touching the first (5 ft on) is taken"
 "$P" floor "$J12" "$L12" "$F12T" --points "0,0 24,0 24,16 0,16" "${K[@]}" >/dev/null
@@ -389,6 +389,7 @@ says "$T/structure12.txt" "Beam 1"
 saysnt "$T/structure12.txt" "Beam 2"
 "$P" check "$J12" > "$T/check12.txt"
 saysnt "$T/check12.txt" "lie over each other"
+saysnt "$T/check12.txt" "overlaps"
 saysnt "$T/check12.txt" "would be counted twice"
 echo "   (a job saved before that holds one still opens and says it in check: the unit test a_job_that_already_holds_such_a_thing_still_opens_says_so_and_can_be_changed)"
 echo "   weight per foot, typed as the program writes a foot of length"

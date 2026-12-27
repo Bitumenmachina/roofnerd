@@ -50,7 +50,7 @@ says "$T/said.txt" "overhang 1 ft from the walls' outside face"
 figures "$J" | tee "$T/fig.txt"
 says "$T/fig.txt" "overhang 1 ft from the walls' outside face, typed"
 "$P" trim "$J" > "$T/trim.txt"
-[ "$(grep -cE 'eave [1-4] .*overhang ~1 ft' "$T/trim.txt")" = 4 ] || { echo "FAIL: not 1 ft at each of the four eaves"; cat "$T/trim.txt"; exit 1; }
+[ "$(grep -cE 'eave [1-4] .*, ~1 ft overhang\.' "$T/trim.txt")" = 4 ] || { echo "FAIL: not 1 ft at each of the four eaves"; cat "$T/trim.txt"; exit 1; }
 echo "    trim: 1 ft of overhang on each of the four eaves"
 for pts in "0.25,0.25 23.75,0.25 23.75,15.75 0.25,15.75" "0,16 24,16 24,0 0,0"; do
   cp "$T/walls.json" "$T/other.json"; roof "$T/other.json" "$pts" --overhang "1 ft" "${A[@]}"; figures "$T/other.json" >/dev/null
@@ -111,8 +111,8 @@ for w in "$SOUTH" "$NORTH" "$WEST"; do "$P" measure "$J" "$w" height "10 ft 2 in
 echo "== 3. One reach for every reader (n1, n2) =="
 # out <file> <points> <eave> [more]: a roof with its eave at that height, Known
 out() { local f="$1" pts="$2" high="$3"; shift 3; "$P" roof "$f" "Main roof" --points "$pts" --pitch 6:12 --eave-height "$high" "$@" "${K[@]}" > "$T/said.txt"; "$P" trim "$f" > "$T/trim.txt"; "$P" check "$f" > "$T/check.txt"; "$P" vif "$f" > "$T/vif.txt"; }
-eaves() { local n; n="$(grep -cF -- "overhang $1" "$T/trim.txt" || true)"; [ "$n" = "$2" ] || { echo "FAIL: overhang $1 on $n eaves, not $2"; cat "$T/trim.txt"; exit 1; }; echo "    trim: overhang $1 on $2 eaves"; }
-for pair in "3 ft 10 in|3.8333 ft" "5 ft|5 ft"; do
+eaves() { local n; n="$(grep -cE -- ", ~?$1 overhang[.]" "$T/trim.txt" || true)"; [ "$n" = "$2" ] || { echo "FAIL: overhang $1 on $n eaves, not $2"; cat "$T/trim.txt"; exit 1; }; echo "    trim: overhang $1 on $2 eaves"; }
+for pair in "3 ft 10 in|3 ft 10 in" "5 ft|5 ft"; do
   cp "$T/walls.json" "$T/deep.json"; out "$T/deep.json" "0,0 24,0 24,16 0,16" "12 ft" --overhang "${pair%|*}"
   says "$T/said.txt" "overhang ${pair%|*} from the walls' outside face"
   eaves "${pair#*|}" 4; lacks "$T/check.txt" "reaches"; says "$T/vif.txt" "eave 3 ft above the walls' top"
@@ -128,7 +128,7 @@ ES="$(made "$("$P" level "$T/ell.json" ground --elevation "0 ft" --height "9 ft"
 ET="$(made "$("$P" type "$T/ell.json" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
 "$P" wall "$T/ell.json" "$ES" "$ET" --points "$ELL" --closed --height "9 ft" --face outside "${K[@]}" >/dev/null
 out "$T/ell.json" "$ELL" "9 ft" --overhang "18 in"
-lacks "$T/check.txt" "reaches"; eaves "1.5 ft" 6
+lacks "$T/check.txt" "reaches"; eaves "1 ft 6 in" 6
 
 echo "== 5. A house and a garage (n4, n5) =="
 walled "$T/house.json" Known

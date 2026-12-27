@@ -29,7 +29,7 @@ for x in $("$P" vif "$J" | grep -oE '\[plane-[0-9]+\]' | tr -d '[]' | sort -u); 
   if "$P" estimate "$T/one.json" | grep -qF '143.1084 SF'; then PLANE="$x"; J="$T/one.json"; break; fi
 done
 VIF="$("$P" vif "$J")"
-has f1a "$VIF" '71.55 rides on them (1 line of the estimate, each counted once)'
+has f1a "$VIF" '71.55 cost impact on 1 line item, each counted once'
 ROWS="$(grep -E '^  [^ ].*\[(roof|plane)-' <<<"$VIF")"
 is f1b "$(sed -n 1p <<<"$ROWS" | grep -oE '^  Main roof|with [A-Z].*' | tr -d ' ')" "Mainroof" "the first row, giving its own dollars:"
 is f1c "$(sed -n 2p <<<"$ROWS" | grep -oE "\[$PLANE\]|with Main roof" | paste -sd' ')" "[$PLANE] with Main roof" "the second row:"

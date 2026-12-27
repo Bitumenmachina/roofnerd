@@ -69,14 +69,14 @@ says "$T/take.txt" "its Hot water connection"
 says "$T/take.txt" "its Waste connection"
 [ -n "$COLD" ] || { echo "FAIL: the cold pipe was not drawn"; exit 1; }
 "$P" clashes "$J" > "$T/clash.txt"
-says "$T/clash.txt" "In the same space: 0"
+says "$T/clash.txt" "Hard clashes: 0"
 
 echo
 echo "== 4. A pipe ending inside the lavatory 3 in in front of its hot connection: a clash that says 3 in; connect is refused with the same 3 in; the hot connection stays open =="
 HOT=$("$P" run "$J" "$LV" pipe "$PT" --points "10.3333,17 10.3333,20.5" --height "22 in" "${A[@]}" | sed -n 's/^1 straight piece: \(.*\)$/\1/p')
 [ -n "$HOT" ] || { echo "FAIL: the hot pipe was not drawn"; exit 1; }
 "$P" clashes "$J" > "$T/clash.txt"
-says "$T/clash.txt" "In the same space: 1"
+says "$T/clash.txt" "Hard clashes: 1"
 says "$T/clash.txt" "Test lavatory's Hot water connection is 3 in away"
 if "$P" connect "$J" "$THING" "$HOT" "${A[@]}" > "$T/refused.txt" 2>&1; then echo "FAIL: connect was not refused"; cat "$T/refused.txt"; exit 1; fi
 says "$T/refused.txt" "its end is 3 in away from the nearest one that is open, the Hot water connection (3 in in front of it)"

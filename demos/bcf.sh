@@ -40,7 +40,7 @@ grep -q "13 issues from the clashes of " "$T/said.txt" || fail "the reply does n
 grep -q "in the same space: 11 (5 findings, 6 to verify in the field)" "$T/said.txt" || fail "the reply does not say 5 and 6"
 grep -q "not handed over: 47 holes to cut" "$T/said.txt" || fail "the reply does not say the 47 holes were left"
 grep -q "not handed over: 10 set against a wall" "$T/said.txt" || fail "the reply does not say the 10 set against were left"
-grep -q "first-floor trunk, west, piece 2 of 3 \[duct-0100\] and soil stack \[pipe-0246\]: in each other by 3.50 in" "$T/clashes.before" || fail "the clash list does not say the trunk and the stack"
+grep -q "first-floor trunk, west, piece 2 of 3 \[duct-0100\] and soil stack \[pipe-0246\]: overlap 3 1/2 in" "$T/clashes.before" || fail "the clash list does not say the trunk and the stack"
 
 # Read the file as the other program would: the folders, each issue's title, label, things and view, in the file's own order.
 cat > "$T/read.py" <<'PY'
@@ -74,8 +74,8 @@ assert i[0]["title"] == "first-floor trunk, west, piece 2 of 3 and soil stack: i
 PY
 
 echo "== 2. Five findings and six questions for the field, as the clash list marks them =="
-# The clash list's lines under "In the same space", each starting "~" (a question) or blank (a finding).
-awk '/^In the same space:/{on=1;next} /^Set against/{on=0} on{print substr($0,3,1)}' "$T/clashes.before" > "$T/marks.txt"
+# The clash list's lines under "Hard clashes", each starting "~" (a question) or blank (a finding).
+awk '/^Hard clashes:/{on=1;next} /^Within tolerance/{on=0} on{print substr($0,3,1)}' "$T/clashes.before" > "$T/marks.txt"
 [ "$(wc -l < "$T/marks.txt")" = 11 ] || fail "the clash list does not have 11 lines"
 python3 -I - "$T/issues.json" "$T/marks.txt" <<'PY' || exit 1
 import json, sys
@@ -117,8 +117,8 @@ issues = json.load(open(sys.argv[1])); lines = open(sys.argv[2]).read().split("\
 rows = []
 on = False
 for l in lines:
-    if l.startswith("In the same space:"): on = True; continue
-    if l.startswith("Set against"): break
+    if l.startswith("Hard clashes:"): on = True; continue
+    if l.startswith("Within tolerance"): break
     if on:
         m = re.search(r", at \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)", l)
         rows.append([float(g) * 0.3048 for g in m.groups()])

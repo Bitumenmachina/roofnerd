@@ -26,7 +26,7 @@ pub fn list(args: &[String]) -> Result<(), String> {
         return Err(format!("marks takes one PDF and nothing else: {WORD} marks <a marked-up PDF> [--page <n>]"));
     };
     let page = page_of(page)?;
-    let bytes = std::fs::read(pdf).map_err(|e| format!("cannot read {pdf}: {e}"))?;
+    let bytes = std::fs::read(pdf).map_err(|e| crate::said::not_read(pdf, &e))?;
     let got = read_marks::read(&bytes, page).map_err(|why| format!("{pdf}: {why}"))?;
     let _ = std::io::Write::write_all(&mut std::io::stdout(), listing(&file_name(pdf), &got).as_bytes());
     Ok(())

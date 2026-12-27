@@ -57,7 +57,7 @@ BEFORE="$("$P" estimate "$J" | tr -s ' ')"
 # is under an eave of a roof that is Assumed, so "no gable" is as sure as that roof and the siding's quantity and its
 # dollars read Assumed (~) where they read Known. The figures were as they were by that call.
 says "the siding" "Lap siding ~242.55 SF \$4.00/SF ~\$970.20" "$BEFORE"
-[ "$(grep -cF "Asphalt shingles ~4.9374 bundle ~\$33.3333/bundle ~\$164.58" <<<"$BEFORE")" = 2 ] && [ "$(grep -cF "Asphalt shingles ~2.4684 bundle ~\$33.3333/bundle ~\$82.28" <<<"$BEFORE")" = 2 ] || { echo "FAIL: the shingles are not \$164.58 on two planes and \$82.28 on two"; echo "$BEFORE" | head -60; exit 1; }
+[ "$(grep -cF "Asphalt shingles ~4.9374 bundles ~\$33.3333/bundle ~\$164.58" <<<"$BEFORE")" = 2 ] && [ "$(grep -cF "Asphalt shingles ~2.4684 bundles ~\$33.3333/bundle ~\$82.28" <<<"$BEFORE")" = 2 ] || { echo "FAIL: the shingles are not \$164.58 on two planes and \$82.28 on two"; echo "$BEFORE" | head -60; exit 1; }
 echo "    shingles: \$164.58 on two planes, \$82.28 on two"
 says "the job cost" "~\$1,463.92" "$BEFORE"
 
@@ -120,7 +120,7 @@ echo "== What the session left in the saved job =="
 AFTER="$("$P" estimate "$J" | tr -s ' ')"
 if grep -qF "Lap siding" <<<"$AFTER"; then echo "FAIL: the siding's line is still in the estimate"; exit 1; fi
 echo "    the siding's line is gone from the estimate"
-[ "$(grep -cF "Asphalt shingles ~6.1716 bundle ~\$33.3333/bundle ~\$205.72" <<<"$AFTER")" = 2 ] && [ "$(grep -cF "Asphalt shingles ~2.4684 bundle ~\$33.3333/bundle ~\$82.28" <<<"$AFTER")" = 1 ] || { echo "FAIL: the shingles are not \$205.72 on two planes and \$82.28 on one"; echo "$AFTER" | head -60; exit 1; }
+[ "$(grep -cF "Asphalt shingles ~6.1716 bundles ~\$33.3333/bundle ~\$205.72" <<<"$AFTER")" = 2 ] && [ "$(grep -cF "Asphalt shingles ~2.4684 bundles ~\$33.3333/bundle ~\$82.28" <<<"$AFTER")" = 1 ] || { echo "FAIL: the shingles are not \$205.72 on two planes and \$82.28 on one"; echo "$AFTER" | head -60; exit 1; }
 echo "    shingles: \$205.72 on the two long planes, \$82.28 on the west hip; three planes"
 says "the job cost" "~\$493.72" "$AFTER"
 says "bundles bought once for the roof" "Asphalt shingles: 15 bundles, 14.8116 worked out" "$BEFORE"

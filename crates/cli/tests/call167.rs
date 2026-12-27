@@ -54,7 +54,7 @@ fn a_bearing_wall_the_work_opens_says_so_under_the_estimate_with_nothing_priced(
     ok(&dir, &["set", "job.json", &part, "bearing", "load bearing", "--status", "Assumed", "--source", "joists lap over it"]);
     // Nothing is priced on it, or on anything: the estimate has no line, and says what comes down.
     let said = ok(&dir, &["estimate", "job.json"]);
-    assert!(said.contains("Nothing in this job has a cost line."), "{said}");
+    assert!(said.contains("Nothing in this job has a line item."), "{said}");
     assert!(said.contains("is bearing and comes down") && said.contains("None of that is in this price"), "{said}");
     let said = ok(&dir, &["estimate", "job.json", "by-item"]);
     assert!(said.contains("is bearing and comes down"), "{said}");

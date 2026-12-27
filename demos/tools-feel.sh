@@ -83,7 +83,7 @@ echo "$OUT" | sed 's/^/    | /'
 says "the south wall's face grows by 20.00 SF" "wall 1: face less openings was 160.00 SF, now 180.00 SF" "$OUT"
 says "the north wall's face shrinks by 20.00 SF" "wall 3: face less openings was 180.00 SF, now 160.00 SF" "$OUT"
 says "from the first end of the north wall, which is its east end" "6 ft from the east end" "$OUT"
-"$P" check "$J" | grep -q agree || { echo "FAIL: the job does not open"; exit 1; }
+"$P" check "$J" | grep -q "job checks out" || { echo "FAIL: the job does not open"; exit 1; }
 "$P" move "$J" "$DOOR" --to "$W1" --offset "4 ft" "${A[@]}" >/dev/null
 
 echo "== 6. A copy is Assumed =="
@@ -125,7 +125,7 @@ refused "lies along wall 3 for 20 ft" "$P" copy "$J" "$W1" --by "12 ft north"  #
 OUT="$("$P" copy "$J" "$W1" --by "6 ft north")"
 echo "$OUT" | sed 's/^/    | /'
 says "the wall and its door" "with its 1 door or window" "$OUT"
-"$P" check "$J" | grep -q agree || { echo "FAIL: the job does not open"; exit 1; }
+"$P" check "$J" | grep -q "job checks out" || { echo "FAIL: the job does not open"; exit 1; }
 
 echo "== 9. Find =="
 FOUND="$("$P" find "$J" lav)"

@@ -54,7 +54,7 @@ for bad in annotation Annot dictionary Vertices Subtype Contents viewport Stamp;
 
 echo "== 3. Brought into a new job (without --counts: five lines; the count is left and said) =="
 "$P" new "$J" "A made-up job" >/dev/null
-says "a new job has nothing priced" "Nothing in this job has a cost line" "$("$P" estimate "$J")"
+says "a new job has nothing priced" "Nothing in this job has a line item" "$("$P" estimate "$J")"
 cp "$D/marked-plan.pdf" "$T/marked-plan.pdf"
 OUT="$("$P" import marks "$J" "$T/marked-plan.pdf")"
 echo "$OUT" | sed 's/^/    | /'
@@ -71,7 +71,7 @@ says "assumed on the sheet" "~31.00 LF" "$(line_of "$SHEET" "North wall")"
 BYITEM="$("$P" estimate "$J" by-item)"
 says "its division is not set" "No division" "$BYITEM"
 says "five items" "5 items from 5 lines" "$BYITEM"
-says "the job's price is what it was: no figure, nothing priced" "PRICE                    no figure   ? there is no job cost" "$SHEET"
+says "the job's price is what it was: Unknown, nothing priced" "PRICE                      Unknown   ? there is no job cost" "$SHEET"
 python3 -I - "$J" <<'PY'
 import sys, json
 j = json.load(open(sys.argv[1]))

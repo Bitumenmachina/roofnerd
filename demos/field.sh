@@ -34,9 +34,9 @@ clashes; sheet
 # The duct is 8 in deep about 8 ft: 7 ft 8 in to 8 ft 4 in. Pipe A, 2 in about 7 ft 9 in,
 # is 7 ft 8 in to 7 ft 10 in: in the duct by 2 in. Pipe B, about 8 ft, is wholly inside
 # the duct's depth: 5 in out, up or down. Both rest on what was traced.
-says "$T/clashes.txt" "In the same space: 2 (2 to verify in the field)"
-says "$T/clashes.txt" "~ $(name "$DUCT") [$DUCT] and $(name "$PIPE_A") [$PIPE_A]: in each other by 2.00 in"
-says "$T/clashes.txt" "~ $(name "$DUCT") [$DUCT] and $(name "$PIPE_B") [$PIPE_B]: in each other by 5.00 in"
+says "$T/clashes.txt" "Hard clashes: 2 (2 to verify)"
+says "$T/clashes.txt" "~ $(name "$DUCT") [$DUCT] and $(name "$PIPE_A") [$PIPE_A]: overlap 2 in"
+says "$T/clashes.txt" "~ $(name "$DUCT") [$DUCT] and $(name "$PIPE_B") [$PIPE_B]: overlap 5 in"
 # The south wall: 24 ft by 9 ft, 216 SF, at $2.40: $518.40, flagged. Overhead $51.84;
 # profit 8% of $570.24, $45.62; price $615.86.
 says "$T/sheet.txt" "Gypsum board, hung and finished ~216.00 SF \$2.40/SF ~\$518.40"
@@ -92,18 +92,18 @@ echo "== The duct: where it is, what it is, and its underside shot from the floo
 "$P" measure "$J" "$DUCT" "line on the plan" same --source "JM on site" | sed 's/^/    /'
 "$P" measure "$J" "$DUCT" type same --source "JM on site" | sed 's/^/    /'
 clashes
-says "$T/clashes.txt" "In the same space: 2 (2 to verify in the field)"
+says "$T/clashes.txt" "Hard clashes: 2 (2 to verify)"
 "$P" measure "$J" "$DUCT" "height above its level" "7'10\"3/4" --to bottom --source "JM with the laser" | sed 's/^/    /'
 clashes
 # The duct is now 7 ft 10 3/4 in to 8 ft 6 3/4 in. Pipe A's top is at 7 ft 10 in: 3/4 in
 # clear, and off the list. Pipe B, 7 ft 11 in to 8 ft 1 in, is still inside: 2 1/4 in
 # down to the duct's underside. Everything it rests on is Known: a finding.
-says "$T/clashes.txt" "In the same space: 1 (1 finding)"
-says "$T/clashes.txt" "  $(name "$DUCT") [$DUCT] and $(name "$PIPE_B") [$PIPE_B]: in each other by 2.25 in"
+says "$T/clashes.txt" "Hard clashes: 1 (1 Known)"
+says "$T/clashes.txt" "  $(name "$DUCT") [$DUCT] and $(name "$PIPE_B") [$PIPE_B]: overlap 2 1/4 in"
 not_said "$T/clashes.txt" "$PIPE_A"
 "$P" clashes "$J" --clearance "2 in" > "$T/near.txt"
-says "$T/near.txt" "Closer than 2.00 in: 1 (1 finding)"
-says "$T/near.txt" "$(name "$DUCT") [$DUCT] and $(name "$PIPE_A") [$PIPE_A]: 0.75 in apart"
+says "$T/near.txt" "Closer than 2 in: 1 (1 Known)"
+says "$T/near.txt" "$(name "$DUCT") [$DUCT] and $(name "$PIPE_A") [$PIPE_A]: 3/4 in apart"
 
 echo
 echo "== Read back =="

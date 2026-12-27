@@ -138,7 +138,7 @@ says "$T/take.txt" "furnishing"
 
 echo "== 10. The saved job is read back and written again byte for byte (check says so) =="
 cat "$T/check.txt"
-says "$T/check.txt" "saving it back writes the same file"
+says "$T/check.txt" "job checks out"
 echo "== 11. A STEP file stated in inches the usual way (the millimetre statement first): 600 x 500 x 850 in =="
 J="$T/j11.json"; newjob "$J"
 "$P" import maker-model "$J" "$F/base-box-inch.step" --as furnishing --name "Inch box" > "$T/11.txt"

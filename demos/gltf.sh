@@ -139,7 +139,7 @@ text = subprocess.run([prog, "clashes", job], capture_output=True, text=True, ch
 named = 0
 section = False
 for line in text.splitlines():
-    if not line.startswith(" "): section = line.startswith("In the same space")
+    if not line.startswith(" "): section = line.startswith("Hard clashes")
     if not section: continue
     m = re.match(r"^\s+(?:~ )?(.+?) \[([a-z]+-\d+)\] and (.+?) \[([a-z]+-\d+)\]:", line)
     if not m: continue

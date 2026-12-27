@@ -46,7 +46,7 @@ COLD="$(made "$("$P" system "$J" "Cold water" "Domestic Cold Water")")"
 # The duct's first 12 in are in the air handler, and the 1 in pipe crosses the 6 in duct at
 # one height: 3 in + 1/2 in.
 "$P" clashes "$J" | tee "$T/before.txt" | head -3 | sed 's/^/    /'
-grep -q "^In the same space: 2" "$T/before.txt" || { echo "FAIL: wanted two clashes to begin with"; exit 1; }
+grep -q "^Hard clashes: 2" "$T/before.txt" || { echo "FAIL: wanted two clashes to begin with"; exit 1; }
 cp "$J" "$T/before.json"
 
 echo
@@ -120,8 +120,8 @@ says() { grep -qF -- "$2" "$3" || { echo "FAIL: $1: not said: $2"; cat "$3"; exi
 # The duct is 8 + 12 + 8 = 28 LF still, in four pieces now that the tee has cut one. What
 # was put in the window is Assumed, so the tee, the elbow and the cut duct are flagged.
 says "the duct" "28.00 LF" "$T/takeoff.txt"
-says "the elbow" "Bend 6 in round elbow: 1 EA" "$T/takeoff.txt"
-says "the tee" "Tee 6 in round tee: 1 EA" "$T/takeoff.txt"
+says "the elbow" "Elbow 6\" round elbow: 1 EA" "$T/takeoff.txt"
+says "the tee" "Tee 6\" round tee: 1 EA" "$T/takeoff.txt"
 # Joined to the air handler, the supply air is open at the corner piece's far end and at
 # the branch's far end, and nowhere does a run meet another with no fitting.
 says "what is joined" "joined: 1 network; 2 open ends; 0 places" "$T/takeoff.txt"
@@ -129,11 +129,11 @@ says "what is joined" "joined: 1 network; 2 open ends; 0 places" "$T/takeoff.txt
 # demos/fittingkeeps.md): with the tee on, both clashes are findings still.
 [ -s "$T/tee.json" ] || { echo "FAIL: the job was not saved with the tee on"; exit 1; }
 "$P" clashes "$T/tee.json" > "$T/tee.txt"
-says "with the tee on" "In the same space: 2 (2 findings)" "$T/tee.txt"
+says "with the tee on" "Hard clashes: 2 (2 Known)" "$T/tee.txt"
 # One clash left: the pipe through the duct, 3 in + 1/2 in. Both are from the plan, and
 # the duct's line was not moved by the cut, so it is a finding.
-says "one clash left" "In the same space: 1 (1 finding)" "$T/after.txt"
-says "which" "in each other by 3.50 in, at (4, 2, 8)" "$T/after.txt"
+says "one clash left" "Hard clashes: 1 (1 Known)" "$T/after.txt"
+says "which" "overlap 3 1/2 in, at (4, 2, 8)" "$T/after.txt"
 python3 - "$J" <<'PY'
 import sys, json
 data = json.load(open(sys.argv[1]))["data"]
@@ -155,7 +155,7 @@ echo "== A clash is seen where it is (call 490; demos/clashw.md): the made-up wh
 H="$T/house.json"
 "$P" sixteen "$H" >/dev/null
 "$P" clashes "$H" > "$T/house-clashes.txt"
-says "the count stands" "In the same space: 11 (5 findings, 6 to verify in the field)" "$T/house-clashes.txt"
+says "the count stands" "Hard clashes: 11 (5 Known, 6 to verify)" "$T/house-clashes.txt"
 rm -f "$T/map.txt" "$T/map.txt.said" "$T/missing.txt"
 OUT2="$OUT/house"; rm -rf "$OUT2"; mkdir -p "$OUT2"
 cat > "$T/session-h.sh" <<SESSION

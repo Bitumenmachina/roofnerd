@@ -66,8 +66,8 @@ handre "$T/est.txt" "Division 7" 'unchanged' '^ *7 Thermal and Moisture Protecti
 handre "$T/est.txt" "Division 8" 'unchanged' '^ *8 Doors and Windows +\$28,735\.00 +35 lines'
 handre "$T/est.txt" "Division 9" 'unchanged' '^ *9 Finishes +\$48,410\.01 +52 lines'
 echo "   overhead 10 % of 394,010.35 = 39,401.035; profit 8 % of 433,411.39 = 34,672.9112; the price 433,411.39 + 34,672.91"
-handre "$T/est.txt" "Overhead at 10 %" '~$39,401.04' '^ *Overhead at 10\.00 % +~\$39,401\.04'
-handre "$T/est.txt" "Profit at 8 %" '~$34,672.91' '^ *Profit at 8\.00 % +~\$34,672\.91'
+handre "$T/est.txt" "Overhead at 10 %" '~$39,401.04' '^ *Overhead at 10% +~\$39,401\.04'
+handre "$T/est.txt" "Profit at 8 %" '~$34,672.91' '^ *Profit at 8% +~\$34,672\.91'
 handre "$T/est.txt" "PRICE" '~$468,084.30' '^ *PRICE +~\$468,084\.30'
 
 echo

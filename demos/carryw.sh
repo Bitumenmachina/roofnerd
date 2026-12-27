@@ -55,11 +55,11 @@ FT="$(made "$("$P" type "$J" floor "slab 4 in" --thickness "4 in" "${K[@]}")")"
 "$P" floor "$J" "$L" "$FT" --points "0,0 12,0 12,8 0,8" "${K[@]}" >/dev/null
 ITEM="$(made "$("$P" import spec "$J" "$T/vanity.pdf")")"
 # The water closet reaches from 4.25 to 5.75 ft east; the vanity, its middle at 7 ft and
-# 3 ft wide, from 5.5 to 8.5: in each other by 0.25 ft, 3.00 in.
+# 3 ft wide, from 5.5 to 8.5: overlap 0.25 ft, 3.00 in.
 "$P" place "$J" "$L" fixture "Water closet" --at "5,1.125" --offset "0 ft" --size "1.5,2.25,2.5" "${K[@]}" >/dev/null
 V="$(made "$("$P" place "$J" "$L" "$ITEM" --at "7,0.875" --status Assumed --source "set by eye")")"
-OUT1="$("$P" clashes "$J")"; grep -F "in each other" <<<"$OUT1" | sed 's/^/  /'
-grep -qF "in each other by 3.00 in" <<<"$OUT1" || { echo "FAIL: the vanity is not 3.00 in into the water closet to begin with"; exit 1; }
+OUT1="$("$P" clashes "$J")"; grep -F "overlap" <<<"$OUT1" | sed 's/^/  /'
+grep -qF "overlap 3 in" <<<"$OUT1" || { echo "FAIL: the vanity is not 3.00 in into the water closet to begin with"; exit 1; }
 
 echo
 echo "== The session: select the vanity; pick it up; carry it east; let go; save; undo; save =="
@@ -125,7 +125,7 @@ PY
 echo
 echo "== What was saved after the move, read at the command line =="
 OUT2="$("$P" clashes "$T/moved.json")"; sed -n 1,2p <<<"$OUT2" | sed 's/^/  /'
-grep -qF "In the same space: 0" <<<"$OUT2" || { echo "FAIL: the saved job still has the vanity in the water closet"; exit 1; }
+grep -qF "Hard clashes: 0" <<<"$OUT2" || { echo "FAIL: the saved job still has the vanity in the water closet"; exit 1; }
 python3 - "$T/moved.json" "$J" "$V" <<'PY'
 import json, sys
 def placed(path, who):
@@ -145,7 +145,7 @@ assert undone["at"]["value"] == [7.0, 0.875] and undone["at"]["source"] == "set 
 print("    after one Undo the saved job has it at (7, 0.875) again, set by eye")
 PY
 OUT3="$("$P" clashes "$J")"
-grep -qF "in each other by 3.00 in" <<<"$OUT3" || { echo "FAIL: after Undo the clash is not back at 3.00 in"; exit 1; }
-echo "    and the clash is back: in each other by 3.00 in"
+grep -qF "overlap 3 in" <<<"$OUT3" || { echo "FAIL: after Undo the clash is not back at 3.00 in"; exit 1; }
+echo "    and the clash is back: overlap 3 in"
 echo
 echo "PASS: a vanity was picked up in the model and carried clear of a water closet, red while it was in it; the move was saved as Assumed; and one Undo put it back"

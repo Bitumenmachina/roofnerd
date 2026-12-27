@@ -104,7 +104,7 @@ fn a_drawing_in_feet_is_at_true_size_and_a_frozen_layer_comes_in_off() {
     assert!(layers.contains("4 straight pieces to snap to with these layers"), "{layers}");
     let job = std::fs::read_to_string(dir.join("j.json")).unwrap();
     assert!(job.contains("\"layers_off\"") && job.contains("TREES"), "the layer switched off is kept in the job");
-    assert!(ok(&dir, &["check", "j.json"]).contains("saving it back writes the same file"));
+    assert!(ok(&dir, &["check", "j.json"]).contains("job checks out"));
     // Switched on, the circle's 36 pieces are among the lines.
     let on = ok(&dir, &["layer", "j.json", "drawing-0003", "trees", "on"]);
     assert!(on.contains("40 straight pieces to snap to now (4 before)"), "{on}");
@@ -124,7 +124,7 @@ fn a_millimeter_drawing_scales_from_its_unit_and_a_pdf_has_no_layers_key() {
     okv(&dir, with(&["drawing", "j.json", "level-0002", "Plan", "--file", &format!("{}/demos/plans/made-up-plan.pdf", env!("CARGO_MANIFEST_DIR").trim_end_matches("/crates/cli"))], &A));
     let job = std::fs::read_to_string(dir.join("j.json")).unwrap();
     assert!(!job.contains("layers_off"));
-    assert!(ok(&dir, &["check", "j.json"]).contains("saving it back writes the same file"));
+    assert!(ok(&dir, &["check", "j.json"]).contains("job checks out"));
     assert!(refused(&dir, &["layers", "j.json", "drawing-0004"]).contains("is not a CAD drawing (DXF)"));
 }
 

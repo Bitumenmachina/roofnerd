@@ -53,7 +53,7 @@ says "$T/no.txt" 'there is already something called "Plywood"'
 says "$T/no.txt" "two things in one place cannot go by one name"
 cmp "$T/q.json" "$T/q.before" && echo "    the job is the same to the byte"
 "$P" check "$T/q.json" > "$T/check.txt"
-says "$T/check.txt" "agree"
+says "$T/check.txt" "job checks out"
 
 echo
 echo "== 2. The cold pipe ends at (10.3333, 20.95), 0.2 ft = 2.4 in behind the cold connection (20.75): the depth typed 24 in brings the connection onto it; back to 18 in: it is 2 3/8 in off, not the 3 in the connection moved =="
@@ -120,9 +120,9 @@ says "$T/item.txt" "depth: J. Smith, tape"
 echo
 echo "== 7. A thing turned 450 degrees reads 90 everywhere; by 0 it says it changes nothing =="
 "$P" turn "$T/d.json" "$THING" --by 450 "${A[@]}" > "$T/t1.txt"
-says "$T/t1.txt" "turned 90 degrees from east"
+says "$T/t1.txt" "rotated 90 degrees from east"
 "$P" turn "$T/d.json" "$THING" --by 180 "${A[@]}" > "$T/t2.txt"
-says "$T/t2.txt" "turned 270 degrees from east"
+says "$T/t2.txt" "rotated 270 degrees from east"
 "$P" show "$T/d.json" "$THING" > "$T/show.txt"
 says "$T/show.txt" "270 deg"
 cp "$T/d.json" "$T/d.before"
@@ -181,7 +181,7 @@ TL=$("$P" level "$T/t.json" "Ground" --elevation "0 ft" --height "9 ft" "${K[@]}
 says "$T/in2.txt" "1 fixture"
 "$P" takeoff "$T/e2.json" > "$T/take2.txt"
 lacks "$T/take2.txt" "?none"
-"$P" 2> "$T/usage.txt" || true
+"$P" import ifc 2> "$T/usage.txt" || true
 says "$T/usage.txt" "whether a run reaches it or not"
 
 echo

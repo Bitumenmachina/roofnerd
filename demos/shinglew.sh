@@ -89,13 +89,13 @@ sed -n "/^ *$R  /,/^ *[a-z]*-[0-9]*  /p" "$T/show.txt" | sed '$d' > "$T/roof.txt
 says() { grep -qF -- "$2" "$1" || { echo "FAIL: it does not say: $2"; head -80 "$1"; exit 1; }; printf '    %s\n' "$2"; }
 says "$T/roof.txt" "Asphalt shingle roof, whole roof"
 # The line holds its share of sheets; the yard's sheet buys them whole (calls 423 and 439, as demos/shingle.sh).
-says "$T/roof.txt" "to order: Roof sheathing 48.4248 sheet"
-says "$T/roof.txt" "to order: Underlayment, synthetic 2 roll"
-says "$T/roof.txt" "to order: Ice barrier, eaves and valleys 3 roll"
-says "$T/roof.txt" "to order: Field shingles 49 bundle"
-says "$T/roof.txt" "to order: Starter strip 2 bundle"
-says "$T/roof.txt" "to order: Hip and ridge cap 6 bundle"
-says "$T/roof.txt" "to order: Drip edge 15 piece"
+says "$T/roof.txt" "to order: Roof sheathing 48.4248 sheets"
+says "$T/roof.txt" "to order: Underlayment, synthetic 2 rolls"
+says "$T/roof.txt" "to order: Ice barrier, eaves and valleys 3 rolls"
+says "$T/roof.txt" "to order: Field shingles 49 bundles"
+says "$T/roof.txt" "to order: Starter strip 2 bundles"
+says "$T/roof.txt" "to order: Hip and ridge cap 6 bundles"
+says "$T/roof.txt" "to order: Drip edge 15 pieces"
 says "$T/roof.txt" "? quantity: Pipe boots unknown"
 echo
 echo "== The roof is dressed as it is priced (call 141): bare before, shingled after, measured =="

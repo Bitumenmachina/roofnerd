@@ -55,8 +55,8 @@ fn d1_an_order_changed_says_the_job_cost_before_and_after() {
 fn d11_an_ordered_at_is_shown_in_full() {
     let dir = sample("d11");
     let said = ok(&dir, &["show", "j.json", "wall-0010"]);
-    assert!(said.contains("order factor: Joint compound 0.002088889 pail/SF"), "{said}");
-    assert!(said.contains("order factor: Joint tape 0.00148 roll/SF"), "{said}");
+    assert!(said.contains("order factor: Joint compound 2.088889 pails per 1,000 SF"), "{said}");
+    assert!(said.contains("order factor: Joint tape 1.48 rolls per 1,000 SF"), "{said}");
     assert!(said.contains("order factor: Gypsum board, inside face 32 SF/sheet"), "{said}");
     assert!(!said.contains("0.0021 pail/SF") && !said.contains("0.0015 roll/SF"), "{said}");
     let _ = std::fs::remove_dir_all(&dir);

@@ -142,20 +142,20 @@ echo
 echo "== 7. The vanity moved along a wall until it clears the water closet =="
 # A water closet 1.5 ft wide, 2.25 ft deep, 2.5 ft high, its middle at 5 ft east: it
 # reaches from 4.25 to 5.75. The vanity (3 ft wide), its middle at 7 ft, reaches from
-# 5.5 to 8.5: in each other by 5.75 - 5.5 = 0.25 ft = 3.00 in.
+# 5.5 to 8.5: overlap 5.75 - 5.5 = 0.25 ft = 3.00 in.
 WC="$(made "$("$P" place "$J" "$S" fixture "Water closet" --at "5,1.125" --offset "0 ft" --size "1.5,2.25,2.5" "${K[@]}")")"
 OUT="$("$P" place "$J" "$S" "$VANITY" --at "7,0.875" "${A[@]}")"; sed 's/^/  /' <<<"$OUT"
 V1="$(made "$OUT")"
 says "its size" "3' 0\" wide, 1' 9\" deep, 2' 10 1/2\" high (as its sheet says; not yet checked)"
 OUT="$("$P" clashes "$J")"; grep -F "$V1" <<<"$OUT" | sed 's/^/  /' | cut -c1-220
-says "the clash" "in each other by 3.00 in"
+says "the clash" "overlap 3 in"
 # Moved 6 in east: it reaches from 6 to 9, clear of the water closet by 3 in.
 "$P" move "$J" "$V1" --by "0.5,0" "${A[@]}" | sed 's/^/  /' | head -2
 OUT="$("$P" clashes "$J")"
 if grep -F "$V1" <<<"$OUT" | grep -q "in each other"; then echo "FAIL: still in the water closet after the move"; echo "$OUT"; exit 1; fi
 echo "    no clash after the move"
 OUT="$("$P" clashes "$J" --clearance "4 in")"; grep -F "$V1" <<<"$OUT" | sed 's/^/  /' | cut -c1-220
-says "the clearance" "3.00 in"
+says "the clearance" "3 in apart"
 
 echo
 echo "== 8. Out to BIM: an IFC4 model with the furniture in it =="

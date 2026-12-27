@@ -46,8 +46,8 @@ list
 sed 's/^/    | /' "$T/list.txt"
 says "$T/list.txt" "$HEATER [Item, Mechanical]"
 says "$T/list.txt" "estimator ? no price (no price entered)"
-says "$T/list.txt" "lines 2 lines on 2 things; 2 with no figure"
-lacks "$T/list.txt" "riding"
+says "$T/list.txt" "lines 2 lines on 2 things; 2 Unknown"
+lacks "$T/list.txt" "cost impact"
 lacks "$T/list.txt" '$0.00'
 
 echo
@@ -57,7 +57,7 @@ sed 's/^/    | /' "$T/said.txt"
 says "$T/said.txt" "prices 2 lines on 2 things"
 says "$T/said.txt" 'the job cost was no figure and is now $3,700.00 (2 lines left out of it)'
 list
-says "$T/list.txt" '~ $1,850.00/EA (made-up quote) ~$3,700.00 riding'
+says "$T/list.txt" '~ $1,850.00/EA (made-up quote) ~$3,700.00 cost impact'
 # The starter's materials are rows of the price list too, none priced, and no line of this job is made of one (calls 384,
 # 385, 387): no row that a line is made of says "no price" any more, the heater's among them.
 awk -v RS= '/no price/ && !/no line of the job is made of it/' "$T/list.txt" > "$T/waiting.txt"
@@ -71,8 +71,8 @@ sed 's/^/    | /' "$T/said.txt"
 says "$T/said.txt" "Northside Supply is new to this job and is added as a supplier"
 says "$T/said.txt" 'at Northside Supply'"'"'s price those lines come to $3,580.00'
 list
-says "$T/list.txt" '~ $1,790.00/EA (made-up quote) ~$3,580.00 riding'
-says "$T/list.txt" '~ $1,850.00/EA (made-up quote) ~$3,700.00 riding'
+says "$T/list.txt" '~ $1,790.00/EA (made-up quote) ~$3,580.00 cost impact'
+says "$T/list.txt" '~ $1,850.00/EA (made-up quote) ~$3,700.00 cost impact'
 sheet
 says "$T/sheet.txt" 'total ~$3,700.00 ~$3,580.00'
 
@@ -92,7 +92,7 @@ lacks "$T/said.txt" '$0.00 entered'
 list
 says "$T/list.txt" "estimator ? no price"
 sheet
-says "$T/sheet.txt" "Water heater, 50 gal 1.00 EA no price no figure"
+says "$T/sheet.txt" "Water heater, 50 gal 1.00 EA no price Unknown"
 lacks "$T/sheet.txt" '$0.00'
 "$P" set "$J" "$HEATER" price '$1,850.00' "${A[@]}" > "$T/said.txt"
 says "$T/said.txt" 'is now $3,700.00 (2 lines left out of it)'
@@ -136,7 +136,7 @@ says "$T/said.txt" 'the job cost was $3,700.00 (3 lines left out of it) and is n
 says "$T/said.txt" '$18.50/sheet becomes $19.00/sheet'
 says "$T/said.txt" 'is now $3,814.00'
 list
-says "$T/list.txt" '~ $19.00/sheet (made-up quote) ~$114.00 riding'
+says "$T/list.txt" '~ $19.00/sheet (made-up quote) ~$114.00 cost impact'
 
 echo
 echo "== 8. A price for a material nothing is made of is taken, and says it prices nothing yet =="
@@ -167,7 +167,7 @@ echo "== 10. The item renamed: its price is still its, under the new name =="
 list
 says "$T/list.txt" "Tank heater, 50 gal [Item, Mechanical]"
 lacks "$T/list.txt" "Water heater, 50 gal [Item"
-says "$T/list.txt" '~ $1,850.00/EA (made-up quote) ~$3,700.00 riding'
+says "$T/list.txt" '~ $1,850.00/EA (made-up quote) ~$3,700.00 cost impact'
 HEATER="Tank heater, 50 gal"
 
 echo

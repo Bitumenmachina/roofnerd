@@ -28,7 +28,7 @@ fn count(n: usize, one: &str, many: &str) -> String {
 
 /// The drawing's file, read from beside the job, and the drawing as the job has it.
 fn load(path: &str, drawing: &str) -> Result<(Job, plans::Drawing, Cad), String> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?;
+    let text = std::fs::read_to_string(path).map_err(|e| crate::said::not_read(path, &e))?;
     let (mut job, _) = file::load(&text).map_err(|e| format!("{path}: {e}"))?;
     let e = job.find(drawing).ok_or_else(|| format!("no element {drawing}"))?;
     let d = job.world.get::<plans::Drawing>(e).cloned().ok_or_else(|| format!("{drawing} is not a drawing"))?;
@@ -36,7 +36,7 @@ fn load(path: &str, drawing: &str) -> Result<(Job, plans::Drawing, Cad), String>
     let folder = std::path::Path::new(path).parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(std::path::Path::new(".")).to_path_buf();
     let bytes = std::fs::read(folder.join(&file_name)).map_err(|e| format!("cannot read the sheet's file for {drawing} ({e}): it is kept beside the job"))?;
     if bytes.len() as u64 != d.bytes || buildos_plans::checksum(&bytes) != d.checksum {
-        return Err(format!("the file of {drawing} HAS CHANGED since the drawing was made from it: bring the sheet in again"));
+        return Err(format!("the file of {drawing} HAS CHANGED since the drawing was made from it: import the sheet again"));
     }
     if buildos_plans::sort_of(&bytes) != Some(buildos_plans::Sort::Dxf) {
         return Err(format!("{drawing} is not a CAD drawing (DXF): only a CAD drawing has layers"));
@@ -116,7 +116,7 @@ pub fn export(args: &[String]) -> Result<(), String> {
     };
     let level = level.ok_or("export dxf wants the level whose plan is written: --level \"First Floor\"")?;
     buildos_files::cad::refuse(path, out)?;
-    let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?;
+    let text = std::fs::read_to_string(path).map_err(|e| crate::said::not_read(path, &e))?;
     let (mut job, _) = file::load(&text).map_err(|e| format!("{path}: {e}"))?;
     let said = buildos_files::cad::export(&mut job, out, level)?;
     let _ = std::io::stdout().write_all(said.as_bytes());

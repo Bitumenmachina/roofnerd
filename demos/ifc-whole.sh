@@ -75,7 +75,7 @@ says "$T/s.txt" "eave 4 144.00 LF"
 says "$T/s.txt" "hip 4 90.00 LF"
 says "$T/s.txt" "ridge 1 12.00 LF"
 "$P" trim "$T/second.json" > "$T/trim.txt"
-for L in 42 30; do grep -qE "eave [1-4] \[eave-[0-9]+\]: ~$L LF long; overhang ~0.75 ft" "$T/trim.txt" || { echo "FAIL: the trim does not give an eave of $L LF at 0.75 ft"; cat "$T/trim.txt"; exit 1; }; done
+for L in 42 30; do grep -qE "eave [1-4] \[eave-[0-9]+\]: ~$L LF, ~9 in overhang" "$T/trim.txt" || { echo "FAIL: the trim does not give an eave of $L LF at 0.75 ft"; cat "$T/trim.txt"; exit 1; }; done
 printf '    eaves of 42 and 30 LF at 0.75 ft, as the first job gives\n'
 # 5. Names kept: the front door; the nine windows of the upper level; "Supply air" with its capitals.
 echo "-- Point 5: names --"

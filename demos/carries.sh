@@ -113,7 +113,7 @@ lacks "$T/vif.txt" "stands on it"
 [ "$(grep -c '^  wall ' "$T/level2.txt")" = 5 ] || { echo "FAIL: the second floor's five walls"; cat "$T/level2.txt"; exit 1; }
 echo "    (carries for the second level: its five walls)"
 # Bearing not said, with something standing on it: counted, by level and in the job.
-says "$T/all.txt" "Walls whose bearing is not said, with something standing on them: 7 in the job"
+says "$T/all.txt" "Walls whose bearing is Unknown, with something standing on them: 7 in the job"
 says "$T/all.txt" "ground: 5"
 says "$T/all.txt" "second: 2"
 
@@ -185,7 +185,7 @@ vif
 lacks "$T/vif.txt" "stands on it for 12.00 LF"
 "$P" carries "$J" > "$T/all.txt"
 # Said, so no longer counted among the walls whose bearing is not said.
-says "$T/all.txt" "Walls whose bearing is not said, with something standing on them: 6 in the job"
+says "$T/all.txt" "Walls whose bearing is Unknown, with something standing on them: 6 in the job"
 
 echo
 echo "== 6. Nothing else moves: the estimate, the clashes and the takeoff the same to the byte; the job file the same =="
@@ -205,7 +205,7 @@ echo "    the estimate, the clashes and the takeoff are the same to the byte, an
 "$P" sixteen "$T/old.json" >/dev/null
 cp "$T/old.json" "$T/old-before.json"
 "$P" check "$T/old.json" > "$T/check.txt"
-says "$T/check.txt" "its figures agree with what is drawn, and saving it back writes the same file"
+says "$T/check.txt" "job checks out"
 "$P" carries "$T/old.json" > /dev/null
 cmp -s "$T/old.json" "$T/old-before.json" || { echo "FAIL: the figures changed a job saved before"; exit 1; }
 grep -q "carries\|stands_on\|stands on" "$T/old.json" && { echo "FAIL: the figures are kept in the job"; exit 1; }

@@ -37,7 +37,7 @@ echo
 echo "== 2. 60 SF of siding patched, typed as a measure: it says how sure and where from =="
 cp "$J" "$T/before.json"
 refused "$P" line "$J" "$SOUTH" "Patch and match siding" "60 SF" --division 7
-says "$T/out.txt" "is a measure typed on the line, so --status is required"
+says "$T/out.txt" "--status: Known or Assumed?"
 unchanged
 refused "$P" line "$J" "$SOUTH" "Patch and match siding" "60 SF" --status Assumed --division 7
 says "$T/out.txt" "so --source is required"
@@ -80,7 +80,7 @@ cp "$J" "$T/said.json"
 "$P" set "$T/said.json" "$PART" bearing "not bearing" "${K[@]}" >/dev/null
 "$P" set "$T/said.json" "$PART" "in the wall" nothing "${K[@]}" >/dev/null
 "$P" vif "$T/said.json" > "$T/vif.txt"
-says "$T/vif.txt" "Verify in field: nothing. Every value that can be measured is Known"
+says "$T/vif.txt" "VIF list (verify in field): nothing. Every value that can be measured is Known"
 
 echo
 echo "== 2b. A measure as estimators write it: thousands with a comma, the units' common spellings =="
@@ -119,21 +119,21 @@ says "$T/out.txt" "with measured = 72 SF (Assumed)"
 says "$T/out.txt" "the line now comes out in SF; it came out in EA"
 est
 # 72 x 2 = 144 SF, and no price on it yet.
-says "$T/est.txt" "Second patch [Subcontract] ~144.00 SF no price no figure"
+says "$T/est.txt" "Second patch [Subcontract] ~144.00 SF no price Unknown"
 
 echo
 echo "== 4. The partition given \"Take down a partition\": eight lines, 16 ft long, 9 ft tall, 0.5 ft thick =="
 "$P" import assemblies "$J" starter > "$T/out.txt"
 says "$T/out.txt" "Take down a partition: added, with 8 lines"
 "$P" apply "$J" "$PART" "Take down a partition" --source "the starter library" > "$T/out.txt"
-says "$T/out.txt" "$PART is now \"Take down a partition\" and has gained 8 cost lines:"
+says "$T/out.txt" "$PART is now \"Take down a partition\" and has gained 8 line items:"
 "$P" set "$J" "$PART" unit_cost '$2.50/SF' --line "Take down the partition" --status Known --source "made-up price" >/dev/null
 "$P" set "$J" "$PART" unit_cost '$85/CY' --line "Haul off and dump" --status Known --source "made-up price" >/dev/null
 est
 # Protect the floors: 2 x 16 x 4 = 128 SF.
 says "$T/est.txt" "Protect the floors, both sides [General conditions] ~128.00 SF no price"
 # Dust barrier: no figure until its length is given.
-says "$T/est.txt" "Dust barrier [General conditions] no figure no price"
+says "$T/est.txt" "Dust barrier [General conditions] Unknown no price"
 "$P" set "$J" "$PART" barrier "20 ft" --line "Dust barrier" --status Assumed --source "made-up: where the work is closed off" >/dev/null
 est
 # 20 x 9 = 180 SF.
@@ -147,7 +147,7 @@ says "$T/est.txt" "Patch the floor where it stood [Subcontract] 8.00 SF no price
 says "$T/est.txt" "Patch the ceiling where it stood [Subcontract] 8.00 SF no price"
 says "$T/est.txt" "Patch the walls it met [Subcontract] ~2.00 EA no price"
 # Shoring: a Labor line, off: in no total, and where the wall carries load it is switched on.
-says "$T/est.txt" "Shore the floor above no figure no price off (no figure)"
+says "$T/est.txt" "Shore the floor above Unknown no price off (Unknown)"
 says "$T/est.txt" "switched off, on the sheet and out of every total: $PART: \"Shore the floor above\""
 refused "$P" labor "$J" "$PART" off --line "Take down the partition"
 says "$T/out.txt" "only a Labor line can be"
@@ -162,7 +162,7 @@ says "$T/est.txt" "\"Protect the floors, both sides\": the line has no price"
 echo
 echo "== 6. Saved and read back the same; a library written out and read in again =="
 "$P" check "$J" > "$T/check.txt"
-says "$T/check.txt" "its figures agree with what is drawn, and saving it back writes the same file"
+says "$T/check.txt" "job checks out"
 "$P" export assemblies "$J" "$T/lib.csv" >/dev/null
 "$P" new "$T/second.json" "Second (not a real job)" >/dev/null
 "$P" import assemblies "$T/second.json" "$T/lib.csv" > "$T/out.txt"

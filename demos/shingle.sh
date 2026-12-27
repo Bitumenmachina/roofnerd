@@ -45,25 +45,25 @@ says "$T/in.txt" "set: 47"
 says "$T/roof.txt" "with waste: Roof sheathing 1549.5951 SF"
 # 1,549.5951 / 32 = 48.4248: the line says its share (it read 49: sheets are rounded once on the job since call 423;
 # call 439 moved this), and the yard's sheet buys 49.
-says "$T/roof.txt" "to order: Roof sheathing 48.4248 sheet"
+says "$T/roof.txt" "to order: Roof sheathing 48.4248 sheets"
 "$P" export supplier "$J" "$T/yard.csv" >/dev/null
 says "$T/yard.csv" "Roof sheathing,49,sheet,Unknown,\"4x8, thickness not said; includes 10 % waste; 48.4248 sheet worked out\","
 says "$T/roof.txt" "with waste: Underlayment, synthetic 15.4959 SQ"
-says "$T/roof.txt" "to order: Underlayment, synthetic 2 roll"
+says "$T/roof.txt" "to order: Underlayment, synthetic 2 rolls"
 says "$T/roof.txt" "quantity: Ice barrier, eaves and valleys 432 SF"
-says "$T/roof.txt" "to order: Ice barrier, eaves and valleys 3 roll"
+says "$T/roof.txt" "to order: Ice barrier, eaves and valleys 3 rolls"
 says "$T/roof.txt" "with waste: Field shingles 16.2003 SQ"
-says "$T/roof.txt" "to order: Field shingles 49 bundle"
+says "$T/roof.txt" "to order: Field shingles 49 bundles"
 says "$T/roof.txt" "with waste: Starter strip 151.2 LF"
-says "$T/roof.txt" "to order: Starter strip 2 bundle"
+says "$T/roof.txt" "to order: Starter strip 2 bundles"
 says "$T/roof.txt" "quantity: Hip and ridge cap 102 LF"
-says "$T/roof.txt" "to order: Hip and ridge cap 6 bundle"
-says "$T/roof.txt" "to order: Drip edge 15 piece"
+says "$T/roof.txt" "to order: Hip and ridge cap 6 bundles"
+says "$T/roof.txt" "to order: Drip edge 15 pieces"
 says "$T/roof.txt" "quantity: Ridge vent 12 LF"
 says "$T/roof.txt" "quantity: Open valley flashing 0 LF"
 says "$T/roof.txt" "? quantity: Pipe boots unknown"
 # What a rule set is Assumed and says where it came from.
-says "$T/roof.txt" "~ waste: Field shingles 15 %"
+says "$T/roof.txt" "~ waste: Field shingles 15%"
 says "$T/roof.txt" "~ order factor: Field shingles 3 bundle/SQ"
 # Its planes are dressed in what the roof is priced whole with (call 141).
 "$P" finishes "$J" > "$T/finishes.txt"
@@ -80,7 +80,7 @@ says "$T/est.txt" "Pipe boots 3.00 EA"
 # 49 x $38 = $1,862.00. The sheathing: its line is its share, 48.4248 x $24 = $1,162.20 (it read 49 x $24 = $1,176.00:
 # call 439), and the whole sheets bought past it stand under the price: (49 - 48.4248) x $24 = $13.80. The two are $1,176.00.
 says "$T/est.txt" "\$1,862.00"
-says "$T/est.txt" "Roof sheathing ~48.4248 sheet \$24.00/sheet ~\$1,162.20"
+says "$T/est.txt" "Roof sheathing ~48.4248 sheets \$24.00/sheet ~\$1,162.20"
 says "$T/est.txt" "Bought whole ~+\$13.80 1 material sold whole; not in the price"
 says "$T/est.txt" "~+\$13.80 Roof sheathing: 49 sheets, 48.4248 worked out"
 echo

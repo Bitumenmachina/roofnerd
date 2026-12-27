@@ -52,7 +52,8 @@ fn a_rule_leaves_a_wall_that_stands_and_says_so() {
     ok(&with(&["mark", &j, &walls[1], "existing"]).iter().map(|x| x.replace("Assumed", "Known")).collect::<Vec<_>>());
     let said = ok(&s(&["set", &j, "Outside, 6 in", "priced_as", "Exterior wall, 2x6, lap siding"]));
     assert!(said.contains("3 walls take it") && said.contains("is left as it was: existing to remain"), "{said}");
-    assert!(!ok(&s(&["show", &j, &walls[1]])).contains(" condition "));
+    let bare = ok(&s(&["show", &j, &walls[1]]));
+    assert!(!bare.contains(" assembly ") && !bare.contains(" condition "));
 }
 
 #[test]

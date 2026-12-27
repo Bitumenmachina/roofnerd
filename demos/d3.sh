@@ -85,7 +85,7 @@ expect "$T/job.json" $PARAPET "with waste: Copper coping cap" "unknown"   # no w
 "$P" set "$T/job.json" $PARAPET order "30 SF/sheet" --line "Copper coping cap" --status Known --source "3 ft x 10 ft sheet" | head -1 | sed 's/^/  /'
 # 32.5 SF + 10% = 35.75 SF.  35.75 / 30 SF to the sheet = 1.19, so 2 sheets.
 expect "$T/job.json" $PARAPET "with waste: Copper coping cap" "35.75 SF"
-expect "$T/job.json" $PARAPET "to order: Copper coping cap" "2 sheet"
+expect "$T/job.json" $PARAPET "to order: Copper coping cap" "2 sheets"
 python3 - "$T/job.json" <<'PY'
 import sys, json
 for e in json.load(open(sys.argv[1]))["data"]:
@@ -130,7 +130,7 @@ expect "$T/turn.json" $PARAPET "quantity: Copper wall flashing" "63.3333 SF"
 line_changes "$T/job.json" "$T/turn.json" $PARAPET "Copper wall flashing"
 echo "  a formula that does not make sense is refused, and says why:"
 refused "adds what cannot be added" "$P" set "$T/turn.json" $PARAPET quantity "plan_length + face_area" --line "Copper wall flashing" "${K[@]}"
-refused "is not a figure of this thing" "$P" set "$T/turn.json" $PARAPET quantity "plan_length * hieght" --line "Copper wall flashing" "${K[@]}"
+refused "No \"hieght\" on a parapet. Try plan length, face area, height." "$P" set "$T/turn.json" $PARAPET quantity "plan_length * hieght" --line "Copper wall flashing" "${K[@]}"
 refused "has no unit" "$P" set "$T/turn.json" $PARAPET spacing "12" --line "Cleat fasteners" "${K[@]}"
 for f in so one turn; do "$P" check "$T/$f.json" >/dev/null; done
 echo "  PASS"

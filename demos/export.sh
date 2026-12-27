@@ -77,8 +77,8 @@ SOUTH="$("$P" show "$J" | sed -n 's/^ *\(plane-[0-9]*\)  south  .*/\1/p' | head 
 "$P" estimate "$T/changed.json" | tr -s ' ' > "$T/sheet2.txt"
 says "$T/sheet2.txt" "Underlayment 419.26 SF \$0.95/SF \$398.30"
 says "$T/sheet2.txt" "Job cost ~\$25,313.39 13 lines"
-says "$T/sheet2.txt" "Overhead at 10.00 % ~\$2,531.34"
-says "$T/sheet2.txt" "Profit at 8.00 % ~\$2,227.58"
+says "$T/sheet2.txt" "Overhead at 10% ~\$2,531.34"
+says "$T/sheet2.txt" "Profit at 8% ~\$2,227.58"
 says "$T/sheet2.txt" "PRICE ~\$30,072.31"
 
 echo
@@ -147,7 +147,7 @@ cp "$J" "$T/waits.json"
 "$P" export pm "$T/waits.json" "$T/waits.csv" >/dev/null
 says "$T/waits.csv" 'General conditions,"no figure, 1 line to price",,0,'
 "$P" estimate "$T/waits.json" | tr -s ' ' > "$T/waits.txt"
-says "$T/waits.txt" "General conditions no figure ? 1 line to price"
+says "$T/waits.txt" "General conditions Unknown ? 1 line to price"
 
 echo
 echo "== The building as an IFC4 model: validated by IfcOpenShell, and read back by this program =="

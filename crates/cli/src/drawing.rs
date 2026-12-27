@@ -143,12 +143,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         return Err(format!("--status and --source are not something {cmd} takes; they would be ignored\n{}", usage()));
     }
     let how = |status: &Option<String>, source: &Option<String>| -> Result<(Status, String), String> {
-        let status = match status.as_deref() {
-            Some("Known") => Status::Known,
-            Some("Assumed") => Status::Assumed,
-            Some(other) => return Err(format!("{other:?} is not a status a thing can be drawn with; use Known or Assumed")),
-            None => return Err("--status is required: say whether what is drawn is Known or Assumed".into()),
-        };
+        let status = said::status(status.as_deref(), &said::SURE)?;
         Ok((status, source.clone().ok_or("--source is required: say where it came from")?))
     };
     let (mut job, _) = read(path)?;
@@ -430,7 +425,8 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             if cmd != "door" && (hinge.is_some() || swing.is_some()) {
                 return Err(format!("{} {cmd} has no hand: --hinge and --swing are a door's", if cmd == "opening" { "an" } else { "a" }));
             }
-            let made = ed::opening(&mut job, wall, kind_of(cmd)?, type_path, place, &need(flag("--sill"), "--sill", "\"0 ft\" for a door, \"3 ft\" for a window")?, ed::Entered { status, source: &source })?;
+            let made = ed::opening(&mut job, wall, kind_of(cmd)?, type_path, place, &need(flag("--sill"), "--sill", "\"0 ft\" for a door, \"3 ft\" for a window")?, ed::Entered { status, source: &source });
+            let made = made.map_err(|why| overlapped_named(&mut job, why))?;
             for (field, word) in [("hinge", &hinge), ("swing", &swing)] {
                 if let Some(word) = word {
                     job.set(&made, field, Some(word), status, &source)?;
@@ -477,7 +473,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let (status, source) = how(&status, &source)?;
             let pts = points(&need(flag("--points"), "--points", "\"24,0 24,16\" (feet)")?)?;
             let made = ed::room_lines(&mut job, storey, &pts, ed::Entered { status, source: &source })?;
-            let mut said = format!("{} room line{}: {}", made.len(), if made.len() == 1 { "" } else { "s" }, made.join(", "));
+            let mut said = format!("{} room divider{}: {}", made.len(), if made.len() == 1 { "" } else { "s" }, made.join(", "));
             for note in ed::room_lines_unreached_said(&mut job, &made) {
                 said.push_str(&format!("\n  {note}"));
             }
@@ -583,7 +579,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let by: f64 = need(flag("--by"), "--by", "\"90\" (degrees counter-clockwise from east; 90 is a quarter turn)")?.trim().trim_end_matches("deg").trim().parse().map_err(|_| "--by is a number of degrees, like 90 or -45".to_string())?;
             let now = ed::turn(&mut job, element, by, ed::Entered { status, source: &source })?;
             // Said from 0 up to 360, as everywhere (call 213 point 7).
-            format!("{element} is turned {} degrees from east now", view::num(ed::turned_said(now)))
+            format!("{element} is rotated {} degrees from east now", view::num(ed::turned_said(now)))
         }
         ("move", [element]) => {
             let (status, source) = how(&status, &source)?;
@@ -677,7 +673,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let (made, passed) = ed::fit_all(&mut job, flag("--system").as_deref(), ed::Entered { status, source: &source })?;
             let mut out = format!("{} fitting{}", made.len(), if made.len() == 1 { "" } else { "s" });
             for f in &made {
-                out.push_str(&format!("\n  {}: a {}{}", f.path, f.kind.title().to_lowercase(), f.cut.iter().map(|(run, new)| format!("; {run} was cut there, its second piece is {new}")).collect::<String>()));
+                out.push_str(&format!("\n  {}: {}{}", f.path, with_article(&said::fitting(f.kind).to_lowercase()), f.cut.iter().map(|(run, new)| format!("; {run} was cut there, its second piece is {new}")).collect::<String>()));
             }
             for p in &passed {
                 out.push_str(&format!("\n  passed over on {} at ({}, {}, {}): {}", p.storey, view::num(p.at[0]), view::num(p.at[1]), view::num(p.at[2]), p.why));
@@ -690,15 +686,15 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let [at] = at.as_slice() else { return Err("--at is one point, x,y in feet".into()) };
             let kind = match flag("--kind").as_deref() {
                 None => None,
-                Some("bend") => Some(buildos_world::FittingKind::Bend),
+                Some("elbow" | "bend") => Some(buildos_world::FittingKind::Bend),
                 Some("tee") => Some(buildos_world::FittingKind::Tee),
                 Some("cross") => Some(buildos_world::FittingKind::Cross),
                 Some("transition") => Some(buildos_world::FittingKind::Transition),
                 Some("coupling") => Some(buildos_world::FittingKind::Coupling),
-                Some(other) => return Err(format!("{other:?} is not a kind of fitting; there are: bend, tee, cross, transition, coupling")),
+                Some(other) => return Err(format!("{other:?} is not a kind of fitting; there are: elbow, tee, cross, transition, coupling")),
             };
             let f = ed::fitting(&mut job, storey, *at, flag("--height").as_deref(), kind, ed::Entered { status, source: &source })?;
-            format!("{}: a {} at ({}, {}){}", f.path, f.kind.title().to_lowercase(), view::num(at[0]), view::num(at[1]), f.cut.iter().map(|(run, new)| format!("; {run} was cut there, its second piece is {new}")).collect::<String>())
+            format!("{}: {} at ({}, {}){}", f.path, with_article(&said::fitting(f.kind).to_lowercase()), view::num(at[0]), view::num(at[1]), f.cut.iter().map(|(run, new)| format!("; {run} was cut there, its second piece is {new}")).collect::<String>())
         }
         ("connect", [thing, run]) => {
             let (status, source) = how(&status, &source)?;
@@ -745,12 +741,7 @@ pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
         }
         *slot = Some(it.next().cloned().ok_or_else(|| format!("{flag} needs a value"))?);
     }
-    let status = match status.as_deref() {
-        Some("Known") => Status::Known,
-        Some("Assumed") => Status::Assumed,
-        Some(other) => return Err(format!("{other:?} is not a status a roof can be entered with; use Known or Assumed")),
-        None => return Err("--status is required: say whether the footprint is Known or Assumed".into()),
-    };
+    let status = said::status(status.as_deref(), &said::SURE)?;
     let source = source.ok_or("--source is required: say where the footprint came from")?;
     let mut pts = Vec::new();
     for pair in points.ok_or("--points is required: the footprint's corners in feet, like \"0,0 40,0 40,30 0,30\"")?.split_whitespace() {
@@ -853,7 +844,7 @@ pub(super) fn page_verb(args: &[String]) -> Result<(), String> {
     let [file] = plain.as_slice() else {
         return Err(format!("page takes one file\n{}", usage()));
     };
-    let bytes = std::fs::read(file).map_err(|e| format!("cannot read {file}: {e}"))?;
+    let bytes = std::fs::read(file).map_err(|e| said::not_read(file, &e))?;
     if let Some(why) = buildos_plans::dxf::closed_format(&bytes, file) {
         return Err(why);
     }
@@ -900,4 +891,13 @@ pub(crate) fn points_typed(text: &str) -> Result<Vec<[f64; 2]>, String> {
             Ok([coordinate(x)?, coordinate(y)?])
         })
         .collect()
+}
+
+/// "the new door overlaps door-0009", with the one it overlaps called by its name: "the new door overlaps door 1 [door-0009]".
+fn overlapped_named(job: &mut buildos_world::Job, why: String) -> String {
+    let Some((new, path)) = why.split_once(" overlaps ") else { return why };
+    match view::elements(job).into_iter().find(|e| e.path == path) {
+        Some(other) => format!("{new} overlaps {} [{path}]", other.name),
+        None => why,
+    }
 }

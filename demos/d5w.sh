@@ -116,8 +116,8 @@ says "the line is still on the sheet" "Install panels 16.7705 hr \$72.00/hr off 
 says "the job cost" "Job cost ~\$28,361.09 14 lines"
 # Overhead 12 %: 3,403.3308 -> 3,403.33. Profit 8 % of 31,764.42: 2,541.1536 -> 2,541.15.
 # Price: 28,361.09 + 3,403.33 + 2,541.15 = 34,305.57.
-says "overhead, typed on the sheet" "Overhead at ~12.00 % ~\$3,403.33"
-says "profit, typed on the sheet" "Profit at ~8.00 % ~\$2,541.15"
+says "overhead, typed on the sheet" "Overhead at ~12% ~\$3,403.33"
+says "profit, typed on the sheet" "Profit at ~8% ~\$2,541.15"
 says "the price" "PRICE ~\$34,305.57"
 python3 - "$T/before.json" "$J" <<'PY'
 import sys, json

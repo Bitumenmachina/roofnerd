@@ -133,7 +133,7 @@ says "the underlayment, the difference" "this job less the prior: quantity ~+20.
 says "the gutters, worked" "prior:     120.00 LF at \$14.00: \$1,680.00 (its quantity times its unit cost)" "$OUT"
 says "what the job has not" "IN THE PRIOR ESTIMATE AND NOT IN THIS JOB: 2" "$OUT"
 says "what the prior has not" "IN THIS JOB AND NOT IN THE PRIOR ESTIMATE: 7" "$OUT"
-says "a line with no price is no figure" "Copper standing seam, installed: no figure" "$OUT"
+says "a line with no price is Unknown" "Copper standing seam, installed: Unknown" "$OUT"
 says "the prior's total" "the prior estimate's lines add to \$8,665.00" "$OUT"
 says "and none of it in the job" "this job's cost is ~\$25,292.43; nothing of the prior estimate is in it" "$OUT"
 "$P" estimate "$J" > "$T/cost-after.txt"

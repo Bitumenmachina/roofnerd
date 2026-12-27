@@ -17,7 +17,7 @@ Assumed is not a yard's to read, and says nothing of what it quotes.
 estimate, its CSV, its workbook, the project manager's sheet, the yard's list and the bid request of the line's own
 division marks the first Known and the other two Assumed. The architect's page marks the window Assumed.
 
-The recap says **$4,812.00** of it rests on something assumed: 4,200 + 612, the marked lines (the lead's ruling: that
+The recap says **$4,812.00** of it is Assumed: 4,200 + 612, the marked lines (the lead's ruling: that
 sentence is a statement of the marks, and follows them).
 
 The heat pump and the window made Known: every line is Known, the job cost has no mark, and it is $4,902.00 still.
@@ -31,7 +31,7 @@ thing.
 
 The estimate as it was printed before this was built, with every `~` and `?` taken out and its spaces made one, is
 held by its checksum: letter for letter what it is now, but for one line the recap of `sixteen` gains under Subcontract,
-"$20,146.70 of it rests on something assumed". By hand from the program as it was: the 86 lines on the things the
+"$20,146.70 of it Assumed". By hand from the program as it was: the 86 lines on the things the
 architect's page marks come to $20,146.70. So no price, quantity, total or count of lines moved. The recap of
 `--assembled` gains one line too, **4 lines of 0** (point 6): four of its lines say their quantity is 0.
 

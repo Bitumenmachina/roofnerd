@@ -52,7 +52,7 @@ p wall "$J" level-0002 type-0004 --points "0,0 20,0" --top level-0003 "${K[@]}"
 p set "$J" wall-0005 allowance 24 "${K[@]}"
 is r1 "$(row "$J" level-0002)" '~$4,320.00, 1 line' "on the ground level:"
 is r1 "$(row "$J" level-0003)" 'with ground (~$4,320.00, 1 line)' "on the upper level:"
-has r1 "$("$P" vif "$J")" 'Verify in field: 2 questions. ~$4,320.00 rides on them (1 line of the estimate, each counted once).'
+has r1 "$("$P" vif "$J")" 'VIF list (verify in field): 2 items, ~$4,320.00 cost impact on 1 line item, each counted once.'
 p measure "$J" level-0002 "level height" "10 ft" --source JM
 is r1 "$(cost "$J")" '~$4,800.00' "measured 10 ft, the job cost is"
 J="$T/d.json"; levels "$J" "${K[@]}"
@@ -79,7 +79,7 @@ J="$T/a.json"; house_a "$J"
 p measure "$J" level-0002 elevation same --source JM
 p measure "$J" level-0002 "level height" same --source JM
 is r2 "$(cost "$J")" '~$1,585.00' "the job cost is"
-is r2 "$(row "$J" level-0003)" 'no dollars riding on it' "on the upper level:"
+is r2 "$(row "$J" level-0003)" 'no cost impact' "on the upper level:"
 has r2 "$("$P" vif "$J")" 'measure: ~level height'
 is r2 "$(row "$J" wall-0006)" '~$994.00, 2 lines' "on wall 1:"
 is r2 "$(row "$J" door-0008)" '~$1,005.00, 2 lines' "on door 1:"
@@ -102,7 +102,7 @@ cp "$J" "$T/a3.json"; p measure "$T/a3.json" door-0008 type same --source JM
 # "no dollars" at once before call 485: its hand is a question of its own now, and the same two lines ride on that until it is said.
 is r2 "$(row "$T/a3.json" door-0008)" '~$1,005.00, 2 lines' "its type found as drawn and its hand not said, on door 1:"
 p set "$T/a3.json" door-0008 hinge first --status Known --source JM; p set "$T/a3.json" door-0008 swing left --status Known --source JM
-is r2 "$(row "$T/a3.json" door-0008)" 'no dollars riding on it' "its type found as drawn and its hand said, on door 1:"
+is r2 "$(row "$T/a3.json" door-0008)" 'no cost impact' "its type found as drawn and its hand said, on door 1:"
 
 echo "== r3. The sheets say their rows share lines"
 ONCE='Rows share lines of the estimate: do not add them up. Each line counted once, $1,585.00 (Assumed) rides on them (4 lines).'
@@ -120,13 +120,13 @@ p run "$J" level-0002 duct type-0004 --points "2,8 22,8" --height "8 ft" "${A[@]
 p run "$J" level-0002 pipe type-0005 --points "18,2 18,14" --height "8 ft" "${K[@]}"
 line "$J" duct-0006 "Duct, hung" true_length 12; line "$J" pipe-0007 "Pipe, hung" true_length 5
 for v in type "line on the plan"; do p measure "$J" duct-0006 "$v" same --source JM; done
-has r4 "$("$P" vif "$J")" 'in the same space by'
+has r4 "$("$P" vif "$J")" '[pipe-0007] overlap '
 # Marked since contract 482E (it read $300.00): the duct its line is on is still to verify.
-is r4 "$("$P" vif "$J" | grep 'in the same space by' | sed 's/.*): //')" '~$300.00, 2 lines' "to verify, on the clash:"
+is r4 "$("$P" vif "$J" | grep '\] overlap ' | sed 's/.*): //')" '~$300.00, 2 lines' "to verify, on the clash:"
 p measure "$J" duct-0006 "height above its level" "8 ft" --source JM
 SAID="$("$P" vif "$J")"
-has r4 "$SAID" 'Verify in field: nothing.'
-has r4 "$SAID" 'Findings, clashes with all of it Known: 1. $300.00 sits on it (2 lines of the estimate, each counted once).'
+has r4 "$SAID" 'VIF list (verify in field): nothing.'
+has r4 "$SAID" 'Hard clashes, all of it Known: 1. $300.00 cost impact on 2 line items.'
 has r4 "$SAID" '[duct-0006] and '
 "$P" export pm "$J" "$T/c.csv" >/dev/null; "$P" export pm "$J" "$T/c.xlsx" >/dev/null
 has r4 "$(cat "$T/c.csv")" 'Findings, clashes with all of it Known: 1. $300.00 sits on it (2 lines of the estimate, each counted once).'
@@ -139,8 +139,8 @@ has r4 "$(cells "$T/v.xlsx")" 'Finding|$300.00|ground|duct 1 and pipe 1|'
 p run "$J" level-0003 duct type-0004 --points "2,8 22,8" --height "4 ft" "${A[@]}"
 line "$J" duct-0008 "Duct, hung" true_length 12
 SAID="$("$P" vif "$J")"
-has r4 "$SAID" 'Verify in field: 1 question. ~$240.00 rides on them (1 line of the estimate, each counted once).'
-has r4 "$SAID" '$300.00 sits on it (2 lines of the estimate, each counted once).'
+has r4 "$SAID" 'VIF list (verify in field): 1 item, ~$240.00 cost impact on 1 line item, each counted once.'
+has r4 "$SAID" '$300.00 cost impact on 2 line items.'
 
 echo "== r5. A Known value shows who measured it, how and when"
 J="$T/m.json"; house_a "$J"

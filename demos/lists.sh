@@ -193,7 +193,7 @@ ground  (level-0002)
       floor 1: 404.25 SF, 82 LF, to the outside face of the walls
     rooms 2            356.50 SF  (the floor inside the walls)
     doors 1, windows 1
-  Set down on this level:
+  Placed on this level:
     Nothing is set down on this level.
 
 Main roof  (roof-0019)
@@ -204,13 +204,13 @@ Main roof  (roof-0019)
     ridge    1         8.00 LF
 
 Supply air  (Supply Air; 1 straight piece, 8.00 LF)
-    Duct     8 in round        1 piece      8.00 LF
+    Duct     8" round          1 piece      8.00 LF
     joined: 1 network; 2 open ends; 0 places where a run meets another along its length with no fitting
       open: duct 1: its first end at (2, 2, 8)
       open: duct 1: its second end at (10, 2, 8)
 
 Power  (Power; 1 straight piece, 8.00 LF)
-    Cable    1/2 in round      1 piece      8.00 LF
+    Cable    1/2" round        1 piece      8.00 LF
     joined: 1 network; 2 open ends; 0 places where a run meets another along its length with no fitting
       open: cable 1: its first end at (14, 2, 8.5)
       open: cable 1: its second end at (22, 2, 8.5)

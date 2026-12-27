@@ -66,9 +66,9 @@ cp "$T/house.json" "$T/runs.json"
 "$P" takeoff "$T/house.json" > "$T/take0.txt"
 "$P" clashes "$T/house.json" > "$T/clash0.txt"
 says "$T/est0.txt" '~$468,084.30'
-says "$T/clash0.txt" "In the same space: 11 ("
-says "$T/clash0.txt" "Set against (stands against it, or is joined to it, by no more than 2.00 in: not a clash): 10 ("
-says "$T/clash0.txt" "Through a wall or a floor (a hole to cut): 47 ("
+says "$T/clash0.txt" "Hard clashes: 11 ("
+says "$T/clash0.txt" "Within tolerance (2 in or less, not a clash): 10 ("
+says "$T/clash0.txt" "Penetrations (a hole to cut): 47 ("
 says "$T/clash0.txt" "Tested: 193 elements"
 [ "$("$P" show "$T/house.json" | grep -c '\[level\]')" = 3 ] || { echo "FAIL: the house does not have 3 levels"; exit 1; }
 printf '    3 levels\n'
@@ -119,8 +119,8 @@ says "$T/in-runs.txt" "the job had 47 holes to cut and now has 48"
 says "$T/in-runs.txt" "a hole to cut: duct 1 and partition at 24, 14.00 in by 8.00 in, at (24, 20, 8)"
 says "$T/in-runs.txt" "they are listed with the job's own by \`buildos clashes $T/runs.json\`"
 "$P" clashes "$T/runs.json" > "$T/clash1.txt"
-says "$T/clash1.txt" "In the same space: 11 ("
-says "$T/clash1.txt" "Through a wall or a floor (a hole to cut): 48 ("
+says "$T/clash1.txt" "Hard clashes: 11 ("
+says "$T/clash1.txt" "Penetrations (a hole to cut): 48 ("
 says "$T/clash1.txt" "Tested: 195 elements"
 diff "$T/clash0.txt" "$T/clash1.txt" | grep '^[<>]' | sed -E 's/\[(duct|wall|floor|equipment)-[0-9]+\]//g; s/  */ /g; s/ :/:/g' > "$T/clash.diff" || true
 # The list differs by the count lines, the tested count, and this one line.
@@ -128,7 +128,7 @@ diff "$T/clash0.txt" "$T/clash1.txt" | grep '^[<>]' | sed -E 's/\[(duct|wall|flo
 grep -qF "> ~ duct 1 and partition at 24: 1 hole, 14.00 in by 8.00 in, at (24, 20, 8)" "$T/clash.diff" || { echo "FAIL: the one line is not the duct through the partition"; cat "$T/clash.diff"; exit 1; }
 printf '    the clash list differs by exactly: the duct through the partition at 24, the hole count 47 to 48, the tested count 193 to 195\n'
 "$P" vif "$T/runs.json" > "$T/vif.txt"
-grep -qE "partition at 24 \[wall-[0-9]+\] and duct 1 \[duct-[0-9]+\] passes through it \(a hole to cut" "$T/vif.txt" || { echo "FAIL: the hole is not a question to verify in the field"; cat "$T/vif.txt"; exit 1; }
+grep -qE "partition at 24 \[wall-[0-9]+\] and duct 1 \[duct-[0-9]+\] penetration, verify location" "$T/vif.txt" || { echo "FAIL: the hole is not a question to verify in the field"; cat "$T/vif.txt"; exit 1; }
 printf '    and it is on the list of what to verify in the field\n'
 
 echo "== 5. The same file again =="

@@ -69,7 +69,7 @@ says "$T/show.txt" "$RL  room line 1  [room line]"
 grep -F "Living floor area" "$T/show.txt" > "$T/flag.txt"
 says "$T/flag.txt" "~ $LIVING Living floor area: 368.125 SF"
 "$P" check "$J" > "$T/check.txt"
-says "$T/check.txt" "its figures agree with what is drawn, and saving it back writes the same file"
+says "$T/check.txt" "job checks out"
 
 echo
 echo "== 3. It is no wall, and no thing that is bought or built =="
@@ -106,7 +106,7 @@ echo
 echo "== 4. Saved and read back the same; removed, the rooms are as in step 1 =="
 cp "$J" "$T/saved.json"
 "$P" check "$T/saved.json" > "$T/check.txt"
-says "$T/check.txt" "saving it back writes the same file"
+says "$T/check.txt" "job checks out"
 shown "$LIVING" living
 says "$T/living.txt" "floor area       368.125 SF"
 "$P" remove "$J" "$RL" >/dev/null
@@ -118,11 +118,11 @@ echo "== 5. A room line that reaches nothing is taken, and said (call 157) =="
 # A stub from 12,-5 to 12,5: one end outside the house, the other inside the room, neither at a
 # wall or another room line. A line from 12,0 to 12,16 meets the south and north walls and says nothing.
 "$P" room-line "$J" "$S" --points "12,-5 12,5" "${N[@]}" > "$T/out.txt"
-says "$T/out.txt" "1 room line: "
+says "$T/out.txt" "1 room divider: "
 says "$T/out.txt" "its end at 12,-5 meets no wall and no room line: it parts nothing until it does"
 says "$T/out.txt" "its end at 12,5 meets no wall and no room line: it parts nothing until it does"
 "$P" room-line "$J" "$S" --points "12,0 12,16" "${N[@]}" > "$T/out.txt"
-says "$T/out.txt" "1 room line: "
+says "$T/out.txt" "1 room divider: "
 lacks "$T/out.txt" "meets no wall"
 echo
 echo "  PASS: a room line parted one room into two where no wall stands, to the figures worked by hand (368.125 and 182.125 SF, adding to 550.25), was no wall and took no price or mark, was saved and read back, and removing it gave the one room back"

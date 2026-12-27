@@ -105,7 +105,7 @@ fn t4_a_price_of_nothing_is_the_lines_own_and_t5_the_unit_is_the_materials() {
     assert!(said.contains("no longer follows \"Gypsum board\""), "{said}");
     let est = ok(&dir, &["estimate", "j.json"]);
     assert!(line_of(&est, &one, GYPSUM).contains("$0.00"), "{est}");
-    assert!(line_of(&est, &two, GYPSUM).contains("no figure"), "{est}");
+    assert!(line_of(&est, &two, GYPSUM).contains("Unknown"), "{est}");
     let before = std::fs::read(dir.join("j.json")).unwrap();
     let (code, said) = unit_cost(&dir, &two, GYPSUM, "$0.46/SF");
     assert_ne!(code, 0, "{said}");
@@ -129,7 +129,7 @@ fn t6_unknown_typed_on_a_line_is_as_it_was() {
     assert!(said.contains("the line no longer follows \"Wall sheathing\" in the price list; it has no price of its own"), "{said}");
     assert!(!said.contains("has its own price"), "{said}");
     let est = ok(&dir, &["estimate", "j.json"]);
-    assert!(line_of(&est, &two, "Wall sheathing").contains("no figure"), "{est}");
+    assert!(line_of(&est, &two, "Wall sheathing").contains("Unknown"), "{est}");
     let list = ok(&dir, &["price", "j.json", "list"]);
     let row: Vec<&str> = list.lines().skip_while(|l| !l.starts_with("Wall sheathing  [Material]")).take(3).collect();
     assert!(row.iter().any(|l| l.contains("$18.40/sheet")), "{row:?}");

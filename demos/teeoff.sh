@@ -154,7 +154,7 @@ refused "has no unit" "$D" "16 x 8" "${K[@]}"
 refused "a pipe is round" "$W" "3 x 2 in" "${K[@]}"
 refused "a cable" "$CB" "1/2 in" "${K[@]}"
 refused "a fitting" "$TEE" "8 in" "${K[@]}"
-refused "--status is required" "$D" "8 in"
+refused "--status: Known or Assumed?" "$D" "8 in"
 
 echo "== 11: as sure as it is said to be =="
 "$P" type "$J" duct "8 in round" --round "8 in" --status Assumed --source "made-up guess" >/dev/null

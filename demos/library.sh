@@ -100,7 +100,7 @@ OUT="$("$P" estimate "$J" | tr -s ' ')"
 says "the south wall's siding" "Lap siding ~202.95 SF no price"
 # Its sheathing over the whole outside face: 220.5 at 32 SF to the sheet is 6.890625, with the starter's 5 % waste 7.2352 (two places in a job with no price), worked exact on the line (contract 411D); the
 # yard's sheet rounds up once, on the job's total.
-says "its sheathing, its share of the sheets" "Wall sheathing ~7.24 sheet no price"
+says "its sheathing, its share of the sheets" "Wall sheathing ~7.24 sheets no price"
 # The slab: 24.5 by 16.5 to the walls' outside faces is 404.25 SF (contract 452C; 384 to their center lines before it);
 # at 81 SF to the cubic yard (27 CF at 4 in), 4.99. With its 5 % (NRMCA CIP 31, Assumed: contract 410C) 424.4625 SF,
 # 5.2403 (4.9778 before), marked Assumed (~): it
@@ -110,7 +110,7 @@ says "the slab's concrete, its share of the yards" "Concrete, 4 in slab ~5.24 CY
 says "nothing comes to a figure" "Job cost none"
 # Lines in every division but 13 and 14, which this house has nothing for.
 for d in "1 General Requirements" "2 Site Construction" "3 Concrete" "4 Masonry" "5 Metals" "6 Wood and Plastics" "7 Thermal and Moisture Protection" "8 Doors and Windows" "9 Finishes" "10 Specialties" "11 Equipment" "12 Furnishings" "15 Mechanical" "16 Electrical"; do
-  says "work in it and no price yet" " $d no figure"
+  says "work in it and no price yet" " $d Unknown"
 done
 says "no sauna" " 13 Special Construction none"
 says "no elevator" " 14 Conveying Systems none"
@@ -139,15 +139,15 @@ says "the job cost" "Job cost ~\$8,632.49 6 lines"
 echo
 echo "== Labor: the partition's framing at the starter's production rate, then as typed =="
 # 144 SF of face at the starter's 30 SF/hr is 4.8 hr, and no price (contract 464L; until then no hours either).
-says "its hours at the starter's rate, no price" "Frame the partition ~4.8000 hr no price"
+says "its hours at the starter's rate, no price" "Frame the partition ~4.8 hr no price"
 "$P" set "$J" "$PART" order unknown --line "Frame the partition" --status Unknown --source "not timed yet" >/dev/null
 OUT="$("$P" estimate "$J" | tr -s ' ')"
-says "no rate, no hours, no price" "Frame the partition no figure no price"
+says "no rate, no hours, no price" "Frame the partition Unknown no price"
 "$P" set "$J" "$PART" order "30 SF/hr" --line "Frame the partition" --status Assumed --source "made-up crew" >/dev/null
 "$P" set "$J" "$PART" unit_cost '$60/hr' --line "Frame the partition" --status Assumed --source "made-up wage" >/dev/null
 OUT="$("$P" estimate "$J" | tr -s ' ')"
 # The partition is 16 ft by 9 ft: 144 SF of face. At 30 SF/hr, 4.8 hr; at $60.00, $288.00.
-says "its hours and what they come to" "Frame the partition ~4.8000 hr ~\$60.00/hr ~\$288.00"
+says "its hours and what they come to" "Frame the partition ~4.8 hr ~\$60.00/hr ~\$288.00"
 # 8,632.49 + 288.00 = 8,920.49 (8,323.40 before the waste; call 392: the siding on four walls).
 says "the job cost with it" "Job cost ~\$8,920.49 7 lines"
 

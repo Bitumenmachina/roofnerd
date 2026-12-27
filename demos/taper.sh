@@ -102,17 +102,17 @@ cp "$J" "$T/lib.json"
 says "$T/area.txt" "with waste: Tapered polyiso insulation 10886.4 BF"
 # 2,304 SF x sqrt(1 + (0.25/12)^2) = 2,304.4999 SF; x 1.05 = 2,419.7249; / 32 = 75.6164: the line says its share
 # (it read 76: sheets are rounded once on the job since call 423; call 439 moved this), and the yard's sheet buys 76.
-says "$T/area.txt" "to order: Cover board, 1/2 in 75.6164 sheet"
+says "$T/area.txt" "to order: Cover board, 1/2 in 75.6164 sheets"
 "$P" export supplier "$T/lib.json" "$T/yard.csv" >/dev/null
 says "$T/yard.csv" "\"Cover board, 1/2 in\",76,sheet,Assumed,4x8; includes 5 % waste; 75.6164 sheet worked out,"
 # 2,304.4999 x 1.10 = 2,534.9499 SF; / 1,000: 3 rolls.
-says "$T/area.txt" "to order: TPO membrane, 60 mil 3 roll"
+says "$T/area.txt" "to order: TPO membrane, 60 mil 3 rolls"
 says "$T/area.txt" "quantity: Roof drain, set 1 EA"
 says "$T/area.txt" "quantity: Lay the insulation and membrane 23.045 SQ"
 
 echo
 echo "== 6. Saved and read back: the same figures, nothing stale =="
 "$P" check "$J" > "$T/check.txt"
-says "$T/check.txt" "its figures agree with what is drawn, and saving it back writes the same file"
+says "$T/check.txt" "job checks out"
 echo
 echo "  PASS: from an empty job, a low-slope roof was given its drains and its tapered insulation laid out to them on NRCA's four-way layout, thickest, average, board feet and valleys to the figures worked by hand, priced by the board foot and the drain, and moved when a second drain went in; a drain off the roof, drains on a steep plane, a thickness in a formula and a steep low-slope roof were refused in words"

@@ -165,7 +165,7 @@ PY
 "$P" estimate "$T/a-heaters.json" > "$T/a-heaters.txt"
 "$P" estimate "$T/a-priced.json" | tr -s ' ' > "$T/a-after.txt"
 grep -c "Water heater, 50 gal 1.00 EA" "$T/a-after.txt" | grep -qx 2 || { echo "FAIL: the heater is not two lines of 1.00 EA"; cat "$T/a-after.txt"; exit 1; }
-grep -c "Set in place no figure no price" "$T/a-after.txt" | grep -qx 2 || { echo "FAIL: the heater is not two lines of Set in place"; cat "$T/a-after.txt"; exit 1; }
+grep -c "Set in place Unknown no price" "$T/a-after.txt" | grep -qx 2 || { echo "FAIL: the heater is not two lines of Set in place"; cat "$T/a-after.txt"; exit 1; }
 printf '    four lines: the heater by its own name twice, Set in place twice\n'
 says "$T/a-after.txt" 'Water heater, 50 gal 1.00 EA ~$1,850.00/EA ~$1,850.00'
 [ "$(grep -c 'Water heater, 50 gal 1.00 EA ~\$1,850.00/EA ~\$1,850.00' "$T/a-after.txt")" = 2 ] || { echo "FAIL: the price typed on one line is not on both"; cat "$T/a-after.txt"; exit 1; }

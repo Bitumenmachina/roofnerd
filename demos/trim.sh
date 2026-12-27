@@ -79,11 +79,11 @@ echo
 echo "== 1. As drawn: the figures, each worked from what is drawn and Assumed as the tracing is =="
 trimmed
 echo "  the eaves, 26 LF each, and the rakes, each the slope of a 9 ft run at 6 in 12 (9 x 1.118034 = 10.0623 LF):"
-for e in $EAVES; do hand "$T/trim.txt" "eave $e, length and overhang" "26 LF, 9 in" "[$e]: ~26 LF long; overhang ~0.75 ft"; done
-for r in $RAKES; do hand "$T/trim.txt" "rake $r, length and overhang" "10.0623 LF, 9 in" "[$r]: ~10.0623 LF long; overhang ~0.75 ft"; done
+for e in $EAVES; do hand "$T/trim.txt" "eave $e, length and overhang" "26 LF, 9 in" "[$e]: ~26 LF, ~9 in overhang."; done
+for r in $RAKES; do hand "$T/trim.txt" "rake $r, length and overhang" "10.0623 LF, 9 in" "[$r]: ~10.0623 LF, ~9 in overhang."; done
 echo "  each overhang rests on a wall, and says which (the roof's edge is 1 ft out; the wall's outside face is 3 in out: 12 - 3 = 9 in):"
-says "$T/trim.txt" "[$EAVE_S]: ~26 LF long; overhang ~0.75 ft, the outside face of $SOUTH"
-says "$T/trim.txt" "[$EAVE_N]: ~26 LF long; overhang ~0.75 ft, the outside face of $NORTH"
+says "$T/trim.txt" "[$EAVE_S]: ~26 LF, ~9 in overhang. Corners counted twice: 1.125 SF. Overhang from $SOUTH."
+says "$T/trim.txt" "[$EAVE_N]: ~26 LF, ~9 in overhang. Corners counted twice: 1.125 SF. Overhang from $NORTH."
 echo "  the walls: two outside corners each, a board up each, as tall as the wall is at that corner (call 204): the south and the north wall are under an eave, 9 ft (18 LF a wall);"
 echo "  the east and the west are under a rake and rise to the roof, 9.5 ft at each end of the wall's line (the roof is 9 ft at its eave 1 ft out and half a foot higher for each foot in): 19 LF a wall:"
 for w in $SOUTH $NORTH; do hand "$T/trim.txt" "$w, corners and board" "2, 18 LF" "[$w]: outside corners ~2 EA; corner board ~18 LF"; done
@@ -120,7 +120,7 @@ sum "Gutter" "52.00" none
 sum "Corner boards" "74.00" none
 sum "Exterior casing" "32.33" none
 echo "  \"Downspouts\" has no quantity until a person says how many (a figure that is not known is no figure, never zero):"
-handre "$T/est.txt" "Downspouts, as the sheet has it" "no figure" "^  Downspouts +no figure +no price"
+handre "$T/est.txt" "Downspouts, as the sheet has it" "Unknown" "^  Downspouts +Unknown +no price"
 "$P" show "$J" "$EAVE_S" > "$T/show-eave.txt"
 says "$T/show-eave.txt" "? downspouts: Downspouts unknown"
 "$P" vif "$J" > "$T/vif.txt"
@@ -192,9 +192,9 @@ RR="$(made "$("$P" roof "$R_" "Main roof" --points "-1,-1 25,-1 25,17 -1,17" --p
 RE="$(grep -oE 'eave-[0-9]+' <<<"$("$P" show "$R_")" | sort -u | head -1)"
 "$P" line "$R_" "$RE" "Soffit" "true_length * overhang" --division 6 >/dev/null
 "$P" trim "$R_" > "$T/rtrim.txt"
-says "$T/rtrim.txt" "[$RE]: ~26 LF long; overhang ? no figure (no wall is found under this edge: none lies along it within 4 ft with no other wall between)"
+says "$T/rtrim.txt" "[$RE]: ~26 LF, overhang ? Unknown (no wall is found under this edge: none lies along it within 4 ft with no other wall between)"
 "$P" estimate "$R_" > "$T/rest.txt"
-handre "$T/rest.txt" "its soffit" "no figure" "^  Soffit +no figure +no price"
+handre "$T/rest.txt" "its soffit" "Unknown" "^  Soffit +Unknown +no price"
 
 echo
 echo "== 6. Where each piece lies (call 184, step 1): \`trim --pieces\` on the house of step 1, its lines given, made-up prices on =="
@@ -255,7 +255,7 @@ says "$T/pieces.txt" "  corner boards: 8 pieces come to 74.00 LF; the lines pric
 says "$T/pieces.txt" "  casing: 7 pieces come to 32.33 LF; the lines price 32.33 LF"
 echo "  an eave with no fascia line has no fascia: the job before its lines were given has no piece at all, and says so:"
 "$P" trim "$T/job-before-lines.json" --pieces > "$T/pieces0.txt"
-says "$T/pieces0.txt" "No cost line prices any outside trim here, so no piece is drawn."
+says "$T/pieces0.txt" "No line item prices any outside trim here, so no piece is drawn."
 echo "  only the south eave given a fascia line: one piece, on it:"
 cp "$T/job-before-lines.json" "$T/one.json"
 "$P" line "$T/one.json" "$EAVE_S" "Fascia" true_length --division 6 >/dev/null
@@ -296,8 +296,10 @@ done
 # and 424), and nothing else in it moved. By call 464 (a wall's finish on its face): sixteen.json, sixteen.estimate.txt, and
 # house.json, whose job gained its walls' face figures and nothing else. The other three are the checksums of before call 185.
 # sixteen.estimate.txt once more by contract 482E (a725434ae45676b0 before): its marks and what they come to.
+# The four estimates by contract 465W3, whose replies are in the trade's words (sample 69f6cd8c51eb83e2, house fab945ef3e6f77f8,
+# sixteen 9cad1d90dcab7a82, priced b32dd18d5a19ed55 before): every figure of the four as it was, in its order; the words of 4 lines of 49, 1 of 5, 6 of 719 and 11 of 80.
 ( cd "$T" && sha256sum -c --quiet "$OLDPWD/demos/trim-before.sha256" ) || { echo "FAIL: a sample house's file or estimate is not what it was (demos/trim-before.sha256)"; exit 1; }
-echo "    (the four sample houses' files and estimates: every checksum as it was, but for what calls 194, 196, 426 and 482 moved and say)"
+echo "    (the four sample houses' files and estimates: every checksum as it was, but for what calls 194, 196, 426 and 482 and contract 465W3 moved and say)"
 
 echo
 echo "== 8. What the judge of call 191 found: every priced line is drawn or said, no figure is not nothing, the corners of the soffit are said =="
@@ -310,7 +312,7 @@ says "$T/c10.txt" "Left out:"
 says "$T/c10.txt" "[$EAVE_N]: \"Fascia\" prices 26.00 LF by \"plan_length\", which is not its true length: no piece of its fascia is drawn from it, and 26.00 LF of what it prices is not drawn"
 echo "  C11. The roof drawn alone, a soffit line on its eave and no wall under it: the overhang is not known, so the soffit's total is no figure, never 0 SF:"
 "$P" trim "$R_" --pieces > "$T/c11.txt"
-says "$T/c11.txt" "  soffit: 0 pieces come to 0.00 SF; the lines price no figure: 1 of its lines has no figure (see what is left out)"
+says "$T/c11.txt" "  soffit: 0 pieces come to 0.00 SF; the lines price Unknown: 1 of its lines Unknown (see what is left out)"
 lacks "$T/c11.txt" "the lines price 0 SF"
 lacks "$T/c11.txt" "the lines price 0.00 SF"
 echo "  C12. A hip roof 26 ft by 18 ft on plan over a box of 6 in walls (an overhang of 9 in), a soffit line on each eave: by hand 2 x (26 + 18) x 0.75 = 66.00 SF is priced, as it always was, and each of the 4 corners is a 0.75 by 0.75 ft square counted in two runs: 4 x 0.5625 = 2.25 SF:"
@@ -326,7 +328,7 @@ says "$T/c12.txt" "  soffit: 4 pieces come to 66.00 SF; the lines price 66.00 SF
 says "$T/c12.txt" "2.25 SF is corner counted in two runs (4 corners)"
 "$P" trim "$H" > "$T/c12t.txt"
 says "$T/c12t.txt" "counts each corner where two runs meet in both: 4 corners, 2.25 SF in all"
-says "$T/c12t.txt" "0.5625 SF is in both runs"
+says "$T/c12t.txt" "Corners counted twice: 1.125 SF."
 echo "  C12 again (call 191 item 17). An L-shaped roof (the walls' lines (0,0) (24,0) (24,16) (12,16) (12,26) (0,26), the roof a foot outside them, an overhang of 9 in): by hand an L has six corners: five outside, in two runs, 5 x 0.5625 = 2.8125 SF (2.81), and one inside, a square of 0.5625 SF (0.56) in neither; the formula gives 2.8125 - 0.5625 = 2.25 SF more than the roof has:"
 LH="$T/lroof.json"
 "$P" new "$LH" "L roof (not a real job)" >/dev/null

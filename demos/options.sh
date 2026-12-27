@@ -160,16 +160,16 @@ echo "    the row under the price counts what it leaves out"
 echo
 echo "== 6. One file, or four, is refused in one sentence =="
 refused "$P" options "$T/a.json"
-says "$T/out.txt" "options sets two or three layouts side by side, each a job file; 1 was given"
+says "$T/out.txt" "options sets two or three alternates side by side, each a job file; 1 was given"
 [ "$(wc -l < "$T/out.txt")" = 1 ] || { echo "FAIL: the refusal is more than one line"; cat "$T/out.txt"; exit 1; }
 refused "$P" options
-says "$T/out.txt" "options sets two or three layouts side by side, each a job file; none was given"
+says "$T/out.txt" "options sets two or three alternates side by side, each a job file; none was given"
 [ "$(wc -l < "$T/out.txt")" = 1 ] || { echo "FAIL: the refusal is more than one line"; cat "$T/out.txt"; exit 1; }
 refused "$P" options "$T/a.json" "$T/b.json" "$T/c.json" "$T/a.json"
-says "$T/out.txt" "options sets two or three layouts side by side, each a job file; 4 were given"
+says "$T/out.txt" "options sets two or three alternates side by side, each a job file; 4 were given"
 [ "$(wc -l < "$T/out.txt")" = 1 ] || { echo "FAIL: the refusal is more than one line"; cat "$T/out.txt"; exit 1; }
 refused "$P" options "$T/a.json" "$T/missing.json"
-says "$T/out.txt" "cannot read"
+says "$T/out.txt" "File not found: "
 
 echo
 echo "== 7. Nothing was written: each file is byte for byte as it was =="

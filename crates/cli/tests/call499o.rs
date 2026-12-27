@@ -33,7 +33,7 @@ fn an_allowance_on_every_wall_is_answered_in_a_builders_words() {
         assert!(!ok, "{args:?}: {said}");
         assert!(said.contains("an allowance is put on one wall at a time"), "{args:?}: {said}");
         assert!(said.contains("buildos set j.json wall-") && said.lines().count() <= 3, "{args:?}: {said}");
-        assert!(!said.contains("--status is required") && !said.contains("usage"), "{args:?}: {said}");
+        assert!(!said.contains("--status is required") && !said.contains("--status: Known") && !said.contains("usage"), "{args:?}: {said}");
     }
     assert!(std::fs::read(dir.join("j.json")).unwrap() == was, "the job was changed");
 }

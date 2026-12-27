@@ -108,7 +108,7 @@ fn without_counts_five_lines_come_in_and_the_count_is_left_and_said_and_with_cou
     assert!(saved.contains("mk-north") && saved.contains("(length), page 1 of marked-plan.pdf -- its ends work out to 30 LF at the scale it carries; what it says is what was taken"), "{saved}");
     assert_eq!(saved.matches("\"source\": \"mark ").count(), 5);
     assert!(!saved.contains("\"status\": \"Known\""));
-    assert!(ok(&dir, &["estimate", "job.json"]).contains("PRICE                    no figure"));
+    assert!(ok(&dir, &["estimate", "job.json"]).contains("PRICE                      Unknown"));
     // Again, without counts: the same five, nothing added, and the count is left again.
     let before = std::fs::read(dir.join("job.json")).unwrap();
     let again = ok(&dir, &["import", "marks", "job.json", &demo("marked-plan.pdf")]);

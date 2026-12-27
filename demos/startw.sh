@@ -26,7 +26,7 @@ said_has() { grep -qF -- "$2" "$1" && echo yes || echo no; }
 assemblies_of() { "$P" export assemblies "$1" "$T/a.csv" >/dev/null 2>&1 || { echo "none"; return; }; python3 -I -c 'import csv,sys; r=list(csv.reader(open(sys.argv[1])))[1:]; print(len({x[0] for x in r if x}), len(r))' "$T/a.csv"; }
 # The lines on one thing in a saved job's estimate, from its heading to the next.
 lines_of() { "$P" estimate "$1" 2>/dev/null | awk -v n="$2  [$3]" 'index($0, n)==1 {on=1; next} on && /^[^ ]/ {on=0} on && /^  [A-Z]/'; }
-figure_of() { lines_of "$1" "$2" "$3" | awk -v l="  $4 " 'index($0, l)==1' | grep -oE '[0-9]+\.[0-9]+ [A-Za-z]+' | head -1; }
+figure_of() { lines_of "$1" "$2" "$3" | awk -v l="  $4 " 'index($0, l)==1 {print substr($0, length(l))}' | grep -oE '[0-9]+(\.[0-9]+)? [A-Za-z]+' | head -1; }
 LAP="Exterior wall, 2x6, lap siding"; PART="Interior partition, 2x4"
 
 mkdir -p "$T/job"; J="$T/job/first.json"
@@ -145,7 +145,7 @@ check s2 "$([[ "$S2" != *no* ]] && echo yes || echo no)" "each card reads its pi
 W="wall"
 check s3a "$([ "$(said_has "$T/said-s3.txt" "priced as \"$LAP\", by its type \"$LAP, 6 in\"")" = yes ] && echo yes || echo no)" "said: $(grep -F 'priced as' "$T/said-s3.txt" 2>/dev/null | tail -1 | cut -c1-160)"
 F3=""; for w in "wall 1" "wall 2"; do for l in "Studs, 2x6 at 16 in" "Plates, 2x6" "Wall sheathing" "Lap siding" "Weather barrier"; do F3="$F3$w $l=$(figure_of "$T/s3.json" "$w" wall "$l"); "; done; done
-check s3b "$([[ "$F3" == *"wall 1 Studs, 2x6 at 16 in=21.00 EA;"* && "$F3" == *"wall 1 Plates, 2x6=5.00 piece"* && "$F3" == *"wall 1 Wall sheathing=7.09 sheet"* && "$F3" == *"wall 1 Lap siding=237.60 SF"* && "$F3" == *"wall 1 Weather barrier=0.26 roll"* && "$F3" == *"wall 2 Studs, 2x6 at 16 in=26.00 EA"* && "$F3" == *"wall 2 Plates, 2x6=7.00 piece"* && "$F3" == *"wall 2 Wall sheathing=8.86 sheet"* && "$F3" == *"wall 2 Lap siding=297.00 SF"* && "$F3" == *"wall 2 Weather barrier=0.33 roll"* ]] && echo yes || echo no)" "by hand, on the face drawn (24 ft and 30 ft, call 487) and with the starter's waste (contract 452B2): 21 EA, 5 pieces, 216/32 x 1.05 = 7.09 sheets, 216 x 1.10 = 237.60 SF, 0.26 roll; 26 EA, 7 pieces, 270/32 x 1.05 = 8.86 sheets, 297 SF, 0.33 roll. The program: $F3"
+check s3b "$([[ "$F3" == *"wall 1 Studs, 2x6 at 16 in=21.00 EA;"* && "$F3" == *"wall 1 Plates, 2x6=5 pieces"* && "$F3" == *"wall 1 Wall sheathing=7.09 sheets"* && "$F3" == *"wall 1 Lap siding=237.60 SF"* && "$F3" == *"wall 1 Weather barrier=0.26 roll"* && "$F3" == *"wall 2 Studs, 2x6 at 16 in=26.00 EA"* && "$F3" == *"wall 2 Plates, 2x6=7 pieces"* && "$F3" == *"wall 2 Wall sheathing=8.86 sheets"* && "$F3" == *"wall 2 Lap siding=297.00 SF"* && "$F3" == *"wall 2 Weather barrier=0.33 roll"* ]] && echo yes || echo no)" "by hand, on the face drawn (24 ft and 30 ft, call 487) and with the starter's waste (contract 452B2): 21 EA, 5 pieces, 216/32 x 1.05 = 7.09 sheets, 216 x 1.10 = 237.60 SF, 0.26 roll; 26 EA, 7 pieces, 270/32 x 1.05 = 8.86 sheets, 297 SF, 0.33 roll. The program: $F3"
 # s4
 check s4 "$([ "$(figure_of "$T/s4.json" "door 1" door "Exterior casing")" = "16.33 LF" ] && [ "$(figure_of "$T/s4.json" "window 1" window "Exterior casing")" = "14.00 LF" ] && [ "$(figure_of "$T/s4.json" "wall 1" wall "Lap siding")" = "202.40 SF" ] && echo yes || echo no)" "door casing $(figure_of "$T/s4.json" "door 1" door "Exterior casing") (16.33), window casing $(figure_of "$T/s4.json" "window 1" window "Exterior casing") (14.00), wall 1 siding $(figure_of "$T/s4.json" "wall 1" wall "Lap siding") (184.00 x 1.10 = 202.40); door lines $(lines_of "$T/s4.json" "door 1" door | wc -l) (5), window lines $(lines_of "$T/s4.json" "window 1" window | wc -l) (6)"
 # s5
@@ -162,7 +162,7 @@ NLAP="$(grep -cE '^  wall [1-4] \(wall-[0-9]+\): lap siding, on its (south|east|
 check s7 "$([ "$NLAP" = 4 ] && echo yes || echo no)" "walls dressed in lap siding on their outside face: $NLAP of 4 (4); read the pictures $OUT/06-model.png and 07-model.png"
 # s8
 SAME="$([ "$(lines_of "$T/s5.json" "wall 1" wall)$(lines_of "$T/s5.json" "wall 2" wall)" = "$(lines_of "$T/s8.json" "wall 1" wall)$(lines_of "$T/s8.json" "wall 2" wall)" ] && [ -n "$(lines_of "$T/s8.json" "wall 1" wall)" ] && echo yes || echo no)"
-check s8 "$([ "$(figure_of "$T/s8.json" "wall 5" wall "Studs, 2x4 at 16 in")" = "11.00 EA" ] && [ "$(figure_of "$T/s8.json" "wall 5" wall "Plates, 2x4")" = "3.00 piece" ] && [ "$SAME" = yes ] && echo yes || echo no)" "wall 5 studs $(figure_of "$T/s8.json" "wall 5" wall "Studs, 2x4 at 16 in") (11.00), plates $(figure_of "$T/s8.json" "wall 5" wall "Plates, 2x4") (3), board $(figure_of "$T/s8.json" "wall 5" wall "Gypsum board, both sides") (7.43 sheets); walls 1 and 2 as they were, line for line: $SAME"
+check s8 "$([ "$(figure_of "$T/s8.json" "wall 5" wall "Studs, 2x4 at 16 in")" = "11.00 EA" ] && [ "$(figure_of "$T/s8.json" "wall 5" wall "Plates, 2x4")" = "3 pieces" ] && [ "$SAME" = yes ] && echo yes || echo no)" "wall 5 studs $(figure_of "$T/s8.json" "wall 5" wall "Studs, 2x4 at 16 in") (11.00), plates $(figure_of "$T/s8.json" "wall 5" wall "Plates, 2x4") (3), board $(figure_of "$T/s8.json" "wall 5" wall "Gypsum board, both sides") (7.43 sheets); walls 1 and 2 as they were, line for line: $SAME"
 # s9
 read -r NA9 NR9 <<<"$( [ "$(have s9)" = yes ] && assemblies_of "$T/s9.json" || echo "none 0")"
 R9=""; for t in Wall Door Window Floor; do R9="$R9$t: $(awk -F'\t' '$1=="text" && $2=="model" && ($3=="Not priced" || $3 ~ /^(Exterior|Interior|Entry|Window$|Slab|Framed)/) {print $3}' "$M-again-$t.txt" 2>/dev/null | head -1); "; done
@@ -174,7 +174,7 @@ A1="$(amount "wall 2" wall "Plates, 2x6")"; A2="$(amount "wall 2" wall "Lap sidi
 REC="$(sed -n '/^THE RECAP/,/^BY DIVISION/p' "$T/est10.txt" | grep -E '^  (Material|Labor|Job cost|PRICE) ' | tr -s ' ' | tr '\n' '|')"
 check s10a "$([ "$(said_has "$T/said-s10.txt" "Imported the price list “prices”")" = yes ] && [ "$(grep -cE '\$[0-9]' "$T/est10.txt" || true)" -gt 0 ] && echo yes || echo no)" "said: $(grep -m1 -F "Imported the price list" "$T/said-s10.txt" | cut -c1-200)"
 check s10b "$([ "$A1" = '$95.20' ] && [ "$A2" = '$1,291.95' ] && [ "$A3" = '$1,539.99' ] && echo yes || echo no)" "by hand \$95.20, 297 SF x \$4.35 = \$1,291.95, \$1,539.99; the program: $A1, $A2, $A3"
-check s10c "$([[ "$REC" == *"PRICE no figure"* ]] && [[ "$REC" == *"Job cost ~\$"* ]] && echo yes || echo no)" "the recap: $REC"
+check s10c "$([[ "$REC" == *"PRICE Unknown"* ]] && [[ "$REC" == *"Job cost ~\$"* ]] && echo yes || echo no)" "the recap: $REC"
 cp "$T"/said-*.txt "$T"/est*.txt "$OUT/" 2>/dev/null || true
 echo
 [ "$FAILS" = 0 ] || { echo "$FAILS failed"; exit 1; }

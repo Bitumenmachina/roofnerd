@@ -133,7 +133,7 @@ PY
 for w in $(grep -oE 'wall-[0-9]+' <<<"$COURT"); do :; done; WESTC="$(grep -oE 'wall-[0-9]+' <<<"$COURT" | sed -n 4p)"; EASTC="$(grep -oE 'wall-[0-9]+' <<<"$COURT" | sed -n 2p)"
 "$P" move "$T/i2.json" "$EASTC" --by "2,0" "${K[@]}" >/dev/null; is "its east wall 2 ft out: 11.5 x 9.5 open" "$(fig "$T/i2.json" "$F")" "1531.0 SF 204.0 LF Known"
 "$P" move "$T/i2.json" "$WESTC" --by "2,0" "${K[@]}" >/dev/null; is "and its west wall: the space moved whole" "$(fig "$T/i2.json" "$F")" "1550.0 SF 200.0 LF Known"
-says "it reads and saves back the same" "$("$P" check "$T/i2.json")" "saving it back writes the same file"
+says "it reads and saves back the same" "$("$P" check "$T/i2.json")" "job checks out"
 lay "$T/free.json" --walls; says "standing free it is not laid over: how big, and what to do" "$([ $RC != 0 ] && echo "$OUT")" "90.25 SF" "--open"
 lay "$T/free.json" --walls --open "20,20"; is "standing free, left open" "$(fig "$T/free.json" "$F")" "1550.0 SF 200.0 LF Known"
 

@@ -34,7 +34,7 @@ says() { grep -qF -- "$2" "$3" || { echo "FAIL: $1: not said: $2"; cat "$3"; exi
 echo "== The job, as a tracing leaves it =="
 eval "$(demos/field-job.sh "$J")"
 "$P" clashes "$J" > "$T/before.txt"; "$P" estimate "$J" | tr -s ' ' > "$T/sheet-before.txt"
-says "two questions" "In the same space: 2 (2 to verify in the field)" "$T/before.txt"
+says "two questions" "Hard clashes: 2 (2 to verify)" "$T/before.txt"
 says "the price, flagged" "PRICE ~\$615.86" "$T/sheet-before.txt"
 cp "$J" "$T/before.json"
 
@@ -95,9 +95,9 @@ says "the wall" "Gypsum board, hung and finished 213.00 SF \$2.40/SF \$511.20" "
 says "the price" "PRICE \$607.31" "$T/sheet-after.txt"
 # Pipe A is 3/4 in clear of the duct's underside; pipe B is in the duct by 2 1/4 in, and
 # everything that rests on is Known.
-says "one finding" "In the same space: 1 (1 finding)" "$T/after.txt"
-says "which" "in each other by 2.25 in" "$T/after.txt"
-says "the other, clear" "0.75 in apart" "$T/after.txt"
+says "one finding" "Hard clashes: 1 (1 Known)" "$T/after.txt"
+says "which" "overlap 2 1/4 in" "$T/after.txt"
+says "the other, clear" "3/4 in apart" "$T/after.txt"
 says "the level height" "level height     8' 10 1/2\"" "$T/show.txt"
 says "the duct's underside" "height above its level 7' 10 3/4\"" "$T/show.txt"
 says "held to its bottom" "height is to its bottom" "$T/show.txt"

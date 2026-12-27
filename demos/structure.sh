@@ -162,7 +162,7 @@ echo "== 7. A round duct 12 in across from 6,8 to 18,8, its middle 8.5 ft up: it
 DUCTT="$(made "$("$P" type "$J" duct "12 in round" --round "12 in" "${K[@]}")")"
 DUCT="$("$P" run "$J" "$S" duct "$DUCTT" --points "6,8 18,8" --height "8.5 ft" "${K[@]}" | grep -oE 'duct-[0-9]+' | head -1)"
 "$P" clashes "$J" > "$T/clashes.txt"
-says "$T/clashes.txt" "In the same space: 1 (1 to verify in the field)"
+says "$T/clashes.txt" "Hard clashes: 1 (1 to verify)"
 says "$T/clashes.txt" "[$DUCT]"
 says "$T/clashes.txt" "[$BEAM]"
 lacks "$T/clashes.txt" "[$P1]"
@@ -249,7 +249,7 @@ echo
 echo "== 11. Saved and opened again: show, estimate, clashes and structure print what they printed =="
 "$P" show "$J" > "$T/a-show.txt"; "$P" estimate "$J" > "$T/a-est.txt"; "$P" clashes "$J" > "$T/a-clash.txt"; "$P" structure "$J" > "$T/a-struct.txt"
 "$P" check "$J" > "$T/check.txt"
-says "$T/check.txt" "saving it back writes the same file"
+says "$T/check.txt" "job checks out"
 "$P" show "$J" > "$T/b-show.txt"; "$P" estimate "$J" > "$T/b-est.txt"; "$P" clashes "$J" > "$T/b-clash.txt"; "$P" structure "$J" > "$T/b-struct.txt"
 for w in show est clash struct; do cmp -s "$T/a-$w.txt" "$T/b-$w.txt" || { echo "FAIL: $w differs after check"; exit 1; }; done
 echo "    the four are the same"

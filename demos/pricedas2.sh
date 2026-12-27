@@ -25,7 +25,7 @@ line_of() { awk -v t="($2)" -v l="  $3 " 'index($0, t) && /\[/ {on=1; next} on &
 count_under() { awk -v t="($2)" 'index($0, t) && /\[/ {on=1; next} on && /\[/ {on=0} on && /^  [^ ]/ {n++} END {print n + 0}' <<<"$1"; }
 # The descriptions of the cost lines under a thing's heading in the estimate, one a line, sorted.
 names_under() { awk -v t="($2)" 'index($0, t) && /\[/ {on=1; next} on && /\[/ {on=0} on && /^  [^ ]/ {sub(/ {2,}.*$/, ""); sub(/^ +/, ""); print}' <<<"$1" | sort; }
-cond_of() { "$P" show "$1" "$2" 2>/dev/null | grep -E '^ +[ =] . condition ' | sed -E 's/^ +[ =] . condition +//; s/ \((by its type|as every) .*\)$//'; }
+cond_of() { "$P" show "$1" "$2" 2>/dev/null | grep -E '^ +[ =] . assembly ' | sed -E 's/^ +[ =] . assembly +//; s/ \((by its type|as every) .*\)$//'; }
 sum_sf() { local s=0 v; for w in "$@"; do v="$(line_of "$EST" "$w" "Lap siding" | cut -d' ' -f1)"; [ -n "$v" ] && s=$(awk -v a="$s" -v b="$v" 'BEGIN {printf "%g", a + b}'); done; echo "$s"; }
 
 # The cottage, drawn, and one more wall, "Wing".
@@ -155,6 +155,8 @@ EDGE='/~ edge +center lines$/d; /floor 1 edge: center lines/d; s/235 ([Aa])ssume
 # 65, 2 in the building and not 0. With those taken back out as well, the mark is as it was before either.
 EDGE="$EDGE"'; /\? hand +hand not said$/d; / hand: hand not said /d; s/67 Unknown/65 Unknown/; s/assumed, 2 unknown/assumed, 0 unknown/'
 "$P" sample "$T/sample.json" >/dev/null 2>&1
+# Contract 465W3: compared line by line with the program before it (1,130 lines and 266), each figure is as it was but a factor under a
+# hundredth, said for 1,000 (0.002088889 pail/SF is 2.088889 pails per 1,000 SF), and the job is headed by its name.
 SUM1="$(shows "$P" "$T/plain.json")"; SUM2="$(shows "$P" "$T/sample.json")"
 if [ -n "${BUILDOS_OLD:-}" ]; then
   OLD1="$(shows "$BUILDOS_OLD/plumbline" "$T/plain.json")"; OLD2="$(shows "$BUILDOS_OLD/plumbline" "$T/sample.json")"
@@ -162,7 +164,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
 else
   # The cottage's mark was 7edf8891d0e57c43 (before call 385).
   SUM0="$(shows "$P" "$T/plain.json" "$EDGE")"
-  check m5c "$([ "$SUM1" = "e298318b0949848a" ] && [ "$SUM0" = "fb6b4085357f6fc4" ] && [ "$SUM2" = "abe1c2cbba0c2bb0" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is e298318b0949848a; 1b31faf8c3ae2938 before contract 485D (a door says its hand); 5fb87d4630dbd2b6, and 42312f6a29e397ba without the floor's edge value, before contract 452B2; f15f8929d7f70fbb, and c5ab61aa651ebf27 without the floor's edge value, before call 464; 23527ebac607d5cd, and aa9c688a0131bf7b without the floor's edge value, before call 483 point 1; c8af37f19f47054a, and 2a9ce523fe76398f without the floor's edge value, before contract 464L gave the starter's labor rows a rate; bda157e953684d8d before contract 473O counted the job apart from its tables: contract 452C2 made the floor's edge a row of show, and call 409 changed the job's id, its first line; 08b2ee452ad6464d with 452C2 alone; without the value that says what its floor is measured to $SUM0, which was ae0b5460b79f22d5 before contract 473O, call 409's own mark, b469ed6a6abdda80 before it; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694 before call 409)"
+  check m5c "$([ "$SUM1" = "d96d6d098f143073" ] && [ "$SUM0" = "ba1376cd83d90259" ] && [ "$SUM2" = "18384b23cb679b36" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is d96d6d098f143073; e298318b0949848a, and fb6b4085357f6fc4 with the edge and the hands taken out, before contract 465W3 put the replies in the trade's words; 1b31faf8c3ae2938 before contract 485D (a door says its hand); 5fb87d4630dbd2b6, and 42312f6a29e397ba without the floor's edge value, before contract 452B2; f15f8929d7f70fbb, and c5ab61aa651ebf27 without the floor's edge value, before call 464; 23527ebac607d5cd, and aa9c688a0131bf7b without the floor's edge value, before call 483 point 1; c8af37f19f47054a, and 2a9ce523fe76398f without the floor's edge value, before contract 464L gave the starter's labor rows a rate; bda157e953684d8d before contract 473O counted the job apart from its tables: contract 452C2 made the floor's edge a row of show, and call 409 changed the job's id, its first line; 08b2ee452ad6464d with 452C2 alone; without the value that says what its floor is measured to $SUM0, which was ae0b5460b79f22d5 before contract 473O, call 409's own mark, b469ed6a6abdda80 before it; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was abe1c2cbba0c2bb0 before contract 465W3, ee255ce516be8694 before call 409)"
 fi
 
 # ---- m6. One thing is said to be priced one way ----
@@ -174,7 +176,7 @@ J6="$T/m6.json"
 OUT="$("$P" low-slope "$J6" "Porch" --points "40,0 60,0 60,10 40,10" --pitch 1/4:12 --height "11 ft" "${A[@]}" 2>&1)"; RC=$?
 AREA="$(first "$OUT")"
 check m6a "$([ $RC = 0 ] && [ "$(has "$OUT" "as every low-slope area is")" = yes ] && [ "$(has "$OUT" "as every roof is")" = no ] && [ "$(grep -c 'priced as' <<<"$OUT")" = 1 ] && echo yes || echo no)" "a low-slope area drawn: exit $RC; $(tr '\n' '|' <<<"$OUT" | cut -c1-260)"
-SHOW="$("$P" show "$J6" "$AREA" 2>&1 | grep -E ' condition ')"
+SHOW="$("$P" show "$J6" "$AREA" 2>&1 | grep -E ' assembly ')"
 check m6b "$([ "$(has "$SHOW" "Low-slope roof, tapered insulation")" = yes ] && [ "$(has "$SHOW" "as every low-slope area is")" = yes ] && echo yes || echo no)" "show of the area agrees: $(cut -c1-170 <<<"$SHOW")"
 ROOF6="$("$P" show "$J6" 2>&1 | grep -E '^ *roof-[0-9]{4} ' | grep -oE 'roof-[0-9]{4}' | head -1)"
 SHOWR="$("$P" show "$J6" "$ROOF6" 2>&1)"

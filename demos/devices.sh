@@ -155,9 +155,9 @@ THING=$(sed -n 's/^\([a-z]*-[0-9]*\):.*/\1/p' "$T/placed.txt")
 says "$T/thing.txt" "size             2 3/4 × 1/2 × 4 1/2 in"
 says "$T/thing.txt" "height above its level 15 3/4 in"
 "$P" clashes "$J" > "$T/clash.txt"
-says "$T/clash.txt" "In the same space: 0"
-says "$T/clash.txt" "Set against (stands against it, or is joined to it, by no more than 2.00 in: not a clash): 1"
-says "$T/clash.txt" "set 0.25 in into it, at (10, 9.7604, 1.5)"
+says "$T/clash.txt" "Hard clashes: 0"
+says "$T/clash.txt" "Within tolerance (2 in or less, not a clash): 1"
+says "$T/clash.txt" "overlap 1/4 in, at (10, 9.7604, 1.5)"
 
 echo
 echo "== 5. The shapes and the items written out and brought into an empty job: the same tables, byte for byte =="
@@ -184,11 +184,11 @@ echo "== 6. The sample whole house is what it was (sums of copies made before ca
 # The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 and its estimate f4e624b8646cd803 before.
 is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "4ef18e97639121c1"
-is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "9cad1d90dcab7a82"
+is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "1dbf7c35fc5d40ac"
 # Since call 490 (contract 490C) each line of a clash ends with where it is, level, room and place; nothing else in it moved: it was b5f7aca26cc3bb20.
-is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "1f538a7c93fc60cd"
+is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "c2d67c53d6a49645"
 # 14bd89dcaf5908e3 before call 462 loop 5: the five confirmed clashes are now under its head; no question of it moved.
 # Since call 490 one line reads "on second floor", not "on first floor": the riser and the vent, 20 ft up, over the second floor (10 ft, 9 high): it was 3f7245a43711f4d0.
-is "its verify-in-field list (sha256 begins)" "$("$P" vif "$T/house.json" | sha256sum | cut -c1-16)" "c4ae422e48e9670a"   # joined: call 485 (nine doors asked their hand, 24a2db0e530cee92 alone) and contract 482E (dollars marked, 30db99b6e6222556 alone); f2f9e668a7bb0a34 before contract 482E: its dollars marked, no word or figure moved; e199695a562ab455 before call 477 point 3: the findings print after the questions, the same lines
+is "its verify-in-field list (sha256 begins)" "$("$P" vif "$T/house.json" | sha256sum | cut -c1-16)" "bcb36534b406dd1f"   # joined: call 485 (nine doors asked their hand, 24a2db0e530cee92 alone) and contract 482E (dollars marked, 30db99b6e6222556 alone); f2f9e668a7bb0a34 before contract 482E: its dollars marked, no word or figure moved; e199695a562ab455 before call 477 point 3: the findings print after the questions, the same lines
 echo
 echo "PASS: the chest is 57 items; the seven that were boxes are drawn as a range, a refrigerator, a dishwasher, a laundry machine (washer and dryer), an air handler and a panelboard at the sizes they had; the nine new items are Assumed; each of the 14 new shapes fills its item's box at its size and at half again as wide; a receptacle on a wall at 18 in is its plate's size and set against the wall; the two tables come back to the byte; the sample whole house is what it was."

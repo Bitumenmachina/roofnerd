@@ -35,7 +35,7 @@ echo "== 1. Set down twice, nothing more done: no line, and said to be set down 
 "$P" place "$J" level-0002 "$HEATER" --at "14,5" "${K[@]}" >> "$T/placed.txt"
 lacks "$T/placed.txt" "priced as"
 sheet
-says "$T/sheet.txt" "Nothing in this job has a cost line."
+says "$T/sheet.txt" "Nothing in this job has a line item."
 says "$T/sheet.txt" "nothing is priced on 2 things that could be (2 pieces of equipment)"
 lacks "$T/sheet.txt" '$0.00'
 cost
@@ -48,8 +48,8 @@ sed 's/^/    | /' "$T/said.txt"
 says "$T/said.txt" "2 set down from it follow"
 sheet
 # Each has the item's line (Material, 1 EA, no price) and "Set in place" (Labor), both in the item's trade, Division 15.
-says "$T/sheet.txt" "Water heater, 50 gal 1.00 EA no price no figure"
-says "$T/sheet.txt" "Set in place no figure no price"
+says "$T/sheet.txt" "Water heater, 50 gal 1.00 EA no price Unknown"
+says "$T/sheet.txt" "Set in place Unknown no price"
 says "$T/sheet.txt" "the sixteen divisions none leaves out 4 lines, named above"
 says "$T/sheet.txt" "it is priced from the price list under \"$LISTED\", and the price list has no price for that item yet"
 "$P" items "$J" | grep -F "$HEATER" > "$T/items.txt"
@@ -85,7 +85,7 @@ for t in equipment-0172 equipment-0173; do
   "$P" set "$J" "$t" unit_cost '$85.00/hr' --line "Set in place" --status Assumed --source "made-up crew" >/dev/null
 done
 sheet
-says "$T/sheet.txt" "Set in place ~4.0000 hr ~\$85.00/hr ~\$340.00"
+says "$T/sheet.txt" "Set in place ~4 hr ~\$85.00/hr ~\$340.00"
 says "$T/sheet.txt" "Job cost ~\$4,380.00 4 lines"
 
 echo
@@ -103,7 +103,7 @@ echo "-- Changed back: the price list still has the heater, so each material lin
 says "$T/said.txt" "2 set down from it follow"
 sheet
 says "$T/sheet.txt" "Water heater, 50 gal 1.00 EA ~\$1,850.00/EA ~\$1,850.00"
-says "$T/sheet.txt" "Set in place no figure no price"
+says "$T/sheet.txt" "Set in place Unknown no price"
 echo "-- A wrong name is refused, and the job is as it was --"
 if "$P" set "$J" "$HEATER" priced_as "No such assembly" > "$T/said.txt" 2>&1; then echo "FAIL: it took an assembly that is not there"; exit 1; fi
 says "$T/said.txt" "no assembly \"No such assembly\" in this job"

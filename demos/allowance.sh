@@ -100,7 +100,7 @@ is a5 "$(row "$EST" "Job cost")" '$1,440.00' "the job cost is"
 is a5 "$(row "$EST" "PRICE")" '$1,742.40' "the price is"
 has a5 "$SAID" "the job cost was \$4,320.00 and is now \$1,440.00"
 has a5 "$SAID" "wall 1 is carried by its lines, \$1,440.00: \$2,880.00 under its allowance of \$4,320.00"
-has a5 "$("$P" price "$J")" "the detail is \$2,880.00 under the allowance (-66.67 %)"
+has a5 "$("$P" price "$J")" "the detail is \$2,880.00 under the allowance (-66.67%)"
 hasnt a5 "$EST" "stands:"
 
 echo "== a6. Two walls, one whole and one not"

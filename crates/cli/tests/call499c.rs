@@ -56,10 +56,10 @@ fn overhead_and_profit_answer_with_the_old_figure_the_new_and_the_price() {
     let (d, _) = house("markup");
     // 352 x 1.1 x 1.1 = 425.92; 352 x 1.1 x 1.2 = 464.64; 352 x 1.2 x 1.2 = 506.88.
     let said = known(&d, &["set", "j.json", "job-0001", "profit", "20"]);
-    has(&said, &["profit was 10 % and is now 20 %", "the price was $425.92 and is now $464.64"]);
+    has(&said, &["profit was 10% and is now 20%", "the price was $425.92 and is now $464.64"]);
     assert!(!said.contains("no measure changed"), "{said}");
-    has(&known(&d, &["set", "j.json", "job-0001", "overhead", "20"]), &["overhead was 10 % and is now 20 %", "the price was $464.64 and is now $506.88"]);
-    has(&known(&d, &["set", "j.json", "job-0001", "overhead", "20"]), &["overhead is as it was: 20 %", "the price is as it was: $506.88"]);
+    has(&known(&d, &["set", "j.json", "job-0001", "overhead", "20"]), &["overhead was 10% and is now 20%", "the price was $464.64 and is now $506.88"]);
+    has(&known(&d, &["set", "j.json", "job-0001", "overhead", "20"]), &["overhead is as it was: 20%", "the price is as it was: $506.88"]);
 }
 
 #[test]

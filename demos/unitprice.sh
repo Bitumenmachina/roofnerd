@@ -161,7 +161,7 @@ bring bad "$T/bad.csv" "${K[@]}"
 check u7a "$([ $RC = 0 ] && [ "$(has "$OUT" "Paint: its price, \"\$0.27 SF\", is not a figure; write a price as dollars, like \$4.25/gal")" = yes ] && [ "$(has "$OUT" "4.25/SF")" = no ] && cmp -s "$T/bad.json" "$T/fresh.json" && echo yes || echo no)" "exit $RC; $(grep -F 'Paint:' <<<"$OUT" | tr -s ' '); the job $(cmp -s "$T/bad.json" "$T/fresh.json" && echo "as it was" || echo "changed")"
 EST="$("$P" estimate "$J" 2>&1)"
 PROFIT="$(recap "$EST" "Profit")"
-check u7b "$([ "$(has "$(tr -s ' ' <<<"$PROFIT")" "Profit at 8.00 % ~\$31,239.46 on cost and overhead")" = yes ] && [ "$(dollars "$PROFIT")" = 31239.46 ] && echo yes || echo no)" "the recap: $(tr -s ' ' <<<"$PROFIT") (by hand (354,993.83 + 35,499.38) x 8 % = 31,239.46)"
+check u7b "$([ "$(has "$(tr -s ' ' <<<"$PROFIT")" "Profit at 8% ~\$31,239.46 on cost and overhead")" = yes ] && [ "$(dollars "$PROFIT")" = 31239.46 ] && echo yes || echo no)" "the recap: $(tr -s ' ' <<<"$PROFIT") (by hand (354,993.83 + 35,499.38) x 8% = 31,239.46)"
 
 # ---- Contract 410Y2: u8 to u12 (demos/unitprice.md, "Contract 410Y2") ----
 # The notes of a reply but the count of the rows left empty.

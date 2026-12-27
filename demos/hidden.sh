@@ -42,7 +42,7 @@ shown
 lacks "$T/show.txt" "bearing"
 lacks "$T/show.txt" "in the wall"
 vif
-says "$T/vif.txt" "Verify in field: nothing."
+says "$T/vif.txt" "VIF list (verify in field): nothing."
 "$P" clashes "$J" > "$T/clashes.txt"
 lacks "$T/clashes.txt" "In the way of demolition"
 "$P" check "$J" > "$T/check.txt"
@@ -68,7 +68,7 @@ says "$T/show.txt" "wall 5 in the wall: unknown (pipes, ducts and wiring in an o
 echo "    (the four walls that stay are asked nothing)"
 vif
 # The partition: 16 x 9 = 144 SF at $2.50 = $360.00; the pipe 12 LF at $10 = $120.00; together $480.00.
-says "$T/vif.txt" "Verify in field: 2 questions. \$480.00 rides on them (2 lines of the estimate, each counted once)."
+says "$T/vif.txt" "VIF list (verify in field): 2 items, \$480.00 cost impact on 2 line items, each counted once."
 says "$T/vif.txt" "wall 5 [$PART] (wall), on ground: \$360.00, 1 line"
 says "$T/vif.txt" "check: ?bearing, ?in the wall"
 says "$T/vif.txt" "pipe 1 [$PIPE] (pipe), on ground: \$120.00, 1 line"
@@ -76,7 +76,7 @@ says "$T/vif.txt" "Pipe 1 is in wall 5, which comes down: cap it, reroute it or 
 "$P" clashes "$J" > "$T/clashes.txt"
 says "$T/clashes.txt" "In the way of demolition: 1"
 says "$T/clashes.txt" "pipe 1 [$PIPE] is in wall 5 [$PART], which comes down"
-says "$T/clashes.txt" "In the same space: 0"
+says "$T/clashes.txt" "Hard clashes: 0"
 lacks "$T/clashes.txt" "wall 5 [$PART] and pipe 1"
 
 echo
@@ -104,7 +104,7 @@ says "$T/out.txt" "set $PART bearing = not bearing (Known)"
 "$P" set "$J" "$PART" "in the wall" "one 2 in drain" --status Known --source "opened at the base" > "$T/out.txt"
 says "$T/out.txt" "set $PART in the wall = one 2 in drain (Known)"
 vif
-says "$T/vif.txt" "Verify in field: 1 question. \$120.00 rides on them (1 line of the estimate, each counted once)."
+says "$T/vif.txt" "VIF list (verify in field): 1 item, \$120.00 cost impact on 1 line item, each counted once."
 lacks "$T/vif.txt" "wall 5 [$PART]"
 says "$T/vif.txt" "Pipe 1 is in wall 5, which comes down"
 shown
@@ -132,7 +132,7 @@ echo
 echo "== 4. Said bearing, Assumed: asked again, and what it needs is in show, check and the estimate =="
 "$P" set "$J" "$PART" bearing bearing --status Assumed --source "joists lap over it" >/dev/null
 vif
-says "$T/vif.txt" "Verify in field: 2 questions. \$480.00 rides on them"
+says "$T/vif.txt" "VIF list (verify in field): 2 items, \$480.00 cost impact"
 says "$T/vif.txt" "wall 5 [$PART] (wall), on ground: \$360.00, 1 line"
 says "$T/vif.txt" "check: ~bearing"
 CAUTION="is bearing and comes down: what it carries needs a beam, its posts and their footings, sized by an engineer, and shoring while it is out. None of that is in this price unless a line of this job says so."
@@ -192,7 +192,7 @@ sed -n "/^ *$SOUTH  /,/^ *[a-z]*-[0-9]*  /p" "$T/show.txt" > "$T/south.txt"
 says "$T/south.txt" "? bearing          unknown"
 says "$T/south.txt" "? in the wall      unknown"
 vif
-says "$T/vif.txt" "wall 1 [$SOUTH] (wall), on ground: no dollars riding on it"
+says "$T/vif.txt" "wall 1 [$SOUTH] (wall), on ground: no cost impact"
 says "$T/vif.txt" "check: ?bearing, ?in the wall"
 lacks "$T/vif.txt" "\$0.00"
 "$P" set "$J" "$SOUTH" bearing bearing --status Known --source "joists run across it, seen from the attic" >/dev/null
@@ -206,7 +206,7 @@ cp "$J" "$T/bare.json"
 "$P" remove-line "$T/bare.json" "$PART" "Take down the partition" >/dev/null
 "$P" remove-line "$T/bare.json" "$PIPE" "Drain pipe" >/dev/null
 "$P" estimate "$T/bare.json" > "$T/est.txt"
-says "$T/est.txt" "Nothing in this job has a cost line."
+says "$T/est.txt" "Nothing in this job has a line item."
 says "$T/est.txt" "Wall 1 $CUT"
 says "$T/est.txt" "$CAUTION"
 
@@ -225,7 +225,7 @@ echo "    the north wall, with a door in it taken out and filled in, is asked no
 echo
 echo "== 7. Saved and opened again: the same; a job from before opens as it was =="
 "$P" check "$J" > "$T/check.txt"
-says "$T/check.txt" "its figures agree with what is drawn, and saving it back writes the same file"
+says "$T/check.txt" "job checks out"
 shown; cp "$T/show.txt" "$T/show1.txt"; vif; cp "$T/vif.txt" "$T/vif1.txt"; "$P" clashes "$J" > "$T/clashes1.txt"
 # Read, set to what it already says, and written again by the program: the same file.
 cp "$J" "$T/copy.json"

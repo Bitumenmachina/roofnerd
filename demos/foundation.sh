@@ -59,7 +59,7 @@ says "$T/fs.txt" "with waste: Footing bars, #4, continuous 90 LF"
 says "$T/fs.txt" "to order: Footing bars, #4, continuous 60.12 lb"
 # What a code rule set is said to be Assumed, and where it came from.
 says "$T/fs.txt" "~ bars: Footing bars, #4, continuous 2"
-says "$T/fs.txt" "~ waste: Footing concrete 5 %"
+says "$T/fs.txt" "~ waste: Footing concrete 5%"
 
 echo
 echo "== The east footing (28 ft) =="
@@ -112,7 +112,7 @@ says "$T/items.txt" "Wall forms, both faces Subcontract 4 1,088.00 SF"
 says "$T/items.txt" "Wall concrete Material 4 ~14.10 CY"
 says "$T/items.txt" "Vertical bars, #4 Material 4 ~101.54 lb"
 says "$T/items.txt" "Anchor bolts, 1/2 in, with nut and washer Material 4 ~28 EA"
-says "$T/items.txt" "Dampproofing, outside face Subcontract 4 no figure"
+says "$T/items.txt" "Dampproofing, outside face Subcontract 4 Unknown"
 
 echo
 echo "== The height to grade is given on the walls: 3 ft 4 in (the 4 ft wall less 8 in above grade) =="

@@ -4,7 +4,7 @@
 figure made up. A value is the job's when its model or price rests on it: what is drawn or set
 down, the job itself, and an item, type or material that something of the job uses. Everything
 else is the tables'. `show` says the job's count (`in the building:`), then the tables'
-(`in the tool chest:`), and the two make its total line. Figures are (Known, Assumed, Unknown).
+(`in the catalog:`), and the two make its total line. Figures are (Known, Assumed, Unknown).
 
 ## Worked by hand
 

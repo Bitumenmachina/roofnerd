@@ -23,7 +23,7 @@ A=(--status Assumed --source made-up)
 # The figure of one cost line of one thing, as the estimate sheet has it: the line under the thing's heading.
 line_of() { awk -v t="($2)" -v l="  $3 " 'index($0, t) && /\[/ {on=1; next} on && /\[/ {on=0} on && index($0, l) == 1 {print; exit}' <<<"$1" | grep -oE '[0-9]+\.[0-9]+ [A-Za-z]+' | head -1; }
 # What a thing's assembly is, as `show` of it says (less what it says of where it came from: "(by its type ...)").
-cond_of() { "$P" show "$1" "$2" 2>/dev/null | grep -E '^ +[ =] . condition ' | sed -E 's/^ +[ =] . condition +//; s/ \((by its type|as every) .*\)$//'; }
+cond_of() { "$P" show "$1" "$2" 2>/dev/null | grep -E '^ +[ =] . assembly ' | sed -E 's/^ +[ =] . assembly +//; s/ \((by its type|as every) .*\)$//'; }
 
 # The cottage, drawn: `draw <program> <job>` (the same steps on whichever program is given, so p10b can draw it twice).
 draw() {
@@ -87,7 +87,7 @@ check p1e "$([ $RC = 0 ] && [ "$(has "$OUT" "1 floor takes it")" = yes ] && echo
 EST="$("$P" estimate "$J" 2>&1)"
 SIDING="$(line_of "$EST" "$SOUTH" "Lap siding") / $(line_of "$EST" "$EAST" "Lap siding") / $(line_of "$EST" "$NORTH" "Lap siding") / $(line_of "$EST" "$WEST" "Lap siding")"
 check p1f "$([ "$SIDING" = "253.55 SF / 202.95 SF / 288.75 SF / 202.95 SF" ] && echo yes || echo no)" "the four walls' lap siding: $SIDING (by hand, on the outside faces, 230.50, 184.50, 262.50, 184.50 SF, 862 in all; bought with 10 % waste 253.55, 202.95, 288.75, 202.95)"
-SHOW="$("$P" show "$J" "$SOUTH" 2>&1 | grep -E ' condition ')"
+SHOW="$("$P" show "$J" "$SOUTH" 2>&1 | grep -E ' assembly ')"
 check p1g "$(all "$SHOW" "Exterior wall, 2x6, lap siding" "Outside, 6 in")" "show of the south wall: $(cut -c1-170 <<<"$SHOW")"
 
 # ---- p2. By kind, held: a room has no type ----
@@ -106,7 +106,7 @@ check p3c "$([ $RC = 0 ] && [ "$(has "$OUT" "4 hips took it")" = yes ] && echo y
 OUT="$("$P" apply "$J" ridges "Ridge, steel beam and cap" 2>&1)"; RC=$?
 check p3d "$([ $RC = 0 ] && [ "$(has "$OUT" "1 ridge took it")" = yes ] && echo yes || echo no)" "ridges: exit $RC, $(one "$OUT")"
 EST="$("$P" estimate "$J" 2>&1)"
-check p3e "$([ "$(has "$EST" "nothing is priced on")" = no ] && [ "$(has "$EST" "THE SHEET")" = yes ] && echo yes || echo no)" "after nine commands the estimate says nothing is unpriced: $(grep -cF 'nothing is priced on' <<<"$EST") such lines"
+check p3e "$([ "$(has "$EST" "nothing is priced on")" = no ] && [ "$(has "$EST" "THE ESTIMATE")" = yes ] && echo yes || echo no)" "after nine commands the estimate says nothing is unpriced: $(grep -cF 'nothing is priced on' <<<"$EST") such lines"
 
 # ---- p4. One arithmetic: a twin priced the old way, thing by thing ----
 echo "== p4"

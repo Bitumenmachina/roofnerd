@@ -466,10 +466,10 @@ fn an_opening_taller_than_its_wall_is_refused_saying_the_height_of_the_wall() {
     let w = wall(&mut l, &g, [0.0, 0.0], [30.0, 0.0]);
     let tall = ed::opening_type(&mut l.job, "door 12 ft", Kind::Door, "3 ft", "12 ft", known()).unwrap();
     let why = ed::opening(&mut l.job, &w, Kind::Door, &tall, ed::OnWall::Offset("5 ft"), "0 ft", known()).unwrap_err();
-    assert!(why.contains("9 ft") && why.contains("high"), "{why}");
+    assert!(why.contains("head at 12 ft, wall is 9 ft"), "{why}");
     let win = ed::opening_type(&mut l.job, "window 3 by 4", Kind::Window, "3 ft", "4 ft", known()).unwrap();
     let why = ed::opening(&mut l.job, &w, Kind::Window, &win, ed::OnWall::Offset("15 ft"), "8 ft", known()).unwrap_err();
-    assert!(why.contains("9 ft") && why.contains("high"), "{why}");
+    assert!(why.contains("head at 12 ft, wall is 9 ft"), "{why}");
     let door = ed::opening_type(&mut l.job, "door 7 ft", Kind::Door, "3 ft", "7 ft", known()).unwrap();
     ed::opening(&mut l.job, &w, Kind::Door, &door, ed::OnWall::Offset("5 ft"), "0 ft", known()).unwrap();
     ed::opening(&mut l.job, &w, Kind::Window, &win, ed::OnWall::Offset("15 ft"), "5 ft", known()).unwrap();

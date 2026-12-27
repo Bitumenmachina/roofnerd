@@ -53,12 +53,12 @@ says otherwise.
   reply says `not read: 3 rows above the headings`.
 - **u7, two small ones.** Paint typed `$0.27 SF` is refused by its row, the job as it was, and
   the example is in the row's own unit: `Paint: its price, "$0.27 SF", is not a figure; write a
-  price as dollars, like $4.25/gal`. The recap of `estimate` reads `Profit at 8.00 %`, its
+  price as dollars, like $4.25/gal`. The recap of `estimate` reads `Profit at 8%`, its
   figure $31,552.66 in the column of the others, and after it `on cost and overhead`; that is ($358,552.98 + $35,855.30) x 8 % = $394,408.28 x 0.08 =
   $31,552.66.
 
 Red first: on the program as it was, u1 fails (the heading reads "Price"), and with it u2's
-note, u3's notes, u6 (it says 2 rows) and u7 (`$4.25/SF or $180/EA`; `Profit at 8.00 %`
+note, u3's notes, u6 (it says 2 rows) and u7 (`$4.25/SF or $180/EA`; `Profit at 8%`
 alone). u2's taking and its $1,033,884.20, u3's and u4's figures and u5 hold on it already:
 they are what must not move.
 

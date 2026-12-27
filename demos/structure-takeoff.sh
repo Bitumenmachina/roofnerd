@@ -77,8 +77,9 @@ sha() { sha256sum "$1" | cut -c1-16; }
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
 [ "$(sha "$T/sixteen.json")" = 4ef18e97639121c1 ] || { echo "FAIL: the sample whole house's file is not 4ef18e97639121c1"; exit 1; }
 echo "    the file: 4ef18e97639121c1, as it was"
-[ "$(sha "$T/sixteen.takeoff.txt")" = 91c26b6c514e3321 ] || { echo "FAIL: the sample whole house's takeoff is not what it was (91c26b6c514e3321)"; exit 1; }
-echo "    its takeoff: 91c26b6c514e3321, as it was"
+[ "$(sha "$T/sixteen.takeoff.txt")" = bece38cc2f496fb9 ] || { echo "FAIL: the sample whole house's takeoff is not what it was (bece38cc2f496fb9)"; exit 1; }
+# Contract 465W3: 91c26b6c514e3321 before it; of its 161 lines every figure is as it was, in its order, and 37 moved in their words.
+echo "    its takeoff: bece38cc2f496fb9, every figure as it was"
 
 echo
 echo "== 3. One pad existing to remain, the other and the beam to demolish, one post existing: said three ways, nothing twice"
@@ -219,7 +220,7 @@ if not ok:
 PY
 "$P" estimate "$T/sixteen.json" > "$T/sixteen.estimate.txt"
 # The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
-[ "$(sha "$T/sixteen.estimate.txt")" = 9cad1d90dcab7a82 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
+[ "$(sha "$T/sixteen.estimate.txt")" = 1dbf7c35fc5d40ac ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
 echo "    the sample whole house's estimate: as it was, to the byte"
 
 echo

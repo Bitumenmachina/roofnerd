@@ -10,9 +10,9 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
     for el in &elements {
         let pad = "  ".repeat(el.depth);
         let word = view::called(job, &el.path).unwrap_or(el.kind.said());
-        let _ = writeln!(out, "{pad}{}  {}  [{word}]", el.path, el.name);
+        let _ = writeln!(out, "{pad}{}  {}  [{word}]", el.path, name_of(job, el));
         for n in &el.notes {
-            let _ = writeln!(out, "{pad}      {n}");
+            let _ = writeln!(out, "{pad}      {}", said::note(n));
         }
         // What a type or the job's kinds are priced as (call 367 point 4); nothing where no rule is said.
         if el.kind == buildos_world::Kind::Type {
@@ -35,7 +35,7 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
                     less.push_str(&format!(" ({by})"));
                 }
             }
-            let _ = writeln!(out, "{pad}    {eq} {} {:<16} {}{less}", r.status.flag(), view::words(&r.label), r.text);
+            let _ = writeln!(out, "{pad}    {eq} {} {:<16} {}{less}", r.status.flag(), said::label(&r.label), said::figure(&r.text));
         }
     }
     let (known, assumed, unknown) = view::tally(&elements);
@@ -44,7 +44,7 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
     let _ = writeln!(out, "{known} Known, {assumed} Assumed, {unknown} Unknown");
     // The building and the tool chest apart, whose two make that one (call 209 point 8).
     let _ = writeln!(out, "  in the building: {} known, {} assumed, {} unknown", apart.building.0, apart.building.1, apart.building.2);
-    let _ = writeln!(out, "  in the tool chest: {} known, {} assumed, {} unknown", apart.chest.0, apart.chest.1, apart.chest.2);
+    let _ = writeln!(out, "  in the catalog: {} known, {} assumed, {} unknown", apart.chest.0, apart.chest.1, apart.chest.2);
     let flagged: Vec<_> = elements.iter().flat_map(|e| e.rows.iter().map(move |r| (e, r))).filter(|(_, r)| r.status != Status::Known).collect();
     if !flagged.is_empty() {
         let _ = writeln!(out);
@@ -55,7 +55,7 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
             } else {
                 r.basis.clone()
             };
-            let _ = writeln!(out, "  {} {} {} {}: {} ({})", r.status.flag(), el.path, el.name, view::words(&r.label), r.text, why);
+            let _ = writeln!(out, "  {} {} {} {}: {} ({})", r.status.flag(), el.path, el.name, said::label(&r.label), said::figure(&r.text), why);
         }
     }
     // What was taken on site and is Known for it: who, how and the day (call 462).
@@ -64,7 +64,7 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
         let _ = writeln!(out);
         let _ = writeln!(out, "Measured on site:");
         for (el, r) in taken {
-            let _ = writeln!(out, "  {} {} {}: {} ({})", el.path, el.name, view::words(&r.label), r.text, buildos_world::measured::said(job, r).unwrap_or_default());
+            let _ = writeln!(out, "  {} {} {}: {} ({})", el.path, el.name, said::label(&r.label), said::figure(&r.text), buildos_world::measured::said(job, r).unwrap_or_default());
         }
     }
     if !report.stale.is_empty() {
@@ -79,6 +79,12 @@ fn crews_said(r: &view::Row) -> String {
     if r.label.starts_with("unit cost: ") && r.basis.contains(buildos_world::crews::CREWS_RATE) { format!("  ({})", r.basis) } else { String::new() }
 }
 
+/// A thing's name; the job's is its title.
+fn name_of(job: &buildos_world::Job, el: &view::ElementRows) -> String {
+    let title = (el.kind == buildos_world::Kind::Job).then(|| job.world.get::<buildos_world::JobInfo>(job.root()).map(|j| j.title.clone())).flatten();
+    title.filter(|t| !t.trim().is_empty()).unwrap_or_else(|| el.name.clone())
+}
+
 /// One thing as `show` lists it, with its rows; a wall also says what stands on it and what
 /// it stands on (call 176).
 pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<String, String> {
@@ -87,11 +93,11 @@ pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<Stri
     let named = if elements.iter().any(|e| e.path == thing) { None } else { buildos_world::editing::type_named(job, thing)?.map(|t| t.0) };
     let thing = named.as_deref().unwrap_or(thing);
     let measurable = buildos_world::editing::takes(job, thing);
-    let el = elements.iter().find(|e| e.path == thing).ok_or_else(|| format!("{thing} is not in the job"))?;
+    let el = elements.iter().find(|e| e.path == thing).ok_or_else(|| format!("no element {thing}"))?;
     let mut out = String::new();
-    let _ = writeln!(out, "{}  {}  [{}]", el.path, el.name, view::called(job, &el.path).unwrap_or(el.kind.said()));
+    let _ = writeln!(out, "{}  {}  [{}]", el.path, name_of(job, el), view::called(job, &el.path).unwrap_or(el.kind.said()));
     for n in &el.notes {
-        let _ = writeln!(out, "      {n}");
+        let _ = writeln!(out, "      {}", said::note(n));
     }
     if el.kind == buildos_world::Kind::Type {
         if let Some(said) = buildos_world::editing::type_rule_said(job, thing) {
@@ -112,7 +118,7 @@ pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<Stri
             less = format!("  ({})", r.note);
         }
         let from = if !measurable.iter().any(|(label, _)| *label == r.label) { String::new() } else { buildos_world::measured::said(job, r).map(|s| format!("  ({s})")).unwrap_or_default() };
-        let _ = writeln!(out, "    {eq} {} {:<16} {}{less}{from}", r.status.flag(), view::words(&r.label), r.text);
+        let _ = writeln!(out, "    {eq} {} {:<16} {}{less}{from}", r.status.flag(), said::label(&r.label), said::figure(&r.text));
     }
     for l in buildos_world::bids::shown(job, thing) {
         let _ = writeln!(out, "      {l}");
@@ -165,8 +171,8 @@ pub(super) fn carries_verb(args: &[String]) -> Result<(), String> {
         let flag = match c.bearing {
             Some((b, s)) => format!("said {} ({})", b.said(), buildos_world::structure::word(s)),
             // A floor that names it has said what the wall itself has not (call 431).
-            None if !c.bears_joists_of.is_empty() => "bearing not said on the wall itself".to_string(),
-            None => "bearing not said".to_string(),
+            None if !c.bears_joists_of.is_empty() => "bearing Unknown on the wall itself".to_string(),
+            None => "bearing Unknown".to_string(),
         };
         let _ = writeln!(out, "  {} [{}], {} LF, {flag}", c.name, c.path, view::figure(c.length, 2));
         out.push_str(&carries_said(c));
@@ -176,7 +182,7 @@ pub(super) fn carries_verb(args: &[String]) -> Result<(), String> {
     }
     if only.is_none() {
         let u = buildos_world::carries::unsaid(&mut job);
-        let _ = writeln!(out, "Walls whose bearing is not said, with something standing on them: {} in the job", u.job);
+        let _ = writeln!(out, "Walls whose bearing is Unknown, with something standing on them: {} in the job", u.job);
         for (_, name, n) in &u.levels {
             let _ = writeln!(out, "  {name}: {n}");
         }
@@ -189,13 +195,16 @@ pub(super) fn carries_verb(args: &[String]) -> Result<(), String> {
 /// the job and changes nothing.
 pub(super) fn lines(job: &mut buildos_world::Job) -> String {
     let mut out = String::new();
+    // A plane by its name, with the number that is typed for it (call 465, row 28).
+    let names: std::collections::HashMap<String, String> = view::elements(job).into_iter().map(|e| (e.path, e.name)).collect();
+    let on = |planes: &[String]| planes.iter().map(|p| names.get(p).map_or_else(|| p.clone(), |n| format!("{n} [{p}]"))).collect::<Vec<_>>().join(" and ");
     let (planes, left_out) = roof::solid_planes(job);
     let found = roof::lines_of(&planes);
     let cmp = roof::compare(job, &found);
     let point = |p: [f64; 2]| format!("({}, {})", p[0], p[1]);
     let _ = writeln!(out, "{} planes placed; where they meet and end they make {} eaves, rakes, hips, valleys and ridges (coordinates in feet):", planes.len(), found.lines.len());
     for l in &found.lines {
-        let _ = writeln!(out, "  {} {:<7} {} to {}  on {}", l.status.flag(), capital(l.kind.said()), point(l.ends[0]), point(l.ends[1]), l.planes.join(" and "));
+        let _ = writeln!(out, "  {} {:<7} {} to {}  on {}", l.status.flag(), capital(l.kind.said()), point(l.ends[0]), point(l.ends[1]), on(&l.planes));
     }
     let _ = writeln!(out);
     let _ = writeln!(out, "{} of those entered agree with the planes.", cmp.agree.len());
@@ -208,7 +217,7 @@ pub(super) fn lines(job: &mut buildos_world::Job) -> String {
     if !cmp.implied_only.is_empty() {
         let _ = writeln!(out, "Implied by the planes, but not entered:");
         for l in &cmp.implied_only {
-            let _ = writeln!(out, "  {} {} to {} on {}", capital(l.kind.said()), point(l.ends[0]), point(l.ends[1]), l.planes.join(" and "));
+            let _ = writeln!(out, "  {} {} to {} on {}", capital(l.kind.said()), point(l.ends[0]), point(l.ends[1]), on(&l.planes));
         }
     }
     if !found.problems.is_empty() {
@@ -276,7 +285,7 @@ pub(super) fn shapes_said(job: &mut buildos_world::Job, name: Option<&str>) -> R
             }
             for (n, blocks) in names {
                 let (items, set_down) = drawn_as(job, &n);
-                out.push_str(&format!("{n}: {}; {} drawn as it, {} set down from them\n", view::so_many(blocks, "block"), view::so_many(items.len(), "item"), view::so_many(set_down, "thing")));
+                out.push_str(&format!("{n}: {}; {} drawn as it, {} placed from them\n", view::so_many(blocks, "block"), view::so_many(items.len(), "item"), view::so_many(set_down, "thing")));
             }
         }
         Some(name) => {
@@ -284,12 +293,12 @@ pub(super) fn shapes_said(job: &mut buildos_world::Job, name: Option<&str>) -> R
             let (own, name) = (job.shapes.iter().any(|s| s.name == found.name), found.name.clone());
             let blocks = found.blocks.clone();
             let (items, set_down) = drawn_as(job, &name);
-            out.push_str(&format!("{name} ({}): {}\n", if own { "the job's own" } else { "a starter shape, which is not changed" }, view::so_many(blocks.len(), "block")));
+            out.push_str(&format!("{name} ({}): {}\n", if own { "the job's own" } else { "a sample shape, which is not changed" }, view::so_many(blocks.len(), "block")));
             for (i, b) in blocks.iter().enumerate() {
                 let figures = b.figures();
                 out.push_str(&format!("  block {}, {}{}: across {} to {}; back {} to {}; up {} to {}{}\n", i + 1, b.made.word(), if b.round { ", round" } else { "" }, figures[0], figures[1], figures[2], figures[3], figures[4], figures[5], b.when.as_ref().map(|w| format!("; there when {w}")).unwrap_or_default()));
             }
-            out.push_str(&format!("  {} drawn as it{}; {} set down from them\n", view::so_many(items.len(), "item"), if items.is_empty() { String::new() } else { format!(" ({})", items.join(", ")) }, view::so_many(set_down, "thing")));
+            out.push_str(&format!("  {} drawn as it{}; {} placed from them\n", view::so_many(items.len(), "item"), if items.is_empty() { String::new() } else { format!(" ({})", items.join(", ")) }, view::so_many(set_down, "thing")));
         }
     }
     Ok(out)
@@ -393,7 +402,7 @@ pub(super) fn items_said(job: &mut buildos_world::Job) -> String {
     }
     let mut out = format!("ITEMS: the things that can be placed, by trade ({count})\n");
     if count == 0 {
-        out.push_str("  none. Bring in an item library (import items <file> starter), or a maker's sheet (import spec)\n");
+        out.push_str("  none. Import an item library (import items <file> starter), or a maker's sheet (import spec)\n");
     }
     for (number, lines) in by_trade {
         match Division::of_number(number) {
@@ -419,7 +428,7 @@ pub(super) fn items_said(job: &mut buildos_world::Job) -> String {
         }
     }
     if present > 0 {
-        out.push_str(&format!("Where they connect: of the job's {}, {without} have none (`{WORD} import connections <file> starter` gives each the program holds a published place for)\n", view::so_many(present, "starter item")));
+        out.push_str(&format!("Where they connect: of the job's {}, {without} have none (`{WORD} import connections <file> starter` gives each the program holds a published place for)\n", view::so_many(present, "sample item")));
     }
     out
 }
@@ -433,7 +442,7 @@ pub(super) fn say_solve(report: &solve::Report) {
         say!("  {moved}");
     }
     for (path, carried) in &report.removed {
-        say!("  gone: {path}{}", if *carried { "  (it carried an assembly or cost lines, which went with it)" } else { "" });
+        say!("  gone: {path}{}", if *carried { "  (it carried an assembly or line items, which went with it)" } else { "" });
     }
     for note in &report.notes {
         say!("  note: {note}");
