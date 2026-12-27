@@ -1554,6 +1554,10 @@ pub fn build_house(
                         Kind::Opening => opening_unit(&stood, to - from, head - sill, t, sides, masonry, f64::from(sill) <= buildos_world::check::FIT_TOLERANCE_FT, cased),
                         _ => dress::door(&stood, to - from, head - sill, t, od, sides, masonry),
                     };
+                    // A pull on one stile says which jamb the door hangs from. Where nobody has said, it has its leaf and no pull (call 516).
+                    if plan_as == Some(PlanOpening::NotSaid) {
+                        unit.knobs.clear();
+                    }
                     if let Some(PlanOpening::Swings { first, opens }) = plan_as {
                         for (at, turned) in hang(&mut unit.knobs, &stood, to - from, head - sill, first, opens) {
                             build.piece(hole_path, None, solids.cylinder.clone(), Transform { translation: at, rotation: turned, scale: KNUCKLE }, theme::hardware(), 0.4, 0.7, true);

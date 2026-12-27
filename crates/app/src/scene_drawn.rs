@@ -383,6 +383,16 @@ fn a_door_hangs_from_its_hinge_jamb_with_its_pull_on_the_other_stile() {
     }
 }
 
+/// Call 516: a door whose hinge and swing nobody has said has its leaf and no pull and no hinges in 3D. A pull on one stile
+/// says which jamb it hangs from, and nobody has said (the finish carpenter's seat, `doorhandw`, 2026-12-27).
+#[test]
+fn a_door_with_no_hand_said_is_a_leaf_with_no_pull_and_no_hinges() {
+    let (s, path) = one_in_the_south_wall(Kind::Door, "0 ft", None, None, false);
+    assert!(s.of(&path).any(|d| d.colour == theme::door_leaf()), "its leaf");
+    let hardware = s.of(&path).filter(|d| d.colour == theme::hardware()).count();
+    assert_eq!(hardware, 0, "a pull or a hinge is drawn on a door nobody has said the hand of");
+}
+
 /// Contract 485O point 2: the leaf stands open at a right angle from its hinge jamb and the arc of its swing runs from the
 /// other jamb to the leaf's edge, on the side the model says, for each of the four pairs. Jambs at 4.5 and 7.5 ft east,
 /// faces 3 in north and south of the wall's line, which runs east: its left is north.
