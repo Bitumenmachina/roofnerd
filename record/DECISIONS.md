@@ -25630,3 +25630,66 @@ Also asked of the builder: twoplansw's line 14b run on the tip as it
 is, to say whether the piece or the tip fails it.
 
 **As built.** Nothing yet: written before the second hand-back.
+
+## Call 522: piece 2a joined: an outside wall's lines read its outside face; what it moved (2026-12-27)
+
+Contract 488F piece 2a came back a second time, laid on the tip with
+call 521's rulings (`record/handoff/diffs/488F2a.md` as it was handed
+back is in the checkpoint's history at 66ad143a). The lead read its
+difference for what it takes away: no file deleted, no test removed,
+no file with fewer checks than it had (147 lines of checks out, 219
+in); every expectation that moved has its hand working beside it.
+
+**What is so now.**
+1. An open chain of outside walls reads the right face either way
+   round: a U of 16, 24 and 16 ft is 16.25, 24.5 and 16.25 LF.
+2. Where a wall is read at its outside face and that is not the
+   length typed, the message says both, the outside first.
+3. A wall's all-in rate is its cost over the net area its panel is
+   headed by: a 24 ft wall with a 21 SF door, 199.5 SF at $4.00.
+4. A line on an outside wall names the outside figures where the
+   walls enclose, a face is typed or the chain turns (call 521,
+   ruling 1). A 24 ft by 9 ft wall is 220.5 SF, not 216.
+5. A roof carries its overhang when it is measured again.
+6. A sheet's note and the BIM file say "outside length".
+7. A wall another butts from out of doors runs on past it, to its
+   own ends (the lead's point 9, from `partitionw`'s wall 2: 16 LF,
+   144 SF). It counts the siding behind the wall that butts it, 6 in
+   of it there; left, and said here.
+8. Division 3 keeps the center line (call 521, ruling 2): forms on a
+   24 ft wall are 2 x 23.5 x 9 = 423 SF. Drain and dampproofing go by
+   the outside face.
+
+**What moved, once.** `sixteen` 84659020e179c83e to ebf46c007473a1c9;
+its estimate's job cost 394,010.35 to 394,230.75 (framing and batts
+on 38 SF more: 159.60 and 60.80), its price $468,084.30 to
+$468,346.14. `sixteen --assembled` ec572d66a6743861 to
+4787fe8e535c9698, price $421,732.67 to $421,855.50. `house` does not
+move. A saved job does not move: a job from before prints the
+estimate it printed.
+
+**The lead's own, in the same join.**
+- `twoplansw` line 14b failed on the tip without this piece: it
+  wanted the price with its cents on a bar 720 wide, and contract
+  498S (call 514) rules whole dollars under 900. The line reads
+  "$468,346". A script a join left behind, not the program.
+- The four new public items were searched in all of BIMCraft at the
+  pin (the builder's machine had no copy): a wall there has an
+  exterior side and no length, area or rate read at it. The port
+  map's rows say so.
+
+**Not right, left by the piece.** The rate saved with a priced wall
+stays over the center line's net area and every view shows the
+outside one; an allowance still uses the wall's own net area; a
+wall's panel shows the rate without naming the face (500W piece C);
+whether an outside length suits the BIM file's standard quantity set
+was not checked against the standard.
+
+**As built.** Joined in the side copy on 66ad143a. Before the
+checkpoint: the build; the window's tests; the command line's and
+the other crates'; the model's tests for this piece, the VIF list,
+the tables and a wall's faces; the demonstrations that carry a
+checksum (42 steps, none failed). The rest of the model's suite and
+of the command-line demonstrations was running at the commit; the
+window demonstrations are owed (the builder's own were not finished
+at its hand-back).
