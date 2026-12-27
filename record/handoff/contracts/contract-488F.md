@@ -90,6 +90,23 @@ starter's tables), the demonstrations and tests whose figures move.
    `survey-yard-*`), then the makers' pages, never from memory.
 3. `demos/samplejob.md` is rewritten with the house as it now is,
    its figures worked by hand for ten lines across five divisions.
+4. **The sample's clashes are the ones it means to show** (the
+   plumber's seat, `record/research/window-read-1227a.md`, group 6:
+   "a fixture against its own connections ... would not trust"). On
+   the house as it is, `buildos clashes` lists a water closet in its
+   own soil stack by 5/16 in, the water heater in its own cold
+   supply by 3/8 in and in the water service by 1/2 in. The rule of
+   the model stands (a joint is excused where the job says two
+   things are joined, `building/clash.rs`): the sample is what is
+   wrong. Join each fixture to the pipe that serves it, or draw the
+   pipe to its connection and no further, and say in
+   `demos/samplejob.md` which clashes are left and what mistake of
+   a drawing each one is. A test holds the sample's list of hard
+   clashes by name.
+5. **The starter's shapes in a US yard's words** (the finish
+   carpenter's seat, the same file): a block named "timber" or
+   "worktop" is lumber or a countertop; one thing has one word on
+   every screen.
 
 ## Piece 2a: what the first piece left in the model (issued 2026-12-27, call 515)
 
