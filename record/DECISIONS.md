@@ -25597,3 +25597,36 @@ it was pushed or any number moved. Then an opening's inside casing
 was tried as the cause (it is drawn wherever Trim is on, priced or
 not): drawing it only where priced moved the reading from 2.6 to
 2.4, so it is not the cause, and it is as it was.
+
+## Call 521: piece 2a's three questions; a foundation wall's concrete is by its center line (2026-12-27)
+
+Piece 2a of 488F was handed back on an older base (d5c32d80, not
+joined: its builder is laying it on the tip and a second hand-back
+replaces it) with three questions. Searched before ruling.
+
+1. **A line a person typed takes the outside figures where the walls
+   enclose, a face is typed, or the chain turns; not on one wall or a
+   straight run.** As built. A Known line is not made Assumed by a
+   wall added later, and nothing goes to 0 SF without a word. An
+   assembly takes them on any wall read outside.
+2. **A foundation wall's concrete, forms and bars are taken on the
+   wall's center line, not its outside face.** Published practice is
+   plain: a footing or foundation taken by its outside dimensions
+   counts each corner twice and overstates the concrete; the length is
+   the center line's (outside perimeter less one thickness a corner).
+   Forms are both faces, which is twice the center line. Sources: the
+   estimating text at books.byui.edu/construction_estimat
+   (basic_takeoff_detail; chapter_08_concrete) and the center line
+   method as taught (pages.mtu.edu/~amlan/ce4333). This narrows call
+   488's ruling 1 for Division 3 only; the wall's panel still says
+   both lengths.
+3. **Framing and batts by the SF go to the outside face**, where call
+   464 left them on the wall's line. A wall's area is taken from the
+   outside dimensions in the same text, a corner takes more studs than
+   its length says, and one wall has one area on its panel and on its
+   lines. `facefigures` s4 moves with it.
+
+Also asked of the builder: twoplansw's line 14b run on the tip as it
+is, to say whether the piece or the tip fails it.
+
+**As built.** Nothing yet: written before the second hand-back.

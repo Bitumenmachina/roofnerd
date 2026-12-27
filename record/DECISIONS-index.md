@@ -552,3 +552,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 25472 | Call 518: a room's size on the drawing is written as a dimension is; how the 490S join's run ended (2026-12-27) |
 | 25509 | Call 519: fifteen window demonstrations on the 490S join; a fold over nothing; a check that could not fail (2026-12-27) |
 | 25548 | Call 520: seventeen of the 490S join's window runs; two waits by the clock that should be waits on frames (2026-12-27) |
+| 25601 | Call 521: piece 2a's three questions; a foundation wall's concrete is by its center line (2026-12-27) |
