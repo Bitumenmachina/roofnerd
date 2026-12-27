@@ -12,15 +12,16 @@ real-world demo to a homeowner, an architect, a builder, a supplier and a subcon
 **Nothing has been accepted since f6bc88ed (2026-12-21).** Everything in since is a
 checkpoint: built, tested in part, read by the lead, not yet run whole and not yet
 judged. Patrick asked on 2026-12-27 why the work was not moving forward; that is
-why. **No new piece is issued until the three still out are in and one commit has
+why. **No new piece is issued until the last piece out is in and one commit has
 passed the whole check, the commit's check, every window demonstration and fresh
-judges** (call 512).
+judges** (call 512). One mend piece is out, for what the window runs of
+2026-12-27 found against a ruling (call 515).
 
 **Who is working** (calls 459, 471, 476). Builders, runners and judges are cloud sessions
 that hand a difference back to the branch (`record/handoff/diffs/`); the lead reads
 it for what it takes away, joins it with the others, runs it, rules and commits.
 - **In since 2026-12-26, as checkpoints, pushed** (calls 499 to 511 have each one's
-  rulings): thirty-five pieces. The six mends of what three fresh judges found (a
+  rulings): thirty-seven pieces. The six mends of what three fresh judges found (a
   bid back, a copy back, mounting heights, the homeowner's page, the plumber's and
   the architect's page, a roof and its walls); a partition taken off as one; a yard
   prices each size; the estimate window's figures, both parts; the next step and
@@ -33,13 +34,17 @@ it for what it takes away, joins it with the others, runs it, rules and commits.
   wall, one length and one area** (call 511): an outside wall is read at its
   outside face on every list, a roof holds its overhang and its height above
   plate, the sample's roof meets its walls, a room says its clear size, the price
-  names its builder.
-- **Out, building, the last three:** what the program says (490S); a small window
-  and the tool's card (498S); things drawn so a trade knows them (500W piece B).
+  names its builder. Since: **the window at a small size** (498S, call 514) and
+  **things drawn so a trade knows them** (500W piece B, call 515).
+- **Out:** what the program says (490S): handed back, read, and sent back to its
+  builder to be laid on the tip, where it met 498S in one function (call 514).
+  **The one mend piece** (488F piece 2a, call 515): an open chain of walls reads
+  the right face, the message says the length the drawing says, a wall's all-in
+  rate, and what call 511 left.
 - **Written, held until the acceptance:** what the window says (500W piece C);
   the estimate window as an estimator and a homeowner read it (508S); work to
-  demolish taken off apart and priced (508D); 488F pieces 2 and 3 (piece 2 first
-  takes what call 511 left); 464W (two pieces); 465W (three more). **To write:**
+  demolish taken off apart and priced (508D); 488F pieces 2 and 3 (piece 2, the
+  sample's slab to its walls' outside face among it, is issued when 2a is in); 464W (two pieces); 465W (three more). **To write:**
   the tables in the window.
 
 ## What works, what works in part, what does not
@@ -152,6 +157,20 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   failed (`builtw`, `screensw`, `itemsw`, `outinw`, `cardw`). Four are mended in
   calls 506 and 507; `cardw` is out (498S). The mends of `itemsw` and `outinw`
   have not been run.
+- **On 9293dad7** (call 513), the lead: every command-line demonstration the
+  whole check runs (123), the four gates, the licences, the port map: all pass.
+  With the tests of call 512 that is the whole check's content, in parts and not
+  as one run. **Nine cloud runners on clean clones of it** (call 515;
+  `record/research/window-read-1227a.md`): the README built nine times; of 74
+  window demonstrations 64 pass and ten fail. Seven were scripts a join left
+  behind, one a fault of the program (two rooms lost their names at larger
+  lettering), one was mended already, one (`navw`) is not traced. Nine are
+  mended; four of the mends were run here and pass, five were not run.
+- **On the join of call 515:** the window's tests (381), the command line's,
+  the file, BIM, plans and sheets crates', eight command-line demonstrations
+  with the samples' checksums, the port map (639 public items). None failed.
+  The model's whole suite was still running at the commit. Not the whole check
+  as one run, not the commit's check.
 - **Window demonstrations here:** seven on fa0b4feb, all passing (call 506).
 - **Three cloud judges on 11250c65** (call 499): the bid a sixth time, four
   command-line pieces, one file for every party
@@ -183,10 +202,13 @@ None is complete with evidence on one commit. The review's finding, then the lea
 By what a person would see wrong first. Each mend is proved red first, and each
 hand-back is read for what it takes away before it is committed.
 
-1. Join the three pieces still out, each built and tested with the others.
-2. **Nothing new is issued** (call 512) until one commit has passed the whole
-   check, the commit's check and every window demonstration, and fresh judges
-   have read it from the five seats. What fails is mended first.
+1. Join 490S when its builder has laid it on the tip, and the mend piece
+   (488F piece 2a); then the sample's own move (piece 2: its slab to the outside
+   face of its walls, calls 455 and 488). Run the five mended window
+   demonstrations not yet run, and trace `navw`.
+2. **Nothing else is issued** (calls 512, 515) until one commit has passed the
+   whole check, the commit's check and every window demonstration, and fresh
+   judges have read it from the five seats. What fails is mended first.
 3. Then the held pieces, one accepted before the next is issued.
 4. The samples' one move, in three pieces (call 505): `sixteen` becomes the
    assembled house.
