@@ -547,3 +547,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 25201 | Call 513: the window demonstrations go to runners again (2026-12-27) |
 | 25225 | Call 514: the window at a small size, joined; 490S goes back to its builder (2026-12-27) |
 | 25272 | Call 515: the window runs on 9293dad7 ruled; the last drawing piece joined; one mend piece issued (2026-12-27) |
+| 25369 | Call 516: a door nobody has said the hand of has no pull; how call 515's run ended (2026-12-27) |

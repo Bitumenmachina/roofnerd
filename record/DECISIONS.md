@@ -25365,3 +25365,47 @@ demonstrations here: `benchw`, `partitionw`, `cabinetsw` pass;
 `fixes209w` on its second try. Not run: the whole check as one run,
 the commit's check, the other window demonstrations. Checkpoint,
 not accepted.
+
+## Call 516: a door nobody has said the hand of has no pull; how call 515's run ended (2026-12-27)
+
+**How the run of call 515 ended.** The model's whole suite passed on
+the join: 1,418 tests in 140 files, its own and its examples. One
+file (`build`) had been left out by the lead's own list, where its
+name met the name of the step that builds; it was run after, and
+passes. With the window's 381 and the other crates' 657, every test
+of the workspace passed on that tree. Then, on the pushed tip
+(fc741e32, the same program): every command-line demonstration the
+whole check runs (123), the four gates, the licences, the
+window-lock check, the port map (639). None failed. That is the
+whole check's content on one tip, in parts and not as one run; the
+commit's check has not been run.
+
+**Ruled and built: a door with no hand said has its leaf and no
+pull.** The finish carpenter's seat (`doorhandw`, group 8 of
+`record/research/window-read-1227a.md`): "door 5 has no hand (red
+"?" on plan) but 3D draws a finished door with knob right; reads
+hinged left". The plan was right and the 3D view said what nobody
+had: a pull on one stile is a statement of which jamb the door
+hangs from. In 3D such a door is now its leaf alone, no pull and no
+hinges; said, it hangs as before (contract 485O). A door that does
+not swing by its type is as it was. Red first
+(`a_door_with_no_hand_said_is_a_leaf_with_no_pull_and_no_hinges`:
+two pulls drawn), then the window's own tests, 382, pass. No
+demonstration read a pull on such a door (searched, call 495's
+rule). Not run in the window.
+
+**Filed, each to where it is mended:**
+- *One thing, two words:* the window and the model's messages say a
+  thing is "set down" where the command line and the takeoff say
+  "placed" (the runner of `shapebenchw`, 2026-12-27). "Placed" is
+  the word (calls 465 and 510). The messages are 490S's files until
+  it is joined; the sweep follows it, against a list.
+- *A total a cent off its rows* (`tracew`: four walls shown 31.00,
+  17.00, 31.00, 17.00 under a total of 95.99 LF). Call 473 point 6
+  made a room's total the sum of the figures shown; a takeoff's
+  total is owed the same rule. Contract 508S.
+- *A room's size is written "17 ft 7 in" on a drawing whose
+  dimensions are written 17' 7"*, and to a hundredth of an inch
+  where it was traced. On the drawing a size is written as a
+  dimension is. `one_wall.rs` is with piece 2a's builder; mended
+  when it is back.
