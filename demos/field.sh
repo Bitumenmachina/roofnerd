@@ -37,10 +37,10 @@ clashes; sheet
 says "$T/clashes.txt" "Hard clashes: 2 (2 to verify)"
 says "$T/clashes.txt" "~ $(name "$DUCT") [$DUCT] and $(name "$PIPE_A") [$PIPE_A]: overlap 2 in"
 says "$T/clashes.txt" "~ $(name "$DUCT") [$DUCT] and $(name "$PIPE_B") [$PIPE_B]: overlap 5 in"
-# The south wall: 24 ft by 9 ft, 216 SF, at $2.40: $518.40, flagged. Overhead $51.84;
-# profit 8% of $570.24, $45.62; price $615.86.
-says "$T/sheet.txt" "Gypsum board, hung and finished ~216.00 SF \$2.40/SF ~\$518.40"
-says "$T/sheet.txt" "PRICE ~\$615.86"
+# The south wall at its outside face (call 511; 216 SF on its center line before): 24.5 ft by 9 ft, 220.50 SF, at $2.40:
+# $529.20, flagged. Overhead $52.92; profit 8% of $582.12, $46.57; price $628.69.
+says "$T/sheet.txt" "Gypsum board, hung and finished ~220.50 SF \$2.40/SF ~\$529.20"
+says "$T/sheet.txt" "PRICE ~\$628.69"
 
 echo
 echo "== What a laser types is a length =="
@@ -77,10 +77,10 @@ echo "== The floor everything is measured from, and floor to floor =="
 "$P" measure "$J" "$GROUND" "level height" "8'10\"1/2" --source "JM with the laser" | tee "$T/out.txt" | sed 's/^/    /'
 says "$T/out.txt" "upper's floor is now at 8' 10 1/2\", Known; it was at 9' 0\""
 sheet
-# 24 ft by 8.875 ft, 213 SF, $511.20, not flagged. Overhead $51.12; profit 8% of
-# $562.32, $44.99; price $607.31: $8.55 less.
-says "$T/sheet.txt" "Gypsum board, hung and finished 213.00 SF \$2.40/SF \$511.20"
-says "$T/sheet.txt" "PRICE \$607.31"
+# 24.5 ft by 8.875 ft, 217.4375 SF, $521.85, not flagged. Overhead $52.19; profit 8% of
+# $574.04, $45.92; price $619.96: $8.73 less.
+says "$T/sheet.txt" "Gypsum board, hung and finished 217.4375 SF \$2.40/SF \$521.85"
+says "$T/sheet.txt" "PRICE \$619.96"
 # A second shot that contradicts a floor now Known above is refused, and says which three.
 cp "$J" "$T/kept.json"
 "$P" measure "$J" "$UPPER" elevation same --source "JM on site" >/dev/null

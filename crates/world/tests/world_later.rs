@@ -599,14 +599,14 @@ fn two_layouts_are_set_side_by_side_from_their_own_takeoff_and_estimate() {
     let two = options(&mut [&mut a, &mut b]);
     assert_eq!(two.titles, ["Addition 12 ft", "Addition 16 ft"]);
     let row = |t: &buildos_world::view::Options, label: &str| t.rows.iter().find(|r| r.label.contains(label)).unwrap_or_else(|| panic!("no row {label}: {:?}", t.rows.iter().map(|r| &r.label).collect::<Vec<_>>())).clone();
-    // To the figures worked by hand in STATUS.md; the new walls 1 ft more, read at their outside face (call 505: 40 and 48 on their center lines).
+    // To the figures worked by hand in STATUS.md; the new walls 1 ft more (and $108.00, their framing, since call 511), read at their outside face (call 505: 40 and 48 on their center lines).
     for (label, x, y, said) in [
         ("Living", 368.125, 368.125, "same"),
         ("Kitchen", 182.125, 244.125, "+62 SF"),
         ("all rooms", 550.25, 612.25, "+62 SF"),
         ("walls, new", 41.0, 49.0, "+8 LF"),
-        ("job cost", 5777.0, 7137.0, "+$1,360.00"),
-        ("Wood and Plastics", 4320.0, 5184.0, "+$864.00"),
+        ("job cost", 5885.0, 7245.0, "+$1,360.00"),
+        ("Wood and Plastics", 4428.0, 5292.0, "+$864.00"),
         ("Finishes", 1457.0, 1953.0, "+$496.00"),
     ] {
         let r = row(&two, label);

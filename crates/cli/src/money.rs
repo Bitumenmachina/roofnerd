@@ -249,7 +249,7 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
         });
         let _ = writeln!(out, "    allowance   {}{}", amount(&e.allowance), rate.unwrap_or_default());
         let detail = if e.all_off { "none: every line item it has is switched off".to_string() } else { amount(&e.detail) };
-        let _ = writeln!(out, "    detail      {detail}{}", e.detail_rate.as_ref().filter(|d| d.value.is_some()).map(|d| format!(", which is {}", amount(&Some(d.clone())))).unwrap_or_default());
+        let _ = writeln!(out, "    detail      {detail}{}", e.detail_rate.as_ref().filter(|d| d.value.is_some()).map(|d| format!(", which is {}{}", amount(&Some(d.clone())), if d.formula.ends_with(buildos_world::building::wall_figures(true)[2]) { " of its outside net area" } else { "" })).unwrap_or_default());
         if let Some(d) = e.detail.as_ref().filter(|d| d.value.is_none() || !d.note.is_empty()) {
             let _ = writeln!(out, "      {} {}", if d.value.is_none() { "?" } else { "!" }, d.note);
         }

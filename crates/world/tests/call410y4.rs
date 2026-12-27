@@ -180,7 +180,7 @@ fn v3_a_row_priced_on_its_lines_is_compared_with_what_its_lines_hold() {
     // The plain sample: Door hardware, 9 lines at $185.00; Paint, two coats, 8 lines at $1.10/SF.
     let mut job = sample::house_priced();
     let (before, _) = cost(&mut job);
-    assert!(near(before.unwrap(), 394_010.35), "{before:?}");
+    assert!(near(before.unwrap(), 394_230.75), "{before:?}");
     let sheet = sheet_with(&mut job, "", None, &[("Door hardware", "1665", "")]);
     let b = bring(&mut job, &sheet, false).unwrap();
     assert_eq!(b.held, ["Door hardware: $1,665.00/EA is 9 times the job's $185.00/EA; it reads like the row's total (9 x $185.00)"]);
@@ -299,7 +299,9 @@ fn v7_take_far_takes_them_with_the_note_a_far_price_had() {
     // Contract 469Y2, the yard's quantities to two places: hardwood's row total at 2,053.69 SF is $17,620.66, 4 cents more on each of
     // 2,053.6852 SF, +82.15; tile's 2 cents on 176.0173, +3.52; the screws' 3 cents on 17.4251 lb, +0.52; a cent less in the lines'
     // rounding: 67,862,163.51.
-    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 67_862_163.51), "{:?}", cost(&mut job));
+    // Contract 488F2a (call 511, ruling 1), the outside walls' batts on their outside faces: 2,253.49 to 2,291.49 SF at row totals of
+    // $2,366.16 and $2,406.06, +181,308.42: 68,043,471.93.
+    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 68_043_471.93), "{:?}", cost(&mut job));
 }
 
 #[test]

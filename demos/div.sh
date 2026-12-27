@@ -135,16 +135,18 @@ echo
 echo "== The estimate, division by division =="
 sheet
 sed -n '/^BY DIVISION/,/the sixteen divisions/p' "$T/sheet.txt" | sed 's/^/    /'
-# Each worked by hand in STATUS.md.
+# Each worked by hand in STATUS-history.md, and moved by call 511's first ruling (what is put on an outside wall is of its outside face):
+# the ring is 2 x (30.5 + 20.5) = 102 LF for 100, 18 SF more at 9 ft: framing 18 x 4.20 = 75.60 (6), insulation and siding
+# 18 x 11.10 = 199.80 (7), board and paint 18 x 3.50 = 63.00 (9); the stone 30.5 x 3 x 38 = 3,477.00 (4). 395.40 more in all.
 says "1" " 1 General Requirements \$4,600.00 2 lines"
 says "2" " 2 Site Construction \$583.20 1 line"
 says "3" " 3 Concrete \$1,320.00 1 line"
-says "4" " 4 Masonry \$3,420.00 1 line"
+says "4" " 4 Masonry \$3,477.00 1 line"
 says "5" " 5 Metals \$420.00 1 line"
-says "6" " 6 Wood and Plastics \$3,780.00 4 lines"
-says "7" " 7 Thermal and Moisture Protection \$18,793.20 12 lines"
+says "6" " 6 Wood and Plastics \$3,855.60 4 lines"
+says "7" " 7 Thermal and Moisture Protection \$18,993.00 12 lines"
 says "8" " 8 Doors and Windows \$4,700.00 3 lines"
-says "9" " 9 Finishes \$9,867.50 9 lines"
+says "9" " 9 Finishes \$9,930.50 9 lines"
 says "10" "10 Specialties \$450.00 1 line"
 says "11" "11 Equipment \$8,500.00 1 line"
 says "12" "12 Furnishings \$760.00 1 line"
@@ -152,25 +154,25 @@ says "13" "13 Special Construction \$9,200.00 1 line"
 says "14" "14 Conveying Systems \$14,500.00 1 line"
 says "15" "15 Mechanical \$5,433.00 4 lines"
 says "16" "16 Electrical \$1,200.00 3 lines"
-says "the sixteen" "the sixteen divisions \$87,526.90"
-says "the job cost is their sum" "Job cost \$87,526.90 46 lines"
-# Overhead 10%: 8,752.69. Profit 8% of 96,279.59: 7,702.37. Price 103,981.96.
-says "overhead" "Overhead at 10% \$8,752.69"
-says "profit" "Profit at 8% \$7,702.37"
-says "the price" "PRICE \$103,981.96"
+says "the sixteen" "the sixteen divisions \$87,922.30"
+says "the job cost is their sum" "Job cost \$87,922.30 46 lines"
+# Overhead 10%: 8,792.23. Profit 8% of 96,714.53: 7,737.16. Price 104,451.69.
+says "overhead" "Overhead at 10% \$8,792.23"
+says "profit" "Profit at 8% \$7,737.16"
+says "the price" "PRICE \$104,451.69"
 
 echo
 echo "== A line with no division is in the job cost and in none of the sixteen, and the estimate says so =="
 "$P" line "$J" "$JOB" "Contingency" 1 --cost-type general >/dev/null
 "$P" set "$J" "$JOB" unit_cost '$2,000' --line "Contingency" "${PRICE[@]}" >/dev/null
 sheet
-says "the job cost has it" "Job cost \$89,526.90 47 lines"
-says "the sixteen do not" "the sixteen divisions \$87,526.90"
+says "the job cost has it" "Job cost \$89,922.30 47 lines"
+says "the sixteen do not" "the sixteen divisions \$87,922.30"
 says "and it is said" "in no division: 1 line, \$2,000.00: in the job cost, and in none of the sixteen"
 "$P" division "$J" "$JOB" 1 --line "Contingency" | sed 's/^/    /'
 sheet
 says "given its division" " 1 General Requirements \$6,600.00 3 lines"
-says "nothing is left out" "the sixteen divisions \$89,526.90"
+says "nothing is left out" "the sixteen divisions \$89,922.30"
 ! grep -qF "in no division" "$T/sheet.txt" || { echo "FAIL: it still says a line is in no division"; exit 1; }
 
 echo
@@ -178,7 +180,7 @@ echo "== The workbook: each division a formula over the lines; the CSV carries e
 "$P" export estimate "$J" "$T/estimate.xlsx" | sed "s|$T/||g; s/^/    /"
 python3 tools/workbook.py "$T/estimate.xlsx" > "$T/worked.txt"
 grep -F "formulas worked out; each comes to what is written with it" "$T/worked.txt" | sed 's/^/    /'
-for row in "Divisions!1 General Requirements = 6600.00" "Divisions!7 Thermal and Moisture Protection = 18793.20" "Divisions!9 Finishes = 9867.50" "Divisions!16 Electrical = 1200.00" "Divisions!The sixteen divisions = 89526.90"; do
+for row in "Divisions!1 General Requirements = 6600.00" "Divisions!7 Thermal and Moisture Protection = 18993.00" "Divisions!9 Finishes = 9930.50" "Divisions!16 Electrical = 1200.00" "Divisions!The sixteen divisions = 89922.30"; do
   grep -qF -- "$row" "$T/worked.txt" || { echo "FAIL: the workbook does not come to: $row"; cat "$T/worked.txt"; exit 1; }; echo "    $row"
 done
 "$P" export estimate "$J" "$T/estimate.csv" >/dev/null

@@ -150,7 +150,7 @@ fn y13_a_row_sold_whole_is_the_whole_number_to_buy_and_says_what_it_was_rounded_
     assert_eq!(rounded, 17);
     // The estimate is exact, and the sheet did not move it (contract 411D: $125,536.43 - $332.24; contract 410D: +17.90;
     // contract 452B2, the starter's waste: +1,034.02).
-    assert!(near(material(&mut job), 126_291.27));
+    assert!(near(material(&mut job), 126_327.38));
 }
 
 #[test]

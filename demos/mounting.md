@@ -29,7 +29,7 @@ held is how far up the thing's foot is.
   source; "6 ft up"; a thing nothing is drawn as; a kind said twice. The job is as it was.
 - **m7. Put back.** The starter's own table brought in sets the panelboard back; with the tank's row left the key holds that
   one alone, and the message says the tank is not in the table and is left as it is.
-- **m8. The sample does not move.** `sixteen` begins 84659020e179c83e, and has no `pl::mounting`.
+- **m8. The sample does not move.** `sixteen` begins ebf46c007473a1c9, and has no `pl::mounting`.
 
 What the electrician and the builder met in it (contract 499M). Each point starts from an empty job with the starter's items.
 

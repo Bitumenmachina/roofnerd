@@ -162,7 +162,7 @@ fn d6_the_sample_house_prices_the_slab_and_the_sheathing_as_worked_by_hand() {
         assert_eq!(line(&est, plane, "Roof sheathing"), (Some(sheets), Some(dollars), a), "{plane}");
     }
     // The job cost: 353,959.81 (since call 464) and the starter's waste, +1,034.02 (contract 452B2; demos/samplejob.md round 10);
-    // the price 354,993.83 + 35,499.38 + 31,239.46.
-    assert_eq!(est.job_cost.value, Some(354993.83));
-    assert_eq!(est.price.value.map(|v| (v * 100.0).round() / 100.0), Some(421732.67));
+    // the price 355,097.22 + 35,509.72 + 31,248.56.
+    assert_eq!(est.job_cost.value, Some(355097.22));
+    assert_eq!(est.price.value.map(|v| (v * 100.0).round() / 100.0), Some(421855.50));
 }

@@ -83,12 +83,13 @@ fn the_east_wall_and_a_partition_come_to_the_figures_worked_by_hand() {
         // 900 = 0.3092 roll x $175 = $54.11 (was $49.19); 169.5 x 1.10 = 186.45 SF x $4.35 = $811.06 (was $737.33).
         ("Wall sheathing", 200.12),
         ("Weather barrier", 54.11),
-        ("Batt insulation", 235.60),
+        // Call 511, ruling 1: batts and framing are of the outside face, 285 SF less 32 of window at $0.95, and 285 / 40 = 7.125 hr at $58.00.
+        ("Batt insulation", 240.35),
         ("Lap siding", 811.06),
         ("Stone veneer wainscot, 3 ft", 2707.50),
         ("Gypsum board, inside face", 116.78),
         ("Paint, inside face, two coats", 55.03),
-        ("Frame and sheathe the wall", 406.00),
+        ("Frame and sheathe the wall", 413.25),
         ("Hang the siding", 305.10),
     ] {
         assert_eq!(amount(&est, east, line), Some(want), "the east wall's {line:?}");
@@ -188,12 +189,13 @@ fn the_roof_is_framed_and_the_floor_is_not_framed_twice() {
     // Contract 410D: +17.90 (the slab's yards exact, the planes' sheathing with 10 %; demos/samplejob.md round 9).
     // Contract 452B2, the starter's waste: siding +824.51, wall sheathing +87.70, subfloor +63.88, weather barrier +44.55,
     // underlayment +13.38 = +1,034.02 (demos/samplejob.md; 125,257.25, job cost 353,959.81 and price 420,504.25 before it).
-    assert_eq!(row(Class::Material), Some(126_291.27));
+    // Contract 488F2a (call 511, ruling 1), round 11 of demos/samplejob.md: Material +36.11, Labor +67.28, job cost +103.39.
+    assert_eq!(row(Class::Material), Some(126_327.38));
     // Round 3: the four planes' labor is rounded plane by plane and added as shown, one cent over round 2. Round 7: the
     // finish trades' labor, 71 lines.
-    assert_eq!(row(Class::Labor), Some(41_881.53));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(354_993.83));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(421_732.67));
+    assert_eq!(row(Class::Labor), Some(41_948.81));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(355_097.22));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(421_855.50));
 }
 
 #[test]

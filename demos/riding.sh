@@ -71,41 +71,41 @@ is r1 "$(row "$J" "$(grep -oE 'roof-[0-9]+' "$J" | head -1)")" '~$1,341.64, 4 li
 J="$T/b.json"; house_a "$J"
 line "$J" wall-0007 "Paint sub" net_area
 p set "$J" wall-0007 allowance 20 "${K[@]}"
-is r1 "$(row "$J" level-0002 | cut -d, -f1,2)" '~$2,754.00' "beside lines, on the ground level:"
+is r1 "$(row "$J" level-0002 | cut -d, -f1,2)" '~$2,767.50' "beside lines, on the ground level:"
 is r1 "$("$P" vif "$J" | grep -E '^  [^ ].*\[' | head -1 | grep -oE 'level-[0-9]+')" level-0002 "the first question is on"
 
 echo "== r2. No dollars on a value that can move none"
 J="$T/a.json"; house_a "$J"
 p measure "$J" level-0002 elevation same --source JM
 p measure "$J" level-0002 "level height" same --source JM
-is r2 "$(cost "$J")" '~$1,585.00' "the job cost is"
+is r2 "$(cost "$J")" '~$1,612.50' "the job cost is"
 is r2 "$(row "$J" level-0003)" 'no cost impact' "on the upper level:"
 has r2 "$("$P" vif "$J")" 'measure: ~level height'
-is r2 "$(row "$J" wall-0006)" '~$994.00, 2 lines' "on wall 1:"
-is r2 "$(row "$J" door-0008)" '~$1,005.00, 2 lines' "on door 1:"
-is r2 "$(row "$J" type-0005)" 'with door 1 (~$1,005.00, 2 lines)' "on the door's type:"
-is r2 "$(row "$J" wall-0007)" '~$540.00, 1 line' "on wall 2:"
+is r2 "$(row "$J" wall-0006)" '~$1,008.00, 2 lines' "on wall 1:"
+is r2 "$(row "$J" door-0008)" '~$1,018.50, 2 lines' "on door 1:"
+is r2 "$(row "$J" type-0005)" 'with door 1 (~$1,018.50, 2 lines)' "on the door's type:"
+is r2 "$(row "$J" wall-0007)" '~$553.50, 1 line' "on wall 2:"
 "$P" export field-sheet "$J" "$T/f.csv" >/dev/null
 rides() { python3 -c 'import csv,sys
 thing, value = sys.argv[2].split(" ", 1); ref = str(int(thing.rsplit("-", 1)[1])) + " " + value  # by its number since call 464
 rows=list(csv.reader(open(sys.argv[1]))); print(next(r[5] for r in rows if len(r) > 9 and r[9] == ref))' "$T/f.csv" "$1"; }
-is r2 "$(rides "door-0008 type")" '$1,005.00' "the field sheet, the door's type:"
+is r2 "$(rides "door-0008 type")" '$1,018.50' "the field sheet, the door's type:"
 is r2 "$(rides "door-0008 center, along the wall")" 'no dollars' "the field sheet, its center:"
 is r2 "$(rides "door-0008 sill")" 'no dollars' "the field sheet, its sill:"
-is r2 "$(rides "type-0005 width")" '$1,005.00' "the field sheet, the type's width:"
+is r2 "$(rides "type-0005 width")" '$1,018.50' "the field sheet, the type's width:"
 cp "$J" "$T/a2.json"
 p measure "$T/a2.json" level-0003 "level height" "10 ft" --source JM
 p measure "$T/a2.json" door-0008 "center, along the wall" "9 ft" --source JM
 p measure "$T/a2.json" door-0008 sill "1 in" --source JM
-is r2 "$(cost "$T/a2.json")" '~$1,585.00' "the upper level 10 ft, the center 4 ft over and the sill 1 in up, the job cost is"
+is r2 "$(cost "$T/a2.json")" '~$1,612.50' "the upper level 10 ft, the center 4 ft over and the sill 1 in up, the job cost is"
 cp "$J" "$T/a3.json"; p measure "$T/a3.json" door-0008 type same --source JM
 # "no dollars" at once before call 485: its hand is a question of its own now, and the same two lines ride on that until it is said.
-is r2 "$(row "$T/a3.json" door-0008)" '~$1,005.00, 2 lines' "its type found as drawn and its hand not said, on door 1:"
+is r2 "$(row "$T/a3.json" door-0008)" '~$1,018.50, 2 lines' "its type found as drawn and its hand not said, on door 1:"
 p set "$T/a3.json" door-0008 hinge first --status Known --source JM; p set "$T/a3.json" door-0008 swing left --status Known --source JM
 is r2 "$(row "$T/a3.json" door-0008)" 'no cost impact' "its type found as drawn and its hand said, on door 1:"
 
 echo "== r3. The sheets say their rows share lines"
-ONCE='Rows share lines of the estimate: do not add them up. Each line counted once, $1,585.00 (Assumed) rides on them (4 lines).'
+ONCE='Rows share lines of the estimate: do not add them up. Each line counted once, $1,612.50 (Assumed) rides on them (4 lines).'
 for what in pm vif field-sheet; do
   "$P" export "$what" "$J" "$T/$what.csv" >/dev/null; "$P" export "$what" "$J" "$T/$what.xlsx" >/dev/null
   has r3 "$(cat "$T/$what.csv")" "$ONCE"; has r3 "$(cells "$T/$what.xlsx")" "$ONCE"

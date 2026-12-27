@@ -47,14 +47,14 @@ ROOT="$(grep -oE 'job-[0-9]+' <<<"$ALL" | head -1)"
 "$P" check "$J"
 cp "$J" "$T/before.json"
 BEFORE="$("$P" estimate "$J" | tr -s ' ')"; VIF="$("$P" vif "$J")"
-# The south wall is 24 by 9: 216 SF at $2.00 is $432.00. The south plane stands on the
+# The south wall is 24 by 9, 24.5 LF on its outside face (call 511): 220.5 SF at $2.00 is $441.00 (216 SF, $432.00 on its center line). The south plane stands on the
 # 24 ft eave: on plan (24 + 8) / 2 x 8 = 128 SF; at 6:12 the slope factor is the root
-# of 1.25, 1.118034: 143.1084 SF at $0.50 is $71.55. Job cost 503.55; overhead at 20 %
-# 100.71; profit at 10 % of 604.26, 60.43; price 664.69. The roof is Assumed, so the
+# of 1.25, 1.118034: 143.1084 SF at $0.50 is $71.55. Job cost 512.55; overhead at 20 %
+# 102.51; profit at 10 % of 615.07, 61.51; price 676.57. The roof is Assumed, so the
 # price is flagged.
-says "the board" "Gypsum board, hung and finished 216.00 SF \$2.00/SF \$432.00" "$BEFORE"
+says "the board" "Gypsum board, hung and finished 220.50 SF \$2.00/SF \$441.00" "$BEFORE"
 says "the underlayment" "Underlayment ~143.1084 SF \$0.50/SF ~\$71.55" "$BEFORE"
-says "the price, flagged" "PRICE ~\$664.69" "$BEFORE"
+says "the price, flagged" "PRICE ~\$676.57" "$BEFORE"
 says "the roof is a question, with the plane's dollars" "Main roof [$ROOF] (roof): ~\$71.55, 1 line" "$VIF"
 
 echo
@@ -86,7 +86,7 @@ on "Priced by net area"; sleep 3
 xdotool type --delay 250 "labor at 40 SF/hr"; drawn_for 3 1
 xdotool key Return; drawn_for 3 5
 focus
-shot; keep_map 04                       # 04 the wall has a labor line: 5.40 hr, no price yet
+shot; keep_map 04                       # 04 the wall has a labor line: 5.5125 hr, no price yet
 on "Delete"; sleep 4                    # the wall deleted
 shot                                    # 05 what went with it is said
 sheet_at "Overhead percent" 4; sleep 2  # overhead, 10 % typed as a decimal (call 452, W9)
@@ -117,18 +117,18 @@ echo "== What the program said as it went =="
 # Every message the window gave, in the words on the screen (crates/app/src/map.rs).
 LOG="$(cat "$T/map.txt.said")"
 says "the eave, measured at the roof" "eave height is 9' 2\", measured (it was 9 ft, Assumed" "$LOG"
-# The wall carried the board, \$432.00, and the labor line added a moment before, which
+# The wall carried the board, \$441.00, and the labor line added a moment before, which
 # had hours and no price.
-says "the delete" "2 cost lines went with it: \$432.00 is out of the job cost (1 of them had no price yet)." "$LOG"
+says "the delete" "2 cost lines went with it: \$441.00 is out of the job cost (1 of them had no price yet)." "$LOG"
 says "a markup typed as a decimal" "overhead set to 0.10 %. 0.10 % is a tenth of one percent. If 10 % was meant, enter 10." "$LOG"
 says "the markup" "overhead set to 200.00 %. That is more than what it is a percentage of. If 20 % was meant, enter 20 in place of 200." "$LOG"
 
 echo
 echo "== What the window said of the wall with one line of its two priced (demos/moneyw.md, m1 and m2) =="
-# The board alone is priced: 24 x 9 = 216 SF at \$2.00, \$432.00; the labor line has 5.40 hr and no price.
+# The board alone is priced: 24.5 x 9 = 220.5 SF at \$2.00, \$441.00; the labor line has 5.5125 hr and no price.
 words() { awk -F'\t' -v w="$1" '$1=="text" && $2==w {print $3}' "$T/map-04.txt"; }
 COST="$(words model | grep -A3 -xF Cost | tr '\n' '|')"
-says "m1, the wall's cost" 'Cost|$432.00|1 line, no price' "$COST"
+says "m1, the wall's cost" 'Cost|$441.00|1 line, no price' "$COST"
 says "m2, the price" "1 line, no price" "$(words model)"
 
 echo

@@ -182,6 +182,7 @@ allow "${PLANES[0]}" 10 >/dev/null; "$P" remove-line "$J" "$ROOF" Shingles >/dev
 # A roof at an allowance of nothing over a priced plane.
 allow "$ROOF" 0 >/dev/null; S="$(allow "${PLANES[0]}" 10)"; hasnt a11 "$S$("$P" estimate "$J")" "twice"
 # An assembly changed for another on a wall its lines carry: Trim and Felt, 360.00, for Trim and Brick, 180 x 10.
+# (Each wall stands alone: what its assembly's lines take is of its outside face, the same length and Assumed. Call 511, ruling 1.)
 walls a11c; ONE="Felt wall"; TWO="Brick wall"
 python3 - "$T/asm.csv" <<'PY'
 import csv, sys
@@ -191,9 +192,9 @@ for assembly, line, price, division in [("Felt wall", "Trim", 1, 7), ("Felt wall
     out.writerow({"Assembly": assembly, "Goes on": "Wall", "Code: how sure": "Unknown", "Code: where from": "not coded", "Line": line, "Cost type": "Material", "Quantity": "net_area", "Unit cost": f"${price}/SF", "Unit cost: how sure": "Known", "Unit cost: where from": "made-up", "Division": division})
 PY
 "$P" import assemblies "$J" "$T/asm.csv" >/dev/null || check setup no "the two assemblies did not come in"
-"$P" apply "$J" "$W1" "$ONE" --source made-up >/dev/null 2>&1; "$P" set "$J" "$W1" carry lines >/dev/null 2>&1; costs a11 '$900.00' "the felt wall by its lines, 360.00"
-S="$("$P" apply "$J" "$W1" "$TWO" --source made-up --change 2>&1)"; costs a11 '$2,520.00' "the brick wall by its lines, 1,980.00"
-has a11 "$S" '1 cost line came off: $180.00 is out of the job cost'; has a11 "$S" '1 cost line came in: $1,800.00 is in the job cost'
+"$P" apply "$J" "$W1" "$ONE" --source made-up >/dev/null 2>&1; "$P" set "$J" "$W1" carry lines >/dev/null 2>&1; costs a11 '~$900.00' "the felt wall by its lines, 360.00"
+S="$("$P" apply "$J" "$W1" "$TWO" --source made-up --change 2>&1)"; costs a11 '~$2,520.00' "the brick wall by its lines, 1,980.00"
+has a11 "$S" '1 cost line came off: $180.00 is out of the job cost'; has a11 "$S" '1 cost line came in: ~$1,800.00 is in the job cost'
 has a11 "$S" 'the job cost was $900.00 and is now $2,520.00'
 # The only priced thing, carried by lines, and its line taken off.
 begin a11o; W1="$(wall "0,0 20,0")"; allow "$W1" 24 >/dev/null; line "$W1" Trim net_area >/dev/null; price_line "$W1" Trim 2 >/dev/null; "$P" set "$J" "$W1" carry lines >/dev/null; "$P" remove-line "$J" "$W1" Trim >/dev/null

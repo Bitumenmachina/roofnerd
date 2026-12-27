@@ -48,9 +48,7 @@ pub(super) fn mark(world: &mut World, faced: &HashMap<String, Result<super::face
         .iter(world)
         .filter(|(_, _, k, _)| **k == Kind::Wall)
         .map(|(e, n, _, was)| {
-            let is = matches!(faced.get(&n.path), Some(Ok(f)) if (0..2).any(|side| {
-                f.stretches.iter().any(|s| s.side == side) && f.stretches.iter().all(|s| s.outside == (s.side == side))
-            }));
+            let is = matches!(faced.get(&n.path), Some(Ok(f)) if f.outside_wall());
             (e, is, was.is_some())
         })
         .collect();
@@ -77,6 +75,82 @@ pub fn wall_read(world: &World, e: Entity) -> Option<WallRead> {
         net.note = center.note.clone();
     }
     Some(WallRead { outside, length: length?, face: face?, net })
+}
+
+/// The length of each wall read at its outside face, by path, from the walls as they stand: before the job's figures are worked again.
+pub fn outside_lengths(job: &mut Job) -> HashMap<String, f64> {
+    let tree = Tree::of(&mut job.world);
+    super::faces::all(&mut job.world, &tree).into_iter().filter_map(|(path, f)| f.ok().filter(|f| f.outside_wall()).map(|f| (path, f.length(true)))).collect()
+}
+
+/// A formula as it is written on an outside wall (call 511, ruling 1): the figures on its center line that it names are its outside
+/// ones. None where it names none.
+pub fn on_the_outside(quantity: &str) -> Option<String> {
+    let outside = |name: &str| match name {
+        "plan_length" => Some("outside_length".to_string()),
+        "face_area" => Some("outside_area".to_string()),
+        "net_area" => Some("outside_net_area".to_string()),
+        "net_length" => Some("outside_net_length".to_string()),
+        _ => name.strip_prefix(crate::formula::BELOW).map(|height| format!("{}{height}", crate::formula::OUTSIDE_BELOW)),
+    };
+    crate::formula::renamed(quantity, outside)
+}
+
+/// An assembly's lines as they are written onto a wall (call 511, ruling 1): on an outside one they name its outside figures. An
+/// assembly that finishes both faces is a partition's, and goes on as it is written: laid before the walls round it, it would name a
+/// face that is none once they close.
+pub(crate) fn written_on(job: &mut Job, path: &str, lines: &[CostLine]) -> Vec<CostLine> {
+    let both = |l: &CostLine| crate::formula::parse(&l.quantity).is_ok_and(|e| crate::formula::names(&e).iter().any(|n| n == "both_faces_net_area"));
+    let quantity = |l: &CostLine| on_the_outside(&l.quantity).filter(|_| !by_center_line(l)).unwrap_or_else(|| l.quantity.clone());
+    let as_outside: Vec<CostLine> = lines.iter().map(|l| CostLine { quantity: quantity(l), ..l.clone() }).collect();
+    if as_outside == lines || lines.iter().any(both) || !is_outside(job, path) {
+        return lines.to_vec();
+    }
+    as_outside
+}
+
+/// A line of Division 3 is taken on the wall's center line (call 521, ruling 2): concrete, forms and bars taken by the outside
+/// dimensions count each corner twice.
+pub(crate) fn by_center_line(line: &CostLine) -> bool {
+    line.division == Some(crate::components::Division::Concrete)
+}
+
+/// The lines a person typed on an outside wall that were put in its outside figures, by name, each as it was typed. Never saved: it
+/// stands for as long as the job is open, so that a line put in Division 3 after it is typed goes back to the center line.
+#[derive(Component, Clone, Debug, Default)]
+pub(crate) struct AsTyped(pub(crate) BTreeMap<String, String>);
+
+/// Whether the walls as they stand have this one read at its outside face.
+pub(crate) fn is_outside(job: &mut Job, path: &str) -> bool {
+    job.kind(path) == Some(Kind::Wall) && outside_lengths(job).contains_key(path)
+}
+
+/// The same for a line typed by a person: not on a wall standing alone, or in a run that does not turn, of which only the direction
+/// it was drawn says it is an outside one. A partition is drawn so before the walls round it: a line on it that named its outside
+/// face would come to nothing, without a word, once they close.
+pub(crate) fn is_outside_typed(job: &mut Job, path: &str) -> bool {
+    let tree = Tree::of(&mut job.world);
+    job.kind(path) == Some(Kind::Wall) && super::faces::all(&mut job.world, &tree).remove(path).and_then(Result::ok).is_some_and(|f| f.outside_wall() && f.taken != Some(super::faces::BY_DIRECTION))
+}
+
+/// An assembly's line as it stands on a thing that has it as `has`: in the outside figures where `has` was written in them.
+pub(crate) fn as_it_has(of: &CostLine, has: &CostLine) -> CostLine {
+    let outside = on_the_outside(&of.quantity).filter(|q| !by_center_line(of) && *q == has.quantity);
+    CostLine { quantity: outside.unwrap_or_else(|| of.quantity.clone()), ..of.clone() }
+}
+
+/// What a wall's cost over its area is worked by (call 515 point 3): what its lines come to over the net area it is read by. None
+/// where it is not read at its outside face: its rate is over its one figure already.
+pub fn outside_rate(world: &World, e: Entity, rate: &Derived) -> Option<Derived> {
+    let read = wall_read(world, e).filter(|r| r.outside)?;
+    let detail = world.get::<Priced>(e)?.0.get("detail")?;
+    let f = format!("detail ÷ {}", wall_figures(true)[2]);
+    Some(match (detail.value, read.net.value) {
+        (Some(amount), Some(net)) if net > 0.0 => Derived::new(Some(amount / net), &rate.unit, &[detail.status, read.net.status], &f, &rate.inputs),
+        (None, _) => Derived::refused(&rate.unit, &f, &rate.inputs, &detail.note),
+        (_, None) => Derived::refused(&rate.unit, &f, &rate.inputs, "its outside net area has no figure"),
+        _ => Derived::refused(&rate.unit, &f, &rate.inputs, "its outside net area is nothing, and a price cannot be spread over nothing"),
+    })
 }
 
 /// A room's clear size: its width, the side nearer left to right on the plan, and its depth, in feet, as sure as its floor area.

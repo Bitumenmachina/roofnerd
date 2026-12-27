@@ -1048,7 +1048,9 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     // The heading, Open items and the next step are of the job (call 473 point 5): a row of the tables that nothing of the job
     // uses is counted where the tables are shown. The model says which (`view::of_the_tables`).
     let tables = view::of_the_tables(&mut doc.job, &elements);
-    let apart = view::split(&elements, &tables);
+    // Counted as the list has them (call 511): an item's size, and the size of what was set down from it, are one (call 505).
+    let once = view::sizes_once(&mut doc.job, &elements);
+    let apart = view::split(&once, &tables);
     s.wall_reads = elements.iter().filter(|el| el.kind == Kind::Wall).filter_map(|el| {
         let e = doc.job.find(&el.path)?;
         Some((el.path.clone(), buildos_world::building::wall_read(&doc.job.world, e)?))
@@ -1272,8 +1274,6 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     // A line the price leaves out is listed once, by the model's own count (`sheet::open_items`): not again by its unit cost and its extension.
     let left_out: std::collections::HashSet<(String, String)> = s.estimate.iter().flat_map(|e| e.lines_left_out()).map(|(l, _)| (l.path.clone(), l.description.clone())).collect();
     let listed = |path: &str, label: &str| label.strip_prefix("unit cost: ").or(label.strip_prefix("extension: ")).is_some_and(|what| left_out.contains(&(path.to_string(), what.to_string())));
-    // An item's size, and the size of what was set down from it, are one item of the list (call 505).
-    let once = view::sizes_once(&mut doc.job, &elements);
     for el in &once {
         if el.kind == Kind::Condition || solved.contains(&el.path) || tables.contains(&el.path) {
             continue;

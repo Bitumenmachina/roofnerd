@@ -284,13 +284,16 @@ pub fn sides(walls: &[W], ops: &[Op], tol: f64) -> Sides {
                 continue;
             }
             for e in [w.start, w.end] {
+                // An outside wall that meets this side at its end is under that end's own station: its line stands half its
+                // thickness inside it (call 511).
+                let corner = |c: f64| cand.iter().filter(|_| w.edge).flat_map(|&i| [span(i).0, span(i).1]).find(|s| (s - c).abs() <= w.half() + tol).unwrap_or(c);
                 let on = cand.iter().any(|&i| {
                     let (lo, hi) = span(i);
                     let c = along(e, axis);
                     c >= lo - tol && c <= hi + tol && (across(e, axis) - across(walls[i].start, axis)).abs() <= walls[i].half() + tol.max(0.05)
                 });
                 if on {
-                    meets.push((along(e, axis), !w.sure));
+                    meets.push((corner(along(e, axis)), !w.sure));
                     out.located[j] = true;
                 }
             }

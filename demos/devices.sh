@@ -183,8 +183,8 @@ echo "== 6. The sample whole house is what it was (sums of copies made before ca
 "$P" sixteen "$T/house.json" >/dev/null
 # The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 and its estimate f4e624b8646cd803 before.
-is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "84659020e179c83e"
-is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "1dbf7c35fc5d40ac"
+is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "ebf46c007473a1c9"
+is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "9bb0832b8fe2768c"
 # Since call 490 (contract 490C) each line of a clash ends with where it is, level, room and place; nothing else in it moved: it was b5f7aca26cc3bb20.
 is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "c2d67c53d6a49645"
 # 14bd89dcaf5908e3 before call 462 loop 5: the five confirmed clashes are now under its head; no question of it moved.

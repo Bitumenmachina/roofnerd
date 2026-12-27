@@ -693,6 +693,10 @@ impl Job {
     fn add_line_with(&mut self, path: &str, description: &str, quantity: &str, class: Option<Class>, of_material: bool, inputs: BTreeMap<String, Val<Len>>) -> Result<(), String> {
         let e = self.find(path).ok_or_else(|| format!("no element {path}"))?;
         let kind = *self.world.get::<Kind>(e).ok_or_else(|| format!("{path} has no kind"))?;
+        // On an outside wall it names the wall's outside figures (call 511, ruling 1).
+        let outside = crate::building::on_the_outside(quantity).filter(|_| crate::building::is_outside_typed(self, path));
+        let typed = quantity;
+        let quantity = outside.as_deref().unwrap_or(quantity);
         let mut line = if of_material { CostLine::of_material(description, quantity) } else { CostLine::of(description, quantity, Val::unknown("", "no price entered")) };
         line.inputs = inputs;
         if !of_material {
@@ -707,7 +711,19 @@ impl Job {
         new.lines.push(line);
         check::cost(path, kind, &new)?;
         self.world.entity_mut(e).insert(new);
+        self.typed_as(e, description, outside.is_some().then_some(typed));
         Ok(())
+    }
+
+    /// Remember a line's quantity as a person typed it, where the wall's outside figures were put for it; else forget it.
+    fn typed_as(&mut self, e: Entity, line: &str, typed: Option<&str>) {
+        let mut all = self.world.get::<crate::building::AsTyped>(e).cloned().unwrap_or_default();
+        match typed {
+            Some(q) => drop(all.0.insert(line.to_string(), q.to_string())),
+            None if all.0.remove(line).is_none() => return,
+            None => {}
+        }
+        self.world.entity_mut(e).insert(all);
     }
 
     /// Take one cost line off a thing, with whatever was entered on it (call 166). The
@@ -782,7 +798,14 @@ impl Job {
 
     /// Say which of the sixteen divisions a cost line's work is.
     pub fn set_division(&mut self, path: &str, line: Option<&str>, division: crate::components::Division) -> Result<(), String> {
-        self.edit_line(path, line, "division", |l| l.division = Some(division))
+        let typed = self.find(path).and_then(|e| self.world.get::<crate::building::AsTyped>(e)).cloned().unwrap_or_default();
+        self.edit_line(path, line, "division", |l| {
+            l.division = Some(division);
+            // Concrete goes by the wall's center line (call 521): a line typed a moment ago is as it was typed.
+            if let Some(q) = typed.0.get(&l.description).filter(|q| crate::building::by_center_line(l) && crate::building::on_the_outside(q).as_deref() == Some(l.quantity.as_str())) {
+                l.quantity = q.clone();
+            }
+        })
     }
 
     /// Switch a Labor line off or on. Off, it stays on the sheet and is out of every total.
@@ -908,6 +931,8 @@ impl Job {
         if line.is_none() && matches!(field.to_ascii_lowercase().as_str(), "offset" | "mounting_height" | "height_above_its_level") && self.world.get::<crate::Placed>(e).is_some() {
             return Err(format!("how high {path} hangs is a measurement: measure <job> {path} \"height above its level\" {:?} --source \"who measured it\"", value.unwrap_or("6 ft")));
         }
+        // A formula typed on an outside wall names its outside figures (call 511, ruling 1).
+        let outside = value.filter(|_| field == "quantity").and_then(crate::building::on_the_outside).filter(|_| crate::building::is_outside_typed(self, path));
         let Some(cost) = self.world.get::<Cost>(e) else {
             return Err(if matches!(field, "stretch_out" | "quantity" | "waste" | "order" | "unit_cost") {
                 format!("{path} has no cost line to set a {field} on")
@@ -925,6 +950,7 @@ impl Job {
         };
         let found = wanted.as_deref().and_then(|name| self.material_named(name));
         let l = &mut new.lines[at];
+        let outside = outside.filter(|_| !crate::building::by_center_line(l));
         let what = format!("{path} cost line {:?}", l.description);
         // A price or an "ordered at" typed on a line made of a material is the line's own (call 385): the line first takes
         // what the material had as its own, then what was typed, and no longer follows the material.
@@ -995,7 +1021,10 @@ impl Job {
                 let Some(text) = value else {
                     return Err(format!("{what}: a quantity is a formula, not a value; it cannot be marked unknown. Mark what it uses unknown instead"));
                 };
-                l.quantity = text.trim().to_string();
+                // (Typed as it is held, it is no change.)
+                if text.trim() != l.quantity {
+                    l.quantity = outside.as_deref().unwrap_or(text).trim().to_string();
+                }
                 for (name, typed) in with {
                     if name == lines::STRETCH_OUT {
                         let v = typed_length(Some(typed), l.stretch_out.as_ref(), status, source)?;
@@ -1163,7 +1192,11 @@ impl Job {
             }
         }
         check::cost(path, kind, &new)?;
+        let (line, held) = (new.lines[at].description.clone(), new.lines[at].quantity.clone());
         *self.world.get_mut::<Cost>(e).ok_or_else(|| format!("{path} has no cost lines"))? = new;
+        if field == "quantity" {
+            self.typed_as(e, &line, value.map(str::trim).filter(|_| outside.is_some_and(|q| q.trim() == held)));
+        }
         Ok(dropped)
     }
 
@@ -1207,6 +1240,8 @@ impl Job {
         // The assembly it has already, put on again: only what it lacks of it goes on (a
         // line taken off with remove-line comes back), and no other line is touched.
         let has_it = self.world.get::<Condition>(e).and_then(|c| c.0.value.as_deref()) == Some(name.as_str());
+        let mut recipe = recipe;
+        recipe.cost.lines = crate::building::written_on(self, path, &recipe.cost.lines);
         let lacking: Vec<CostLine> = match self.world.get::<Cost>(e) {
             Some(have) if has_it => recipe.cost.lines.iter().filter(|l| !have.lines.iter().any(|h| h.description == l.description)).cloned().collect(),
             _ => recipe.cost.lines.clone(),
@@ -1276,6 +1311,8 @@ impl Job {
             return Err(format!("{:?} goes on {}, and {path} is a {}", new.1, new.2.applies_to.iter().map(|k| format!("a {}", k.said())).collect::<Vec<_>>().join(" or "), kind.said()));
         }
         let old = all.iter().find(|r| r.1 == have || r.0 == have);
+        // The new one's lines as they go on this thing: on an outside wall, in its outside figures (call 511, ruling 1).
+        let on_it = crate::building::written_on(self, path, &new.2.cost.lines);
         let was: Vec<String> = old.map(|r| r.2.cost.lines.iter().map(|l| l.description.clone()).collect()).unwrap_or_default();
         let will: Vec<String> = new.2.cost.lines.iter().map(|l| l.description.clone()).collect();
         let mut cost = self.world.get::<Cost>(e).cloned().unwrap_or_else(|| Cost { code: new.2.cost.code.clone(), lines: Vec::new() });
@@ -1317,7 +1354,9 @@ impl Job {
         let mut probes: Vec<(bool, usize, CostLine)> = Vec::new();
         let mut trades = Vec::new();
         for line in cost.lines.iter_mut() {
-            let Some(nl) = new.2.cost.lines.iter().find(|n| n.description == line.description) else { continue };
+            let Some(at) = new.2.cost.lines.iter().position(|n| n.description == line.description) else { continue };
+            // One that reads as the new assembly writes it is not moved to another figure.
+            let nl = if line.quantity == new.2.cost.lines[at].quantity { &new.2.cost.lines[at] } else { &on_it[at] };
             // Its trade is the new assembly's where it is still as the old one wrote it; one a person named stays.
             let was_theirs = old.and_then(|r| r.2.cost.lines.iter().find(|o| o.description == line.description)).is_some_and(|o| o.crew == line.crew);
             if was_theirs && nl.crew != line.crew && crate::crews::is_crews(line) {
@@ -1334,7 +1373,7 @@ impl Job {
             let (has, has_written, would_written) = (said(line), written(line), written(nl));
             let why = match old_line {
                 None if old.is_none() => Some(LeftAsIs::OldAssemblyGone),
-                Some(o) if reads_the_same(line, o) => None,
+                Some(o) if reads_the_same(line, &crate::building::as_it_has(o, line)) => None,
                 _ => Some(LeftAsIs::Entered),
             };
             if let Some(why) = why {
@@ -1360,7 +1399,7 @@ impl Job {
             *line = candidate;
         }
         let mut added = Vec::new();
-        for l in &new.2.cost.lines {
+        for l in &on_it {
             if !cost.lines.iter().any(|h| h.description == l.description) {
                 cost.lines.push(l.clone());
                 added.push(l.description.clone());

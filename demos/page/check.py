@@ -237,14 +237,14 @@ page = {who: Page(t) for who, t in shed.items()}
 def rows(who, which, *cells): return [tuple(r.get(c, "") for c in cells) for r in page[who].of(which)]
 
 got = rows("supplier", "quote", "what", "figure", "sure")
-check("p1", got == [("Lap siding", "180 SF", "Assumed")], "the yard's rows: %s" % got)
+check("p1", got == [("Lap siding", "182.25 SF", "Assumed")], "the yard's rows: %s" % got)
 got = rows("subcontractor", "scope", "what", "where", "figure", "sure")
-check("p2", got == [("Paint", "wall 1, Main", "180 SF", "Assumed")], "the subcontractor's rows in division 9: %s" % got)
+check("p2", got == [("Paint", "wall 1, Main", "182.25 SF", "Assumed")], "the subcontractor's rows in division 9: %s" % got)
 got = {r[0]: r[1:] for r in rows("pm", "budget", "what", "figure", "hours")}
-want = {"Material": ("$1,103.40", ""), "Labor": ("$274.95", "4.5 hr"), "Subcontract": ("$246.60", ""), "Job cost": ("$1,624.95", "")}
+want = {"Material": ("$1,117.19", ""), "Labor": ("$278.39", "4.56 hr"), "Subcontract": ("$249.68", ""), "Job cost": ("$1,645.26", "")}
 check("p3", all(got.get(k) == v for k, v in want.items()), "the PM's budget: %s" % {k: got.get(k) for k in want})
 got = rows("pm", "verify", "what", "figure")
-check("p3", got == [("wall 1", "$1,624.95")], "the PM's list to verify: %s" % got)
+check("p3", got == [("wall 1", "$1,645.26")], "the PM's list to verify: %s" % got)
 got = [r for r in rows("architect", "drawn", "what", "sure") if r[0].startswith("wall")]
 check("p4", got == [("wall 1", "Assumed"), ("wall 2", "Known")], "the architect's list: %s" % got)
 for who in ("architect", "owner"):
@@ -252,17 +252,17 @@ for who in ("architect", "owner"):
     # Call 469 point 3: the list to verify is the builder's; the homeowner is given how many things and the dollars on them.
     check("p4" if who == "architect" else "p5", got == ([("wall 1", "", "Main")] if who == "architect" else []), "to verify, the %s: %s" % (who, got))
 got = rows("owner", "price", "what", "figure", "sure")
-check("p5", got == [("Price", "$1,966.02", "Assumed")], "the owner's price: %s" % got)
+check("p5", got == [("Price", "$1,990.60", "Assumed")], "the owner's price: %s" % got)
 check("p5", "1 wall" in page["owner"].text(), "it says nothing is priced on 1 wall")
 
-BUILDERS = [6.13, 61.10, 1.37, 1103.40, 274.95, 246.60, 4.5, 1624.95, 178.74, 162.33, 1803.69]
+BUILDERS = [6.13, 61.10, 1.37, 1117.19, 278.39, 249.68, 4.56, 1645.26, 180.98, 164.36, 1826.24]
 for who in ("supplier", "subcontractor", "architect", "owner"):
     all_of, seen = numbers(everything(shed[who])), []
-    for x in BUILDERS + ([] if who == "owner" else [1966.02]):
+    for x in BUILDERS + ([] if who == "owner" else [1990.60]):
         seen += [w for w in ways(x) if w in all_of]
     check("p6", bool(shed[who]) and not seen, "the %s's file holds none of the builder's figures%s" % (who, ": but %s" % seen if seen else ""))
 found = [x for x in BUILDERS if ways(x) & numbers(everything(shed["pm"]))]
-check("p6", len(found) == 5 and not ways(1966.02) & numbers(everything(shed["pm"])), "the same search over the PM's file finds %s, and no price" % found)
+check("p6", len(found) == 5 and not ways(1990.60) & numbers(everything(shed["pm"])), "the same search over the PM's file finds %s, and no price" % found)
 
 words = source("words"); p = Page(words)
 check("p7", "Shed </script><img src=x onerror=alert(1)> & Co" in p.text() and "img" not in p.tags, "the title reads as it was typed and opens no tag")
@@ -326,7 +326,7 @@ for who in ("architect",):
 price = re.search(r"^\s*PRICE\s+(\S+)", open(T + "/h-estimate.txt").read(), re.M).group(1)
 got = [r.get("figure") for r in hp["owner"].of("price")]
 # The estimate's price is marked since contract 482E; the owner's page says in words that it is not firm.
-check("s1", ["~" + g for g in got] == [price] == ["~$468,084.30"], "the owner's price %s, the estimate's %s" % (got, price))
+check("s1", ["~" + g for g in got] == [price] == ["~$468,346.14"], "the owner's price %s, the estimate's %s" % (got, price))
 
 est = open(T + "/h-estimate.txt").read() + "\n" + open(T + "/h-pm.csv").read() + "\n" + open(T + "/h-estimate.csv").read()
 money = {float(m.replace(",", "")) for m in re.findall(r"\$(-?[\d,]+\.\d+)", est)}

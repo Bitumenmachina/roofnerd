@@ -35,7 +35,7 @@ fn sum(text: &[u8]) -> String {
 fn the_sample_whole_house_and_what_is_said_of_it_are_what_they_were() {
     let dir = folder("sample");
     ok(&dir, &["sixteen", "h.json"]);
-    assert_eq!(sum(&std::fs::read(dir.join("h.json")).unwrap()), "84659020e179c83e");
+    assert_eq!(sum(&std::fs::read(dir.join("h.json")).unwrap()), "ebf46c007473a1c9");
     // The verify list: e199695a562ab455 before call 477 point 3 (the findings print after the questions; the same lines, in another order).
     // The list was f2f9e668a7bb0a34 before call 485: its nine doors are each asked their hand, and no other row moved.
     // Joined: the verify list is 3f7245a43711f4d0 with both call 485 (nine doors asked their hand: 24a2db0e530cee92 alone) and contract
@@ -50,7 +50,7 @@ fn the_sample_whole_house_and_what_is_said_of_it_are_what_they_were() {
     // Contract 465W3 (the replies in the trade's words): the estimate was 9cad1d90dcab7a82, the clash list 1f538a7c93fc60cd, the verify list
     // c4ae422e48e9670a. Read line by line against those: every figure of the estimate's 719 lines is as it was; the two lists moved in words,
     // and an overlap said in hundredths of an inch is said in sixteenths, as a tape reads.
-    for (verb, want) in [("estimate", "1dbf7c35fc5d40ac"), ("clashes", "c2d67c53d6a49645"), ("vif", "bcb36534b406dd1f")] {
+    for (verb, want) in [("estimate", "9bb0832b8fe2768c"), ("clashes", "c2d67c53d6a49645"), ("vif", "bcb36534b406dd1f")] {
         let said = ok(&dir, &[verb, "h.json"]);
         assert_eq!(sum(said.as_bytes()), want, "{verb} of the sample house moved");
     }

@@ -184,14 +184,15 @@ fn the_figure_is_given_where_a_line_names_it_and_net_area_is_as_it_was() {
     let g = measure(&mut h.job, &west, "gable_area").expect("a line names it");
     assert_eq!(g.value, Some(40.2188));
     let siding = quantity(&mut h.job, &west, "Lap siding");
-    assert_eq!((siding.value, siding.status), (Some(184.2188), Status::Assumed), "{siding:?}");
-    assert_eq!(quantity(&mut h.job, &west, "Gypsum board").value, Some(144.0), "inside stays on net_area");
-    // At $4.00 a square foot: 184.2188 x 4 = $736.88, where it was 144 x 4 = $576.00.
+    // The line names the outside face since call 511, ruling 1: 16.5 x 9 = 148.50 SF, and the gable's 40.2188.
+    assert_eq!((siding.value, siding.status), (Some(188.7188), Status::Assumed), "{siding:?}");
+    assert_eq!(quantity(&mut h.job, &west, "Gypsum board").value, Some(148.5), "a line typed on an outside wall is of its outside face (144.0 before call 511)");
+    // At $4.00 a square foot: 188.7188 x 4 = $754.88 (184.2188 and $736.88 on the center line).
     h.job.set_on_line(&west, "unit_cost", Some("Lap siding"), Some("$4.00/SF"), Status::Known, "made-up price").unwrap();
     h.job.derive();
     let e = h.job.find(&west).unwrap();
     let ext = h.job.world.get::<LineQuantities>(e).unwrap().0["Lap siding"].extension.clone().unwrap();
-    assert_eq!(ext.value, Some(736.88), "{ext:?}");
+    assert_eq!(ext.value, Some(754.88), "{ext:?}");
 }
 
 // On a house with no gable, a line that names gable_area comes to what net_area alone did, and is as sure.
@@ -202,7 +203,8 @@ fn a_line_naming_it_on_a_wall_with_none_comes_to_what_it_was_and_as_sure() {
     h.job.add_line(&south, "Lap siding", "net_area + gable_area", Some(Class::Material), false).unwrap();
     h.job.derive();
     let q = quantity(&mut h.job, &south, "Lap siding");
-    assert_eq!((q.value, q.status), (Some(216.0), Status::Known), "{q:?}");
+    // 24.5 ft at its outside face (call 511) by 9 ft; 24 ft and 216 SF on its center line.
+    assert_eq!((q.value, q.status), (Some(220.5), Status::Known), "{q:?}");
     // And it says nothing the line did not say before: a house with no gable is noted as it was.
     assert!(q.note.is_empty(), "{q:?}");
 }
@@ -238,13 +240,14 @@ fn nothing_of_it_is_saved() {
     assert!(report.stale.is_empty(), "{:?}", report.stale);
     back.derive();
     let q = quantity(&mut back, &west, "Lap siding");
-    assert_eq!(q.value, Some(184.2188));
+    assert_eq!(q.value, Some(188.7188));
 }
 
 // The starter assemblies' outside lines buy the gable: the weather barrier, the sheathing, the siding and hanging it on
 // outside_net_area + gable_area (the sheathing on outside_area + gable_area: it is bought over the openings); the board and
-// paint inside are on inside_net_area and the batts on net_area. West wall, no openings, 16 ft x 9 ft, 6 in: outside face
-// 16.5 x 9 = 148.5, + 40.21875 = 188.72; inside face 15.5 x 9 = 139.5; batts 16 x 9 = 144 (contract 464F).
+// paint inside are on inside_net_area and the batts on net_area,
+// written on an outside wall as outside_net_area since call 511. West wall, no openings, 16 ft x 9 ft, 6 in: outside face
+// 16.5 x 9 = 148.5, + 40.21875 = 188.72; inside face 15.5 x 9 = 139.5; batts 16.5 x 9 = 148.5 (144 on the center line).
 #[test]
 fn the_starter_outside_walls_price_the_gable_and_the_inside_does_not() {
     let mut h = house(Some("PGPG"), assumed(), Status::Assumed);
@@ -252,12 +255,12 @@ fn the_starter_outside_walls_price_the_gable_and_the_inside_does_not() {
     let west = h.walls[3].clone();
     h.job.apply(&west, "Exterior wall, 2x6, lap siding", "the starter library").unwrap();
     h.job.derive();
-    for (line, want) in [("Weather barrier", 188.72), ("Wall sheathing", 188.72), ("Lap siding", 188.72), ("Hang the siding", 188.72), ("Batt insulation", 144.0), ("Gypsum board, inside face", 139.5), ("Paint, inside face, two coats", 139.5)] {
+    for (line, want) in [("Weather barrier", 188.72), ("Wall sheathing", 188.72), ("Lap siding", 188.72), ("Hang the siding", 188.72), ("Batt insulation", 148.5), ("Gypsum board, inside face", 139.5), ("Paint, inside face, two coats", 139.5)] {
         let q = quantity(&mut h.job, &west, line);
         assert_eq!(q.value.map(|v| (v * 100.0).round() / 100.0), Some(want), "{line}: {q:?}");
     }
     // The frame of the gable is not counted: the labor of framing stays on the face.
-    assert_eq!(quantity(&mut h.job, &west, "Frame and sheathe the wall").value, Some(144.0));
+    assert_eq!(quantity(&mut h.job, &west, "Frame and sheathe the wall").value, Some(148.5));
 }
 
 // With a stone wainscot 3 ft up: the siding is outside_net_area - outside_net_area_below_wainscot + gable_area = (148.5 - 49.5) + 40.21875 = 139.22 SF.
@@ -304,7 +307,7 @@ fn none_under_an_eave_is_as_sure_as_the_roof_it_rests_on() {
     assert_eq!((g.value, g.status), (Some(0.0), Status::Assumed), "{g:?}");
     assert!(g.inputs.iter().any(|i| i.starts_with("eave-")), "{:?}", g.inputs);
     let q = quantity(&mut h.job, &south, "Lap siding");
-    assert_eq!((q.value, q.status), (Some(216.0), Status::Assumed), "{q:?}");
+    assert_eq!((q.value, q.status), (Some(220.5), Status::Assumed), "{q:?}");
     // Known roof, Known wall: Known. No roof: Known 0, resting on nothing.
     let mut k = house(Some("PPPP"), known(), Status::Known);
     assert_eq!(of(&mut k.job, &k.walls[0].clone()).area.status, Status::Known);

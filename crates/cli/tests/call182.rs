@@ -50,21 +50,25 @@ fn the_hand_house_reads_three_strings_on_the_south_and_each_chain_adds_to_its_wh
     let d = folder("planset-hand");
     let s = hand_house(&d);
     let said = ok(&d, &["plan-set", "job.json", &s, "set.pdf", "--date", "2026-11-22", "--list"]);
+    // To the outside walls' outside faces, 3 in past their lines at each corner (call 511).
     for want in [
-        "south, openings: 6'-0\" 24'-0\" 6'-0\" (adds to 36'-0\")",
-        "south, partitions: 24'-0\" 12'-0\" (adds to 36'-0\")",
-        "south, overall: 36'-0\" (adds to 36'-0\")",
-        "north, partitions: 24'-0\" 12'-0\" (adds to 36'-0\")",
-        "west, overall: 16'-0\" (adds to 16'-0\")",
+        "south, openings: 6'-3\" 24'-0\" 6'-3\" (adds to 36'-6\")",
+        "south, partitions: 24'-3\" 12'-3\" (adds to 36'-6\")",
+        "south, overall: 36'-6\" (adds to 36'-6\")",
+        "north, partitions: 24'-3\" 12'-3\" (adds to 36'-6\")",
+        "west, overall: 16'-6\" (adds to 16'-6\")",
         "along it inside the plan, openings: 8'-0\" 8'-0\" (adds to 16'-0\")",
         "lettering faults: 0",
     ] {
         assert!(said.contains(want), "{want}\n{said}");
     }
     assert!(!said.contains("north, openings"), "{said}");
-    // Five strings of 36 ft (648 points) on the written page: three south, two north.
+    // Five strings of 36 ft 6 in (657 points) on the written page: three south, two north.
     let page = ok(&d, &["page", "set.pdf", "--page", "1", "--lines", "--longer-than", "600"]);
-    assert_eq!(page.matches(": 648.00 points (9.0000 in)").count(), 5, "{page}");
+    // The other four are the outer faces of the south and the north wall, at 211.50 and 508.50 up the page, each drawn both ways.
+    let long: Vec<&str> = page.lines().filter(|l| l.contains(": 657.00 points (9.1250 in)")).collect();
+    let faces = long.iter().filter(|l| l.contains(",211.50 to ") || l.contains(",508.50 to ")).count();
+    assert_eq!((long.len() - faces, faces), (5, 4), "{page}");
 }
 
 #[test]

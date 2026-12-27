@@ -380,3 +380,12 @@ u22c, u27, u29. The points that ask of a row's total (389 x a price) or count th
 - One price on sizes of different quantities is no row's total: $67.82 on all three (u9) is `twice it or more`, though 10 x
   $6.85 is within a dollar of it.
 - Prices that differ by size are worked in `demos/yard.md`, y32 on.
+
+## Contract 488F2a (call 511, ruling 1): framing and batts on the outside face
+
+- The sample's job cost is **$355,097.22** ($354,993.83 before: +103.39, by hand in `demos/samplejob.md`, round 11), and every job
+  cost above that starts from it moves by the same: the sheathing typed at 22.00 to **$355,148.84**, u18c's to **$355,155.57**.
+  Material **$126,327.38**; the profit's own figure (355,097.22 + 35,509.72) x 8 % = **$31,248.56**.
+- u19b, the shed: the batts are 594 SF (20.5 and 12.5 LF x 9, twice each) for 576, at 1.00: 6,005.04 + 18.00 = **$6,023.04**.
+- u2: Material after it is 126,327.38 + 1,033,884.20 = **$1,160,211.58**.
+- u23: **+$68,043,471.93** (+181,308.42, the batts), worked in `crates/world/tests/call410y4.rs` v7.

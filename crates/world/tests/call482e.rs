@@ -15,8 +15,8 @@ fn a_line_on_an_unknown_thing_reads_unknown_and_the_price_keeps_its_figure() {
     // 432 lines; 81 on things Assumed and 5 on things Unknown (the judge's count from the architect's page).
     assert_eq!([of(Status::Known), of(Status::Assumed), of(Status::Unknown)], [346, 81, 5]);
     assert!(est.lines.iter().all(|l| l.amount.value.is_some() && l.amount.status == l.sure()));
-    assert_eq!((est.job_cost.value, est.job_cost.status), (Some(394_010.35), Status::Assumed));
-    assert_eq!((est.price.value, est.price.status), (Some(468_084.30), Status::Assumed));
+    assert_eq!((est.job_cost.value, est.job_cost.status), (Some(394_230.75), Status::Assumed));
+    assert_eq!((est.price.value, est.price.status), (Some(468_346.14), Status::Assumed)); // +220.40 and +261.84 since call 511, all on Known walls
     // What a total says rests on something assumed is a statement of the marks: the 86 lines' dollars, by hand (0.00 before).
     assert_eq!(est.job_cost.assumed, 20_146.70);
     // The divisions that hold them are marked, and no other.

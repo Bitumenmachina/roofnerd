@@ -21,7 +21,7 @@ Division 9 is six lines: 90 + 240 + 198 + 45 + 120 + 360 = $1,053.00.
 Division 16 is one line, $255.00. The job cost is $1,308.00.
 
 **The assembled sample** (`sixteen --assembled`): 830 lines, job cost
-$354,993.83 ($353,959.81 before contract 452B2, $358,570.88 before call 483 point 1). Division 3 has 44 of them: 27 Material, 9 Subcontract, 8 Labor,
+$355,097.22 ($354,993.83 before call 511's first ruling, $353,959.81 before contract 452B2, $358,570.88 before call 483 point 1). Division 3 has 44 of them: 27 Material, 9 Subcontract, 8 Labor,
 $15,952.01.
 
 - **b1, the request.** `export subcontractor <sample> r.csv --division 3`:
@@ -75,7 +75,7 @@ $15,952.01.
 - **b10, nothing else moved.** With the bids on the job and without:
   `estimate`, `export estimate` (CSV), `export supplier`, `export pm`, `vif`
   are the same bytes. The plain sample house saves as it did
-  (84659020e179c83e (4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)). `check` passes on the job with bids: it saves back to
+  (ebf46c007473a1c9 (84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)). `check` passes on the job with bids: it saves back to
   the same bytes.
 - **b11, not cut.** The sample's 202 lines classed Subcontract, in today's
   order, each with its `Ref` and two empty cells; the small job's three

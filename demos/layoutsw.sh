@@ -21,7 +21,8 @@
 # (no real job data). Every step fails the script if the program does not do what it says.
 #
 # Worked by hand (STATUS.md): the Kitchen is 182.125 SF in A and 244.125 SF in B, +62 SF (B's
-# addition is 4 ft deeper: 4 x 15.5); the job cost $5,777.00 and $7,137.00, +$1,360.00. The
+# addition is 4 ft deeper: 4 x 15.5); the job cost $5,885.00 and $7,245.00, +$1,360.00 (the
+# addition's walls on their outside faces, 41 and 49 LF by 9 ft at $12, since call 511: $5,777.00 and $7,137.00 on their center lines). The
 # kept copy is A with another title: every difference in its table is "same".
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -71,7 +72,7 @@ echo '{"notes": "a file that is no job"}' > "$T/jobs/notes.json"
 for f in addition-12 addition-16 nothing-yet; do cp "$T/jobs/$f.json" "$T/$f.before"; done
 "$P" options "$T/jobs/addition-12.json" "$T/jobs/addition-16.json" | tr -s ' ' | sed 's/^ //' > "$T/cli.txt"
 says "$T/cli.txt" "Kitchen ~182.125 SF ~244.125 SF +62 SF"
-says "$T/cli.txt" "job cost ~\$5,777.00 ~\$7,137.00 +\$1,360.00"
+says "$T/cli.txt" "job cost ~\$5,885.00 ~\$7,245.00 +\$1,360.00"
 cp "$T/jobs/addition-12.json" "$T/before.json"
 
 echo
@@ -240,7 +241,7 @@ print("    " + price[0])
 # What the job cost and the price leave out is counted in the row right under the price (call 318, point 8).
 left = "left out of job cost and price none none same"
 down = rows_down(t + "/table-kept.txt")
-if left not in down or down.index(left) != down.index(price[0]) + 1 or down.index(price[0]) != down.index("job cost ~$5,777.00 ~$5,777.00 same") + 1:
+if left not in down or down.index(left) != down.index(price[0]) + 1 or down.index(price[0]) != down.index("job cost ~$5,885.00 ~$5,885.00 same") + 1:
     sys.exit("FAIL: from the top down the cost rows are not job cost, price, '%s': %s" % (left, down))
 print("    " + left)
 if any(not (r.endswith("same") or r.endswith("none none same") or r.endswith("not worked")) for r in kept):
@@ -262,7 +263,7 @@ head = heading(t + "/table.txt")
 print("    the sheet's heading: " + head)
 if head != "Addition 12 ft | Addition 16 ft | Addition 16 ft less Addition 12 ft":
     sys.exit("FAIL: the heading is not the two titles and the last less the first")
-for want in ("Kitchen ~182.125 SF ~244.125 SF +62 SF", "all rooms ~550.25 SF ~612.25 SF +62 SF", "job cost ~$5,777.00 ~$7,137.00 +$1,360.00", "6 Wood and Plastics ~$4,320.00 ~$5,184.00 +$864.00", "9 Finishes ~$1,457.00 ~$1,953.00 +$496.00"):
+for want in ("Kitchen ~182.125 SF ~244.125 SF +62 SF", "all rooms ~550.25 SF ~612.25 SF +62 SF", "job cost ~$5,885.00 ~$7,245.00 +$1,360.00", "6 Wood and Plastics ~$4,428.00 ~$5,292.00 +$864.00", "9 Finishes ~$1,457.00 ~$1,953.00 +$496.00"):
     if want not in shown:
         sys.exit("FAIL: the sheet has no row reading: %s\n  it has: %s" % (want, "\n  ".join(shown)))
     print("    " + want)
@@ -276,15 +277,15 @@ if away:
     sys.exit("FAIL: after Remove the table is still on the sheet: %s" % away)
 print("    after Remove: no row of the table is on the sheet")
 # 4. Overhead 10 and profit 8 typed on A's Estimate tab, A compared with Addition 16 ft, which has neither (call 318, point 9).
-# By hand: 5,777.00 + 577.70 = 6,354.70; profit 508.376; price 6,863.076, so ~$6,863.08. No other row moves.
+# By hand: 5,885.00 + 588.50 = 6,473.50; profit 517.88; price 6,991.38, so ~$6,991.38. No other row moves.
 priced = rows(t + "/table-priced.txt")
-for want in ("job cost ~$5,777.00 ~$7,137.00 +$1,360.00", "price ~$6,863.08 needs overhead and profit not worked", "left out of job cost and price none none same"):
+for want in ("job cost ~$5,885.00 ~$7,245.00 +$1,360.00", "price ~$6,991.38 needs overhead and profit not worked", "left out of job cost and price none none same"):
     if want not in priced:
         sys.exit("FAIL: with A's markup entered the sheet has no row reading: %s\n  it has: %s" % (want, "\n  ".join(priced)))
     print("    " + want)
 down = rows_down(t + "/table-priced.txt")
-at = down.index("job cost ~$5,777.00 ~$7,137.00 +$1,360.00")
-if down[at:at + 3] != ["job cost ~$5,777.00 ~$7,137.00 +$1,360.00", "price ~$6,863.08 needs overhead and profit not worked", "left out of job cost and price none none same"]:
+at = down.index("job cost ~$5,885.00 ~$7,245.00 +$1,360.00")
+if down[at:at + 3] != ["job cost ~$5,885.00 ~$7,245.00 +$1,360.00", "price ~$6,991.38 needs overhead and profit not worked", "left out of job cost and price none none same"]:
     sys.exit("FAIL: from the top down the cost rows are not job cost, price, and what both leave out: %s" % down[at:at + 3])
 print("    from the top down: job cost, price, what both leave out")
 moved = [r for r in priced if not r.startswith("price ") and r not in shown] + [r for r in shown if not r.startswith("price ") and r not in priced]
@@ -360,7 +361,7 @@ def cut(path):
     return [" ".join(l.rstrip("\n").split("\t")[2].split()) for l in open(path) if l.startswith("cut\tsheet\t")]
 cuts = {f: cut(t + "/" + f) for f in ("table-kept.txt", "table-alike.txt", "table.txt", "table-priced.txt")}
 priced = sheet_texts(t + "/table-priced.txt")
-line("p4", "with overhead 10 and profit 8 typed on this job: its price is a figure, ~$6,863.08, once; the other job's cell reads needs markup; no $0.00", priced.count("$6,863.08") == 1 and priced.count("needs markup") == 1 and "$0.00" not in " ".join(priced), [w for w in priced if w.startswith("needs") or w == "$6,863.08" or "$0.00" in w] or "no such words")
+line("p4", "with overhead 10 and profit 8 typed on this job: its price is a figure, ~$6,991.38, once; the other job's cell reads needs markup; no $0.00", priced.count("$6,991.38") == 1 and priced.count("needs markup") == 1 and "$0.00" not in " ".join(priced), [w for w in priced if w.startswith("needs") or w == "$6,991.38" or "$0.00" in w] or "no such words")
 line("p3", "no word or figure of the estimate window is cut at the side of its cell, with one alternate, with two, with another job, and with a price in the row", not any(cuts.values()), {f: c for f, c in cuts.items() if c} or "none cut")
 line("b6", "with two compared the card reads: " + most, most in alike and "this job and 2 alternates" in alike and not any("compared, the most" in w for w in alike), [w for w in alike if "the most" in w] or "no such line")
 # Contract 473L, point 5: with things that have no line (the model window's "N drawn, no line"), no cell of the row says None left out.
@@ -388,4 +389,4 @@ echo "== A thing to do first is blue (call 178) =="
 CARD_BOX="$(awk -F'\t' '$1=="message" {printf "%d,%d,%d,%d", $3 - 8, $4 - 8, $3 + $5 + 8, $4 + $6 + 8; exit}' "$T/map-card.txt")"
 [ -n "$CARD_BOX" ] || { echo "FAIL: the map has no message card at picture 09"; exit 1; }
 CARD_BOX="${CARD_BOX_OFF:-$CARD_BOX}" python3 -W ignore -I "$PWD/demos/cardcolour.py" "$OUT/09-model.png" blue
-echo "  PASS: in the window, the Alternates tab saved A as an alternate under a title it offered (a copy of A with that title, written beside it by the window and set beside A), and again under A's own title (each column headed by its file's name too); Set beside another layout listed the jobs in the folder by their titles and not notes.json, and set Addition 16 ft beside A: Kitchen 182.125 SF and 244.125 SF (+62 SF), job cost \$5,777.00 and \$7,137.00 (+\$1,360.00), the row 'left out of the job cost' there, every row the command line's; Open another layout opened the kept copy in the window, said Save this job first, then open the other layout. with a change not saved and opened A when saved; no job file but the copies changed"
+echo "  PASS: in the window, the Alternates tab saved A as an alternate under a title it offered (a copy of A with that title, written beside it by the window and set beside A), and again under A's own title (each column headed by its file's name too); Set beside another layout listed the jobs in the folder by their titles and not notes.json, and set Addition 16 ft beside A: Kitchen 182.125 SF and 244.125 SF (+62 SF), job cost \$5,885.00 and \$7,245.00 (+\$1,360.00), the row 'left out of the job cost' there, every row the command line's; Open another layout opened the kept copy in the window, said Save this job first, then open the other layout. with a change not saved and opened A when saved; no job file but the copies changed"

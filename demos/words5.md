@@ -27,8 +27,8 @@ printed before the words were changed, written another way. (Part `w4`, the file
 The judge asked for `480 SF/pail`. 1 / 0.002088889 is 478.72, so that would be a figure rounded anew: it is written per 1,000 SF,
 as the maker's own table has it, and the figure stays the one held.
 
-The price at the foot is what it was: job cost `~$354,993.83`, with overhead at 10% and profit at 8%, `~$421,732.67`:
-354,993.83 x 1.10 = 390,493.21, and 390,493.21 x 1.08 = 421,732.67.
+The price at the foot is what it was: job cost `~$355,097.22`, with overhead at 10% and profit at 8%, `~$421,855.50`:
+355,097.22 x 1.10 = 390,758.90, and 390,758.90 x 1.08 = 421,855.50.
 
 ## The usage
 

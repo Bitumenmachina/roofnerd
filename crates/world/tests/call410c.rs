@@ -202,10 +202,11 @@ fn the_sample_house_prices_the_new_rows_as_worked_by_hand() {
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
     // Contract 411D: -332.24 (demos/yard.md y22). Contract 410D: +17.90 (demos/samplejob.md round 9).
     // Contract 452B2, the starter's waste: +1,034.02.
-    assert_eq!(row(Class::Material), Some(126_291.27));
-    assert_eq!(row(Class::Labor), Some(41_881.53));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(354_993.83));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(421_732.67));
+    // Contract 488F2a (call 511, ruling 1): Material +36.11, Labor +67.28, job cost +103.39 (demos/samplejob.md round 11).
+    assert_eq!(row(Class::Material), Some(126_327.38));
+    assert_eq!(row(Class::Labor), Some(41_948.81));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(355_097.22));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(421_855.50));
     // 354 Material lines and 121 more (104 beside the board, 6 beside the tile, 7 of paper, 4 hip rafters; the ridge's one for one).
     assert_eq!(est.classes.iter().find(|x| x.class == Class::Material).map(|x| x.total.members), Some(475));
 }

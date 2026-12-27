@@ -512,11 +512,14 @@ saved like any other.
 * **Only what the solver made is replaced.** Elements under the roof without `pl::solved`
   are left alone.
 * **Overhang and height above plate** (call 505). Two values of the footprint, each with its status and source, absent
-  where none was said and written only when held. `overhang` is how far past its walls' outside faces the eave line was
-  drawn; a job from before it says it in the outline's source ("overhang 1 ft from ..."), which is still read, and where
+  where none was said and written only when held. `overhang` is how far past its walls' outside faces the eave line is; a job from before it says it in the outline's source ("overhang 1 ft from ..."), which is still read, and where
   both are there the value is the figure (`building::overhang_of`; what reaches how far is `building::eave_reach`).
   `height_above_plate` is plumb from the top outside edge of the plate to the rafter's top edge; none said reads as 0 ft,
-  Assumed (`building::plate_of`). Typing either moves nothing: the eave line and the eave's height stay where they are.
+  Assumed (`building::plate_of`). Typing a height above plate moves nothing. Typing an overhang over one that was said moves the
+  eave line with it (call 511): each side goes out, or in, by the change, and the eave's height drops, or rises, by the change
+  times the pitch, so that the roof's plane stays where it is at the walls: 1 ft to 1 ft 6 in at 6:12 takes an eave of 9 ft to
+  8 ft 9 in. Where none was said before, the eave line stays and it says so. Refused where the sides rise at more than one
+  pitch, one eave height not being able to drop by each, and where a side would close up.
 * **Where a roof meets its walls** (`building::eaves_off`): where its plane, at a wall's outside face, stands at the wall's
   top plus the height above plate, within a tape's 1/4 in. The eave's edge is lower than that by the overhang times the
   pitch of its side: at 6:12 and 1 ft out, 9 ft walls are met by an eave at 8 ft 6 in. 5.15 has the sentence.
@@ -556,7 +559,7 @@ a placed thing's heights are above the level they are under.
 | Wall | `face_area` SF | `plan_length × height`: one face, with nothing taken out |
 | Wall | `opening_area` SF | the `opening_area` of each door and window under it, added up. A wall with none has 0, and that zero is Known. It is as sure as the openings' sizes; where each one is does not come into it. |
 | Wall | `net_area` SF | `face_area − opening_area`. Refused, with the reason, when an opening starts before the wall does, runs past its end, stands taller than it, or lies over another, when an opening has no area, or when where an opening is in the wall is not known. It is as sure as where each opening is as well as its size. The gross face still stands. |
-| Wall | `outside_length`, `inside_length` LF; `outside_area`, `inside_area`, `outside_net_area`, `inside_net_area`, `both_faces_net_area` SF; `outside_net_length` LF | the wall measured on its faces (call 464): the outside face to the outside corner, each inside face to the inside corner less the thickness of a wall that comes into it; an opening comes off the face it is in. Which side is out of doors is by what the level's walls enclose; on a wall that encloses nothing it is the side its `face` says, else the left of the way it was drawn, is Assumed, and the figure says which (call 483 point 4). |
+| Wall | `outside_length`, `inside_length` LF; `outside_area`, `inside_area`, `outside_net_area`, `inside_net_area`, `both_faces_net_area` SF; `outside_net_length` LF | the wall measured on its faces (call 464): the outside face to the outside corner, each inside face to the inside corner less the thickness of a wall that comes into it; a wall that butts the outside face from out of doors takes nothing from it, so it reads the same between its own two ends; an opening comes off the face it is in. Which side is out of doors is by what the level's walls enclose; on a wall that encloses nothing it is the side its `face` says, else the side away from the turn its chain of walls makes (what the chain and a line joining its free ends close is indoors: call 515), else, for one wall or a run that does not turn, the left of the way it was drawn; it is Assumed, and the figure says which (call 483 point 4). A line or an assembly put on an outside wall from call 511 on names the outside figures (`outside_length` for `plan_length`, `outside_area` for `face_area`, `outside_net_area` for `net_area`, `outside_net_length` for `net_length`), with three that go on as written: a line of Division 3, whose concrete, forms and bars are taken on the wall's center line (call 521: the outside dimensions count each corner twice; a line typed and then put in Division 3 goes back to what was typed); an assembly that prices both faces, which is a partition's, and a line typed on a wall that is an outside one by the direction it was drawn only (one wall, or a run that does not turn), which may be a partition once the walls round it close. A line a saved job holds keeps the figure it names. The all-in rate shown for an outside wall is over `outside_net_area` (`building::outside_rate`); the `detail_rate` saved in its `pl::priced` stays over `net_area`, so a job from before is written back as it was. |
 | Wall | `net_length` LF | `plan_length` less the widths of the doors, and of the windows whose sill is at the wall's floor (call 175): the length of wall that has a face to the floor, which a wainscot or a base is bought by. Given only where a cost line of the wall names it (as the frame's figures are), so a wall that prices nothing on it has no new figure and its saved job is as it was. Refused, with the reason, where an opening has no size or does not fit, and as sure as the wall's line and its openings. |
 | Wall | `gable_area` SF | what a wall under a rake, or under the high edge of a shed roof, rises to the roof above its top: taken to the corners of the wall's outside face (call 483 point 4). Given only where a line of the wall names it. |
 | Wall | `outside_corners` EA | how many of its two ends are outside corners of the ring of walls it is in, a corner that points out of the house (call 185): a corner is where two walls of one level end at one point (within half their thicknesses added, and 0.05 ft); the ring is followed round wall to wall, and a corner is outside where it turns the way the ring goes round. A straight join (within 1 degree), a tee and a free end are no corner. A ring that is not closed, or three walls ending at one point, leaves it with no figure and the reason; a ring wholly inside another (a closet) points out of that closet and has none. A corner is counted on both its walls. As sure as the lines of the walls in its ring. Given only where a cost line of the wall names it (as `net_length` is). |
@@ -1371,7 +1374,7 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
 * **`buildos_ifc::write::export` writes the building as IFC4**, lengths in feet:
   levels; walls as a rectangle on plan pushed up, each door and window in a hole cut
   for it; each opening with no leaf as its `IfcOpeningElement` with nothing filling it,
-  under its own name, with `Qto_OpeningElementBaseQuantities`; floors as their outline pushed up; rooms as the outline their floor area is
+  under its own name, with `Qto_OpeningElementBaseQuantities`; an outside wall's `Length`, `GrossSideArea` and `NetSideArea` are its outside face's (call 511); floors as their outline pushed up; rooms as the outline their floor area is
   the area of, as high as their level is to the next; the roof's planes as they lie;
   runs as their section pushed along their run; fittings, fixtures and equipment as
   their boxes; systems with what is on them. Every value entered on a thing goes with
@@ -1461,8 +1464,8 @@ a PDF of line work. What a sheet carries, and what it does not:
   plans, then its order in the set: A-101, A-102, A-103) and "sheet n of m" in the title box;
   a north arrow (plan north, up the sheet; true north is not in the model, and the notes say
   so); a key of the line types the sheet draws, each as the sheet draws it; and, outside the
-  dimension strings on each of the four sides, the overall dimension: the extent of the
-  walls' lines as drawn, written as the strings are, with VIF when any length on the sheet is
+  dimension strings on each of the four sides, the overall dimension: from outside face to
+  outside face of the outside walls (call 511; a partition is at its line), written as the strings are, with VIF when any length on the sheet is
   not Known.
 - **Lettering** is strokes, not text: no font, so no font licence and the same sheet on every
   machine; a reader cannot search it. It is never under 3/32 in (the standard's least

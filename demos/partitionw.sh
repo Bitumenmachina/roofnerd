@@ -106,7 +106,7 @@ is 8a "$(lines_of "wall 1" | grep -c .)" 20 "lines on wall 1"
 is 8b "$(lines_of "wall 5" | grep -c .)" 13 "lines on wall 5"
 is 8c "$(lines_of "wall 5" | grep -ciE 'sheathing|barrier|siding|corner board|batt' || true)" 0 "sheathing, barrier, siding, corner boards or batts on wall 5"
 grep -q '~9.281[23] sheets .*148\.50' <<<"$(lines_of "wall 5")" && r=yes || r=no; check 8d $r "wall 5's gypsum board, both sides, 9.2813 sheets, \$148.50"
-grep -qF '$5,181.74' "$T/est.txt" && r=yes || r=no; check 8e $r "the estimate, \$5,181.74 by hand: $(grep -oE '\$[0-9],[0-9]{3}\.[0-9]{2}' "$T/est.txt" | sort -u | paste -sd' ')"
+grep -qF '$5,199.74' "$T/est.txt" && r=yes || r=no; check 8e $r "the estimate, \$5,199.74 by hand: $(grep -oE '\$[0-9],[0-9]{3}\.[0-9]{2}' "$T/est.txt" | sort -u | paste -sd' ')"
 # The face held.
 K=(--status Known --source "made-up plan")
 made() { grep -oE '[a-z]+-[0-9]{4}' | head -1; }

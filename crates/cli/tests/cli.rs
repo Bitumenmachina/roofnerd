@@ -150,8 +150,8 @@ fn the_estimate_says_what_has_nothing_priced_on_it() {
     assert!(run(&dir, &["line", "j.json", "wall-0004", "Framing", "face_area", "--cost-type", "material", "--division", "6"]).0);
     assert!(run(&dir, &[&["set", "j.json", "wall-0004", "unit_cost", "$4.20", "--line", "Framing"][..], &KNOWN[..]].concat()).0);
     let said = run(&dir, &["estimate", "j.json"]).1;
-    // 160 SF at $4.20 is $672.00; the second wall has no line at all.
-    assert!(said.contains("$672.00") && said.contains("! nothing is priced on 1 thing that could be (1 wall): it is in no line and no total above"), "{said}");
+    // 20 ft 3 in at its outside face (the two walls turn: calls 511 and 515) x 8 = 162 SF at $4.20 is $680.40 ($672.00 on the center line); the second wall has no line at all.
+    assert!(said.contains("$680.40") && said.contains("! nothing is priced on 1 thing that could be (1 wall): it is in no line and no total above"), "{said}");
     // The priced sample house has something priced on everything that could be.
     assert!(run(&dir, &["sixteen", "s.json"]).0);
     assert!(!run(&dir, &["estimate", "s.json"]).1.contains("nothing is priced on"));
@@ -404,10 +404,10 @@ fn the_estimate_is_read_by_item_and_comes_to_the_same_job_cost() {
     // Call 179, C2: $85.50 more than it was ($390,174.76): the siding below the 3 ft of the stone is taken off by what
     // lies below it (9 SF of windows with their sills at 2 1/2 ft, at $9.50), and not by the stone's length.
     // Call 194: $3,721.40 more, the outside trim: $390,260.26 + $3,721.40 = $393,981.66.
-    // Contract 464F: $28.69 more, each wall's finish measured on its face: $394,010.35. Contract 482E point 2 marks it, for
+    // Contract 464F: $28.69 more, each wall's finish measured on its face: $394,230.75. Contract 482E point 2 marks it, for
     // lines of it are on things not Known.
-    assert!(job_cost.starts_with("Job cost ~$394,010.35"), "{job_cost}");
-    assert!(rows.last().unwrap().ends_with("$394,010.35"), "{said}");
+    assert!(job_cost.starts_with("Job cost ~$394,230.75"), "{job_cost}");
+    assert!(rows.last().unwrap().ends_with("$394,230.75"), "{said}");
     // A word that is not a way to read it is refused, and says the two that are.
     let no = Command::new(bin).arg("estimate").arg(&job).arg("by-thing").output().unwrap();
     assert_eq!(no.status.code(), Some(1));

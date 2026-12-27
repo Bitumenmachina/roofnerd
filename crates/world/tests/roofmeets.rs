@@ -152,7 +152,7 @@ fn the_list_to_verify_has_the_row_with_the_dollars_of_the_roof_and_its_walls() {
         let mut q = job.world.query::<(&Node, &Solved)>();
         q.iter(&job.world).find(|(_, s)| s.edge == Some(1)).map(|(n, _)| n.path.clone()).unwrap()
     };
-    // 23.5 x 9 = 211.50 SF at $2.00, $423.00; the south plane (26 + 8) / 2 x 9 x 1.118034 = 171.0592 SF at $0.50, $85.53.
+    // The south wall is 24 ft at its outside face (call 511; 23.5 on its center line): x 9 = 216 SF at $2.00, $432.00; the south plane (26 + 8) / 2 x 9 x 1.118034 = 171.0592 SF at $0.50, $85.53.
     for (path, line, by, price) in [(&walls[0], "Gypsum board", "net_area", "$2.00/SF"), (&inside[0], "Gypsum board", "net_area", "$2.00/SF"), (&plane, "Underlayment", "surface_area", "$0.50/SF")] {
         job.add_line(path, line, by, Some(Class::Material), false).unwrap();
         job.set_on_line(path, "unit_cost", Some(line), Some(price), Status::Known, "made-up price").unwrap();
@@ -166,10 +166,10 @@ fn the_list_to_verify_has_the_row_with_the_dollars_of_the_roof_and_its_walls() {
     let rows: Vec<_> = list.questions.iter().filter(|q| q.eave_off.is_some()).collect();
     assert_eq!(rows.len(), 1);
     let row = rows[0];
-    assert_eq!((row.path.as_str(), row.dollars, row.lines, row.values[0].1), (roof.as_str(), Some(508.53), 2, Status::Assumed));
+    assert_eq!((row.path.as_str(), row.dollars, row.lines, row.values[0].1), (roof.as_str(), Some(517.53), 2, Status::Assumed));
     assert_eq!((row.to_do().as_str(), row.where_said().as_str()), ("Roof 1 ft 8 in above the walls' top: 10 ft 8 in at the outside face, top at 9 ft.", "Roof"));
     assert_eq!(list.eave_off_on(&roof).map(|o| o.said()), Some("roof 1 ft 8 in above the walls' top: 10 ft 8 in at the outside face, top at 9 ft".to_string()));
-    assert_eq!(list.riding, Some(508.53));
+    assert_eq!(list.riding, Some(517.53));
     let sheet = buildos_world::vif::field_list(&mut job);
     let on_sheet = sheet.iter().find(|r| r[4].starts_with("Roof 1 ft 8 in")).unwrap();
     assert_eq!(on_sheet[5], "eave height 10 ft 2 in; at the walls' outside face 10 ft 8 in; walls' top 9 ft");

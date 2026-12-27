@@ -119,8 +119,8 @@ pub fn page_cut(job: &mut Job, party: Party, division: Option<&str>, system: Opt
     if let Some(of) = cut.trade.or(cut.system.as_deref()) {
         let _ = write!(whose, ", {of}");
     }
-    // Whose price or request it is, where the job says (call 505).
-    if let (Some(b), Party::Owner | Party::Subcontractor | Party::Pm) = (job.builder(), party) {
+    // Whose price or request it is, where the job says, on every page (calls 505 and 511).
+    if let Some(b) = job.builder() {
         let _ = write!(whose, ", {}", crate::owner::from(b));
     }
     // A title too long to stand over the house is cut off up there, and said whole where the list starts.

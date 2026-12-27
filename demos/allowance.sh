@@ -66,6 +66,8 @@ files a1 4320.00
 is a1 "$(grep -c 'carried in the job cost as an allowance' "$T/e.csv")" 1 "rows of the CSV that are an allowance:"
 
 echo "== a2. Given its assembly, with no prices"
+# The wall stands alone, so which side of it is out of doors is Assumed (call 483), and its assembly's lines are of that side (call 511,
+# ruling 1): the same 20 ft by 9 ft, 180 SF, and Assumed. Every figure from here that rests on a line says so with ~; none is another.
 SAID="$("$P" apply "$J" "$W1" "Siding wall" --source made-up 2>&1)"
 est
 is a2 "$(row "$EST" "Job cost")" '$4,320.00' "the job cost is"
@@ -81,7 +83,7 @@ est
 is a3 "$(row "$EST" "Job cost")" '$4,320.00' "the job cost is"
 is a3 "$(row "$EST" "PRICE")" '$5,227.20' "the price is"
 is a3 "$(row "$EST" "Material")" none "Material is"
-has a3 "$EST" "wall 1's allowance of \$4,320.00 stands: 1 line still to price, \$1,170.00 priced so far"
+has a3 "$EST" "wall 1's allowance of \$4,320.00 stands: 1 line still to price, ~\$1,170.00 priced so far"
 has a3 "$(grep -F "Lap siding" <<<"$EST" | head -1)" '1,080.00'
 is a3 "$(grep -c "in no total: its allowance stands" <<<"$EST")" 3 "lines that say they are in no total:"
 hasnt a3 "$SAID" "no longer carried"
@@ -93,14 +95,14 @@ echo "== a5. All of it priced"
 SAID="$(price_line "$W1" "Hang siding" 60)"
 est
 is a5 "$(row "$EST" "Job cost")" '$4,320.00' "priced, and nothing said of what carries it: the job cost is"
-has a5 "$SAID" "wall 1's allowance of \$4,320.00 stands: every line priced, \$1,440.00, \$2,880.00 under it"
+has a5 "$SAID" "wall 1's allowance of \$4,320.00 stands: every line priced, ~\$1,440.00, ~\$2,880.00 under it"
 SAID="$("$P" set "$J" "$W1" carry lines 2>&1)"
 est
-is a5 "$(row "$EST" "Job cost")" '$1,440.00' "the job cost is"
-is a5 "$(row "$EST" "PRICE")" '$1,742.40' "the price is"
+is a5 "$(row "$EST" "Job cost")" '~$1,440.00' "the job cost is"
+is a5 "$(row "$EST" "PRICE")" '~$1,742.40' "the price is"
 has a5 "$SAID" "the job cost was \$4,320.00 and is now \$1,440.00"
-has a5 "$SAID" "wall 1 is carried by its lines, \$1,440.00: \$2,880.00 under its allowance of \$4,320.00"
-has a5 "$("$P" price "$J")" "the detail is \$2,880.00 under the allowance (-66.67%)"
+has a5 "$SAID" "wall 1 is carried by its lines, ~\$1,440.00: ~\$2,880.00 under its allowance of \$4,320.00"
+has a5 "$("$P" price "$J")" "the detail is ~\$2,880.00 under the allowance (~-66.67%)"
 hasnt a5 "$EST" "stands:"
 
 echo "== a6. Two walls, one whole and one not"
@@ -109,11 +111,11 @@ W2="$(first "$("$P" wall "$J" "$LEVEL" "$TYPE" --points "0,10 10,10" --height "9
 "$P" apply "$J" "$W2" "Siding wall" --source made-up >/dev/null
 price_line "$W2" "Lap siding" 6 >/dev/null
 est
-is a6 "$(row "$EST" "Job cost")" '$3,240.00' "the job cost is"
-is a6 "$(row "$EST" "Material")" '$1,170.00' "Material is"
-is a6 "$(row "$EST" "Labor")" '$270.00' "Labor is"
+is a6 "$(row "$EST" "Job cost")" '~$3,240.00' "the job cost is"
+is a6 "$(row "$EST" "Material")" '~$1,170.00' "Material is"
+is a6 "$(row "$EST" "Labor")" '~$270.00' "Labor is"
 is a6 "$(row "$EST" "Allowances")" '$1,800.00' "Allowances are"
-has a6 "$EST" "wall 2's allowance of \$1,800.00 stands: 2 lines still to price, \$540.00 priced so far"
+has a6 "$EST" "wall 2's allowance of \$1,800.00 stands: 2 lines still to price, ~\$540.00 priced so far"
 hasnt a6 "$EST" "wall 1's allowance"
 
 echo "== a7. Written out"
@@ -124,12 +126,12 @@ echo "== a8. The rest priced, the labor switched off"
 price_line "$W2" "House wrap" 0.50 >/dev/null
 SAID="$("$P" labor "$J" "$W2" off --line "Hang siding" 2>&1)"
 est
-is a8 "$(row "$EST" "Job cost")" '$3,240.00' "nothing said of what carries wall 2: the job cost is"
-has a8 "$SAID" "wall 2's allowance of \$1,800.00 stands: every line priced, \$585.00, \$1,215.00 under it"
+is a8 "$(row "$EST" "Job cost")" '~$3,240.00' "nothing said of what carries wall 2: the job cost is"
+has a8 "$SAID" "wall 2's allowance of \$1,800.00 stands: every line priced, ~\$585.00, ~\$1,215.00 under it"
 SAID="$("$P" set "$J" "$W2" carry lines 2>&1)"
 est
-is a8 "$(row "$EST" "Job cost")" '$2,025.00' "the job cost is"
-has a8 "$SAID" "wall 2 is carried by its lines, \$585.00: \$1,215.00 under its allowance of \$1,800.00"
+is a8 "$(row "$EST" "Job cost")" '~$2,025.00' "the job cost is"
+has a8 "$SAID" "wall 2 is carried by its lines, ~\$585.00: ~\$1,215.00 under its allowance of \$1,800.00"
 
 echo "== a9. What rides on the questions for the field"
 # The two walls as they were at a7, everything typed on them scaled off a plan.

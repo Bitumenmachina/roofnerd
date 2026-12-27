@@ -87,7 +87,8 @@ cp "$J" "$T/clean.json"
 S="$T/sample.json"; "$P" sixteen "$S" --assembled >/dev/null
 EST="$("$P" estimate "$S" 2>&1)"
 # $354,031.94 before call 464: the sample's finishes are on the faces (-72.13; demos/samplejob.md).
-check b0s "$(all "$EST" "\$354,993.83   830 lines" "\$15,952.01   44 lines")" "the sample: $(short "$(grep -E 'Job cost|3 Concrete' <<<"$EST")")"
+# $354,993.83 before call 511's first ruling (+103.39, no division 3 line in it: call 521; demos/samplejob.md, round 11).
+check b0s "$(all "$EST" "\$355,097.22   830 lines" "\$15,952.01   44 lines")" "the sample: $(short "$(grep -E 'Job cost|3 Concrete' <<<"$EST")")"
 
 # ---- b1
 echo "== b1: the request"
@@ -220,7 +221,7 @@ A1="$(same "$J" "$T/clean.json")"; A2="$(same "$S" "$T/s0.json")"
 "$P" sixteen "$T/plain.json" >/dev/null; SUM="$(sha256sum < "$T/plain.json" | cut -c1-16)"
 C="$("$P" check "$J" 2>&1)"; RC=$?; "$P" check "$S" >/dev/null 2>&1; RC2=$?
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-check b10 "$([ "$A1" = none ] && [ "$A2" = none ] && [ "$SUM" = 84659020e179c83e ] && [ $RC = 0 ] && [ $RC2 = 0 ] && ! grep -q 'pl::bid' "$T/plain.json" && grep -q 'pl::bid' "$J" && echo yes || echo no)" "moved: small $A1, sample $A2; the plain house saves as $SUM; check with bids: exit $RC and $RC2, $(short "${C##*/}" 120)"
+check b10 "$([ "$A1" = none ] && [ "$A2" = none ] && [ "$SUM" = ebf46c007473a1c9 ] && [ $RC = 0 ] && [ $RC2 = 0 ] && ! grep -q 'pl::bid' "$T/plain.json" && grep -q 'pl::bid' "$J" && echo yes || echo no)" "moved: small $A1, sample $A2; the plain house saves as $SUM; check with bids: exit $RC and $RC2, $(short "${C##*/}" 120)"
 
 # ---- b11
 echo "== b11: not cut"

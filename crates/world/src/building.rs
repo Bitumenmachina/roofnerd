@@ -93,7 +93,7 @@ mod takeoffs;
 mod to_draw;
 mod wall_faces;
 
-pub(crate) use eaves::ROOF_OFF;
+pub(crate) use eaves::{carry_overhang, ROOF_OFF};
 pub use eaves::{eave_line, eave_reach, eaves_off, overhang_of, plate_of, EaveLine, EaveOff};
 pub use faults::*;
 pub use figures::*;

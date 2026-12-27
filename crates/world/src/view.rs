@@ -351,7 +351,9 @@ pub(crate) fn elements_at(job: &mut Job, only: Option<&std::collections::HashSet
         if let Some(priced) = w.get::<Priced>(e) {
             for name in ["allowance", "detail", "detail_rate", "difference", "difference_percent"] {
                 if let Some(d) = priced.0.get(name) {
-                    rows.push(derived(p, &format!("comes to, {}", name.replace('_', " ")), d));
+                    // A wall's rate is over the net area it is read by (call 515).
+                    let read = (name == "detail_rate").then(|| crate::building::outside_rate(w, e, d)).flatten();
+                    rows.push(derived(p, &format!("comes to, {}", name.replace('_', " ")), read.as_ref().unwrap_or(d)));
                 }
             }
         }
@@ -416,7 +418,7 @@ pub fn face_of_line(kind: Kind, quantity: &str) -> Option<String> {
 
 /// **The elements as a list of what is not Known reads them** (call 505; call 503's 490E2): an item's width, depth and height are one
 /// row, its size, where they are as sure and from the same place; and the size of a thing set down from an item, which follows it, is
-/// not said again beside it. Nothing is dropped whose item says anything else, and the counts (`tally`) are of the elements as they are.
+/// not said again beside it. Nothing is dropped whose item says anything else. A count over a list is of these rows (call 511).
 pub fn sizes_once(job: &mut Job, elements: &[ElementRows]) -> Vec<ElementRows> {
     let items: std::collections::HashMap<String, (String, crate::Item)> = {
         let mut q = job.world.query::<(&Node, &crate::Item)>();
@@ -1913,7 +1915,7 @@ fn priced_elements(job: &Job) -> Vec<PricedElement> {
         let so_far = figures.iter().any(Option::is_some).then(|| crate::lines::cents(figures.iter().flatten().sum()));
         let lines_status = w.get::<Cost>(e).map(|c| c.lines.iter().filter(|l| !l.off).filter_map(|l| w.get::<LineQuantities>(e)?.0.get(&l.description)?.extension.as_ref()).filter(|d| d.value.is_some()).map(|d| d.status).max().unwrap_or(Status::Known)).unwrap_or(Status::Known);
         let off = w.get::<Cost>(e).map_or(0, |c| c.lines.len()) - lines.len();
-        elements.push(PricedElement { path: node.path.clone(), name: node.name.clone(), kind, figure, rate, allowance, detail: get("detail"), detail_rate: get("detail_rate"), difference: get("difference"), difference_percent: get("difference_percent"), all_off, to_price, no_quantity, so_far, live: lines.len(), no_type, typed, carry, lines_status, off, not_new: not_new(job, e) });
+        elements.push(PricedElement { path: node.path.clone(), name: node.name.clone(), kind, figure, rate, allowance, detail: get("detail"), detail_rate: get("detail_rate").map(|d| crate::building::outside_rate(w, e, &d).unwrap_or(d)), difference: get("difference"), difference_percent: get("difference_percent"), all_off, to_price, no_quantity, so_far, live: lines.len(), no_type, typed, carry, lines_status, off, not_new: not_new(job, e) });
     }
     elements
 }

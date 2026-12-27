@@ -36,8 +36,8 @@ fn a_roofs_panel_shows_its_overhang_and_height_above_plate_and_takes_them() {
     let f = foot(&mut doc);
     let held = |v: &Option<buildos_world::Val<units::Len>>| v.as_ref().map(|v| (v.feet().map(|x| (x * 12.0).round()), v.status));
     assert_eq!((held(&f.height_above_plate), held(&f.overhang)), (Some((Some(2.0), Status::Known)), Some((Some(14.0), Status::Known))));
-    // Neither moved the eave.
-    assert_eq!((f.eave_height.feet(), f.points.value.as_ref().map(|p| p[0])), (Some(9.0), Some([-1.0, -1.0])));
+    // The height above plate moved nothing; the overhang took the eave line 2 in out and its edge 1 in down, at 6:12 (call 511, ruling 2).
+    assert_eq!((f.eave_height.feet(), f.points.value.as_ref().map(|p| p[0])), (Some(8.916667), Some([-1.166667, -1.166667])));
 }
 
 #[test]

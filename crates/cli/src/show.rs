@@ -44,15 +44,16 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
             let _ = writeln!(out, "{pad}    {eq} {} {:<16} {}{less}", r.status.flag(), said::label(&r.label), said::figure(&r.text));
         }
     }
-    let (known, assumed, unknown) = view::tally(&elements);
-    let apart = view::tallies(job, &elements);
+    // Counted as the list below has them, so that a count is the length of its list (call 511): an item's size, and the size of what
+    // was set down from it, are one row (call 505).
+    let once = view::sizes_once(job, &elements);
+    let (known, assumed, unknown) = view::tally(&once);
+    let apart = view::tallies(job, &once);
     let _ = writeln!(out);
     let _ = writeln!(out, "{known} Known, {assumed} Assumed, {unknown} Unknown");
     // The building and the tool chest apart, whose two make that one (call 209 point 8).
     let _ = writeln!(out, "  in the building: {} known, {} assumed, {} unknown", apart.building.0, apart.building.1, apart.building.2);
     let _ = writeln!(out, "  in the catalog: {} known, {} assumed, {} unknown", apart.chest.0, apart.chest.1, apart.chest.2);
-    // An item's size, and the size of what was set down from it, are one row (call 505).
-    let once = view::sizes_once(job, &elements);
     let flagged: Vec<_> = once.iter().flat_map(|e| e.rows.iter().map(move |r| (e, r))).filter(|(_, r)| r.status != Status::Known).collect();
     if !flagged.is_empty() {
         let _ = writeln!(out);

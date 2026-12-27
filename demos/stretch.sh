@@ -206,9 +206,9 @@ for w in $BSOUTH $BEAST $BNORTH $BWEST; do
     "$P" set "$B" "$w" unit_cost '$3/SF' --line "Wall" "${K[@]}" >/dev/null
 done
 PRICE0="$(total "$B")"
-# walls 60 + ... : 80 LF x 9 ft = 720 SF x 3 = 2160; floor 3840; footings 80 x 20 = 1600
-[ "$PRICE0" = "7600.00" ] || { echo "FAIL: the price is $PRICE0, not 7600.00 (2,160 + 3,840 + 1,600)"; exit 1; }
-echo "    (price \$7,600.00 = walls 2,160 + floor 3,840 + footings 1,600)"
+# walls 60 + ... : 82 LF at the outside faces (call 511; 80 on the center lines) x 9 ft = 738 SF x 3 = 2214; floor 3840; footings 80 x 20 = 1600
+[ "$PRICE0" = "7654.00" ] || { echo "FAIL: the price is $PRICE0, not 7654.00 (2,214 + 3,840 + 1,600)"; exit 1; }
+echo "    (price \$7,654.00 = walls 2,214 + floor 3,840 + footings 1,600)"
 no_caution "$B"
 cp "$B" "$T/box-start.json"
 
@@ -230,9 +230,9 @@ echo "    (footings 88 LF)"
 block "$B" "$BROOM"; says "$T/block.txt" "floor area       426.25 SF"
 no_caution "$B"
 PRICE1="$(total "$B")"
-# floor 448 x 10 = 4480; footings 88 x 20 = 1760; walls 88 LF x 9 = 792 SF x 3 = 2376; total 8616 = 7600 + 640 + 160 + 216
-[ "$PRICE1" = "8616.00" ] || { echo "FAIL: the price is $PRICE1, not 8616.00"; exit 1; }
-echo "    (price \$7,600.00 to \$8,616.00: floor +\$640.00, footings +\$160.00, walls +\$216.00 = +\$1,016.00; it did not fall)"
+# floor 448 x 10 = 4480; footings 88 x 20 = 1760; walls 90 LF x 9 = 810 SF x 3 = 2430; total 8670 = 7654 + 640 + 160 + 216
+[ "$PRICE1" = "8670.00" ] || { echo "FAIL: the price is $PRICE1, not 8670.00"; exit 1; }
+echo "    (price \$7,654.00 to \$8,670.00: floor +\$640.00, footings +\$160.00, walls +\$216.00 = +\$1,016.00; it did not fall)"
 
 echo
 echo "== 13. Moved back 4 ft west: every figure is what it was =="
@@ -242,8 +242,8 @@ says "$T/out.txt" "floor 1 followed: its edge on wall 2 went with it, 448.00 SF 
 block "$B" "$BFLOOR"; says "$T/block.txt" "plan area        384 SF"
 [ "$(footings_lf "$B")" = 80 ] || { echo "FAIL: the footings are not 80 LF"; exit 1; }
 block "$B" "$BROOM"; says "$T/block.txt" "floor area       364.25 SF"
-[ "$(total "$B")" = "7600.00" ] || { echo "FAIL: the price is not back to 7600.00"; exit 1; }
-echo "    (floor 384, footings 80, room 364.25, price \$7,600.00)"
+[ "$(total "$B")" = "7654.00" ] || { echo "FAIL: the price is not back to 7654.00"; exit 1; }
+echo "    (floor 384, footings 80, room 364.25, price \$7,654.00)"
 
 echo
 echo "== 14. The same move with --alone: only the wall moves, and what it left is said; check cautions =="

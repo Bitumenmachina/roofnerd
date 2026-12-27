@@ -206,7 +206,8 @@ fn how_it_moves(job: &mut Job, path: &str, label: &str, length: bool) -> Moves {
         l if l == crate::hidden::BEARING || l == crate::hidden::IN_THE_WALL => Moves::AllAndOpenings,
         "type" | "what it is" | "size" | HAND | OPENS | "hinge" | "swing" => Moves::All,
         "system" | "number" => Moves::Nothing,
-        // The eave line is drawn: neither moves it (call 505). What rides on a roof off its walls is on that row.
+        // Nothing is worked from either as it stands: the eave line is drawn (call 505), and moves when an overhang is typed (call 511).
+        // What rides on a roof off its walls is on that row.
         "overhang" | "height above plate" => Moves::Nothing,
         l if !length && l.starts_with("connection ") => Moves::Nothing,
         l if (length || l == "position" || l == "turned") && riding::can_try(job, path, l) => Moves::Try,

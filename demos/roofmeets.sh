@@ -86,7 +86,7 @@ eave "8 ft 6 in" Known; lacks "$T/vif.txt" "the walls' top"
 eave "10 ft 2 in" Assumed
 OFF="roof 1 ft 8 in above the walls' top: 10 ft 8 in at the outside face, top at 9 ft"
 says "$T/vif.txt" "~$OFF"
-says "$T/vif.txt" "Main roof [$ROOF] (roof): ~\$508.53, 2 lines"
+says "$T/vif.txt" "Main roof [$ROOF] (roof): ~\$517.53, 2 lines"
 says "$T/vif.txt" "Main roof [$ROOF] (roof): ~\$85.53, 1 line"
 "$P" export vif "$J" "$T/verify.csv" >/dev/null
 says "$T/verify.csv" "R${OFF#r}."

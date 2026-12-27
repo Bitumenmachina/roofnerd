@@ -85,7 +85,7 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
   is $0.00 as entered"). The workbook the same.
 - **y6, nothing else moved.** `buildos kind back.csv` says what it is in a
   builder's words (a price list). `buildos house` is byte for byte
-  (`84659020e179c83e (4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`). `madeof`, `pricelist`, `imports`, `lists`, `export`,
+  (`ebf46c007473a1c9 (84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`). `madeof`, `pricelist`, `imports`, `lists`, `export`,
   `judged-1125` and `database` pass unchanged; `tools/check.sh` passes.
 
 Red first: on the program as it was, y0 fails (the sheet has no Price column)
@@ -338,7 +338,7 @@ no price cannot be worked, and is counted, not guessed.
   carries no such row.
 - **y21b, the plain house does not move.** `sixteen` without `--assembled` has no
   material sold whole that is not whole and no line with waste: its printed estimate
-  is the same bytes (sha256 begins 1dbf7c35fc5d40ac; 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; a725434ae45676b0 before contract 482E), with no "Bought whole".
+  is the same bytes (sha256 begins 9bb0832b8fe2768c; 1dbf7c35fc5d40ac before call 511's first ruling; 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; a725434ae45676b0 before contract 482E), with no "Bought whole".
 - **y21c, a row with a line with no price.** y19's job, "Stock" by the roll at 250 SF
   to the roll to the exact amount, two lines of 600 SF and 250 SF: 3.4 roll worked
   out, 4 to buy. With no price on Stock: no "Bought whole" figure can be worked;

@@ -23,12 +23,12 @@ name() { "$P" show "$J" | sed -n "s/^ *$1  \(.*\)  \[.*/\1/p" | head -1; }   # w
 echo "== The job, as a tracing leaves it =="
 eval "$(demos/field-job.sh "$J")"
 "$P" vif "$J" > "$T/vif.txt"
-# The south wall is 24 ft by 9 ft, 216 SF at $2.40: $518.40, flagged. Its height is
-# worked from the ground level's floor and the upper level's floor: $518.40 rides on
+# The south wall is 24.5 ft at its outside face (call 511) by 9 ft, 220.50 SF at $2.40: $529.20, flagged. Its height is
+# worked from the ground level's floor and the upper level's floor: $529.20 rides on
 # each. Nothing is priced on the duct or the pipes. In all, one line, counted once.
-says "$T/vif.txt" "VIF list (verify in field): 5 items, ~\$518.40 cost impact on 1 line item, each counted once."
-says "$T/vif.txt" "  ground [$GROUND] (level): ~\$518.40, 1 line"
-says "$T/vif.txt" "  upper [$UPPER] (level): with ground (~\$518.40, 1 line)"
+says "$T/vif.txt" "VIF list (verify in field): 5 items, ~\$529.20 cost impact on 1 line item, each counted once."
+says "$T/vif.txt" "  ground [$GROUND] (level): ~\$529.20, 1 line"
+says "$T/vif.txt" "  upper [$UPPER] (level): with ground (~\$529.20, 1 line)"
 says "$T/vif.txt" "      measure: ~elevation, ~level height"
 says "$T/vif.txt" "  $(name "$DUCT") [$DUCT] and $(name "$PIPE_A") [$PIPE_A] overlap 2 in, on ground"
 says "$T/vif.txt" "  $(name "$DUCT") [$DUCT] and $(name "$PIPE_B") [$PIPE_B] overlap 5 in, on ground"
@@ -49,7 +49,7 @@ echo "== The ground level measured: its floor, and floor to floor =="
 "$P" measure "$J" "$GROUND" elevation same --source "JM on site" >/dev/null
 "$P" measure "$J" "$GROUND" "level height" "8'10\"1/2" --source "JM with the laser" >/dev/null
 "$P" vif "$J" > "$T/vif.txt"
-# The ground level is off the list. The wall is 213 SF, $511.20, and Known: the upper
+# The ground level is off the list. The wall is 217.4375 SF, $521.85, and Known: the upper
 # level still has its own floor-to-floor to verify, and no dollars ride on that.
 says "$T/vif.txt" "VIF list (verify in field): 4 items, no cost impact yet: nothing on it is priced."
 not_said "$T/vif.txt" "[$GROUND] (level)"

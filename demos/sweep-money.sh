@@ -132,9 +132,11 @@ says "$T/south.txt" "quantity: Cedar lap siding, installed 227.49 SF"
 # outside trim"), so the job cost now falls by 4,417.20 - 3,721.40 = 695.80, to the cent of each line's rounding.
 # Call 464: measured on the faces the sample's job cost rose by 28.69 (siding +304.00, wrap +79.80, stone +190.00, board -373.80,
 # paint -171.31): the fall is 695.80 - 28.69 = 667.11, to the same cent of rounding.
+# Call 511, ruling 1 (contract 488F2a): the framing, 38 SF at $4.20 (159.60), and the batts, 38 SF at $1.60 (60.80),
+# on the outside faces: 220.40 more, and the fall is 667.11 - 220.40 = 446.71. The foundation walls stay on their center lines (call 521).
 "$P" estimate "$T/sixteen.json" > "$T/est.txt"
 JC="$(grep -E '^  Job cost ' "$T/est.txt" | head -1 | grep -oE '[0-9,]+\.[0-9]+' | head -1 | tr -d ,)"
-awk -v jc="$JC" 'BEGIN { was = 394677.48; fall = was - jc; printf "    job cost was $394,677.48, now $%.2f: it falls by $%.2f (by hand $4,417.20 less the $3,721.40 of outside trim the sample now prices, less the $28.69 the faces add: $667.11)\n", jc, fall; if (fall < 667.06 || fall > 667.16) exit 1 }' || { echo "FAIL: the job cost did not fall by what was worked by hand"; exit 1; }
+awk -v jc="$JC" 'BEGIN { was = 394677.48; fall = was - jc; printf "    job cost was $394,677.48, now $%.2f: it falls by $%.2f (by hand $4,417.20 less the $3,721.40 of outside trim the sample now prices, less the $28.69 the faces add and the $220.40 the outside walls'"'"' framing and batts add on their outside faces: $446.71)\n", jc, fall; if (fall < 446.66 || fall > 446.76) exit 1 }' || { echo "FAIL: the job cost did not fall by what was worked by hand"; exit 1; }
 
 echo
 echo

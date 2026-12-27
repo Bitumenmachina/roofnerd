@@ -274,7 +274,7 @@ echo "== r8"
 "$P" sixteen "$T/s.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/s.json" | cut -c1-16)"
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-check r8 "$([ "$SUM" = 84659020e179c83e ] && echo yes || echo no)" "(sha256 begins) sixteen $SUM, was 84659020e179c83e"
+check r8 "$([ "$SUM" = ebf46c007473a1c9 ] && echo yes || echo no)" "(sha256 begins) sixteen $SUM, was ebf46c007473a1c9"
 
 echo
 if [ $FAILS = 0 ]; then echo "starterrows: every point passes"; else echo "starterrows: $FAILS points fail"; exit 1; fi

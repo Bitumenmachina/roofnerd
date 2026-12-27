@@ -53,9 +53,9 @@ says "$T/out.txt" "60 SF (Assumed, walked it)"
 "$P" line "$J" "$SOUTH" "Paint the wall" net_area --cost-type subcontract --division 9 >/dev/null
 "$P" set "$J" "$SOUTH" unit_cost '$1.20/SF' --line "Paint the wall" --status Known --source "made-up price" >/dev/null
 est
-# 60 x 14 = $840.00; the wall is 24 x 9 = 216 SF, painted at $1.20: $259.20.
+# 60 x 14 = $840.00; the wall is 24.5 x 9 = 220.50 SF at its outside face (call 511), painted at $1.20: $264.60.
 says "$T/est.txt" "Patch and match siding [Subcontract] ~60.00 SF \$14.00/SF ~\$840.00"
-says "$T/est.txt" "Paint the wall [Subcontract] 216.00 SF \$1.20/SF \$259.20"
+says "$T/est.txt" "Paint the wall [Subcontract] 220.50 SF \$1.20/SF \$264.60"
 # A measure typed and not yet Known is a measurement of the building: the field list asks it
 # under its wall, with what rides on it (call 167). 60 x 14 = $840.00 on 1 line.
 "$P" vif "$J" > "$T/vif.txt"
@@ -154,8 +154,8 @@ says "$T/out.txt" "only a Labor line can be"
 
 echo
 echo "== 5. The estimate's job cost: the four priced lines, the rest left out and said =="
-# 1,008.00 + 259.20 + 360.00 + 340.00 = 1,967.20.
-says "$T/est.txt" "Job cost ~\$1,967.20 4 lines"
+# 1,008.00 + 264.60 + 360.00 + 340.00 = 1,972.60.
+says "$T/est.txt" "Job cost ~\$1,972.60 4 lines"
 says "$T/est.txt" "left out of the job cost, and of everything taken on it: 6 lines"
 says "$T/est.txt" "\"Protect the floors, both sides\": the line has no price"
 
@@ -171,4 +171,4 @@ says "$T/out.txt" "Take down a partition: added, with 8 lines"
 cmp -s "$T/lib.csv" "$T/lib2.csv" || { echo "FAIL: the assembly library did not go out and come in again the same"; exit 1; }
 echo "    the assemblies went out and came in again without loss"
 echo
-echo "  PASS: a measure typed on a line was refused without its status and source, held as an entered value, asked on the field list with \$840.00 riding until measured Known, taken with a comma and as sq ft or ft and refused below zero or in an unknown unit, changed and measured Known, worked as what its unit says in a formula; the starter assembly \"Take down a partition\" gave 128, 180, 144, 4 CY, 8, 8 and 2 and left shoring off; the job cost came to \$1,967.20, to the figures worked by hand"
+echo "  PASS: a measure typed on a line was refused without its status and source, held as an entered value, asked on the field list with \$840.00 riding until measured Known, taken with a comma and as sq ft or ft and refused below zero or in an unknown unit, changed and measured Known, worked as what its unit says in a formula; the starter assembly \"Take down a partition\" gave 128, 180, 144, 4 CY, 8, 8 and 2 and left shoring off; the job cost came to \$1,972.60, to the figures worked by hand"

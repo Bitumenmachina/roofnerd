@@ -178,7 +178,9 @@ fn a_door_in_a_wall_to_demolish_is_read_back_in_it_and_what_is_said_is_in_words(
     let written = export(&mut job, "demolition.ifc", WHEN).unwrap();
     // Figures are named in words.
     assert!(!written.text.contains("plan_length") && !written.text.contains("face_area"), "a figure is named as the program holds it");
-    assert!(written.text.contains("plan length"));
+    // The wall is read at its outside face since call 511: its face is its outside length by its height (plan length before).
+    assert!(!written.text.contains("outside_length") && !written.text.contains("outside_area"), "nor one of its outside face");
+    assert!(written.text.contains("outside length"));
     let mut back = Job::new("read back (not a real job)", "test", "test");
     let brought = buildos_ifc::import(&mut back, written.text.as_bytes(), "demolition.ifc", Entered { status: Status::Assumed, source: "its own model" }).unwrap();
     assert_eq!((brought.made.get("walls").copied(), brought.made.get("doors").copied()), (Some(1), Some(1)), "{:#?}", brought.notes);

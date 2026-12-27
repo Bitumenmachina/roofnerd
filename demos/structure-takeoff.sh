@@ -75,8 +75,8 @@ lacks "$T/sixteen.takeoff.txt" "beams "
 # the two floors 138 x 10 and 138 x 9 ft outside, less openings, 1,215.99 and 1,075.50 SF; foundation 138.67 x 4 = 554.67 SF.
 sha() { sha256sum "$1" | cut -c1-16; }
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-[ "$(sha "$T/sixteen.json")" = 84659020e179c83e ] || { echo "FAIL: the sample whole house's file is not 84659020e179c83e"; exit 1; }
-echo "    the file: 84659020e179c83e, as it was"
+[ "$(sha "$T/sixteen.json")" = ebf46c007473a1c9 ] || { echo "FAIL: the sample whole house's file is not ebf46c007473a1c9"; exit 1; }
+echo "    the file: ebf46c007473a1c9, as it was"
 # Since call 505 the outside walls are read at their outside face: each floor 138 LF and 74 of partition, 212 (it was 210); the foundation
 # 138.67 (136); and the face goes with them, 2,046 and 1,834 SF (2,026 and 1,816) and 554.67 (544). Each says its face, and each room its clear size.
 # Contract 465W3 moved 37 of its lines in their words and no figure (91c26b6c514e3321 before both; bece38cc2f496fb9 with 465W3 alone,
@@ -223,7 +223,7 @@ if not ok:
 PY
 "$P" estimate "$T/sixteen.json" > "$T/sixteen.estimate.txt"
 # The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
-[ "$(sha "$T/sixteen.estimate.txt")" = 1dbf7c35fc5d40ac ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
+[ "$(sha "$T/sixteen.estimate.txt")" = 9bb0832b8fe2768c ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
 echo "    the sample whole house's estimate: as it was, to the byte"
 
 echo

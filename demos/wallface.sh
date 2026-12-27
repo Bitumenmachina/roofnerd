@@ -61,7 +61,8 @@ is "the same, the first corner typed again to close it" "$(slab "$J")" "1120.0 K
 
 echo "== As before: the points are the center lines =="
 J="$T/bare.json"; start "$J"; OUT="$(wall "$J" "$W" "0,0 40,0 40,28 0,28" --closed)"
-is "wall 1 says its length" "$(says "$OUT" "  wall 1: 40 ft on its center line")" "yes"
+# (Since call 515 the outside is said first where it is not the length typed: 40 ft 6 in to the corners' outside.)
+is "wall 1 says its length" "$(says "$OUT" "  wall 1: 40 ft 6 in on its outside face, 40 ft on its center line")" "yes"
 is "its center line is as typed" "$(line_of "$J" 1 value)" "0,0 to 40,0"
 is "its source is as typed" "$(line_of "$J" 1 source)" "made-up plan"
 is "the slab, 40.5 x 28.5" "$(slab "$J")" "1154.25 Known, 138.0 Known"
@@ -79,7 +80,7 @@ is "the room inside, 39 x 26.5" "$(figure "$J" "$R" floor_area)" "1033.5 Known"
 
 echo "== 3. A remodel measured inside =="
 J="$T/in.json"; start "$J"; OUT="$(wall "$J" "$W" "0,0 14,0 14,12 0,12" --closed --face inside)"
-is "wall 1 says both its lengths" "$(says "$OUT" "  wall 1: 14 ft on its inside face, 14 ft 6 in on its center line")" "yes"
+is "wall 1 says both its lengths" "$(says "$OUT" "  wall 1: 15 ft on its outside face, 14 ft on its inside face, 14 ft 6 in on its center line")" "yes"
 R="$("$P" room "$J" "$S" Bath --at "7,6" "${K[@]}" | made)"
 is "the room is as measured, 14 x 12" "$(figure "$J" "$R" floor_area)" "168.0 Known"
 is "a slab under it, 15 x 13" "$(slab "$J")" "195.0 Known, 56.0 Known"

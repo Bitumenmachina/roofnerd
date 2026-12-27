@@ -47,3 +47,12 @@ their job-file sums in `demos/sheetroad-was.txt` are the program's of today. The
 exits are the kept ones, unchanged, and against the program as it was the job files differ
 by those seven measures and nothing else. `BUILDOS_OLD` naming a program from before call
 464 fails those lines and `record`, for that reason.
+
+## Call 515, contract 488F2a: seventeen records re-taken
+
+Sheets A and B leave walls that enclose nothing: out of doors is now the side away from
+the turn their chain makes, so the outside and inside lengths and areas of one wall on A
+and of four on B differ. The replies are the kept ones, unchanged. Sheet C is a plan set the
+program writes itself, whose strings are to the outside faces since call 511 (36 ft 6 in
+where it was 36 ft): it is another sheet, and the program before this piece says and leaves the
+same of it, byte for byte.

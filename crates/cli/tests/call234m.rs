@@ -147,7 +147,7 @@ fn the_field_measurements_filled_in_a_workbook_and_brought_back_come_to_what_typ
     ok(&dir, &["measure", "typed.json", &n["DUCT"], "line on the plan", "same", "--source", "JM"]);
     ok(&dir, &["measure", "typed.json", &n["DUCT"], "type", "same", "--source", "JM"]);
     ok(&dir, &["measure", "typed.json", &n["DUCT"], "height above its level", "7'10\"3/4", "--to", "bottom", "--source", "JM"]);
-    assert!(said.contains("the price was $615.86 and is $607.31"), "{said}");
+    assert!(said.contains("the price was $628.69 and is $619.96"), "{said}");
     assert!(said.contains("clash cleared") && said.contains("clash confirmed, now a finding"), "{said}");
     assert!(said.contains("5 values were measured"), "{said}");
     assert!(said.contains("1 question is left to verify in the field, and nothing priced rides on it."), "{said}");

@@ -125,5 +125,5 @@ print("yes" if m and m.group(2)=="Assumed" else "no")' "$T/pm.html")" "his page'
 "$P" sixteen "$T/sum.json" >/dev/null
 # The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 and its estimate f4e624b8646cd803 before.
-check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = 84659020e179c83e ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = 1dbf7c35fc5d40ac ] && echo yes || echo no)" "sixteen and its estimate unmoved"
+check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = ebf46c007473a1c9 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = 9bb0832b8fe2768c ] && echo yes || echo no)" "sixteen and its estimate unmoved"
 [ $FAILS = 0 ] && echo "firm: every point passed" || { echo "firm: FAIL"; exit 1; }

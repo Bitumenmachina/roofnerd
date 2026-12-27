@@ -78,9 +78,9 @@ fn d2_the_sheet_rows_and_the_recap_against_the_hand_figures() {
     assert_eq!(adds.said().as_deref(), Some("17 materials sold whole; not in the price"));
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).unwrap();
     // Contract 410D: +17.90 (demos/samplejob.md round 9). Contract 452B2, the starter's waste: +1,034.02.
-    assert!(near(row(Class::Material), 126_291.27), "{}", row(Class::Material));
-    assert!(near(est.job_cost.value.unwrap(), 354_993.83));
-    assert!(near(est.price.value.unwrap(), 421_732.67));
+    assert!(near(row(Class::Material), 126_327.38), "{}", row(Class::Material));
+    assert!(near(est.job_cost.value.unwrap(), 355_097.22));
+    assert!(near(est.price.value.unwrap(), 421_855.50));
 }
 
 #[test]

@@ -80,9 +80,9 @@ fn y21a_the_sample_says_what_buying_whole_adds_material_by_material() {
     assert_eq!(adds.said().as_deref(), Some("17 materials sold whole; not in the price"));
     // Nothing is added to the price: the estimate stays exact (call 411 point 1). Contract 411D: -332.24. Contract 410D: +17.90.
     // Contract 452B2: +1,034.02.
-    assert!(near(class(&mut job, Class::Material), 126_291.27));
-    assert!(near(est.job_cost.value.unwrap(), 354_993.83));
-    assert!(near(est.price.value.unwrap(), 421_732.67));
+    assert!(near(class(&mut job, Class::Material), 126_327.38));
+    assert!(near(est.job_cost.value.unwrap(), 355_097.22));
+    assert!(near(est.price.value.unwrap(), 421_855.50));
 }
 
 #[test]
@@ -181,7 +181,7 @@ fn y21d_a_line_with_waste_says_so_where_it_is_read() {
     assert_eq!(note(&sheet, "Concrete"), "includes 5 % waste; 24.6816 CY worked out");
     assert_eq!(note(&sheet, "Paint"), "32.2692 gal worked out");
     // No quantity and no dollar moves (the sample's Material since contract 452B2).
-    assert!(near(class(&mut job, Class::Material), 126_291.27));
+    assert!(near(class(&mut job, Class::Material), 126_327.38));
 }
 
 #[test]

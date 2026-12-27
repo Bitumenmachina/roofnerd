@@ -416,7 +416,8 @@ pub enum Change {
     MoveEdge { edge: usize, by_ft: f64, status: Status, source: String },
     /// The height of the eaves.
     EaveHeight(Val<crate::units::Len>),
-    /// How far past its walls the eave line was drawn (call 505). The line stays where it is drawn.
+    /// How far past its walls the eave line is (call 505). The line moves with it, and the plane stays where it is at the walls
+    /// (call 511, ruling 2).
     Overhang(Val<crate::units::Len>),
     /// The height above plate (call 505): what the roof is held to its walls by. The eave stays where it is.
     HeightAbovePlate(Val<crate::units::Len>),
@@ -431,13 +432,17 @@ pub fn edit(job: &mut Job, roof_path: &str, change: Change) -> Result<Report, St
     let mut new = old.clone();
     let n = new.edges.len();
     let edge_index = |edge: usize| if edge >= 1 && edge <= n { Ok(edge - 1) } else { Err(format!("{roof_path} has edges 1 to {n}; there is no edge {edge}")) };
+    let mut moved_eave = None;
     match change {
         Change::Rise { edge, rise } => {
             let i = edge_index(edge)?;
             new.edges[i] = rise;
         }
         Change::EaveHeight(h) => new.eave_height = h,
-        Change::Overhang(x) => new.overhang = Some(x),
+        Change::Overhang(x) => {
+            new.overhang = Some(x);
+            moved_eave = crate::building::carry_overhang(&mut new, crate::building::overhang_of(&old))?;
+        }
         Change::HeightAbovePlate(x) => new.height_above_plate = Some(x),
         Change::MoveEdge { edge, by_ft, status, source } => {
             let i = edge_index(edge)?;
@@ -486,7 +491,10 @@ pub fn edit(job: &mut Job, roof_path: &str, change: Change) -> Result<Report, St
     let before = file::save(job);
     job.put(roof_path, new)?;
     match solve(job, roof_path).and_then(|report| price_new(job, report.added.iter()).map(|()| report)) {
-        Ok(report) => Ok(report),
+        Ok(mut report) => {
+            report.notes.extend(moved_eave);
+            Ok(report)
+        }
         Err(why) => {
             restore(job, &before)?;
             Err(why)

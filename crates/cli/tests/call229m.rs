@@ -74,9 +74,9 @@ fn it_changes_nothing_of_the_job_or_the_bim_file() {
     let second = std::fs::read_to_string(dir.join("house.ifc")).unwrap();
     let body = |t: &str| t.lines().filter(|l| !l.starts_with("FILE_NAME")).collect::<Vec<_>>().join("\n");
     assert_eq!(body(&first), body(&second), "the BIM file differs only in its time line");
-    // And the sample whole house is the house it was: the made-up job's own sum begins 84659020e179c83e.
+    // And the sample whole house is the house it was: the made-up job's own sum begins ebf46c007473a1c9.
     let sum = Command::new("sha256sum").arg(dir.join("house.json")).output().unwrap();
-    assert!(String::from_utf8_lossy(&sum.stdout).starts_with("84659020e179c83e"));
+    assert!(String::from_utf8_lossy(&sum.stdout).starts_with("ebf46c007473a1c9"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

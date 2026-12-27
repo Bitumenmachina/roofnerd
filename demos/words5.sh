@@ -110,7 +110,7 @@ row "Section 8: this country's words"
 run usage2 export; for w in metres coloured "plain colour"; do lacks usage2 "$w"; done
 
 row "No figure moved: the job file is the one it was, and the price is"
-says estimate "~\$354,993.83"; says estimate "~\$421,732.67"
+says estimate "~\$355,097.22"; says estimate "~\$421,855.50"
 }
 
 case "$part" in all|w3) w3 ;; *) echo "no part $part: w3"; exit 1 ;; esac

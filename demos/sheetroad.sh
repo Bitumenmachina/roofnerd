@@ -94,31 +94,32 @@ read -r ADDS ADDE ADDN <<<"$("$OLD" wall "$JA" "$SA" "$WT" --points "24,0 36,0 3
 "$OLD" room "$JA" "$SA" "Kitchen" --at "30,8" "${K[@]}" >/dev/null
 # The sheet is written by the program as it is: a PDF names the program that wrote it, and a job keeps its sheet's sum (call 409).
 "$NEW" plan-set "$JA" "$SA" "$T/c.pdf" --date 2026-11-22 >/dev/null || { echo "FAIL: sheet C was not drawn"; exit 1; }
+# (Its overall is from outside face to outside face since call 511: 36 ft 6 in, 657 points; 36 ft and 648 before. The corner is 3 in in from its end.)
 overall=$("$OLD" page "$T/c.pdf" --page 3 --lines | python3 -c '
 import re, sys
 L = [tuple(map(float, re.findall(r"-?\d+\.\d+", l)[:4])) for l in sys.stdin if l.startswith("line ")]
-H = [l for l in L if abs(l[1] - l[3]) < 1e-6 and abs(abs(l[2] - l[0]) - 648) < 0.01]
+H = [l for l in L if abs(l[1] - l[3]) < 1e-6 and abs(abs(l[2] - l[0]) - 657) < 0.01]
 n = max(H, key=lambda l: l[1]); print("%s,%s %s,%s" % (n[0], n[1], n[2], n[3]))')
 read -r CFROM CTO <<<"$overall"
 CCORNER=$("$OLD" page "$T/c.pdf" --page 3 --lines | python3 -c '
 import re, sys
 L = [tuple(map(float, re.findall(r"-?\d+\.\d+", l)[:4])) for l in sys.stdin if l.startswith("line ")]
 H = [l for l in L if abs(l[1] - l[3]) < 1e-6 and abs(l[2] - l[0]) >= 200]
-top = max([l for l in H if abs(abs(l[2] - l[0]) - 648) < 0.01], key=lambda l: l[1])
-x = min(top[0], top[2])
+top = max([l for l in H if abs(abs(l[2] - l[0]) - 657) < 0.01], key=lambda l: l[1])
+x = round(min(top[0], top[2]) + 4.5, 3)
 ys = sorted(set(round((a[1] + b[1]) / 2, 3) for a in H for b in H if abs(abs(a[1] - b[1]) - 9) < 0.01 and a[1] < b[1] and min(a[0], a[2]) < max(b[0], b[2]) and min(b[0], b[2]) < max(a[0], a[2])))
 print("%s,%s" % (x, ys[0]))')
 
 mk A "$T/a.pdf"; calib A "306,402" "720,402" "23 ft"
 mk B "$T/b.pdf"; calib B "120,248" "264,248" "16 ft"
-mk C "$T/c.pdf" 3; calib C "$CFROM" "$CTO" "36 ft"
+mk C "$T/c.pdf" 3; calib C "$CFROM" "$CTO" "36 ft 6 in"
 # C is lined up with the job (its southwest corner), A and B are not: both ways the places are said are asked.
 ( cd "$T/C" && "$OLD" lineup job.json "$(cat drawing.txt)" --page-point "$CCORNER" --plan-point "0,0" --status Assumed --source "made-up sheet" >/dev/null ) || echo "FAIL: sheet C was not lined up"
 # A sheet with a scale that is Known, to be scaled by a string (the refusal), and one with none (the sheet's own strings give it).
 mk AK "$T/a.pdf"; calib AK "306,402" "720,402" "23 ft" Known "made-up survey"
 mk A0 "$T/a.pdf"
 # A sheet with a second drawing: a plan set's other pages are drawings of one sheet where the page holds several (sheet C page 1 is the cover).
-mk C1 "$T/c.pdf" 1; calib C1 "$CFROM" "$CTO" "36 ft"
+mk C1 "$T/c.pdf" 1; calib C1 "$CFROM" "$CTO" "36 ft 6 in"
 
 # Sheet D: two houses on one page (a plan and a second plan beside it), and sheet E: a page with no lines at all, both made here.
 python3 - "$T/d.pdf" "$T/e.pdf" <<'PY'

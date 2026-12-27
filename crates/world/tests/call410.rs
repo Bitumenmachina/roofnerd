@@ -108,7 +108,7 @@ fn u1_the_yards_sheet_heads_its_last_column_unit_price() {
 fn u2_a_rows_total_typed_as_its_price_is_taken_and_said() {
     let mut job = sample::house_assembled();
     let before = material(&mut job);
-    assert!(near(before, 126_291.27), "{before}");
+    assert!(near(before, 126_327.38), "{before}");
     let sheet = typed_in(one_row_each(to_quote(&mut job)), &[("Stud, 2x6", "2664.65")]);
     let b = bring_far(&mut job, &sheet, None, known());
     assert_eq!(b.done, ["Stud, 2x6: $6.85/EA becomes $2,664.65/EA"]);
@@ -116,7 +116,7 @@ fn u2_a_rows_total_typed_as_its_price_is_taken_and_said() {
     assert_eq!(price_notes(&b), [TOTAL]);
     // Taken, as before: 389 x ($2,664.65 - $6.85) = $1,033,884.20.
     let after = material(&mut job);
-    assert!(near(after - before, 1_033_884.20) && near(after, 1_160_175.47), "{before} {after}");
+    assert!(near(after - before, 1_033_884.20) && near(after, 1_160_211.58), "{before} {after}");
     // As Cedar Flats': the price it replaces is the yard's own earlier quote, and the estimator's stands.
     let mut job = sample::house_assembled();
     let b = bring_far(&mut job, &sheet, Some("Cedar Flats Lumber (made up)"), quote());

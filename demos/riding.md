@@ -21,38 +21,40 @@ drawn from an empty one at the command line; every name and price is made up.
   20 x 10 / 2 = 100 SF: 111.8034 SF, $223.61 each. In all $1,341.64, 4 lines, on the roof.
 * **Beside lines.** House A (below), with an allowance of $20.00/SF on wall 2 and a line
   on it with no price: 10 x 9 x 20 = $1,800.00. On the ground level: wall 1's siding
-  954.00 + 1,800.00 = $2,754.00, and it is the first question of the list.
+  967.50 + 1,800.00 = $2,767.50, and it is the first question of the list.
 
 ## r2. No dollars on a value that can move none (finding 11)
 
 House A, everything drawn Assumed, prices Known. Wall 1 is 20 ft by 9 ft with a 3 ft by
-7 ft door in it; wall 2 is 10 ft by 9 ft.
+7 ft door in it; wall 2 is 10 ft by 9 ft. They turn at a corner, so out of doors is the side
+away from it (call 515) and a line typed on them is of the outside face (call 511), 3 in
+longer each: 20.25 and 10.25 ft. (An allowance stays on the wall's own net area.)
 
-    wall 1   Siding, its net area   180 - 21 = 159 SF at $6.00   954.00
-             Plate, its length                  20 LF at $2.00    40.00
-    wall 2   Siding, its net area               90 SF at $6.00   540.00
+    wall 1   Siding, its net area   182.25 - 21 = 161.25 SF at $6.00   967.50
+             Plate, its length                  20.25 LF at $2.00    40.50
+    wall 2   Siding, its net area               92.25 SF at $6.00   553.50
     door 1   Casing, 2 x 7 + 3 =                17 LF at $3.00    51.00
-                                                               1,585.00
+                                                               1,612.50
 
 The ground level's elevation and height are measured as drawn. Then:
 
 * **upper**: only its own level height is left, and no wall stands on it: no dollars.
-  Measured 10 ft in place of 8, the job cost stays $1,585.00.
-* **wall 1**: its siding and its plate, 954.00 + 40.00 = $994.00, 2 lines. (The door's
+  Measured 10 ft in place of 8, the job cost stays $1,612.50.
+* **wall 1**: its siding and its plate, 967.50 + 40.50 = $1,008.00, 2 lines. (The door's
   casing is moved by nothing asked of the wall.)
 * **door 1**: on the check of its type, the siding round it and its casing:
-  954.00 + 51.00 = $1,005.00. On its center and its sill, none: the center moved 4 ft
-  and the sill 1 in leave the job cost at $1,585.00.
-* **entry**, the door's type: width and height each move both, $1,005.00.
+  967.50 + 51.00 = $1,018.50. On its center and its sill, none: the center moved 4 ft
+  and the sill 1 in leave the job cost at $1,612.50.
+* **entry**, the door's type: width and height each move both, $1,018.50.
 * On the field sheet each row has the dollars of its own value: the type's row
-  $1,005.00, the center's and the sill's "no dollars".
-* The door's type found as drawn: door 1 is still on the list. Its hand is not said (call 485), so its $1,005.00 rides on that; with its
+  $1,018.50, the center's and the sill's "no dollars".
+* The door's type found as drawn: door 1 is still on the list. Its hand is not said (call 485), so its $1,018.50 rides on that; with its
   hinge and swing said, no dollars are on it.
 
 ## r3. The sheets say their rows share lines (finding 12)
 
 House A as it is after r2's two measurements. The rows of the verify sheets add to more
-than the job; what rides on them, each line counted once, is the four lines, $1,585.00.
+than the job; what rides on them, each line counted once, is the four lines, $1,612.50.
 The PM's sheet, the verify sheet and the field sheet each say so, as CSV and as a
 workbook. The figure is Assumed and the sentence says so.
 

@@ -376,6 +376,51 @@ pub fn parse(text: &str) -> Result<Expr, String> {
     }
 }
 
+/// A formula with the names `to` gives another for written so, and the rest of it as it was typed. A name typed as its words is one
+/// name, as `parse` reads it. None where it gives none.
+pub fn renamed(text: &str, to: impl Fn(&str) -> Option<String>) -> Option<String> {
+    let chars: Vec<char> = text.chars().collect();
+    let starts = |i: usize| chars.get(i).is_some_and(|c| c.is_ascii_alphabetic() || *c == '_');
+    let word_end = |mut i: usize| {
+        while chars.get(i).is_some_and(|c| c.is_ascii_alphanumeric() || *c == '_') {
+            i += 1;
+        }
+        i
+    };
+    let (mut out, mut i, mut any) = (String::with_capacity(text.len()), 0, false);
+    while i < chars.len() {
+        if !starts(i) {
+            // A number's digits, and all else, as they are.
+            out.push(chars[i]);
+            i += 1;
+            continue;
+        }
+        let mut end = word_end(i);
+        let mut name: String = chars[i..end].iter().collect();
+        loop {
+            let next = (end..chars.len()).find(|&k| chars[k] != ' ').unwrap_or(chars.len());
+            let last = chars[end - 1];
+            let times = matches!(chars.get(next), Some('x' | 'X')) && chars.get(next + 1) == Some(&' ');
+            if next == end || !starts(next) || times || !(last.is_ascii_alphabetic() || last == '_') {
+                break;
+            }
+            let after = word_end(next);
+            name.push('_');
+            name.extend(&chars[next..after]);
+            end = after;
+        }
+        match to(&name) {
+            Some(new) => {
+                out.push_str(&new);
+                any = true;
+            }
+            None => out.extend(&chars[i..end]),
+        }
+        i = end;
+    }
+    any.then_some(out)
+}
+
 /// The start of a wall's figure that takes a height from the line: `net_area_below_wainscot`
 /// is the wall's net area below the length the line enters as `wainscot` (call 179, C2).
 pub const BELOW: &str = "net_area_below_";

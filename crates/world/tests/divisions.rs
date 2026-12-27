@@ -54,10 +54,11 @@ fn there_are_sixteen_and_each_is_written_as_people_write_it() {
 #[test]
 fn the_job_cost_is_read_division_by_division_and_what_is_in_none_is_counted_apart() {
     let (mut job, root, south, east) = made();
-    // 80 SF at $4.00 on each wall, Division 6: $320.00 and $320.00.
+    // 82 SF at $4.00 on each wall, Division 6: $328.00 and $328.00 (two walls that turn: 10 ft 3 in at the outside face, calls 511
+    // and 515; 80 SF on their center lines).
     priced(&mut job, &south, "Framing", "face_area", "$4.00/SF", Some(6));
     priced(&mut job, &east, "Framing", "face_area", "$4.00/SF", Some(6));
-    // 80 SF at $9.50 on the south wall, Division 7: $760.00.
+    // 82 SF at $9.50 on the south wall, Division 7: $779.00.
     priced(&mut job, &south, "Siding", "face_area", "$9.50/SF", Some(7));
     // On the job: a permit in Division 1, $1,200.00; and a contingency in none, $500.00.
     priced(&mut job, &root, "Permit", "1", "$1,200", Some(1));
@@ -67,17 +68,17 @@ fn the_job_cost_is_read_division_by_division_and_what_is_in_none_is_counted_apar
     assert_eq!(est.divisions.len(), 16);
     let of = |n: u8| est.divisions.iter().find(|d| d.division.number() == n).map(|d| (d.total.value, d.total.members)).unwrap();
     assert_eq!(of(1), (Some(1200.00), 1));
-    assert_eq!(of(6), (Some(640.00), 2));
-    assert_eq!(of(7), (Some(760.00), 1));
+    assert_eq!(of(6), (Some(656.00), 2));
+    assert_eq!(of(7), (Some(779.00), 1));
     // A division with nothing in it has no total, which is not $0.00.
     for empty in [2u8, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16] {
         assert_eq!(of(empty), (None, 0), "division {empty}");
     }
     assert_eq!((est.no_division.value, est.no_division.members), (Some(500.00), 1));
-    // The sixteen and what is in none come to the job cost: 1,200 + 640 + 760 + 500.
-    assert_eq!(est.job_cost.value, Some(3100.00));
+    // The sixteen and what is in none come to the job cost: 1,200 + 656 + 779 + 500.
+    assert_eq!(est.job_cost.value, Some(3135.00));
     let sixteen: f64 = est.divisions.iter().filter_map(|d| d.total.value).sum();
-    assert_eq!(sixteen + est.no_division.value.unwrap(), 3100.00);
+    assert_eq!(sixteen + est.no_division.value.unwrap(), 3135.00);
     // Given its division, the contingency is in it, and nothing is in none.
     job.set_division(&root, Some("Contingency"), Division::GeneralRequirements).unwrap();
     job.derive();
@@ -232,9 +233,9 @@ fn an_allowance_on_a_thing_with_no_cost_line_is_carried_in_the_price_and_noted_a
 #[test]
 fn in_house_work_is_added_with_its_production_rate_or_not_at_all() {
     use buildos_world::{view, Class, Status};
-    // The sample house's south wall is 329.99 SF net. Siding labor at a made-up 40 SF
-    // an hour is 8.2498 hr (329.99 / 40 = 8.24975); at a made-up $60.00 an hour that
-    // is $494.99 (8.2498 x 60 = 494.988).
+    // The sample house's south wall is 334.99 SF net at its outside face (call 511). Siding labor at a made-up 40 SF
+    // an hour is 8.3748 hr (334.99 / 40 = 8.37475); at a made-up $60.00 an hour that
+    // is $502.49 (8.3748 x 60 = 502.488).
     let mut job = buildos_world::sample::house();
     let wall = job.order.clone().into_iter().find_map(|e| job.world.get::<buildos_world::Node>(e).filter(|n| n.name == "south wall").map(|n| n.path.clone())).unwrap();
     let lines_before = job.find(&wall).and_then(|e| job.world.get::<buildos_world::Cost>(e)).map(|c| c.lines.len()).unwrap_or(0);
@@ -248,16 +249,16 @@ fn in_house_work_is_added_with_its_production_rate_or_not_at_all() {
     job.derive();
     let est = view::estimate(&mut job);
     let line = est.lines.iter().find(|l| l.path == wall && l.description == "Siding labor").unwrap();
-    assert_eq!((line.class, line.priced.value, line.priced.unit.as_str(), line.amount.value), (Some(Class::Labor), Some(8.2498), "hr", Some(494.99)));
+    assert_eq!((line.class, line.priced.value, line.priced.unit.as_str(), line.amount.value), (Some(Class::Labor), Some(8.3748), "hr", Some(502.49)));
     // A rate said in squares is taken on a line that comes out in SF (J24A-7): a
-    // square is 100 SF, so a made-up 0.5 SQ an hour is 50 SF an hour, 329.99 / 50 =
-    // 6.5998 hr; and 2 hr a square is 0.02 hr/SF, 329.99 x 0.02 = 6.5998 hr again.
+    // square is 100 SF, so a made-up 0.5 SQ an hour is 50 SF an hour, 334.99 / 50 =
+    // 6.6998 hr; and 2 hr a square is 0.02 hr/SF, 334.99 x 0.02 = 6.6998 hr again.
     for said in ["0.5 SQ/hr", "2 hr/SQ"] {
         job.set_on_line(&wall, "order", Some("Siding labor"), Some(said), Status::Assumed, "made up").unwrap();
         job.derive();
         let est = view::estimate(&mut job);
         let line = est.lines.iter().find(|l| l.path == wall && l.description == "Siding labor").unwrap();
-        assert_eq!((line.priced.value, line.priced.unit.as_str()), (Some(6.5998), "hr"), "{said}");
+        assert_eq!((line.priced.value, line.priced.unit.as_str()), (Some(6.6998), "hr"), "{said}");
     }
     assert_eq!(view::estimate(&mut job).lines.iter().find(|l| l.path == wall && l.description == "Siding labor").unwrap().rate_said().as_deref(), Some("0.02 hr/SF"));
     // A rate in a unit that is neither is still refused.

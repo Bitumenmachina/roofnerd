@@ -50,7 +50,7 @@ for l in estimate supplier subcontractor pm vif; do "$P" export $l "$T/h.json" "
 "$P" estimate "$T/h.json" > "$T/h-estimate.txt"
 "$P" proposal "$T/h.json" > "$T/h-proposal.txt" 2>/dev/null
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-[ "$SUM" = 84659020e179c83e ] && [ "$(sha256sum "$T/h.json" | cut -c1-16)" = "$SUM" ] && echo "PASS s5: the job is 84659020e179c83e before and after" || bad "s5: the job moved"
+[ "$SUM" = ebf46c007473a1c9 ] && [ "$(sha256sum "$T/h.json" | cut -c1-16)" = "$SUM" ] && echo "PASS s5: the job is ebf46c007473a1c9 before and after" || bad "s5: the job moved"
 
 "$P" new "$T/words.json" 'Shed </script><img src=x onerror=alert(1)> & Co' >/dev/null
 page "$T/words.json" "$T/words.html" --for owner >/dev/null || bad "p7: no page for a job with nothing drawn"

@@ -80,8 +80,11 @@ check("1d", cost("known") == "$4,902.00", f"all measured, the job cost {cost('kn
 # (the two printed estimates compared line by line): it was 117df238df8f1265.
 # Contract 465W3 (the replies in the trade's words): 82f1897630c70cc4 and 0f82a7c4ba42f2d9 before it. Of the 719 and the 3,182 lines, every
 # figure is as it was and in its order; what moved is words, a unit's plural and noughts after the point.
-WAS = {"h": "c3807bbe8d578506", "h2": "04636f63ff17db43"}
-RESTS = {"h": 20146.70, "h2": 349541.77}
+# Contract 488F2a (call 511, ruling 1): the framing and batts of the 8 outside walls over the ground are of their outside faces:
+# c3807bbe8d578506 and 04636f63ff17db43 before it. Of h's lines 16 moved, +220.40; of h2's, those of the same walls, +103.39, all
+# Assumed: 349,541.77 + 103.39 = 349,645.16 (demos/samplejob.md, round 11).
+WAS = {"h": "3f53c21c13d720e1", "h2": "90933049a6485c6e"}
+RESTS = {"h": 20146.70, "h2": 349645.16}
 for h in ("h", "h2"):
     things = {k: v for k, v in thing_marks(f"{h}-arch.html").items() if v != "Known"}
     lines = estimate(f"{h}.txt")

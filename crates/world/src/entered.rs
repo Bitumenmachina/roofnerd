@@ -82,7 +82,8 @@ pub fn entered_on(line: &CostLine, assembly: Option<&CostLine>, figure: Option<&
     let CostLine { description: _, quantity, stretch_out, inputs, waste, order, unit_cost, class, division, off, of_material, made_of, crew } = line;
     let mut parts = Vec::new();
     let reads_so = match assembly {
-        Some(a) => *quantity == a.quantity && same_len_map(inputs, &a.inputs) && same_len(stretch_out, &a.stretch_out),
+        // On an outside wall the assembly's line is written in its outside figures (call 511): nobody entered that.
+        Some(a) => *quantity == crate::building::as_it_has(a, line).quantity && same_len_map(inputs, &a.inputs) && same_len(stretch_out, &a.stretch_out),
         None => false,
     };
     if !reads_so && !(assembly.is_none() && quantity.is_empty()) {

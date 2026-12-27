@@ -1346,9 +1346,11 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
                 doc.job.derive();
             }
             Some(result.map(|made| {
-                let long = made.last().and_then(|path| doc.job.find(path)).and_then(|e| doc.job.world.get::<buildos_world::Measure>(e)).and_then(|m| m.0.get("plan_length").and_then(|d| d.value));
+                let last = made.last().and_then(|path| doc.job.find(path));
+                let long = last.and_then(|e| doc.job.world.get::<buildos_world::Measure>(e)).and_then(|m| m.0.get("plan_length").and_then(|d| d.value));
+                let read = last.and_then(|e| outside_said(&doc.job, e));
                 let mut said = match long {
-                    Some(feet) => format!("Added {}, {} long.", made.join(", "), units::feet_as_ft_in(feet, 16)),
+                    Some(feet) => format!("Added {}, {}.", made.join(", "), length_echoed(read, feet)),
                     None => format!("Added {}.", made.join(", ")),
                 };
                 said.push_str(no_partition);
@@ -1673,6 +1675,21 @@ fn said_lengths(job: &mut buildos_world::Job, run: &Faced, faces: &[crate::plans
     lengths
 }
 
+/// The length of a wall's outside face, where it is an outside wall and is read there (call 511).
+fn outside_said(job: &buildos_world::Job, e: Entity) -> Option<f64> {
+    buildos_world::building::wall_read(&job.world, e).filter(|r| r.outside).and_then(|r| r.length.value)
+}
+
+/// How long the wall or the run just laid is said to be: `feet` is its own line's, as typed. Where the wall is read at its outside
+/// face and that is another length, both are said, the outside first (call 515, point 2).
+fn length_echoed(read: Option<f64>, feet: f64) -> String {
+    let own = units::feet_as_ft_in(feet, 16);
+    match read.map(|r| units::feet_as_ft_in(r, 16)).filter(|r| *r != own) {
+        Some(outside) => format!("{outside} on its outside face, {own} on its center line"),
+        None => format!("{own} long"),
+    }
+}
+
 /// The walls that stand on a level, each its line and its thickness.
 fn standing(doc: &mut Doc, storey: &str) -> Vec<([[f64; 2]; 2], f64)> {
     snap::scene(&mut doc.job, storey, None).walls.into_iter().map(|(a, b, thick, _)| ([a, b], thick)).collect()
@@ -1983,7 +2000,10 @@ fn wall_by_face(doc: &mut Doc, storey: &str, at: [f64; 2], s: &[&str], traced: &
                     let own = if (middle - feet).abs() > 1.0 / 32.0 { format!(", {} on its center line", units::feet_as_ft_in(middle, 16)) } else { String::new() };
                     format!("Added {last}, {} on its outside face{own}.", units::feet_as_ft_in(feet, 16))
                 }
-                Some(feet) => format!("Added {last}, {} long.", units::feet_as_ft_in(feet, 16)),
+                Some(feet) => {
+                    let read = doc.job.find(&last).and_then(|e| outside_said(&doc.job, e));
+                    format!("Added {last}, {}.", length_echoed(read, feet))
+                }
                 None => format!("Added {last}."),
             };
             match run.seen.last() {
@@ -3920,6 +3940,10 @@ mod w452e_tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "tools_488f2a.rs"]
+mod call488f2a_tests;
 
 /// Contract 475W: a wall drawn inside the house is offered the job's partition, until a person picks on the card.
 #[cfg(test)]

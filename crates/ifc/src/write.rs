@@ -1025,9 +1025,12 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         let Some(kind) = job.world.get::<Kind>(e).copied() else { continue };
         let Some(measure) = job.world.get::<buildos_world::Measure>(e).cloned() else { continue };
         let Some((set, wanted)) = base_quantities(kind) else { continue };
+        let wall = buildos_world::building::wall_read(&job.world, e);
         let mut items = Vec::new();
         for (ifc_name, ours, sort) in wanted {
-            let Some(d) = measure.0.get(*ours) else { continue };
+            // An outside wall's length, face and net are the ones it is read by (call 511).
+            let read = wall.as_ref().and_then(|w| match *ours { "plan_length" => Some(&w.length), "face_area" => Some(&w.face), "net_area" => Some(&w.net), _ => None });
+            let Some(d) = read.or_else(|| measure.0.get(*ours)) else { continue };
             let Some(value) = d.value else { continue };
             // A volume this program keeps in cubic yards is written in the model's unit,
             // the cubic foot, from the figure as it was worked (call 133) and to four

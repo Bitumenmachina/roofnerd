@@ -422,11 +422,11 @@ change_steps d2
 session d2 "$T/d2/wall.json"
 for n in 01 02 03; do [ "$OUT/d2/$n-model.png" -nt "$T/steps-d2.sh" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
 # (The window says no formula: contract 490S point 13. The command line has both.)
-says "$T/said-d2-03.txt" "Lap siding: left as entered, 180.00 SF; the new assembly's is 143.50 SF"
+says "$T/said-d2-03.txt" "Lap siding: left as entered, 184.50 SF; the new assembly's is 143.50 SF"
 says "$T/said-d2-03.txt" "Corner boards: 20.00 LF to 14.00 LF"
 "$P" estimate "$T/d2-after.json" | tr -s ' ' > "$T/d2-est.txt"
-# (The amount reads Assumed: the window gives the new assembly as Assumed. The quantity stays 180.00 SF, as typed; bought with 10 % waste, 198.00 SF.)
-says "$T/d2-est.txt" 'Lap siding ~198.00 SF $4.00/SF ~$792.00'
+# (The amount reads Assumed: the window gives the new assembly as Assumed. The quantity stays as typed, of the wall's outside face since call 511: 20.5 x 10 x 0.9 = 184.50 SF, 180.00 before; bought with 10 % waste, 202.95 SF.)
+says "$T/d2-est.txt" 'Lap siding ~202.95 SF $4.00/SF ~$811.80'
 fi
 
 # ---------------------------------------------------------------------------------------------------------------------

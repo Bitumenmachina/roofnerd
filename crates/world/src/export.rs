@@ -1029,7 +1029,7 @@ fn laid_out_as(job: &mut Job, lens: Lens, division: Option<&str>, system: Option
     let sheets = match lens {
         Lens::Supplier => {
             let mut rows: Vec<Vec<Out>> = vec![
-                vec![text(format!("{title}: materials to quote"))],
+                vec![text(format!("{title}: materials to quote{from}"))],
                 vec![text("Quantities only, by what is bought and the unit it is bought by. Quote every row. A quantity marked Assumed can change before the order. None of our prices are in this list.")],
                 vec![],
                 // The yard's price goes in the last column, empty here (call 389 point 1). It says per what (call 410 point

@@ -107,18 +107,18 @@ fn a_quantity_a_person_changed_stays_and_the_reply_says_what_the_new_assembly_wo
     let (mut job, wall) = wall();
     job.set_on_line(&wall, "quantity", Some("Lap siding"), Some("net_area * 0.9"), Status::Known, "made-up estimator").unwrap();
     job.derive();
-    assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(180.0), "SF".into()));
+    assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(184.5), "SF".into()), "the outside face since call 511: 205 x 0.9; 180.0 on the center line");
     let changed = job.change_assembly_said(&wall, WAINSCOT, Status::Known, "made-up").unwrap();
     job.derive();
-    assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(180.0), "SF".into()), "left as entered");
+    assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(184.5), "SF".into()), "left as entered");
     assert_eq!(quantity(&mut job, &wall, "Corner boards"), (Some(14.0), "LF".into()), "an untouched line follows");
     let left = changed.left.iter().find(|l| l.line == "Lap siding").unwrap_or_else(|| panic!("{:?}", changed.left));
-    assert_eq!((left.has.as_str(), left.would.as_str()), ("180.00 SF", "143.50 SF"));
-    assert_eq!(left.has_written, "net_area * 0.9");
+    assert_eq!((left.has.as_str(), left.would.as_str()), ("184.50 SF", "143.50 SF"));
+    assert_eq!(left.has_written, "outside_net_area * 0.9");
     assert_eq!(left.would_written, "outside_net_area - outside_net_area_below_wainscot + gable_area, wainscot = 3 ft");
     assert_eq!(left.why, buildos_world::LeftAsIs::Entered);
     assert!(changed.rewritten.iter().all(|r| r.line != "Lap siding"));
-    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(792.0), "its price stays: $4.00 on 180 SF with its 10 % waste, 198 SF");
+    assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(811.8), "its price stays: $4.00 on 184.5 SF with its 10 % waste, 202.95 SF");
 }
 
 #[test]

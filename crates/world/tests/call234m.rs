@@ -1,7 +1,7 @@
 //! Call 234 (contract 234M): the field's measurements brought back by file. The job is the field job of `demos/field.sh`
 //! (made up): two levels scaled off a plan, four Known walls, the south one carrying gypsum board at $2.40/SF, a traced
-//! duct and two Known pipes across it. Figures worked by hand in STATUS.md ("Field entry"): the wall is 216 SF, $518.40,
-//! price $615.86 before; with the ground level's height at 8 ft 10 1/2 in it is 213 SF, $511.20, price $607.31; with the
+//! duct and two Known pipes across it. Figures worked by hand in STATUS.md ("Field entry"): the wall is 220.50 SF, $529.20,
+//! price $628.69 before; with the ground level's height at 8 ft 10 1/2 in it is 217.44 SF, $521.85, price $619.96; with the
 //! duct's underside at 7 ft 10 3/4 in pipe A clears (3/4 in) and pipe B is in the duct by 2 1/4 in, a finding.
 
 use buildos_world::editing::{self as ed, Entered, Reading, Top};
@@ -141,7 +141,7 @@ fn typed(m: &mut Made) {
 fn the_measurements_of_the_typed_demonstration_filled_in_come_to_what_typing_them_comes_to() {
     let mut by_sheet = made();
     let mut by_hand = made();
-    assert_eq!(price(&mut by_sheet.job), Some(615.86));
+    assert_eq!(price(&mut by_sheet.job), Some(628.69));
     let mut table = fieldsheet::make(&mut by_sheet.job).table();
     let mut again = made();
     fill_the_field_measurements(&mut again, &mut table);
@@ -149,7 +149,7 @@ fn the_measurements_of_the_typed_demonstration_filled_in_come_to_what_typing_the
     typed(&mut by_hand);
     assert_eq!(brought.done.len(), 5);
     // The price, the clashes and the list are what typing them leaves.
-    assert_eq!(price(&mut by_sheet.job), Some(607.31));
+    assert_eq!(price(&mut by_sheet.job), Some(619.96));
     assert_eq!(price(&mut by_hand.job), price(&mut by_sheet.job));
     let (a, b) = (vif(&mut by_sheet.job), vif(&mut by_hand.job));
     assert_eq!((a.questions.len(), a.riding, a.riding_status), (b.questions.len(), b.riding, b.riding_status));
@@ -163,7 +163,7 @@ fn the_measurements_of_the_typed_demonstration_filled_in_come_to_what_typing_the
     // What a typed measurement says is said for each row, with what followed, the price and the clashes.
     let said: Vec<String> = brought.done.iter().flat_map(|d| d.lines()).collect();
     let all = said.join("\n");
-    assert!(all.contains("the price was $615.86 and is $607.31"), "{all}");
+    assert!(all.contains("the price was $628.69 and is $619.96"), "{all}");
     assert!(all.contains("upper's floor is now at 8' 10 1/2\", Known; it was at 9' 0\""), "{all}");
     assert_eq!(all.matches("clash cleared").count(), 1, "{all}");
     assert_eq!(all.matches("clash confirmed, now a finding").count(), 1, "{all}");
@@ -190,7 +190,7 @@ fn rows_in_another_order_and_cut_down_come_back_the_same() {
     let mut b = made();
     let brought = fieldsheet::bring(&mut b.job, &kept, &numbers(&kept), "cut.csv", false).unwrap();
     assert_eq!(brought.done.len(), 5);
-    assert_eq!(price(&mut b.job), Some(607.31));
+    assert_eq!(price(&mut b.job), Some(619.96));
     assert_eq!(status_of(&mut b.job, &b.duct, "height above its level").1, Status::Known);
     // The floor above is a Known floor plus a Known measurement however the rows lay: the rows go on in the job's order, not the sheet's.
     assert_eq!(status_of(&mut b.job, &b.upper, "elevation").1, Status::Known);
@@ -295,8 +295,8 @@ fn a_reading_that_agrees_with_the_job_makes_the_value_known_at_that_figure_and_t
     fill(&mut table, &format!("{} level height", m.ground), "9 ft");
     let brought = fieldsheet::bring(&mut m.job, &table, &numbers(&table), "s.csv", false).unwrap();
     assert_eq!(brought.done.len(), 1);
-    assert_eq!(brought.done[0].price, (Some(615.86), Some(615.86)));
-    assert!(brought.done[0].lines().iter().any(|l| l.contains("the price is $615.86, as it was")), "{:?}", brought.done[0].lines());
+    assert_eq!(brought.done[0].price, (Some(628.69), Some(628.69)));
+    assert!(brought.done[0].lines().iter().any(|l| l.contains("the price is $628.69, as it was")), "{:?}", brought.done[0].lines());
     let (text, status, _) = status_of(&mut m.job, &m.ground, "level height");
     assert_eq!((text.as_str(), status), ("9 ft", Status::Known));
 }

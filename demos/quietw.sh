@@ -38,7 +38,7 @@ J="$T/house.json"
 [ -s "$J" ] || "$P" sixteen "$J" >/dev/null
 NEW="$T/Elm Court house.json"; rm -f "$NEW"
 # The box house of demos/movew.sh, entered Assumed (call 248, M1 to M3): the east wall is 16 ft long and 9 ft tall; its face is 144.00 SF, its
-# length 16.00 LF, its cost 144 x $3 = $432.00, each Assumed; no overhead is set, so the price needs overhead and profit.
+# length 16.00 LF, its cost on its outside face (call 511) 16.5 x 9 x $3 = $445.50, each Assumed; no overhead is set, so the price needs overhead and profit.
 BOX="$T/box.json"
 if [ ! -s "$BOX" ]; then
   K=(--status Assumed --source "made-up plan")

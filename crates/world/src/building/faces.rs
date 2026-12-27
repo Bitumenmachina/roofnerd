@@ -1,13 +1,18 @@
 //! A wall's two faces (call 464): where each runs to, and which of it is out of doors and which in. Cladding, sheathing, wrap
 //! and veneer are on the outside face, board and paint on each inside face; the frame stays on the wall's line.
-//! A face runs to the corner the walls at its end make (`walls::cap`), and a wall that ends on it takes its thickness out of it.
+//! A face runs to the corner the walls at its end make (`walls::cap`). A wall that ends on an inside face takes its thickness out
+//! of it; one that ends on a face out of doors takes nothing: that face is as long as it is between its own two ends.
 //! What is indoors is what the walls of its level enclose (`wall_faces::enclosed_of`, the outline a floor is laid by); a wall
 //! that encloses nothing has out of doors the side its typed face says (call 476: outside or inside face, left or right), else
-//! its exterior side by the direction it was drawn; either way that is Assumed, and said (call 483 point 4).
+//! the side away from the turn its chain of walls makes (call 515 point 1), else, where that does not turn, its exterior side by
+//! the direction it was drawn; each way that is Assumed, and said (call 483 point 4).
 
 use super::wall_faces::enclosed_of;
 use super::*;
 use crate::skeleton::P2 as V;
+
+/// Said of a wall that encloses nothing and of which nothing but the way it was drawn says which side is out of doors.
+pub(crate) const BY_DIRECTION: &str = "by the direction it was drawn (Assumed)";
 
 /// A run of one face, along the wall's line from its first end, and whether it is out of doors. `side` is 0 for the
 /// exterior side, 1 for the other.
@@ -26,6 +31,8 @@ pub(crate) struct Faced {
     pub(crate) taken: Option<&'static str>,
     /// The first end and the far end of its face out of doors, on the wall's line.
     pub(crate) ends: Option<(V, V)>,
+    /// Each side's own two ends along the line, whatever stands against it.
+    own: [(f64, f64); 2],
 }
 
 impl Faced {
@@ -37,6 +44,38 @@ impl Faced {
     pub(crate) fn at(&self, side: usize, along: f64) -> Option<bool> {
         let gap = |s: &Stretch| (s.from - along).max(along - s.to).max(0.0);
         self.stretches.iter().filter(|s| s.side == side).min_by(|a, b| gap(a).total_cmp(&gap(b))).map(|s| s.outside)
+    }
+
+    /// A run out of doors goes on past a wall that ends on it: to the next run out of doors, and to the side's own end.
+    fn run_past_what_butts(&mut self) {
+        let mut out: Vec<Stretch> = Vec::with_capacity(self.stretches.len());
+        for (side, &(from, to)) in self.own.iter().enumerate() {
+            let first = out.len();
+            for s in self.stretches.iter().filter(|s| s.side == side) {
+                match out[first..].last_mut() {
+                    Some(before) if before.outside && s.outside => before.to = s.to,
+                    before => {
+                        let from = if before.is_none() && s.outside { from } else { s.from };
+                        out.push(Stretch { side, from, to: s.to, outside: s.outside });
+                    }
+                }
+            }
+            if let Some(last) = out[first..].last_mut().filter(|s| s.outside) {
+                last.to = to;
+            }
+        }
+        self.stretches = out;
+    }
+
+    fn set_ends(&mut self, w: &walls::PlanWall) {
+        let t = (w.end - w.start).unit();
+        let (lo, hi) = self.stretches.iter().filter(|s| s.outside).fold((f64::MAX, f64::MIN), |m, s| (m.0.min(s.from), m.1.max(s.to)));
+        self.ends = (lo <= hi).then(|| (w.start + t * lo, w.start + t * hi));
+    }
+
+    /// Whether the wall is an outside one: one whole side of it out of doors and none of the other (`one_wall`).
+    pub(crate) fn outside_wall(&self) -> bool {
+        (0..2).any(|side| self.stretches.iter().any(|s| s.side == side) && self.stretches.iter().all(|s| s.outside == (s.side == side)))
     }
 
     /// Each run's length on one kind of face, as a person writes them.
@@ -63,9 +102,14 @@ struct One {
 
 /// The faces of every wall that has a line, by path: why not, where they cannot be had.
 pub(crate) fn all(world: &mut World, tree: &Tree) -> HashMap<String, Result<Faced, String>> {
+    among(world, tree, &|_| true)
+}
+
+/// The same with only the walls `stands` takes standing: a sheet of the house as it stands, or as the work leaves it.
+pub(crate) fn among(world: &mut World, tree: &Tree, stands: &dyn Fn(&str) -> bool) -> HashMap<String, Result<Faced, String>> {
     let tol = crate::check::FIT_TOLERANCE_FT;
     let mut q = world.query::<(&Node, &Kind, &Wall)>();
-    let mut every: Vec<(&Node, &Wall)> = q.iter(world).filter(|(_, k, _)| **k == Kind::Wall).map(|(n, _, w)| (n, w)).collect();
+    let mut every: Vec<(&Node, &Wall)> = q.iter(world).filter(|(n, k, _)| **k == Kind::Wall && stands(&n.path)).map(|(n, _, w)| (n, w)).collect();
     every.sort_by_key(|(n, _)| path_number(&n.path));
     let ones: Vec<One> = every
         .into_iter()
@@ -88,14 +132,38 @@ pub(crate) fn all(world: &mut World, tree: &Tree) -> HashMap<String, Result<Face
     levels.dedup();
     let mut out = HashMap::new();
     for level in levels {
-        // Every wall of the level, one to come down among them, as a floor and a room take them: a mark of work moves no face.
+        // Every wall of the level, one to come down among them (`all`), as a floor and a room take them: a mark of work moves no face.
         let here: Vec<&One> = ones.iter().filter(|o| o.level == level).collect();
         let placed: Vec<walls::PlanWall> = here.iter().map(|o| o.wall.clone()).collect();
         let bounding: Vec<usize> = (0..here.len()).filter(|&i| here[i].bounding).collect();
         let points: Vec<V> = rooms.iter().filter(|r| r.0 == level).map(|r| r.1).collect();
         let enclosed = enclosed_of(&placed, &bounding, &points);
-        for (i, me) in here.iter().enumerate() {
-            out.insert(me.path.clone(), faces_of(tree, &here, &placed, i, &enclosed, tol));
+        let mut faced: Vec<Result<Faced, String>> = (0..here.len()).map(|i| faces_of(tree, &here, &placed, i, &enclosed, tol)).collect();
+        // The walls that enclose nothing, and of each the side taken as out of doors.
+        let open: Vec<usize> = (0..here.len()).filter(|&i| faced[i].as_ref().is_ok_and(|f| f.stretches.iter().all(|s| s.outside))).collect();
+        for &i in &open {
+            let (side, said) = match &here[i].face {
+                Some(f) => {
+                    let typed = usize::from(f.side != "left");
+                    (if f.face.value.as_deref() == Some(OUTSIDE_FACE) { typed } else { 1 - typed }, "by the face it was typed by (Assumed)")
+                }
+                None => match away_from_the_turn(&placed, &open, i, tol) {
+                    Some(side) => (side, "away from the turn its walls make (Assumed)"),
+                    None => (0, BY_DIRECTION),
+                },
+            };
+            if let Ok(f) = &mut faced[i] {
+                f.stretches.iter_mut().for_each(|s| s.outside = s.side == side);
+                f.status = f.status.max(Status::Assumed);
+                f.taken = Some(said);
+            }
+        }
+        for (me, mut faced) in here.iter().zip(faced) {
+            if let Ok(f) = &mut faced {
+                f.run_past_what_butts();
+                f.set_ends(&me.wall);
+            }
+            out.insert(me.path.clone(), faced);
         }
     }
     out
@@ -145,7 +213,8 @@ fn faces_of(tree: &Tree, set: &[&One], list: &[walls::PlanWall], i: usize, enclo
         return Err("its ends cannot be worked out".into());
     };
     let mut stretches = Vec::new();
-    for (side, from, to, off) in [(0, along(*s_ext), along(*e_ext), w.ext), (1, along(*s_int), along(*e_int), w.int)] {
+    let own = [(along(*s_ext), along(*e_ext)), (along(*s_int), along(*e_int))];
+    for (side, (from, to), off) in [(0, own[0], w.ext), (1, own[1], w.int)] {
         // What the walls ending on this side of it take out of it.
         let mut cut: Vec<(f64, f64)> = Vec::new();
         for &j in &meets {
@@ -179,21 +248,64 @@ fn faces_of(tree: &Tree, set: &[&One], list: &[walls::PlanWall], i: usize, enclo
             stretches.push(Stretch { side, from: a, to: b, outside: !enclosed.indoors([p.0, p.1]) });
         }
     }
-    let mut taken = None;
-    if stretches.iter().all(|s| s.outside) {
-        // Side 0 lies to the left walking from the first end.
-        let (side, said) = match &me.face {
-            Some(f) => {
-                let typed = usize::from(f.side != "left");
-                (if f.face.value.as_deref() == Some(OUTSIDE_FACE) { typed } else { 1 - typed }, "by the face it was typed by (Assumed)")
+    Ok(Faced { stretches, status, taken: None, ends: None, own })
+}
+
+/// The side of an open wall away from the turn its chain makes (call 515 point 1): its chain is the walls end to end from it, and
+/// what they and a line between the chain's two free ends close is indoors. Side 0 is its left, 1 its right. None where the chain
+/// does not turn. `open` is the walls that enclose nothing.
+fn away_from_the_turn(list: &[walls::PlanWall], open: &[usize], i: usize, tol: f64) -> Option<usize> {
+    // The walls whose end is at this end of wall `j`, each with its far end.
+    let at = |j: usize, end: bool| -> Vec<(usize, bool)> {
+        let w = &list[j];
+        let node = if end { w.end } else { w.start };
+        let meets = |k: &usize| *k != j && w.join && list[*k].join && walls::stacked(w, &list[*k]);
+        open.iter().copied().filter(meets).filter_map(|k| if list[k].start.dist(node) <= tol { Some((k, true)) } else { (list[k].end.dist(node) <= tol).then_some((k, false)) }).collect()
+    };
+    let far = |j: usize, end: bool| if end { list[j].end } else { list[j].start };
+    // On from one end of the wall: where more than one wall meets there, the one that goes on to another; else the chain stops.
+    let walk = |mut j: usize, mut end: bool| {
+        let (mut seen, mut points) = (vec![i], Vec::new());
+        loop {
+            let mut next = at(j, end);
+            if next.len() > 1 {
+                next.retain(|&(k, e)| !at(k, e).is_empty());
             }
-            None => (0, "by the direction it was drawn (Assumed)"),
-        };
-        stretches.iter_mut().for_each(|s| s.outside = s.side == side);
-        status = status.max(Status::Assumed);
-        taken = Some(said);
+            let [(k, e)] = next[..] else { return points };
+            if seen.contains(&k) {
+                return points;
+            }
+            seen.push(k);
+            points.push(far(k, e));
+            (j, end) = (k, e);
+        }
+    };
+    let mut ring: Vec<V> = walk(i, false);
+    ring.reverse();
+    ring.extend([list[i].start, list[i].end]);
+    ring.extend(walk(i, true));
+    // A chain that comes back on itself is walked both ways round: once is the ring.
+    let mut once: Vec<V> = Vec::new();
+    for p in ring {
+        if !once.iter().any(|q| q.dist(p) <= tol) {
+            once.push(p);
+        }
     }
-    let (lo, hi) = stretches.iter().filter(|s| s.outside).fold((f64::MAX, f64::MIN), |m, s| (m.0.min(s.from), m.1.max(s.to)));
-    let ends = (lo <= hi).then(|| (w.start + t * lo, w.start + t * hi));
-    Ok(Faced { stretches, status, taken, ends })
+    let (first, last) = (*once.first()?, *once.last()?);
+    let span = first.dist(last);
+    if once.len() < 3 || !once.iter().any(|p| (last - first).unit().cross(*p - first).abs() > tol) || span <= tol {
+        return None;
+    }
+    let (a, b) = (list[i].start, list[i].end);
+    let off = (b - a).unit().perp() * 0.01;
+    // A chain that turns both ways has some of the wall on either side of the line between its ends: the side most of it has indoors.
+    let within = |by: V| (1..16).filter(|k| rooms::contains(&once, a + (b - a) * (f64::from(*k) / 16.0) + by)).count();
+    let (left, right) = (within(off), within(off * -1.0));
+    let area = rooms::area(&once);
+    match left.cmp(&right) {
+        std::cmp::Ordering::Greater => Some(1),
+        std::cmp::Ordering::Less => Some(0),
+        std::cmp::Ordering::Equal if area.abs() > tol * span => Some(usize::from(area > 0.0)),
+        std::cmp::Ordering::Equal => None,
+    }
 }

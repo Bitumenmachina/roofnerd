@@ -82,7 +82,7 @@ check m7 "$([ "$(all "$SAID" "panelboard: top 5 ft 6 in up becomes top 6 ft up" 
 echo "== m8. The sample =="
 "$P" sixteen "$T/h.json" >/dev/null
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
-check m8 "$([ "$SUM" = 84659020e179c83e ] && [ "$(grep -c 'pl::mounting' "$T/h.json")" = 0 ] && echo yes || echo no)" "$SUM (84659020e179c83e)"
+check m8 "$([ "$SUM" = ebf46c007473a1c9 ] && [ "$(grep -c 'pl::mounting' "$T/h.json")" = 0 ] && echo yes || echo no)" "$SUM (ebf46c007473a1c9)"
 
 # A job of its own for each point below (contract 499M), with the starter's items and one level 9 ft high.
 fresh() {

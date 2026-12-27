@@ -43,7 +43,8 @@ echo "== 2. EXISTING PLAN: 4 walls full weight, 4 dimensions, LIVING 364 SF, no 
 says "$T/page1.txt" "page 1 of 3: EXISTING PLAN"
 says "$T/page1.txt" "walls: 4 (4 heavy, 0 light, 0 dashed)"
 says "$T/page1.txt" "dimensions: 4"
-[ "$(grep -cE "^    wall-[0-9]+  (24|16)'-0\"$" "$T/page1.txt")" = 4 ] || { echo "FAIL: the four dimensions"; cat "$T/page1.txt"; exit 1; }
+# Outside walls at their outside face (call 511): 24 ft and 16 ft on their lines, and 3 in at each corner.
+[ "$(grep -cE "^    wall-[0-9]+  (24|16)'-6\"$" "$T/page1.txt")" = 4 ] || { echo "FAIL: the four dimensions"; cat "$T/page1.txt"; exit 1; }
 says "$T/page1.txt" "LIVING 364 SF"
 lacks "$T/page1.txt" "KITCHEN 182"
 says "$T/page1.txt" "NOT LETTERED, NOTHING THAT STANDS CLOSES ROUND THEIR POINTS: KITCHEN."
@@ -59,7 +60,8 @@ echo "== 4. PROPOSED PLAN: 3 light, 3 heavy and filled; 6 dimensions; LIVING 368
 says "$T/page3.txt" "walls: 6 (3 heavy, 3 light, 0 dashed)"
 says "$T/page3.txt" "dimensions: 6"
 grep -E "^    wall-[0-9]+  " "$T/page3.txt" | sed 's/.*  //' | tr '\n' ' ' > "$T/dims.txt"
-says "$T/dims.txt" "24'-0\" 24'-0\" 16'-0\" 12'-0\" 16'-0\" 12'-0\""
+# 24 ft and 3 in at its one corner; 16 ft and 3 in at each; 12 ft and 3 in (call 511).
+says "$T/dims.txt" "24'-3\" 24'-3\" 16'-6\" 12'-3\" 16'-6\" 12'-3\""
 says "$T/page3.txt" "LIVING 368 SF"
 says "$T/page3.txt" "KITCHEN 182 SF"
 lacks "$T/page3.txt" "$EAST"
@@ -67,7 +69,7 @@ lacks "$T/page3.txt" "$EAST"
 echo
 echo "== 5. Notes; the north wall's line Assumed reads VIF on every page it is on =="
 says "$T/page1.txt" "DOOR SWINGS ARE NOT SET."
-says "$T/page1.txt" "DIMENSIONS ARE TO THE WALLS' LINES AS DRAWN."
+says "$T/page1.txt" "OUTSIDE WALLS ARE TO OUTSIDE FACES, OTHERS TO THEIR LINES."
 says "$T/page1.txt" "NO LENGTH CARRIES VIF"
 # The same house with the north wall drawn Assumed (the other walls Known).
 V="$T/vif-job.json"
@@ -86,7 +88,8 @@ V4="$(made "$("$P" wall "$V" "$VS" "$VT" --points "0,16 0,0" "${VW[@]}" "${K[@]}
 "$P" room "$V" "$VS" "Living" --at "6,8" "${K[@]}" >/dev/null
 "$P" room "$V" "$VS" "Kitchen" --at "30,8" "${K[@]}" >/dev/null
 "$P" plan-set "$V" "$VS" "$T/vif.pdf" --date 2026-11-22 --list > "$T/vif.txt"
-for n in 1 2 3; do page "$T/vif.txt" "$n"; says "$T/page$n.txt" "$NORTH  24'-0\" VIF"; says "$T/page$n.txt" "1 LENGTH IS TO VERIFY IN FIELD (VIF)."; done
+for n in 1 2 3; do page "$T/vif.txt" "$n"; [ "$n" = 3 ] && LONG="24'-3" || LONG="24'-6"; says "$T/page$n.txt" "$NORTH  $LONG\" VIF"; says "$T/page$n.txt" "3 LENGTHS ARE TO VERIFY IN FIELD (VIF)."; done
+# Three, where the walls' lines had one: the outside faces of the two walls that end on the north wall end where it stands (call 511).
 
 echo
 echo "== 6. A door 3 ft wide in the south wall is on the sheets its own mark puts it on (unmarked is new) =="
@@ -146,25 +149,28 @@ for n in 1 2 3; do says "$T/page$n.txt" "north arrow: plan north, up the page (t
 says "$T/page1.txt" "key: EXISTING, heavy; TO DEMOLISH, heavy"
 says "$T/page2.txt" "key: EXISTING, light; TO DEMOLISH, dashed"
 says "$T/page3.txt" "key: EXISTING, light; NEW, heavy"
-# The overall: worked by hand. The existing walls make a 24 ft by 16 ft house; the proposed plan adds 12 ft.
-says "$T/page1.txt" "overall: across 24'-0\", up the page 16'-0\""
-says "$T/page2.txt" "overall: across 24'-0\", up the page 16'-0\""
-says "$T/page3.txt" "overall: across 36'-0\", up the page 16'-0\""
+# The overall: worked by hand. The existing walls make a 24 ft by 16 ft house on their lines, 6 in more
+# each way to their outside faces (call 511); the proposed plan adds 12 ft.
+says "$T/page1.txt" "overall: across 24'-6\", up the page 16'-6\""
+says "$T/page2.txt" "overall: across 24'-6\", up the page 16'-6\""
+says "$T/page3.txt" "overall: across 36'-6\", up the page 16'-6\""
 # The strings add up to the overall, to the sixteenth: on the proposed plan the two strings on the
-# south side (24'-0" and 12'-0") make 36'-0", and the string along the west wall is 16'-0".
+# south side (24'-3" and 12'-3") make 36'-6", and the string along the west wall is 16'-6".
 feet() { awk '{ s=$0; f=s; sub(/\x27.*/,"",f); i=s; sub(/^[0-9]+\x27-/,"",i); gsub(/"/,"",i); n=split(i,a," "); inch=a[1]+0; if(n>1){split(a[2],q,"/"); inch+=q[1]/q[2]}; printf "%.4f\n", f+inch/12 }'; }
 SUM="$(grep -E "^    wall-[0-9]+  " "$T/page3.txt" | sed 's/.*  //' | sed -n '1p;4p' | feet | paste -sd+ | bc)"
 ALL="$(sed -n 's/^  overall: across \([^,]*\),.*/\1/p' "$T/page3.txt" | feet)"
 [ "$(printf '%.4f' "$SUM")" = "$(printf '%.4f' "$ALL")" ] || { echo "FAIL: the strings on the south side ($SUM ft) do not add up to the overall ($ALL ft)"; exit 1; }
-echo "    24'-0\" + 12'-0\" = 36'-0\" (the strings add up to the overall)"
-# And on the written page: the overall's strings are in the file, 36 ft is 648 points at 1/4 in to the
+echo "    24'-3\" + 12'-3\" = 36'-6\" (the strings add up to the overall)"
+# And on the written page: the overall's strings are in the file, 36 ft 6 in is 657 points at 1/4 in to the
 # foot, one above the plan and one below it; before this, no line was as long.
 "$P" page "$T/set.pdf" --page 3 --lines --longer-than 600 > "$T/p3lines.txt"
-[ "$(grep -cF ": 648.00 points (9.0000 in)" "$T/p3lines.txt")" = 4 ] || { echo "FAIL: the overall and the string of the walls are not drawn above and below the plan, 648.00 points"; cat "$T/p3lines.txt"; exit 1; }
-echo "    (four lines of 648.00 points: on the north and the south, the string of the walls and the overall outside it; call 182 moved this from two)"
+[ "$(grep -cF ": 657.00 points (9.1250 in)" "$T/p3lines.txt")" = 4 ] || { echo "FAIL: the overall and the string of the walls are not drawn above and below the plan, 657.00 points"; cat "$T/p3lines.txt"; exit 1; }
+echo "    (four lines of 657.00 points: on the north and the south, the string of the walls and the overall outside it; call 182 moved this from two)"
 "$P" page "$T/set.pdf" --page 3 --lines --longer-than 280 > "$T/p3up.txt"
-[ "$(grep -cF ": 288.00 points (4.0000 in)" "$T/p3up.txt")" = 3 ] || { echo "FAIL: up the page there are not three lines of 288.00 points (16 ft): the overall on the west, on the east, and the room line"; cat "$T/p3up.txt"; exit 1; }
-echo "    (three lines of 288.00 points: the overall on the west and on the east, one wall each, so no second string saying the same, and the room line between the rooms; call 182 moved this from four)"
+# (Three of the lines 297 points long are the outer faces of the west and the east wall, at 103.50 and 760.50 across the page, as they
+# were; the strings, 288 points before call 511 and 297 since, stand 18 points outside them.)
+[ "$(grep -cF ": 297.00 points (4.1250 in)" "$T/p3up.txt")" = 5 ] && [ "$(grep -cE "^line (85|778)\.50,.*: 297.00 points" "$T/p3up.txt")" = 2 ] && [ "$(grep -cF ": 288.00 points (4.0000 in)" "$T/p3up.txt")" = 1 ] || { echo "FAIL: up the page there are not two lines of 297.00 points (16 ft 6 in), the overall on the west and on the east, and one of 288.00 (16 ft), the room line"; cat "$T/p3up.txt"; exit 1; }
+echo "    (two lines of 297.00 points and one of 288.00: the overall on the west and on the east, one wall each, so no second string saying the same, and the room line between the rooms; call 182 moved this from four)"
 # What a plan's sheet does not show is said on it.
 says "$T/page1.txt" "ROOMS ARE AS THEY STAND TODAY."
 
@@ -341,11 +347,12 @@ echo "== 11. Strings that locate: three on each side (openings to their centers,
 # Worked by hand BEFORE the program is asked. A house 36 ft by 16 ft (the walls' lines), one partition across it at 24 ft
 # east of the west wall; a door 3 ft wide in the south wall centered 6 ft from its west end; a window 5 ft wide in it
 # centered 30 ft from its west end; a door 2 ft 8 in wide in the partition centered 8 ft from its south end.
-#   south, openings (centers, from the ends):   6'-0" (end to door), 24'-0" (door to window), 6'-0" (window to end)  = 36'-0"
-#   south, partitions (walls to their lines):   24'-0" (to the partition), 12'-0"                                   = 36'-0"
-#   south, overall:                             36'-0"
-#   north: no opening, so partitions 24'-0" 12'-0" and the overall 36'-0"
-#   west and east: one wall each, so the overall alone, 16'-0" (a string saying what the overall says is not drawn twice)
+# The outside walls are to their outside faces, 3 in past the line at each corner (call 511); before that, to their lines.
+#   south, openings (centers, from the ends):   6'-3" (end to door), 24'-0" (door to window), 6'-3" (window to end)  = 36'-6"
+#   south, partitions (walls to their lines):   24'-3" (to the partition), 12'-3"                                   = 36'-6"
+#   south, overall:                             36'-6"
+#   north: no opening, so partitions 24'-3" 12'-3" and the overall 36'-6"
+#   west and east: one wall each, so the overall alone, 16'-6" (a string saying what the overall says is not drawn twice)
 #   the partition's door: 8'-0" from the south wall's line and 8'-0" to the north wall's line, 16'-0" the partition;
 #   the partition meets the south and north walls, so its place is in their strings and it needs none of its own.
 HJ="$T/hand.json"
@@ -363,13 +370,13 @@ HWT="$(made "$("$P" type "$HJ" window "window 5 ft" --width "5 ft" --height "4 f
 "$P" room "$HJ" "$HS" "Living" --at "12,8" "${K[@]}" >/dev/null
 "$P" plan-set "$HJ" "$HS" "$T/hand.pdf" --date 2026-11-22 --list > "$T/hand.txt"
 page "$T/hand.txt" 1
-says "$T/page1.txt" "south, openings: 6'-0\" 24'-0\" 6'-0\" (adds to 36'-0\")"
-says "$T/page1.txt" "south, partitions: 24'-0\" 12'-0\" (adds to 36'-0\")"
-says "$T/page1.txt" "south, overall: 36'-0\" (adds to 36'-0\")"
-says "$T/page1.txt" "north, partitions: 24'-0\" 12'-0\" (adds to 36'-0\")"
-says "$T/page1.txt" "north, overall: 36'-0\" (adds to 36'-0\")"
-says "$T/page1.txt" "west, overall: 16'-0\" (adds to 16'-0\")"
-says "$T/page1.txt" "east, overall: 16'-0\" (adds to 16'-0\")"
+says "$T/page1.txt" "south, openings: 6'-3\" 24'-0\" 6'-3\" (adds to 36'-6\")"
+says "$T/page1.txt" "south, partitions: 24'-3\" 12'-3\" (adds to 36'-6\")"
+says "$T/page1.txt" "south, overall: 36'-6\" (adds to 36'-6\")"
+says "$T/page1.txt" "north, partitions: 24'-3\" 12'-3\" (adds to 36'-6\")"
+says "$T/page1.txt" "north, overall: 36'-6\" (adds to 36'-6\")"
+says "$T/page1.txt" "west, overall: 16'-6\" (adds to 16'-6\")"
+says "$T/page1.txt" "east, overall: 16'-6\" (adds to 16'-6\")"
 says "$T/page1.txt" "$HPART, along it inside the plan, openings: 8'-0\" 8'-0\" (adds to 16'-0\")"
 lacks "$T/page1.txt" "north, openings"
 lacks "$T/page1.txt" "west, partitions"
@@ -388,17 +395,20 @@ adds() { # a --list file: each string line's parts, summed in sixteenths, agains
     END { if (bad) exit 1; printf "    (%d strings checked: every one adds to its whole, to the sixteenth)\n", checked }' "$1"
 }
 adds "$T/page1.txt" || exit 1
-# On the written page: the strings on the south are one line each (36 ft = 648 points at 1/4 in to the foot), the
-# openings string, the walls' string and the overall; the same on the north but the openings: five lines of 648.00 points.
+# On the written page: the strings on the south are one line each (36 ft 6 in = 657 points at 1/4 in to the foot), the
+# openings string, the walls' string and the overall; the same on the north but the openings: five lines of 657.00 points.
 "$P" page "$T/hand.pdf" --page 1 --lines --longer-than 600 > "$T/handlines.txt"
-[ "$(grep -cF ": 648.00 points (9.0000 in)" "$T/handlines.txt")" = 5 ] || { echo "FAIL: not five strings of 648.00 points on the north and south"; cat "$T/handlines.txt"; exit 1; }
-echo "    (five lines of 648.00 points: three on the south, two on the north)"
+# The outer faces of the south and the north walls, at 211.50 and 508.50 up the page, are as long (call 511), each drawn both ways: four more.
+FACES="$(grep -F ": 657.00 points (9.1250 in)" "$T/handlines.txt" | grep -cE ",(211|508)\.50 to ")"
+[ "$(($(grep -cF ": 657.00 points (9.1250 in)" "$T/handlines.txt") - FACES)) $FACES" = "5 4" ] || { echo "FAIL: not five strings of 657.00 points on the north and south, and the two faces"; cat "$T/handlines.txt"; exit 1; }
+echo "    (five lines of 657.00 points: three on the south, two on the north)"
 
 echo
-echo "== 11a. An L: the strings chain, 20 + 20 = 40 and 16 + 14 = 30 (call 182 item 1) =="
+echo "== 11a. An L: the strings chain, 20 ft 6 + 20 = 40 ft 6 and 16 ft 6 + 14 = 30 ft 6 (call 182 item 1) =="
 # By hand: 0,0 40,0 40,16 20,16 20,30 0,30. The north is two walls at two heights: 20 ft (x 0 to 20, at y = 30) and 20 ft
-# (x 20 to 40, at y = 16): the walls' string reads 20'-0" 20'-0" under an overall 40'-0". The east is 16 ft (the east wall) and
-# 14 ft (the notch wall, at x = 20): 16'-0" 14'-0" under 30'-0". The south and the west are one wall each.
+# (x 20 to 40, at y = 16): to their outside faces (call 511) x -0.25 to 20.25, the notch wall's face, and
+# 20.25 to 40.25: the walls' string reads 20'-6" 20'-0" under an overall 40'-6". The east is 16 ft (the east wall) and 14 ft (the
+# notch wall, at x = 20), y -0.25 to 16.25 and 16.25 to 30.25: 16'-6" 14'-0" under 30'-6". The south and the west are one wall each.
 LJ="$T/ell.json"
 "$P" new "$LJ" "L house (not a real job)" >/dev/null
 LS2="$(made "$("$P" level "$LJ" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
@@ -407,12 +417,12 @@ LW2="$(made "$("$P" type "$LJ" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
 "$P" room "$LJ" "$LS2" "Bed" --at "10,22" "${K[@]}" >/dev/null
 "$P" plan-set "$LJ" "$LS2" "$T/ell.pdf" --date 2026-11-22 --list > "$T/ell.txt"
 page "$T/ell.txt" 1
-says "$T/page1.txt" "north, partitions: 20'-0\" 20'-0\" (adds to 40'-0\")"
-says "$T/page1.txt" "north, overall: 40'-0\" (adds to 40'-0\")"
-says "$T/page1.txt" "east, partitions: 16'-0\" 14'-0\" (adds to 30'-0\")"
-says "$T/page1.txt" "east, overall: 30'-0\" (adds to 30'-0\")"
-says "$T/page1.txt" "south, overall: 40'-0\" (adds to 40'-0\")"
-says "$T/page1.txt" "west, overall: 30'-0\" (adds to 30'-0\")"
+says "$T/page1.txt" "north, partitions: 20'-6\" 20'-0\" (adds to 40'-6\")"
+says "$T/page1.txt" "north, overall: 40'-6\" (adds to 40'-6\")"
+says "$T/page1.txt" "east, partitions: 16'-6\" 14'-0\" (adds to 30'-6\")"
+says "$T/page1.txt" "east, overall: 30'-6\" (adds to 30'-6\")"
+says "$T/page1.txt" "south, overall: 40'-6\" (adds to 40'-6\")"
+says "$T/page1.txt" "west, overall: 30'-6\" (adds to 30'-6\")"
 adds "$T/page1.txt" || exit 1
 says "$T/page1.txt" "lettering faults: 0"
 
@@ -422,7 +432,10 @@ echo "== 11b. A wing at 30 degrees: no overall where the strings cannot add, a s
 # it (dx 20 cos 30 = 17.3205, dy 10), turns square for 12 ft (dx -6, dy 10.3923), and comes back to 30,20 in a wall of
 # sqrt(11.3205^2 + 0.3923^2) = 11.3273 ft = 11'-3 15/16". The extent across is 47.3205 ft and up the page 20.3923 ft, and the
 # walls that run square reach only 30 ft and 20 ft: the strings do not add to the extent, so there is no overall on the
-# south, the north or the west. Each wall off square is dimensioned along itself: 20'-0", 12'-0", 11'-3 15/16". The angles at
+# south, the north or the west. Each wall off square is dimensioned along itself, at its outside face
+# (call 511): a corner that turns by a is 0.25 ft x tan(a / 2) past the line, 0.0670 at 30 degrees, 0.25 at 90, 0.1501 at 61.985 and
+# 0.0043 short at the last, which turns back by 1.985. South 30 + 0.25 + 0.0670 = 30.3170 ft = 30'-3 13/16"; the wing 20 + 0.0670 + 0.25
+# = 20'-3 13/16"; its end 12 + 0.25 + 0.1501 = 12.4001 = 12'-4 13/16"; back 11.3273 + 0.1501 - 0.0043 = 11.4731 = 11'-5 11/16". The angles at
 # the corners off square, worked from the walls' directions: at 30,0 the south wall (west) and the wing (30 degrees up) make 150;
 # at 41.3205,20.3923 the wing's end wall (reversed, 300 degrees) and the last wall (181.985 degrees) make 118.015; at 30,20 the
 # last wall (reversed, 1.985 degrees) and the north wall (west) make 178.015. The corner at 47.3205,10 is square: not lettered.
@@ -437,10 +450,10 @@ lacks "$T/page1.txt" "south, overall"
 lacks "$T/page1.txt" "north, overall"
 lacks "$T/page1.txt" "west, overall"
 says "$T/page1.txt" "no overall on the south side"
-says "$T/page1.txt" "south, partitions: 30'-0\" (adds to 30'-0\")"
-says "$T/page1.txt" ", along its wall: 20'-0\" (adds to 20'-0\")"
-says "$T/page1.txt" ", along its wall: 12'-0\" (adds to 12'-0\")"
-says "$T/page1.txt" ", along its wall: 11'-3 15/16\" (adds to 11'-3 15/16\")"
+says "$T/page1.txt" "south, partitions: 30'-3 13/16\" (adds to 30'-3 13/16\")"
+says "$T/page1.txt" ", along its wall: 20'-3 13/16\" (adds to 20'-3 13/16\")"
+says "$T/page1.txt" ", along its wall: 12'-4 13/16\" (adds to 12'-4 13/16\")"
+says "$T/page1.txt" ", along its wall: 11'-5 11/16\" (adds to 11'-5 11/16\")"
 says "$T/page1.txt" "angles: 3"
 says "$T/page1.txt" ": 150°"
 says "$T/page1.txt" ": 118°"
@@ -453,9 +466,9 @@ says "$T/page1.txt" "lettering faults: 0"
 echo
 echo "== 11c. A hall 3 ft wide: the partition across the house is located by the strings outside, and no string runs through a room (call 182 items 1 and 3) =="
 # By hand: a 24 ft by 16 ft house, a partition from 0,3 to 24,3 (the hall's north wall, 3 ft from the south wall's line) and a partition
-# from 8,3 to 8,16: the west string reads 3'-0" (to the hall's wall) and 13'-0" (the rest) = 16'-0"; the south string, 8'-0" and 16'-0" = 24'-0",
+# from 8,3 to 8,16: the west string reads, from the outside face (call 511), 3'-3" (to the hall's wall) and 13'-3" (the rest) = 16'-6"; the north string, 8'-3" and 16'-3" = 24'-6",
 # for the second partition's end meets the north wall at 8 and nothing meets the south wall but the hall's wall, which runs
-# along it: so the south has no partitions string and the north has 8'-0" 16'-0".
+# along it: so the south has no partitions string and the north has 8'-3" 16'-3".
 HLJ="$T/hall.json"
 "$P" new "$HLJ" "Hall (not a real job)" >/dev/null
 HLS="$(made "$("$P" level "$HLJ" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
@@ -466,10 +479,10 @@ HLW="$(made "$("$P" type "$HLJ" wall "wall 6 in" --thickness "6 in" "${K[@]}")")
 for r in "Hall:12,1.5" "Bed:4,9" "Living:16,9"; do "$P" room "$HLJ" "$HLS" "${r%%:*}" --at "${r##*:}" "${K[@]}" >/dev/null; done
 "$P" plan-set "$HLJ" "$HLS" "$T/hall.pdf" --date 2026-11-22 --list > "$T/hall.txt"
 page "$T/hall.txt" 1
-says "$T/page1.txt" "west, partitions: 3'-0\" 13'-0\" (adds to 16'-0\")"
-says "$T/page1.txt" "north, partitions: 8'-0\" 16'-0\" (adds to 24'-0\")"
+says "$T/page1.txt" "west, partitions: 3'-3\" 13'-3\" (adds to 16'-6\")"
+says "$T/page1.txt" "north, partitions: 8'-3\" 16'-3\" (adds to 24'-6\")"
 lacks "$T/page1.txt" "south, partitions"
-says "$T/page1.txt" "south, overall: 24'-0\" (adds to 24'-0\")"
+says "$T/page1.txt" "south, overall: 24'-6\" (adds to 24'-6\")"
 # Nothing but the strings outside the plan is drawn across it: every string is on a side, none is "along" a wall inside.
 lacks "$T/page1.txt" "along it inside the plan"
 says "$T/page1.txt" "HALL 59 SF"
@@ -569,10 +582,10 @@ echo "    (the file's title is the job's: Plan set (not a real job))"
 LC_ALL=C grep -a -c '%PDF-1.4' "$T/set.pdf" >/dev/null
 
 echo
-echo "== 9. The file is read back by the program's own reader: 12 by 9 in; the overall on the south is 9 in (36 ft at 1/4 in; call 182 moved this from the south wall's own 6 in string) =="
+echo "== 9. The file is read back by the program's own reader: 12 by 9 in; the overall on the south is 9 1/8 in (36 ft 6 in at 1/4 in, 36 ft before call 511; call 182 moved this from the south wall's own 6 in string) =="
 "$P" page "$T/set.pdf" --page 3 --lines --longer-than 600 > "$T/read.txt"
 says "$T/read.txt" "page 3 of 3: PDF, 864 by 648 points (12 by 9 in)"
-says "$T/read.txt" ": 648.00 points (9.0000 in)"
+says "$T/read.txt" ": 657.00 points (9.1250 in)"
 "$P" plan-set "$J" "$S" "$T/again.pdf" --date 2026-11-22 >/dev/null
 cmp -s "$T/set.pdf" "$T/again.pdf" || { echo "FAIL: the same job, scale, paper and day wrote other bytes"; exit 1; }
 echo "    (the same bytes the second time)"

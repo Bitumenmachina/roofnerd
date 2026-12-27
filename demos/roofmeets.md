@@ -46,16 +46,16 @@ underlayment on the south plane, $0.50/SF. All made up.
 
 | | By hand |
 |---|---|
-| south wall, on its center line | 23.5 ft x 9 ft = 211.50 SF, $423.00 |
+| south wall, at its outside face since call 511 (23.5 ft on its center line before) | 24 ft x 9 ft = 216 SF, $432.00 |
 | south plane | (26 + 8) / 2 x 9 = 153 SF on plan, x 1.118034 = 171.0592 SF, $85.53 |
-| the roof and the walls between them | $423.00 + $85.53 = $508.53, 2 lines |
+| the roof and the walls between them | $432.00 + $85.53 = $517.53, 2 lines |
 
 The partition is under no eave: its board rides on nothing here.
 
 - **m6** Eave 8 ft 6 in, walls 9 ft: 8 ft 6 in and 6 in is 9 ft. Nothing is said. (Before call 505 the eave was held to the
   walls' top, and 9 ft met them.)
 - **m7** The eave set 10 ft 2 in, Assumed: 10 ft 8 in at the face, less 9 ft, is 1 ft 8 in. The list to verify has a row
-  "~roof 1 ft 8 in above the walls' top: 10 ft 8 in at the outside face, top at 9 ft" with $508.53 on it, 2 lines, beside
+  "~roof 1 ft 8 in above the walls' top: 10 ft 8 in at the outside face, top at 9 ft" with $517.53 on it, 2 lines, beside
   the roof's own row.
 - **m8** The eave measured 10 ft 2 in, Known: still ~, as the outline and the pitch are. A roof whose outline, pitch and eave are
   all Known is ~ too, since no height above plate is said and that 0 ft is Assumed. Said 0 in, Known: no longer marked ~.

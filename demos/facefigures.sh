@@ -54,7 +54,7 @@ echo "== 2. The starter's outside wall on it: what each line takes =="
 check s1 "$(sum "$J" 'Lap siding')" 920.46   # 836.78 SF on the outside faces x 1.10: the starter's waste (contract 452B2)
 check s2 "$(sum "$J" 'Wall sheathing')" 34.21    # 1,042.67 SF / 32 SF a sheet = 32.58, x 1.05
 check s3 "$(sum "$J" 'Weather barrier')" 1.02   # 836.78 SF / 900 SF a roll = 0.93, x 1.10
-check s4 "$(sum "$J" 'Batt insulation')" 822.11
+check s4 "$(sum "$J" 'Batt insulation')" 836.78   # the outside face since call 511, ruling 1; 822.11 on the wall's line before
 check s5 "$(sum "$J" 'Gypsum board, inside face')" 27.76           # 807.44 SF x 1.10 / 32
 check s6 "$(sum "$J" 'Paint, inside face, two coats')" 4.04        # 807.44 SF / 200 SF a gallon
 
@@ -72,7 +72,8 @@ J="$T/drawn.json"; job "$J"
 WT="$(first "$("$P" type "$J" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
 A="$(first "$("$P" wall "$J" "$L" "$WT" --points "0,0 20,0" --height "9 ft" "${K[@]}")")"
 "$P" wall "$J" "$L" "$WT" --points "10,0 10,5" --height "9 ft" "${K[@]}" >/dev/null
-check d1 "$(fig "$J" "$A" 'outside length') $(fig "$J" "$A" 'inside length')" "19.5 20"
+# Nothing out of doors takes from it (contract 488F, piece 2a point 9; 19.5 before): it is 20 ft between its own ends.
+check d1 "$(fig "$J" "$A" 'outside length') $(fig "$J" "$A" 'inside length')" "20 20"
 # Typed by its outside face, the wall laid to the left of the points: the outside is the right, the side away from the stem.
 J="$T/typed.json"; job "$J"
 WT="$(first "$("$P" type "$J" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"

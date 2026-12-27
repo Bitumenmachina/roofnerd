@@ -158,7 +158,7 @@ price (call 108), so only the job's own prices move the total.
 - **s6** the three yards stand side by side on Stud, 2x6 in the price list.
 - **s7** `estimate` marks an Assumed amount with its mark (~, the partition's
   framing labor) and a Known one with none (an elbow's "Fitting, installed").
-- **s8** `sixteen` with no flag is still 84659020e179c83e (4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464), and `house` is unchanged.
+- **s8** `sixteen` with no flag is still ebf46c007473a1c9 (84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464), and `house` is unchanged.
 
 Red first: on the program as it was, `sixteen <file> --assembled` is refused
 ("sixteen takes one file and nothing else") and the rest is not run.
@@ -723,7 +723,7 @@ $2.82, grout $2.11, underlayment $56.17, **$410.23**, Assumed: `Bought whole  ~+
 the price`, in no total. A line whose quantity holds waste says it where "made of" is said: `made of "Hardwood
 flooring", includes 5 % waste` (85 lines of the sample: 61 at 10 %, 16 at 5 %, 8 at 12.5 %). The printed estimate of the
 sample moves by those 86 rows and nothing else; the plain `sixteen` house holds no line with waste and nothing to buy
-whole above what was worked out, and its printed estimate keeps its fingerprint (1dbf7c35fc5d40ac; 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; a725434ae45676b0 before
+whole above what was worked out, and its printed estimate keeps its fingerprint (9bb0832b8fe2768c; 1dbf7c35fc5d40ac before call 511's first ruling; 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; a725434ae45676b0 before
 contract 482E, which moved its marks, says what they come to, and nothing else).
 On the yard's sheet a row every counted line of which holds one waste says it after the work: the slab's "Concrete,
 4 in slab" 15 CY, `includes 5 % waste`.
@@ -897,3 +897,26 @@ $35,728.53 to **$36,610.97**.
 (the recap); s11 (the Note `includes 10 % waste; 2.8006 roll worked out`); s14 (Division 6, 17 materials). s7's Known line was the
 sheathing, whose amount is Assumed now that its waste is: the Known line read is the header stock, a yard's $3.95 on 15 LF,
 $59.25, and the sheathing is read beside it, the yard's price unmarked and the amount marked.
+
+## Round 11 (contract 488F2a, calls 511 and 521): an outside wall's framing and batts are of its outside face
+
+The starter's lines that named the wall's own line name its outside face on the sample's 8 outside walls over the ground (20.5 and
+28.5 ft for 20 and 28; 40.5 for 40). A foundation wall's concrete, forms and bars stay on its center line (call 521, ruling 2): the
+outside dimensions would count each corner twice. A partition's lines are as they were. No line is added.
+
+| on | more, by hand | moves |
+| Batt insulation | 4 x 5.0 + 4 x 4.5 = 38 SF at $0.95, each line to the cent | Material +36.11 |
+| Frame and sheathe the wall, 40 SF/hr | 4 x 0.125 + 4 x 0.1125 = 0.95 hr at $58.00 | Labor +55.12 |
+| Insulate the wall, 150 SF/hr | 0.2533 hr at $48.00 | Labor +12.16 |
+
+| row | before | after |
+| Material | $126,291.27 | **$126,327.38** |
+| Labor | $41,881.53, 754.0668 hr | **$41,948.81**, 755.2703 hr |
+| Job cost | $354,993.83 | **$355,097.22** (+103.39) |
+| Overhead; profit | $35,499.38; $31,239.46 | **$35,509.72**; **$31,248.56** |
+| PRICE | $421,732.67 | **$421,855.50** |
+
+By division: 6 Wood and Plastics $30,146.49 to **$30,201.61**; 7 Thermal and Moisture Protection $36,610.97 to **$36,659.24**. 3
+Concrete is as it was, $15,952.01, and so are Subcontract, $136,171.03, and "Bought whole", ~+$545.03.
+
+**Points moved**: s3a, s3b (the east wall's batts $240.35 and framing 7.125 hr, $413.25); s9; s12 (insulating it 253 / 150 = 1.6867 hr, $80.96); s14.

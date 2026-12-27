@@ -33,7 +33,7 @@ north walls each lose the partition's 6 in, 22.5 ft; the partition's two faces a
 | outside face | 2 x 216 + 2 x 144 = 720 SF | none |
 | inside face | 2 x 202.5 + 2 x 135 = 675 SF | 2 x 135 = 270 SF |
 | Lap siding | 720 SF | none |
-| Batt insulation (center line x 9 ft) | 2 x 211.5 + 2 x 139.5 = 702 SF | none |
+| Batt insulation (outside face x 9 ft, call 511; 702 SF by the center line) | 2 x 216 + 2 x 144 = 720 SF | none |
 | Wall sheathing, Weather barrier, Corner boards | on each | none |
 | lines | 20 each | 13 |
 
@@ -44,9 +44,9 @@ Three prices are set at the command line, all made up: lap siding $5.00 a SF
 - Board on the outside walls: 202.5 x 1.1 / 32 = 6.9609 sheets, $111.37, twice; 135 x 1.1 / 32 =
   4.6406, $74.25, twice: **371.24**.
 - Board on the partition, both faces: 270 x 1.1 / 32 = 9.2813 sheets: **148.50**.
-- Batts: 702 x 1 = **702.00**.
-- The estimate: **$5,181.74**. Taken off as an exterior wall, wall 5 has 15.5 x 9 = 139.50 SF of batts
-  and $139.50 more: $5,321.24. Its siding and sheathing were already 0 since contract 464F, a wall
+- Batts: 720 x 1 = **720.00** (702.00 before call 511).
+- The estimate: **$5,199.74**. Taken off as an exterior wall, wall 5 has 15.5 x 9 = 139.50 SF of batts
+  and $139.50 more: $5,339.24. Its siding and sheathing were already 0 since contract 464F, a wall
   inside having no outside face; the lines stood there at nothing.
 
 ## A wall keeps the face it was drawn by (call 476)

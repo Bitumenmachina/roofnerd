@@ -35,7 +35,7 @@ echo "== The job, as a tracing leaves it =="
 eval "$(demos/field-job.sh "$J")"
 "$P" clashes "$J" > "$T/before.txt"; "$P" estimate "$J" | tr -s ' ' > "$T/sheet-before.txt"
 says "two questions" "Hard clashes: 2 (2 to verify)" "$T/before.txt"
-says "the price, flagged" "PRICE ~\$615.86" "$T/sheet-before.txt"
+says "the price, flagged" "PRICE ~\$628.69" "$T/sheet-before.txt"
 cp "$J" "$T/before.json"
 
 echo
@@ -51,7 +51,7 @@ open_window "$J"
 xdotool key t; drawn_for 3 6                  # the plan
 sheet "VIF list"                        # what there is to verify, by the dollars riding on each
 sheet "Verify ground"                   # its first row: the ground level is selected in the model window, and on show
-shot                                    # 01 five questions; \$518.40 rides on each level; the ground level's values say Measure
+shot                                    # 01 five questions; \$529.20 rides on each level; the ground level's values say Measure
 sheet "Estimate"                        # the sheet's Estimate tab
 shot                                    # 02 before: the level's values Assumed, the price flagged
 on "Elevation"                          # its floor (Elevation): Measure
@@ -90,9 +90,9 @@ echo
 echo "== What the session left in the saved job =="
 "$P" check "$J"
 "$P" clashes "$J" --clearance "2 in" > "$T/after.txt"; "$P" estimate "$J" | tr -s ' ' > "$T/sheet-after.txt"; "$P" show "$J" > "$T/show.txt"
-# 24 ft by 8 ft 10 1/2 in: 213 SF, $511.20; with overhead and profit, $607.31. No flag.
-says "the wall" "Gypsum board, hung and finished 213.00 SF \$2.40/SF \$511.20" "$T/sheet-after.txt"
-says "the price" "PRICE \$607.31" "$T/sheet-after.txt"
+# 24.5 ft, its outside face (call 511), by 8 ft 10 1/2 in: 217.44 SF, $521.85; with overhead and profit, $619.96. No flag.
+says "the wall" "Gypsum board, hung and finished 217.4375 SF \$2.40/SF \$521.85" "$T/sheet-after.txt"
+says "the price" "PRICE \$619.96" "$T/sheet-after.txt"
 # Pipe A is 3/4 in clear of the duct's underside; pipe B is in the duct by 2 1/4 in, and
 # everything that rests on is Known.
 says "one finding" "Hard clashes: 1 (1 Known)" "$T/after.txt"

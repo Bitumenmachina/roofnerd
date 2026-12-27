@@ -105,7 +105,7 @@ roll** a plane, 2.6833 on the roof.
 - **r6** the slab's vapor barrier 1.2245 roll.
 - **r7** each of the four materials is ordered at its figure, Assumed, from the maker's
   document named above.
-- **r8** `sixteen` is still 84659020e179c83e (4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464) (the sample house without the flag is
+- **r8** `sixteen` is still ebf46c007473a1c9 (84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464) (the sample house without the flag is
   priced line by line and takes nothing of the starter).
 
 Red first: on the starter as it was, r1 reads "set: 42", r2 finds "Floor framing", r3

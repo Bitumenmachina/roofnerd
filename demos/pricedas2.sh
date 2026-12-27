@@ -216,7 +216,7 @@ check m8b "$([ -n "$CLOSE2" ] && [ "$(has "$CLOSE2" "with nothing entered and no
 echo "== m9"
 "$P" sixteen "$T/h.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
-check m9a "$([ "$SUM" = 84659020e179c83e ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 84659020e179c83e; 945f47204b9a39b0 before call 464"
+check m9a "$([ "$SUM" = ebf46c007473a1c9 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was ebf46c007473a1c9; 945f47204b9a39b0 before call 464"
 # The day a new job is stamped with is set aside (call 372): held whole, this line passed only on the day it was written.
 # The header's two words that name the program (its id and its author) are another in the program as it was (call 409): set aside.
 unnamed() { grep -vE '^    "(id|author)": ' "$1"; }

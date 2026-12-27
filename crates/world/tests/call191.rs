@@ -139,12 +139,12 @@ fn walls_laid_from_a_sheet_ride_on_that_sheets_scale_in_the_list_of_what_to_veri
     job.derive();
     let list = buildos_world::vif::vif(&mut job);
     let on_scale = list.questions.iter().find(|q| q.path == d).and_then(|q| q.dollars);
-    assert_eq!(on_scale, Some(2700.0), "{:#?}", list.questions.iter().map(|q| (q.path.clone(), q.dollars)).collect::<Vec<_>>());
+    assert_eq!(on_scale, Some(2754.0), "{:#?}", list.questions.iter().map(|q| (q.path.clone(), q.dollars)).collect::<Vec<_>>());
 }
 
-// J191-16. By hand: a 40 by 20 ft house laid from its sheet, 120 LF of wall 9 ft high, an opening 8 ft wide laid as a door 7 ft high in the
-// south wall: gross face 1,080 SF, less the door's 56 SF, 1,024 SF net at a made-up $3.00/SF = $3,072.00 (4 lines); the door at $500.00 EA:
-// $3,572.00 riding on the scale of its sheet, 5 lines. A door priced alone: $500.00 riding.
+// J191-16. By hand: a 40 by 20 ft house laid from its sheet, 122 LF of wall at its outside face (call 511) 9 ft high, an opening 8 ft wide laid as a door 7 ft high in the
+// south wall: gross face 1,098 SF, less the door's 56 SF, 1,042 SF net at a made-up $3.00/SF = $3,126.00 (4 lines); the door at $500.00 EA:
+// $3,626.00 riding on the scale of its sheet, 5 lines. A door priced alone: $500.00 riding.
 fn house_with_a_door_laid_from_its_sheet(price_walls: bool) -> (Job, String) {
     let mut job = Job::new("A sheet (not a real job)", "test", "2026-11-24");
     let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", assumed()).unwrap();
@@ -174,7 +174,7 @@ fn a_door_laid_from_a_sheet_rides_on_that_sheets_scale_in_the_list_of_what_to_ve
     let (mut job, d) = house_with_a_door_laid_from_its_sheet(true);
     let list = buildos_world::vif::vif(&mut job);
     let q = list.questions.iter().find(|q| q.path == d).unwrap_or_else(|| panic!("no question on the drawing"));
-    assert_eq!((q.dollars, q.lines), (Some(3572.0), 5), "{q:?}");
+    assert_eq!((q.dollars, q.lines), (Some(3626.0), 5), "{q:?}");
     // A door priced alone: $500.00 riding on the scale.
     let (mut job, d) = house_with_a_door_laid_from_its_sheet(false);
     let list = buildos_world::vif::vif(&mut job);
