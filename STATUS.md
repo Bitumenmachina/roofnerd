@@ -38,10 +38,15 @@ it for what it takes away, joins it with the others, runs it, rules and commits.
   **things drawn so a trade knows them** (500W piece B, call 515), and **one card
   for a tool, and what the program says** (490S, call 517). The lead's own: a
   room keeps its name before its size; a door nobody has said the hand of has no
-  pull in 3D (call 516).
+  pull in 3D (call 516); a room's size on the plan reads as a dimension does
+  (call 518); a card has a Work row only where something is under it (call 519);
+  the window kit waits on frames where it waited on the clock (call 520).
 - **Out, one builder: the one mend piece** (488F piece 2a, call 515): an open chain of walls reads
   the right face, the message says the length the drawing says, a wall's all-in
-  rate, and what call 511 left.
+  rate, and what call 511 left. Handed back once on an older base and not
+  joined; it is being laid on the tip with call 521's rulings (a foundation
+  wall's concrete stays on its center line; framing and batts by the SF go to
+  the outside face).
 - **Written, held until the acceptance:** what the window says (500W piece C);
   the estimate window as an estimator and a homeowner read it (508S); work to
   demolish taken off apart and priced (508D); 488F pieces 2 and 3 (piece 2, the
@@ -80,28 +85,26 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   5ccf93c8 is the last commit that passed the whole check and the commit's
   check (call 499); the thirty pieces joined since were each run with the others
   they were joined with (below), and the tip has had neither check.
-- **One wall, three figures on one screen** (nine runners, seven seats,
-  `record/research/window-read-1226c.md`): a picked wall's tag, its panel's
-  outside face and the takeoff's row each give another area, and a wall typed
-  24 ft by its face is labelled 23' 6". The rule is the outside face for an
-  outside wall (488F piece 1 point 8; 495L, out).
+- **One wall, two areas on one panel**: a wall's panel leads with its outside
+  area and works its all-in rate on the center line's (piece 2a, out). The
+  sample's slab is still at its walls' center lines, against call 455 (piece
+  2, next).
 - **The top bar and the next step cannot be read**: "5 VIF, the whole price",
   "2 drawn, no line"; "Draw the walls" on a house with walls and a roof; one step
   at 3 of 9 and again at 4 of 9 (500W piece C, held).
-- **A placed thing is tagged by its footprint** ("3.38 SF" on a water closet), a
-  red "?" stands on every door with no hand and coloured lines have no key (495K,
-  out; 500W piece B, held).
-- **Things drawn wrong**: a lavatory through an outside wall with no word, a sink
-  lying on the floor, a power run through a receptacle's face, a hip cap ending
-  in a black block (500W piece B).
+- **Things drawn wrong** (500W piece C, held): a wire drops over a receptacle's
+  face; eave and rake trim do not close at a corner and a bright stripe shows
+  with Trim off; a clash shows only once a thing is picked; a "Saved" chip
+  stands over a "Not saved" card.
 - **The estimate window is a machine's**: open items cut mid-sentence and in
   coordinates, notes of what the program has not built, a recap of paragraphs,
-  quantities to four and nine places (508S, 465W, held).
+  quantities to four and nine places; a new job's sheet has no Estimate, and
+  a price that leaves something out does not say so at its head (508S, sixteen
+  points; 465W; held).
 - **Demolition**: a wall to demolish is counted in the takeoff's walls with no
   mark and nothing prices its removal (508D, held; published practice searched).
-- **A small window**: the dock loses tools at lettering sizes 3 and 4, the Door
-  tool's card is two rows and the dock moves a dot when a tool is taken
-  (`cardw` fails; 498S, out).
+- **A small window**: at larger lettering and in a narrow window controls
+  move, and the two windows overlap at 1920 and 1366 wide (500W piece C, held).
 - **The bid and the copy are not judged since they changed** (501F, 499Y): not
   to be sent to a real party until a fresh judge has tried each. The window
   does not yet ask what goes with a copy; it sends the takeoff alone.
@@ -114,8 +117,7 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 - **Still so from call 490's reading:** the electrician has no panel or circuits
   to see and the framer a mass of studs: not taken.
 - **A door's swing** is drawn on plan and its hand said two ways on its panel
-  (not judged); a door with no hand still shows a pull in 3D, and no tool of the
-  window draws an opening.
+  (not judged); no tool of the window draws an opening.
 - **The window, by seat** (calls 472, 473, 475, 490). A reader would not open it
   on its looks; five of section G's sixteen lines fail. A picked thing does not
   show its figures, a picked window no width, height or sill (472F, 464W).
@@ -159,11 +161,20 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   again by two runners on clean clones** (call 517): nine pass, each with its
   failed line green. `navw` failed twice: its check measured the wrong distance
   (worked again by hand, mended, not run since).
-- **On the join of 490S, fe244454** (call 517): the build; the window's tests,
-  397; the command line's and the other crates'; 31 command-line demonstrations
-  with every checksum. None failed. The rest of the model's suite and of the
-  demonstrations was still running at the commit. Three runners have seventeen
-  window demonstrations on it.
+- **On the join of 490S, fe244454** (call 518): 279 steps, none failed: the
+  build; the window's tests, 397; the command line's and the other crates';
+  the model's whole suite, 1,421; all 123 command-line demonstrations; the four
+  gates, the licences, the port map. In parts, not as one run; the commit's
+  check has not been run. **Three runners, seventeen window demonstrations on
+  it** (calls 519, 520; `record/research/window-read-1227c.md`): fifteen pass
+  on the first run; `trimw` on its second; `gablew` failed four of four on one
+  machine. Both were the kit waiting on the clock where it should wait on
+  frames; mended (call 520), and both pass here on the mend, first run. **The
+  kit every window demonstration uses changed: all 74 run again before
+  anything is accepted.**
+- **The lead's mends since** (calls 518, 519): the window's tests, 398 pass,
+  each new one red first; `roomlinew` and `partitionw` pass. `navw`'s count of
+  clicks is a check now and has not been run since.
 - **Window demonstrations here:** `doorhandw`, `builtw` on b3bf87fe pass; seven
   on fa0b4feb (call 506).
 - Earlier runs are in calls 474 to 513.
@@ -193,10 +204,10 @@ None is complete with evidence on one commit. The review's finding, then the lea
 By what a person would see wrong first. Each mend is proved red first, and each
 hand-back is read for what it takes away before it is committed.
 
-1. Join the mend piece (488F piece 2a) when it is back; then the sample's own
-   move (piece 2: its slab to the outside face of its walls, calls 455 and 488;
-   its clashes; two words). One word for a placed thing on every screen (call
-   516). A room's size written as a dimension is.
+1. Join the mend piece (488F piece 2a) when it is back on the tip; then the
+   sample's own move (piece 2: its slab to the outside face of its walls,
+   calls 455 and 488; its clashes; two words). One word for a placed thing on
+   every screen (contract 518W, written, issued after the join).
 2. **Nothing else is issued** (calls 512, 515) until one commit has passed the
    whole check, the commit's check and every window demonstration, and fresh
    judges have read it from the five seats. What fails is mended first.
