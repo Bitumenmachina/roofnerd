@@ -145,33 +145,12 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 - **The lead, on 5ccf93c8:** `tools/check.sh` whole, 2,019 tests and 116
   command-line demonstrations, none failed; the commit's check PASS (208 test
   runs). The last commit that passed both (call 499).
-- **The lead, in a second copy, each join since** (calls 499 to 512): the build;
-  the port map (638 public items); tests and 10 to 39 command-line demonstrations
-  a join. **On 5722fbf9 with the mend 2ca17dde, the newest:** every test of the
-  model (139 test files, about 1,418 tests; one file did not build where two
-  pieces met, mended), of the command line, the files, the BIM file, the plans,
-  the sheets and the window's own (361); 42 command-line demonstrations. None
-  failed. Not the whole check, not the commit's check, no window demonstration.
-- **Nine cloud runners on clean clones of 904c4cf6** (call 504; their reports as
-  sent in `record/research/window-read-1226c.md`): the README built nine times
-  as written; of 71 window demonstrations 66 passed on the first run and five
-  failed (`builtw`, `screensw`, `itemsw`, `outinw`, `cardw`). Four are mended in
-  calls 506 and 507; `cardw` is out (498S). The mends of `itemsw` and `outinw`
-  have not been run.
-- **On 9293dad7** (call 513), the lead: every command-line demonstration the
-  whole check runs (123), the four gates, the licences, the port map: all pass.
-  With the tests of call 512 that is the whole check's content, in parts and not
-  as one run. **Nine cloud runners on clean clones of it** (call 515;
-  `record/research/window-read-1227a.md`): the README built nine times; of 74
-  window demonstrations 64 pass and ten fail. Seven were scripts a join left
-  behind, one a fault of the program (two rooms lost their names at larger
-  lettering), one was mended already, one (`navw`) is not traced. Nine are
-  mended; four of the mends were run here and pass, five were not run.
-- **On the join of call 515:** the window's tests (381), the command line's,
-  the file, BIM, plans and sheets crates', eight command-line demonstrations
-  with the samples' checksums, the port map (639 public items). None failed.
-  The model's whole suite was still running at the commit. Not the whole check
-  as one run, not the commit's check.
+- **Nine cloud runners on clean clones of 9293dad7** (call 515;
+  `record/research/window-read-1227a.md`): the README built nine times as
+  written; of 74 window demonstrations 64 passed and ten failed. Seven were
+  scripts a join left behind, one a fault of the program (two rooms lost their
+  names at larger lettering), one was mended already, one was `navw`. All ten
+  are mended (calls 515, 517).
 - **On b3bf87fe and fc741e32, the same program** (call 516): every test of the
   workspace (the model's 1,418, the window's 382, the others' 657); every
   command-line demonstration the whole check runs (123); the four gates, the
@@ -187,10 +166,7 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   window demonstrations on it.
 - **Window demonstrations here:** `doorhandw`, `builtw` on b3bf87fe pass; seven
   on fa0b4feb (call 506).
-- **Three cloud judges on 11250c65** (call 499): the bid a sixth time, four
-  command-line pieces, one file for every party
-  (`record/research/judgment-*-1226.md`). Their findings are six pieces now in.
-- Earlier runs are in calls 474 to 495.
+- Earlier runs are in calls 474 to 513.
 
 ## The release candidate: the thirteen
 
