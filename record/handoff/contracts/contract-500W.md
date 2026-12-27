@@ -171,3 +171,18 @@ C11. The Cabinets tool's list of codes is set out so a box can be
     found in it; "Set 6 boxes" counts boxes and says the appliance
     apart (cabinetsw 02, 05); "No items yet" is not said while a new
     item is being typed (itemneww 01).
+C12. Eave and rake trim close at the gable (trimw 04-model: a square
+    stub past the rake, a grey sliver on the gable); with Trim off no
+    bright stripe is left on the siding under the eave (trimw 05, 07).
+C13. The chip does not say "Saved" over a card that says "Not saved,
+    12 minutes ago" (pagesw b/01-model): with C10.
+C14. A run of boxes says where it starts from the face a finish
+    carpenter measures from, the inside corner, on one line (fixes197w
+    c/06-model: "from 1' 0"" is from the center line's corner, and the
+    line breaks inside "6' 3"").
+C15. A scan: two overlaid are told apart; "not likely the size of a
+    house" offers the fix that fits (its unit); "no point of it is at
+    that height" names the height (scanw 10, 11, 13).
+C16. A thing set into a wall says which wall; its place in the open
+    items reads from a wall, not from the job's corner (turnw 02,
+    04-sheet; carryw 01-sheet).

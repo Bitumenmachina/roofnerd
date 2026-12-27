@@ -223,3 +223,161 @@ paragraphs under Price so far.
 Software words: none found. Trade-doubtful: "carried by its
 lines"/"Carry lines", "figures are not worked out", "quantity ÷
 factor".
+
+## Runner E, final report
+
+Commit fe244454. Changed nothing, pushed nothing; tree clean.
+
+README: steps 1-3 (apt, rustup, cargo build) worked as written on
+Ubuntu 24.04. First build 20m07s on 4 cores (README says about 15);
+one future-incompat warning (proc-macro-error2 v2.0.1). The check
+packages, pip ifcopenshell and tools/fetch-plans.sh also worked. Not
+run: README's git clone line, its Try-it commands, cargo test,
+check.sh.
+
+RESULTS (tools/window-run.sh, one a call, UTC): fixes197w PASS run 1
+(13:32-14:04) | scanw PASS run 1 (14:05-14:17) | trimw FAIL run 1,
+PASS run 2 (14:17-14:49) | pagesw PASS run 1 (14:49-14:55) | turnw
+PASS run 1 (14:55-15:01) | quietw PASS run 1 (15:01-15:26).
+
+FAILURE (trimw run 1), whole lines:
+"  FAIL no casing at the door-head-west, 03 against 10: mean difference 3.02 of 255 (3.0 at most)"
+"  FAIL no casing at the door-head-east, 03 against 10: mean difference 3.03 of 255 (3.0 at most)"
+Run 2 read 2.84 and 2.93. Neither a change of words nor casing drawn:
+the check sits at its limit.
+
+ONE FINDING FROM A PASSING SCRIPT, checked by the runner: quiet
+a/01-model: the wall panel reads "Outside face 148.50 SF", "Length
+16.50 LF", "Cost $432.00", "All in $3.00 /SF". 148.50 x 3 = 445.50.
+The line's quantity is face_area = 144 SF, "face area is on its
+center line", while the panel leads with the outside area 148.5.
+quietw.md M1 still says 144.00 SF and 16.00 LF; the script passes
+because M1 checks only the marks.
+
+PICTURES, read by Sonnet helpers (all pictures of each passing run);
+the runner reopened some.
+
+fixes197w (64)
+- Finish carpenter: c/06-model "from 1' 0" to 7' 6"... 6' 3" left":
+  the 1' 0" is from the corner of the wall's center line; on screen
+  the first box stands about 9 in off the inside corner, while "left
+  to the corner" is to the inside face. The message also breaks
+  "6' / 3"".
+- Estimator/mason: d2/03-model: only "Corner boards now stops at a
+  3 ft wainscot." Cost stays $792.00; nothing visible says the typed
+  quantity was kept.
+- Builder: c/08-model: "Door 1 carries 5 cost lines, and what comes
+  down is not built." is all that shows; the question is behind
+  "More"; buttons "Take its lines off"/"Keep its lines" sit under
+  Work "new".
+- Plumber: a/07-sheet: "Set in place", "2 places", Quantity "Unknown"
+  under a row reading "2 EA".
+- Homeowner/supplier: b/03: "Vanity, 36 in" listed at 48 x 21 x
+  34 1/2 in.
+- Quiet on first screens; busy with item list and item panel both
+  open (a/04-06, b/01-03). Software/coined: "values known",
+  "Selected", "Import", "Delete item", "Bench", "Drawn as", "Keep as a
+  new shape", "2 drawn, no line", "4 VIF, the whole price".
+
+scanw (30)
+- Builder: 13-model: "not likely the size of a house" for a house
+  read as meters, and the button offered is "It is lying on its side:
+  stand it up".
+- Estimator: 11-model: "Can't import the scan: ... no point of it is
+  at that height." names no height, no fix in view; 13 hides the size
+  it read.
+- Builder: 10-model: two scans overlaid in the same grey, no names.
+- Framer: 04/06-model: scanned walls pale, lost on the grid; an
+  unlabelled grey square at the NW corner reads as a post.
+- Estimator: 08-sheet: "1 value known" after a wall traced by eye;
+  nothing shows which.
+- Quiet, with room. Software: "On a middle", "drop it on this
+  window", "folder", "Redone: imported a scan."
+
+trimw (27)
+- Roofer/framer: 04-model: eave and rake trim do not close (square
+  stub past the rake, grey sliver on the gable).
+- Homeowner: 07-model (05 too), Trim off: a bright stripe along the
+  siding under the eave that reads as a fault.
+- Estimator: 01-sheet "Bought whole": "1 has a line with no quantity,
+  not in this" names neither.
+- Estimator: 01-sheet "Labor": "143.28 hr more on 22 lines with no
+  price": more than what.
+- Quiet and roomy; the open Layers list covers much of the window in
+  04. Software-leaning: "Pin", "Layers", "Tilt on zoom", "On the
+  model".
+
+pagesw (10)
+- Builder: b/01-model: chip says "Saved" while the card says "Not
+  saved, 12 minutes ago: 1 level, 4 walls, 1 door."
+- Builder: a/02-model: "The drawing made-up-set, page 3: its page is
+  read."
+- Estimator: b/02-sheet: "Walls, total" leaves Openings blank though
+  738.00 nets to 717.00.
+- Estimator: b/02-sheet: "Estimate" lit at top on the takeoff page,
+  beside an "Estimate 0" tab.
+- Homeowner: a/02-sheet: open item "corner on the plan: E 0' 0",
+  N 0' 0"", explanation cut at "not yet lined up...".
+- Quiet, with room. Software: "its page is read", "values known",
+  "More:".
+
+turnw (8)
+- Electrician: 02-model: panelboard set into the east wall, message
+  only "Set one down on Ground."; nothing visible says which wall or
+  how far in.
+- Electrician: 04-sheet: "position: E 23' 5 7/8", N 8' 0"" cannot be
+  laid out from any wall; height "3.5 ft" beside feet-inches.
+- Estimator: 04-model: "57 items read, 1 set on the job" does not say
+  the width went 15 to 20 in.
+- Estimator: 04-sheet: "size: 20 x 4 x 30 in" still says "a typical
+  size; the product is not chosen".
+- Builder: 04-sheet: "maker: unknown, and 1 more for the same reason"
+  does not name the other.
+- Quiet, with room. Software: "values" ("71 values known").
+
+quietw (74)
+- Estimator: a/01-model: 148.50 SF beside $432.00 at $3.00/SF (above).
+- Plumber/HVAC/electrician: w/03-model, e/03-model (f/03, r/03): room
+  cards lie over fixtures, equipment, pipe, duct and a red "?"; runs
+  have no key.
+- Estimator: r/01-sheet: header "264 unknown", "Price $468,084.30"
+  marked only Assumed; nothing says whether it leaves any out.
+- Framer: w/03-model, e/03: 40' 6" and 28' 6" outside, "13 ft 6 3/4
+  in" in room cards; inner "12' 0"" and "40' 0"" with no dimension
+  lines.
+- Builder: n/01-sheet: new job's estimate window is blank under
+  "More: Takeoff 0", "No levels.", with "Estimate" lit.
+- Also seen: l/04 and m/04-sheet, a row sliced through above an empty
+  band at the largest lettering.
+- Model window quiet with room, also at 720; the plan with runs is
+  crowded inside the house; sheet dense, at 880x420 only one to five
+  recap rows. Software: "Activity log", "Shortcuts", "Ctrl+S",
+  "Layers: 1 off".
+
+## Runner E, what differs at trimw's two door heads
+
+Passing run's pictures, with the script's own measure (per dot the
+largest of the R, G, B differences, then the mean) and its boxes:
+west x780-794 y537-549, east x827-840 y526-538.
+
+1. West, 15x13 = 195 dots: mean difference 2.84, largest 36, 13 dots
+   over 8. East, 14x13 = 182 dots: mean 2.93, largest 33, 11 dots
+   over 8.
+2. Not an even shift of shade (signed means +0.2 to +0.9 of 255).
+   Gathered at the bottom of each box, the door's head edge. West
+   rows, top to bottom: 3.9 3.9 2.5 0.8 0.3 0.5 0.5 1.2 2.7 2.3 3.7
+   6.5 8.2. East rows: 4.1 4.1 2.0 0.4 0.5 0.4 0.7 1.2 2.5 2.5 2.5
+   5.1 12.2. The few big dots lie on the line where the light head
+   meets the brown door: in 10 the light edge reaches a fraction of a
+   dot further into the opening. The dots over 8 account for about
+   1.0 of each mean; without them 1.90 and 2.05. The rest is mostly
+   the lap-siding shadow line across the top rows.
+3. Bare wall, same size of box, two places: mean difference 1.03 and
+   1.05, largest 7 and 8, none over 8. So about 1.0 is the two
+   openings' own wobble (it gathers along the lap lines, up to 3.1 a
+   row).
+4. Enlarged, nothing different to the eye at either head: no casing
+   or board in one and not the other.
+5. 03 is taken after "strike Tab; park; sleep 6", 10 after the second
+   house opens, Tab, park, sleep 6; neither calls view_rest. The
+   script's own check reads the two views 0.0000 apart in both runs.

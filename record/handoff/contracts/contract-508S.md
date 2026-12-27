@@ -79,3 +79,15 @@ still cannot read written under its name.
     capital.
 13. **The VIF list** names each of two roofs' rows apart ("Main roof
     (roof)" twice, moneyw 01-sheet).
+14. **A total row fills every column it sums**: "Walls, total" leaves
+    Openings blank where 738.00 nets to 717.00 (pagesw b/02-sheet).
+15. **A price that leaves something out says so at its head**: a
+    header reading "264 unknown" beside a price marked only Assumed
+    (quietw r/01-sheet) says how many lines the price leaves out, in
+    the count call 510 fixed, where the price is read.
+16. **Short lines that name their thing**: "1 has a line with no
+    quantity, not in this" names it; "143.28 hr more on 22 lines with
+    no price" says more than what (trimw 01-sheet); "Quantity Unknown"
+    is not said under a row that reads "2 EA" (fixes197w a/07-sheet);
+    "maker: unknown, and 1 more for the same reason" names the other
+    (turnw 04-sheet).

@@ -25544,3 +25544,56 @@ zoom" are the words the takeoff and coordination programs put on
 their own screens (call 297; `record/research/survey-words-*.md`).
 "traced by its face over the plan plan" is the demonstration's own
 name for its sheet, "plan".
+
+## Call 520: seventeen of the 490S join's window runs; two waits by the clock that should be waits on frames (2026-12-27)
+
+**The three runners' round ended** (`record/research/window-read-1227c.md`,
+all three reports as sent): of seventeen on fe244454, fifteen pass
+on the first run, trimw on its second, and gablew fails four times
+of four on one runner's machine and passes on the lead's. Filed
+from the third runner: three points to contract 508S (14 to 16),
+five to contract 500W piece C (C12 to C16). Already piece 2a's: a
+wall's panel leads with 148.50 SF and its all-in rate is worked on
+144 (quietw a/01); `demos/quietw.md` M1 still holds the center-line
+figures and moves with that piece.
+
+**gablew: the kit read a place twice with no frame between.** The
+kit's `found` takes a control's place, waits, and takes it again,
+to know the panel under it has stopped moving; the wait was 1.2 s
+by the clock. On a machine whose frame took longer than that, both
+readings were of one frame, of a panel still closing on where the
+wheel sent it. "Work" is the last row of a roof plane's card: the
+click meant for it landed under the card, on the ground, and let
+go of the plane ("Nothing selected."), so the gable was never made.
+Before 490S the card was shorter and Work needed no wheel. Its
+runner, on the same programs: 0 of 4 as it was, 3 of 3 with the
+wait made "two frames drawn and 1.2 s". **Ruled:** the two readings
+have two drawn frames between them. A wait made stricter, in the
+kit every window demonstration uses: all of them run again before
+acceptance.
+
+**trimw: the still was taken before the picture had settled.** "No
+casing at the door head, 03 against 10" read 3.02 and 3.03 against
+3.0 on a first run and 2.84 and 2.93 on a second, on two machines
+in two fleets. The model's camera steadies its picture over
+several frames (`scene.rs`, where the graphics are full). Picture
+10 is of a house just opened, taken six seconds on, which here is
+ten frames; photographed again three frames and eight frames
+later, it read 2.58, then 2.17, then 1.90 off picture 03 at a door
+head, closing on it. Two houses each just opened read 0.5 to 0.9
+off each other there: both equally unsettled. **Ruled:** a still
+that is compared with another is taken when the picture has
+settled, forty frames and six seconds at least (`settle`, in the
+kit); trimw's five compared pictures use it. With it the door
+heads read 1.86 and 1.75 and the other six places 0.76 to 1.29.
+**The limit stands at 3.0**, and "casing is seen" at over 3.0
+(it reads 6.74 to 14.76).
+
+**Two wrong turns, undone, said so they are not taken again.** The
+lead first ruled the limit to 4.5 as the steadied picture's own
+wobble; an enlarged picture of the two door heads showed a
+difference that was not wobble, and the ruling was withdrawn before
+it was pushed or any number moved. Then an opening's inside casing
+was tried as the cause (it is drawn wherever Trim is on, priced or
+not): drawing it only where priced moved the reading from 2.6 to
+2.4, so it is not the cause, and it is as it was.
