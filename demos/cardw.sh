@@ -238,13 +238,12 @@ for S, s, size, step_row in (("F", "f", "1024 696", "3 1.50 3"), ("T", "t", "102
         bad = crossed(m)
         line(f"{n}-K6", "no box over another", not bad, f"{len(m['floats'])} boxes; " + ("; ".join(bad) or "none over another"))
 # Contract 498S, point 2 (cardw.md, P1 to P4): the panel in hand folds before it covers the model.
-def panel(m):   # the cards of the tool in hand: the Cabinets card and the card its name stands in; from the top of the first to the foot of the last
+def panel(m):   # the card of the tool in hand, by its name; the lists of boxes are at its head (one card: contract 490S), and on no card over it
     w = m["win"]; name = nearest(m, "Cabinets", (w[0] + w[2] / 2, w[1] + w[3], 0, 0), 13.0, ACCENT)
     card = smallest([f for f in m["floats"] if name and holds(f, name[2])])
     if card is None: return None, None
-    lists = [f for f in m["floats"] if f[1] + f[3] <= card[1] and card[1] - f[1] - f[3] <= 9 * (m["step"] or 1.0) and any(t[3] == "Boxes" and holds(f, t[2]) for t in m["types"])]
-    top = min([card[1]] + [f[1] for f in lists])
-    return card, (card[1] + card[3] - top, bool(lists))
+    over = [f for f in m["floats"] if f != card and any(t[3] == "Boxes" and holds(f, t[2]) for t in m["types"])]
+    return card, (card[3], not over and any(t[3] == "Boxes" and holds(card, t[2]) for t in m["types"]))
 for s, size in (("c", "1024 720"), ("d", "720 520")):
     S = s.upper(); ms = [load(os.path.join(out, s, f"m-{S}-{i}.txt")) for i in range(4)]
     ways = []

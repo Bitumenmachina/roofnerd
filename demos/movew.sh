@@ -143,8 +143,8 @@ done < "$T/cli.txt"
 says "the floor" "floor 1 followed: its edge on wall 2 went with it, 384.00 SF now 448.00 SF" "$LOG"
 says "the footing" "footing 1 followed: 4 ft longer" "$LOG"
 says "the roof" "Main roof followed: its edge over wall 2 went with it, plan area 384.00 SF now 448.00 SF, surface 429.33 SF now 500.88 SF" "$LOG"
-says "the refusal" "Can't" "$LOG"
-says "the refusal, in the model's words" "wall 2 would run into wall 4, a wall it does not meet" "$LOG"
+says "the refusal, one line" "Can't move wall 2: it would run into wall 4. | " "$LOG"
+says "the refusal, in the model's words" "Wall 2 would run into wall 4, a wall it does not meet" "$LOG"
 
 [ "$(grep -c "^Moved wall 2 4 ft east\." <<<"$LOG")" -ge 2 ] || { echo "FAIL: the dragged move was not said (Moved wall 2 4 ft east. twice)"; echo "$LOG" | tail -12; exit 1; }
 echo "    (the wall pressed on and dragged is said moved as the typed one was)"

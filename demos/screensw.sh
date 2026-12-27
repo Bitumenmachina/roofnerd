@@ -13,7 +13,7 @@
 #   d  kept: moved, resized, a panel away, the lettering a step larger; closed, opened again, opened
 #      on another job, the file removed                                                    (step 5)
 #   e  larger text: the Wall button taller by the step, nothing cut off              (step 6)
-#   g  "Leave it": the job as last saved, the recovered work left beside it until Save           (step 7)
+#   g  "Discard": the job as last saved, the recovered work left beside it until Save           (step 7)
 #   f  work never lost: a wall and a door, not saved; stopped dead; opened again; taken; left; saved
 #                                                                                         (step 7)
 #   h  the same three screens under a window manager (openbox, with tint2 for the desktop's bar: outside programs, run and never linked,
@@ -147,18 +147,18 @@ kill -9 "$APP_PID"; wait "$APP_PID" 2>/dev/null || true
 sleep 3
 cp "$W.recovery" "$T/f-recovery-copy.json"; cp "$W" "$T/f-job-as-saved.json"
 open_window "$W"; park; shot; keep_map offered
-on "Take the recovered work"; settle 6; park; shot; keep_map taken
+on "Recover"; settle 6; park; shot; keep_map taken
 xdotool key F2; drawn_for 3 4; shot
 cp "$W" "$T/f-taken-saved.json"; ls -l "$T"/lost.json* > "$T/f-ls-after-save.txt" 2>&1 || true
 close_window
 STEPS
 
-# --- g: Leave it (needs session f's pictures of the job as saved and of the recovery copy)
+# --- g: Discard (needs session f's pictures of the job as saved and of the recovery copy)
 cat > "$T/steps-g.sh" <<'STEPS'
 export BUILDOS_SETTINGS="$T/settings-g.txt"; rm -f "$BUILDOS_SETTINGS"
 W="$T/left.json"; cp "$T/f-job-as-saved.json" "$W"; sleep 2; cp "$T/f-recovery-copy.json" "$W.recovery"
 open_window "$W"; park; shot; keep_map offered
-on "Leave it"; settle 5; park; shot; keep_map left
+on "Discard"; settle 5; park; shot; keep_map left
 xdotool key F2; drawn_for 3 4; shot
 cp "$W" "$T/g-left-saved.json"; ls -l "$T"/left.json* > "$T/g-ls.txt" 2>&1 || true
 close_window
@@ -308,7 +308,7 @@ if "f" in ONLY:
     taken = open(f"{T}/f-taken-saved.json").read() if os.path.exists(f"{T}/f-taken-saved.json") else ""
     ok(rc != "" and rc != saved, "a recovery copy stood beside the job when the program was stopped dead")
     off = m(f"{T}/m-f-offered.txt")
-    ok(("model", "Take the recovered work") in off["ctl"] and ("model", "Leave it") in off["ctl"], "opened again: the two answers are on the screen")
+    ok(("model", "Recover") in off["ctl"] and ("model", "Discard") in off["ctl"], "opened again: the two answers are on the screen")
     ok(taken == rc, "taken and saved: the job is the recovery copy, byte for byte")
     ok(not os.path.exists(f"{T}/lost.json.recovery"), "after Save there is no recovery copy")
     cli = open(f"{T}/cli-made.json").read() if os.path.exists(f"{T}/cli-made.json") else None
@@ -330,9 +330,9 @@ if "f" in ONLY:
 if "g" in ONLY:
     lf = open(f"{T}/g-left-saved.json").read() if os.path.exists(f"{T}/g-left-saved.json") else None
     base = open(f"{T}/f-job-as-saved.json").read() if os.path.exists(f"{T}/f-job-as-saved.json") else None
-    ok(lf is not None and lf == base, "Leave it: the job saved after is the job as it was last saved, byte for byte")
+    ok(lf is not None and lf == base, "Discard: the job saved after is the job as it was last saved, byte for byte")
     ok(not os.path.exists(f"{T}/left.json.recovery"), "and after that Save there is no recovery copy")
-    lm = m(f"{T}/m-g-left.txt"); ok(("model", "Leave it") not in lm["ctl"], "the offer is gone once it is answered")
+    lm = m(f"{T}/m-g-left.txt"); ok(("model", "Discard") not in lm["ctl"], "the offer is gone once it is answered")
 if "h" in ONLY:
     import re as _re
     screens_h = {"h1": (2560, 1440), "h2": (1920, 1080), "h3": (1366, 768)}

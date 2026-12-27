@@ -95,7 +95,7 @@ cp "$C" "$T/b/house.json.recovery"; touch -d '12 minutes ago' "$T/b/house.json.r
 session b <<STEPS
 open_window "$T/b/house.json"; park; cp "\$BUILDOS_MAP" "$T/m-card.txt"
 shot                                    # b/01 the card
-on "Take the recovered work"; sleep 4; park
+on "Recover"; sleep 4; park
 shot                                    # b/02 the job is the work
 xdotool key F2; drawn_for 3 4
 STEPS
@@ -104,7 +104,7 @@ echo "== c: the same, left; saved =="
 cp "$C" "$T/c/house.json.recovery"; touch -d '12 minutes ago' "$T/c/house.json.recovery"
 session c <<STEPS
 open_window "$T/c/house.json"; park
-on "Leave it"; sleep 4; park
+on "Discard"; sleep 4; park
 shot                                    # c/01 the job as it was saved
 xdotool key F2; drawn_for 3 4
 STEPS
@@ -152,7 +152,7 @@ line = [(h, w) for x, y, h, w in card if w.startswith("Not saved, ")]
 ok([w for h, w in line] == ["Not saved, 12 minutes ago: 1 level, 4 walls, 1 door."], f"the card: {[w for h, w in line]}")
 ok(bool(line) and line[0][0] < 24, f"on one line: {line and line[0][0]} tall")
 said = [w for *_, w in card]
-for answer, does in (("Take the recovered work", "replaces this job"), ("Leave it", "keeps this job as saved")):
+for answer, does in (("Recover", "replaces this job"), ("Discard", "keeps this job as saved")):
     ok(answer in places(f"{T}/m-card.txt") and does in said, f"{answer}: {does}")
 read = lambda p: open(f"{T}/{p}", "rb").read()
 ok(read("b/house.json") == read("copy.json"), "taken and saved: the job is the copy, byte for byte")

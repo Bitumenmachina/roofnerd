@@ -1125,11 +1125,15 @@ fn a_list(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, what: Bring) {
     };
     theme::heading(c, fonts, &format!("Import: {}", what.said()));
     faint(c, if here == home { "This job's folder".to_string() } else { format!("In {}", called(&here)) });
+    let nothing = files.is_empty() && folders.is_empty();
     if let Some(up) = here.parent().map(Path::to_path_buf) {
         let words = if up == home { "\u{2039}  Back to this job's folder".to_string() } else if here == home { "\u{2039}  Up to the folder above".to_string() } else { format!("\u{2039}  Back to {}", called(&up)) };
-        a_row(c, fonts, "Up one folder".into(), &words, "", move |doc| {
+        // With nothing else to pick, the row that goes back is the one thing lit (contract 490S point 16).
+        crate::panels::row(c, nothing, "Up one folder".into(), move |doc| {
             doc.browse = Some(up.clone());
             doc.touch();
+        }, |r| {
+            r.spawn((Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }, Pickable::IGNORE)).with_child((text(fonts, words, 13.0, Weight::Medium, if nothing { theme::accent() } else { theme::ink() }), Pickable::IGNORE));
         });
     }
     for name in folders.iter().take(40) {
@@ -1152,7 +1156,7 @@ fn a_list(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, what: Bring) {
         });
     }
     if files.is_empty() {
-        faint(c, format!("No {} here. Look in a folder{}.", what.said(), if here.parent().is_some() { ", or go back" } else { "" }));
+        faint(c, crate::panels::nothing_here(what.said(), &if here == home { "This job's folder".to_string() } else { format!("In {}", called(&here)) }, !folders.is_empty(), here.parent().is_some()));
     } else if files.len() > 200 || folders.len() > 40 {
         faint(c, "More than fit in this list: go into a folder.".to_string());
     }

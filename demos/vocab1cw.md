@@ -16,7 +16,7 @@ written here before the script expects them:
 |---|---|
 | v4 | Import's rows, in order: Drawing, 3D scan, IFC model, Spec sheet, Price list, Estimate, Assemblies, Sample assemblies, Catalog, Sample catalog. |
 | v4c | Drawing clicked: the heading reads "Import: Drawing"; said "Drawing: pick from the list, or drop the file here." |
-| v4d | The list reads "Pick a drawing (PDF or image), or drop it here." and, with no drawing in the folder, "No drawing here. Look in a folder, or go back."; under the field "Enter imports. Esc cancels." |
+| v4d | The list reads "Pick a drawing (PDF or image), or drop it here." and, with no drawing in the folder, "No drawing here."; under the field "Enter imports. Esc cancels." |
 | v4e | Nothing on the map with the list open holds "brings it in", "picture", "Pick the plan" or "No plan here". |
 
 And in the lists of the other kinds, read by the scripts that open them:
@@ -27,7 +27,7 @@ And in the lists of the other kinds, read by the scripts that open them:
 | any list, a file picked | "Picked {name}. Enter imports." |
 | Drawing, a PDF of several pages picked | said "Picked {name}: {n} pages. Pick a page."; the list reads "{name}: {n} pages. Pick one."; the heading under the pages "OR ANOTHER DRAWING" |
 | Getting started, step 2's how-line | "... then Drawing, and pick the drawing from the list (PDF, PNG or JPEG), or drop the file on this window." |
-| Layers, a level with no drawing | "No drawing under this level. Import one (Job menu, Import)." |
+| Layers, a level with no drawing | "No drawing under this level."; with no wall drawn either, "Import one (Job menu, Import)." after it |
 
 No figure, no file and no order of anything but the sheet's ten buttons moves.
 Red before the piece: v4 (the order), v4c, v4d, v4e. Green after.

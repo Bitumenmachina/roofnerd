@@ -183,9 +183,9 @@ says "$T/said.txt" "Cabinets: the run starts where you click, 1' 0\" along "
 says "$T/said.txt" "type another start in Starts at."
 # (The window says what a thing is called, not its number in the file: "wall 6", "Kitchen".)
 says "$T/said.txt" "Set 6 boxes along wall "
-says "$T/said.txt" " in Kitchen: a run of 13 ft, from 1 ft to 14 ft along the wall; 1.75 ft left to the corner."
+says "$T/said.txt" " in Kitchen: a run of 13' 0\", from 1' 0\" to 14' 0\" along the wall; 1' 9\" left to the corner."
 says "$T/said.txt" "Undone: Set 6 boxes along wall "
-says "$T/said.txt" "Countertop: 13 ft long by 25 1/2 in deep, 34 1/2 in up; 27.62 SF, front edge 13 LF."
+says "$T/said.txt" "Countertop: 13' 0\" long by 25 1/2 in deep, 34 1/2 in up; 27.62 SF, front edge 13 LF."
 # call 225: B99 is now a box made by the rule for B (call 215); a code no rule reads is Q99, and the model says so
 says "$T/said.txt" "Can't set the run: Q99 is not in the tool chest, and no cabinet rule reads Q."
 says "$T/said.txt" "The list above the field has the boxes and the appliances this job has."

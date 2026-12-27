@@ -351,29 +351,7 @@ pub fn recovered_said(found: &Recovered) -> String {
 }
 
 /// What each of the card's two answers does to the job on screen, by the control's name.
-pub const ANSWERS: [(&str, &str); 2] = [("Take the recovered work", "replaces this job"), ("Leave it", "keeps this job as saved")];
-
-/// The recovery card once it has its words.
-#[derive(Component)]
-pub struct Worded;
-
-/// The words of the recovery card (`panels::recovered_card` puts the card on the glass): its line, and beside each answer what it does.
-#[allow(clippy::type_complexity)]
-pub fn word_the_card(mut commands: Commands, doc: Res<Doc>, fonts: Res<theme::Fonts>, cards: Query<(Entity, &theme::Named, &Children), Without<Worded>>, rows: Query<&Children>, named: Query<&theme::Named>, mut texts: Query<&mut Text>) {
-    let Some(found) = doc.recovered.as_ref() else { return };
-    for (card, _, parts) in cards.iter().filter(|(_, name, _)| name.name == "Recovered work card") {
-        for part in parts.iter() {
-            if let Ok(mut line) = texts.get_mut(part) {
-                line.0 = recovered_said(found);
-            }
-            for answer in rows.get(part).into_iter().flat_map(|c| c.iter()) {
-                let Some((_, does)) = named.get(answer).ok().and_then(|n| ANSWERS.iter().find(|(name, _)| *name == n.name)) else { continue };
-                commands.entity(answer).with_child((theme::text(&fonts, *does, 11.0, theme::Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
-            }
-        }
-        commands.entity(card).insert(Worded);
-    }
-}
+pub const ANSWERS: [(&str, &str); 2] = [("Recover", "replaces this job"), ("Discard", "keeps this job as saved")];
 
 /// The recovery copy beside this job, if there is one and it is newer than the job and
 /// differs from it. A job not yet saved has no file, so a copy beside it is newer by
@@ -726,12 +704,9 @@ pub fn write_copy(doc: &mut Doc) -> std::io::Result<()> {
 
 /// A recovery copy written while the job has changes not saved, as Save would write it. While work found beside the job is
 /// waiting to be taken or left it is not written over.
-pub fn recover(mut commands: Commands, time: Res<Time<Real>>, mut kept: ResMut<Kept>, mut doc: ResMut<Doc>) {
+pub fn recover(time: Res<Time<Real>>, mut kept: ResMut<Kept>, mut doc: ResMut<Doc>) {
     if kept.old_ways {
         return;
-    }
-    if doc.recovered.is_some() {
-        commands.run_system_cached(word_the_card);
     }
     let now = time.elapsed_secs_f64();
     let (edits, edited) = (doc.draw.edits, doc.edited);
@@ -760,7 +735,7 @@ pub fn lettering_step(doc: &mut Doc, by: i8) {
     doc.touch();
 }
 
-/// "Take the recovered work": the job becomes the work found beside it, not yet saved: Save keeps it.
+/// Recover: the job becomes the work found beside it, not yet saved: Save keeps it.
 pub fn take(doc: &mut Doc) {
     let Some(found) = doc.recovered.take() else { return };
     let path = doc.path.to_string_lossy().to_string();
@@ -776,16 +751,16 @@ pub fn take(doc: &mut Doc) {
         }
         Err(why) => {
             doc.recovered = Some(found);
-            crate::tools::cant(doc, "take the recovered work", why);
+            crate::tools::cant(doc, "recover the work", why);
         }
     }
     doc.touch();
 }
 
-/// "Leave it": the job stays as it was last saved. The recovered work stays beside it until the job is saved.
+/// Discard: the job stays as it was last saved. The recovered work stays beside it until the job is saved.
 pub fn leave(doc: &mut Doc) {
     if doc.recovered.take().is_some() {
-        doc.say(Tone::Done, "Left it. The job is as it was last saved; the recovered work stays beside it until the job is saved.");
+        doc.say(Tone::Done, "Discarded. The job is as it was last saved. The recovered work stays beside it until the job is saved.");
         doc.touch();
     }
 }
@@ -1234,18 +1209,13 @@ mod tests {
         let root = world.spawn(Node::default()).id();
         world.commands().entity(root).with_children(|p| crate::panels::recovered_card(p, &fonts, &doc));
         world.flush();
-        world.insert_resource(doc);
-        world.insert_resource(fonts);
-        // Run twice, as the window runs it each frame: the words are put on once.
-        world.run_system_cached(word_the_card).expect("worded");
-        world.run_system_cached(word_the_card).expect("worded");
         let mut said: Vec<String> = world.query::<&Text>().iter(&world).map(|t| t.0.clone()).collect();
         said.sort();
-        let mut want = vec!["Not saved, 12 minutes ago: 1 level, 4 walls.", "Take the recovered work", "replaces this job", "Leave it", "keeps this job as saved"];
+        let mut want = vec!["Not saved, 12 minutes ago: 1 level, 4 walls.", "Recover", "replaces this job", "Discard", "keeps this job as saved"];
         want.sort_unstable();
         assert_eq!(said, want);
         let names: Vec<String> = world.query::<&Named>().iter(&world).map(|n| n.name.clone()).collect();
-        assert!(names.iter().any(|n| n == "Take the recovered work") && names.iter().any(|n| n == "Leave it"), "{names:?}");
+        assert!(names.iter().any(|n| n == "Recover") && names.iter().any(|n| n == "Discard"), "{names:?}");
     }
 
     // ------------------------------------------------ the keys

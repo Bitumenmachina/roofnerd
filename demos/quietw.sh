@@ -713,8 +713,9 @@ for path in sorted(glob.glob(os.path.join(T, "m-*.txt"))):
 reportM("N5", "no word of a message, or of the next-step line, ends in dots", f"{seen} pieces of lettering read; " + ("; ".join(dotted[:4]) if dotted else "none cut"), seen >= 10 and not dotted, "(exact)")
 
 print()
-# N6: no panel stands for a thing that is not drawn (call 264, point 7; the judge's L13). The west window is selected and the Wall tool taken, which
-# puts the plan at the foundation level: the window is not drawn, so nothing is selected and the panel with Copy it and Delete it is not up.
+# N6: no panel stands for a thing that is not drawn (call 264, point 7; the judge's L13). The west window is selected and the Wall tool taken from All
+# levels, which lets go of what was picked (before contract 490S it put the plan at the foundation, where the window is not drawn): nothing is
+# selected and the panel with Copy it and Delete it is not up.
 m = view("m-r-work.txt")
 if m:
     standing = [n for n in ("Copy it", "Delete it") if n in m["rect"]]

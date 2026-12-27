@@ -304,8 +304,6 @@ mod place_words {
     }
 }
 
-/// How many letters the bar along the bottom holds beside where the pointer is.
-pub const BAR_HOLDS: usize = 110;
 /// How many letters a message's one line holds: it fits the card and the strip at every step of lettering, in the narrowest window (contract
 /// 473M point 3: the card is 640 units at most, and the window is never under 682).
 pub const SAID_HOLDS: usize = 78;
@@ -415,7 +413,7 @@ pub fn said_inset(doc: &Doc) -> f32 {
 
 /// What the bar along the foot says: nothing while a card says it in full, and nothing once
 /// the card has been put away (call 178). A short plain "done" is the bar's alone.
-pub fn bar_message(doc: &Doc, most: usize) -> String {
+pub fn bar_message(doc: &Doc) -> String {
     // While the card says it, the bar does not say it again; once the card has gone the bar keeps the last message in one line, so that it
     // can be read again (call 240, point 7).
     // An item's price is typed on the sheet itself: why it was refused is said there too, beside the field still open, as well as on the
@@ -425,8 +423,8 @@ pub fn bar_message(doc: &Doc, most: usize) -> String {
         return String::new();
     }
     // The message's one line, whole: a long name in it goes on to a second line of the bar and is never cut (contract 473M point 3).
-    let (head, rest) = said_split(&doc.message);
-    if rest.is_empty() || head.chars().count() + 1 + SAID_REST.chars().count() > most { head } else { format!("{head} {SAID_REST}") }
+    // What is under it is opened beside it, by More (contract 490S point 4).
+    said_split(&doc.message).0
 }
 
 pub fn tone_ink(tone: Tone) -> (Color, Color) {
@@ -525,10 +523,14 @@ pub(crate) fn recovered_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
     // Under the view buttons, between the panels, where the other cards of the model are put.
     p.spawn((Node { position_type: PositionType::Absolute, top: px(TOP_H + 2.0 * theme::GAP + 54.0), left: px(l.left_in + 3.0 * theme::GAP), right: px(l.right_in + 3.0 * theme::GAP), justify_content: JustifyContent::Center, ..default() }, Pickable::IGNORE)).with_children(|row| {
         row.spawn((glass_card(Node { flex_direction: FlexDirection::Column, row_gap: px(8.0), padding: UiRect::all(px(14.0)), max_width: px(520.0), ..default() }), named("Recovered work card"))).with_children(|c| {
-            c.spawn(text(fonts, format!("Work from {} was kept beside this job and never saved. Take it, or leave it and keep the job as it was last saved.", crate::screen::age_said(found.age)), 13.0, Weight::Medium, theme::ink()));
+            c.spawn(text(fonts, crate::screen::recovered_said(found), 13.0, Weight::Medium, theme::ink()));
             c.spawn(Node { column_gap: px(8.0), ..default() }).with_children(|b| {
-                on_click(&mut button(b, fonts, "Take the recovered work", "", true), crate::screen::take);
-                on_click(&mut button(b, fonts, "Leave it", "", false), crate::screen::leave);
+                // Each answer by its word, and beside it what it does to the job on screen (contract 490S point 17).
+                for (i, (word, does)) in crate::screen::ANSWERS.into_iter().enumerate() {
+                    let mut e = button(b, fonts, word, "", i == 0);
+                    e.with_child((text(fonts, does, 11.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                    on_click(&mut e, if i == 0 { crate::screen::take } else { crate::screen::leave });
+                }
             });
         });
     });
@@ -764,7 +766,63 @@ pub fn said_clear(doc: &Doc) -> f32 {
 
 /// The card of the tool's fields stands over the tools: a tool is in hand, or its fields or a length are being typed.
 pub fn strip_stands(doc: &Doc) -> bool {
+    tool_asks(doc) && one_card(doc).is_none_or(|c| c == Stands::Tool)
+}
+
+/// A tool is in hand, or its fields or a length are being typed: it has a card to stand.
+fn tool_asks(doc: &Doc) -> bool {
     doc.draw.tool.is_some() || matches!(doc.entry, Some((Entry::Settings(_) | Entry::Length | Entry::Distance | Entry::Room | Entry::Cabinets, _)))
+}
+
+/// Which card stands where only one may.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Stands {
+    /// What the tool in hand asks.
+    Tool,
+    /// That the job has no cabinet boxes, and the step that mends it.
+    NoBoxes,
+    /// What was said.
+    Message,
+}
+
+/// The card that stands alone over the foot (contract 490S points 1 and 2), or none where both the tool's and the message's have room. With
+/// Cabinets in hand and no boxes in the job it is the one that says so. In a window of 1024 by 768 or less, and wherever the two would cover
+/// more than a quarter of the model, it is the tool's. What was said is then in the status line, and stands in its place once opened from there
+/// or while it has a question on it.
+pub fn one_card(doc: &Doc) -> Option<Stands> {
+    if !tool_asks(doc) {
+        return None;
+    }
+    // A panel that folds (contract 498S point 2) was measured with the lists of boxes in it, so it is the tool's own.
+    let boxes = doc.glass.no_boxes && !tool_folds(doc) && doc.draw.tool == Some(crate::tools::Tool::Cabinets) && !matches!(doc.entry, Some((Entry::Cabinets, _)));
+    let (width, height) = doc.fit.window.unwrap_or((crate::screen::MODEL_FULL.0 as f32, crate::screen::MODEL_FULL.1 as f32));
+    let k = doc.fit.scale().max(0.1);
+    let small = width * height <= 1024.0 * 768.0 || message_up(doc) && (tool_covers(doc, width / k) + message_covers(doc)) * k * k > width * height / 4.0;
+    if !boxes && !small {
+        return None;
+    }
+    let asked = message_up(doc) && (doc.card_more || doc.scan_side.as_ref().is_some_and(|(_, _, step)| *step == doc.draw.edits));
+    Some(if asked { Stands::Message } else if boxes { Stands::NoBoxes } else { Stands::Tool })
+}
+
+/// About how much the tool's card covers, in the panels' own units: its parts on as many lines as the window makes them, 40 a line; and with the
+/// list of boxes over them, six lines of 20.
+fn tool_covers(doc: &Doc, window: f32) -> f32 {
+    use crate::tools::Tool;
+    let Some(tool) = doc.draw.tool.or(match doc.entry { Some((Entry::Settings(t), _)) => Some(t), _ => None }) else { return 300.0 * 46.0 };
+    let wide = (window - 2.0 * crate::clusters::MARGIN).min(if tool == Tool::Cabinets { 1100.0 } else { 980.0 });
+    let asks = 320.0 + 120.0 * tool.fields().len() as f32 + if tool == Tool::Wall { 260.0 } else { 0.0 } + if tool.priced_on_card() { 250.0 } else { 0.0 };
+    let list = if tool == Tool::Cabinets { 6.0 * 20.0 } else { 0.0 };
+    wide * (12.0 + 40.0 * (asks / wide).ceil() + list)
+}
+
+/// About how much the message's card covers: its lines at 6.5 a letter and 18 high, and its row of buttons.
+fn message_covers(doc: &Doc) -> f32 {
+    let (head, rest) = said_split(&doc.message);
+    let shown = if doc.card_more { rest.len() } else { 0 };
+    let long = std::iter::once(&head).chain(rest.iter().take(shown)).map(|l| 60.0 + 6.5 * l.chars().count() as f32);
+    let lines: f32 = long.clone().map(|l| (l / 640.0).ceil()).sum();
+    long.fold(0.0, f32::max).min(640.0) * (22.0 + 18.0 * lines + if rest.is_empty() { 0.0 } else { 30.0 })
 }
 
 /// How the model is looked at: 3D, Plan, Walk, and Whole job to bring the whole job back into view, as the buttons of the view's cluster (contract
@@ -1094,7 +1152,8 @@ fn pick_list(f: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, entry: Entr
     // were the words that failed the first job's path).
     let line = |f: &mut ChildSpawnerCommands, name: String, folder: bool, shown: String, kind: &str, ink: Color, act: Box<dyn Fn(&mut Doc) + Send + Sync>| {
         let kind = kind.to_string();
-        row(f, false, name, move |doc| act(doc), |r| {
+        let lit = ink == theme::accent();
+        row(f, lit, name, move |doc| act(doc), |r| {
             if folder {
                 // A folder, drawn: its tab and its body.
                 r.spawn((Node { flex_direction: FlexDirection::Column, flex_shrink: 0.0, ..default() }, Pickable::IGNORE)).with_children(|m| {
@@ -1112,7 +1171,9 @@ fn pick_list(f: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, entry: Entr
         // The job's own folder is never named by its place on the computer (call 161): the
         // folder it is kept in is "this job's folder", the one above it "the folder above".
         let back = if up == home { "\u{2039}  Back to this job's folder".to_string() } else if here == home { "\u{2039}  Up to the folder above".to_string() } else { format!("\u{2039}  Back to {}", called(&up)) };
-        line(f, "Up one folder".to_string(), false, back, "", theme::ink_soft(), Box::new(move |doc| {
+        // With nothing else to pick, the row that goes back is the one thing lit.
+        let ink = if files.is_empty() && folders.is_empty() { theme::accent() } else { theme::ink_soft() };
+        line(f, "Up one folder".to_string(), false, back, "", ink, Box::new(move |doc| {
             doc.browse = Some(up.clone());
             doc.touch();
         }));
@@ -1170,10 +1231,20 @@ fn pick_list(f: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, entry: Entr
         }));
     }
     if files.is_empty() {
-        f.spawn(text(fonts, format!("No {what} here. Look in a folder{}.", if here.parent().is_some() { ", or go back" } else { "" }), 11.0, Weight::Regular, theme::ink_faint()));
+        f.spawn(text(fonts, nothing_here(what, &if here == home { "This job's folder".to_string() } else { format!("In {said}") }, !folders.is_empty(), here.parent().is_some()), 11.0, Weight::Regular, theme::ink_faint()));
     }
     if files.len() > 40 || folders.len() > 30 {
         f.spawn(text(fonts, "More than fit in this list: type the start of the name, or go into a folder.", 11.0, Weight::Regular, theme::ink_faint()));
+    }
+}
+
+/// What a list of files says with none of the kind in it: only what can be done from there (contract 490S point 16). With a folder listed, look
+/// in one; with a way back, only that there is none (the row that goes back is lit); with neither, where it was looked for, in the head's words.
+pub(crate) fn nothing_here(what: &str, head: &str, folders: bool, back: bool) -> String {
+    match (folders, back) {
+        (true, _) => format!("No {what} here. Look in a folder."),
+        (false, true) => format!("No {what} here."),
+        (false, false) => format!("No {what} in {}.", head.strip_prefix("In ").map_or_else(|| head.replacen("This", "this", 1), str::to_string)),
     }
 }
 
@@ -1343,7 +1414,7 @@ pub(crate) struct Step {
 pub(crate) const PRICE_IT: &str = "Price it";
 
 /// Whether a level is the foundation's: more than 6 in below the ground, as Show has it.
-fn below_ground(s: &buildos_world::building::StoreyTotals) -> bool {
+pub(crate) fn below_ground(s: &buildos_world::building::StoreyTotals) -> bool {
     s.elevation.is_some_and(|e| e < -0.5)
 }
 
@@ -1772,7 +1843,10 @@ pub(crate) fn drawings_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
         // Set scale and Line up stand under the plans' rows, once, for the plan in hand: the one selected, else the first (they were beside the
         // Drawing button, which is a way of bringing a plan in and is in the Bring in sheet).
         if on_show.is_empty() {
-            c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), flex_shrink: 0.0, ..default() }).with_child((text(fonts, "No drawing under this level. Import one (Job menu, Import).", 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
+            // A house built without a drawing is not asked for one (contract 490S point 15).
+            let built = snap.drawings.is_empty() && snap.fabric.iter().any(|(_, el)| el.kind == Kind::Wall);
+            let words = if built { "No drawing under this level." } else { "No drawing under this level. Import one (Job menu, Import)." };
+            c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), flex_shrink: 0.0, ..default() }).with_child((text(fonts, words, 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
         } else {
             c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|b| {
                 on_click(&mut button(b, fonts, "Set scale", "", doc.draw.tool == Some(Tool::Scale)), |doc| tools::start(doc, Tool::Scale));
@@ -2094,22 +2168,19 @@ pub(crate) fn tool_button_named<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fon
 /// The width of the card's left column: the longest heading ("Marks on the plan", in capitals) fits in it with room over.
 const CARD_HEAD_W: f32 = 140.0;
 
-pub(crate) fn cabinets_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, doc: &Doc) {
+/// The list is the head of the tool's own card (contract 490S point 2: one card).
+fn boxes_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot) {
     let corner = |c: &&String| c.starts_with("BLB") || c.starts_with("LS");
     let straight: Vec<&String> = snap.boxes.iter().filter(|c| !corner(c)).collect();
     let corners: Vec<&String> = snap.boxes.iter().filter(corner).collect();
     let appliances: Vec<String> = snap.items.iter().filter(|i| i.4 == 11).map(|i| format!("[{}]", i.1)).collect();
-    p.spawn((glass_card(Node { flex_direction: FlexDirection::Column, row_gap: px(4.0), padding: UiRect::axes(px(14.0), px(10.0)), width: percent(100.0), max_width: px(1100.0), ..default() }), theme::named("Cabinets card"), ToolPart, tool_seen(doc))).with_children(|c| {
+    c.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(4.0), width: percent(100.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
         let line = |c: &mut ChildSpawnerCommands, head: &str, body: String| {
             c.spawn(Node { column_gap: px(8.0), ..default() }).with_children(|r| {
                 r.spawn(Node { width: px(CARD_HEAD_W), flex_shrink: 0.0, ..default() }).with_child((text(fonts, head, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
                 r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, body, 11.0, Weight::Regular, theme::ink()));
             });
         };
-        if snap.boxes.is_empty() {
-            c.spawn(text(fonts, "This job has no cabinet boxes to set. Import the sample catalog first (Job menu, Import, Sample catalog). Esc cancels.", 11.0, Weight::Regular, theme::ink_soft()));
-            return;
-        }
         line(c, "Boxes", straight.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(" "));
         if !corners.is_empty() {
             line(c, "Corner boxes", corners.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(" "));
@@ -2177,7 +2248,7 @@ fn tool_seen(doc: &Doc) -> Visibility {
 /// The controls the panel in hand holds under "More" while it is folded: the map's `way` rows.
 pub fn tool_ways(doc: &Doc) -> Vec<(String, String)> {
     use crate::tools::Tool;
-    let Some(tool) = panel_tool(doc).filter(|_| tool_folded(doc)) else { return Vec::new() };
+    let Some(tool) = panel_tool(doc).filter(|_| tool_folded(doc) && strip_stands(doc)) else { return Vec::new() };
     let mut names: Vec<&str> = match tool {
         Tool::Wall => vec!["Centerline", "Face"],
         Tool::Door => vec![theme::FLIP_HINGE, theme::FLIP_SWING],
@@ -2218,6 +2289,17 @@ pub fn measure_tool_panel(mut doc: ResMut<Doc>, parts: Query<&ComputedNode, With
         doc.glass.tool_panel = Some(now);
         doc.touch();
     }
+}
+
+/// With Cabinets in hand and no boxes in the job: what is missing, and the one step that mends it (contract 490S point 1).
+fn no_boxes_card(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
+    p.spawn((glass_card(Node { align_items: AlignItems::Center, column_gap: px(12.0), row_gap: px(6.0), flex_wrap: FlexWrap::Wrap, padding: UiRect::axes(px(14.0), px(6.0)), min_height: px(46.0), min_width: px(0.0), max_width: percent(100.0), ..default() }), theme::named("Cabinets card"))).with_children(|c| {
+        c.spawn((text(fonts, "No cabinet boxes in this job.", 13.0, Weight::Semibold, theme::ink()), Pickable::IGNORE));
+        let mut e = button(c, fonts, "Sample catalog", "", true);
+        e.insert(Named { name: "Import sample catalog".to_string(), scrolls: false });
+        on_click(&mut e, |doc| crate::bring::starter_items(doc));
+        c.spawn((text(fonts, "Imports them. Esc cancels.", 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
+    });
 }
 
 /// Along the bottom of the model, two lines (call 283, piece C). Above, one column from the left: the message (or the control that brings the last
@@ -2347,24 +2429,35 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
     let in_hand = typing.or(doc.draw.tool);
     let open = crate::clusters::open_menu(doc);
     if above {
+        let one = one_card(doc);
+        if one == Some(Stands::NoBoxes) {
+            no_boxes_card(p, fonts);
+        }
+        // One card at a time: the tool's gives way to the one that says what is missing, and to a message opened over it.
+        let gives_way = matches!(one, Some(Stands::NoBoxes | Stands::Message));
         // On a small window what is over the fields typed first is folded away under "More" (contract 498S, point 2).
         let folded = tool_folded(doc);
-        // The boxes a run can be made of, and their key, over the bar while Cabinets is in hand.
-        if !folded && (doc.draw.tool == Some(Tool::Cabinets) || matches!(doc.entry, Some((Entry::Cabinets, _)))) {
-            cabinets_card(p, fonts, snap, doc);
-        }
+        // The boxes a run can be made of, and their key, at the head of the card while Cabinets is in hand.
+        let listed = !folded && !snap.boxes.is_empty() && (doc.draw.tool == Some(Tool::Cabinets) || matches!(doc.entry, Some((Entry::Cabinets, _))));
         let faced = doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. } | crate::plans::Seen::Line)) && crate::tools::run_stands_any(snap, run));
         // The card's "Priced as" list, over the card (call 378).
-        if let Some(tool) = in_hand.filter(|t| t.priced_on_card() && doc.draw.pricing_open) {
+        if let Some(tool) = in_hand.filter(|t| t.priced_on_card() && doc.draw.pricing_open && !gives_way) {
             priced_card_list(p, fonts, snap, tool);
         }
-        if in_hand.is_some() || faced {
+        if (in_hand.is_some() || faced) && !gives_way {
             // The card is as wide as its parts ask, to the window less its margins and to 980 at most; parts that do not fit on one line go down a
             // line whole (call 283, piece C). Its line is the width of the window, so that it is the room, not the dock, that sets how wide it can be.
             // Its least width is none (call 406): the layout takes a card's least width as its parts all on one line, so with "Priced as" the Wall
             // card stood wider than the window; let it be as narrow as its line and its parts go down a line whole instead.
             p.spawn((Node { align_self: AlignSelf::Stretch, ..default() }, Pickable::IGNORE)).with_children(|line| {
-                line.spawn((glass_card(Node { min_height: px(46.0), min_width: px(0.0), max_width: px(980.0), flex_shrink: 1.0, padding: UiRect::axes(px(14.0), px(6.0)), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, column_gap: px(12.0), row_gap: px(6.0), overflow: Overflow::clip(), ..default() }), ToolPart, tool_seen(doc))).with_children(|strip| {
+                let mut card = line.spawn((glass_card(Node { min_height: px(46.0), min_width: px(0.0), max_width: px(if listed { 1100.0 } else { 980.0 }), flex_shrink: 1.0, padding: UiRect::axes(px(14.0), px(6.0)), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, column_gap: px(12.0), row_gap: px(6.0), overflow: Overflow::clip(), ..default() }), ToolPart, tool_seen(doc)));
+                if listed {
+                    card.insert(theme::named("Cabinets card"));
+                }
+                card.with_children(|strip| {
+                    if listed {
+                        boxes_rows(strip, fonts, snap);
+                    }
                     let Some(tool) = typing.or(doc.draw.tool) else {
                         // The walls last laid by a scan's face can still be turned to the other side with the tool put
                         // down, while they stand as they were laid (call 193, D).
@@ -3659,6 +3752,11 @@ pub fn message_display(
 }
 
 pub fn message_card_up(doc: &Doc) -> bool {
+    message_up(doc) && one_card(doc).is_none_or(|c| c == Stands::Message)
+}
+
+/// A message is up: on its card, or in the status line where another card has the room (contract 490S point 2).
+fn message_up(doc: &Doc) -> bool {
     // Every message is said once, on the card, and goes by itself (call 240, point 7); a card put away, or one that has gone, is read again
     // from the status line.
     // With a drawing tool in hand a plain confirmation does not stand over the drawing: it is in the status line (call 250, tracew).
@@ -3780,7 +3878,7 @@ fn earlier_said(n: usize) -> String {
 /// The message that is up gives way to a newer one (contract 473M point 2: one card at a time). One that would have stayed until it was put
 /// away is counted, unless what it named was no longer so or the person has acted since, which puts it away.
 pub fn giving_way(doc: &mut Doc, newer: &str) {
-    let up = message_card_up(doc);
+    let up = message_up(doc);
     let now = About::of(doc, None);
     let acted = doc.glass.about.as_ref().is_some_and(|was| was.edits != now.edits || was.picked != now.picked || was.tool.is_some() != now.tool.is_some() || no_longer_so(doc, was, &now));
     let first = doc.message.lines().next().unwrap_or("").trim();
@@ -6797,3 +6895,7 @@ mod picked_thing_tests {
 #[cfg(test)]
 #[path = "panels_498s.rs"]
 mod panels_498s;
+
+#[cfg(test)]
+#[path = "panels_490s.rs"]
+mod s490_tests;

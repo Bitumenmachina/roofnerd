@@ -1212,7 +1212,7 @@ pub fn no_price_said(n: usize) -> String {
 pub fn markup_large_said(typed: &str) -> Option<String> {
     let x = typed.trim().trim_end_matches('%').trim().parse::<f64>().ok()?;
     if x > 100.0 {
-        return Some(format!("That is more than what it is a percentage of. If {} % was meant, enter it again.", figure(x / 10.0, 2)));
+        return Some(format!("That is more than what it is a percentage of. {}", meant_said(x)));
     }
     if x > 0.0 && x < 1.0 {
         let typed = typed.trim().trim_end_matches('%').trim();
@@ -1221,7 +1221,13 @@ pub fn markup_large_said(typed: &str) -> Option<String> {
         return Some(format!("{typed} % is {is}. If {meant} % was meant, enter {meant}."));
     }
     // 100 typed for 10 doubles a bid and was taken without a word (J27A-19).
-    (x >= 50.0).then(|| format!("That is a large markup. If {} % was meant, enter it again.", figure(x / 10.0, 2)))
+    (x >= 50.0).then(|| format!("That is a large markup. {}", meant_said(x)))
+}
+
+/// What to enter for a markup typed ten times too large, and in place of what (contract 490S point 5).
+fn meant_said(typed: f64) -> String {
+    let meant = num(typed / 10.0);
+    format!("If {meant} % was meant, enter {meant} in place of {}.", num(typed))
 }
 
 /// What was priced on the things a step took out of the job, in the one sentence that
@@ -1430,6 +1436,10 @@ pub fn carried_now(job: &mut Job) -> Vec<(String, String, Option<f64>)> {
 /// and is not the whole of it. None when either job cost has no figure.
 pub fn job_cost_was_and_is_said(before: &Estimate, job: &mut Job) -> Option<String> {
     let (was, is) = (before.job_cost.value?, estimate(job).job_cost.value?);
+    // Where they took all of it back, the one figure is said once, and why (contract 490S point 9).
+    if (was - is).abs() < 0.005 {
+        return Some(format!("The planes that stay took it back: the job cost is ${}, as it was.", figure(is, 2)));
+    }
     Some(format!("The planes that stay changed with it: the job cost was ${} and is ${}.", figure(was, 2), figure(is, 2)))
 }
 

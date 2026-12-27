@@ -63,7 +63,7 @@ fn a_suppliers_own_list_sets_what_it_can_and_says_what_it_could_not() {
     assert_eq!(save(&mut job), before);
     let b = tables::prices_in(&mut job, &list, None, Some("tinners yard"), false, Some(how)).unwrap();
     assert_eq!((b.rows, b.above, b.same), (5, 2, 0));
-    assert_eq!(b.done, ["Copper, 16 oz from Tinners Yard: $9.10/lb becomes $9.05/lb", "Copper, 20 oz from Tinners Yard: $9.40/lb, which Tinners Yard had not quoted"]);
+    assert_eq!(b.done, ["Copper, 16 oz from Tinners Yard: $9.10/lb becomes $9.05/lb", "Copper, 20 oz from Tinners Yard: $9.40/lb, a new quote"]);
     assert_eq!(
         b.not_used,
         [
@@ -543,7 +543,7 @@ fn a_named_suppliers_list_prices_what_the_job_has_no_price_for_and_writes_over_n
     job.derive();
     // The priced line is said first; then the material, with whose price the job took.
     assert_eq!(brought.done[0], "\"Lap siding\" on south wall: priced at $4.25/SF, the list's");
-    assert!(brought.done.iter().any(|d| d == "Lap siding from Harbor Supply: $4.25/SF, which Harbor Supply had not quoted; the job had no price for it and takes Harbor Supply's"), "{:?}", brought.done);
+    assert!(brought.done.iter().any(|d| d == "Lap siding from Harbor Supply: $4.25/SF, a new quote; the job had no price for it and takes Harbor Supply's"), "{:?}", brought.done);
     // 329.99 x 4.25 = 1,402.4575 -> $1,402.46, Assumed, and it says whose list.
     let est = view::estimate(&mut job);
     let line = |name: &str| est.lines.iter().find(|l| l.path == wall && l.description == name).unwrap().clone();
@@ -559,7 +559,7 @@ fn a_named_suppliers_list_prices_what_the_job_has_no_price_for_and_writes_over_n
     let dearer = rows(&[&["item", "unit", "price"], &["Lap siding", "SF", "4.60"]]);
     let second = tables::prices_in(&mut job, &dearer, None, Some("Ridge Lumber"), true, Some(how())).unwrap();
     job.derive();
-    assert_eq!(second.done, ["Lap siding from Ridge Lumber: $4.60/SF, which Ridge Lumber had not quoted"]);
+    assert_eq!(second.done, ["Lap siding from Ridge Lumber: $4.60/SF, a new quote"]);
     assert_eq!(second.notes, ["1 cost line named as an item on the list had a price and keeps it: \"Lap siding\" on south wall keeps $4.25/SF (the list says $4.60/SF). To take the list's, type it on the line"]);
     let est = view::estimate(&mut job);
     assert_eq!(est.lines.iter().find(|l| l.path == wall && l.description == "Lap siding").unwrap().amount.value, Some(1402.46));

@@ -165,7 +165,7 @@ fn y2_our_own_price_list_under_a_yards_name_gives_the_yard_only_what_it_changed(
         }
     }
     let b = tables::prices_in(&mut job, &sent, None, Some("North Yard"), false, Some(quote())).unwrap();
-    assert!(b.done.iter().any(|d| d.starts_with("Wall sheathing from North Yard: $19.10/sheet, which North Yard had not quoted")), "{:?}", b.done);
+    assert!(b.done.iter().any(|d| d.starts_with("Wall sheathing from North Yard: $19.10/sheet, a new quote")), "{:?}", b.done);
     assert!(b.done.iter().any(|d| d.starts_with("Batt insulation from North Yard: $0.88/SF") && d.contains("takes North Yard's")), "{:?}", b.done);
     assert_eq!(b.done.iter().filter(|d| d.contains(" from North Yard: ")).count(), 2, "{:?}", b.done);
     assert!(b.notes.iter().any(|n| n == "63 rows are the job's own prices, unchanged: not taken as North Yard's"), "{:?}", b.notes);

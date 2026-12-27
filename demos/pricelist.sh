@@ -207,7 +207,7 @@ LEAD="$("$P" material "$J" "Lead sheet (made up)" sheet | sed 's/.*as \(material
 "$P" set "$J" "$LEAD" quote '$30.00' --supplier "Northside Supply" "${A[@]}" > "$T/said.txt"
 # Call 208 (a): the quote used to be stored alone; now the job takes it for its own too, as a price list brought in does (call 108). No line is made of
 # the lead sheet, so no figure of money moves: the job cost is as it was, $3,820.00.
-says "$T/said.txt" "Lead sheet (made up) from Northside Supply: \$30.00/sheet, which Northside Supply had not quoted; the job had no price for it and takes Northside Supply's"
+says "$T/said.txt" "Lead sheet (made up) from Northside Supply: \$30.00/sheet, a new quote; the job had no price for it and takes Northside Supply's"
 says "$T/said.txt" "the job cost is as it was: \$3,820.00"
 list
 says "$T/list.txt" "~ \$30.00/sheet (Northside Supply's price list: made-up quote)"

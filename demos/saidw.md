@@ -242,3 +242,23 @@ The new session **n** starts from a job that is not there yet, and every step is
 - **T9** (session **g**; call 490) four foundation walls on a level 4 ft down and nothing over them, saved: "Next: Draw
   the walls · 2 of 9" (the level, and the drawing, which walls drawn without one do not need). The sample assemblies
   brought in: the same line. It read "Next: Add doors and windows · 4 of 10", then 3 of 10: saving was a step.
+
+## Contract 490S: one card, and never two that disagree
+
+Written before the change. Message A's figures and S1 to T9 are as they were.
+
+- **U1** (sessions w, f, t, s, before the card is put away; and session **h**): the whole house has no cabinet
+  boxes. With Cabinets in hand one card stands, "No cabinet boxes in this job.", with the button Sample catalog;
+  the tool's own card (Countertop) and the message's give way, and what was said is in the strip. In session h, four
+  foundation walls at -4 ft and four walls over them at 0 ft with All levels on show, the tool goes to "ground".
+- **U2** the button pressed: the boxes are in, and the card is the list of them with the tool's fields.
+- **U3** the estimate window's strip: "Imported ... sample items" is its line; "More" beside it opens the rest there.
+- **U4** the pill of the last message is a row of the map, "Last message", and its words are in `.said`.
+- **U5** Layers, over walls drawn with no drawing: "No drawing under this level." and nothing that asks for one.
+
+A window of 1024 by 768 or less holds one card at a time whatever the tool, and so does any window where the two
+would cover more than a quarter of it: 1600 by 960 is 1,536,000, a quarter 384,000; the Wall tool's card (980 by 86 =
+84,280) and a message of two lines (640 by 76 = 48,640) are 132,920, and both stand. At 1024 by 768 a quarter is
+196,608, and the rule is the window's size itself. The crate's tests hold the rule (`panels_490s.rs`).
+
+What each message says now, old and new, is in the call's "as built" entry.

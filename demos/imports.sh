@@ -57,7 +57,7 @@ cmp -s "$J" "$T/before.json" || { echo "FAIL: a refused list changed the job"; e
 OUT="$("$P" import prices "$J" demos/tables/tinners-yard.csv --supplier "tinners yard" --status Known --source "Tinners Yard price list (made up)")"
 echo "$OUT" | sed 's/^/    /'
 says "a price changed" "Copper, 16 oz from Tinners Yard: \$9.10/lb becomes \$9.05/lb" "$OUT"
-says "a price that supplier had not given" "Copper, 20 oz from Tinners Yard: \$9.40/lb, which Tinners Yard had not quoted" "$OUT"
+says "a price that supplier had not given" "Copper, 20 oz from Tinners Yard: \$9.40/lb, a new quote" "$OUT"
 says "a material the job does not have" "row 6: the job has no material called \"Zinc, 0.7 mm\"" "$OUT"
 says "the wrong unit" "row 7: Copper, 16 oz: priced by the sheet; the job buys Copper, 16 oz by the lb" "$OUT"
 says "a price that is a word" "row 8: Lead-coated copper: its price, \"call\", is not a figure" "$OUT"
@@ -85,7 +85,7 @@ echo "== 3. The same list as a workbook: a second sheet, and one price that is a
 cp "$T/before.json" "$T/x.json"
 OUT="$("$P" import prices "$T/x.json" demos/tables/tinners-yard.xlsx --supplier "Tinners Yard" --status Known --source "Tinners Yard price list (made up)")"
 echo "$OUT" | sed 's/^/    /'
-says "the same two prices" "Copper, 20 oz from Tinners Yard: \$9.40/lb, which Tinners Yard had not quoted" "$OUT"
+says "the same two prices" "Copper, 20 oz from Tinners Yard: \$9.40/lb, a new quote" "$OUT"
 says "the other sheet" "not read: the sheet \"Prices\" was read; 1 other sheet was not: \"Terms\"" "$OUT"
 says "the formula" "not read: 1 cell holds a formula: what it last worked out to was read, not the formula" "$OUT"
 says "how cells are shown" "not read: how its cells are shown" "$OUT"

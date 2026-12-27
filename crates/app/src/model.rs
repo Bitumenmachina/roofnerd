@@ -584,10 +584,19 @@ impl Doc {
         // Said here in full, so not again as an allowance that is no longer carried.
         self.carried = view::carried_now(&mut self.job);
         self.edit(&format!("carry {word}"));
-        let cost = pricelist::job_cost_said(before, pricelist::job_cost_now(&mut self.job));
+        let after = pricelist::job_cost_now(&mut self.job);
+        let cost = pricelist::job_cost_said(before, after);
         let its = view::pricing(&mut self.job).elements.into_iter().find(|e| e.path == path);
         let name = its.as_ref().map_or(path.to_string(), |e| e.name.clone());
-        let mut said = vec![format!("{name}: carried by its {word}"), cost];
+        // One line: what changed, the new job cost and by how much (contract 490S point 11). A cost that leaves lines out is "so far".
+        let moved = match (before.0, after.0) {
+            (Some(was), Some(is)) if (was - is).abs() >= 0.005 => {
+                let is_said = if after.1 > 0 { format!("{} so far", view::money(is)) } else { format!("is now {}", view::money(is)) };
+                format!(". Job cost {is_said}, {} {}", if is < was { "down" } else { "up" }, view::money((is - was).abs()))
+            }
+            _ => String::new(),
+        };
+        let mut said = vec![format!("{name}: carried by its {word}{moved}"), cost];
         said.extend(its.and_then(|e| e.carry_said()));
         self.say(Tone::Done, said.iter().map(|s| format!("{}.", crate::theme::capital(s))).collect::<Vec<_>>().join("\n"));
         self.redraw();
@@ -623,12 +632,20 @@ impl Doc {
         self.show.off_levels.retain(|p| job.find(p).is_some());
         self.show.off_systems.retain(|p| job.find(p).is_some());
     }
+    /// The level on show alone is the one worked on: a tool taken up from All levels goes back to it (contract 490S point 1).
+    fn keep_level(&mut self) {
+        if self.show.storey.is_some() && self.glass.last_level != self.show.storey {
+            self.glass.last_level = self.show.storey.clone();
+        }
+    }
     /// The panels have something new to show.
     pub fn touch(&mut self) {
+        self.keep_level();
         self.revision += 1;
     }
     /// What is drawn in space has changed too.
     pub fn redraw(&mut self) {
+        self.keep_level();
         self.revision += 1;
         self.geometry += 1;
     }
@@ -643,6 +660,7 @@ impl Doc {
         crate::panels::giving_way(self, &message);
         self.card_away = false;
         self.card_more = false;
+        self.glass.foot_open = false;
         self.hint_only = false;
         // Something half typed that was let go is said first, once (J18-6).
         match self.lost.take() {
@@ -1097,6 +1115,7 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     s.bench = doc.bench.as_ref().and_then(|b| crate::bench::layout(&mut doc.job, &b.item).ok());
     s.bench_shape = doc.bench.as_ref().and_then(|b| crate::bench::drawn_shape(&mut doc.job, &b.item));
     s.boxes = buildos_world::editing::box_codes(&mut doc.job).into_iter().map(|(_, name)| name).collect();
+    doc.glass.no_boxes = s.boxes.is_empty();
     s.layouts = if doc.beside.is_empty() {
         None
     } else {

@@ -134,13 +134,13 @@ column from its top, and a card whose height is not whole dots rounded the dock 
 
 **The panel in hand folds before it covers the model** (point 2). Two more sessions: **c**, a screen of 1024 by 792 (the window 1024 by 720), and **d**, 720 by
 520 (the least window), the first step, the sample house with the program's own items in it, so that the Cabinets tool has its lists. A third of 720 is 240, of 520 173.
-Cabinets is taken in hand on the plan. Its panel is its own card and the card of lists over it, from the top of the one to the foot of the other.
+Cabinets is taken in hand on the plan. Its panel is one card (contract 490S, point 2), the lists at its head, and no list stands on a card over it.
 
 - **P1** the panel as it is taken in hand is no taller than a third of the window's height (240 and 173);
 - **P2** its name and its hint stand whole in its card;
 - **P3** where all it has is taller than the third, it is folded: the map has `way<TAB>Countertop<TAB>Tool more`, Countertop is not in view, "More" opens the
   lists and the Countertop switch, and pressed again (it reads "Less") folds them; where all it has is a third or less it stands open and has no "More";
-  Today: 167 tall at 1024 by 720 and 206 at 720 by 720, each under its 240, so both are so already and stand open; at 720 by 520 the same 206 is over 173;
+  Today: 143 tall at 1024 by 720 (167 with the two cards), under its 240, so it stands open; at 720 by 520 it is 192, over 173 (206 with the two);
 - **P4** the dock has the left, the top and the height it had before.
 
 No other tool's panel is over a third at any window here: the tallest, Wall's on three lines, is 104 units, at x1.50 156 dots of the 173 a third of 520 is.

@@ -205,6 +205,9 @@ pub fn job_cost_said(before: (Option<f64>, usize), after: (Option<f64>, usize)) 
     };
     if before == after {
         format!("the job cost is as it was: {}", cost(after.0, after.1))
+    } else if let (Some(was), Some(is), true) = (before.0, after.0, before.1 == after.1 && after.1 > 0) {
+        // The same lines are left out of both: said once (contract 490S point 11).
+        format!("the job cost was {} and is now {} ({} left out of each)", view::money(was), view::money(is), view::so_many(after.1, "line"))
     } else {
         format!("the job cost was {} and is now {}", cost(before.0, before.1), cost(after.0, after.1))
     }

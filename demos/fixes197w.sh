@@ -344,8 +344,8 @@ lacks "$T/said-c-03.txt" "reading"
 lacks "$T/said-c-03.txt" "shoot"
 # 3 (point 11, as before). 18 + 36 + 24 = 78 in = 6.5 ft; the countertop 6.5 x 25 1/2 in = 6.5 x 2.125 = 13.81 SF.
 says "$T/said-c-06.txt" "Set 3 boxes along wall "
-says "$T/said-c-06.txt" "a run of 6.5 ft, from 1 ft to 7.5 ft along the wall"
-says "$T/said-c-06.txt" "Countertop: 6.5 ft long by 25 1/2 in deep, 34 1/2 in up; 13.81 SF, front edge 6.5 LF."
+says "$T/said-c-06.txt" "a run of 6' 6\", from 1' 0\" to 7' 6\" along the wall"
+says "$T/said-c-06.txt" "Countertop: 6' 6\" long by 25 1/2 in deep, 34 1/2 in up; 13.81 SF, front edge 6.5 LF."
 # 4 (point 12). The start is a place the tool writes, to the inch.
 grep -E "Can't draw the wall: .*The run of walls still starts at \([0-9]+' [0-9 /]+\"?, 10' 0\"\): click the next corner, or press Esc to let it go\." "$T/said-c-07.txt" > "$T/c-07.txt" || { echo "FAIL: the refused corner does not say where the run still starts"; cat "$T/said-c-07.txt"; exit 1; }
 printf '    %s\n' "$(head -1 "$T/c-07.txt" | cut -c1-260)"
@@ -406,6 +406,9 @@ says "$T/said-d-03.txt" "3 line items it already had now read as the new assembl
 says "$T/said-d-03.txt" "Lap siding: 205.00 SF to 143.50 SF"
 says "$T/said-d-03.txt" "Hang the siding: 205.00 SF to 143.50 SF"
 says "$T/said-d-03.txt" "Corner boards: 20.00 LF to 14.00 LF"
+# One line of what changed, first, and no formula (contract 490S point 13).
+says "$T/said-d-03.txt" "Lap siding now stops at a 3 ft wainscot. | "
+lacks "$T/said-d-03.txt" "net area"
 lacks "$T/said-d-03.txt" "left as entered"
 "$P" estimate "$T/d-after.json" | tr -s ' ' > "$T/d-est.txt"
 says "$T/d-est.txt" 'Lap siding ~157.85 SF $4.00/SF ~$631.40'
@@ -418,8 +421,8 @@ change_job d2
 change_steps d2
 session d2 "$T/d2/wall.json"
 for n in 01 02 03; do [ "$OUT/d2/$n-model.png" -nt "$T/steps-d2.sh" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
-# (The window says a formula in a builder's words: an underscore is a space.)
-says "$T/said-d2-03.txt" "Lap siding: left as entered, 180.00 SF (net area * 0.9); the new assembly writes outside net area - outside net area below wainscot + gable area, wainscot = 3 ft, which comes to 143.50 SF"
+# (The window says no formula: contract 490S point 13. The command line has both.)
+says "$T/said-d2-03.txt" "Lap siding: left as entered, 180.00 SF; the new assembly's is 143.50 SF"
 says "$T/said-d2-03.txt" "Corner boards: 20.00 LF to 14.00 LF"
 "$P" estimate "$T/d2-after.json" | tr -s ' ' > "$T/d2-est.txt"
 # (The amount reads Assumed: the window gives the new assembly as Assumed. The quantity stays 180.00 SF, as typed; bought with 10 % waste, 198.00 SF.)

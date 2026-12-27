@@ -115,6 +115,12 @@ pub struct Glass {
     pub about: Option<crate::panels::About>,
     /// How many messages gave way to the one that is up before they were read or put away (contract 473M point 2).
     pub waiting: usize,
+    /// The estimate window's strip has been opened to the whole of its message (contract 490S point 4).
+    pub foot_open: bool,
+    /// The job has no cabinet boxes to set: the Cabinets tool's card is what mends that (contract 490S point 1). Read with the job.
+    pub no_boxes: bool,
+    /// The level last on show alone: where a tool taken up from All levels goes.
+    pub last_level: Option<String>,
     /// The layers' sheet is pinned open: it stays while the others come and go.
     pub pinned: bool,
     /// The tool last used from each group of the dock, which the group's button then shows.

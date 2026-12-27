@@ -3084,6 +3084,13 @@ pub fn in_what_now(doc: &mut Doc, path: &str) -> Option<String> {
     said_in(&found, path)
 }
 
+/// How far a thing was carried by hand, to the inch: a hand is no finer than that (contract 490S point 12). The place it stands at is kept whole.
+pub(crate) fn went_said(east: f64, north: f64) -> String {
+    let way = |x: f64, plus: &str, minus: &str| ((x * 12.0).round() != 0.0).then(|| format!("{} {}", buildos_world::units::feet_as_ft_in(x.abs(), 1), if x > 0.0 { plus } else { minus }));
+    let ways: Vec<String> = [way(east, "east", "west"), way(north, "north", "south")].into_iter().flatten().collect();
+    if ways.is_empty() { "less than an inch".to_string() } else { ways.join(", ") }
+}
+
 /// Each thing `path` is in, with how far in brackets after its name: "Bathtub, 5 ft by
 /// 1' 4"" read as a size (J25A-5).
 fn said_in(found: &buildos_world::building::clash::Clashes, path: &str) -> Option<String> {
@@ -3308,7 +3315,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
                         doc.redraw();
                     }
                     Err(why) => {
-                        doc.say(Tone::Refused, format!("Can't move {name} there: {why}"));
+                        crate::tools::cant(&mut doc, &format!("move {name}"), why);
                         doc.touch();
                     }
                 }
@@ -3329,7 +3336,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
         if carry.gone != [0.0, 0.0] {
             doc.edit("moved it");
             let (east, north) = (carry.gone[0], carry.gone[1]);
-            let went = format!("{} {}, {} {}", buildos_world::units::feet_as_ft_in(east.abs(), 16), if east >= 0.0 { "east" } else { "west" }, buildos_world::units::feet_as_ft_in(north.abs(), 16), if north >= 0.0 { "north" } else { "south" });
+            let went = went_said(east, north);
             let said = match in_what(&snap, &path) {
                 Some(what) => format!("Moved {name} {went}. It is in the same space as {what}."),
                 None => format!("Moved {name} {went}. It is clear of everything."),

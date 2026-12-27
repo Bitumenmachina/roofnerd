@@ -500,6 +500,7 @@ pub fn stand_it_up(doc: &mut Doc) {
 
 /// What every scan's message ends with (call 169): the size is the first thing a builder
 /// can check, and the measure at the head of the list is the one thing to change.
+const NOT_IN_THAT: &str = "Choose the other measure at the head of the list and import it again.";
 const OTHER_MEASURE: &str = "If that is not the size of the house, choose the other measure at the head of the list and bring it in again.";
 
 fn scan_file(doc: &mut Doc, name: &str, units: buildos_plans::scan::Units, up: Option<buildos_plans::scan::Up>, stood: bool) {
@@ -590,9 +591,13 @@ fn scan_file(doc: &mut Doc, name: &str, units: buildos_plans::scan::Units, up: O
         if !brought.lost.is_empty() {
             out.push_str("\nOnly where its points are is kept: not its colors, and not the surface drawn over them.");
         }
-        // The sentence about the other measure is said once: first where the size is not
-        // likely the house's, and else after the size.
-        out = if wrong { format!("{OTHER_MEASURE}\n{head}{out}") } else { format!("{head}\n{OTHER_MEASURE}{out}") };
+        // What happened, then what to do (contract 490S point 14). Where the size is not likely the house's, the line that stands says so
+        // with it: under More alone it would be missed. The sentence about the other measure comes after the size.
+        if wrong {
+            let came = format!("Imported the scan {called:?}: ");
+            head = head.strip_prefix(&came).map(|rest| format!("{came}not likely the size of a house.\n{rest}")).unwrap_or(head);
+        }
+        out = format!("{head}\n{OTHER_MEASURE}{out}");
         if stood {
             out = format!("Stood up. {out}");
         }
@@ -617,7 +622,7 @@ fn scan_file(doc: &mut Doc, name: &str, units: buildos_plans::scan::Units, up: O
         Err(why) if why.contains("there is already something called") => {
             doc.say(Tone::Warned, "It is already in, under the plan. Undo takes it out.");
         }
-        Err(why) if why.contains("no point of it is at that height") => crate::tools::cant(doc, "import the scan", format!("{why}. {OTHER_MEASURE}")),
+        Err(why) if why.contains("no point of it is at that height") => crate::tools::cant(doc, "import the scan", format!("{why}. {NOT_IN_THAT}")),
         Err(why) => crate::tools::cant(doc, "import the scan", why),
     }
     doc.redraw();

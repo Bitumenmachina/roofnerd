@@ -867,7 +867,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                 (None, Some(old)) if old.value.is_none() => format!("{known}: {}", said(&new)),
                 (None, Some(old)) => format!("{known}: {} becomes {}", said(old), said(&new)),
                 (Some(s), Some(old)) => format!("{known} from {s}: {} becomes {}", said(old), said(&new)),
-                (Some(s), None) => format!("{known} from {s}: {}, which {s} had not quoted", said(&new)),
+                (Some(s), None) => format!("{known} from {s}: {}, a new quote", said(&new)),
                 (None, None) => format!("{known}: {}", said(&new)),
             };
             if was.as_ref().is_some_and(|old| old.value == new.value && old != &new) {

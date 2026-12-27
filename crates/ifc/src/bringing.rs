@@ -216,7 +216,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             // The height the model gives the level, where it gives one (a model this program wrote does).
             (Some(h), _) => ed::storey(job, &called, &feet(*elevation), &format!("{} ft", (h * k * 1.0e6).round() / 1.0e6 + 0.0), entered)?,
             (None, Some(next)) => {
-                out.notes.push(format!("the model does not give the height of \"{called}\": it was taken as the distance to the floor of the level above, {}, which is the height and the floor's depth", feet(next.2 - elevation)));
+                out.notes.push(format!("no height given for \"{called}\": taken as {}, floor to floor", feet(next.2 - elevation)));
                 ed::storey(job, &called, &feet(*elevation), &feet(next.2 - elevation), entered)?
             }
             (None, None) => {

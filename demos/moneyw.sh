@@ -121,7 +121,7 @@ says "the eave, measured at the roof" "eave height is 9' 2\", measured (it was 9
 # had hours and no price.
 says "the delete" "2 cost lines went with it: \$432.00 is out of the job cost (1 of them had no price yet)." "$LOG"
 says "a markup typed as a decimal" "overhead set to 0.10 %. 0.10 % is a tenth of one percent. If 10 % was meant, enter 10." "$LOG"
-says "the markup" "overhead set to 200.00 %. That is more than what it is a percentage of. If 20.00 % was meant, enter it again." "$LOG"
+says "the markup" "overhead set to 200.00 %. That is more than what it is a percentage of. If 20 % was meant, enter 20 in place of 200." "$LOG"
 
 echo
 echo "== What the window said of the wall with one line of its two priced (demos/moneyw.md, m1 and m2) =="
