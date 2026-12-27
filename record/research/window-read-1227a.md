@@ -763,3 +763,136 @@ No step failed. apt line, rustup line, the checks' apt line, tools/fetch-plans.s
 NOT RUN: cargo test, tools/check.sh, demos/d1.sh, the ifcopenshell install.
 
 Nothing pushed, committed or changed in the tree by me. Done.
+
+
+## The ten that had failed, run again on 21419259 (two runners, 2026-12-27; call 517)
+
+### 27b A
+
+27b A FINAL: lightw, vocab1w, screensw, shapebenchw, cardw all PASS, each on run 1, commit 21419259. Nothing pushed, committed or mended; git status clean.
+
+RESULTS (and the line that failed before)
+lightw PASS 10:32-10:35. Green: "on the plan, cold water in its color: 546 dots", "... refrigerant in its color: 590 dots" (floor 85; wire 1955).
+vocab1w PASS 10:35-10:49, "lines: 25, red: none". Green: v1 "...Save as, Builder, Activity log...", v1b "also written: nothing", v10 "cut none; scrolled away none".
+screensw PASS 10:50-11:16, 85 ok. Green: "the window's door has the hand the tool offers: LH, left hand" / "its hinge turned on its panel: RH, right hand" / "and then its swing: LH, left hand".
+shapebenchw PASS 11:16-11:37, sessions a-e. Green: "vanity with a panel: 3 blocks; 1 item drawn as it, 2 things placed from them".
+cardw PASS 11:37-11:56, "lines: 79, red: none". Green: t-Door-K5 "before 21.0,592.0 465.0x83.0; in hand 21.0,592.0 465.0x83.0"; w-Door-K7 "now 16.0,816.0 980.0x56.0; before 16.0,816.0 980.0x56.0".
+
+README: built in one pass. apt lines ok; rustup line ok (Rust already there, "existing settings" warning); nifty-tesla clone line gives 21419259; cargo build 12m28s (749 s wall, 4 cores); app starts under xvfb-run, no panic in 200 s. Deviations: cargo through tools/quiet.sh; my first app start was from outside the repo, so rustup took another Rust and recompiled (my mistake, not the README's). Not run: cargo test, check.sh, fetch-plans.sh, pip ifcopenshell.
+
+PICTURES. lightw read by me (4 model, 2 distinct sheets); the other four by one Opus helper each. I did NOT spot-check the helpers' findings. Paths under demos/captured/.
+
+lightw (Tab hides the panels; model quiet with room; plan busy at the middle rooms)
+Plumber: light/04-model: room tags cover the water heater and pipe runs in Utility and Bath; pipe stubs leave the walls (cyan left, brown top) with no name.
+HVAC: light/04-model: tags cover the duct trunk where the branches meet.
+Electrician: light/04-model: power runs pass under tags; a purple stub runs out the right wall to nothing.
+Builder: light/04-model: sizes written two ways (12' 0" and 13 ft 6 3/4 in); 12' 0" and 40' 0" float inside with no witness lines.
+Estimator: light/01-sheet: Labor "None" on a $468,084.30 house; price does not say what the 264 unknown leave out; job name cut off.
+Homeowner: light/04-model: red "?" on every door and no legend; light/01-model: blue shapes show through two right-hand windows.
+Roofer: light/03-model: hip cap ends square over the eave corner; no gutter or drip edge.
+Words: "values known".
+
+vocab1w (empty job quiet with room; whole house with Layers pinned, h/01, busy: ~20 switches down the right)
+Estimator: h/01-sheet: price does not say what the 264 unknown leave out; Labor "None"; $20,146.70 Assumed shows in no division row. w/01-sheet: "Estimate" lit but page is "More: Takeoff 0", "No levels." w/02-model: Estimate and Price list imports do not say what files they take.
+Builder: h/01-model: "93 VIF, $27,003.44 cost impact" unexplained (in price or on top?). w/04-model: Activity log lists text size changes, no time or name. w/01-model: "Builder" row does not say what it opens. w/07-model: "No drawing here" leaves folder hunting or typing a file name.
+Homeowner: w/01-model: "Add level" means nothing on a bare first screen. h/01-sheet: Known/Assumed/Unknown unexplained. h/01-model: no step or light at the front door.
+Roofer: h/01-model: no gutters, downspouts or penetrations. s/01-model: Roof leaves the tool bar in the small window. w/05-model: "M" for eave is not explained.
+Plumber: h/01-model: vent 12.10 LF looks short for two floors; no gas line and nothing says there is none.
+Electrician: h/01-model: power 98.80 LF looks far short; Power and Lighting purples too close.
+HVAC: h/01-model: return 22.20 LF against supply 195.00; no exhaust runs.
+Mason: h/01-model: no cap or sill at top of stone. Framer: h/01-model: "Layers: 1 off" does not name Framing.
+Words: Database, Activity log, values known, Shortcuts, Pinned, "Text size: 1 of 4", "Up to the folder above", Import/Export, bare "IFC".
+
+screensw (model quiet with room, except h3 small desktop where the sheet lies over it)
+Estimator: a/01-sheet: price silent on unknowns; Labor "None"; Assumed money in no division row. f/02-sheet: "Estimate" lit on the Takeoff page with a second "Estimate" below; model says "2 drawn, no line" but the door has no row.
+Builder: h3/desktop, h2/desktop: sheet covers house, price and view controls. g/01-model: "Saved" top left while the notice says "Not saved". g/02-model: "Left it." does not say the work is gone. e/03-model, a/06-model: larger text or narrower window drops Walk, Whole job, compass.
+Homeowner: a/01-model: VIF cost line unexplained; "Layers: 1 off" does not say what; no step at door. e/02-sheet: job name cut with room beside it.
+Elec/Plumb/HVAC: a/01-sheet, c/01-sheet: division list cut at a blank band, nothing says more is below. a/04-model: Systems goes under "More tools", icon a cabinet. a/01-model: Systems icon is an empty box.
+Roofer: a/01-model: no gutters or vents. a/08-model: Roof and Room leave the bar at 1000 wide.
+Mason: a/01-model: lower casings run into the stone, no sill. Concrete: a/01-model: stone runs to grade, no foundation or landing.
+Framer: f/02-sheet: walls total leaves Openings blank though the row shows 21.00 SF; "and 12 more" not listed. Finish carpenter: f/02-model: door, casing and wall one pale color.
+Words: Import, Export, Shortcuts, Activity log, Ctrl+S, Layers, "values known", "recovered work", titles "BuildOS: model / sheet".
+
+shapebenchw (bench busy at the sides: two near full-height panels, ~40% of width, item list stays open)
+Finish carpenter: c/02-model: block 3 "worktop" outlined floating above the drawn counter (underside 32.925 in, panel to 28.5 in meets the counter). c/04-model: 34 1/2 in includes the countertop. a/01-model: doors, pulls, toe kick drawn but list has only "timber, box" and "worktop, box". b/02-model: added panel covers doors and half buries pulls. a/02-model: "min(40 mm, 0.06 * height)": metric.
+Plumber: a/01-model: sink and faucet named by no block; no drain or supply; "2 unknown" not named.
+Builder: b/01-model: Add block swallows the vanity. a/03-model: field takes typing then refuses, shown twice. a/04-model: blocks 1 and 2 read the same. b/02-model: "Back from / Back to" does not say from what.
+Estimator: d/01-sheet: 20 line items, recap accounts for 18 (d/02: 19 and 17). a/01-model, c/02-model: "unpriced" sits below the editing or off the panel. d/01-sheet: "37.70 hr more" than what? d/02-model: five-line message, the $770.00 near its end.
+Homeowner: c/03-model: two bath vanities stand outdoors. a/01-model: list opens on codes (BLB36, LS36, T1884). b/03-model: three-line red message.
+Words: block, box, Form, "There when: always", min(), "*", "starter shape", "word for word", "timber", "worktop".
+One thing, two words: window "set down" / command line "placed" (still, after the mend); Shape/Drawn as/Form; "Take block away"/"Delete item"/"Remove line item"; line items/lines; not priced/no price; 34 1/2 / 34.5 in.
+
+cardw (quiet with room at 1600x960; cramped in f, s, d; d/02 panels over half the window)
+Framer: w/02-model: no door leaf or swing, red "?" in each opening. f/01-model: Bath tag covers partitions and doors. w/01-model: "Face" does not say which. t/01-model: "Wall · 1" tip covers the start of the instruction.
+Finish carpenter: c/01-model: hint names "Starts at" and typed boxes, neither field on screen; LS36 "turning corner" (trade: lazy Susan); appliances typed in square brackets. d/02-model: lists cover the lower house. w/02-model: Hinge/Swing do not show the door's hand now.
+Plumber: w/03-model: tags cover toilet, tub, water heater; Fixture is a blank to type, no list; size in decimal feet. s/03-model: bath fixtures unreadable. HVAC: c/01-model: Office tag half over the condenser.
+Builder: f/01-model: only Bath and Living room named (3 rooms unnamed). c/01-model: Kitchen tag runs outside the wall. d/02-model: position strip cuts the Bath size. s/01-model: "?" marks shrink to blots.
+Estimator: w/01-sheet: unknowns not said at Price; Labor "None". w/01-model: new wall "Not priced", no warning on the card. f/01-sheet: Price bar cuts the Job cost row. d/01-sheet: Overhead and Profit hidden under an empty band.
+Homeowner: w/01-model: VIF dollars read as an extra charge; runs in colours not named (Legend shut); 40' 6" and 39 ft 6 in.
+Words: "values", "Tab to the next", "Esc cancels"/"Esc ends", "Layers", "What it is".
+
+### 27b B
+
+27b B: FINAL REPORT. Commit 21419259. Ran navw, cabinetsw, fixes209w, benchw, partitionw. Nothing pushed, committed or changed (git shows only ignored demos/captured, target).
+
+README: steps 1 and 2 passed as written; `cargo build` exit 0 in 835 s (4 cores, warm rustup present). `xvfb-run -a cargo run -p buildos-app` came up and was still running at a 100 s timeout. Stumbles: (1) the clone line names claude/nifty-tesla-qmn44n (same head today; I used the given checkout, did not re-clone); (2) xdotool, which window demos need, is not installed by it (I apt-installed it). Not run: fetch-plans, the other "Try it" verbs, cargo test.
+
+RESULTS
+navw: FAIL, FAIL. Earlier failing line NOT green.
+cabinetsw: PASS run 1. Earlier "a room has lost its name: ['Bath','Utility']" now green: "9 names and sizes on the plan, none on another; the rooms: Bath, Kitchen, Living room, Office, Utility".
+fixes209w: PASS run 1, sessions a b c. Earlier stop at the takeoff heading now green: "the Takeoff list reads: Placed on Ground: 2 furnishings" / "PASS (sessions run: a b c)".
+benchw: PASS run 1. Earlier "fascia 8.44 (over 9 wanted)" now green: "ok   fascia: mean difference 30.11 of 255 over 46 by 18 dots (over 9 wanted)"; steps 6-8 ran.
+partitionw: PASS run 1. Earlier 8d now green: "PASS 8d: wall 5's gypsum board, both sides, 9.2813 sheets, $148.50".
+
+NAVW, part 2, every figure line (click count; pointer drift; fills; eye)
+Run 1 a: 23 clicks; worst 0.57 dots at click 11; "fills 302 wide, 480 high" ok; "eye at the end ... 1.177 (want about 1.1)" ok.
+Run 1 b: 24; 1.14 at 14; "357 wide, 480 high" ok; "FAIL 2 the eye at the end, ft from what it looks at: 1.004 (want about 0.8 (call 487, point 3; it was 0.667))".
+Run 2 a: 22; 0.76 at 11; "299 wide, 480 high" ok; "FAIL ... 1.562 (want about 1.1 ...)".
+Run 2 b: 24; 1.04 at 12; "374 wide, 480 high" ok; "0.959 (want about 0.8)" ok.
+Tilt/other lines: run 1 a start 60.2 ok; b 60.2,60.2 ok; all other checks in both runs' logs that my filter showed are ok; the only FAIL line per run is the one above.
+Selected receptacle at the end, from the kept map lines, wide x high dots: run1 a 302x480, b 357x480; run2 a 299x480, b 374x480.
+Last pictures (a/09, b/02): receptacle close up, selected and named, the cable drawn through its face, nothing that says which wall.
+
+NAVW FINDING (read, not fixed)
+1) The stop is set by nav.rs Held::keeps, the small-thing rule: the 8 corners of the thing's BOX may span no more than THING_MOST 0.5 of the window's height (480). See through is on in a/b, so no face rule. Both runs, all four dives end at exactly 480. The rule works as written.
+2) The 0.8/1.1 hand figures in demos/navw.md assume the view square to the wall. It is turned -37.8 degrees, so the 3 in width adds to the height seen from above: depth along the look = 0.25 sin37.8 + 0.1 cos37.8 = 0.232 ft; b: 0.4 cos60 + 0.232 sin60 = 0.40 ft seen, half the window at 1.10 ft. a (tilt 12.5): 0.44 ft, 1.21 ft. Measured eye-to-receptacle-middle from the view lines: b 1.144 and 1.104, a 1.204 and 1.227. So the eye really stops 1.1 ft off in b, not 0.8.
+3) The checked figure is not eye-to-receptacle. It is eye to the orbit target, which closes on the place proportionally and is still 0.11 to 0.36 ft away from the receptacle at the end (run1 a 0.114, b 0.163; run2 a 0.356, b 0.164). How far off depends on where the middle-button slide and click left the target at p0 (target-to-receptacle at p0: run1 a 0.74 ft, run2 a 3.86 ft). So b passes or fails by run (1.004 / 0.959, limit 1.0), and a too (1.177 / 1.562).
+4) The flush change is NOT in play here, contrary to the premise: the sample's kitchen receptacle box is north 27.60-27.70 (sample.rs:511, depth 0.1 at 27.65), the north wall's inside face is at 27.75, a gap of 0.6 in; device_on_wall (scene.rs ~513) wants within ON_THE_FACE_FT = 1/4 in, so forms::flush is not applied. The pictures show the plate filling the whole box; the place under the pointer works out to north 27.60, the box front. Also flush would not move the stop itself (held_at and the map's selected line use the box, not the drawn parts).
+5) Why it moved from 1.00 (904c4cf6) to 1.01: not proven. 904c4cf6..9293dad7 has no change to nav.rs; sample.rs moved the eave 19 -> 18.625 ft (changes the framed view the dive starts from, hence the target path), and forms.rs added only the water closet. With the margin at 0.000-0.004 and the run-to-run spread above, I believe it is that pivot wobble, not a change of the rule. I did not build 904c4cf6.
+
+PICTURE FINDINGS (passed scripts; all pictures of cabinetsw model+sheet read except duplicate sheets and 09/11 model and 02/04/06 model; fixes209w all model + the distinct sheets a/03, b/01, b/05, c/01; benchw all model + sheets 01, 08; partitionw all four model, sheets 01, 03, 04)
+
+cabinetsw
+ finish carpenter: (a) the boxes key panel covers the plan's south dimensions, 24' 3" and 12' 3" barely peek out (03, 05, 07-model); (b) message gives "1.75 ft left to the corner" where the trade says 1' 9" (05-model).
+ builder: the dashed red/blue partition has no words on the plan saying demolition (01-model); walls 4-7 and wall 2 read "outside face"/"one face" with no name of which wall is which on plan (01-sheet).
+ estimator: "Not in job cost: B18: \"B18\": the line has no price", the code said twice (08-sheet).
+ homeowner: see-through 3D after undo is near-invisible white lines (10-model). At 1366x768 the room tags cover most of the sample house and each other's walls (larger-house/01).
+ room/quiet: plan is quiet with room; with the Cabinets tool the key + tool bar take the lower third, cramped there.
+
+fixes209w
+ plumber/HVAC: room tags sit on the fixtures and equipment (Bath tag over tub/lavatory, Utility tag over heater and air handler) (b/02-model).
+ electrician/plumber: with Known/Assumed/Unknown on, known runs fade to near nothing on the plan (b/03-model).
+ plumber: rows read "not said / Bend / 2 EA", and "Bend", "Fixture", "Equipment" sit in the SIZE column (b/05-sheet).
+ estimator: the item panel explains itself in long captions ("what kind of thing it is", "which trade's item it is") and says "set down from it" where other screens say "placed" (c/01-model).
+ homeowner: nothing in the pictured model window shows that the stool was placed but not drawn (a/01-03-model; the words are only on the takeoff).
+ room/quiet: quiet and roomy on a/b; c/01 with both side panels is busy.
+
+benchw
+ finish carpenter: after turning, the "34 1/2 in" label floats over the sink bowl with its line behind the cabinet, reads as the bowl's size; "48 in" has no visible line (04-model).
+ finish carpenter/builder: Shape list says "timber" and "worktop", British, not wood / countertop (02, 03-model).
+ roofer/framer: with Trim switched off a white band still runs along the eaves, so it reads as trim still on (08-model).
+ homeowner: "Bench", "blocks", "Drawn as ... What its name says" are not plain words (01, 02-model).
+ room/quiet: bench itself has room; both side panels open leave the model about 60 percent, busy.
+
+partitionw
+ estimator/framer (worst, please look): wall 2 (east, outside face) reads 16.00 LF / 144.00 SF in 03-sheet and 15.50 LF / 139.50 SF in 04-sheet, after walls 6 and 7 were drawn; the plan labels it 15' 6" opposite a 16' 0" west wall (04-model). Wall 7 is the 6 ft stub butting it from outside, 6 in thick; I believe that junction cuts it, not verified. The script does not check wall 2 after wall 7.
+ estimator: "order factor: 0.002088889 pail/SF", "0.00148 roll/SF" are unreadable as figures (01, 03, 04-sheet).
+ builder: "15' 6\"" for wall 2 stands outside the house below the stub, easy to read as the stub's (04-model).
+ room/quiet: quiet, plenty of room.
+
+Software words seen: "values" (estimate header), "model" ("On the model" in Layers), "blocks" (bench).
+
+### 27b B
+
+27b B: two corrections to the final report. (1) The plumber finding "not said / Bend / 2 EA ... in the SIZE column" is fixes209w b/06-sheet, not b/05-sheet. (2) Pictures not read in cabinetsw: model 02, 04, 09, 11; sheets 02, 04, 06, 09, 11 (02, 04, 09, 11 sheets are byte-identical to ones read; 06-sheet is not a duplicate of one I checked); 06-model was read. Also not read: cabinetsw larger*/01-sheet and fixes209w sheets a/01, a/02 and b/02-04, b/07.
+

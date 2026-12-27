@@ -25409,3 +25409,62 @@ rule). Not run in the window.
   where it was traced. On the drawing a size is written as a
   dimension is. `one_wall.rs` is with piece 2a's builder; mended
   when it is back.
+
+## Call 517: 490S joined; the ten mended window demonstrations run again; the navigation check measured the wrong thing (2026-12-27)
+
+**The ten of call 515, run again** by two runners on clean clones of
+21419259 (their reports as sent are the last two sections of
+`record/research/window-read-1227a.md`): `lightw`, `vocab1w`,
+`screensw`, `shapebenchw`, `cardw`, `cabinetsw`, `fixes209w`,
+`benchw`, `partitionw` pass on their first run, each with the line
+that had failed now green. `navw` fails twice. Here, on b3bf87fe:
+`doorhandw` and `builtw` pass with call 516's door.
+
+**`navw`: the check, not the window.** The runner traced it and the
+lead worked it again by hand (`demos/navw.md`). The dive stops where
+the receptacle fills half the window's height, as call 487 rules,
+and does so on every run (480 dots of 960, four dives of four). The
+check then measured the eye from what the view looks at, which is
+still closing on the place when the dive ends and stood 0.11 to
+0.36 ft from it by where the slide before the dive had left it: it
+read 1.00, 0.96, 1.18 and 1.56 ft over two runs of one program. And
+the figure it wanted was worked with the view square to the wall,
+where it is turned 37.8 degrees. **Ruled:** the check measures from
+the eye to the receptacle's middle and works the figure from the
+tilt and turn the view ends at (1.21 ft leaned over, 1.10 ft from
+60 degrees, where it had 1.1 and 0.8); the 0.2 ft allowed stands.
+This moves an expectation, and this is the decision. Its passing on
+904c4cf6 at 1.00 against a limit of 1.00 was luck. Not run since the
+change.
+
+**Contract 490S joined** on b3bf87fe (its second hand-back, laid by
+its builder on 498S: call 514). One card for a tool and never two
+that disagree; a refusal in one line with its reason under More;
+what an undo left a thing in; a price list's and a markup's
+messages; the recovered work is Recover or Discard. Read for what
+it takes away: no test; nine assertions and thirteen demonstrations
+moved to shorter words, each listed in its notes; the message of a
+changed assembly no longer carries its formulas (they are on the
+line). **Ruled on what it asked:** `cardw` P3 asks for the Cabinets
+lists in the tool's one card and on no card over it (it had asked
+for a second card, which call 490 ends); its limits stand. A tool
+that draws a new thing, taken from All levels, lets go of what was
+picked: so. Left by it and filed: the command line still says a run
+of boxes in decimal feet and an assembly's change with its
+formulas; the manual's pictures of the tool's card.
+
+**Run on the join:** the build; the window's own tests, 397; the
+command line's; the file, BIM, plans and sheets crates'; the
+model's `call490s`, `vif`, `tables`, `call389`; 31 command-line
+demonstrations, every one that holds a checksum among them (no
+sample moved). None failed. Running on as this is written: the rest
+of the model's suite and of the command-line demonstrations. The
+window demonstrations go to a fleet on this commit. Checkpoint, not
+accepted.
+
+**From the second read, filed:** a wall that another wall butts
+from outside reads 6 in shorter after (partitionw 04: 16.00 LF to
+15.50 LF) — to piece 2a's builder, whose rule it is; room tags
+over fixtures and equipment on the plan (three seats) and rooms
+unnamed in a small window with large lettering — contract 500W
+piece C; "set down" where other screens say "placed" (call 516).
