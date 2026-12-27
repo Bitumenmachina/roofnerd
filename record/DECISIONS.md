@@ -24819,3 +24819,80 @@ builders ran `builtw`, `screensw`, `doorhandw` and their own window
 demonstrations on their own machines; none was run here on the
 join. Not run: the whole check, the commit's check. Checkpoints,
 not accepted.
+
+## Call 508: what nine runners read in the window on 904c4cf6, ruled (2026-12-26)
+
+Nine cloud runners on Sonnet, each on a clean copy, each following
+the README and then running its group of the 71 window
+demonstrations and reading the pictures from named seats (call 286).
+Their reports are `record/research/window-read-1226c.md`, as sent.
+Runners find; this is what is so.
+
+**The README** built nine times as written. Every runner met the
+same thing: the first apt line does not bring what a window
+demonstration needs and the second, under "The checks", does. Left
+as it is: a person who only runs the program does not need a
+virtual display, and the line that does is where the checks are.
+
+**66 of 71 pass on the first run. The five that failed:** `builtw`
+and `screensw` were the scripts' (a door with no hand; contract
+506S, call 507); `itemsw` was a check left behind by a wording
+(call 506); `outinw` had one fault of the program's, a line added
+in a copy listed as its thing (mended, call 506), and one of two
+rules meeting (ruled, call 506); `cardw` is the program's: the dock
+moves a dot when a tool is taken and the Door tool's card is two
+rows (contract 498S, out). **One check was vacuous and is now
+proved:** `builtw`'s "the leaf is a line" read the "?" ring.
+
+**What the seats found, and where each goes.** Worst first, as a
+person would meet it (call 455).
+
+1. *One wall, three figures on one screen*, from seven seats in
+   every group: the tag, the panel's outside face, the takeoff's
+   row; and a wall typed 24 ft by its face labelled 23' 6". Ruled:
+   an outside wall is read by its outside face, corner to corner,
+   everywhere, and each figure says which face (contract 488F piece
+   1, point 8; 495L for the tag and the plan's sizes).
+2. *The top bar and the next step*: "5 VIF, the whole price", "2
+   drawn, no line", "Draw the walls" on a finished house, a step's
+   count that differs between two jobs in one state. To contract
+   500W piece C (points C1 to C5).
+3. *A placed thing tagged by its footprint*, things standing through
+   a wall unsaid, a sink on the floor, a run through a receptacle's
+   face, a hip cap's black end. To 500W piece B (B1 to B8).
+4. *The red "?" on a door and the colours with no key*: 495K, out.
+5. *The estimate window*: open items cut off and in coordinates,
+   notes of what is not built, a recap of paragraphs, cells cut. To
+   a new contract, 508S.
+6. *Quantities to four and nine places, an order factor as
+   0.002088889, a rate typed per SQ read back per SF*: with the one
+   pass of words and units (465W). The rate read back in another
+   unit than typed is the lead's to look at first: it may be a
+   figure, not a word.
+7. *Work to demolish* counted with new work and never priced.
+   Searched and ruled in contract 508D: its own rows, a removal
+   line and debris handling in Division 2.
+8. *A small window* (498S, out, with `cardw`).
+9. *Things a seat would not trust and nobody has yet*: a prior
+   estimate brought in leaves the sheet saying there are no line
+   items (508S point 4); an item renamed keeps its old name in its
+   source, and an item made 48 in wide is still called "36 in" (to
+   the tables in the window, to write); a lavatory's "Set in place"
+   line stands in Division 11 (488F piece 2, the sample's and the
+   starter's mistakes); a duct pokes through the roof (the same);
+   an upper floor's area is by wall centers where the ground's is
+   to the outside (the lead's: call 455 is the slab; the upper
+   floor is framed to the outside of its walls too, and 488F piece
+   1 point 8 is read to cover it); a scan's trace given to a
+   sixteenth of an inch (the reading's certainty, to look at);
+   "198,325 points, measured in meters" on a US job (465W).
+
+**Not taken from the reports:** that the README should install
+`xdotool` in its first line (above); that "Layers", "Open items"
+and "Activity log" are software words (they are the words the
+coordination and estimating programs surveyed in call 297 use).
+
+**What the fleet cost and gave.** Nine sessions, about two hours
+each. Five failing demonstrations found and traced the same day,
+one vacuous check, and a reading of every screen from eleven seats
+on one commit, which the lead could not have made.
