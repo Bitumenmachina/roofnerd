@@ -25693,3 +25693,23 @@ checksum (42 steps, none failed). The rest of the model's suite and
 of the command-line demonstrations was running at the commit; the
 window demonstrations are owed (the builder's own were not finished
 at its hand-back).
+
+## Call 523: the sample's framed floor goes to the outside face with its slab (2026-12-27)
+
+Piece 2 of 488F's builder asked: the contract's point 6 names the
+slab, and the program's own pick for a framed floor
+(`building/floors.rs`, `edge_for`) is still the walls' center lines,
+so the sample's second floor would stay 40 by 28 over walls whose
+slab is 40.5 by 28.5, and the sample would move twice.
+
+Call 488 had decided it and was not built for a framed floor:
+ruling 1, a floor laid by its walls goes to the outside face of its
+outside walls, slab or framed, on any level, and center lines is
+never what the program picks. **Answered:** the framed floor moves
+in the same move; `floors.rs` is added to the piece's files; ruling
+3 (a saved job's floor the program itself put at center lines is
+worked again when the job is next changed, and says so) is built if
+small and said plainly if left. A tracing's floors move with the
+pick: each figure old and new, with its working.
+
+**As built.** Nothing yet: written before the hand-back.
