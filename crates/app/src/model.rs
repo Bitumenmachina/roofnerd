@@ -78,7 +78,6 @@ pub enum WriteOut {
 }
 
 impl WriteOut {
-    pub const ALL: [WriteOut; 8] = [WriteOut::Model, WriteOut::Workbook, WriteOut::Rows, WriteOut::Supplier, WriteOut::Subcontractor, WriteOut::Pm, WriteOut::Items, WriteOut::Field];
     pub fn name(self) -> &'static str {
         match self {
             WriteOut::Model => "IFC",
@@ -942,6 +941,8 @@ pub struct Snapshot {
     /// Which of the selected element's entered values a measurement can be put on: each
     /// by its name, and whether it is one length.
     pub takes: Vec<(String, bool)>,
+    /// How a selected door opens, in the words said at it (`building::hand::at_door`, contract 500W).
+    pub door: Option<buildos_world::building::hand::AtDoor>,
     /// For a selected plane solved from a footprint: the roof and the edge it rises from.
     pub rises_from: Option<(String, usize)>,
     /// A selected plane's corners as plan east, plan north and height, in feet.
@@ -1330,6 +1331,7 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
         }
         s.selected = elements.into_iter().find(|e| e.path == sel);
         s.takes = buildos_world::editing::takes(&mut doc.job, &sel);
+        s.door = s.selected.as_ref().filter(|e| e.kind == Kind::Door).and_then(|_| buildos_world::building::hand::at_door(&mut doc.job, &sel));
     }
     *snap = s;
 }

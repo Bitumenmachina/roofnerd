@@ -46,6 +46,13 @@ The hands, standing outside looking north (west, the first end, is on my left):
    one in the north wall 24 ft east with no casing, one 8 ft east cased (casing 2 x 7 + 4 = 18 LF), and at 16 ft a 3 ft door with
    no hand said. The job is opened again. Picked, the door's panel says **hand not said**, and **Set hinge** and **Set swing**; an
    opening's panel offers neither.
+   The panel of a door and of an opening says its size (contract 500W, A), each as sure as its type's. The doors were typed or offered at
+   3 ft by 6 ft 8 in: **Width 3' 0"**, **Height 6' 8"**, Assumed. The opening: **Width 4' 0"**, **Height 7' 0"**, Known. No rough opening
+   is shown: the model holds none.
+   D4 as set, hinged east and swung out, says its two hands on two lines, each with how it is read: **Hardware hand RHR**, hinges right
+   from outside, swings out; **Yard hand left hand**, back to the hinges, it opens to the left. Its hinge reads **right from outside** and
+   its swing **out**. No panel says "first end", "second end" or "the wall's line". What the finish is ("A frame and a plain leaf") ends
+   inside the panel. The message on adding a door has no quotation inside a quotation.
 6. The pictures: the plan of the four doors; the plan with both openings and the door not said; the four doors in 3D from
    outside, and each of them close; the openings in 3D.
 

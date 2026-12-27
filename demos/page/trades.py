@@ -44,6 +44,15 @@ def request(name):
     rows = list(csv.reader(open(path, encoding="utf-8-sig"))) if os.path.exists(path) else []
     at = next((i for i, r in enumerate(rows) if r and r[0] == "Ref"), None)
     return [] if at is None else [dict(zip(rows[at], r)) for r in rows[at + 1:] if len(r) == len(rows[at])]
+def elsewhere(name, first):
+    """What the request names as priced on another system's (contract 501F): the lines under that head, one cell each."""
+    rows = [r + [""] for r in csv.reader(open("%s/%s" % (T, name), encoding="utf-8-sig"))]
+    at = next((i for i, r in enumerate(rows) if r[0] == "Priced on the request for %s, not here:" % first), None)
+    out = []
+    for r in rows[at + 1:] if at is not None else []:
+        if not r[0]: break
+        out.append(r[0])
+    return out
 
 
 # t1
@@ -63,13 +72,15 @@ rows = request("c-15.csv")
 on = {r["Where"]: r["System"] for r in rows}
 check("t2", on.get("Kitchen sink") == "Cold water, Sanitary" and on.get("Laundry sink") == "Unknown", "the cabin's sinks: %r and %r" % (on.get("Kitchen sink"), on.get("Laundry sink")))
 san = [r["Where"] for r in request("c-sanitary.csv")]
-check("t2", san == ["pipe 3", "Kitchen sink"], "the cabin's request for Sanitary: %s" % san)
+also = elsewhere("c-sanitary.csv", "Cold water")
+check("t2", san == ["pipe 3"] and len(also) == 1 and also[0].startswith("Kitchen sink"), "the cabin's request for Sanitary: %s; priced on Cold water's: %s" % (san, also))
 page = [r.get("where", "").split(",")[0] for r in Page("c-sanitary.html").rows]
 check("t2", sorted(page) == ["Kitchen sink", "pipe 3"], "the cabin's page for Sanitary: %s" % page)
 on = {r["Where"]: r["System"] for r in request("h-15.csv")}
 check("t2", on.get("tub 1") == "Cold water, Hot water, Sanitary" and on.get("water heater") == "Cold water, Hot water", "the sample's tub 1 and water heater: %r and %r" % (on.get("tub 1"), on.get("water heater")))
 hot = [r["Where"] for r in request("h-hot.csv")]
-check("t2", all(x in hot for x in ("tub 1", "lavatory 1", "kitchen sink", "water heater")) and "water closet 1" not in hot, "the sample's request for Hot water has its fixtures, and no water closet: %d rows" % len(hot))
+also = elsewhere("h-hot.csv", "Cold water")
+check("t2", all(any(x in a for a in also) and x not in hot for x in ("tub 1", "lavatory 1", "kitchen sink", "water heater")) and not any("water closet 1" in a for a in also + hot), "the sample's request for Hot water names its %d fixtures, priced on Cold water's, and no water closet: %d rows" % (len(also), len(hot)))
 
 # t3
 size = {r["Where"]: r["Size"] for r in rows}

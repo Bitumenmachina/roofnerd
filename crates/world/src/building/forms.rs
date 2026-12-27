@@ -774,6 +774,25 @@ fn sink(size: P3) -> Vec<Part> {
     p.out
 }
 
+/// A water closet: its tank on the shelf at the back of its bowl, and the bowl from the front to the tank (contract 496D). The
+/// proportions are those of its rows in `library/shapes.csv`, whose tank stands clear of the bowl; what is ours is the shelf,
+/// and the bowl carried back to the tank.
+fn water_closet(size: P3) -> Vec<Part> {
+    let [w, d, h] = size;
+    let china = Paint::Made(Made::Porcelain);
+    let rim = h * 400.0 / 800.0;
+    let tank = d - d * 180.0 / 650.0;
+    let middle = tank / 2.0;
+    let neck = [-w * 160.0 / 400.0, w * 160.0 / 400.0];
+    let mut p = Parts::new(size);
+    p.solid(china, [-w / 2.0, w / 2.0], [tank, d], [rim, h]);
+    // The shelf the tank stands on, forward to the bowl's middle, and the foot under it, clear of the wall.
+    p.face(china, neck, [middle, d], [0.8 * rim, rim]);
+    p.face(china, neck, [middle, d - d * 150.0 / 650.0], [0.0, 0.8 * rim]);
+    p.put(china, [-w * 180.0 / 400.0, w * 180.0 / 400.0], [0.0, tank], [0.0, rim], true, true);
+    p.out
+}
+
 /// A condenser or a heat pump's unit outdoors: the cabinet with its louvres, and the fan's grille on top.
 fn outdoor(size: P3) -> Vec<Part> {
     let [w, d, h] = size;
@@ -815,6 +834,7 @@ pub fn dressed(form: Option<Form>, name: &str, size: P3) -> Option<Vec<Part>> {
         Some(Form::AirHandler) => Some(air_handler(size)),
         Some(Form::Panelboard) => Some(panel(size)),
         Some(Form::Sink) => Some(sink(size)),
+        Some(Form::Wc) => Some(water_closet(size)),
         Some(Form::OutdoorUnit) => Some(outdoor(size)),
         Some(Form::Receptacle) => Some(receptacle(size)),
         None if lower.contains("receptacle") => Some(receptacle(size)),

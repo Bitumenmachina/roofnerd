@@ -928,6 +928,9 @@ pub fn plan_door() -> Color {
 /// A door's hand, and the two controls that turn it: AutoCAD Architecture's grips are "Flip Hinge" and "Flip Swing
 /// Direction", and Chief Architect says hinge side and swing side (`record/research/survey-words-doors-1225.md`).
 pub const HAND: &str = "Hand";
+/// The two hands of a door, each by whose it is: the lockset's and the closer's, and the one a prehung door is ordered by at the yard.
+pub const HARDWARE_HAND: &str = "Hardware hand";
+pub const YARD_HAND: &str = "Yard hand";
 pub const FLIP_HINGE: &str = "Flip hinge";
 pub const FLIP_SWING: &str = "Flip swing";
 

@@ -81,7 +81,7 @@ fn a_copy_with_no_party_asks_for_the_party() {
 #[test]
 fn the_copys_side_of_one_row_both_changed_is_taken_by_its_word_and_signed() {
     let (d, wall) = house("side");
-    does(&d, &["copy", "j.json", "sub.json", "--for", "Reyes Siding"]);
+    does(&d, &["copy", "j.json", "sub.json", "--for", "Reyes Siding", "--with", "price"]);
     known(&d, &["set", "sub.json", &wall, "waste", "15", "--line", LINE]);
     known(&d, &["set", "sub.json", "job-0001", "profit", "12"]);
     known(&d, &["set", "j.json", &wall, "waste", "20", "--line", LINE]);

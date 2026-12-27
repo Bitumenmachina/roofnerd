@@ -431,6 +431,8 @@ pub fn drawn_said(job: &mut Job, made: &[String]) -> Vec<String> {
         let said = match (&has, &by) {
             _ if rule_leaves(job, thing).is_some() => format!("not priced by the rule: {}", rule_leaves(job, thing).unwrap_or_default()),
             (Some((Some(a), src)), _) if *src == rule_source(&by, &name, a) => match &by {
+                // A size in a type's name has its inch mark, which reads as the end of a quotation: such a name is not quoted (contract 500W).
+                PricedBy::Type(_) if name.contains('"') => format!("priced as {a:?}, by {{its}} type, {name}"),
                 PricedBy::Type(_) => format!("priced as {a:?}, by {{its}} type {name:?}"),
                 PricedBy::Kind(k) => format!("priced as {a:?}, as every {} is", k.said()),
             },

@@ -185,6 +185,17 @@ the job since. No price or size is written in them, but they are not a lock: a p
 copy by hand could be found again by trying prices against its mark. It is about a seventh more file. With `asItWas` a thing is known by its path; a saved job without `copiedFrom` is
 compared by name and kind, and `compare` says so.
 
+**What a copy carries** (contract 499Y, call 506; `copyback/sent.rs`). A copy is the takeoff: every
+thing and every line, with sizes and quantities. The builder's unit costs, labor rates and allowances
+go only with `--with costs`; those and overhead, profit and so the price only with `--with price`.
+Another party's price (a bid, a yard's quote, a cost whose source names another yard) is never in a
+copy, by any word, and neither is an earlier estimate; the party's own prices are. A name of another
+party in a source reads "another party". What went and what did not is said when the copy is made,
+with how many of each, and one mark more in `asItWas`, `(sent with)`, says it in the copy, so that a
+price the copy never held is not read as a price taken out. A price a party types on a line that has
+the builder's own unit cost is listed when the copy comes back and is taken only by name
+(`--use-copy`). The window's copy is the takeoff alone.
+
 ### Nothing is dropped quietly
 
 | Where an unknown key is | What happens |
@@ -1308,18 +1319,22 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
   group with a line that has no quantity has no quantity, and says which line. A row that
   comes to 0 is left off this sheet and the bid request, and how many were is said under it.
   Subcontractor, the bid request: the lines classed Subcontract, or every line of the
-  division or system it is cut to, with quantities, a `Ref` for each line and a Unit
-  price and an Amount to fill; none of our prices or hours; a row has the mark the estimate's
-  line has but for our price; one on a thing on the list to verify says in its Note what is to verify, and the page's
-  head counts those rows and does not then say "All Known". PM: every
+  division or system it is cut to, with quantities as the trade writes them (two places;
+  what is bought whole, whole and up), a `Ref` for each line and a Unit
+  price and an Amount to fill; none of our prices, hours or working notes; a row has the mark the estimate's
+  line has but for our price; one on a thing on the list to verify says "verify on site" in its Note, and the page's
+  head counts those rows and does not then say "All Known". A fixture on more than one system is a
+  row to price on one request, the first of its systems in the job's order, and is named on the
+  others under "Priced on the request for ..., not here:" (contract 501F, call 506). PM: every
   line with its hours, class and code; the budget by class; the verify-in-field list;
   at cost, no overhead or profit. A line with no class is in no lens but the PM's, and
   each of the other two says so.
 * **Every sheet is in the names on the screen** (`names_out`; call 464 part D): a thing
   is said by its name, with its level where more than one level has things of its kind,
   and never by its path. The field sheet's Reference and the bid request's Ref are the
-  thing's number and the value or the line (`117 height`); one that names the path, as
-  they did before, still reads back. On the yard's sheet walls are counted in a Note
+  thing's number and the value or the line (`117 height`; on the bid request `No. 4: Gypsum
+  board`, opening with a word so that no spreadsheet reads it as a date or a sum, in letters every
+  spreadsheet keeps); one written the earlier ways, or that names the path, still reads back. On the yard's sheet walls are counted in a Note
   and not listed; a row that comes to 0 is not asked for and is named under the list, on
   the bid request too; a window or a door is a row for each size, the size first in its
   Note. Prices come back by size: one price on every size is the material's or the

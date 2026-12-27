@@ -350,3 +350,29 @@ Same job; honest unit prices come to 151.20 + 378.00 + 259.20 + 81.90 + 462.00 =
 Moved by call 499: b6d's word was `tbd` (stopped; now Not priced); r5a's five forms stood on the first row, which has
 nothing above it (now on the paint, under a priced row); g7s stopped `(33)`, `TBD` and `33/SY` (now read, t6); s1 had
 "Dana Birch, Birch Finishes" and "Dana Birch, estimator" whole and said (now marked, call 481 point 2 as written).
+
+## The request itself (contract 501F)
+
+The sample (`sixteen --assembled`), and the sixth judgment's walls with a line that has "½" and "×" in it.
+
+- u1, a fixture is priced on one request. Cold water runs to the water heater, two lavatories, two closets, two tubs and the
+  kitchen sink: 8. Hot runs to 6 of them, Sanitary to 7. The three requests had 40, 32 and 36 rows; they have 40, 32 - 6 = 26 and
+  36 - 7 = 29, and name the 6 and the 7 under "Priced on the request for Cold water, not here:". Every row at $10.00: $400.00,
+  $260.00 and $290.00, like for like, the kitchen sink's $10.00 in one of them.
+- u2, no Note has a clash's sentence, "still to verify", "Measure" or "its quantity:". A row on a thing in the list to verify
+  says "verify on site"; a receptacle or a switch how high it is ("bottom 18 in AFF"). The count under the rows is as it was.
+- u3, wall 1's concrete 3.9506 CY is 3.95; underlayment on one slope 0.4981 roll is 1 roll. Whole: what is counted, and a roll, a
+  sheet, a box, a gallon, rounded up once for the row by the yard's own rule. To two places: feet, square feet, yards of concrete.
+  Every row is within 0.005 of its line, or under one whole unit over it.
+- u4, a Ref is `No. 4: Backer board 1/2 in x 3 ft`: it opens with a word, has no quotes and no letter a spreadsheet lacks. In
+  small letters, spaced, and as a request had it before (`4 "Gypsum board"`), with those quotes curled, doubled or gone:
+  216 + 216 + 117 = $549.00 at $1.00 a foot, each time.
+- u5, the hip roof's 13 lines: its four slopes south, east, north and west, four eaves, four hips by their corner, and the
+  ridge. 6:12 pitch, over second floor.
+- u6, "There is no Corner bead on wall 1, so it has no row to price."
+- u7, saved by a Macintosh, "Backer board ? in ? 3 ft": 216 x 2.00 = 432.00, and 0.70 x (216 + 117) = 151.20 + 81.90:
+  $665.10 whole, and "changed in transit" said. The same with the Ref as it was before.
+
+Moved by contract 501F: every quantity past two places (b1's 3.9506 CY is 3.95); b1's second row, which explains the Ref; b1r's,
+the tabs' and t8's reading of a Ref by its quotes, now by "No. ". b11's 202 rows are matched to the estimate's lines by line and unit, by quantity
+to two places (452.8038 SF is 452.8), and by place but for the four slopes, which the estimate calls plane 1 to plane 4.

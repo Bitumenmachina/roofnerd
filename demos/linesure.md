@@ -39,8 +39,8 @@ architect's page marks come to $20,146.70. So no price, quantity, total or count
 
 One wall, 20 ft by 9 ft, Known, two lines of division 9: Skim coat, 2 EA, and Paint, two coats, 3 EA. Nothing is to
 verify: both rows Known, and the page of division 9 says **All Known**. Then a pipe is run through the wall at a height
-that is Assumed: a hole to cut, and where is still to verify. Both rows are on the wall: each says in
-its Note what is to verify and with what, and stays Known, as the estimate has it (one line has one mark); the request says **2 rows are on things still to verify on site**,
+that is Assumed: a hole to cut, and where is still to verify. Both rows are on the wall: each says **verify on site** in
+its Note (what is to verify, and with what, is the builder's own list and not on his sheet: contract 501F), and stays Known, as the estimate has it (one line has one mark); the request says **2 rows are on things still to verify on site**,
 and the page's head says **2 Known, 2 to verify on site**, not All Known.
 
 ## 4. Rows of nothing
@@ -48,7 +48,8 @@ and the page's head says **2 Known, 2 to verify on site**, not All Known.
 The same wall with two more lines typed at 0: Corner bead, 0 EA (material) and Touch up, 0 EA (material), beside
 Primer, 4 EA (material). The yard's list has Primer and not the two, and names them under its rows (call 464 part D):
 **Not in this list: none on the job: Corner bead; Touch up**. The bid request of division 9 has the lines that come to something and
-names the two the same way, by their wall. The estimate keeps every line: a
+says the two as a sentence (contract 501F): **There is none of these on the job, so they have no row to price: Corner bead
+on wall 1; Touch up on wall 1.** The estimate keeps every line: a
 line of 0 is on it, and says so. The request sent back filled in is read whole.
 
 ## 5. The list to verify

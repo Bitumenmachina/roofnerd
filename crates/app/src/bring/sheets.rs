@@ -793,7 +793,15 @@ fn copy_back(doc: &mut Doc, typed: &str, take: Option<Which>) {
         }
     }
     for (key, all) in things {
-        let said: Vec<String> = all.iter().map(|c| if c.what.is_empty() { c.word.said().to_string() } else { format!("{}: {} to {}", c.what, c.job_has, c.copy_has) }).collect();
+        // A change that is about a cost line names the line, as the model's own list does ("..., line Pipe hangers"): a line added
+        // to a pipe is not the pipe added (contract 499C; the join of call 506).
+        let said: Vec<String> = all
+            .iter()
+            .map(|c| {
+                let line = c.line.as_ref().map(|l| format!("line {l} ")).unwrap_or_default();
+                if c.what.is_empty() { format!("{line}{}", c.word.said()) } else { format!("{line}{}: {} to {}", c.what, c.job_has, c.copy_has) }
+            })
+            .collect();
         // What each moves is worked out change by change: a figure stands beside a thing with one.
         let moves = if let [only] = all.as_slice() { only.job_cost.map(|m| format!("job cost {}", cost(m))).unwrap_or_default() } else { String::new() };
         picks.push(pick(format!("{}, {}", all[0].name, said.join("; ")), moves, Then::Take(typed.to_string(), Some(key))));
@@ -847,7 +855,8 @@ pub fn picked(doc: &mut Doc, then: Then) {
         }
         Then::Copy(who) => handed(doc, "job copy", &format!(" for {}.json", safe(&who)), |job, path, out| {
             party::copy_refuse(out)?;
-            party::copy(job, path, out, &who)
+            // The takeoff alone: the builder's costs and price are sent by the command line's `--with` until the window asks which (call 506).
+            party::copy(job, path, out, &who, buildos_world::copyback::Sent::Unpriced)
         }),
         Then::Request(n) => {
             let of = Division::of_number(n).map(|d| safe(&d.said())).unwrap_or_default();

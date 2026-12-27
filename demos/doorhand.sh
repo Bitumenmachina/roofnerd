@@ -136,8 +136,8 @@ bought() { awk -F'|' '/^What to quote/ {on = 1; next} on && NF >= 6 {n[$1 "|" $3
 check "5 quantities" "$([ -n "$(bought <<<"$YARD")" ] && same "$(rows "$T/bare.csv" | bought)" "$(bought <<<"$YARD")")" "what the yard is asked for, over its rows, is that of the same plan with no hand said"
 "$P" export subcontractor "$J" "$T/sub.csv" --division 8 >/dev/null
 SUB="$(rows "$T/sub.csv")"; missing=""
-# A row's Ref is the thing's number since call 464 (`19 "..."` for door-0019), and no longer its path.
-ref() { echo "^$((10#${1##*-})) \""; }
+# A row's Ref is the thing's number since call 464, and no longer its path: `No. 19: ...` for door-0019 since contract 501F.
+ref() { echo "^No\\. $((10#${1##*-})): "; }
 for i in 0 1 2 3 4 5 6 7; do grep "$(ref "${DOOR[D$((i + 1))]}")" <<<"$SUB" | grep "prehung" | grep -qF "${HANDS[$i]}" || missing="$missing D$((i + 1))"; done
 grep "$(ref "$D9")" <<<"$SUB" | grep "prehung" | grep -qF "hand not said" || missing="$missing D9"
 check "5 finish carpenter" "$([ -z "$missing" ] && echo yes || echo no)" "$(grep "$(ref "${DOOR[D3]}")" <<<"$SUB" | sed -n 1p)${missing:+; without:$missing}"

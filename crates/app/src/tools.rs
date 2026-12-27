@@ -378,8 +378,8 @@ fn door_ahead(doc: &mut Doc, wall: &str, at: [f64; 2]) -> Option<DoorAhead> {
 }
 
 /// Where a hinge and a swing the Door tool offered came from, in the words the job keeps.
-const HINGE_OFFERED: &str = "offered: the jamb nearer the wall's end";
-const SWING_OFFERED: &str = "offered: the side it was set from";
+const HINGE_OFFERED: &str = "hung on the side nearer the corner, as set";
+const SWING_OFFERED: &str = "opens to the side it was set from";
 
 /// A door just set is given the hand it was drawn with, Assumed. A door whose type does not swing has none.
 fn door_handed(job: &mut buildos_world::Job, path: &str, ahead: Option<DoorAhead>, flips: [bool; 2]) -> Result<(), String> {

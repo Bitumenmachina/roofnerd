@@ -9,6 +9,9 @@ use buildos_world::Job;
 
 use super::*;
 
+#[path = "drawn_496d.rs"]
+mod contract_496d;
+
 /// One piece as it is drawn: what it is of, where its corners are (east, north, up, in the job's feet), its colour, and
 /// whether it casts a shadow.
 struct Drawn {

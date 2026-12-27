@@ -38,10 +38,17 @@ fn a_fixture_is_on_every_system_it_is_piped_to() {
         assert_eq!(cell(&all, thing, "System"), on, "{thing}");
     }
     // Drained: a kitchen sink, two lavatories, two tubs, two water closets. On hot water: those less the closets, and the heater.
+    // Contract 501F: all of them are on cold water too, which is first in the job's order, so they are priced on its request and
+    // named on these two under a head with no place for a price: the same seven and six, and none lost.
+    let priced = |rows: &[Vec<String>]| column(rows, "Scope").into_iter().filter(|r| r.1 == "Set and connected").map(|r| r.0).collect::<Vec<_>>();
+    let cold = priced(&request(&mut job, None, Some("Cold water")));
     for (system, fixtures) in [("Sanitary", 7), ("Hot water", 6)] {
         let rows = request(&mut job, None, Some(system));
-        let set = column(&rows, "Scope").into_iter().filter(|r| r.1 == "Set and connected").count();
-        assert_eq!(set, fixtures, "{system}");
+        assert_eq!(priced(&rows).len(), 0, "{system}");
+        let head = rows.iter().position(|r| r.first().is_some_and(|c| c == "Priced on the request for Cold water, not here:")).unwrap();
+        let named: Vec<&Vec<String>> = rows[head + 1..].iter().take_while(|r| r.len() == 1 && !r[0].is_empty()).collect();
+        assert_eq!(named.len(), fixtures, "{system}: {named:?}");
+        assert!(named.iter().all(|r| cold.iter().any(|place| r[0].contains(place.as_str()))), "{system}: {named:?}; {cold:?}");
     }
 }
 
@@ -53,9 +60,10 @@ fn a_bid_on_sanitary_comes_back_against_the_rows_it_was_sent() {
     rows.iter_mut().find(|r| r.first().is_some_and(|c| c == "Total")).unwrap()[1] = "4200".into();
     let numbers: Vec<usize> = (1..=rows.len()).collect();
     let said = bids::bring(&mut job, &rows, &numbers, &[], "Made-up Plumbing", "made up/back.csv").unwrap().said;
-    // 29 runs and fittings, and the seven fixtures it drains: what he was sent is what his bid is set against.
-    assert_eq!(sent, 36);
-    assert!(said.iter().any(|l| l.contains("the Estimate: ") && l.contains(", 36 lines;")), "{said:#?}");
+    // 29 runs and fittings: what he was sent is what his bid is set against. The seven fixtures it drains are priced on the
+    // request for Cold water since contract 501F (36 rows and 36 lines before it: 29 + 7).
+    assert_eq!(sent, 29);
+    assert!(said.iter().any(|l| l.contains("the Estimate: ") && l.contains(", 29 lines;")), "{said:#?}");
 }
 
 #[test]

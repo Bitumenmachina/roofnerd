@@ -97,7 +97,8 @@ for h in ("h", "h2"):
     for d in range(1, 17):
         for r in rows_of(f"{h}-sub{d}.csv", "Ref")[0]:
             n += 1
-            if r["Ref"].split()[0] in things and r["How sure"] == "Known": bare.append(r["Ref"])
+            # Contract 501F: the Ref is "No. 11: Paint, two coats", the thing's number and not its path, so the number is what is matched.
+            if int(re.match(r"No\. (\d+)", r["Ref"])[1]) in {int(p.rsplit("-", 1)[1]) for p in things if "-" in p} and r["How sure"] == "Known": bare.append(r["Ref"])
     check("2a", n > 100 and not bare, f"{h}: the bid requests, {n} rows; {len(bare)} unmarked {bare[:2]}")
     yard = {(r["What to quote"], r["Unit"]): r["How sure"] for r in rows_of(f"{h}-yard.csv", "What to quote")[0]}
     bare, met = set(), set()
@@ -126,7 +127,7 @@ check("3a", [r["How sure"] for r in b] == ["Known"] * 2 and not any("still to ve
 b, under = request("hole-sub9.csv")
 said = "2 rows are on things still to verify on site"
 check("3b", len(b) == 2 and all(r["How sure"] == "Known" for r in b), f"a pipe through the wall: {[r['How sure'] for r in b]}")
-check("3c", len(b) == 2 and all("to verify on site: " in r["Note"] and "a hole to cut" in r["Note"] for r in b), f"what is to verify is on the row: {b[0]['Note'] if b else None!r}")
+check("3c", len(b) == 2 and all(r["Note"] == "verify on site" for r in b) and "a hole to cut" not in read("hole-sub9.csv"), f"the row says to verify, and not our own list of what: {b[0]['Note'] if b else None!r}")
 check("3d", said in under and "All Known" not in words(read("hole-9.html")) and count("hole-9.html") == "2 Known, 2 to verify on site", f"{said in under}; the page's head {count('hole-9.html')!r}")
 check("3e", [m for _, _, m in estimate("hole.txt")] == ["Known"] * 2, "the estimate leaves the wall's own lines unmarked: %s" % [m for _, _, m in estimate("hole.txt")])
 check("3f", "$" not in read("hole-sub9.csv") and "$" not in words(read("hole-9.html")), "no dollar of ours on either")
@@ -137,7 +138,9 @@ b, under = rows_of("nothing-yard.csv", "What to quote")
 named = lambda under, rows: [u for u in under if u.startswith("Not in this list: none on the job: ")] == ["Not in this list: none on the job: " + rows]
 check("4a", [r["What to quote"] for r in b] == ["Primer"] and named(under, "Corner bead; Touch up"), f"the yard's list: {[r['What to quote'] for r in b]}; under it {under}")
 b, under = request("nothing-sub9.csv")
-check("4b", [r["Scope"] for r in b] == ["Primer"] and named(under, "wall 1: Corner bead; wall 1: Touch up") and words(read("nothing-9.html")).count("Not in this list: none on the job: wall 1: Corner bead; wall 1: Touch up") == 1, f"the bid request: {[r['Scope'] for r in b]}; under it {under}")
+# Contract 501F point 6: a line at 0 is said to him as a sentence. The yard's list, above, keeps its own words.
+NONE = "There is none of these on the job, so they have no row to price: "
+check("4b", [r["Scope"] for r in b] == ["Primer"] and [u for u in under if NONE in u] == [NONE + "Corner bead on wall 1; Touch up on wall 1."] and words(read("nothing-9.html")).count(NONE + "Corner bead on wall 1; Touch up on wall 1.") == 1, f"the bid request: {[r['Scope'] for r in b]}; under it {under}")
 check("4c", len(estimate("nothing.txt")) == 3 and read("nothing.txt").count("the line's quantity is 0") == 2, f"the estimate keeps {len(estimate('nothing.txt'))} lines")
 check("4d", "not read" not in read("bids.txt") + read("back.txt") and "differs" not in read("bids.txt") and "$500.00" in read("bids.txt"), "sent back filled in: " + " ".join(read("bids.txt").split())[:200])
 

@@ -36,6 +36,7 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+keepf() { drawn_for 3 3; cp "\$BUILDOS_MAP" "\$T/f-\$1.txt"; }   # what stands on the screen then (contract 472F)
 export MODEL_ORIGIN="20 14"               # the middle of the roof on plan: 42 by 30 ft
 open_window "$J"
 sleep 8; park
@@ -46,6 +47,7 @@ on "Sample assemblies"; sleep 5
 shot                                    # 01 the roof as opened, the sample assemblies in
 at_model 9.5 4 11.5; sleep 4              # a plane of the roof, on the model
 on "Whole roof"; sleep 4; park
+keepf 02
 shot                                    # 02 the whole roof picked: its own figures
 on "Assembly"; sleep 4; park
 shot                                    # 03 the assemblies that go on a roof
@@ -64,6 +66,20 @@ for n in 01 02 03 04 05; do
   [ "$OUT/$n-model.png" -nt "$T/before.json" ] && [ "$OUT/$n-sheet.png" -nt "$T/before.json" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }
 done
 echo "  10 pictures saved to $OUT (model and sheet, after each of 5 steps)"
+
+echo
+echo "== What the panel holds of the whole roof (contract 472F) =="
+picked() { python3 -I demos/picked.py "$T/f-$1.txt" "${@:2}" || exit 1; }
+# A hip roof 42 ft by 30 ft at 6:12: 42 x 30 = 1,260 SF on plan, times the root of 1.25 (1.118034) is 1,408.72 SF: 14.09 SQ.
+# Its ridge is 42 - 30 = 12 ft; each of its four hips runs 15 ft and 15 ft and rises 7.5 ft, 22.5 ft long: 90 ft; its eave is
+# 2 x (42 + 30) = 144 ft. It has no valley and no rake.
+picked 02 figure "Squares" "14.09"
+picked 02 figure "Pitch" "6:12"
+picked 02 figure "Ridge" "12.00 LF"
+picked 02 figure "Hip" "90.00 LF"
+picked 02 figure "Eave" "144.00 LF"
+picked 02 figure "Valley" "none"
+picked 02 figure "Rake" "none"
 
 echo
 echo "== What the session left in the saved job, against the figures worked by hand =="

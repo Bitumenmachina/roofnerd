@@ -12,24 +12,25 @@ real-world demo to a homeowner, an architect, a builder, a supplier and a subcon
 **Who is working** (calls 459, 471, 476). Builders, runners and judges are cloud sessions
 that hand a difference back to the branch (`record/handoff/diffs/`); the lead reads
 it for what it takes away, joins it with the others, runs it, rules and commits.
-- **In today, as checkpoints, pushed** (calls 499 to 502 have each one's rulings):
-  seven forms compared with BIMCraft's (493F); a partition taken off as one (475W);
-  a yard prices each size, both parts (469Y2, 469Y2b); the estimate window's figures
-  (490E); a run's fitting picked and a run given a size (496T); and all six mends of
-  what three fresh judges found: a bid back (499B), a copy back says what it changed
-  (499C), mounting heights (499M), the homeowner's page (499O), the plumber's and the
-  architect's page (499P), a roof and its walls (499R).
-- **Handed back, to join next** (three window pieces): the next step and its count
-  (473M); the estimate window's second part (490E2); everything out of and into the
-  window (498X).
-- **Out, building:** a picked thing shows its figures (472F); drawn as it is priced
-  (496D); what a copy carries of the builder's costs and other parties' prices
-  (499Y); the bid request a subcontractor is sent (501F).
-- **Written, held for a file to come free:** what the program says (490S); a wall's
-  size on the drawing (495L); a legend (495K); one count of what the price leaves out
-  (495N); a small window (498S); what a runner read in the window (500W, three
-  pieces); 464W (two pieces), 465W (four). **To write:** 488F with the samples' one
-  move; the tables in the window.
+- **In today, as checkpoints, pushed** (calls 499 to 508 have each one's rulings):
+  thirty pieces. The six mends of what three fresh judges found (a bid back, a
+  copy back, mounting heights, the homeowner's page, the plumber's and the
+  architect's page, a roof and its walls); a partition taken off as one; a yard
+  prices each size; the estimate window's figures, both parts; the next step and
+  its count; everything out of the window and into it; a picked thing shows its
+  figures; the bid request a subcontractor is sent; what a copy carries of the
+  builder's costs and other parties' prices; drawn as it is priced; a door and an
+  opening say their size; two window scripts a door's hand left behind.
+- **Handed back, being joined:** a wall's size on the drawing (495L).
+- **Out, building:** what the program says (490S); a legend (495K); one count of
+  what the price leaves out (495N); a small window and the tool's card (498S);
+  the file and the model for the samples' one move (488F piece 1); the command
+  line's replies in the trades' words (465W3); things drawn so a trade knows
+  them (500W piece B).
+- **Written, held for a file to come free:** what the window says (500W piece
+  C); the estimate window as an estimator and a homeowner read it (508S);
+  work to demolish taken off apart and priced (508D); 488F pieces 2 and 3; 464W
+  (two pieces); 465W (three more). **To write:** the tables in the window.
 
 ## What works, what works in part, what does not
 
@@ -44,60 +45,61 @@ name comes in at the command line.
 
 **Works in part.** The sample whole house made as a job is made stands behind
 `sixteen --assembled` (830 lines from the starter's 47 assemblies); `sixteen` still
-writes the older one. A new job starts priced. A subcontractor's bid request goes out
-and his bid comes back beside the estimate, is awarded or declined. A yard's sheet
-goes out by size and its prices come back by size. A party's copy comes back with
-what it changed, who changed it and what it does to the price, and what both changed
-is left for a hand. The window brings in seven kinds of file and writes out fewer
-than the command line. All of these are checkpoints, not judged since they changed.
+writes the older one (call 505 decides the move; 488F builds it). A new job starts
+priced. A subcontractor's bid request goes out with whole quantities and his trade's
+names, and his bid comes back beside the estimate, is awarded or declined. A yard's
+sheet goes out by size and its prices come back by size. A party is sent the takeoff
+alone unless the builder says costs or price go with it, and never another party's
+price; its copy comes back with what it changed, who changed it and what it does to
+the price. The window brings in and writes out every kind of file the command line
+does. A picked wall, door, opening, footing, floor or roof shows its figures. All of
+these are checkpoints, not judged since they changed.
 
 **Not yet.** A way for any party but the estimator to open a job in the window.
 Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 
-## What is not right, worst first (calls 452 to 502 have each ruling)
+## What is not right, worst first (calls 452 to 508 have each ruling)
 
 - **Nothing since f6bc88ed is accepted.** Everything since is a checkpoint.
   5ccf93c8 is the last commit that passed the whole check and the commit's
-  check (call 499); the nineteen pieces joined since were each run with the
-  others they were joined with (below), and the tip has had neither check.
-- **The whole check did not run the command line's and the window's own tests**
-  (call 500): it asked each crate for a library, cargo refused the two that have
-  none, and the check hid the refusal. Mended (6a9da9ef); the whole check has not
-  been run since. The commit's check did run them. One test was red on the branch
-  from 54d764e6 to 3a4920fe for that reason (a name spelled in a string).
-- **The window demonstrations**: twelve were run on 4c000a9d's program and passed
-  (call 500). No full pass on one commit since f6bc88ed; `teeoffw` and
-  `allowancew2` have expectations moved today and have not been run.
-- **What a runner read in the window** (`record/research/window-read-1226b.md`,
-  contract 500W): a door's and an opening's size is not said where it is picked;
-  things are drawn that the estimate does not price the same way; messages cut
-  short.
-- **What the eight runners read from the seats** (call 495): messages cut
-  mid-sentence and two that disagree; two counts of what is not priced in one
-  window; a length on the drawing that is not the length typed; shingles that read
-  as speckle, a copper roof drawn grey, a window on plan a solid bar; no legend;
-  Import on an empty folder says to look in a folder and lists none. Each is a
-  piece out or held.
-- **A copy sent to a yard holds the builder's costs and the other yards' quotes**
-  (call 499; 499Y, out). Not to be sent to a real party until it is in.
-- **The bid request** carries the builder's working notes, quantities to four
-  places and names a roofer does not use; a fixture piped to two systems would be
-  priced on two requests (501F, out). Not to be shown to a subcontractor until it
-  is in and the bid is judged a seventh time.
-- **Left by today's builders** (calls 501, 502): a yard's rows and the job's lines
-  can differ by cents at four places; a size typed twice at two certainties makes
-  two types; the window does not say "too tall" of a mounting height, counts an
-  allowance with no figure, and its Roof tool does not name the sides with no
-  wall; a roof and a level cannot share a name; the job holds no builder's name
-  for the homeowner's page; a thing moved in a copy does not bring what is joined
-  to it.
+  check (call 499); the thirty pieces joined since were each run with the others
+  they were joined with (below), and the tip has had neither check.
+- **One wall, three figures on one screen** (nine runners, seven seats,
+  `record/research/window-read-1226c.md`): a picked wall's tag, its panel's
+  outside face and the takeoff's row each give another area, and a wall typed
+  24 ft by its face is labelled 23' 6". The rule is the outside face for an
+  outside wall (488F piece 1 point 8; 495L, out).
+- **The top bar and the next step cannot be read**: "5 VIF, the whole price",
+  "2 drawn, no line"; "Draw the walls" on a house with walls and a roof; one step
+  at 3 of 9 and again at 4 of 9 (500W piece C, held).
+- **A placed thing is tagged by its footprint** ("3.38 SF" on a water closet), a
+  red "?" stands on every door with no hand and coloured lines have no key (495K,
+  out; 500W piece B, held).
+- **Things drawn wrong**: a lavatory through an outside wall with no word, a sink
+  lying on the floor, a power run through a receptacle's face, a hip cap ending
+  in a black block (500W piece B).
+- **The estimate window is a machine's**: open items cut mid-sentence and in
+  coordinates, notes of what the program has not built, a recap of paragraphs,
+  quantities to four and nine places (508S, 465W, held).
+- **Demolition**: a wall to demolish is counted in the takeoff's walls with no
+  mark and nothing prices its removal (508D, held; published practice searched).
+- **A small window**: the dock loses tools at lettering sizes 3 and 4, the Door
+  tool's card is two rows and the dock moves a dot when a tool is taken
+  (`cardw` fails; 498S, out).
+- **The bid and the copy are not judged since they changed** (501F, 499Y): not
+  to be sent to a real party until a fresh judge has tried each. The window
+  does not yet ask what goes with a copy; it sends the takeoff alone.
+- **Left by today's builders** (calls 501 to 507): a yard's rows and the job's
+  lines can differ by cents at four places; the window does not say "too tall"
+  of a mounting height and counts an allowance with no figure; a roof and a level
+  cannot share a name; the model holds no rough opening; a swing marked Known
+  reads "not yet checked" and "checked on site" in one line; a three-tab roof is
+  drawn as laminate.
 - **Still so from call 490's reading:** the electrician has no panel or circuits
   to see and the framer a mass of studs: not taken.
-- **A door's swing** is drawn on plan (not judged); in 3D which way a door opens
-  is weak, and no tool of the window draws an opening.
-- **A first job in the window**: a drawn wall's tag gives its center line's length
-  where the face's was typed. The count of steps goes down when work is added
-  (473M, handed back).
+- **A door's swing** is drawn on plan and its hand said two ways on its panel
+  (not judged); a door with no hand still shows a pull in 3D, and no tool of the
+  window draws an opening.
 - **The window, by seat** (calls 472, 473, 475, 490). A reader would not open it
   on its looks; five of section G's sixteen lines fail. A picked thing does not
   show its figures, a picked window no width, height or sill (472F, 464W).
@@ -127,19 +129,21 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 - **The lead, on 5ccf93c8:** `tools/check.sh` whole, 2,019 tests and 116
   command-line demonstrations, none failed; the commit's check PASS (208 test
   runs). The last commit that passed both (call 499).
-- **The lead, in a second copy, each join of today** (calls 499 to 502): the
-  build; the port map (622 public items); every test of the model, the command
-  line, the files and the window's own; 16 to 27 command-line demonstrations a
-  join. All pass, after one expectation moved by a written call each time. Not
-  the whole check, not the commit's check, no window run.
-- **Window demonstrations on 4c000a9d's program:** three here and nine by a cloud
-  runner, twelve of twelve passing (calls 499, 500).
+- **The lead, in a second copy, each join of today** (calls 499 to 507): the
+  build; the port map (626 public items); every test of the model, the command
+  line, the files and the window's own (326); 10 to 27 command-line
+  demonstrations a join. All pass, after one expectation moved by a written call
+  each time. Not the whole check, not the commit's check.
+- **Nine cloud runners on clean clones of 904c4cf6** (call 504; their reports as
+  sent in `record/research/window-read-1226c.md`): the README built nine times
+  as written; of 71 window demonstrations 66 passed on the first run and five
+  failed (`builtw`, `screensw`, `itemsw`, `outinw`, `cardw`). Four are mended in
+  calls 506 and 507; `cardw` is out (498S). The mends of `itemsw` and `outinw`
+  have not been run.
+- **Window demonstrations here:** seven on fa0b4feb, all passing (call 506).
 - **Three cloud judges on 11250c65** (call 499): the bid a sixth time, four
-  command-line pieces, one file for every party. Notes in
-  `record/research/judgment-*-1226.md`. Their findings are the six pieces now in.
-- **Eight cloud runners on clean clones of dd192515** (call 495): the README
-  installed as written eight times; 66 window demonstrations, 60 passed first
-  run, one on its second, five failed on their own stale lines (all since mended).
+  command-line pieces, one file for every party
+  (`record/research/judgment-*-1226.md`). Their findings are six pieces now in.
 - Earlier runs are in calls 474 to 495.
 
 ## The release candidate: the thirteen
@@ -148,8 +152,8 @@ None is complete with evidence on one commit. The review's finding, then the lea
 
 | # | Item | Where it stands |
 |---|---|---|
-| 1 | A clean clone installs from the README | Twelve cloud runners followed it line by line: each line worked; the machines were not bare (rustup was there). Not yet a pass of the whole check from a clean clone. |
-| 2 | Every import | So at the command line (the review); seven kinds from the window (498X, handed back). An aerial image not tried. |
+| 1 | A clean clone installs from the README | Twenty-one cloud runners followed it line by line: each line worked; the machines were not bare (rustup was there). Not yet a pass of the whole check from a clean clone. |
+| 2 | Every import | So at the command line (the review) and from the window (498X, a checkpoint; `outinw` failed two lines, mended, not rerun). An aerial image not tried. |
 | 3 | A real plan traced; the house builds | `firstw` passes on a public-domain plan. The review traced its own plan and met W3. |
 | 4 | Clashes show certainty; VIF by dollars | So (the review). |
 | 5 | A measurement makes a value Known; the price moves | So (the review, in the window). |
@@ -171,7 +175,8 @@ hand-back is read for what it takes away before it is committed.
 2. Issue each held piece as its files come free.
 3. The whole check, the commit's check and every window demonstration on one
    commit; a second reading of the pictures by seat.
-4. The samples' one move: `sixteen` becomes the assembled house.
+4. The samples' one move, in three pieces (call 505): `sixteen` becomes the
+   assembled house.
 5. Fresh judges of the bid, the copy, the allowance and the pages; then items 9 to
    12 judged fresh on one commit; the tag; the production ruling.
 

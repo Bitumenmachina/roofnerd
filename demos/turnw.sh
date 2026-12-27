@@ -45,6 +45,7 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+keepf() { drawn_for 3 3; cp "\$BUILDOS_MAP" "\$T/f-\$1.txt"; }   # what stands on the screen then (contract 472F)
 open_window "$J"
 sleep 8; park
 xdotool key t; drawn_for 3 8                   # the plan, north up
@@ -53,9 +54,11 @@ park
 shot                                     # 01 on plan still, the panelboard in hand
 at 23.5 8; sleep 7                       # its middle 6 in inside the room from the wall's line
 park
+keepf 02
 shot                                     # 02 set down, and in the wall: said, and outlined in ink
 xdotool key q; drawn_for 3 7                   # a quarter turn
 park
+keepf 03; echo "\$(plan_px 23.3333 7.375) \$(plan_px 23.6667 8.625)" > "$T/panel-box"
 shot                                     # 03 its 4 in now toward the wall: clear
 on_at "Catalog (CSV)"; sleep 6  # the catalog exported beside the job
 python3 - "$T/job/turned items.csv" <<'PY'
@@ -69,6 +72,7 @@ PY
 on_at "Catalog" 4; sleep 3          # Import: the list as changed
 typed "turned items.csv"; sleep 6
 park
+keepf 04
 shot                                     # 04 changed, and the one set down is now that size
 xdotool key F2; drawn_for 3 3                  # save
 close_window
@@ -82,6 +86,16 @@ for n in 01 02 03 04; do
   [ "$OUT/$n-model.png" -nt "$T/before.json" ] && [ "$OUT/$n-sheet.png" -nt "$T/before.json" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }
 done
 echo "  8 pictures saved to $OUT (model and sheet, after each of 4 steps)"
+
+echo
+echo "== What its label holds (contract 472F): its name and its size, off it, and never the area it covers =="
+picked() { python3 -I demos/picked.py "$T/f-$1.txt" "${@:2}" || exit 1; }
+picked 02 reads "15 × 4 × 30 in"
+picked 03 reads "15 × 4 × 30 in"
+picked 04 reads "20 × 4 × 30 in"
+picked 03 clear "Tag Panelboard, 200 A" $(cat "$T/panel-box")
+# 15 in by 4 in on plan is 0.42 SF: a figure of nothing an electrician buys or hangs.
+if grep -P '^type\tmodel' "$T"/f-0[234].txt | grep -qE $'\t0\\.(42|56) SF$'; then echo "FAIL: the label says the area it covers"; exit 1; fi
 
 echo
 echo "== What the program said as it went =="

@@ -84,6 +84,16 @@ impl Look {
             Look::Block => [32.0 * IN, 16.0 * IN],
         }
     }
+    /// How many courses one repeat has up the slope, for a roofing laid in courses.
+    fn courses(self) -> Option<f32> {
+        match self {
+            Look::Asphalt => Some(8.0),
+            Look::Slate => Some(6.0),
+            Look::Shake => Some(4.0),
+            Look::Tile => Some(2.0),
+            _ => None,
+        }
+    }
     /// The color it is when no line names one.
     fn tone(self) -> [u8; 3] {
         match self {
@@ -431,16 +441,20 @@ fn at(look: Look, u: f32, v: f32, courses: &[Vec<f32>]) -> ([f32; 3], f32) {
         Look::Asphalt => {
             // Laminated shingles, 5 5/8 in to the weather: tabs of uneven width, every
             // other one a second layer that stands up and casts a line of shadow.
+            // What a roof is read by from the street is the line of shadow under each course: it is the strongest thing
+            // here, and deep enough up the course (a quarter of it) to last when a course is a few dots high. One tab
+            // differs from the next, and one place from another, by less than that line: with the tabs the stronger, a
+            // roof was speckle, and a tab that fell over its like in the next repeat was a streak up the slope (call 495).
             let c = (v * 8.0).floor();
             let f = v * 8.0 - c;
             let (i, into, wide) = piece_at(&courses[c as usize], w * 12.0, x);
             let raised = i % 2 == 0;
             let edge = into.min(wide - into);
-            let grit = 0.90 + 0.20 * hash((u * N as f32) as i32, (v * N as f32) as i32, 61);
-            let blend = 0.90 + 0.20 * cloud(u, v, 10, 12, 3, 62);
-            let tab = if raised { 1.06 } else { 0.90 } * (0.94 + 0.12 * hash(i as i32, c as i32, 63));
-            let under = 0.55 + 0.45 * smooth(0.0, 0.14, f);
-            let step = if !raised && edge < 0.35 { 0.78 } else { 1.0 };
+            let grit = 0.95 + 0.10 * hash((u * N as f32) as i32, (v * N as f32) as i32, 61);
+            let blend = 0.97 + 0.06 * cloud(u, v, 10, 12, 3, 62);
+            let tab = if raised { 1.03 } else { 0.95 } * (0.97 + 0.06 * hash(i as i32, c as i32, 63));
+            let under = 0.42 + 0.58 * smooth(0.0, 0.24, f);
+            let step = if !raised && edge < 0.35 { 0.90 } else { 1.0 };
             (flat(grit * blend * tab * under * step), f * 0.7 + if raised { 0.3 } else { 0.0 })
         }
         Look::Seam => {
@@ -636,6 +650,19 @@ pub struct Lay {
     pub tile: [f32; 2],
 }
 
+/// How a roofing lies on a plane of a roof, and how far up the slope (along the lay's `up`) its eave is: across the plane level,
+/// which is the way its eave runs, its top up the slope, its courses at `exposure` (feet) where one is given and at the
+/// pattern's own where none is.
+pub fn on_the_slope(points: &[Vec3], normal: Vec3, look: Look, exposure: Option<f32>) -> (Lay, f32) {
+    let across = Vec3::Y.cross(normal).normalize_or(Vec3::X);
+    let up = normal.cross(across);
+    let up = if up.y < 0.0 { -up } else { up };
+    let [wide, high] = look.tile();
+    let high = look.courses().zip(exposure).map_or(high, |(courses, exposure)| courses * exposure);
+    let foot = points.iter().map(|p| p.dot(up)).fold(f32::MAX, f32::min);
+    (Lay { across, up, tile: [wide, high] }, foot)
+}
+
 impl Skin {
     pub fn is_empty(&self) -> bool {
         self.indices.is_empty()
@@ -643,6 +670,10 @@ impl Skin {
     /// A flat piece: its corners, how it is cut into triangles, the way it faces, and how
     /// a pattern lies on it (None: it is plain).
     pub fn add(&mut self, points: &[Vec3], tris: &[[u32; 3]], normal: Vec3, lay: Option<Lay>) {
+        self.add_from(points, tris, normal, lay, 0.0);
+    }
+    /// The same, the pattern's foot lying `foot` along `up`: its first course starts there.
+    pub fn add_from(&mut self, points: &[Vec3], tris: &[[u32; 3]], normal: Vec3, lay: Option<Lay>, foot: f32) {
         let base = self.positions.len() as u32;
         let run = match lay {
             // The pattern's top is toward `up`: the third way of the three is that or its opposite.
@@ -655,7 +686,7 @@ impl Skin {
         for p in points {
             self.positions.push([p.x, p.y, p.z]);
             self.normals.push([normal.x, normal.y, normal.z]);
-            self.places.push(lay.map(|l| [p.dot(l.across) / l.tile[0], -p.dot(l.up) / l.tile[1]]).unwrap_or([0.0, 0.0]));
+            self.places.push(lay.map(|l| [p.dot(l.across) / l.tile[0], (foot - p.dot(l.up)) / l.tile[1]]).unwrap_or([0.0, 0.0]));
             self.runs.push(run);
         }
         for t in tris {
@@ -766,6 +797,9 @@ fn sash(u: &mut Unit, f: &Part, x: [f32; 2], y: [f32; 2], zc: f32, stile: f32, b
     }
 }
 
+/// How wide a window's frame is at each jamb, in 3D and on plan.
+pub const FRAME: f32 = 1.25 * IN;
+
 /// How wide the line of shadow round a piece of trim is: the bead of caulk's 1/4 in.
 pub const EDGE: f32 = 0.25 * IN;
 
@@ -829,7 +863,7 @@ fn casing(u: &mut Unit, f: &Part, w: f32, h: f32, face: f32, out: f32, outside: 
 /// the other face the same.
 pub fn window(f: &Part, w: f32, h: f32, t: f32, d: Option<&OpeningDress>, outside: [bool; 2], masonry: bool) -> Unit {
     let mut u = Unit::default();
-    let frame = 1.25 * IN;
+    let frame = FRAME;
     let half = t / 2.0;
     u.unit.block(f, [0.0, frame], [0.0, h], [-half, half]);
     u.unit.block(f, [w - frame, w], [0.0, h], [-half, half]);
@@ -976,6 +1010,10 @@ pub fn door(f: &Part, w: f32, h: f32, t: f32, d: Option<&OpeningDress>, outside:
     casing(&mut u, f, w, h, half, -1.0, outside[1], masonry, false);
     u
 }
+
+#[cfg(test)]
+#[path = "dress_496d.rs"]
+mod contract_496d;
 
 #[cfg(test)]
 mod tests {

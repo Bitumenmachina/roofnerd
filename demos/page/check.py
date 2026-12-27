@@ -177,7 +177,7 @@ def own(P):
             text = page(n + "-" + who)
             if not text: continue
             rows_ = Page(text).rows
-            keys = [t for r in rows_ for t in r["at"].split()] + [r["ref"].split()[0] for r in rows_ if r["ref"]]
+            keys = [t for r in rows_ for t in r["at"].split()] + [re.sub(r"^No\. (\d+): .*$", r"\1", r["ref"], flags=re.S) for r in rows_ if r["ref"]]  # "No. 12: Paint, two coats" since contract 501F
             keys += [x["extras"]["path"] for x in json.loads(chunk(text) or '{"nodes":[]}')["nodes"] if "path" in x.get("extras", {})]
             told_ = re.search(r'<script type="application/json" id="told">(.*?)</script>', text, re.S) or re.search(r'id="trades">(.*?)</script>', text, re.S)
             if told_:
@@ -283,9 +283,10 @@ def row_for_row(who, which, sheet, fits):
     check("s1", len(mine) == len(sheet) and not wrong and not left, "%s, %s: %d rows on the page, %d on the sheet, %d that differ%s" % (who, which, len(mine), len(sheet), len(wrong), ": %s" % wrong[:2] if wrong else ""))
 
 def quoted(note):
-    """What of the sheet's Note is the yard's or a sub's (482P): the waste, work not new, what was rounded from."""
+    """What of the sheet's Note is the yard's or a sub's (482P): the waste, work not new, what was rounded from,
+    and on a sub's (contract 501F) how high a thing is set and that it is to verify on site."""
     head, mark, to_verify = note.partition("to verify on site: ")
-    said = [p for p in head.split("; ") if p.startswith(("includes ", "all of it on ", "longest ", "by the foot: ")) or p.endswith((" worked out", " to verify on site")) or re.match(r"\d+ pieces?$", p)]
+    said = [p for p in head.split("; ") if p.startswith(("includes ", "all of it on ", "longest ", "by the foot: ")) or p.endswith((" worked out", " to verify on site", " in AFF")) or p == "verify on site" or re.match(r"\d+ pieces?$", p)]
     return "; ".join(said + ([mark + to_verify] if mark else []))
 row_for_row("supplier", "quote", table("supplier", "What to quote"), lambda r, s: r.get("what") in (s["What to quote"], "%s, %s" % (s["What to quote"], s["Note"].split("; ")[0])) and same(r.get("figure", ""), s["Quantity"], s["Unit"]) and r["sure"] == s["How sure"] and r.get("note", "") == quoted(s["Note"]))
 def to_the_hundredth(said, x):

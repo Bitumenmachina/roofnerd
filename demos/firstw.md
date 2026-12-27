@@ -20,3 +20,14 @@ The roof is clicked on the walls' four corners, and its eaves are 1 ft out from 
 center lines it was 43.75 by 26.4167: 1,292.14, 17.33, 79.25 and 140.33.)
 
 Each wall holds, in the saved job, the outside face it was drawn by.
+
+## What the walls wear (contract 495L)
+
+| | on its center line, before | as drawn |
+|---|---|---|
+| south and north | 41.25 - 2 x 0.25 = 40' 9" | **41' 3"**, the plan's own |
+| east and west | 23.9167 - 2 x 0.25 = 23' 5" | **23' 11"** |
+
+Each stands outside the house, its middle 2 ft or more off the outside face: a dimension line is 1/2 in off
+what it measures, which at 1/4 in to the foot is 2 ft. The message for each wall says the length typed, on its
+outside face.

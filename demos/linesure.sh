@@ -94,11 +94,14 @@ now = list(csv.reader(open(f"{T}/now.csv", encoding="utf-8-sig")))
 head = next(i for i, r in enumerate(now) if r and r[0] == "Ref")
 # As the program at b5e798c wrote it: the row of 0 in its place, no Note, no count of what is left off.
 was = [list(r) for r in now]
+# Contract 501F: a Ref was the thing's number and the line in double quotes (12 "Paint, two coats"); it is No. 12: Paint, two coats now.
+for r in was[head + 1:]:
+    if r and r[0].startswith("No. "): r[0] = f'{r[0].split(":")[0][4:]} "{r[2]}"'
 for r in was[head + 1:head + 4]: r[6] = ""
 was.insert(head + 3, [f'{wall} "Corner bead"', "wall 1", "Corner bead", "0", "EA", "Known", "", "", "", "new work", "9 Finishes", ""])
 # Nor the columns Level and Size, which contract 469Y added.
 for r in was[head:]: del r[12:]
-left = next(i for i, r in enumerate(was) if r and r[0].startswith("Not in this list: none on the job:"))
+left = next(i for i, r in enumerate(was) if r and r[0].startswith("There is no Corner bead on wall 1"))
 del was[left - 1:left + 1]
 was[-1] = ["4 rows are on things still to verify on site"]
 def out(name, rows, change=lambda r: None):

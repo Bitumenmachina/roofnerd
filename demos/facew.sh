@@ -76,6 +76,7 @@ save_as ring
 tool "Wall"
 at 15.5 0.5                                # the partition, up its west line
 at 15.5 25.5
+echo "$(plan_px 0 0) $(plan_px 40 26)" > "$T/house-box"
 park; keep part; shot                      # 04 the partition, wall to wall
 esc; esc
 save_as part
@@ -97,6 +98,10 @@ timeout 5400 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session.sh" || true
 if [ -s "$T/missing.txt" ]; then echo "FAIL: the session stopped: a control it was to click was not on screen"; cat "$T/missing.txt"; fi
 if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app.log" | head; exit 1; fi
 echo "  pictures in $OUT"
+
+echo "== Each outside wall wears its outside length, outside the house; the partition its own (contract 495L) =="
+python3 -I demos/picked.py "$T/map-part.txt" sizes "40' 0\"" "26' 0\"" "25' 0\"" || exit 1
+python3 -I demos/picked.py "$T/map-part.txt" outside $(cat "$T/house-box") 40 "40' 0\"" "26' 0\"" || exit 1
 
 python3 -W ignore -I - "$T" "$OUT" <<'PY'
 import json, os, sys

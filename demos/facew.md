@@ -32,6 +32,8 @@ the outside line of the plan: the house came out 40 ft 6 in by 26 ft 6 in.
 | the east room | 16 to 39.5 by 0.5 to 25.5: 23.5 x 25 = 587.5 SF |
 | the slab | 40 x 26 = 1,040 SF, 2 x (40 + 26) = 132 LF round |
 | the face each outside wall holds in the saved job | outside face |
+| what the outside walls wear on the plan (contract 495L) | 40' 0" and 26' 0", outside the house; before, 39.5 and 25.5 (39' 6", 25' 6") |
+| what the partition wears | 25' 0", from the south wall's inside face to the north wall's |
 | walls after step 6 | 5, as before it |
 
 Places are given in feet on the plan and the program says where each is on the screen.

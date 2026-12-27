@@ -130,7 +130,11 @@ draw() {
   tool "Wall" "6 in, 9 ft"
   on "Centerline"; sleep 3                 # the figures here are on the walls' center lines (call 487)
   at -15.05 -9.03; len $(plan_px 7.52 -9.4) "24 ft"; esc; esc
-  tool "Door" "3 ft, 7 ft, 0 ft"; at -9.03 -9.03; esc
+  tool "Door" "3 ft, 7 ft, 0 ft"; at -9.03 -8.93; esc   # 0.1 ft north of the wall's line, so it is offered opening north (call 485)
+  esc; at -9.03 -9.03; sleep 3; cp "$BUILDOS_MAP" "$T/m-f-offeredhand.txt"
+  on_right "Flip its hinge"; sleep 3; cp "$BUILDOS_MAP" "$T/m-f-hingehand.txt"
+  on_right "Flip its swing"; sleep 3; cp "$BUILDOS_MAP" "$T/m-f-turnedhand.txt"
+  esc; esc
   park; sleep 3
 }
 draw
@@ -218,7 +222,11 @@ PY2
   CT="$(mk "$("$P" type "$CW" wall "6 in wall" --thickness "6 in" --status Assumed --source "$SRC")")"
   CWL="$("$P" wall "$CW" "$CL" "$CT" --points "$PTS" --height "9 ft" --status Assumed --source "$SRC" | grep -oE 'wall-[0-9]+' | head -1)"
   CD="$(mk "$("$P" type "$CW" door "door 3 ft by 7 ft" --width "3 ft" --height "7 ft" --status Assumed --source "$SRC")")"
-  "$P" door "$CW" "$CWL" "$CD" --offset "$OFF ft" --sill "0 ft" --status Assumed --source "$SRC" >/dev/null
+  CDR="$("$P" door "$CW" "$CWL" "$CD" --offset "$OFF ft" --sill "0 ft" --status Assumed --source "$SRC" | grep -oE 'door-[0-9]+' | head -1)"
+  # No hand is said of it yet: that is kept to be checked, and then it is told what the person turned the window's to (demos/screensw.md).
+  "$P" show "$CW" "$CDR" > "$T/f-cli-nohand.txt"; cp "$CW" "$T/cli-nohand.json"
+  "$P" set "$CW" "$CDR" hinge second --status Assumed --source "$SRC" >/dev/null
+  "$P" set "$CW" "$CDR" swing right --status Assumed --source "$SRC" >/dev/null
 fi
 echo "== the checks =="
 python3 -I - "$T" "$OUT" "$ONLY" <<'PY'
@@ -305,6 +313,15 @@ if "f" in ONLY:
     ok(not os.path.exists(f"{T}/lost.json.recovery"), "after Save there is no recovery copy")
     cli = open(f"{T}/cli-made.json").read() if os.path.exists(f"{T}/cli-made.json") else None
     ok(cli is not None and taken == cli, "the taken job is, byte for byte, the job the command line makes by drawing the same wall and door")
+    def words(name):
+        try: return [l.rstrip("\n").split("\t")[2] for l in open(f"{T}/{name}.txt") if l.startswith("text\tmodel\t")]
+        except OSError: return []
+    nohand = open(f"{T}/f-cli-nohand.txt").read() if os.path.exists(f"{T}/f-cli-nohand.txt") else ""
+    ok("hand not said" in nohand, "the command line's door, before it is told a hand, is said to have none")
+    ok(os.path.exists(f"{T}/cli-nohand.json") and taken != open(f"{T}/cli-nohand.json").read(), "and with none it is not the taken job")
+    ok(any(w.startswith("LH (hardware), left hand (yard)") for w in words("m-f-offeredhand")), "the window's door has the hand the tool offers: LH, left hand")
+    ok(any(w.startswith("RH (hardware), right hand (yard)") for w in words("m-f-hingehand")), "its hinge turned on its panel: RH, right hand")
+    ok(any(w.startswith("LH (hardware), left hand (yard)") for w in words("m-f-turnedhand")), "and then its swing: LH, left hand")
     ok('"wall-' in taken and '"door-' in taken and '"wall-' not in saved, "the wall and the door are in the taken job and not in the job as last saved")
 if "g" in ONLY:
     lf = open(f"{T}/g-left-saved.json").read() if os.path.exists(f"{T}/g-left-saved.json") else None

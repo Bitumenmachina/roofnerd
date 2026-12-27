@@ -49,5 +49,7 @@ Nothing is priced.
   The field sheet's Reference for wall 1's height is `<number> height`: 8' 1"
   written against it makes wall 1's height Known; a sheet written before, with
   `wall-<number> height`, does the same. The bid request's Ref is
-  `<number> "Excavation and grading"`: a bid with $900 on it comes in on the
-  floor's line, by either Ref.
+  `No. <number>: Excavation and grading` (contract 501F): a bid with $900 on it
+  comes in on the floor's line by that Ref, and by either of the two written
+  before it, `<number> "Excavation and grading"` and
+  `floor-<number> "Excavation and grading"`.

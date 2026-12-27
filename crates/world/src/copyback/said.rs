@@ -190,6 +190,11 @@ pub(super) fn line_since(base: Option<&Base>, path: &str, at: &Way, line: &Value
 
 // ---------------------------------------------------------------- a thing, said so a person knows it
 
+/// Whether a thing of this kind is drawn or set down to be bought, and is not what others go by.
+pub(super) fn is_bought(kind: Kind) -> bool {
+    !matches!(kind, Kind::Job | Kind::Type | Kind::System | Kind::Material | Kind::Condition | Kind::Storey | Kind::Drawing | Kind::RoomLine | Kind::Prior | Kind::Bid | Kind::Roof)
+}
+
 /// One cost line of the estimate as a row says it: how much of it is bought and what it comes to.
 #[derive(Clone, Debug)]
 pub(super) struct Priced {
@@ -234,7 +239,7 @@ impl Reading {
     pub(super) fn thing(&self, t: &Thing, path: &str) -> (String, Vec<String>) {
         let mut said: Vec<String> = self.is.get(path).filter(|s| !s.is_empty()).cloned().into_iter().collect();
         let lines: &[Priced] = self.lines.get(path).map(Vec::as_slice).unwrap_or_default();
-        let bought = !matches!(t.kind, Kind::Job | Kind::Type | Kind::System | Kind::Material | Kind::Condition | Kind::Storey | Kind::Drawing | Kind::RoomLine | Kind::Prior | Kind::Bid | Kind::Roof);
+        let bought = is_bought(t.kind);
         if self.allowed.contains(path) {
             said.push("priced by its allowance".into());
         } else if lines.is_empty() && bought {

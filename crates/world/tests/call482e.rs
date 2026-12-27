@@ -24,7 +24,8 @@ fn a_line_on_an_unknown_thing_reads_unknown_and_the_price_keeps_its_figure() {
     assert_eq!(marked.iter().map(|d| d.number()).collect::<Vec<_>>(), [15, 16]);
 }
 
-/// Every row of a bid request on a thing in the list to verify says what is to verify, and has the mark the estimate's line has.
+/// Every row of a bid request on a thing in the list to verify says it is to verify on site, and has the mark the estimate's line
+/// has. What there is to verify is the builder's own list, and since contract 501F no word of it is on his sheet.
 #[test]
 fn a_row_to_verify_says_what_is_to_verify_and_keeps_its_lines_mark() {
     let mut job = sample::house_priced();
@@ -44,9 +45,10 @@ fn a_row_to_verify_says_what_is_to_verify_and_keeps_its_lines_mark() {
             match list.to_verify_on(&path) {
                 Some(said) => {
                     listed += 1;
-                    assert!(r[6].ends_with(&format!("to verify on site: {said}")), "{r:?}");
+                    assert_eq!(r[6].split("; ").last(), Some("verify on site"), "{r:?}");
+                    assert!(!said.is_empty() && !r[6].contains(&said), "{r:?}");
                 }
-                None => assert!(!r[6].contains("to verify on site"), "{r:?}"),
+                None => assert!(!r[6].contains("verify on site"), "{r:?}"),
             }
         }
         assert!(listed > 0 && rows.iter().any(|r| r.as_slice() == [format!("{listed} rows are on things still to verify on site")]), "{division}: {listed}");

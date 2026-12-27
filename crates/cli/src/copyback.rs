@@ -2,7 +2,9 @@
 //! and `take`. What differs and what is done about it is `buildos_world::copyback`'s; here are the words typed.
 //!
 //!   buildos me "<name>" "<trade>"                          who is working on this machine; `me` alone says who, `me none` forgets
-//!   buildos copy <job> <file> --for "<party>"              a copy that says which job it was made from, when and for whom
+//!   buildos copy <job> <file> --for "<party>" [--with costs|price]
+//!                                                          a copy that says which job it was made from, when and for whom: the
+//!                                                          takeoff and the party's own prices, and the builder's only when said (499Y)
 //!   buildos compare <job> <copy>                           what the copy has that the job has not, and what each moves in the price
 //!   buildos take <job> <copy> --all | --only "<name>" ... | --but "<name>" ...
 //!   buildos take <job> <copy> --use-copy "<row>"           the copy's side of one row that both changed (contract 499C)
@@ -14,7 +16,7 @@ use std::io::Write as _;
 use std::path::PathBuf;
 
 use buildos_files::party;
-use buildos_world::copyback::{Which, Who};
+use buildos_world::copyback::{Sent, Which, Who};
 use buildos_world::name::{NAME, WORD};
 use buildos_world::{file, job};
 
@@ -118,15 +120,26 @@ pub fn copy(args: &[String]) -> Result<(), String> {
     if let (true, [_, from, to, ..]) = (party_forgotten(args), args) {
         return Err(format!("say who the copy is for with --for: {WORD} copy {from} {to} --for \"<party>\""));
     }
-    let [_, from, to, flag, whom] = args else {
-        return Err(format!("a copy of the job is made with: {WORD} copy <job> <file> --for \"<party>\""));
-    };
-    if flag != "--for" {
-        return Err(format!("a copy of the job is made with: {WORD} copy <job> <file> --for \"<party>\""));
+    let how = || format!("a copy of the job is made with: {WORD} copy <job> <file> --for \"<party>\" [--with costs | --with price]");
+    let (Some(from), Some(to)) = (args.get(1), args.get(2)) else { return Err(how()) };
+    let (mut party, mut with) = (None, None);
+    for pair in args[3..].chunks(2) {
+        match pair {
+            [flag, said] if flag == "--for" && party.is_none() => party = Some(said),
+            [flag, said] if flag == "--with" && with.is_none() => {
+                with = Some(match said.as_str() {
+                    "costs" => Sent::Costs,
+                    "price" => Sent::Price,
+                    _ => return Err(format!("--with {said} is not one: --with costs sends your unit costs and labor rates, --with price those, overhead, profit and the price; another party's prices are never sent")),
+                });
+            }
+            _ => return Err(how()),
+        }
     }
+    let Some(party) = party else { return Err(how()) };
     party::copy_refuse(to)?;
     let (mut job, _) = read(from)?;
-    let said = party::copy(&mut job, from, to, whom)?;
+    let said = party::copy(&mut job, from, to, party, with.unwrap_or(Sent::Unpriced))?;
     let _ = std::io::stdout().write_all(said.as_bytes());
     Ok(())
 }

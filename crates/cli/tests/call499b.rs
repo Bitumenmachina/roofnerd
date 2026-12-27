@@ -25,7 +25,7 @@ fn sample(tag: &str, price: &str) -> (PathBuf, Vec<Vec<String>>) {
     let read = buildos_sheets::read(&std::fs::read(dir.join("d7.csv")).unwrap(), None).unwrap();
     let mut rows = read.rows;
     let at = rows.iter().position(|r| r.first().is_some_and(|c| c == "Ref")).unwrap() + 1;
-    for r in rows[at..].iter_mut().filter(|r| r.len() > 8 && r[0].contains(" \"")) {
+    for r in rows[at..].iter_mut().filter(|r| r.len() > 8 && r[0].starts_with("No. ")) {
         r[7] = price.into();
     }
     (dir, rows)
@@ -67,7 +67,7 @@ fn a_row_is_named_with_its_level_where_two_would_have_one_name() {
     // Two west windows stand on the first floor under one name, and the level cannot part those: a name comes twice only where
     // its level is said, and there are as many names as there are things of one name, line and level on the sheet.
     let names: std::collections::BTreeSet<&str> = shown.iter().copied().collect();
-    let on_sheet = || rows.iter().filter(|r| r.len() > 8 && r[0].contains(" \""));
+    let on_sheet = || rows.iter().filter(|r| r.len() > 8 && r[0].starts_with("No. "));
     let parted: std::collections::BTreeSet<(&str, &str, &str)> = on_sheet().map(|r| (&r[1][..], &r[2][..], r.get(12).map_or("", |c| &c[..]))).collect();
     assert_eq!((shown.len(), names.len()), (on_sheet().count(), parted.len()), "{shown:#?}");
     for of in [low, shown] {

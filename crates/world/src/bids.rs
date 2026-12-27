@@ -5,7 +5,7 @@
 //! (`fieldsheet`).
 
 use crate::components::*;
-use crate::export::{self, line_ref, on, on_systems::Systems, read_ref};
+use crate::export::{self, line_ref, on, on_systems::Systems, read_ref, request};
 use crate::lines::cents;
 use crate::value::{Status, Val};
 use crate::view::{self, money, num, so_many, Estimate, SheetLine};
@@ -57,14 +57,24 @@ impl Ours {
 }
 
 /// The lines of a scope that are on, as the bid request cut to it lists them.
+/// A fixture on two systems is priced on the first's request alone (contract 501F).
 fn scope_lines<'a>(job: &mut Job, est: &'a Estimate, scope: &BidScope) -> Vec<&'a SheetLine> {
+    lines_of(job, est, scope, |systems, path, name| systems.first(path) == Some(name))
+}
+
+/// The same with every line on a thing the system runs to: what a sheet for it can name.
+fn lines_on<'a>(job: &mut Job, est: &'a Estimate, scope: &BidScope) -> Vec<&'a SheetLine> {
+    lines_of(job, est, scope, Systems::on)
+}
+
+fn lines_of<'a>(job: &mut Job, est: &'a Estimate, scope: &BidScope, on: impl Fn(&Systems, &str, &str) -> bool) -> Vec<&'a SheetLine> {
     let systems = matches!(scope, BidScope::System(_)).then(|| Systems::of(job));
     est.lines
         .iter()
         .filter(|l| !l.off)
         .filter(|l| match scope {
             BidScope::Division(d) => l.division == Some(*d),
-            BidScope::System(s) => systems.as_ref().is_some_and(|on| on.on(&l.path, s)),
+            BidScope::System(s) => systems.as_ref().is_some_and(|its| on(its, &l.path, s)),
             BidScope::Class(c) => l.class == Some(*c),
         })
         .collect()
@@ -91,6 +101,46 @@ fn straight(words: &str) -> String {
 /// The thing and the line a Ref on his sheet names, its quotes curled or not.
 fn his_ref(cell: &str) -> Option<(String, String)> {
     read_ref(cell).or_else(|| read_ref(&straight(cell)))
+}
+
+/// The rows with each Ref put as the job has its line, however it came back: in the letters a request writes it in, its quotes
+/// curled, doubled or gone, with letters lost on the way (contract 501F). A Ref that is no line of the job's is left as it is.
+/// The places are the rows whose Ref lost letters. One that fits two lines is not guessed.
+fn refs_found(est: &Estimate, things: &crate::names_out::Names, rows: &[Vec<String>], numbers: &[usize], head: usize, at_ref: usize) -> Result<(Vec<Vec<String>>, BTreeSet<usize>), String> {
+    let (mut out, mut lost) = (rows.to_vec(), BTreeSet::new());
+    for (i, row) in out.iter_mut().enumerate().skip(head + 1) {
+        let Some(cell) = row.get_mut(at_ref).filter(|c| !c.trim().is_empty()) else { continue };
+        let read = [his_ref(cell), request::loosely(cell)];
+        let mut found: Option<(String, &str, bool)> = None;
+        for (on, line) in read.into_iter().flatten() {
+            let on = on.trim_matches(['"', ':']).to_string();
+            let path = things.path(&on);
+            let its: Vec<&SheetLine> = est.lines.iter().filter(|l| l.path == path).collect();
+            let fits = |by: &dyn Fn(&str) -> bool| its.iter().filter(|l| by(&l.description)).copied().collect::<Vec<_>>();
+            for (by, letters) in [(fits(&|ours| ours == line), false), (fits(&|ours| request::same_line(ours, &line)), false), (fits(&|ours| request::lost_letters(ours, &line)), true)] {
+                match by.as_slice() {
+                    [] => continue,
+                    [one] => found = Some((on.clone(), &one.description, letters)),
+                    [one, ..] => {
+                        let how = if letters { "was changed in transit and fits" } else { "fits" };
+                        let named = by.iter().map(|l| format!("\"{}\"", l.description)).collect::<Vec<_>>().join(", ");
+                        return Err(format!("row {}: its Ref, {:?}, {how} {} lines of {}: {named}: write the request again, and put his price on the right one", numbers.get(i).copied().unwrap_or(i + 1), cell.trim(), by.len(), export::on(one)));
+                    }
+                }
+                break;
+            }
+            if found.is_some() {
+                break;
+            }
+        }
+        if let Some((on, line, letters)) = found {
+            *cell = line_ref(&on, line);
+            if letters {
+                lost.insert(i);
+            }
+        }
+    }
+    Ok((out, lost))
 }
 
 /// A heading or a word under the rows, as it is compared.
@@ -381,6 +431,7 @@ const HOW_SURE: usize = 5;
 const NOTE: usize = 6;
 /// Where it says what a row is on, and that thing's level.
 const WHERE: usize = 1;
+const SCOPE: usize = 2;
 const LEVEL: usize = 12;
 
 /// A row of the bid request as it is laid out from the job now: the thing, the line, its quantity and unit, and its cells
@@ -389,8 +440,12 @@ struct Asked {
     on: String,
     line: String,
     quantity: Option<f64>,
+    /// What the job works out, before the request writes it as its trade does.
+    worked: Option<f64>,
     unit: String,
     cells: Vec<String>,
+    /// Where, Note, Level and Size as a request sent before contract 501F had them.
+    before: [String; 4],
     /// Its quantity is 0: the request no longer sends it, and one written before did (call 482 point 3).
     nothing: bool,
 }
@@ -444,7 +499,7 @@ const GONE: &str = "taken out";
 /// Whether his cell is ours: figures as figures, words without regard to capitals or the spaces round them.
 fn same(ours: &str, his: &str) -> bool {
     let x = |c: &str| c.trim().parse::<f64>().ok().filter(|x| x.is_finite());
-    plain(ours) == plain(his) || matches!((x(ours), x(his)), (Some(a), Some(b)) if (a - b).abs() <= 1e-9 * a.abs().max(1.0))
+    plain(ours) == plain(his) || request::lost_letters(ours, his) || matches!((x(ours), x(his)), (Some(a), Some(b)) if (a - b).abs() <= 1e-9 * a.abs().max(1.0))
 }
 
 /// The request's own words outside its rows, and its rows, by the function the request is written by. None where the job has
@@ -458,21 +513,21 @@ fn laid_out(job: &mut Job, scope: &BidScope) -> (Words, Vec<Asked>) {
         BidScope::System(name) => Some(name.as_str()),
         _ => None,
     };
-    let Ok(sheets) = export::laid_out_for(job, export::Lens::Subcontractor, division.as_deref(), system, true) else {
+    let Ok(laid) = export::laid_out_by_size(job, export::Lens::Subcontractor, division.as_deref(), system, true) else {
         return (Words { ours: Vec::new(), his: Vec::new(), to_verify: crate::vif::Wording::of(job, &Default::default()) }, Vec::new());
     };
-    let names = crate::names_out::Names::of(job);
-    let head = sheets.first().map_or(0, |s| s.head);
-    let rows = export::values(&sheets);
+    let head = laid.sheets.first().map_or(0, |s| s.head);
+    let rows = export::values(&laid.sheets);
     let end = (head + 1..rows.len()).find(|i| rows[*i].is_empty()).unwrap_or(rows.len());
     let asked: Vec<Asked> = rows[head + 1..end]
         .iter()
-        .filter_map(|r| read_ref(r.first()?).map(|(on, line)| Asked { on: names.path(&on), line, quantity: r[3].parse().ok(), unit: r[4].clone(), nothing: r[3].parse().is_ok_and(export::comes_to_nothing), cells: r.clone() }))
+        .zip(laid.asked)
+        .map(|(r, a)| Asked { on: a.path, line: a.line, quantity: r[3].parse().ok(), worked: a.worked, unit: r[4].clone(), nothing: a.worked.is_some_and(export::comes_to_nothing), cells: r.clone(), before: a.before })
         .collect();
     // Where the request stands its words: its rows of 0 are not on it.
     let nothing = asked.iter().filter(|a| a.nothing).count() as i64;
     let at = |i: usize| i as i64 - head as i64 - if i >= end { nothing } else { 0 };
-    let ours = (0..head).chain(end..rows.len()).flat_map(|i| rows[i].iter().filter(|c| !c.is_empty()).map(move |c| (at(i), c.clone(), false))).collect();
+    let ours = (0..head).chain(end..rows.len()).flat_map(|i| rows[i].iter().filter(|c| !c.is_empty()).map(move |c| (at(i), c.clone(), false))).chain(laid.before.into_iter().map(|w| (rows.len() as i64, w, false))).collect();
     let on = asked.iter().map(|a| a.on.clone()).collect();
     (Words { ours, his: Vec::new(), to_verify: crate::vif::Wording::of(job, &on) }, asked)
 }
@@ -480,8 +535,16 @@ fn laid_out(job: &mut Job, scope: &BidScope) -> (Words, Vec<Asked>) {
 /// Whether his sheet has a row at the quantity and the unit the job has for it.
 fn as_asked(a: &Asked, quantity: Option<f64>, unit: &str) -> bool {
     match (a.quantity, quantity) {
-        (Some(x), Some(y)) => (x - y).abs() < 1e-4 && one_unit(&a.unit, unit),
+        // As it is written, or to the four places a request had it to before contract 501F.
+        (Some(_), Some(y)) => a.stands_at(y) && one_unit(&a.unit, unit),
         (x, y) => x.is_none() && y.is_none() && one_unit(&a.unit, unit),
+    }
+}
+
+impl Asked {
+    /// Whether a quantity is the one the request asks, or asked before it was written as its trade writes it.
+    fn stands_at(&self, his: f64) -> bool {
+        [self.quantity, self.worked].into_iter().flatten().any(|x| (x - his).abs() < 1e-4)
     }
 }
 
@@ -722,8 +785,12 @@ fn ours_since(words: &Words, a: &Asked, head: &str, his: &str) -> bool {
         "Note" => {
             let now = a.cells[NOTE].as_str();
             let ((ours, to_verify), (before, said)) = (export::to_verify_in(now), export::to_verify_in(his));
-            same(ours, before) && said.is_none_or(|said| to_verify.is_some_and(|now| same(now, said)) || words.to_verify.wrote(said, &a.on))
+            (same(ours, before) || same(export::to_verify_in(&a.before[1]).0, before)) && said.is_none_or(|said| said == request::VERIFY || to_verify.is_some_and(|now| same(now, said)) || export::to_verify_in(&a.before[1]).1.is_some_and(|was| same(was, said)) || words.to_verify.wrote(said, &a.on))
         }
+        // As a request sent before contract 501F had it.
+        "Where" => same(&a.before[0], his),
+        "Level" => same(&a.before[2], his),
+        "Size" => same(&a.before[3], his),
         _ => false,
     }
 }
@@ -747,7 +814,7 @@ fn differing(est: &Estimate, laid: &(Words, Vec<Asked>), b: &Bid) -> (Vec<String
     let mut met = vec![false; above.len()];
     let mut others = Vec::new();
     for his in &b.words {
-        let found = (0..above.len()).find(|i| !met[*i] && same(&above[*i].1, &his.words));
+        let found = (0..above.len()).find(|i| !met[*i] && (same(&above[*i].1, &his.words) || (above[*i].1 == request::SAYS && same(request::SAID_BEFORE, &his.words))));
         match found {
             Some(i) => met[i] = true,
             None => others.push(his),
@@ -1117,15 +1184,22 @@ fn scope_by_rows(job: &mut Job, est: &Estimate, on: &[(String, String)]) -> Opti
     // A fixture is on every system it is piped to (contract 499P): each of them could be what the request was cut to.
     let systems: Vec<BidScope> = Systems::of(job).all_on(&first.path).iter().cloned().map(BidScope::System).collect();
     let could = first.division.map(BidScope::Division).into_iter().chain(systems).chain((first.class == Some(Class::Subcontract)).then_some(BidScope::Class(Class::Subcontract)));
-    let mut best: Option<(usize, BidScope)> = None;
-    for scope in could {
-        let of_it = scope_lines(job, est, &scope);
-        let holds = lines.iter().all(|l| of_it.iter().any(|x| std::ptr::eq(*x, *l)));
-        if holds && best.as_ref().is_none_or(|(n, _)| of_it.len() < *n) {
-            best = Some((of_it.len(), scope));
+    // One that asks for every row; else, for a request sent before a fixture was priced once, one whose things they are on.
+    let could: Vec<BidScope> = could.collect();
+    for of in [scope_lines, lines_on] {
+        let mut best: Option<(usize, BidScope)> = None;
+        for scope in &could {
+            let of_it = of(job, est, scope);
+            let holds = lines.iter().all(|l| of_it.iter().any(|x| std::ptr::eq(*x, *l)));
+            if holds && best.as_ref().is_none_or(|(n, _)| of_it.len() < *n) {
+                best = Some((of_it.len(), scope.clone()));
+            }
+        }
+        if let Some((_, scope)) = best {
+            return Some(scope);
         }
     }
-    best.map(|(_, scope)| scope)
+    None
 }
 
 /// A quantity with the row's own unit beside it, "216 SF", as the number.
@@ -1198,6 +1272,8 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
     let held = |i: usize, at: Option<usize>| at.is_some_and(|at| unsaved.contains(&(number(i), at)));
     let est = view::estimate(job);
     let things = crate::names_out::Names::of(job);
+    let (mut found, mut lost) = refs_found(&est, &things, rows, numbers, head, at_ref)?;
+    let rows = &found[..];
     // A sheet whose rows above the headings are gone says its scope by its rows (call 499).
     let (scope, by_rows) = match scope_of(&rows[..head]) {
         Ok(scope) => (scope, false),
@@ -1221,6 +1297,19 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
     // The columns that are the request's: the first under each of its headings. Any other is his own (call 454).
     let columns: Vec<Option<usize>> = export::BID_HEADINGS.iter().map(|h| match *h { "Unit price" => at_price, "Amount" => at_amount, h => column(&plain(h)) }).collect();
     let our_columns: Vec<usize> = columns.iter().flatten().copied().collect();
+    // The request's own cells with letters lost on the way are ours, and the reply says so (contract 501F).
+    for (i, r) in found.iter_mut().enumerate().skip(head + 1) {
+        let Some(a) = r.get(at_ref).and_then(|c| his_ref(c)).and_then(|(on, line)| { let on = things.path(&on); asked.iter().find(|a| a.on == on && a.line == line) }) else { continue };
+        for (k, at) in columns.iter().enumerate().filter_map(|(k, c)| c.map(|c| (k, c))) {
+            if let Some(cell) = r.get_mut(at).filter(|c| request::lost_letters(&a.cells[k], c)) {
+                cell.clone_from(&a.cells[k]);
+                if k == WHERE || k == SCOPE {
+                    lost.insert(i);
+                }
+            }
+        }
+    }
+    let rows = &found[..];
     // The Ref of a row of ours, its line as the job has it where only its quotes were curled.
     let ref_of = |cell: &str| -> Option<(String, String)> {
         let (on, line) = his_ref(cell)?;
@@ -1240,6 +1329,11 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
         for i in (0..r.len()).filter(|i| has(r, *i)) {
             bid.words.push(BidWord { at: from_head(at), words: r[i].trim().to_string() });
         }
+    }
+    if !lost.is_empty() {
+        let named: Vec<String> = lost.iter().filter_map(|i| his_ref(&rows[*i][at_ref])).map(|(on, line)| named(&est, asked, &things.path(&on), &line)).collect();
+        let how = if lost.len() == 1 { "1 row's name was changed in transit, and is read as ours".to_string() } else { format!("{} rows' names were changed in transit, and are read as ours", lost.len()) };
+        said.push(format!("{how}: {}", some(&named, 6)));
     }
     if by_rows {
         said.push(format!("the sheet does not say its scope: taken as {}, by its rows", scope.said()));
@@ -1710,7 +1804,7 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
         let price_as_typed = if in_the_cell.is_some() { price_typed.clone() } else { priced_cell(at_price) };
         if let Some((a, times)) = another.filter(|_| price.is_some() || amount.is_some()) {
             let q = quantity.zip(a.quantity);
-            let asked_for = q.is_some_and(|(his, ours)| (his - ours).abs() < 1e-4 || times.is_some_and(|f| (his * f - ours).abs() < 1e-4));
+            let asked_for = q.is_some_and(|(his, ours)| a.stands_at(his) || times.is_some_and(|f| (his * f - ours).abs() < 1e-4));
             match times {
                 // With the unit in the price's cell, his quantity is still in the row's own unit, whatever it is.
                 Some(f) if asked_for || in_the_cell.is_some() => {
@@ -1719,7 +1813,7 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
                         kept.insert("Unit price".into(), price_as_typed.clone());
                     }
                     unit = a.unit.clone();
-                    if asked_for {
+                    if asked_for && !quantity.is_some_and(|his| a.stands_at(his)) {
                         quantity = a.quantity;
                     }
                     price = price.map(|p| p / f);
@@ -1809,7 +1903,7 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
     let total = his_total.map(cents).or((!how.is_empty()).then_some(sum));
 
     // The sheet against the job (call 449 point 1): a bid is kept only on a scope of this job, by a sheet that is of it.
-    let live = scope_lines(job, &est, &scope);
+    let live = lines_on(job, &est, &scope);
     let ours_of = |r: &BidRow| est.lines.iter().find(|l| l.path == r.on && l.description == r.line);
     if !bid.rows.iter().any(|r| ours_of(r).is_some()) {
         return Err("no row of it names a line of this job: it is not this job's bid request".into());
@@ -1840,11 +1934,15 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
     if let Some(total) = total.filter(|t| set.why.iter().any(|w| w.starts_with("his Total is ")) && !rounded(*t)) {
         notes.push(if total > sum { format!("{} of his Total is on no row", money(cents(total - sum))) } else { format!("his rows come to {} more than his Total", money(cents(sum - total))) });
     }
+    let systems = matches!(scope, BidScope::System(_)).then(|| Systems::of(job));
     for (row, name) in bid.rows.iter().zip(&names).filter(|(r, _)| !of_nothing(&est, r) && !asked.iter().any(|a| a.on == r.on && a.line == r.line)) {
         let gone = match ours_of(row) {
-            Some(l) if l.off => "this line is switched off now",
-            Some(_) => "the job has none of it now",
-            None => "the job no longer has this line",
+            Some(l) if l.off => "this line is switched off now".to_string(),
+            Some(l) => match systems.as_ref().and_then(|on| on.first(&l.path)).filter(|first| !matches!(&scope, BidScope::System(s) if s == first)) {
+                Some(first) => format!("priced on the request for {first}"),
+                None => "the job has none of it now".to_string(),
+            },
+            None => "the job no longer has this line".to_string(),
         };
         notes.push(format!("{name}: {gone}{}", row.amount.map(|a| format!("; {} of his bid is on it", money(a))).unwrap_or_default()));
     }
