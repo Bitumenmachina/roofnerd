@@ -94,9 +94,11 @@ cp "$H" "$T/bare.json"
 GOT="$(labor "$H")"
 CREWS="$("$P" crew "$H" 2>&1 | sed -n 1,20p)"
 echo "$CREWS"
-# Since call 464 the finishes are measured on the faces, so Finishes is 3,359.65 (3,457.21 before) and all 10,899.69 (10,997.25).
-# (The recap reads by division, so the window's and the door's \$357.50 are in division 8, their work's; the crew's own total is 5,893.50.)
-check c2 "$([ "$GOT0" = " all=0.00 none=26" ] && [ "$GOT" = "6=5536.00 7=1646.54 8=357.50 9=3359.65 all=10899.69 none=0" ] && [ "$(has "$(grep -F "6 Wood and Plastics" <<<"$CREWS")" "\$5,893.50")" = yes ] && [ "$(has "$(grep -F "7 Thermal" <<<"$CREWS")" "\$1,646.54")" = yes ] && [ "$(has "$(grep -F "9 Finishes" <<<"$CREWS")" "\$3,359.65")" = yes ] && echo yes || echo no)" "before: $GOT0; after three rates: $GOT (by hand 5,893.50 by the carpenters, 357.50 of it in division 8; 1,646.54; 3,359.65; 10,899.69 in all, none left)"
+# Since call 464 the finishes are measured on the faces, so Finishes is 3,359.65 (3,457.21 before). Since call 521 an outside wall's frame,
+# sheathing and batts are by the SF to its outside face (call 525): division 6 is 5,594.66 (5,536.00 before), division 7 1,655.78 (1,646.54)
+# and all 10,967.59 (10,899.69).
+# (The recap reads by division, so the window's and the door's \$357.50 are in division 8, their work's; the crew's own total is 5,952.16.)
+check c2 "$([ "$GOT0" = " all=0.00 none=26" ] && [ "$GOT" = "6=5594.66 7=1655.78 8=357.50 9=3359.65 all=10967.59 none=0" ] && [ "$(has "$(grep -F "6 Wood and Plastics" <<<"$CREWS")" "\$5,952.16")" = yes ] && [ "$(has "$(grep -F "7 Thermal" <<<"$CREWS")" "\$1,655.78")" = yes ] && [ "$(has "$(grep -F "9 Finishes" <<<"$CREWS")" "\$3,359.65")" = yes ] && echo yes || echo no)" "before: $GOT0; after three rates: $GOT (by hand 5,952.16 by the carpenters, 357.50 of it in division 8; 1,655.78; 3,359.65; 10,967.59 in all, none left)"
 
 echo "== c3. A rate on the line stands over it =="
 "$P" set "$H" "$F" unit_cost '$70/hr' --line "Frame the floor and lay the subfloor" "${A[@]}" >/dev/null
@@ -122,7 +124,7 @@ GOT="$(labor "$T/bare.json")"
 "$P" new "$T/other.json" "Another (not a real job)" >/dev/null
 DB="$("$P" import database "$T/other.json" "$T/db.xlsx" 2>&1)"
 "$P" export crew-rates "$T/other.json" "$T/crews3.csv" >/dev/null 2>&1
-check c5 "$([ "$ROWS" = 17 ] && [ "$GOT" = "6=5536.00 7=1646.54 8=357.50 9=3359.65 all=10899.69 none=0" ] && cmp -s "$T/crews.csv" "$T/crews2.csv" && cmp -s "$T/crews.csv" "$T/crews3.csv" && [ "$(has "$DB" "Crew rates")" = yes ] && echo yes || echo no)" "$ROWS lines (by hand a heading and 16); on a copy with no rates: $GOT; written again the same: $(cmp -s "$T/crews.csv" "$T/crews2.csv" && echo yes || echo no); through the workbook: $(cmp -s "$T/crews.csv" "$T/crews3.csv" && echo yes || echo no)"
+check c5 "$([ "$ROWS" = 17 ] && [ "$GOT" = "6=5594.66 7=1655.78 8=357.50 9=3359.65 all=10967.59 none=0" ] && cmp -s "$T/crews.csv" "$T/crews2.csv" && cmp -s "$T/crews.csv" "$T/crews3.csv" && [ "$(has "$DB" "Crew rates")" = yes ] && echo yes || echo no)" "$ROWS lines (by hand a heading and 16); on a copy with no rates: $GOT; written again the same: $(cmp -s "$T/crews.csv" "$T/crews2.csv" && echo yes || echo no); through the workbook: $(cmp -s "$T/crews.csv" "$T/crews3.csv" && echo yes || echo no)"
 
 echo "== c6. An older job =="
 "$P" sixteen "$T/old.json" >/dev/null

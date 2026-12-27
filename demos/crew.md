@@ -66,19 +66,19 @@ finishes (9) $52. All made up.
 
 | Line | Quantity | Rate | Hours | Dollars |
 |---|---|---|---|---|
-| Frame and sheathe, south and north | 240 SF each | 15 | 16 each | 880.00 each |
-| Frame and sheathe, east and west | 160 SF each | 15 | 10.6667 each | 586.67 each |
+| Frame and sheathe, south and north (outside face, 30.5 LF) | 244 SF each | 15 | 16.2667 each | 894.67 each |
+| Frame and sheathe, east and west (outside face, 20.5 LF) | 164 SF each | 15 | 10.9333 each | 601.33 each |
 | Frame the partition | 160 SF | 30 | 5.3333 | 293.33 |
 | Frame the floor | 600 SF | 21 | 28.5714 | 1,571.43 |
 | Sheathe the roof, two planes | 335.41 SF each | 50 | 6.7082 each | 368.95 each |
 | Set the window | 1 | 2.5 hr | 2.5 | 137.50 |
 | Hang the door | 1 | 4 hr | 4 | 220.00 |
-| **6 Wood and Plastics** | | | 107.1545 | **5,893.50** |
-| Insulate, south (240 - 15) | 225 SF | 83 | 2.7108 | 130.12 |
-| Insulate, north | 240 SF | 83 | 2.8916 | 138.80 |
-| Insulate, east and west | 160 SF each | 83 | 1.9277 each | 92.53 each |
+| **6 Wood and Plastics** | | | 108.2211 | **5,952.16** |
+| Insulate, south (244 - 15) | 229 SF | 83 | 2.7590 | 132.43 |
+| Insulate, north | 244 SF | 83 | 2.9398 | 141.11 |
+| Insulate, east and west | 164 SF each | 83 | 1.9759 each | 94.84 each |
 | Underlayment and shingles, two planes | 335.41 SF each | 27 | 12.4226 each | 596.28 each |
-| **7 Thermal and Moisture Protection** | | | 34.3030 | **1,646.54** |
+| **7 Thermal and Moisture Protection** | | | 34.4958 | **1,655.78** |
 | Board, south; north; east and west (inside faces) | 218; 233; 156 each | 21 | 10.3810; 11.0952; 7.4286 each | 539.81; 576.95; 386.29 each |
 | Paint, south; north; east and west | 218; 233; 156 each | 67 | 3.2537; 3.4776; 2.3284 each | 169.19; 180.84; 121.08 each |
 | Board, the partition (2 x (156 - 21)) | 270 SF | 21 | 12.8571 | 668.57 |
@@ -88,13 +88,18 @@ finishes (9) $52. All made up.
 Since call 464 the board and paint are measured on the faces indoors. South and north: 30 - 0.5 (the corners) - 0.375
 (the partition's tee) = 29.125 LF x 8 = 233 SF, the south less its 15 SF window: 218. East and west: 19.5 x 8 = 156.
 The partition: two faces 19.5 x 8 = 156 each, each less the 21 SF door: 270. (Before it: 225, 240, 160 and 278 SF;
-Finishes 3,457.21, all the labor 10,997.25.) The framing and insulation lines are as they were.
+Finishes 3,457.21, all the labor 10,997.25.)
+
+Since call 521 an outside wall's frame, sheathing and batts are by the SF to its outside face (call 525): the walls are
+drawn on their center lines and are 6 in thick, so south and north are 30.5 LF, 244 SF, and east and west 20.5 LF,
+164 SF. (Before it: 240 and 160 SF; division 6 by the carpenters 5,893.50, division 7 1,646.54, all the labor
+10,899.69.) The partition's frame is on its own line as it was.
 
 Lines of labor: 16 on the outside walls (four each), 3 on the partition, 1 on the floor, 4 on the roof, the window's and
 the door's: 26, 10 of them the carpenters', 6 division 7's and 10 the finishers'. Before the first rate, 26 with hours and
 no dollars. (Hours are added at the four places each line shows.)
 
-All the labor: **$10,899.69**, with no labor line left without a price. (The materials have no price: none was entered.)
+All the labor: **$10,967.59**, with no labor line left without a price. (The materials have no price: none was entered.)
 
 ## c3. A rate on the line stands over the crew's
 
