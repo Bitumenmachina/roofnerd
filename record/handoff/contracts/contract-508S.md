@@ -56,3 +56,26 @@ Checks: a test for each point that words can be tested by; the
 window demonstrations named, each passing; pictures read from the
 estimator's, the builder's and the homeowner's seats, and what each
 still cannot read written under its name.
+
+## Added 2026-12-27 from three runners on fe244454 (call 519; `record/research/window-read-1227c.md`)
+
+9. **A new job's sheet has an Estimate.** On a job just begun the
+   sheet shows "More: Takeoff 0" and "No levels." with Estimate lit
+   and nothing of it to be seen (vocab1w w/01-sheet): the Estimate
+   page says what it will hold and the first thing that fills it.
+10. **Not priced holds what is not priced.** A page headed "Not
+    priced" shows a priced line ("1 of 2 priced") and later only
+    "Counted twice" (allowancew2 07-sheet, 10-sheet): the heading
+    says what is under it.
+11. **Open items**: one cut off mid sentence ("wall 1 is cut to wall
+    5, whose line or…", cabinetsw 01-sheet); one that repeats its
+    file's name (bringw 03-sheet); an item's size listed twice after
+    a rename, once under the old name (itemneww 04-sheet); "6 figures
+    are not worked out" says what to do (bringw 03-sheet).
+12. **The Recap's paragraphs** under Price so far ("It leaves out 1
+    line, named below: it is the price of the lines in the job cost,
+    not of the job") are one short line each (allowancew2 01-sheet,
+    08-sheet); a line that begins with a thing's name begins with a
+    capital.
+13. **The VIF list** names each of two roofs' rows apart ("Main roof
+    (roof)" twice, moneyw 01-sheet).

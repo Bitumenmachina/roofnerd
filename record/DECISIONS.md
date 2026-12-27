@@ -25505,3 +25505,42 @@ down" in every string a person reads; a mechanical piece, held
 until piece 2a of 488F is joined). Counted before writing it: 85
 strings in 30 source and test files, 32 demonstration files, 32
 lines of the pages.
+
+## Call 519: fifteen window demonstrations on the 490S join; a fold over nothing; a check that could not fail (2026-12-27)
+
+Three runners on fe244454 (`record/research/window-read-1227c.md`).
+So far: navw, screensw, cabinetsw, vocab1w, itemneww, moneyw,
+bringw, facew, carryw, allowancew2, fixes197w, scanw, pagesw and
+turnw pass on the first run; trimw fails once and passes; gablew
+fails twice on its runner's machine and passes twice on the
+lead's; quietw is running. No script was left behind by 490S's
+change of words. The new line of navw's check (call 517) is green
+in both sessions: 1.204 ft against 1.21, 1.143 against 1.10.
+gablew and trimw are traced in the next call, when the runners'
+measurements are in.
+
+**Ruled and built: a fold is not shown over nothing.** A room's
+card had "Work" on it with nothing under it (allowancew2 09). The
+Work row is drawn where `actions` has something to put in it (a
+thing that is existing, new or to demolish; a wall, an opening, a
+floor or a footing; a roof plane's pitch and eave) and not
+otherwise. New test
+`a_things_panel_has_a_work_row_only_where_something_is_under_it`,
+red before. No expectation moved.
+
+**Ruled: navw's count of the wheel's clicks is a check.** Its line
+passed whatever it read, and asked for "about 58 notches" from
+before call 487. Worked again in `demos/navw.md`: 52 notches from
+278 ft to 1.2 ft, 26 clicks of two; it fails under 20 or over 32.
+Read 24 and 25 on fe244454. Not run since the change.
+
+**Filed, not built** (call 512 holds new work until acceptance):
+thirteen points to contract 508S (9 to 13) and contract 500W piece
+C (C6 to C11), each with its picture. Already in piece 2a of 488F,
+found again here: a wall's tag and its line read two areas; the
+card of a wall laid says the center-line length. Kept as they are:
+"Orbit" and "Pan" under Keyboard shortcuts and "zoom" in "Tilt on
+zoom" are the words the takeoff and coordination programs put on
+their own screens (call 297; `record/research/survey-words-*.md`).
+"traced by its face over the plan plan" is the demonstration's own
+name for its sheet, "plan".

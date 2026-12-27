@@ -550,3 +550,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 25369 | Call 516: a door nobody has said the hand of has no pull; how call 515's run ended (2026-12-27) |
 | 25413 | Call 517: 490S joined; the ten mended window demonstrations run again; the navigation check measured the wrong thing (2026-12-27) |
 | 25472 | Call 518: a room's size on the drawing is written as a dimension is; how the 490S join's run ended (2026-12-27) |
+| 25509 | Call 519: fifteen window demonstrations on the 490S join; a fold over nothing; a check that could not fail (2026-12-27) |

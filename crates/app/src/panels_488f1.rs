@@ -90,3 +90,12 @@ fn the_builder_is_typed_on_the_jobs_menu() {
     let words = shown.words(|p, fonts, doc, snap| crate::clusters::menus(p, fonts, doc, snap, &crate::plans::Plans::default(), 0.0));
     assert!(after(&words, "Builder") == Some("Example Homes") && words.iter().any(|w| w == "Builder's name"), "{words:?}");
 }
+
+// Call 519: a fold is not shown over nothing. A room is not existing, new or to demolish and has nothing done to it from its panel.
+#[test]
+fn a_things_panel_has_a_work_row_only_where_something_is_under_it() {
+    let room = with(|doc| doc.selected = Some("room-0012".into())).panel();
+    assert!(!room.iter().any(|w| w == "Work"), "{room:?}");
+    let wall = with(|doc| doc.selected = Some("wall-0005".into())).panel();
+    assert!(wall.iter().any(|w| w == "Work"), "{wall:?}");
+}

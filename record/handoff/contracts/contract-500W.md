@@ -147,3 +147,27 @@ C5. Walk says how to move and how to come back, in one line (waysw
     c/03). "Saved. What is being typed is not in it yet: Enter sets
     it." names what "it" is (toolsw 06).
 
+
+## Added 2026-12-27 from three runners on fe244454 (call 519; `record/research/window-read-1227c.md`)
+
+**Piece C gains:**
+C6. A clash shows on the model before either thing is picked: a
+    vanity and a water closet overlapped on opening with no mark but
+    the "2 VIF" count (carryw 01-model, 02-model).
+C7. A wire's drop does not run over the face of its receptacle
+    (navw a/10-model); a pipe and a duct brought in from a BIM file
+    carry their size as the drawn ones do (bringw 03-model).
+C8. A door's panel says its size as it is ordered and "not said"
+    once (navw e/11-model); the red ? on a door on the plan has its
+    word in the Legend.
+C9. Lettering size and a narrow window move no control without a
+    sign of where it went: Walk and Whole job leave the view cluster,
+    Roof and Room the dock (screensw a/06, a/08, e/02, e/03); the two
+    windows do not open one over the other at 1920 and 1366 wide
+    (screensw h2, h3).
+C10. The Recover and Discard card says what each does in lettering
+    that can be read (screensw f/01).
+C11. The Cabinets tool's list of codes is set out so a box can be
+    found in it; "Set 6 boxes" counts boxes and says the appliance
+    apart (cabinetsw 02, 05); "No items yet" is not said while a new
+    item is being typed (itemneww 01).

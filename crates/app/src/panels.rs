@@ -4177,6 +4177,11 @@ pub(crate) fn property<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label
     row
 }
 
+/// Whether the Work row of `actions` has anything in it for a thing of this kind: what `actions` puts there, in its order.
+fn work_row_holds(snap: &Snapshot, kind: Kind) -> bool {
+    snap.rises_from.is_some() || matches!(kind, Kind::Wall | Kind::Door | Kind::Window | Kind::Floor | Kind::Footing) || buildos_world::check::takes_work(kind)
+}
+
 /// What can be done to what is selected, as buttons: each says the key that does the same.
 /// Move and Delete are on the build bar, once, for everything.
 /// `part` 0 is what prices the thing (the Price row), 1 is what is done to it (the Work row).
@@ -5485,9 +5490,12 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
         }
     });
     let work_said = buildos_world::check::takes_work(el.kind).then(|| snap.work.get(&el.path).copied().unwrap_or(buildos_world::WorkStatus::New)).map(|w| (w.said().to_string(), Status::Known));
-    disclosure(p, fonts, doc, 2, "Work", work_said, doc.marking.is_some(), |p| {
-        actions(p, fonts, doc, snap, el, 1);
-    });
+    // A fold is not shown over nothing (call 519): a room, a level or a sheet has nothing done to it here.
+    if work_row_holds(snap, el.kind) {
+        disclosure(p, fonts, doc, 2, "Work", work_said, doc.marking.is_some(), |p| {
+            actions(p, fonts, doc, snap, el, 1);
+        });
+    }
 }
 
 /// Keep each label at its point of the model as the view moves. Where two would lie over
