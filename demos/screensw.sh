@@ -319,9 +319,13 @@ if "f" in ONLY:
     nohand = open(f"{T}/f-cli-nohand.txt").read() if os.path.exists(f"{T}/f-cli-nohand.txt") else ""
     ok("hand not said" in nohand, "the command line's door, before it is told a hand, is said to have none")
     ok(os.path.exists(f"{T}/cli-nohand.json") and taken != open(f"{T}/cli-nohand.json").read(), "and with none it is not the taken job")
-    ok(any(w.startswith("LH (hardware), left hand (yard)") for w in words("m-f-offeredhand")), "the window's door has the hand the tool offers: LH, left hand")
-    ok(any(w.startswith("RH (hardware), right hand (yard)") for w in words("m-f-hingehand")), "its hinge turned on its panel: RH, right hand")
-    ok(any(w.startswith("LH (hardware), left hand (yard)") for w in words("m-f-turnedhand")), "and then its swing: LH, left hand")
+    # A door's panel says its two hands on two rows, "Hardware hand" and "Yard hand", each with its own word (contract 500W piece A, call 507).
+    def hand(name, hardware, yard, not_hardware, not_yard):
+        w = words(name)
+        return all(x in w for x in ("Hardware hand", "Yard hand", hardware, yard)) and not_hardware not in w and not_yard not in w
+    ok(hand("m-f-offeredhand", "LH", "left hand", "RH", "right hand"), "the window's door has the hand the tool offers: LH, left hand")
+    ok(hand("m-f-hingehand", "RH", "right hand", "LH", "left hand"), "its hinge turned on its panel: RH, right hand")
+    ok(hand("m-f-turnedhand", "LH", "left hand", "RH", "right hand"), "and then its swing: LH, left hand")
     ok('"wall-' in taken and '"door-' in taken and '"wall-' not in saved, "the wall and the door are in the taken job and not in the job as last saved")
 if "g" in ONLY:
     lf = open(f"{T}/g-left-saved.json").read() if os.path.exists(f"{T}/g-left-saved.json") else None

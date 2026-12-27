@@ -81,7 +81,8 @@ from PIL import Image
 im = Image.open(sys.argv[1]).convert("RGB")
 px, (w, h) = im.load(), im.size
 ok = True
-for name, color in (("cold water", (6, 182, 212)), ("refrigerant", (219, 39, 119)), ("wire", (124, 58, 237))):
+# The colors are theme::system_colour's, as contract 495K left them (call 510): cold water 0x28C2CC, refrigerant 0xEE99C9, power 0x7C3AED.
+for name, color in (("cold water", (40, 194, 204)), ("refrigerant", (238, 153, 201)), ("wire", (124, 58, 237))):
     n = sum(max(abs(a - b) for a, b in zip(px[x, y], color)) < 14 for x in range(w) for y in range(h))
     ok = ok and n >= 85
     print("    on the plan, %s in its color: %d dots%s" % (name, n, "" if n >= 85 else " FAIL: wanted 85 or more"))

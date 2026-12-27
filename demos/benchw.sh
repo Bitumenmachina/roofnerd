@@ -71,7 +71,7 @@ place_box casing-east 29.72 -0.34 3 29.99 -0.34 7
 place_box casing-over-door 17.7 -0.34 12.23 22.3 -0.34 12.48
 place_box corner-west -0.2 -0.34 11 0.19 -0.34 18
 place_box corner-east 39.85 -0.34 11 40.2 -0.34 17.5
-place_box fascia 5 -1.07 18.45 8 -1.07 18.9
+place_box fascia 5 -1.07 18.075 8 -1.07 18.525
 house_view() { grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "\$T/view-\$1.txt"; }
 house_view 01
 on_right "Bench"; sleep 12; park

@@ -188,7 +188,7 @@ shown_text a-02 sheet "1 furnishing cannot be drawn: its size is not known."
 shown_text a-02 sheet "Vanity, 36 in, Harbor Stool"
 shown_text a-03 sheet "2 furnishings placed, not priced."
 echo "    (the model's own, takeoff, says:)"
-grep -F -A3 "Set down on this level" "$T/a-takeoff.txt" | sed 's/^/    | /'
+grep -F -A3 "Placed on this level" "$T/a-takeoff.txt" | sed 's/^/    | /'
 fi
 fi
 
@@ -213,7 +213,10 @@ on_at "Show Plumbing"; sleep 6; park
 shot; keep_map 04                           # 04 the plumbing switched off: the pipe with no size goes with it
 on_at "Show Plumbing"; sleep 4
 sheet "Takeoff"; sleep 4; park
-shot; keep_map 05                           # 05 the sheet's Building list for the house
+# What is placed stands under the level's walls, floors and rooms, off the foot of the window since a wall's row says its face (call 511):
+# the wheel brings it up, as a person would.
+n=0; while [ -z "$(awk -F'\t' '$1=="sheet" && $2 ~ /^Placed on/ {print $2; exit}' "$BUILDOS_MAP")" ] && [ "$n" -lt 40 ]; do xdotool mousemove 2000 600; drawn_for 2 0.5; xdotool click 5; drawn_for 2 1.5; n=$((n + 1)); done; park
+shot; keep_map 05                           # 05 the sheet's Building list for the house, at what is placed on it
 sheet "Plumbing"; sleep 4; park
 shot; keep_map 06                           # 06 the sheet's Plumbing tab: the hot water to the kitchen sink, listed
 # (call 268, point 2) A moment when nothing is said: wait until the map has no message row, then take the picture and its map together.

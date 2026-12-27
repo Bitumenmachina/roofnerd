@@ -9,7 +9,7 @@ sheets that open from it.
 He opens the job's menu on a new job, 1600x960, the text at its first size.
 
 1. **The menu's rows, in order, by the names on the map**: Import, Export, Save,
-   Save as, Activity log, Shortcuts, Getting started, Smaller text, Larger text.
+   Save as, Builder, Activity log, Shortcuts, Getting started, Smaller text, Larger text.
    Nothing is written under a row but Save's key.
 2. **None of the words they replace is on the map** with the menu open: Bring in,
    Write out, Save job, Save a copy, Messages, What was said, Keys, Next steps,

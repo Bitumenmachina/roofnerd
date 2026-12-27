@@ -223,16 +223,31 @@ pub fn tag_shown(feet: f32, away: f32, height: f32) -> bool {
 /// Where each label stands once those that would lie over one another are settled (call 232, point 5a). `wants` is in the order they win places in: each is
 /// `(where it stands, half its size, the other places on its own run it may stand, nearest first)`. A label stands where it wants if that lies over no label
 /// already kept; else at the first of its other places that is inside `lo..hi` and lies over none; else it is not written (None).
+#[cfg(test)]
 pub fn settle(wants: &[(Vec2, Vec2, Vec<Vec2>)], lo: Vec2, hi: Vec2) -> Vec<Option<Vec2>> {
+    settle_giving(wants, &vec![None; wants.len()], lo, hi).into_iter().map(|p| p.map(|(at, _)| at)).collect()
+}
+
+/// `settle`, where a label may have a smaller size to fall back to (`less`, half of it, one for each of `wants`): a label that has no
+/// place at its own size is tried again, place by place in the same order, at the smaller. Each answer says where it stands and
+/// whether it is at the smaller size (call 515: a room's size between its walls gives way before its name does).
+pub fn settle_giving(wants: &[(Vec2, Vec2, Vec<Vec2>)], less: &[Option<Vec2>], lo: Vec2, hi: Vec2) -> Vec<Option<(Vec2, bool)>> {
     let mut kept: Vec<(Vec2, Vec2)> = Vec::new();
     let mut out = Vec::with_capacity(wants.len());
-    for (at, half, alts) in wants {
-        let clear = |p: Vec2, kept: &[(Vec2, Vec2)]| kept.iter().all(|(other, size)| (p.x - other.x).abs() > half.x + size.x || (p.y - other.y).abs() > half.y + size.y);
-        let chosen = if clear(*at, &kept) { Some(*at) } else { alts.iter().copied().find(|p| p.x >= lo.x && p.x <= hi.x && p.y >= lo.y && p.y <= hi.y && clear(*p, &kept)) };
-        if let Some(p) = chosen {
-            kept.push((p, *half));
+    for (i, (at, half, alts)) in wants.iter().enumerate() {
+        let place = |half: Vec2, kept: &[(Vec2, Vec2)]| {
+            let clear = |p: Vec2| kept.iter().all(|(other, size)| (p.x - other.x).abs() > half.x + size.x || (p.y - other.y).abs() > half.y + size.y);
+            if clear(*at) { Some(*at) } else { alts.iter().copied().find(|p| p.x >= lo.x && p.x <= hi.x && p.y >= lo.y && p.y <= hi.y && clear(*p)) }
+        };
+        let chosen = match (place(*half, &kept), less.get(i).copied().flatten()) {
+            (Some(p), _) => Some((p, *half, false)),
+            (None, Some(small)) => place(small, &kept).map(|p| (p, small, true)),
+            (None, None) => None,
+        };
+        if let Some((p, size, _)) = chosen {
+            kept.push((p, size));
         }
-        out.push(chosen);
+        out.push(chosen.map(|(p, _, gave)| (p, gave)));
     }
     out
 }
@@ -925,6 +940,26 @@ mod settle_tests {
         // A tag that is clear where it stands stays there; one with no other place is dropped when it is covered.
         assert_eq!(settle(&[stack.clone(), (Vec2::new(500.0, 600.0), half, Vec::new())], lo, hi)[1], Some(Vec2::new(500.0, 600.0)));
         assert_eq!(settle(&[stack, (Vec2::new(505.0, 402.0), half, Vec::new())], lo, hi)[1], None);
+    }
+
+    /// Call 515. A label 30 dots under another, each 40 tall (half 20): 30 is under 20 + 20, so it has no place whole. With a line put
+    /// away it is 16 tall (half 8): 30 is over 20 + 8, and it stands. One that has a place whole keeps its whole size.
+    #[test]
+    fn a_label_with_no_place_whole_stands_at_its_smaller_size_and_one_with_a_place_keeps_its_own() {
+        let (lo, hi) = (Vec2::new(0.0, 0.0), Vec2::new(1000.0, 800.0));
+        let (whole, less) = (Vec2::new(40.0, 20.0), Vec2::new(40.0, 8.0));
+        let kitchen = (Vec2::new(500.0, 400.0), whole, Vec::new());
+        let bath = (Vec2::new(500.0, 430.0), whole, Vec::new());
+        let office = (Vec2::new(800.0, 100.0), whole, Vec::new());
+        assert_eq!(settle(&[kitchen.clone(), bath.clone()], lo, hi)[1], None, "whole, it is dropped");
+        let placed = settle_giving(&[kitchen.clone(), bath.clone(), office.clone()], &[Some(less), Some(less), Some(less)], lo, hi);
+        assert_eq!(placed, [Some((Vec2::new(500.0, 400.0), false)), Some((Vec2::new(500.0, 430.0), true)), Some((Vec2::new(800.0, 100.0), false))]);
+        // 25 dots under: 25 is under 20 + 8 too, and with no other place it is not written.
+        let tight = (Vec2::new(500.0, 425.0), whole, Vec::new());
+        assert_eq!(settle_giving(&[kitchen.clone(), tight], &[None, Some(less)], lo, hi)[1], None);
+        // What stands at its smaller size takes the smaller room: a third, 30 under it, stands whole (30 is over 8 + 20).
+        let third = (Vec2::new(500.0, 460.0), whole, Vec::new());
+        assert_eq!(settle_giving(&[kitchen, bath, third], &[None, Some(less), None], lo, hi)[2], Some((Vec2::new(500.0, 460.0), false)));
     }
 }
 

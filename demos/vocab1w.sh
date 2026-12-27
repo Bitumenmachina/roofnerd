@@ -175,7 +175,8 @@ def texts_in(m, box):   # the lettering whose middle is in the box, top down, th
     return [t[3] for t in sorted(m["types"], key=lambda t: (round(t[2][1]), t[2][0])) if holds(box, t[2])]
 lines = []
 def line(name, what, ok, seen): lines.append((name, ok)); print(f"LINE {name} {'PASS' if ok else 'FAIL'}: {what}: {seen}")
-ROWS = ["Import", "Export", "Save", "Save as", "Activity log", "Shortcuts", "Getting started", "Smaller text", "Larger text"]
+# Builder: whose job it is, typed here and printed on its pages (call 505, contract 488F piece 1; call 515).
+ROWS = ["Import", "Export", "Save", "Save as", "Builder", "Activity log", "Shortcuts", "Getting started", "Smaller text", "Larger text"]
 OLD = ["Bring in", "Write out", "Save job", "Save a copy", "Messages", "What was said", "Keys", "Next steps", "The first job", "Help"]
 
 # 1. The menu's rows, in order, by the names on the map; nothing written under a row but Save's key.

@@ -38,7 +38,7 @@ or under it; a thing there in one and not in the other is to be over it, which i
 - **benchw** (40 by 28 ft, two floors): west leg of the casing at the ground floor's west window (5 - 0.2917 = 4.7083 to
   5) and east window (29.7083 to 30), 3 to 7 ft up; under the window over the door (17.5 to 22.5, 12.2083 to 12.5 up);
   the 5 1/2 in corner boards at each end of the south wall, 11 ft up and over; the 7 1/4 in fascia of the south eave
-  (18.3958 to 19) from 5 to 8 ft.
+  (18.0208 to 18.625, under an eave at 18.625 since call 511: 18 ft 7 1/2 in less 7 1/4 in) from 5 to 8 ft.
 - **shapebenchw** (36 by 21 by 34 1/2 in, its middle at 20, 14): the front at 14 - 0.875 = 13.125, from 18.5 to 21.5. The
   panel is 2 in in from each side, 18.667 to 21.333, and 4 in to 28 1/2 in up, 0.333 to 2.375. Its west half is read
   from 18.8 to 19.85 and its east half from 20.15 to 21.2, 0.7 to 2.1 up.

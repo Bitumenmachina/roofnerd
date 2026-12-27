@@ -1115,13 +1115,6 @@ fn lines(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
 /// How wide the walls' length is drawn: the word for which length it is, and the figure.
 const LONG_W: f32 = 170.0;
 
-/// Before the length of a type's walls added up, the faces the model read them by (call 505). No word where there is none to say.
-fn length_of(c: &mut ChildSpawnerCommands, fonts: &Fonts, which: &str) {
-    if !which.is_empty() {
-        words(c, fonts, which, 11.0, Weight::Regular, theme::ink_faint());
-    }
-}
-
 /// The walls and floors, storey by storey.
 fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     if snap.storeys.is_empty() {
@@ -1210,11 +1203,11 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     for of in &storey.walls_by_type {
                         t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::FlexEnd, padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(28.0), ..default() }, BackgroundColor(theme::panel_alt()))).with_children(|r| {
                             no_mark(r);
-                            cell(r, 0.0, false, |c| long(c, fonts, format!("{}, total", of.name), 12.0, Weight::Medium, theme::ink_soft()));
-                            cell(r, LONG_W, true, |c| {
-                                length_of(c, fonts, of.face_said());
-                                summed(c, fonts, &of.length, 12.0, Weight::Medium);
+                            cell(r, 0.0, false, |c| {
+                                long(c, fonts, format!("{}, total", of.name), 12.0, Weight::Medium, theme::ink_soft());
+                                long(c, fonts, of.face_said(), 11.0, Weight::Regular, theme::ink_faint());
                             });
+                            cell(r, LONG_W, true, |c| summed(c, fonts, &of.length, 12.0, Weight::Medium));
                             cell(r, 110.0, true, |c| summed(c, fonts, &of.face, 12.0, Weight::Medium));
                             cell(r, 100.0, true, |_| {});
                             cell(r, 110.0, true, |c| summed(c, fonts, &of.net, 12.0, Weight::Medium));

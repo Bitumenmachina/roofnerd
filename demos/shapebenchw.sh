@@ -169,7 +169,7 @@ echo "    the vanity's front, side and top, before and after being kept: as they
 python3 -W ignore demos/places.py same 3 "$OUT/a/01-model.png" "$OUT/a/04-model.png" "$T" front-west front-east side top || exit 1
 "$P" check "$T/saved-a.json"
 "$P" shape "$T/saved-a.json" > "$T/a-shapes.txt"
-says "$T/a-shapes.txt" "vanity with a panel: 3 blocks; 1 item drawn as it, 2 things set down from them"
+says "$T/a-shapes.txt" "vanity with a panel: 3 blocks; 1 item drawn as it, 2 things placed from them"
 fi
 
 # ---------------------------------------------------------------------------------------------------------------------

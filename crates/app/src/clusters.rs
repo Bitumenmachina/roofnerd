@@ -174,7 +174,7 @@ pub fn open_menu(doc: &Doc) -> Option<Menu> {
 pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     match menu {
-        Menu::Job => out.extend(["Import", "Export", "Save", "Save as", "Activity log", "Shortcuts", "Getting started", "Smaller text", "Larger text"].map(String::from)),
+        Menu::Job => out.extend(["Import", "Export", "Save", "Save as", "Builder", "Activity log", "Shortcuts", "Getting started", "Smaller text", "Larger text"].map(String::from)),
         // The rows a sheet opens on and its heads; what is under a head has a way of its own (`bring::sheets::ways`).
         Menu::Bring | Menu::Write => {
             let (first, under) = crate::bring::sheets::rows_of(menu);

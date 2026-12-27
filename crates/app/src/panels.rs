@@ -47,6 +47,14 @@ pub struct Label {
 #[derive(Component)]
 pub struct OverModel;
 
+/// On a label, the one line of it that gives way before the label does: where the whole label has no place to stand, it is tried
+/// again without this line (a room keeps its name before its size: call 515).
+#[derive(Component)]
+pub struct GivesWay(pub Entity);
+/// The line a label gives up (`GivesWay`).
+#[derive(Component)]
+pub struct SpareLine;
+
 /// A thing's own size in feet, on the label that names it: the name is written over the thing only while the thing is big enough
 /// on the screen to be what is looked at, and not so big that the window is inside it (call 218, point 2).
 #[derive(Component)]
@@ -3256,6 +3264,8 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                 // A room keeps its name at any lettering (call 473, point 7): it is placed before the sizes, its area is under it and
                 // not beside it, and where it would lie on another it moves within the room.
                 let alts = room_places(snap, storey, *point).into_iter().map(|p| to_view(doc.origin, [p[0], p[1], floor + 0.1])).collect();
+                // Its size between the walls is the line that gives way: a small room at large lettering keeps its name and area (call 515).
+                let mut spare = None;
                 let id = pill(o, Label { at: to_view(doc.origin, [point[0], point[1], floor + 0.1]), facing: None, rank: 1 }, false, |l| {
                     l.spawn((Node { flex_direction: FlexDirection::Column, align_items: AlignItems::Center, ..default() }, Pickable::IGNORE)).with_children(|l| {
                         quiet(l, fonts, pretty(&el.name), 12.0, Weight::Semibold, theme::ink());
@@ -3263,11 +3273,14 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                             quiet(l, fonts, amount(area.number, 0, "SF"), 11.5, Weight::Regular, theme::figure_ink(area.status));
                         }
                         if let Some(Ok(size)) = snap.clear_sizes.get(&el.path) {
-                            quiet(l, fonts, size.said(), 11.0, Weight::Regular, theme::figure_ink(size.status));
+                            spare = Some(l.spawn((text(fonts, size.said(), 11.0, Weight::Regular, theme::figure_ink(size.status)), TextLayout::no_wrap(), Pickable::IGNORE, SpareLine)).id());
                         }
                     });
                 });
                 o.commands().entity(id).insert(Detail { feet: 0.0, keep_in_view: false, layer: true, drop: 0.0, tag: true, section: 0.0, alts });
+                if let Some(line) = spare {
+                    o.commands().entity(id).insert(GivesWay(line));
+                }
             }
         }
         // Each facet: its number, its area, its pitch, and its flag. Over a roof dressed
@@ -5376,7 +5389,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
 /// Keep each label at its point of the model as the view moves. Where two would lie over
 /// each other, the one nearer the eye stays and the other waits until there is room.
 #[allow(clippy::type_complexity)]
-pub fn place_labels(doc: Res<Doc>, snap: Res<Snapshot>, camera: Query<(&Camera, &GlobalTransform), With<MainCamera>>, mut labels: Query<(Entity, &Label, &mut Node, &mut Visibility, &ComputedNode, Option<&Detail>, Option<&ClearOf>, Option<&SizeOf>, Has<crate::clashmarks::Mark>)>, window: Query<&Window, With<PrimaryWindow>>, mut fitted: Query<(&Fit, &ComputedNode, &mut UiTransform)>, ui: Res<UiScale>) {
+pub fn place_labels(doc: Res<Doc>, snap: Res<Snapshot>, camera: Query<(&Camera, &GlobalTransform), With<MainCamera>>, mut labels: Query<(Entity, &Label, &mut Node, &mut Visibility, &ComputedNode, Option<&Detail>, Option<&ClearOf>, Option<&SizeOf>, Has<crate::clashmarks::Mark>)>, window: Query<&Window, With<PrimaryWindow>>, mut fitted: Query<(&Fit, &ComputedNode, &mut UiTransform)>, ui: Res<UiScale>, gives: Query<&GivesWay>, mut spare: Query<&mut Node, (With<SpareLine>, Without<Label>)>, mut whole: Local<std::collections::HashMap<Entity, Vec2>>) {
     let Ok((camera, eye)) = camera.single() else { return };
     // A label that has to stay inside its box is lettered smaller where its words are
     // wider than the box is on the screen (call 169).
@@ -5393,6 +5406,8 @@ pub fn place_labels(doc: Res<Doc>, snap: Res<Snapshot>, camera: Query<(&Camera, 
         }
     }
     let mut wanted: Vec<(Entity, u8, f32, Vec2, Vec2, f32, f32, Vec<Vec2>)> = Vec::new();
+    let mut smaller: std::collections::HashMap<Entity, Vec2> = std::collections::HashMap::new();
+    whole.retain(|e, _| labels.contains(*e));
     // The window's own dots, and the panels' edges in them: the panels are drawn in units that the lettering's step scales (call 222).
     let (width, height) = window.single().map(|w| (w.width(), w.height())).unwrap_or((1600.0, 900.0));
     let (k, lay) = (ui.0.max(0.1), layout(&doc));
@@ -5429,6 +5444,19 @@ pub fn place_labels(doc: Res<Doc>, snap: Res<Snapshot>, camera: Query<(&Camera, 
         let at = at / k;
         let (width, height_ui) = (width / k, height / k);
         let half = computed.size * computed.inverse_scale_factor / 2.0 + Vec2::splat(2.0);
+        // A label with a line that gives way (`GivesWay`): whole, its size is kept; its line put away, it asks first for the room it had
+        // whole, and failing that stands as it is.
+        let half = match gives.get(entity).ok().and_then(|g| spare.get(g.0).ok()).map(|line| line.display == Display::None) {
+            Some(false) if computed.size.x > 0.0 => {
+                whole.insert(entity, half);
+                half
+            }
+            Some(true) => {
+                smaller.insert(entity, half);
+                whole.get(&entity).copied().unwrap_or(half)
+            }
+            _ => half,
+        };
         // A wall's size on a plan: off the wall, and at the first place along it where it lies on nothing set down.
         if let Some(size) = size {
             let Some(wall) = seen(&size.corners) else { continue };
@@ -5472,11 +5500,20 @@ pub fn place_labels(doc: Res<Doc>, snap: Res<Snapshot>, camera: Query<(&Camera, 
     // nearest place where it lies over none that is kept, and is dropped only when its run has no such place (call 232, point 5a).
     let (lo, hi) = (clear_lo, clear_hi);
     let wants: Vec<(Vec2, Vec2, Vec<Vec2>)> = wanted.iter().map(|w| (w.3, w.4, w.7.clone())).collect();
-    let placed = crate::nav::settle(&wants, lo, hi);
+    let less: Vec<Option<Vec2>> = wanted.iter().map(|w| smaller.get(&w.0).copied()).collect();
+    let placed = crate::nav::settle_giving(&wants, &less, lo, hi);
     let mut kept: Vec<(Entity, Vec2, Vec2)> = Vec::new();
     for (w, p) in wanted.iter().zip(placed) {
-        if let Some(at) = p {
+        if let Some((at, _)) = p {
             kept.push((w.0, at, w.4));
+        }
+        // The line that gives way: put away where the whole label had no place, and back where it has one again.
+        if let Some(mut line) = gives.get(w.0).ok().and_then(|g| spare.get_mut(g.0).ok()) {
+            let away = !matches!(p, Some((_, false)));
+            let display = if away { Display::None } else { Display::Flex };
+            if line.display != display {
+                line.display = display;
+            }
         }
     }
     for (entity, _, mut node, mut visibility, ..) in &mut labels {
