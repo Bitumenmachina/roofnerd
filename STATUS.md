@@ -14,8 +14,9 @@ checkpoint: built, tested in part, read by the lead, not yet run whole and not y
 judged. Patrick asked on 2026-12-27 why the work was not moving forward; that is
 why. **No new piece is issued until the last piece out is in and one commit has
 passed the whole check, the commit's check, every window demonstration and fresh
-judges** (call 512). One mend piece is out, for what the window runs of
-2026-12-27 found against a ruling (call 515).
+judges** (call 512). The one exception (call 515) is what the window runs of
+2026-12-27 found against a ruling: its first piece is in, and its second, the
+sample's slab to the outside face of its walls, is out.
 
 **Who is working** (calls 459, 471, 476). Builders, runners and judges are cloud sessions
 that hand a difference back to the branch (`record/handoff/diffs/`); the lead reads
@@ -41,16 +42,21 @@ it for what it takes away, joins it with the others, runs it, rules and commits.
   pull in 3D (call 516); a room's size on the plan reads as a dimension does
   (call 518); a card has a Work row only where something is under it (call 519);
   the window kit waits on frames where it waited on the clock (call 520).
-- **Out, one builder: the one mend piece** (488F piece 2a, call 515): an open chain of walls reads
-  the right face, the message says the length the drawing says, a wall's all-in
-  rate, and what call 511 left. Handed back once on an older base and not
-  joined; it is being laid on the tip with call 521's rulings (a foundation
-  wall's concrete stays on its center line; framing and batts by the SF go to
-  the outside face).
+- **In, 2026-12-27, a checkpoint** (488F piece 2a, calls 521 and 522): an
+  outside wall's lines read its outside face, an open chain of walls reads the
+  right face, the message says both lengths, a wall's all-in rate is over the
+  area its panel is headed by; a foundation wall's concrete, forms and bars
+  stay on its center line, as published practice has it. The samples moved
+  once.
+- **Out, two builders:** 488F piece 2 (the sample's slab to the outside face
+  of its outside walls, first; the sample's own clashes and mistakes; the
+  starter's rows in a yard's words) and 518W (one word, "placed", for a thing
+  put in the house). **Nine runners** have all 74 window demonstrations on
+  635f00ce.
 - **Written, held until the acceptance:** what the window says (500W piece C);
   the estimate window as an estimator and a homeowner read it (508S); work to
-  demolish taken off apart and priced (508D); 488F pieces 2 and 3 (piece 2, the
-  sample's slab to its walls' outside face among it, is issued when 2a is in); 464W (two pieces); 465W (three more). **To write:**
+  demolish taken off apart and priced (508D); 488F piece 3; 464W (two pieces);
+  465W (three more). **To write:**
   the tables in the window.
 
 ## What works, what works in part, what does not
@@ -85,10 +91,9 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   5ccf93c8 is the last commit that passed the whole check and the commit's
   check (call 499); the thirty pieces joined since were each run with the others
   they were joined with (below), and the tip has had neither check.
-- **One wall, two areas on one panel**: a wall's panel leads with its outside
-  area and works its all-in rate on the center line's (piece 2a, out). The
-  sample's slab is still at its walls' center lines, against call 455 (piece
-  2, next).
+- **The sample's slab is still at its walls' center lines**, against call 455
+  (488F piece 2, out). A wall's panel shows its all-in rate without naming the
+  face it is worked on (500W piece C, held).
 - **The top bar and the next step cannot be read**: "5 VIF, the whole price",
   "2 drawn, no line"; "Draw the walls" on a house with walls and a roof; one step
   at 3 of 9 and again at 4 of 9 (500W piece C, held).
@@ -173,8 +178,16 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   kit every window demonstration uses changed: all 74 run again before
   anything is accepted.**
 - **The lead's mends since** (calls 518, 519): the window's tests, 398 pass,
-  each new one red first; `roomlinew` and `partitionw` pass. `navw`'s count of
-  clicks is a check now and has not been run since.
+  each new one red first; `roomlinew` and `partitionw` pass.
+- **On de00d3b9, with the mended kit, here:** `navw` (its count of clicks,
+  23 and 25 against 20 to 32), `cardw`, `firstw`, `waysw`, `draww`, `moneyw`,
+  `carryw`, `thingsw`: each passes on its first run.
+- **On the join of 488F piece 2a, 635f00ce** (call 522): before the commit,
+  42 steps, none failed: the build; the window's tests, 399; the command
+  line's and the other crates'; the piece's own tests; the demonstrations that
+  carry a checksum. The model's whole suite, the rest of the command-line
+  demonstrations, the gates and the port map were running at the commit. The
+  window demonstrations are with nine runners.
 - **Window demonstrations here:** `doorhandw`, `builtw` on b3bf87fe pass; seven
   on fa0b4feb (call 506).
 - Earlier runs are in calls 474 to 513.
@@ -204,10 +217,10 @@ None is complete with evidence on one commit. The review's finding, then the lea
 By what a person would see wrong first. Each mend is proved red first, and each
 hand-back is read for what it takes away before it is committed.
 
-1. Join the mend piece (488F piece 2a) when it is back on the tip; then the
-   sample's own move (piece 2: its slab to the outside face of its walls,
-   calls 455 and 488; its clashes; two words). One word for a placed thing on
-   every screen (contract 518W, written, issued after the join).
+1. Join the sample's own move (488F piece 2: its slab to the outside face of
+   its walls, calls 455 and 488; its clashes; the starter's words) and the one
+   word for a placed thing (518W) when they are back; read the nine runners'
+   reports on 635f00ce and mend what failed.
 2. **Nothing else is issued** (calls 512, 515) until one commit has passed the
    whole check, the commit's check and every window demonstration, and fresh
    judges have read it from the five seats. What fails is mended first.
