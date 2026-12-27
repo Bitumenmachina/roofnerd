@@ -108,6 +108,20 @@ starter's tables), the demonstrations and tests whose figures move.
    "worktop" is lumber or a countertop; one thing has one word on
    every screen.
 
+6. **The sample's slab goes to the outside face of its outside
+   walls** (Patrick, call 455; calls 488 and 515 point 4). Both
+   samples' ground floor is laid by its walls, not typed at their
+   center lines: 1,120 SF today, 40 by 28 on the lines. Work the new
+   area by hand from the walls' outside faces and move every figure
+   that hangs on it (the slab's concrete, its vapor barrier, its
+   finish, the floor area on the page and in the BIM file) once,
+   each with its working. This point comes first in the piece: it is
+   the one an acceptance fails on at the first seat.
+7. **What piece 2a and call 521 settled is not moved again**: an
+   outside wall's siding, sheathing, framing and batts by the SF are
+   on its outside face; a foundation wall's concrete, forms and bars
+   are on its center line (corners counted once).
+
 ## Piece 2a: what the first piece left in the model (issued 2026-12-27, call 515)
 
 Issued before piece 2 because the sample may move only once: what
