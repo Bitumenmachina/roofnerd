@@ -196,10 +196,16 @@ impl Plans {
     }
 }
 
+/// From this light up, in each of its three colors, a point of a picture is white paper.
+const WHITE_PAPER: u8 = 240;
+
 /// A picture's smaller copies, each half the one before down to one pixel, one after the
 /// other, and how many pictures that makes with the first. Each pixel of a copy is the
-/// mean of the four (or two) it is made of.
-fn smaller_copies(rgba: &[u8], width: u32, height: u32) -> (Vec<u8>, u32) {
+/// mean of the four (or two) it is made of; where one of them is white paper it stands half
+/// way from that mean to the darkest: by the mean alone a line one point wide kept half its
+/// ink in each copy, and a page seen across the ground was a blank card (contract 500W, B8).
+/// An aerial photo has no paper in it and keeps its own light.
+pub(crate) fn smaller_copies(rgba: &[u8], width: u32, height: u32) -> (Vec<u8>, u32) {
     let (mut w, mut h) = (width as usize, height as usize);
     let mut last: Vec<u8> = Vec::new();
     let mut out = Vec::new();
@@ -212,9 +218,12 @@ fn smaller_copies(rgba: &[u8], width: u32, height: u32) -> (Vec<u8>, u32) {
             let (y0, y1) = ((2 * y).min(h - 1), (2 * y + 1).min(h - 1));
             for x in 0..nw {
                 let (x0, x1) = ((2 * x).min(w - 1), (2 * x + 1).min(w - 1));
+                let paper = [(y0, x0), (y0, x1), (y1, x0), (y1, x1)].iter().any(|(y, x)| from[(y * w + x) * 4..][..3].iter().all(|v| *v >= WHITE_PAPER));
                 for c in 0..4 {
-                    let sum = u32::from(from[(y0 * w + x0) * 4 + c]) + u32::from(from[(y0 * w + x1) * 4 + c]) + u32::from(from[(y1 * w + x0) * 4 + c]) + u32::from(from[(y1 * w + x1) * 4 + c]);
-                    next[(y * nw + x) * 4 + c] = ((sum + 2) / 4) as u8;
+                    let four = [(y0, x0), (y0, x1), (y1, x0), (y1, x1)].map(|(y, x)| u32::from(from[(y * w + x) * 4 + c]));
+                    let sum: u32 = four.iter().sum();
+                    let darkest = four.into_iter().min().unwrap_or(0);
+                    next[(y * nw + x) * 4 + c] = if paper { ((sum + 4 * darkest + 4) / 8) as u8 } else { ((sum + 2) / 4) as u8 };
                 }
             }
         }

@@ -14,6 +14,8 @@ mod contract_496d;
 
 #[path = "legend_495k.rs"]
 mod w495k_tests;
+#[path = "drawn_500wb.rs"]
+mod contract_500wb;
 
 /// One piece as it is drawn: what it is of, where its corners are (east, north, up, in the job's feet), its colour, and
 /// whether it casts a shadow.

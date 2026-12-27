@@ -106,8 +106,21 @@ pub fn closed_round(kind: Kind, shape: &Shape, out: &ThroughRoof) -> Vec<RoofPie
     pieces
 }
 
+/// Whether a box comes up through a roof: its middle's foot is under a plane, and a corner of its top is over that plane.
+fn box_through_roof(p: &Placement, planes: &[SolidPlane]) -> bool {
+    let Shape::Box { at, size, angle } = &p.shape else { return false };
+    let (sin, cos) = angle.to_radians().sin_cos();
+    planes.iter().filter(|plane| crate::vif::inside(&plane.points, [at[0], at[1]]) && at[2] < plane.height_at([at[0], at[1]])).any(|plane| {
+        [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)].iter().any(|(u, v)| {
+            let (x, y) = (u * size[0], v * size[1]);
+            at[2] + size[2] - plane.height_at([at[0] + x * cos - y * sin, at[1] + x * sin + y * cos]) > 0.5 * INCH
+        })
+    })
+}
+
 /// The name a thing wears on the model while it is pointed at: a thing set down by its name, a run by its size and what it
-/// carries, and "through roof" where it is seen coming out of one. None for a wall, a floor or a piece of the frame.
+/// carries, and "through roof" where it is seen coming out of one. None for a wall, a floor, a piece of the frame or a
+/// fitting under the roof.
 pub fn name_on_model(p: &Placement, planes: &[SolidPlane]) -> Option<String> {
     match p.kind {
         Kind::Equipment | Kind::Fixture | Kind::Furnishing => Some(p.name.clone()),
@@ -115,6 +128,9 @@ pub fn name_on_model(p: &Placement, planes: &[SolidPlane]) -> Option<String> {
             let said = p.tag.clone().unwrap_or_else(|| p.name.clone());
             Some(if through_roof(planes, &p.shape).is_some() { format!("{said} through roof") } else { said })
         }
+        // A fitting is the run's it joins and says nothing, but for one that stands out of the roof: a duct's elbow there was a blue
+        // block that nothing named (contract 500W, point 6).
+        Kind::Fitting if box_through_roof(p, planes) => Some(format!("{} through roof", p.name)),
         _ => None,
     }
 }

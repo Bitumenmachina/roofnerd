@@ -508,6 +508,41 @@ pub(crate) fn parts_of(snap: &Snapshot, p: &buildos_world::building::Placement, 
     }
 }
 
+/// Which side of a receptacle or a switch is on a wall's face: its back (true) or its front; None where no wall's face is there. It is
+/// asked of the job as the model holds it: one that stands off its wall there stands off it on the screen.
+fn device_on_wall(drawn: &[buildos_world::building::Placement], p: &buildos_world::building::Placement) -> Option<bool> {
+    use buildos_world::building::forms::Form;
+    let device = matches!(p.form, Some(Form::Receptacle | Form::Switch)) || (p.form.is_none() && p.name.to_ascii_lowercase().contains("receptacle"));
+    let Shape::Box { at, size, angle } = &p.shape else { return None };
+    if !device {
+        return None;
+    }
+    // Its own way from front to back, on plan.
+    let (sin, cos) = angle.to_radians().sin_cos();
+    let deep = [-sin, cos];
+    [true, false].into_iter().find(|back| {
+        let way = if *back { 1.0 } else { -1.0 };
+        let face = [at[0] + deep[0] * way * size[1] / 2.0, at[1] + deep[1] * way * size[1] / 2.0];
+        drawn.iter().filter(|w| w.kind == Kind::Wall && w.storey == p.storey).any(|w| {
+            let Shape::Wall { a, b, base, height, thickness, .. } = &w.shape else { return false };
+            let long = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-9);
+            let along = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+            let from = [face[0] - a[0], face[1] - a[1]];
+            let on = from[0] * along[0] + from[1] * along[1];
+            // How far the wall's line lies past the thing's own face, the way that face looks.
+            let past = -(from[0] - on * along[0]) * deep[0] * way - (from[1] - on * along[1]) * deep[1] * way;
+            (along[0] * deep[0] + along[1] * deep[1]).abs() < 0.02
+                && (past - thickness / 2.0).abs() <= ON_THE_FACE_FT
+                && (0.0..=long).contains(&on)
+                && at[2] >= base - 0.01
+                && at[2] + size[2] <= base + height + 0.01
+        })
+    })
+}
+
+/// How near a wall's face a device's own is to be on it (a quarter inch).
+const ON_THE_FACE_FT: f64 = 0.25 / 12.0;
+
 /// The openings of the sink bases under a countertop set at `at` (contract 472T), in the countertop's own frame: each
 /// sink base whose top the countertop lies on.
 fn sinks_under(snap: &Snapshot, at: [f64; 3], size: [f64; 3], angle: f64) -> Vec<buildos_world::building::forms::Opening> {
@@ -703,6 +738,10 @@ impl Builder<'_, '_, '_> {
             // What is drawn as glass does not darken what is inside it.
             e.insert(NotShadowCaster);
         }
+        if coming_down {
+            // A ghost is evenly lit: the sun through a window behind it stood on each of its two faces as a red spike.
+            e.insert(bevy::light::NotShadowReceiver);
+        }
         if see_through {
             // And a click goes through it, to what runs inside.
             e.insert(Pickable::IGNORE);
@@ -817,6 +856,20 @@ fn panels_show(show: &crate::model::Show, p: &buildos_world::building::Placement
 #[allow(clippy::too_many_arguments)]
 /// How far under the roof's surface the top of a gable's wall is drawn, in feet (a half inch).
 const GABLE_UNDER_ROOF: f32 = 0.04;
+
+/// How much higher (or lower) than the line over a wall's middle one face of the wall stops under the roof: nothing where the roof runs
+/// level across the wall, as under a rake. `mid` is on the wall's line at the height `z` the model gives, `face` beside it on the face.
+fn roof_leans(planes: &[&buildos_world::roof::SolidPlane], mid: [f64; 2], face: [f64; 2], z: f64) -> f64 {
+    let lean = |p: &buildos_world::roof::SolidPlane| p.height_at(face) - p.height_at(mid);
+    // The plane the line lies on: the roof there, and not one that is far below it or beside it.
+    planes
+        .iter()
+        .filter(|p| (p.height_at(mid) - z).abs() < 0.01 && inside(&p.points, face))
+        .map(|p| lean(p))
+        .min_by(f64::total_cmp)
+        .filter(|l| l.abs() > 1e-3)
+        .map_or(0.0, |l| l - f64::from(GABLE_UNDER_ROOF))
+}
 
 pub fn rebuild(
     mut commands: Commands,
@@ -1412,13 +1465,21 @@ pub fn build_house(
                     let p4 = |x: f32, y: f32, z: f32| part.at(x, y, z);
                     let lay = Some(dress::Lay { across: along, up: Vec3::Y, tile: upper.as_ref().map(|u| u.tile).unwrap_or([1.0, 1.0]) });
                     let tris = [[0u32, 1, 2], [0, 2, 3]];
+                    // The model's line is the roof's height over the wall's middle. Where the roof slopes across the wall (the high side of a
+                    // shed roof) each face stops under the roof at its own place: level, the inside came through it as a white line.
+                    let planes: Vec<_> = snap.planes.iter().filter_map(|p| p.solid.as_ref()).collect();
+                    let lean = |(x, z): (f32, f32), side: f32| {
+                        let feet = |v: Vec3| [f64::from(v.x) + origin[0], origin[1] - f64::from(v.z)];
+                        let (mid, face) = (feet(p4(x, 0.0, 0.0)), feet(p4(x, 0.0, side)));
+                        roof_leans(&planes, mid, face, f64::from(z) + *base) as f32
+                    };
                     for pair in top.windows(2) {
                         let ((xa, za), (xb, zb)) = (pair[0], pair[1]);
                         if xb - xa < 1e-4 {
                             continue;
                         }
                         // The outside face, in whatever skin the wall's own outside is in below it; the inside face plain.
-                        let strip = |z: f32| [p4(xa, h, z), p4(xb, h, z), p4(xb, zb, z), p4(xa, za, z)];
+                        let strip = |z: f32| [p4(xa, h, z), p4(xb, h, z), p4(xb, zb + lean(pair[1], z), z), p4(xa, za + lean(pair[0], z), z)];
                         if has_out || both {
                             if upper.is_some() { over.add(&strip(half_t), &tris, out, lay) } else { bare.add(&strip(half_t), &tris, out, None) }
                         } else {
@@ -1432,16 +1493,19 @@ pub fn build_house(
                         // The top, under the roof.
                         // A hair under the roof's surface: the roof is that very plane, and a face on it fights the roof's own (a strip of
                         // sparkle along the rake in the first picture taken).
-                        let (za, zb) = (za - GABLE_UNDER_ROOF, zb - GABLE_UNDER_ROOF);
-                        plain.add(&[p4(xa, za, -half_t), p4(xb, zb, -half_t), p4(xb, zb, half_t), p4(xa, za, half_t)], &tris, Vec3::Y, None);
+                        let under = |at: (f32, f32), z: f32| {
+                            let l = lean(at, z);
+                            p4(at.0, at.1 + if l == 0.0 { -GABLE_UNDER_ROOF } else { l }, z)
+                        };
+                        plain.add(&[under(pair[0], -half_t), under(pair[1], -half_t), under(pair[1], half_t), under(pair[0], half_t)], &tris, Vec3::Y, None);
                     }
                     // The two ends, above the top of what is beside them.
                     let (first, last) = (top[0], top[top.len() - 1]);
                     if !(first.0 < -1e-4 && past[0] > 1e-4) {
-                        plain.add(&[p4(first.0, h, -half_t), p4(first.0, h, half_t), p4(first.0, first.1, half_t), p4(first.0, first.1, -half_t)], &tris, -along, None);
+                        plain.add(&[p4(first.0, h, -half_t), p4(first.0, h, half_t), p4(first.0, first.1 + lean(first, half_t), half_t), p4(first.0, first.1 + lean(first, -half_t), -half_t)], &tris, -along, None);
                     }
                     if !(last.0 > length + 1e-4 && past[1] > 1e-4) {
-                        plain.add(&[p4(last.0, h, -half_t), p4(last.0, h, half_t), p4(last.0, last.1, half_t), p4(last.0, last.1, -half_t)], &tris, along, None);
+                        plain.add(&[p4(last.0, h, -half_t), p4(last.0, h, half_t), p4(last.0, last.1 + lean(last, half_t), half_t), p4(last.0, last.1 + lean(last, -half_t), -half_t)], &tris, along, None);
                     }
                     let stays = under_solid && below_ground;
                     build.on_plan = None;
@@ -1705,7 +1769,13 @@ pub fn build_house(
                     // tap, an oven's window (`forms::dressed`; a countertop is open over the sink bases under it). A shape of
                     // the job's own is drawn from its rows, and with these too where it was kept from a starter (contract 472T3).
                     use buildos_world::building::forms::{self, Made, Paint, Part};
-                    let parts = parts_of(snap, p, *at, *size, *angle);
+                    let mut parts = parts_of(snap, p, *at, *size, *angle);
+                    // A receptacle or a switch on a wall's face: its plate is drawn on the face and stands out no more than a device does.
+                    let on_wall = if on_bench { None } else { device_on_wall(&snap.drawn, p) };
+                    if let (Some(back), Some(shaped)) = (on_wall, parts.as_mut()) {
+                        forms::flush(shaped, size[1], back);
+                        build.unshaded = true;
+                    }
                     match parts {
                         Some(shaped) => {
                             // A countertop is lined on a plan as the one slab it is.
@@ -1754,6 +1824,12 @@ pub fn build_house(
                     p.path.clone(),
                     box_edges([corner(-1.0, -1.0, -1.0), corner(1.0, -1.0, -1.0), corner(1.0, -1.0, 1.0), corner(-1.0, -1.0, 1.0), corner(-1.0, 1.0, -1.0), corner(1.0, 1.0, -1.0), corner(1.0, 1.0, 1.0), corner(-1.0, 1.0, 1.0)]),
                 ));
+                // Seen through the house a white panelboard and a white receptacle were lost in white glass: what is set down and
+                // stands solid there is lined in its own trade's color, as the runs are colored by theirs.
+                if show.ghost && !on_plan_view && !on_bench && matches!(p.kind, Kind::Equipment | Kind::Fixture) {
+                    let edges = build.drawing.frames.last().map(|(_, e)| e.clone()).unwrap_or_default();
+                    build.drawing.lines.extend(edges.into_iter().map(|(a, b)| (a, b, colour, false)));
+                }
             }
         }
     }
@@ -1952,13 +2028,17 @@ pub fn build_house(
                 skin.quad(q, normal, None);
                 // The cap's lower edge, which is what reads against the slope.
                 let drop = Vec3::Y * CAP_PROUD_FT as f32;
-                let toward = ((q[2] + q[3]) / 2.0 - (q[0] + q[1]) / 2.0).with_y(0.0).normalize_or(Vec3::X);
-                skin.quad([q[3], q[2], q[2] - drop, q[3] - drop], toward, None);
+                // Each plumb face takes the light of the way it faces, square to itself: at the foot of a hip the end lies along the eave,
+                // and lit as if it looked down the hip the sunny side was a black block on a white fascia.
+                let mut plumb = |top: Vec3, low: Vec3, deep: f32, out: Vec3| {
+                    let square = (low - top).with_y(0.0).cross(Vec3::Y).normalize_or(out);
+                    skin.quad([top, low, low - drop * deep, top - drop * deep], if square.dot(out) < 0.0 { -square } else { square }, None);
+                };
+                plumb(q[3], q[2], 1.0, ((q[2] + q[3]) / 2.0 - (q[0] + q[1]) / 2.0).with_y(0.0).normalize_or(Vec3::X));
                 // And its two ends, closed down into the roof: an open one showed dark under it.
                 let along = (q[1] - q[0]).with_y(0.0).normalize_or(Vec3::X);
-                for ([top, low], out) in [([q[0], q[3]], -along), ([q[1], q[2]], along)] {
-                    skin.quad([top, low, low - drop * 1.3, top - drop * 1.3], out, None);
-                }
+                plumb(q[0], q[3], 1.3, -along);
+                plumb(q[1], q[2], 1.3, along);
                 build.piece(&line.path, None, meshes.add(skin.mesh()), Transform::IDENTITY, paint, 0.85, 0.0, true);
             }
         }
@@ -3793,19 +3873,29 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup, 
         }
         // A selected system: every run on it is drawn over in its own colour, so even a
         // half-inch pipe can be followed through the building.
-        let mut done: Vec<&str> = Vec::new();
-        for surface in drawing.surfaces.iter().filter(|s| s.system.as_ref() == Some(selected)) {
-            if done.contains(&surface.path.as_str()) || drawing.fittings.contains(&surface.path) {
-                continue;
-            }
-            done.push(&surface.path);
-            for (_, frame) in drawing.frames.iter().filter(|(p, _)| *p == surface.path) {
-                for (a, b) in frame {
-                    highlight.line(*a, *b, surface.colour.with_alpha(1.0));
-                }
-            }
+        for (a, b, colour) in system_outlined(snap, drawing, selected) {
+            highlight.line(a, b, colour);
         }
     }
+}
+
+/// The lines a picked system is followed by, through the walls: each run in the color it is drawn in, and what is set down on it (its water
+/// heater, its panelboard) in the system's own. In the thing's own white a water heater was a wire cage at the corner of the house.
+fn system_outlined(snap: &Snapshot, drawing: &Drawing, system: &str) -> Vec<(Vec3, Vec3, Color)> {
+    let mut done: Vec<&str> = Vec::new();
+    let mut out = Vec::new();
+    for surface in drawing.surfaces.iter().filter(|s| s.system.as_deref() == Some(system)) {
+        if done.contains(&surface.path.as_str()) || drawing.fittings.contains(&surface.path) {
+            continue;
+        }
+        done.push(&surface.path);
+        let set_down = snap.drawn.iter().any(|p| p.path == surface.path && p.kind.is_placed());
+        let colour = if set_down { theme::system_colour(snap.classification(Some(&system.to_string()))) } else { surface.colour };
+        for (_, frame) in drawing.frames.iter().filter(|(p, _)| *p == surface.path) {
+            out.extend(frame.iter().map(|(a, b)| (*a, *b, colour.with_alpha(1.0))));
+        }
+    }
+    out
 }
 
 /// A board's eight corners (bit 0 along, bit 1 across, bit 2 out, each the far end when set), cut under the roof.

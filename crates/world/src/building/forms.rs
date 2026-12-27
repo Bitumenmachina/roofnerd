@@ -920,6 +920,21 @@ pub fn faucet(size: P3, open: Opening) -> Vec<Part> {
     p.out
 }
 
+/// How far a receptacle or a switch stands out of the wall it is on: the starter items' own depth for one (`library/items.csv`), an
+/// assumption there and here.
+const DEVICE_PROUD: f64 = 0.5 * INCH;
+
+/// The parts of a receptacle or a switch on a wall's face, drawn on that face: no deeper than a device stands out of a wall, from its
+/// back (`back`) or its front, whichever is on the face. The box it is tested for clashes by is deeper, and is left empty there. A
+/// drawing: the thing's own size is what it was.
+pub fn flush(parts: &mut [Part], deep: f64, back: bool) {
+    let by = (DEVICE_PROUD / deep.max(1e-9)).min(1.0);
+    let wall = if back { deep / 2.0 } else { -deep / 2.0 };
+    for y in parts.iter_mut().flat_map(|p| [&mut p.block.lo[1], &mut p.block.hi[1]]) {
+        *y = wall + (*y - wall) * by;
+    }
+}
+
 /// Whether a thing hangs on a wall's face, by what it is drawn as or its name: looked at alone, it is shown against one.
 pub fn hangs_on_wall(form: Option<Form>, name: &str) -> bool {
     matches!(form, Some(Form::Panelboard | Form::Receptacle | Form::Switch | Form::Thermostat)) || (form.is_none() && ["receptacle", "panelboard", "thermostat"].iter().any(|w| name.to_ascii_lowercase().contains(w)))
