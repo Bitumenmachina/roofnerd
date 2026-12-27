@@ -3696,6 +3696,8 @@ pub(crate) fn side_figures(snap: &Snapshot, el: &view::ElementRows) -> Vec<Fig> 
         Kind::Footing => vec![feet("Width", "width"), feet("Depth", "depth")],
         Kind::PadFooting => vec![feet("Width", "width"), feet("Length", "length"), feet("Thickness", "thickness")],
         Kind::Wall => vec![feet("Height", "height"), feet("Thickness", "thickness")],
+        // A door's and an opening's are its type's, each as sure as it is there. (The model holds no rough opening.)
+        Kind::Door | Kind::Opening => vec![feet("Width", "width"), feet("Height", "height")],
         Kind::Roof => vec![edge("Eave", "eave_length"), edge("Ridge", "ridge_length"), edge("Hip", "hip_length"), edge("Valley", "valley_length"), edge("Rake", "rake_length")],
         k if k.is_segment() => {
             let Some(p) = snap.drawn.iter().find(|p| p.path == el.path) else { return Vec::new() };
@@ -4031,9 +4033,29 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
     }
 }
 
+/// A door's two hands, hardware's first, each on its own line with whose it is and how it is read (contract 500W). False where
+/// the door has none to say.
+fn two_hands(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot) -> bool {
+    use buildos_world::building::hand::Opens;
+    let Some(Opens::Swings(h)) = snap.door.as_ref().map(|d| &d.opens) else { return false };
+    property(p, fonts, theme::HARDWARE_HAND, h.hardware().to_string(), h.status, &h.hardware_read(), "", "");
+    property(p, fonts, theme::YARD_HAND, h.yard().to_string(), h.status, h.yard_read(), "", "");
+    true
+}
+
+/// A door's hinge or its swing in the words said at the door, where it is one of the two and somebody has said it.
+fn door_fact<'a>(snap: &'a Snapshot, label: &str) -> Option<&'a str> {
+    let door = snap.door.as_ref()?;
+    match label {
+        "hinge" => door.hinge.as_deref(),
+        "swing" => door.swing.as_deref(),
+        _ => None,
+    }
+}
+
 /// A door's hand on its panel (contract 485O): both ways the trade says it, then the two facts it is worked from as `show`
 /// has them, each turned or marked Known here. A door that does not swing says how it opens, and has neither.
-fn door_hand(p: &mut ChildSpawnerCommands, fonts: &Fonts, el: &view::ElementRows) {
+fn door_hand(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, el: &view::ElementRows) {
     use buildos_world::building::hand::{HAND, OPENS};
     let find = |label: &str| el.rows.iter().find(|r| r.label == label);
     if let Some(row) = find(OPENS) {
@@ -4041,14 +4063,16 @@ fn door_hand(p: &mut ChildSpawnerCommands, fonts: &Fonts, el: &view::ElementRows
         return;
     }
     let Some(hand) = find(HAND) else { return };
-    property(p, fonts, theme::HAND, hand.text.clone(), hand.status, &hand.basis, "", "");
+    if !two_hands(p, fonts, snap) {
+        property(p, fonts, theme::HAND, hand.text.clone(), hand.status, &hand.basis, "", "");
+    }
     for (what, word, flip, set, named_flip, named_known) in [
         ("hinge", "Hinge", theme::FLIP_HINGE, "Set hinge", "Flip its hinge", "Mark hinge Known"),
         ("swing", "Swing", theme::FLIP_SWING, "Set swing", "Flip its swing", "Mark swing Known"),
     ] {
         let fact = find(what);
         // A swing left unsaid can only be told of the wall's line; the row says what is not said and the button sets it.
-        let (said, status) = fact.map_or(("not said".to_string(), Status::Unknown), |r| (r.text.clone(), r.status));
+        let (said, status) = fact.map_or(("not said".to_string(), Status::Unknown), |r| (door_fact(snap, what).map_or_else(|| r.text.clone(), str::to_string), r.status));
         property(p, fonts, word, said, status, fact.map_or("", |r| r.basis.as_str()), "", "");
         p.spawn(Node { margin: UiRect::vertical(px(4.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|r| {
             let of = el.path.clone();
@@ -4538,7 +4562,8 @@ fn disclosure_noted(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, whic
         }
         // Shut, the row says what is in it, in its first words (the sheet it opens holds the whole).
         if let Some(note) = note.filter(|n| !n.is_empty() && !open) {
-            r.spawn((text(fonts, note, 12.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+            // Words longer than the room beside the row's own go to a second line inside the panel, and never past its edge (contract 500W).
+            r.spawn((Node { min_width: px(0.0), flex_shrink: 1.0, ..default() }, Pickable::IGNORE)).with_child((text(fonts, note, 12.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
         }
         crate::clusters::caret(r, open, theme::ink_soft());
     });
@@ -4913,7 +4938,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
         }
     }
     if el.kind == Kind::Door {
-        door_hand(p, fonts, el);
+        door_hand(p, fonts, snap, el);
     }
     // The main button, one at most, chosen by the thing's state (contract 240B1): Measure while its key figure is Assumed or Unknown, Price it when
     // nothing prices it; none when it is Known and priced.
@@ -5067,7 +5092,8 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                     Some((what, length)) => {
                         let (path, what, length) = (el.path.clone(), what.clone(), *length);
                         let open = matches!(doc.entry, Some((Entry::Measure, _))) && doc.measuring.as_ref().is_some_and(|m| m.0 == path && m.1 == what);
-                        on_click(&mut property(p, fonts, &pretty(&row.label), shown(row), row.status, &row.basis, "", if length { "Measure" } else { "Check" }), move |doc| {
+                        let value = door_fact(snap, &row.label).map_or_else(|| shown(row), str::to_string);
+                        on_click(&mut property(p, fonts, &pretty(&row.label), value, row.status, &row.basis, "", if length { "Measure" } else { "Check" }), move |doc| {
                             doc.open(Entry::Measure, "");
                             doc.measuring = Some((path.clone(), what.clone(), length));
                         });
@@ -5090,6 +5116,9 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
         if own.iter().any(|r| r.derived) {
             heading(p, fonts, "Takeoff");
             for row in own.iter().filter(|r| r.derived) {
+                if row.label == buildos_world::building::hand::HAND && two_hands(p, fonts, snap) {
+                    continue;
+                }
                 property(p, fonts, &pretty(&row.label), shown(row), row.status, &row.basis, &row.note, "");
             }
         }
@@ -6164,6 +6193,10 @@ mod roof_meets_tests {
 #[cfg(test)]
 #[path = "panels_473m.rs"]
 mod w473m_tests;
+
+#[cfg(test)]
+#[path = "panels_500wa.rs"]
+mod w500wa_tests;
 
 /// Contract 472F: what a thing's panel and its label hold, read back from what the panels put on the screen, with no window.
 #[cfg(test)]

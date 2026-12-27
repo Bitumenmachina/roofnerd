@@ -82,14 +82,28 @@ impl Hand {
         format!("{} from {}", if self.hinges_left { "left" } else { "right" }, if self.from == From::Outdoors { "outside" } else { "the push side" })
     }
 
-    /// Both hands with the two facts, so that nobody orders from a bare word.
-    pub fn said(&self) -> String {
-        let swings = match (self.from, self.toward) {
+    fn swings(&self) -> &'static str {
+        match (self.from, self.toward) {
             (From::Outdoors, true) => "swings out",
             (From::Outdoors, false) => "swings in",
             _ => "swings away",
-        };
-        format!("{} (hardware), {} (yard), hinges {}, {swings}", self.hardware(), self.yard(), self.hinges())
+        }
+    }
+
+    /// Both hands with the two facts, so that nobody orders from a bare word.
+    pub fn said(&self) -> String {
+        format!("{} (hardware), {} (yard), hinges {}, {}", self.hardware(), self.yard(), self.hinges(), self.swings())
+    }
+
+    /// How hardware's hand is read at the door, for the line under it (contract 500W): "hinges right from outside, swings out".
+    pub fn hardware_read(&self) -> String {
+        let why = if self.from == From::NotTold { "; its level's walls do not tell which side is outdoors, so it is said from the side it does not open into" } else { "" };
+        format!("hinges {}, {}{why}", self.hinges(), self.swings())
+    }
+
+    /// How the yard's is read: "back to the hinges, it opens to the left".
+    pub fn yard_read(&self) -> &'static str {
+        if self.yard_left { "back to the hinges, it opens to the left" } else { "back to the hinges, it opens to the right" }
     }
 
     fn row(&self, path: &str) -> Row {
@@ -209,6 +223,37 @@ pub(crate) fn rows(path: &str, o: &Opening, opens: Option<&Opens>) -> Vec<Row> {
         Err(why) => worked(path, NOT_SAID.into(), Status::Unknown, why, o.hinge.is_some() && o.swing.is_some()),
     });
     rows
+}
+
+/// How one door opens and its two facts, as a carpenter standing at it says them (contract 500W): for its panel. A fact nobody
+/// has said is None.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AtDoor {
+    pub opens: Opens,
+    /// "right from outside"; where its swing is not said, so that nobody can be stood at it, the jamb by the compass: "north jamb".
+    pub hinge: Option<String>,
+    /// "in", "out", or "to the west".
+    pub swing: Option<String>,
+}
+
+pub fn at_door(job: &mut Job, path: &str) -> Option<AtDoor> {
+    let opens = hands(job).remove(path)?;
+    if let Opens::Swings(h) = &opens {
+        let swing = if h.from == From::Outdoors { if h.toward { "out" } else { "in" }.to_string() } else { format!("to the {}", way(h.opens)) };
+        return Some(AtDoor { hinge: Some(h.hinges()), swing: Some(swing), opens });
+    }
+    let e = job.find(path)?;
+    let (o, wall) = (job.world.get::<Opening>(e)?.clone(), job.world.get::<Node>(e)?.parent.clone());
+    let line = wall.and_then(|w| job.find(&w)).and_then(|w| job.world.get::<Wall>(w)?.line_ft());
+    let placed = |said: &dyn Fn([P2; 2]) -> String| line.map_or("its wall is not placed".to_string(), said);
+    let hinge = o.hinge.as_ref().and_then(|v| v.value).map(|h| {
+        placed(&|line| {
+            let (first, second) = crate::editing::wall_ends(line);
+            if h == Hinge::First { first } else { second }.replace(" end", " jamb")
+        })
+    });
+    let swing = o.swing.as_ref().and_then(|v| v.value).map(|s| placed(&|line| format!("to the {}", way(hand(Hinge::First, s, None, true, Status::Assumed, line).opens))));
+    Some(AtDoor { opens, hinge, swing })
 }
 
 /// What is said of a door's hand, or of how it opens, on a list another trade is sent, by its path: with the mark of one that is not Known.

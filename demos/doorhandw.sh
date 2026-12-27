@@ -160,5 +160,30 @@ grep -qE "18(\.0+)? LF" "$T/openings.txt" 2>/dev/null && r=yes || r=no; check "5
 check "5 not said" "$(reads notsaid "hand not said")" "the door's panel says hand not said"
 [ "$(reads notsaid "Set hinge")" = yes ] && [ "$(reads notsaid "Set swing")" = yes ] && r=yes || r=no; check "5 set" $r "and offers Set hinge and Set swing"
 [ -s "$T/map-gap.txt" ] && [ "$(on_map gap "Flip its hinge")$(on_map gap "Flip its swing")$(reads gap "hand not said")" = nonono ] && [ "$(reads gap "opening")" = yes ] && r=yes || r=no; check "5 the opening" $r "an opening's panel has no hand and nothing to flip"
+# Contract 500W, A: the sizes, whose hand is whose, a carpenter's words, and the finish's words inside the panel.
+figure() { r="$(python3 -I demos/picked.py "$T/map-$1.txt" figure "$2" "$3" 2>&1)" && check "500W $1" yes "$2 $3" || check "500W $1" no "$r"; }
+figure panel Width "3' 0\""; figure panel Height "6' 8\""; figure gap Width "4' 0\""; figure gap Height "7' 0\""
+r=yes; for n in "Hardware hand" "RHR" "hinges right from outside, swings out" "Yard hand" "left hand" "back to the hinges, it opens to the left"; do [ "$(reads panel "$n")" = yes ] || { r=no; echo "    not on D4's panel: $n"; }; done
+check "500W hands" $r "D4's two hands on two lines, each with how it is read"
+r=yes; for m in panel known notsaid gap; do for n in "first end" "second end" "wall's line" "wall's end" "(hardware)"; do [ "$(reads $m "$n")" = no ] || { r=no; echo "    on the panel ($m): $n"; }; done; done
+check "500W words" $r "no panel says an end or the line of a wall"
+r="$(python3 -I - "$T/map-panel.txt" <<'PY'
+import sys
+rows = [l.rstrip("\n").split("\t") for l in open(sys.argv[1], encoding="utf-8")]
+leaf = [[float(v) for v in r[4:8]] for r in rows if r[0] == "type" and r[1] == "model" and r[8].lower().startswith("a frame and a")]
+floats = [[float(v) for v in r[2:6]] for r in rows if r[0] == "float" and r[1] == "model"]
+if not leaf: sys.exit("no: the finish is not on the panel")
+x, y, w, h = leaf[0]
+card = [f for f in floats if f[0] <= x <= f[0] + f[2] and f[1] <= y <= f[1] + f[3]]
+if not card: sys.exit("no: the finish is on no panel")
+right = min(f[0] + f[2] for f in card)
+# The row's caret stands after the words: 11 dots of it, 8 before it, and the panel's own margins of 6 and 14.
+print("yes" if x + w <= right - 32 else "no", f"it ends at {x + w:.0f}, the panel at {right:.0f}, and its caret takes 32 of that")
+PY
+)" 2>&1 || true
+check "500W finish" "${r%% *}" "\"A frame and a plain leaf\" ends inside the panel: ${r#* }"
+# An inch mark and then the closing mark, or a mark with a stroke before it, is a quotation inside another.
+r=yes; for d in d1 d2 d3 d4; do s="$(said $d; grep -F 'priced as' "$T/said-$d.txt" | tail -1)"; [ -n "$s" ] && ! grep -qE '""|\\"' <<<"$s" || r=no; done
+check "500W message" $r "no quotation inside another: $(grep -F 'priced as' "$T/said-d3.txt" | tail -1 | cut -c1-200)"
 [ "$FAILS" = 0 ] || { echo "$FAILS failed"; exit 1; }
 echo "PASS: a door is drawn with its swing, takes its hand from the tool, is turned on its panel, and an opening has no door in it"
