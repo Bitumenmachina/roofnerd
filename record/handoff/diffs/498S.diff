@@ -1,0 +1,1477 @@
+diff --git a/crates/app/src/clusters.rs b/crates/app/src/clusters.rs
+index e9c894f..daf045c 100644
+--- a/crates/app/src/clusters.rs
++++ b/crates/app/src/clusters.rs
+@@ -126,6 +126,10 @@ pub struct Glass {
+     /// How wide the view's cluster stood when it last stood in full, measured as `view_real` is (0: not yet): whether it folds is worked from this
+     /// alone (call 278), so that folding cannot change it.
+     pub view_full: f32,
++    /// The panel of the tool in hand on a small window (contract 498S, point 2): how tall it stood with all it has, as the last layout measured it.
++    pub tool_panel: Option<crate::panels::ToolPanel>,
++    /// What that panel folded away has been opened with its "More".
++    pub tool_more: bool,
+     /// The head of Import or Export that is open (one at a time; shut again with the sheet).
+     pub head: Option<crate::bring::sheets::Head>,
+     /// What a row of Import or Export asks, by a list to pick from in the sheet's place.
+@@ -291,6 +295,7 @@ pub fn ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
+     out.extend(crate::bring::sheets::ways(doc, open));
+     out.extend(selection_ways(doc, snap));
+     out.extend(crate::sheet::ways(doc, snap));
++    out.extend(crate::panels::tool_ways(doc));
+     out
+ }
+ 
+@@ -424,7 +429,10 @@ pub fn job_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap:
+ 
+ // ---------------------------------------------------------------- the price's cluster
+ 
+-/// The price once, with its cents and the mark of how sure it is; what it leaves out, said once; and how many things are to verify, which opens
++/// Under this many units wide the price is in whole dollars.
++const PRICE_WHOLE_BELOW: f32 = 900.0;
++
++/// The price once, with its cents (whole dollars in a narrow window) and the mark of how sure it is; what it leaves out, said once; and how many things are to verify, which opens
+ /// Verify in field in the estimate window. The counts of Known, Assumed and Unknown are said when the pointer rests on the price.
+ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+     if !doc.glass.came.price {
+@@ -441,7 +449,11 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
+         let first = |bar: &mut ChildSpawnerCommands| {
+         let priced = snap.estimate.as_ref().is_some_and(|e| !e.lines.is_empty() || !e.allowance_on.is_empty());
+         let (price, status) = match (&snap.estimate, priced) {
+-            (Some(e), true) => crate::sheet::price_said(e, false),
++            // Short of room the figure gives way before its name does: whole dollars, as the recap parts them (contract 498S, point 3).
++            (Some(e), true) => match (crate::sheet::price_said(e, false), e.price.value) {
++                ((_, status), Some(x)) if crate::panels::bar_width(doc) < PRICE_WHOLE_BELOW => (format!("${}", view::figure(x, 0)), status),
++                (said, _) => said,
++            },
+             _ => ("nothing priced yet".to_string(), Status::Known),
+         };
+         let (known, assumed, unknown) = snap.tally;
+@@ -458,13 +470,9 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
+         whole.with_children(|bar| {
+         bar.spawn((Node { align_items: AlignItems::Center, column_gap: px(7.0), flex_shrink: 0.0, ..default() }, theme::Keyed(counts))).with_children(|b| {
+             // A dollar figure without its name is not a builder's figure: job cost and price are two (call 248, point 1). Over lines not
+-            // priced it is the price so far (call 464, C), said in a narrow window too, where the name is left out.
++            // priced it is the price so far (call 464, C). The name is never left out, however narrow the window (contract 498S, point 3).
+             let label = snap.estimate.as_ref().map_or("Price", |e| crate::sheet::price_label(e, snap));
+-            if crate::panels::bar_width(doc) >= 900.0 {
+-                b.spawn((text(fonts, label, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+-            } else if label != "Price" {
+-                b.spawn((text(fonts, "So far", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+-            }
++            b.spawn((text(fonts, label, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+             if priced {
+                 theme::sure_mark(b, status);
+             }
+diff --git a/crates/app/src/main.rs b/crates/app/src/main.rs
+index 0485897..99c0811 100644
+--- a/crates/app/src/main.rs
++++ b/crates/app/src/main.rs
+@@ -158,8 +158,10 @@ fn main() {
+         .add_systems(Update, panels::let_go_of_the_undrawn.after(scene::rebuild))
+         // A list a button opens on the sheet is brought into view (call 490, point 1), before the panels ease to where they are going.
+         .add_systems(Update, (sheet::opened_list_in_view, sheet::priced_line_in_view).before(panels::scroll_panels))
++        // The price stands at the foot of the recap while its own line is below what is seen (contract 498S, point 4).
++        .add_systems(Update, sheet::price_foot_shown.after(sheet::rebuild))
+         .add_systems(Update, pointed::name_pointed.after(sheet::rebuild).before(panels::place_labels))
+-        .add_systems(Update, (panels::hover_wash, panels::key_tip, panels::message_goes, panels::message_display, clusters::measure_view_cluster).after(panels::rebuild))
++        .add_systems(Update, (panels::hover_wash, panels::key_tip, panels::message_goes, panels::message_display, clusters::measure_view_cluster, panels::measure_tool_panel).after(panels::rebuild))
+         .add_systems(Update, (clusters::close_on_outside_click.after(scene::orbit_input), clusters::grow.after(model::refresh)).before(panels::rebuild))
+         .run();
+ }
+@@ -377,7 +379,7 @@ pub fn set_view(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, plan: bool, w
+         doc.plan_level = None;
+     }
+     // Leaving the plan takes back what the plan was carried over by.
+-    if !plan && doc.plan {
++    if !plan && doc.plan && !orbit.leave_plan(walk) {
+         let back = orbit.plan_delta;
+         orbit.target -= back;
+         orbit.plan_delta = Vec3::ZERO;
+@@ -394,7 +396,11 @@ pub fn set_view(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, plan: bool, w
+         };
+         if let Some(centre) = centre {
+             let near = (orbit.target.x - centre.x).abs() + (orbit.target.z - centre.z).abs() < orbit.home.1 * 0.5;
+-            if near {
++            // On a small window the house is fitted to the room the panels leave the plan, both ways (contract 498S, point 1).
++            let fit = near.then(|| scene::small_fit(doc, snap, orbit.pose(), true)).flatten();
++            if let Some(fit) = fit {
++                orbit.set_plan(orbit.pose(), fit);
++            } else if near {
+                 scene::plan_back_off(doc, orbit, snap);
+                 let off = scene::free_offset(doc, orbit.k, true);
+                 let at = scene::shift_pose(nav::Pose { target: Vec3::new(centre.x, orbit.target.y, centre.z), yaw: 0.0, pitch: nav::STRAIGHT_DOWN, distance: orbit.distance }, off, orbit.view_h, true);
+diff --git a/crates/app/src/nav.rs b/crates/app/src/nav.rs
+index 94579e7..cd8ecf5 100644
+--- a/crates/app/src/nav.rs
++++ b/crates/app/src/nav.rs
+@@ -113,6 +113,89 @@ impl Flight {
+     }
+ }
+ 
++/// Under this many units wide a window is small (a laptop on a tailgate): what is fitted into it is fitted to the room its panels leave, both
++/// ways (contract 498S). Wider, the job is framed as it always was, with room for the panel of a thing not yet picked.
++pub const SMALL_BELOW: f32 = 1100.0;
++/// How much of that room the job fills, by whichever of its width and its height fills it first: the rest is ground to see round it.
++pub const FILLS: f32 = 0.86;
++
++/// The box round `points` as a pose shows them in a window this size: left, top, right and bottom, in dots. None where one is behind the eye.
++pub fn seen_box(points: &[Vec3], pose: &Pose, window: Vec2, plan: bool) -> Option<[f32; 4]> {
++    let mut out: Option<[f32; 4]> = None;
++    let mut take = |p: Vec2| {
++        out = Some(match out {
++            None => [p.x, p.y, p.x, p.y],
++            Some(b) => [b[0].min(p.x), b[1].min(p.y), b[2].max(p.x), b[3].max(p.y)],
++        })
++    };
++    if plan {
++        let per_dot = crate::scene::plan_feet_per_dot(pose.distance, window.y);
++        for p in points {
++            take(window / 2.0 + Vec2::new(p.x - pose.target.x, p.z - pose.target.z) / per_dot);
++        }
++        return out;
++    }
++    let (right, up, back) = axes(pose);
++    let eye = pose.target + back * pose.distance;
++    let half = (crate::scene::LENS / 2.0).tan();
++    for p in points {
++        let to = *p - eye;
++        let deep = -to.dot(back);
++        if deep < 0.1 {
++            return None;
++        }
++        take(window / 2.0 + Vec2::new(to.dot(right), -to.dot(up)) * (window.y / 2.0) / (deep * half));
++    }
++    out
++}
++
++/// Right, up, and back toward the eye, for a pose looked at in 3D.
++fn axes(pose: &Pose) -> (Vec3, Vec3, Vec3) {
++    let (sy, cy) = pose.yaw.sin_cos();
++    let (sp, cp) = pose.pitch.sin_cos();
++    let back = Vec3::new(sy * cp, sp, cy * cp);
++    let right = Vec3::new(cy, 0.0, -sy);
++    (right, right.cross(-back), back)
++}
++
++/// The pose, looking the way `from` looks, that shows `points` in the middle of `free` (left, top, right, bottom, in dots of a window this
++/// size) and filling `FILLS` of it (contract 498S, point 1); and `also`, what stands round it, whole in the room. In 3D nearer things are bigger, so it is come to by steps; each step sets the
++/// distance by how much of the room is filled and moves the view by how far the middle is off.
++pub fn fit_in(points: &[Vec3], also: &[Vec3], from: Pose, window: Vec2, free: [f32; 4], plan: bool) -> Option<Pose> {
++    let (middle, radius) = crate::scene::sphere_of(points)?;
++    let room = Vec2::new(free[2] - free[0], free[3] - free[1]);
++    if radius <= 0.0 || room.x < 1.0 || room.y < 1.0 {
++        return None;
++    }
++    let centre = Vec2::new(free[0] + free[2], free[1] + free[3]) / 2.0;
++    let mut pose = Pose { target: if plan { middle.with_y(from.target.y) } else { middle }, distance: if plan { crate::scene::plan_distance_for(radius) } else { radius * 4.0 }, ..from };
++    for _ in 0..40 {
++        let Some(b) = seen_box(points, &pose, window, plan) else {
++            pose.distance *= 2.0;
++            continue;
++        };
++        // `also` reaches so far from the house's middle on the side it reaches farther, against half the room.
++        let c = Vec2::new(b[0] + b[2], b[1] + b[3]) / 2.0;
++        let round = seen_box(also, &pose, window, plan).map_or(0.0, |a| ((c.x - a[0]).max(a[2] - c.x) / (room.x / 2.0)).max((c.y - a[1]).max(a[3] - c.y) / (room.y / 2.0)));
++        let filled = ((b[2] - b[0]) / (room.x * FILLS)).max((b[3] - b[1]) / (room.y * FILLS)).max(round);
++        if !filled.is_finite() || filled <= 0.0 {
++            return None;
++        }
++        pose.distance = (pose.distance * filled).max(MIN_DISTANCE);
++        let Some(b) = seen_box(points, &pose, window, plan) else { continue };
++        let off = Vec2::new(b[0] + b[2], b[1] + b[3]) / 2.0 - centre;
++        if plan {
++            let per_dot = crate::scene::plan_feet_per_dot(pose.distance, window.y);
++            pose.target += Vec3::new(off.x, 0.0, off.y) * per_dot;
++        } else {
++            let (right, up, _) = axes(&pose);
++            let per_dot = 2.0 * (crate::scene::LENS / 2.0).tan() * pose.distance / window.y;
++            pose.target += (right * off.x - up * off.y) * per_dot;
++        }
++    }
++    Some(pose)
++}
++
+ /// How far the eye stands from a thing of this radius (feet) for it to fill `fill` of the
+ /// window's height (a sphere round it spans that much).
+ pub fn framing_distance(radius: f32, fill: f32) -> f32 {
+@@ -1088,3 +1171,7 @@ mod dive_tests {
+         assert_eq!(held_notch(&o, &held, place, -3.0, true, ASPECT), -3.0);
+     }
+ }
++
++#[cfg(test)]
++#[path = "nav_498s.rs"]
++mod nav_498s;
+diff --git a/crates/app/src/nav_498s.rs b/crates/app/src/nav_498s.rs
+new file mode 100644
+index 0000000..d504dfe
+--- /dev/null
++++ b/crates/app/src/nav_498s.rs
+@@ -0,0 +1,83 @@
++//! Contract 498S, point 1: the house fitted to the room the panels leave (the figures by hand: demos/quietw.md, F1).
++use super::*;
++use crate::scene::{HOME_PITCH, HOME_YAW};
++
++/// The sample house by hand: 40 ft by 28 ft from the ground, eaves 1 ft out at 19 ft, the hip's ridge at 26.5 ft; its middle on plan at the origin.
++fn house() -> Vec<Vec3> {
++    let mut out = Vec::new();
++    for x in [-1.0f32, 1.0] {
++        for z in [-1.0f32, 1.0] {
++            out.push(Vec3::new(20.0 * x, 0.0, 14.0 * z));
++            out.push(Vec3::new(21.0 * x, 19.0, 15.0 * z));
++        }
++        out.push(Vec3::new(6.0 * x, 26.5, 0.0));
++    }
++    out
++}
++
++fn home() -> Pose {
++    Pose { target: Vec3::ZERO, yaw: HOME_YAW, pitch: HOME_PITCH, distance: 90.0 }
++}
++
++/// In 3D and on the plan, at 1024 by 720, at 720 by 720 and at 720 by 520: whole in the room, its middle on the room's within 5 in the hundred, and
++/// filling the share of it that is said, by its width or by its height.
++#[test]
++fn the_house_stands_in_the_middle_of_the_room_the_panels_leave() {
++    for (w, h) in [(1024.0f32, 720.0f32), (720.0, 720.0), (720.0, 520.0)] {
++        for plan in [false, true] {
++            let free = [16.0, 104.0, w - 16.0, h - 88.0 - if plan { 112.0 } else { 0.0 }];
++            let window = Vec2::new(w, h);
++            let pose = fit_in(&house(), &[], home(), window, free, plan).expect("a fit");
++            let b = seen_box(&house(), &pose, window, plan).expect("in front of the eye");
++            let (wide, high) = (free[2] - free[0], free[3] - free[1]);
++            assert!(b[0] >= free[0] && b[1] >= free[1] && b[2] <= free[2] && b[3] <= free[3], "{w} by {h}, plan {plan}: {b:?} in {free:?}");
++            assert!(((b[0] + b[2] - free[0] - free[2]) / 2.0).abs() <= 0.05 * wide, "{w} by {h}, plan {plan}: across {b:?} in {free:?}");
++            assert!(((b[1] + b[3] - free[1] - free[3]) / 2.0).abs() <= 0.05 * high, "{w} by {h}, plan {plan}: up and down {b:?} in {free:?}");
++            let fills = ((b[2] - b[0]) / wide).max((b[3] - b[1]) / high);
++            assert!((fills - FILLS).abs() < 0.01, "{w} by {h}, plan {plan}: fills {fills}");
++            assert_eq!((pose.yaw, pose.pitch), (home().yaw, home().pitch), "it is looked at from where it was");
++        }
++    }
++}
++
++/// A condenser on its pad, its far side 28 ft from the house's middle, is whole in the room, and the house is still in the middle of it. By hand: half
++/// the room is 344 dots, over 28 ft 12.29 dots to the foot; the roof, 30 ft deep, is then 369 dots, under the 454 it may fill of the room's 528.
++#[test]
++fn what_stands_by_the_house_is_in_the_room_too() {
++    let (window, free) = (Vec2::new(720.0, 720.0), [16.0, 104.0, 704.0, 632.0]);
++    let pad = [Vec3::new(25.0, 0.0, -12.0), Vec3::new(28.0, 3.0, -9.0)];
++    let pose = fit_in(&house(), &pad, home(), window, free, true).expect("a fit");
++    let (b, p) = (seen_box(&house(), &pose, window, true).unwrap(), seen_box(&pad, &pose, window, true).unwrap());
++    assert!(p[2] <= free[2] + 0.5 && p[2] > free[2] - 2.0, "{p:?}");
++    assert!(((b[0] + b[2]) / 2.0 - 360.0).abs() < 1.0, "{b:?}");
++}
++
++/// Going onto a fitted plan and back leaves the 3D view as it was; a plan moved by hand is left at the place it was moved to; gone on foot it moves nothing.
++#[test]
++fn a_fitted_plan_gives_the_3d_view_back() {
++    let (before, plan) = (Pose { target: Vec3::new(3.0, 8.0, -2.0), distance: 91.0, ..home() }, Pose { target: Vec3::new(5.0, 8.0, 7.0), distance: 60.0, ..home() });
++    let set = || {
++        let mut o = Orbit::new();
++        o.set_plan(before, plan);
++        o
++    };
++    let mut o = set();
++    assert!(o.leave_plan(false));
++    assert_eq!((o.target, o.distance), (before.target, before.distance));
++    assert!(!o.leave_plan(false), "once");
++    let mut o = set();
++    o.target += Vec3::new(10.0, 0.0, 0.0);
++    o.leave_plan(false);
++    assert!(o.target.distance(before.target + Vec3::new(10.0, 0.0, 0.0)) < 1e-3, "{:?}", o.target);
++    let mut o = set();
++    o.target = Vec3::new(0.0, 5.4, 0.0);
++    assert!(o.leave_plan(true));
++    assert_eq!(o.target, Vec3::new(0.0, 5.4, 0.0));
++}
++
++/// Nothing to fit, or no room to fit it in, is no fit.
++#[test]
++fn nothing_drawn_or_no_room_is_no_fit() {
++    assert!(fit_in(&[], &[], home(), Vec2::new(720.0, 720.0), [16.0, 104.0, 704.0, 632.0], false).is_none());
++    assert!(fit_in(&house(), &[], home(), Vec2::new(720.0, 300.0), [16.0, 104.0, 704.0, 100.0], false).is_none());
++}
+diff --git a/crates/app/src/panels.rs b/crates/app/src/panels.rs
+index 4b5e86b..b625c8d 100644
+--- a/crates/app/src/panels.rs
++++ b/crates/app/src/panels.rs
+@@ -666,6 +666,19 @@ pub fn glass_edges(doc: &Doc) -> (f32, f32, f32, f32) {
+     (m, top, m, bottom + card_room_extra(doc))
+ }
+ 
++/// The room the panels leave free, in their own units from the window's top left: left, top, right, bottom (contract 498S, point 1). What stands always
++/// is what takes it: at the top the clusters and, while it stands, the next step; at the foot the tools, and on a plan the card of a tool's fields,
++/// with a tool in hand or not, so that nothing moves when one is taken (call 250, point 3). What was said comes and goes and takes none.
++pub fn free_room(doc: &Doc, questions: usize, plan: bool) -> [f32; 4] {
++    let m = crate::clusters::MARGIN;
++    let step = if crate::clusters::next_step_stands(doc) { crate::clusters::CLUSTER_H + 8.0 + 40.0 } else { 0.0 };
++    let top = m + step.max(price_cluster_h(doc, questions) + 8.0);
++    let tools = if panels_on(doc)[2] { dock_box(doc.fit.shown()) } else { crate::clusters::CLUSTER_H };
++    let foot = m + tools + 8.0 + if plan && panels_on(doc)[2] { CARD_WRAPPED_H + 8.0 } else { 0.0 };
++    let high = doc.fit.window.map_or(crate::screen::MODEL_FULL.1 as f32, |w| w.1 * bar_width(doc) / w.0.max(1.0));
++    [m, top, bar_width(doc) - m, high - foot]
++}
++
+ /// Narrower than this, in the panels' units, the card of a tool's fields goes down onto two and three lines.
+ const CARD_WRAPS_BELOW: f32 = 1100.0;
+ /// How tall it then stands at its tallest (the Wall card on three lines, 102 by the map), with a little over.
+@@ -700,9 +713,22 @@ pub fn strip_h(lines: usize) -> f32 {
+     (10.0 + 16.0 * lines as f32).max(28.0)
+ }
+ 
++/// What the strip is at its widest, as the card is; what its mark and its padding take of that; and what "More" and the gap before it do.
++const STRIP_MOST: f32 = 640.0;
++const STRIP_SIDES: f32 = 44.0;
++const STRIP_MORE: f32 = 40.0;
++
++/// How wide the strip can be now: to the window's margin.
++fn strip_room(doc: &Doc) -> f32 {
++    (bar_width(doc) - 2.0 * crate::clusters::MARGIN - said_inset(doc)).min(STRIP_MOST)
++}
++
+ /// The strip's lines: the message's one line, and a second only where a long name in it asks one.
+ fn strip_lines(doc: &Doc) -> Vec<String> {
+-    said_in_lines(&said_split(&doc.message).0, SAID_HOLDS, 4)
++    // Where the room is less than the strip at its widest (the tool chest open beside it) a line holds what fits with "More" after it, at 6.5 units a
++    // letter: "More" was cut to "Mo" (contract 498S).
++    let holds = ((strip_room(doc) - STRIP_SIDES - STRIP_MORE) / 6.5).max(20.0) as usize;
++    said_in_lines(&said_split(&doc.message).0, SAID_HOLDS.min(holds), 4)
+ }
+ 
+ /// How much higher the foot of the panel for a thing ends so that it stands clear of the strip of what was said (call 290, point 3): the strip
+@@ -716,7 +742,7 @@ pub fn said_clear(doc: &Doc) -> f32 {
+     }
+     let lines = strip_lines(doc);
+     let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f32;
+-    let reach = crate::clusters::MARGIN + said_inset(doc) + (44.0 + 6.5 * longest).min(560.0);
++    let reach = crate::clusters::MARGIN + said_inset(doc) + (STRIP_SIDES + if said_split(&doc.message).1.is_empty() { 0.0 } else { STRIP_MORE } + 6.5 * longest).min(STRIP_MOST);
+     let panel_left = bar_width(doc) - crate::clusters::MARGIN - if bar_width(doc) < 1440.0 { 300.0 } else { RIGHT_W };
+     if reach <= panel_left {
+         return 0.0;
+@@ -2059,12 +2085,12 @@ pub(crate) fn tool_button_named<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fon
+ /// The width of the card's left column: the longest heading ("Marks on the plan", in capitals) fits in it with room over.
+ const CARD_HEAD_W: f32 = 140.0;
+ 
+-pub(crate) fn cabinets_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, _doc: &Doc) {
++pub(crate) fn cabinets_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, doc: &Doc) {
+     let corner = |c: &&String| c.starts_with("BLB") || c.starts_with("LS");
+     let straight: Vec<&String> = snap.boxes.iter().filter(|c| !corner(c)).collect();
+     let corners: Vec<&String> = snap.boxes.iter().filter(corner).collect();
+     let appliances: Vec<String> = snap.items.iter().filter(|i| i.4 == 11).map(|i| format!("[{}]", i.1)).collect();
+-    p.spawn((glass_card(Node { flex_direction: FlexDirection::Column, row_gap: px(4.0), padding: UiRect::axes(px(14.0), px(10.0)), width: percent(100.0), max_width: px(1100.0), ..default() }), theme::named("Cabinets card"))).with_children(|c| {
++    p.spawn((glass_card(Node { flex_direction: FlexDirection::Column, row_gap: px(4.0), padding: UiRect::axes(px(14.0), px(10.0)), width: percent(100.0), max_width: px(1100.0), ..default() }), theme::named("Cabinets card"), ToolPart, tool_seen(doc))).with_children(|c| {
+         let line = |c: &mut ChildSpawnerCommands, head: &str, body: String| {
+             c.spawn(Node { column_gap: px(8.0), ..default() }).with_children(|r| {
+                 r.spawn(Node { width: px(CARD_HEAD_W), flex_shrink: 0.0, ..default() }).with_child((text(fonts, head, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
+@@ -2087,18 +2113,119 @@ pub(crate) fn cabinets_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &
+     });
+ }
+ 
++/// The panel of the tool in hand as it stood with all it has: which tool, the window's width in units and the step of lettering, and how tall it was.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct ToolPanel {
++    pub tool: &'static str,
++    pub width: f32,
++    pub step: u8,
++    pub tall: f32,
++}
++
++/// A card of the panel of the tool in hand (its fields, and over them what it can be typed from): their heights together are the panel's.
++#[derive(Component)]
++pub struct ToolPart;
++
++/// The name on the map of the control that opens and shuts what the panel of the tool in hand folds away.
++pub const TOOL_MORE: &str = "Tool more";
++
++/// The tool whose panel stands: in hand, or its fields being typed.
++fn panel_tool(doc: &Doc) -> Option<crate::tools::Tool> {
++    match doc.entry {
++        Some((Entry::Settings(tool), _)) => Some(tool),
++        Some((Entry::Cabinets, _)) => Some(crate::tools::Tool::Cabinets),
++        _ => doc.draw.tool,
++    }
++}
++
++/// The panel in hand as it was measured, where it was measured as it would stand now.
++fn tool_measured(doc: &Doc) -> Option<ToolPanel> {
++    let tool = panel_tool(doc)?.name();
++    doc.glass.tool_panel.filter(|m| m.tool == tool && (m.width - doc.fit.width).abs() <= 0.5 && m.step == doc.fit.shown())
++}
++
++/// The window's height in the panels' own units, once it is known.
++fn units_high(doc: &Doc) -> Option<f32> {
++    doc.fit.window.filter(|w| w.0 > 0.0 && doc.fit.width > 0.0).map(|w| w.1 * doc.fit.width / w.0)
++}
++
++/// Whether the panel of the tool in hand folds: with all it has it stood over more than a third of the window's height (contract 498S, point 2). Its
++/// head and the fields typed first stand; the rest is one step away, under "More".
++pub fn tool_folds(doc: &Doc) -> bool {
++    matches!((tool_measured(doc), units_high(doc)), (Some(m), Some(high)) if m.tall > high / 3.0)
++}
++
++/// Whether it stands folded now: it folds, and "More" has not been pressed.
++pub fn tool_folded(doc: &Doc) -> bool {
++    tool_folds(doc) && !doc.glass.tool_more
++}
++
++/// A panel is not seen before it has been measured, on a window low enough for one to fold: it would stand for a frame and fold in the next.
++fn tool_seen(doc: &Doc) -> Visibility {
++    if tool_measured(doc).is_none() && units_high(doc).is_some_and(|h| h < 800.0) { Visibility::Hidden } else { Visibility::Inherited }
++}
++
++/// The controls the panel in hand holds under "More" while it is folded: the map's `way` rows.
++pub fn tool_ways(doc: &Doc) -> Vec<(String, String)> {
++    use crate::tools::Tool;
++    let Some(tool) = panel_tool(doc).filter(|_| tool_folded(doc)) else { return Vec::new() };
++    let mut names: Vec<&str> = match tool {
++        Tool::Wall => vec!["Centerline", "Face"],
++        Tool::Door => vec![theme::FLIP_HINGE, theme::FLIP_SWING],
++        Tool::Cabinets => vec!["Countertop"],
++        _ => Vec::new(),
++    };
++    if tool.priced_on_card() {
++        names.push("Priced as");
++    }
++    names.into_iter().map(|n| (n.to_string(), TOOL_MORE.to_string())).collect()
++}
++
++/// Measures the panel of the tool in hand as it stands with all it has; its "More" is shut again when the tool is put down or changed.
++pub fn measure_tool_panel(mut doc: ResMut<Doc>, parts: Query<&ComputedNode, With<ToolPart>>) {
++    let Some(tool) = panel_tool(&doc).map(|t| t.name()) else {
++        if doc.glass.tool_panel.is_some() || doc.glass.tool_more {
++            doc.glass.tool_panel = None;
++            doc.glass.tool_more = false;
++        }
++        return;
++    };
++    let mut tall = -8.0;
++    for node in &parts {
++        // A card just spawned has no size yet: that is not a height.
++        if node.size.y <= 0.0 {
++            return;
++        }
++        tall += node.size.y * node.inverse_scale_factor + 8.0;
++    }
++    if tall <= 0.0 || tool_folded(&doc) {
++        return;
++    }
++    let now = ToolPanel { tool, width: doc.fit.width, step: doc.fit.shown(), tall };
++    if tool_measured(&doc).is_none_or(|was| (was.tall - tall).abs() > 0.5) {
++        if doc.glass.tool_panel.is_none_or(|was| was.tool != tool) {
++            doc.glass.tool_more = false;
++        }
++        doc.glass.tool_panel = Some(now);
++        doc.touch();
++    }
++}
++
+ /// Along the bottom of the model, two lines (call 283, piece C). Above, one column from the left: the message (or the control that brings the last
+ /// one back), where the pointer is, and the card of the tool in hand, on a line of its own the width of the window. Below, one row, where they
+ /// stood before: the tools at the left, each as small as what it holds, and the view's cluster at the right. The tools do not move for a selection,
+ /// a message, typing or a tool taken in hand: the foot is made upward from the window's edge.
+ pub(crate) fn bottom_stack(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, tools_on: bool) {
+-    p.spawn((Node { position_type: PositionType::Absolute, left: px(crate::clusters::MARGIN), right: px(crate::clusters::MARGIN), bottom: px(crate::clusters::MARGIN), flex_direction: FlexDirection::Column, align_items: AlignItems::FlexStart, row_gap: px(8.0), ..default() }, Pickable::IGNORE)).with_children(|foot| {
++    // The lower row stands on the foot by itself and the upper column is kept its height above it: in one column with the card, a card whose height is
++    // not whole dots moved the tools by one when it came (cardw K5, contract 498S).
++    let under = if tools_on { dock_box(doc.fit.shown()) } else { crate::clusters::CLUSTER_H };
++    p.spawn((Node { position_type: PositionType::Absolute, left: px(crate::clusters::MARGIN), right: px(crate::clusters::MARGIN), bottom: px(crate::clusters::MARGIN), padding: UiRect::bottom(px(under + 8.0)), flex_direction: FlexDirection::Column, align_items: AlignItems::FlexStart, row_gap: px(8.0), ..default() }, Pickable::IGNORE)).with_children(|foot| {
+         toast(foot, fonts, doc);
+         pointer_chip(foot, fonts, doc);
+         if tools_on {
+             build_bar(foot, fonts, doc, snap, true);
+         }
+-        foot.spawn((Node { align_self: AlignSelf::Stretch, flex_direction: FlexDirection::Row, align_items: AlignItems::FlexEnd, column_gap: px(12.0), ..default() }, Pickable::IGNORE)).with_children(|row| {
++        foot.spawn((Node { position_type: PositionType::Absolute, left: px(0.0), right: px(0.0), bottom: px(0.0), flex_direction: FlexDirection::Row, align_items: AlignItems::FlexEnd, column_gap: px(12.0), ..default() }, Pickable::IGNORE)).with_children(|row| {
+             row.spawn((Node { flex_direction: FlexDirection::Column, align_items: AlignItems::FlexStart, flex_shrink: 1.0, min_width: px(0.0), max_width: percent(100.0), ..default() }, Pickable::IGNORE)).with_children(|stack| {
+                 if tools_on {
+                     build_bar(stack, fonts, doc, snap, false);
+@@ -2120,7 +2247,7 @@ fn toast(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
+     // One line, and the rest under More (contract 473M point 3).
+     let said = strip_lines(doc);
+     let more = !said_split(&doc.message).1.is_empty();
+-    let mut last = stack.spawn((glass_card(Node { display: if message_card_up(doc) || said_aside(doc) { Display::None } else { Display::Flex }, flex_direction: FlexDirection::Column, justify_content: JustifyContent::Center, min_height: px(28.0), padding: UiRect::axes(px(12.0), px(4.0)), align_items: AlignItems::FlexStart, overflow: Overflow::clip(), flex_shrink: 1.0, min_width: px(0.0), max_width: px(560.0), margin: UiRect::left(px(said_inset(doc))), ..default() }), named("Last message"), theme::Washed, theme::LastMessage));
++    let mut last = stack.spawn((glass_card(Node { display: if message_card_up(doc) || said_aside(doc) { Display::None } else { Display::Flex }, flex_direction: FlexDirection::Column, justify_content: JustifyContent::Center, min_height: px(28.0), padding: UiRect::axes(px(12.0), px(4.0)), align_items: AlignItems::FlexStart, overflow: Overflow::clip(), flex_shrink: 1.0, min_width: px(0.0), max_width: px(strip_room(doc)), margin: UiRect::left(px(said_inset(doc))), ..default() }), named("Last message"), theme::Washed, theme::LastMessage));
+     // The same look as the card: the round mark of its tone, then the words (call 267, point 6).
+     let ink = match doc.tone {
+         Tone::Refused => theme::red(),
+@@ -2137,7 +2264,7 @@ fn toast(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
+                 }
+             });
+             if more {
+-                r.spawn((text(fonts, "More", 13.0, Weight::Medium, theme::accent()), TextLayout::no_wrap(), Pickable::IGNORE));
++                r.spawn((Node { flex_shrink: 0.0, ..default() }, Pickable::IGNORE)).with_child((text(fonts, "More", 13.0, Weight::Medium, theme::accent()), TextLayout::no_wrap(), Pickable::IGNORE));
+             }
+         });
+     });
+@@ -2211,8 +2338,10 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+     let in_hand = typing.or(doc.draw.tool);
+     let open = crate::clusters::open_menu(doc);
+     if above {
++        // On a small window what is over the fields typed first is folded away under "More" (contract 498S, point 2).
++        let folded = tool_folded(doc);
+         // The boxes a run can be made of, and their key, over the bar while Cabinets is in hand.
+-        if doc.draw.tool == Some(Tool::Cabinets) || matches!(doc.entry, Some((Entry::Cabinets, _))) {
++        if !folded && (doc.draw.tool == Some(Tool::Cabinets) || matches!(doc.entry, Some((Entry::Cabinets, _)))) {
+             cabinets_card(p, fonts, snap, doc);
+         }
+         let faced = doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. } | crate::plans::Seen::Line)) && crate::tools::run_stands_any(snap, run));
+@@ -2226,7 +2355,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+             // Its least width is none (call 406): the layout takes a card's least width as its parts all on one line, so with "Priced as" the Wall
+             // card stood wider than the window; let it be as narrow as its line and its parts go down a line whole instead.
+             p.spawn((Node { align_self: AlignSelf::Stretch, ..default() }, Pickable::IGNORE)).with_children(|line| {
+-                line.spawn(glass_card(Node { min_height: px(46.0), min_width: px(0.0), max_width: px(980.0), flex_shrink: 1.0, padding: UiRect::axes(px(14.0), px(6.0)), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, column_gap: px(12.0), row_gap: px(6.0), overflow: Overflow::clip(), ..default() })).with_children(|strip| {
++                line.spawn((glass_card(Node { min_height: px(46.0), min_width: px(0.0), max_width: px(980.0), flex_shrink: 1.0, padding: UiRect::axes(px(14.0), px(6.0)), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, column_gap: px(12.0), row_gap: px(6.0), overflow: Overflow::clip(), ..default() }), ToolPart, tool_seen(doc))).with_children(|strip| {
+                     let Some(tool) = typing.or(doc.draw.tool) else {
+                         // The walls last laid by a scan's face can still be turned to the other side with the tool put
+                         // down, while they stand as they were laid (call 193, D).
+@@ -2240,8 +2369,9 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+                     let set = doc.draw.settings.get(tool.name());
+                     for (i, (label, like)) in tool.fields().iter().enumerate() {
+                         let rest = set.and_then(|s| s.get(i)).cloned().unwrap_or_default();
+-                        // A field is as wide as its example (call 290, point 4): a size 120, a system 180.
+-                        let width = if *label == "System" { 180.0 } else if label.starts_with("What") { 170.0 } else if label.starts_with("Size") { 120.0 } else { 96.0 };
++                        // A field is as wide as its example (call 290, point 4): a size 120, a system 180. A door's are 84, so that its card with the two that turn
++                        // it keeps to one line (cardw K7, contract 498S).
++                        let width = if *label == "System" { 180.0 } else if label.starts_with("What") { 170.0 } else if label.starts_with("Size") { 120.0 } else if tool == Tool::Door { 84.0 } else { 96.0 };
+                         on_click(&mut form_field(strip, fonts, doc, typing.is_some(), i, label, like, &rest, width), move |doc| {
+                             // What is typed so far stays; the caret moves to the field clicked.
+                             let values = match doc.entry.clone() {
+@@ -2259,7 +2389,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+                     // How a wall is set to the line clicked (call 190): by its face to begin with, and by its center
+                     // where it is drawn inside a closed outline (call 487); which side the face is on is said. After
+                     // walls were laid by a face, "Other side" lays them on the other.
+-                    if tool == Tool::Wall {
++                    if tool == Tool::Wall && !folded {
+                         let ahead = doc.draw.ahead.as_ref();
+                         let by_face = doc.draw.face_choice.unwrap_or_else(|| ahead.is_none_or(|a| a.by_face));
+                         strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
+@@ -2277,12 +2407,16 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+                         });
+                     }
+                     // The door in hand is turned here before it is set (contract 485O); it is seen turned where it stands at the pointer.
+-                    if tool == Tool::Door {
++                    if tool == Tool::Door && !folded {
+                         strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
+-                            c.spawn((text(fonts, theme::HAND, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
++                            c.spawn((text(fonts, theme::FLIP, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                             c.spawn(Node { column_gap: px(4.0), ..default() }).with_children(|b| {
+-                                for (which, word) in [theme::FLIP_HINGE, theme::FLIP_SWING].into_iter().enumerate() {
+-                                    on_click(&mut button(b, fonts, word, "", doc.draw.door_flips[which]), move |doc| crate::tools::flip_ahead(doc, which));
++                                // Said once over the two, "Flip": with the word on each the card had no room for its hint beside them (cardw K7,
++                                // contract 498S). Each keeps its whole name on the map.
++                                for (which, (word, name)) in [(theme::HINGE, theme::FLIP_HINGE), (theme::SWING, theme::FLIP_SWING)].into_iter().enumerate() {
++                                    let mut turn = button(b, fonts, word, "", doc.draw.door_flips[which]);
++                                    turn.insert(theme::named(name));
++                                    on_click(&mut turn, move |doc| crate::tools::flip_ahead(doc, which));
+                                 }
+                             });
+                         });
+@@ -2290,7 +2424,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+                     // What it draws is priced as (call 378), a field as the others are (call 381, the judge's C1): its
+                     // name above, and under it what the card reads, an assembly's name or "Not priced", in a box that
+                     // opens the list over the card. A long name is cut at the box's edge; the list has it whole.
+-                    if tool.priced_on_card() {
++                    if tool.priced_on_card() && !folded {
+                         strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
+                             c.spawn((text(fonts, "Priced as", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                             let open = doc.draw.pricing_open;
+@@ -2334,6 +2468,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+                                 });
+                             }
+                         }
++                        if !folded {
+                         strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
+                             c.spawn((text(fonts, "Countertop", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                             switch_at(c, !doc.draw.without_top, "Countertop".to_string(), false, |doc| {
+@@ -2341,6 +2476,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+                                 doc.touch();
+                             });
+                         });
++                        }
+                     }
+                     // What is typed at the pointer while drawing: a length, a dimension, a name.
+                     if let Some((field @ (Entry::Length | Entry::Distance | Entry::Room), typed)) = &doc.entry {
+@@ -2355,6 +2491,14 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+                     if matches!(tool, Tool::Room | Tool::RoomLine) {
+                         on_click(&mut button(strip, fonts, "Room line", "", tool == Tool::RoomLine), |doc| tools::start(doc, Tool::RoomLine));
+                     }
++                    if tool_folds(doc) {
++                        let mut more = button(strip, fonts, if folded { "More" } else { "Less" }, "", false);
++                        more.insert(theme::named(TOOL_MORE));
++                        on_click(&mut more, |doc| {
++                            doc.glass.tool_more = !doc.glass.tool_more;
++                            doc.touch();
++                        });
++                    }
+                     let hint = match &doc.entry {
+                         Some((Entry::Settings(_), _)) => "Tab to the next. Enter, then click on the plan. Esc cancels.".to_string(),
+                         Some((Entry::Length, _)) => "Toward the pointer, like 24 ft or 12' 6\". Enter sets it.".to_string(),
+@@ -6455,3 +6599,7 @@ mod picked_thing_tests {
+         assert!(stand_clear(&near.map(|c| c + Vec2::new(0.0, 2000.0)), Vec2::new(800.0, 1800.0), half, lo, hi).is_none());
+     }
+ }
++
++#[cfg(test)]
++#[path = "panels_498s.rs"]
++mod panels_498s;
+diff --git a/crates/app/src/panels_498s.rs b/crates/app/src/panels_498s.rs
+new file mode 100644
+index 0000000..9725fd9
+--- /dev/null
++++ b/crates/app/src/panels_498s.rs
+@@ -0,0 +1,115 @@
++//! Contract 498S: the window at a small size (the figures by hand: demos/quietw.md F1 to F3, demos/cardw.md P1 to P4).
++use super::*;
++use crate::tools::Tool;
++
++/// The priced sample house in a window this many dots wide and high, at a step of lettering, with everything a drawn job brings.
++fn at(dots: (f32, f32), lettering: u8) -> Doc {
++    let mut doc = crate::build_doc("/nonexistent/498s.json".to_string(), None).expect("a new job");
++    doc.job = buildos_world::sample::house_priced();
++    doc.job.derive();
++    let k = crate::screen::lettering_scale(lettering);
++    doc.fit = crate::screen::Fit { width: dots.0 / k, folded: crate::screen::folded(dots.0 / k), opened: [false; 2], lettering, window: Some(dots) };
++    doc.glass.came = crate::clusters::Came { price: true, more: true, ..doc.glass.came.clone() };
++    doc
++}
++
++/// Every word of what `build` spawns.
++fn words_of(doc: Doc, build: impl Fn(&mut ChildSpawnerCommands, &Fonts, &Doc, &Snapshot) + Send + Sync + 'static) -> Vec<String> {
++    let mut world = World::new();
++    world.insert_resource(doc);
++    world.insert_resource(Snapshot::default());
++    world.insert_resource(Fonts { regular: Handle::default(), medium: Handle::default(), semibold: Handle::default() });
++    world.run_system_cached(crate::model::refresh).expect("the job is read");
++    let draw = move |mut commands: Commands, doc: Res<Doc>, snap: Res<Snapshot>, fonts: Res<Fonts>| {
++        commands.spawn(Node::default()).with_children(|p| build(p, &fonts, &doc, &snap));
++    };
++    world.run_system_cached(draw).expect("it is drawn");
++    world.query::<&Text>().iter(&world).map(|t| t.0.clone()).collect()
++}
++
++/// Point 1, by hand: 40 of clusters and 32 of next step with their gaps end at 104; the tools are 64 on a margin of 16 with 8 clear, 88; the plan keeps
++/// 104 and 8 for the card of a tool's fields, with a tool in hand or not.
++#[test]
++fn the_room_the_panels_leave_is_what_is_worked_by_hand() {
++    let mut doc = at((1024.0, 720.0), 0);
++    assert_eq!(free_room(&doc, 93, false), [16.0, 104.0, 1008.0, 632.0]);
++    assert_eq!(free_room(&doc, 93, true), [16.0, 104.0, 1008.0, 520.0]);
++    crate::tools::start(&mut doc, Tool::Wall);
++    assert_eq!(free_room(&doc, 93, true), [16.0, 104.0, 1008.0, 520.0], "nothing moves when a tool is taken");
++    assert_eq!(free_room(&at((720.0, 720.0), 0), 93, false), [16.0, 104.0, 704.0, 632.0]);
++    // The next step put away, the price's cluster on its two lines (62) is what ends the top.
++    let mut doc = at((720.0, 720.0), 0);
++    doc.glass.guide_away = true;
++    assert_eq!(free_room(&doc, 93, false)[1], 86.0);
++    assert_eq!(free_room(&doc, 0, false)[1], 64.0);
++}
++
++/// Point 2: a panel over a third of the window's height folds, one of a third stands; More opens it, and what it holds has its way there.
++#[test]
++fn a_tools_panel_over_a_third_of_the_window_folds_and_its_more_opens_it() {
++    let mut doc = at((720.0, 720.0), 0);
++    crate::tools::start(&mut doc, Tool::Cabinets);
++    let measured = |tall: f32, width: f32| Some(ToolPanel { tool: "Cabinets", width, step: 0, tall });
++    assert!(!tool_folds(&doc), "not measured yet");
++    doc.glass.tool_panel = measured(240.0, 720.0);
++    assert!(!tool_folds(&doc) && tool_ways(&doc).is_empty(), "a third stands");
++    doc.glass.tool_panel = measured(241.0, 720.0);
++    assert!(tool_folded(&doc));
++    assert_eq!(tool_ways(&doc), vec![("Countertop".to_string(), "Tool more".to_string())]);
++    doc.glass.tool_more = true;
++    assert!(tool_folds(&doc) && !tool_folded(&doc) && tool_ways(&doc).is_empty(), "opened");
++    // Measured at another width, it is measured again.
++    doc.glass.tool_more = false;
++    doc.glass.tool_panel = measured(241.0, 900.0);
++    assert!(!tool_folds(&doc));
++}
++
++/// Point 2: folded, the panel has its name, its hint and More, and neither its lists nor its switch; open, all of them and Less.
++#[test]
++fn a_folded_panel_keeps_its_head_and_its_hint() {
++    let said = |more: bool| {
++        let mut doc = at((720.0, 720.0), 0);
++        crate::tools::start(&mut doc, Tool::Cabinets);
++        doc.glass.tool_panel = Some(ToolPanel { tool: "Cabinets", width: 720.0, step: 0, tall: 300.0 });
++        doc.glass.tool_more = more;
++        words_of(doc, |p, fonts, doc, snap| build_bar(p, fonts, doc, snap, true))
++    };
++    let has = |words: &[String], w: &str| words.iter().any(|x| x == w);
++    let shut = said(false);
++    assert!(has(&shut, "Cabinets") && has(&shut, "More") && has(&shut, Tool::Cabinets.how()) && !has(&shut, "Countertop"), "{shut:?}");
++    let open = said(true);
++    assert!(has(&open, "Cabinets") && has(&open, "Less") && has(&open, "Countertop") && open.len() > shut.len(), "{open:?}");
++}
++
++/// Point 3: the price has its name at every width; under 900 units the figure is in whole dollars, its thousands parted.
++#[test]
++fn the_price_keeps_its_word_and_the_figure_gives_way() {
++    let mut job = buildos_world::sample::house_priced();
++    let est = view::estimate(&mut job);
++    let price = est.price.value.expect("the sample house has a price");
++    let (cents, whole) = (view::money(price), format!("${}", view::figure(price, 0)));
++    assert_ne!(cents, whole);
++    for (dots, step, figure) in [((1600.0, 960.0), 0, &cents), ((1024.0, 720.0), 0, &cents), ((899.0, 720.0), 0, &whole), ((720.0, 520.0), 0, &whole), ((1024.0, 720.0), 3, &whole)] {
++        let said = words_of(at(dots, step), |p, fonts, doc, snap| crate::clusters::price_cluster(p, fonts, doc, snap));
++        assert!(said.iter().any(|w| w == "Price" || w == "Price so far"), "{dots:?} at {step}: {said:?}");
++        assert_eq!(said.iter().filter(|w| w.starts_with('$')).collect::<Vec<_>>(), vec![figure], "{dots:?} at {step}: {said:?}");
++    }
++}
++
++/// The strip of what was said: a line of it with its mark, its padding and "More" is no wider than its room, in the narrowest window with the tool
++/// chest open beside it and in a wide one (benchw 02 and 07 and jobcountsw 03 read "Mo").
++#[test]
++fn the_strips_more_has_its_room() {
++    let first = "Added the item \"Base cabinet, 36 in, with two doors and a drawer over them\".";
++    for (dots, chest) in [((720.0, 520.0), true), ((720.0, 520.0), false), ((1600.0, 960.0), true), ((1600.0, 960.0), false)] {
++        let mut doc = at(dots, 0);
++        doc.message = format!("{first} Its sizes are Assumed.");
++        if chest {
++            doc.glass.menu = Some(crate::clusters::Menu::Items);
++        }
++        let lines = strip_lines(&doc);
++        let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f32;
++        assert!(STRIP_SIDES + 6.5 * longest + STRIP_MORE <= strip_room(&doc), "{dots:?}, the chest open {chest}: {lines:?}");
++        assert_eq!(lines.join(" "), first, "no word is lost");
++    }
++}
+diff --git a/crates/app/src/scene.rs b/crates/app/src/scene.rs
+index 75a1a87..5096fc8 100644
+--- a/crates/app/src/scene.rs
++++ b/crates/app/src/scene.rs
+@@ -124,6 +124,9 @@ pub struct Orbit {
+     /// What the view was carried over by for the plan (the house brought to the free middle, the card of fields made room for): taken back when
+     /// the plan is left, so that going to the plan and back does not move the 3D view (call 255: what is asked changes only what is asked).
+     pub plan_delta: Vec3,
++    /// On a small window the plan is fitted to its room, nearer or farther than the 3D view was (`small_fit`): the view as it was, and the plan's as it
++    /// was set. Leaving the plan gives the 3D view back as it was, where the plan has not been moved by hand.
++    pub before_plan: Option<(crate::nav::Pose, crate::nav::Pose)>,
+ }
+ 
+ pub const HOME_YAW: f32 = -0.66;
+@@ -131,7 +134,7 @@ pub const HOME_PITCH: f32 = 0.27;
+ 
+ impl Orbit {
+     pub fn new() -> Orbit {
+-        Orbit { target: Vec3::ZERO, yaw: HOME_YAW, pitch: HOME_PITCH, distance: 120.0, now: (Vec3::ZERO, HOME_YAW, HOME_PITCH, 120.0), home: (Vec3::ZERO, 120.0), wish: HOME_PITCH, flight: None, arrow_click: -10.0, view_h: 960.0, k: 1.0, fit_centre: Vec3::ZERO, plan_delta: Vec3::ZERO }
++        Orbit { target: Vec3::ZERO, yaw: HOME_YAW, pitch: HOME_PITCH, distance: 120.0, now: (Vec3::ZERO, HOME_YAW, HOME_PITCH, 120.0), home: (Vec3::ZERO, 120.0), wish: HOME_PITCH, flight: None, arrow_click: -10.0, view_h: 960.0, k: 1.0, fit_centre: Vec3::ZERO, plan_delta: Vec3::ZERO, before_plan: None }
+     }
+     /// Where the view is going, as a pose.
+     pub fn pose(&self) -> crate::nav::Pose {
+@@ -154,6 +157,35 @@ impl Orbit {
+     pub fn fly_to_thing(&mut self, to: crate::nav::Pose, plan: bool, off: Vec2) {
+         self.fly(shift_pose(to, off, self.view_h, plan));
+     }
++    /// The home, as a pose: what F gives back, from the side the job is first seen from.
++    pub fn pose_home(&self) -> crate::nav::Pose {
++        crate::nav::Pose { target: self.home.0, yaw: HOME_YAW, pitch: HOME_PITCH, distance: self.home.1 }
++    }
++    /// The view set to a plan fitted to its room, with the 3D view it is to give back (`small_fit`).
++    pub fn set_plan(&mut self, before: crate::nav::Pose, plan: crate::nav::Pose) {
++        self.target = plan.target;
++        self.distance = plan.distance;
++        self.plan_delta = Vec3::ZERO;
++        self.before_plan = Some((before, plan));
++    }
++    /// Leaving a plan fitted to its room: the 3D view as it was, where the plan stands as it was set (or is on its way there); where a hand has moved
++    /// it, the place it was moved to, carried back by what the plan was carried over by. False where the plan was not so fitted.
++    pub fn leave_plan(&mut self, on_foot: bool) -> bool {
++        let Some((before, plan)) = self.before_plan.take() else { return false };
++        // Gone on foot, the eye is already where the walk begins.
++        if on_foot {
++            return true;
++        }
++        let at = self.flight.map_or(self.pose(), |f| f.to);
++        if at.target.distance(plan.target) < 0.05 && (at.distance - plan.distance).abs() < 0.05 {
++            self.flight = None;
++            self.target = before.target;
++            self.distance = before.distance;
++        } else {
++            self.target += (before.target - plan.target).with_y(0.0);
++        }
++        true
++    }
+     pub fn go_home(&mut self) {
+         self.target = self.home.0;
+         self.distance = self.home.1;
+@@ -836,6 +868,12 @@ pub fn rebuild(
+             let carried = shift_pose(crate::nav::Pose { target: orbit.target, yaw: HOME_YAW, pitch: HOME_PITCH, distance: orbit.distance }, free_offset(&*doc, orbit.k, false), orbit.view_h, false);
+             orbit.target = carried.target;
+             orbit.home = (orbit.target, orbit.distance);
++            // On a small window the job is fitted to the room its panels leave, both ways (contract 498S, point 1).
++            if let (None, Some(fit)) = (sheet, small_fit(&*doc, &snap, orbit.pose_home(), false)) {
++                orbit.target = fit.target;
++                orbit.distance = fit.distance;
++                orbit.home = (fit.target, fit.distance);
++            }
+             // On the plan the same framing is made for the plan: the middle of the sheet or the house in what the glass leaves free, with room for the
+             // card of a tool's fields; and leaving the plan takes the view back to the 3D framing (`plan_delta`).
+             if doc.plan && !doc.walk {
+@@ -843,6 +881,10 @@ pub fn rebuild(
+                 orbit.plan_delta = Vec3::new(on_plan.target.x - orbit.home.0.x, 0.0, on_plan.target.z - orbit.home.0.z);
+                 orbit.target.x = on_plan.target.x;
+                 orbit.target.z = on_plan.target.z;
++                let before = orbit.pose_home();
++                if let (None, Some(fit)) = (sheet, small_fit(&*doc, &snap, before, true)) {
++                    orbit.set_plan(before, fit);
++                }
+             }
+             // As the job opens the eye is set where it frames it. After that no view
+             // jumps (R21-21: a file brought in, a drawing added or a scale set cut to
+@@ -2237,6 +2279,16 @@ pub fn free_offset(doc: &Doc, k: f32, panel: bool) -> Vec2 {
+     Vec2::new((left - right) * k / 2.0, (top - bottom) * k / 2.0)
+ }
+ 
++/// How far the middle of the room the panels leave is from the middle of the window, in dots, on a small window (contract 498S): None on a wider one.
++fn small_offset(doc: &Doc, snap: &Snapshot) -> Option<Vec2> {
++    let (w, h) = doc.fit.window?;
++    if doc.fit.width <= 0.0 || doc.fit.width >= crate::nav::SMALL_BELOW || doc.bench.is_some() {
++        return None;
++    }
++    let free = crate::panels::free_room(doc, snap.verify.questions.len(), doc.plan).map(|v| v * w / doc.fit.width);
++    Some(Vec2::new(free[0] + free[2] - w, free[1] + free[3] - h) / 2.0)
++}
++
+ /// The band of the window the glass leaves free for a plan, as dots from the top and from the foot: the clusters and the next step at the top, and at
+ /// the foot the tools with room for the card of a tool's fields, whether or not a tool is in hand yet (call 258, point 3).
+ pub fn free_band(doc: &Doc, k: f32) -> (f32, f32) {
+@@ -2675,6 +2727,31 @@ pub fn built_pose(built: ([f64; 2], [f64; 2], f64), origin: [f64; 3]) -> crate::
+     crate::nav::Pose { target, yaw: HOME_YAW, pitch: HOME_PITCH, distance: size * 1.6 }
+ }
+ 
++/// The corners of what is drawn of the job over the ground, in the view's own space: the house (its walls, floors and roof), which a fit puts in the
++/// middle of its room, and all the rest (a condenser on its pad, a drain run out to the street), which it holds in view. Where there is no house, what
++/// there is stands for it. (What is under the ground is not seen, and does not lift the house in its room.)
++fn job_points(doc: &Doc, snap: &Snapshot) -> (Vec<Vec3>, Vec<Vec3>) {
++    let over = |path: &String| corners_of(doc, snap, path).into_iter().map(|p| p.with_y(p.y.max(0.0)));
++    let (house, rest): (Vec<_>, Vec<_>) = snap.drawn.iter().partition(|p| matches!(p.shape, Shape::Wall { .. } | Shape::Floor { .. }));
++    let mut house: Vec<Vec3> = house.iter().flat_map(|p| over(&p.path)).collect();
++    house.extend(snap.planes.iter().flat_map(|p| over(&p.path)));
++    let rest: Vec<Vec3> = rest.iter().flat_map(|p| over(&p.path)).collect();
++    if house.is_empty() { (rest, Vec::new()) } else { (house, rest) }
++}
++
++/// The whole job fitted to the room the panels leave, on a window under `nav::SMALL_BELOW` units wide (contract 498S, point 1): `from` says which way
++/// it is looked at. None on a wider window, on the bench and on a job with nothing drawn, which are framed as they were.
++pub fn small_fit(doc: &Doc, snap: &Snapshot, from: crate::nav::Pose, plan: bool) -> Option<crate::nav::Pose> {
++    let (w, h) = doc.fit.window?;
++    if doc.fit.width <= 0.0 || doc.fit.width >= crate::nav::SMALL_BELOW || doc.bench.is_some() {
++        return None;
++    }
++    let k = w / doc.fit.width;
++    let free = crate::panels::free_room(doc, snap.verify.questions.len(), plan).map(|v| v * k);
++    let (house, rest) = job_points(doc, snap);
++    crate::nav::fit_in(&house, &rest, from, Vec2::new(w, h), free, plan)
++}
++
+ /// F: the selected thing in view from the side the view is on, or, with nothing selected, the whole job (call 218, point 6).
+ /// Says what it framed.
+ pub fn frame(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
+@@ -2689,6 +2766,18 @@ pub fn frame(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
+             doc.say(Tone::Done, format!("{} in view.", crate::panels::pretty(&name)));
+         }
+         None => {
++            // On a small window, all that is drawn in the room the panels leave (contract 498S, point 1).
++            let fit = small_fit(doc, snap, orbit.pose_home(), doc.plan);
++            if let Some(fit) = fit {
++                if doc.plan {
++                    let before = small_fit(doc, snap, orbit.pose_home(), false).unwrap_or(orbit.pose_home());
++                    orbit.plan_delta = Vec3::ZERO;
++                    orbit.before_plan = Some((before, fit));
++                }
++                orbit.fly(fit);
++                doc.say(Tone::Done, "The whole job, in view.");
++                return;
++            }
+             // Where a drawing is laid in the job and something is built, the whole job is what is built (call 349); else it is the home.
+             let to = match (snap.built, snap.drawings.is_empty()) {
+                 (Some(built), false) => {
+@@ -3302,7 +3391,9 @@ pub fn orbit_input(mut orbit: ResMut<Orbit>, mut feel: ResMut<Feel>, buttons: Re
+                         }
+                         None => {
+                             let close = crate::nav::Pose { target: to, yaw: orbit.yaw, pitch: orbit.pitch, distance: (orbit.distance * 0.45).clamp(10.0, 6000.0) };
+-                            orbit.fly(close)
++                            // On a small window the place comes to the middle of the room the panels leave (contract 498S, point 1).
++                            let off = small_offset(&doc, &snap).unwrap_or(Vec2::ZERO);
++                            orbit.fly_to_thing(close, doc.plan, off)
+                         }
+                     }
+                     feel.hold = None;
+diff --git a/crates/app/src/sheet.rs b/crates/app/src/sheet.rs
+index 25717c9..8ea67f2 100644
+--- a/crates/app/src/sheet.rs
++++ b/crates/app/src/sheet.rs
+@@ -742,10 +742,61 @@ pub fn rebuild(mut commands: Commands, mut doc: ResMut<Doc>, snap: Res<Snapshot>
+             notes(body, fonts, &doc, &snap);
+             cost_lines(body, fonts, &snap);
+         });
++        price_foot(root, fonts, &doc, &snap);
+         foot(root, fonts, &doc);
+     });
+ }
+ 
++/// How tall the line of the price at the foot of the recap is, in units, with the gap over it.
++const PRICE_FOOT_H: f32 = 32.0;
++const PRICE_FOOT_GAP: f32 = 4.0;
++
++/// The recap's own Price line, and the line that stands for it at the foot of the sheet while it is out of sight below (contract 498S, point 4).
++#[derive(Component)]
++pub struct PriceRow;
++#[derive(Component)]
++pub struct PriceFoot;
++
++/// The price at the foot of the recap: on a low window, or at a large lettering, the recap ended at Overhead and the price was a scroll away. It is a
++/// strip of its own under what scrolls, never over it, and says the recap's own words and figure. `price_foot_shown` shows it.
++fn price_foot(root: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
++    let Some(est) = snap.estimate.as_ref().filter(|e| doc.tab == Tab::Estimate && !(e.lines.is_empty() && e.allowance_on.is_empty())) else { return };
++    let (said, status) = price_said(est, true);
++    let node = Node { height: px(0.0), flex_shrink: 0.0, margin: UiRect::horizontal(px(18.0)), padding: UiRect::horizontal(px(17.0)), align_items: AlignItems::Center, justify_content: JustifyContent::SpaceBetween, column_gap: px(12.0), overflow: Overflow::clip(), ..default() };
++    root.spawn((rounded(node, theme::BUTTON_RADIUS + 2.0), BackgroundColor(theme::control()), Visibility::Hidden, PriceFoot)).with_children(|r| {
++        words(r, fonts, price_label(est, snap), 12.5, Weight::Semibold, theme::ink());
++        r.spawn(Node { align_items: AlignItems::Center, flex_shrink: 0.0, ..default() }).with_children(|c| figure(c, fonts, said, 13.5, Weight::Semibold, status));
++    });
++}
++
++/// Whether the line at the foot is wanted: the recap's own ends below what is seen of the sheet with nothing at its foot. `row` is the bottom of the
++/// recap's Price line, `seen` the bottom of the sheet as it stands, `shown` whether the line stands now (all in units). Asked of the sheet as it is
++/// without the line, so that showing it cannot change the answer, and the price is not written twice where the recap's own has room.
++pub fn price_foot_wanted(row: f32, seen: f32, shown: bool) -> bool {
++    let without = if shown { seen + PRICE_FOOT_H + PRICE_FOOT_GAP } else { seen };
++    row > without + 0.5
++}
++
++/// Shows the price at the foot of the sheet while the recap's own is below it, and puts it away (no height, and not seen) when that comes into view.
++pub fn price_foot_shown(
++    sheet: Query<(&ComputedNode, &bevy::ui::UiGlobalTransform), With<SheetScroll>>,
++    rows: Query<(&ComputedNode, &bevy::ui::UiGlobalTransform), With<PriceRow>>,
++    mut feet: Query<(&mut Node, &mut Visibility), With<PriceFoot>>,
++) {
++    let (Ok((body, body_at)), Ok((row, row_at)), Ok((mut foot, mut seen))) = (sheet.single(), rows.single(), feet.single_mut()) else { return };
++    if body.size.y <= 0.0 || row.size.y <= 0.0 {
++        return;
++    }
++    let end = |node: &ComputedNode, at: &bevy::ui::UiGlobalTransform| (at.translation.y + node.size.y / 2.0) * node.inverse_scale_factor;
++    let shown = *seen != Visibility::Hidden;
++    let want = price_foot_wanted(end(row, row_at), end(body, body_at), shown);
++    if want != shown {
++        *seen = if want { Visibility::Inherited } else { Visibility::Hidden };
++        foot.height = px(if want { PRICE_FOOT_H } else { 0.0 });
++        foot.margin.top = px(if want { PRICE_FOOT_GAP } else { 0.0 });
++    }
++}
++
+ /// The last thing that happened, along the foot of the window. It cannot push the sheet wider than its window.
+ pub fn foot(root: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
+     // The last thing that happened. It cannot push the sheet wider than its window.
+@@ -1874,8 +1925,10 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+     // The recap first: what the job comes to and how the price is built is what the
+     // sheet is opened for. Then the same cost by division, then every line.
+     table(p, fonts, "Recap", String::new(), |t| {
++        // The row last written: the Price line is marked by it (`PriceRow`).
++        let last = std::cell::Cell::new(None);
+         let line = |t: &mut ChildSpawnerCommands, name: String, about: String, note: String, said: String, status: Status, strong: bool| {
+-            row(t, false, None, |r| {
++            let written = row_of(t, false, None, |r| {
+                 no_mark(r);
+                 cell(r, 0.0, false, |c| {
+                     long(c, fonts, name, 12.5, if strong { Weight::Semibold } else { Weight::Medium }, theme::ink());
+@@ -1887,6 +1940,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+                 }
+                 cell(r, 130.0, true, |c| figure(c, fonts, said, if strong { 13.5 } else { 12.5 }, Weight::Semibold, status));
+             });
++            last.set(Some(written));
+         };
+         let lines_of = |n: usize| view::so_many(n, "line item");
+         let rests = |assumed: f64| if assumed != 0.0 { format!("${} of it Assumed", view::figure(assumed, 2)) } else { String::new() };
+@@ -1969,6 +2023,9 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+                     cell(r, 130.0, true, |c| figure(c, fonts, said.clone(), 12.5, Weight::Semibold, status));
+                 }),
+             }
++            if let (true, Some(written)) = (name == "Price", last.get()) {
++                t.commands().entity(written).insert(PriceRow);
++            }
+             // Why there is no figure; or, on a price over a job cost that leaves lines
+             // out, that it is the price of what is in it and not of the job.
+             if (d.value.is_none() || !d.note.is_empty()) && !said_why.contains(&d.note) {
+@@ -2852,6 +2909,29 @@ mod tests {
+         assert_eq!(added_bare(&bare, &mut job), est.lines.iter().filter(|l| !l.off && l.amount.value.is_none()).count());
+     }
+ 
++    /// Contract 498S, point 4. By hand, a sheet that ends at 372: the line at the foot takes 32 and 4 over it, so a Price line that ends at 336 is seen
++    /// with it there and is not said twice; one that ends at 337 is not. Asked with the line standing, the sheet ends at 336 and the answers are the same.
++    #[test]
++    fn the_price_stands_at_the_foot_while_its_own_line_is_below() {
++        for (row, want) in [(300.0, false), (336.0, false), (372.0, false), (373.0, true), (900.0, true)] {
++            assert_eq!(price_foot_wanted(row, 372.0, false), want, "{row}");
++            assert_eq!(price_foot_wanted(row, 336.0, true), want, "{row}, with the line standing");
++        }
++    }
++
++    /// The line at the foot is on the Estimate alone, with the recap's own word and figure.
++    #[test]
++    fn the_line_at_the_foot_says_the_recaps_price() {
++        let mut world = drawn(buildos_world::sample::house_priced(), Tab::Estimate, Vec::new());
++        let own = world.query_filtered::<Entity, With<PriceRow>>().single(&world).expect("the recap's Price line");
++        let foot = world.query_filtered::<Entity, With<PriceFoot>>().single(&world).expect("the line at the foot");
++        let said = |world: &mut World, e: Entity| lettering(world, e).into_iter().filter(|(t, _)| !t.is_empty()).collect::<Vec<_>>();
++        let (own, foot) = (said(&mut world, own), said(&mut world, foot));
++        assert_eq!(foot, own);
++        let mut world = drawn(buildos_world::sample::house_priced(), Tab::Building, Vec::new());
++        assert_eq!(world.query_filtered::<Entity, With<PriceFoot>>().iter(&world).count(), 0);
++    }
++
+     #[test]
+     fn a_count_of_line_items_reads_one_way_and_an_empty_value_starts_with_a_capital() {
+         assert_eq!(counted(3, 0), "3 line items");
+diff --git a/crates/app/src/theme.rs b/crates/app/src/theme.rs
+index fe24cad..909c537 100644
+--- a/crates/app/src/theme.rs
++++ b/crates/app/src/theme.rs
+@@ -930,6 +930,10 @@ pub fn plan_door() -> Color {
+ pub const HAND: &str = "Hand";
+ pub const FLIP_HINGE: &str = "Flip hinge";
+ pub const FLIP_SWING: &str = "Flip swing";
++/// The same two on the Door tool's card, where one word stands over both.
++pub const FLIP: &str = "Flip";
++pub const HINGE: &str = "Hinge";
++pub const SWING: &str = "Swing";
+ 
+ /// A window as a plan draws it: its span through the wall, with the glass down the middle.
+ pub fn plan_window() -> Color {
+diff --git a/demos/cardw.md b/demos/cardw.md
+index 46a4ea8..cfa0e48 100644
+--- a/demos/cardw.md
++++ b/demos/cardw.md
+@@ -119,3 +119,28 @@ with 0.4 ft over for the walls' faces its box is (-0.4, -0.4) to (40.4, 28.4) ft
+ the dots the map's `plan x0 y0 k` line gives. By hand on the run without the change:
+ at 1024 by 768, fourth step, the Wall card was 153 dots (102 units) tall from dot 411
+ and the house ran to 458; at 720 by 520 it was 78 tall from 354 and the house to 357.
++
++## What contract 498S added
++
++**The Door card keeps to its line.** The two buttons that turn a door (contract 485O) put 186 units on its line, "Flip hinge" 83, "Flip swing" 85, 4 between
++them, 2 over and the gap of 12: 626 + 184 = 810 at the map, so 980 - 810 - 14 - 1 = 155 were left for the hint, under its 240, and it went down a line: K7
++found the card 78 high from 794 where it is 56 from 816. "Flip" is now said once over the two and the buttons read "Hinge" and "Swing" (about 56 and 59, 119
++with the 4 between), and a door's fields are 84 wide in place of 96. The line's parts are then 31 (the name) + 3 x 84 + 119 + 230 and four gaps of 12 and two
++between the fields, 31 + 252 + 119 + 230 + 5 x 12 = 692; inside 980 less 30 of sides and edge that leaves 950 - 692 - 12 = 246 for the hint: beside, on two lines.
++The table's Door is 692 in place of 626: at 1024 x 696 and x1.50 (650.7) and at 720 x 520 (688 less 30 of sides, 658) "Priced as" goes down a line whole, as Wall's does.
++
++**The dock stands by itself at the foot.** K5 found it one dot lower with Door in hand at the third step (592, then 593): the card and the dock were laid in one
++column from its top, and a card whose height is not whole dots rounded the dock onto the next. The dock's row now hangs from the foot alone.
++
++**The panel in hand folds before it covers the model** (point 2). Two more sessions: **c**, a screen of 1024 by 792 (the window 1024 by 720), and **d**, 720 by
++520 (the least window), the first step, the sample house with the program's own items in it, so that the Cabinets tool has its lists. A third of 720 is 240, of 520 173.
++Cabinets is taken in hand on the plan. Its panel is its own card and the card of lists over it, from the top of the one to the foot of the other.
++
++- **P1** the panel as it is taken in hand is no taller than a third of the window's height (240 and 173);
++- **P2** its name and its hint stand whole in its card;
++- **P3** where all it has is taller than the third, it is folded: the map has `way<TAB>Countertop<TAB>Tool more`, Countertop is not in view, "More" opens the
++  lists and the Countertop switch, and pressed again (it reads "Less") folds them; where all it has is a third or less it stands open and has no "More";
++  Today: 167 tall at 1024 by 720 and 206 at 720 by 720, each under its 240, so both are so already and stand open; at 720 by 520 the same 206 is over 173;
++- **P4** the dock has the left, the top and the height it had before.
++
++No other tool's panel is over a third at any window here: the tallest, Wall's on three lines, is 104 units, at x1.50 156 dots of the 173 a third of 520 is.
+diff --git a/demos/cardw.sh b/demos/cardw.sh
+index 90c1ab5..c8c744a 100755
+--- a/demos/cardw.sh
++++ b/demos/cardw.sh
+@@ -13,6 +13,8 @@ P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/d
+ OUT="${1:-$PWD/demos/captured/card}"; mkdir -p "$OUT"
+ T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+ J="$T/house.json"; "$P" sixteen "$J" >/dev/null
++# The same house with the items the program ships with, so that the Cabinets tool has its lists (contract 498S, P1 to P4).
++JC="$T/cabinets.json"; cp "$J" "$JC"; "$P" import items "$JC" starter >/dev/null
+ 
+ # What every session has beside the kit (as demos/lettersw.sh has it).
+ cat > "$T/kit.sh" <<'KIT'
+@@ -50,17 +52,30 @@ session_steps() {   # $1 the letter, capital; $2 how many presses of Larger
+   in_hand "$1" Fixture
+   close_window
+ }
++# Contract 498S: the panel of the Cabinets tool on a small window, as it is taken in hand, with its "More" pressed, and with it pressed again.
++fold_steps() {   # $1 the letter, capital
++  export BUILDOS_SETTINGS="$T/settings-$1.txt"; rm -f "$BUILDOS_SETTINGS"
++  open_window "$JOB"; park
++  echo "$1 WINDOW: $(window_size)"
++  focus; strike t 4; view_rest; park; drawn_for 4 4; keep_map "$1-0"
++  press "Cabinets"; drawn_for 4 4; park; drawn_for 2 2; keep_map "$1-1"; shot
++  if [ -n "$(where model 'Tool more')" ]; then
++    on "Tool more"; drawn_for 4 4; park; drawn_for 2 2; keep_map "$1-2"; shot
++    on "Tool more"; drawn_for 4 4; park; drawn_for 2 2; keep_map "$1-3"
++  fi
++  close_window
++}
+ KIT
+ 
+ session_at() {   # $1 name, $2 screen WxH, $3 presses of Larger
+   rm -f "$T/map.txt" "$T/map.txt.said" "$T/missing.txt"
+   cat > "$T/session-$1.sh" <<WRAP
+ #!/bin/bash
+-export APP="$APP" T="$T" OUT="$OUT/$1" ICD="$ICD" JOB="$J"
++export APP="$APP" T="$T" OUT="$OUT/$1" ICD="$ICD" JOB="${5:-$J}"
+ mkdir -p "\$OUT"; rm -f "\$OUT"/*.png "\$OUT"/m-*.txt "\$OUT"/said.txt
+ . "$PWD/demos/window.sh"
+ . "$T/kit.sh"
+-session_steps ${1^^} $3
++${4:-session_steps} ${1^^} $3
+ touch "$T/end-$1"
+ WRAP
+   chmod +x "$T/session-$1.sh"; rm -f "$T/end-$1"
+@@ -75,7 +90,9 @@ echo "---- session f (1024 by 768, the fourth step)"; session_at f 1024x768 3 |
+ echo "---- session t (1024 by 768, the third step)"; session_at t 1024x768 2 | tee "$T/t.log"
+ echo "---- session s (720 by 520, the first step)"; session_at s 720x520 0 | tee "$T/s.log"
+ echo "---- session w (2560 by 1440, the window 1600 by 960, the first step)"; session_at w 2560x1440 0 | tee "$T/w.log"
+-cat "$T/f.log" "$T/t.log" "$T/s.log" "$T/w.log" > "$OUT/sessions.log"
++echo "---- session c (1024 by 792, the window 1024 by 720, the first step: Cabinets)"; session_at c 1024x792 0 fold_steps "$JC" | tee "$T/c.log"
++echo "---- session d (720 by 520, the least window, the first step: Cabinets)"; session_at d 720x520 0 fold_steps "$JC" | tee "$T/d.log"
++cat "$T/f.log" "$T/t.log" "$T/s.log" "$T/w.log" "$T/c.log" "$T/d.log" > "$OUT/sessions.log"
+ 
+ # What is asserted, line by line of demos/cardw.md (the lines above are the evidence).
+ python3 -I - "$OUT" <<'PY'
+@@ -220,8 +237,36 @@ for S, s, size, step_row in (("F", "f", "1024 696", "3 1.50 3"), ("T", "t", "102
+         line(f"{n}-K5", "the dock's left, top and height as before the tool was taken", ok, f"before {box(d0)}; in hand {box(d)}")
+         bad = crossed(m)
+         line(f"{n}-K6", "no box over another", not bad, f"{len(m['floats'])} boxes; " + ("; ".join(bad) or "none over another"))
++# Contract 498S, point 2 (cardw.md, P1 to P4): the panel in hand folds before it covers the model.
++def panel(m):   # the cards of the tool in hand: the Cabinets card and the card its name stands in; from the top of the first to the foot of the last
++    w = m["win"]; name = nearest(m, "Cabinets", (w[0] + w[2] / 2, w[1] + w[3], 0, 0), 13.0, ACCENT)
++    card = smallest([f for f in m["floats"] if name and holds(f, name[2])])
++    if card is None: return None, None
++    lists = [f for f in m["floats"] if f[1] + f[3] <= card[1] and card[1] - f[1] - f[3] <= 9 * (m["step"] or 1.0) and any(t[3] == "Boxes" and holds(f, t[2]) for t in m["types"])]
++    top = min([card[1]] + [f[1] for f in lists])
++    return card, (card[1] + card[3] - top, bool(lists))
++for s, size in (("c", "1024 720"), ("d", "720 520")):
++    S = s.upper(); ms = [load(os.path.join(out, s, f"m-{S}-{i}.txt")) for i in range(4)]
++    ways = []
++    p1 = os.path.join(out, s, f"m-{S}-1.txt")
++    if os.path.exists(p1): ways = [tuple(l.rstrip("\n").split("\t")[1:3]) for l in open(p1) if l.startswith("way\t")]
++    if got(f"{S} WINDOW") != size or not ms[0] or not ms[1]: line(f"{s}-Cabinets", f"Cabinets in hand at {size}", False, f"window {got(S + ' WINDOW')}"); continue
++    card, tall = panel(ms[1]); third = ms[1]["win"][3] / 3
++    line(f"{s}-Cabinets-P1", f"the panel in hand no taller than a third of the window ({third:.0f})", card is not None and tall[0] <= third, f"{'none' if tall is None else f'{tall[0]:.0f}'} tall, {'with' if tall and tall[1] else 'without'} its lists; card {box(card)}")
++    folds = "Tool more" in ms[1]["rect"]
++    hint = card and next((t for t in ms[1]["types"] if t[0] == 13.0 and t[1] != ACCENT and len(t[3]) > 40 and holds(card, t[2])), None)
++    line(f"{s}-Cabinets-P2", "its name and its hint whole in its card", bool(card and hint and inside(card, hint[2])), "none" if not hint else hint[3])
++    d0, d1 = dock_of(ms[0]), dock_of(ms[1])
++    line(f"{s}-Cabinets-P4", "the dock's left, top and height as before", d0 is not None and d1 is not None and all(abs(d0[i] - d1[i]) <= 0.5 for i in (0, 1, 3)), f"before {box(d0)}; in hand {box(d1)}")
++    if folds:
++        way = ("Countertop", "Tool more") in ways
++        opened = ms[2] and panel(ms[2]); again = ms[3] and panel(ms[3])
++        ok = way and "Countertop" not in ms[1]["rect"] and opened and opened[1] and opened[1][1] and opened[1][0] > third and "Countertop" in ms[2]["rect"] and again and again[1] and abs(again[1][0] - tall[0]) <= 1
++        line(f"{s}-Cabinets-P3", "folded, what it folds has its way through More; More opens it, over a third; pressed again it folds", bool(ok), f"way {way}; opened {opened and opened[1]}; again {again and again[1]}")
++    else:
++        line(f"{s}-Cabinets-P3", "there is room for all it has: it stands open, with no More", bool(tall and tall[1] and tall[0] <= third and "Countertop" in ms[1]["rect"]), f"{tall}")
+ print("K7 BOXES: " + "; ".join(f"{t} {box(cards.get(t))}" for t in ("Wall", "Door", "Fixture")))
+-for s in "ftsw":
++for s in "ftswcd":
+     if f"END: session {s} reached its end" not in log: line(f"{s}-end", f"session {s} reached its end", False, "it did not")
+ red = [n for n, ok in lines if not ok]
+ print(f"lines: {len(lines)}, red: {', '.join(red) or 'none'}")
+diff --git a/demos/quietw.md b/demos/quietw.md
+index 400839b..c8b5a5d 100644
+--- a/demos/quietw.md
++++ b/demos/quietw.md
+@@ -181,3 +181,30 @@ near face of the house lies left of the middle of the window; its box and the pa
+ - **N9, the title card's marks stand on one line.** The box round the three marks ("values known", "assumed", "unknown") is 26 units high or less at every screen and step
+   of lettering. Worked by hand: a mark is 11 px lettering in one line, under 20 units; broken as the picture of 2026-12-25 showed it ("3,575 / values / known") it is
+   three lines, over 40.
++
++## What contract 498S added: the window at a small size
++
++Two sessions: **e**, a screen of 1024 by 792 (the window is 1024 by 720), and **f**, 720 by 792 (the window is 720 by 720), the first step of lettering; and
++**p**, the estimate window made the least it is let be, 880 by 420, at the four steps of lettering.
++
++- **F1, the house is fitted to the room the panels leave.** In e and f, in four views: as the job opens, after the key F, on the plan as it is come onto, and on
++  the plan after F. The free rectangle is worked from the map's boxes (`float`), the card of what was said, its strip and the pointer's chip left out (they come
++  and go). By hand at the first step: the clusters at the top are 40 high from 16, 8 clear, the next step's line 32 and 8 clear, so the room begins at 16 + 40 +
++  8 + 40 = 104, less 8 = 96 at the line's own foot; the dock is 64 high and 16 from the foot, so the room ends at 720 - 80 = 640 (632 with 8 clear). At 1024 the
++  rectangle is 16 to 1008 by 96 to 640, its middle 512, 368, and 5 in the hundred of it 49.6 by 27.2; at 720 it is 16 to 704 by 96 to 640, its middle 360, 368,
++  and 5 in the hundred 34.4 by 27.2. On the plan the room for the card of a tool's fields is kept, with or without a tool in hand (call 250 point 3), and it is
++  part of what the panels take: 104 units and 8 over the dock, so the plan's room ends at 640 - 112 = 528.
++  The house's box is worked from the sample house by hand and not from the program: walls 40 ft by 28 ft from the job's zero, on the ground
++  at 0; the hip roof's eaves 1 ft out all round at 19 ft, 6 in 12, so half of 30 ft in and 15 x 6 / 12 = 7.5 ft up its ridge is at 26.5 ft from (14, 14) to
++  (26, 14); each corner put through the view the program says it has. Wanted: the box whole inside the rectangle, and its
++  middle within 5 in the hundred of the rectangle's width and height of the rectangle's middle.
++- **F2, the price keeps its word.** In every view of e, f and p's model window, a word "Price" or "Price so far" stands in the price's cluster on the figure's
++  own line, and the figure has its dollar sign. Where the window is under 900 units wide the figure is in whole dollars, the thousands parted as the recap parts them:
++  the sample house's $468,084.30 is "$468,084".
++- **F3, the price is on the estimate's first screen.** In p at each step the lettering "Price" (or "Price so far") with the figure the recap has at its right
++  edge is whole inside the sheet, above the foot line, with nothing scrolled; once the recap's own Price line is scrolled into view it is written once, not twice.
++- **G at 1024 and at 720.** Lines 1 to 7, 10 to 13 and 15 are held in e and f as the job opens, and N7 in each of their views, at the figures the table has
++  (line 1 at 85, as at 1366). At 720 the dock is its opener with Move and Delete, three things in place of the five or more line 5 looks for, and the opener reads
++  "Tools" at a tool's 12; the size and the room of each are held as they are. What cannot be held: **N8 (a)** at 720, where Wall, Door and Window do not stand by
++  name: the dock has 720 - 32 - 371 (the folded cluster) - 20 - 12 = 285 units beside the cluster and one tool by name asks 334 (`demos/waysw.md` point 5).
++  Lines 8 and 9 are the colours, the same at every size; line 14 is held at 1366 and 1600, where a wall is picked; line 16 at 880 wide, in l and m.
+diff --git a/demos/quietw.sh b/demos/quietw.sh
+index 1cb6edc..a9cc999 100755
+--- a/demos/quietw.sh
++++ b/demos/quietw.sh
+@@ -18,6 +18,8 @@
+ #   l  2560x1440: 1600 by 960 at each step of lettering (and the estimate window's row of tabs at the largest)
+ #   m  1920x1080: at rest and at the largest lettering
+ #   x  2560x1440 with the model window drawn out to 2560 wide: at rest and at the largest lettering
++#   e  1024x792 and f 720x792: the window at a small size, 1024 by 720 and 720 by 720 (contract 498S): as it opens, after F, on the plan, after F there
++#   p  2560x1440 with the estimate window made 880 by 420, the least it is: at each step of lettering
+ # Run from the repository root:  [BUILDOS_BIN=<folder>] [ONLY="r n s l m x"] demos/quietw.sh [pictures]
+ set -euo pipefail
+ cd "$(dirname "$0")/.."
+@@ -29,7 +31,7 @@ ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
+ if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+ P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
+ OUT="${1:-$PWD/demos/captured/quiet}"; mkdir -p "$OUT"
+-ONLY="${ONLY:-r a w n s l m x}"
++ONLY="${ONLY:-r a w n s l m x e f p}"
+ if [ -n "${STATE:-}" ]; then T="$STATE"; mkdir -p "$T"; else T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; fi
+ wants() { case " $ONLY " in *" $1 "*) return 0;; *) return 1;; esac; }
+ J="$T/house.json"
+@@ -173,6 +175,45 @@ park; keep_map rest; shot
+ bigger l1; bigger l2; bigger l3
+ close_window
+ STEPS
++# Contract 498S: the window at a small size. The maps are kept as k-*, not m-*: the lines above are read from every m-*.
++cat > "$T/steps-e.sh" <<'STEPS'
++export BUILDOS_SETTINGS="$T/settings-$NAME.txt" MODEL_ORIGIN="20 14"; rm -f "$BUILDOS_SETTINGS"
++park() { xdotool mousemove 5 5; drawn_for 2 1; }
++small() { view_rest; park; drawn_for 2 2; cp "$BUILDOS_MAP" "$T/k-$NAME-$1.txt"; tail -1 "$BUILDOS_MAP.view" > "$T/kv-$NAME-$1.txt"; shot; }
++open_window "$JOB"
++small open
++focus; strike f 4; small fit
++focus; strike t 4; small plan
++focus; strike f 4; small planfit
++close_window
++STEPS
++cp "$T/steps-e.sh" "$T/steps-f.sh"
++cat > "$T/steps-p.sh" <<'STEPS'
++export BUILDOS_SETTINGS="$T/settings-p.txt"; rm -f "$BUILDOS_SETTINGS"
++open_window "$JOB"
++xdotool windowsize "$(xdotool search --name 'BuildOS: sheet' | head -1)" 880 420; settle 10
++for i in 0 1 2 3; do
++  if [ "$i" -gt 0 ]; then
++    xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1; on "Larger text"
++    n=0; while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$i" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$BUILDOS_MAP"; do sleep 3; n=$((n + 1)); done
++    drawn_for 4 6
++  fi
++  xdotool windowraise "$(xdotool search --name 'BuildOS: sheet' | head -1)"; park; drawn_for 2 2
++  cp "$BUILDOS_MAP" "$T/k-p-$i.txt"; shot
++done
++# The recap's own Price line brought into view with the wheel: the line at the foot has gone.
++read -r SX SY SW SH < <(geom sheet)
++xdotool mousemove $((SX + SW / 2)) $((SY + SH / 2)); drawn_for 2 1
++# (A notch at a time, until Price stands above the place it had at the foot: twelve notches went past the whole recap, on the program before too.)
++price_at() { awk -F'\t' '$1=="text" && $2=="sheet" && ($3=="Price" || $3=="Price so far") {print $5; exit}' "$BUILDOS_MAP"; }
++P0="$(price_at)"
++for i in $(seq 1 14); do
++  at="$(price_at)"; [ -n "$at" ] && [ -n "$P0" ] && [ "$at" -lt $((P0 - 10)) ] && break
++  xdotool click 5; drawn_for 3 2
++done
++drawn_for 3 3; cp "$BUILDOS_MAP" "$T/k-p-down.txt"; shot
++close_window
++STEPS
+ 
+ wants r && session r 2560x1440
+ wants a && session a 2560x1440
+@@ -182,6 +223,9 @@ wants s && session s 1366x768
+ wants l && session l 2560x1440
+ wants m && session m 1920x1080
+ wants x && session x 2560x1440
++wants e && session e 1024x792
++wants f && session f 720x792
++wants p && session p 2560x1440
+ 
+ cat > "$T/measure.py" <<'PY'
+ import glob, os, re, sys
+@@ -262,7 +306,7 @@ def view(name):
+     p = os.path.join(T, name)
+     return load(p) if os.path.exists(p) else None
+ 
+-def at_rest(label, m):
++def at_rest(label, m, narrow=False):   # narrow (contract 498S): the dock folded to its opener, which reads "Tools", with Move and Delete
+     W, H = m["win"][2], m["win"][3]
+     s = m["lettering"][1] if m["lettering"] else 1.0
+     floats = [rel(m, f) for f in m["floats"]]
+@@ -277,7 +321,7 @@ def at_rest(label, m):
+     ntools = len(m["tools"])
+     report(2, "things that can be pressed in view", f"{len(pressable)} ({ntools} of them tools)", len(pressable) <= 24, "(at most 24; 16 on a new job)")
+     # G3 and G4
+-    tools_words = {w[0] for w in m["toolwords"]}
++    tools_words = {w[0] for w in m["toolwords"]} | ({"Tools"} if narrow else set())
+     sizes = sorted({t[0] for t in m["types"]})
+     key_text = {k[0] for k in m["keylabels"]}
+     smallest = min((t[0] for t in m["types"]), default=0)
+@@ -309,7 +353,7 @@ def at_rest(label, m):
+     small = [(n, round(b[2]), round(b[3])) for n, b in boxes.items() if b[2] < 56 or b[3] < 52]
+     tight = [(n, round(b[4]), round(b[2])) for n, b in boxes.items() if b[4] + 12 > b[2]]
+     mn_w = min((b[2] for b in boxes.values()), default=0); mn_h = min((b[3] for b in boxes.values()), default=0)
+-    report(5, "smallest tool box; words wider than box less 12", f"{mn_w:.0f} by {mn_h:.0f}; {len(tight)} too wide" + (f" ({', '.join(f'{n} {w}>{b - 12}' for n, w, b in tight[:4])})" if tight else ""), not small and not tight and len(boxes) >= 5, f"({len(boxes)} tools found; at least 56 by 52, word inside by 6 each side)")
++    report(5, "smallest tool box; words wider than box less 12", f"{mn_w:.0f} by {mn_h:.0f}; {len(tight)} too wide" + (f" ({', '.join(f'{n} {w}>{b - 12}' for n, w, b in tight[:4])})" if tight else ""), not small and not tight and len(boxes) >= (2 if narrow else 5), f"({len(boxes)} tools found; at least 56 by 52, word inside by 6 each side)")
+     rows = {}
+     for n, b in boxes.items(): rows.setdefault(round(b[1] / 8), []).append((b[0], b[0] + b[2], n))
+     within, between = [], []
+@@ -422,6 +466,10 @@ for name, label in (("r", "1600x960"), ("s", "1366x768"), ("m", "1920x1080"), ("
+     if m:
+         print()
+         at_rest(f"At rest, {label} (session {name})", m)
++# The same held at a small size (contract 498S).
++for s, size in (("e", "1024x720"), ("f", "720x720")):
++    if view(f"k-{s}-open.txt"):
++        print(); at_rest(f"At rest, {size} (session {s})", view(f"k-{s}-open.txt"), s == "f")
+ for tag in ("r", "w"):
+     m = view(f"m-{tag}-work.txt")
+     if m:
+@@ -813,6 +861,92 @@ def title_marks(T):
+ seenT, tallT = title_marks(T)
+ reportM("N9", "the title card's marks stand on one line", f"{seenT} views; " + (" | ".join(tallT) if tallT else "one line in each"), seenT >= 8 and not tallT, "(one line: 26 units or less)")
+ 
++# ---------------------------------------------------------------- contract 498S: the window at a small size (quietw.md, F1 to F3)
++def small_sizes(T):
++    import math
++    HOUSE = [(x, y, 0.0) for x in (0.0, 40.0) for y in (0.0, 28.0)] + [(x, y, 19.0) for x in (-1.0, 41.0) for y in (-1.0, 29.0)] + [(14.0, 14.0, 26.5), (26.0, 14.0, 26.5)]
++    PLAN = [(x, y, 0.0) for x in (0.0, 40.0) for y in (0.0, 28.0)]
++    def rows_of(path): return [l.rstrip("\n").split("\t") for l in open(path)]
++    def dots(view, W, H, p):          # a place of the job (ft east, north, up) through the view the program says it has
++        eye, at = view["eye"], view["at"]
++        f = norm(sub(at, eye)); up = (0, 0, -1) if view["tilt"] > 85.9 else (0, 1, 0)
++        r = norm(cross(f, up)); u = cross(r, f); d = sub((p[0] - 20.0, p[2], -(p[1] - 14.0)), eye); z = dot(d, f)
++        t = math.tan(0.698_131_7 / 2)
++        return ((dot(d, r) / (z * t * W / H) + 1) / 2 * W, (1 - dot(d, u) / (z * t)) / 2 * H)
++    def sub(a, b): return tuple(a[i] - b[i] for i in range(3))
++    def dot(a, b): return sum(a[i] * b[i] for i in range(3))
++    def cross(a, b): return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
++    def norm(a): l = math.sqrt(dot(a, a)); return tuple(x / l for x in a)
++    for s, W, H in (("e", 1024.0, 720.0), ("f", 720.0, 720.0)):
++        for tag, said in (("open", "as the job opens"), ("fit", "after F"), ("plan", "on the plan"), ("planfit", "on the plan, after F")):
++            path = os.path.join(T, f"k-{s}-{tag}.txt")
++            if not os.path.exists(path): continue
++            rows, m = rows_of(path), load(path)
++            k = m["lettering"][1]
++            if (m["win"][2], m["win"][3]) != (W, H):
++                reportM("F1", f"{W:.0f} by {H:.0f}, {said}", f"the window is {m['win'][2]:.0f} by {m['win'][3]:.0f}", False); continue
++            # The boxes of what stands always: the card of what was said, its strip and the pointer's chip come and go.
++            comes = [rel(m, b) for b in m["messages"]] + [rel(m, tuple(float(v) for v in r[3:7])) for r in rows if r[0] == "rect" and r[1] == "model" and r[2] == "Last message"]
++            chips = [t for t in m["types"] if t[0] == 11.0 and t[6] in ("Plan", "3D")]
++            def gone(b):
++                if any(abs(b[i] - c[i]) <= 1.5 for c in comes for i in (0,)) and any(abs(b[1] - c[1]) <= 1.5 and abs(b[3] - c[3]) <= 1.5 for c in comes): return True
++                return 26 * k <= b[3] <= 31 * k and any(b[0] <= t[2] - m["win"][0] <= b[0] + 40 * k and b[1] <= t[3] - m["win"][1] <= b[1] + b[3] for t in chips)
++            boxes = [b for b in (rel(m, f) for f in m["floats"]) if not gone(b)]
++            top = max([b[1] + b[3] for b in boxes if b[1] + b[3] / 2 < H / 2], default=0.0) ; bottom = min([b[1] for b in boxes if b[1] + b[3] / 2 >= H / 2], default=H)
++            on_plan = tag.startswith("plan")
++            if on_plan: bottom -= (104 + 8) * k        # the card of a tool's fields: its room is kept, with a tool in hand or not
++            left, right = 16 * k, W - 16 * k
++            if on_plan:
++                zero = next((tuple(float(v) for v in r[1:4]) for r in rows if r[0] == "plan"), None)
++                if zero is None: reportM("F1", f"{W:.0f} by {H:.0f}, {said}", "the plan is not on the map", False); continue
++                seen = [(zero[0] - m["win"][0] + p[0] * zero[2], zero[1] - m["win"][1] - p[1] * zero[2]) for p in PLAN]
++            else:
++                f = open(os.path.join(T, f"kv-{s}-{tag}.txt")).read().rstrip("\n").split("\t")
++                v = {"eye": tuple(map(float, f[2].split())), "at": tuple(map(float, f[3].split())), "tilt": float(f[5])}
++                seen = [dots(v, W, H, p) for p in HOUSE]
++            x0, x1 = min(p[0] for p in seen), max(p[0] for p in seen); y0, y1 = min(p[1] for p in seen), max(p[1] for p in seen)
++            dx, dy = (x0 + x1 - left - right) / 2, (y0 + y1 - top - bottom) / 2
++            whole = x0 >= left and x1 <= right and y0 >= top and y1 <= bottom
++            reportM("F1", f"{W:.0f} by {H:.0f}, {said}: the house in the room the panels leave", f"room {left:.0f} to {right:.0f} by {top:.0f} to {bottom:.0f}; the house {x0:.0f} to {x1:.0f} by {y0:.0f} to {y1:.0f}; its middle off by {dx:.1f}, {dy:.1f}",
++                    whole and abs(dx) <= 0.05 * (right - left) and abs(dy) <= 0.05 * (bottom - top), f"(whole, and off by no more than {0.05 * (right - left):.1f}, {0.05 * (bottom - top):.1f})")
++    # F2: the price's word and its figure, on one line of the price's cluster, in every small view.
++    seen, bad = 0, []
++    for path in sorted(glob.glob(os.path.join(T, "k-*.txt"))):
++        m = load(path); seen += 1; tag = os.path.basename(path)[2:-4]
++        k = m["lettering"][1]
++        top = [t for t in m["types"] if t[3] - m["win"][1] < 60 * k]
++        fig = next((t for t in top if re.fullmatch(r"\$[\d,]+(\.\d\d)?", t[6])), None)
++        word = fig and next((t for t in top if t[6] in ("Price", "Price so far") and abs(t[3] + t[5] / 2 - fig[3] - fig[5] / 2) <= 4 * k and t[2] + t[4] <= fig[2]), None)
++        want = r"\$\d{1,3}(,\d{3})*" + ("" if m["win"][2] / k < 900 else r"\.\d\d")
++        if not fig: bad.append(f"{tag}: no figure in dollars")
++        elif not word: bad.append(f"{tag}: {fig[6]} with no word Price")
++        elif not re.fullmatch(want, fig[6]): bad.append(f"{tag}: {fig[6]} at {m['win'][2] / k:.0f} units wide")
++    if seen: reportM("F2", "the price has its word and its dollars", f"{seen} views; " + ("; ".join(bad) if bad else "Price in each"), not bad)
++    # F3: the price on the first screen of the estimate window.
++    names = ["0", "1", "2", "3", "down"]
++    for n in names:
++        path = os.path.join(T, f"k-p-{n}.txt")
++        if not os.path.exists(path): continue
++        rows, m = rows_of(path), load(path)
++        k = m["lettering"][1]; wx, wy, ww, wh = m["sheetwin"]
++        text = [(r[2], float(r[3]), float(r[4])) for r in rows if r[0] == "text" and r[1] == "sheet"]
++        words = [t for t in text if t[0] in ("Price", "Price so far")]
++        good = [(t, f) for t in words for f in text if re.fullmatch(r"\$[\d,]+\.\d\d", f[0]) and abs(f[2] - t[2]) <= 12 * k and f[1] > t[1] and t[2] + 9 * k <= wy + wh - 38 * k]
++        what = "with the recap's own Price line scrolled to" if n == "down" else f"lettering x{k:.2f}"
++        size = (ww, wh) == (880.0, 420.0)
++        reportM("F3", f"the estimate window {ww:.0f} by {wh:.0f}, {what}: the price on the screen, once", ", ".join(f"{t[0]} {f[0]} at {t[2] - wy:.0f} of {wh:.0f}" for t, f in good) or f"no Price ({len(words)} words Price)", size and len(good) == 1)
++small_sizes(T)
++# No floating thing over another in any view at a small size.
++crossed, small = [], sorted(glob.glob(os.path.join(T, "k-[ef]-*.txt")))
++for path in small:
++    m = load(path); fs = m["floats"]
++    for i in range(len(fs)):
++        for j in range(i + 1, len(fs)):
++            a, b = fs[i], fs[j]
++            w, h = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]), min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
++            if w > 0.005 and h > 0.005: crossed.append(f"{os.path.basename(path)[2:-4]}: {w:.0f} by {h:.0f}")
++if small: reportM("N7", "at 1024 and 720 no floating thing lies over another", f"{len(small)} views; " + ("; ".join(crossed) or "none"), not crossed, "(exact)")
++
+ print("Lines 8 and 9 (colour) are the test in crates/app/src/theme.rs; run `cargo test -p buildos-app contrast`.")
+ if FAILED:
+     print("FAILED lines:", ", ".join((f"G{n}" if isinstance(n, int) else n) for n in sorted(set(FAILED), key=str)))
+diff --git a/demos/waysw.md b/demos/waysw.md
+index ee16b41..d63d7c1 100644
+--- a/demos/waysw.md
++++ b/demos/waysw.md
+@@ -52,3 +52,11 @@ do what they did, pressed as a person presses them.
+ **Red proof for 4:** on the frozen programs of before call 278 (`bin-276`) the three
+ have no way row at 1366 at the largest lettering (they stand on the cluster): the
+ first line of session c fails there, 0 of 3.
++
++## What contract 498S added: the panel of the tool in hand, folded
++
++6. **Session e: 720 by 520 (the least window), the sample house with the program's own items in it.** Cabinets is taken in hand on the plan. Its panel
++   with all it has is over a third of the window's height, so it stands folded (`demos/cardw.md`, P1 to P4). Wanted: the map has
++   `way<TAB>Countertop<TAB>Tool more` and Countertop is not in view; `on "Countertop"` presses "More" and then the switch, and the message or the card says so:
++   Countertop is in view after it; Esc puts the tool down, and with it taken in hand again the panel is folded again. **Red proof:** on the program before, no
++   way row for Countertop, and the lists stand over the model.
+diff --git a/demos/waysw.sh b/demos/waysw.sh
+index bc2992d..cfbb504 100755
+--- a/demos/waysw.sh
++++ b/demos/waysw.sh
+@@ -148,12 +148,35 @@ awk -F'\t' '$1=="rect" && $2=="model" && $3=="Wall" {x=$4; y=$5; w=$6; h=$7} {r[
+ shot
+ close_window
+ STEPS
++# Contract 498S (waysw.md point 6): what the panel of the tool in hand folds away is reached through its "More".
++JC="$T/cabinets.json"; cp "$J" "$JC"; "$P" import items "$JC" starter >/dev/null
++cat > "$T/steps-e.sh" <<'STEPS'
++export BUILDOS_SETTINGS="$T/settings-e.txt"; rm -f "$BUILDOS_SETTINGS"
++park() { xdotool mousemove 5 5; drawn_for 2 1; }
++raised() { xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1; }
++open_window "$T/cabinets.json"; park
++echo "WINDOW: $(awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$BUILDOS_MAP")"
++focus; strike t 4; view_rest
++raised; on "Cabinets"; drawn_for 4 4; park
++echo "COUNTERWAY: $(way_of Countertop)"; [ -n "$(where model Countertop)" ] && echo "COUNTERTOP IN VIEW, FOLDED"
++shot
++if [ "$(way_of Countertop)" = "Tool more" ]; then
++  on "Countertop"; drawn_for 4 4; park
++  echo "COUNTERTOP AFTER: $(where model Countertop)"
++  shot
++  esc; esc; park; raised; on "Cabinets"; drawn_for 4 4; park
++  echo "COUNTERWAY AGAIN: $(way_of Countertop)"
++fi
++close_window
++STEPS
+ # Session b's message is what its assertion below reads: kept aside while c and d run, and put back.
+ cp "$T/missing.txt" "$T/missing-b.txt" 2>/dev/null || rm -f "$T/missing-b.txt"
+ echo "---- session c (1366 by 768, the largest lettering: Walk, the north arrow and Whole job through View)"
+ session_at c 1366x768 | tee "$T/c.log"
+ echo "---- session d (1024 by 768, the largest lettering: the dock's opener, and Wall through it)"
+ session_at d 1024x768 | tee "$T/d.log"
++echo "---- session e (720 by 520: the Cabinets panel folded, and Countertop through its More)"
++session_at e 720x520 | tee "$T/e.log"
+ if [ -e "$T/missing-b.txt" ]; then cp "$T/missing-b.txt" "$T/missing.txt"; else rm -f "$T/missing.txt"; fi
+ # What is asserted (the lines above are the evidence)
+ # Two rows or more: ten and up begin with any digit, and 100 is more than two (the lead's ruling, contract 473M).
+@@ -176,5 +199,8 @@ grep -q "^END: session d reached its end" "$T/d.log" && ! grep -q "^MISSING (d)"
+ grep -q $'^WALLWAY: way\tWall\tMore tools' "$T/d.log" || { echo "FAIL: at 1024 by 768 Wall has no way through More tools"; exit 1; }
+ grep -qE "^OPENER: at [0-9].*WORDS: (.*; )?Tools; " "$T/d.log" && ! grep -q "^OPENER: .*More tools; " "$T/d.log" || { echo "FAIL: at 1024 by 768 the dock's opener does not read Tools"; exit 1; }
+ grep -q "^IN HAND: Wall " "$T/d.log" && grep -q "^D SAID: Wall: " "$T/d.log" || { echo "FAIL: Wall through the dock's opener did not put the Wall tool in hand"; exit 1; }
++grep -q "^END: session e reached its end" "$T/e.log" && ! grep -q "^MISSING (e)" "$T/e.log" && grep -q "^WINDOW: 720 520" "$T/e.log" || { echo "FAIL: session e stopped before its end"; exit 1; }
++grep -q "^COUNTERWAY: Tool more$" "$T/e.log" && ! grep -q "^COUNTERTOP IN VIEW, FOLDED" "$T/e.log" || { echo "FAIL: at 720 by 520 the Cabinets panel is not folded with Countertop under its More"; exit 1; }
++grep -qE "^COUNTERTOP AFTER: [0-9]" "$T/e.log" && grep -q "^COUNTERWAY AGAIN: Tool more$" "$T/e.log" || { echo "FAIL: Countertop was not reached through More, or the panel did not fold again when it was taken in hand anew"; exit 1; }
+ echo "PASS: with the view's cluster folded, Walk, the north arrow (North up) and Whole job pressed through View do what they did; at 1024 by 768 the opener reads Tools and Wall is reached through it"
+ echo "PASS: a control in a menu that is shut is reached through its way; one with none still fails as it did"
