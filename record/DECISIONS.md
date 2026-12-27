@@ -25060,8 +25060,9 @@ the same. They are 2450852083024cca and 648d7d381073393b.
 build; `trim` with the retaken checksums; the port map; every test
 of the command line, of the files and the window's own (357);
 eight named test programs of the model, those the three pieces
-touch; every command-line demonstration that holds a checksum and
-six more, 36 steps in all, none failed. **Not run: the model's
+touch; the 29 command-line demonstrations that hold a checksum; 36
+steps in all, none failed (`words5`, the words' own demonstration,
+was running when the machine went down; its builder ran it green). **Not run: the model's
 whole suite.** The machine restarted under it, the second restart
 in an hour (the first killed a window run), so this is committed
 on what passed and the whole suite is run next; what it shows is
