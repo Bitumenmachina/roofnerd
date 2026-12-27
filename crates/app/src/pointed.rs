@@ -65,6 +65,109 @@ pub fn name_pointed(mut commands: Commands, doc: Res<Doc>, snap: Res<Snapshot>, 
     });
 }
 
+/// The word of a mark, beside it: one for the model window, one for the other (contract 495K, point 5).
+#[derive(Component)]
+pub struct MarkWord {
+    on_the_sheet: bool,
+}
+
+/// How long the pointer rests on a mark before its word is up, as a control's key is (`panels::key_tip`).
+const REST_S: f32 = 0.5;
+/// How near a clash's cross the pointer is on it, in the panels' units.
+const ON_THE_CROSS: f32 = 12.0;
+
+/// What a mark of the panels says: how sure a figure is, or the word it was given.
+fn word_of(sure: Option<&theme::SureMark>, says: Option<&theme::Says>) -> Option<&'static str> {
+    says.map(|s| s.0).or(sure.map(|s| theme::status_word(s.0)))
+}
+
+/// A mark in a panel, as it is looked for under the pointer.
+type Marks<'w, 's> = Query<'w, 's, (Entity, Option<&'static theme::SureMark>, Option<&'static theme::Says>, &'static ComputedNode, &'static UiGlobalTransform, &'static ComputedUiTargetCamera, &'static InheritedVisibility, Option<&'static CalculatedClip>), Or<(With<theme::SureMark>, With<theme::Says>)>>;
+
+/// The pointer resting on a mark gives its word: how sure a figure is, on a row of either window; a clash's cross; the place the view
+/// turns about. The mark takes no press: what is under the pointer is still what is pressed.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+pub fn mark_said(
+    mut commands: Commands,
+    (doc, snap, fonts, ui): (Res<Doc>, Res<Snapshot>, Res<Fonts>, Res<UiScale>),
+    cameras: Option<Res<crate::panels::Cameras>>,
+    windows: Query<(&Window, Has<bevy::window::PrimaryWindow>)>,
+    (hover, parents, keyed): (Res<bevy::picking::hover::HoverMap>, Query<&ChildOf>, Query<(), With<theme::Keyed>>),
+    marks: Marks,
+    eye: Query<(&Camera, &GlobalTransform), With<crate::scene::MainCamera>>,
+    feel: Res<crate::scene::Feel>,
+    mut up: Query<(&MarkWord, &mut Node, &mut Visibility, &Children)>,
+    mut words: Query<&mut Text>,
+    mut resting: Local<Option<(u64, std::time::Instant)>>,
+) {
+    let Some(cameras) = cameras else { return };
+    if up.is_empty() {
+        for (on_the_sheet, camera) in [(false, cameras.ui), (true, cameras.sheet)] {
+            let card = Node { position_type: PositionType::Absolute, padding: UiRect::axes(px(8.0), px(4.0)), border: UiRect::all(px(1.0)), border_radius: BorderRadius::all(px(theme::SMALL_RADIUS)), ..default() };
+            commands.spawn((card, BackgroundColor(theme::hex(0x16191D)), BorderColor::all(Color::NONE), Visibility::Hidden, GlobalZIndex(60), UiTargetCamera(camera), Pickable::IGNORE, MarkWord { on_the_sheet })).with_child((theme::text(&fonts, "", 11.0, Weight::Medium, Color::WHITE), TextLayout::no_wrap(), Pickable::IGNORE));
+        }
+        return;
+    }
+    let k = ui.0.max(0.1);
+    let over_panel = crate::scene::OVER_PANEL.load(std::sync::atomic::Ordering::Relaxed);
+    let under = crate::panels::under_the_pointer(&hover, &parents);
+    // A control with a label of its own (the price says how many of its figures are Known) says that, and one label stands at a time.
+    let has_its_own = under.iter().any(|e| keyed.contains(*e));
+    // The pointer is in one window at a time: the mark under it there, else on the model the cross or the place turned about.
+    let found = windows.iter().filter_map(|(w, first)| Some((w.cursor_position()? / k, w.scale_factor() * k, first))).find_map(|(at, dots, first)| {
+        let camera = if first { cameras.ui } else { cameras.sheet };
+        let on_a_panel = marks.iter().filter(|_| !(first && has_its_own)).filter(|(.., on, seen, clip)| on.get() == Some(camera) && seen.get() && clip.is_none_or(|c| c.contains_point(at * dots))).find_map(|(e, sure, says, node, t, ..)| {
+            let own = Rect::from_center_size(t.translation * node.inverse_scale_factor, node.size() * node.inverse_scale_factor);
+            // What lies over the mark (a sheet open on it) is what is pointed at, and not the mark.
+            let in_sight = (first && !over_panel) || std::iter::successors(parents.get(e).ok(), |up| parents.get(up.parent()).ok()).any(|up| under.contains(&up.parent()));
+            (own.inflate(3.0).contains(at) && in_sight).then(|| word_of(sure, says)).flatten().map(|word| (e.to_bits(), word, own))
+        });
+        on_a_panel.or_else(|| {
+            let (true, false, Ok((camera, at_eye))) = (first, over_panel, eye.single()) else { return None };
+            let spot = |p: Vec3| camera.world_to_viewport(at_eye, p).ok().map(|p| p / k);
+            if let Some(p) = feel.turning_about().and_then(spot) {
+                return Some((u64::MAX, "Pinned view", Rect::from_center_half_size(p, Vec2::splat(ON_THE_CROSS))));
+            }
+            let Some(Ok(clashes)) = snap.clashes.as_ref().filter(|_| crate::clashmarks::stand(&doc)) else { return None };
+            let near = clashes.in_the_same_space().into_iter().enumerate().filter_map(|(i, c)| Some((i, spot(to_view(doc.origin, c.at))?)));
+            let (i, p) = near.min_by(|a, b| a.1.distance(at).total_cmp(&b.1.distance(at)))?;
+            (p.distance(at) <= ON_THE_CROSS).then(|| (i as u64, "In a clash", Rect::from_center_half_size(p, Vec2::splat(ON_THE_CROSS))))
+        })
+        .map(|(which, word, own)| (which, word, own, !first))
+    });
+    let rested = match (&found, &*resting) {
+        (Some(f), Some((which, since))) if f.0 == *which => since.elapsed().as_secs_f32() >= REST_S,
+        (Some(f), _) => {
+            *resting = Some((f.0, std::time::Instant::now()));
+            false
+        }
+        (None, _) => {
+            *resting = None;
+            false
+        }
+    };
+    for (tip, mut node, mut shown, kids) in &mut up {
+        let here = found.as_ref().filter(|f| rested && f.3 == tip.on_the_sheet);
+        let size = windows.iter().find(|w| w.1 != tip.on_the_sheet).map(|(w, _)| Vec2::new(w.width(), w.height()) / k);
+        // As a key's label is measured: the words at 11 and the box round them.
+        let place = here.zip(size).and_then(|(f, size)| crate::panels::tip_place(f.2, Vec2::new(f.1.len() as f32 * 6.6 + 18.0, 25.0), &[], size).map(|at| (f.1, at)));
+        let want = if place.is_some() { Visibility::Inherited } else { Visibility::Hidden };
+        if *shown != want {
+            *shown = want;
+        }
+        if let Some((word, at)) = place {
+            (node.left, node.top) = (px(at.x), px(at.y));
+            for kid in kids {
+                if let Ok(mut t) = words.get_mut(*kid) {
+                    if t.0 != word {
+                        t.0 = word.to_string();
+                    }
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

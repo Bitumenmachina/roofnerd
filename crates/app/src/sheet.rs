@@ -353,8 +353,8 @@ const MARK_W: f32 = 10.0;
 /// The least room a row's name is given before the figure columns after it go on to a second line (G15: a figure is never cut).
 const NAME_W: f32 = 120.0;
 
-fn mark(p: &mut ChildSpawnerCommands, colour: Color) {
-    p.spawn((rounded(Node { width: px(7.0), height: px(7.0), flex_shrink: 0.0, ..default() }, 4.0), BackgroundColor(colour)));
+fn mark(p: &mut ChildSpawnerCommands, colour: Color, word: &'static str) {
+    p.spawn((rounded(Node { width: px(7.0), height: px(7.0), flex_shrink: 0.0, ..default() }, 4.0), BackgroundColor(colour), theme::Says(word)));
 }
 
 fn header_row(p: &mut ChildSpawnerCommands, fonts: &Fonts, columns: &[(&str, f32, bool)]) {
@@ -1271,7 +1271,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                 row(t, selected, Some(c.b.clone()), |r| {
                     // A finding (both Known) is marked red here as it is on the model;
                     // a question for the field keeps its own colour (J22B-17).
-                    cell(r, MARK_W, false, |x| if finding && c.status == Status::Known { mark(x, theme::red()) } else { theme::sure_mark(x, c.status) });
+                    cell(r, MARK_W, false, |x| if finding && c.status == Status::Known { mark(x, theme::red(), "Clash") } else { theme::sure_mark(x, c.status) });
                     cell(r, 0.0, false, |x| named(x, fonts, format!("{} and {}", c.a_name, c.b_name), theme::ink(), theme::clash_pair(c.a_kind, c.b_kind), theme::ink_faint()));
                     if depth.is_some() {
                         let by = c.by.map(|by| format!("{:.2} in", by * 12.0 + 0.0)).unwrap_or("Unknown".into());
@@ -1312,7 +1312,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
             for c in ways {
                 let selected = doc.selected.as_deref() == Some(c.a.as_str());
                 row(t, selected, Some(c.a.clone()), |r| {
-                    cell(r, MARK_W, false, |x| if c.status == Status::Known { mark(x, theme::red()) } else { theme::sure_mark(x, c.status) });
+                    cell(r, MARK_W, false, |x| if c.status == Status::Known { mark(x, theme::red(), "Clash") } else { theme::sure_mark(x, c.status) });
                     cell(r, 0.0, false, |x| named(x, fonts, format!("{} and {}", c.a_name, c.b_name), theme::ink(), c.door_way.as_ref().map(|w| w.said()).unwrap_or_default(), theme::ink_faint()));
                     cell(r, WHERE_W, true, |x| located(x, &where_of(c)));
                 });

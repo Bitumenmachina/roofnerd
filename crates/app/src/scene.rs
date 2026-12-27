@@ -51,7 +51,7 @@ const WALK_LENS: f32 = 1.186_823_9;
 /// Eye height on foot, in feet.
 pub const EYE_FT: f32 = 5.5;
 /// A run thinner than this is also drawn as a line, so it can be seen from far off.
-const THIN_FT: f32 = 0.17;
+pub const THIN_FT: f32 = 0.17;
 
 #[derive(Component)]
 pub struct SceneMesh;
@@ -183,6 +183,10 @@ pub struct Drawing {
     pub cuts: Vec<(Vec3, Vec3)>,
     /// The roof's lines: ends, colour, and whether it is drawn broken (no length).
     pub lines: Vec<(Vec3, Vec3, Color, bool)>,
+    /// The dashes of what is drawn broken in 3D where it stands, hidden by what is in front of it: the edges of a wall that comes
+    /// down, and the line of a run with no size (contract 495K, point 4). `lines` shows a little through what it lies on, and
+    /// the house in front of such a wall then read as marked.
+    pub behind: Vec<(Vec3, Vec3, Color)>,
     /// The roof's eaves, rakes, hips, valleys and ridges in their takeoff colours.
     /// Drawn over a roof that is dressed in what is priced on it only on plan or
     /// while something of the roof is selected (call 96).
@@ -1004,6 +1008,7 @@ pub fn build_house(
         }
     }
     drawing.lines.clear();
+    drawing.behind.clear();
     drawing.roof_lines.clear();
     drawing.roof_dressed = false;
     drawing.runs.clear();
@@ -1521,7 +1526,7 @@ pub fn build_house(
                         }
                     } else {
                         for (a, b) in edges {
-                            build.drawing.lines.push((a, b, theme::drawn_red(), true));
+                            build.drawing.behind.extend(dashes(a, b).map(|(a, b)| (a, b, theme::drawn_red())));
                         }
                     }
                 } else {
@@ -1614,7 +1619,14 @@ pub fn build_house(
                     // has it on; in red, the mark of what is Unknown, only under "Known, Assumed, Unknown" (call 209 point 6: a red
                     // dashed line that no switch owned and no word explained; red is also what a hot water system is drawn in). With
                     // Sizes on it wears the model's words, "hot water, size not known" (`panels::size_tags`), and the sheet lists it so.
-                    (None, None) => build.drawing.runs.extend(frame.iter().map(|(a, b)| (*a, *b, if show.certainty { theme::drawn_red() } else { theme::ink_soft() }, true))),
+                    (None, None) => {
+                        let ink = if show.certainty { theme::drawn_red() } else { theme::ink_soft() };
+                        if on_plan_view {
+                            build.drawing.runs.extend(frame.iter().map(|(a, b)| (*a, *b, ink, true)));
+                        } else {
+                            build.drawing.behind.extend(frame.iter().flat_map(|(a, b)| dashes(*a, *b)).map(|(a, b)| (a, b, ink)));
+                        }
+                    }
                 }
                 draw_through_roof(&mut build, solids, origin, p, &roof_out);
                 build.drawing.frames.push((p.path.clone(), frame));
@@ -2088,6 +2100,22 @@ fn capped_lines(job: &mut buildos_world::Job, lines: &[crate::model::LineInfo]) 
     out
 }
 
+/// A line as the dashes it is drawn in, in the job's own feet: 9 in, and 4 1/2 in between.
+fn dashes(a: Vec3, b: Vec3) -> impl Iterator<Item = (Vec3, Vec3)> {
+    const DASH: f32 = 0.75;
+    const STEP: f32 = 1.125;
+    let length = a.distance(b);
+    let way = (b - a).normalize_or_zero();
+    (0..(length / STEP).ceil() as usize).map(move |i| i as f32 * STEP).map(move |from| (a + way * from, a + way * (from + DASH).min(length)))
+}
+
+/// Whether a roof's edges are drawn in their takeoff colours: on a plan, on a roof not yet dressed, and while something of the roof
+/// is selected. The legend asks the same (contract 495K).
+pub fn edges_in_colour(doc: &Doc, snap: &Snapshot, drawing: &Drawing, plan: bool) -> bool {
+    let of_the_roof = doc.selected.as_ref().is_some_and(|s| snap.planes.iter().any(|p| p.path == *s) || snap.lines.iter().any(|l| l.path == *s) || snap.roof_path == *s);
+    plan || !drawing.roof_dressed || of_the_roof
+}
+
 /// A placed thing on plan is drawn as a plan draws it: each of its blocks outlined in
 /// ink, seen from above. (A white lavatory on white paper with no edge could not be
 /// found: J25A-1.) `at` is the block's middle, `big` its size in the view's frame.
@@ -2544,6 +2572,13 @@ enum Hold {
     Ground,
     /// A turn about the place that was under the pointer at the press.
     Turn,
+}
+
+impl Feel {
+    /// The place the view is turning about, while it is held.
+    pub fn turning_about(&self) -> Option<Vec3> {
+        self.hold.and_then(|(hold, at)| (hold == Hold::Turn).then_some(at))
+    }
 }
 
 /// How the view feels under the hand: what a drag has hold of, and what carries on
@@ -3566,8 +3601,7 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup, 
     // Over a house dressed as it will be built, the takeoff's colours on every eave,
     // hip and ridge made it read as a diagram (J22B-19, D8). They are drawn on plan, on
     // a roof not yet dressed, and while something of the roof is selected.
-    let of_the_roof = doc.selected.as_ref().is_some_and(|s| snap.planes.iter().any(|p| p.path == *s) || snap.lines.iter().any(|l| l.path == *s) || snap.roof_path == *s);
-    if view.plan || !drawing.roof_dressed || of_the_roof {
+    if edges_in_colour(doc, snap, drawing, view.plan) {
         for (a, b, colour) in &drawing.roof_lines {
             lines.line(*a, *b, *colour);
         }
@@ -3629,6 +3663,9 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup, 
         } else {
             runs.line(*a, *b, *colour);
         }
+    }
+    for (a, b, colour) in &drawing.behind {
+        runs.line(*a, *b, *colour);
     }
     for (a, b) in &drawing.room_lines {
         room.line(*a, *b, theme::room_line());

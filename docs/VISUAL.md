@@ -125,6 +125,33 @@ themselves are named at the top of `crates/app/src/theme.rs`.
    tracing reads against it.
 4. **Runs** are in their system's colour at their own size and read apart from walls.
 
+### The colours of systems (contract 495K)
+
+No two systems are nearer than **16.5** by CIEDE2000, which is what the published table
+keeps between its own nearest two (Vent and Power). The table is Multnomah County's Revit
+standard, "MEP Color Mapping" (multco.us/file/112647; `record/research/survey-legend.md`
+section 2). The nearest two here are Return air and Exhaust air, **16.8**. A published
+colour is used where it can be. It gives way to the three colours that mean something on
+the glass (section G, 8), and to 18 degrees of hue from amber and red.
+
+| System | Published | Here | Why it is not the published one |
+|---|---|---|---|
+| Supply air | 007FFF | 6FA8DC | its hue, paler: a picked thing is outlined in a near blue (J24B-27) |
+| Return air | 00FF7F | 26DD8F | its hue, a little quieter |
+| Exhaust air | 67A552 | 67A552 | as published |
+| Refrigerant | none given | EE99C9 | the program's own |
+| Domestic cold water | 003FFF | 28C2CC | the published blue is the accent's |
+| Domestic hot water | FF3C3C | BE185D | the published red is Unknown's |
+| Sanitary | FF7F00 | 8B5E34 | its hue, dark: the published orange is Assumed's |
+| Vent | FFBF00 | 917B04 | its hue, dark: the published gold is Assumed's |
+| Power | BDBD00 | 7C3AED | call 240, point 6: electrical is violet |
+| Lighting | FFFFAA | A78BFA | the same |
+| On no system | none | 64748B | the program's own |
+
+The Layers list, the legend, the tags and the model all take these from one place
+(`theme::system_colour`). Where there is something coloured by meaning on the drawing, the
+control **Legend** stands with the view's, and lists each colour and mark that is drawn.
+
 ## F. The estimate window
 
 1. **It reads as an estimate.** The recap first, then the cost by division, all
@@ -163,8 +190,8 @@ of A to F says otherwise, this section is right.
    groups.
 7. **Three groups** of tools at most in the dock.
 8. **Three colours carry meaning on the glass**: the accent, assumed, unknown. A
-   trade's colour is in the model and beside its name in the open list of layers,
-   nowhere else.
+   trade's colour is in the model and beside its name in the open list of layers and
+   the open legend, nowhere else.
 9. **Text can be read**: at least **4.5 to 1** against the glass under it at the
    glass's lightest (3 to 1 for lettering of 24 px or more).
 10. **Nothing tall stands at rest.** Nothing floating at rest is taller than **64 px**.

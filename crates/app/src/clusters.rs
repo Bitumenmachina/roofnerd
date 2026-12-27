@@ -9,6 +9,7 @@ use bevy::prelude::*;
 use buildos_world::value::Status;
 use buildos_world::{view, Kind};
 
+use crate::legend::LEGEND;
 use crate::model::{Doc, Entry, Snapshot, Tone};
 use crate::panels::{glass_card, on_click};
 use crate::theme::{self, named, text, Fonts, Named, Weight};
@@ -40,6 +41,8 @@ pub enum Menu {
     Levels,
     /// Every layer's switch, in three groups, with the presets at the head and the plans under the tracing.
     Layers,
+    /// The colours and marks that are on the drawing now, each with its word (contract 495K).
+    Legend,
     /// How the model is looked at: the sun, and the tilt of the dive.
     View,
     /// The tool chest: every item, at the left.
@@ -57,7 +60,7 @@ pub const ITEMS: [crate::tools::Tool; 3] = [crate::tools::Tool::Cabinets, crate:
 pub const SYSTEMS: [crate::tools::Tool; 6] = [crate::tools::Tool::Run(Kind::Duct), crate::tools::Tool::Run(Kind::Pipe), crate::tools::Tool::Run(Kind::Conduit), crate::tools::Tool::Run(Kind::Cable), crate::tools::Tool::Fitting, crate::tools::Tool::Join];
 
 impl Menu {
-    pub const ALL: [Menu; 13] = [Menu::Job, Menu::Bring, Menu::Write, Menu::Steps, Menu::Messages, Menu::Keys, Menu::Levels, Menu::Layers, Menu::View, Menu::Items, Menu::Cabinets, Menu::Systems, Menu::More];
+    pub const ALL: [Menu; 14] = [Menu::Job, Menu::Bring, Menu::Write, Menu::Steps, Menu::Messages, Menu::Keys, Menu::Levels, Menu::Layers, Menu::Legend, Menu::View, Menu::Items, Menu::Cabinets, Menu::Systems, Menu::More];
     /// The name on the map of the control that opens it.
     pub fn opener(self) -> &'static str {
         match self {
@@ -69,6 +72,7 @@ impl Menu {
             Menu::Keys => "Shortcuts",
             Menu::Levels => "Levels",
             Menu::Layers => "Layers",
+            Menu::Legend => LEGEND,
             Menu::View => "View",
             Menu::Items => "All items",
             Menu::Cabinets => "Cabinets and items",
@@ -128,6 +132,10 @@ pub struct Glass {
     pub view_full: f32,
     /// The head of Import or Export that is open (one at a time; shut again with the sheet).
     pub head: Option<crate::bring::sheets::Head>,
+    /// The colours and marks that are on the drawing now, as the legend lists them (contract 495K).
+    pub legend: Vec<crate::legend::Row>,
+    /// Whether its control stands on the view's line; else, while there is anything to say, it is a row of the View list.
+    pub legend_on_line: bool,
     /// What a row of Import or Export asks, by a list to pick from in the sheet's place.
     pub ask: Option<crate::bring::sheets::Ask>,
 }
@@ -170,7 +178,7 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
             out.extend(under.into_iter().map(|(head, _)| head.named(menu)));
         }
         Menu::Steps => out.extend(crate::panels::steps_of(snap).iter().map(|s| format!("Step: {}", s.what))),
-        Menu::Messages | Menu::Keys => {}
+        Menu::Messages | Menu::Keys | Menu::Legend => {}
         Menu::Levels => {
             if snap.storeys.len() > 1 {
                 out.push("All levels".into());
@@ -210,6 +218,9 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
                 if doc.bench.is_none() && doc.glass.came.walk && !doc.walk {
                     out.push("North arrow".into());
                 }
+            }
+            if crate::legend::in_the_list(doc) {
+                out.push(LEGEND.into());
             }
             out.extend(["Sun", "Tilt on zoom"].map(String::from));
             if doc.sun.open {
@@ -252,6 +263,7 @@ fn opener_of(menu: Menu) -> &'static str {
         Menu::Keys => "Shortcuts",
         Menu::Levels => "Levels",
         Menu::Layers => "Layers",
+        Menu::Legend => LEGEND,
         Menu::View => "View",
         // The list of items is opened by the foot of the flyout of "Cabinets and items".
         Menu::Items => "All items",
@@ -778,6 +790,7 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
         }),
         Menu::Levels => sheet_at_view(p, fonts, doc, snap, "Levels sheet", "Levels", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| crate::panels::levels_block(c, fonts, doc, snap)),
         Menu::Layers => layers_sheet(p, fonts, doc, snap, plans, scrolled, true),
+        Menu::Legend => sheet_at_view(p, fonts, doc, snap, "Legend sheet", LEGEND, if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| crate::legend::block(c, fonts, &doc.glass.legend)),
         Menu::View => sheet_at_view(p, fonts, doc, snap, "View sheet", "View", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| view_rows(c, fonts, doc)),
         Menu::Items => sheet_at_job(p, fonts, "Tool chest sheet", "", (top, bottom), ITEMS_W, scrolled, |c| {
             // The title, and at its right the mark that puts the sheet away, as the message card has (call 267, point 5): no button named Close stands in the list.
@@ -866,7 +879,8 @@ fn steps_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Sna
 
 /// A press on the model, off every sheet, puts a menu away.
 pub fn close_on_outside_click(buttons: Res<ButtonInput<MouseButton>>, mut doc: ResMut<Doc>) {
-    if doc.glass.menu.is_none() || !buttons.just_pressed(MouseButton::Left) {
+    // The legend is read beside the drawing as it is turned and picked: its own control puts it away (contract 495K).
+    if matches!(doc.glass.menu, None | Some(Menu::Legend)) || !buttons.just_pressed(MouseButton::Left) {
         return;
     }
     if crate::scene::OVER_PANEL.load(std::sync::atomic::Ordering::Relaxed) {
@@ -934,6 +948,11 @@ fn view_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
         crate::panels::whole_row(c, fonts, doc);
         crate::panels::north_row(c, fonts, doc);
     }
+    if crate::legend::in_the_list(doc) {
+        crate::panels::row(c, false, LEGEND.into(), |doc| toggle(doc, Menu::Legend), |r| {
+            r.spawn((text(fonts, LEGEND, 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
+        });
+    }
     crate::panels::row(c, doc.sun.open, "Sun".into(), |doc| {
         doc.sun.open = !doc.sun.open;
         doc.touch();
@@ -982,6 +1001,10 @@ fn chip<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, name: &str, label: &
     e
 }
 
+/// The Legend's control on the view's line, at one width, and what it takes of the line with the gap after it.
+const LEGEND_W: f32 = 80.0;
+pub const LEGEND_TAKES: f32 = LEGEND_W + 2.0;
+
 /// How much more than the view cluster's real width the dock leaves it, in units: what its line's estimate of the tools' words can fall short by.
 pub const DOCK_SLACK: f32 = 20.0;
 
@@ -1005,7 +1028,9 @@ pub fn measure_view_cluster(mut doc: ResMut<Doc>, cluster: Query<(&ComputedNode,
         doc.glass.view_real = units;
         doc.touch();
     }
-    // Standing in full, it is also the width the fold is worked from (call 278); folded, that width is left as it was.
+    // Standing in full, it is also the width the fold is worked from (call 278); folded, that width is left as it was. The Legend comes and
+    // goes with what is drawn, so its width is not in this one: `view_folds` adds it while it stands.
+    let units = units - if doc.glass.legend_on_line { LEGEND_TAKES } else { 0.0 };
     if width > 1.0 && !built.folded && (doc.glass.view_full - units).abs() > 0.5 {
         doc.glass.view_full = units;
         doc.touch();
@@ -1019,6 +1044,15 @@ pub fn view_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap
     // Folded (call 278): Walk, Whole job and the north arrow are rows of the View list.
     let folded = crate::panels::view_folds(doc);
     p.spawn((glass_card(Node { height: px(CLUSTER_H), padding: UiRect::horizontal(px(6.0)), align_items: AlignItems::Center, column_gap: px(2.0), flex_shrink: 0.0, ..default() }), ViewCluster { folded })).with_children(|bar| {
+        // First on the line, so that nothing after it moves when it comes and goes: the line is held at its right.
+        if doc.glass.legend_on_line && !folded {
+            let mut e = chip(bar, fonts, Menu::Legend.opener(), LEGEND, open == Some(Menu::Legend));
+            e.entry::<Node>().and_modify(|mut n| {
+                n.width = px(LEGEND_W);
+                n.justify_content = JustifyContent::Center;
+            });
+            on_click(&mut e, |doc| toggle(doc, Menu::Legend));
+        }
         let said = level_said(doc, snap);
         on_click(&mut chip(bar, fonts, Menu::Levels.opener(), &said, open == Some(Menu::Levels)), |doc| toggle(doc, Menu::Levels));
         if doc.glass.came.layers {

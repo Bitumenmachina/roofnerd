@@ -205,6 +205,7 @@ pub enum Open {
     Closed,
     Levels,
     Layers,
+    Legend,
 }
 
 /// One plan of the second window: what it looks at, its own layers, its own view, and what it has drawn.
@@ -225,6 +226,8 @@ pub struct Half {
     pub touched: bool,
     pub area: Area,
     pub open: Open,
+    /// The colours and marks on it now, as its legend lists them (contract 495K).
+    pub legend: Vec<crate::legend::Row>,
     /// How many things are drawn in it.
     pub shown: usize,
     /// What the pointer catches in it, and what is said of it.
@@ -239,7 +242,7 @@ pub struct Half {
 
 impl Default for Half {
     fn default() -> Half {
-        Half { look: None, layers: None, pending_away: Vec::new(), pending_view: None, orbit: Orbit::new(), drawing: Drawing::default(), built: None, fitted: None, touched: false, area: Area::default(), open: Open::Closed, shown: 0, catch: None, said: String::new(), scene: None, slide: Vec3::ZERO, was: None, gone: 0.0, last_press: None }
+        Half { look: None, layers: None, pending_away: Vec::new(), pending_view: None, orbit: Orbit::new(), drawing: Drawing::default(), built: None, fitted: None, touched: false, area: Area::default(), open: Open::Closed, legend: Vec::new(), shown: 0, catch: None, said: String::new(), scene: None, slide: Vec3::ZERO, was: None, gone: 0.0, last_press: None }
     }
 }
 
@@ -525,6 +528,7 @@ pub fn rebuild(
 ) {
     let mut second = std::mem::take(&mut doc.bypass_change_detection().second);
     second.model_shown = model.iter().count();
+    let mut said_anew = false;
     if snap.revision == doc.revision {
         let on = second.mode.halves();
         for n in 0..2 {
@@ -541,6 +545,7 @@ pub fn rebuild(
                     h.drawing = Drawing::default();
                 }
                 h.shown = 0;
+                h.legend.clear();
                 continue;
             };
             let key = (doc.geometry, plans.read.len(), look.clone(), layers.clone());
@@ -562,9 +567,22 @@ pub fn rebuild(
                 h.built = Some(key);
             }
             h.shown = old.iter().filter(|(_, m)| m.0 as usize == n).count();
+            let (show, only_sheet) = shown_for(&layers, &look);
+            let now = crate::legend::rows(&doc, &snap, &h.drawing, &View { slot: Some(n as u8), show, plan: true, walk: false, bench: false, only_sheet });
+            if now != h.legend {
+                if !crate::legend::stands(&now) && h.open == Open::Legend {
+                    h.open = Open::Closed;
+                }
+                h.legend = now;
+                said_anew = true;
+            }
         }
     }
     doc.bypass_change_detection().second = second;
+    // The controls over the plan were drawn before it was: they are drawn again with what it now says.
+    if said_anew {
+        doc.touch();
+    }
 }
 
 /// Each half's lines, in its own pens: what draws the model window's plan, with the half's own layers. Where the pointer is caught, a small cross.
@@ -870,6 +888,7 @@ pub fn map_lines(doc: &Doc, snap: &Snapshot, at: IVec2) -> String {
         out.push_str(&format!("shown\t{}\t{}\n", n + 1, h.shown));
         out.push_str(&format!("catch\t{}\t{}\n", n + 1, if h.said.is_empty() { "none" } else { &h.said }));
     }
+    out.push_str(&crate::legend::map_lines(doc));
     if second.mode.halves() > 0 {
         out.push_str(&format!("shown\tmodel\t{}\n", second.model_shown));
         out.push_str(&format!("marked\tmodel\t{}\n", doc.selected.as_deref().unwrap_or("none")));
@@ -951,6 +970,14 @@ pub fn spawn_ui(commands: &mut Commands, doc: &Doc, snap: &Snapshot, fonts: &Fon
                     let mut b = theme::button(half, fonts, "Layers", "", h.open == Open::Layers);
                     b.insert(theme::named(format!("Plan {} layers", n + 1)));
                     click(&mut b, move |doc| toggle_open(doc, n, Open::Layers));
+                    if crate::legend::stands(&h.legend) {
+                        let mut b = theme::button(half, fonts, crate::legend::LEGEND, "", h.open == Open::Legend);
+                        b.insert(theme::named(format!("Plan {} legend", n + 1)));
+                        click(&mut b, move |doc| toggle_open(doc, n, Open::Legend));
+                    }
+                    if h.open == Open::Legend {
+                        half.spawn((crate::panels::glass_card(Node { position_type: PositionType::Absolute, top: px(34.0), left: px(0.0), flex_direction: FlexDirection::Column, padding: UiRect::all(px(8.0)), min_width: px(230.0), ..default() }), GlobalZIndex(20), PlanUi)).with_children(|list| crate::legend::block(list, fonts, &h.legend));
+                    }
                     // What a plan's chooser lists: the levels, then the drawings, each by its name.
                     if h.open == Open::Levels {
                         half.spawn((crate::panels::glass_card(Node { position_type: PositionType::Absolute, top: px(34.0), left: px(0.0), flex_direction: FlexDirection::Column, row_gap: px(3.0), padding: UiRect::all(px(8.0)), min_width: px(170.0), ..default() }), GlobalZIndex(20), PlanUi)).with_children(|list| {

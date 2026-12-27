@@ -48,6 +48,7 @@ mod bring;
 mod clashmarks;
 mod clusters;
 mod dress;
+mod legend;
 mod map;
 mod model;
 mod nav;
@@ -159,6 +160,8 @@ fn main() {
         // A list a button opens on the sheet is brought into view (call 490, point 1), before the panels ease to where they are going.
         .add_systems(Update, (sheet::opened_list_in_view, sheet::priced_line_in_view).before(panels::scroll_panels))
         .add_systems(Update, pointed::name_pointed.after(sheet::rebuild).before(panels::place_labels))
+        // The legend's rows are what the scene has just drawn, kept for the panels drawn after it; a mark's word, once the panels stand (contract 495K).
+        .add_systems(Update, (legend::keep.after(scene::rebuild).before(panels::rebuild), pointed::mark_said.after(sheet::rebuild).after(scene::place_camera)))
         .add_systems(Update, (panels::hover_wash, panels::key_tip, panels::message_goes, panels::message_display, clusters::measure_view_cluster).after(panels::rebuild))
         .add_systems(Update, (clusters::close_on_outside_click.after(scene::orbit_input), clusters::grow.after(model::refresh)).before(panels::rebuild))
         .run();

@@ -12,6 +12,9 @@ use super::*;
 #[path = "drawn_496d.rs"]
 mod contract_496d;
 
+#[path = "legend_495k.rs"]
+mod w495k_tests;
+
 /// One piece as it is drawn: what it is of, where its corners are (east, north, up, in the job's feet), its colour, and
 /// whether it casts a shadow.
 struct Drawn {

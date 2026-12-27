@@ -750,6 +750,19 @@ pub fn sure_mark(p: &mut ChildSpawnerCommands, status: Status) {
 #[derive(Component, Clone, Copy)]
 pub struct SureMark(pub Status);
 
+/// A mark with no words of its own, and the word it says when the pointer rests on it (contract 495K, point 5).
+#[derive(Component, Clone, Copy)]
+pub struct Says(pub &'static str);
+
+/// How sure a thing is, in its one word.
+pub fn status_word(status: Status) -> &'static str {
+    match status {
+        Status::Known => "Known",
+        Status::Assumed => "Assumed",
+        Status::Unknown => "Unknown",
+    }
+}
+
 /// The card that says a message; the map says where it stands (call 248, M5).
 #[derive(Component)]
 pub struct MessageCard;
@@ -833,21 +846,20 @@ pub fn trade(text: &str) -> String {
     text.to_string()
 }
 
-/// The colour a system is drawn in, by its classification. These follow what mechanical
-/// drawings already use: supply air blue, return air pink, hot water red, cold water cyan,
-/// waste brown, vent green, power yellow.
+/// The colour a system is drawn in, by its classification: a published colour where there is one and it can be used here, else one of
+/// its hue, no two nearer than the published table keeps its own (`docs/VISUAL.md`, "The colours of systems"; contract 495K).
 pub fn system_colour(classification: &str) -> Color {
     match classification {
         // A pale sky blue, well off the accent: at 0x3B82F6 a selected duct could not
         // be told on plan from one that was not (J24B-27).
         "Supply Air" => hex(0x6FA8DC),
-        "Return Air" => hex(0xEC4899),
-        "Exhaust Air" => hex(0xA3A635),
-        "Refrigerant" => hex(0xDB2777),
-        "Domestic Cold Water" => hex(0x06B6D4),
+        "Return Air" => hex(0x26DD8F),
+        "Exhaust Air" => hex(0x67A552),
+        "Refrigerant" => hex(0xEE99C9),
+        "Domestic Cold Water" => hex(0x28C2CC),
         "Domestic Hot Water" => hex(0xBE185D),
         "Sanitary" => hex(0x8B5E34),
-        "Vent" => hex(0x65A30D),
+        "Vent" => hex(0x917B04),
         "Power" => hex(0x7C3AED),
         "Lighting" => hex(0xA78BFA),
         _ => hex(0x64748B),
@@ -870,7 +882,7 @@ pub fn discipline_colour(d: buildos_world::Discipline) -> Color {
         Architecture => hex(0x94A3B8),
         Mechanical => hex(0x6FA8DC),
         Electrical => hex(0x7C3AED),
-        Plumbing => hex(0x06B6D4),
+        Plumbing => hex(0x28C2CC),
     }
 }
 

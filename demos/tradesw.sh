@@ -291,8 +291,12 @@ def tag_boxes(step):
             x, y = at[r[2][4:]]
             out.append((x - int(r[3]) / 2 - 2, y - int(r[4]) / 2 - 2, x + int(r[3]) / 2 + 2, y + int(r[4]) / 2 + 2))
     return out
+def between_ducts(im, x, y):
+    near = [hsv(im.getpixel((x + i, y + j))) for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2)]
+    near = [h for h, s, v in near if 0.30 < s < 0.85 and v > 0.35]
+    return any(78 <= h < 169 for h in near) and any(196 <= h < 240 for h in near)
 def kinds(n, step=None, masked=True):
-    """Pipe (cold water, vent: cyan and green), duct (blue) and wire (orange) pixels in the house's box,
+    """Pipe (cold water, vent: cyan and dark gold), duct (supply blue, return and exhaust green) and wire (violet) pixels in the house's box,
     the pale ones: the tags' own dots are saturated and are left out."""
     c = {"pipe": 0, "duct": 0, "wire": 0}
     # call 232, point 5(b): the count is of wires drawn; a tag's own swatch is not a wire, so the tags' boxes are left out
@@ -306,9 +310,14 @@ def kinds(n, step=None, masked=True):
         h, s, v = hsv(p)
         if not (0.30 < s < 0.85 and v > 0.35):
             continue
-        if 60 <= h < 200: c["pipe"] += 1
+        # Contract 495K moved four systems' colours (docs/VISUAL.md, "The colours of systems"): return air is green (it was pink) and the vent dark gold (it was
+        # green), so the greens are ducts. Each line is halfway between two neighbours:
+        # sanitary 29, 40, vent 51, 78, exhaust 105; return 154, 169, cold water 184 (it was 189), 196, supply 209. The counts asked are as they were.
+        # The one-dot soft edge where a green duct meets a blue one is halfway between them, which is cyan: a dot of pipe colour with both within a dot of
+        # two of it is that edge, and not a pipe (on 08 all 17 such dots were the one line where the return meets the supply main).
+        if (40 <= h < 78 or 169 <= h < 196) and not between_ducts(im, xx, yy): c["pipe"] += 1
         # The bands are the colours the program draws the trades in (call 250, point 4): electrical is violet, HVAC blue; amber is how sure a value is.
-        elif 200 <= h < 240: c["duct"] += 1
+        elif 78 <= h < 169 or 196 <= h < 240: c["duct"] += 1
         elif 240 <= h < 290: c["wire"] += 1
     return c
 pl, hv, el = kinds(7, "Plumbing"), kinds(8, "HVAC"), kinds(9)
@@ -378,13 +387,13 @@ r10, r3, f10, f3b = lum(10, ROOFBOX), lum(3, ROOFBOX), lum(10, FLOORBOX), lum(3,
 check("10 the frame: lumber across the roof where the rafters are", (r10, r3), r10 > 0.40 and r3 < 0.05, "over 0.40 here, under 0.05 on 03 (no rafters drawn)")
 check("   and across the floor where the joists are", (f10, f3b), f10 > 0.90 and f3b < 0.60, "over 0.90 here, under 0.60 on 03 (studs only)")
 
-# A run is never thinner than two dots: the vent (2 in, green) seen from far off, row by row.
+# A run is never thinner than two dots: the vent (2 in, dark gold: hue 51; it was green, contract 495K) seen from far off, row by row.
 def vent_widths(n, box=None):
     box = box or globals()["box"]("vent")
     im = Image.open(f"{out}/{n:02d}-model.png").convert("RGB")
     widths = []
     for y in range(box[1], box[3]):
-        w = sum(1 for x in range(box[0], box[2]) if (lambda h, s, v: 60 <= h <= 130 and s > 0.3 and v > 0.35)(*hsv(im.getpixel((x, y)))))
+        w = sum(1 for x in range(box[0], box[2]) if (lambda h, s, v: 40 <= h <= 65 and s > 0.3 and v > 0.35)(*hsv(im.getpixel((x, y)))))
         if w:
             widths.append(w)
     # Not the two rows at the ends of the run, where a line's end is only part of a dot.

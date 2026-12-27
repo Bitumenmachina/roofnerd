@@ -569,7 +569,8 @@ pub fn view_folds(doc: &Doc) -> bool {
     if !doc.glass.came.more {
         return false;
     }
-    let full = if doc.glass.view_full > 0.0 { doc.glass.view_full } else { view_estimate(doc) };
+    let legend = if doc.glass.legend_on_line { crate::clusters::LEGEND_TAKES } else { 0.0 };
+    let full = legend + if doc.glass.view_full > 0.0 { doc.glass.view_full } else { view_estimate(doc) };
     dock_plan_for(room_beside(doc, full), true).building < BUILDING_SIX.len()
 }
 
@@ -5967,7 +5968,7 @@ mod bar_tests {
 // ---------------------------------------------------------------- what the pointer is over (call 240, points 2 and 3)
 
 /// What is under the pointer, with everything it lies in: a control's box is under the pointer when any of its pieces are.
-fn under_the_pointer(hover: &bevy::picking::hover::HoverMap, parents: &Query<&ChildOf>) -> std::collections::HashSet<Entity> {
+pub(crate) fn under_the_pointer(hover: &bevy::picking::hover::HoverMap, parents: &Query<&ChildOf>) -> std::collections::HashSet<Entity> {
     let mut set = std::collections::HashSet::new();
     for hit in hover.values().flat_map(|m| m.keys()) {
         let mut at = *hit;
