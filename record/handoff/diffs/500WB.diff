@@ -1,9 +1,9 @@
 diff --git a/crates/app/src/drawn_500wb.rs b/crates/app/src/drawn_500wb.rs
 new file mode 100644
-index 0000000..90c2693
+index 0000000..2bfcf57
 --- /dev/null
 +++ b/crates/app/src/drawn_500wb.rs
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,112 @@
 +//! Contract 500W, piece B: things drawn so a trade knows them. Measured in the window's own drawing, as `scene_drawn.rs` measures it.
 +
 +use super::*;
@@ -103,6 +103,18 @@ index 0000000..90c2693
 +        from += across * across * 4;
 +    }
 +    assert_eq!(darkest, [64, 112, 148]);
++}
++
++/// Point 6: nothing on a roof goes without a name. The sample's supply riser turns at 20 ft, 18.4 east and 26.2 north, where the roof is
++/// 19 + (29 - 26.2) / 2 = 20.4 ft up: the elbow, 8 in high round 20 ft and 12 in square, comes through it on its low side (20.33 against 20.15).
++/// Pointed at, it says what it is; an elbow inside the house says nothing, as before.
++#[test]
++fn an_elbow_through_the_roof_says_what_it_is() {
++    use buildos_world::building::through_roof::name_on_model;
++    let s = seen(&mut buildos_world::sample::house(), |_| ());
++    let planes: Vec<_> = s.snap().planes.iter().filter_map(|p| p.solid.clone()).collect();
++    let named: Vec<_> = s.snap().drawn.iter().filter(|p| p.kind == Kind::Fitting).filter_map(|p| name_on_model(p, &planes)).collect();
++    assert_eq!(named, ["riser to the attic, elbow 1 through roof"]);
 +}
 diff --git a/crates/app/src/plans.rs b/crates/app/src/plans.rs
 index ab3590d..f52a3ef 100644
@@ -326,3 +338,40 @@ index 0807206..a436d46 100644
  /// Whether a thing hangs on a wall's face, by what it is drawn as or its name: looked at alone, it is shown against one.
  pub fn hangs_on_wall(form: Option<Form>, name: &str) -> bool {
      matches!(form, Some(Form::Panelboard | Form::Receptacle | Form::Switch | Form::Thermostat)) || (form.is_none() && ["receptacle", "panelboard", "thermostat"].iter().any(|w| name.to_ascii_lowercase().contains(w)))
+diff --git a/crates/world/src/building/through_roof.rs b/crates/world/src/building/through_roof.rs
+index cf08232..d7ffe4f 100644
+--- a/crates/world/src/building/through_roof.rs
++++ b/crates/world/src/building/through_roof.rs
+@@ -106,8 +106,21 @@ pub fn closed_round(kind: Kind, shape: &Shape, out: &ThroughRoof) -> Vec<RoofPie
+     pieces
+ }
+ 
++/// Whether a box comes up through a roof: its middle's foot is under a plane, and a corner of its top is over that plane.
++fn box_through_roof(p: &Placement, planes: &[SolidPlane]) -> bool {
++    let Shape::Box { at, size, angle } = &p.shape else { return false };
++    let (sin, cos) = angle.to_radians().sin_cos();
++    planes.iter().filter(|plane| crate::vif::inside(&plane.points, [at[0], at[1]]) && at[2] < plane.height_at([at[0], at[1]])).any(|plane| {
++        [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)].iter().any(|(u, v)| {
++            let (x, y) = (u * size[0], v * size[1]);
++            at[2] + size[2] - plane.height_at([at[0] + x * cos - y * sin, at[1] + x * sin + y * cos]) > 0.5 * INCH
++        })
++    })
++}
++
+ /// The name a thing wears on the model while it is pointed at: a thing set down by its name, a run by its size and what it
+-/// carries, and "through roof" where it is seen coming out of one. None for a wall, a floor or a piece of the frame.
++/// carries, and "through roof" where it is seen coming out of one. None for a wall, a floor, a piece of the frame or a
++/// fitting under the roof.
+ pub fn name_on_model(p: &Placement, planes: &[SolidPlane]) -> Option<String> {
+     match p.kind {
+         Kind::Equipment | Kind::Fixture | Kind::Furnishing => Some(p.name.clone()),
+@@ -115,6 +128,9 @@ pub fn name_on_model(p: &Placement, planes: &[SolidPlane]) -> Option<String> {
+             let said = p.tag.clone().unwrap_or_else(|| p.name.clone());
+             Some(if through_roof(planes, &p.shape).is_some() { format!("{said} through roof") } else { said })
+         }
++        // A fitting is the run's it joins and says nothing, but for one that stands out of the roof: a duct's elbow there was a blue
++        // block that nothing named (contract 500W, point 6).
++        Kind::Fitting if box_through_roof(p, planes) => Some(format!("{} through roof", p.name)),
+         _ => None,
+     }
+ }
