@@ -1,9 +1,9 @@
 diff --git a/crates/app/src/drawn_500wb.rs b/crates/app/src/drawn_500wb.rs
 new file mode 100644
-index 0000000..3dc6818
+index 0000000..dba6cba
 --- /dev/null
 +++ b/crates/app/src/drawn_500wb.rs
-@@ -0,0 +1,174 @@
+@@ -0,0 +1,176 @@
 +//! Contract 500W, piece B: things drawn so a trade knows them. Measured in the window's own drawing, as `scene_drawn.rs` measures it.
 +
 +use super::*;
@@ -89,7 +89,7 @@ index 0000000..3dc6818
 +
 +/// Point B8: a line on a plan is still read when the page is seen small. A black line one point wide on a white page 16 points across:
 +/// each smaller copy stands half way from the mean to the darkest of what it is made of, so the line is 64, then 112, then 148 of 255 (by the
-+/// mean alone it was 128, 192, 224, and a page lying on the ground was a blank card). White paper stays white.
++/// mean alone it was 128, 192, 224, and a page lying on the ground was a blank card). White paper stays white, and a photo, with no paper in it, is the mean as before: of 40 and 200, 120.
 +#[test]
 +fn a_plans_lines_are_read_when_it_is_seen_small() {
 +    let page: Vec<u8> = (0..16 * 16).flat_map(|i| if i % 16 == 5 { [0, 0, 0, 255] } else { [255; 4] }).collect();
@@ -103,6 +103,8 @@ index 0000000..3dc6818
 +        from += across * across * 4;
 +    }
 +    assert_eq!(darkest, [64, 112, 148]);
++    let photo: Vec<u8> = (0..4 * 4).flat_map(|i| [if i % 2 == 0 { 40 } else { 200 }; 3].into_iter().chain([255])).collect();
++    assert_eq!(crate::plans::smaller_copies(&photo, 4, 4).0[..4], [120, 120, 120, 255]);
 +}
 +
 +/// Point 6: nothing on a roof goes without a name. The sample's supply riser turns at 20 ft, 18.4 east and 26.2 north, where the roof is
@@ -179,45 +181,43 @@ index 0000000..3dc6818
 +    assert!(lines.len() > 12 && lines.iter().all(|l| l.2 == own.with_alpha(1.0)), "{:?}", lines.iter().find(|l| l.2 != own.with_alpha(1.0)));
 +}
 diff --git a/crates/app/src/plans.rs b/crates/app/src/plans.rs
-index ab3590d..f52a3ef 100644
+index ab3590d..63cda60 100644
 --- a/crates/app/src/plans.rs
 +++ b/crates/app/src/plans.rs
-@@ -197,9 +197,11 @@ impl Plans {
+@@ -196,10 +196,16 @@ impl Plans {
+     }
  }
  
++/// From this light up, in each of its three colors, a point of a picture is white paper.
++const WHITE_PAPER: u8 = 240;
++
  /// A picture's smaller copies, each half the one before down to one pixel, one after the
--/// other, and how many pictures that makes with the first. Each pixel of a copy is the
+ /// other, and how many pictures that makes with the first. Each pixel of a copy is the
 -/// mean of the four (or two) it is made of.
 -fn smaller_copies(rgba: &[u8], width: u32, height: u32) -> (Vec<u8>, u32) {
-+/// other, and how many pictures that makes with the first. Each pixel of a copy is half
-+/// way from the mean of the four (or two) it is made of to the darkest of them: by the mean
-+/// alone a line one point wide kept half its ink in each copy, and a page seen across the
-+/// ground was a blank card (contract 500W, B8).
++/// mean of the four (or two) it is made of; where one of them is white paper it stands half
++/// way from that mean to the darkest: by the mean alone a line one point wide kept half its
++/// ink in each copy, and a page seen across the ground was a blank card (contract 500W, B8).
++/// An aerial photo has no paper in it and keeps its own light.
 +pub(crate) fn smaller_copies(rgba: &[u8], width: u32, height: u32) -> (Vec<u8>, u32) {
      let (mut w, mut h) = (width as usize, height as usize);
      let mut last: Vec<u8> = Vec::new();
      let mut out = Vec::new();
-@@ -213,8 +215,9 @@ fn smaller_copies(rgba: &[u8], width: u32, height: u32) -> (Vec<u8>, u32) {
+@@ -212,9 +218,12 @@ fn smaller_copies(rgba: &[u8], width: u32, height: u32) -> (Vec<u8>, u32) {
+             let (y0, y1) = ((2 * y).min(h - 1), (2 * y + 1).min(h - 1));
              for x in 0..nw {
                  let (x0, x1) = ((2 * x).min(w - 1), (2 * x + 1).min(w - 1));
++                let paper = [(y0, x0), (y0, x1), (y1, x0), (y1, x1)].iter().any(|(y, x)| from[(y * w + x) * 4..][..3].iter().all(|v| *v >= WHITE_PAPER));
                  for c in 0..4 {
 -                    let sum = u32::from(from[(y0 * w + x0) * 4 + c]) + u32::from(from[(y0 * w + x1) * 4 + c]) + u32::from(from[(y1 * w + x0) * 4 + c]) + u32::from(from[(y1 * w + x1) * 4 + c]);
 -                    next[(y * nw + x) * 4 + c] = ((sum + 2) / 4) as u8;
 +                    let four = [(y0, x0), (y0, x1), (y1, x0), (y1, x1)].map(|(y, x)| u32::from(from[(y * w + x) * 4 + c]));
++                    let sum: u32 = four.iter().sum();
 +                    let darkest = four.into_iter().min().unwrap_or(0);
-+                    next[(y * nw + x) * 4 + c] = ((four.iter().sum::<u32>() + 4 * darkest + 4) / 8) as u8;
++                    next[(y * nw + x) * 4 + c] = if paper { ((sum + 4 * darkest + 4) / 8) as u8 } else { ((sum + 2) / 4) as u8 };
                  }
              }
          }
-@@ -234,7 +237,7 @@ fn sheet_image(rgba: Vec<u8>, width: u32, height: u32) -> Image {
-         data.extend_from_slice(&smaller);
-         image.texture_descriptor.mip_level_count = levels;
-     }
--    image.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor { mag_filter: ImageFilterMode::Linear, min_filter: ImageFilterMode::Linear, mipmap_filter: ImageFilterMode::Linear, ..default() });
-+    image.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor { mag_filter: ImageFilterMode::Linear, min_filter: ImageFilterMode::Linear, mipmap_filter: ImageFilterMode::Linear, anisotropy_clamp: 16, ..default() });
-     image
- }
- 
 diff --git a/crates/app/src/scene.rs b/crates/app/src/scene.rs
 index aa9f047..1193005 100644
 --- a/crates/app/src/scene.rs
