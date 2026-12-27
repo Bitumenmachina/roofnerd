@@ -72,7 +72,8 @@ if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep
 echo "  pictures in $OUT"
 FAILS=0
 check() { if [ "$2" = yes ]; then echo "PASS $1: $3"; else echo "FAIL $1: $3"; FAILS=$((FAILS + 1)); fi; }
-card() { awk -F'\t' '$1=="text" && $2=="model" && ($3=="Entry door" || $3=="Interior door" || $3=="Not priced") {print $3}' "$T/map-$1.txt" 2>/dev/null | sort -u | tr '\n' '|' || true; }
+# (The words in the price box, at the top of the window, are not the card's: it reads "Not priced" too since contract 495N.)
+card() { awk -F'\t' '$1=="text" && $2=="model" && $5>70 && ($3=="Entry door" || $3=="Interior door" || $3=="Not priced") {print $3}' "$T/map-$1.txt" 2>/dev/null | sort -u | tr '\n' '|' || true; }
 said() { grep -F "Added " "$T/said-$1.txt" 2>/dev/null | tail -1 || true; }
 reads() { [ "$(card "$2")" = "$3|" ] && r=yes || r=no; check "$1" $r "$4: the card reads ${3}: $(card "$2")"; }
 priced() { [[ "$(said "$2")" == *"priced as \"$3\""* ]] && r=yes || r=no; check "$1" $r "$4: $(said "$2" | cut -c1-150)"; }

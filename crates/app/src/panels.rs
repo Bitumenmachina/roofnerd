@@ -4769,12 +4769,13 @@ pub(crate) fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
             listed(p, fonts, Some(theme::red()), "No length worked out", String::new(), "drawn broken".into(), Status::Unknown);
         }
     }
-    if !snap.notes.is_empty() {
+    let open = crate::sheet::open_items(snap).0;
+    if !open.is_empty() {
         // Everything not yet Known: what is assumed, what has no figure. Not all of it
         // is for the field (a price, a cost code): the field's list is the Verify in
         // field tab, and this is headed as what it is (J21-15).
         heading(p, fonts, "Open items");
-        for (status, what, why) in &snap.notes {
+        for (status, what, why) in &open {
             p.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(5.0)), row_gap: px(2.0), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() }, BorderColor::all(theme::rule()))).with_children(|r| {
                 r.spawn(Node { ..default() }).with_children(|c| theme::sure_mark(c, *status));
                 // The mark says how sure; the words are in ink. (In the mark's colour
@@ -4967,7 +4968,14 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             p.spawn(Node { margin: UiRect::top(px(8.0)), column_gap: px(12.0), flex_shrink: 0.0, ..default() }).with_children(|r| {
                 match d.value {
                     Some(x) => stat(r, fonts, label, view::money(x), if label == "Allowance" { each } else { "" }, d.status),
-                    None => stat(r, fonts, label, "Unknown".into(), "", Status::Unknown),
+                    // Some of its lines have no figure: what of it is priced, and how many are not (contract 495N, point 4).
+                    None => match priced.priced_so_far().filter(|_| label == "Cost") {
+                        Some((sum, status, left)) => {
+                            stat(r, fonts, label, sum.map_or("Unknown".into(), view::money), "", status);
+                            r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), align_self: AlignSelf::FlexEnd, ..default() }).with_child(text(fonts, left, 12.0, Weight::Medium, theme::ink_soft()));
+                        }
+                        None => stat(r, fonts, label, "Unknown".into(), "", Status::Unknown),
+                    },
                 }
                 if let Some((x, rate)) = rate.and_then(|rate| rate.value.map(|x| (x, rate))) {
                     stat(r, fonts, "All in", view::money(x), rate.unit.trim_start_matches('$'), rate.status);

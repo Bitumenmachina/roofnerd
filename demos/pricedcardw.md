@@ -74,3 +74,16 @@ word or two a field), not a form?
 
 Siding with its 10 % waste: 180 x 1.10 = 198.00 SF on each wall (180.00; a wall alone, no corner, so call 464's face is
 its own length). The brick is a subcontract by the SF: 180.00 still. Points moved: c2d, c3.
+
+## Contract 495N (2026-12-26): what the price leaves out is one count (worked by hand before it was built)
+
+The starter's assemblies have no prices, so every line of a wall waits for one, but for a line whose quantity is 0, which comes
+to nothing whatever its price. On a wall alone with no opening, three of lap siding's 20 lines come to 0 (headers, rough sills
+and corner boards) and two of brick veneer's 19 (headers and rough sills): 17 left on either. The window has said this
+number three ways: the price 51, Open items 35 and "5 more unknown".
+
+- **n1** The empty job: no price box.
+- **n2** Wall 1 drawn, nothing with a price: the box reads "Not priced" and "17 lines, no price".
+- **n3** After c5, three walls with lines: 3 x 17 = 51. The price, Open items and the estimate as it is printed each say "51
+  lines, no price", and no other count of them stands on either window.
+- **n4** Beside it, wall 4: "1 drawn, no line".

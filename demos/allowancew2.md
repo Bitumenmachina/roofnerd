@@ -41,3 +41,6 @@ $4,472.14 + 2 x $3,130.50 = $10,733.14.
   the job cost before and after. One Undo puts back $10,733.12.
 - **w5** Oak on Den priced: the message says "counted twice" with the estimate's sentence, and so do the
   list of what is not priced and the whole estimate.
+  Beside the price, "1 counted twice" (contract 495N, point 2). In the whole estimate the heading over wall 1's three lines, which
+  are in no total, has what they come to in brackets, as each of them has: 180 SF x 6.00 + 180 x 0.50 + 180 x 1.50 =
+  1,080.00 + 90.00 + 270.00 = ($1,440.00), "3 lines under an allowance, in no total" (point 6; it read "Unknown").

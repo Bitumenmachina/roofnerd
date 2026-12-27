@@ -326,6 +326,12 @@ impl Pricing {
         twice_said(&self.twice).into_iter().chain(self.twice_allowances.iter().cloned()).chain(board_twice_said(&self.board_twice)).chain(self.same_measure.iter().cloned()).collect()
     }
 
+    /// How many of them, for beside the price: "1 counted twice", "2 may be counted twice". Nothing where there is none.
+    pub fn twice_counts_said(&self) -> Vec<String> {
+        let sure = self.twice.len() + self.twice_allowances.len() + self.board_twice.len();
+        [(sure, "counted twice"), (self.same_measure.len(), "may be counted twice")].into_iter().filter(|(n, _)| *n > 0).map(|(n, what)| format!("{n} {what}")).collect()
+    }
+
     /// The same, for the builder when a page goes out with the price on it: the page does not say it (call 480 point 6).
     pub fn twice_in_the_price_said(&self) -> Vec<String> {
         self.counted_twice_said().into_iter().map(|said| match said.strip_prefix("counted twice: ") {

@@ -30,7 +30,8 @@ check() { if [ "$2" = yes ]; then pass "$1" "$3"; else fail "$1" "$3"; fi; }
 first() { grep -oE '[a-z]+-[0-9]{4}' <<<"$1" | head -1; }
 # A control of a window on a map kept; the words of a window as it letters them; what was said.
 inmap() { awk -F'\t' -v w="$3" -v n="$2" '$1==w && $2==n {f=1} END {exit !f}' "$1" && echo yes || echo no; }
-words_in() { awk -F'\t' -v w="$3" -v n="$2" '$1=="text" && $2==w && $3==n {f=1} END {exit !f}' "$1" && echo yes || echo no; }
+# (The words in the price box, at the top of the window, are not the card's: it reads "Not priced" too since contract 495N.)
+words_in() { awk -F'\t' -v w="$3" -v n="$2" '$1=="text" && $2==w && $3==n && (w!="model" || $5>70) {f=1} END {exit !f}' "$1" && echo yes || echo no; }
 mapsentence() { awk -F'\t' '$1=="text" && $2=="sheet" && index($3, "Nothing is priced on")==1 {print $3; exit}' "$1"; }
 said_has() { grep -qF -- "$2" "$1" && echo yes || echo no; }
 # The lines on one thing in a saved job's estimate, as the estimate sheet prints them: from its heading to the next.
@@ -51,6 +52,8 @@ export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD" JOB="$J" LAP="$LAP" BRICK="$BRICK
 keep_map() { sleep 3; cp "\$T/map.txt" "\$T/map-\$1.txt"; }
 keep_said() { cp "\$T/map.txt.said" "\$T/said-\$1.txt" 2>/dev/null || : > "\$T/said-\$1.txt"; }
 save_as() { xdotool key F2; drawn_for 3 4; cp "\$JOB" "\$T/\$1.json"; }
+# The estimate window read from where it is to six turns of the wheel down, kept as one map, and back to where it was.
+read_sheet() { local i; sleep 1.5; cp "\$T/map.txt" "\$T/map-\$1.txt"; for i in 1 2 3 4 5 6; do xdotool mousemove 2000 600; drawn_for 1 0.3; xdotool click --repeat 3 --delay 60 5; drawn_for 2 1.2; cat "\$T/map.txt" >> "\$T/map-\$1.txt"; done; xdotool click --repeat 24 --delay 60 4; drawn_for 2 1.5; }
 bash -n "$T/steps.sh" || { echo "FAIL: this session's steps do not parse; none of them ran"; exit 3; }
 . "$T/steps.sh"
 WRAP
@@ -73,7 +76,7 @@ at -30 10                                 # wall 1: 20 ft east
 len $(plan_px -10 10) "20 ft"
 park; shot                                # wall 1 drawn: the window says what it is priced as (taken before Esc says something else)
 esc; park
-keep_said 02
+keep_said 02; keep_map 02w; shot         # n2: wall 1 has its lines and no price: the price box
 save_as c2
 on "Undo"; sleep 6; park
 save_as c8                                # c8: the wall and its type gone in one step
@@ -99,6 +102,7 @@ len $(plan_px -10 -5) "20 ft"
 esc; park
 save_as c5
 shot; keep_map 04                         # four walls, three make-ups and one not priced; the sheet lists them
+read_sheet 04s; park                      # n3: the sheet down to its Open items
 sheet "Estimate"; sleep 5; park
 shot; keep_map 05                         # the Estimate: the unpriced sentence counts 1 wall
 sheet_at "Priced as"; sleep 5; park
@@ -189,6 +193,15 @@ check c7b "$(said_has "$T/said-07w.txt" "priced as \"Window\", by its type \"Win
 check c7c "$(said_has "$T/said-07f.txt" "priced as \"Framed floor\", by its type \"Framed floor, 4 in\"")" "the floor: $(grep -F 'Framed floor' "$T/said-07f.txt" | tail -1 | cut -c1-140)"
 nostamp() { grep -v '"timestamp":' "$1"; }
 check c8 "$([ "$(nostamp "$T/c8.json")" = "$(nostamp "$T/empty.json")" ] && [ "$(nostamp "$T/c8r.json")" = "$(nostamp "$T/c2.json")" ] && echo yes || echo no)" "Undo: the saved job against the empty job's, its day stamp set aside: $(diff <(nostamp "$T/c8.json") <(nostamp "$T/empty.json") | wc -l) lines differ; done again, against wall 1's: $(diff <(nostamp "$T/c8r.json") <(nostamp "$T/c2.json") | wc -l)"
+
+# n1 to n4 (contract 495N; by hand in the page): what the price leaves out is one count, in both windows and as the estimate prints it.
+box_says() { awk -F'\t' -v n="$2" '$1=="text" && $2=="model" && $3==n && $5<=70 {f=1} END {exit !f}' "$1" && echo yes || echo no; }
+counts() { awk -F'\t' -v w="$2" '$1=="text" && $2==w && $3 ~ /^[0-9]+ lines?, no price$/ {print $3}' "$1" | sort -u | tr '\n' '|'; }
+check n1 "$([ "$(inmap "$M-01.txt" "Job price" model)" = no ] && [ -z "$(counts "$M-01.txt" model)" ] && echo yes || echo no)" "an empty job has no price box"
+check n2 "$([ "$(inmap "$M-02w.txt" "Job price" model)" = yes ] && [ "$(box_says "$M-02w.txt" "Not priced")" = yes ] && [ "$(counts "$M-02w.txt" model)" = "17 lines, no price|" ] && echo yes || echo no)" "wall 1 drawn, nothing with a price: the price box reads \"Not priced\", and $(counts "$M-02w.txt" model) by hand 17"
+CLI5="$("$P" estimate "$T/c5.json" | sed -n 's/^ *left out of the job cost, and of everything taken on it: //p')"
+check n3 "$([ "$(counts "$M-04.txt" model)" = "51 lines, no price|" ] && [ "$(counts "$M-04s.txt" sheet)" = "51 lines, no price|" ] && [ "$CLI5" = "51 lines, no price" ] && echo yes || echo no)" "four walls: the price says $(counts "$M-04.txt" model) Open items $(counts "$M-04s.txt" sheet) the estimate as printed $CLI5; by hand 51"
+check n4 "$(box_says "$M-04.txt" "1 drawn, no line")" "beside it, wall 4: \"1 drawn, no line\""
 
 # c9: the same four walls at the command line, the two types' rules said by set priced_as.
 TW="$T/twin.json"

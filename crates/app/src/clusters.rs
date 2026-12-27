@@ -382,7 +382,8 @@ pub fn grow(mut doc: ResMut<Doc>, snap: Res<Snapshot>, mut was: Local<(bool, boo
         undo: was.undo || doc.draw.edits > 0 || !doc.draw.history.labels(false).is_empty() || !doc.draw.history.labels(true).is_empty(),
         // The first thing to show: something drawn, or a plan laid under the tracing (its scale and line-up are in the layers' sheet).
         layers: was.layers || !snap.drawn.is_empty() || !snap.drawings.is_empty(),
-        price: was.price || priced,
+        // A house with nothing of it priced has a price to show too: "Not priced" (contract 495N, point 3).
+        price: was.price || priced || snap.pricing.as_ref().is_some_and(|p| !p.not_priced.is_empty()),
         walk: was.walk || walls,
         more: was.more || !snap.fabric.is_empty() || !snap.drawn.is_empty(),
     };
@@ -451,19 +452,24 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
     };
     p.spawn(glass_card(node)).with_children(|card| {
         let first = |bar: &mut ChildSpawnerCommands| {
-        let priced = snap.estimate.as_ref().is_some_and(|e| !e.lines.is_empty() || !e.allowance_on.is_empty());
+        // Nothing in the job cost: "Not priced", whether nothing has a line or no line has a price (contract 495N, point 3).
+        let priced = snap.estimate.as_ref().is_some_and(|e| e.job_cost.value.is_some());
         let (price, status) = match (&snap.estimate, priced) {
             (Some(e), true) => crate::sheet::price_said(e, false),
-            _ => ("nothing priced yet".to_string(), Status::Known),
+            _ => ("Not priced".to_string(), Status::Known),
         };
         let (known, assumed, unknown) = snap.tally;
         let counts = format!("{} Known, {} Assumed, {} Unknown", view::figure(known as f64, 0), view::figure(assumed as f64, 0), view::figure(unknown as f64, 0));
         let built = snap.pricing.as_ref().map(|p| p.not_priced.iter().map(|x| x.1).sum::<usize>()).filter(|n| *n > 0);
-        let unpriced = snap.estimate.as_ref().map(|e| e.job_cost.left_out.len()).filter(|n| *n > 0);
+        // What it leaves out, a phrase each, and what is in it twice: each the model's own count and words (contract 495N, points 1 and 2).
+        let mut out: Vec<String> = built.map(view::no_line_said).into_iter().collect();
+        out.extend(snap.estimate.iter().flat_map(|e| e.left_out_each_said()));
+        let waits = !out.is_empty();
+        out.extend(snap.pricing.iter().flat_map(|p| p.twice_counts_said()));
         // The price and what it leaves out are one control: it opens the list of what is not priced (call 464, C). With nothing waiting
         // for a price they are words, as before: there is no list to open, and the window holds no more to press (VISUAL.md G2). (Its padding is taken back by its margin: the cluster stands as wide as it did.)
         let mut whole = bar.spawn(theme::rounded(Node { align_items: AlignItems::Center, column_gap: px(10.0), min_height: px(28.0), padding: UiRect::horizontal(px(6.0)), margin: UiRect::horizontal(px(-6.0)), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS));
-        if unpriced.is_some() || built.is_some() {
+        if !out.is_empty() {
             whole.insert((BackgroundColor(Color::NONE), theme::Washed, named("Job price")));
             on_click(&mut whole, crate::sheet::open_not_priced);
         }
@@ -472,7 +478,9 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
             // A dollar figure without its name is not a builder's figure: job cost and price are two (call 248, point 1). Over lines not
             // priced it is the price so far (call 464, C), said in a narrow window too, where the name is left out.
             let label = snap.estimate.as_ref().map_or("Price", |e| crate::sheet::price_label(e, snap));
-            if crate::panels::bar_width(doc) >= 900.0 {
+            if !priced {
+                // "Not priced" is the whole of it: no name before it.
+            } else if crate::panels::bar_width(doc) >= 900.0 {
                 b.spawn((text(fonts, label, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
             } else if label != "Price" {
                 b.spawn((text(fonts, "So far", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
@@ -480,19 +488,25 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
             if priced {
                 theme::sure_mark(b, status);
             }
-            b.spawn((text(fonts, price, if priced { 15.0 } else { 13.0 }, if priced { Weight::Semibold } else { Weight::Regular }, if priced { theme::figure_ink(status) } else { theme::ink_faint() }), TextLayout::no_wrap(), Pickable::IGNORE));
+            b.spawn((text(fonts, price, if priced { 15.0 } else { 13.0 }, if priced { Weight::Semibold } else { Weight::Regular }, if priced { theme::figure_ink(status) } else { theme::ink_soft() }), TextLayout::no_wrap(), Pickable::IGNORE));
         });
         // What the price leaves out, said once: how many things are built and in no line of it (J19-48), and how many lines it leaves out for want
         // of a figure (J22A-9). One open red circle, and the words in ink.
-        if built.is_some() || unpriced.is_some() {
+        if !out.is_empty() {
             bar.spawn((Node { align_items: AlignItems::Center, column_gap: px(6.0), flex_shrink: 0.0, ..default() }, Pickable::IGNORE)).with_children(|b| {
-                theme::sure_mark(b, Status::Unknown);
-                if let Some(n) = built {
-                    b.spawn((text(fonts, view::no_line_said(n), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                if waits {
+                    theme::sure_mark(b, Status::Unknown);
                 }
-                if let Some(n) = unpriced {
-                    b.spawn((text(fonts, view::no_price_said(n), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
-                }
+                // Three or more stand in two short rows, so that the cluster is no wider for them.
+                b.spawn((Node { flex_direction: FlexDirection::Column, ..default() }, Pickable::IGNORE)).with_children(|rows| {
+                    for some in out.chunks(if out.len() > 2 { 2 } else { out.len() }) {
+                        rows.spawn((Node { align_items: AlignItems::Center, column_gap: px(8.0), ..default() }, Pickable::IGNORE)).with_children(|r| {
+                            for said in some {
+                                r.spawn((text(fonts, said.clone(), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                            }
+                        });
+                    }
+                });
             });
         }
         });

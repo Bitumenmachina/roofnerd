@@ -126,6 +126,11 @@ TWICE="$("$P" estimate "$T/w5.json" | grep -m1 'counted twice: ' | sed 's/^ *! /
 says w5 "$TWICE" "counted twice: Oak on floor 1" "the estimate"
 says w5 "$(last w5)" "$TWICE" "the step that made it"
 for map in w5list w5whole; do says w5 "$(words $map sheet)" "$TWICE" "the price's sheet ($map)"; done
+# Contract 495N, points 2 and 6 (by hand in the page): beside the price, and over the lines that are in no total.
+# (The whole of the words is read: "grep -q" stops at the first and, with pipefail, a long list then reads as a miss.)
+check w5 "$(words w5 model | grep -xF "1 counted twice" >/dev/null && echo yes || echo no)" "beside the price: 1 counted twice"
+check w5 "$(words w5whole sheet | grep -xF '($1,440.00)' >/dev/null && echo yes || echo no)" "over wall 1's three lines in no total: what they come to, (\$1,440.00)"
+says w5 "$(words w5whole sheet)" "3 lines under an allowance, in no total" "the same heading"
 check w5 "$(words w3whole sheet | grep -qi "counted twice" && echo no || echo yes)" "before it, nothing was said to be counted twice"
 fi
 

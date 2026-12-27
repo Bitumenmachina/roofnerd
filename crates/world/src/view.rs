@@ -828,6 +828,13 @@ impl PricedElement {
         [said(self.to_price, "still to price"), said(self.no_type, "with no cost type")].into_iter().flatten().collect()
     }
 
+    /// What of it is priced, where its lines do not all come to a figure in the price: their sum (None where none does), how sure (no
+    /// surer than Assumed, as any total that leaves something out), and what it leaves out: "1 line, no price". None where they all do.
+    pub fn priced_so_far(&self) -> Option<(Option<f64>, Status, String)> {
+        let left = left_words(self.to_price, self.no_type)?;
+        Some((self.typed, if self.typed.is_some() { self.carried_status() } else { Status::Unknown }, left))
+    }
+
     /// How far what its lines come to is from its allowance: "$2,880.00 under".
     fn apart(&self, lines: f64, sure: Status) -> Option<String> {
         let allowance = self.allowance.as_ref()?;
@@ -997,7 +1004,70 @@ pub struct Pricing {
     pub lumps: Vec<LumpLine>,
 }
 
+/// What lines the price leaves out, one phrase in every view: "5 lines, no price", "1 line, no cost type", "3 lines, no price or cost
+/// type" where some want the one and some the other. None where there is none.
+fn left_words(no_price: usize, no_type: usize) -> Option<String> {
+    match (no_price, no_type) {
+        (0, 0) => None,
+        (n, 0) => Some(no_price_said(n)),
+        (0, n) => Some(format!("{}, no cost type", so_many(n, "line"))),
+        (a, b) => Some(format!("{}, no price or cost type", so_many(a + b, "line"))),
+    }
+}
+
+impl SheetLine {
+    /// Why the price leaves this line out: it is in the work and at no allowance, and has no cost type or comes to no figure. None for a
+    /// line that is in the price, and for one that waits for none (switched off, under an allowance, or of a quantity of 0). The ONE rule
+    /// (contract 495N): both windows, their messages and what is written out count by it.
+    pub fn left_out_why(&self) -> Option<&str> {
+        match self.class {
+            _ if !self.counts() => None,
+            None => Some(NO_COST_TYPE),
+            Some(_) => (self.amount.value.is_none() && !crate::lines::waits_for_none(&self.amount)).then_some(self.amount.note.as_str()),
+        }
+    }
+}
+
+const NO_COST_TYPE: &str = "the line has no cost type, so it is in no row of the recap";
+
 impl Estimate {
+    /// The lines the price leaves out, each with why, in the order of the sheet: the job cost's own list (`job_cost.left_out`) less its
+    /// allowances.
+    pub fn lines_left_out(&self) -> impl Iterator<Item = (&SheetLine, &str)> {
+        self.lines.iter().filter_map(|l| l.left_out_why().map(|why| (l, why)))
+    }
+
+    /// How many, and what they want: "5 lines, no price". None where none is left out.
+    pub fn lines_left_out_said(&self) -> Option<String> {
+        let no_type = self.lines_left_out().filter(|(l, _)| l.class.is_none()).count();
+        left_words(self.lines_left_out().count() - no_type, no_type)
+    }
+
+    /// What the price leaves out, for beside it, a phrase each: the lines, then the allowances ("1 allowance, no price").
+    pub fn left_out_each_said(&self) -> Vec<String> {
+        let allowances = self.allowances.left_out.len();
+        self.lines_left_out_said().into_iter().chain((allowances > 0).then(|| format!("{}, no price", so_many(allowances, "allowance")))).collect()
+    }
+
+    /// The lines under an allowance that stands, together (of a division, or of any other part): what they come to, which is in no total.
+    pub fn under_allowance(&self, of: impl Fn(&SheetLine) -> bool) -> MoneyTotal {
+        total_of(&self.lines.iter().filter(|l| l.under_allowance && of(l)).map(|l| (format!("{}: {:?}", l.path, l.description), &l.amount)).collect::<Vec<_>>())
+    }
+
+    /// How the sixteen divisions stand, in one line: "5 of 16 with work", and the line items in none of them: "9 line items have no
+    /// division", alone where no division has work.
+    pub fn divisions_said(&self) -> String {
+        let with_work = self.divisions.iter().filter(|d| d.total.members > 0 || !d.total.left_out.is_empty()).count();
+        let of_sixteen = format!("{with_work} of 16 with work");
+        // Every line item in no division, priced or not (call 332, point 2).
+        let none = match self.no_division.members + self.no_division.left_out.len() {
+            0 => return self.under_allowance_said(|_| true).filter(|_| with_work == 0).unwrap_or(of_sixteen),
+            1 => "1 line item has no division".to_string(),
+            n => format!("{n} line items have no division"),
+        };
+        if with_work == 0 { none } else { format!("{of_sixteen}; {none}") }
+    }
+
     /// How many of the sixteen have no line, priced or not: "12 divisions with no line". None where each has one. Which they are,
     /// the table by division says (contract 490E, call 490 point 11).
     pub fn empty_divisions_said(&self) -> Option<String> {
@@ -2195,9 +2265,11 @@ impl Estimate {
         format!("Left out of the job cost, and of everything taken on it: {}", so_many(self.allowances_out.len(), "allowance"))
     }
 
-    /// The heading over what the job cost leaves out: "1 line and 1 allowance".
+    /// The heading over what the job cost leaves out: the lines in the windows' own words, and the allowances, each named with why under
+    /// it: "1 line, no price; 1 allowance".
     pub fn left_out_said(&self) -> String {
-        lines_and_allowances(self.job_cost.left_out.len() - self.allowances.left_out.len(), self.allowances.left_out.len())
+        let allowances = self.allowances.left_out.len();
+        self.lines_left_out_said().into_iter().chain((allowances > 0).then(|| so_many(allowances, "allowance"))).collect::<Vec<_>>().join("; ")
     }
 
     /// What the job cost is over, as it is counted: "3 lines and 1 allowance", since an
@@ -2486,7 +2558,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
     let not_classed: Vec<(String, String)> = on.iter().filter(|l| l.class.is_none()).map(|l| (l.path.clone(), l.description.clone())).collect();
     // The job cost: every classed line that is on. A line with no class is left out and
     // named with the rest.
-    let no_class = Derived::refused("$", "", &[], "the line has no cost type, so it is in no row of the recap");
+    let no_class = Derived::refused("$", "", &[], NO_COST_TYPE);
     let mut all: Vec<Part> = on.iter().map(|l| (label(l), if l.class.is_some() { &l.amount } else { &no_class })).collect();
     // And every allowance that stands: in the job cost, and so in the
     // price, as an allowance. It is in no cost type's row and no division: it has a

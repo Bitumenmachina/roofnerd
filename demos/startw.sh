@@ -165,7 +165,8 @@ SAME="$([ "$(lines_of "$T/s5.json" "wall 1" wall)$(lines_of "$T/s5.json" "wall 2
 check s8 "$([ "$(figure_of "$T/s8.json" "wall 5" wall "Studs, 2x4 at 16 in")" = "11.00 EA" ] && [ "$(figure_of "$T/s8.json" "wall 5" wall "Plates, 2x4")" = "3 pieces" ] && [ "$SAME" = yes ] && echo yes || echo no)" "wall 5 studs $(figure_of "$T/s8.json" "wall 5" wall "Studs, 2x4 at 16 in") (11.00), plates $(figure_of "$T/s8.json" "wall 5" wall "Plates, 2x4") (3), board $(figure_of "$T/s8.json" "wall 5" wall "Gypsum board, both sides") (7.43 sheets); walls 1 and 2 as they were, line for line: $SAME"
 # s9
 read -r NA9 NR9 <<<"$( [ "$(have s9)" = yes ] && assemblies_of "$T/s9.json" || echo "none 0")"
-R9=""; for t in Wall Door Window Floor; do R9="$R9$t: $(awk -F'\t' '$1=="text" && $2=="model" && ($3=="Not priced" || $3 ~ /^(Exterior|Interior|Entry|Window$|Slab|Framed)/) {print $3}' "$M-again-$t.txt" 2>/dev/null | head -1); "; done
+# (The words in the price box, at the top of the window, are not the card's: it reads "Not priced" too since contract 495N.)
+R9=""; for t in Wall Door Window Floor; do R9="$R9$t: $(awk -F'\t' '$1=="text" && $2=="model" && $5>70 && ($3=="Not priced" || $3 ~ /^(Exterior|Interior|Entry|Window$|Slab|Framed)/) {print $3}' "$M-again-$t.txt" 2>/dev/null | head -1); "; done
 check s9 "$([ "$NA9" = 47 ] && [ "$NR9" = 298 ] && [ "$R9" = "Wall: $PART; Door: Entry door; Window: Window; Floor: Slab on grade, 4 in; " ] && echo yes || echo no)" "opened again and saved: $NA9 assemblies, $NR9 rows; the cards read: $R9"
 # s10
 "$P" estimate "$T/s10.json" > "$T/est10.txt" 2>&1 || true

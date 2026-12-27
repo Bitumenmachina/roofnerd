@@ -496,7 +496,7 @@ heads = [r for m in mixed if m for y, r in rows_at(m) if r and r[0].startswith("
 line("f2", "over Line items, Div 7's heading reads \"1 priced, 1 not\" beside its dollars", any("1 priced, 1 not" in r and any(w.startswith("$") for w in r) for r in heads), sorted({" | ".join(r) for r in heads})[:3])
 nd = [r for m in (ur, ul) for y, r in rows_at(m) if r[:1] == ["No division"]]
 bdc = [n for m in (ur, ul) if m for win, n, x, y in m["named"] if win == "sheet" and n.startswith("Count of By division: ")]
-line("f3", "(at d6) By division has a row \"No division\" that reads \"1 not priced\"; its count of divisions with work is \"0 of 16 with work\" as before", any("1 not priced" in r for r in nd) and bool(bdc) and all(c[len("Count of By division: "):].startswith("0 of 16 with work") for c in bdc), f"rows {sorted({' | '.join(r) for r in nd})[:2]}; count {sorted(set(bdc))[:1]}")
+line("f3", "(at d6) By division has a row \"No division\" that reads \"1 not priced\"; its count is of the line items that have no division, and not \"0 of 16 with work\" (contract 495N, point 5)", any("1 not priced" in r for r in nd) and bool(bdc) and all(re.fullmatch(r"Count of By division: \d+ line items? ha(s|ve) no division", c) for c in bdc), f"rows {sorted({' | '.join(r) for r in nd})[:2]}; count {sorted(set(bdc))[:1]}")
 lw = [w for w, x, y in uw(ul)]
 hy = [y for w, x, y in uw(ul) if w == "Division not entered"]
 alone = [w for w, x, y in uw(ul) if w == "Not entered" and any(abs(y - y0) < 30 for y0 in hy + ([fy] if fy is not None else []))]

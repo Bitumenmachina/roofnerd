@@ -63,6 +63,7 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+keep_map() { sleep 1.5; cp "\$T/map.txt" "\$T/map-\$1.txt"; }
 open_window "$J"
 sheet "VIF list"                        # what there is to verify, by the dollars riding on each
 sheet "Verify Main roof"                # the roof's row: the roof is selected in the model window
@@ -85,7 +86,7 @@ on "Priced by net area"; sleep 3
 xdotool type --delay 250 "labor at 40 SF/hr"; drawn_for 3 1
 xdotool key Return; drawn_for 3 5
 focus
-shot                                    # 04 the wall has a labor line: 5.40 hr, no price yet
+shot; keep_map 04                       # 04 the wall has a labor line: 5.40 hr, no price yet
 on "Delete"; sleep 4                    # the wall deleted
 shot                                    # 05 what went with it is said
 sheet_at "Overhead percent" 4; sleep 2  # overhead, 10 % typed as a decimal (call 452, W9)
@@ -121,6 +122,14 @@ says "the eave, measured at the roof" "eave height is 9' 2\", measured (it was 9
 says "the delete" "2 cost lines went with it: \$432.00 is out of the job cost (1 of them had no price yet)." "$LOG"
 says "a markup typed as a decimal" "overhead set to 0.10 %. 0.10 % is a tenth of one percent. If 10 % was meant, enter 10." "$LOG"
 says "the markup" "overhead set to 200.00 %. That is more than what it is a percentage of. If 20.00 % was meant, enter it again." "$LOG"
+
+echo
+echo "== What the window said of the wall with one line of its two priced (demos/moneyw.md, m1 and m2) =="
+# The board alone is priced: 24 x 9 = 216 SF at \$2.00, \$432.00; the labor line has 5.40 hr and no price.
+words() { awk -F'\t' -v w="$1" '$1=="text" && $2==w {print $3}' "$T/map-04.txt"; }
+COST="$(words model | grep -A3 -xF Cost | tr '\n' '|')"
+says "m1, the wall's cost" 'Cost|$432.00|1 line, no price' "$COST"
+says "m2, the price" "1 line, no price" "$(words model)"
 
 echo
 echo "== What the session left in the saved job =="

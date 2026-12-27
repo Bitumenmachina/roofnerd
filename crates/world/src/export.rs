@@ -1312,7 +1312,7 @@ fn laid_out_as(job: &mut Job, lens: Lens, division: Option<&str>, system: Option
             let over = if est.allowances.members == 0 { Out::Number(est.job_cost.members as f64) } else { text(est.job_cost_over_said()) };
             budget.push(vec![text("Job cost"), est.job_cost.value.map(Out::Dollars).unwrap_or_else(|| text(est.job_cost.no_figure())), Out::None, over, text(sure(est.job_cost.status))]);
             if !est.job_cost.left_out.is_empty() {
-                budget.push(vec![text(format!("The job cost leaves out {}: those with no figure or no cost type, each said on its line", est.left_out_said()))]);
+                budget.push(vec![text(format!("The job cost leaves out: {}; each said on its line", est.left_out_said()))]);
             }
             // The same budget, division by division.
             budget.push(vec![]);

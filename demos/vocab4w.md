@@ -156,7 +156,8 @@ What a person sees on the Estimate tab, 1600x960, the text at its first size:
 - **f2** (u, at d11) Over Line items, that division's heading reads "1
   priced, 1 not" beside its dollars.
 - **f3** (u, at d6) By division has a row "No division" that reads "1 not
-  priced"; the count of divisions with work is as before.
+  priced"; its count reads how many line items have no division, and not
+  "0 of 16 with work" (as before until contract 495N, point 5).
 - **f4** (u) The mark under Housewrap that read "Not entered" reads
   "Division not entered".
 - **f5** (h) By item has the heads "Item", "Places", "Quantity", "Unit

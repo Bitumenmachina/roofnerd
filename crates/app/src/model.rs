@@ -1239,11 +1239,14 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     // is listed itself; a condition's recipe is a blank form, not this job's unknowns.
     let mut groups: Vec<(Status, String, Vec<String>)> = Vec::new();
     let mut same: Vec<(String, Status, String, String, Vec<String>)> = Vec::new();
+    // A line the price leaves out is listed once, by the model's own count (`sheet::open_items`): not again by its unit cost and its extension.
+    let left_out: std::collections::HashSet<(String, String)> = s.estimate.iter().flat_map(|e| e.lines_left_out()).map(|(l, _)| (l.path.clone(), l.description.clone())).collect();
+    let listed = |path: &str, label: &str| label.strip_prefix("unit cost: ").or(label.strip_prefix("extension: ")).is_some_and(|what| left_out.contains(&(path.to_string(), what.to_string())));
     for el in &elements {
         if el.kind == Kind::Condition || solved.contains(&el.path) || tables.contains(&el.path) {
             continue;
         }
-        for r in el.rows.iter().filter(|r| r.status != Status::Known) {
+        for r in el.rows.iter().filter(|r| r.status != Status::Known && !listed(&el.path, &r.label)) {
             if r.label == "solved roof" {
                 s.notes.push((r.status, if r.text == "not solved" { format!("{}: its planes could not be worked out", el.name) } else { format!("{}: worked out, with a note", el.name) }, r.note.clone()));
                 continue;

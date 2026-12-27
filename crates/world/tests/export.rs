@@ -83,7 +83,7 @@ fn each_amount_is_a_formula_that_comes_to_the_jobs_figure_and_the_recap_is_formu
     assert_eq!((general[3].clone(), general[4].clone()), (Out::None, Out::Text(String::new())));
     // What the price leaves out is named under it, once.
     let said: Vec<String> = values(&sheets[1..2]).into_iter().flatten().collect();
-    assert!(said.iter().any(|c| c == "Left out of the job cost, and of everything taken on it: 1 line"), "{said:#?}");
+    assert!(said.iter().any(|c| c == "Left out of the job cost, and of everything taken on it: 1 line, no cost type"), "{said:#?}");
 }
 
 #[test]

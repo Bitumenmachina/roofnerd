@@ -837,17 +837,44 @@ fn folds(notes: &[(Status, String, String)]) -> Vec<Fold> {
     all
 }
 
+/// The one line of Open items for all that the price leaves out.
+const LEFT_OUT: &str = "lines left out";
+
+/// What is not yet Known, for both windows: first the lines the price leaves out, by name and with why (how many of them it gives: the
+/// model's list, `Estimate::lines_left_out`, contract 495N), then what the job's things rest on.
+pub(crate) fn open_items(snap: &Snapshot) -> (Vec<(Status, String, String)>, usize) {
+    let mut all: Vec<(Status, String, String)> = snap.estimate.iter().flat_map(|e| e.lines_left_out()).map(|(l, why)| (Status::Unknown, format!("{} on {}", l.description, l.element), why.to_string())).collect();
+    let lines = all.len();
+    all.extend(snap.notes.iter().cloned());
+    (all, lines)
+}
+
+/// Those folded: the lines left out are one line, in the price's own words, and the rest as `folds` has them.
+fn open_folds(snap: &Snapshot, items: &[(Status, String, String)], lines: usize) -> Vec<Fold> {
+    let mut rest = folds(&items[lines..]);
+    for f in &mut rest {
+        f.items.iter_mut().for_each(|i| *i += lines);
+        // A line in no total (off, or under an allowance) can want a price too: the price does not wait for it, and it is not in its count.
+        if f.key == "price" && f.items.len() > 1 && snap.estimate.as_ref().is_some_and(|e| !e.lines.is_empty()) {
+            f.said = format!("{} in no total and not priced", f.items.len());
+        }
+    }
+    let said = snap.estimate.as_ref().and_then(|e| e.lines_left_out_said());
+    said.map(|said| Fold { key: LEFT_OUT.to_string(), said, status: Status::Unknown, items: (0..lines).collect() }).into_iter().chain(rest).collect()
+}
+
 /// Whether a line of Open items opens to anything.
 fn opens(f: &Fold, notes: &[(Status, String, String)]) -> bool {
-    f.items.len() > 1 || notes[f.items[0]].2.chars().count() > LONG_REASON
+    f.key == LEFT_OUT || f.items.len() > 1 || notes[f.items[0]].2.chars().count() > LONG_REASON
 }
 
 /// What in this job is not yet Known, and what each rests on: a reason once, with how many it is the reason of.
 fn notes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
-    if snap.notes.is_empty() {
+    let (items, lines) = open_items(snap);
+    if items.is_empty() {
         return;
     }
-    let all = folds(&snap.notes);
+    let all = open_folds(snap, &items, lines);
     // No more than two unknown marks stand in the card with everything shut (VISUAL.md G12): the rest of the unknown are one line that opens.
     let unknown = all.iter().filter(|f| f.status == Status::Unknown).count();
     let (mut shown, mut more): (Vec<&Fold>, Vec<&Fold>) = (Vec::new(), Vec::new());
@@ -862,51 +889,51 @@ fn notes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
         }
         shown.push(f);
     }
-    table(p, fonts, "Open items", format!("{}", snap.notes.len()), |t| {
+    table(p, fonts, "Open items", format!("{}", items.len()), |t| {
         let after = shown.iter().position(|f| f.status != Status::Unknown).unwrap_or(shown.len());
         for f in &shown[..after] {
-            fold_row(t, fonts, doc, snap, f);
+            fold_row(t, fonts, doc, &items, f);
         }
         if !more.is_empty() {
-            let items: usize = more.iter().map(|f| f.items.len()).sum();
+            let unknown: usize = more.iter().map(|f| f.items.len()).sum();
             let open = doc.open_folds.contains("more");
-            line_of(t, fonts, Status::Unknown, format!("{items} more unknown"), String::new(), Some(("more".to_string(), open)), 16.0);
+            line_of(t, fonts, Status::Unknown, format!("{unknown} more unknown"), String::new(), Some(("more".to_string(), open)), 16.0);
             if open {
                 for f in &more {
-                    fold_row(t, fonts, doc, snap, f);
+                    fold_row(t, fonts, doc, &items, f);
                 }
             }
         }
         for f in &shown[after..] {
-            fold_row(t, fonts, doc, snap, f);
+            fold_row(t, fonts, doc, &items, f);
         }
     });
 }
 
 /// A line of Open items, and under it, when it is open, each reason once with the items it is the reason of.
-fn fold_row(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, f: &Fold) {
-    let opens = opens(f, &snap.notes);
+fn fold_row(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, notes: &[(Status, String, String)], f: &Fold) {
+    let opens = opens(f, notes);
     let open = opens && doc.open_folds.contains(&f.key);
     let toggle = opens.then(|| (f.key.clone(), open));
     // While it is shut a line says its reason under it: the whole of a short one, the start of a long one. The items with no price have a
     // reason each, so their line says none.
-    let under = if open || (f.key == "price" && f.items.len() > 1) { String::new() } else { crate::panels::one_line(&snap.notes[f.items[0]].2, LONG_REASON) };
+    let under = if open || f.key == LEFT_OUT || (f.key == "price" && f.items.len() > 1) { String::new() } else { crate::panels::one_line(&notes[f.items[0]].2, LONG_REASON) };
     line_of(t, fonts, f.status, f.said.clone(), under, toggle, 16.0);
     if !open {
         return;
     }
     let mut whys: Vec<&str> = Vec::new();
     for i in &f.items {
-        let why = snap.notes[*i].2.as_str();
+        let why = notes[*i].2.as_str();
         if !whys.contains(&why) {
             whys.push(why);
         }
     }
     for why in whys {
         t.spawn(Node { padding: UiRect { left: px(32.0), right: px(16.0), top: px(6.0), bottom: px(2.0) }, ..default() }).with_child(text(fonts, why, 11.5, Weight::Regular, theme::ink_faint()));
-        if f.items.len() > 1 {
-            for i in f.items.iter().filter(|i| snap.notes[**i].2 == why) {
-                let (status, what, _) = &snap.notes[*i];
+        if f.key == LEFT_OUT || f.items.len() > 1 {
+            for i in f.items.iter().filter(|i| notes[**i].2 == why) {
+                let (status, what, _) = &notes[*i];
                 line_of(t, fonts, *status, what.clone(), String::new(), None, 32.0);
             }
         }
@@ -1812,10 +1839,10 @@ pub fn item_cost_entered(doc: &mut Doc, typed: &str) {
     doc.redraw();
 }
 
-/// How many lines a change put on with no figure: on the estimate now, and not before it.
+/// How many lines a change put on that the price leaves out: on the estimate now, and not before it (the model's rule, `left_out_why`).
 pub fn added_bare(before: &view::Estimate, job: &mut Job) -> usize {
     let had: std::collections::HashSet<(&str, &str)> = before.lines.iter().map(|l| (l.path.as_str(), l.description.as_str())).collect();
-    view::estimate(job).lines.iter().filter(|l| !l.off && l.amount.value.is_none() && !had.contains(&(l.path.as_str(), l.description.as_str()))).count()
+    view::estimate(job).lines.iter().filter(|l| l.left_out_why().is_some() && !had.contains(&(l.path.as_str(), l.description.as_str()))).count()
 }
 
 /// The same as a line of what is said. None where every line it brought is priced.
@@ -1834,14 +1861,16 @@ pub fn open_not_priced(doc: &mut Doc) {
 }
 
 /// What is not priced, alone: each item with a line that has no figure, its unit cost a field, where it is, and the yard's road to
-/// the same prices. The count is the one the price gives (`job_cost.left_out`).
+/// the same prices. The count is the one the price gives (`lines_left_out`).
 fn not_priced(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, est: &view::Estimate) {
     let items: Vec<view::ItemTotal> = est.by_item().into_iter().filter(|it| {
         let key = ItemKey::of(it);
-        est.lines.iter().any(|l| key.holds(l) && l.counts() && (l.amount.value.is_none() || l.class.is_none()))
+        est.lines.iter().any(|l| key.holds(l) && l.left_out_why().is_some())
     }).collect();
-    table(p, fonts, "Not priced", format!("{} in {}", view::so_many(est.job_cost.left_out.len(), "line"), view::so_many(items.len(), "item")), |t| {
+    table(p, fonts, "Not priced", if items.is_empty() { String::new() } else { format!("{} in {}", view::so_many(est.lines_left_out().count(), "line"), view::so_many(items.len(), "item")) }, |t| {
         t.spawn(Node { padding: UiRect { left: px(16.0), right: px(16.0), top: px(0.0), bottom: px(10.0) }, column_gap: px(6.0), row_gap: px(6.0), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, ..default() }).with_children(|r| {
+            // (With no line waiting there is no unit cost to type and no list to send: only the way back.)
+            if !items.is_empty() {
             long(r, fonts, "Type a unit cost, or send the yard its list and bring it back priced:", 12.0, Weight::Regular, theme::ink_soft());
             crate::panels::on_click(&mut theme::button(r, fonts, "Supplier report", "", false), |doc| {
                 crate::bring::write_out(doc, crate::model::WriteOut::Supplier);
@@ -1851,6 +1880,7 @@ fn not_priced(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Sna
                 doc.glass.menu = Some(crate::clusters::Menu::Bring);
                 crate::panels::ask_file(doc, crate::model::Bring::Prices);
             });
+            }
             r.spawn(Node { flex_grow: 1.0, ..default() });
             crate::panels::on_click(&mut theme::button(r, fonts, "Whole estimate", "", false), |doc| {
                 doc.not_priced_list = false;
@@ -1873,7 +1903,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
     let Some(est) = &snap.estimate else { return };
     if est.lines.is_empty() && est.allowance_on.is_empty() {
         // An allowance that is in no total is said where nothing else is either (call 480 points 2 and 11).
-        let out: Vec<String> = est.carried_by_lines.iter().chain(est.allowances_out.iter().map(|out| &out.2)).map(|s| format!("{}.", theme::capital(s))).collect();
+        let out: Vec<String> = est.carried_rows().chain(est.allowances_out.iter().map(|out| &out.2)).map(|s| format!("{}.", theme::capital(s))).collect();
         nothing(p, fonts, if out.is_empty() { "No line items or allowances in this job." } else { "Nothing in this job is in the price." });
         for said in &out {
             nothing(p, fonts, said);
@@ -1890,7 +1920,8 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
         }
         return;
     }
-    if doc.not_priced_list && (!est.job_cost.left_out.is_empty() || !snap.not_priced_groups.is_empty()) {
+    let waits = !est.job_cost.left_out.is_empty() || !snap.not_priced_groups.is_empty() || snap.pricing.as_ref().is_some_and(|p| !p.counted_twice_said().is_empty());
+    if doc.not_priced_list && waits {
         return not_priced(p, fonts, doc, snap, est);
     }
     let money = |d: &buildos_world::Derived| dollars(Some(d));
@@ -2068,14 +2099,21 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
     // The job cost, division by division: all sixteen, and what is in none.
     // What is in none of the sixteen is said at the head, where the count is read: the
     // row that carries it is the seventeenth and can be below the bottom of the window.
-    let with_work = est.divisions.iter().filter(|d| d.total.members > 0 || !d.total.left_out.is_empty()).count();
     // Every line item in no division, priced or not (call 332, point 2: it counted the priced ones only).
     let undivided = est.no_division.members + est.no_division.left_out.len();
-    let aside = match undivided {
-        0 => String::new(),
-        n => format!("; {} in no division", view::so_many(n, "line item")),
+    // Lines all under an allowance are in no total: a heading, or a division's row, has what they come to, in brackets as each of them does, and says so, with
+    // how many of them have no price (contract 495N, point 6). One over nothing that waits for a figure is not "Unknown".
+    let in_no_total = |of: &dyn Fn(&view::SheetLine) -> bool| -> (String, String, Status) {
+        let Some(said) = est.under_allowance_said(of) else { return (String::new(), "None".to_string(), Status::Known) };
+        let sum = est.under_allowance(of);
+        let bare = (!sum.left_out.is_empty()).then(|| format!("; {}", view::no_price_said(sum.left_out.len()))).unwrap_or_default();
+        match sum.value {
+            Some(x) => (format!("{said}{bare}"), format!("({})", view::money(x)), sum.status),
+            None if bare.is_empty() => (said, "None".to_string(), Status::Known),
+            None => (format!("{said}{bare}"), "Unknown".to_string(), Status::Unknown),
+        }
     };
-    table(p, fonts, "By division", format!("{with_work} of 16 with work{aside}"), |t| {
+    table(p, fonts, "By division", est.divisions_said(), |t| {
         for d in &est.divisions {
             row(t, false, None, |r| {
                 // "no lines" is no work in it; "no figure" is work in it and none of it priced
@@ -2085,10 +2123,16 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 no_mark(r);
                 cell(r, 24.0, true, |c| words(c, fonts, d.division.number().to_string(), 12.5, Weight::Medium, theme::ink_soft()));
                 cell(r, 0.0, false, |c| long(c, fonts, d.division.title(), 12.5, if has_work { Weight::Medium } else { Weight::Regular }, if has_work { theme::ink() } else { theme::ink_faint() }));
-                cell(r, 118.0, true, |c| words(c, fonts, if has_work { counted(d.total.members, waits) } else { "No line items".to_string() }, 11.5, Weight::Regular, theme::ink_faint()));
+                let (under, sum, sure) = in_no_total(&|l| l.division == Some(d.division));
+                cell(r, if has_work || under.is_empty() { 118.0 } else { 230.0 }, true, |c| match (has_work, under.is_empty()) {
+                    (true, _) => words(c, fonts, counted(d.total.members, waits), 11.5, Weight::Regular, theme::ink_faint()),
+                    (false, true) => words(c, fonts, "No line items", 11.5, Weight::Regular, theme::ink_faint()),
+                    (false, false) => long(c, fonts, under.clone(), 11.5, Weight::Regular, theme::ink_faint()),
+                });
                 cell(r, 130.0, true, |c| match d.total.value {
                     Some(x) => figure(c, fonts, view::money(x), 12.5, Weight::Semibold, d.total.status),
                     None if waits > 0 => figure(c, fonts, "Unknown", 12.5, Weight::Medium, Status::Unknown),
+                    None if !under.is_empty() => figure(c, fonts, sum.clone(), 12.5, Weight::Medium, sure),
                     None => words(c, fonts, "None", 12.5, Weight::Regular, theme::ink_faint()),
                 });
             });
@@ -2136,19 +2180,25 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
         for d in &est.divisions {
             let its: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.division == Some(d.division)).collect();
             if !its.is_empty() {
-                let (said, status) = match d.total.value {
-                    Some(x) => (view::money(x), d.total.status),
+                let (count, said, status) = match d.total.value {
+                    Some(x) => (part(&d.total), view::money(x), d.total.status),
+                    None if d.total.left_out.is_empty() => in_no_total(&|l| l.division == Some(d.division)),
                     // It has lines and none of them comes to a figure: "no figure", in
                     // the colour of something not known, as By division above and the
                     // command line say it (R21-11: it read "none", as if it had no work).
-                    None => ("Unknown".to_string(), Status::Unknown),
+                    None => (part(&d.total), "Unknown".to_string(), Status::Unknown),
                 };
-                ordered.push((format!("Division {}  {}", d.division.number(), d.division.title()), part(&d.total), said, status, its));
+                ordered.push((format!("Division {}  {}", d.division.number(), d.division.title()), count, said, status, its));
             }
         }
         let undivided: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.division.is_none()).collect();
         if !undivided.is_empty() {
-            ordered.push(("No division".to_string(), part(&est.no_division), est.no_division.value.map(view::money).unwrap_or_else(|| "Unknown".to_string()), Status::Unknown, undivided));
+            let (count, said, status) = match est.no_division.value {
+                Some(x) => (part(&est.no_division), view::money(x), Status::Unknown),
+                None if est.no_division.left_out.is_empty() => in_no_total(&|l| l.division.is_none()),
+                None => (part(&est.no_division), "Unknown".to_string(), Status::Unknown),
+            };
+            ordered.push(("No division".to_string(), count, said, status, undivided));
         }
         for (heading, count, said, status, its) in &ordered {
         // The division and what it comes to, on a row of their own: beside the column
@@ -2158,7 +2208,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
             no_mark(r);
             cell(r, 0.0, false, |c| long(c, fonts, heading.to_uppercase(), 11.0, Weight::Semibold, theme::ink()));
             if !count.is_empty() {
-                cell(r, 118.0, true, |c| words(c, fonts, count.clone(), 11.5, Weight::Regular, theme::ink_faint()));
+                cell(r, if count.len() > 24 { 230.0 } else { 118.0 }, true, |c| long(c, fonts, count.clone(), 11.5, Weight::Regular, theme::ink_faint()));
             }
             cell(r, 130.0, true, |c| figure(c, fonts, said.clone(), 12.5, Weight::Semibold, *status));
         });
@@ -3533,3 +3583,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "sheet_495n.rs"]
+mod w495n_tests;

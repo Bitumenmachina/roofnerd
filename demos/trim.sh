@@ -298,8 +298,13 @@ done
 # sixteen.estimate.txt once more by contract 482E (a725434ae45676b0 before): its marks and what they come to.
 # The four estimates by contract 465W3, whose replies are in the trade's words (sample 69f6cd8c51eb83e2, house fab945ef3e6f77f8,
 # sixteen 9cad1d90dcab7a82, priced b32dd18d5a19ed55 before): every figure of the four as it was, in its order; the words of 4 lines of 49, 1 of 5, 6 of 719 and 11 of 80.
+# sample.estimate.txt and priced.estimate.txt once more by contract 495N, joined with it (call 510): the one heading over what the
+# job cost leaves out says what its lines want (", no cost type", ", no price"), and nothing else in either moved.
+# With both, sample is 2450852083024cca and priced 648d7d381073393b (465W3 alone gave 49d6eff061b6faf0 and 0ffa29ef1e2d1306, 495N alone
+# b4505adbf5b86566 and 9d518bdac6255547): read by the lead line by line against the tip's, 5 lines of 48 and 12 of 79, words alone, and
+# every figure of each in its order the same.
 ( cd "$T" && sha256sum -c --quiet "$OLDPWD/demos/trim-before.sha256" ) || { echo "FAIL: a sample house's file or estimate is not what it was (demos/trim-before.sha256)"; exit 1; }
-echo "    (the four sample houses' files and estimates: every checksum as it was, but for what calls 194, 196, 426 and 482 and contract 465W3 moved and say)"
+echo "    (the four sample houses' files and estimates: every checksum as it was, but for what calls 194, 196, 426 and 482 and contracts 465W3 and 495N moved and say)"
 
 echo
 echo "== 8. What the judge of call 191 found: every priced line is drawn or said, no figure is not nothing, the corners of the soffit are said =="
