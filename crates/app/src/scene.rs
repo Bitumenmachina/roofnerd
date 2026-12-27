@@ -355,7 +355,9 @@ pub fn setup(mut commands: Commands, mut store: ResMut<GizmoConfigStore>, mut me
     broken.depth_bias = -0.004;
     broken.render_layers = RenderLayers::layer(0);
     let (grid, _) = store.config_mut::<GridLines>();
-    grid.line.width = 1.6;
+    // Over two dots: the picture is steadied over frames each half a dot off the last, and a level line under two has no dot that
+    // is its own in all of them. At 1.6 a window's glass on plan faded away near by (contract 496D).
+    grid.line.width = 2.2;
     grid.render_layers = RenderLayers::layer(0);
     // A room line is not a wall and not a run: dashed, in dark blue, in front of whatever
     // it lies on (it was lost over the pink of a demolished wall).
@@ -1214,8 +1216,11 @@ pub fn build_house(
                 // uses, so what is drawn solid is what is tested as solid. On plan a piece
                 // over or under an opening is the opening, and a click on it selects it.
                 let spans: Vec<[f64; 4]> = holes.iter().map(|hole| hole.2).collect();
+                let wall_fill = build.plan_fill.clone();
                 for [x0, x1, y0, y1] in buildos_world::geom::face_less_holes(f64::from(length), *height, &spans) {
                     build.on_plan = holes.iter().find(|hole| hole.2[0] <= x0 + 1e-6 && hole.2[1] >= x1 - 1e-6).map(|hole| hole.0.clone());
+                    // A wall filled as drafting fills it is left paper across a window, or the window is lost in the fill.
+                    build.plan_fill = wall_fill.clone().filter(|_| !build.on_plan.as_ref().is_some_and(|o| holes.iter().any(|h| h.0 == *o && h.1 == Kind::Window)));
                     let (x0, x1, y0, y1) = (x0 as f32, x1 as f32, y0 as f32, y1 as f32);
                     if x1 - x0 < 0.005 || y1 - y0 < 0.005 {
                         continue;
@@ -1273,6 +1278,7 @@ pub fn build_house(
                     }
                 }
                 build.on_plan = None;
+                build.plan_fill = wall_fill;
                 // Brick and stone turn the corner onto a next wall that is finished in something else, by the
                 // length of one brick: without it the veneer stopped flat against its neighbor (call 472).
                 let lower_is = low.map(|(c, to, _)| (c.what, (*to as f32).clamp(0.0, h)));
@@ -1429,6 +1435,7 @@ pub fn build_house(
                         (Kind::Door, Some(Opens::Swings(hand))) => Some(PlanOpening::Swings { first: hand.hinge == buildos_world::building::Hinge::First, opens: Vec3::new(hand.opens[0] as f32, 0.0, -(hand.opens[1] as f32)) }),
                         (Kind::Door, Some(Opens::NotSaid(_))) => Some(PlanOpening::NotSaid),
                         (Kind::Door, _) => Some(PlanOpening::Shut),
+                        (Kind::Window, _) => Some(PlanOpening::Window),
                         _ => None,
                     };
                     let mut unit = match *kind {
@@ -1762,14 +1769,11 @@ pub fn build_house(
             match said {
                 Some(r) => {
                     let pattern = patterns.of(images, dress::Look::of_roofing(r.what), r.tone.map(|t| t.rgb), show.existing && build.work == Some(buildos_world::WorkStatus::Existing));
-                    // The pattern runs level across the plane, its top up the slope.
-                    let across = Vec3::Y.cross(normal).normalize_or(Vec3::X);
-                    let mut up = normal.cross(across);
-                    if up.y < 0.0 {
-                        up = -up;
-                    }
+                    // Its courses run level, along the plane's own eave, the first one at the eave, at the exposure its line gives.
+                    let exposure = snap.dress.exposures.get(&info.path).map(|x| x.feet as f32);
+                    let (lay, foot) = dress::on_the_slope(&positions, normal, dress::Look::of_roofing(r.what), exposure);
                     let mut skin = dress::Skin::default();
-                    skin.add(&positions, &tris, normal, Some(dress::Lay { across, up, tile: pattern.tile }));
+                    skin.add_from(&positions, &tris, normal, Some(lay), foot);
                     build.pattern = Some(pattern.clone());
                     build.piece(&info.path, None, meshes.add(skin.mesh()), Transform::IDENTITY, theme::dressed(), pattern.rough, pattern.metal, true);
                 }
@@ -1974,10 +1978,11 @@ pub fn build_house(
             build.drawing.frames.push((info.path.clone(), (0..at.len()).map(|i| (at[i], at[(i + 1) % at.len()])).collect()));
         }
     }
-    // A wall's two faces stop at a door's jambs, and at those of an opening that goes to the floor.
-    let to_the_floor = |o: &&(String, Kind, [Vec3; 4])| o.1 == Kind::Door || matches!(build.drawing.on_plan.get(&o.0), Some(PlanOpening::Open { to_floor: true, .. }));
-    let doors: Vec<[Vec3; 4]> = build.drawing.openings.iter().filter(to_the_floor).map(|o| o.2).collect();
-    build.drawing.wall_ink = opened(joined(&build.drawing.walls), &doors);
+    // A wall's two faces stop at a door's jambs, at a window's (which has them in its own fine line) and at those of an
+    // opening that goes to the floor.
+    let breaks_it = |o: &&(String, Kind, [Vec3; 4])| matches!(o.1, Kind::Door | Kind::Window) || matches!(build.drawing.on_plan.get(&o.0), Some(PlanOpening::Open { to_floor: true, .. }));
+    let gaps: Vec<[Vec3; 4]> = build.drawing.openings.iter().filter(breaks_it).map(|o| o.2).collect();
+    build.drawing.wall_ink = opened(joined(&build.drawing.walls), &gaps);
 }
 
 /// What is left of a thing with the level over its own off.
@@ -3580,18 +3585,14 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup, 
             grid.line(*a, *b, Color::srgba(0.12, 0.16, 0.22, 0.34));
         }
     }
-    // On plan a window is its span through the wall (looking straight down, the wall
-    // over it hides it) with its glass down the middle, and a door is its jambs and leaf.
+    // On plan a window, a door and an opening are drawn as drawings draw them (`on_plan`): looking straight down, the wall
+    // over each hides it.
     if view.plan {
         for (a, b) in &drawing.wall_ink {
             lines.line(*a, *b, theme::ink());
         }
         for (path, kind, c) in &drawing.openings {
-            let shape = if *kind == Kind::Window {
-                PlanLines { solid: (0..4).map(|i| (c[i], c[(i + 1) % 4])).chain([((c[0] + c[3]) / 2.0, (c[1] + c[2]) / 2.0)]).collect(), ..default() }
-            } else {
-                on_plan(*c, drawing.on_plan.get(path).copied().unwrap_or(PlanOpening::Shut))
-            };
+            let shape = on_plan(*c, drawing.on_plan.get(path).copied().unwrap_or(PlanOpening::Shut));
             // The mark of a hand not said keeps its colour on one that is selected.
             for (a, b) in &shape.mark {
                 lines.line(*a, *b, theme::drawn_red());
@@ -4229,7 +4230,7 @@ pub fn opening_outline(c0: Vec3, c1: Vec3, up: Vec3, half: Vec3, has_out: bool) 
     (0..4).map(|i| (q[i], q[(i + 1) % 4])).collect()
 }
 
-/// How a door, or an opening with no door, is drawn on a plan (contract 485O).
+/// How a door, a window, or an opening with nothing in it, is drawn on a plan (contracts 485O and 496D).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum PlanOpening {
     /// A door that swings: whether its hinges are on the jamb nearer the wall's first end, and the way it opens on the plan.
@@ -4238,6 +4239,8 @@ pub enum PlanOpening {
     NotSaid,
     /// A door that does not swing (a slider, an overhead door): its leaf shut, across the opening.
     Shut,
+    /// A window, however it opens: a sash's swing is marked on an elevation and not on a plan.
+    Window,
     /// An opening with no door.
     Open { to_floor: bool, cased: bool },
 }
@@ -4262,6 +4265,15 @@ pub fn on_plan(c: [Vec3; 4], how: PlanOpening) -> PlanLines {
     let jambs = vec![(c[0], c[3]), (c[1], c[2])];
     match how {
         PlanOpening::Shut => PlanLines { solid: door_on_plan(c), ..default() },
+        PlanOpening::Window => {
+            // The jambs in the wall's own weight; the wall's faces across the opening, the frame's inner edge at each jamb
+            // and the glass down the middle in the fine line. (All of it heavy, a 6 in wall was one solid bar.)
+            let along = c[1] - c[0];
+            let frame = along.normalize_or_zero() * dress::FRAME.min(along.length() / 4.0);
+            let (in0, in1) = ([c[0] + frame, c[3] + frame], [c[1] - frame, c[2] - frame]);
+            let glass = ((in0[0] + in0[1]) / 2.0, (in1[0] + in1[1]) / 2.0);
+            PlanLines { solid: jambs, fine: vec![(c[0], c[1]), (c[3], c[2]), glass, (in0[0], in0[1]), (in1[0], in1[1])], ..default() }
+        }
         PlanOpening::Swings { first, opens } => {
             // The jambs' corners on the face it opens to, the hinge jamb's and the other's.
             let near = if (c[3] - c[0]).dot(opens) > 0.0 { [c[3], c[2]] } else { [c[0], c[1]] };

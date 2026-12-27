@@ -18,8 +18,9 @@
 //! write it: "Roofing, standing seam, charcoal".
 
 use crate::building::{self, Shape};
-use crate::components::{Condition, Cost, Kind, MadeOf, Node};
+use crate::components::{Class, Condition, Cost, Kind, MadeOf, Node};
 use crate::job::Job;
+use crate::value::Status;
 use std::collections::HashMap;
 
 pub mod bought;
@@ -245,11 +246,29 @@ pub struct OpeningDress {
     pub flashed: bool,
 }
 
+/// How much of each course of a roofing shows under the one over it (its exposure, in feet), how sure, and where from.
+/// Only what a line, or the maker's sheet of the kind of shingle it names, gives: nothing where neither does.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Exposure {
+    pub feet: f64,
+    pub status: Status,
+    pub source: String,
+}
+
+impl Exposure {
+    /// "5 5/8 in to the weather, Assumed", as the report and a panel say it.
+    pub fn said(&self) -> String {
+        format!("{} to the weather, {:?}", crate::units::inches_said(self.feet), self.status)
+    }
+}
+
 /// Every finish read from the job.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Dress {
     pub walls: HashMap<String, WallDress>,
     pub roofs: HashMap<String, Said<Roofing>>,
+    /// The exposure of a roof plane's courses, by the plane, where it is given (contract 496D).
+    pub exposures: HashMap<String, Exposure>,
     pub openings: HashMap<String, OpeningDress>,
     /// Eaves with a gutter priced on them, and the color named.
     pub gutters: HashMap<String, Said<()>>,
@@ -648,6 +667,113 @@ fn first_and_also<T: Copy + PartialEq>(named: impl Iterator<Item = (T, Option<To
     out
 }
 
+/// One thing on a roof or a plane of it that names a roofing.
+struct Covering {
+    what: Roofing,
+    tone: Option<Tone>,
+    by: String,
+    /// What puts it behind another as the surface, the first that differs deciding (contract 496D; `demos/drawnw.md` has
+    /// the rule): a strip along an edge, a membrane, and then a line that buys the thing, one of labor alone, the
+    /// material, the assembly.
+    behind: (bool, bool, u8),
+    exposure: Option<Exposure>,
+}
+
+/// The two kinds of asphalt shingle a line names, and the exposure on a maker's sheet for each, in inches.
+const SHINGLE_SHEETS: [(&[&str], f64, &str); 2] = [
+    (&["three tab", "3 tab"], 5.0, "a three-tab shingle's sheet (GAF, Royal Sovereign, 12 in by 36 in: 5 in exposure); the product is not chosen"),
+    (&["laminated", "laminate", "architectural", "dimensional"], 5.625, "a laminated shingle's sheet (GAF, Timberline HDZ: 5 5/8 in exposure); the product is not chosen"),
+];
+
+/// The exposure written in a text: the length before "exposure" or "to the weather", or the one after "exposure". Only a
+/// length with its unit, from 1 in to 24 in.
+fn exposure_in(text: &str) -> Option<f64> {
+    let lower = text.to_lowercase();
+    let length = |said: &str| {
+        let said = said.trim();
+        let unit = said.ends_with("in") || said.ends_with("inch") || said.ends_with("inches") || said.ends_with('"');
+        crate::units::parse_length(said).ok().filter(|_| unit).and_then(|(len, u)| len.feet(u).ok()).filter(|f| (1.0 / 12.0..=2.0).contains(f))
+    };
+    let starts = |t: &str| -> Vec<usize> { t.char_indices().filter(|(i, c)| c.is_ascii_digit() && (*i == 0 || !t[..*i].ends_with(|p: char| p.is_alphanumeric() || p == '/' || p == '.'))).map(|(i, _)| i).collect() };
+    for key in ["exposure", "to the weather"] {
+        let Some(at) = lower.find(key) else { continue };
+        let before = lower[..at].trim_end();
+        if let Some(found) = starts(before).into_iter().find_map(|i| length(&before[i..])) {
+            return Some(found);
+        }
+        let after = lower[at + key.len()..].split([',', ';', ')']).next().unwrap_or("").trim();
+        if let Some(found) = starts(after).first().and_then(|i| length(&after[*i..])) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+/// What on a roof, or on a plane of it, names a roofing, in the order it is entered: each line that is on, read by its own
+/// words and then by the material it is made of, then the thing's material, then its assembly.
+fn coverings(job: &Job, e: bevy_ecs::entity::Entity) -> Vec<Covering> {
+    let w = &job.world;
+    let material = w.get::<MadeOf>(e).and_then(|m| m.0.value.clone());
+    // The exposure a text gives, else its kind of shingle's.
+    let given = |what: Roofing, texts: &[&str], by: &str| -> Option<Exposure> {
+        if let Some(feet) = texts.iter().find_map(|t| exposure_in(t)) {
+            return Some(Exposure { feet, status: Status::Assumed, source: by.to_string() });
+        }
+        if what != Roofing::AsphaltShingles {
+            return None;
+        }
+        texts.iter().find_map(|t| SHINGLE_SHEETS.iter().find(|(names, ..)| any(&words(t), names))).map(|(_, inches, source)| Exposure { feet: inches / 12.0, status: Status::Assumed, source: source.to_string() })
+    };
+    let mut out = Vec::new();
+    for line in w.get::<Cost>(e).iter().flat_map(|c| &c.lines).filter(|l| !l.off) {
+        let text = line.description.as_str();
+        if parts(text, NOT_ROOFING).iter().any(|p| any(p, NOT_ROOFING)) {
+            continue;
+        }
+        let made_of = line.made_of.as_ref().or(material.as_ref().filter(|_| line.of_material));
+        let figures = crate::formula::parse(&line.quantity).map(|x| crate::formula::names(&x)).unwrap_or_default();
+        let by_area = figures.iter().any(|f| f == "squares" || f.ends_with("area"));
+        let own = roofing_in(text);
+        // Words that name no roofing ("Panels, installed") are what they are made of, where the line covers the plane.
+        let Some(what) = own.or_else(|| made_of.filter(|_| by_area).and_then(|m| roofing_in(m))) else { continue };
+        let own_tone = tone_in(text);
+        let tone = own_tone.or_else(|| made_of.and_then(|m| tone_in(m)));
+        let of = made_of.filter(|_| own.is_none() || own_tone != tone).map(|m| format!(", of {m}")).unwrap_or_default();
+        let by = format!("the line \"{text}\"{of}");
+        let edge = !by_area && figures.iter().any(|f| f.ends_with("_length"));
+        let exposure = match line.inputs.get("exposure").and_then(|v| v.feet().filter(|f| *f > 0.0).map(|f| (f, v))) {
+            Some((feet, v)) => Some(Exposure { feet, status: v.status, source: v.source.clone() }),
+            None => given(what, &[Some(text), made_of.map(String::as_str)].into_iter().flatten().collect::<Vec<_>>(), &by),
+        };
+        out.push(Covering { what, tone, by, behind: (edge, what == Roofing::Membrane, u8::from(line.class == Some(Class::Labor))), exposure });
+    }
+    let assembly = w.get::<Condition>(e).and_then(|c| c.0.value.clone());
+    for (text, called, order) in [(material, "its material", 2), (assembly, "its assembly", 3)] {
+        let Some(text) = text else { continue };
+        let Some(what) = roofing_in(&text) else { continue };
+        let by = format!("{called}, {text}");
+        out.push(Covering { what, tone: tone_in(&text), exposure: given(what, &[text.as_str()], &by), by, behind: (false, what == Roofing::Membrane, order) });
+    }
+    out
+}
+
+/// Of what is on a plane, the one that is its surface, with the color its material or its assembly names where its own words
+/// name none; every other that differs is kept as also priced, in the order entered.
+fn surface(on: Vec<Covering>) -> Option<(Said<Roofing>, Option<Exposure>)> {
+    let top = on.iter().enumerate().min_by_key(|(i, c)| (c.behind, *i)).map(|(i, _)| i)?;
+    let what = on[top].what;
+    let same = || std::iter::once(&on[top]).chain(on.iter().filter(move |c| c.behind.2 >= 2 && c.what == what));
+    let tone = same().find_map(|c| c.tone);
+    let exposure = same().find_map(|c| c.exposure.clone());
+    let mut said = Said { what, tone, by: on[top].by.clone(), also: Vec::new() };
+    for c in on.iter().enumerate().filter(|(i, _)| *i != top).map(|(_, c)| c) {
+        if c.what != what || (c.tone.is_some() && c.tone != tone) {
+            said.also.push((format!("{}{}", c.what.said(), c.tone.map(|t| format!(", {}", t.word)).unwrap_or_default()), c.by.clone()));
+        }
+    }
+    Some((said, exposure))
+}
+
 /// Read every finish in the job.
 /// The base in one room: the level it is on, the room's outline at the faces of its
 /// walls (counter-clockwise, in feet), and the lengths of base along it, each from one
@@ -836,13 +962,16 @@ pub fn dress(job: &mut Job) -> Dress {
         let on = texts(job, e);
         match kind {
             k if k.is_area() => {
-                let roofing = |on: &[(String, String)]| first_and_also(on.iter().filter_map(|(text, by)| roofing_in(text).map(|r| (r, tone_in(text), by.clone()))), Roofing::said);
                 // A plane with no roofing of its own is dressed in what its roof is priced
-                // whole with (call 135): a shingle roof priced whole was drawn bare.
-                let parent = node.parent.clone();
-                let roof = parent.and_then(|p| job.find(&p)).filter(|r| job.world.get::<Kind>(*r) == Some(&Kind::Roof));
-                let whole: Vec<(String, String)> = roof.map(|r| texts(job, r).into_iter().map(|(text, by)| { let what = by.strip_prefix("the ").or_else(|| by.strip_prefix("its ")).unwrap_or(&by).to_string(); (text, format!("the roof's {what}")) }).collect()).unwrap_or_default();
-                if let Some(said) = roofing(&on).or_else(|| roofing(&whole)) {
+                // whole with (call 135): a shingle roof priced whole was drawn bare. A strip
+                // along an edge of it is not a roofing of its own (contract 496D).
+                let mut on = coverings(job, e);
+                if on.iter().all(|c| c.behind.0) {
+                    let roof = node.parent.clone().and_then(|p| job.find(&p)).filter(|r| job.world.get::<Kind>(*r) == Some(&Kind::Roof));
+                    on.extend(roof.map(|r| coverings(job, r)).unwrap_or_default().into_iter().map(|c| Covering { by: format!("the roof's {}", c.by.strip_prefix("the ").or_else(|| c.by.strip_prefix("its ")).unwrap_or(&c.by)), ..c }));
+                }
+                if let Some((said, exposure)) = surface(on) {
+                    out.exposures.extend(exposure.map(|x| (path.clone(), x)));
                     out.roofs.insert(path, said);
                 }
             }
@@ -1040,7 +1169,10 @@ pub fn report(job: &mut Job) -> Vec<String> {
                 }
             }
             k if k.is_area() => match d.roofs.get(&node.path) {
-                Some(r) => out.push(format!("{name}: {}{} ({}){}", r.what.said(), toned(&r.tone), r.by, also(&r.also))),
+                Some(r) => {
+                    let laid = d.exposures.get(&node.path).map(|x| format!("; {} ({})", x.said(), x.source)).unwrap_or_default();
+                    out.push(format!("{name}: {}{} ({}){}{laid}", r.what.said(), toned(&r.tone), r.by, also(&r.also)));
+                }
                 None => out.push(format!("{name}: bare: nothing priced on it names a roofing")),
             },
             Kind::Window => out.push(format!("{name}: {}{}", window_said(d.openings.get(&node.path)), if d.openings.get(&node.path).is_some_and(|o| o.flashed) { "; flashed" } else { "" })),
@@ -1087,6 +1219,7 @@ pub fn said_of(d: &Dress, path: &str, kind: Kind) -> Vec<(String, String)> {
         k if k.is_area() => match d.roofs.get(path) {
             Some(r) => {
                 out.push((cap(&format!("{}{}", r.what.said(), toned(&r.tone))), format!("From {}", r.by)));
+                out.extend(d.exposures.get(path).map(|x| (cap(&x.said()), format!("From {}", x.source))));
                 out.extend(r.also.iter().map(|(what, by)| (format!("Also priced, not drawn: {what}"), format!("From {by}"))));
             }
             None => out.push(("Bare".to_string(), "Nothing priced on it names a roofing".to_string())),
