@@ -25197,3 +25197,27 @@ seven demonstrations a restart had cut off (`bids`, `facefigures`,
 at a time against a list of what had finished, so that a restart
 costs one file. The whole check is to be run the same way if the
 restarts go on.
+
+## Call 513: the window demonstrations go to runners again (2026-12-27)
+
+Run here, alone, on b950e6d8: `itemsw` failed twice and `outinw`
+was 45 minutes in with no fault when the lead stopped its own run.
+Fifteen at that pace is most of a day of the lead waiting, which
+CLAUDE.md says is a worker's.
+
+- **`itemsw`'s failure is the script's.** Its last check looked for
+  "3D file" and "Clash list" on the Export list itself; since
+  contract 498X they are one step in, under Model (read in the
+  picture: the list is four rows and six groups, and both files were
+  written and byte for byte the command line's). The check now takes
+  a row on the list or the way to one through a group of Export. It
+  still fails where Export has neither. The mend of call 509 before
+  it passed here ("each reply is the command line's").
+- **All 74 window demonstrations are run by nine Sonnet runners on
+  this commit**, as call 504 did, reading the pictures by seat
+  (`record/handoff/cloud-runner-window.md`; `drawnw`, `legendw` and
+  `onewallw` are added to groups 3, 4 and 5). This is not the
+  acceptance of call 512, which is on the commit that has the last
+  three pieces: it is to find what five joins left behind in the
+  window while those three are still out. Runners are not builders;
+  call 512 stands.

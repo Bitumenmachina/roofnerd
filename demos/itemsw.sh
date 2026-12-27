@@ -189,7 +189,8 @@ for f in cli-glb cli-bcf; do
 done
 for f in "ducts.glb written to" "ducts clashes.bcfzip written to"; do grep -qF -- "$f" "$SAID" || { echo "FAIL: the window did not say: $f"; cat "$SAID"; exit 1; }; done
 echo "    each reply is the command line's"
-for r in "3D file" "Clash list"; do grep -q "^model	$r	" "$T/map-export.txt" || { echo "FAIL: Export has no $r"; exit 1; }; done
+# Export holds each: on its list, or one step in, in a group of it (contract 498X grouped the list; call 513).
+for r in "3D file" "Clash list"; do grep -qE "^(model	$r	|way	$r	Export)" "$T/map-export.txt" || { echo "FAIL: Export has no $r"; exit 1; }; done
 
 echo
 echo "PASS: in the window, a spec sheet became an item, one was set down with a click, and the BIM model, the workbook, the CSV, the three lenses, the 3D file and the clash list were each written with a click"
