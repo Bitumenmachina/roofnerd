@@ -10,7 +10,7 @@ use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
 
 use crate::model::{Doc, Entry, Snapshot, Tab, Tone, PRICED};
-use crate::panels::{pretty, row as pick_row, tone_ink, total, Cameras, Scrolls};
+use crate::panels::{pretty, row as pick_row, tone_ink, total, wall_long, Cameras, Scrolls};
 use crate::theme::{self, rounded, swatch, text, Fonts, Weight};
 use buildos_world::value::Status;
 use buildos_world::{units, view, Discipline, Job, Kind};
@@ -1034,6 +1034,17 @@ fn lines(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
     });
 }
 
+/// How wide the walls' length is drawn: the word for which length it is, and the figure.
+const LONG_W: f32 = 170.0;
+
+/// Before a length, the word for which it is: of a wall's outside face, or for a total on the walls' centerlines, which is what the
+/// model adds up. No word where there is none to say.
+fn length_of(c: &mut ChildSpawnerCommands, fonts: &Fonts, which: &str) {
+    if !which.is_empty() {
+        words(c, fonts, which, 11.0, Weight::Regular, theme::ink_faint());
+    }
+}
+
 /// The walls and floors, storey by storey.
 fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     if snap.storeys.is_empty() {
@@ -1080,7 +1091,13 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                         }
                     });
                     if el.kind == Kind::Wall {
-                        for (name, unit, width) in [("plan_length", "LF", 100.0), ("face_area", "SF", 110.0), ("opening_area", "SF", 100.0), ("net_area", "SF", 110.0)] {
+                        // The length its panel and the plan give it, and of which face (contract 495L, point 2).
+                        let long = wall_long(&el.rows);
+                        cell(r, LONG_W, true, |c| {
+                            length_of(c, fonts, if long.is_some_and(|l| l.2) { "outside" } else { "" });
+                            figure(c, fonts, amount(long.map(|l| l.0), 2, "LF"), 12.5, Weight::Regular, long.map_or(Status::Unknown, |l| l.1));
+                        });
+                        for (name, unit, width) in [("face_area", "SF", 110.0), ("opening_area", "SF", 100.0), ("net_area", "SF", 110.0)] {
                             let (value, status) = of_row(el, name);
                             cell(r, width, true, |c| figure(c, fonts, amount(value, 2, unit), 12.5, if name == "net_area" { Weight::Medium } else { Weight::Regular }, status));
                         }
@@ -1093,14 +1110,17 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
             // The walls and their total, where the level has a wall: a level with a floor and no wall has nothing to total, and three "none" in
             // the colour of something not known read as a fault.
             if here.iter().any(|el| el.kind == Kind::Wall) {
-                header_row(t, fonts, &[("", MARK_W, false), ("Wall", 0.0, false), ("Length", 100.0, true), ("Face, one side", 110.0, true), ("Openings", 100.0, true), ("Net, one side", 110.0, true)]);
+                header_row(t, fonts, &[("", MARK_W, false), ("Wall", 0.0, false), ("Length", LONG_W, true), ("Face, one side", 110.0, true), ("Openings", 100.0, true), ("Net, one side", 110.0, true)]);
                 for el in here.iter().copied().filter(|el| el.kind == Kind::Wall) {
                     element(t, el);
                 }
                 t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::FlexEnd, padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(34.0), ..default() }, BackgroundColor(theme::panel_alt()))).with_children(|r| {
                     no_mark(r);
                     cell(r, 0.0, false, |c| words(c, fonts, "Walls, total", 12.5, Weight::Semibold, theme::ink()));
-                    cell(r, 100.0, true, |c| summed(c, fonts, &storey.walls, 12.5, Weight::Semibold));
+                    cell(r, LONG_W, true, |c| {
+                        length_of(c, fonts, "on centerlines");
+                        summed(c, fonts, &storey.walls, 12.5, Weight::Semibold);
+                    });
                     cell(r, 110.0, true, |c| summed(c, fonts, &storey.wall_face, 12.5, Weight::Semibold));
                     cell(r, 100.0, true, |_| {});
                     cell(r, 110.0, true, |c| summed(c, fonts, &storey.wall_net, 12.5, Weight::Semibold));
@@ -1112,7 +1132,10 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                         t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::FlexEnd, padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(28.0), ..default() }, BackgroundColor(theme::panel_alt()))).with_children(|r| {
                             no_mark(r);
                             cell(r, 0.0, false, |c| long(c, fonts, format!("{}, total", of.name), 12.0, Weight::Medium, theme::ink_soft()));
-                            cell(r, 100.0, true, |c| summed(c, fonts, &of.length, 12.0, Weight::Medium));
+                            cell(r, LONG_W, true, |c| {
+                                length_of(c, fonts, "on centerlines");
+                                summed(c, fonts, &of.length, 12.0, Weight::Medium);
+                            });
                             cell(r, 110.0, true, |c| summed(c, fonts, &of.face, 12.0, Weight::Medium));
                             cell(r, 100.0, true, |_| {});
                             cell(r, 110.0, true, |c| summed(c, fonts, &of.net, 12.0, Weight::Medium));
@@ -2740,6 +2763,10 @@ fn bought_whole_rows(recap: &[(String, Option<f64>, Status, String)]) -> Vec<(St
     }
     rows
 }
+
+#[cfg(test)]
+#[path = "sheet_495l.rs"]
+mod w495l_tests;
 
 #[cfg(test)]
 mod tests {

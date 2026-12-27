@@ -74,6 +74,8 @@ len \$(plan_px 35.21 51.87) "41' 3\""   # west
 from_corner 0 0                         # and closed on the first corner
 esc; esc
 park
+cp "\$BUILDOS_MAP" "$T/f-03.txt"          # the walls' sizes, and where the house's outside corners are (contract 495L)
+echo "\$(plan_px \$E0 \$N0) \$(plan_px \$(awk -v e="\$E0" -v n="\$N0" 'BEGIN { print e + 41.25, n + 23.9167 }'))" > "$T/house-box"
 shot                                    # 03 the outside walls
 tool "Door" "3 ft, 7 ft, 0 ft"
 from_corner 10 0                        # 10 ft along the south wall
@@ -113,6 +115,15 @@ for n in 01 02 03 04 05 06; do
   [ "$OUT/$n-model.png" -nt "$T/started" ] && [ "$OUT/$n-sheet.png" -nt "$T/started" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }
 done
 echo "  12 pictures saved to $OUT (model and sheet, after each of 6 steps)"
+
+echo
+echo "== Each wall wears the length the plan gives it, outside the house (contract 495L) =="
+python3 -I demos/picked.py "$T/f-03.txt" sizes "41' 3\"" "23' 11\"" || exit 1
+python3 -I demos/picked.py "$T/f-03.txt" outside $(cat "$T/house-box") 41.25 "41' 3\"" "23' 11\"" || exit 1
+for long in "41' 3\"" "23' 11\""; do
+  grep -qF "$long on its outside face" "$T/map.txt.said" || { echo "FAIL: no message says a wall is $long on its outside face"; cat "$T/map.txt.said"; exit 1; }
+  echo "    said: $long on its outside face"
+done
 
 echo
 echo "== What the session left in the saved job =="

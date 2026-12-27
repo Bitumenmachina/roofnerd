@@ -182,7 +182,8 @@ for f in cli-glb cli-bcf; do
     l="${l#wrote }"
     # The window leads with the file and where it was written, and the command line's words follow it as a sentence of their own
     # (contract 473M, call 503): the file's name is not said a second time.
-    l="$(sed -E 's/^“[^”]*”[:,.] *//' <<<"$l")"; l="${l^}"
+    # Only the line that led with the name loses it and begins a sentence; every other line is the command line's as it stands.
+    m="$(sed -E 's/^“[^”]*”[:,.] *//' <<<"$l")"; [ "$m" = "$l" ] || l="${m^}"
     grep -qF -- "$l" "$SAID" || { echo "FAIL: the window did not say: $l"; cat "$SAID"; exit 1; }
   done < "$T/$f.txt"
 done

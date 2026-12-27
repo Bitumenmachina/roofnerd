@@ -5,6 +5,9 @@
 #   picked.py MAP clear "Tag Wall 6" X0 Y0 X1 Y1  the label lies on no part of the box, in dots
 #   picked.py MAP numbered "Tag Wall 6"         the label is on the screen
 #   picked.py MAP key "Unit cost"               the pointer on a control: its key's label says "Key ..." and crosses no control
+#   picked.py MAP sizes "41' 3\"" "23' 11\""      the plan's walls wear these sizes, each at least once, and no other (contract 495L)
+#   picked.py MAP outside X0 Y0 X1 Y1 FEET "41' 3\"" ...  these sizes stand outside the house, whose outside corners are these dots and
+#                                               which is FEET wide, their middles 2 ft or more off it: 1/2 in on a 1/4 in plan
 #   picked.py MAP apart                         no two of the plan's sizes and room names lie on each other
 import re
 import sys
@@ -83,5 +86,29 @@ elif what == "apart":
             if cross(a, b):
                 fail(f"\"{x}\" at {a} lies on \"{y}\" at {b}")
     print(f"    {len(on)} names and sizes on the plan, none on another; the rooms: {', '.join(sorted(names)) or 'none'}")
+elif what in ("sizes", "outside"):
+    floats = [[float(v) for v in r[2:6]] for r in rows if r[0] == "float" and r[1] == "model"]
+    on = [(b, w) for b, w, _ in types if re.fullmatch(r"\d+' \d+( \d+/\d+)?\"", w) and not any(cross(b, f) for f in floats)]
+    wanted = args if what == "sizes" else args[5:]
+    missing = [w for w in wanted if w not in {x for _, x in on}]
+    if missing:
+        fail(f"no wall wears {missing}; the plan's sizes are {sorted({w for _, w in on})}")
+    if what == "sizes":
+        other = sorted({w for _, w in on} - set(wanted))
+        if other:
+            fail(f"a wall wears {other}, not one of {wanted}")
+        print(f"    the walls wear {', '.join(wanted)}, and nothing else")
+    else:
+        x0, y0, x1, y1, feet = (float(v) for v in args[:5])
+        (x0, x1), (y0, y1) = sorted((x0, x1)), sorted((y0, y1))
+        foot = (x1 - x0) / feet
+        for b, w in on:
+            if w in wanted:
+                x, y = b[0] + b[2] / 2, b[1] + b[3] / 2
+                off = max(x0 - x, x - x1, y0 - y, y - y1) / foot
+                # A dot either way in the box and the corners.
+                if off < 2.0 - 2.0 / foot:
+                    fail(f"{w} stands {off:.2f} ft off the house, not 2 ft")
+                print(f"    {w} stands {off:.2f} ft outside the house")
 else:
     fail(f"picked.py does not know {what}")

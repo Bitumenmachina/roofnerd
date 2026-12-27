@@ -96,6 +96,7 @@ hold_button 1; drawn_for 3 4
 esc; esc
 park
 cp "\$BUILDOS_MAP" "$T/f-07.txt"
+echo "\$(plan_px 20.23 27.71) \$(plan_px 61.98 52.1267)" > "$T/box-07"   # the outside corners: 3 in outside the lines typed
 shot                                    # 07 the outside walls, traced over the sheet
 xdotool key t; drawn_for 3 8
 shot                                    # 08 the house in 3D, standing on its sheet
@@ -137,6 +138,7 @@ esc; esc
 on "Drawing made-up-plan"               # the drawing, selected
 park
 cp "\$BUILDOS_MAP" "$T/f-made.txt"
+echo "\$(plan_px 6.75 6.75) \$(plan_px 37.25 27.25)" > "$T/box-made"
 shot                                    # made-up/03 traced; the drawing's scale as its title block writes it
 xdotool key F2; drawn_for 3 3                 # save
 close_window
@@ -156,6 +158,11 @@ echo
 echo "== No wall's size lies on another (contract 472F) =="
 python3 -I demos/picked.py "$T/f-07.txt" apart || exit 1
 python3 -I demos/picked.py "$T/f-made.txt" apart || exit 1
+echo "== Each outside wall wears its outside length: its center line and half a wall at each corner (contract 495L, demos/planw.md) =="
+python3 -I demos/picked.py "$T/f-07.txt" sizes "41' 9\"" "24' 5\"" || exit 1
+python3 -I demos/picked.py "$T/f-07.txt" outside $(cat "$T/box-07") 41.75 "41' 9\"" "24' 5\"" || exit 1
+python3 -I demos/picked.py "$T/f-made.txt" sizes "30' 6\"" "20' 6\"" || exit 1
+python3 -I demos/picked.py "$T/f-made.txt" outside $(cat "$T/box-made") 30.5 "30' 6\"" "20' 6\"" || exit 1
 
 echo
 echo "== What the first session left in the saved job: the farmhouse's outside walls =="

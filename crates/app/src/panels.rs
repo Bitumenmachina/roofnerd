@@ -2162,8 +2162,8 @@ fn pointer_chip(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     // It stands only with a place to say: a chip that says only "Plan" is a bar with nothing in it (call 264, point 8).
     stack.spawn((glass_card(Node { display: if chip_stands(doc) { Display::Flex } else { Display::None }, align_self: AlignSelf::FlexStart, height: px(28.0), padding: UiRect::horizontal(px(12.0)), align_items: AlignItems::Center, column_gap: px(9.0), flex_shrink: 0.0, ..default() }), PointerChip)).with_children(|bar| {
         bar.spawn(Node { flex_shrink: 0.0, ..default() }).with_child((text(fonts, if doc.bench.is_some() { "Bench" } else if doc.walk { "On foot" } else if doc.plan { "Plan" } else { "3D" }, 11.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
-        // A width of its own, so that the chip does not slide as the pointer comes onto the model and leaves it.
-        bar.spawn(Node { flex_shrink: 0.0, width: px(250.0), ..default() }).with_child((text(fonts, "", 11.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), PointerText, Pickable::IGNORE));
+        // A width of its own, so that the chip does not slide as the pointer comes onto the model and leaves it; wider where its words are.
+        bar.spawn(Node { flex_shrink: 0.0, min_width: px(250.0), ..default() }).with_child((text(fonts, "", 11.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), PointerText, Pickable::IGNORE));
     });
 }
 
@@ -2586,11 +2586,19 @@ pub struct ClearOf(pub Vec<Vec3>);
 
 /// A wall's size on a plan (contract 472F, point 8): the wall's own corners, which it does not lie on, and the places along the
 /// wall it may stand, each a place on the wall's line and the way off it, the best first.
-#[derive(Component)]
+#[derive(Component, Clone)]
 pub struct SizeOf {
     pub corners: Vec<Vec3>,
     pub places: Vec<(Vec3, Vec3)>,
+    /// How far off the wall's line its middle stands at the least, and how far off the wall its edge does, in feet (contract 495L).
+    pub off: f32,
+    pub gap: f32,
 }
+
+/// Where a dimension stands, in feet on a plan at 1/4 in to the foot: its line 1/2 in off what it measures, and what is written beside
+/// a wall 1/16 in off it (the handouts named in contract 495L's notes: first line 1/2 in from the outline, a gap of 1/16 in).
+const DIMENSION_OFF: f32 = 2.0;
+const DIMENSION_GAP: f32 = 0.25;
 
 /// The corners of a thing where it stands, in the view. None for a floor: its label is written on it.
 fn corners_of(origin: [f64; 3], shape: &Shape) -> Vec<Vec3> {
@@ -2702,6 +2710,37 @@ fn size_places(origin: [f64; 3], shape: &Shape, out: Option<[f64; 2]>) -> Vec<(V
         .collect()
 }
 
+/// Where a wall's size stands on the screen, the best first: `seen` gives a place of the view as a dot, `wall` is the wall's own corners there.
+/// It is clear of the wall by the gap, and on the dimension line where the wall has one: whichever is further off.
+fn size_stands(size: &SizeOf, wall: &[Vec2], half: Vec2, seen: impl Fn(Vec3) -> Option<Vec2>) -> Vec<Vec2> {
+    size.places
+        .iter()
+        .filter_map(|(on, way)| Some((seen(*on)?, seen(*on + *way)?)))
+        .map(|(on, off)| {
+            let foot = off - on;
+            let clear = off_along(wall, on, half + Vec2::splat(foot.length() * size.gap), foot);
+            let line = on + foot * size.off;
+            if clear.distance(on) > line.distance(on) { clear } else { line }
+        })
+        .collect()
+}
+
+/// The length a wall wears, how sure it is, and whether it is of its outside face: the length its panel leads with (`wall_lead`), so that
+/// a wall has one length on one screen (call 504). None where the model gives it none.
+pub(crate) fn wall_long(rows: &[view::Row]) -> Option<(f64, Status, bool)> {
+    let figure = |name: &str| rows.iter().find(|r| r.label == name);
+    let name = wall_lead(figure("outside_net_area").and_then(|r| r.number))[1].0;
+    figure(name).and_then(|r| Some((r.number?, r.status, name == "outside_length")))
+}
+
+/// A picked wall's length and area on its tag, each the one its panel leads with, as sure as the less sure of the two.
+fn wall_figure(rows: &[view::Row]) -> Option<(String, Status)> {
+    let (long, sure, outside) = wall_long(rows)?;
+    let long = format!("{}{}", units::feet_as_ft_in(long, 16), if outside { " outside" } else { "" });
+    let area = rows.iter().find(|r| r.label == if outside { "outside_net_area" } else { "net_area" });
+    Some(area.map_or((long.clone(), sure), |a| (format!("{long} \u{b7} {}", shown(a)), sure.max(a.status))))
+}
+
 /// Whether what was said names this wall by its number: "along wall 6" names wall 6 and not wall 60, nor wall 1 in "wall 16".
 pub(crate) fn names_wall(said: &str, name: &str) -> bool {
     let (said, name) = (said.to_lowercase(), name.to_lowercase());
@@ -2723,10 +2762,13 @@ fn room_places(snap: &Snapshot, storey: &str, from: [f64; 2]) -> Vec<[f64; 2]> {
 }
 
 /// What a picked thing's label says after its name: a thing set down its size, as its item is sized ("22 × 22 × 60 in"), and never
-/// the area it covers; a run its length, a wall and a floor their area (contract 472F, point 4).
+/// the area it covers; a run its length, a floor its area (contract 472F, point 4), a wall its length and its area as its panel has them (contract 495L).
 fn picked_figure(snap: &Snapshot, placed: &buildos_world::building::Placement) -> Option<(String, Status)> {
     if let (Kind::Equipment | Kind::Fixture | Kind::Furnishing, Shape::Box { size, .. }) = (placed.kind, &placed.shape) {
         return Some((units::size_said(*size), placed.status));
+    }
+    if let Some(figure) = snap.selected.as_ref().filter(|el| el.kind == Kind::Wall).and_then(|el| wall_figure(&el.rows)) {
+        return Some(figure);
     }
     snap.selected.as_ref().and_then(|el| el.rows.iter().find(|r| r.label == "true_length" || r.label == "net_area" || r.label == "plan_area")).map(|r| (shown(r), r.status))
 }
@@ -2974,20 +3016,26 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
         }
         // On the plan of a level each wall carries its length, as a drawing carries
         // its dimensions (call 117: a plan with no dimension on it cannot be checked
-        // against the takeoff). Along its centre line, in feet and inches, set just
-        // outside the wall's line so it does not sit on the room's name; in the
-        // colour of how sure the wall is. Short returns (under 3 ft) are left bare.
+        // against the takeoff): an outside wall its outside length, as a plan's dimension
+        // string gives it (contract 495L). In feet and inches, off the wall as a dimension
+        // line is; in the colour of how sure the length is. Short returns (under 3 ft) are left bare.
         if doc.plan && doc.show.architecture && !doc.walk {
             if let Some(level) = &doc.show.storey {
                 let walls: Vec<([f64; 2], [f64; 2])> = walls_on(snap, level);
                 for placed in snap.drawn.iter().filter(|d| d.kind == Kind::Wall && d.storey.as_ref() == Some(level)) {
                     let Shape::Wall { a, b, .. } = &placed.shape else { continue };
-                    let length = (b[0] - a[0]).hypot(b[1] - a[1]);
-                    if length < 3.0 {
+                    if (b[0] - a[0]).hypot(b[1] - a[1]) < 3.0 {
                         continue;
                     }
+                    let Some((length, sure, _)) = snap.fabric.iter().find(|(_, el)| el.path == placed.path).and_then(|(_, el)| wall_long(&el.rows)) else { continue };
                     let out = outside_way(snap, placed, &walls);
-                    let places = size_places(doc.origin, &placed.shape, out);
+                    let mut places = size_places(doc.origin, &placed.shape, out);
+                    // A partition's is looked for away from the rooms' names first: beside one it reads as the room's (contract 495L, point 4).
+                    if out.is_none() {
+                        let names: Vec<Vec3> = snap.fabric.iter().filter(|(s, el)| el.kind == Kind::Room && s == level).filter_map(|(_, el)| snap.room_points.get(&el.path)).map(|p| to_view(doc.origin, [p[0], p[1], 0.0])).collect();
+                        let away = |on: Vec3| names.iter().map(|n| Vec2::new(on.x - n.x, on.z - n.z).length()).fold(f32::MAX, f32::min).round();
+                        places.sort_by(|a, b| away(b.0).total_cmp(&away(a.0)));
+                    }
                     // An outside wall's size is the house's: outside the house, and the heavier. A partition's lies beside it, in
                     // light lettering, so that neither is read as the other (call 473, point 7).
                     o.spawn((
@@ -2996,9 +3044,14 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                         BackgroundColor(theme::panel().with_alpha(0.75)),
                         Pickable::IGNORE,
                         Label { at: places[0].0, facing: None, rank: 3 },
-                        SizeOf { corners: corners_of(doc.origin, &placed.shape), places },
+                        SizeOf {
+                            corners: corners_of(doc.origin, &placed.shape),
+                            places,
+                            off: if let (Some(_), Shape::Wall { thickness, .. }) = (out, &placed.shape) { *thickness as f32 / 2.0 + DIMENSION_OFF } else { 0.0 },
+                            gap: DIMENSION_GAP,
+                        },
                     ))
-                    .with_children(|l| quiet(l, fonts, units::feet_as_ft_in(length, 16), 11.0, if out.is_some() { Weight::Semibold } else { Weight::Regular }, theme::figure_ink(placed.status)));
+                    .with_children(|l| quiet(l, fonts, units::feet_as_ft_in(length, 16), 11.0, if out.is_some() { Weight::Semibold } else { Weight::Regular }, theme::figure_ink(sure)));
                 }
                 // A wall the tool in hand or the last message names by its number wears it (contract 472F, point 7): "along wall 6"
                 // is no place where no wall is numbered.
@@ -5158,7 +5211,7 @@ pub fn place_labels(doc: Res<Doc>, snap: Res<Snapshot>, camera: Query<(&Camera, 
     let seen = |corners: &[Vec3]| -> Option<Vec<Vec2>> { corners.iter().map(|c| camera.world_to_viewport(eye, *c).ok().map(|p| p / k)).collect() };
     let sized = doc.plan && labels.iter().any(|l| l.7.is_some());
     let on_this_plan = |of: fn(Kind) -> bool| -> Vec<Vec<Vec2>> { snap.drawn.iter().filter(|p| sized && of(p.kind) && p.storey == doc.show.storey && on_show(&doc, p)).filter_map(|p| seen(&corners_of(doc.origin, &p.shape))).collect() };
-    let (things, runs) = (on_this_plan(Kind::is_placed), on_this_plan(Kind::is_segment));
+    let (things, runs, walls) = (on_this_plan(Kind::is_placed), on_this_plan(Kind::is_segment), on_this_plan(|k| k == Kind::Wall));
     for (entity, label, _, _, computed, detail, clear, size, clash) in &labels {
         // A thing's name is written over it only while it is a fit size on the screen (call 218, point 2). On plan the drawing
         // keeps its words as it always did.
@@ -5188,13 +5241,8 @@ pub fn place_labels(doc: Res<Doc>, snap: Res<Snapshot>, camera: Query<(&Camera, 
         // A wall's size on a plan: off the wall, and at the first place along it where it lies on nothing set down.
         if let Some(size) = size {
             let Some(wall) = seen(&size.corners) else { continue };
-            let mut places: Vec<Vec2> = size
-                .places
-                .iter()
-                .filter_map(|(on, way)| Some((camera.world_to_viewport(eye, *on).ok()? / k, camera.world_to_viewport(eye, *on + *way).ok()? / k)))
-                .map(|(on, off)| off_along(&wall, on, half, off - on))
-                .filter(|p| !things.iter().any(|t| lies_over(t, *p, half)))
-                .collect();
+            let mut places = size_stands(size, &wall, half, |at| camera.world_to_viewport(eye, at).ok().map(|p| p / k));
+            places.retain(|p| !things.iter().chain(&walls).any(|t| lies_over(t, *p, half)));
             // A place clear of every run comes before one over a run, each in its order.
             places.sort_by_key(|p| runs.iter().any(|r| lies_over(r, *p, half)));
             if !places.is_empty() {
@@ -5261,8 +5309,25 @@ pub fn place_labels(doc: Res<Doc>, snap: Res<Snapshot>, camera: Query<(&Camera, 
     }
 }
 
+/// The wall being drawn: as long as the line the person is on (call 487), or as long as is being typed, and the face it is by: the
+/// house's outside, or its own where it is inside the house or by a scan's face (contract 495L, point 5).
+fn wall_so_far(doc: &Doc, snap: &Snapshot) -> Option<String> {
+    let ahead = doc.draw.ahead.as_ref().filter(|_| doc.draw.tool == Some(crate::tools::Tool::Wall) && doc.draw.found.is_some())?;
+    let typed = match &doc.entry {
+        Some((Entry::Length, text)) => units::parse_length(text.trim()).ok().and_then(|(long, unit)| long.feet(unit).ok()).filter(|x| *x > 0.0),
+        _ => None,
+    };
+    let over_a_scan = || doc.pointer.is_some_and(|p| snap.drawings.iter().any(|l| crate::plans::is_scan(l) && Some(&l.storey) == doc.show.storey.as_ref() && l.holds([p[0], p[1]])));
+    let by = match ahead.side {
+        None => "",
+        Some(_) if ahead.inside || over_a_scan() => " on its face",
+        Some(_) => " outside",
+    };
+    typed.or(ahead.length).map(|x| format!("{}{by}", units::feet_as_ft_in(x, 16)))
+}
+
 /// Where the pointer is on the model, to the sixteenth, in the status bar.
-pub fn write_pointer(doc: Res<Doc>, mut out: Query<&mut Text, With<PointerText>>, mut chip: Query<&mut Node, With<PointerChip>>) {
+pub fn write_pointer(doc: Res<Doc>, snap: Res<Snapshot>, mut out: Query<&mut Text, With<PointerText>>, mut chip: Query<&mut Node, With<PointerChip>>) {
     let want = if chip_stands(&doc) { Display::Flex } else { Display::None };
     for mut node in &mut chip {
         if node.display != want {
@@ -5272,8 +5337,7 @@ pub fn write_pointer(doc: Res<Doc>, mut out: Query<&mut Text, With<PointerText>>
     let Ok(mut text) = out.single_mut() else { return };
     // With a tool in hand, what the next pick would snap to is said beside where it is.
     let snapped = doc.draw.found.as_ref().map(|f| f.kind.name()).filter(|n| !n.is_empty()).map(|n| format!("     {n}")).unwrap_or_default();
-    // The wall being drawn, as long as the line the person is on (call 487).
-    let long = doc.draw.ahead.as_ref().filter(|_| doc.draw.tool == Some(crate::tools::Tool::Wall) && doc.draw.found.is_some()).and_then(|a| a.length).map(|l| format!("{}     ", units::feet_as_ft_in(l, 16))).unwrap_or_default();
+    let long = wall_so_far(&doc, &snap).map(|l| format!("{l}     ")).unwrap_or_default();
     let s = match doc.pointer {
         Some(p) => format!("{long}{}     {}     {}{snapped}", compass(p[0], 0), compass(p[1], 1), compass(p[2], 2)),
         None => String::new(),
@@ -6197,6 +6261,10 @@ mod w473m_tests;
 #[cfg(test)]
 #[path = "panels_500wa.rs"]
 mod w500wa_tests;
+
+#[cfg(test)]
+#[path = "panels_495l.rs"]
+mod w495l_tests;
 
 /// Contract 472F: what a thing's panel and its label hold, read back from what the panels put on the screen, with no window.
 #[cfg(test)]
