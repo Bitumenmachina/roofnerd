@@ -63,9 +63,9 @@ fn a_room_says_its_clear_size_on_its_panel_and_on_a_plan() {
         doc.show.storey = Some("level-0002".to_string());
     });
     let words = shown.panel();
-    assert_eq!(after(&words, "Clear size"), Some("11 ft 4 in × 15 ft"), "{words:?}");
+    assert_eq!(after(&words, "Clear size"), Some("11' 4\" × 15' 0\""), "{words:?}");
     let over = shown.over_the_model();
-    assert_eq!(over.iter().filter(|w| *w == "11 ft 4 in × 15 ft").count(), 2, "{over:?}");
+    assert_eq!(over.iter().filter(|w| *w == "11' 4\" × 15' 0\"").count(), 2, "{over:?}");
     // Each wall's length on the plan is the takeoff's: 24 and 16 ft to the outside corners (23 ft 6 in and 15 ft 6 in on their center lines), the
     // partition its own 15 ft.
     let sizes: Vec<&str> = over.iter().map(String::as_str).filter(|w| w.contains('\'') && w.ends_with('"')).collect();

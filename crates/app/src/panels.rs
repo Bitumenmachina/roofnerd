@@ -87,6 +87,12 @@ pub struct Fit {
     pub corners: [Vec3; 4],
 }
 
+/// A room's size between its walls as a drawing writes it (call 518): `11' 4" × 15' 0"`, each side to the sixteenth, as the dimensions
+/// beside it are. In a sentence it is `ClearSize::said`.
+fn size_drawn(size: &buildos_world::building::ClearSize) -> String {
+    format!("{} × {}", units::feet_as_ft_in(size.width, 16), units::feet_as_ft_in(size.depth, 16))
+}
+
 /// What an appliance is called on a plan, as a drawing marks it: DW, REF, RNG, WASH, DRY.
 /// Any other name is its own.
 pub fn plan_mark(name: &str) -> String {
@@ -3366,7 +3372,7 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                             quiet(l, fonts, amount(area.number, 0, "SF"), 11.5, Weight::Regular, theme::figure_ink(area.status));
                         }
                         if let Some(Ok(size)) = snap.clear_sizes.get(&el.path) {
-                            spare = Some(l.spawn((text(fonts, size.said(), 11.0, Weight::Regular, theme::figure_ink(size.status)), TextLayout::no_wrap(), Pickable::IGNORE, SpareLine)).id());
+                            spare = Some(l.spawn((text(fonts, size_drawn(size), 11.0, Weight::Regular, theme::figure_ink(size.status)), TextLayout::no_wrap(), Pickable::IGNORE, SpareLine)).id());
                         }
                     });
                 });
@@ -5194,7 +5200,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             }
             // A room's width and depth between its walls' faces (call 505).
             if let Some(Ok(size)) = snap.clear_sizes.get(&el.path) {
-                stat(r, fonts, "Clear size", size.said(), "", size.status);
+                stat(r, fonts, "Clear size", size_drawn(size), "", size.status);
             }
             // The line of its walls a floor is measured to (calls 476 and 487), in the word the Wall tool has for it (call 465).
             if let (Kind::Floor, Some(row)) = (el.kind, find("edge")) {
