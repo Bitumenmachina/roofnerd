@@ -1,0 +1,1661 @@
+diff --git a/crates/app/src/clusters.rs b/crates/app/src/clusters.rs
+index e9c894f..95cbcfa 100644
+--- a/crates/app/src/clusters.rs
++++ b/crates/app/src/clusters.rs
+@@ -9,6 +9,7 @@ use bevy::prelude::*;
+ use buildos_world::value::Status;
+ use buildos_world::{view, Kind};
+ 
++use crate::legend::LEGEND;
+ use crate::model::{Doc, Entry, Snapshot, Tone};
+ use crate::panels::{glass_card, on_click};
+ use crate::theme::{self, named, text, Fonts, Named, Weight};
+@@ -40,6 +41,8 @@ pub enum Menu {
+     Levels,
+     /// Every layer's switch, in three groups, with the presets at the head and the plans under the tracing.
+     Layers,
++    /// The colours and marks that are on the drawing now, each with its word (contract 495K).
++    Legend,
+     /// How the model is looked at: the sun, and the tilt of the dive.
+     View,
+     /// The tool chest: every item, at the left.
+@@ -57,7 +60,7 @@ pub const ITEMS: [crate::tools::Tool; 3] = [crate::tools::Tool::Cabinets, crate:
+ pub const SYSTEMS: [crate::tools::Tool; 6] = [crate::tools::Tool::Run(Kind::Duct), crate::tools::Tool::Run(Kind::Pipe), crate::tools::Tool::Run(Kind::Conduit), crate::tools::Tool::Run(Kind::Cable), crate::tools::Tool::Fitting, crate::tools::Tool::Join];
+ 
+ impl Menu {
+-    pub const ALL: [Menu; 13] = [Menu::Job, Menu::Bring, Menu::Write, Menu::Steps, Menu::Messages, Menu::Keys, Menu::Levels, Menu::Layers, Menu::View, Menu::Items, Menu::Cabinets, Menu::Systems, Menu::More];
++    pub const ALL: [Menu; 14] = [Menu::Job, Menu::Bring, Menu::Write, Menu::Steps, Menu::Messages, Menu::Keys, Menu::Levels, Menu::Layers, Menu::Legend, Menu::View, Menu::Items, Menu::Cabinets, Menu::Systems, Menu::More];
+     /// The name on the map of the control that opens it.
+     pub fn opener(self) -> &'static str {
+         match self {
+@@ -69,6 +72,7 @@ impl Menu {
+             Menu::Keys => "Shortcuts",
+             Menu::Levels => "Levels",
+             Menu::Layers => "Layers",
++            Menu::Legend => LEGEND,
+             Menu::View => "View",
+             Menu::Items => "All items",
+             Menu::Cabinets => "Cabinets and items",
+@@ -128,6 +132,10 @@ pub struct Glass {
+     pub view_full: f32,
+     /// The head of Import or Export that is open (one at a time; shut again with the sheet).
+     pub head: Option<crate::bring::sheets::Head>,
++    /// The colours and marks that are on the drawing now, as the legend lists them (contract 495K).
++    pub legend: Vec<crate::legend::Row>,
++    /// Whether its control stands on the view's line; else, while there is anything to say, it is a row of the View list.
++    pub legend_on_line: bool,
+     /// What a row of Import or Export asks, by a list to pick from in the sheet's place.
+     pub ask: Option<crate::bring::sheets::Ask>,
+ }
+@@ -170,7 +178,7 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
+             out.extend(under.into_iter().map(|(head, _)| head.named(menu)));
+         }
+         Menu::Steps => out.extend(crate::panels::steps_of(snap).iter().map(|s| format!("Step: {}", s.what))),
+-        Menu::Messages | Menu::Keys => {}
++        Menu::Messages | Menu::Keys | Menu::Legend => {}
+         Menu::Levels => {
+             if snap.storeys.len() > 1 {
+                 out.push("All levels".into());
+@@ -211,6 +219,9 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
+                     out.push("North arrow".into());
+                 }
+             }
++            if crate::legend::in_the_list(doc) {
++                out.push(LEGEND.into());
++            }
+             out.extend(["Sun", "Tilt on zoom"].map(String::from));
+             if doc.sun.open {
+                 out.extend(["Earlier", "Later", "Month before", "Month after"].map(String::from));
+@@ -252,6 +263,7 @@ fn opener_of(menu: Menu) -> &'static str {
+         Menu::Keys => "Shortcuts",
+         Menu::Levels => "Levels",
+         Menu::Layers => "Layers",
++        Menu::Legend => LEGEND,
+         Menu::View => "View",
+         // The list of items is opened by the foot of the flyout of "Cabinets and items".
+         Menu::Items => "All items",
+@@ -778,6 +790,7 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
+         }),
+         Menu::Levels => sheet_at_view(p, fonts, doc, snap, "Levels sheet", "Levels", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| crate::panels::levels_block(c, fonts, doc, snap)),
+         Menu::Layers => layers_sheet(p, fonts, doc, snap, plans, scrolled, true),
++        Menu::Legend => sheet_at_view(p, fonts, doc, snap, "Legend sheet", LEGEND, if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| crate::legend::block(c, fonts, &doc.glass.legend)),
+         Menu::View => sheet_at_view(p, fonts, doc, snap, "View sheet", "View", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| view_rows(c, fonts, doc)),
+         Menu::Items => sheet_at_job(p, fonts, "Tool chest sheet", "", (top, bottom), ITEMS_W, scrolled, |c| {
+             // The title, and at its right the mark that puts the sheet away, as the message card has (call 267, point 5): no button named Close stands in the list.
+@@ -866,7 +879,8 @@ fn steps_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Sna
+ 
+ /// A press on the model, off every sheet, puts a menu away.
+ pub fn close_on_outside_click(buttons: Res<ButtonInput<MouseButton>>, mut doc: ResMut<Doc>) {
+-    if doc.glass.menu.is_none() || !buttons.just_pressed(MouseButton::Left) {
++    // The legend is read beside the drawing as it is turned and picked: its own control puts it away (contract 495K).
++    if matches!(doc.glass.menu, None | Some(Menu::Legend)) || !buttons.just_pressed(MouseButton::Left) {
+         return;
+     }
+     if crate::scene::OVER_PANEL.load(std::sync::atomic::Ordering::Relaxed) {
+@@ -934,6 +948,11 @@ fn view_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
+         crate::panels::whole_row(c, fonts, doc);
+         crate::panels::north_row(c, fonts, doc);
+     }
++    if crate::legend::in_the_list(doc) {
++        crate::panels::row(c, false, LEGEND.into(), |doc| toggle(doc, Menu::Legend), |r| {
++            r.spawn((text(fonts, LEGEND, 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
++        });
++    }
+     crate::panels::row(c, doc.sun.open, "Sun".into(), |doc| {
+         doc.sun.open = !doc.sun.open;
+         doc.touch();
+@@ -982,6 +1001,10 @@ fn chip<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, name: &str, label: &
+     e
+ }
+ 
++/// The Legend's control on the view's line, at one width, and what it takes of the line with the gap after it.
++const LEGEND_W: f32 = 80.0;
++pub const LEGEND_TAKES: f32 = LEGEND_W + 2.0;
++
+ /// How much more than the view cluster's real width the dock leaves it, in units: what its line's estimate of the tools' words can fall short by.
+ pub const DOCK_SLACK: f32 = 20.0;
+ 
+@@ -1005,7 +1028,9 @@ pub fn measure_view_cluster(mut doc: ResMut<Doc>, cluster: Query<(&ComputedNode,
+         doc.glass.view_real = units;
+         doc.touch();
+     }
+-    // Standing in full, it is also the width the fold is worked from (call 278); folded, that width is left as it was.
++    // Standing in full, it is also the width the fold is worked from (call 278); folded, that width is left as it was. The Legend comes and
++    // goes with what is drawn, so its width is not in this one: `view_folds` adds it while it stands.
++    let units = units - if doc.glass.legend_on_line { LEGEND_TAKES } else { 0.0 };
+     if width > 1.0 && !built.folded && (doc.glass.view_full - units).abs() > 0.5 {
+         doc.glass.view_full = units;
+         doc.touch();
+@@ -1019,6 +1044,15 @@ pub fn view_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap
+     // Folded (call 278): Walk, Whole job and the north arrow are rows of the View list.
+     let folded = crate::panels::view_folds(doc);
+     p.spawn((glass_card(Node { height: px(CLUSTER_H), padding: UiRect::horizontal(px(6.0)), align_items: AlignItems::Center, column_gap: px(2.0), flex_shrink: 0.0, ..default() }), ViewCluster { folded })).with_children(|bar| {
++        // First on the line, so that nothing after it moves when it comes and goes: the line is held at its right.
++        if doc.glass.legend_on_line && !folded {
++            let mut e = chip(bar, fonts, Menu::Legend.opener(), LEGEND, open == Some(Menu::Legend));
++            e.entry::<Node>().and_modify(|mut n| {
++                n.width = px(LEGEND_W);
++                n.justify_content = JustifyContent::Center;
++            });
++            on_click(&mut e, |doc| toggle(doc, Menu::Legend));
++        }
+         let said = level_said(doc, snap);
+         on_click(&mut chip(bar, fonts, Menu::Levels.opener(), &said, open == Some(Menu::Levels)), |doc| toggle(doc, Menu::Levels));
+         if doc.glass.came.layers {
+diff --git a/crates/app/src/legend.rs b/crates/app/src/legend.rs
+new file mode 100644
+index 0000000..ba44a62
+--- /dev/null
++++ b/crates/app/src/legend.rs
+@@ -0,0 +1,346 @@
++//! The legend: one row for each colour and mark that is on the drawing now, with its word and how many there are (contract 495K,
++//! point 1). The rows are read from what was drawn (`scene::Drawing`) and by the rules it was drawn by, so that a row is there only
++//! while its colour is. Both windows have it: the model window's stands with the view's controls, a plan's with that plan's.
++//! `record/research/survey-legend.md` has what a drawing calls it and where its words come from.
++
++use bevy::prelude::*;
++use buildos_world::building::Shape;
++use buildos_world::value::Status;
++use buildos_world::{Kind, WorkStatus};
++use std::collections::{BTreeMap, HashSet};
++
++use crate::model::{Doc, Snapshot, Tab};
++use crate::scene::{Drawing, PlanOpening, View};
++use crate::theme::{self, text, Fonts, Weight};
++
++pub const LEGEND: &str = "Legend";
++
++/// How a thing of the legend is drawn, and so how its row shows it.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub enum Drawn {
++    Line(Color),
++    Broken(Color),
++    Fill(Color),
++    Cross(Color),
++}
++
++impl Drawn {
++    pub fn colour(self) -> Color {
++        match self {
++            Drawn::Line(c) | Drawn::Broken(c) | Drawn::Fill(c) | Drawn::Cross(c) => c,
++        }
++    }
++}
++
++#[derive(Clone, Debug, PartialEq)]
++pub struct Row {
++    pub group: &'static str,
++    pub word: String,
++    pub count: usize,
++    pub drawn: Drawn,
++}
++
++pub const SYSTEMS: &str = "Systems";
++pub const ROOF: &str = "Roof";
++pub const WORK: &str = "Work";
++pub const SURE: &str = "How sure";
++pub const CLASHES: &str = "Clashes";
++/// What a plan is drawn with whatever the job is: listed with the rest, and never what brings the control.
++pub const PLAN: &str = "On the plan";
++
++/// Whether something on the drawing is coloured by meaning: what brings the control.
++pub fn stands(rows: &[Row]) -> bool {
++    rows.iter().any(|r| r.group != PLAN)
++}
++
++/// The systems, in the order the model lists what a system can be.
++const ORDER: [&str; 10] = ["Supply Air", "Return Air", "Exhaust Air", "Refrigerant", "Domestic Cold Water", "Domestic Hot Water", "Sanitary", "Vent", "Power", "Lighting"];
++/// A roof's edges, in the order a roofer calls them.
++const EDGES: [Kind; 8] = [Kind::Eave, Kind::Rake, Kind::Hip, Kind::Ridge, Kind::Valley, Kind::PitchBreak, Kind::Headwall, Kind::Parapet];
++
++/// Every colour and mark on the drawing in this view of it.
++pub fn rows(doc: &Doc, snap: &Snapshot, drawing: &Drawing, view: &View) -> Vec<Row> {
++    // On the bench one item stands alone, in its own materials; a sheet alone is the sheet's own drawing.
++    if (view.bench && doc.bench.is_some()) || view.only_sheet.is_some() {
++        return Vec::new();
++    }
++    let show = &view.show;
++    let outlined: HashSet<&str> = drawing.frames.iter().map(|(p, _)| p.as_str()).collect();
++    let solid: HashSet<&str> = drawing.surfaces.iter().map(|s| s.path.as_str()).collect();
++    let work_of = |p: &str| snap.work.get(p).copied();
++    let there = |p: &str| solid.contains(p) || outlined.contains(p);
++    let mut out: Vec<Row> = Vec::new();
++    let mut add = |group: &'static str, word: &str, count: usize, drawn: Drawn| {
++        if count > 0 {
++            out.push(Row { group, word: word.to_string(), count, drawn });
++        }
++    };
++
++    // The systems; where everything is in the colour of how sure it is, only the runs a plan still edges in their system's.
++    let hides = Hides::of(snap, view);
++    let mut on: BTreeMap<usize, (String, usize)> = BTreeMap::new();
++    let mut no_size = 0;
++    for p in snap.drawn.iter().filter(|p| (p.kind.is_segment() || p.kind == Kind::Fitting) && there(&p.path) && hides.seen(&p.shape)) {
++        if matches!(p.shape, Shape::Run { round: None, rect: None, .. }) {
++            no_size += 1;
++            continue;
++        }
++        if (show.certainty && !(view.plan && edged(&p.shape))) || work_of(&p.path) == Some(WorkStatus::Demolish) {
++            continue;
++        }
++        let class = snap.classification(p.system.as_ref());
++        let at = ORDER.iter().position(|o| *o == class).unwrap_or(ORDER.len());
++        on.entry(at).or_insert_with(|| (class.to_string(), 0)).1 += 1;
++    }
++    // "Cold water", as the tags and the Layers list have it, and not the BIM file's "Domestic cold water".
++    for (at, (class, n)) in &on {
++        let word = if *at < ORDER.len() { theme::capital(&class.trim_start_matches("Domestic ").to_lowercase()) } else { "No system".to_string() };
++        add(SYSTEMS, &word, *n, Drawn::Line(theme::system_colour(class)));
++    }
++    add(SYSTEMS, "No size", no_size, Drawn::Broken(if show.certainty { theme::drawn_red() } else { theme::ink_soft() }));
++
++    // The roof's edges, where they are drawn in their colours.
++    let edges = !show.ghost && crate::scene::edges_in_colour(doc, snap, drawing, view.plan);
++    for kind in EDGES {
++        let n = snap.lines.iter().filter(|l| edges && !show.certainty && l.kind == kind && l.length.is_some() && outlined.contains(l.path.as_str())).count();
++        add(ROOF, theme::kind_name(kind), n, Drawn::Line(theme::line_colour(kind)));
++    }
++    add(ROOF, "No length", snap.lines.iter().filter(|l| !show.ghost && l.length.is_none() && outlined.contains(l.path.as_str())).count(), Drawn::Broken(theme::drawn_red()));
++    add(ROOF, "Roof above", drawing.lines.iter().filter(|l| l.3 && l.2 == theme::ink_soft()).count(), Drawn::Broken(theme::ink_soft()));
++
++    // The work, from the first thing of the job that is marked. New work is only told from the rest on a plan by its walls' fill.
++    if snap.work.values().any(|w| matches!(w, WorkStatus::Existing | WorkStatus::Demolish)) {
++        let built = |p: &&buildos_world::building::Placement| there(&p.path) && buildos_world::check::takes_work(p.kind) && (!view.plan || p.kind == Kind::Wall);
++        let new = snap.drawn.iter().filter(built).filter(|p| matches!(work_of(&p.path), None | Some(WorkStatus::New))).count();
++        let marked = |w: WorkStatus| snap.work.iter().filter(|(p, x)| **x == w && there(p)).count();
++        if view.plan || !show.certainty {
++            add(WORK, "New", new, Drawn::Fill(if view.plan { theme::plan_new_fill() } else { theme::wall_outside() }));
++        }
++        if show.existing {
++            add(WORK, "Existing to remain", marked(WorkStatus::Existing), Drawn::Fill(if view.plan { theme::plan_existing_fill() } else { theme::existing_tone() }));
++        }
++        add(WORK, "Demolish", marked(WorkStatus::Demolish), Drawn::Broken(theme::drawn_red()));
++    }
++
++    if show.certainty {
++        for status in [Status::Known, Status::Assumed, Status::Unknown] {
++            let things = snap.drawn.iter().filter(|p| p.status == status && solid.contains(p.path.as_str()) && work_of(&p.path) != Some(WorkStatus::Demolish)).count();
++            let planes = snap.planes.iter().filter(|p| p.worst() == status && solid.contains(p.path.as_str())).count();
++            add(SURE, theme::status_word(status), things + planes, Drawn::Fill(theme::certainty(status)));
++        }
++    }
++
++    if (view.slot.is_none() && matches!(doc.tab, Tab::Clashes | Tab::Verify)) || show.clashes {
++        if let Some(Ok(found)) = &snap.clashes {
++            let all = found.in_the_same_space();
++            let sure = all.iter().filter(|c| c.status == Status::Known).count();
++            add(CLASHES, "Clash", sure, Drawn::Cross(theme::clash()));
++            add(CLASHES, "Clash, VIF", all.len() - sure, Drawn::Cross(theme::clash_to_verify()));
++        }
++    }
++
++    if view.plan {
++        let of = |kind: Kind| drawing.openings.iter().filter(|o| o.1 == kind).count();
++        add(PLAN, "Window", of(Kind::Window), Drawn::Line(theme::plan_window()));
++        add(PLAN, "Door", of(Kind::Door), Drawn::Line(theme::plan_door()));
++        add(PLAN, "Door, swing not set", drawing.openings.iter().filter(|o| drawing.on_plan.get(&o.0) == Some(&PlanOpening::NotSaid)).count(), Drawn::Line(theme::drawn_red()));
++        add(PLAN, "Room line", drawing.room_lines.len(), Drawn::Broken(theme::room_line()));
++    }
++    out
++}
++
++/// Whether a plan draws a run as its two edges (`scene::build_house`): lying down, and wide enough to have any.
++fn edged(shape: &Shape) -> bool {
++    match shape {
++        Shape::Run { a, b, round, rect } => {
++            let across = ((b[0] - a[0]).powi(2) + (b[1] - a[1]).powi(2)).sqrt();
++            let standing = (b[2] - a[2]).abs() > 0.99 * (across.powi(2) + (b[2] - a[2]).powi(2)).sqrt();
++            !standing && (round.is_some_and(|d| d as f32 >= crate::scene::THIN_FT) || (round.is_none() && rect.is_some()))
++        }
++        _ => false,
++    }
++}
++
++/// What the house hides. Shut up (its walls and its roof on, not seen through), it shows of what runs inside it only what stands
++/// outside it, and what is behind a window's glass.
++struct Hides<'a> {
++    walls: Vec<Wall<'a>>,
++    shut: bool,
++}
++
++struct Wall<'a> {
++    a: [f64; 2],
++    b: [f64; 2],
++    base: f64,
++    height: f64,
++    half: f64,
++    holes: &'a [(String, Kind, [f64; 4])],
++}
++
++impl<'a> Hides<'a> {
++    fn of(snap: &'a Snapshot, view: &View) -> Hides<'a> {
++        let show = &view.show;
++        let whole = show.architecture && show.roof && show.ground && show.storey.is_none() && show.off_levels.is_empty();
++        let shut = whole && !view.plan && !view.walk && !show.ghost && !show.framing && !snap.planes.is_empty();
++        let walls = snap.drawn.iter().filter(|p| p.kind == Kind::Wall && snap.work.get(&p.path) != Some(&WorkStatus::Demolish));
++        let walls = walls.filter_map(|p| match &p.shape {
++            Shape::Wall { a, b, base, height, thickness, holes } => Some(Wall { a: *a, b: *b, base: *base, height: *height, half: thickness / 2.0, holes }),
++            _ => None,
++        });
++        Hides { walls: if shut { walls.collect() } else { Vec::new() }, shut }
++    }
++
++    fn seen(&self, shape: &Shape) -> bool {
++        if !self.shut || self.walls.is_empty() {
++            return true;
++        }
++        let mid = |a: [f64; 3], b: [f64; 3], t: f64| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
++        let points: Vec<[f64; 3]> = match shape {
++            Shape::Run { a, b, .. } => (0..=8).map(|i| mid(*a, *b, f64::from(i) / 8.0)).collect(),
++            Shape::Box { at, size, .. } => vec![[at[0], at[1], at[2] + size[2] / 2.0]],
++            _ => return true,
++        };
++        points.iter().any(|p| self.in_sight(*p))
++    }
++
++    /// A place no wall is round is outside; one inside is seen where a straight line from it goes out through a window.
++    fn in_sight(&self, p: [f64; 3]) -> bool {
++        let level: Vec<&Wall> = self.walls.iter().filter(|w| p[2] > w.base && p[2] < w.base + w.height).collect();
++        let at = [p[0], p[1]];
++        // The lines out from the place, one each 5 degrees: outside, one of them meets no wall at all.
++        if (0..72).any(|i| {
++            let way = (f64::from(i) * 5.0 + 0.5).to_radians();
++            let far = [at[0] + way.cos() * 1.0e4, at[1] + way.sin() * 1.0e4];
++            level.iter().all(|w| w.meets(at, far).is_none() && !w.holds(at))
++        }) {
++            // Under the ground, or over a level's walls between floors, there is no telling it from outside: it is inside.
++            return !level.is_empty();
++        }
++        level.iter().enumerate().any(|(i, w)| {
++            let along = [w.b[0] - w.a[0], w.b[1] - w.a[1]];
++            let len = along[0].hypot(along[1]).max(1.0e-9);
++            w.holes.iter().filter(|h| h.1 == Kind::Window && p[2] > w.base + h.2[2] && p[2] < w.base + h.2[3]).any(|h| {
++                let t = (h.2[0] + h.2[1]) / 2.0 / len;
++                let pane = [w.a[0] + along[0] * t, w.a[1] + along[1] * t];
++                !w.holds(at) && level.iter().enumerate().all(|(j, o)| j == i || (!o.holds(at) && o.meets(at, pane).is_none()))
++            })
++        })
++    }
++}
++
++impl Wall<'_> {
++    /// In the wall itself.
++    fn holds(&self, p: [f64; 2]) -> bool {
++        let d = [self.b[0] - self.a[0], self.b[1] - self.a[1]];
++        let len = d[0].hypot(d[1]).max(1.0e-9);
++        let (x, y) = (((p[0] - self.a[0]) * d[0] + (p[1] - self.a[1]) * d[1]) / len, ((p[1] - self.a[1]) * d[0] - (p[0] - self.a[0]) * d[1]) / len);
++        x > -self.half && x < len + self.half && y.abs() <= self.half + 1.0e-6
++    }
++    /// Where a line from `p` to `q` crosses the wall's own line, carried half its thickness past each end so that corners close.
++    fn meets(&self, p: [f64; 2], q: [f64; 2]) -> Option<f64> {
++        let d = [self.b[0] - self.a[0], self.b[1] - self.a[1]];
++        let e = [q[0] - p[0], q[1] - p[1]];
++        let len = d[0].hypot(d[1]).max(1.0e-9);
++        let cross = e[0] * d[1] - e[1] * d[0];
++        if cross.abs() < 1.0e-9 {
++            return None;
++        }
++        let f = [self.a[0] - p[0], self.a[1] - p[1]];
++        let (t, s) = ((f[0] * d[1] - f[1] * d[0]) / cross, (f[0] * e[1] - f[1] * e[0]) / cross);
++        let past = self.half / len;
++        (t > 0.0 && t < 1.0 && s > -past && s < 1.0 + past).then_some(t)
++    }
++}
++
++/// The model window's rows, kept for the panels that are drawn after it: worked when what is on show has changed. Put away when
++/// nothing is left for it to say.
++pub fn keep(mut doc: ResMut<Doc>, snap: Res<Snapshot>, drawing: Res<Drawing>, mut was: Local<u64>) {
++    if snap.revision != doc.revision || *was == snap.revision {
++        return;
++    }
++    *was = snap.revision;
++    let view = View { slot: None, show: doc.show.clone(), plan: doc.plan && !doc.walk, walk: doc.walk, bench: true, only_sheet: None };
++    let now = rows(&doc, &snap, &drawing, &view);
++    let glass = &mut doc.bypass_change_detection().glass;
++    if !stands(&now) && glass.menu == Some(crate::clusters::Menu::Legend) {
++        glass.menu = None;
++    }
++    glass.legend_on_line = on_line(&now, &snap, &view);
++    glass.legend = now;
++}
++
++/// Whether the control has a place on the view's line. The house shut up, as a job opens, with nothing in colour but the runs that come out of it,
++/// it is a row of the View list: a first screen has no more than 24 things to press (`docs/VISUAL.md` G 2; `demos/quietw.sh`).
++pub fn on_line(rows: &[Row], snap: &Snapshot, view: &View) -> bool {
++    stands(rows) && !(Hides::of(snap, view).shut && rows.iter().all(|r| r.group == SYSTEMS || r.group == PLAN))
++}
++
++/// Whether it is a row of the View list now: there is something to say, and it is not on the line.
++pub fn in_the_list(doc: &Doc) -> bool {
++    stands(&doc.glass.legend) && (!doc.glass.legend_on_line || crate::panels::view_folds(doc))
++}
++
++/// How a row's colour is shown: as it is drawn.
++fn sample(r: &mut ChildSpawnerCommands, drawn: Drawn) {
++    r.spawn((Node { width: px(22.0), height: px(12.0), column_gap: px(3.0), align_items: AlignItems::Center, justify_content: JustifyContent::Center, flex_shrink: 0.0, ..default() }, Pickable::IGNORE)).with_children(|s| match drawn {
++        Drawn::Line(c) => {
++            s.spawn((Node { width: px(22.0), height: px(3.0), ..default() }, BackgroundColor(c), Pickable::IGNORE));
++        }
++        Drawn::Broken(c) => {
++            for _ in 0..3 {
++                s.spawn((Node { width: px(5.0), height: px(3.0), ..default() }, BackgroundColor(c), Pickable::IGNORE));
++            }
++        }
++        Drawn::Fill(c) => {
++            s.spawn((Node { width: px(18.0), height: px(10.0), border: UiRect::all(px(1.0)), ..default() }, BackgroundColor(c), BorderColor::all(theme::ink_faint()), Pickable::IGNORE));
++        }
++        Drawn::Cross(c) => {
++            for turn in [45.0, -45.0] {
++                s.spawn((Node { position_type: PositionType::Absolute, left: px(5.0), top: px(5.0), width: px(12.0), height: px(2.0), ..default() }, UiTransform { rotation: Rot2::degrees(turn), ..default() }, BackgroundColor(c), Pickable::IGNORE));
++            }
++        }
++    });
++}
++
++/// The rows as they are read, each group under its head where there is more than one.
++pub fn block(c: &mut ChildSpawnerCommands, fonts: &Fonts, rows: &[Row]) {
++    let mut group = "";
++    let one = rows.iter().all(|r| r.group == rows[0].group);
++    for row in rows {
++        if row.group != group && !one {
++            c.spawn((Node { margin: UiRect { top: px(if group.is_empty() { 0.0 } else { 8.0 }), bottom: px(2.0), ..default() }, padding: UiRect::horizontal(px(6.0)), flex_shrink: 0.0, ..default() }, Pickable::IGNORE)).with_child((text(fonts, row.group, 13.0, Weight::Semibold, theme::ink_soft()), Pickable::IGNORE));
++        }
++        group = row.group;
++        c.spawn((Node { align_items: AlignItems::Center, column_gap: px(8.0), padding: UiRect::axes(px(6.0), px(3.0)), flex_shrink: 0.0, ..default() }, Pickable::IGNORE)).with_children(|r| {
++            sample(r, row.drawn);
++            r.spawn((Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }, Pickable::IGNORE)).with_child((text(fonts, row.word.clone(), 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
++            r.spawn((text(fonts, row.count.to_string(), 13.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
++        });
++    }
++}
++
++/// The legend that is open, for the map: which window, group, word, count, colour.
++pub fn map_lines(doc: &Doc) -> String {
++    let mut out = String::new();
++    let mut say = |window: &str, rows: &[Row]| {
++        for r in rows {
++            let c = r.drawn.colour().to_srgba().to_u8_array();
++            let how = match r.drawn {
++                Drawn::Line(_) => "line",
++                Drawn::Broken(_) => "broken",
++                Drawn::Fill(_) => "fill",
++                Drawn::Cross(_) => "cross",
++            };
++            out.push_str(&format!("legend\t{window}\t{}\t{}\t{}\t{how}\t{:02X}{:02X}{:02X}\n", r.group, r.word, r.count, c[0], c[1], c[2]));
++        }
++    };
++    if doc.glass.menu == Some(crate::clusters::Menu::Legend) && !doc.glass.hidden {
++        say("model", &doc.glass.legend);
++    }
++    for (n, h) in doc.second.halves.iter().enumerate().take(doc.second.mode.halves()) {
++        if h.open == crate::second::Open::Legend {
++            say(&format!("plan {}", n + 1), &h.legend);
++        }
++    }
++    out
++}
+diff --git a/crates/app/src/legend_495k.rs b/crates/app/src/legend_495k.rs
+new file mode 100644
+index 0000000..04f9300
+--- /dev/null
++++ b/crates/app/src/legend_495k.rs
+@@ -0,0 +1,294 @@
++//! Contract 495K: the legend's rows are what is drawn, no more and no less; and every system can be told from every other.
++
++use super::*;
++use crate::legend::{self, Drawn as As, Row};
++use buildos_world::WorkStatus;
++
++/// The rows for the model window as it stands.
++fn rows(s: &Seen) -> Vec<Row> {
++    let (doc, snap, drawing) = (s.world.resource::<Doc>(), s.world.resource::<Snapshot>(), s.world.resource::<Drawing>());
++    let view = View { slot: None, show: doc.show.clone(), plan: doc.plan && !doc.walk, walk: doc.walk, bench: true, only_sheet: None };
++    legend::rows(doc, snap, drawing, &view)
++}
++
++fn of(rows: &[Row], group: &str) -> Vec<(String, usize)> {
++    rows.iter().filter(|r| r.group == group).map(|r| (r.word.clone(), r.count)).collect()
++}
++
++fn hex_of(c: Color) -> [u8; 3] {
++    let c = c.to_srgba().to_u8_array();
++    [c[0], c[1], c[2]]
++}
++
++#[test]
++fn an_empty_job_has_no_legend() {
++    let mut job = Job::new("Empty", "made-up", "test");
++    for plan in [false, true] {
++        assert_eq!(rows(&seen(&mut job, |d| d.plan = plan)), Vec::new());
++    }
++    // Four walls carry no meaning in their colour either, in 3D or on the plan.
++    let (level, _) = four_walls(&mut job);
++    for plan in [false, true] {
++        let s = seen(&mut job, |d| {
++            d.plan = plan;
++            d.show.storey = Some(level.clone());
++        });
++        assert!(!legend::stands(&rows(&s)), "plan {plan}: {:?}", rows(&s));
++    }
++}
++
++/// A hip roof on four sides: 4 eaves, 4 hips and a ridge; with gable ends 2 eaves, 4 rakes and a ridge.
++#[test]
++fn a_roofs_edges_are_in_the_legend_as_on_the_roof_tab() {
++    for (gables, wanted) in [(false, vec![("Eave", 4), ("Hip", 4), ("Ridge", 1)]), (true, vec![("Eave", 2), ("Rake", 4), ("Ridge", 1)])] {
++        let mut job = Job::new("Roof", "made-up", "test");
++        roof_over(&mut job, gables);
++        for plan in [false, true] {
++            let s = seen(&mut job, |d| d.plan = plan);
++            let all = rows(&s);
++            let wanted: Vec<(String, usize)> = wanted.iter().map(|(w, n)| (w.to_string(), *n)).collect();
++            assert_eq!(of(&all, legend::ROOF), wanted, "gables {gables}, plan {plan}");
++            assert!(legend::stands(&all));
++            // Its colours are the ones the lines were drawn in, each and no other.
++            let drawn: std::collections::BTreeSet<[u8; 3]> = s.world.resource::<Drawing>().roof_lines.iter().map(|l| hex_of(l.2)).collect();
++            let said: std::collections::BTreeSet<[u8; 3]> = all.iter().filter(|r| r.group == legend::ROOF).map(|r| hex_of(r.drawn.colour())).collect();
++            assert_eq!(drawn, said);
++        }
++        // With the roof switched off it is not drawn, and there is nothing to say of it.
++        let off = seen(&mut job, |d| d.show.roof = false);
++        assert_eq!(rows(&off), Vec::new());
++    }
++}
++
++/// Five walls: one existing, one to demolish, three new.
++fn renovation() -> (Job, String, Vec<String>, String) {
++    let mut job = Job::new("Renovation", "made-up", "test");
++    let (level, walls) = four_walls(&mut job);
++    let t = ed::wall_type(&mut job, "wall 4 in", "4 in", how()).expect("a type");
++    let partition = ed::walls(&mut job, &level, &t, &[[12.0, 0.0], [12.0, 16.0]], false, ed::Top::Height("9 ft"), how()).expect("a wall")[0].clone();
++    ed::mark(&mut job, &[partition.clone()], WorkStatus::Demolish, ed::ItsLines::Keep, how()).expect("marked");
++    (job, level, walls, partition)
++}
++
++#[test]
++fn one_wall_to_demolish_brings_new_and_demolish() {
++    let (mut job, level, walls, _) = renovation();
++    let said = |job: &mut Job, plan: bool, existing: bool, demolition: bool| {
++        let s = seen(job, |d| {
++            d.plan = plan;
++            d.show.storey = Some(level.clone());
++            d.show.existing = existing;
++            d.show.demolition = demolition;
++        });
++        of(&rows(&s), legend::WORK)
++    };
++    let word = |w: &[(&str, usize)]| w.iter().map(|(w, n)| (w.to_string(), *n)).collect::<Vec<_>>();
++    for plan in [true, false] {
++        assert_eq!(said(&mut job, plan, true, true), word(&[("New", 4), ("Demolish", 1)]), "plan {plan}");
++    }
++    ed::mark(&mut job, &[walls[0].clone()], WorkStatus::Existing, ed::ItsLines::Keep, how()).expect("marked");
++    for plan in [true, false] {
++        assert_eq!(said(&mut job, plan, true, true), word(&[("New", 3), ("Existing to remain", 1), ("Demolish", 1)]), "plan {plan}");
++        // What comes down is not drawn with Demolition off, and what stays is not pale with Existing off.
++        assert_eq!(said(&mut job, plan, true, false), word(&[("New", 3), ("Existing to remain", 1)]), "plan {plan}");
++        assert_eq!(said(&mut job, plan, false, true), word(&[("New", 3), ("Demolish", 1)]), "plan {plan}");
++    }
++}
++
++/// Renow 10 and 11: the edges of a wall that comes down were drawn through the wall in front of it, which then read as marked.
++/// The lines of `lines` are drawn over what they lie on, and show through; those of `behind` are hidden by what is in front.
++#[test]
++fn a_wall_to_demolish_does_not_show_through_the_wall_in_front() {
++    let (mut job, _, _, _) = renovation();
++    let s = seen(&mut job, |_| ());
++    let red = |c: Color| hex_of(c) == hex_of(crate::theme::drawn_red());
++    let drawing = s.world.resource::<Drawing>();
++    assert_eq!(drawing.lines.iter().filter(|l| red(l.2)).count(), 0, "drawn through what is in front");
++}
++
++#[test]
++fn a_wall_to_demolish_keeps_its_broken_red_edges_in_3d() {
++    let (mut job, _, _, _) = renovation();
++    let s = seen(&mut job, |_| ());
++    let behind = &s.world.resource::<Drawing>().behind;
++    // Broken: no dash is longer than 9 in, and there is a gap after each. The wall is 16 ft long and 9 ft high, 4 in thick: its
++    // twelve edges are 4 of 16 ft, 4 of 9 ft and 4 of 4 in, 101.3 ft, and two thirds of that is inked, give or take the ends.
++    let inked: f32 = behind.iter().map(|(a, b, _)| a.distance(*b)).sum();
++    assert!(behind.iter().all(|(a, b, c)| a.distance(*b) <= 0.76 && hex_of(*c) == hex_of(crate::theme::drawn_red())));
++    assert!((60.0..76.0).contains(&inked), "{inked} ft of dashes");
++}
++
++/// On the made-up whole house: the systems in the legend are the systems drawn in colour, each with as many runs and fittings.
++#[test]
++fn the_systems_in_the_legend_are_the_ones_drawn() {
++    let mut job = buildos_world::sample::house_priced();
++    let first = job.order.iter().filter_map(|e| job.world.get::<buildos_world::Node>(*e)).find(|n| n.name == "first floor").expect("a level").path.clone();
++    let views: Vec<(&str, Box<dyn Fn(&mut Doc)>)> = vec![
++        ("the plan", Box::new(|d: &mut Doc| d.plan = true)),
++        ("the first floor's plan", Box::new(move |d: &mut Doc| {
++            d.plan = true;
++            d.show.storey = Some(first.clone());
++        })),
++        ("seen through", Box::new(|d: &mut Doc| d.show.ghost = true)),
++        ("seen through, no mechanical", Box::new(|d: &mut Doc| {
++            d.show.ghost = true;
++            d.show.mechanical = false;
++        })),
++    ];
++    for (view, set) in views {
++        let s = seen(&mut job, set);
++        let snap = s.snap();
++        let mut drawn: std::collections::BTreeMap<[u8; 3], std::collections::BTreeSet<String>> = Default::default();
++        for x in &s.world.resource::<Drawing>().surfaces {
++            let Some(p) = snap.drawn.iter().find(|p| p.path == x.path).filter(|p| p.kind.is_segment() || p.kind == Kind::Fitting) else { continue };
++            drawn.entry(hex_of(x.colour)).or_default().insert(p.path.clone());
++        }
++        // (The boot and the stub of a vent over the roof are drawn in the materials they are, on the run's own path.)
++        let said: std::collections::BTreeMap<[u8; 3], usize> = rows(&s).iter().filter(|r| r.group == legend::SYSTEMS && matches!(r.drawn, As::Line(_))).map(|r| (hex_of(r.drawn.colour()), r.count)).collect();
++        assert!(said.len() >= 4, "{view}: {said:?}");
++        for (colour, n) in &said {
++            assert_eq!(drawn.get(colour).map(|d| d.len()), Some(*n), "{view}: {colour:?}");
++        }
++        for colour in legend_systems() {
++            assert_eq!(drawn.contains_key(&colour), said.contains_key(&colour), "{view}: {colour:?}");
++        }
++    }
++    // By how sure each is, no system is in its colour in 3D (what a plan still edges in colour: the test below).
++    let sure = seen(&mut job, |d| {
++        d.show.ghost = true;
++        d.show.certainty = true;
++    });
++    let all = rows(&sure);
++    assert!(all.iter().all(|r| r.group != legend::SYSTEMS || matches!(r.drawn, As::Broken(_))), "{all:?}");
++    assert!(all.iter().any(|r| r.group == legend::SURE && r.word == "Assumed"), "{all:?}");
++}
++
++fn legend_systems() -> Vec<[u8; 3]> {
++    NAMES.iter().map(|n| hex_of(crate::theme::system_colour(n))).collect()
++}
++
++/// Shut up, the house hides its runs: a duct in a closed room is not in the legend, one outside is, and one behind a window's glass is.
++#[test]
++fn a_run_the_house_hides_is_not_in_the_legend() {
++    let build = |points: &[[f64; 2]], window: bool| {
++        let mut job = Job::new("Shut", "made-up", "test");
++        let (level, walls) = four_walls(&mut job);
++        roof_over(&mut job, false);
++        if window {
++            let t = ed::opening_type(&mut job, "window 6 ft", Kind::Window, "6 ft", "4 ft", how()).expect("a type");
++            ed::opening(&mut job, &walls[0], Kind::Window, &t, ed::OnWall::Offset("9 ft"), "3 ft", how()).expect("a window");
++        }
++        let system = ed::system(&mut job, "Supply", "Supply Air").expect("a system");
++        let t = ed::segment_type(&mut job, "duct 8 in", Kind::Duct, "8 in", None, how()).expect("a type");
++        ed::runs(&mut job, &level, Kind::Duct, &t, points, "5 ft", Some(&system), how()).expect("a run");
++        of(&rows(&seen(&mut job, |_| ())), legend::SYSTEMS)
++    };
++    let inside = [[4.0, 8.0], [20.0, 8.0]];
++    assert_eq!(build(&inside, false), Vec::new());
++    assert_eq!(build(&inside, true), [("Supply air".to_string(), 1)]);
++    assert_eq!(build(&[[-6.0, 8.0], [-6.0, 14.0]], false), [("Supply air".to_string(), 1)]);
++}
++
++const NAMES: [&str; 11] = ["Supply Air", "Return Air", "Exhaust Air", "Refrigerant", "Domestic Cold Water", "Domestic Hot Water", "Sanitary", "Vent", "Power", "Lighting", "on no system"];
++
++/// CIEDE2000 between two colours (CIE 142-2001; Sharma, Wu and Dalal's working of it).
++fn apart(a: Color, b: Color) -> f64 {
++    let lab = |c: Color| {
++        let c = c.to_srgba();
++        let f = |v: f32| {
++            let v = f64::from(v);
++            if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
++        };
++        let (r, g, b) = (f(c.red), f(c.green), f(c.blue));
++        let t = |t: f64| if t > 216.0 / 24389.0 { t.cbrt() } else { (24389.0 / 27.0 * t + 16.0) / 116.0 };
++        let (x, y, z) = (t((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047), t(0.2126729 * r + 0.7151522 * g + 0.0721750 * b), t((0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883));
++        [116.0 * y - 16.0, 500.0 * (x - y), 200.0 * (y - z)]
++    };
++    let ([l1, a1, b1], [l2, a2, b2]) = (lab(a), lab(b));
++    let seventh = |c: f64| (c.powi(7) / (c.powi(7) + 25.0_f64.powi(7))).sqrt();
++    let g = 0.5 * (1.0 - seventh((a1.hypot(b1) + a2.hypot(b2)) / 2.0));
++    let (a1, a2) = (a1 * (1.0 + g), a2 * (1.0 + g));
++    let (c1, c2) = (a1.hypot(b1), a2.hypot(b2));
++    let angle = |a: f64, b: f64| b.atan2(a).to_degrees().rem_euclid(360.0);
++    let (h1, h2) = (angle(a1, b1), angle(a2, b2));
++    let gray = c1 * c2 == 0.0;
++    let dh = if gray { 0.0 } else { (h2 - h1 + 540.0).rem_euclid(360.0) - 180.0 };
++    let (dl, dc, dhh) = (l2 - l1, c2 - c1, 2.0 * (c1 * c2).sqrt() * (dh / 2.0).to_radians().sin());
++    let (l, c) = ((l1 + l2) / 2.0, (c1 + c2) / 2.0);
++    let h = if gray { h1 + h2 } else { (h1 + dh / 2.0).rem_euclid(360.0) };
++    let cos = |d: f64| d.to_radians().cos();
++    let t = 1.0 - 0.17 * cos(h - 30.0) + 0.24 * cos(2.0 * h) + 0.32 * cos(3.0 * h + 6.0) - 0.20 * cos(4.0 * h - 63.0);
++    let (sl, sc, sh) = (1.0 + 0.015 * (l - 50.0).powi(2) / (20.0 + (l - 50.0).powi(2)).sqrt(), 1.0 + 0.045 * c, 1.0 + 0.015 * c * t);
++    let rt = -2.0 * seventh(c) * (60.0 * (-((h - 275.0) / 25.0).powi(2)).exp()).to_radians().sin();
++    ((dl / sl).powi(2) + (dc / sc).powi(2) + (dhh / sh).powi(2) + rt * dc / sc * dhh / sh).sqrt()
++}
++
++/// The least two systems are apart: what the published table keeps between its own nearest two, Vent and Power
++/// (`record/research/survey-legend.md`, section 2).
++#[test]
++fn no_two_systems_are_nearer_than_the_published_table_keeps_them() {
++    let least = apart(Color::srgb_u8(255, 191, 0), Color::srgb_u8(189, 189, 0));
++    assert!((least - 16.5).abs() < 0.1, "{least}");
++    let mut near = Vec::new();
++    for (i, a) in NAMES.iter().enumerate() {
++        for b in &NAMES[i + 1..] {
++            let d = apart(crate::theme::system_colour(a), crate::theme::system_colour(b));
++            if d < least {
++                near.push(format!("{a} and {b}: {d:.1}"));
++            }
++        }
++    }
++    assert!(near.is_empty(), "nearer than {least:.1}: {near:?}");
++}
++
++/// A trade's switch is in the colour of the first of its systems.
++#[test]
++fn a_trades_swatch_is_a_colour_of_one_of_its_systems() {
++    use crate::theme::{discipline_colour, system_colour};
++    for (d, system) in [(Discipline::Mechanical, "Supply Air"), (Discipline::Electrical, "Power"), (Discipline::Plumbing, "Domestic Cold Water")] {
++        assert_eq!(hex_of(discipline_colour(d)), hex_of(system_colour(system)));
++    }
++}
++
++/// Coloured by how sure it is, a plan still edges a run over 2 in across in its system's colour, so the legend still says those: on the
++/// made-up house's first floor the ducts and the 3 in drain. In 3D no run has edges, and no system is left.
++#[test]
++fn the_edges_a_plan_keeps_in_colour_are_still_in_the_legend() {
++    let mut job = buildos_world::sample::house_priced();
++    let first = job.order.iter().filter_map(|e| job.world.get::<buildos_world::Node>(*e)).find(|n| n.name == "first floor").expect("a level").path.clone();
++    let words = |s: &Seen| rows(s).into_iter().filter(|r| r.group == legend::SYSTEMS && matches!(r.drawn, As::Line(_))).map(|r| r.word).collect::<Vec<_>>();
++    let on_plan = seen(&mut job, move |d| {
++        d.plan = true;
++        d.show.certainty = true;
++        d.show.storey = Some(first.clone());
++    });
++    assert_eq!(words(&on_plan), ["Supply air", "Return air", "Sanitary"]);
++    // The water in the words of the tags.
++    let plan = words(&seen(&mut job, |d| d.plan = true));
++    assert!(plan.iter().any(|w| w == "Cold water") && plan.iter().any(|w| w == "Hot water"), "{plan:?}");
++    let in_3d = seen(&mut job, |d| {
++        d.show.certainty = true;
++        d.show.ghost = true;
++    });
++    assert!(words(&in_3d).is_empty());
++}
++
++/// As a job opens, the house shut up, the control is a row of the View list and not one more thing on the line; on a plan and seen
++/// through, and while a roof's edges are in their colours, it is on the line.
++#[test]
++fn a_first_screen_has_the_legend_in_the_view_list() {
++    let mut job = buildos_world::sample::house_priced();
++    let on = |s: &Seen| {
++        let (doc, snap) = (s.world.resource::<Doc>(), s.snap());
++        let view = View { slot: None, show: doc.show.clone(), plan: doc.plan, walk: doc.walk, bench: true, only_sheet: None };
++        let all = rows(s);
++        assert!(legend::stands(&all));
++        legend::on_line(&all, snap, &view)
++    };
++    assert!(!on(&seen(&mut job, |_| {})));
++    assert!(on(&seen(&mut job, |d| d.plan = true)));
++    assert!(on(&seen(&mut job, |d| d.show.ghost = true)));
++    let mut roof = Job::new("Roof", "made-up", "test");
++    roof_over(&mut roof, false);
++    assert!(on(&seen(&mut roof, |_| {})));
++}
+diff --git a/crates/app/src/main.rs b/crates/app/src/main.rs
+index 0485897..ef9d4c2 100644
+--- a/crates/app/src/main.rs
++++ b/crates/app/src/main.rs
+@@ -48,6 +48,7 @@ mod bring;
+ mod clashmarks;
+ mod clusters;
+ mod dress;
++mod legend;
+ mod map;
+ mod model;
+ mod nav;
+@@ -159,6 +160,8 @@ fn main() {
+         // A list a button opens on the sheet is brought into view (call 490, point 1), before the panels ease to where they are going.
+         .add_systems(Update, (sheet::opened_list_in_view, sheet::priced_line_in_view).before(panels::scroll_panels))
+         .add_systems(Update, pointed::name_pointed.after(sheet::rebuild).before(panels::place_labels))
++        // The legend's rows are what the scene has just drawn, kept for the panels drawn after it; a mark's word, once the panels stand (contract 495K).
++        .add_systems(Update, (legend::keep.after(scene::rebuild).before(panels::rebuild), pointed::mark_said.after(sheet::rebuild).after(scene::place_camera)))
+         .add_systems(Update, (panels::hover_wash, panels::key_tip, panels::message_goes, panels::message_display, clusters::measure_view_cluster).after(panels::rebuild))
+         .add_systems(Update, (clusters::close_on_outside_click.after(scene::orbit_input), clusters::grow.after(model::refresh)).before(panels::rebuild))
+         .run();
+diff --git a/crates/app/src/panels.rs b/crates/app/src/panels.rs
+index 4b5e86b..11309f8 100644
+--- a/crates/app/src/panels.rs
++++ b/crates/app/src/panels.rs
+@@ -569,7 +569,8 @@ pub fn view_folds(doc: &Doc) -> bool {
+     if !doc.glass.came.more {
+         return false;
+     }
+-    let full = if doc.glass.view_full > 0.0 { doc.glass.view_full } else { view_estimate(doc) };
++    let legend = if doc.glass.legend_on_line { crate::clusters::LEGEND_TAKES } else { 0.0 };
++    let full = legend + if doc.glass.view_full > 0.0 { doc.glass.view_full } else { view_estimate(doc) };
+     dock_plan_for(room_beside(doc, full), true).building < BUILDING_SIX.len()
+ }
+ 
+@@ -5874,7 +5875,7 @@ mod bar_tests {
+ // ---------------------------------------------------------------- what the pointer is over (call 240, points 2 and 3)
+ 
+ /// What is under the pointer, with everything it lies in: a control's box is under the pointer when any of its pieces are.
+-fn under_the_pointer(hover: &bevy::picking::hover::HoverMap, parents: &Query<&ChildOf>) -> std::collections::HashSet<Entity> {
++pub(crate) fn under_the_pointer(hover: &bevy::picking::hover::HoverMap, parents: &Query<&ChildOf>) -> std::collections::HashSet<Entity> {
+     let mut set = std::collections::HashSet::new();
+     for hit in hover.values().flat_map(|m| m.keys()) {
+         let mut at = *hit;
+diff --git a/crates/app/src/pointed.rs b/crates/app/src/pointed.rs
+index e35318b..cef1f12 100644
+--- a/crates/app/src/pointed.rs
++++ b/crates/app/src/pointed.rs
+@@ -65,6 +65,109 @@ pub fn name_pointed(mut commands: Commands, doc: Res<Doc>, snap: Res<Snapshot>,
+     });
+ }
+ 
++/// The word of a mark, beside it: one for the model window, one for the other (contract 495K, point 5).
++#[derive(Component)]
++pub struct MarkWord {
++    on_the_sheet: bool,
++}
++
++/// How long the pointer rests on a mark before its word is up, as a control's key is (`panels::key_tip`).
++const REST_S: f32 = 0.5;
++/// How near a clash's cross the pointer is on it, in the panels' units.
++const ON_THE_CROSS: f32 = 12.0;
++
++/// What a mark of the panels says: how sure a figure is, or the word it was given.
++fn word_of(sure: Option<&theme::SureMark>, says: Option<&theme::Says>) -> Option<&'static str> {
++    says.map(|s| s.0).or(sure.map(|s| theme::status_word(s.0)))
++}
++
++/// A mark in a panel, as it is looked for under the pointer.
++type Marks<'w, 's> = Query<'w, 's, (Entity, Option<&'static theme::SureMark>, Option<&'static theme::Says>, &'static ComputedNode, &'static UiGlobalTransform, &'static ComputedUiTargetCamera, &'static InheritedVisibility, Option<&'static CalculatedClip>), Or<(With<theme::SureMark>, With<theme::Says>)>>;
++
++/// The pointer resting on a mark gives its word: how sure a figure is, on a row of either window; a clash's cross; the place the view
++/// turns about. The mark takes no press: what is under the pointer is still what is pressed.
++#[allow(clippy::too_many_arguments, clippy::type_complexity)]
++pub fn mark_said(
++    mut commands: Commands,
++    (doc, snap, fonts, ui): (Res<Doc>, Res<Snapshot>, Res<Fonts>, Res<UiScale>),
++    cameras: Option<Res<crate::panels::Cameras>>,
++    windows: Query<(&Window, Has<bevy::window::PrimaryWindow>)>,
++    (hover, parents, keyed): (Res<bevy::picking::hover::HoverMap>, Query<&ChildOf>, Query<(), With<theme::Keyed>>),
++    marks: Marks,
++    eye: Query<(&Camera, &GlobalTransform), With<crate::scene::MainCamera>>,
++    feel: Res<crate::scene::Feel>,
++    mut up: Query<(&MarkWord, &mut Node, &mut Visibility, &Children)>,
++    mut words: Query<&mut Text>,
++    mut resting: Local<Option<(u64, std::time::Instant)>>,
++) {
++    let Some(cameras) = cameras else { return };
++    if up.is_empty() {
++        for (on_the_sheet, camera) in [(false, cameras.ui), (true, cameras.sheet)] {
++            let card = Node { position_type: PositionType::Absolute, padding: UiRect::axes(px(8.0), px(4.0)), border: UiRect::all(px(1.0)), border_radius: BorderRadius::all(px(theme::SMALL_RADIUS)), ..default() };
++            commands.spawn((card, BackgroundColor(theme::hex(0x16191D)), BorderColor::all(Color::NONE), Visibility::Hidden, GlobalZIndex(60), UiTargetCamera(camera), Pickable::IGNORE, MarkWord { on_the_sheet })).with_child((theme::text(&fonts, "", 11.0, Weight::Medium, Color::WHITE), TextLayout::no_wrap(), Pickable::IGNORE));
++        }
++        return;
++    }
++    let k = ui.0.max(0.1);
++    let over_panel = crate::scene::OVER_PANEL.load(std::sync::atomic::Ordering::Relaxed);
++    let under = crate::panels::under_the_pointer(&hover, &parents);
++    // A control with a label of its own (the price says how many of its figures are Known) says that, and one label stands at a time.
++    let has_its_own = under.iter().any(|e| keyed.contains(*e));
++    // The pointer is in one window at a time: the mark under it there, else on the model the cross or the place turned about.
++    let found = windows.iter().filter_map(|(w, first)| Some((w.cursor_position()? / k, w.scale_factor() * k, first))).find_map(|(at, dots, first)| {
++        let camera = if first { cameras.ui } else { cameras.sheet };
++        let on_a_panel = marks.iter().filter(|_| !(first && has_its_own)).filter(|(.., on, seen, clip)| on.get() == Some(camera) && seen.get() && clip.is_none_or(|c| c.contains_point(at * dots))).find_map(|(e, sure, says, node, t, ..)| {
++            let own = Rect::from_center_size(t.translation * node.inverse_scale_factor, node.size() * node.inverse_scale_factor);
++            // What lies over the mark (a sheet open on it) is what is pointed at, and not the mark.
++            let in_sight = (first && !over_panel) || std::iter::successors(parents.get(e).ok(), |up| parents.get(up.parent()).ok()).any(|up| under.contains(&up.parent()));
++            (own.inflate(3.0).contains(at) && in_sight).then(|| word_of(sure, says)).flatten().map(|word| (e.to_bits(), word, own))
++        });
++        on_a_panel.or_else(|| {
++            let (true, false, Ok((camera, at_eye))) = (first, over_panel, eye.single()) else { return None };
++            let spot = |p: Vec3| camera.world_to_viewport(at_eye, p).ok().map(|p| p / k);
++            if let Some(p) = feel.turning_about().and_then(spot) {
++                return Some((u64::MAX, "Pinned view", Rect::from_center_half_size(p, Vec2::splat(ON_THE_CROSS))));
++            }
++            let Some(Ok(clashes)) = snap.clashes.as_ref().filter(|_| crate::clashmarks::stand(&doc)) else { return None };
++            let near = clashes.in_the_same_space().into_iter().enumerate().filter_map(|(i, c)| Some((i, spot(to_view(doc.origin, c.at))?)));
++            let (i, p) = near.min_by(|a, b| a.1.distance(at).total_cmp(&b.1.distance(at)))?;
++            (p.distance(at) <= ON_THE_CROSS).then(|| (i as u64, "In a clash", Rect::from_center_half_size(p, Vec2::splat(ON_THE_CROSS))))
++        })
++        .map(|(which, word, own)| (which, word, own, !first))
++    });
++    let rested = match (&found, &*resting) {
++        (Some(f), Some((which, since))) if f.0 == *which => since.elapsed().as_secs_f32() >= REST_S,
++        (Some(f), _) => {
++            *resting = Some((f.0, std::time::Instant::now()));
++            false
++        }
++        (None, _) => {
++            *resting = None;
++            false
++        }
++    };
++    for (tip, mut node, mut shown, kids) in &mut up {
++        let here = found.as_ref().filter(|f| rested && f.3 == tip.on_the_sheet);
++        let size = windows.iter().find(|w| w.1 != tip.on_the_sheet).map(|(w, _)| Vec2::new(w.width(), w.height()) / k);
++        // As a key's label is measured: the words at 11 and the box round them.
++        let place = here.zip(size).and_then(|(f, size)| crate::panels::tip_place(f.2, Vec2::new(f.1.len() as f32 * 6.6 + 18.0, 25.0), &[], size).map(|at| (f.1, at)));
++        let want = if place.is_some() { Visibility::Inherited } else { Visibility::Hidden };
++        if *shown != want {
++            *shown = want;
++        }
++        if let Some((word, at)) = place {
++            (node.left, node.top) = (px(at.x), px(at.y));
++            for kid in kids {
++                if let Ok(mut t) = words.get_mut(*kid) {
++                    if t.0 != word {
++                        t.0 = word.to_string();
++                    }
++                }
++            }
++        }
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+diff --git a/crates/app/src/scene.rs b/crates/app/src/scene.rs
+index 75a1a87..9f4364c 100644
+--- a/crates/app/src/scene.rs
++++ b/crates/app/src/scene.rs
+@@ -51,7 +51,7 @@ const WALK_LENS: f32 = 1.186_823_9;
+ /// Eye height on foot, in feet.
+ pub const EYE_FT: f32 = 5.5;
+ /// A run thinner than this is also drawn as a line, so it can be seen from far off.
+-const THIN_FT: f32 = 0.17;
++pub const THIN_FT: f32 = 0.17;
+ 
+ #[derive(Component)]
+ pub struct SceneMesh;
+@@ -183,6 +183,10 @@ pub struct Drawing {
+     pub cuts: Vec<(Vec3, Vec3)>,
+     /// The roof's lines: ends, colour, and whether it is drawn broken (no length).
+     pub lines: Vec<(Vec3, Vec3, Color, bool)>,
++    /// The dashes of what is drawn broken in 3D where it stands, hidden by what is in front of it: the edges of a wall that comes
++    /// down, and the line of a run with no size (contract 495K, point 4). `lines` shows a little through what it lies on, and
++    /// the house in front of such a wall then read as marked.
++    pub behind: Vec<(Vec3, Vec3, Color)>,
+     /// The roof's eaves, rakes, hips, valleys and ridges in their takeoff colours.
+     /// Drawn over a roof that is dressed in what is priced on it only on plan or
+     /// while something of the roof is selected (call 96).
+@@ -1002,6 +1006,7 @@ pub fn build_house(
+         }
+     }
+     drawing.lines.clear();
++    drawing.behind.clear();
+     drawing.roof_lines.clear();
+     drawing.roof_dressed = false;
+     drawing.runs.clear();
+@@ -1514,7 +1519,7 @@ pub fn build_house(
+                         }
+                     } else {
+                         for (a, b) in edges {
+-                            build.drawing.lines.push((a, b, theme::drawn_red(), true));
++                            build.drawing.behind.extend(dashes(a, b).map(|(a, b)| (a, b, theme::drawn_red())));
+                         }
+                     }
+                 } else {
+@@ -1607,7 +1612,14 @@ pub fn build_house(
+                     // has it on; in red, the mark of what is Unknown, only under "Known, Assumed, Unknown" (call 209 point 6: a red
+                     // dashed line that no switch owned and no word explained; red is also what a hot water system is drawn in). With
+                     // Sizes on it wears the model's words, "hot water, size not known" (`panels::size_tags`), and the sheet lists it so.
+-                    (None, None) => build.drawing.runs.extend(frame.iter().map(|(a, b)| (*a, *b, if show.certainty { theme::drawn_red() } else { theme::ink_soft() }, true))),
++                    (None, None) => {
++                        let ink = if show.certainty { theme::drawn_red() } else { theme::ink_soft() };
++                        if on_plan_view {
++                            build.drawing.runs.extend(frame.iter().map(|(a, b)| (*a, *b, ink, true)));
++                        } else {
++                            build.drawing.behind.extend(frame.iter().flat_map(|(a, b)| dashes(*a, *b)).map(|(a, b)| (a, b, ink)));
++                        }
++                    }
+                 }
+                 draw_through_roof(&mut build, solids, origin, p, &roof_out);
+                 build.drawing.frames.push((p.path.clone(), frame));
+@@ -2083,6 +2095,22 @@ fn capped_lines(job: &mut buildos_world::Job, lines: &[crate::model::LineInfo])
+     out
+ }
+ 
++/// A line as the dashes it is drawn in, in the job's own feet: 9 in, and 4 1/2 in between.
++fn dashes(a: Vec3, b: Vec3) -> impl Iterator<Item = (Vec3, Vec3)> {
++    const DASH: f32 = 0.75;
++    const STEP: f32 = 1.125;
++    let length = a.distance(b);
++    let way = (b - a).normalize_or_zero();
++    (0..(length / STEP).ceil() as usize).map(move |i| i as f32 * STEP).map(move |from| (a + way * from, a + way * (from + DASH).min(length)))
++}
++
++/// Whether a roof's edges are drawn in their takeoff colours: on a plan, on a roof not yet dressed, and while something of the roof
++/// is selected. The legend asks the same (contract 495K).
++pub fn edges_in_colour(doc: &Doc, snap: &Snapshot, drawing: &Drawing, plan: bool) -> bool {
++    let of_the_roof = doc.selected.as_ref().is_some_and(|s| snap.planes.iter().any(|p| p.path == *s) || snap.lines.iter().any(|l| l.path == *s) || snap.roof_path == *s);
++    plan || !drawing.roof_dressed || of_the_roof
++}
++
+ /// A placed thing on plan is drawn as a plan draws it: each of its blocks outlined in
+ /// ink, seen from above. (A white lavatory on white paper with no edge could not be
+ /// found: J25A-1.) `at` is the block's middle, `big` its size in the view's frame.
+@@ -2541,6 +2569,13 @@ enum Hold {
+     Turn,
+ }
+ 
++impl Feel {
++    /// The place the view is turning about, while it is held.
++    pub fn turning_about(&self) -> Option<Vec3> {
++        self.hold.and_then(|(hold, at)| (hold == Hold::Turn).then_some(at))
++    }
++}
++
+ /// How the view feels under the hand: what a drag has hold of, and what carries on
+ /// after it is let go. (DECISIONS.md call 63 has where each figure comes from.)
+ #[derive(Resource, Default)]
+@@ -3561,8 +3596,7 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup,
+     // Over a house dressed as it will be built, the takeoff's colours on every eave,
+     // hip and ridge made it read as a diagram (J22B-19, D8). They are drawn on plan, on
+     // a roof not yet dressed, and while something of the roof is selected.
+-    let of_the_roof = doc.selected.as_ref().is_some_and(|s| snap.planes.iter().any(|p| p.path == *s) || snap.lines.iter().any(|l| l.path == *s) || snap.roof_path == *s);
+-    if view.plan || !drawing.roof_dressed || of_the_roof {
++    if edges_in_colour(doc, snap, drawing, view.plan) {
+         for (a, b, colour) in &drawing.roof_lines {
+             lines.line(*a, *b, *colour);
+         }
+@@ -3629,6 +3663,9 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup,
+             runs.line(*a, *b, *colour);
+         }
+     }
++    for (a, b, colour) in &drawing.behind {
++        runs.line(*a, *b, *colour);
++    }
+     for (a, b) in &drawing.room_lines {
+         room.line(*a, *b, theme::room_line());
+     }
+diff --git a/crates/app/src/scene_drawn.rs b/crates/app/src/scene_drawn.rs
+index 5bd7d3b..870def9 100644
+--- a/crates/app/src/scene_drawn.rs
++++ b/crates/app/src/scene_drawn.rs
+@@ -9,6 +9,9 @@ use buildos_world::Job;
+ 
+ use super::*;
+ 
++#[path = "legend_495k.rs"]
++mod w495k_tests;
++
+ /// One piece as it is drawn: what it is of, where its corners are (east, north, up, in the job's feet), its colour, and
+ /// whether it casts a shadow.
+ struct Drawn {
+diff --git a/crates/app/src/second.rs b/crates/app/src/second.rs
+index 01a6068..fbf487c 100644
+--- a/crates/app/src/second.rs
++++ b/crates/app/src/second.rs
+@@ -205,6 +205,7 @@ pub enum Open {
+     Closed,
+     Levels,
+     Layers,
++    Legend,
+ }
+ 
+ /// One plan of the second window: what it looks at, its own layers, its own view, and what it has drawn.
+@@ -225,6 +226,8 @@ pub struct Half {
+     pub touched: bool,
+     pub area: Area,
+     pub open: Open,
++    /// The colours and marks on it now, as its legend lists them (contract 495K).
++    pub legend: Vec<crate::legend::Row>,
+     /// How many things are drawn in it.
+     pub shown: usize,
+     /// What the pointer catches in it, and what is said of it.
+@@ -239,7 +242,7 @@ pub struct Half {
+ 
+ impl Default for Half {
+     fn default() -> Half {
+-        Half { look: None, layers: None, pending_away: Vec::new(), pending_view: None, orbit: Orbit::new(), drawing: Drawing::default(), built: None, fitted: None, touched: false, area: Area::default(), open: Open::Closed, shown: 0, catch: None, said: String::new(), scene: None, slide: Vec3::ZERO, was: None, gone: 0.0, last_press: None }
++        Half { look: None, layers: None, pending_away: Vec::new(), pending_view: None, orbit: Orbit::new(), drawing: Drawing::default(), built: None, fitted: None, touched: false, area: Area::default(), open: Open::Closed, legend: Vec::new(), shown: 0, catch: None, said: String::new(), scene: None, slide: Vec3::ZERO, was: None, gone: 0.0, last_press: None }
+     }
+ }
+ 
+@@ -525,6 +528,7 @@ pub fn rebuild(
+ ) {
+     let mut second = std::mem::take(&mut doc.bypass_change_detection().second);
+     second.model_shown = model.iter().count();
++    let mut said_anew = false;
+     if snap.revision == doc.revision {
+         let on = second.mode.halves();
+         for n in 0..2 {
+@@ -541,6 +545,7 @@ pub fn rebuild(
+                     h.drawing = Drawing::default();
+                 }
+                 h.shown = 0;
++                h.legend.clear();
+                 continue;
+             };
+             let key = (doc.geometry, plans.read.len(), look.clone(), layers.clone());
+@@ -562,9 +567,22 @@ pub fn rebuild(
+                 h.built = Some(key);
+             }
+             h.shown = old.iter().filter(|(_, m)| m.0 as usize == n).count();
++            let (show, only_sheet) = shown_for(&layers, &look);
++            let now = crate::legend::rows(&doc, &snap, &h.drawing, &View { slot: Some(n as u8), show, plan: true, walk: false, bench: false, only_sheet });
++            if now != h.legend {
++                if !crate::legend::stands(&now) && h.open == Open::Legend {
++                    h.open = Open::Closed;
++                }
++                h.legend = now;
++                said_anew = true;
++            }
+         }
+     }
+     doc.bypass_change_detection().second = second;
++    // The controls over the plan were drawn before it was: they are drawn again with what it now says.
++    if said_anew {
++        doc.touch();
++    }
+ }
+ 
+ /// Each half's lines, in its own pens: what draws the model window's plan, with the half's own layers. Where the pointer is caught, a small cross.
+@@ -870,6 +888,7 @@ pub fn map_lines(doc: &Doc, snap: &Snapshot, at: IVec2) -> String {
+         out.push_str(&format!("shown\t{}\t{}\n", n + 1, h.shown));
+         out.push_str(&format!("catch\t{}\t{}\n", n + 1, if h.said.is_empty() { "none" } else { &h.said }));
+     }
++    out.push_str(&crate::legend::map_lines(doc));
+     if second.mode.halves() > 0 {
+         out.push_str(&format!("shown\tmodel\t{}\n", second.model_shown));
+         out.push_str(&format!("marked\tmodel\t{}\n", doc.selected.as_deref().unwrap_or("none")));
+@@ -951,6 +970,14 @@ pub fn spawn_ui(commands: &mut Commands, doc: &Doc, snap: &Snapshot, fonts: &Fon
+                     let mut b = theme::button(half, fonts, "Layers", "", h.open == Open::Layers);
+                     b.insert(theme::named(format!("Plan {} layers", n + 1)));
+                     click(&mut b, move |doc| toggle_open(doc, n, Open::Layers));
++                    if crate::legend::stands(&h.legend) {
++                        let mut b = theme::button(half, fonts, crate::legend::LEGEND, "", h.open == Open::Legend);
++                        b.insert(theme::named(format!("Plan {} legend", n + 1)));
++                        click(&mut b, move |doc| toggle_open(doc, n, Open::Legend));
++                    }
++                    if h.open == Open::Legend {
++                        half.spawn((crate::panels::glass_card(Node { position_type: PositionType::Absolute, top: px(34.0), left: px(0.0), flex_direction: FlexDirection::Column, padding: UiRect::all(px(8.0)), min_width: px(230.0), ..default() }), GlobalZIndex(20), PlanUi)).with_children(|list| crate::legend::block(list, fonts, &h.legend));
++                    }
+                     // What a plan's chooser lists: the levels, then the drawings, each by its name.
+                     if h.open == Open::Levels {
+                         half.spawn((crate::panels::glass_card(Node { position_type: PositionType::Absolute, top: px(34.0), left: px(0.0), flex_direction: FlexDirection::Column, row_gap: px(3.0), padding: UiRect::all(px(8.0)), min_width: px(170.0), ..default() }), GlobalZIndex(20), PlanUi)).with_children(|list| {
+diff --git a/crates/app/src/sheet.rs b/crates/app/src/sheet.rs
+index 25717c9..3c63a8c 100644
+--- a/crates/app/src/sheet.rs
++++ b/crates/app/src/sheet.rs
+@@ -353,8 +353,8 @@ const MARK_W: f32 = 10.0;
+ /// The least room a row's name is given before the figure columns after it go on to a second line (G15: a figure is never cut).
+ const NAME_W: f32 = 120.0;
+ 
+-fn mark(p: &mut ChildSpawnerCommands, colour: Color) {
+-    p.spawn((rounded(Node { width: px(7.0), height: px(7.0), flex_shrink: 0.0, ..default() }, 4.0), BackgroundColor(colour)));
++fn mark(p: &mut ChildSpawnerCommands, colour: Color, word: &'static str) {
++    p.spawn((rounded(Node { width: px(7.0), height: px(7.0), flex_shrink: 0.0, ..default() }, 4.0), BackgroundColor(colour), theme::Says(word)));
+ }
+ 
+ fn header_row(p: &mut ChildSpawnerCommands, fonts: &Fonts, columns: &[(&str, f32, bool)]) {
+@@ -1248,7 +1248,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
+                 row(t, selected, Some(c.b.clone()), |r| {
+                     // A finding (both Known) is marked red here as it is on the model;
+                     // a question for the field keeps its own colour (J22B-17).
+-                    cell(r, MARK_W, false, |x| if finding && c.status == Status::Known { mark(x, theme::red()) } else { theme::sure_mark(x, c.status) });
++                    cell(r, MARK_W, false, |x| if finding && c.status == Status::Known { mark(x, theme::red(), "Clash") } else { theme::sure_mark(x, c.status) });
+                     cell(r, 0.0, false, |x| named(x, fonts, format!("{} and {}", c.a_name, c.b_name), theme::ink(), theme::clash_pair(c.a_kind, c.b_kind), theme::ink_faint()));
+                     if depth.is_some() {
+                         let by = c.by.map(|by| format!("{:.2} in", by * 12.0 + 0.0)).unwrap_or("Unknown".into());
+@@ -1289,7 +1289,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
+             for c in ways {
+                 let selected = doc.selected.as_deref() == Some(c.a.as_str());
+                 row(t, selected, Some(c.a.clone()), |r| {
+-                    cell(r, MARK_W, false, |x| if c.status == Status::Known { mark(x, theme::red()) } else { theme::sure_mark(x, c.status) });
++                    cell(r, MARK_W, false, |x| if c.status == Status::Known { mark(x, theme::red(), "Clash") } else { theme::sure_mark(x, c.status) });
+                     cell(r, 0.0, false, |x| named(x, fonts, format!("{} and {}", c.a_name, c.b_name), theme::ink(), c.door_way.as_ref().map(|w| w.said()).unwrap_or_default(), theme::ink_faint()));
+                     cell(r, WHERE_W, true, |x| located(x, &where_of(c)));
+                 });
+diff --git a/crates/app/src/theme.rs b/crates/app/src/theme.rs
+index fe24cad..085b262 100644
+--- a/crates/app/src/theme.rs
++++ b/crates/app/src/theme.rs
+@@ -750,6 +750,19 @@ pub fn sure_mark(p: &mut ChildSpawnerCommands, status: Status) {
+ #[derive(Component, Clone, Copy)]
+ pub struct SureMark(pub Status);
+ 
++/// A mark with no words of its own, and the word it says when the pointer rests on it (contract 495K, point 5).
++#[derive(Component, Clone, Copy)]
++pub struct Says(pub &'static str);
++
++/// How sure a thing is, in its one word.
++pub fn status_word(status: Status) -> &'static str {
++    match status {
++        Status::Known => "Known",
++        Status::Assumed => "Assumed",
++        Status::Unknown => "Unknown",
++    }
++}
++
+ /// The card that says a message; the map says where it stands (call 248, M5).
+ #[derive(Component)]
+ pub struct MessageCard;
+@@ -833,21 +846,20 @@ pub fn trade(text: &str) -> String {
+     text.to_string()
+ }
+ 
+-/// The colour a system is drawn in, by its classification. These follow what mechanical
+-/// drawings already use: supply air blue, return air pink, hot water red, cold water cyan,
+-/// waste brown, vent green, power yellow.
++/// The colour a system is drawn in, by its classification: a published colour where there is one and it can be used here, else one of
++/// its hue, no two nearer than the published table keeps its own (`docs/VISUAL.md`, "The colours of systems"; contract 495K).
+ pub fn system_colour(classification: &str) -> Color {
+     match classification {
+         // A pale sky blue, well off the accent: at 0x3B82F6 a selected duct could not
+         // be told on plan from one that was not (J24B-27).
+         "Supply Air" => hex(0x6FA8DC),
+-        "Return Air" => hex(0xEC4899),
+-        "Exhaust Air" => hex(0xA3A635),
+-        "Refrigerant" => hex(0xDB2777),
+-        "Domestic Cold Water" => hex(0x06B6D4),
++        "Return Air" => hex(0x26DD8F),
++        "Exhaust Air" => hex(0x67A552),
++        "Refrigerant" => hex(0xEE99C9),
++        "Domestic Cold Water" => hex(0x28C2CC),
+         "Domestic Hot Water" => hex(0xBE185D),
+         "Sanitary" => hex(0x8B5E34),
+-        "Vent" => hex(0x65A30D),
++        "Vent" => hex(0x917B04),
+         "Power" => hex(0x7C3AED),
+         "Lighting" => hex(0xA78BFA),
+         _ => hex(0x64748B),
+@@ -870,7 +882,7 @@ pub fn discipline_colour(d: buildos_world::Discipline) -> Color {
+         Architecture => hex(0x94A3B8),
+         Mechanical => hex(0x6FA8DC),
+         Electrical => hex(0x7C3AED),
+-        Plumbing => hex(0x06B6D4),
++        Plumbing => hex(0x28C2CC),
+     }
+ }
+ 
+diff --git a/demos/README.md b/demos/README.md
+index 63d2cec..4be5a09 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -65,6 +65,7 @@ demos/found.sh             # the foundation drawn: strip footings and foundation
+ demos/foundation.sh        # foundation work taken off from the starter library: forms, concrete, bars, anchor bolts, dampproofing and a drain, each against a figure worked by hand, and the same figures in the IFC model
+ demos/shingle.sh           # a shingle roof priced whole: the roof's own figures, and sheathing, underlayment, ice barrier, shingles, starter, cap and drip edge in whole packs, each against a figure worked by hand
+ demos/framing.sh           # a wall's frame counted as a framer counts it: studs by the piece, plates in 16 ft pieces, headers in two plies, rough sills, each against a figure worked by hand
++demos/legendw.sh           # the legend of what is drawn now: systems, a roof's edges, work to demolish, how sure; a mark says its word (contract 495K; demos/legendw.md)
+ demos/tradesw.sh           # the layers in the window, a click each: finish off to the weather barrier, walls as frames, the ground off the foundation, one floor looked into
+ demos/moneyw.sh            # what the window says when money is at stake: a roof measured off the verify-in-field list, a labor line added, a priced wall deleted, a markup typed ten times too large
+ demos/roofw.sh             # a roof priced once in the window: an assembly given to one plane goes on all four, a price typed once prices every plane, a rate said in squares; a roof drawn on walls goes past them by its overhang (call 487; demos/roofw.md)
+diff --git a/demos/legendw.md b/demos/legendw.md
+new file mode 100644
+index 0000000..039d780
+--- /dev/null
++++ b/demos/legendw.md
+@@ -0,0 +1,50 @@
++# legendw: the legend of what is drawn now (contract 495K)
++
++What is in the way of a person today: runs, a roof's edges and work to demolish are in colours that
++mean something, and nothing on the drawing says what. `demos/legendw.sh` drives the real program.
++
++The Legend's rows are read from the program's map (`legend` rows: window, group, word, count,
++colour), and what they must be is worked here from the jobs the script makes.
++
++## A. An empty job (session n)
++
++Nothing is drawn, so nothing is coloured by meaning. **A1** no control named Legend is on the map
++and it has no `way`.
++
++## B. One wall to demolish (session d)
++
++A level; four outside walls 24 ft by 16 ft and one partition: 5 walls. The south wall is existing
++to remain, the partition is to demolish. Left: 5 - 1 - 1 = 3 new.
++
++- **B1** before anything is marked, on the plan: no Legend (walls alone carry no meaning in colour).
++- **B2** marked, on the plan: the control Legend is there, and it is shut.
++- **B3** pressed: Work has three rows: New 3, Existing to remain 1, Demolish 1.
++- **B4** pressed again: it is put away.
++- **B5** in 3D, from the south: the partition is behind the south wall. In the band of the south
++  wall's face where the partition's edges fall there is no red line. By hand none; fewer
++  than 20 dots are the red of a line to demolish (the program of before has 463).
++
++## C. A roof alone (session r)
++
++A hip roof 24 ft by 16 ft, one pitch all round, on no walls. By hand: 4 eaves, 4 hips, 1 ridge.
++
++- **C1** the Legend is there as the job opens. Its rows: Eave 4, Hip 4, Ridge 1, and no other of a roof.
++- **C2** each row's colour is the one the Roof tab has: Eave 1B8A5A, Hip E07B00, Ridge C026D3.
++- **C3** on the plan the same three rows.
++
++## D. The made-up whole house (session h)
++
++- **D1** opened, the house shut up with only the runs outside it in colour: the control is a row of the View
++  list, so that no more than 24 things can be pressed at rest (`demos/quietw.md` holds the count).
++- **D2** Plan pressed on: each system's row is there once, and the counts are what
++  `buildos takeoff` says is on each: its runs and its fittings added.
++- **D3** Mechanical switched off: no row of air or refrigerant is left, and the others are as they were.
++- **D4** Known, Assumed, Unknown switched on: How sure has its rows. Of the systems, the
++  ones left are those whose runs the plan still edges in their system's colour, over 2 in across:
++  Supply air, Return air and Sanitary (and No size). The water, power and lighting are thin, so they have
++  no edges and no row.
++- **D5** the pointer rested on a half filled mark in the panel of a picked duct: "Assumed" is up,
++  and goes when the pointer does.
++- **D7** Clashes switched on, the pointer rested where `buildos clashes` puts the kitchen's (the water service and
++  the sink's waste, 11 ft east, 27.5292 ft north): "In a clash" is up, and goes when the pointer does.
++- **D6** the second window on a plan has its own control, "Plan 1 legend", with the same systems.
+diff --git a/demos/legendw.sh b/demos/legendw.sh
+new file mode 100755
+index 0000000..d51f5dd
+--- /dev/null
++++ b/demos/legendw.sh
+@@ -0,0 +1,146 @@
++#!/usr/bin/env bash
++# The legend of what is drawn now (contract 495K; demos/legendw.md, which is the standard and has the figures by hand). Four
++# sessions: n (an empty job), d (a wall to demolish), r (a hip roof), h (the made-up whole house, and a plan in the second window).
++# Every line of the check is printed (LINE A1 PASS ...); the script fails at its end if any is red.
++# Run from the root through tools/window-run.sh:  [BUILDOS_BIN=<folder>] demos/legendw.sh [pictures]
++set -euo pipefail
++cd "$(dirname "$0")/.."
++ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
++P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
++OUT="${1:-$PWD/demos/captured/legend}"; mkdir -p "$OUT"; rm -f "$OUT"/m-*.txt
++T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
++K=(--status Known --source "made-up survey")
++
++echo "== The jobs =="
++"$P" new "$T/n.json" "Empty (not a real job)" >/dev/null
++"$P" new "$T/d.json" "Renovation (not a real job)" >/dev/null
++S="$("$P" level "$T/d.json" ground --elevation "0 ft" --height "9 ft" "${K[@]}" | grep -oE 'level-[0-9]+|storey-[0-9]+' | head -1)"
++WT="$("$P" type "$T/d.json" wall "wall 6 in" --thickness "6 in" "${K[@]}" | grep -oE 'type-[0-9]+' | head -1)"
++SOUTH="$("$P" wall "$T/d.json" "$S" "$WT" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | head -1)"
++PART="$("$P" wall "$T/d.json" "$S" "$WT" --points "12,0 12,16" --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | head -1)"
++cp "$T/d.json" "$T/d0.json"
++"$P" mark "$T/d.json" "$SOUTH" existing "${K[@]}" >/dev/null
++"$P" mark "$T/d.json" "$PART" demolish "${K[@]}" >/dev/null
++"$P" new "$T/r.json" "Roof (not a real job)" >/dev/null
++"$P" roof "$T/r.json" "Main roof" --points "0,0 24,0 24,16 0,16" --pitch 6:12 --eave-height "9 ft" "${K[@]}" >/dev/null
++"$P" sixteen "$T/h.json" >/dev/null
++"$P" takeoff "$T/h.json" > "$T/takeoff.txt"; cp "$T/takeoff.txt" "$OUT/takeoff.txt"
++WALL="$("$P" show "$T/h.json" | awk '/\[wall\]/ {print $1; exit}')"; echo "  the wall picked in session h is $WALL"
++
++cat > "$T/kit.sh" <<'KIT'
++export BUILDOS_SETTINGS="$T/settings.txt"
++. "$REPO/demos/window.sh"
++keep_map() { drawn_for 3 2; cp "$BUILDOS_MAP" "$OUT/m-$1.txt"; }
++# The Legend, where there is one: on the program of before there is none, and the check says so.
++there() { [ -n "$(where model "$1")" ] || [ -n "$(way_of "$1")" ] || [ -n "$(away "$1")" ]; }
++legend() { if there Legend; then on Legend; park; else echo "no control named Legend at $1"; fi; keep_map "$1"; shot; }
++legend_shut() { if [ -n "$(awk -F'\t' '$1=="legend" && $2=="model"' "$BUILDOS_MAP")" ]; then on Legend; park; fi; keep_map "$1"; }
++KIT
++export REPO="$PWD" APP T ICD
++session() { local n="$1" shots="$OUT/$1"; mkdir -p "$shots"; cat > "$T/$n.sh"; chmod +x "$T/$n.sh"
++  timeout 1500 xvfb-run -a -s "-screen 0 2560x1440x24" env OUT="$OUT" SHOTS="$shots" bash "$T/$n.sh" || true; }
++HEAD='. "$T/kit.sh"; export BUILDOS_SHOTS="$SHOTS"; rm -f "$BUILDOS_SETTINGS"'
++
++session n <<S1
++$HEAD
++open_window "$T/n.json"; park; keep_map n-rest; shot
++close_window
++S1
++session d <<S2
++$HEAD
++export MODEL_ORIGIN="12 8"
++open_window "$T/d0.json"; on "Plan"; sleep 6; park; keep_map d-unmarked; shot
++close_window
++open_window "$T/d.json"; park
++turn_to 0; park
++place_box south 0.6 -0.25 1 23.4 -0.25 7.5; cp "$T/box-south" "$OUT/m-box-south.txt"
++shot
++on "Plan"; sleep 6; park; keep_map d-shut
++legend d-open
++legend_shut d-again
++on "3D"; sleep 6; park
++legend d-3d
++close_window
++S2
++session r <<S3
++$HEAD
++open_window "$T/r.json"; park; keep_map r-shut
++legend r-open
++on "Plan"; sleep 6; park; keep_map r-plan; shot
++close_window
++S3
++session h <<S4
++$HEAD
++open_window "$T/h.json"; park; keep_map h-rest; shot
++on "Plan"; sleep 8; park
++legend h-plan
++on "Show Mechanical"; sleep 6; park; legend h-nomech
++on "Show Mechanical"; sleep 6; on "Show Known, Assumed, Unknown"; sleep 6; park; legend h-sure
++on "Show Known, Assumed, Unknown"; sleep 6
++esc; esc; park
++at 34 10; sleep 4; keep_map h-picked
++read -r MX MY <<<"\$(awk -F'\t' '\$1=="mark" && \$2=="model" && \$3=="Assumed" && \$5 > 70 {print int(\$4 + \$6 / 2), int(\$5 + \$7 / 2); exit}' "\$BUILDOS_MAP")"
++if [ -n "\${MX:-}" ]; then xdotool mousemove "\$MX" "\$MY"; drawn_for 4 3; keep_map h-tip; shot; park; keep_map h-notip; fi
++esc; esc; park
++on "Show Clashes"; sleep 6; esc; park; drawn_for 4 3
++xdotool mousemove \$(plan_px 11 27.5292); drawn_for 5 4; keep_map h-clash; shot; park; keep_map h-noclash
++on "Show Clashes"; sleep 6; esc; park
++sheet "Window Plan"; sleep 10
++if [ -n "\$(where sheet 'Plan 1 legend')" ]; then sheet "Plan 1 legend"; fi
++park; keep_map h-second; shot
++close_window
++S4
++[ ! -s "$T/missing.txt" ] || { echo "a control was not on screen:"; cat "$T/missing.txt"; }
++
++echo
++echo "== The check =="
++OUT="$OUT" python3 -I - <<'PY'
++import os, re, sys
++out = os.environ["OUT"]; failed = []
++def line(n, ok, said):
++    print(f"LINE {n} {'PASS' if ok else 'FAIL'} {said}")
++    if not ok: failed.append(n)
++def m(name):
++    try: return [l.rstrip("\n").split("\t") for l in open(f"{out}/m-{name}.txt")]
++    except OSError: return None
++def control(rows, name="Legend", win="model"):
++    return rows is not None and any((r[0] == win and r[1] == name) or (r[0] == "way" and r[1] == name) for r in rows if len(r) > 1)
++def legend(rows, win="model"):
++    return [(r[2], r[3], int(r[4]), r[5], r[6]) for r in rows or [] if r[0] == "legend" and r[1] == win]
++def group(rows, g, win="model"): return [(w, n) for (gg, w, n, _, _) in legend(rows, win) if gg == g]
++r = m("n-rest"); line("A1", r is not None and not control(r), "an empty job: no Legend")
++r = m("d-unmarked"); line("B1", r is not None and not control(r), "five walls, none marked: no Legend")
++r = m("d-shut"); line("B2", control(r) and not legend(r), "marked: the Legend is there, and shut")
++want = [("New", 3), ("Existing to remain", 1), ("Demolish", 1)]
++for n, name in (("B3", "d-open"), ("B3-3D", "d-3d")):
++    got = group(m(name), "Work"); line(n, got == want, f"{got}, by hand {want}")
++r = m("d-again"); line("B4", control(r) and not legend(r), "pressed again: put away")
++try:
++    from PIL import Image
++    x0, y0, x1, y1 = map(int, open(f"{out}/m-box-south.txt").read().split())
++    im = Image.open(f"{out}/d/01-model.png").convert("RGB"); red = 0
++    for x in range(x0, x1):
++        for y in range(y0, y1):
++            p = im.getpixel((x, y)); red += p[0] > 120 and p[0] - max(p[1], p[2]) > 60
++    whole = max(1, (x1 - x0) * (y1 - y0)); line("B5", whole > 5000 and red < 20, f"{red} red dots of {whole} on the face of the south wall (none belongs there: under 20)")
++except Exception as e: line("B5", False, f"no picture: {e}")
++want = [("Eave", 4), ("Hip", 4), ("Ridge", 1)]
++r = m("r-shut"); line("C0", control(r) and not legend(r), "a roof: the Legend is there as it opens, and shut")
++r = m("r-open"); line("C1", group(r, "Roof") == want, f"{group(r, 'Roof')}, by hand {want}")
++got = {w: c for (_, w, _, _, c) in legend(r)}; line("C2", got == {"Eave": "1B8A5A", "Hip": "E07B00", "Ridge": "C026D3"}, f"{got}")
++line("C3", group(m("r-plan"), "Roof") == want, f"on the plan {group(m('r-plan'), 'Roof')}")
++# What is on each system, by the command line: its runs and its fittings.
++r = m("h-rest"); line("D1", bool(r) and ["way", "Legend", "View"] in [x[:3] for x in r] and not any(x[0] == "model" and x[1] == "Legend" for x in r), "as the house opens, shut up, it is a row of the View list")
++r = m("h-plan"); sys_plan = group(r, "Systems")
++words = [w for w, _ in sys_plan]; line("D2", len(words) >= 6 and len(set(words)) == len(words), f"{sys_plan}")
++air = {"Supply air", "Return air", "Exhaust air", "Refrigerant"}
++r = group(m("h-nomech"), "Systems"); line("D3", bool(r) and r == [x for x in sys_plan if x[0] not in air], f"{r}")
++r = m("h-sure"); got = [w for w, _ in group(r, "Systems")]; line("D4", bool(group(r, "How sure")) and got == ["Supply air", "Return air", "Sanitary", "No size"], f"{group(r, 'How sure')}; edged in their system's colour: {got}")
++def tip(rows, word): return any(r[0] == "type" and r[1] == "model" and r[-1] == word for r in rows or [])
++line("D5", tip(m("h-tip"), "Assumed") and not tip(m("h-notip"), "Assumed"), "the word is up while the pointer rests on the mark, and goes")
++line("D7", tip(m("h-clash"), "In a clash") and not tip(m("h-noclash"), "In a clash"), "the word is up while the pointer rests on the kitchen's clash, and goes")
++r = m("h-second"); got = group(r, "Systems", "plan 1"); line("D6", control(r, "Plan 1 legend", "sheet") and len(got) >= 4, f"{got}")
++print(f"{len(failed)} red: {' '.join(failed)}" if failed else "every line is green")
++sys.exit(1 if failed else 0)
++PY
+diff --git a/demos/tradesw.sh b/demos/tradesw.sh
+index 844fa00..20e423f 100755
+--- a/demos/tradesw.sh
++++ b/demos/tradesw.sh
+@@ -291,8 +291,12 @@ def tag_boxes(step):
+             x, y = at[r[2][4:]]
+             out.append((x - int(r[3]) / 2 - 2, y - int(r[4]) / 2 - 2, x + int(r[3]) / 2 + 2, y + int(r[4]) / 2 + 2))
+     return out
++def between_ducts(im, x, y):
++    near = [hsv(im.getpixel((x + i, y + j))) for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2)]
++    near = [h for h, s, v in near if 0.30 < s < 0.85 and v > 0.35]
++    return any(78 <= h < 169 for h in near) and any(196 <= h < 240 for h in near)
+ def kinds(n, step=None, masked=True):
+-    """Pipe (cold water, vent: cyan and green), duct (blue) and wire (orange) pixels in the house's box,
++    """Pipe (cold water, vent: cyan and dark gold), duct (supply blue, return and exhaust green) and wire (violet) pixels in the house's box,
+     the pale ones: the tags' own dots are saturated and are left out."""
+     c = {"pipe": 0, "duct": 0, "wire": 0}
+     # call 232, point 5(b): the count is of wires drawn; a tag's own swatch is not a wire, so the tags' boxes are left out
+@@ -306,9 +310,14 @@ def kinds(n, step=None, masked=True):
+         h, s, v = hsv(p)
+         if not (0.30 < s < 0.85 and v > 0.35):
+             continue
+-        if 60 <= h < 200: c["pipe"] += 1
++        # Contract 495K moved four systems' colours (docs/VISUAL.md, "The colours of systems"): return air is green (it was pink) and the vent dark gold (it was
++        # green), so the greens are ducts. Each line is halfway between two neighbours:
++        # sanitary 29, 40, vent 51, 78, exhaust 105; return 154, 169, cold water 184 (it was 189), 196, supply 209. The counts asked are as they were.
++        # The one-dot soft edge where a green duct meets a blue one is halfway between them, which is cyan: a dot of pipe colour with both within a dot of
++        # two of it is that edge, and not a pipe (on 08 all 17 such dots were the one line where the return meets the supply main).
++        if (40 <= h < 78 or 169 <= h < 196) and not between_ducts(im, xx, yy): c["pipe"] += 1
+         # The bands are the colours the program draws the trades in (call 250, point 4): electrical is violet, HVAC blue; amber is how sure a value is.
+-        elif 200 <= h < 240: c["duct"] += 1
++        elif 78 <= h < 169 or 196 <= h < 240: c["duct"] += 1
+         elif 240 <= h < 290: c["wire"] += 1
+     return c
+ pl, hv, el = kinds(7, "Plumbing"), kinds(8, "HVAC"), kinds(9)
+@@ -378,13 +387,13 @@ r10, r3, f10, f3b = lum(10, ROOFBOX), lum(3, ROOFBOX), lum(10, FLOORBOX), lum(3,
+ check("10 the frame: lumber across the roof where the rafters are", (r10, r3), r10 > 0.40 and r3 < 0.05, "over 0.40 here, under 0.05 on 03 (no rafters drawn)")
+ check("   and across the floor where the joists are", (f10, f3b), f10 > 0.90 and f3b < 0.60, "over 0.90 here, under 0.60 on 03 (studs only)")
+ 
+-# A run is never thinner than two dots: the vent (2 in, green) seen from far off, row by row.
++# A run is never thinner than two dots: the vent (2 in, dark gold: hue 51; it was green, contract 495K) seen from far off, row by row.
+ def vent_widths(n, box=None):
+     box = box or globals()["box"]("vent")
+     im = Image.open(f"{out}/{n:02d}-model.png").convert("RGB")
+     widths = []
+     for y in range(box[1], box[3]):
+-        w = sum(1 for x in range(box[0], box[2]) if (lambda h, s, v: 60 <= h <= 130 and s > 0.3 and v > 0.35)(*hsv(im.getpixel((x, y)))))
++        w = sum(1 for x in range(box[0], box[2]) if (lambda h, s, v: 40 <= h <= 65 and s > 0.3 and v > 0.35)(*hsv(im.getpixel((x, y)))))
+         if w:
+             widths.append(w)
+     # Not the two rows at the ends of the run, where a line's end is only part of a dot.
+diff --git a/docs/VISUAL.md b/docs/VISUAL.md
+index e46f771..0dc3670 100644
+--- a/docs/VISUAL.md
++++ b/docs/VISUAL.md
+@@ -125,6 +125,33 @@ themselves are named at the top of `crates/app/src/theme.rs`.
+    tracing reads against it.
+ 4. **Runs** are in their system's colour at their own size and read apart from walls.
+ 
++### The colours of systems (contract 495K)
++
++No two systems are nearer than **16.5** by CIEDE2000, which is what the published table
++keeps between its own nearest two (Vent and Power). The table is Multnomah County's Revit
++standard, "MEP Color Mapping" (multco.us/file/112647; `record/research/survey-legend.md`
++section 2). The nearest two here are Return air and Exhaust air, **16.8**. A published
++colour is used where it can be. It gives way to the three colours that mean something on
++the glass (section G, 8), and to 18 degrees of hue from amber and red.
++
++| System | Published | Here | Why it is not the published one |
++|---|---|---|---|
++| Supply air | 007FFF | 6FA8DC | its hue, paler: a picked thing is outlined in a near blue (J24B-27) |
++| Return air | 00FF7F | 26DD8F | its hue, a little quieter |
++| Exhaust air | 67A552 | 67A552 | as published |
++| Refrigerant | none given | EE99C9 | the program's own |
++| Domestic cold water | 003FFF | 28C2CC | the published blue is the accent's |
++| Domestic hot water | FF3C3C | BE185D | the published red is Unknown's |
++| Sanitary | FF7F00 | 8B5E34 | its hue, dark: the published orange is Assumed's |
++| Vent | FFBF00 | 917B04 | its hue, dark: the published gold is Assumed's |
++| Power | BDBD00 | 7C3AED | call 240, point 6: electrical is violet |
++| Lighting | FFFFAA | A78BFA | the same |
++| On no system | none | 64748B | the program's own |
++
++The Layers list, the legend, the tags and the model all take these from one place
++(`theme::system_colour`). Where there is something coloured by meaning on the drawing, the
++control **Legend** stands with the view's, and lists each colour and mark that is drawn.
++
+ ## F. The estimate window
+ 
+ 1. **It reads as an estimate.** The recap first, then the cost by division, all
+@@ -163,8 +190,8 @@ of A to F says otherwise, this section is right.
+    groups.
+ 7. **Three groups** of tools at most in the dock.
+ 8. **Three colours carry meaning on the glass**: the accent, assumed, unknown. A
+-   trade's colour is in the model and beside its name in the open list of layers,
+-   nowhere else.
++   trade's colour is in the model and beside its name in the open list of layers and
++   the open legend, nowhere else.
+ 9. **Text can be read**: at least **4.5 to 1** against the glass under it at the
+    glass's lightest (3 to 1 for lettering of 24 px or more).
+ 10. **Nothing tall stands at rest.** Nothing floating at rest is taller than **64 px**.
+diff --git a/record/research/survey-legend.md b/record/research/survey-legend.md
+new file mode 100644
+index 0000000..bdba3ba
+--- /dev/null
++++ b/record/research/survey-legend.md
+@@ -0,0 +1,66 @@
++# Survey: the legend, and the colours of systems, roof edges and work (contract 495K, 2026-12-26)
++
++"Read" means the page or the drawing itself was opened. "Search summary" means only the search
++engine's words on it were read: it is a lead and nothing rests on it alone.
++
++## 1. What it is called and where it stands
++
++| Source | What it says | How it was seen |
++|---|---|---|
++| Autodesk Revit help, "About Color Fill Legends" (GUID-6D127F73) | Color fill legends "provide a key to the color representation"; there is one for pipes and one for ducts; it is put anywhere in the view | read |
++| The same maker, "Values Displayed" of a legend: By View, or All | By View lists only what is in the view it stands on | search summary (user forum) |
++| EagleView Premium report, Length Diagram (sample, residential) | The key is a row of colored words, each with its total length, at the head of the diagram; the north arrow is at the foot | read, picture and words |
++
++So: the word is **Legend**. It lists **what is in this view**, each colour with its word and how
++much of it there is. The U.S. National CAD Standard's own page for a legend's place on a sheet is
++sold and was not read: nothing here is said to be from it.
++
++## 2. Colours of systems
++
++| System | Multnomah County, "MEP Color Mapping" (Revit standard; read) | University of Kentucky, 01 31 00 BIM requirements (read) |
++|---|---|---|
++| Supply air | 0,127,255 | 40,255,255 |
++| Return air | 0,255,127 | 40,255,40 |
++| Exhaust air | 103,165,82 | 255,160,0 |
++| Domestic cold water | 0,63,255 | 31,120,78 |
++| Domestic hot water | 255,60,60 | 126,193,107 |
++| Sanitary | 255,127,0 | not given |
++| Vent | 255,191,0 | not given |
++| Power | 189,189,0 | 255,255,0 (electrical) |
++| Lighting | 255,255,170 | not given |
++| Refrigerant | not given | not given |
++
++- The two owners do not agree with one another. There is no national table for what a coordination
++  model is coloured: contractors set theirs at the start of a job (McCarthy's BIM execution plan
++  template has the Appearance Profiler's colours filled in at kickoff; search summary).
++- ASME A13.1 is for labels on pipe in a building: green for potable and other waters, yellow for
++  flammable, brown for combustible, blue for compressed air (search summary of makers' pages; the
++  standard is sold). It says what is **in** a pipe, not which system it is, and gives cold and hot
++  water one colour. It is not used for the model.
++- **The table followed is Multnomah County's**: it is the only one read that names every system the
++  program has but refrigerant.
++- **How far apart.** CIEDE2000, the distance of the CIE, between each two. The nearest two of
++  Multnomah's own table, of the systems the program has, are Vent and Power: **16.5**. That is what
++  a published standard keeps, and is the least taken here. (A study of map colours takes 10 as the
++  least safe: ColorBrewer study, Springer 10.1007/BF03545377, search summary.)
++
++## 3. A roof's edges
++
++EagleView's Length Diagram (read): ridges heavy red, hips red, valleys blue and dashed, rakes
++green, eaves black, flashing brown, parapets gray. The contract keeps the program's own colours,
++which are the Roof tab's. Red is Unknown here (VISUAL.md A6), so a red ridge cannot be taken.
++
++## 4. Work
++
++Autodesk Revit help, "About Phase Filters" (GUID-92CF3963; read): the statuses are New, Existing,
++Demolished, Temporary, each drawn its own way. In the maker's example existing is halftone,
++demolished is dashed and new is as it is (search summary). The program draws them so already (call
++178); what was missing was the words.
++
++## 5. What was decided from it
++
++1. The control is **Legend**; its rows are what this view draws, with the count.
++2. The systems' colours: `docs/VISUAL.md`, "The colours of systems", with where each is the
++   published colour, a paler or darker one of its hue, or the program's own, and why.
++3. The roof's edges keep the Roof tab's words and colours.
++4. New, Existing to remain, Demolish.
