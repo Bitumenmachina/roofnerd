@@ -540,3 +540,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 24645 | Call 506: the bid request a subcontractor is sent and what a copy carries, joined (2026-12-26) |
 | 24751 | Call 507: drawn as it is priced, a door says its size, two scripts mended, joined (2026-12-26) |
 | 24823 | Call 508: what nine runners read in the window on 904c4cf6, ruled (2026-12-26) |
+| 24900 | Call 509: a wall's size on the drawing, joined (2026-12-27) |

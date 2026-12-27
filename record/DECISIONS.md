@@ -24896,3 +24896,73 @@ coordination and estimating programs surveyed in call 297 use).
 each. Five failing demonstrations found and traced the same day,
 one vacuous check, and a reading of every screen from eleven seats
 on one commit, which the lead could not have made.
+
+## Call 509: a wall's size on the drawing, joined (2026-12-27)
+
+Contract 495L was handed back (c6c39da, base fa0b4fe) and is joined
+on a8bb03e1 with one conflict, both sides kept (two test modules
+named on one line of `panels.rs`). It removes no test and loosens no
+check. Nothing of the model, no quantity, no price and no saved job
+moves.
+
+**Built.** One rule for the length a wall wears in the window: an
+outside wall its outside length, corner to corner, every other wall
+its plan length. The plan's sizes, the picked wall's tag and the
+takeoff's length read it. A picked outside wall's tag now reads its
+length, "outside", and the area its panel leads with, so the tag
+and the panel agree. A size stands off the outside face, clear of
+the wall's line; a partition's size stands away from a room's name.
+On the takeoff an outside wall's length is headed "outside" and the
+totals "on centerlines".
+
+**The figures that moved on the screen** (the model's own; by hand:
+center line plus half a wall at each end): `firstw` 40' 9" to
+41' 3" and 23' 5" to 23' 11"; `facew` 39' 6" to 40' 0" and 25' 6"
+to 26' 0"; `planw` 41' 3" to 41' 9", 23' 11" to 24' 5", and the
+made plan's 30' 0" to 30' 6", 20' 0" to 20' 6"; `cabinetsw`'s east
+wall 16' 0" to 16' 6". A wall typed 40 ft by its face now reads
+40' 0".
+
+**Ruled.**
+
+- *How far a size stands off the wall* (2 ft on the ground, 3 in
+  clear): the builder found drafting handouts that put the first
+  dimension line about 1/2 in from the object at the sheet's scale
+  and no published standard. A working figure, said as one; it is
+  the look's, and the next reading of the pictures judges it.
+- *The takeoff's Face and Net are still by the center line* (355.50
+  SF beside 40.00 LF outside): contract 488F piece 1, point 8, out.
+  Until it lands the totals say "on centerlines", which is true.
+- *A partition's clear length*: the model's inside length adds both
+  faces, so a partition wears its plan length. The model owes one
+  clear length; with 488F piece 2.
+- *A room's clear width and depth*: not shown; owed by call 505
+  point 5 (488F piece 1).
+- *Our size can lie on a drawing's own printed size*: nothing reads
+  where a drawing's words are. Left, written down: on a traced
+  drawing the drawing's own sizes are the ones to read, and ours
+  can be switched off (Sizes, under Show).
+- *The message over a drawn plan's face still leads with the
+  center-line length* (`tools.rs`): to contract 464W piece 1.
+- *Not named by the contract and accepted:* `demos/picked.py` gains
+  two verbs and `demos/planw.sh` calls them; the pointer's chip is
+  as wide as its words.
+
+**`itemsw`, the lead's own mend, mended again.** Call 506's mend
+of the script capitalised every line it compared, where only the
+line that lost its lead-in begins a sentence; run here it failed
+twice on "Written: 2 ducts, 1 floor", which the window rightly says
+in small letters. The script now capitalises only the line it
+stripped (tried on three lines by hand). Not yet run again.
+
+**Run on the join** (the side copy, 7dd4fd06 with 495L): the build;
+`call409`; the window's own tests (332); the port map; and through
+`tools/window-run.sh`, nothing beside them: `firstw`, `facew`,
+`planw`, `cabinetsw`, `builtw` and `doorhandw`, each passing on its
+first run. `builtw` and `doorhandw` are the first runs here of
+contracts 506S and 500W A (call 507). `buildw` and `startw` were
+queued and not run: the machine's worker restarted under them; the
+builder ran both on its own machine, passing. The lead read
+`firstw`'s plan: the traced house wears 41' 3", the figure the
+public drawing prints for that wall, and the sizes stand clear of
+the walls. Checkpoint, not accepted.
