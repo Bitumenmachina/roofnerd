@@ -25468,3 +25468,40 @@ from outside reads 6 in shorter after (partitionw 04: 16.00 LF to
 over fixtures and equipment on the plan (three seats) and rooms
 unnamed in a small window with large lettering — contract 500W
 piece C; "set down" where other screens say "placed" (call 516).
+
+## Call 518: a room's size on the drawing is written as a dimension is; how the 490S join's run ended (2026-12-27)
+
+**How call 517's run ended.** On the join's tree (the code of
+fe244454), one run of 279 steps in the side copy, none failed: the
+build; the window's own tests, 397; the command line's and the
+file, BIM, plans and sheets crates'; the model's whole suite, 1,421
+passed and none failed (141 test files, the library's and the
+pages' own); all 123 command-line demonstrations; the four gates;
+licences; the window-lock check; the port map. Not run on it: the
+whole check as one run and the commit's check (owed on the commit
+that is put up for acceptance, call 512).
+
+**Ruled: a room's size on a plan and on its panel is written as a
+dimension.** Two runners, from the builder's seat, on two different
+jobs (`facew` 05, `partitionw`): a room's tag says "15 ft × 25 ft"
+and the wall beside it is dimensioned 26' 0"; one tag read
+"29 ft 5.98 in". Call 226 settled the two ways a length is written:
+in a sentence as a builder says it ("7 ft 6 in"), and on the
+drawing and as a figure the way a tape reads (`25' 6 3/16"`, to the
+sixteenth). A room's tag is on the drawing and "Clear size" on its
+panel is a figure, so both are written the second way:
+`11' 4" × 15' 0"`. To the sixteenth, as every dimension on the
+plan is: a size is never "5.98 in" on a drawing. What does not
+move: the figure itself (`ClearSize`, call 505), its mark, the
+sentence the command line prints ("11 ft 4 in × 15 ft clear": a
+printed line is a sentence, and seven demonstrations hold it).
+**Expectation moved, one test:**
+`a_room_says_its_clear_size_on_its_panel_and_on_a_plan` asks for
+`11' 4" × 15' 0"` where it asked for "11 ft 4 in × 15 ft", in both
+places, the count unchanged.
+
+**Contract 518W written** (the sweep of call 516: "placed" for "set
+down" in every string a person reads; a mechanical piece, held
+until piece 2a of 488F is joined). Counted before writing it: 85
+strings in 30 source and test files, 32 demonstration files, 32
+lines of the pages.
