@@ -37,10 +37,10 @@ index 9bdb8ea..df27c25 100644
      }
      doc.redraw();
 diff --git a/crates/app/src/bring/sheets.rs b/crates/app/src/bring/sheets.rs
-index 23527ad..08b2ce9 100644
+index a587544..2ddc205 100644
 --- a/crates/app/src/bring/sheets.rs
 +++ b/crates/app/src/bring/sheets.rs
-@@ -1116,11 +1116,15 @@ fn a_list(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, what: Bring) {
+@@ -1125,11 +1125,15 @@ fn a_list(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, what: Bring) {
      };
      theme::heading(c, fonts, &format!("Import: {}", what.said()));
      faint(c, if here == home { "This job's folder".to_string() } else { format!("In {}", called(&here)) });
@@ -57,7 +57,7 @@ index 23527ad..08b2ce9 100644
          });
      }
      for name in folders.iter().take(40) {
-@@ -1143,7 +1147,7 @@ fn a_list(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, what: Bring) {
+@@ -1152,7 +1156,7 @@ fn a_list(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, what: Bring) {
          });
      }
      if files.is_empty() {
@@ -67,10 +67,10 @@ index 23527ad..08b2ce9 100644
          faint(c, "More than fit in this list: go into a folder.".to_string());
      }
 diff --git a/crates/app/src/clusters.rs b/crates/app/src/clusters.rs
-index e9c894f..8014f7f 100644
+index 6ed4dcb..9a87b30 100644
 --- a/crates/app/src/clusters.rs
 +++ b/crates/app/src/clusters.rs
-@@ -111,6 +111,12 @@ pub struct Glass {
+@@ -115,6 +115,12 @@ pub struct Glass {
      pub about: Option<crate::panels::About>,
      /// How many messages gave way to the one that is up before they were read or put away (contract 473M point 2).
      pub waiting: usize,
@@ -84,10 +84,10 @@ index e9c894f..8014f7f 100644
      pub pinned: bool,
      /// The tool last used from each group of the dock, which the group's button then shows.
 diff --git a/crates/app/src/main.rs b/crates/app/src/main.rs
-index 0485897..2968462 100644
+index c724a64..0cdcc82 100644
 --- a/crates/app/src/main.rs
 +++ b/crates/app/src/main.rs
-@@ -557,7 +557,7 @@ fn closing(mut commands: Commands, mut asked: MessageReader<bevy::window::Window
+@@ -566,7 +566,7 @@ fn closing(mut commands: Commands, mut asked: MessageReader<bevy::window::Window
  fn save(doc: &mut Doc) {
      // Work found beside the job is taken or left first: a save over it would lose it without a word (call 222, point 6).
      if doc.recovered.is_some() {
@@ -96,7 +96,7 @@ index 0485897..2968462 100644
          doc.touch();
          return;
      }
-@@ -1542,7 +1542,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
+@@ -1552,7 +1552,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                          0 => String::new(),
                          n => format!(" {n} not priced."),
                      };
@@ -105,7 +105,7 @@ index 0485897..2968462 100644
                  }
                  Err(why) => tools::cant(doc, "give that assembly", why),
              }
-@@ -1567,22 +1567,29 @@ fn sister_takes_rate(theirs: &Val<f64>, was: Option<&Val<f64>>) -> Option<bool>
+@@ -1577,22 +1577,29 @@ fn sister_takes_rate(theirs: &Val<f64>, was: Option<&Val<f64>>) -> Option<bool>
      (theirs.source != PRICED && was.value == theirs.value && was.unit == theirs.unit && was.source == theirs.source).then_some(false)
  }
  
@@ -140,10 +140,10 @@ index 0485897..2968462 100644
          }
      }
 diff --git a/crates/app/src/model.rs b/crates/app/src/model.rs
-index 3a4a637..b2f1917 100644
+index d1929f7..5c30e34 100644
 --- a/crates/app/src/model.rs
 +++ b/crates/app/src/model.rs
-@@ -583,10 +583,19 @@ impl Doc {
+@@ -584,10 +584,19 @@ impl Doc {
          // Said here in full, so not again as an allowance that is no longer carried.
          self.carried = view::carried_now(&mut self.job);
          self.edit(&format!("carry {word}"));
@@ -165,7 +165,7 @@ index 3a4a637..b2f1917 100644
          said.extend(its.and_then(|e| e.carry_said()));
          self.say(Tone::Done, said.iter().map(|s| format!("{}.", crate::theme::capital(s))).collect::<Vec<_>>().join("\n"));
          self.redraw();
-@@ -622,12 +631,20 @@ impl Doc {
+@@ -623,12 +632,20 @@ impl Doc {
          self.show.off_levels.retain(|p| job.find(p).is_some());
          self.show.off_systems.retain(|p| job.find(p).is_some());
      }
@@ -186,7 +186,7 @@ index 3a4a637..b2f1917 100644
          self.revision += 1;
          self.geometry += 1;
      }
-@@ -642,6 +659,7 @@ impl Doc {
+@@ -643,6 +660,7 @@ impl Doc {
          crate::panels::giving_way(self, &message);
          self.card_away = false;
          self.card_more = false;
@@ -194,7 +194,7 @@ index 3a4a637..b2f1917 100644
          self.hint_only = false;
          // Something half typed that was let go is said first, once (J18-6).
          match self.lost.take() {
-@@ -1085,6 +1103,7 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
+@@ -1097,6 +1115,7 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
      s.bench = doc.bench.as_ref().and_then(|b| crate::bench::layout(&mut doc.job, &b.item).ok());
      s.bench_shape = doc.bench.as_ref().and_then(|b| crate::bench::drawn_shape(&mut doc.job, &b.item));
      s.boxes = buildos_world::editing::box_codes(&mut doc.job).into_iter().map(|(_, name)| name).collect();
@@ -203,7 +203,7 @@ index 3a4a637..b2f1917 100644
          None
      } else {
 diff --git a/crates/app/src/panels.rs b/crates/app/src/panels.rs
-index 061353e..a91a01c 100644
+index a5e98be..736f2ec 100644
 --- a/crates/app/src/panels.rs
 +++ b/crates/app/src/panels.rs
 @@ -296,8 +296,6 @@ mod place_words {
@@ -253,7 +253,7 @@ index 061353e..a91a01c 100644
              });
          });
      });
-@@ -729,9 +731,64 @@ pub fn said_clear(doc: &Doc) -> f32 {
+@@ -756,9 +758,65 @@ pub fn said_clear(doc: &Doc) -> f32 {
  
  /// The card of the tool's fields stands over the tools: a tool is in hand, or its fields or a length are being typed.
  pub fn strip_stands(doc: &Doc) -> bool {
@@ -284,7 +284,8 @@ index 061353e..a91a01c 100644
 +    if !tool_asks(doc) {
 +        return None;
 +    }
-+    let boxes = doc.glass.no_boxes && doc.draw.tool == Some(crate::tools::Tool::Cabinets) && !matches!(doc.entry, Some((Entry::Cabinets, _)));
++    // A panel that folds (contract 498S point 2) was measured with the lists of boxes in it, so it is the tool's own.
++    let boxes = doc.glass.no_boxes && !tool_folds(doc) && doc.draw.tool == Some(crate::tools::Tool::Cabinets) && !matches!(doc.entry, Some((Entry::Cabinets, _)));
 +    let (width, height) = doc.fit.window.unwrap_or((crate::screen::MODEL_FULL.0 as f32, crate::screen::MODEL_FULL.1 as f32));
 +    let k = doc.fit.scale().max(0.1);
 +    let small = width * height <= 1024.0 * 768.0 || message_up(doc) && (tool_covers(doc, width / k) + message_covers(doc)) * k * k > width * height / 4.0;
@@ -318,7 +319,7 @@ index 061353e..a91a01c 100644
  /// How the model is looked at: 3D, Plan, Walk, and Whole job to bring the whole job back into view, as the buttons of the view's cluster (contract
  /// 240B1). Walk comes with the first wall; one already on foot keeps its button. (Tilt as I dive and Sun are in the View sheet.)
  /// With the cluster folded (call 278) Walk and Whole job are not on its line: they are rows of the View list (`walk_row`, `whole_row`).
-@@ -1059,7 +1116,8 @@ fn pick_list(f: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, entry: Entr
+@@ -1086,7 +1144,8 @@ fn pick_list(f: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, entry: Entr
      // were the words that failed the first job's path).
      let line = |f: &mut ChildSpawnerCommands, name: String, folder: bool, shown: String, kind: &str, ink: Color, act: Box<dyn Fn(&mut Doc) + Send + Sync>| {
          let kind = kind.to_string();
@@ -328,7 +329,7 @@ index 061353e..a91a01c 100644
              if folder {
                  // A folder, drawn: its tab and its body.
                  r.spawn((Node { flex_direction: FlexDirection::Column, flex_shrink: 0.0, ..default() }, Pickable::IGNORE)).with_children(|m| {
-@@ -1077,7 +1135,9 @@ fn pick_list(f: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, entry: Entr
+@@ -1104,7 +1163,9 @@ fn pick_list(f: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, entry: Entr
          // The job's own folder is never named by its place on the computer (call 161): the
          // folder it is kept in is "this job's folder", the one above it "the folder above".
          let back = if up == home { "\u{2039}  Back to this job's folder".to_string() } else if here == home { "\u{2039}  Up to the folder above".to_string() } else { format!("\u{2039}  Back to {}", called(&up)) };
@@ -339,7 +340,7 @@ index 061353e..a91a01c 100644
              doc.browse = Some(up.clone());
              doc.touch();
          }));
-@@ -1135,13 +1195,23 @@ fn pick_list(f: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, entry: Entr
+@@ -1162,13 +1223,23 @@ fn pick_list(f: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, entry: Entr
          }));
      }
      if files.is_empty() {
@@ -364,7 +365,7 @@ index 061353e..a91a01c 100644
  /// A file's name as a person reads it, without its ending.
  pub fn plain_stem(name: &str) -> String {
      plain_name(name).0
-@@ -1308,7 +1378,7 @@ pub(crate) struct Step {
+@@ -1335,7 +1406,7 @@ pub(crate) struct Step {
  pub(crate) const PRICE_IT: &str = "Price it";
  
  /// Whether a level is the foundation's: more than 6 in below the ground, as Show has it.
@@ -373,7 +374,7 @@ index 061353e..a91a01c 100644
      s.elevation.is_some_and(|e| e < -0.5)
  }
  
-@@ -1737,7 +1807,10 @@ pub(crate) fn drawings_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
+@@ -1764,7 +1835,10 @@ pub(crate) fn drawings_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
          // Set scale and Line up stand under the plans' rows, once, for the plan in hand: the one selected, else the first (they were beside the
          // Drawing button, which is a way of bringing a plan in and is in the Bring in sheet).
          if on_show.is_empty() {
@@ -385,18 +386,18 @@ index 061353e..a91a01c 100644
          } else {
              c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|b| {
                  on_click(&mut button(b, fonts, "Set scale", "", doc.draw.tool == Some(Tool::Scale)), |doc| tools::start(doc, Tool::Scale));
-@@ -2132,22 +2205,19 @@ pub(crate) fn tool_button_named<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fon
+@@ -2086,22 +2160,19 @@ pub(crate) fn tool_button_named<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fon
  /// The width of the card's left column: the longest heading ("Marks on the plan", in capitals) fits in it with room over.
  const CARD_HEAD_W: f32 = 140.0;
  
--pub(crate) fn cabinets_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, _doc: &Doc) {
+-pub(crate) fn cabinets_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, doc: &Doc) {
 +/// The list is the head of the tool's own card (contract 490S point 2: one card).
 +fn boxes_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot) {
      let corner = |c: &&String| c.starts_with("BLB") || c.starts_with("LS");
      let straight: Vec<&String> = snap.boxes.iter().filter(|c| !corner(c)).collect();
      let corners: Vec<&String> = snap.boxes.iter().filter(corner).collect();
      let appliances: Vec<String> = snap.items.iter().filter(|i| i.4 == 11).map(|i| format!("[{}]", i.1)).collect();
--    p.spawn((glass_card(Node { flex_direction: FlexDirection::Column, row_gap: px(4.0), padding: UiRect::axes(px(14.0), px(10.0)), width: percent(100.0), max_width: px(1100.0), ..default() }), theme::named("Cabinets card"))).with_children(|c| {
+-    p.spawn((glass_card(Node { flex_direction: FlexDirection::Column, row_gap: px(4.0), padding: UiRect::axes(px(14.0), px(10.0)), width: percent(100.0), max_width: px(1100.0), ..default() }), theme::named("Cabinets card"), ToolPart, tool_seen(doc))).with_children(|c| {
 +    c.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(4.0), width: percent(100.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
          let line = |c: &mut ChildSpawnerCommands, head: &str, body: String| {
              c.spawn(Node { column_gap: px(8.0), ..default() }).with_children(|r| {
@@ -411,8 +412,17 @@ index 061353e..a91a01c 100644
          line(c, "Boxes", straight.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(" "));
          if !corners.is_empty() {
              line(c, "Corner boxes", corners.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(" "));
-@@ -2160,6 +2230,17 @@ pub(crate) fn cabinets_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &
-     });
+@@ -2169,7 +2240,7 @@ fn tool_seen(doc: &Doc) -> Visibility {
+ /// The controls the panel in hand holds under "More" while it is folded: the map's `way` rows.
+ pub fn tool_ways(doc: &Doc) -> Vec<(String, String)> {
+     use crate::tools::Tool;
+-    let Some(tool) = panel_tool(doc).filter(|_| tool_folded(doc)) else { return Vec::new() };
++    let Some(tool) = panel_tool(doc).filter(|_| tool_folded(doc) && strip_stands(doc)) else { return Vec::new() };
+     let mut names: Vec<&str> = match tool {
+         Tool::Wall => vec!["Centerline", "Face"],
+         Tool::Door => vec![theme::FLIP_HINGE, theme::FLIP_SWING],
+@@ -2212,6 +2283,17 @@ pub fn measure_tool_panel(mut doc: ResMut<Doc>, parts: Query<&ComputedNode, With
+     }
  }
  
 +/// With Cabinets in hand and no boxes in the job: what is missing, and the one step that mends it (contract 490S point 1).
@@ -429,22 +439,24 @@ index 061353e..a91a01c 100644
  /// Along the bottom of the model, two lines (call 283, piece C). Above, one column from the left: the message (or the control that brings the last
  /// one back), where the pointer is, and the card of the tool in hand, on a line of its own the width of the window. Below, one row, where they
  /// stood before: the tools at the left, each as small as what it holds, and the view's cluster at the right. The tools do not move for a selection,
-@@ -2284,22 +2365,33 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+@@ -2339,24 +2421,35 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
      let in_hand = typing.or(doc.draw.tool);
      let open = crate::clusters::open_menu(doc);
      if above {
--        // The boxes a run can be made of, and their key, over the bar while Cabinets is in hand.
--        if doc.draw.tool == Some(Tool::Cabinets) || matches!(doc.entry, Some((Entry::Cabinets, _))) {
--            cabinets_card(p, fonts, snap, doc);
--        }
 +        let one = one_card(doc);
 +        if one == Some(Stands::NoBoxes) {
 +            no_boxes_card(p, fonts);
 +        }
 +        // One card at a time: the tool's gives way to the one that says what is missing, and to a message opened over it.
 +        let gives_way = matches!(one, Some(Stands::NoBoxes | Stands::Message));
+         // On a small window what is over the fields typed first is folded away under "More" (contract 498S, point 2).
+         let folded = tool_folded(doc);
+-        // The boxes a run can be made of, and their key, over the bar while Cabinets is in hand.
+-        if !folded && (doc.draw.tool == Some(Tool::Cabinets) || matches!(doc.entry, Some((Entry::Cabinets, _)))) {
+-            cabinets_card(p, fonts, snap, doc);
+-        }
 +        // The boxes a run can be made of, and their key, at the head of the card while Cabinets is in hand.
-+        let listed = !snap.boxes.is_empty() && (doc.draw.tool == Some(Tool::Cabinets) || matches!(doc.entry, Some((Entry::Cabinets, _))));
++        let listed = !folded && !snap.boxes.is_empty() && (doc.draw.tool == Some(Tool::Cabinets) || matches!(doc.entry, Some((Entry::Cabinets, _))));
          let faced = doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. } | crate::plans::Seen::Line)) && crate::tools::run_stands_any(snap, run));
          // The card's "Priced as" list, over the card (call 378).
 -        if let Some(tool) = in_hand.filter(|t| t.priced_on_card() && doc.draw.pricing_open) {
@@ -458,8 +470,8 @@ index 061353e..a91a01c 100644
              // Its least width is none (call 406): the layout takes a card's least width as its parts all on one line, so with "Priced as" the Wall
              // card stood wider than the window; let it be as narrow as its line and its parts go down a line whole instead.
              p.spawn((Node { align_self: AlignSelf::Stretch, ..default() }, Pickable::IGNORE)).with_children(|line| {
--                line.spawn(glass_card(Node { min_height: px(46.0), min_width: px(0.0), max_width: px(980.0), flex_shrink: 1.0, padding: UiRect::axes(px(14.0), px(6.0)), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, column_gap: px(12.0), row_gap: px(6.0), overflow: Overflow::clip(), ..default() })).with_children(|strip| {
-+                let mut card = line.spawn(glass_card(Node { min_height: px(46.0), min_width: px(0.0), max_width: px(if listed { 1100.0 } else { 980.0 }), flex_shrink: 1.0, padding: UiRect::axes(px(14.0), px(6.0)), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, column_gap: px(12.0), row_gap: px(6.0), overflow: Overflow::clip(), ..default() }));
+-                line.spawn((glass_card(Node { min_height: px(46.0), min_width: px(0.0), max_width: px(980.0), flex_shrink: 1.0, padding: UiRect::axes(px(14.0), px(6.0)), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, column_gap: px(12.0), row_gap: px(6.0), overflow: Overflow::clip(), ..default() }), ToolPart, tool_seen(doc))).with_children(|strip| {
++                let mut card = line.spawn((glass_card(Node { min_height: px(46.0), min_width: px(0.0), max_width: px(if listed { 1100.0 } else { 980.0 }), flex_shrink: 1.0, padding: UiRect::axes(px(14.0), px(6.0)), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, column_gap: px(12.0), row_gap: px(6.0), overflow: Overflow::clip(), ..default() }), ToolPart, tool_seen(doc)));
 +                if listed {
 +                    card.insert(theme::named("Cabinets card"));
 +                }
@@ -470,7 +482,7 @@ index 061353e..a91a01c 100644
                      let Some(tool) = typing.or(doc.draw.tool) else {
                          // The walls last laid by a scan's face can still be turned to the other side with the tool put
                          // down, while they stand as they were laid (call 193, D).
-@@ -3356,6 +3448,11 @@ pub fn message_display(
+@@ -3646,6 +3739,11 @@ pub fn message_display(
  }
  
  pub fn message_card_up(doc: &Doc) -> bool {
@@ -482,7 +494,7 @@ index 061353e..a91a01c 100644
      // Every message is said once, on the card, and goes by itself (call 240, point 7); a card put away, or one that has gone, is read again
      // from the status line.
      // With a drawing tool in hand a plain confirmation does not stand over the drawing: it is in the status line (call 250, tracew).
-@@ -3477,7 +3574,7 @@ fn earlier_said(n: usize) -> String {
+@@ -3767,7 +3865,7 @@ fn earlier_said(n: usize) -> String {
  /// The message that is up gives way to a newer one (contract 473M point 2: one card at a time). One that would have stayed until it was put
  /// away is counted, unless what it named was no longer so or the person has acted since, which puts it away.
  pub fn giving_way(doc: &mut Doc, newer: &str) {
@@ -491,78 +503,20 @@ index 061353e..a91a01c 100644
      let now = About::of(doc, None);
      let acted = doc.glass.about.as_ref().is_some_and(|was| was.edits != now.edits || was.picked != now.picked || was.tool.is_some() != now.tool.is_some() || no_longer_so(doc, was, &now));
      let first = doc.message.lines().next().unwrap_or("").trim();
-@@ -5682,6 +5779,19 @@ pub fn hover_wash(hover: Res<bevy::picking::hover::HoverMap>, parents: Query<&Ch
- #[derive(Component)]
- pub struct KeyTip;
- 
-+/// Where a control's key tag stands: below the control, or above it where the control is at the foot of the window. Where it would lie on one of
-+/// `clear` (the Next line and its close mark: contract 490S point 6) it goes below that, or beside the control.
-+pub fn tag_place(control: Spot, tag: [f32; 2], clear: &[Spot]) -> [f32; 2] {
-+    let left = (control[0] + control[2] / 2.0 - 24.0).max(4.0);
-+    let foot = control[1] + control[3] / 2.0 > 500.0;
-+    let under = |s: &Spot| s[1] + s[3] + 6.0;
-+    let mut places = vec![[left, if foot { control[1] - 30.0 } else { under(&control) }]];
-+    places.extend(clear.iter().map(|s| [left, under(s)]));
-+    places.push([control[0] + control[2] + 6.0, control[1]]);
-+    let lies = |at: &[f32; 2]| clear.iter().any(|s| lies_on([at[0], at[1], tag[0], tag[1]], *s) > 0.0);
-+    places.iter().find(|at| !lies(at)).copied().unwrap_or(places[0])
-+}
-+
- #[allow(clippy::too_many_arguments)]
- pub fn key_tip(
-     mut commands: Commands,
-@@ -5692,10 +5802,12 @@ pub fn key_tip(
-     keyed: Query<(Entity, &theme::Keyed, &ComputedNode, &bevy::ui::UiGlobalTransform)>,
-     mut tip: Query<(Entity, &mut Node, &mut Visibility, &Children), With<KeyTip>>,
-     mut words: Query<&mut Text>,
-+    next: Query<(&Named, &ComputedNode, &UiGlobalTransform, &InheritedVisibility)>,
-+    tag_size: Query<&ComputedNode, With<KeyTip>>,
-     mut resting: Local<(Option<Entity>, Option<std::time::Instant>)>,
- ) {
-     let Some(cameras) = cameras else { return };
--    let Ok((_, mut node, mut shown, kids)) = tip.single_mut() else {
-+    let Ok((tip_at, mut node, mut shown, kids)) = tip.single_mut() else {
-         commands.spawn((Node { position_type: PositionType::Absolute, padding: UiRect::axes(px(8.0), px(4.0)), border: UiRect::all(px(1.0)), border_radius: BorderRadius::all(px(theme::SMALL_RADIUS)), ..default() }, BackgroundColor(theme::hex(0x16191D)), BorderColor::all(Color::NONE), Visibility::Hidden, GlobalZIndex(60), UiTargetCamera(cameras.ui), Pickable::IGNORE, KeyTip)).with_child((text(&fonts, "", 11.0, Weight::Medium, Color::WHITE), Pickable::IGNORE));
-         return;
-     };
-@@ -5714,9 +5826,21 @@ pub fn key_tip(
-                         }
-                     }
-                 }
--                // Below the control, or above it where the control is at the foot of the window.
--                node.left = px((at.x - 24.0).max(4.0));
--                node.top = px(if at.y > 500.0 { at.y - size.y / 2.0 - 30.0 } else { at.y + size.y / 2.0 + 6.0 });
-+                let control = [at.x - size.x / 2.0, at.y - size.y / 2.0, size.x, size.y];
-+                // The Next line's controls, as they stand; not the one the pointer is on, nor a list it is in.
-+                let clear: Vec<Spot> = next
-+                    .iter()
-+                    .filter(|(name, node, _, seen)| seen.get() && node.size.x > 0.0 && (name.name == crate::clusters::Menu::Steps.opener() || name.name == "Put the next step away" || name.name.starts_with("Next step: ")))
-+                    .map(|(_, node, place, _)| {
-+                        let (c, s) = (place.translation * node.inverse_scale_factor, node.size * node.inverse_scale_factor);
-+                        [c.x - s.x / 2.0, c.y - s.y / 2.0, s.x, s.y]
-+                    })
-+                    .filter(|s| lies_on(*s, control) == 0.0)
-+                    .collect();
-+                let tag = tag_size.get(tip_at).map(|n| n.size * n.inverse_scale_factor).ok().filter(|s| s.x > 0.0).unwrap_or(Vec2::new(90.0, 24.0));
-+                let [left, top] = tag_place(control, [tag.x, tag.y], &clear);
-+                node.left = px(left);
-+                node.top = px(top);
-                 *shown = Visibility::Inherited;
-             }
-         }
-@@ -5884,3 +6008,6 @@ mod roof_meets_tests {
+@@ -6760,3 +6858,7 @@ mod picked_thing_tests {
  #[cfg(test)]
- #[path = "panels_473m.rs"]
- mod w473m_tests;
+ #[path = "panels_498s.rs"]
+ mod panels_498s;
++
 +#[cfg(test)]
 +#[path = "panels_490s.rs"]
 +mod s490_tests;
 diff --git a/crates/app/src/panels_490s.rs b/crates/app/src/panels_490s.rs
 new file mode 100644
-index 0000000..553bbc1
+index 0000000..732ef30
 --- /dev/null
 +++ b/crates/app/src/panels_490s.rs
-@@ -0,0 +1,347 @@
+@@ -0,0 +1,375 @@
 +//! Contract 490S (call 490; the runners on dd192515, call 495): one message, one line, and never two that disagree. Each test reads what the
 +//! window draws, or what it says, from a made-up job.
 +use super::*;
@@ -652,6 +606,34 @@ index 0000000..553bbc1
 +    assert!(words.iter().any(|w| w == "No cabinet boxes in this job."), "{words:?}");
 +}
 +
++/// Points 1 and contract 498S's 2 together: on a small window the card with its lists folds; the boxes taken away by Undo, the one card says so.
++#[test]
++fn a_folded_cabinets_card_gives_way_when_its_boxes_go() {
++    let (mut doc, _, ground) = house("s490-fold");
++    doc.show.storey = Some(ground);
++    doc.draw.last_text = buildos_world::file::save(&mut doc.job);
++    doc.draw.seen = doc.draw.edits;
++    crate::bring::starter_items(&mut doc);
++    crate::tools::start(&mut doc, Tool::Cabinets);
++    window(&mut doc, 720.0, 520.0);
++    doc.card_away = true;
++    let (mut doc, _) = read(doc);
++    doc.glass.tool_panel = Some(ToolPanel { tool: "Cabinets", width: 720.0, step: doc.fit.shown(), tall: 200.0 });
++    let (doc, snap) = read(doc);
++    let (words, names) = foot_of(&doc, &snap);
++    assert!(names.iter().any(|n| n == TOOL_MORE) && !words.iter().any(|w| w == "Boxes" || w == "Countertop"), "folded, by its head: {words:?}");
++    let mut world = World::new();
++    world.insert_resource(doc);
++    world.run_system_once(crate::tools::record).unwrap();
++    let mut doc: Doc = world.remove_resource().unwrap();
++    crate::tools::step(&mut doc, false);
++    crate::tools::start(&mut doc, Tool::Cabinets);
++    doc.card_away = true;
++    let (doc, snap) = read(doc);
++    let (words, names) = foot_of(&doc, &snap);
++    assert!(names.iter().any(|n| n == "Import sample catalog") && !names.iter().any(|n| n == TOOL_MORE), "{words:?}");
++}
++
 +/// Point 1: a tool taken up from All levels goes to the level last worked on, and never to the foundation unasked.
 +#[test]
 +fn a_tool_from_all_levels_goes_to_the_level_last_worked_on() {
@@ -700,6 +682,8 @@ index 0000000..553bbc1
 +    window(&mut doc, 1600.0, 960.0);
 +    assert_eq!(cards(&doc, &snap), (true, true, false), "1600 by 960: both");
 +    window(&mut doc, 1024.0, 768.0);
++    // As the window measures it before it is seen (contract 498S point 2): two lines, well under a third of 768.
++    doc.glass.tool_panel = Some(ToolPanel { tool: "Wall", width: doc.fit.width, step: doc.fit.shown(), tall: 96.0 });
 +    assert_eq!(cards(&doc, &snap), (true, false, true), "1024 by 768: the tool's card, the message in the status line");
 +    doc.card_more = true;
 +    assert_eq!(cards(&doc, &snap), (false, true, false), "opened from the status line: the message's card, the tool's away");
@@ -752,21 +736,19 @@ index 0000000..553bbc1
 +    assert!(!foot(&doc).1.iter().any(|n| n.starts_with("Message ")));
 +}
 +
-+/// Point 6: the pointer's key tag lies on none of the Next line's controls.
++/// Point 6, so on the tip already (contract 472F point 10): the pointer's key tag lies on none of the Next line's controls, nor on its own.
 +#[test]
 +fn the_key_tag_never_lies_on_the_next_line() {
-+    // Two controls of the job's cluster, 32 high from 12 down; the Next line 52 to 84 down, 12 to 400 across.
-+    let next = [12.0, 52.0, 388.0, 32.0];
-+    let tag = [90.0, 24.0];
-+    for control in [[16.0, 12.0, 60.0, 32.0], [300.0, 12.0, 60.0, 32.0]] {
-+        let at = tag_place(control, tag, &[next]);
-+        assert_eq!(lies_on([at[0], at[1], tag[0], tag[1]], next), 0.0, "{at:?}");
-+        assert_eq!(lies_on([at[0], at[1], tag[0], tag[1]], control), 0.0, "{at:?} on its own control");
-+        assert!(at[0] >= 0.0 && at[1] >= 0.0);
++    // Two controls of the job's cluster, 32 high from 12 down; the Next line 52 to 84 down, 12 to 370 across, and its close mark beside it.
++    let at = |x: f32, y: f32, w: f32, h: f32| Rect::new(x, y, x + w, y + h);
++    let (next, mark, tag) = (at(12.0, 52.0, 358.0, 32.0), at(374.0, 52.0, 26.0, 32.0), Vec2::new(90.0, 24.0));
++    for own in [at(16.0, 12.0, 60.0, 32.0), at(300.0, 12.0, 60.0, 32.0)] {
++        let place = tip_place(own, tag, &[own, next, mark], Vec2::new(1600.0, 960.0)).expect("there is room for it");
++        let lies = Rect::from_corners(place, place + tag);
++        for other in [own, next, mark] {
++            assert!(lies.intersect(other).is_empty(), "{lies:?} on {other:?}");
++        }
 +    }
-+    // Clear of it, below the control as before; at the window's foot, above it.
-+    assert_eq!(tag_place([700.0, 12.0, 60.0, 32.0], tag, &[next]), [706.0, 50.0]);
-+    assert_eq!(tag_place([700.0, 900.0, 60.0, 32.0], tag, &[next]), [706.0, 870.0]);
 +}
 +
 +/// Points 7 and 10, so on the tip already (contract 473M): the line that stands is whole sentences, never "More in Activity log." after half of one;
@@ -911,10 +893,10 @@ index 0000000..553bbc1
 +    assert!(names.iter().any(|n| n == "Recover") && names.iter().any(|n| n == "Discard"), "{names:?}");
 +}
 diff --git a/crates/app/src/scene.rs b/crates/app/src/scene.rs
-index a581c09..36c5f8d 100644
+index a0aadaa..3e3aba1 100644
 --- a/crates/app/src/scene.rs
 +++ b/crates/app/src/scene.rs
-@@ -2841,6 +2841,13 @@ pub fn in_what_now(doc: &mut Doc, path: &str) -> Option<String> {
+@@ -3000,6 +3000,13 @@ pub fn in_what_now(doc: &mut Doc, path: &str) -> Option<String> {
      said_in(&found, path)
  }
  
@@ -928,7 +910,7 @@ index a581c09..36c5f8d 100644
  /// Each thing `path` is in, with how far in brackets after its name: "Bathtub, 5 ft by
  /// 1' 4"" read as a size (J25A-5).
  fn said_in(found: &buildos_world::building::clash::Clashes, path: &str) -> Option<String> {
-@@ -3065,7 +3072,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
+@@ -3224,7 +3231,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
                          doc.redraw();
                      }
                      Err(why) => {
@@ -937,7 +919,7 @@ index a581c09..36c5f8d 100644
                          doc.touch();
                      }
                  }
-@@ -3086,7 +3093,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
+@@ -3245,7 +3252,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
          if carry.gone != [0.0, 0.0] {
              doc.edit("moved it");
              let (east, north) = (carry.gone[0], carry.gone[1]);
@@ -1047,10 +1029,10 @@ index 8905599..b3612a3 100644
  
      // ------------------------------------------------ the keys
 diff --git a/crates/app/src/sheet.rs b/crates/app/src/sheet.rs
-index 25717c9..73c8879 100644
+index f20d983..ef70251 100644
 --- a/crates/app/src/sheet.rs
 +++ b/crates/app/src/sheet.rs
-@@ -750,17 +750,35 @@ pub fn rebuild(mut commands: Commands, mut doc: ResMut<Doc>, snap: Res<Snapshot>
+@@ -801,17 +801,35 @@ pub fn price_foot_shown(
  pub fn foot(root: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
      // The last thing that happened. It cannot push the sheet wider than its window.
      // Written as the model window writes it, with its first letter a capital.
@@ -1090,7 +1072,7 @@ index 25717c9..73c8879 100644
  }
  
 diff --git a/crates/app/src/tools.rs b/crates/app/src/tools.rs
-index df26b1a..b59e9f2 100644
+index b3a0723..e030380 100644
 --- a/crates/app/src/tools.rs
 +++ b/crates/app/src/tools.rs
 @@ -734,7 +734,35 @@ pub fn cant(doc: &mut Doc, what: &str, why: impl std::fmt::Display) {
@@ -1166,7 +1148,7 @@ index df26b1a..b59e9f2 100644
              None => {
                  // Nothing to draw on yet: the first thing a job needs is asked for.
                  doc.open_form(Entry::Storey, vec![String::new(); 3], 0);
-@@ -1516,6 +1558,11 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
+@@ -1534,6 +1576,11 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
              doc.say(if warned { Tone::Refused } else { Tone::Done }, what);
          }
          Some(Err(why)) if matches!(tool, Tool::Wall | Tool::Run(_)) && doc.draw.picked.len() == 1 => corner_refused(doc, tool, &why),
@@ -1178,7 +1160,7 @@ index df26b1a..b59e9f2 100644
          Some(Err(why)) => cant(doc, &doing(tool), why),
          None => {}
      }
-@@ -2153,21 +2200,23 @@ pub fn cabinets_entered(doc: &mut Doc, values: &[String]) {
+@@ -2171,21 +2218,23 @@ pub fn cabinets_entered(doc: &mut Doc, values: &[String]) {
              doc.job.derive();
              doc.edit("set a run of cabinets");
              let num = buildos_world::view::num;
@@ -1209,17 +1191,19 @@ index df26b1a..b59e9f2 100644
                  }
              }
              doc.draw.cabinets = None;
-@@ -2686,7 +2735,8 @@ pub fn step(doc: &mut Doc, redo: bool) {
+@@ -2710,7 +2759,10 @@ pub fn step(doc: &mut Doc, redo: bool) {
                  doc.roof = doc.job.order.iter().find_map(|e| (doc.job.world.get::<Kind>(*e) == Some(&Kind::Roof)).then(|| doc.job.world.get::<buildos_world::Node>(*e).map(|n| n.path.clone())).flatten());
              }
              doc.carried = buildos_world::view::carried_now(&mut doc.job);
 -            doc.say(Tone::Done, format!("{}: {label}.", if redo { "Redone" } else { "Undone" }));
++            // The panel of the tool in hand is measured again: a step can take the boxes it lists away (contracts 490S point 1, 498S point 2).
++            doc.glass.tool_panel = None;
 +            let (said, tone) = stepped_said(doc, &label);
 +            doc.say(tone, format!("{}: {said}", if redo { "Redone" } else { "Undone" }));
          }
          Err(why) => cant(doc, if redo { "redo" } else { "undo" }, why),
      }
-@@ -2695,6 +2745,21 @@ pub fn step(doc: &mut Doc, redo: bool) {
+@@ -2719,6 +2771,21 @@ pub fn step(doc: &mut Doc, redo: bool) {
      doc.redraw();
  }
  
@@ -1241,7 +1225,7 @@ index df26b1a..b59e9f2 100644
  /// What is said of a wall the work opens (call 160), in the window: whether it is bearing,
  /// and what runs inside it. Said on screen it is Assumed, as every typed value is, until it
  /// is looked at in the field.
-@@ -3465,8 +3530,9 @@ mod w197_tests {
+@@ -3491,8 +3558,9 @@ mod w197_tests {
          let rewritten = vec![buildos_world::Rewritten { line: "Lap siding".into(), was: "200.00 SF".into(), now: "140.00 SF".into(), was_written: "net_area".into(), now_written: "net_area - net_area_below_wainscot".into() }];
          let left = vec![buildos_world::Left { line: "Corner boards".into(), has: "18.00 LF".into(), has_written: "2 * height".into(), would: "14.00 LF".into(), would_written: "2 * (height - wainscot)".into(), why: buildos_world::LeftAsIs::Entered }];
          let said = crate::shared_lines_said(&rewritten, &left);
@@ -1254,7 +1238,7 @@ index df26b1a..b59e9f2 100644
      }
  }
 diff --git a/crates/ifc/src/bringing.rs b/crates/ifc/src/bringing.rs
-index c26fc5e..a6b7a71 100644
+index 9e24166..b9f920f 100644
 --- a/crates/ifc/src/bringing.rs
 +++ b/crates/ifc/src/bringing.rs
 @@ -216,7 +216,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
@@ -1321,10 +1305,10 @@ index 9545d7e..4925212 100644
              };
              if was.as_ref().is_some_and(|old| old.value == new.value && old != &new) {
 diff --git a/crates/world/src/view.rs b/crates/world/src/view.rs
-index 473c1cf..0f44163 100644
+index 833be2a..b3195d5 100644
 --- a/crates/world/src/view.rs
 +++ b/crates/world/src/view.rs
-@@ -1081,7 +1081,7 @@ pub fn no_price_said(n: usize) -> String {
+@@ -1212,7 +1212,7 @@ pub fn no_price_said(n: usize) -> String {
  pub fn markup_large_said(typed: &str) -> Option<String> {
      let x = typed.trim().trim_end_matches('%').trim().parse::<f64>().ok()?;
      if x > 100.0 {
@@ -1333,7 +1317,7 @@ index 473c1cf..0f44163 100644
      }
      if x > 0.0 && x < 1.0 {
          let typed = typed.trim().trim_end_matches('%').trim();
-@@ -1090,7 +1090,13 @@ pub fn markup_large_said(typed: &str) -> Option<String> {
+@@ -1221,7 +1221,13 @@ pub fn markup_large_said(typed: &str) -> Option<String> {
          return Some(format!("{typed} % is {is}. If {meant} % was meant, enter {meant}."));
      }
      // 100 typed for 10 doubles a bid and was taken without a word (J27A-19).
@@ -1348,7 +1332,7 @@ index 473c1cf..0f44163 100644
  }
  
  /// What was priced on the things a step took out of the job, in the one sentence that
-@@ -1299,6 +1305,10 @@ pub fn carried_now(job: &mut Job) -> Vec<(String, String, Option<f64>)> {
+@@ -1430,6 +1436,10 @@ pub fn carried_now(job: &mut Job) -> Vec<(String, String, Option<f64>)> {
  /// and is not the whole of it. None when either job cost has no figure.
  pub fn job_cost_was_and_is_said(before: &Estimate, job: &mut Job) -> Option<String> {
      let (was, is) = (before.job_cost.value?, estimate(job).job_cost.value?);
@@ -1374,10 +1358,10 @@ index 39aebe9..d38314c 100644
      assert!(b.notes.iter().any(|n| n == "63 rows are the job's own prices, unchanged: not taken as North Yard's"), "{:?}", b.notes);
 diff --git a/crates/world/tests/call490s.rs b/crates/world/tests/call490s.rs
 new file mode 100644
-index 0000000..c300a10
+index 0000000..c6fcad5
 --- /dev/null
 +++ b/crates/world/tests/call490s.rs
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,60 @@
 +//! Contract 490S, points 5 and 9: a warning says what to enter and where, and two figures in one message agree. Every figure is made up.
 +
 +use buildos_world::components::{Footprint, Rise, Solved};
@@ -1406,6 +1390,8 @@ index 0000000..c300a10
 +    let footprint = Footprint {
 +        points: traced(vec![[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], "ft"),
 +        eave_height: traced(units::Len::One(9.0), "ft"),
++        overhang: None,
++        height_above_plate: None,
 +        edges: (0..4).map(|_| traced(Rise::Pitch(6.0), "in/12")).collect(),
 +    };
 +    let (roof, _) = solve::new_roof(&mut job, "main roof", footprint).unwrap();
@@ -1468,10 +1454,10 @@ index f812fc2..cfdead1 100644
      let est = view::estimate(&mut job);
      assert_eq!(est.lines.iter().find(|l| l.path == wall && l.description == "Lap siding").unwrap().amount.value, Some(1402.46));
 diff --git a/crates/world/tests/vif.rs b/crates/world/tests/vif.rs
-index bd7e743..4e6bf66 100644
+index b106684..f17a5cb 100644
 --- a/crates/world/tests/vif.rs
 +++ b/crates/world/tests/vif.rs
-@@ -364,10 +364,10 @@ fn lines_that_come_off_or_go_with_a_dropped_plane_are_said_to_the_cent() {
+@@ -366,10 +366,10 @@ fn lines_that_come_off_or_go_with_a_dropped_plane_are_said_to_the_cent() {
      m.job.derive();
      assert_eq!(view::came_off_said(&before, &mut m.job).as_deref(), Some("1 cost line came off: $518.40 is out of the job cost."));
      // Overhead typed ten times too large is answered; an ordinary one is not.
@@ -1485,10 +1471,10 @@ index bd7e743..4e6bf66 100644
  }
  
 diff --git a/demos/cabinetsw.sh b/demos/cabinetsw.sh
-index 080d878..591f842 100755
+index 016a8e0..0b50f12 100755
 --- a/demos/cabinetsw.sh
 +++ b/demos/cabinetsw.sh
-@@ -150,9 +150,9 @@ says "$T/said.txt" "Cabinets: the run starts where you click, 1' 0\" along "
+@@ -183,9 +183,9 @@ says "$T/said.txt" "Cabinets: the run starts where you click, 1' 0\" along "
  says "$T/said.txt" "type another start in Starts at."
  # (The window says what a thing is called, not its number in the file: "wall 6", "Kitchen".)
  says "$T/said.txt" "Set 6 boxes along wall "
@@ -1500,8 +1486,49 @@ index 080d878..591f842 100755
  # call 225: B99 is now a box made by the rule for B (call 215); a code no rule reads is Q99, and the model says so
  says "$T/said.txt" "Can't set the run: Q99 is not in the tool chest, and no cabinet rule reads Q."
  says "$T/said.txt" "The list above the field has the boxes and the appliances this job has."
+diff --git a/demos/cardw.md b/demos/cardw.md
+index cfa0e48..71403f3 100644
+--- a/demos/cardw.md
++++ b/demos/cardw.md
+@@ -134,13 +134,13 @@ column from its top, and a card whose height is not whole dots rounded the dock
+ 
+ **The panel in hand folds before it covers the model** (point 2). Two more sessions: **c**, a screen of 1024 by 792 (the window 1024 by 720), and **d**, 720 by
+ 520 (the least window), the first step, the sample house with the program's own items in it, so that the Cabinets tool has its lists. A third of 720 is 240, of 520 173.
+-Cabinets is taken in hand on the plan. Its panel is its own card and the card of lists over it, from the top of the one to the foot of the other.
++Cabinets is taken in hand on the plan. Its panel is one card (contract 490S, point 2), the lists at its head, and no list stands on a card over it.
+ 
+ - **P1** the panel as it is taken in hand is no taller than a third of the window's height (240 and 173);
+ - **P2** its name and its hint stand whole in its card;
+ - **P3** where all it has is taller than the third, it is folded: the map has `way<TAB>Countertop<TAB>Tool more`, Countertop is not in view, "More" opens the
+   lists and the Countertop switch, and pressed again (it reads "Less") folds them; where all it has is a third or less it stands open and has no "More";
+-  Today: 167 tall at 1024 by 720 and 206 at 720 by 720, each under its 240, so both are so already and stand open; at 720 by 520 the same 206 is over 173;
++  Today: 143 tall at 1024 by 720 (167 with the two cards), under its 240, so it stands open; at 720 by 520 it is 192, over 173 (206 with the two);
+ - **P4** the dock has the left, the top and the height it had before.
+ 
+ No other tool's panel is over a third at any window here: the tallest, Wall's on three lines, is 104 units, at x1.50 156 dots of the 173 a third of 520 is.
+diff --git a/demos/cardw.sh b/demos/cardw.sh
+index c8c744a..ace031d 100755
+--- a/demos/cardw.sh
++++ b/demos/cardw.sh
+@@ -238,13 +238,12 @@ for S, s, size, step_row in (("F", "f", "1024 696", "3 1.50 3"), ("T", "t", "102
+         bad = crossed(m)
+         line(f"{n}-K6", "no box over another", not bad, f"{len(m['floats'])} boxes; " + ("; ".join(bad) or "none over another"))
+ # Contract 498S, point 2 (cardw.md, P1 to P4): the panel in hand folds before it covers the model.
+-def panel(m):   # the cards of the tool in hand: the Cabinets card and the card its name stands in; from the top of the first to the foot of the last
++def panel(m):   # the card of the tool in hand, by its name; the lists of boxes are at its head (one card: contract 490S), and on no card over it
+     w = m["win"]; name = nearest(m, "Cabinets", (w[0] + w[2] / 2, w[1] + w[3], 0, 0), 13.0, ACCENT)
+     card = smallest([f for f in m["floats"] if name and holds(f, name[2])])
+     if card is None: return None, None
+-    lists = [f for f in m["floats"] if f[1] + f[3] <= card[1] and card[1] - f[1] - f[3] <= 9 * (m["step"] or 1.0) and any(t[3] == "Boxes" and holds(f, t[2]) for t in m["types"])]
+-    top = min([card[1]] + [f[1] for f in lists])
+-    return card, (card[1] + card[3] - top, bool(lists))
++    over = [f for f in m["floats"] if f != card and any(t[3] == "Boxes" and holds(f, t[2]) for t in m["types"])]
++    return card, (card[3], not over and any(t[3] == "Boxes" and holds(card, t[2]) for t in m["types"]))
+ for s, size in (("c", "1024 720"), ("d", "720 520")):
+     S = s.upper(); ms = [load(os.path.join(out, s, f"m-{S}-{i}.txt")) for i in range(4)]
+     ways = []
 diff --git a/demos/fixes197w.sh b/demos/fixes197w.sh
-index 27f8629..6d307f8 100755
+index e5ecd46..ea52abb 100755
 --- a/demos/fixes197w.sh
 +++ b/demos/fixes197w.sh
 @@ -344,8 +344,8 @@ lacks "$T/said-c-03.txt" "reading"
@@ -1537,7 +1564,7 @@ index 27f8629..6d307f8 100755
  "$P" estimate "$T/d2-after.json" | tr -s ' ' > "$T/d2-est.txt"
  # (The amount reads Assumed: the window gives the new assembly as Assumed. The quantity stays 180.00 SF, as typed; bought with 10 % waste, 198.00 SF.)
 diff --git a/demos/gablew.sh b/demos/gablew.sh
-index 04f5235..4980a44 100755
+index 8dcf10d..9fef536 100755
 --- a/demos/gablew.sh
 +++ b/demos/gablew.sh
 @@ -112,7 +112,7 @@ says "what came off, in dollars" "\$970.20 is out of the job cost (2 of them had
@@ -1550,7 +1577,7 @@ index 04f5235..4980a44 100755
  echo
  echo "== What the session left in the saved job =="
 diff --git a/demos/imports.sh b/demos/imports.sh
-index fecfd0e..d36b565 100755
+index 1401d86..2abaab6 100755
 --- a/demos/imports.sh
 +++ b/demos/imports.sh
 @@ -57,7 +57,7 @@ cmp -s "$J" "$T/before.json" || { echo "FAIL: a refused list changed the job"; e
@@ -1586,10 +1613,10 @@ index bb5e690..39b9f1f 100755
  says "another added" "Added the item \"Range hood\"" "$LOG"
  says "and taken out" "Took the item \"Range hood\" out of the job. Undo brings it back." "$LOG"
 diff --git a/demos/moneyw.sh b/demos/moneyw.sh
-index 606f415..2ebbff2 100755
+index 0bea98b..48b4de2 100755
 --- a/demos/moneyw.sh
 +++ b/demos/moneyw.sh
-@@ -120,7 +120,7 @@ says "the eave, measured at the roof" "eave height is 9' 2\", measured (it was 9
+@@ -121,7 +121,7 @@ says "the eave, measured at the roof" "eave height is 9' 2\", measured (it was 9
  # had hours and no price.
  says "the delete" "2 cost lines went with it: \$432.00 is out of the job cost (1 of them had no price yet)." "$LOG"
  says "a markup typed as a decimal" "overhead set to 0.10 %. 0.10 % is a tenth of one percent. If 10 % was meant, enter 10." "$LOG"
@@ -1597,7 +1624,7 @@ index 606f415..2ebbff2 100755
 +says "the markup" "overhead set to 200.00 %. That is more than what it is a percentage of. If 20 % was meant, enter 20 in place of 200." "$LOG"
  
  echo
- echo "== What the session left in the saved job =="
+ echo "== What the window said of the wall with one line of its two priced (demos/moneyw.md, m1 and m2) =="
 diff --git a/demos/movew.sh b/demos/movew.sh
 index 5e20b54..e2aec5a 100755
 --- a/demos/movew.sh
@@ -1663,7 +1690,7 @@ index 1428aee..502fdbc 100755
  read = lambda p: open(f"{T}/{p}", "rb").read()
  ok(read("b/house.json") == read("copy.json"), "taken and saved: the job is the copy, byte for byte")
 diff --git a/demos/pricelist.sh b/demos/pricelist.sh
-index 87a8a75..da81f27 100755
+index 550e8c3..fe2645c 100755
 --- a/demos/pricelist.sh
 +++ b/demos/pricelist.sh
 @@ -207,7 +207,7 @@ LEAD="$("$P" material "$J" "Lead sheet (made up)" sheet | sed 's/.*as \(material
@@ -1676,10 +1703,10 @@ index 87a8a75..da81f27 100755
  list
  says "$T/list.txt" "~ \$30.00/sheet (Northside Supply's price list: made-up quote)"
 diff --git a/demos/quietw.sh b/demos/quietw.sh
-index 1cb6edc..afa8803 100755
+index a9cc999..da7b5e7 100755
 --- a/demos/quietw.sh
 +++ b/demos/quietw.sh
-@@ -665,8 +665,9 @@ for path in sorted(glob.glob(os.path.join(T, "m-*.txt"))):
+@@ -713,8 +713,9 @@ for path in sorted(glob.glob(os.path.join(T, "m-*.txt"))):
  reportM("N5", "no word of a message, or of the next-step line, ends in dots", f"{seen} pieces of lettering read; " + ("; ".join(dotted[:4]) if dotted else "none cut"), seen >= 10 and not dotted, "(exact)")
  
  print()
@@ -1856,7 +1883,7 @@ index f54fd3f..cbe27d6 100755
  ! grep -q $'^model\tPut the message away\t' "$T/map-away.txt" || { echo "FAIL: the card is still up after its mark was pressed"; exit 1; }
  grep -q $'^model\tPut the message away\t' "$T/map-twice.txt" || { echo "FAIL: the card for the second bring-in is not up"; exit 1; }
 diff --git a/demos/screensw.sh b/demos/screensw.sh
-index 684eb39..a4c8c07 100755
+index 25912de..fd771ee 100755
 --- a/demos/screensw.sh
 +++ b/demos/screensw.sh
 @@ -13,7 +13,7 @@
@@ -1868,7 +1895,7 @@ index 684eb39..a4c8c07 100755
  #   f  work never lost: a wall and a door, not saved; stopped dead; opened again; taken; left; saved
  #                                                                                         (step 7)
  #   h  the same three screens under a window manager (openbox, with tint2 for the desktop's bar: outside programs, run and never linked,
-@@ -143,18 +143,18 @@ kill -9 "$APP_PID"; wait "$APP_PID" 2>/dev/null || true
+@@ -147,18 +147,18 @@ kill -9 "$APP_PID"; wait "$APP_PID" 2>/dev/null || true
  sleep 3
  cp "$W.recovery" "$T/f-recovery-copy.json"; cp "$W" "$T/f-job-as-saved.json"
  open_window "$W"; park; shot; keep_map offered
@@ -1890,7 +1917,7 @@ index 684eb39..a4c8c07 100755
  xdotool key F2; drawn_for 3 4; shot
  cp "$W" "$T/g-left-saved.json"; ls -l "$T"/left.json* > "$T/g-ls.txt" 2>&1 || true
  close_window
-@@ -300,7 +300,7 @@ if "f" in ONLY:
+@@ -308,7 +308,7 @@ if "f" in ONLY:
      taken = open(f"{T}/f-taken-saved.json").read() if os.path.exists(f"{T}/f-taken-saved.json") else ""
      ok(rc != "" and rc != saved, "a recovery copy stood beside the job when the program was stopped dead")
      off = m(f"{T}/m-f-offered.txt")
@@ -1899,7 +1926,7 @@ index 684eb39..a4c8c07 100755
      ok(taken == rc, "taken and saved: the job is the recovery copy, byte for byte")
      ok(not os.path.exists(f"{T}/lost.json.recovery"), "after Save there is no recovery copy")
      cli = open(f"{T}/cli-made.json").read() if os.path.exists(f"{T}/cli-made.json") else None
-@@ -309,9 +309,9 @@ if "f" in ONLY:
+@@ -326,9 +326,9 @@ if "f" in ONLY:
  if "g" in ONLY:
      lf = open(f"{T}/g-left-saved.json").read() if os.path.exists(f"{T}/g-left-saved.json") else None
      base = open(f"{T}/f-job-as-saved.json").read() if os.path.exists(f"{T}/f-job-as-saved.json") else None
@@ -1949,7 +1976,7 @@ index 6cdb83a..caeae66 100755
  line("v4e", "nothing on the map with the list open holds brings it in, picture, Pick the plan or No plan here", md is not None and not old_d, old_d or "none")
  EXPORT = ["Estimate (Excel)", "Supplier report", "Subcontractor report", "IFC",
 diff --git a/demos/yard.sh b/demos/yard.sh
-index c98da2e..a42bba0 100755
+index 615884e..4cf8d65 100755
 --- a/demos/yard.sh
 +++ b/demos/yard.sh
 @@ -121,7 +121,7 @@ cp "$J2" "$T/own-before.json"
