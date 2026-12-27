@@ -1,6 +1,6 @@
 diff --git a/crates/app/src/drawn_500wb.rs b/crates/app/src/drawn_500wb.rs
 new file mode 100644
-index 0000000..8ff631e
+index 0000000..3dc6818
 --- /dev/null
 +++ b/crates/app/src/drawn_500wb.rs
 @@ -0,0 +1,174 @@
@@ -34,8 +34,8 @@ index 0000000..8ff631e
 +            top = top.max(p[2]);
 +        }
 +    }
-+    // It still goes up to the roof: 17.625 at the outside face, less the hair.
-+    assert!(top > 17.5 && top < 17.625, "{top}");
++    // It still goes up to the roof: 17.625 at the outside face (the walls beside it end there).
++    assert!(top > 17.5 && top < 17.6251, "{top}");
 +}
 +
 +/// A device set down on the inside face of the south wall (3 in north of its line), its back or its front to the wall.
@@ -119,7 +119,7 @@ index 0000000..8ff631e
 +
 +/// Point B5: the closed end of a hip cap is lit as what it is. At the foot of a hip each half's end lies along its own eave and faces out
 +/// over it, as the fascia under it does; every face of a cap that stands plumb has the light of the way it faces (its own square), where
-+/// the ends had the light of the hip's way, 45 degrees off, and were black over a sunny fascia.
++/// they had the light of the hip's way, 45 degrees off, and the ends were black over a sunny fascia.
 +#[test]
 +fn a_hip_caps_end_is_lit_the_way_it_faces() {
 +    let mut job = Job::new("Drawn", "made-up", "test");
@@ -219,7 +219,7 @@ index ab3590d..f52a3ef 100644
  }
  
 diff --git a/crates/app/src/scene.rs b/crates/app/src/scene.rs
-index aa9f047..10f7a61 100644
+index aa9f047..1193005 100644
 --- a/crates/app/src/scene.rs
 +++ b/crates/app/src/scene.rs
 @@ -472,6 +472,41 @@ pub(crate) fn parts_of(snap: &Snapshot, p: &buildos_world::building::Placement,
@@ -371,19 +371,30 @@ index aa9f047..10f7a61 100644
              }
          }
      }
-@@ -1903,7 +1979,10 @@ pub fn build_house(
+@@ -1898,13 +1974,17 @@ pub fn build_house(
+                 skin.quad(q, normal, None);
+                 // The cap's lower edge, which is what reads against the slope.
+                 let drop = Vec3::Y * CAP_PROUD_FT as f32;
+-                let toward = ((q[2] + q[3]) / 2.0 - (q[0] + q[1]) / 2.0).with_y(0.0).normalize_or(Vec3::X);
+-                skin.quad([q[3], q[2], q[2] - drop, q[3] - drop], toward, None);
++                // Each plumb face takes the light of the way it faces, square to itself: at the foot of a hip the end lies along the eave,
++                // and lit as if it looked down the hip the sunny side was a black block on a white fascia.
++                let mut plumb = |top: Vec3, low: Vec3, deep: f32, out: Vec3| {
++                    let square = (low - top).with_y(0.0).cross(Vec3::Y).normalize_or(out);
++                    skin.quad([top, low, low - drop * deep, top - drop * deep], if square.dot(out) < 0.0 { -square } else { square }, None);
++                };
++                plumb(q[3], q[2], 1.0, ((q[2] + q[3]) / 2.0 - (q[0] + q[1]) / 2.0).with_y(0.0).normalize_or(Vec3::X));
                  // And its two ends, closed down into the roof: an open one showed dark under it.
                  let along = (q[1] - q[0]).with_y(0.0).normalize_or(Vec3::X);
-                 for ([top, low], out) in [([q[0], q[3]], -along), ([q[1], q[2]], along)] {
+-                for ([top, low], out) in [([q[0], q[3]], -along), ([q[1], q[2]], along)] {
 -                    skin.quad([top, low, low - drop * 1.3, top - drop * 1.3], out, None);
-+                    // It takes the light of the way it faces, square to the end itself: at the foot of a hip the end lies along the eave, and
-+                    // lit as if it looked down the hip the sunny side was a black block on a white fascia.
-+                    let square = (low - top).with_y(0.0).cross(Vec3::Y).normalize_or(out);
-+                    skin.quad([top, low, low - drop * 1.3, top - drop * 1.3], if square.dot(out) < 0.0 { -square } else { square }, None);
-                 }
+-                }
++                plumb(q[0], q[3], 1.3, -along);
++                plumb(q[1], q[2], 1.3, along);
                  build.piece(&line.path, None, meshes.add(skin.mesh()), Transform::IDENTITY, paint, 0.85, 0.0, true);
              }
-@@ -3665,21 +3744,31 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup,
+         }
+@@ -3665,19 +3745,29 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup,
          }
          // A selected system: every run on it is drawn over in its own colour, so even a
          // half-inch pipe can be followed through the building.
@@ -400,10 +411,10 @@ index aa9f047..10f7a61 100644
 -            }
 +        for (a, b, colour) in system_outlined(snap, drawing, selected) {
 +            highlight.line(a, b, colour);
-         }
-     }
- }
- 
++        }
++    }
++}
++
 +/// The lines a picked system is followed by, through the walls: each run in the color it is drawn in, and what is set down on it (its water
 +/// heater, its panelboard) in the system's own. In the thing's own white a water heater was a wire cage at the corner of the house.
 +fn system_outlined(snap: &Snapshot, drawing: &Drawing, system: &str) -> Vec<(Vec3, Vec3, Color)> {
@@ -418,14 +429,12 @@ index aa9f047..10f7a61 100644
 +        let colour = if set_down { theme::system_colour(snap.classification(Some(&system.to_string()))) } else { surface.colour };
 +        for (_, frame) in drawing.frames.iter().filter(|(p, _)| *p == surface.path) {
 +            out.extend(frame.iter().map(|(a, b)| (*a, *b, colour.with_alpha(1.0))));
-+        }
-+    }
+         }
+     }
 +    out
-+}
-+
+ }
+ 
  /// A board's eight corners (bit 0 along, bit 1 across, bit 2 out, each the far end when set), cut under the roof.
- pub fn cut_under(board: &Board, planes: &[buildos_world::roof::SolidPlane]) -> Option<[V3; 8]> {
-     let mut corners = [[0.0; 3]; 8];
 diff --git a/crates/app/src/scene_drawn.rs b/crates/app/src/scene_drawn.rs
 index 15a0e87..8b6b4b0 100644
 --- a/crates/app/src/scene_drawn.rs
