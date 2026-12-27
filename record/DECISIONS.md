@@ -24747,3 +24747,75 @@ doorhand, export, samplejob, printing, proposal, copyback,
 figuresaid, carry, database, mounting, field-sheet, riding, vif,
 unitprice), all passing. Not run: the whole check, the commit's
 check. Checkpoints, not accepted.
+
+## Call 507: drawn as it is priced, a door says its size, two scripts mended, joined (2026-12-26)
+
+Contracts 496D, 500W piece A and 506S were handed back and are
+joined on ff341273; each applies with no conflict. None removes a
+test. 506S replaces one check with a stricter one (below).
+
+**Built.** *496D:* a roof is drawn in what its line prices (the
+line's own words, then its material; the surface wins of two), its
+courses laid from each plane's own eave at the maker's exposure and
+readable at a distance; a window on a plan is drawn as a window, the
+wall's heavy line stopping at it; the water closet's tank stands on
+its bowl. *500W A:* a door's and an opening's panel give Width and
+Height with their status; the hand is said twice, by whose reading
+it is ("Hardware hand RHR", "Yard hand left hand"); hinge and swing
+are said as at the door; a finish's words wrap inside the panel; the
+message on adding a door nests no quotation marks. *506S:* `builtw`
+and `screensw` give their door a hand as a person does, and check
+first that a door with none is marked.
+
+**Ruled.**
+
+- *496D, the plan's fine pen* is 2.2 dots, was 1.6, because a
+  window's glass faded to nothing near by. The same pen draws the
+  ground's grid, a door's arc and a tool's preview. Accepted; the
+  next reading of the pictures says whether the grid is too heavy.
+- *496D, left:* the starter's shingle rows name no kind and so no
+  exposure (with contract 488F piece 2); a three-tab roof is drawn
+  in the laminate's pattern, a metal roof has no hip or ridge cap
+  (contract 500W piece B).
+- *500W A, a Known swing has no mark*: right. Known carries none
+  (`docs/VISUAL.md` A6, as section G amends it); the contract's
+  point 3 asked for what is already so.
+- *500W A, no rough opening is shown*: the model holds none. A
+  framer and a finish carpenter need it; owed with contract 464W
+  (a window's width, height and sill), as a figure of the model's.
+- *500W A, a swing marked Known still reads "not yet checked against
+  a drawing; found as drawn (checked on site)"*: two sources run
+  together. Owed with the words (465W).
+- *506S, `screensw`'s check that a door has no hand* is made on the
+  command line's door, because the window's tool always gives one.
+  Accepted: the check can fail, and the window's mark is checked in
+  `builtw`.
+- *506S, `builtw`'s leaf*: the dot it read lay under the "?" ring,
+  so the check passed with no leaf drawn (a runner's inference,
+  proved). The dot is moved to the open leaf at its hinge jamb, the
+  limit as it was, and the script proves it red on the picture taken
+  before the hand is set, on every run.
+- *506S, found:* `screensw` writes over four of its own pictures
+  (each opening of the window numbers from 01). Owed, small.
+
+**The lead's, in the join.** Four rows of the port map for 500W A's
+new public items (`AtDoor`, `at_door`, `hardware_read`, `yard_read`),
+each with its search of BIMCraft, which holds a door's hand as two
+flags and says no side. The first search written claimed too much
+(the words "from outside" are in BIMCraft, in other matters) and the
+port map's own check refused it; it was narrowed. 626 public items.
+
+**Said by a builder and not acted on:** 496D was refused the removal
+of its own trial pictures on its own machine and left them; nothing
+was asked of the lead and nothing was done.
+
+**Run on the three joined** (the side copy, ff341273 with 496D,
+500W A and 506S and the port map's rows): the build; the port map
+(626); every test of the model and of the command line (full runs,
+none failed) and the window's own (326); `call409`; ten
+command-line demonstrations (doorhand, casedopening, export, spec,
+samplejob, printing, shingle, d3, trim, gable), all passing. The
+builders ran `builtw`, `screensw`, `doorhandw` and their own window
+demonstrations on their own machines; none was run here on the
+join. Not run: the whole check, the commit's check. Checkpoints,
+not accepted.
