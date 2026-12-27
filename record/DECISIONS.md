@@ -25069,3 +25069,96 @@ on what passed and the whole suite is run next; what it shows is
 the next call's. No window demonstration was run on the join; the
 builders ran theirs on their own machines (495K `legendw`,
 `quietw`; 495N thirteen). Checkpoints, not accepted.
+
+## Call 511: one wall, one length and one area: 488F piece 1 joined (2026-12-27)
+
+Contract 488F piece 1 (call 505's points 1 to 8) was handed back on
+ff34127 and is joined on e7af5a2c, over calls 509 and 510. Thirteen
+files met; each keeps both sides.
+
+**What it takes away, read in its difference.** No test. 37
+expectations, each to the figure call 505 decided before it was
+built: an outside wall read at its outside face (the sample's floors
+210 to 212 LF, its foundation 136 to 138.67), a roof's plane taken at
+the walls' outside face and not at the eave's edge ("eave 3 ft above"
+to "roof 4 ft 11 in above"), the sample's eave 19 to 18.625 ft so
+that its roof meets its walls. The sample house's file moves once for
+it: `sixteen` 4ef18e97639121c1 to 84659020e179c83e, `house`
+12dabb71be394d59 to c464070a6da5a785.
+
+**Checked by the lead on the joined program.** The two files differ
+from the tip's in five values, 19.0 to 18.625, and nothing else; the
+four printed estimates are byte for byte the tip's. The sample's
+takeoff against the program before 465W3 and this: 37 lines in words
+alone (465W3's count) and seven places of this call's, each worked by
+hand (40 ft 6 in and 28 ft 6 in twice is 138; at 10 ft, 1,380 SF;
+8 in foundation walls 136 + 4 x 8 in is 138.67). Its sum is
+e89403c6fc395bed. `pricedas2`'s mark of the cottage is
+5bb38f4c2b307ade, and with the new words taken out the mark under it
+(ba1376cd83d90259) holds: no figure of it moved.
+
+**The builder's three questions, ruled.**
+
+1. *`face area` in a line's formula.* A saved job is a promise: a
+   line of a job made before this is not moved when the job is
+   opened. It keeps the figure it names and its row says "(on its
+   center line)", which is built. A line typed from now on an outside
+   wall, and an assembly applied to one, names the outside figures:
+   published framing and siding takeoff measures an outside wall by
+   its outside dimensions. Not built; first point of piece 2.
+2. *An overhang typed on a roof already drawn.* The eave line moves
+   with it and the roof's plane stays where it is at the walls: the
+   height above plate holds, and the eave's edge drops or rises by
+   the change times the pitch. As built the value moves alone and the
+   drawing may differ from it without a word, which the rules do not
+   allow. Second point of piece 2.
+3. *A wall out of doors on part of a side, or on both; a wall that
+   encloses nothing.* As built: the first by its length and one face,
+   the second at the outside face call 483 assumes from the way it
+   was drawn, as its tag and siding already did, Assumed. Stands.
+
+**Decided in the joining.**
+
+- *A wall's row on the takeoff says its face once.* 495L wrote
+  "outside" before the length; this piece writes "outside face" or
+  "one face" under the wall's name, for the length, the face and the
+  net together. Both was two words for one thing. The second stays;
+  the first goes from the wall rows. 495L's test follows: the word
+  before 40.00 LF is "wall 6 in, outside face"; the partition's is
+  "wall 6 in, one face".
+- *The walls' total is the model's, each wall as it is read*: 157.00
+  LF where 495L's test had 155.00 "on centerlines", by point 8 of the
+  contract, written before either was built. It says which faces; the
+  words take a second line where the page is narrow (they were cut by
+  21 dots at 880 wide, which the two cut-off tests caught).
+- *A picked wall's tag* is 495L's: the length it wears and that
+  face's net ("24' 0" outside · 195.00 SF"). This piece's own test of
+  the tag follows it; its `length_on_plan` is not kept, 495L's rule
+  being the one in use.
+- *The usage text* this piece added to (`builder`, the height above
+  plate) is in `usage.rs`, where 465W3 moved it.
+- Twelve rows in the port map (638 items, PASS): BIMCraft has an
+  overhang as a word of its roof command and an exterior side of a
+  wall; it reads no length at that face, no height above plate and no
+  clear size of a room.
+
+**Left, and where it goes** (piece 2, before anything else of it):
+the count of open items in a heading is not the length of its list;
+the printed plan set, a typed length's echo and the BIM file's
+quantities still read an outside wall on its center line; the
+materials-to-quote sheet and the architect's and supplier's pages do
+not name the builder. The builder says it once ran two window
+scripts beside a build, threw the result away and ran them properly.
+
+**Run on the join** (the side copy, e7af5a2c with this piece): the
+build; the port map; the window's own tests (361; four failed first
+where the two pieces met, which is the two decisions above); every
+test of the command line, the files, the BIM file, the plans and the
+sheets; the 29 command-line demonstrations that hold a checksum or
+the sample's, and `words5`, `onewall`, `roofmeets`, `lists`, `found`,
+`house`, `ifc-whole` and `page`: 39 steps, none failed but those
+four. **Running on this tree as this is written, not yet through:**
+seven more demonstrations and the model's whole suite, which has not
+been run whole since call 506; the next call says what they showed.
+No window demonstration was run here; the builder ran eleven on its
+own base. Checkpoint, not accepted.
