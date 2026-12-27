@@ -25162,3 +25162,38 @@ seven more demonstrations and the model's whole suite, which has not
 been run whole since call 506; the next call says what they showed.
 No window demonstration was run here; the builder ran eleven on its
 own base. Checkpoint, not accepted.
+
+## Call 512: nothing new is issued until what is in is accepted (2026-12-27)
+
+**Patrick asked** why, with so much going on, commits were not
+happening and the work was not moving forward. Commits were: about
+two hundred since 2026-12-26, 59 of them program work. But every one
+is a checkpoint. Nothing has been accepted since f6bc88ed on
+2026-12-21: builders handed back faster than the lead could join,
+run and judge, so what is unaccepted grew each day, and the whole
+check has not been run on one commit since 5ccf93c8. He was right.
+
+**Decided.** No new piece is issued, whatever files are free, until
+(1) the three pieces still out are joined (490S, 498S, 500W piece B)
+and (2) one commit has passed the whole check, the commit's check
+and every window demonstration, and has been read by fresh judges
+from the five seats. What fails there is mended before anything new
+is built. The held contracts wait. This sets aside step 2 of the
+order of work ("issue each held piece as its files come free") until
+then; CLAUDE.md's own lesson, one part accepted before the next is
+issued, is what was not kept.
+
+**What the model's whole suite showed on the join of calls 510 and
+511** (owed by both): one test file of contract 496D did not build
+against the two fields 488F piece 1 gave a roof; no run of either
+builder could have met it. Mended (2ca17dde: the two fields, none
+said). With it, on 5722fbf9's tree: the model's own tests, its 139
+test files and its examples, about 1,418 tests, none failed; and the
+seven demonstrations a restart had cut off (`bids`, `facefigures`,
+`stretch`, `export`, `copyback`, `vif`, `fit`), all pass.
+
+**The machine restarted three times in two hours** (02:00, 03:02,
+04:01), each time under a long run. The suite was run one test file
+at a time against a list of what had finished, so that a restart
+costs one file. The whole check is to be run the same way if the
+restarts go on.

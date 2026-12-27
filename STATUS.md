@@ -4,33 +4,43 @@ What is so now. One page, rewritten in place (`record/DECISIONS.md` call 238). H
 came to be so is the calls (`record/DECISIONS-index.md` finds one). What this file held
 until it was cut on 2026-12-25 is the last section of `record/STATUS-history.md`, whole.
 
-**As of 2026-12-26, the lead. It is not a release candidate and it is not tagged.** The
+**As of 2026-12-27, the lead. It is not a release candidate and it is not tagged.** The
 work runs without gates (Patrick, call 452), the glaring first (call 455). The mark is a
 real-world demo to a homeowner, an architect, a builder, a supplier and a subcontractor
 (call 395).
 
+**Nothing has been accepted since f6bc88ed (2026-12-21).** Everything in since is a
+checkpoint: built, tested in part, read by the lead, not yet run whole and not yet
+judged. Patrick asked on 2026-12-27 why the work was not moving forward; that is
+why. **No new piece is issued until the three still out are in and one commit has
+passed the whole check, the commit's check, every window demonstration and fresh
+judges** (call 512).
+
 **Who is working** (calls 459, 471, 476). Builders, runners and judges are cloud sessions
 that hand a difference back to the branch (`record/handoff/diffs/`); the lead reads
 it for what it takes away, joins it with the others, runs it, rules and commits.
-- **In today, as checkpoints, pushed** (calls 499 to 508 have each one's rulings):
-  thirty pieces. The six mends of what three fresh judges found (a bid back, a
-  copy back, mounting heights, the homeowner's page, the plumber's and the
-  architect's page, a roof and its walls); a partition taken off as one; a yard
+- **In since 2026-12-26, as checkpoints, pushed** (calls 499 to 511 have each one's
+  rulings): thirty-five pieces. The six mends of what three fresh judges found (a
+  bid back, a copy back, mounting heights, the homeowner's page, the plumber's and
+  the architect's page, a roof and its walls); a partition taken off as one; a yard
   prices each size; the estimate window's figures, both parts; the next step and
   its count; everything out of the window and into it; a picked thing shows its
   figures; the bid request a subcontractor is sent; what a copy carries of the
   builder's costs and other parties' prices; drawn as it is priced; a door and an
-  opening say their size; two window scripts a door's hand left behind.
-- **Handed back, being joined:** a wall's size on the drawing (495L).
-- **Out, building:** what the program says (490S); a legend (495K); one count of
-  what the price leaves out (495N); a small window and the tool's card (498S);
-  the file and the model for the samples' one move (488F piece 1); the command
-  line's replies in the trades' words (465W3); things drawn so a trade knows
-  them (500W piece B).
-- **Written, held for a file to come free:** what the window says (500W piece
-  C); the estimate window as an estimator and a homeowner read it (508S);
-  work to demolish taken off apart and priced (508D); 488F pieces 2 and 3; 464W
-  (two pieces); 465W (three more). **To write:** the tables in the window.
+  opening say their size; two window scripts a door's hand left behind; a wall's
+  size on the drawing; a legend for every colour and mark; the command line's
+  replies in the trades' words; one count of what the price leaves out; and **one
+  wall, one length and one area** (call 511): an outside wall is read at its
+  outside face on every list, a roof holds its overhang and its height above
+  plate, the sample's roof meets its walls, a room says its clear size, the price
+  names its builder.
+- **Out, building, the last three:** what the program says (490S); a small window
+  and the tool's card (498S); things drawn so a trade knows them (500W piece B).
+- **Written, held until the acceptance:** what the window says (500W piece C);
+  the estimate window as an estimator and a homeowner read it (508S); work to
+  demolish taken off apart and priced (508D); 488F pieces 2 and 3 (piece 2 first
+  takes what call 511 left); 464W (two pieces); 465W (three more). **To write:**
+  the tables in the window.
 
 ## What works, what works in part, what does not
 
@@ -129,11 +139,13 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 - **The lead, on 5ccf93c8:** `tools/check.sh` whole, 2,019 tests and 116
   command-line demonstrations, none failed; the commit's check PASS (208 test
   runs). The last commit that passed both (call 499).
-- **The lead, in a second copy, each join of today** (calls 499 to 507): the
-  build; the port map (626 public items); every test of the model, the command
-  line, the files and the window's own (326); 10 to 27 command-line
-  demonstrations a join. All pass, after one expectation moved by a written call
-  each time. Not the whole check, not the commit's check.
+- **The lead, in a second copy, each join since** (calls 499 to 512): the build;
+  the port map (638 public items); tests and 10 to 39 command-line demonstrations
+  a join. **On 5722fbf9 with the mend 2ca17dde, the newest:** every test of the
+  model (139 test files, about 1,418 tests; one file did not build where two
+  pieces met, mended), of the command line, the files, the BIM file, the plans,
+  the sheets and the window's own (361); 42 command-line demonstrations. None
+  failed. Not the whole check, not the commit's check, no window demonstration.
 - **Nine cloud runners on clean clones of 904c4cf6** (call 504; their reports as
   sent in `record/research/window-read-1226c.md`): the README built nine times
   as written; of 71 window demonstrations 66 passed on the first run and five
@@ -171,10 +183,11 @@ None is complete with evidence on one commit. The review's finding, then the lea
 By what a person would see wrong first. Each mend is proved red first, and each
 hand-back is read for what it takes away before it is committed.
 
-1. Join the pieces out as they come, each built and tested with the others.
-2. Issue each held piece as its files come free.
-3. The whole check, the commit's check and every window demonstration on one
-   commit; a second reading of the pictures by seat.
+1. Join the three pieces still out, each built and tested with the others.
+2. **Nothing new is issued** (call 512) until one commit has passed the whole
+   check, the commit's check and every window demonstration, and fresh judges
+   have read it from the five seats. What fails is mended first.
+3. Then the held pieces, one accepted before the next is issued.
 4. The samples' one move, in three pieces (call 505): `sixteen` becomes the
    assembled house.
 5. Fresh judges of the bid, the copy, the allowance and the pages; then items 9 to
