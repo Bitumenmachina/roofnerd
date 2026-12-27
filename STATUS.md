@@ -21,7 +21,7 @@ judges** (call 512). One mend piece is out, for what the window runs of
 that hand a difference back to the branch (`record/handoff/diffs/`); the lead reads
 it for what it takes away, joins it with the others, runs it, rules and commits.
 - **In since 2026-12-26, as checkpoints, pushed** (calls 499 to 511 have each one's
-  rulings): thirty-seven pieces. The six mends of what three fresh judges found (a
+  rulings): thirty-eight pieces. The six mends of what three fresh judges found (a
   bid back, a copy back, mounting heights, the homeowner's page, the plumber's and
   the architect's page, a roof and its walls); a partition taken off as one; a yard
   prices each size; the estimate window's figures, both parts; the next step and
@@ -34,11 +34,12 @@ it for what it takes away, joins it with the others, runs it, rules and commits.
   wall, one length and one area** (call 511): an outside wall is read at its
   outside face on every list, a roof holds its overhang and its height above
   plate, the sample's roof meets its walls, a room says its clear size, the price
-  names its builder. Since: **the window at a small size** (498S, call 514) and
-  **things drawn so a trade knows them** (500W piece B, call 515).
-- **Out:** what the program says (490S): handed back, read, and sent back to its
-  builder to be laid on the tip, where it met 498S in one function (call 514).
-  **The one mend piece** (488F piece 2a, call 515): an open chain of walls reads
+  names its builder. Since: **the window at a small size** (498S, call 514),
+  **things drawn so a trade knows them** (500W piece B, call 515), and **one card
+  for a tool, and what the program says** (490S, call 517). The lead's own: a
+  room keeps its name before its size; a door nobody has said the hand of has no
+  pull in 3D (call 516).
+- **Out, one builder: the one mend piece** (488F piece 2a, call 515): an open chain of walls reads
   the right face, the message says the length the drawing says, a wall's all-in
   rate, and what call 511 left.
 - **Written, held until the acceptance:** what the window says (500W piece C);
@@ -171,7 +172,21 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   with the samples' checksums, the port map (639 public items). None failed.
   The model's whole suite was still running at the commit. Not the whole check
   as one run, not the commit's check.
-- **Window demonstrations here:** seven on fa0b4feb, all passing (call 506).
+- **On b3bf87fe and fc741e32, the same program** (call 516): every test of the
+  workspace (the model's 1,418, the window's 382, the others' 657); every
+  command-line demonstration the whole check runs (123); the four gates, the
+  licences, the port map. None failed. In parts, not as one run; the commit's
+  check has not been run. **The ten window demonstrations that had failed, run
+  again by two runners on clean clones** (call 517): nine pass, each with its
+  failed line green. `navw` failed twice: its check measured the wrong distance
+  (worked again by hand, mended, not run since).
+- **On the join of 490S, fe244454** (call 517): the build; the window's tests,
+  397; the command line's and the other crates'; 31 command-line demonstrations
+  with every checksum. None failed. The rest of the model's suite and of the
+  demonstrations was still running at the commit. Three runners have seventeen
+  window demonstrations on it.
+- **Window demonstrations here:** `doorhandw`, `builtw` on b3bf87fe pass; seven
+  on fa0b4feb (call 506).
 - **Three cloud judges on 11250c65** (call 499): the bid a sixth time, four
   command-line pieces, one file for every party
   (`record/research/judgment-*-1226.md`). Their findings are six pieces now in.
@@ -202,10 +217,10 @@ None is complete with evidence on one commit. The review's finding, then the lea
 By what a person would see wrong first. Each mend is proved red first, and each
 hand-back is read for what it takes away before it is committed.
 
-1. Join 490S when its builder has laid it on the tip, and the mend piece
-   (488F piece 2a); then the sample's own move (piece 2: its slab to the outside
-   face of its walls, calls 455 and 488). Run the five mended window
-   demonstrations not yet run, and trace `navw`.
+1. Join the mend piece (488F piece 2a) when it is back; then the sample's own
+   move (piece 2: its slab to the outside face of its walls, calls 455 and 488;
+   its clashes; two words). One word for a placed thing on every screen (call
+   516). A room's size written as a dimension is.
 2. **Nothing else is issued** (calls 512, 515) until one commit has passed the
    whole check, the commit's check and every window demonstration, and fresh
    judges have read it from the five seats. What fails is mended first.
