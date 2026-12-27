@@ -161,6 +161,9 @@ pub(crate) fn elements_at(job: &mut Job, only: Option<&std::collections::HashSet
         if let Some(f) = w.get::<Footprint>(e) {
             rows.push(entered(p, "footprint", &f.points, |pts| format!("{} points", pts.len())));
             rows.push(length(p, "eave height", &f.eave_height));
+            for (label, held) in [("overhang", &f.overhang), ("height above plate", &f.height_above_plate)] {
+                rows.extend(held.as_ref().map(|x| length(p, label, x)));
+            }
             for (i, edge) in f.edges.iter().enumerate() {
                 rows.push(entered(p, &format!("edge {}", i + 1), edge, |r| match r {
                     Rise::Pitch(x) => num(*x),
@@ -297,7 +300,12 @@ pub(crate) fn elements_at(job: &mut Job, only: Option<&std::collections::HashSet
         }
         if let Some(m) = w.get::<Measure>(e) {
             for (name, d) in &m.0 {
-                rows.push(derived(p, name, d));
+                let mut row = derived(p, name, d);
+                // A wall is read at its faces (call 505): what is on its line says so.
+                if crate::building::on_center_line(kind, name) {
+                    row.basis.push_str(&format!(" ({ON_CENTER_LINE})"));
+                }
+                rows.push(row);
             }
         }
         if let Some(q) = w.get::<LineQuantities>(e) {
@@ -308,7 +316,12 @@ pub(crate) fn elements_at(job: &mut Job, only: Option<&std::collections::HashSet
             };
             for description in order {
                 let Some(f) = q.0.get(description) else { continue };
-                rows.push(derived(p, &format!("quantity: {description}"), &f.quantity));
+                let mut row = derived(p, &format!("quantity: {description}"), &f.quantity);
+                // A line on a wall says which face its formula reads (call 505).
+                if let Some(said) = w.get::<Cost>(e).and_then(|c| c.lines.iter().find(|l| l.description == *description)).and_then(|l| face_of_line(kind, &l.quantity)) {
+                    row.basis.push_str(&format!(" ({said})"));
+                }
+                rows.push(row);
                 if let Some(d) = &f.with_waste {
                     rows.push(derived(p, &format!("with waste: {description}"), d));
                 }
@@ -382,6 +395,54 @@ pub(crate) fn elements_at(job: &mut Job, only: Option<&std::collections::HashSet
             }
         }
         out.push(ElementRows { path: p.clone(), name: node.name.clone(), kind, depth: depth_of(node.parent.clone()), rows, notes });
+    }
+    out
+}
+
+/// How a wall's figure on its line is said (call 505).
+pub const ON_CENTER_LINE: &str = "on its center line";
+
+/// Which face of its wall a line's quantity reads, by the figures its formula names: "face area is on its center line". None for a
+/// line of anything else, or one that names no such figure.
+pub fn face_of_line(kind: Kind, quantity: &str) -> Option<String> {
+    let mut read: Vec<String> = Vec::new();
+    for name in crate::formula::names(&crate::formula::parse(quantity).ok()?) {
+        if crate::building::on_center_line(kind, &name) && !read.contains(&words(&name)) {
+            read.push(words(&name));
+        }
+    }
+    (!read.is_empty()).then(|| format!("{} {} {ON_CENTER_LINE}", listed(&read), if read.len() == 1 { "is" } else { "are" }))
+}
+
+/// **The elements as a list of what is not Known reads them** (call 505; call 503's 490E2): an item's width, depth and height are one
+/// row, its size, where they are as sure and from the same place; and the size of a thing set down from an item, which follows it, is
+/// not said again beside it. Nothing is dropped whose item says anything else, and the counts (`tally`) are of the elements as they are.
+pub fn sizes_once(job: &mut Job, elements: &[ElementRows]) -> Vec<ElementRows> {
+    let items: std::collections::HashMap<String, (String, crate::Item)> = {
+        let mut q = job.world.query::<(&Node, &crate::Item)>();
+        q.iter(&job.world).map(|(n, i)| (n.path.clone(), (n.name.clone(), i.clone()))).collect()
+    };
+    let follows: std::collections::HashSet<String> = {
+        let mut q = job.world.query::<(&Node, &crate::Placed)>();
+        q.iter(&job.world)
+            .filter(|(_, p)| p.item.as_ref().and_then(|i| items.get(i)).is_some_and(|(name, item)| crate::editing::size_from(name, item) == p.size))
+            .map(|(n, _)| n.path.clone())
+            .collect()
+    };
+    let mut out = elements.to_vec();
+    for el in &mut out {
+        if follows.contains(&el.path) {
+            el.rows.retain(|r| r.derived || r.label != "size");
+        }
+        let Some((_, item)) = items.get(&el.path) else { continue };
+        let at: Vec<usize> = (0..el.rows.len()).filter(|&i| !el.rows[i].derived && matches!(el.rows[i].label.as_str(), "width" | "depth" | "height")).collect();
+        let alike = at.windows(2).all(|w| (el.rows[w[0]].status, &el.rows[w[0]].basis) == (el.rows[w[1]].status, &el.rows[w[1]].basis));
+        if let (3, true, Ok((size, ..))) = (at.len(), alike, item.size_ft()) {
+            el.rows[at[0]].label = "size".into();
+            el.rows[at[0]].text = units::size_said(size);
+            el.rows.remove(at[2]);
+            el.rows.remove(at[1]);
+        }
     }
     out
 }
@@ -2776,7 +2837,10 @@ pub fn options(jobs: &mut [&mut Job]) -> Options {
                         Some(WorkStatus::Existing) => 1,
                         Some(WorkStatus::Demolish) => 2,
                     };
-                    by_work[at].push(figure("plan_length"));
+                    by_work[at].push(match crate::building::wall_read(w, e) {
+                        Some(read) => (n.path.clone(), read.length.value, read.length.status),
+                        None => figure("plan_length"),
+                    });
                 }
                 _ => {}
             }

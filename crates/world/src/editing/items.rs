@@ -631,6 +631,14 @@ pub(super) fn rename_item_inner(job: &mut Job, path: &str, name: &str) -> Result
     }
 }
 
+/// The size a thing set down from an item has, sourced to the item.
+pub(crate) fn size_from(item_name: &str, item: &crate::Item) -> Val<[f64; 3]> {
+    match item.size_ft() {
+        Ok((feet, status, from)) => Val { value: Some(feet), unit: "ft".into(), status, source: format!("{item_name}: {from}") },
+        Err(why) => Val::unknown("ft", &format!("{item_name}: {why}")),
+    }
+}
+
 /// Every thing set down from an item is as big as the item says: after the item's
 /// sizes change, each follows. Returns the path of each that changed size.
 pub(crate) fn placed_follow(job: &mut Job, item_path: &str, item_name: &str, item: &crate::Item) -> Result<Vec<String>, String> {
@@ -640,10 +648,7 @@ pub(crate) fn placed_follow(job: &mut Job, item_path: &str, item_name: &str, ite
     };
     let mut followed = Vec::new();
     for (at, k, mut p) in placed {
-        let size = match item.size_ft() {
-            Ok((feet, status, from)) => Val { value: Some(feet), unit: "ft".into(), status, source: format!("{item_name}: {from}") },
-            Err(why) => Val::unknown("ft", &format!("{item_name}: {why}")),
-        };
+        let size = size_from(item_name, item);
         if p.size == size {
             continue;
         }

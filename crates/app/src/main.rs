@@ -1047,6 +1047,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                 Entry::Line => tools::new_line(doc, &values),
                 Entry::NewItem => tools::new_item(doc, &values),
                 Entry::RenameItem => tools::rename_item(doc, &text),
+                Entry::Builder => tools::builder_named(doc, &text),
                 Entry::ShapeBlock => tools::shape_typed(doc, &text),
                 Entry::KeepShape => tools::keep_shape(doc, &text),
                 Entry::Drawing => plans::add(doc, &text),

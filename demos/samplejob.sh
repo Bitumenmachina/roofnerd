@@ -279,8 +279,8 @@ echo "== s8"
 "$P" sample "$T/m.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/s.json" | cut -c1-16)"; HSUM="$(sha256sum "$T/h.json" | cut -c1-16)"; MSUM="$(sha256sum "$T/m.json" | cut -c1-16)"
 # house and sample as the program wrote them before call 399 (read off the program at 001509e0).
-# Since call 464 the sample whole house is 4ef18e97639121c1 (945f47204b9a39b0 before) and the house 12dabb71be394d59 (78d8364bd5bdeb5e before): their walls' face figures.
-check s8 "$([ "$SUM" = 4ef18e97639121c1 ] && [ "$HSUM" = 12dabb71be394d59 ] && [ "$MSUM" = eb238df5e295339f ] && echo yes || echo no)" "(sha256 begins) sixteen with no flag $SUM, was 4ef18e97639121c1; house $HSUM, was 12dabb71be394d59; sample $MSUM, was eb238df5e295339f"
+# Since call 505 the sample whole house is 84659020e179c83e (4ef18e97639121c1 before) and the house c464070a6da5a785 (12dabb71be394d59 before): the eave height of their roof.
+check s8 "$([ "$SUM" = 84659020e179c83e ] && [ "$HSUM" = c464070a6da5a785 ] && [ "$MSUM" = eb238df5e295339f ] && echo yes || echo no)" "(sha256 begins) sixteen with no flag $SUM, was 84659020e179c83e; house $HSUM, was c464070a6da5a785; sample $MSUM, was eb238df5e295339f"
 
 echo
 if [ $FAILS = 0 ]; then echo "samplejob: every point passes"; else echo "samplejob: $FAILS points fail"; exit 1; fi

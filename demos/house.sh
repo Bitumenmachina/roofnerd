@@ -31,8 +31,8 @@ cp "$T/job.json" "$T/before.json"
 echo
 echo "== What the takeoff has to say, checked by hand =="
 check() { grep -qF -- "$2" "$OUT/takeoff.txt" || { echo "FAIL: $1: the takeoff does not say: $2"; exit 1; }; echo "  $1"; }
-# Four outside walls (40 + 28 + 40 + 28) and partitions of 40, 12, 12 and 10 LF.
-check "first floor: 8 walls, 210 LF" "walls 8            210.00 LF"
+# Four outside walls at the outside face (2 x (40.5 + 28.5) = 138) and partitions of 40, 12, 12 and 10 LF.
+check "first floor: 8 walls, 212 LF" "walls 8            212.00 LF"
 # Five rooms a floor, inside the faces of their walls: 614.7188 + 156.8164 + 53.5391 +
 # 52.9375 + 179.9414 = 1,057.9532 SF.
 check "first floor: 5 rooms, 1,057.95 SF inside their walls" "rooms 5            1,057.95 SF"

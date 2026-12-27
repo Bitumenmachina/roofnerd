@@ -6,7 +6,7 @@
 //! * a thing with a value that can be measured or checked on site and is not Known;
 //! * a clash that rests on anything not Known (one that rests only on what is Known is
 //!   a finding, and is not on this list);
-//! * a roof whose eave is not at its walls' tops, as sure as the two heights: it stays, Known or
+//! * a roof that does not meet its walls at their outside face, as sure as the two heights: it stays, Known or
 //!   not, until the two meet or somebody changes one, since nothing is moved to make them.
 //!
 //! The dollars riding on a thing are what the estimate's lines come to that its values
@@ -76,7 +76,7 @@ pub struct Question {
     pub clash: Option<Between>,
     /// For a thing in a wall that comes down (call 160): which wall, and where.
     pub in_the_way: Option<crate::hidden::InTheWay>,
-    /// For a roof whose eave is not at its walls' tops (contract 487R2): by how much, and which walls.
+    /// For a roof that does not meet its walls (contract 487R2, call 505): by how much, and which walls.
     pub eave_off: Option<crate::building::EaveOff>,
     /// What to measure (true) or check (false) to settle it: each value as the screen
     /// names it, with how sure it is now. Empty for a clash, whose two things each
@@ -206,6 +206,8 @@ fn how_it_moves(job: &mut Job, path: &str, label: &str, length: bool) -> Moves {
         l if l == crate::hidden::BEARING || l == crate::hidden::IN_THE_WALL => Moves::AllAndOpenings,
         "type" | "what it is" | "size" | HAND | OPENS | "hinge" | "swing" => Moves::All,
         "system" | "number" => Moves::Nothing,
+        // The eave line is drawn: neither moves it (call 505). What rides on a roof off its walls is on that row.
+        "overhang" | "height above plate" => Moves::Nothing,
         l if !length && l.starts_with("connection ") => Moves::Nothing,
         l if (length || l == "position" || l == "turned") && riding::can_try(job, path, l) => Moves::Try,
         _ => Moves::Worked,
@@ -603,7 +605,7 @@ pub fn vif(job: &mut Job) -> Vif {
         place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, clash: None, in_the_way: None, eave_off: None, values, on_values, dollars, dollars_status, with: None, lines: n, unpriced, also }, riding, &mut with, &mut without);
     }
 
-    // A roof whose eave is not at its walls' tops (contract 487R2): one sentence, and what is priced on the roof and on those walls
+    // A roof that does not meet its walls (contract 487R2, call 505): one sentence, and what is priced on the roof and on those walls
     // rides on it, as what is priced on the two things of a clash does. It stays while the two do not meet, Known or not.
     for off in crate::building::eaves_off(job) {
         let picked: Vec<&Line> = lines.iter().filter(|l| l.on == off.roof || solved_from.get(&l.on) == Some(&off.roof) || off.walls.contains(&l.on)).collect();
@@ -778,6 +780,9 @@ impl Wording {
 
     /// "Eave 1 ft 2 in above the walls' top."; "Eave 1 ft above the top of wall 1, wall 2; 6 in below the top of wall 3."
     fn after_eave<'a>(&self, said: &'a str) -> Option<&'a str> {
+        if let Some(left) = said.strip_prefix(crate::building::ROOF_OFF) {
+            return self.after_roof(left);
+        }
         let mut left = said.strip_prefix(EAVE_OFF)?;
         loop {
             let at = [" above the ", " below the "].iter().filter_map(|w| left.find(w).map(|i| (i, i + w.len()))).min()?;
@@ -796,6 +801,40 @@ impl Wording {
             match left.strip_prefix("; ") {
                 Some(next) => left = next,
                 None => return left.strip_prefix('.'),
+            }
+        }
+    }
+
+    /// What follows "Roof " of a roof off its walls (call 505): "6 in above the walls' top: 9 ft 6 in at the outside face, top at 9 ft.";
+    /// "1 ft below the top of wall 1, wall 2 plus 3 in above plate: ...; ...".
+    fn after_roof<'a>(&self, said: &'a str) -> Option<&'a str> {
+        let length = |s: &str| crate::units::parse_length(s).is_ok();
+        let mut left = said;
+        loop {
+            let at = [" above the ", " below the "].iter().filter_map(|w| left.find(w).map(|i| (i, i + w.len()))).min()?;
+            left = length(&left[..at.0]).then(|| &left[at.1..])?;
+            left = match left.strip_prefix("top of ") {
+                None => left.strip_prefix("walls' top")?,
+                Some(mut named) => loop {
+                    named = after_longest(named, &self.names)?;
+                    match named.strip_prefix(", ") {
+                        Some(next) => named = next,
+                        None => break named,
+                    }
+                },
+            };
+            if let Some(plate) = left.strip_prefix(" plus ") {
+                let (by, rest) = plate.split_once(" above plate")?;
+                left = length(by).then_some(rest)?;
+            }
+            let (at, rest) = left.strip_prefix(": ")?.split_once(" at the outside face, top at ")?;
+            let end = rest.find([';', '.'])?;
+            if !length(at) || !length(&rest[..end]) {
+                return None;
+            }
+            match rest[end..].strip_prefix("; ") {
+                Some(next) => left = next,
+                None => return rest[end..].strip_prefix('.'),
             }
         }
     }
@@ -854,7 +893,7 @@ impl Vif {
         (!said.is_empty()).then(|| said.into_iter().map(|(to_do, with)| if with.is_empty() { to_do } else { format!("With {}: {}", with.join(", "), small_first(&to_do)) }).collect::<Vec<_>>().join(" "))
     }
 
-    /// Whether this roof's eave is not at its walls' tops, and by how much (contract 487R2): the row's own, for the roof's panel.
+    /// Whether this roof does not meet its walls, and by how much (contract 487R2): the row's own, for the roof's panel.
     pub fn eave_off_on(&self, path: &str) -> Option<&crate::building::EaveOff> {
         self.questions.iter().filter_map(|q| q.eave_off.as_ref()).find(|off| off.roof == path)
     }
@@ -935,8 +974,8 @@ pub(crate) fn to_do_word(name: &str) -> String {
         n if n.starts_with("what ") => n.to_string(),
         // A measure typed on a line: the line and what was typed, as they read.
         n if n.starts_with('"') => n.to_string(),
-        // An eave that is not at its walls' tops is said as it is.
-        n if n.strip_prefix(EAVE_OFF).is_some_and(|by| by.starts_with(|c: char| c.is_ascii_digit())) => n.to_string(),
+        // A roof that does not meet its walls is said as it is, in the words of now and of before call 505.
+        n if n.strip_prefix(crate::building::ROOF_OFF).or_else(|| n.strip_prefix(EAVE_OFF)).is_some_and(|by| by.starts_with(|c: char| c.is_ascii_digit())) => n.to_string(),
         // A room is kept by a point inside it: on site that is where it is.
         "a point inside it" => "where it is".to_string(),
         n if shown_as(n) != n => shown_as(n).to_string(),
@@ -954,7 +993,8 @@ pub fn shown_as(name: &str) -> &str {
 pub(crate) fn named_by(shown: &str) -> &str {
     SHOWN.iter().find(|s| s.1 == shown).map_or(shown, |s| s.0)
 }
-/// How the sentence for a roof whose eave is not at its walls' tops opens (`building::EaveOff::said`): an eave, then a length.
+/// How the sentence for a roof off its walls opened before call 505, on lists already sent out: an eave, then a length. What
+/// `building::EaveOff::said` opens with now is `building::ROOF_OFF`.
 const EAVE_OFF: &str = "eave ";
 const SHOWN: [(&str, &str); 2] = [("position", "where it is"), ("turned", "which way it faces")];
 
@@ -1142,6 +1182,17 @@ mod wording_tests {
         for said in ["Eave 1 ft 2 in above the walls' top.", "Eave 7 1/2 in below the top of wall 12, wall 3.", "Eave 1 ft above the top of wall 1, wall 12; 6 in below the top of wall 3."] {
             assert!(wording.wrote(said, "roof-0001"), "{said}");
         }
+        for said in [
+            "Roof 6 in above the walls' top: 9 ft 6 in at the outside face, top at 9 ft.",
+            "Roof 4 in above the walls' top plus 2 in above plate: 9 ft 6 in at the outside face, top at 9 ft.",
+            "Roof 1 ft below the top of wall 1, wall 12: 8 ft at the outside face, top at 9 ft; 3/8 in above the top of wall 3: 9 ft 3/8 in at the outside face, top at 9 ft.",
+        ] {
+            assert!(wording.wrote(said, "roof-0001"), "{said}");
+        }
+        for his in ["Roof 6 in above the walls' top: 9 ft 6 in at the outside face, top at 9 ft. By others.", "Roof 6 in above the walls' top.", "Roof leaks above the walls' top: fix it."] {
+            assert!(!wording.wrote(his, "roof-0001"), "{his}");
+        }
+        assert_eq!(to_do_word("roof 6 in above the walls' top: 9 ft 6 in at the outside face, top at 9 ft"), "roof 6 in above the walls' top: 9 ft 6 in at the outside face, top at 9 ft");
         for his in ["Eave 1 ft 2 in above the walls' top. By others.", "Eave looks above the walls' top.", "Eave 1 ft above the top of wall 1 and mine.", "Eave height by others."] {
             assert!(!wording.wrote(his, "roof-0001"), "{his}");
         }

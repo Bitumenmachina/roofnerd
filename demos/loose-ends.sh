@@ -48,14 +48,15 @@ not_said "the holes" "14.00" "$OUT"
 is "the job is byte for byte what it was" "$(sha256sum "$J" | cut -d' ' -f1)" "$BEFORE"
 "$P" takeoff "$J" > "$T/takeoff-after.txt"
 cmp -s "$T/takeoff-before.txt" "$T/takeoff-after.txt" || { echo "FAIL: the takeoff is not what it was"; diff "$T/takeoff-before.txt" "$T/takeoff-after.txt"; exit 1; }
-says "the takeoff writes a quantity as it did" "wall face, net     556.00 SF" "$(cat "$T/takeoff-after.txt")"
+# (At the walls' outside face since call 505: 2 x (20.5 + 12.5) = 66 LF x 9 = 594 SF, less the door's 20; it was 556.)
+says "the takeoff writes a quantity as it did" "wall face, net     574.00 SF" "$(cat "$T/takeoff-after.txt")"
 
 echo "== 2. What a try costs, on the sample whole house: a partition tried five times =="
 H="$T/house.json"
 "$P" sixteen "$H" >/dev/null
 SUM="$(sha256sum "$H" | cut -d' ' -f1)"
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-is "the sample whole house is what it was (sha256 begins)" "${SUM:0:16}" "4ef18e97639121c1"
+is "the sample whole house is what it was (sha256 begins)" "${SUM:0:16}" "84659020e179c83e"
 PART="$(word "$("$P" show "$H" | grep -E '^ +type-[0-9]+ +Partition' | head -1)" type)"
 [ -n "$PART" ] || { echo "FAIL: the sample has no partition type"; exit 1; }
 LVL="$(word "$("$P" show "$H" | grep -E '^ +level-[0-9]+ +first floor' | head -1)" level)"
@@ -164,5 +165,5 @@ is "the table's last heading" "$(head -1 "$T/r3.csv" | awk -F, '{print $NF}')" "
 
 echo "== 6. The sample whole house is what it was =="
 "$P" sixteen "$T/again.json" >/dev/null
-is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/again.json" | cut -c1-16)" "4ef18e97639121c1"
+is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/again.json" | cut -c1-16)" "84659020e179c83e"
 echo "ok"

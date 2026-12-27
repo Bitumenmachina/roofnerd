@@ -724,6 +724,21 @@ fn menu_row(c: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, word: &str,
     });
 }
 
+/// The builder's row on the job's menu (call 505), with the name it holds, and its field under it while it is typed.
+fn builder_row(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
+    let held = doc.job.builder().unwrap_or_default().to_string();
+    let shown = if held.chars().count() > 16 { format!("{}…", held.chars().take(15).collect::<String>().trim_end()) } else { held.clone() };
+    menu_row(c, fonts, "Builder", "Builder", &shown, move |doc| {
+        doc.open(crate::model::Entry::Builder, held.clone());
+        doc.fresh = !held.is_empty();
+    });
+    if let Some((crate::model::Entry::Builder, typed)) = &doc.entry {
+        c.spawn(Node { padding: UiRect::axes(px(6.0), px(4.0)), flex_shrink: 0.0, ..default() }).with_children(|f| {
+            theme::field(f, fonts, "Builder's name", typed, "", if doc.fresh { 3 } else { 1 }, MENU_W - 40.0);
+        });
+    }
+}
+
 /// Where the job's sheets stand, down from the window's top and up from its foot: under the next-step line while it stands, so that a sheet never
 /// lies over another floating thing, and ending 8 above the tools, whatever the lettering (what is longer than the room scrolls). What was said and
 /// the chip that reads the pointer stand aside while a sheet is open, so nothing else is reserved (call 264, points 4 and 8).
@@ -769,6 +784,7 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
                 doc.tab = crate::model::Tab::Layouts;
                 doc.touch();
             });
+            builder_row(c, fonts, doc);
             menu_row(c, fonts, "Activity log", "Activity log", "", |doc| {
                 doc.glass.menu = Some(Menu::Messages);
                 doc.touch();

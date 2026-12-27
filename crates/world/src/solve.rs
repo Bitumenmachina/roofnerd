@@ -416,6 +416,10 @@ pub enum Change {
     MoveEdge { edge: usize, by_ft: f64, status: Status, source: String },
     /// The height of the eaves.
     EaveHeight(Val<crate::units::Len>),
+    /// How far past its walls the eave line was drawn (call 505). The line stays where it is drawn.
+    Overhang(Val<crate::units::Len>),
+    /// The height above plate (call 505): what the roof is held to its walls by. The eave stays where it is.
+    HeightAbovePlate(Val<crate::units::Len>),
 }
 
 /// Change a roof's footprint and solve it again. If the changed footprint is refused, or
@@ -433,6 +437,8 @@ pub fn edit(job: &mut Job, roof_path: &str, change: Change) -> Result<Report, St
             new.edges[i] = rise;
         }
         Change::EaveHeight(h) => new.eave_height = h,
+        Change::Overhang(x) => new.overhang = Some(x),
+        Change::HeightAbovePlate(x) => new.height_above_plate = Some(x),
         Change::MoveEdge { edge, by_ft, status, source } => {
             let i = edge_index(edge)?;
             let d = crate::units::coord_divisor(&new.points.unit).map_err(|why| format!("{roof_path} footprint points: {why}"))?;

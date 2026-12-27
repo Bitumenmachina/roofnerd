@@ -10,7 +10,7 @@ use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
 
 use crate::model::{Doc, Entry, Snapshot, Tab, Tone, PRICED};
-use crate::panels::{pretty, row as pick_row, tone_ink, total, wall_long, Cameras, Scrolls};
+use crate::panels::{pretty, row as pick_row, tone_ink, total, Cameras, Scrolls};
 use crate::theme::{self, rounded, swatch, text, Fonts, Weight};
 use buildos_world::value::Status;
 use buildos_world::{units, view, Discipline, Job, Kind};
@@ -1064,8 +1064,7 @@ fn lines(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
 /// How wide the walls' length is drawn: the word for which length it is, and the figure.
 const LONG_W: f32 = 170.0;
 
-/// Before a length, the word for which it is: of a wall's outside face, or for a total on the walls' centerlines, which is what the
-/// model adds up. No word where there is none to say.
+/// Before the length of a type's walls added up, the faces the model read them by (call 505). No word where there is none to say.
 fn length_of(c: &mut ChildSpawnerCommands, fonts: &Fonts, which: &str) {
     if !which.is_empty() {
         words(c, fonts, which, 11.0, Weight::Regular, theme::ink_faint());
@@ -1114,19 +1113,21 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                         // What kind of wall or floor it is: its type, by name (J18-8: ten
                         // walls in a list could not be told a 6 in wall from a 4 in one).
                         if let Some(kind) = el.rows.iter().find(|r| r.label == "type").map(|r| r.text.split(" (").next().unwrap_or("").to_string()).filter(|k| !k.is_empty()) {
+                            // A wall says which face its figures are of (call 505).
+                            let kind = match snap.wall_reads.get(&el.path) {
+                                Some(read) => format!("{kind}, {}", read.face_said()),
+                                None => kind,
+                            };
                             words(c, fonts, kind, 11.0, Weight::Regular, theme::ink_faint());
                         }
                     });
                     if el.kind == Kind::Wall {
-                        // The length its panel and the plan give it, and of which face (contract 495L, point 2).
-                        let long = wall_long(&el.rows);
-                        cell(r, LONG_W, true, |c| {
-                            length_of(c, fonts, if long.is_some_and(|l| l.2) { "outside" } else { "" });
-                            figure(c, fonts, amount(long.map(|l| l.0), 2, "LF"), 12.5, Weight::Regular, long.map_or(Status::Unknown, |l| l.1));
-                        });
-                        for (name, unit, width) in [("face_area", "SF", 110.0), ("opening_area", "SF", 100.0), ("net_area", "SF", 110.0)] {
-                            let (value, status) = of_row(el, name);
-                            cell(r, width, true, |c| figure(c, fonts, amount(value, 2, unit), 12.5, if name == "net_area" { Weight::Medium } else { Weight::Regular }, status));
+                        // One reading of a wall (call 505): its length, its face and its net, all of the face its name's line says (call 511:
+                        // said once, there, and not again before the length as contract 495L had it).
+                        let read = snap.wall_reads.get(&el.path).map(|r| [&r.length, &r.face, &r.net].map(|d| (d.value, d.status)));
+                        let [length, face, net] = read.unwrap_or([(None, Status::Unknown); 3]);
+                        for (name, unit, width, (value, status)) in [("length", "LF", LONG_W, length), ("face", "SF", 110.0, face), ("opening", "SF", 100.0, of_row(el, "opening_area")), ("net", "SF", 110.0, net)] {
+                            cell(r, width, true, |c| figure(c, fonts, amount(value, 2, unit), 12.5, if name == "net" { Weight::Medium } else { Weight::Regular }, status));
                         }
                     } else {
                         let (value, status) = of_row(el, "plan_area");
@@ -1143,11 +1144,11 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 }
                 t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::FlexEnd, padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(34.0), ..default() }, BackgroundColor(theme::panel_alt()))).with_children(|r| {
                     no_mark(r);
-                    cell(r, 0.0, false, |c| words(c, fonts, "Walls, total", 12.5, Weight::Semibold, theme::ink()));
-                    cell(r, LONG_W, true, |c| {
-                        length_of(c, fonts, "on centerlines");
-                        summed(c, fonts, &storey.walls, 12.5, Weight::Semibold);
+                    cell(r, 0.0, false, |c| {
+                        words(c, fonts, "Walls, total", 12.5, Weight::Semibold, theme::ink());
+                        long(c, fonts, buildos_world::building::faces_said(storey.walls_read), 11.0, Weight::Regular, theme::ink_faint());
                     });
+                    cell(r, LONG_W, true, |c| summed(c, fonts, &storey.walls, 12.5, Weight::Semibold));
                     cell(r, 110.0, true, |c| summed(c, fonts, &storey.wall_face, 12.5, Weight::Semibold));
                     cell(r, 100.0, true, |_| {});
                     cell(r, 110.0, true, |c| summed(c, fonts, &storey.wall_net, 12.5, Weight::Semibold));
@@ -1160,7 +1161,7 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                             no_mark(r);
                             cell(r, 0.0, false, |c| long(c, fonts, format!("{}, total", of.name), 12.0, Weight::Medium, theme::ink_soft()));
                             cell(r, LONG_W, true, |c| {
-                                length_of(c, fonts, "on centerlines");
+                                length_of(c, fonts, of.face_said());
                                 summed(c, fonts, &of.length, 12.0, Weight::Medium);
                             });
                             cell(r, 110.0, true, |c| summed(c, fonts, &of.face, 12.0, Weight::Medium));
@@ -3520,7 +3521,7 @@ mod tests {
         fn of<T>(value: T, unit: &str) -> Val<T> {
             Val { value: Some(value), unit: unit.to_string(), status: Status::Assumed, source: "a made-up plan".to_string() }
         }
-        let footprint = Footprint { points: of(vec![[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], "ft"), eave_height: of(units::Len::One(9.0), "ft"), edges: (0..4).map(|_| of(Rise::Pitch(6.0), "in/12")).collect() };
+        let footprint = Footprint { overhang: None, height_above_plate: None, points: of(vec![[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], "ft"), eave_height: of(units::Len::One(9.0), "ft"), edges: (0..4).map(|_| of(Rise::Pitch(6.0), "in/12")).collect() };
         buildos_world::solve::new_roof(&mut job, "Main roof", footprint).unwrap();
         let planes: Vec<String> = job.world.query::<(&buildos_world::Node, &buildos_world::Solved)>().iter(&job.world).filter(|(_, s)| s.edge.is_some()).map(|(n, _)| n.path.clone()).filter(|p| p.contains("plane")).collect();
         assert_eq!(planes.len(), 4);

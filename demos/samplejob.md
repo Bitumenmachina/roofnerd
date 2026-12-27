@@ -158,7 +158,7 @@ price (call 108), so only the job's own prices move the total.
 - **s6** the three yards stand side by side on Stud, 2x6 in the price list.
 - **s7** `estimate` marks an Assumed amount with its mark (~, the partition's
   framing labor) and a Known one with none (an elbow's "Fitting, installed").
-- **s8** `sixteen` with no flag is still 4ef18e97639121c1 (945f47204b9a39b0 before call 464), and `house` is unchanged.
+- **s8** `sixteen` with no flag is still 84659020e179c83e (4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464), and `house` is unchanged.
 
 Red first: on the program as it was, `sixteen <file> --assembled` is refused
 ("sixteen takes one file and nothing else") and the rest is not run.

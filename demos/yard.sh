@@ -688,7 +688,7 @@ KIND="$("$P" kind "$T/back.csv" 2>&1)"
 "$P" sixteen "$T/h.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-check y6 "$([ "$(has "$KIND" "back.csv: a price list")" = yes ] && [ "$SUM" = 4ef18e97639121c1 ] && echo yes || echo no)" "$(one "$KIND" | sed "s|$T/||"); the sample whole house (sha256 begins) $SUM, was 4ef18e97639121c1"
+check y6 "$([ "$(has "$KIND" "back.csv: a price list")" = yes ] && [ "$SUM" = 84659020e179c83e ] && echo yes || echo no)" "$(one "$KIND" | sed "s|$T/||"); the sample whole house (sha256 begins) $SUM, was 84659020e179c83e"
 
 echo
 if [ $FAILS = 0 ]; then echo "yard: every point passes"; else echo "yard: $FAILS points fail"; exit 1; fi

@@ -24,6 +24,8 @@ fn job() -> (Doc, String, String, String) {
     let known = |x| Val { value: Some(x), unit: units::PITCH.into(), status: Status::Known, source: "made-up plan".to_string() };
     let (len, unit) = units::parse_length("9 ft").expect("a height");
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         edges: (0..4).map(|_| known(Rise::Pitch(6.0))).collect(),
         points: Val { value: Some(vec![[0.0, 0.0], [40.0, 0.0], [40.0, 24.0], [0.0, 24.0]]), unit: units::FT.into(), status: Status::Known, source: "made-up plan".to_string() },
         eave_height: Val { value: Some(len), unit: unit.into(), status: Status::Known, source: "made-up plan".to_string() },

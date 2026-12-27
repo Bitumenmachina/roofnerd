@@ -143,6 +143,18 @@ pub fn footprint(path: &str, kind: Kind, f: &Footprint) -> Result<(), String> {
     if f.eave_height.feet().is_some_and(|h| h.abs() > MAX_COORDINATE_FT) {
         return Err(format!("{path} eave height: is not a place a job can have: it is not a figure, or it is more than 1,000,000 ft either way"));
     }
+    if let Some(x) = &f.overhang {
+        x.check_length(&format!("{path} overhang"))?;
+        if x.feet().is_some_and(|x| !(0.0..=MAX_COORDINATE_FT).contains(&x)) {
+            return Err(format!("{path} overhang: is a length out from the walls, zero or more"));
+        }
+    }
+    if let Some(x) = &f.height_above_plate {
+        x.check_length(&format!("{path} height above plate"))?;
+        if x.feet().is_some_and(|x| !(0.0..=MAX_COORDINATE_FT).contains(&x)) {
+            return Err(format!("{path} height above plate: is a length up from the plate, zero or more"));
+        }
+    }
     if let Some(pts) = f.points_ft() {
         for p in &pts {
             point_ok(&format!("{path} footprint"), *p)?;

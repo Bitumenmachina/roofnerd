@@ -220,7 +220,7 @@ A1="$(same "$J" "$T/clean.json")"; A2="$(same "$S" "$T/s0.json")"
 "$P" sixteen "$T/plain.json" >/dev/null; SUM="$(sha256sum < "$T/plain.json" | cut -c1-16)"
 C="$("$P" check "$J" 2>&1)"; RC=$?; "$P" check "$S" >/dev/null 2>&1; RC2=$?
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-check b10 "$([ "$A1" = none ] && [ "$A2" = none ] && [ "$SUM" = 4ef18e97639121c1 ] && [ $RC = 0 ] && [ $RC2 = 0 ] && ! grep -q 'pl::bid' "$T/plain.json" && grep -q 'pl::bid' "$J" && echo yes || echo no)" "moved: small $A1, sample $A2; the plain house saves as $SUM; check with bids: exit $RC and $RC2, $(short "${C##*/}" 120)"
+check b10 "$([ "$A1" = none ] && [ "$A2" = none ] && [ "$SUM" = 84659020e179c83e ] && [ $RC = 0 ] && [ $RC2 = 0 ] && ! grep -q 'pl::bid' "$T/plain.json" && grep -q 'pl::bid' "$J" && echo yes || echo no)" "moved: small $A1, sample $A2; the plain house saves as $SUM; check with bids: exit $RC and $RC2, $(short "${C##*/}" 120)"
 
 # ---- b11
 echo "== b11: not cut"

@@ -93,10 +93,11 @@ COLD="$(made "$("$P" system "$J" "Cold water" "Domestic Cold Water")")"
 "$P" check "$J"
 "$P" takeoff "$J" | tr -s ' ' > "$T/takeoff.txt"
 says() { grep -qF -- "$2" "$T/takeoff.txt" || { echo "FAIL: $1: the takeoff does not say: $2"; cat "$T/takeoff.txt"; exit 1; }; printf '    %s\n' "$2"; }
-# Walls: 24 + 16 + 24 + 16 + 16 = 96 LF. Net: 195 + 132 + 192 + 144 (west) + 123 = 786 SF.
+# Walls: outside at the outside face (call 505), 2 x (24.5 + 16.5) = 82, and the partition's 16: 98 LF. Net: 98 x 9 = 882, less the
+# openings' 78 = 804 SF. (On their center lines, 96 LF, and 195 + 132 + 192 + 144 (west) + 123 = 786 SF.)
 # Rooms: 178.25 + 178.25 = 356.5 SF. Duct: 8 + 12 = 20 LF. Pipe: 14 LF.
-says "the walls" "96.00 LF"
-says "their net face" "786.00 SF"
+says "the walls" "98.00 LF"
+says "their net face" "804.00 SF"
 says "the rooms" "356.50 SF"
 says "the duct" "20.00 LF"
 says "the pipe" "14.00 LF"

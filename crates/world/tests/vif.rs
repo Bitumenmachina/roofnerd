@@ -154,6 +154,8 @@ fn roofed() -> (Job, String, String) {
         value::Val { value: Some(value), unit: unit.to_string(), status: Status::Assumed, source: "scaled off a made-up plan".to_string() }
     }
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         points: traced(vec![[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], "ft"),
         eave_height: traced(units::Len::One(9.0), "ft"),
         edges: (0..4).map(|_| traced(Rise::Pitch(6.0), "in/12")).collect(),

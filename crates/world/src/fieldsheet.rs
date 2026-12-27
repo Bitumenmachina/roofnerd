@@ -276,7 +276,7 @@ pub fn make(job: &mut Job) -> Sheet {
             left.push(Left { where_said, what, why: "what to do about a thing in the way of a wall that comes down (cap it, reroute it or take it out) is decided, not measured".to_string(), whole: true });
             continue;
         }
-        // A roof whose eave is not at its walls' tops is settled by the eave's height: a line to write it on (call 499).
+        // A roof that does not meet its walls is settled by the eave's height: a line to write it on (call 499).
         if let Some(off) = &q.eave_off {
             let target = Target::Value { path: q.path.clone(), label: EAVE.to_string() };
             let Some(has) = values.has(job, &target) else {
@@ -284,7 +284,7 @@ pub fn make(job: &mut Job) -> Sheet {
                 continue;
             };
             let drawn = off.said();
-            let ask = format!("Eave height, {what}: ____ (drawn {})", drawn.strip_prefix("eave ").unwrap_or(&drawn));
+            let ask = format!("Eave height, {what}: ____ (drawn {})", drawn.strip_prefix(crate::building::ROOF_OFF).unwrap_or(&drawn));
             let to_do = std::iter::once(ask).chain(notes_said(EAVE, &has.source)).collect::<Vec<_>>().join(" ");
             let row = Row { where_said, what, to_do: names.said(&to_do), had: names.said(&has.text), how_sure: has.status, dollars: q.dollars, reference: reference_of(&target, &names) };
             // One row for one value: in place of the one the roof's own question has for it.

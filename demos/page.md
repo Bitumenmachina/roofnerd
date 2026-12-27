@@ -130,7 +130,8 @@ walls, a door, a window, a cased opening, a floor with an allowance of $6.00/SF,
 at 6:12, a pipe, a duct, a cable, a beam; a sink, a water heater and a ceiling light drawn and not
 priced; one line with no cost type). Each size is read against what `buildos show` says of the thing.
 
-By hand, the studio: wall 1 is 20 ft long and 9 ft high, so its row reads `length 20'-0", height 9'-0"`.
+By hand, the studio: wall 1 is 20 ft long on its center line, 20 ft 6 in to the outside corners of its 6 in walls, and 9 ft high, so its row reads
+`outside length 20'-6", height 9'-0"` (call 505; `length 20'-0"` before). A partition's row reads its length.
 The beam runs (10, 0) to (10, 12): `length 12'-0"`. The sink (by its name) and the water heater (by its
 name) are division 15's; the ceiling light is division 16's; the duct, unpriced, is division 15's.
 

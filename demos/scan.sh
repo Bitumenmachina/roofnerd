@@ -45,7 +45,8 @@ echo "== Traced over it at the room's four inside corners: 20 + 12 + 20 + 12 = 6
 WT="$(made "$("$P" type "$J" wall "wall 4 in" --thickness "4 in" --status Assumed --source "to be checked on site")")"
 "$P" wall "$J" "$L" "$WT" --points "48,48 528,48 528,336 48,336" --closed --height "8 ft" --on "$D" >/dev/null
 "$P" check "$J"
-says "the walls" "walls 4            64.00 LF" "$("$P" takeoff "$J")"
+# The takeoff reads them at their outside face (call 505), 4 in thick on those lines: 2 x (20.333 + 12.333) = 65.33 LF.
+says "the walls" "walls 4            65.33 LF" "$("$P" takeoff "$J")"
 python3 - "$J" "$D" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))["data"]

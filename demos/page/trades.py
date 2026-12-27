@@ -107,7 +107,7 @@ want = {
     "window 3": "W2, Picture, width 6'-0\", height 4'-0\", sill 3'-0\", head 7'-0\"",
     "window 2": "W3, Casement, width 3'-0\", height 4'-0\", sill 3'-0\", head 7'-0\"",
     "door 1": "D1, Entry, width 3'-0\", height 6'-8\", sill 0'-0\", head 6'-8\", hand not said",
-    "wall 1": "Outside, 6 in, length 30'-0\", height 8'-0\"",
+    "wall 1": "Outside, 6 in, outside length 30'-0\", height 8'-0\"",
     "pipe 2": "1/2\" pipe, copper, type L, length 1'-0 1/4\"",
 }
 for name, size in want.items():

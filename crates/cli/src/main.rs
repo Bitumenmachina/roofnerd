@@ -14,7 +14,7 @@
 //!   buildos check  <file>                      load, re-derive, confirm the file is exactly what a save would write
 //!   buildos lines  <file>                      the lines the planes imply, set against the lines entered
 //!   buildos apply  <file> <path> <condition> --source "<who says>"   give an element a condition's cost lines
-//!   buildos roof   <file> <name> --points "0,0 40,0 40,30 0,30" --pitch 6:12 --eave-height "10 ft" [--overhang "1 ft"] --status <S> --source "<where from>"
+//!   buildos roof   <file> <name> --points "0,0 40,0 40,30 0,30" --pitch 6:12 --eave-height "10 ft" [--overhang "1 ft"] [--height-above-plate "2 in"] --status <S> --source "<where from>"
 //!                                                a new roof solved from a footprint (coordinates in feet): the points are the
 //!                                                eave line, or with an overhang the walls' corners
 //!
@@ -268,6 +268,23 @@ fn run(args: &[String]) -> Result<(), String> {
     }
     if cmd == "price-item" {
         return price_item(args);
+    }
+    // The builder: whose price and whose request the job's papers say they are (call 505).
+    if cmd == "builder" {
+        return match &args[1..] {
+            [path] => {
+                say!("{}", read(path)?.0.builder().map(|b| format!("builder: {b}")).unwrap_or_else(|| format!("No builder said: {WORD} builder {path} \"<name>\"")));
+                Ok(())
+            }
+            [path, name] => {
+                let (mut job, _) = read(path)?;
+                job.set_builder((!name.trim().eq_ignore_ascii_case("none")).then_some(name.as_str()))?;
+                std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
+                say!("{}", job.builder().map(|b| format!("builder: {b}")).unwrap_or_else(|| "No builder said now".into()));
+                Ok(())
+            }
+            _ => Err(format!("builder takes the job file and the builder's name, or none: {WORD} builder <file> \"<name>\"")),
+        };
     }
     // An item called something else, as the window's Rename item does (call 206 point 14).
     if cmd == "rename" {
@@ -1195,7 +1212,7 @@ fn run(args: &[String]) -> Result<(), String> {
                 }
             }
             // A roof solved from a footprint: change the footprint and solve again.
-            let on_footprint = field.starts_with("edge:") || field.starts_with("move:") || (field == "eave_height" && job.find(element).is_some_and(|e| job.world.get::<Footprint>(e).is_some()));
+            let on_footprint = field.starts_with("edge:") || field.starts_with("move:") || (matches!(field.as_str(), "eave_height" | "overhang" | "height_above_plate") && job.find(element).is_some_and(|e| job.world.get::<Footprint>(e).is_some()));
             if on_footprint {
                 let typed = value.ok_or("mark an edge unknown in the file; a roof with an edge of no pitch cannot be solved")?;
                 let number = |text: &str| text.parse::<usize>().map_err(|_| format!("{text:?} is not an edge number"));
@@ -1207,7 +1224,12 @@ fn run(args: &[String]) -> Result<(), String> {
                     solve::Change::MoveEdge { edge: number(n)?, by_ft: len.feet(unit)?, status, source: source.clone() }
                 } else {
                     let (len, unit) = units::parse_length(typed)?;
-                    solve::Change::EaveHeight(Val { value: Some(len), unit: unit.into(), status, source: source.clone() })
+                    let held = Val { value: Some(len), unit: unit.into(), status, source: source.clone() };
+                    match field.as_str() {
+                        "overhang" => solve::Change::Overhang(held),
+                        "height_above_plate" => solve::Change::HeightAbovePlate(held),
+                        _ => solve::Change::EaveHeight(held),
+                    }
                 };
                 let before = file::save(&mut job);
                 let priced_before = view::estimate(&mut job);

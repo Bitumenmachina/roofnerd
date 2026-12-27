@@ -305,7 +305,9 @@ fn what_each_is(job: &mut Job, things: &Things) -> HashMap<String, String> {
             }
             Kind::Wall | Kind::Footing => {
                 said.extend(named(&get(K_WALL)["type"]));
-                said.extend(measured(&t.path, "plan_length").map(|x| format!("{} long", units::length_said(x))));
+                // As the takeoff reads it (call 505): an outside wall at its outside face.
+                let long = job.find(&t.path).and_then(|e| crate::building::wall_read(&job.world, e)).and_then(|r| r.length.value).or_else(|| measured(&t.path, "plan_length"));
+                said.extend(long.map(|x| format!("{} long", units::length_said(x))));
                 said.extend(measured(&t.path, "height").filter(|_| t.kind == Kind::Wall).map(|x| format!("{} high", units::length_said(x))));
             }
             Kind::Type => {

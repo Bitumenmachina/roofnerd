@@ -119,6 +119,10 @@ pub fn page_cut(job: &mut Job, party: Party, division: Option<&str>, system: Opt
     if let Some(of) = cut.trade.or(cut.system.as_deref()) {
         let _ = write!(whose, ", {of}");
     }
+    // Whose price or request it is, where the job says (call 505).
+    if let (Some(b), Party::Owner | Party::Subcontractor | Party::Pm) = (job.builder(), party) {
+        let _ = write!(whose, ", {}", crate::owner::from(b));
+    }
     // A title too long to stand over the house is cut off up there, and said whole where the list starts.
     let mut body = String::new();
     if title.chars().count() > LONG_TITLE {
@@ -216,7 +220,7 @@ fn owner(job: &mut Job, day: &str, good_until: Option<&str>, set: &mut Set) -> R
     for row in proposal.rows() {
         match row {
             // The page's head carries these.
-            Row::Title(_) | Row::Day(_) => {}
+            Row::Title(_) | Row::From(_) | Row::Day(_) => {}
             Row::Price(figure) => {
                 let sure = if proposal.assumed { Status::Assumed } else { Status::Known };
                 set.row("price", "big", &Cells { what: "Price".into(), figure, sure: proposal.price.map(|_| sure), unmarked: true, ..Cells::default() });
@@ -611,9 +615,10 @@ fn asked(q: &Question) -> Cells {
 }
 
 /// Which of a kind's sizes are said, after the name of its type: each with the word it is said under (none for what a
-/// placed thing is) and the figure of the job it is.
-fn sizes_of(kind: Kind) -> &'static [(&'static str, &'static str)] {
+/// placed thing is) and the figure of the job it is. A wall read at its outside face (`outside`, call 505) has that face's length.
+fn sizes_of(kind: Kind, outside: bool) -> &'static [(&'static str, &'static str)] {
     match kind {
+        Kind::Wall if outside => &[("outside length", "outside length"), ("height", "height")],
         Kind::Wall => &[("length", "plan length"), ("height", "height")],
         Kind::Footing => &[("length", "plan length"), ("depth", "depth")],
         // A door's hand and how it opens are said after its size, bare, as they were before sizes took words (call 485).
@@ -635,7 +640,7 @@ const HEAD: &str = "head";
 
 /// A thing's size as the list says it: its mark, then what it is, then its sizes, each under its word. A run is as its trade writes it
 /// (`of`), a type by its name. One that is not known is said so under its word.
-fn size_said(kind: Kind, rows: &[view::Row], mark: Option<&String>, of: Option<&str>) -> String {
+fn size_said(kind: Kind, outside: bool, rows: &[view::Row], mark: Option<&String>, of: Option<&str>) -> String {
     let row = |label: &str| rows.iter().filter(|r| view::words(&r.label) == label).max_by_key(|r| r.number.is_some());
     let said = |label: &str| row(label).map(sized).unwrap_or_default();
     let its = |label: &str| row(label).and_then(in_feet);
@@ -646,7 +651,7 @@ fn size_said(kind: Kind, rows: &[view::Row], mark: Option<&String>, of: Option<&
         // A type named for nothing but its size says it once: the width and the height follow.
         name.filter(|n| !kind.is_opening() || !n.eq_ignore_ascii_case(&format!("{} {} x {}", kind.said(), said("width"), said("height"))))
     };
-    let sizes = sizes_of(kind).iter().filter(|_| !kind.is_placed()).filter_map(|(word, label)| {
+    let sizes = sizes_of(kind, outside).iter().filter(|_| !kind.is_placed()).filter_map(|(word, label)| {
         if *label == HEAD {
             let head = its("sill").zip(its("height")).map(|(sill, height)| trade_words::on_a_drawing(sill + height));
             return Some(format!("{word} {}", head.unwrap_or_else(|| "unknown".into())));
@@ -801,7 +806,8 @@ fn drawn(job: &mut Job, set: &mut Set) {
         }
         let sure = sure_of.get(&e.path).copied().unwrap_or(Status::Unknown);
         let mark = marks.get(&e.path).map(|m| &m.1);
-        let size = size_said(e.kind, &e.rows, mark, at.drawn(&e.path));
+        let outside = job.find(&e.path).and_then(|at| crate::building::wall_read(&job.world, at)).is_some_and(|r| r.outside);
+        let size = size_said(e.kind, outside, &e.rows, mark, at.drawn(&e.path));
         let level = storeys.get(&e.path).and_then(|s| names.get(s.as_str())).map(|s| s.to_string()).unwrap_or_else(|| "roof".to_string());
         things.push(Thing { level, kind: e.kind, name: &e.name, cells: Cells { what: e.name.clone(), size, sure: Some(sure), at: vec![e.path.clone()], ..Cells::default() } });
     }

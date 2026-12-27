@@ -25,6 +25,8 @@ fn roof_of(job: &mut Job, name: &str, ring: &[[f64; 2]], eave: &str) -> (String,
     let (len, unit) = units::parse_length(eave).unwrap();
     let v = |x| value::Val { value: Some(x), unit: units::PITCH.into(), status: Status::Known, source: "made-up survey".into() };
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         edges: ring.iter().map(|_| v(Rise::Pitch(rise))).collect(),
         points: value::Val { value: Some(ring.to_vec()), unit: units::FT.into(), status: Status::Known, source: "made-up survey".into() },
         eave_height: value::Val { value: Some(len), unit: unit.into(), status: Status::Known, source: "made-up survey".into() },

@@ -159,7 +159,7 @@ echo "== m9"
 "$P" sixteen "$T/h.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-check m9 "$([ "$SUM" = 4ef18e97639121c1 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 4ef18e97639121c1"
+check m9 "$([ "$SUM" = 84659020e179c83e ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 84659020e179c83e"
 
 echo
 if [ $FAILS = 0 ]; then echo "madeof: every point passes"; else echo "madeof: $FAILS points fail"; exit 1; fi

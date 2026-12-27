@@ -23,28 +23,10 @@ pub fn storey(job: &mut Job, name: &str, elevation: &str, height: &str, how: Ent
     })
 }
 
-/// A thing of the job added under a name of its own (`Job::add`). Where the job has something of that name, the refusal
-/// says what has it, so that one of the two can be called something else (call 460 point 8).
+/// A thing of the job added under a name of its own. Where the job has something of that name, the refusal says what has it
+/// (`Job::name_free`), so that one of the two can be called something else (call 460 point 8).
 pub(crate) fn add_named(job: &mut Job, parent: &str, kind: Kind, name: &str) -> Result<String, String> {
-    let name = name.trim();
-    let has = {
-        let mut q = job.world.query::<(&Node, &Kind, Option<&WallType>, Option<&crate::FloorType>, Option<&OpeningType>, Option<&SegmentType>, Option<&Item>)>();
-        q.iter(&job.world).find(|(n, ..)| n.parent.as_deref() == Some(parent) && n.name == name).map(|(n, k, wall, floor, opening, run, item)| {
-            let what = match (wall, floor, opening, run, item) {
-                (Some(w), ..) => if w.footing { "footing type".to_string() } else { "wall type".to_string() },
-                (_, Some(_), ..) => "floor type".to_string(),
-                (_, _, Some(o), ..) => format!("{} type", o.category),
-                (_, _, _, Some(s), _) => format!("{} type", s.category),
-                (_, _, _, _, Some(_)) => "item".to_string(),
-                _ => k.said().to_string(),
-            };
-            format!("{:?} is the job's {what} ({}): rename one of them", n.name, n.path)
-        })
-    };
-    job.add(parent, kind, name).map_err(|why| match has {
-        Some(has) => format!("{why}. {has}"),
-        None => why,
-    })
+    job.add(parent, kind, name)
 }
 
 /// A wall type: how thick walls of it are.

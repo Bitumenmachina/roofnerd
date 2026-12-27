@@ -1,0 +1,2304 @@
+{
+  "header": {
+    "id": "buildos/a-house-kept-from-before-not-a-real-job",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "1.0.0",
+    "author": "buildos",
+    "timestamp": "2026-12-26"
+  },
+  "imports": [],
+  "schemas": {
+    "pl::allowance": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::class": {
+      "value": {
+        "dataType": "String"
+      }
+    },
+    "pl::condition": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::connectors": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::cost": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::drawing": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::fitting": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::floor": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::floor_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::footprint": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::height": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::in_system": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::item": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::job": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::level": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::line_quantities": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::markup": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::material": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::measure": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::opening": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::opening_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::outline": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::pitch": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::placed": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::priced": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::prior": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::recipe": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::room": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::room_line": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::run": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::schedule": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::segment": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::segment_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::solve": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::solved": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::supply": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::system": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::taper": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::wall": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::wall_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::work": {
+      "value": {
+        "dataType": "Object"
+      }
+    }
+  },
+  "data": [
+    {
+      "path": "job-0001",
+      "children": {
+        "Door 3-0 x 7-0": "type-0010",
+        "Main roof": "roof-0014",
+        "ground": "level-0002",
+        "partition 4 in": "type-0004",
+        "wall 6 in": "type-0003"
+      },
+      "attributes": {
+        "pl::class": "Job",
+        "pl::job": {
+          "title": "A house kept from before (not a real job)",
+          "length_unit": "ft",
+          "next_id": 28
+        }
+      }
+    },
+    {
+      "path": "level-0002",
+      "children": {
+        "Kitchen": "room-0012",
+        "Living": "room-0013",
+        "wall 1": "wall-0005",
+        "wall 2": "wall-0006",
+        "wall 3": "wall-0007",
+        "wall 4": "wall-0008",
+        "wall 5": "wall-0009"
+      },
+      "attributes": {
+        "pl::class": "Storey",
+        "pl::level": {
+          "elevation": {
+            "value": 0.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up plan"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up plan"
+          }
+        }
+      }
+    },
+    {
+      "path": "type-0003",
+      "attributes": {
+        "pl::class": "Type",
+        "pl::wall_type": {
+          "thickness": {
+            "value": 6.0,
+            "unit": "in",
+            "status": "Known",
+            "source": "made-up plan"
+          }
+        }
+      }
+    },
+    {
+      "path": "type-0004",
+      "attributes": {
+        "pl::class": "Type",
+        "pl::wall_type": {
+          "thickness": {
+            "value": 4.0,
+            "unit": "in",
+            "status": "Known",
+            "source": "made-up plan"
+          }
+        }
+      }
+    },
+    {
+      "path": "wall-0005",
+      "children": {
+        "door 1": "door-0011"
+      },
+      "attributes": {
+        "pl::class": "Wall",
+        "pl::cost": {
+          "code": {
+            "value": null,
+            "status": "Unknown",
+            "source": "not coded"
+          },
+          "lines": [
+            {
+              "description": "Siding",
+              "quantity": "net_area",
+              "unit_cost": {
+                "value": 2.0,
+                "unit": "$/SF",
+                "status": "Known",
+                "source": "made-up plan"
+              },
+              "class": "Material",
+              "division": 7
+            },
+            {
+              "description": "Forms",
+              "quantity": "2 * face_area",
+              "unit_cost": {
+                "value": 1.0,
+                "unit": "$/SF",
+                "status": "Known",
+                "source": "made-up plan"
+              },
+              "class": "Material",
+              "division": 3
+            }
+          ]
+        },
+        "pl::line_quantities": {
+          "Forms": {
+            "quantity": {
+              "value": 423.0,
+              "unit": "SF",
+              "status": "Assumed",
+              "formula": "2 × face_area",
+              "inputs": [
+                "wall-0005#pl::measure"
+              ]
+            },
+            "extension": {
+              "value": 423.0,
+              "unit": "$",
+              "status": "Assumed",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "wall-0005#pl::cost"
+              ]
+            }
+          },
+          "Siding": {
+            "quantity": {
+              "value": 190.5,
+              "unit": "SF",
+              "status": "Assumed",
+              "formula": "net_area",
+              "inputs": [
+                "wall-0005#pl::measure"
+              ]
+            },
+            "extension": {
+              "value": 381.0,
+              "unit": "$",
+              "status": "Assumed",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "wall-0005#pl::cost"
+              ]
+            }
+          }
+        },
+        "pl::measure": {
+          "both_faces_net_area": {
+            "value": 378.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_net_area + inside_net_area",
+            "inputs": [
+              "wall-0005#pl::wall",
+              "door-0011#pl::opening",
+              "type-0010#pl::opening_type"
+            ]
+          },
+          "face_area": {
+            "value": 211.5,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "plan_length × height",
+            "inputs": [
+              "wall-0005#pl::wall"
+            ]
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "formula": "height",
+            "inputs": [
+              "wall-0005#pl::wall"
+            ]
+          },
+          "inside_area": {
+            "value": 204.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "inside_length × height",
+            "inputs": [
+              "wall-0005#pl::wall"
+            ]
+          },
+          "inside_length": {
+            "value": 22.6667,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "its faces indoors, between the walls that come into them: 11 ft 4 in + 11 ft 4 in",
+            "inputs": [
+              "wall-0005#pl::wall"
+            ]
+          },
+          "inside_net_area": {
+            "value": 183.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "inside_area − the openings in that face",
+            "inputs": [
+              "wall-0005#pl::wall",
+              "door-0011#pl::opening",
+              "type-0010#pl::opening_type"
+            ]
+          },
+          "net_area": {
+            "value": 190.5,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "face_area − opening_area",
+            "inputs": [
+              "wall-0005#pl::wall",
+              "door-0011#pl::opening",
+              "type-0010#pl::opening_type"
+            ]
+          },
+          "opening_area": {
+            "value": 21.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "the opening_area of the one opening in this wall",
+            "inputs": [
+              "door-0011#pl::opening",
+              "type-0010#pl::opening_type"
+            ]
+          },
+          "outside_area": {
+            "value": 216.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_length × height",
+            "inputs": [
+              "wall-0005#pl::wall"
+            ]
+          },
+          "outside_length": {
+            "value": 24.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "its face out of doors, to the outside corners: 24 ft",
+            "inputs": [
+              "wall-0005#pl::wall"
+            ]
+          },
+          "outside_net_area": {
+            "value": 195.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_area − the openings in that face",
+            "inputs": [
+              "wall-0005#pl::wall",
+              "door-0011#pl::opening",
+              "type-0010#pl::opening_type"
+            ]
+          },
+          "plan_length": {
+            "value": 23.5,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the wall's line on the plan",
+            "inputs": [
+              "wall-0005#pl::wall"
+            ]
+          },
+          "thickness": {
+            "value": 0.5,
+            "unit": "ft",
+            "status": "Assumed",
+            "formula": "the thickness its type gives",
+            "inputs": [
+              "wall-0005#pl::wall",
+              "type-0003#pl::wall_type"
+            ]
+          }
+        },
+        "pl::priced": {
+          "detail": {
+            "value": 804.0,
+            "unit": "$",
+            "status": "Assumed",
+            "formula": "its 2 cost lines' extensions, added up",
+            "inputs": [
+              "wall-0005#pl::line_quantities"
+            ]
+          },
+          "detail_rate": {
+            "value": 4.2205,
+            "unit": "$/SF",
+            "status": "Assumed",
+            "formula": "detail ÷ net_area",
+            "inputs": [
+              "wall-0005#pl::measure",
+              "wall-0005#pl::line_quantities"
+            ]
+          }
+        },
+        "pl::wall": {
+          "type": {
+            "value": "type-0003",
+            "status": "Assumed",
+            "source": "made-up plan"
+          },
+          "line": {
+            "value": [[0.25, 0.25], [23.75, 0.25]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan; points on its outside face"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          },
+          "face": {
+            "face": {
+              "value": "outside face",
+              "status": "Assumed",
+              "source": "made-up plan"
+            },
+            "side": "right"
+          }
+        }
+      }
+    },
+    {
+      "path": "wall-0006",
+      "attributes": {
+        "pl::class": "Wall",
+        "pl::measure": {
+          "both_faces_net_area": {
+            "value": 279.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_net_area + inside_net_area",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "face_area": {
+            "value": 139.5,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "plan_length × height",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "formula": "height",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "inside_area": {
+            "value": 135.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "inside_length × height",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "inside_length": {
+            "value": 15.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "its faces indoors, between the walls that come into them: 15 ft",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "inside_net_area": {
+            "value": 135.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "inside_area − the openings in that face",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "net_area": {
+            "value": 139.5,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "face_area − opening_area",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "opening_area": {
+            "value": 0.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "the openings in this wall (it has none)",
+            "inputs": []
+          },
+          "outside_area": {
+            "value": 144.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_length × height",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "outside_length": {
+            "value": 16.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "its face out of doors, to the outside corners: 16 ft",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "outside_net_area": {
+            "value": 144.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_area − the openings in that face",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "plan_length": {
+            "value": 15.5,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the wall's line on the plan",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "thickness": {
+            "value": 0.5,
+            "unit": "ft",
+            "status": "Assumed",
+            "formula": "the thickness its type gives",
+            "inputs": [
+              "wall-0006#pl::wall",
+              "type-0003#pl::wall_type"
+            ]
+          }
+        },
+        "pl::wall": {
+          "type": {
+            "value": "type-0003",
+            "status": "Assumed",
+            "source": "made-up plan"
+          },
+          "line": {
+            "value": [[23.75, 0.25], [23.75, 15.75]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan; points on its outside face"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          },
+          "face": {
+            "face": {
+              "value": "outside face",
+              "status": "Assumed",
+              "source": "made-up plan"
+            },
+            "side": "right"
+          }
+        }
+      }
+    },
+    {
+      "path": "wall-0007",
+      "attributes": {
+        "pl::class": "Wall",
+        "pl::measure": {
+          "both_faces_net_area": {
+            "value": 420.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_net_area + inside_net_area",
+            "inputs": [
+              "wall-0007#pl::wall"
+            ]
+          },
+          "face_area": {
+            "value": 211.5,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "plan_length × height",
+            "inputs": [
+              "wall-0007#pl::wall"
+            ]
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "formula": "height",
+            "inputs": [
+              "wall-0007#pl::wall"
+            ]
+          },
+          "inside_area": {
+            "value": 204.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "inside_length × height",
+            "inputs": [
+              "wall-0007#pl::wall"
+            ]
+          },
+          "inside_length": {
+            "value": 22.6667,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "its faces indoors, between the walls that come into them: 11 ft 4 in + 11 ft 4 in",
+            "inputs": [
+              "wall-0007#pl::wall"
+            ]
+          },
+          "inside_net_area": {
+            "value": 204.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "inside_area − the openings in that face",
+            "inputs": [
+              "wall-0007#pl::wall"
+            ]
+          },
+          "net_area": {
+            "value": 211.5,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "face_area − opening_area",
+            "inputs": [
+              "wall-0007#pl::wall"
+            ]
+          },
+          "opening_area": {
+            "value": 0.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "the openings in this wall (it has none)",
+            "inputs": []
+          },
+          "outside_area": {
+            "value": 216.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_length × height",
+            "inputs": [
+              "wall-0007#pl::wall"
+            ]
+          },
+          "outside_length": {
+            "value": 24.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "its face out of doors, to the outside corners: 24 ft",
+            "inputs": [
+              "wall-0007#pl::wall"
+            ]
+          },
+          "outside_net_area": {
+            "value": 216.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_area − the openings in that face",
+            "inputs": [
+              "wall-0007#pl::wall"
+            ]
+          },
+          "plan_length": {
+            "value": 23.5,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the wall's line on the plan",
+            "inputs": [
+              "wall-0007#pl::wall"
+            ]
+          },
+          "thickness": {
+            "value": 0.5,
+            "unit": "ft",
+            "status": "Assumed",
+            "formula": "the thickness its type gives",
+            "inputs": [
+              "wall-0007#pl::wall",
+              "type-0003#pl::wall_type"
+            ]
+          }
+        },
+        "pl::wall": {
+          "type": {
+            "value": "type-0003",
+            "status": "Assumed",
+            "source": "made-up plan"
+          },
+          "line": {
+            "value": [[23.75, 15.75], [0.25, 15.75]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan; points on its outside face"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          },
+          "face": {
+            "face": {
+              "value": "outside face",
+              "status": "Assumed",
+              "source": "made-up plan"
+            },
+            "side": "right"
+          }
+        }
+      }
+    },
+    {
+      "path": "wall-0008",
+      "attributes": {
+        "pl::class": "Wall",
+        "pl::measure": {
+          "both_faces_net_area": {
+            "value": 279.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_net_area + inside_net_area",
+            "inputs": [
+              "wall-0008#pl::wall"
+            ]
+          },
+          "face_area": {
+            "value": 139.5,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "plan_length × height",
+            "inputs": [
+              "wall-0008#pl::wall"
+            ]
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "formula": "height",
+            "inputs": [
+              "wall-0008#pl::wall"
+            ]
+          },
+          "inside_area": {
+            "value": 135.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "inside_length × height",
+            "inputs": [
+              "wall-0008#pl::wall"
+            ]
+          },
+          "inside_length": {
+            "value": 15.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "its faces indoors, between the walls that come into them: 15 ft",
+            "inputs": [
+              "wall-0008#pl::wall"
+            ]
+          },
+          "inside_net_area": {
+            "value": 135.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "inside_area − the openings in that face",
+            "inputs": [
+              "wall-0008#pl::wall"
+            ]
+          },
+          "net_area": {
+            "value": 139.5,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "face_area − opening_area",
+            "inputs": [
+              "wall-0008#pl::wall"
+            ]
+          },
+          "opening_area": {
+            "value": 0.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "the openings in this wall (it has none)",
+            "inputs": []
+          },
+          "outside_area": {
+            "value": 144.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_length × height",
+            "inputs": [
+              "wall-0008#pl::wall"
+            ]
+          },
+          "outside_length": {
+            "value": 16.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "its face out of doors, to the outside corners: 16 ft",
+            "inputs": [
+              "wall-0008#pl::wall"
+            ]
+          },
+          "outside_net_area": {
+            "value": 144.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_area − the openings in that face",
+            "inputs": [
+              "wall-0008#pl::wall"
+            ]
+          },
+          "plan_length": {
+            "value": 15.5,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the wall's line on the plan",
+            "inputs": [
+              "wall-0008#pl::wall"
+            ]
+          },
+          "thickness": {
+            "value": 0.5,
+            "unit": "ft",
+            "status": "Assumed",
+            "formula": "the thickness its type gives",
+            "inputs": [
+              "wall-0008#pl::wall",
+              "type-0003#pl::wall_type"
+            ]
+          }
+        },
+        "pl::wall": {
+          "type": {
+            "value": "type-0003",
+            "status": "Assumed",
+            "source": "made-up plan"
+          },
+          "line": {
+            "value": [[0.25, 15.75], [0.25, 0.25]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan; points on its outside face"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          },
+          "face": {
+            "face": {
+              "value": "outside face",
+              "status": "Assumed",
+              "source": "made-up plan"
+            },
+            "side": "right"
+          }
+        }
+      }
+    },
+    {
+      "path": "wall-0009",
+      "attributes": {
+        "pl::class": "Wall",
+        "pl::measure": {
+          "both_faces_net_area": {
+            "value": 270.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_net_area + inside_net_area",
+            "inputs": [
+              "wall-0009#pl::wall"
+            ]
+          },
+          "face_area": {
+            "value": 135.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "plan_length × height",
+            "inputs": [
+              "wall-0009#pl::wall"
+            ]
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "formula": "height",
+            "inputs": [
+              "wall-0009#pl::wall"
+            ]
+          },
+          "inside_area": {
+            "value": 270.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "inside_length × height",
+            "inputs": [
+              "wall-0009#pl::wall"
+            ]
+          },
+          "inside_length": {
+            "value": 30.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "its faces indoors, between the walls that come into them: 15 ft + 15 ft",
+            "inputs": [
+              "wall-0009#pl::wall"
+            ]
+          },
+          "inside_net_area": {
+            "value": 270.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "inside_area − the openings in that face",
+            "inputs": [
+              "wall-0009#pl::wall"
+            ]
+          },
+          "net_area": {
+            "value": 135.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "face_area − opening_area",
+            "inputs": [
+              "wall-0009#pl::wall"
+            ]
+          },
+          "opening_area": {
+            "value": 0.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "the openings in this wall (it has none)",
+            "inputs": []
+          },
+          "outside_area": {
+            "value": 0.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_length × height",
+            "inputs": [
+              "wall-0009#pl::wall"
+            ]
+          },
+          "outside_length": {
+            "value": 0.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "its face out of doors, to the outside corners: none",
+            "inputs": [
+              "wall-0009#pl::wall"
+            ]
+          },
+          "outside_net_area": {
+            "value": 0.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "outside_area − the openings in that face",
+            "inputs": [
+              "wall-0009#pl::wall"
+            ]
+          },
+          "plan_length": {
+            "value": 15.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the wall's line on the plan",
+            "inputs": [
+              "wall-0009#pl::wall"
+            ]
+          },
+          "thickness": {
+            "value": 0.3333,
+            "unit": "ft",
+            "status": "Assumed",
+            "formula": "the thickness its type gives",
+            "inputs": [
+              "wall-0009#pl::wall",
+              "type-0004#pl::wall_type"
+            ]
+          }
+        },
+        "pl::wall": {
+          "type": {
+            "value": "type-0004",
+            "status": "Assumed",
+            "source": "made-up plan"
+          },
+          "line": {
+            "value": [[12.0, 0.5], [12.0, 15.5]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          }
+        }
+      }
+    },
+    {
+      "path": "type-0010",
+      "attributes": {
+        "pl::class": "Type",
+        "pl::opening_type": {
+          "category": "Door",
+          "width": {
+            "value": 3.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up plan"
+          },
+          "height": {
+            "value": 7.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up plan"
+          }
+        }
+      }
+    },
+    {
+      "path": "door-0011",
+      "attributes": {
+        "pl::class": "Door",
+        "pl::measure": {
+          "height": {
+            "value": 7.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "formula": "its type's height",
+            "inputs": [
+              "door-0011#pl::opening",
+              "type-0010#pl::opening_type"
+            ]
+          },
+          "opening_area": {
+            "value": 21.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "width × height",
+            "inputs": [
+              "door-0011#pl::opening",
+              "type-0010#pl::opening_type"
+            ]
+          },
+          "width": {
+            "value": 3.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "formula": "its type's width",
+            "inputs": [
+              "door-0011#pl::opening",
+              "type-0010#pl::opening_type"
+            ]
+          }
+        },
+        "pl::opening": {
+          "type": {
+            "value": "type-0010",
+            "status": "Assumed",
+            "source": "made-up plan"
+          },
+          "offset": {
+            "value": 5.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          },
+          "sill": {
+            "value": 0.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          }
+        }
+      }
+    },
+    {
+      "path": "room-0012",
+      "attributes": {
+        "pl::class": "Room",
+        "pl::measure": {
+          "base_run": {
+            "value": 49.6667,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "the room's wall run, less the length of its walls' faces that things set in place cover at the floor (what is hung on a wall covers nothing, nor does what is to demolish; two things over the same length count it once)",
+            "inputs": [
+              "room-0012#pl::room",
+              "wall-0005#pl::wall",
+              "wall-0007#pl::wall",
+              "wall-0008#pl::wall",
+              "wall-0009#pl::wall",
+              "door-0011#pl::opening",
+              "type-0010#pl::opening_type"
+            ],
+            "note": "its outline counts on wall 1 (wall-0005), wall 3 (wall-0007), wall 4 (wall-0008) and wall 5 (wall-0009), whose heights are assumed"
+          },
+          "floor_area": {
+            "value": 170.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "the floor inside the faces of the walls round its point",
+            "inputs": [
+              "room-0012#pl::room",
+              "wall-0005#pl::wall",
+              "wall-0007#pl::wall",
+              "wall-0008#pl::wall",
+              "wall-0009#pl::wall"
+            ],
+            "note": "its outline counts on wall 1 (wall-0005), wall 3 (wall-0007), wall 4 (wall-0008) and wall 5 (wall-0009), whose heights are assumed"
+          },
+          "gross_area": {
+            "value": 182.125,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "the area to the center lines of the walls round its point",
+            "inputs": [
+              "room-0012#pl::room",
+              "wall-0005#pl::wall",
+              "wall-0007#pl::wall",
+              "wall-0008#pl::wall",
+              "wall-0009#pl::wall"
+            ],
+            "note": "its outline counts on wall 1 (wall-0005), wall 3 (wall-0007), wall 4 (wall-0008) and wall 5 (wall-0009), whose heights are assumed"
+          },
+          "perimeter": {
+            "value": 52.6667,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "the distance round the room at the faces of its walls",
+            "inputs": [
+              "room-0012#pl::room",
+              "wall-0005#pl::wall",
+              "wall-0007#pl::wall",
+              "wall-0008#pl::wall",
+              "wall-0009#pl::wall"
+            ],
+            "note": "its outline counts on wall 1 (wall-0005), wall 3 (wall-0007), wall 4 (wall-0008) and wall 5 (wall-0009), whose heights are assumed"
+          },
+          "receptacles": {
+            "value": 5.0,
+            "unit": "EA",
+            "status": "Assumed",
+            "formula": "round the room at its walls' faces, its floor line cut at each door into runs of wall; each run of 2 ft or more, one receptacle outlet for every 12 ft or part (no point more than 6 ft from one: NEC 2023 210.52(A)(1) and (A)(2), as Mike Holt's Understanding the 2023 NEC gives them); a room with no door is one run all the way round",
+            "inputs": [
+              "room-0012#pl::room",
+              "wall-0005#pl::wall",
+              "wall-0007#pl::wall",
+              "wall-0008#pl::wall",
+              "wall-0009#pl::wall",
+              "door-0011#pl::opening",
+              "type-0010#pl::opening_type"
+            ],
+            "note": "its outline counts on wall 1 (wall-0005), wall 3 (wall-0007), wall 4 (wall-0008) and wall 5 (wall-0009), whose heights are assumed; for the rooms NEC 210.52(A) covers (kitchen, family room, dining room, living room, sunroom, parlor, library, den, bedroom, recreation room and the like): fireplaces, stationary appliances and fixed cabinets also break wall space and are not drawn; a bathroom, a hallway, a foyer and a kitchen's counters have rules of their own (210.52(D), (H), (I), (C)), not worked here"
+          },
+          "wall_area": {
+            "value": 453.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "each side of the room at its walls' faces × the height of the wall it is against, less the part of each door and window in that wall along the side",
+            "inputs": [
+              "room-0012#pl::room",
+              "wall-0005#pl::wall",
+              "wall-0007#pl::wall",
+              "wall-0008#pl::wall",
+              "wall-0009#pl::wall",
+              "door-0011#pl::opening",
+              "type-0010#pl::opening_type"
+            ],
+            "note": "its outline counts on wall 1 (wall-0005), wall 3 (wall-0007), wall 4 (wall-0008) and wall 5 (wall-0009), whose heights are assumed"
+          },
+          "wall_run": {
+            "value": 49.6667,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "the room's floor line along its walls: each side of the room at its walls' faces that lies along a wall, less the doorways in it (a door to demolish is filled in and is no doorway), nothing for a side along a room line; what stands inside the room is taken with it",
+            "inputs": [
+              "room-0012#pl::room",
+              "wall-0005#pl::wall",
+              "wall-0007#pl::wall",
+              "wall-0008#pl::wall",
+              "wall-0009#pl::wall",
+              "door-0011#pl::opening",
+              "type-0010#pl::opening_type"
+            ],
+            "note": "its outline counts on wall 1 (wall-0005), wall 3 (wall-0007), wall 4 (wall-0008) and wall 5 (wall-0009), whose heights are assumed"
+          }
+        },
+        "pl::room": {
+          "point": {
+            "value": [6.0, 8.0],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          }
+        }
+      }
+    },
+    {
+      "path": "room-0013",
+      "attributes": {
+        "pl::class": "Room",
+        "pl::measure": {
+          "base_run": {
+            "value": 52.6667,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "the room's wall run, less the length of its walls' faces that things set in place cover at the floor (what is hung on a wall covers nothing, nor does what is to demolish; two things over the same length count it once)",
+            "inputs": [
+              "room-0013#pl::room",
+              "wall-0005#pl::wall",
+              "wall-0006#pl::wall",
+              "wall-0007#pl::wall",
+              "wall-0009#pl::wall"
+            ],
+            "note": "its outline counts on wall 1 (wall-0005), wall 2 (wall-0006), wall 3 (wall-0007) and wall 5 (wall-0009), whose heights are assumed"
+          },
+          "floor_area": {
+            "value": 170.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "the floor inside the faces of the walls round its point",
+            "inputs": [
+              "room-0013#pl::room",
+              "wall-0005#pl::wall",
+              "wall-0006#pl::wall",
+              "wall-0007#pl::wall",
+              "wall-0009#pl::wall"
+            ],
+            "note": "its outline counts on wall 1 (wall-0005), wall 2 (wall-0006), wall 3 (wall-0007) and wall 5 (wall-0009), whose heights are assumed"
+          },
+          "gross_area": {
+            "value": 182.125,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "the area to the center lines of the walls round its point",
+            "inputs": [
+              "room-0013#pl::room",
+              "wall-0005#pl::wall",
+              "wall-0006#pl::wall",
+              "wall-0007#pl::wall",
+              "wall-0009#pl::wall"
+            ],
+            "note": "its outline counts on wall 1 (wall-0005), wall 2 (wall-0006), wall 3 (wall-0007) and wall 5 (wall-0009), whose heights are assumed"
+          },
+          "perimeter": {
+            "value": 52.6667,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "the distance round the room at the faces of its walls",
+            "inputs": [
+              "room-0013#pl::room",
+              "wall-0005#pl::wall",
+              "wall-0006#pl::wall",
+              "wall-0007#pl::wall",
+              "wall-0009#pl::wall"
+            ],
+            "note": "its outline counts on wall 1 (wall-0005), wall 2 (wall-0006), wall 3 (wall-0007) and wall 5 (wall-0009), whose heights are assumed"
+          },
+          "receptacles": {
+            "value": 5.0,
+            "unit": "EA",
+            "status": "Assumed",
+            "formula": "round the room at its walls' faces, its floor line cut at each door into runs of wall; each run of 2 ft or more, one receptacle outlet for every 12 ft or part (no point more than 6 ft from one: NEC 2023 210.52(A)(1) and (A)(2), as Mike Holt's Understanding the 2023 NEC gives them); a room with no door is one run all the way round",
+            "inputs": [
+              "room-0013#pl::room",
+              "wall-0005#pl::wall",
+              "wall-0006#pl::wall",
+              "wall-0007#pl::wall",
+              "wall-0009#pl::wall"
+            ],
+            "note": "its outline counts on wall 1 (wall-0005), wall 2 (wall-0006), wall 3 (wall-0007) and wall 5 (wall-0009), whose heights are assumed; for the rooms NEC 210.52(A) covers (kitchen, family room, dining room, living room, sunroom, parlor, library, den, bedroom, recreation room and the like): fireplaces, stationary appliances and fixed cabinets also break wall space and are not drawn; a bathroom, a hallway, a foyer and a kitchen's counters have rules of their own (210.52(D), (H), (I), (C)), not worked here"
+          },
+          "wall_area": {
+            "value": 474.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "each side of the room at its walls' faces × the height of the wall it is against, less the part of each door and window in that wall along the side",
+            "inputs": [
+              "room-0013#pl::room",
+              "wall-0005#pl::wall",
+              "wall-0006#pl::wall",
+              "wall-0007#pl::wall",
+              "wall-0009#pl::wall"
+            ],
+            "note": "its outline counts on wall 1 (wall-0005), wall 2 (wall-0006), wall 3 (wall-0007) and wall 5 (wall-0009), whose heights are assumed"
+          },
+          "wall_run": {
+            "value": 52.6667,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "the room's floor line along its walls: each side of the room at its walls' faces that lies along a wall, less the doorways in it (a door to demolish is filled in and is no doorway), nothing for a side along a room line; what stands inside the room is taken with it",
+            "inputs": [
+              "room-0013#pl::room",
+              "wall-0005#pl::wall",
+              "wall-0006#pl::wall",
+              "wall-0007#pl::wall",
+              "wall-0009#pl::wall"
+            ],
+            "note": "its outline counts on wall 1 (wall-0005), wall 2 (wall-0006), wall 3 (wall-0007) and wall 5 (wall-0009), whose heights are assumed"
+          }
+        },
+        "pl::room": {
+          "point": {
+            "value": [18.0, 8.0],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          }
+        }
+      }
+    },
+    {
+      "path": "roof-0014",
+      "children": {
+        "eave 1": "eave-0019",
+        "eave 2": "eave-0020",
+        "eave 3": "eave-0021",
+        "eave 4": "eave-0022",
+        "hip 1-2": "hip-0023",
+        "hip 1-4": "hip-0024",
+        "hip 2-3": "hip-0025",
+        "hip 3-4": "hip-0026",
+        "plane 1": "plane-0015",
+        "plane 2": "plane-0016",
+        "plane 3": "plane-0017",
+        "plane 4": "plane-0018",
+        "ridge 1-3": "ridge-0027"
+      },
+      "attributes": {
+        "pl::class": "Roof",
+        "pl::footprint": {
+          "points": {
+            "value": [[-1.0, -1.0], [25.0, -1.0], [25.0, 17.0], [-1.0, 17.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan; overhang 1 ft from the walls' outside face, typed"
+          },
+          "eave_height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          },
+          "edges": [
+            {
+              "value": 6.0,
+              "unit": "in/12",
+              "status": "Assumed",
+              "source": "made-up plan"
+            },
+            {
+              "value": 6.0,
+              "unit": "in/12",
+              "status": "Assumed",
+              "source": "made-up plan"
+            },
+            {
+              "value": 6.0,
+              "unit": "in/12",
+              "status": "Assumed",
+              "source": "made-up plan"
+            },
+            {
+              "value": 6.0,
+              "unit": "in/12",
+              "status": "Assumed",
+              "source": "made-up plan"
+            }
+          ]
+        },
+        "pl::measure": {
+          "eave_length": {
+            "value": 88.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "the true length of its 4 eave lines, added up",
+            "inputs": [
+              "eave-0019#pl::measure",
+              "eave-0020#pl::measure",
+              "eave-0021#pl::measure",
+              "eave-0022#pl::measure"
+            ]
+          },
+          "headwall_length": {
+            "value": 0.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "the roof has no headwall line",
+            "inputs": []
+          },
+          "hip_length": {
+            "value": 54.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "the true length of its 4 hip lines, added up",
+            "inputs": [
+              "hip-0023#pl::measure",
+              "hip-0024#pl::measure",
+              "hip-0025#pl::measure",
+              "hip-0026#pl::measure"
+            ]
+          },
+          "rake_length": {
+            "value": 0.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "the roof has no rake line",
+            "inputs": []
+          },
+          "ridge_length": {
+            "value": 8.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "the true length of its one ridge line",
+            "inputs": [
+              "ridge-0027#pl::measure"
+            ]
+          },
+          "squares": {
+            "value": 5.2324,
+            "unit": "SQ",
+            "status": "Assumed",
+            "formula": "surface_area ÷ 100",
+            "inputs": [
+              "plane-0015#pl::measure",
+              "plane-0016#pl::measure",
+              "plane-0017#pl::measure",
+              "plane-0018#pl::measure"
+            ]
+          },
+          "surface_area": {
+            "value": 523.2399,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "the surface of its 4 planes on the slope, added up",
+            "inputs": [
+              "plane-0015#pl::measure",
+              "plane-0016#pl::measure",
+              "plane-0017#pl::measure",
+              "plane-0018#pl::measure"
+            ]
+          },
+          "valley_length": {
+            "value": 0.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "the roof has no valley line",
+            "inputs": []
+          }
+        },
+        "pl::solve": {}
+      }
+    },
+    {
+      "path": "plane-0015",
+      "attributes": {
+        "pl::class": "RoofPlane",
+        "pl::measure": {
+          "plan_area": {
+            "value": 153.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "area of the outline on the plan",
+            "inputs": [
+              "plane-0015#pl::outline"
+            ]
+          },
+          "slope_factor": {
+            "value": 1.118,
+            "unit": "",
+            "status": "Assumed",
+            "formula": "√(1 + (pitch ÷ 12)²)",
+            "inputs": [
+              "plane-0015#pl::pitch"
+            ]
+          },
+          "squares": {
+            "value": 1.7106,
+            "unit": "SQ",
+            "status": "Assumed",
+            "formula": "surface_area ÷ 100",
+            "inputs": [
+              "plane-0015#pl::outline",
+              "plane-0015#pl::pitch"
+            ]
+          },
+          "surface_area": {
+            "value": 171.0592,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "plan_area × slope_factor",
+            "inputs": [
+              "plane-0015#pl::outline",
+              "plane-0015#pl::pitch"
+            ]
+          }
+        },
+        "pl::outline": {
+          "points": {
+            "value": [[-1.0, -1.0], [25.0, -1.0], [16.0, 8.0], [8.0, 8.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "eave": {
+            "value": [[-1.0, -1.0], [25.0, -1.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "eave_height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          }
+        },
+        "pl::pitch": {
+          "value": 6.0,
+          "unit": "in/12",
+          "status": "Assumed",
+          "source": "made-up plan"
+        },
+        "pl::solved": {
+          "from": "roof-0014",
+          "edge": 1
+        }
+      }
+    },
+    {
+      "path": "plane-0016",
+      "attributes": {
+        "pl::class": "RoofPlane",
+        "pl::measure": {
+          "plan_area": {
+            "value": 81.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "area of the outline on the plan",
+            "inputs": [
+              "plane-0016#pl::outline"
+            ]
+          },
+          "slope_factor": {
+            "value": 1.118,
+            "unit": "",
+            "status": "Assumed",
+            "formula": "√(1 + (pitch ÷ 12)²)",
+            "inputs": [
+              "plane-0016#pl::pitch"
+            ]
+          },
+          "squares": {
+            "value": 0.9056,
+            "unit": "SQ",
+            "status": "Assumed",
+            "formula": "surface_area ÷ 100",
+            "inputs": [
+              "plane-0016#pl::outline",
+              "plane-0016#pl::pitch"
+            ]
+          },
+          "surface_area": {
+            "value": 90.5608,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "plan_area × slope_factor",
+            "inputs": [
+              "plane-0016#pl::outline",
+              "plane-0016#pl::pitch"
+            ]
+          }
+        },
+        "pl::outline": {
+          "points": {
+            "value": [[25.0, -1.0], [25.0, 17.0], [16.0, 8.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "eave": {
+            "value": [[25.0, -1.0], [25.0, 17.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "eave_height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          }
+        },
+        "pl::pitch": {
+          "value": 6.0,
+          "unit": "in/12",
+          "status": "Assumed",
+          "source": "made-up plan"
+        },
+        "pl::solved": {
+          "from": "roof-0014",
+          "edge": 2
+        }
+      }
+    },
+    {
+      "path": "plane-0017",
+      "attributes": {
+        "pl::class": "RoofPlane",
+        "pl::measure": {
+          "plan_area": {
+            "value": 153.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "area of the outline on the plan",
+            "inputs": [
+              "plane-0017#pl::outline"
+            ]
+          },
+          "slope_factor": {
+            "value": 1.118,
+            "unit": "",
+            "status": "Assumed",
+            "formula": "√(1 + (pitch ÷ 12)²)",
+            "inputs": [
+              "plane-0017#pl::pitch"
+            ]
+          },
+          "squares": {
+            "value": 1.7106,
+            "unit": "SQ",
+            "status": "Assumed",
+            "formula": "surface_area ÷ 100",
+            "inputs": [
+              "plane-0017#pl::outline",
+              "plane-0017#pl::pitch"
+            ]
+          },
+          "surface_area": {
+            "value": 171.0592,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "plan_area × slope_factor",
+            "inputs": [
+              "plane-0017#pl::outline",
+              "plane-0017#pl::pitch"
+            ]
+          }
+        },
+        "pl::outline": {
+          "points": {
+            "value": [[25.0, 17.0], [-1.0, 17.0], [8.0, 8.0], [16.0, 8.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "eave": {
+            "value": [[25.0, 17.0], [-1.0, 17.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "eave_height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          }
+        },
+        "pl::pitch": {
+          "value": 6.0,
+          "unit": "in/12",
+          "status": "Assumed",
+          "source": "made-up plan"
+        },
+        "pl::solved": {
+          "from": "roof-0014",
+          "edge": 3
+        }
+      }
+    },
+    {
+      "path": "plane-0018",
+      "attributes": {
+        "pl::class": "RoofPlane",
+        "pl::measure": {
+          "plan_area": {
+            "value": 81.0,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "area of the outline on the plan",
+            "inputs": [
+              "plane-0018#pl::outline"
+            ]
+          },
+          "slope_factor": {
+            "value": 1.118,
+            "unit": "",
+            "status": "Assumed",
+            "formula": "√(1 + (pitch ÷ 12)²)",
+            "inputs": [
+              "plane-0018#pl::pitch"
+            ]
+          },
+          "squares": {
+            "value": 0.9056,
+            "unit": "SQ",
+            "status": "Assumed",
+            "formula": "surface_area ÷ 100",
+            "inputs": [
+              "plane-0018#pl::outline",
+              "plane-0018#pl::pitch"
+            ]
+          },
+          "surface_area": {
+            "value": 90.5608,
+            "unit": "SF",
+            "status": "Assumed",
+            "formula": "plan_area × slope_factor",
+            "inputs": [
+              "plane-0018#pl::outline",
+              "plane-0018#pl::pitch"
+            ]
+          }
+        },
+        "pl::outline": {
+          "points": {
+            "value": [[-1.0, 17.0], [-1.0, -1.0], [8.0, 8.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "eave": {
+            "value": [[-1.0, 17.0], [-1.0, -1.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "eave_height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "made-up plan"
+          }
+        },
+        "pl::pitch": {
+          "value": 6.0,
+          "unit": "in/12",
+          "status": "Assumed",
+          "source": "made-up plan"
+        },
+        "pl::solved": {
+          "from": "roof-0014",
+          "edge": 4
+        }
+      }
+    },
+    {
+      "path": "eave-0019",
+      "attributes": {
+        "pl::class": "Eave",
+        "pl::measure": {
+          "plan_length": {
+            "value": 26.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the line on the plan",
+            "inputs": [
+              "eave-0019#pl::run"
+            ]
+          },
+          "true_length": {
+            "value": 26.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "√(plan_length² + rise²); rise = the difference in height between the two ends, each height = eave height + pitch ÷ 12 × distance from the plane's eave line",
+            "inputs": [
+              "eave-0019#pl::run",
+              "plane-0015#pl::outline",
+              "plane-0015#pl::pitch"
+            ]
+          }
+        },
+        "pl::run": {
+          "ends": {
+            "value": [[-1.0, -1.0], [25.0, -1.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "planes": [
+            "plane-0015"
+          ]
+        },
+        "pl::solved": {
+          "from": "roof-0014"
+        }
+      }
+    },
+    {
+      "path": "eave-0020",
+      "attributes": {
+        "pl::class": "Eave",
+        "pl::measure": {
+          "plan_length": {
+            "value": 18.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the line on the plan",
+            "inputs": [
+              "eave-0020#pl::run"
+            ]
+          },
+          "true_length": {
+            "value": 18.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "√(plan_length² + rise²); rise = the difference in height between the two ends, each height = eave height + pitch ÷ 12 × distance from the plane's eave line",
+            "inputs": [
+              "eave-0020#pl::run",
+              "plane-0016#pl::outline",
+              "plane-0016#pl::pitch"
+            ]
+          }
+        },
+        "pl::run": {
+          "ends": {
+            "value": [[25.0, -1.0], [25.0, 17.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "planes": [
+            "plane-0016"
+          ]
+        },
+        "pl::solved": {
+          "from": "roof-0014"
+        }
+      }
+    },
+    {
+      "path": "eave-0021",
+      "attributes": {
+        "pl::class": "Eave",
+        "pl::measure": {
+          "plan_length": {
+            "value": 26.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the line on the plan",
+            "inputs": [
+              "eave-0021#pl::run"
+            ]
+          },
+          "true_length": {
+            "value": 26.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "√(plan_length² + rise²); rise = the difference in height between the two ends, each height = eave height + pitch ÷ 12 × distance from the plane's eave line",
+            "inputs": [
+              "eave-0021#pl::run",
+              "plane-0017#pl::outline",
+              "plane-0017#pl::pitch"
+            ]
+          }
+        },
+        "pl::run": {
+          "ends": {
+            "value": [[25.0, 17.0], [-1.0, 17.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "planes": [
+            "plane-0017"
+          ]
+        },
+        "pl::solved": {
+          "from": "roof-0014"
+        }
+      }
+    },
+    {
+      "path": "eave-0022",
+      "attributes": {
+        "pl::class": "Eave",
+        "pl::measure": {
+          "plan_length": {
+            "value": 18.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the line on the plan",
+            "inputs": [
+              "eave-0022#pl::run"
+            ]
+          },
+          "true_length": {
+            "value": 18.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "√(plan_length² + rise²); rise = the difference in height between the two ends, each height = eave height + pitch ÷ 12 × distance from the plane's eave line",
+            "inputs": [
+              "eave-0022#pl::run",
+              "plane-0018#pl::outline",
+              "plane-0018#pl::pitch"
+            ]
+          }
+        },
+        "pl::run": {
+          "ends": {
+            "value": [[-1.0, 17.0], [-1.0, -1.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "planes": [
+            "plane-0018"
+          ]
+        },
+        "pl::solved": {
+          "from": "roof-0014"
+        }
+      }
+    },
+    {
+      "path": "hip-0023",
+      "attributes": {
+        "pl::class": "Hip",
+        "pl::measure": {
+          "plan_length": {
+            "value": 12.7279,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the line on the plan",
+            "inputs": [
+              "hip-0023#pl::run"
+            ]
+          },
+          "true_length": {
+            "value": 13.5,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "√(plan_length² + rise²); rise = the difference in height between the two ends, each height = eave height + pitch ÷ 12 × distance from the plane's eave line",
+            "inputs": [
+              "hip-0023#pl::run",
+              "plane-0015#pl::outline",
+              "plane-0015#pl::pitch",
+              "plane-0016#pl::outline",
+              "plane-0016#pl::pitch"
+            ]
+          }
+        },
+        "pl::run": {
+          "ends": {
+            "value": [[25.0, -1.0], [16.0, 8.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "planes": [
+            "plane-0015",
+            "plane-0016"
+          ]
+        },
+        "pl::solved": {
+          "from": "roof-0014"
+        }
+      }
+    },
+    {
+      "path": "hip-0024",
+      "attributes": {
+        "pl::class": "Hip",
+        "pl::measure": {
+          "plan_length": {
+            "value": 12.7279,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the line on the plan",
+            "inputs": [
+              "hip-0024#pl::run"
+            ]
+          },
+          "true_length": {
+            "value": 13.5,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "√(plan_length² + rise²); rise = the difference in height between the two ends, each height = eave height + pitch ÷ 12 × distance from the plane's eave line",
+            "inputs": [
+              "hip-0024#pl::run",
+              "plane-0015#pl::outline",
+              "plane-0015#pl::pitch",
+              "plane-0018#pl::outline",
+              "plane-0018#pl::pitch"
+            ]
+          }
+        },
+        "pl::run": {
+          "ends": {
+            "value": [[8.0, 8.0], [-1.0, -1.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "planes": [
+            "plane-0015",
+            "plane-0018"
+          ]
+        },
+        "pl::solved": {
+          "from": "roof-0014"
+        }
+      }
+    },
+    {
+      "path": "hip-0025",
+      "attributes": {
+        "pl::class": "Hip",
+        "pl::measure": {
+          "plan_length": {
+            "value": 12.7279,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the line on the plan",
+            "inputs": [
+              "hip-0025#pl::run"
+            ]
+          },
+          "true_length": {
+            "value": 13.5,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "√(plan_length² + rise²); rise = the difference in height between the two ends, each height = eave height + pitch ÷ 12 × distance from the plane's eave line",
+            "inputs": [
+              "hip-0025#pl::run",
+              "plane-0016#pl::outline",
+              "plane-0016#pl::pitch",
+              "plane-0017#pl::outline",
+              "plane-0017#pl::pitch"
+            ]
+          }
+        },
+        "pl::run": {
+          "ends": {
+            "value": [[25.0, 17.0], [16.0, 8.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "planes": [
+            "plane-0016",
+            "plane-0017"
+          ]
+        },
+        "pl::solved": {
+          "from": "roof-0014"
+        }
+      }
+    },
+    {
+      "path": "hip-0026",
+      "attributes": {
+        "pl::class": "Hip",
+        "pl::measure": {
+          "plan_length": {
+            "value": 12.7279,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the line on the plan",
+            "inputs": [
+              "hip-0026#pl::run"
+            ]
+          },
+          "true_length": {
+            "value": 13.5,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "√(plan_length² + rise²); rise = the difference in height between the two ends, each height = eave height + pitch ÷ 12 × distance from the plane's eave line",
+            "inputs": [
+              "hip-0026#pl::run",
+              "plane-0017#pl::outline",
+              "plane-0017#pl::pitch",
+              "plane-0018#pl::outline",
+              "plane-0018#pl::pitch"
+            ]
+          }
+        },
+        "pl::run": {
+          "ends": {
+            "value": [[-1.0, 17.0], [8.0, 8.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "planes": [
+            "plane-0017",
+            "plane-0018"
+          ]
+        },
+        "pl::solved": {
+          "from": "roof-0014"
+        }
+      }
+    },
+    {
+      "path": "ridge-0027",
+      "attributes": {
+        "pl::class": "Ridge",
+        "pl::measure": {
+          "plan_length": {
+            "value": 8.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "length of the line on the plan",
+            "inputs": [
+              "ridge-0027#pl::run"
+            ]
+          },
+          "true_length": {
+            "value": 8.0,
+            "unit": "LF",
+            "status": "Assumed",
+            "formula": "√(plan_length² + rise²); rise = the difference in height between the two ends, each height = eave height + pitch ÷ 12 × distance from the plane's eave line",
+            "inputs": [
+              "ridge-0027#pl::run",
+              "plane-0015#pl::outline",
+              "plane-0015#pl::pitch",
+              "plane-0017#pl::outline",
+              "plane-0017#pl::pitch"
+            ]
+          }
+        },
+        "pl::run": {
+          "ends": {
+            "value": [[16.0, 8.0], [8.0, 8.0]],
+            "unit": "ft",
+            "status": "Assumed",
+            "source": "worked out from the footprint of roof-0014"
+          },
+          "planes": [
+            "plane-0015",
+            "plane-0017"
+          ]
+        },
+        "pl::solved": {
+          "from": "roof-0014"
+        }
+      }
+    }
+  ]
+}

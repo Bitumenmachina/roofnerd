@@ -75,11 +75,14 @@ lacks "$T/sixteen.takeoff.txt" "beams "
 # the two floors 138 x 10 and 138 x 9 ft outside, less openings, 1,215.99 and 1,075.50 SF; foundation 138.67 x 4 = 554.67 SF.
 sha() { sha256sum "$1" | cut -c1-16; }
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-[ "$(sha "$T/sixteen.json")" = 4ef18e97639121c1 ] || { echo "FAIL: the sample whole house's file is not 4ef18e97639121c1"; exit 1; }
-echo "    the file: 4ef18e97639121c1, as it was"
-[ "$(sha "$T/sixteen.takeoff.txt")" = bece38cc2f496fb9 ] || { echo "FAIL: the sample whole house's takeoff is not what it was (bece38cc2f496fb9)"; exit 1; }
-# Contract 465W3: 91c26b6c514e3321 before it; of its 161 lines every figure is as it was, in its order, and 37 moved in their words.
-echo "    its takeoff: bece38cc2f496fb9, every figure as it was"
+[ "$(sha "$T/sixteen.json")" = 84659020e179c83e ] || { echo "FAIL: the sample whole house's file is not 84659020e179c83e"; exit 1; }
+echo "    the file: 84659020e179c83e, as it was"
+# Since call 505 the outside walls are read at their outside face: each floor 138 LF and 74 of partition, 212 (it was 210); the foundation
+# 138.67 (136); and the face goes with them, 2,046 and 1,834 SF (2,026 and 1,816) and 554.67 (544). Each says its face, and each room its clear size.
+# Contract 465W3 moved 37 of its lines in their words and no figure (91c26b6c514e3321 before both; bece38cc2f496fb9 with 465W3 alone,
+# bda381d4b5bfd373 with call 505 alone). Joined (call 511), read against the program before both: those 37 lines, and seven places of call 505's.
+[ "$(sha "$T/sixteen.takeoff.txt")" = e89403c6fc395bed ] || { echo "FAIL: the sample whole house's takeoff is not what it was (e89403c6fc395bed)"; exit 1; }
+echo "    its takeoff: e89403c6fc395bed, as it was"
 
 echo
 echo "== 3. One pad existing to remain, the other and the beam to demolish, one post existing: said three ways, nothing twice"

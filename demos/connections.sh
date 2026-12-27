@@ -175,7 +175,7 @@ echo
 echo "== 10. The sample whole house is as it was: buildos sixteen byte for byte, and its price and open ends =="
 "$P" sixteen "$T/sixteen.json" >/dev/null
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-echo "4ef18e97639121c17e2242938fb1f25e6a3b4e405313a9dbdfc73744c0c4d9e0  $T/sixteen.json" | sha256sum -c --quiet || { echo "FAIL: the sample whole house is not the job it was (written before this work)"; exit 1; }
+echo "84659020e179c83e1f0fdb790387bbeb16bc0d9d0dcfcd5e59d1b27f0d232f46  $T/sixteen.json" | sha256sum -c --quiet || { echo "FAIL: the sample whole house is not the job it was (written before this work)"; exit 1; }
 echo "    buildos sixteen: the same job, byte for byte (sha256 945f4720...)"
 "$P" takeoff "$T/sixteen.json" > "$T/sixteen-take.txt"
 "$P" estimate "$T/sixteen.json" > "$T/sixteen-est.txt"

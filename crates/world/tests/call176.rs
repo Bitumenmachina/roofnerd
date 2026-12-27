@@ -149,6 +149,8 @@ fn roofed(eave: &str, edges: [Rise; 4]) -> (House, String, String) {
     let val = |r: Rise| Val { value: Some(r), unit: if matches!(r, Rise::Gable) { String::new() } else { units::PITCH.into() }, status: Status::Known, source: "made-up survey".into() };
     let (len, unit) = units::parse_length(eave).unwrap();
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         points: Val { value: Some(ring.to_vec()), unit: units::FT.into(), status: Status::Known, source: "made-up survey".into() },
         eave_height: Val { value: Some(len), unit: unit.into(), status: Status::Known, source: "made-up survey".into() },
         edges: edges.into_iter().map(val).collect(),

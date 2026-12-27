@@ -56,9 +56,9 @@ not_said "$T/one.txt" "bounds rooms"
 
 echo "== The level's takeoff: walls and footings apart =="
 "$P" takeoff "$J" > "$T/takeoff.txt"
-# Walls: 40 + 28 + 40 + 28 = 136 LF, 136 x 4 = 544 SF. The footings are not in them.
-says "$T/takeoff.txt" "walls 4            136.00 LF"
-says "$T/takeoff.txt" "wall face, gross   544.00 SF"
+# Walls, 8 in thick, at the outside face: 2 x (40.667 + 28.667) = 138.67 LF, x 4 = 554.67 SF. The footings are not in them.
+says "$T/takeoff.txt" "walls 4            138.67 LF"
+says "$T/takeoff.txt" "wall face, gross   554.67 SF"
 # Footings: 136 LF; 136 x 2 x 1 = 272 CF, over 27: 10.07 CY.
 says "$T/takeoff.txt" "footings 4         136.00 LF"
 says "$T/takeoff.txt" "footing concrete   10.07 CY"
@@ -154,4 +154,4 @@ else
 fi
 
 echo
-echo "PASS: footings and foundation walls were drawn on a level of their own; 136 LF and 10.07 CY of footing, 544 SF of wall, counted apart; a footing priced by the CY; no clash among what is built; the job reads back; the BIM file has four strip footings"
+echo "PASS: footings and foundation walls were drawn on a level of their own; 136 LF and 10.07 CY of footing, 554.67 SF of wall, counted apart; a footing priced by the CY; no clash among what is built; the job reads back; the BIM file has four strip footings"

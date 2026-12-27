@@ -652,9 +652,18 @@ pub(super) fn put(job: &mut Job, e: Entity, path: &str, kind: Kind, name: &str, 
                 solved_again(job, path, &name, &mut also)?;
                 return Ok(Some(Measured { said, also }));
             }
+            // The two a roof may hold none of yet (call 505) are typed as they would be read: the overhang it was drawn with, and
+            // a height above plate of 0 ft.
+            match what {
+                "overhang" => c.overhang = building::overhang_of(&c).or_else(|| Some(Val { value: None, unit: units::FT.into(), status: Status::Unknown, source: "none said".into() })),
+                "height above plate" => c.height_above_plate = Some(building::plate_of(&c)),
+                _ => {}
+            }
             let slot = match what {
                 "footprint" => Some(Slot::Other(&mut c.points)),
                 "eave height" => Some(Slot::Length(&mut c.eave_height)),
+                "overhang" => c.overhang.as_mut().map(Slot::Length),
+                "height above plate" => c.height_above_plate.as_mut().map(Slot::Length),
                 _ => numbered(what, "edge ").filter(|(_, rest)| rest.is_empty()).and_then(|(n, _)| c.edges.get_mut(n - 1)).map(|v| Slot::Other(v)),
             };
             if let Some(slot) = slot {

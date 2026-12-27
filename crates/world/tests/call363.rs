@@ -68,7 +68,7 @@ fn said<T>(v: T, unit: &str) -> Val<T> {
 }
 
 fn hip_roof(points: Vec<[f64; 2]>) -> components::Footprint {
-    components::Footprint { edges: points.iter().map(|_| said(components::Rise::Pitch(6.0), units::PITCH)).collect(), points: said(points.clone(), units::FT), eave_height: said(units::Len::One(9.0), "ft") }
+    components::Footprint { overhang: None, height_above_plate: None, edges: points.iter().map(|_| said(components::Rise::Pitch(6.0), units::PITCH)).collect(), points: said(points.clone(), units::FT), eave_height: said(units::Len::One(9.0), "ft") }
 }
 
 #[test]

@@ -724,7 +724,7 @@ fn priced_said(job: &mut buildos_world::Job, made: &[String]) -> String {
 
 pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
     let [_, path, name, rest @ ..] = args else { return Err(usage()) };
-    let (mut points, mut pitch, mut eave, mut overhang, mut status, mut source) = (None, None, None, None, None, None);
+    let (mut points, mut pitch, mut eave, mut overhang, mut plate, mut status, mut source) = (None, None, None, None, None, None, None);
     let mut it = rest.iter();
     while let Some(flag) = it.next() {
         let slot = match flag.as_str() {
@@ -732,6 +732,7 @@ pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
             "--pitch" => &mut pitch,
             "--eave-height" => &mut eave,
             "--overhang" => &mut overhang,
+            "--height-above-plate" => &mut plate,
             "--status" => &mut status,
             "--source" => &mut source,
             other => return Err(format!("unexpected {other:?}\n{}", usage())),
@@ -750,6 +751,11 @@ pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
     }
     let rise = units::parse_pitch(&pitch.ok_or("--pitch is required: the pitch every edge starts at, like 6:12")?)?;
     let (len, unit) = units::parse_length(&eave.ok_or("--eave-height is required, like \"10 ft\"")?)?;
+    // The overhang and the height above plate are values of their own, written only where said (call 505).
+    let held = |typed: &Option<String>| -> Result<Option<Val<Len>>, String> {
+        typed.as_ref().map(|typed| units::parse_length(typed).map(|(len, unit)| Val { value: Some(len), unit: unit.into(), status, source: source.clone() })).transpose()
+    };
+    let (held_overhang, held_plate) = (held(&overhang)?, held(&plate)?);
     let (mut job, _) = read(path)?;
     // With an overhang the points are the walls' corners, as the window's Roof tool takes them, and the eave line goes out from
     // the walls; with none they are the eave line. The outline is no surer than the walls it is worked from.
@@ -764,6 +770,8 @@ pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
         pts = line.points;
     }
     let footprint = Footprint {
+        overhang: held_overhang,
+        height_above_plate: held_plate,
         edges: pts.iter().map(|_| Val { value: Some(Rise::Pitch(rise)), unit: units::PITCH.into(), status, source: source.clone() }).collect(),
         points: Val { value: Some(pts), unit: units::FT.into(), status: outline_status, source: outline_source },
         eave_height: Val { value: Some(len), unit: unit.into(), status, source: source.clone() },

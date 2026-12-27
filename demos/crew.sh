@@ -129,7 +129,7 @@ echo "== c6. An older job =="
 SUM="$(sha256sum "$T/old.json" | cut -c1-16) $("$P" estimate "$T/old.json" | sha256sum | cut -c1-16)"
 # The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 f4e624b8646cd803 before.
-check c6 "$([ "$(grep -c crew "$T/old.json")" = 0 ] && [ "$SUM" = "4ef18e97639121c1 1dbf7c35fc5d40ac" ] && echo yes || echo no)" "$SUM, nothing of a crew in it (by hand 4ef18e97639121c1 1dbf7c35fc5d40ac; its estimate 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; 945f47204b9a39b0 f4e624b8646cd803 before call 464; 880d9fd3c364b5f7 before call 409)"
+check c6 "$([ "$(grep -c crew "$T/old.json")" = 0 ] && [ "$SUM" = "84659020e179c83e 1dbf7c35fc5d40ac" ] && echo yes || echo no)" "$SUM, nothing of a crew in it (by hand 84659020e179c83e 1dbf7c35fc5d40ac; its file 4ef18e97639121c1 before call 505 moved the roof's eave; its estimate 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; 945f47204b9a39b0 f4e624b8646cd803 before call 464; 880d9fd3c364b5f7 before call 409)"
 
 echo
 [ "$FAILS" = 0 ] && echo "All of demos/crew.md holds." || { echo "$FAILS failed"; exit 1; }

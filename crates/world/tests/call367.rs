@@ -196,6 +196,8 @@ fn a_rule_for_roofs_leaves_the_roof_that_holds_a_low_slope_area() {
     let pitched = |v: f64| Val { value: Some(components::Rise::Pitch(v)), status: Status::Assumed, source: "made-up".to_string(), unit: units::PITCH.to_string() };
     let points: Vec<[f64; 2]> = vec![[0.0, 0.0], [30.0, 0.0], [30.0, 20.0], [0.0, 20.0]];
     let footprint = components::Footprint {
+        overhang: None,
+        height_above_plate: None,
         edges: points.iter().map(|_| pitched(6.0)).collect(),
         points: Val { value: Some(points.clone()), status: Status::Assumed, source: "made-up".to_string(), unit: units::FT.to_string() },
         eave_height: Val { value: Some(units::Len::One(9.0)), status: Status::Assumed, source: "made-up".to_string(), unit: "ft".to_string() },

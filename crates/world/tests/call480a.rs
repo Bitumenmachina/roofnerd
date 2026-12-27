@@ -31,7 +31,7 @@ fn footprint(from: usize, back: bool, eave: f64) -> Footprint {
     if back {
         points.reverse();
     }
-    Footprint { edges: (0..4).map(|_| val(Rise::Pitch(6.0), units::PITCH)).collect(), points: val(points, "ft"), eave_height: val(Len::One(eave), "ft") }
+    Footprint { overhang: None, height_above_plate: None, edges: (0..4).map(|_| val(Rise::Pitch(6.0), units::PITCH)).collect(), points: val(points, "ft"), eave_height: val(Len::One(eave), "ft") }
 }
 
 fn line(job: &mut Job, path: &str, what: &str, by: &str, price: Option<&str>) {

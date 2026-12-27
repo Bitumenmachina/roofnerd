@@ -235,9 +235,10 @@ t = open(sys.argv[1] + "/take4.txt").read()
 def num(label):
     m = re.search(label + r"\s+([\d,]+\.\d+) (?:LF|SF)", t)
     return float(m[1].replace(",", ""))
-check("walls (104.00 LF)", num(r"walls \d+"), 104.0, 0.01, "LF")
-check("wall face, gross (104 x 9 = 936 SF)", num(r"wall face, gross"), 936.0, 1.0, "SF")
-check("wall face, net (936 - 20.00 - 18.33 = 897.67 SF)", num(r"wall face, net"), 897.67, 1.0, "SF")
+# The takeoff reads outside walls at their outside face (call 505): 2 x (36.5 + 16.5) = 106 LF where their center lines are 104.
+check("walls (106.00 LF)", num(r"walls \d+"), 106.0, 0.01, "LF")
+check("wall face, gross (106 x 9 = 954 SF)", num(r"wall face, gross"), 954.0, 1.0, "SF")
+check("wall face, net (954 - 20.00 - 18.33 = 915.67 SF)", num(r"wall face, net"), 915.67, 1.0, "SF")
 check("the room inside the walls (35.5 x 15.5 = 550.25 SF)", num(r"rooms \d+"), 550.25, 1.0, "SF")
 data = json.load(open(sys.argv[2]))["data"]
 walls = [e for e in data if "pl::wall" in e["attributes"]]
@@ -259,7 +260,7 @@ says "laid" "laid on ground: 6 walls, 0 doors, 0 windows, each Assumed" "$LAID"
 says "solid across the openings" "the walls stand across 2 openings and are priced as if solid until the openings are set" "$LAID"
 "$P" check "$JC" >/dev/null && echo "    check passes"
 TAKE="$("$P" takeoff "$JC")"
-grep -E "wall face, net" <<<"$TAKE" | grep -qE "936\.00 SF" && echo "    net face 936.00 SF (nothing taken out for an opening not laid)" || { echo "FAIL: the net face is not 936.00 SF"; echo "$TAKE"; exit 1; }
+grep -E "wall face, net" <<<"$TAKE" | grep -qE "954\.00 SF" && echo "    net face 954.00 SF (nothing taken out for an opening not laid)" || { echo "FAIL: the net face is not 954.00 SF"; echo "$TAKE"; exit 1; }
 
 echo
 echo "== 6. Refusals and what is not a wall =="
@@ -514,7 +515,7 @@ says "and what it may be" "a wall's lines are solid, so it is not taken as a wal
 LAID="$("$P" find-walls "$JD" "$DD" --lay)"
 says "laid: the 6 walls" "laid on ground: 6 walls" "$LAID"
 TAKE="$("$P" takeoff "$JD")"
-grep -E "walls +[0-9]+ +104\.00 LF|walls [0-9]+ +104\.00" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 104.00 LF (nothing for the beam)" || { echo "FAIL: the walls are not 104.00 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls +[0-9]+ +106\.00 LF|walls [0-9]+ +106\.00" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 106.00 LF (nothing for the beam)" || { echo "FAIL: the walls are not 106.00 LF"; echo "$TAKE" | head; exit 1; }
 
 echo
 echo "-- 8.2 A pier between two openings is part of its wall, however short: both openings are found --"
@@ -554,7 +555,7 @@ says "its line is a wall's face already" "one of its lines is already the face o
 LAID="$("$P" find-walls "$JK" "$DK" --lay)"
 says "only the 4 walls are laid" "laid on ground: 4 walls" "$LAID"
 TAKE="$("$P" takeoff "$JK")"
-grep -E "walls +[0-9]+ +100\.00 LF|walls [0-9]+ +100\.00" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 100.00 LF" || { echo "FAIL: the walls are not 100.00 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls +[0-9]+ +102\.00 LF|walls [0-9]+ +102\.00" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 102.00 LF" || { echo "FAIL: the walls are not 102.00 LF"; echo "$TAKE" | head; exit 1; }
 
 echo
 echo "-- 8.4 A house drawn with one line for each wall is told so --"
@@ -656,7 +657,7 @@ says "why" "thicker than every other wall found on the sheet (6\" at most) and t
 LAID="$("$P" find-walls "$JH" "$DH" --lay)"
 says "the 5 walls laid, the shelf not" "laid on ground: 5 walls" "$LAID"
 TAKE="$("$P" takeoff "$JH")"
-grep -E "walls [0-9]+ +108\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 108.00 LF (the 4 1/2 in partition found, the shelf not)" || { echo "FAIL: not 108.00 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls [0-9]+ +110\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 110.00 LF (the 4 1/2 in partition found, the shelf not)" || { echo "FAIL: not 110.00 LF"; echo "$TAKE" | head; exit 1; }
 
 echo
 echo "== 9. What real city sheets showed wrong in the finder (call 188 items 6 to 9): each made-up sheet is drawn with the cause found on a real one =="
@@ -699,12 +700,12 @@ lacks "one drawing in the box" "drawings on this sheet" "$OUT"
 LAID="$("$P" find-walls "$J2" "$D2" --within "-1,-1" "31,21" --lay)"
 says "laid with the box" "laid on ground: 5 walls" "$LAID"
 TAKE="$("$P" takeoff "$J2")"
-grep -E "walls +[0-9]+ +120\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 120.00 LF" || { echo "FAIL: the walls are not 120.00 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls +[0-9]+ +122\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 122.00 LF" || { echo "FAIL: the walls are not 122.00 LF"; echo "$TAKE" | head; exit 1; }
 cp "$T/t2-before.json" "$J2"
 LAID="$("$P" find-walls "$J2" "$D2" --plan 1 --lay)"
 says "laid with --plan 1" "laid on ground: 5 walls" "$LAID"
 TAKE="$("$P" takeoff "$J2")"
-grep -E "walls +[0-9]+ +120\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 120.00 LF" || { echo "FAIL: the walls are not 120.00 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls +[0-9]+ +122\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 122.00 LF" || { echo "FAIL: the walls are not 122.00 LF"; echo "$TAKE" | head; exit 1; }
 
 echo
 echo "-- 9.2 One wall is found once, and says how many pairs of lines were joined --"
@@ -719,8 +720,9 @@ lacks "none in doubt" "in doubt" "$OUT"
 says "said once, as a sheet" "4 walls were found once: 16 pairs of lines that lay over them" "$OUT"
 LAID="$("$P" find-walls "$JQ" "$DQ" --lay)"
 says "laid" "laid on ground: 4 walls" "$LAID"
+# (Outer walls 7, 6 1/2, 7 1/2 and 8 in thick: the outside face goes on by half of each neighbor, 100 + 29/12 = 102.42 LF.)
 TAKE="$("$P" takeoff "$JQ")"
-grep -E "walls +[0-9]+ +100\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 100.00 LF" || { echo "FAIL: the walls are not 100.00 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls +[0-9]+ +102\.42 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 102.42 LF" || { echo "FAIL: the walls are not 102.42 LF"; echo "$TAKE" | head; exit 1; }
 
 echo
 echo "-- 9.3 A shower's glass inside a room is no window, and a tag is no opening --"
@@ -772,7 +774,7 @@ PY
 LAID="$("$P" find-walls "$JD2" "$DD2" --lay)"
 says "laid" "laid on ground: 4 walls" "$LAID"
 TAKE="$("$P" takeoff "$JD2")"
-grep -E "walls +[0-9]+ +100\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 100.00 LF (the house 30 by 20 ft)" || { echo "FAIL: the walls are not 100.00 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls +[0-9]+ +102\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 102.00 LF (the house 30 by 20 ft)" || { echo "FAIL: the walls are not 102.00 LF"; echo "$TAKE" | head; exit 1; }
 cp "$T/d2-before.json" "$JD2"
 OUT="$("$P" find-walls "$JD2" "$DD2" --scale-by 3)"
 says "asked for, a string that disagrees is cautioned" "caution: string 3 does not agree with the others" "$OUT"
@@ -794,7 +796,7 @@ cmp -s "$J5" "$T/t5-before.json" || { echo "FAIL: a refused laying changed the j
 LAID="$("$P" find-walls "$J5" "$D5" --plan 1 --lay)"
 says "the roof's pieces laid on the word" "laid on ground: 4 walls" "$LAID"
 TAKE="$("$P" takeoff "$J5")"
-grep -E "walls +[0-9]+ +108\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 108.00 LF" || { echo "FAIL: the walls are not 108.00 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls +[0-9]+ +110\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 110.00 LF" || { echo "FAIL: the walls are not 110.00 LF"; echo "$TAKE" | head; exit 1; }
 cp "$T/t5-before.json" "$J5"
 LAID="$("$P" find-walls "$J5" "$D5" --plan 2 --lay)"
 says "none of the doubtful laid" "nothing is laid" "$LAID"
@@ -807,7 +809,7 @@ echo "== 10. What the judge of call 191 found: one drawing is its own walls, a b
 echo
 echo "-- 10.1 --plan takes the walls of that drawing and no others (A1) --"
 # By hand: a U of three walls, 80 + 80 + 80 = 240 LF, and a house 30 x 30 ft (120 LF) standing inside the box round it. Two drawings, 240 ft and 120 ft.
-# --plan 1 --lay: the U's three walls, takeoff 240.00 LF (it laid 360). --plan 2 --lay on a fresh job: the house's four walls, 120.00 LF.
+# --plan 1 --lay: the U's three walls, takeoff 239.50 LF (it laid 360). --plan 2 --lay on a fresh job: the house's four walls, 122.00 LF at the outside face.
 sheet_of uhouse
 JU="$T/c191-u.json"; DU="$(new_job "$JU" "$T/uhouse.pdf" 1)"; scale_wide "$JU" "$DU" 121.5 1570.5 "80 ft 6 in"
 OUT="$("$P" find-walls "$JU" "$DU")"
@@ -819,13 +821,15 @@ says "the U's 3 walls" "walls found: 3 (everything found is Assumed" "$OUT"
 says "and the other drawing's walls said to be left out" "taking drawing 1 of the sheet's 2: 4 walls of the sheet's other drawings (120 ft of wall) are left out" "$OUT"
 LAID="$("$P" find-walls "$JU" "$DU" --plan 1 --lay)"
 says "laid: 3 walls" "laid on ground: 3 walls" "$LAID"
+# (Three walls enclose nothing, so out of doors is taken as the left of the way each is drawn, Assumed (call 483): the south from the west, between the
+# other two, 79.5; the west 80.25; the east, its inner side, 79.75.)
 TAKE="$("$P" takeoff "$JU")"
-grep -E "walls +[0-9]+ +240\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 240.00 LF (by hand 80 + 80 + 80; it laid 360)" || { echo "FAIL: the walls are not 240.00 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls +[0-9]+ +239\.50 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 239.50 LF (by hand 79.5 + 80.25 + 79.75; it laid 360)" || { echo "FAIL: the walls are not 239.50 LF"; echo "$TAKE" | head; exit 1; }
 cp "$T/c191-u-before.json" "$JU"
 LAID="$("$P" find-walls "$JU" "$DU" --plan 2 --lay)"
 says "laid: the house's 4 walls" "laid on ground: 4 walls" "$LAID"
 TAKE="$("$P" takeoff "$JU")"
-grep -E "walls +[0-9]+ +120\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 120.00 LF" || { echo "FAIL: the walls are not 120.00 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls +[0-9]+ +122\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 122.00 LF" || { echo "FAIL: the walls are not 122.00 LF"; echo "$TAKE" | head; exit 1; }
 echo "  (A5) laying a second drawing onto the level that holds the first says what to do:"
 cp "$T/c191-u-before.json" "$JU"
 "$P" find-walls "$JU" "$DU" --plan 1 --lay >/dev/null
@@ -850,7 +854,7 @@ says "the gap is said with where" "both lines of a wall stop for 14' 6\" at" "$O
 says "and why" "wider than 8 ft with nothing drawn in it from jamb to jamb (no leaf, no swing, no line across between them)" "$OUT"
 LAID="$("$P" find-walls "$JI" "$DI" --plan 1 --lay)"
 TAKE="$("$P" takeoff "$JI")"
-grep -E "walls +[0-9]+ +100\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 100.00 LF (drawing 1 alone)" || { echo "FAIL: the walls are not 100.00 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls +[0-9]+ +102\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 102.00 LF (drawing 1 alone)" || { echo "FAIL: the walls are not 102.00 LF"; echo "$TAKE" | head; exit 1; }
 sheet_of garage
 JK="$T/c191-k.json"; DK="$(new_job "$JK" "$T/garage.pdf" 1)"; scale_wide "$JK" "$DK" 121.5 1030.5 "50 ft 6 in"
 OUT="$("$P" find-walls "$JK" "$DK")"
@@ -879,7 +883,7 @@ cmp -s "$JO" "$T/c191-o-before.json" || { echo "FAIL: a refused laying changed t
 LAID="$("$P" find-walls "$JO" "$DO" --plan 1 --lay)"
 says "the roof plan laid on the word" "laid on ground: 4 walls" "$LAID"
 TAKE="$("$P" takeoff "$JO")"
-grep -E "walls +[0-9]+ +108\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 108.00 LF" || { echo "FAIL: the walls are not 108.00 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls +[0-9]+ +110\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 110.00 LF" || { echo "FAIL: the walls are not 110.00 LF"; echo "$TAKE" | head; exit 1; }
 sheet_of oneloose
 J1="$T/c191-o1.json"; D1="$(new_job "$J1" "$T/oneloose.pdf" 1)"; scale_wide "$J1" "$D1" 121.5 706.5 "32 ft 6 in"
 OUT="$("$P" find-walls "$J1" "$D1")"
@@ -888,7 +892,7 @@ LAID="$("$P" find-walls "$J1" "$D1" --lay)"
 says "the 108 LF laid, the 20 set apart" "laid on ground: 4 walls" "$LAID"
 says "and the 20 said" "not laid: wall " "$LAID"
 TAKE="$("$P" takeoff "$J1")"
-grep -E "walls +[0-9]+ +108\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 108.00 LF" || { echo "FAIL: the walls are not 108.00 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls +[0-9]+ +110\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 110.00 LF" || { echo "FAIL: the walls are not 110.00 LF"; echo "$TAKE" | head; exit 1; }
 
 echo
 echo "-- 10.4 The sheet's scale: a Known one is kept, a lone string is said to be alone, laid walls are named when it changes, strings that cannot be read are counted (B6 to B9) --"
@@ -921,7 +925,7 @@ echo "  (B8) walls laid from the sheet are named when its scale changes: the 30 
 JV="$T/c191-v.json"; DV="$(new_job "$JV" "$T/wrongone.pdf" 1)"; scale_wide "$JV" "$DV" 121.5 670.5 "30 ft 6 in"
 "$P" find-walls "$JV" "$DV" --lay >/dev/null
 TAKE="$("$P" takeoff "$JV")"
-grep -E "walls +[0-9]+ +100\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 100.00 LF" || { echo "FAIL: the walls are not 100.00 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls +[0-9]+ +102\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 102.00 LF" || { echo "FAIL: the walls are not 102.00 LF"; echo "$TAKE" | head; exit 1; }
 OUT="$("$P" find-walls "$JV" "$DV" --scale-by 1)"
 echo "$OUT" | sed 's/^/    | /' | grep -E "NOT MOVED" | cut -c1-300
 says "the 4 laid walls named" "NOT MOVED: 4 things were traced over it or laid from its sheet at the scale it had before: " "$OUT"

@@ -27,6 +27,10 @@ pub struct Header {
     /// When the job was started. Saving does not touch it, so a save changes nothing
     /// in the file except what was actually edited.
     pub timestamp: String,
+    /// The builder: the name a price or a request of this job is given under (call 505). Absent where none was said;
+    /// read by `Job::builder`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub builder: Option<String>,
     /// Anything else the header held when it was read. Kept and written back.
     #[serde(flatten)]
     pub extra: BTreeMap<String, serde_json::Value>,
@@ -127,6 +131,7 @@ impl Job {
                 data_version: "1.0.0".into(),
                 author: author.into(),
                 timestamp: started.into(),
+                builder: None,
                 extra: BTreeMap::new(),
             },
             world: World::new(),
@@ -145,6 +150,20 @@ impl Job {
 
     pub fn root(&self) -> Entity {
         self.order[0]
+    }
+
+    /// The builder's name, where one was said (call 505).
+    pub fn builder(&self) -> Option<&str> {
+        self.header.builder.as_deref().map(str::trim).filter(|b| !b.is_empty())
+    }
+
+    /// Say the builder's name, or take it away: what it was.
+    pub fn set_builder(&mut self, name: Option<&str>) -> Result<Option<String>, String> {
+        let name = name.map(str::trim);
+        if name.is_some_and(|n| n.is_empty() || n.chars().any(char::is_control)) {
+            return Err("the builder's name is one line of letters".into());
+        }
+        Ok(std::mem::replace(&mut self.header.builder, name.map(str::to_string)))
     }
 
     pub fn index(&mut self) -> HashMap<String, Entity> {
@@ -187,14 +206,26 @@ impl Job {
     /// children by name, so a second would take the first's place and one of the two could never be read again). The one rule that
     /// adding a thing and calling a thing something else both hold (call 213 point 1).
     pub fn name_free(&mut self, parent: &str, name: &str, except: Option<&str>) -> Result<(), String> {
-        let taken = {
-            let mut q = self.world.query::<&Node>();
-            q.iter(&self.world).any(|n| n.parent.as_deref() == Some(parent) && n.name == name && except != Some(n.path.as_str()))
+        let has = {
+            let mut q = self.world.query::<(&Node, &Kind, Option<&crate::WallType>, Option<&crate::FloorType>, Option<&crate::OpeningType>, Option<&crate::SegmentType>, Option<&crate::Item>)>();
+            q.iter(&self.world).find(|(n, ..)| n.parent.as_deref() == Some(parent) && n.name == name && except != Some(n.path.as_str())).map(|(n, k, wall, floor, opening, run, item)| {
+                let what = match (wall, floor, opening, run, item) {
+                    (Some(w), ..) => if w.footing { "footing type".to_string() } else { "wall type".to_string() },
+                    (_, Some(_), ..) => "floor type".to_string(),
+                    (_, _, Some(o), ..) => format!("{} type", o.category),
+                    (_, _, _, Some(s), _) => format!("{} type", s.category),
+                    (_, _, _, _, Some(_)) => "item".to_string(),
+                    _ => k.said().to_string(),
+                };
+                (n.path.clone(), what)
+            })
         };
-        if taken {
+        if let Some((path, what)) = has {
             let root = self.root();
+            // Whose it is, so that one of the two can be called something else (call 460 point 8, and call 505 of every name).
+            let whose = if self.find(parent) == Some(root) { "the job's" } else { "the" };
             let at = self.find(parent).filter(|e| *e != root).and_then(|e| self.world.get::<Node>(e)).map(|n| format!("under {}", n.name)).unwrap_or_else(|| "in the job".to_string());
-            return Err(format!("there is already something called \"{name}\" {at}: two things in one place cannot go by one name"));
+            return Err(format!("there is already something called \"{name}\" {at}: two things in one place cannot go by one name. \"{name}\" is {whose} {what} ({path}): rename one of them"));
         }
         Ok(())
     }

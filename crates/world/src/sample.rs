@@ -341,10 +341,13 @@ pub fn house() -> Job {
     }
     let (first, second) = (storeys[0].clone(), storeys[1].clone());
 
-    // ---- The roof: a hip roof with a one-foot overhang, eaves at 19 ft ----
+    // ---- The roof: a hip roof with a one-foot overhang. The walls' top is at 19 ft and their outside face is 9 in
+    // in from the eave (42 ft less 40 ft 6 in, halved): at 6:12 the eave is 4 1/2 in below it, 18 ft 7 1/2 in (call 505) ----
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         points: Val::known(vec![[-1.0, -1.0], [41.0, -1.0], [41.0, 29.0], [-1.0, 29.0]], "ft", A),
-        eave_height: ft(19.0, A),
+        eave_height: ft(18.625, A),
         edges: (0..4).map(|_| Val::known(Rise::Pitch(6.0), "in/12", A)).collect(),
     };
     crate::solve::new_roof(&mut job, "roof", footprint).expect(OK);

@@ -961,7 +961,16 @@ impl<'de> Deserialize<'de> for Rise {
 #[serde(deny_unknown_fields)]
 pub struct Footprint {
     pub points: Val<Vec<P2>>,
+    /// The height of the eave's edge above the job's zero: the fascia's height, as a framer types it.
     pub eave_height: Val<Len>,
+    /// How far past its walls' outside faces the eave line was drawn (call 505). Absent in a job saved before it, whose
+    /// outline may say it in its source; read by `building::overhang_of`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub overhang: Option<Val<Len>>,
+    /// Plumb from the top outside edge of the plate to the rafter's top edge (call 505). Absent where none was said, which
+    /// reads as 0 ft, Assumed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height_above_plate: Option<Val<Len>>,
     pub edges: Vec<Val<Rise>>,
 }
 

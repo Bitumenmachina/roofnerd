@@ -76,6 +76,8 @@ fn roof(job_pitch: &str) -> (Job, String) {
     let mut job = Job::new("Rafters (not a real job)", "test", "2026-11-22");
     let _ = job_pitch;
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         edges: (0..4).map(|_| Val { value: Some(Rise::Pitch(6.0)), unit: "in/12".into(), status: Status::Known, source: "made-up plan".into() }).collect(),
         points: Val::known(vec![[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], "ft", "made-up plan"),
         eave_height: Val::known(Len::One(9.0), "ft", "made-up plan"),

@@ -83,8 +83,9 @@ fn step_1_a_length_in_a_sentence_is_said_as_a_builder_says_it() {
     let said = okv(&h.dir, with(&["try", "j.json", "run", &h.level, "duct", &duct, "--points", "-2,6 22,6", "--height", "8 ft"], &A));
     assert_eq!(said.matches("14 in by 8 in").count(), 2, "{said}");
     assert!(!said.contains("14.00"), "{said}");
-    // A quantity on a line is not a sentence: the takeoff writes what it wrote.
-    assert!(takeoff.contains("wall face, net     556.00 SF"), "{takeoff}");
+    // A quantity on a line is not a sentence: the takeoff writes what it wrote. (At the walls' outside face since call 505:
+    // 2 x (20.5 + 12.5) = 66 LF x 9 = 594 SF, less the door's 20; on their center lines it was 556.)
+    assert!(takeoff.contains("wall face, net     574.00 SF"), "{takeoff}");
     assert_eq!(ok(&h.dir, &["takeoff", "j.json"]), takeoff);
     assert_eq!(bytes(&h).len(), std::fs::read(h.dir.join("j.json")).unwrap().len());
     let _ = before;

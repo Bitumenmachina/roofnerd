@@ -43,6 +43,8 @@ fn house() -> Made {
 fn roofed(job: &mut Job, name: &str, points: Vec<[f64; 2]>, source: &str, eave: f64) -> String {
     let val = |x| Val { value: Some(x), unit: units::PITCH.into(), status: Status::Known, source: "made-up plan".to_string() };
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         edges: points.iter().map(|_| val(Rise::Pitch(6.0))).collect(),
         points: Val { value: Some(points), unit: units::FT.into(), status: Status::Known, source: source.to_string() },
         eave_height: Val { value: Some(units::Len::One(eave)), unit: units::FT.into(), status: Status::Known, source: "made-up plan".to_string() },
@@ -82,10 +84,11 @@ fn ring_out(out: f64) -> Vec<[f64; 2]> {
 
 #[test]
 fn every_reader_finds_the_walls_under_a_deep_overhang() {
-    for (typed, by_hand) in [("3 ft 6 in", 3.5), ("3 ft 10 in", 3.8333), ("4 ft", 4.0), ("5 ft", 5.0), ("6 ft", 6.0)] {
+    // At 6:12 the roof is half the overhang over its 12 ft eave at the walls' outside face (call 505).
+    for (typed, by_hand, over, at) in [("3 ft 6 in", 3.5, "4 ft 9 in", "13 ft 9 in"), ("3 ft 10 in", 3.8333, "4 ft 11 in", "13 ft 11 in"), ("4 ft", 4.0, "5 ft", "14 ft"), ("5 ft", 5.0, "5 ft 6 in", "14 ft 6 in"), ("6 ft", 6.0, "6 ft", "15 ft")] {
         let mut m = house();
         drawn_with(&mut m.job, "R", &OUTSIDE, typed, 12.0);
-        assert_eq!(off(&mut m.job), vec!["eave 3 ft above the walls' top".to_string()], "{typed}");
+        assert_eq!(off(&mut m.job), vec![format!("roof {over} above the walls' top: {at} at the outside face, top at 9 ft")], "{typed}");
         assert_eq!(overhangs(&mut m.job), vec![Some(by_hand); 4], "{typed}");
         assert_eq!(cautions(&mut m.job), Vec::<String>::new(), "{typed}");
     }
@@ -159,8 +162,8 @@ fn an_l_with_one_eave_too_far_out_is_still_said_and_by_its_own_edge() {
 fn with_garage() -> Made {
     let mut m = house();
     walls(&mut m, &[[24.0, 0.25], [39.75, 0.25], [39.75, 15.75], [24.0, 15.75]], false, "8 ft");
-    drawn_with(&mut m.job, "House roof", &OUTSIDE, "1 ft", 9.0);
-    drawn_with(&mut m.job, "Garage roof", &[[24.0, 0.0], [40.0, 0.0], [40.0, 16.0], [24.0, 16.0]], "1 ft", 8.0);
+    drawn_with(&mut m.job, "House roof", &OUTSIDE, "1 ft", 8.5);
+    drawn_with(&mut m.job, "Garage roof", &[[24.0, 0.0], [40.0, 0.0], [40.0, 16.0], [24.0, 16.0]], "1 ft", 7.5);
     m
 }
 
@@ -219,9 +222,9 @@ fn every_side_with_no_wall_is_said_and_named() {
 
 #[test]
 fn an_eave_a_quarter_inch_off_is_not_a_question() {
-    for (inches, asked) in [(0.125, None), (0.25, None), (-0.25, None), (0.375, Some("eave 3/8 in above the walls' top")), (-0.375, Some("eave 3/8 in below the walls' top"))] {
+    for (inches, asked) in [(0.125, None), (0.25, None), (-0.25, None), (0.375, Some("roof 3/8 in above the walls' top: 9 ft 3/8 in at the outside face, top at 9 ft")), (-0.375, Some("roof 3/8 in below the walls' top: 8 ft 11 5/8 in at the outside face, top at 9 ft"))] {
         let mut m = house();
-        drawn_with(&mut m.job, "R", &OUTSIDE, "1 ft", 9.0 + inches / 12.0);
+        drawn_with(&mut m.job, "R", &OUTSIDE, "1 ft", 8.5 + inches / 12.0);
         assert_eq!(off(&mut m.job).first().map(String::as_str), asked, "{inches}");
     }
 }
@@ -233,18 +236,18 @@ fn a_lower_roof_is_not_asked_of_the_taller_wall_it_runs_up_to() {
     // The garage's own walls are still asked, and the house's wall is not among them.
     let mut m = house();
     walls(&mut m, &[[24.0, 0.25], [39.75, 0.25], [39.75, 15.75], [24.0, 15.75]], false, "8 ft");
-    drawn_with(&mut m.job, "House roof", &OUTSIDE, "1 ft", 9.0);
-    drawn_with(&mut m.job, "Garage roof", &[[24.0, 0.0], [40.0, 0.0], [40.0, 16.0], [24.0, 16.0]], "1 ft", 8.5);
-    assert_eq!(off(&mut m.job), vec!["eave 6 in above the walls' top".to_string()]);
+    drawn_with(&mut m.job, "House roof", &OUTSIDE, "1 ft", 8.5);
+    drawn_with(&mut m.job, "Garage roof", &[[24.0, 0.0], [40.0, 0.0], [40.0, 16.0], [24.0, 16.0]], "1 ft", 8.0);
+    assert_eq!(off(&mut m.job), vec!["roof 6 in above the walls' top: 8 ft 6 in at the outside face, top at 8 ft".to_string()]);
 }
 
 #[test]
 fn a_house_roof_set_low_is_still_asked_beside_a_lower_one() {
     let mut m = house();
     walls(&mut m, &[[24.0, 0.25], [39.75, 0.25], [39.75, 15.75], [24.0, 15.75]], false, "8 ft");
-    drawn_with(&mut m.job, "House roof", &OUTSIDE, "1 ft", 8.5);
-    drawn_with(&mut m.job, "Garage roof", &[[24.0, 0.0], [40.0, 0.0], [40.0, 16.0], [24.0, 16.0]], "1 ft", 8.0);
-    assert_eq!(off(&mut m.job), vec!["eave 6 in below the walls' top".to_string()]);
+    drawn_with(&mut m.job, "House roof", &OUTSIDE, "1 ft", 8.0);
+    drawn_with(&mut m.job, "Garage roof", &[[24.0, 0.0], [40.0, 0.0], [40.0, 16.0], [24.0, 16.0]], "1 ft", 7.5);
+    assert_eq!(off(&mut m.job), vec!["roof 6 in below the walls' top: 8 ft 6 in at the outside face, top at 9 ft".to_string()]);
 }
 
 #[test]
@@ -254,7 +257,7 @@ fn the_field_sheet_has_a_line_to_write_the_eave_height_on() {
     let sheet = fieldsheet::make(&mut m.job);
     assert_eq!((sheet.questions, sheet.rows.len(), sheet.left.len()), (1, 1, 0), "{sheet:#?}");
     let row = &sheet.rows[0];
-    assert_eq!(row.to_do, "Eave height, Main roof: ____ (drawn 1 ft 6 in above the walls' top)");
+    assert_eq!(row.to_do, "Eave height, Main roof: ____ (drawn 2 ft above the walls' top: 11 ft at the outside face, top at 9 ft)");
     assert_eq!((row.had.as_str(), row.how_sure), ("10.5 ft", Status::Known));
     assert!(row.reference.ends_with(" eave height"), "{}", row.reference);
     // Assumed, its own question asks for the height too: one row for it, not two.
@@ -268,7 +271,7 @@ fn the_field_sheet_has_a_line_to_write_the_eave_height_on() {
     // What is written on it comes back.
     let mut table = sheet.table();
     let at = table.iter().position(|r| r.last() == Some(&eaves[0].reference)).unwrap();
-    table[at][6] = "9 ft".to_string();
+    table[at][6] = "8 ft 6 in".to_string();
     let numbers: Vec<usize> = (1..=table.len()).collect();
     let brought = fieldsheet::bring(&mut m.job, &table, &numbers, "filled.csv", false).unwrap();
     assert_eq!((brought.done.len(), brought.questions_left), (1, 0), "{brought:#?}");

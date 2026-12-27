@@ -349,6 +349,12 @@ pub fn title(job: &Job) -> String {
     job.world.get::<crate::JobInfo>(job.root()).map(|j| j.title.clone()).unwrap_or_default()
 }
 
+/// Whose request or price a sheet is, after its heading: ", from Example Homes", or nothing where the job says no builder
+/// (call 505).
+fn from_builder(job: &Job) -> String {
+    job.builder().map(|b| format!(", {}", crate::owner::from(b))).unwrap_or_default()
+}
+
 /// A column's letters as a workbook writes them: A, B, ... Z, AA, AB, ... (M21-11: past
 /// Z it wrote "[", and a job with more than twenty-four suppliers a workbook that would
 /// not open.)
@@ -991,7 +997,7 @@ fn laid_out_as(job: &mut Job, lens: Lens, division: Option<&str>, system: Option
         Some(_) => return Err("only the subcontractor's list is cut to one system".into()),
     };
     let est = view::estimate(job);
-    let title = title(job);
+    let (title, from) = (title(job), from_builder(job));
     let names = Names::of(job);
     let live: Vec<&SheetLine> = est.lines.iter().filter(|l| !l.off).collect();
     // What each line's thing is to the work, and for the subcontractor's list the system
@@ -1106,7 +1112,7 @@ fn laid_out_as(job: &mut Job, lens: Lens, division: Option<&str>, system: Option
         }
         Lens::Subcontractor => {
             let mut rows: Vec<Vec<Out>> = vec![
-                vec![text(format!("{title}: bid request"))],
+                vec![text(format!("{title}: bid request{from}"))],
                 vec![text(request::SAYS)],
                 vec![text(format!("{BID_SCOPE}{}", match (division, &system) {
                     (Some(d), Some(s)) => format!("{}; {}", crate::BidScope::Division(d).said(), crate::BidScope::System(s.clone()).said()),
@@ -1265,7 +1271,7 @@ fn laid_out_as(job: &mut Job, lens: Lens, division: Option<&str>, system: Option
         Lens::Pm => {
             let mut code = |path: &str| job.find(path).and_then(|e| job.world.get::<WorkCode>(e)).and_then(|c| c.wbs.value.clone()).unwrap_or_default();
             let mut lines: Vec<Vec<Out>> = vec![
-                vec![text(format!("{title}: for the project manager"))],
+                vec![text(format!("{title}: for the project manager{from}"))],
                 vec![text("Every line of the estimate with its hours, what is ordered, its cost type, its division and its code. Cost only: no overhead, no profit.")],
                 vec![],
                 ["Element", "Line", "Cost type", "Code", "Quantity", "Unit", "Hours", "Amount", "How sure", "Note", "Division", "Work"].iter().map(|h| text(*h)).collect(),

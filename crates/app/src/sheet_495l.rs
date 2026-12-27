@@ -35,10 +35,13 @@ fn each_walls_length_says_which_it_is_and_so_does_their_total() {
     let mut said = Vec::new();
     said_on(&world, root, &mut said);
     let before = |figure: &str| said.iter().enumerate().filter(|(_, t)| *t == figure).map(|(i, _)| said[i - 1].clone()).collect::<Vec<_>>();
-    assert_eq!(before("40.00 LF"), ["outside", "outside"], "{said:?}");
-    assert_eq!(before("26.00 LF"), ["outside", "outside"], "{said:?}");
+    // Call 511: the face is said once, under the wall's name in the takeoff's own words (call 505), and the length follows it.
+    assert_eq!(before("40.00 LF"), ["wall 6 in, outside face", "wall 6 in, outside face"], "{said:?}");
+    assert_eq!(before("26.00 LF"), ["wall 6 in, outside face", "wall 6 in, outside face"], "{said:?}");
     assert!(!said.iter().any(|t| t == "39.50 LF" || t == "25.50 LF"), "{said:?}");
-    // The partition's is its own, with no word; the total is the model's, on the walls' lines, and says so.
-    assert_eq!(before("25.00 LF"), ["wall 6 in"], "{said:?}");
-    assert_eq!(before("155.00 LF"), ["on centerlines"], "{said:?}");
+    // The partition's is its own, by one face. The total is the model's, each wall as it is read (40 + 26 + 40 + 26 outside and
+    // 25: 157, where the walls' lines came to 155), and says which faces.
+    assert_eq!(before("25.00 LF"), ["wall 6 in, one face"], "{said:?}");
+    assert_eq!(before("157.00 LF"), ["outside walls at the outside face, partitions one face"], "{said:?}");
+    assert!(!said.iter().any(|t| t == "155.00 LF" || t == "on centerlines"), "{said:?}");
 }

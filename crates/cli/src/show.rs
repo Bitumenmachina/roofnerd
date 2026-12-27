@@ -7,12 +7,16 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
     let _ = writeln!(out, "{}", job.header.id);
     let _ = writeln!(out, "flags:  ~ Assumed    ? Unknown    (no mark) Known        = worked out from other values");
     let _ = writeln!(out);
+    let clear = buildos_world::building::clear_sizes(job);
     for el in &elements {
         let pad = "  ".repeat(el.depth);
         let word = view::called(job, &el.path).unwrap_or(el.kind.said());
         let _ = writeln!(out, "{pad}{}  {}  [{word}]", el.path, name_of(job, el));
         for n in &el.notes {
             let _ = writeln!(out, "{pad}      {}", said::note(n));
+        }
+        if let Some(size) = clear.get(&el.path) {
+            let _ = writeln!(out, "{pad}      {}", clear_said(size));
         }
         // What a type or the job's kinds are priced as (call 367 point 4); nothing where no rule is said.
         if el.kind == buildos_world::Kind::Type {
@@ -35,6 +39,8 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
                     less.push_str(&format!(" ({by})"));
                 }
             }
+            // On a wall, which face a figure or a line is on where it is not the one the wall is read by (call 505).
+            less.push_str(which_face(r));
             let _ = writeln!(out, "{pad}    {eq} {} {:<16} {}{less}", r.status.flag(), said::label(&r.label), said::figure(&r.text));
         }
     }
@@ -45,7 +51,9 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
     // The building and the tool chest apart, whose two make that one (call 209 point 8).
     let _ = writeln!(out, "  in the building: {} known, {} assumed, {} unknown", apart.building.0, apart.building.1, apart.building.2);
     let _ = writeln!(out, "  in the catalog: {} known, {} assumed, {} unknown", apart.chest.0, apart.chest.1, apart.chest.2);
-    let flagged: Vec<_> = elements.iter().flat_map(|e| e.rows.iter().map(move |r| (e, r))).filter(|(_, r)| r.status != Status::Known).collect();
+    // An item's size, and the size of what was set down from it, are one row (call 505).
+    let once = view::sizes_once(job, &elements);
+    let flagged: Vec<_> = once.iter().flat_map(|e| e.rows.iter().map(move |r| (e, r))).filter(|(_, r)| r.status != Status::Known).collect();
     if !flagged.is_empty() {
         let _ = writeln!(out);
         let _ = writeln!(out, "Flagged values:");
@@ -85,6 +93,20 @@ fn name_of(job: &buildos_world::Job, el: &view::ElementRows) -> String {
     title.filter(|t| !t.trim().is_empty()).unwrap_or_else(|| el.name.clone())
 }
 
+/// Which face of its wall a figure or a line is on, where it is not the one the wall is read by (call 505): " (on its center line)".
+fn which_face(r: &view::Row) -> &str {
+    let said = r.derived && r.basis.strip_suffix(')').is_some_and(|b| b.ends_with(view::ON_CENTER_LINE));
+    r.basis.rfind(" (").filter(|_| said).map_or("", |at| &r.basis[at..])
+}
+
+/// A room's width and depth between its walls' faces, or why it has none (call 505).
+fn clear_said(size: &Result<buildos_world::building::ClearSize, &str>) -> String {
+    match size {
+        Ok(size) => format!("clear size: {}{}", size.said(), if size.status == Status::Known { "" } else { " ~ Assumed" }),
+        Err(why) => format!("no clear size, {why}"),
+    }
+}
+
 /// One thing as `show` lists it, with its rows; a wall also says what stands on it and what
 /// it stands on (call 176).
 pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<String, String> {
@@ -98,6 +120,11 @@ pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<Stri
     let _ = writeln!(out, "{}  {}  [{}]", el.path, name_of(job, el), view::called(job, &el.path).unwrap_or(el.kind.said()));
     for n in &el.notes {
         let _ = writeln!(out, "      {}", said::note(n));
+    }
+    if el.kind == buildos_world::Kind::Room {
+        if let Some(size) = buildos_world::building::clear_sizes(job).get(thing) {
+            let _ = writeln!(out, "      {}", clear_said(size));
+        }
     }
     if el.kind == buildos_world::Kind::Type {
         if let Some(said) = buildos_world::editing::type_rule_said(job, thing) {
@@ -117,6 +144,7 @@ pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<Stri
         if r.derived && r.note.starts_with("cut at ") {
             less = format!("  ({})", r.note);
         }
+        less.push_str(which_face(r));
         let from = if !measurable.iter().any(|(label, _)| *label == r.label) { String::new() } else { buildos_world::measured::said(job, r).map(|s| format!("  ({s})")).unwrap_or_default() };
         let _ = writeln!(out, "    {eq} {} {:<16} {}{less}{from}", r.status.flag(), said::label(&r.label), said::figure(&r.text));
     }

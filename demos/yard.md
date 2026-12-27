@@ -85,7 +85,7 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
   is $0.00 as entered"). The workbook the same.
 - **y6, nothing else moved.** `buildos kind back.csv` says what it is in a
   builder's words (a price list). `buildos house` is byte for byte
-  (`4ef18e97639121c1 (945f47204b9a39b0 before call 464)`). `madeof`, `pricelist`, `imports`, `lists`, `export`,
+  (`84659020e179c83e (4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`). `madeof`, `pricelist`, `imports`, `lists`, `export`,
   `judged-1125` and `database` pass unchanged; `tools/check.sh` passes.
 
 Red first: on the program as it was, y0 fails (the sheet has no Price column)

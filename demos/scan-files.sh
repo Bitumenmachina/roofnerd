@@ -62,7 +62,8 @@ D="$(made "$LAS")"
 WT="$(made "$("$P" type "$T/las/job.json" wall "wall 4 in" --thickness "4 in" --status Assumed --source "to be checked on site")")"
 "$P" wall "$T/las/job.json" "$(level las)" "$WT" --points "48,48 336,48 336,288 48,288" --closed --height "8 ft" --on "$D" >/dev/null
 "$P" check "$T/las/job.json"
-says "the walls" "walls 4            44.00 LF" "$("$P" takeoff "$T/las/job.json")"
+# The takeoff reads them at their outside face (call 505), 4 in thick on those lines: 2 x (12.333 + 10.333) = 45.33 LF.
+says "the walls" "walls 4            45.33 LF" "$("$P" takeoff "$T/las/job.json")"
 DR="$("$P" drawings "$T/las/job.json")"
 says "the sheet's source names the LAS and what was taken for granted" "scan room.las, cut 4' 0\" above its floor (taken as meters with z up)" "$DR"
 says "the sheet is Assumed" "~ room [$D]" "$DR"
@@ -164,6 +165,6 @@ echo "== 7. Nothing of the sample whole house moves =="
 "$P" sixteen "$T/house.json" >/dev/null
 SUM="$(sha256sum "$T/house.json" | cut -c1-16)"
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-[ "$SUM" = "4ef18e97639121c1" ] || { echo "FAIL: the sample whole house is $SUM, not 4ef18e97639121c1"; exit 1; }
+[ "$SUM" = "84659020e179c83e" ] || { echo "FAIL: the sample whole house is $SUM, not 84659020e179c83e"; exit 1; }
 echo "    buildos sixteen: sha256 $SUM"
 echo "PASS: a scanner's own files (LAS, LAZ, E57) read down the same road as a PLY: the same room, the same sheet, Assumed, units and up said, what cannot be read refused by name"

@@ -18,7 +18,7 @@ fn hip_roof() -> (Job, String) {
     let (unit, status, source) = known("ft");
     let eave_height = value::Val { value: Some(units::Len::One(9.0)), unit, status, source };
     let edges = (0..4).map(|_| known("in/12")).map(|(unit, status, source)| value::Val { value: Some(Rise::Pitch(6.0)), unit, status, source }).collect();
-    let footprint = Footprint { points, eave_height, edges };
+    let footprint = Footprint { overhang: None, height_above_plate: None, points, eave_height, edges };
     let (roof, _) = solve::new_roof(&mut job, "Main roof", footprint).unwrap();
     job.derive();
     (job, roof)

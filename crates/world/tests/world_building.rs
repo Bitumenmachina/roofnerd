@@ -165,8 +165,8 @@ fn a_storey_totals_its_walls_and_floors_and_every_element_is_placed_or_accounted
     let mut job = buildos_world::sample::house();
     let storeys = storey_totals(&mut job);
     assert_eq!(storeys.len(), 2);
-    // Four outside walls (136 LF) and partitions of 40, 12, 12 and 10 LF: 210 LF a floor.
-    assert_eq!(storeys[0].walls.value, Some(210.0));
+    // Four outside walls (136 LF on their center lines, 138 at their outside face, call 505) and partitions of 40, 12, 12 and 10 LF: 212 LF a floor.
+    assert_eq!(storeys[0].walls.value, Some(212.0));
     assert_eq!(storeys[0].floors.value, Some(1120.0));
     assert_eq!((storeys[0].doors, storeys[0].windows), (5, 8));
     assert_eq!((storeys[1].doors, storeys[1].windows), (4, 9));
@@ -262,7 +262,7 @@ fn a_storey_stands_under_the_job_and_counts_only_what_is_nearest_it() {
     let e = job.find(&second).unwrap();
     job.world.get_mut::<buildos_world::Node>(e).unwrap().parent = Some(first.clone());
     let totals = storey_totals(&mut job);
-    assert_eq!((totals[0].walls.members, totals[0].walls.value), (8, Some(210.0)));
+    assert_eq!((totals[0].walls.members, totals[0].walls.value), (8, Some(212.0)));
     assert_eq!((totals[1].walls.members, totals[1].floors.value), (8, Some(1120.0)));
 }
 

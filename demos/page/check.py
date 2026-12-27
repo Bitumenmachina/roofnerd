@@ -119,11 +119,18 @@ def own(P):
             seen[kind] = seen.get(kind, 0) + 1
             size, facts = r.get("size", ""), show(n, path)
             for word, label in wants[kind]:
+                # A wall is read at its outside face, or, a partition, by its length on its center line (call 505).
+                if kind == "wall" and word == "length" and "outside length " in size: label = "outside length"
                 flag, figure = facts.get(label, ("", ""))
+                figure = figure.replace(" (on its center line)", "")
                 m = re.search(r"""\b%s (-?\d+'-\d+(?: \d+/\d+)?"|-?[\d,.]+ [A-Za-z0-9/]+)""" % word, size)
                 ok = bool(m) and (m.group(1) == figure if label == "pitch" else near(m.group(1).rstrip(","), figure) if word == "area" else near_length(m.group(1), figure))
                 if not ok or r["sure"] not in ("Known", "Assumed", "Unknown") or (flag and r["sure"] == "Known"):
                     wrong.append((path, word, figure, size, r["sure"]))
+        if n == "h":
+            # By hand: the sample's first wall, 40 ft on its center line, 6 in walls at both ends: 40'-6" to the outside corners.
+            first = next((r.get("size", "") for r in Page(page("h-architect")).of("drawn") if thing("h", r["at"].split(" ")[0]) == "wall-0010"), "")
+            if "outside length 40'-6\"" not in first: wrong.append(("wall-0010", "outside length", "40'-6\"", first, ""))
         need = set(wants) if n == "s" else {"wall", "floor", "room", "plane", "pipe", "door", "window"}
         check("482P-5", not wrong and need <= set(seen), "%s, the architect: %s things with their sizes, %d sizes wrong %s" % (n, sum(seen.values()), len(wrong), wrong[:2]) + ("" if need <= set(seen) else "; none of %s" % sorted(need - set(seen))))
 

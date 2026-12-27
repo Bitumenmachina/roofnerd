@@ -103,6 +103,8 @@ pub fn length_of(job: &mut Job, name: &str) -> Derived {
 
 pub fn footprint(points: Vec<P2>, rises: &[Rise], eave_ft: f64) -> Footprint {
     Footprint {
+        overhang: None,
+        height_above_plate: None,
         points: Val::known(points, "ft", "test plan"),
         eave_height: Val::known(Len::One(eave_ft), "ft", "test plan"),
         edges: rises.iter().map(|r| Val::known(*r, if matches!(r, Rise::Gable) { "" } else { "in/12" }, "test plan")).collect(),

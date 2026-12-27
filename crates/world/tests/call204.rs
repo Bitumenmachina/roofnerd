@@ -24,6 +24,8 @@ fn roof(job: &mut Job, edges: &str, status: Status) {
     let v = |x| Val { value: Some(x), unit: units::PITCH.into(), status, source: "made-up tracing".into() };
     let gable = Val { value: Some(Rise::Gable), unit: String::new(), status, source: "made-up tracing".into() };
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         edges: edges.chars().map(|c| if c == 'G' { gable.clone() } else { v(Rise::Pitch(rise)) }).collect(),
         points: Val { value: Some(RING.to_vec()), unit: units::FT.into(), status, source: "made-up tracing".into() },
         eave_height: Val { value: Some(len), unit: unit.into(), status, source: "made-up tracing".into() },

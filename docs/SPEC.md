@@ -167,6 +167,13 @@ valid IFCX.
 * **Numbers are 64-bit.** Each entered length is in the unit it carries (section 2.1).
   Derived lengths and areas are in LF, SF and SQ.
 
+### The builder
+
+`header.builder` is the name a price or a request of the job is given under (call 505), written only when one was said. It is
+set by `buildos builder <file> "<name>"` (`none` takes it away) and from the job's menu, and is said on the homeowner's page, the
+proposal, a bid request and the PM's sheet; with none said none of them has a place for it. A copy sent to a party carries it.
+A program from before it keeps it, as it keeps any header value it does not know.
+
 ### A copy sent to another party
 
 One optional value of the header, `copiedFrom`, is written by `buildos copy <job> <file> --for
@@ -264,7 +271,7 @@ whose stored figures do not match is reported by `show`, `check` and `set`.
 | `pl::class` | every element | The kind: Job, Roof, RoofPlane, LowSlopeArea, Eave, Rake, Ridge, Hip, Valley, Headwall, PitchBreak, Parapet, Condition; and for the rest of the building (section 5.6) Storey, Wall, Door, Window, Floor, Room, System, Duct, Pipe, Conduit, Cable, Fitting, Equipment, Fixture, Type | |
 | `pl::job` | the job | Title, the unit derived lengths are worked out in (`ft`), the next path number | |
 | `pl::priced_as` | the job | What every one of a kind that has no type is priced as (call 363), kind by kind: each key a kind as `pl::class` writes it (Room, Roof, RoofPlane, LowSlopeArea, Eave, Rake, Ridge, Hip, Valley, Headwall, PitchBreak, Parapet), each value the name of an assembly of the job that goes on it; each one drawn takes it, Known, sourced "every <kind>: priced as <assembly>". A wall, a strip footing, a floor, a door and a window are priced by their type, never here. Written only where something is said, and the file's schema entry for it with it: a job that says nothing saves as it always did. A job saved before has none. Refused: on anything but the job; empty; a kind that has a type or takes no assembly; an assembly's name empty or with a space before or after it. | |
-| `pl::footprint` | a Roof | The outline the roof stands on (`points`), its `eave_height`, and how each edge rises (`edges`, edge i from point i to the next): a pitch, or `"gable"` for an edge that stands upright. The roof is solved from these (section 5.5). | `points`: `ft` or `in`. `eave_height`: `ft`, `in` or `ft-in`. An edge: `in/12`, or none for a gable |
+| `pl::footprint` | a Roof | The outline the roof stands on (`points`), its `eave_height` (the height of the eave's edge), its `overhang` and its `height_above_plate` where said (5.5), and how each edge rises (`edges`, edge i from point i to the next): a pitch, or `"gable"` for an edge that stands upright. The roof is solved from these (section 5.5). | `points`: `ft` or `in`. `eave_height`: `ft`, `in` or `ft-in`. An edge: `in/12`, or none for a gable |
 | `pl::solve` | a Roof with a footprint | What the last solve came to: `not_solved`, with the reason, when the footprint cannot be solved; `notes` on how the planes meet. Worked out, never typed. | |
 | `pl::solved` | planes and lines the solver made | `from`: the roof it was solved from. `edge`: for a plane, the footprint edge it rises from, counted from 1. | |
 | `pl::outline` | areas | `points`: the footprint traced on the plan, either way round. `eave`: the low edge the pitch rises from, as its own line along one edge of the outline (an edge traced in pieces is one edge when every corner inside it is within 0.01 ft of the one line from its start to its end), with no part of the outline on its other side. The slope is measured from that edge's line. `eave_height`. | `points`, `eave`: `ft` or `in`. `eave_height`: `ft`, `in` or `ft-in` |
@@ -504,6 +511,15 @@ saved like any other.
   line, and the roof carries a note saying so.
 * **Only what the solver made is replaced.** Elements under the roof without `pl::solved`
   are left alone.
+* **Overhang and height above plate** (call 505). Two values of the footprint, each with its status and source, absent
+  where none was said and written only when held. `overhang` is how far past its walls' outside faces the eave line was
+  drawn; a job from before it says it in the outline's source ("overhang 1 ft from ..."), which is still read, and where
+  both are there the value is the figure (`building::overhang_of`; what reaches how far is `building::eave_reach`).
+  `height_above_plate` is plumb from the top outside edge of the plate to the rafter's top edge; none said reads as 0 ft,
+  Assumed (`building::plate_of`). Typing either moves nothing: the eave line and the eave's height stay where they are.
+* **Where a roof meets its walls** (`building::eaves_off`): where its plane, at a wall's outside face, stands at the wall's
+  top plus the height above plate, within a tape's 1/4 in. The eave's edge is lower than that by the overhang times the
+  pitch of its side: at 6:12 and 1 ft out, 9 ft walls are met by an eave at 8 ft 6 in. 5.15 has the sentence.
 * **Status.** A solved plane's outline takes the worst status among the footprint's
   points and every edge's rise; its pitch takes its own edge's; its eave height the
   footprint's.
@@ -618,6 +634,17 @@ Not modelled yet: curved walls; openings in a floor; a wall's top following a ro
 room heights and volumes; families; structure; stairs; sizing and code checks. (Clashes
 are section 5.10.)
 PROPOSALS.md has each.
+
+**One wall, one length and one area** (call 505; `building::wall_read`). Wherever a wall is read as a wall (the takeoff's rows and
+their totals, its tag on the model, its panel, alternates side by side) an outside wall is its outside face, corner to corner
+(`outside_length`, `outside_area`, `outside_net_area`), and a partition is its length and one face (`plan_length`, `face_area`,
+`net_area`), and the row says which. An outside wall has one whole side out of doors and none of the other; one out of doors
+along part of a side is read as a partition is. `plan_length`, `face_area` and `net_area` stay on every wall for what is framed
+between corners, and a line's formula still reads them: both say "on its center line" where they are shown.
+
+**A room's clear size** (`building::clear_sizes`) is its width (the side nearer left to right on the plan) and depth between its walls'
+faces, where its outline is a rectangle to a tape's 1/4 in and nothing stands free in it; any other room has none and says so. It
+is as sure as the floor area, is worked out each time it is asked for, and is not in the saved job.
 
 ### 5.7 Money
 
@@ -1224,12 +1251,13 @@ largest piece they make). Ported from BIMCraft (PORTMAP.md), with every value fl
   given, and is said. The footprint is solved as 5.5 has it, and a plane is made a gable
   afterwards. The window's overhang opens on 1 ft; the command line's `roof` takes
   `--overhang`, and without it its points are the eave line itself (`building::eave_line`).
-  The overhang is said in the outline's source and is not a value of its own. The outline
+  The overhang is a value of the footprint (5.5), and is said in the outline's source too. The outline
   from the window is Assumed; from the command line it is no surer than the walls it is
   worked from.
-* **A roof whose eave is not at its walls' tops says so** (`building::eaves_off`): "eave 1 ft
-  2 in above the walls' top", worked from the footprint's eave height and the top of the
-  highest wall at each place under each sloping edge, and as sure as the less sure of the two. Where it
+* **A roof that does not meet its walls says so** (`building::eaves_off`, by the rule of 5.5): "roof 6 in above the walls'
+  top: 9 ft 6 in at the outside face, top at 9 ft", with "plus 2 in above plate" after the top where a height above plate
+  was said. The wall is the highest at each place under each sloping edge. It is as sure as the least sure of the eave's
+  height, the outline, the pitch, the wall, and the height above plate (Assumed while none is said). Where it
   meets some of its walls the others are named. A wall marked to demolish, one under a gable
   and one whose line is outside the footprint are not compared, nor is a roof plane entered
   by its own outline. Nothing is moved.
@@ -1252,8 +1280,8 @@ asks of the building (DECISIONS.md call 54):
   wall or a floor (a hole to cut) and rests on anything not Known is a question too:
   where the hole goes is still to verify. A thing in a door's way that is not Known
   is a question; a thing set against another is not (call 462, E).
-* **A roof whose eave is not at its walls' tops** (5.15), in a row of its own beside the
-  roof's. It is as sure as the two heights and stays while they differ, Known or not. What
+* **A roof that does not meet its walls** (5.5, 5.15), in a row of its own beside the
+  roof's. It is as sure as what it is worked from and stays while they do not meet, Known or not. What
   is priced on the roof, its planes and edges, and on the walls it does not meet rides on it.
 
 **The dollars riding on a thing** are the amounts of the estimate's live lines whose

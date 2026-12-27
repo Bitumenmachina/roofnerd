@@ -169,7 +169,7 @@ fn a_house_is_drawn_from_nothing_and_its_figures_are_the_ones_worked_by_hand() {
     assert!(report.stale.is_empty(), "{:?}", report.stale);
     assert_eq!(save(&mut again), text);
     let totals = buildos_world::building::storey_totals(&mut job);
-    assert_eq!(totals[0].walls.value, Some(60.0)); // 20 + 10 + 20 + 10
+    assert_eq!(totals[0].walls.value, Some(62.0)); // 20.5 + 10.5 + 20.5 + 10.5, at the outside face of 6 in walls (call 505); 60 on the center lines
     // Everything a verb wrote carries the status and source it was given.
     let how = ed::Entered { status: Status::Assumed, source: "set in the 3D view" };
     let more = ed::walls(&mut job, &s, &wt, &[[10.0, 0.0], [10.0, 10.0]], false, ed::Top::Height("9 ft"), how).unwrap();

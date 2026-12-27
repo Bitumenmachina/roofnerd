@@ -74,7 +74,8 @@ says "$T/check.txt" "job checks out"
 echo
 echo "== 3. It is no wall, and no thing that is bought or built =="
 "$P" takeoff "$J" > "$T/take.txt"
-says "$T/take.txt" "walls 7            120.00 LF"
+# At the walls' outside face (call 505): 36 by 16 on the center lines, 2 x (36.5 + 16.5) = 106 LF, and the 16 LF partition: 122.
+says "$T/take.txt" "walls 7            122.00 LF"
 "$P" import assemblies "$J" starter >/dev/null
 cp "$J" "$T/before.json"
 refused "$P" line "$J" "$RL" "Partition" 1 --cost-type material --division 9

@@ -14,7 +14,7 @@ check() { if [ "$2" = "$3" ]; then echo "PASS $1: $2"; else echo "FAIL $1: the p
 first() { grep -oE '[a-z]+-[0-9]+' <<<"$1" | head -1; }
 walls() { grep -oE 'wall-[0-9]+' <<<"$1" | tr '\n' ' '; }
 # The figure of one row of `show`, as it is written.
-fig() { "$P" show "$1" "$2" | sed -nE "s/^ *([=~?*] *)*$3 +([0-9.]+) [A-Z]+\$/\2/p" | head -1; }
+fig() { "$P" show "$1" "$2" | sed -nE "s/^ *([=~?*] *)*$3 +([0-9.]+) [A-Z]+( \(on its center line\))?\$/\2/p" | head -1; }
 # The amount of the estimate's lines with this description, added up, on one job (CSV).
 sum() { "$P" export estimate "$1" "$T/e.csv" >/dev/null; python3 -I - "$T/e.csv" "$2" <<'PY'
 import csv, sys

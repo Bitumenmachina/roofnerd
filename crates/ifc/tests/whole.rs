@@ -265,6 +265,8 @@ fn p4_a_gable_made_on_an_edge_is_a_gable_on_the_way_back_and_its_planes_are_set_
     let corners = vec![[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]];
     let entered = |x| Val { value: Some(x), unit: "in/12".into(), status: Status::Assumed, source: "made-up plan".into() };
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         edges: vec![entered(Rise::Pitch(6.0)), entered(Rise::Pitch(6.0)), entered(Rise::Pitch(6.0)), entered(Rise::Pitch(6.0))],
         points: Val { value: Some(corners), unit: "ft".into(), status: Status::Assumed, source: "made-up plan".into() },
         eave_height: Val { value: Some(units::Len::One(9.0)), unit: "ft".into(), status: Status::Assumed, source: "made-up plan".into() },

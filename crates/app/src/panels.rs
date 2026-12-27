@@ -532,7 +532,7 @@ pub(crate) fn recovered_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
 pub(crate) fn panels_on(doc: &Doc) -> [bool; 3] {
     let typing = doc.entry.as_ref().map(|(field, _)| *field);
     // What is typed in a sheet, or in the tool's strip, is not typed in the panel for a thing.
-    let elsewhere = matches!(typing, Some(Entry::Storey | Entry::NewItem | Entry::BringIn(_) | Entry::Drawing | Entry::Settings(_) | Entry::Length | Entry::Distance | Entry::Room | Entry::Cabinets | Entry::LayoutName));
+    let elsewhere = matches!(typing, Some(Entry::Storey | Entry::NewItem | Entry::BringIn(_) | Entry::Drawing | Entry::Settings(_) | Entry::Length | Entry::Distance | Entry::Room | Entry::Cabinets | Entry::LayoutName | Entry::Builder));
     let in_right = typing.is_some() && !elsewhere;
     let a_thing = doc.selected.is_some() || doc.bench.is_some();
     [false, a_thing || in_right, doc.bench.is_none()]
@@ -2681,11 +2681,10 @@ fn walls_on(snap: &Snapshot, level: &str) -> Vec<([f64; 2], [f64; 2])> {
     snap.drawn.iter().filter(|d| d.kind == Kind::Wall && d.storey.as_deref() == Some(level)).filter_map(|d| if let Shape::Wall { a, b, .. } = &d.shape { Some((*a, *b)) } else { None }).collect()
 }
 
-/// The way an outside wall looks out, on plan; None for a partition. Outside is the model's word: a wall it gives an outside face
-/// (`wall_lead`). The way is the face its finish is on; where that is not said, away from the middle of the level's walls.
+/// The way an outside wall looks out, on plan; None for a partition. Outside is the model's word: a wall it reads at its outside face
+/// (`building::wall_read`). The way is the face its finish is on; where that is not said, away from the middle of the level's walls.
 fn outside_way(snap: &Snapshot, placed: &buildos_world::building::Placement, walls: &[([f64; 2], [f64; 2])]) -> Option<[f64; 2]> {
-    let rows = &snap.fabric.iter().find(|(_, el)| el.path == placed.path)?.1.rows;
-    rows.iter().find(|r| r.label == "outside_net_area").and_then(|r| r.number).filter(|x| *x > 0.0)?;
+    snap.wall_reads.get(&placed.path).filter(|read| read.outside)?;
     if let Some(out) = snap.dress.walls.get(&placed.path).and_then(|d| d.out) {
         return Some(out);
     }
@@ -3118,6 +3117,9 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                         quiet(l, fonts, pretty(&el.name), 12.0, Weight::Semibold, theme::ink());
                         if let Some(area) = area.filter(|a| a.number.is_some()) {
                             quiet(l, fonts, amount(area.number, 0, "SF"), 11.5, Weight::Regular, theme::figure_ink(area.status));
+                        }
+                        if let Some(Ok(size)) = snap.clear_sizes.get(&el.path) {
+                            quiet(l, fonts, size.said(), 11.0, Weight::Regular, theme::figure_ink(size.status));
                         }
                     });
                 });
@@ -3713,7 +3715,33 @@ pub(crate) fn wall_lead(outside_net_area: Option<f64>) -> &'static [(&'static st
     if outside_net_area.is_some_and(|x| x > 0.0) {
         &[("outside_net_area", "Outside face"), ("outside_length", "Length")]
     } else {
-        &[("net_area", "Face"), ("plan_length", "Length")]
+        &[("net_area", "One face"), ("plan_length", "Length")]
+    }
+}
+
+/// A roof's overhang and its height above plate where it holds none of its own yet (call 505), each to be typed: what it is read
+/// as until then. One it holds is a row as any other length is.
+fn roof_lengths(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, el: &view::ElementRows) {
+    let world = &doc.job.world;
+    let its = doc.job.order.iter().find(|e| world.get::<buildos_world::Node>(**e).is_some_and(|n| n.path == el.path));
+    let Some(f) = its.and_then(|e| world.get::<buildos_world::Footprint>(*e)) else { return };
+    let plate = buildos_world::building::plate_of(f);
+    for (what, held, read) in [("overhang", &f.overhang, buildos_world::building::overhang_of(f)), ("height above plate", &f.height_above_plate, Some(plate))] {
+        if held.is_some() {
+            continue;
+        }
+        let (said, status, source) = match read.and_then(|v| v.feet().map(|x| (units::length_said(x), v.status, v.source))) {
+            Some(read) => read,
+            None => ("none said".to_string(), Status::Unknown, String::new()),
+        };
+        let path = el.path.clone();
+        on_click(&mut property(p, fonts, &pretty(what), said, status, &source, "", "Measure"), move |doc| {
+            doc.open(Entry::Measure, "");
+            doc.measuring = Some((path.clone(), what.to_string(), true));
+        });
+        if matches!(doc.entry, Some((Entry::Measure, _))) && doc.measuring.as_ref().is_some_and(|m| m.0 == el.path && m.1 == what) {
+            entry_box(p, fonts, doc, snap);
+        }
     }
 }
 
@@ -4882,7 +4910,8 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
         k if k.is_area() => &[("surface_area", "Surface")],
         Kind::Parapet => &[("plan_length", "Length"), ("face_area", "Face")],
         k if k.is_run() => &[("true_length", "Length")],
-        Kind::Wall => wall_lead(find("outside_net_area").and_then(|r| r.number)),
+        // The model says which face a wall is read by (call 505), whether or not that face has a figure.
+        Kind::Wall => wall_lead(snap.wall_reads.get(&el.path).filter(|read| read.outside).map(|read| read.net.value.unwrap_or(f64::INFINITY))),
         Kind::Door | Kind::Window => &[("opening_area", "Opening")],
         Kind::Floor => &[("plan_area", "Area")],
         Kind::Room => &[("floor_area", "Floor area"), ("perimeter", "Perimeter")],
@@ -4907,6 +4936,10 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             // figure, as sure as what it rests on. A wall with none shows nothing new.
             if let Some((value, unit, status)) = gable_stat(snap, el) {
                 stat(r, fonts, "Gable", value, unit, status);
+            }
+            // A room's width and depth between its walls' faces (call 505).
+            if let Some(Ok(size)) = snap.clear_sizes.get(&el.path) {
+                stat(r, fonts, "Clear size", size.said(), "", size.status);
             }
             // The line of its walls a floor is measured to (calls 476 and 487), in the word the Wall tool has for it (call 465).
             if let (Kind::Floor, Some(row)) = (el.kind, find("edge")) {
@@ -4948,7 +4981,11 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             p.spawn(Node { margin: UiRect::top(px(4.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, format!("and {} more on Clashes", with.len() - 3), 12.0, Weight::Regular, theme::ink_soft()));
         }
     }
-    // A roof whose eave is not at its walls' tops says so (contract 487R2): the model's one sentence, as the list to verify has it.
+    // A room with no one width and depth says why (call 505).
+    if let Some(Err(why)) = snap.clear_sizes.get(&el.path) {
+        p.spawn(Node { margin: UiRect::top(px(8.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, format!("No clear size, {why}"), 12.0, Weight::Regular, theme::ink_soft()));
+    }
+    // A roof that does not meet its walls says so (contract 487R2, call 505): the model's one sentence, as the list to verify has it.
     if let Some(off) = snap.verify.eave_off_on(&el.path) {
         p.spawn(Node { margin: UiRect::top(px(8.0)), column_gap: px(6.0), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() }).with_children(|r| {
             theme::sure_mark(r, off.status);
@@ -5142,6 +5179,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                     entry_box(p, fonts, doc, snap);
                 }
             }
+            roof_lengths(p, fonts, doc, snap, el);
             for row in own.iter().filter(|r| !r.derived && !behind(r)) {
                 // A value a measurement can be put on says so, and a click on it asks for
                 // what was read: a length is measured, anything else is checked.
@@ -6149,8 +6187,8 @@ mod wall_lead_tests {
         // A made-up outside wall, 40 ft on its line and 6 in thick: 40.5 ft outside, and the sheet prices that face.
         assert_eq!(wall_lead(Some(334.99)), &[("outside_net_area", "Outside face"), ("outside_length", "Length")]);
         // A partition has no outside: the model gives it 0 SF there, or no figure at all.
-        assert_eq!(wall_lead(Some(0.0)), &[("net_area", "Face"), ("plan_length", "Length")]);
-        assert_eq!(wall_lead(None), &[("net_area", "Face"), ("plan_length", "Length")]);
+        assert_eq!(wall_lead(Some(0.0)), &[("net_area", "One face"), ("plan_length", "Length")]);
+        assert_eq!(wall_lead(None), &[("net_area", "One face"), ("plan_length", "Length")]);
     }
 
     /// The figures named are ones the model gives a wall: a name it does not have would lead the panel with "unknown".
@@ -6235,6 +6273,8 @@ mod roof_meets_tests {
             let line = building::eave_line(&mut verb.job, clicked, out).expect("an eave line");
             let known = |x| Val { value: Some(x), unit: units::PITCH.into(), status: Status::Assumed, source: "made-up plan".to_string() };
             let footprint = Footprint {
+                overhang: None,
+                height_above_plate: None,
                 edges: line.points.iter().map(|_| known(Rise::Pitch(6.0))).collect(),
                 points: Val { value: Some(line.points), unit: units::FT.into(), status: Status::Assumed, source: "made-up plan".to_string() },
                 eave_height: Val { value: Some(units::Len::One(9.0)), unit: units::FT.into(), status: Status::Assumed, source: "made-up plan".to_string() },
@@ -6249,7 +6289,11 @@ mod roof_meets_tests {
     #[test]
     fn a_roof_off_its_walls_tops_has_a_line_for_its_panel_and_one_on_them_has_none() {
         let rect = [[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]];
-        for (eave, said) in [("9 ft", None), ("10 ft 2 in", Some("eave 1 ft 2 in above the walls' top")), ("8 ft", Some("eave 1 ft below the walls' top"))] {
+        for (eave, said) in [
+            ("8 ft 6 in", None),
+            ("10 ft 2 in", Some("roof 1 ft 8 in above the walls' top: 10 ft 8 in at the outside face, top at 9 ft")),
+            ("8 ft", Some("roof 6 in below the walls' top: 8 ft 6 in at the outside face, top at 9 ft")),
+        ] {
             let mut doc = walled(&rect, buildos_world::Location::Centre);
             settings_entered(&mut doc, Tool::Roof, &["6:12", eave, "1 ft"].map(str::to_string));
             for at in rect.iter().chain(rect.first()) {
@@ -6279,6 +6323,9 @@ mod w495l_tests;
 #[cfg(test)]
 mod picked_thing_tests {
     use super::*;
+    mod call488f1_tests {
+        include!("panels_488f1.rs");
+    }
     use bevy::ecs::system::RunSystemOnce;
     use buildos_world::editing::{self as ed, Entered};
     use buildos_world::{sample, Job};

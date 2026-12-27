@@ -18,8 +18,13 @@ fn traced<T>(value: T, unit: &str) -> Val<T> {
 
 /// A hip roof on 24 ft by 16 ft, 6:12 all round, with underlayment at $0.50/SF on the planes of the edges given.
 fn roofed(edges: &[usize]) -> Job {
+    roofed_at(9.0, edges)
+}
+
+/// The same with its eaves at a height, in feet.
+fn roofed_at(eave: f64, edges: &[usize]) -> Job {
     let mut job = Job::new("A roof (not a real job)", "test", "test");
-    let footprint = Footprint { points: traced(vec![[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], "ft"), eave_height: traced(units::Len::One(9.0), "ft"), edges: (0..4).map(|_| traced(Rise::Pitch(6.0), "in/12")).collect() };
+    let footprint = Footprint { overhang: None, height_above_plate: None, points: traced(vec![[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], "ft"), eave_height: traced(units::Len::One(eave), "ft"), edges: (0..4).map(|_| traced(Rise::Pitch(6.0), "in/12")).collect() };
     solve::new_roof(&mut job, "Main roof", footprint).unwrap();
     for edge in edges {
         let mut q = job.world.query::<(&Node, &Solved)>();
@@ -64,15 +69,22 @@ fn the_bar_says_the_whole_price_where_every_dollar_is_in_question() {
 #[test]
 fn the_bar_says_the_dollars_where_some_of_the_cost_is_settled() {
     // The roof's underlayment, 143.1084 SF at $0.50, $71.55, beside a Known wall 24 ft by 9 ft: 216 SF at $2.00, $432.00.
-    let mut job = roofed(&[1]);
-    assert_eq!(vif(&mut job).bar_said(), "5 VIF, the whole price");
-    let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", TAPED).unwrap();
-    let t = ed::wall_type(&mut job, "Outside, 6 in", "6 in", TAPED).unwrap();
-    let wall = ed::walls(&mut job, &level, &t, &[[0.0, 0.0], [24.0, 0.0]], false, ed::Top::Height("9 ft"), TAPED).unwrap().remove(0);
-    price(&mut job, &wall, "Gypsum board", "net_area", "$2.00/SF");
-    job.derive();
-    assert_eq!(view::estimate(&mut job).job_cost.value, Some(503.55));
-    assert_eq!(vif(&mut job).bar_said(), "5 VIF, $71.55 cost impact");
+    // The roof is drawn on the wall's center line, its outside face 3 in further out. A roof meets its walls at that face (call 505): eaves at
+    // 9 ft stand 3 in x 6/12 = 1 1/2 in under a 9 ft wall there, one thing more to verify with the wall's dollars on it too; eaves at
+    // 9 ft 1 1/2 in meet it, and the wall is settled.
+    for (eave, bar) in [(9.0, "6 VIF, the whole price"), (9.125, "5 VIF, $71.55 cost impact")] {
+        let mut job = roofed_at(eave, &[1]);
+        assert_eq!(vif(&mut job).bar_said(), "5 VIF, the whole price");
+        let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", TAPED).unwrap();
+        let t = ed::wall_type(&mut job, "Outside, 6 in", "6 in", TAPED).unwrap();
+        let wall = ed::walls(&mut job, &level, &t, &[[0.0, 0.0], [24.0, 0.0]], false, ed::Top::Height("9 ft"), TAPED).unwrap().remove(0);
+        price(&mut job, &wall, "Gypsum board", "net_area", "$2.00/SF");
+        job.derive();
+        assert_eq!(view::estimate(&mut job).job_cost.value, Some(503.55));
+        assert_eq!(vif(&mut job).bar_said(), bar);
+        let off: Vec<String> = vif(&mut job).questions.iter().filter(|q| q.eave_off.is_some()).map(|q| q.to_do()).collect();
+        assert_eq!(off, if eave == 9.0 { vec!["Roof 1 1/2 in below the walls' top: 8 ft 10 1/2 in at the outside face, top at 9 ft."] } else { vec![] });
+    }
 }
 
 #[test]

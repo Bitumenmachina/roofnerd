@@ -40,6 +40,8 @@ pub struct Part {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Proposal {
     pub title: String,
+    /// Whose price it is: the builder, where the job says one (call 505). None, no line.
+    pub builder: Option<String>,
     /// The day it is made, as it is read: "December 25, 2026".
     pub day: String,
     pub price: Option<f64>,
@@ -302,6 +304,7 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
         _ => None,
     };
     Proposal {
+        builder: job.builder().map(str::to_string),
         title: job.world.get::<JobInfo>(job.root()).map(|j| j.title.clone()).unwrap_or_default(),
         day: day_said(day),
         price,
@@ -356,9 +359,16 @@ fn a_day(date: &str) -> bool {
     d >= 1 && d <= days
 }
 
+/// Whose price or request it is, as every page that says so says it (call 505): "from Example Homes".
+pub(crate) fn from(builder: &str) -> String {
+    format!("from {builder}")
+}
+
 /// One row of the page.
 pub(crate) enum Row {
     Title(String),
+    /// Whose price it is.
+    From(String),
     /// The day it is made.
     Day(String),
     /// The Price at the head of the page.
@@ -400,7 +410,9 @@ impl Proposal {
     /// The page, row by row: the one place its words are put together.
     pub(crate) fn rows(&self) -> Vec<Row> {
         let money = |x: Option<f64>| x.map_or_else(|| NO_PRICE.to_string(), view::money);
-        let mut rows = vec![Row::Title(self.title.clone()), Row::Day(self.day.clone()), Row::Price(money(self.price))];
+        let mut rows = vec![Row::Title(self.title.clone())];
+        rows.extend(self.builder.as_deref().map(|b| Row::From(from(b))));
+        rows.extend([Row::Day(self.day.clone()), Row::Price(money(self.price))]);
         if let Some(said) = self.not_firm() {
             rows.push(Row::NotFirm(said));
         }
@@ -490,7 +502,7 @@ impl Proposal {
         for row in self.rows() {
             let line = match row {
                 Row::Title(t) => t,
-                Row::Day(t) | Row::Line(t) => format!("  {t}"),
+                Row::From(t) | Row::Day(t) | Row::Line(t) => format!("  {t}"),
                 Row::NotFirm(t) => format!("  {t}"),
                 Row::GoodUntil(t) => format!("\n{t}"),
                 Row::Price(x) => format!("\n{}", beside(PRICE, &x)),
@@ -585,6 +597,7 @@ fn laid(rows: &[Row], h: f32, room: f32, sheet: f32) -> (typed::Typed, f32) {
     for row in rows {
         match row {
             Row::Title(t) => write(&mut d, &mut down, t, left, h * 1.3, true, right - left, 0.0, false),
+            Row::From(t) => write(&mut d, &mut down, t, left, h, false, right - left, h * 0.4, false),
             Row::Day(t) => write(&mut d, &mut down, t, left, h, false, right - left, h * 0.4, true),
             Row::Price(x) => {
                 write(&mut d, &mut down, PRICE, left, h * 1.6, true, right - left, h * 1.2, false);

@@ -24,6 +24,8 @@ fn walled(how: Entered) -> (Job, String, String, Vec<String>) {
 fn roofed(job: &mut Job, name: &str, points: &[[f64; 2]], eave: f64) -> String {
     let val = |x| Val { value: Some(x), unit: units::PITCH.into(), status: Status::Known, source: "made-up plan".to_string() };
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         edges: points.iter().map(|_| val(Rise::Pitch(6.0))).collect(),
         points: Val { value: Some(points.to_vec()), unit: units::FT.into(), status: Status::Known, source: "made-up plan".to_string() },
         eave_height: Val { value: Some(units::Len::One(eave)), unit: units::FT.into(), status: Status::Assumed, source: "made-up plan".to_string() },
@@ -78,22 +80,29 @@ fn a_side_with_no_wall_goes_out_from_its_line_and_the_outline_is_no_surer_than_t
 fn an_eave_off_its_walls_tops_is_said_as_sure_as_its_two_figures() {
     let hand = [[-1.0, -1.0], [25.0, -1.0], [25.0, 17.0], [-1.0, 17.0]];
     let (mut job, _, _, walls) = walled(KNOWN);
-    let roof = roofed(&mut job, "Main roof", &hand, 9.0);
+    // 6:12 and 1 ft out: the roof is 6 in over its eave at the walls' outside face (call 505).
+    let roof = roofed(&mut job, "Main roof", &hand, 8.5);
     assert!(eaves_off(&mut job).is_empty());
-    // 10 ft 2 in less 9 ft.
+    // 10 ft 2 in and 6 in, less 9 ft.
     ed::measure(&mut job, &roof, "eave height", Reading::Length("10' 2\""), None, "laser").unwrap();
     job.derive();
     let off = eaves_off(&mut job);
     assert_eq!(off.len(), 1);
-    assert_eq!((off[0].said().as_str(), off[0].status, &off[0].roof), ("eave 1 ft 2 in above the walls' top", Status::Known, &roof));
+    // Assumed while no height above plate is said: that 0 ft is Assumed (call 505). Said and Known, both figures are.
+    let words = "roof 1 ft 8 in above the walls' top: 10 ft 8 in at the outside face, top at 9 ft";
+    assert_eq!((off[0].said().as_str(), off[0].status, &off[0].roof), (words, Status::Assumed, &roof));
     assert_eq!(off[0].walls, walls);
+    ed::measure(&mut job, &roof, "height above plate", Reading::Length("0 in"), None, "tape").unwrap();
+    job.derive();
+    let off = eaves_off(&mut job);
+    assert_eq!((off[0].said().as_str(), off[0].status), (words, Status::Known));
     // The walls are where they were, and the roof is where it was put.
     assert_eq!(job.find(&walls[0]).and_then(|e| job.world.get::<Measure>(e)).and_then(|m| m.0["height"].value), Some(9.0));
     // Known walls and an Assumed eave: Assumed.
     let (mut job, _, _, _) = walled(KNOWN);
     roofed(&mut job, "Main roof", &hand, 8.0);
     let off = eaves_off(&mut job);
-    assert_eq!((off[0].said().as_str(), off[0].status), ("eave 1 ft below the walls' top", Status::Assumed));
+    assert_eq!((off[0].said().as_str(), off[0].status), ("roof 6 in below the walls' top: 8 ft 6 in at the outside face, top at 9 ft", Status::Assumed));
 }
 
 #[test]
@@ -104,7 +113,7 @@ fn a_wall_the_eave_is_not_over_or_that_comes_down_is_not_asked_of() {
     ed::walls(&mut job, &level, &six, &[[12.0, 0.5], [12.0, 15.5]], false, Top::Height("4 ft"), KNOWN).unwrap();
     ed::walls(&mut job, &level, &six, &[[-1.25, -10.0], [-1.25, 30.0]], false, Top::Height("20 ft"), KNOWN).unwrap();
     job.derive();
-    roofed(&mut job, "Main roof", &hand, 9.0);
+    roofed(&mut job, "Main roof", &hand, 8.5);
     assert_eq!(said(&mut job), Vec::<String>::new());
     // One wall higher than the rest: the walls it does not meet are named.
     let second = ed::storey(&mut job, "second", "9 ft", "8 ft", KNOWN).unwrap();
@@ -113,7 +122,7 @@ fn a_wall_the_eave_is_not_over_or_that_comes_down_is_not_asked_of() {
     let name = |job: &mut Job, p: &str| job.find(p).and_then(|e| job.world.get::<Node>(e)).unwrap().name.clone();
     // Over the south wall stands one 8 ft high from 9 ft: its top is at 17 ft and it is the one under the eave there.
     let (up, low) = (name(&mut job, &upper[0]), name(&mut job, &walls[0]));
-    assert_eq!(said(&mut job), vec![format!("eave 8 ft below the top of {up}")], "not {low}");
+    assert_eq!(said(&mut job), vec![format!("roof 8 ft below the top of {up}: 9 ft at the outside face, top at 17 ft")], "not {low}");
     // Marked to come down, it carries nothing.
     ed::mark(&mut job, std::slice::from_ref(&upper[0]), WorkStatus::Demolish, ed::ItsLines::Keep, KNOWN).unwrap();
     job.derive();
@@ -130,7 +139,7 @@ fn a_gables_wall_is_not_asked_to_meet_the_eave() {
     }
     job.derive();
     let off = eaves_off(&mut job);
-    assert_eq!((off[0].said().as_str(), &off[0].walls), ("eave 1 ft above the walls' top", &vec![walls[0].clone(), walls[2].clone()]));
+    assert_eq!((off[0].said().as_str(), &off[0].walls), ("roof 1 ft 6 in above the walls' top: 10 ft 6 in at the outside face, top at 9 ft", &vec![walls[0].clone(), walls[2].clone()]));
 }
 
 #[test]
@@ -138,7 +147,7 @@ fn the_list_to_verify_has_the_row_with_the_dollars_of_the_roof_and_its_walls() {
     let hand = [[-1.0, -1.0], [25.0, -1.0], [25.0, 17.0], [-1.0, 17.0]];
     let (mut job, level, six, walls) = walled(KNOWN);
     let inside = ed::walls(&mut job, &level, &six, &[[12.0, 0.5], [12.0, 15.5]], false, Top::Height("9 ft"), KNOWN).unwrap();
-    let roof = roofed(&mut job, "Main roof", &hand, 9.0);
+    let roof = roofed(&mut job, "Main roof", &hand, 8.5);
     let plane = {
         let mut q = job.world.query::<(&Node, &Solved)>();
         q.iter(&job.world).find(|(_, s)| s.edge == Some(1)).map(|(n, _)| n.path.clone()).unwrap()
@@ -157,11 +166,11 @@ fn the_list_to_verify_has_the_row_with_the_dollars_of_the_roof_and_its_walls() {
     let rows: Vec<_> = list.questions.iter().filter(|q| q.eave_off.is_some()).collect();
     assert_eq!(rows.len(), 1);
     let row = rows[0];
-    assert_eq!((row.path.as_str(), row.dollars, row.lines, row.values[0].1), (roof.as_str(), Some(508.53), 2, Status::Known));
-    assert_eq!((row.to_do().as_str(), row.where_said().as_str()), ("Eave 1 ft 2 in above the walls' top.", "Roof"));
-    assert_eq!(list.eave_off_on(&roof).map(|o| o.said()), Some("eave 1 ft 2 in above the walls' top".to_string()));
+    assert_eq!((row.path.as_str(), row.dollars, row.lines, row.values[0].1), (roof.as_str(), Some(508.53), 2, Status::Assumed));
+    assert_eq!((row.to_do().as_str(), row.where_said().as_str()), ("Roof 1 ft 8 in above the walls' top: 10 ft 8 in at the outside face, top at 9 ft.", "Roof"));
+    assert_eq!(list.eave_off_on(&roof).map(|o| o.said()), Some("roof 1 ft 8 in above the walls' top: 10 ft 8 in at the outside face, top at 9 ft".to_string()));
     assert_eq!(list.riding, Some(508.53));
     let sheet = buildos_world::vif::field_list(&mut job);
-    let on_sheet = sheet.iter().find(|r| r[4].starts_with("Eave 1 ft 2 in")).unwrap();
-    assert_eq!(on_sheet[5], "eave height 10 ft 2 in; walls' top 9 ft");
+    let on_sheet = sheet.iter().find(|r| r[4].starts_with("Roof 1 ft 8 in")).unwrap();
+    assert_eq!(on_sheet[5], "eave height 10 ft 2 in; at the walls' outside face 10 ft 8 in; walls' top 9 ft");
 }

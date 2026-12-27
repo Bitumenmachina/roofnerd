@@ -126,14 +126,16 @@ fn no_other_row_of_the_compare_moves_and_no_job_is_changed() {
     let before = (file::save(&mut a), file::save(&mut b));
     let table = options(&mut [&mut a, &mut b]);
     let said: Vec<String> = table.rows.iter().filter(|r| r.label != "price").map(|r| format!("{} | {} | {} | {}", r.label.trim(), r.figures[0].said(r.unit), r.figures[1].said(r.unit), r.difference_said())).collect();
+    // Outside walls at their outside face (call 505): each corner of two 6 in walls puts 3 in on each. New, 12 + 16 + 12 = 40 and two
+    // corners, 41; existing, 24 + 16 + 24 = 64 and two corners, 65, as sure as the new walls they end on; the one to demolish has rooms on both sides.
     assert_eq!(
         said,
         [
             "Living | ~368.125 SF | ~368.125 SF | same",
             "Kitchen | ~182.125 SF | ~244.125 SF | +62 SF",
             "all rooms | ~550.25 SF | ~612.25 SF | +62 SF",
-            "walls, new (with temporary) | ~40 LF | ~48 LF | +8 LF",
-            "walls, existing to remain | 64 LF | 64 LF | same",
+            "walls, new (with temporary) | ~41 LF | ~49 LF | +8 LF",
+            "walls, existing to remain | ~65 LF | ~65 LF | same",
             "walls, to demolish | 16 LF | 16 LF | same",
             "job cost | ~$5,777.00 | ~$7,137.00 | +$1,360.00",
             "left out of job cost and price | none | none | same",

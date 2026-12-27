@@ -235,6 +235,8 @@ pub enum Entry {
     NewItem,
     /// What the item that is open is called, typed over.
     RenameItem,
+    /// The builder's name, on the job's menu (call 505).
+    Builder,
     /// A cost line to add to the selected thing: what it is, what it is priced by, and
     /// its cost type (material, labor, subcontract...).
     Line,
@@ -699,6 +701,7 @@ impl Doc {
                 Entry::Storey => "The level was not added: its fields were let go.",
                 Entry::NewItem => "The item was not added: its fields were let go.",
                 Entry::RenameItem => "The item keeps its name: the new one was let go.",
+                Entry::Builder => "The builder is as it was: what was typed was let go.",
                 Entry::ShapeBlock => "The shape is as it was: what was typed was let go.",
                 Entry::KeepShape => "The shape was not kept: its name was let go.",
                 Entry::Line => "The line item was not added: its fields were let go.",
@@ -877,6 +880,9 @@ pub struct SystemInfoRow {
 
 #[derive(Resource, Default)]
 pub struct Snapshot {
+    /// Each wall as the takeoff reads it, by path, and each room's clear size or why it has none (call 505).
+    pub wall_reads: std::collections::HashMap<String, buildos_world::building::WallRead>,
+    pub clear_sizes: std::collections::BTreeMap<String, Result<buildos_world::building::ClearSize, &'static str>>,
     pub revision: u64,
     /// The item on the bench, laid out: its floor, its dimensions, its framing (call 195).
     pub bench: Option<crate::bench::Layout>,
@@ -1025,6 +1031,11 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     // uses is counted where the tables are shown. The model says which (`view::of_the_tables`).
     let tables = view::of_the_tables(&mut doc.job, &elements);
     let apart = view::split(&elements, &tables);
+    s.wall_reads = elements.iter().filter(|el| el.kind == Kind::Wall).filter_map(|el| {
+        let e = doc.job.find(&el.path)?;
+        Some((el.path.clone(), buildos_world::building::wall_read(&doc.job.world, e)?))
+    }).collect();
+    s.clear_sizes = buildos_world::building::clear_sizes(&mut doc.job);
     s.tally = apart.building;
     s.tables_tally = apart.chest;
     s.clashes = Some(buildos_world::building::clash::clashes(&mut doc.job, None));
@@ -1242,7 +1253,9 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     // A line the price leaves out is listed once, by the model's own count (`sheet::open_items`): not again by its unit cost and its extension.
     let left_out: std::collections::HashSet<(String, String)> = s.estimate.iter().flat_map(|e| e.lines_left_out()).map(|(l, _)| (l.path.clone(), l.description.clone())).collect();
     let listed = |path: &str, label: &str| label.strip_prefix("unit cost: ").or(label.strip_prefix("extension: ")).is_some_and(|what| left_out.contains(&(path.to_string(), what.to_string())));
-    for el in &elements {
+    // An item's size, and the size of what was set down from it, are one item of the list (call 505).
+    let once = view::sizes_once(&mut doc.job, &elements);
+    for el in &once {
         if el.kind == Kind::Condition || solved.contains(&el.path) || tables.contains(&el.path) {
             continue;
         }

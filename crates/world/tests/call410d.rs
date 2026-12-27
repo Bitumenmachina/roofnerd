@@ -134,6 +134,8 @@ fn d5_a_ceiling_and_a_porch_roof_order_as_worked_by_hand() {
     let pitch = || Val::assumed(Rise::Pitch(6.0), "in/12", "made-up plan");
     let gable = || Val::assumed(Rise::Gable, "", "made-up plan");
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         points: Val::assumed(vec![[200.0, 0.0], [230.0, 0.0], [230.0, 12.0], [200.0, 12.0]], "ft", "made-up plan"),
         eave_height: Val::assumed(units::Len::One(9.0), "ft", "made-up plan"),
         edges: vec![pitch(), gable(), pitch(), gable()],

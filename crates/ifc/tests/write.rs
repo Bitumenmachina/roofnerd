@@ -55,9 +55,9 @@ fn read_back_the_levels_walls_floors_and_rooms_are_what_was_written() {
     for (a, b) in was.iter().zip(&is) {
         assert_eq!(a.name, b.name);
         assert_eq!(a.elevation, b.elevation);
-        // 210.00 LF of wall a level; 1,120.00 SF of floor; the rooms' floor inside the walls.
+        // 212.00 LF of wall a level, the outside four at their outside face (call 505), 2 x (40.5 + 28.5) = 138, and 74 of partition; 1,120.00 SF of floor; the rooms' floor inside the walls.
         assert_eq!((a.walls.members, cents(a.walls.value)), (b.walls.members, cents(b.walls.value)), "{}: walls", a.name);
-        assert_eq!(cents(a.walls.value), Some(210.00));
+        assert_eq!(cents(a.walls.value), Some(212.00));
         assert_eq!(cents(a.wall_net.value), cents(b.wall_net.value), "{}: wall faces less openings", a.name);
         assert_eq!((a.floors.members, cents(a.floors.value)), (b.floors.members, cents(b.floors.value)), "{}: floors", a.name);
         assert_eq!(cents(a.floors.value), Some(1120.00));
@@ -96,8 +96,8 @@ fn a_model_this_program_wrote_keeps_its_doubt_when_it_is_read_back_as_known() {
     back.derive();
     let levels = storey_totals(&mut back);
     assert_eq!(levels.len(), 1);
-    // 60 LF of wall, and no surer than the model that held it.
-    assert_eq!((levels[0].walls.value.map(|v| (v * 100.0).round() / 100.0), levels[0].walls.status), (Some(60.0), Status::Assumed));
+    // 2 x (20.5 + 10.5) = 62 LF of wall at its outside face (call 505), and no surer than the model that held it.
+    assert_eq!((levels[0].walls.value.map(|v| (v * 100.0).round() / 100.0), levels[0].walls.status), (Some(62.0), Status::Assumed));
 }
 
 /// Call 179, C1. A wall this program wrote comes back on the line it was drawn on, to the

@@ -199,11 +199,11 @@ fn j12_1_a_wall_drawn_over_another_is_refused_by_the_verbs_and_on_load() {
     use buildos_world::Wall;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, ..) = drawn();
-    // 20 ft by 10 ft, closed: 60 LF of wall.
+    // 20 ft by 10 ft, closed: 60 LF of wall on its center lines, 62 at its outside face, corner to corner (6 in walls, call 505).
     let made = ed::walls(&mut job, &s, &wt, &[[0.0, 0.0], [20.0, 0.0], [20.0, 10.0], [0.0, 10.0]], true, ed::Top::Height("9 ft"), how).unwrap();
     let before = save(&mut job);
     let total = |job: &mut Job| buildos_world::building::storey_totals(job)[0].walls.value;
-    assert_eq!(total(&mut job), Some(60.0));
+    assert_eq!(total(&mut job), Some(62.0));
     // The judge's three: a wall on the south wall, a wall on part of the north wall, and
     // two points closed back on themselves.
     let why = ed::walls(&mut job, &s, &wt, &[[0.0, 0.0], [20.0, 0.0]], false, ed::Top::Height("9 ft"), how).unwrap_err();
@@ -215,7 +215,7 @@ fn j12_1_a_wall_drawn_over_another_is_refused_by_the_verbs_and_on_load() {
     assert!(ed::walls(&mut job, &s, &wt, &[[30.0, 0.0], [40.0, 0.0], [35.0, 0.0]], false, ed::Top::Height("9 ft"), how).unwrap_err().contains("for 5 ft"));  // call 226: a length in a sentence is said as a builder says it
     assert!(ed::move_alone(&mut job, &made[2], 0.0, -10.0, how).unwrap_err().contains("counted twice"));
     assert_eq!(save(&mut job), before);
-    assert_eq!(total(&mut job), Some(60.0));
+    assert_eq!(total(&mut job), Some(62.0));
     // What is not one wall over another: a wall that carries on in line from a corner, a
     // wall that crosses, and a wall that stands on top of another (its own height above it).
     ed::walls(&mut job, &s, &wt, &[[20.0, 0.0], [30.0, 0.0]], false, ed::Top::Height("9 ft"), how).unwrap();

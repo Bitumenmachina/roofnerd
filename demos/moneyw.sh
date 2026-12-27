@@ -143,9 +143,11 @@ says "the underlayment, Known" "Underlayment 143.1084 SF \$0.50/SF \$71.55" "$AF
 says "overhead, as typed last" "Overhead at ~20% ~\$14.31" "$AFTER"
 says "the price" "PRICE ~\$94.45" "$AFTER"
 # The roof's own figures ask nothing now. One row stays (contract 487R2, call 496): the eave was shot at 9 ft 2 in and
-# the walls stand 9 ft, so the eave is 2 in above the walls' top, and the plane's $71.55 rides on it until the two meet.
+# the walls stand 9 ft. They are drawn on their center lines and the eave line over those, so at their outside face, 3 in out, the
+# roof is 3 x 6/12 = 1 1/2 in lower than its eave: 9 ft 1/2 in, 1/2 in above the walls' top (call 505), and the plane's $71.55
+# rides on it until the two meet.
 ROWS="$(awk '/^  [^ ]/{on = index($0, "Main roof [") > 0} on && /^      /' <<<"$VIF")"
-if [ "$(grep -c . <<<"$ROWS")" != 1 ] || ! grep -qF "eave 2 in above the walls' top" <<<"$ROWS"; then echo "FAIL: the roof's row on the verify-in-field list is not the one thing left, its eave above the walls' top"; echo "$VIF"; exit 1; fi
+if [ "$(grep -c . <<<"$ROWS")" != 1 ] || ! grep -qF "roof 1/2 in above the walls' top: 9 ft 1/2 in at the outside face, top at 9 ft" <<<"$ROWS"; then echo "FAIL: the roof's row on the verify-in-field list is not the one thing left, the roof above the walls' top"; echo "$VIF"; exit 1; fi
 echo "    the roof's own figures are off the verify-in-field list; one thing is left:$(sed 's/^ */ /' <<<"$ROWS")"
 grep -qE "Main roof \[$ROOF\] \(roof\): ~?\\\$71\.55, 1 line" <<<"$VIF" || { echo "FAIL: the plane's dollars do not ride on the roof's row"; echo "$VIF"; exit 1; }
 echo "    the plane's \$71.55 rides on it, 1 line"

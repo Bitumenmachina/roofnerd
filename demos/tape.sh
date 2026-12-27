@@ -224,7 +224,7 @@ says "$T/out.txt" "it is called Duct 16 in x 10 in now"
 echo
 echo "== 9. The sample whole house =="
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-[ "$SUM" = "4ef18e97639121c1" ] || fail "the sample whole house is $SUM"
+[ "$SUM" = "84659020e179c83e" ] || fail "the sample whole house is $SUM"
 echo "    buildos sixteen: sha256 $SUM"
 echo
 if [ "$FAILED" -gt 0 ]; then echo "tape: $FAILED steps FAILED"; exit 1; fi

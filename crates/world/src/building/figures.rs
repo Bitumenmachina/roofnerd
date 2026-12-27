@@ -167,6 +167,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
 
     // Each wall's two faces, from every wall of its level (call 464).
     let mut faced = super::faces::all(world, &tree);
+    super::one_wall::mark(world, &faced);
     // Openings first: each one's size and area, and each wall's list of them.
     let mut holes: HashMap<String, Vec<Hole>> = HashMap::new();
     // In the order of their paths, whatever order the world holds them in: a wall's

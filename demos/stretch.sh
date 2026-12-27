@@ -27,7 +27,7 @@ unchanged() { cmp -s "$1" "$T/before.json" || { echo "FAIL: the refusal changed 
 # A thing's block of `show`, in a file; and the total plan length of every wall.
 # (from its own line to the next line indented no deeper: a wall's block holds its door and window)
 block() { "$P" show "$1" | awk -v id="$2" 'inb { match($0, /^ */); if (RLENGTH <= ind) exit } !inb && $1 == id { inb = 1; match($0, /^ */); ind = RLENGTH } inb { print }' > "$T/block.txt"; }
-walls_lf() { "$P" show "$1" | awk '/plan length/ { s += $(NF-1) } END { print s + 0 }'; }
+walls_lf() { "$P" show "$1" | awk '/plan length/ { sub(/ \(on its center line\)/, ""); s += $(NF-1) } END { print s + 0 }'; }
 
 echo "== 1. The house: 24 by 16 ft, 6 in walls 9 ft tall, a partition, a door, a window, two rooms =="
 "$P" new "$J" "Stretch (not a real job)" >/dev/null

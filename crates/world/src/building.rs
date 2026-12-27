@@ -87,14 +87,17 @@ pub use model::*;
 pub(crate) mod faces;
 mod faults;
 mod figures;
+mod one_wall;
 mod room_figures;
 mod takeoffs;
 mod to_draw;
 mod wall_faces;
 
-pub use eaves::{eave_line, eave_reach, eaves_off, EaveLine, EaveOff};
+pub(crate) use eaves::ROOF_OFF;
+pub use eaves::{eave_line, eave_reach, eaves_off, overhang_of, plate_of, EaveLine, EaveOff};
 pub use faults::*;
 pub use figures::*;
+pub use one_wall::*;
 use room_figures::*;
 pub use takeoffs::*;
 pub use to_draw::*;

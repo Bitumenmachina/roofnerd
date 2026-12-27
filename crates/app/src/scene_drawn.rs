@@ -134,6 +134,8 @@ fn roof_over(job: &mut Job, gables: bool) {
     let side = if gables { Rise::Gable } else { Rise::Pitch(6.0) };
     let points = vec![[-1.0, -1.0], [25.0, -1.0], [25.0, 17.0], [-1.0, 17.0]];
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         points: Val { value: Some(points), unit: units::FT.into(), status: Status::Known, source: "made-up plan".into() },
         eave_height: Val { value: Some(Len::One(9.0)), unit: units::FT.into(), status: Status::Known, source: "made-up plan".into() },
         edges: vec![known(Rise::Pitch(6.0)), known(side.clone()), known(Rise::Pitch(6.0)), known(side)],

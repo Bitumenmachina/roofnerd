@@ -70,8 +70,8 @@ echo "== What the session left in the saved job =="
 [ -s "$J" ] || { echo "FAIL: the new job was not written when it was saved"; exit 1; }
 "$P" check "$J"
 "$P" takeoff "$J" > "$T/takeoff.txt"; "$P" show "$J" > "$T/show.txt"; "$P" compare "$J" > "$T/compare.txt"
-# The made-up model: four walls round 30 ft by 20 ft, 100 LF; a floor of 600 SF; a room.
-says "the model's walls" "walls 4            100.00 LF" "$T/takeoff.txt"
+# The made-up model: four walls round 30 ft by 20 ft on their center lines, 6 in thick: 2 x (30.5 + 20.5) = 102 LF at the outside face; a floor of 600 SF; a room.
+says "the model's walls" "walls 4            102.00 LF" "$T/takeoff.txt"
 says "its floor" "floors 1           600.00 SF" "$T/takeoff.txt"
 # The price list: three materials added, each with Tinners Yard's price for it.
 says "a material added" "Copper, 16 oz" "$T/show.txt"

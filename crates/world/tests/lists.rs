@@ -44,6 +44,8 @@ fn said(s: &Sum) -> f64 {
     s.value.unwrap()
 }
 
+/// Since call 505 a wall that encloses the plan is read at its outside face, corner to corner: 6 in walls, 1 ft more on the new and 1 ft
+/// more on the existing, 138, 41 and 65 LF, and 9 ft of each on the faces, 1,242, 369 and 585 SF. By the center lines:
 /// Step 1 and 2: 8 walls, 136 LF as they stand; to build 3 walls 40 LF, existing to
 /// remain 3 walls 64 LF, to demolish 2 walls 32 LF; the faces 1,224, 360, 576, 288 SF;
 /// the footings 64 LF as they stand, 40 to build and 24 existing; each way adds up.
@@ -51,13 +53,13 @@ fn said(s: &Sum) -> f64 {
 fn the_takeoff_gives_the_walls_three_ways_that_add_up_to_the_line() {
     let (mut job, _) = house();
     let level = storey_totals(&mut job).remove(0);
-    assert_eq!((level.walls.members, said(&level.walls)), (8, 136.0));
+    assert_eq!((level.walls.members, said(&level.walls)), (8, 138.0));
     let by = level.by_work.walls.clone().unwrap();
-    assert_eq!([(by.to_build.members, said(&by.to_build)), (by.existing.members, said(&by.existing)), (by.demolish.members, said(&by.demolish))], [(3, 40.0), (3, 64.0), (2, 32.0)]);
+    assert_eq!([(by.to_build.members, said(&by.to_build)), (by.existing.members, said(&by.existing)), (by.demolish.members, said(&by.demolish))], [(3, 41.0), (3, 65.0), (2, 32.0)]);
     assert_eq!(said(&by.to_build) + said(&by.existing) + said(&by.demolish), said(&level.walls));
     let face = level.by_work.wall_face.clone().unwrap();
-    assert_eq!(said(&level.wall_face), 1224.0);
-    assert_eq!([said(&face.to_build), said(&face.existing), said(&face.demolish)], [360.0, 576.0, 288.0]);
+    assert_eq!(said(&level.wall_face), 1242.0);
+    assert_eq!([said(&face.to_build), said(&face.existing), said(&face.demolish)], [369.0, 585.0, 288.0]);
     assert_eq!(said(&face.to_build) + said(&face.existing) + said(&face.demolish), said(&level.wall_face));
     let net = level.by_work.wall_net.clone().unwrap();
     assert_eq!(said(&net.to_build) + said(&net.existing) + said(&net.demolish), said(&level.wall_net));

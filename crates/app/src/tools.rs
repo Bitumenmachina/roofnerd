@@ -1014,6 +1014,24 @@ pub fn rename_item(doc: &mut Doc, typed: &str) {
     doc.redraw();
 }
 
+/// The builder's name typed on the job's menu (call 505); nothing typed takes it away.
+pub fn builder_named(doc: &mut Doc, typed: &str) {
+    let name = Some(typed.trim()).filter(|n| !n.is_empty());
+    match doc.job.set_builder(name) {
+        Ok(was) if was.as_deref() == name => {}
+        Ok(_) => {
+            doc.edit("changed the builder");
+            doc.say(Tone::Done, name.map_or_else(|| "No builder said.".to_string(), |n| format!("Builder: {n}.")));
+        }
+        Err(why) => {
+            cant(doc, "use that name", why);
+            doc.open(Entry::Builder, typed.trim());
+            doc.fresh = true;
+        }
+    }
+    doc.redraw();
+}
+
 /// The block the bench has picked (from 1) in the shape of the item on the bench, kept inside the shape it is: after a block is
 /// taken away or an undo, a number past the last is the last.
 pub fn picked_block(doc: &Doc, blocks: usize) -> Option<usize> {
@@ -2561,7 +2579,8 @@ fn roof_over(doc: &mut Doc, corners: &[[f64; 2]], figures: [&str; 3], source: &s
     let [pitch, eaves, overhang] = figures;
     let rise = units::parse_pitch(pitch)?;
     let (len, unit) = units::parse_length(eaves)?;
-    let out = units::parse_length(overhang).and_then(|(len, unit)| len.feet(unit))?;
+    let (out_len, out_unit) = units::parse_length(overhang)?;
+    let out = out_len.feet(out_unit)?;
     let mut corners = corners.to_vec();
     let twice_area: f64 = (0..corners.len()).map(|i| corners[i][0] * corners[(i + 1) % corners.len()][1] - corners[(i + 1) % corners.len()][0] * corners[i][1]).sum();
     if twice_area < 0.0 {
@@ -2583,13 +2602,18 @@ fn roof_over(doc: &mut Doc, corners: &[[f64; 2]], figures: [&str; 3], source: &s
     }
     let entered = |x| Val { value: Some(x), unit: units::PITCH.into(), status: Status::Assumed, source: source.to_string() };
     let footprint = Footprint {
+        // The figure in the tool's field, as sure as what is drawn (call 505).
+        overhang: Some(Val { value: Some(out_len), unit: out_unit.into(), status: Status::Assumed, source: held.clone() }),
+        height_above_plate: None,
         edges: points.iter().map(|_| entered(Rise::Pitch(rise))).collect(),
         points: Val { value: Some(points), unit: units::FT.into(), status: Status::Assumed, source: format!("{source}; {held}") },
         eave_height: Val { value: Some(len), unit: unit.into(), status: Status::Assumed, source: source.to_string() },
     };
+    // A name the job has of anything else (a level called "roof") is not taken again: nobody typed this one (call 505).
     let taken: Vec<String> = {
+        let root = doc.job.world.get::<buildos_world::Node>(doc.job.root()).map(|n| n.path.clone());
         let mut q = doc.job.world.query::<(&buildos_world::Node, &Kind)>();
-        q.iter(&doc.job.world).filter(|(_, k)| **k == Kind::Roof).map(|(n, _)| n.name.clone()).collect()
+        q.iter(&doc.job.world).filter(|(n, k)| **k == Kind::Roof || n.parent == root).map(|(n, _)| n.name.clone()).collect()
     };
     let name = if taken.iter().any(|n| n == "roof") { (2..).map(|n| format!("roof {n}")).find(|n| !taken.contains(n)).unwrap_or_else(|| "roof".to_string()) } else { "roof".to_string() };
     let (path, report) = solve::new_roof(&mut doc.job, &name, footprint)?;
@@ -3192,6 +3216,8 @@ mod w487r_tests {
         let known = |x| Val { value: Some(x), unit: units::PITCH.into(), status: Status::Assumed, source: "made-up plan".to_string() };
         let (len, unit) = units::parse_length(eave).expect("a height");
         let footprint = Footprint {
+            overhang: None,
+            height_above_plate: None,
             edges: points.iter().map(|_| known(Rise::Pitch(6.0))).collect(),
             points: Val { value: Some(points.to_vec()), unit: units::FT.into(), status: Status::Assumed, source: "made-up plan".to_string() },
             eave_height: Val { value: Some(len), unit: unit.into(), status: Status::Assumed, source: "made-up plan".to_string() },

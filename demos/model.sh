@@ -41,13 +41,13 @@ echo "== What it measures to =="
 OUT="$("$P" takeoff "$J" | tr -s ' ')"
 echo "$OUT" | sed 's/^/    /' | sed -n 1,24p
 # In meters the house is 9.144 by 6.096, its walls 2.4384 tall: 30 ft by 20 ft by 8 ft.
-#   walls 2 x (30 + 20) = 100 LF; gross 100 x 8 = 800 SF; less a 3 x 7 door and a 4 x 3
-#   window, 800 - 21 - 12 = 767 SF. The slab 30 x 20 = 600 SF. The room inside 6 in walls
+#   walls 30 by 20 on their center lines, at the outside face (call 505) 2 x (30.5 + 20.5) = 102 LF; gross 102 x 8 = 816 SF;
+#   less a 3 x 7 door and a 4 x 3 window, 816 - 21 - 12 = 783 SF. The slab 30 x 20 = 600 SF. The room inside 6 in walls
 #   on their center lines, 29.5 x 19.5 = 575.25 SF. The duct 6.096 m = 20 LF; the pipe
 #   3.048 m = 10 LF. Every one Assumed: the model was brought in as that.
-says "walls" "~ walls 4 100.00 LF" "$OUT"
-says "gross" "~ wall face, gross 800.00 SF" "$OUT"
-says "net" "~ wall face, net 767.00 SF" "$OUT"
+says "walls" "~ walls 4 102.00 LF" "$OUT"
+says "gross" "~ wall face, gross 816.00 SF" "$OUT"
+says "net" "~ wall face, net 783.00 SF" "$OUT"
 says "floor" "~ floors 1 600.00 SF" "$OUT"
 says "room" "~ rooms 1 575.25 SF" "$OUT"
 says "duct" "~ Duct 6\" round 1 piece 20.00 LF" "$OUT"

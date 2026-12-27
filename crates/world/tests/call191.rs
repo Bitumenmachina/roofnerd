@@ -25,6 +25,8 @@ fn hip_house(soffit: bool, walls: bool) -> (Job, Vec<String>) {
     let v = || Val { value: Some(Rise::Pitch(rise)), unit: units::PITCH.into(), status: Status::Assumed, source: "made-up tracing".into() };
     let ring = [[-1.0, -1.0], [25.0, -1.0], [25.0, 17.0], [-1.0, 17.0]];
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         edges: (0..4).map(|_| v()).collect(),
         points: Val { value: Some(ring.to_vec()), unit: units::FT.into(), status: Status::Assumed, source: "made-up tracing".into() },
         eave_height: Val { value: Some(len), unit: unit.into(), status: Status::Assumed, source: "made-up tracing".into() },
@@ -195,6 +197,8 @@ fn an_l_roofs_soffit_says_the_corners_in_two_runs_and_the_inside_corner_in_neith
     let v = || Val { value: Some(Rise::Pitch(rise)), unit: units::PITCH.into(), status: Status::Assumed, source: "made-up tracing".into() };
     let ring = [[-1.0, -1.0], [25.0, -1.0], [25.0, 17.0], [13.0, 17.0], [13.0, 27.0], [-1.0, 27.0]];
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         edges: (0..6).map(|_| v()).collect(),
         points: Val { value: Some(ring.to_vec()), unit: units::FT.into(), status: Status::Assumed, source: "made-up tracing".into() },
         eave_height: Val { value: Some(len), unit: unit.into(), status: Status::Assumed, source: "made-up tracing".into() },

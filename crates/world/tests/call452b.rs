@@ -165,7 +165,7 @@ fn hip_roof() -> (Job, String, Vec<String>) {
     let edges = (0..4).map(|_| made_up(Rise::Pitch(6.0), "in/12")).collect();
     let height = Val { value: Some(units::Len::One(9.0)), unit: "ft".into(), status: Status::Assumed, source: "made up".into() };
     let points = Val { value: Some(vec![[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]]), unit: "ft".into(), status: Status::Assumed, source: "made up".into() };
-    let (roof, _) = solve::new_roof(&mut job, "Main roof", Footprint { points, edges, eave_height: height }).unwrap();
+    let (roof, _) = solve::new_roof(&mut job, "Main roof", Footprint { overhang: None, height_above_plate: None, points, edges, eave_height: height }).unwrap();
     tables::assemblies_in(&mut job, &csv_rows(tables::STARTER_LIBRARY), None).unwrap();
     job.derive();
     let planes: Vec<String> = job.children()[&roof].values().filter(|p| job.kind(p) == Some(Kind::RoofPlane)).cloned().collect();

@@ -36,15 +36,16 @@ read -r NEW1 NEW2 NEW3 <<<"$("$P" wall "$J" "$S" "$WT" --points "24,0 36,0 36,16
 "$P" takeoff "$J" > "$T/take.txt"
 # 24 + 16 + 24 + 16 + 16 + 12 + 16 + 12 = 136 LF as it stands; new 12 + 16 + 12 = 40;
 # existing to remain the south, north and west walls, 24 + 24 + 16 = 64; to demolish the
-# east wall and the partition, 16 + 16 = 32; 40 + 64 + 32 = 136. Each at 9 ft: 1,224 SF,
-# 360, 576, 288.
-says "$T/take.txt" "~ walls 8            136.00 LF as it stands"
-says "$T/take.txt" "      to build            3 walls  40.00 LF"
-says "$T/take.txt" "      existing to remain  3 walls  64.00 LF"
+# east wall and the partition, 16 + 16 = 32; 40 + 64 + 32 = 136 on their center lines. Outside walls are read at the outside
+# face (call 505): two corners of the new, 3 in on each wall, 41; two of the existing, 65; the two to demolish have rooms on
+# both sides, 32; 138 as it stands. Each at 9 ft: 369 SF, 585, 288, and 1,242.
+says "$T/take.txt" "~ walls 8            138.00 LF as it stands"
+says "$T/take.txt" "      to build            3 walls  41.00 LF"
+says "$T/take.txt" "      existing to remain  3 walls  65.00 LF"
 says "$T/take.txt" "      to demolish         2 walls  32.00 LF"
-says "$T/take.txt" "~ wall face, gross   1,224.00 SF as it stands"
-says "$T/take.txt" "      to build            360.00 SF"
-says "$T/take.txt" "      existing to remain  576.00 SF"
+says "$T/take.txt" "~ wall face, gross   1,242.00 SF as it stands"
+says "$T/take.txt" "      to build            369.00 SF"
+says "$T/take.txt" "      existing to remain  585.00 SF"
 says "$T/take.txt" "      to demolish         288.00 SF"
 lacks "$T/take.txt" "footings"
 
@@ -180,18 +181,22 @@ CABLE="$("$P" run "$H" "$S" cable "$CT" --points "14,2 22,2" --height "8.5 ft" -
 # Since call 464 a level says its walls' faces too. Outside face: 2 x (24.5 + 16.5) = 82 LF x 9 = 738, less the door's 21
 # and the window's 15: 702. Inside faces: the four outside walls 2 x (23.5 + 15.5) = 78 LF, less 6 in at each end of the
 # partition: 77; the partition 2 x 15.5 = 31; 108 LF x 9 = 972, less the 36: 936.
+# Since call 505 the walls are read at their outside face, 82 LF, and the partition by one of its, 16 LF: 98 LF x 9 = 882 SF, less the
+# 36: 846 (on their center lines it was 96, 864 and 828). And each room says its clear size: 11.5 ft by 15.5.
 cat > "$T/house-before.txt" <<'TAKEOFF'
 flags:  ~ Assumed    ? Unknown    (no mark) Known
 
 ground  (level-0002)
-    walls 5            96.00 LF
-    wall face, gross   864.00 SF
-    wall face, net     828.00 SF
+    walls 5            98.00 LF
+    wall face, gross   882.00 SF  (outside walls at the outside face, partitions one face)
+    wall face, net     846.00 SF
     outside face, net    702.00 SF
     inside faces, net    936.00 SF
     floors 1           404.25 SF
       floor 1: 404.25 SF, 82 LF, to the outside face of the walls
     rooms 2            356.50 SF  (the floor inside the walls)
+      Kitchen: 11 ft 6 in × 15 ft 6 in clear
+      Bath: 11 ft 6 in × 15 ft 6 in clear
     doors 1, windows 1
   Placed on this level:
     Nothing is set down on this level.

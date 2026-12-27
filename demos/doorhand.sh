@@ -280,7 +280,7 @@ PY
 )"
 check "7 read and written back" "$A" "every opening of the house is as it was after the job was read and written again"
 "$P" sixteen "$T/sixteen.json" >/dev/null
-S="$(sha256sum < "$T/sixteen.json" | cut -c1-16)"; check "7 the sample" "$(same "$S" 4ef18e97639121c1)" "$S"
+S="$(sha256sum < "$T/sixteen.json" | cut -c1-16)"; check "7 the sample" "$(same "$S" 84659020e179c83e)" "$S"
 # Joined: f4e624b8646cd803 before contract 482E, which marks the lines on things not Known. A hand not said changes no mark: this is 482E's own sum (86f84087f34a32d9 before 464F and 452B2).
 S="$("$P" estimate "$T/sixteen.json" | sha256sum | cut -c1-16)"; check "7 its estimate" "$(same "$S" 1dbf7c35fc5d40ac)" "$S"
 

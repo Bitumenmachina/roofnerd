@@ -77,7 +77,7 @@ all: 230.5 + 184.5 + 262.5 + 184.5 = 862 SF.
   are unpriced again (nothing had been entered on their lines), the estimate counts 4
   windows unpriced, and the walls' siding is as it was.
 - **p10, the saved job.** A job where nothing is priced by type or kind is written
-  byte for byte as before: the sample whole house is `4ef18e97639121c1 (945f47204b9a39b0 before call 464)`, and the drawn
+  byte for byte as before: the sample whole house is `84659020e179c83e (4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`, and the drawn
   cottage before p1 is the same file from the old program and the new. The cottage
   after p9, read and written again, is the same file.
 

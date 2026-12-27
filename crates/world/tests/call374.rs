@@ -53,6 +53,8 @@ fn cottage_and_level() -> (Job, String) {
     ed::room(&mut job, &level, "Living", [8.0, 10.0], assumed()).unwrap();
     ed::room(&mut job, &level, "Bath", [24.0, 10.0], assumed()).unwrap();
     let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
         edges: (0..4).map(|_| Val { value: Some(Rise::Pitch(6.0)), unit: "in/12".into(), status: Status::Known, source: "made-up plan".into() }).collect(),
         points: Val::known(vec![[0.0, 0.0], [30.0, 0.0], [30.0, 20.0], [0.0, 20.0]], "ft", "made-up plan"),
         eave_height: Val::known(Len::One(9.0), "ft", "made-up plan"),

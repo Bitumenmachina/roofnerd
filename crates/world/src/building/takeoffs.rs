@@ -324,6 +324,9 @@ pub struct StoreyTotals {
     pub path: String,
     pub name: String,
     pub elevation: Option<f64>,
+    /// How many walls are read at their outside face, and how many by one face (call 505; `building::wall_read`).
+    pub walls_read: [usize; 2],
+    /// Its walls' length, face and net, each wall as it is read.
     pub walls: Sum,
     pub wall_face: Sum,
     pub wall_net: Sum,
@@ -452,6 +455,23 @@ pub struct WallsOfType {
     pub length: Sum,
     pub face: Sum,
     pub net: Sum,
+    /// How many of its walls are read at their outside face, and how many by one face (`building::wall_read`).
+    pub read: [usize; 2],
+}
+
+impl WallsOfType {
+    pub fn face_said(&self) -> &'static str {
+        faces_said(self.read)
+    }
+}
+
+/// Which face the walls of a total are read by: so many at their outside face, so many by one face.
+pub fn faces_said(read: [usize; 2]) -> &'static str {
+    match read {
+        [_, 0] => super::face_said(true),
+        [0, _] => super::face_said(false),
+        _ => "outside walls at the outside face, partitions one face",
+    }
 }
 
 pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
@@ -483,13 +503,14 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
         // 7 is the pads' concrete, 8 the beams' length (call 319).
         let mut figures: [Vec<(String, Option<f64>, Status)>; 11] = Default::default();
         let (mut doors, mut windows, mut posts) = (0, 0, 0);
+        let mut walls_read = [0usize; 2];
         let mut places: [Vec<usize>; 11] = Default::default();
         let (mut door_places, mut window_places) = ([0usize; 3], [0usize; 3]);
         let (mut cased_openings, mut openings, mut opening_places) = (0, 0, [0usize; 3]);
         let (mut pad_places, mut post_places) = ([0usize; 3], [0usize; 3]);
         // Each wall type met, in order: its path, and its walls' three figures.
         #[allow(clippy::type_complexity)]
-        let mut of_type: Vec<(String, [Vec<(String, Option<f64>, Status)>; 3])> = Vec::new();
+        let mut of_type: Vec<(String, [Vec<(String, Option<f64>, Status)>; 3], [usize; 2])> = Vec::new();
         for &e in &order {
             let (Some(n), Some(kind)) = (w.get::<Node>(e), w.get::<Kind>(e)) else { continue };
             if !under(&n.path, &sn.path) {
@@ -502,24 +523,33 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                     for p in &mut places[..3] {
                         p.push(place);
                     }
-                    figures[0].push(figure("plan_length"));
-                    figures[1].push(figure("face_area"));
-                    figures[2].push(figure("net_area"));
+                    // The wall as every screen reads it (call 505): an outside wall at its outside face, a partition by one.
+                    let read = super::wall_read(w, e);
+                    let outside = read.as_ref().is_some_and(|r| r.outside);
+                    let three = match read {
+                        Some(r) => [r.length, r.face, r.net].map(|d| (n.path.clone(), d.value, d.status)),
+                        None => super::wall_figures(false).map(figure),
+                    };
+                    for (at, f) in three.iter().enumerate() {
+                        figures[at].push(f.clone());
+                    }
                     for (at, name) in [(9, "outside_net_area"), (10, "inside_net_area")] {
                         places[at].push(place);
                         figures[at].push(figure(name));
                     }
                     let its_type = w.get::<Wall>(e).and_then(|wall| wall.type_name.value.clone()).unwrap_or_default();
-                    let at = match of_type.iter().position(|(t, _)| *t == its_type) {
+                    let at = match of_type.iter().position(|(t, ..)| *t == its_type) {
                         Some(at) => at,
                         None => {
-                            of_type.push((its_type, Default::default()));
+                            of_type.push((its_type, Default::default(), [0; 2]));
                             of_type.len() - 1
                         }
                     };
-                    for (i, name) in ["plan_length", "face_area", "net_area"].into_iter().enumerate() {
-                        of_type[at].1[i].push(figure(name));
+                    for (i, f) in three.into_iter().enumerate() {
+                        of_type[at].1[i].push(f);
                     }
+                    of_type[at].2[usize::from(!outside)] += 1;
+                    walls_read[usize::from(!outside)] += 1;
                 }
                 Kind::Footing => {
                     places[5].push(place);
@@ -591,6 +621,7 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
             path: sn.path.clone(),
             name: sn.name.clone(),
             elevation: w.get::<Level>(s).and_then(|l| l.elevation.feet()),
+            walls_read,
             walls: view::sum_of_what_is_there("LF", &figures[0]),
             wall_face: view::sum_of_what_is_there("SF", &figures[1]),
             wall_net: view::sum_of_what_is_there("SF", &figures[2]),
@@ -627,9 +658,9 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
             },
             walls_by_type: of_type
                 .into_iter()
-                .map(|(path, f)| {
+                .map(|(path, f, read)| {
                     let name = order.iter().filter_map(|e| w.get::<Node>(*e)).find(|n| n.path == path).map(|n| n.name.clone()).unwrap_or_else(|| "no type".to_string());
-                    WallsOfType { path, name, length: view::sum_of("LF", &f[0]), face: view::sum_of("SF", &f[1]), net: view::sum_of("SF", &f[2]) }
+                    WallsOfType { path, name, length: view::sum_of("LF", &f[0]), face: view::sum_of("SF", &f[1]), net: view::sum_of("SF", &f[2]), read }
                 })
                 .collect(),
         });

@@ -31,6 +31,7 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
     let mut gone: Vec<String> = buildos_world::components::demolished(&mut job.world).into_iter().collect();
     gone.sort();
     let under = job.children();
+    let clear = building::clear_sizes(job);
     // Each thing's name by its path, for a total that says what it leaves out (call 319).
     let names: std::collections::HashMap<String, String> = view::elements(job).into_iter().map(|e| (e.path, e.name)).collect();
     for s in building::storey_totals(job) {
@@ -39,7 +40,7 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
         let b = &s.by_work;
         let _ = writeln!(out, "  {} walls {:<12} {}{}", s.walls.status.flag(), s.walls.members, said(&s.walls), stands(&b.walls));
         parts(&mut out, &b.walls, Some(("wall", "walls")));
-        let _ = writeln!(out, "  {} wall face, gross   {}{}", s.wall_face.status.flag(), said(&s.wall_face), stands(&b.wall_face));
+        let _ = writeln!(out, "  {} wall face, gross   {}{}{}", s.wall_face.status.flag(), said(&s.wall_face), stands(&b.wall_face), if s.walls.members > 0 { format!("  ({})", building::faces_said(s.walls_read)) } else { String::new() });
         parts(&mut out, &b.wall_face, None);
         let _ = writeln!(out, "  {} wall face, net     {}{}", s.wall_net.status.flag(), said(&s.wall_net), stands(&b.wall_net));
         parts(&mut out, &b.wall_net, None);
@@ -57,7 +58,7 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
         // By the type of wall, where a level has more than one.
         if s.walls_by_type.len() > 1 {
             for t in &s.walls_by_type {
-                let _ = writeln!(out, "  {}   of them {}: {}, {}; face {}; net {}", t.length.status.max(t.net.status).flag(), t.name, if t.length.members == 1 { "1 wall".to_string() } else { format!("{} walls", t.length.members) }, said(&t.length), said(&t.face), said(&t.net));
+                let _ = writeln!(out, "  {}   of them {}: {}, {}; face {}; net {}, {}", t.length.status.max(t.net.status).flag(), t.name, if t.length.members == 1 { "1 wall".to_string() } else { format!("{} walls", t.length.members) }, said(&t.length), said(&t.face), said(&t.net), t.face_said());
             }
         }
         // A level's footings, where it has any: their length and the concrete in them.
@@ -103,6 +104,17 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
         }
         if s.rooms.members > 0 {
             let _ = writeln!(out, "  {} rooms {:<12} {}  (the floor inside the walls)", s.rooms.status.flag(), s.rooms.members, said(&s.rooms));
+            // Each room's width and depth between its walls' faces (call 505), in the order they were drawn.
+            let mut here: Vec<(u64, &String, &Result<building::ClearSize, &str>)> =
+                clear.iter().filter(|(p, _)| under.get(&s.path).is_some_and(|c| c.values().any(|x| x == *p))).map(|(p, c)| (p.rsplit('-').next().and_then(|n| n.parse().ok()).unwrap_or(u64::MAX), p, c)).collect();
+            here.sort_by_key(|h| h.0);
+            for (_, path, size) in here {
+                let name = names.get(path).unwrap_or(path);
+                let _ = match size {
+                    Ok(size) => writeln!(out, "  {}   {name}: {} clear", size.status.flag(), size.said()),
+                    Err(why) => writeln!(out, "      {name}: no clear size, {why}"),
+                };
+            }
         }
         let mut open = String::new();
         for (n, word) in [(s.cased_openings, "cased openings"), (s.openings, "openings")] {

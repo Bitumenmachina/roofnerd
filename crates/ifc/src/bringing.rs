@@ -660,6 +660,8 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 }
                 let sure = |x| Val { value: Some(x), unit: units::PITCH.to_string(), status: how.status, source: source.clone() };
                 let footprint = Footprint {
+                    overhang: None,
+                    height_above_plate: None,
                     edges: edges.iter().map(|x| match x { Some(p) => sure(Rise::Pitch(*p)), None => Val { value: Some(Rise::Gable), unit: String::new(), status: how.status, source: source.clone() } }).collect(),
                     points: Val { value: Some(corners), unit: units::FT.to_string(), status: how.status, source: source.clone() },
                     eave_height: Val { value: Some(Len::One(height)), unit: units::FT.to_string(), status: how.status, source: source.clone() },

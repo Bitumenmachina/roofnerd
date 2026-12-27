@@ -88,7 +88,7 @@ lacks "$T/show.txt" "door 1"
 # 6. The takeoff of the two jobs differs in no figure (the flags differ: everything brought in is Assumed; and the fittings,
 #    the hot water's 3 pieces of no size which are not in a model, and the two Tees are the differences said above).
 echo "-- Point 6: the two takeoffs, set side by side --"
-for line in "walls 8 210.00 LF" "wall face, gross 2,026.00 SF" "wall face, net 1,793.02 SF" "floors 1 1,120.00 SF" "rooms 5 1,057.95 SF (the floor inside the walls)" "doors 5, windows 8" "doors 4, windows 9" "walls 4 136.00 LF"; do
+for line in "walls 8 212.00 LF" "wall face, gross 2,046.00 SF" "wall face, net 1,813.02 SF" "floors 1 1,120.00 SF" "rooms 5 1,057.95 SF (the floor inside the walls)" "doors 5, windows 8" "doors 4, windows 9" "walls 4 138.67 LF"; do
     grep -qF -- "$line" "$T/f.txt" && grep -qF -- "$line" "$T/s.txt" || { echo "FAIL: a figure differs: $line"; diff "$T/f.txt" "$T/s.txt" | head -20; exit 1; }
     printf '    both say: %s\n' "$line"
 done
