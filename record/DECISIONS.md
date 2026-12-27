@@ -25713,3 +25713,29 @@ small and said plainly if left. A tracing's floors move with the
 pick: each figure old and new, with its working.
 
 **As built.** Nothing yet: written before the hand-back.
+
+## Call 524: a tool that draws lets go of what was picked; boxesw's last line follows it (2026-12-27)
+
+The first runner of the round on 635f00ce: `boxesw` fails both runs
+at B7, "nothing is picked on this screen", B0 to B6 green. Its
+pictures: the south wall is picked, Cabinets is taken, and no wall
+is picked after.
+
+That is the program as 490S built it and call 517 took it in
+(`tools.rs`, where a tool is taken from the view of the whole
+house): a tool that draws a new thing lets go of what was picked,
+because the picked thing's panel stood beside the new thing's card
+(`docs/VISUAL.md` G1). B7 was written before, for a wall that
+stayed picked under the tool (call 472, point 3): no floating thing
+on the picked wall. The script was left behind; it last ran before
+490S.
+
+**Ruled.** The program stands: one card at a time. B7 keeps what it
+was for, the work left in view: after steps 3 and 4 the card of
+what was said lies off the house on the plan, the whole 14 by 10 ft
+of it and not one wall of it, and nothing is picked. B0 still holds
+that the wall was picked before the tool was taken.
+
+**As built.** `demos/boxesw.sh` and `demos/boxesw.md`, B7. Not run
+at the commit: the side copy was mid-run of the join's tests after
+a restart of the machine; run when it ends.

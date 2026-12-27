@@ -555,3 +555,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 25601 | Call 521: piece 2a's three questions; a foundation wall's concrete is by its center line (2026-12-27) |
 | 25634 | Call 522: piece 2a joined: an outside wall's lines read its outside face; what it moved (2026-12-27) |
 | 25697 | Call 523: the sample's framed floor goes to the outside face with its slab (2026-12-27) |
+| 25717 | Call 524: a tool that draws lets go of what was picked; boxesw's last line follows it (2026-12-27) |
