@@ -1,9 +1,9 @@
 diff --git a/crates/app/src/drawn_500wb.rs b/crates/app/src/drawn_500wb.rs
 new file mode 100644
-index 0000000..2bfcf57
+index 0000000..12a6920
 --- /dev/null
 +++ b/crates/app/src/drawn_500wb.rs
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,162 @@
 +//! Contract 500W, piece B: things drawn so a trade knows them. Measured in the window's own drawing, as `scene_drawn.rs` measures it.
 +
 +use super::*;
@@ -116,6 +116,56 @@ index 0000000..2bfcf57
 +    let named: Vec<_> = s.snap().drawn.iter().filter(|p| p.kind == Kind::Fitting).filter_map(|p| name_on_model(p, &planes)).collect();
 +    assert_eq!(named, ["riser to the attic, elbow 1 through roof"]);
 +}
++
++/// Point B5: the closed end of a hip cap is lit as what it is. At the foot of a hip each half's end lies along its own eave and faces out
++/// over it, as the fascia under it does; every face of a cap that stands plumb has the light of the way it faces (its own square), where
++/// the ends had the light of the hip's way, 45 degrees off, and were black over a sunny fascia.
++#[test]
++fn a_hip_caps_end_is_lit_the_way_it_faces() {
++    let mut job = Job::new("Drawn", "made-up", "test");
++    four_walls(&mut job);
++    roof_over(&mut job, false);
++    priced(&mut job, &[Kind::Hip], "Hip cap, metal", "true_length");
++    let mut s = seen(&mut job, |_| ());
++    let hips: Vec<String> = s.snap().lines.iter().filter(|l| l.kind == Kind::Hip).map(|l| l.path.clone()).collect();
++    let mut q = s.world.query::<(&Mesh3d, &MeshMaterial3d<StandardMaterial>)>();
++    let (drawing, meshes) = (s.world.resource::<Drawing>(), s.world.resource::<Assets<Mesh>>());
++    let of: std::collections::HashMap<_, _> = drawing.surfaces.iter().map(|x| (x.handle.id(), x.path.clone())).collect();
++    let mut plumb = 0;
++    for (mesh, _) in q.iter(&s.world).filter(|(_, m)| of.get(&m.0.id()).is_some_and(|p| hips.contains(p))) {
++        let mesh = meshes.get(&mesh.0).expect("a mesh");
++        let read = |a| mesh.attribute(a).and_then(|a| a.as_float3()).expect("three figures a point").to_vec();
++        let (at, lit) = (read(Mesh::ATTRIBUTE_POSITION), read(Mesh::ATTRIBUTE_NORMAL));
++        for (four, normal) in at.chunks(4).zip(lit.chunks(4)) {
++            let [a, b, .., d] = [0, 1, 2, 3].map(|i| Vec3::from(four[i]));
++            let faces = (b - a).cross(d - a).normalize_or_zero();
++            if faces.y.abs() < 0.01 && faces != Vec3::ZERO {
++                plumb += 1;
++                let on = faces.dot(Vec3::from(normal[0])).abs();
++                assert!(on > 0.99, "a face is lit {:.0} degrees off the way it faces", on.clamp(0.0, 1.0).acos().to_degrees());
++            }
++        }
++    }
++    // Four hips, two halves each, a lower edge and two ends to a half.
++    assert_eq!(plumb, 24);
++}
++
++/// Point B6: a wall that comes down is a ghost and is evenly lit. The sun through a window behind it lay on both its faces, a red spike
++/// at its foot. The walls that stay take shadow as before.
++#[test]
++fn a_wall_that_comes_down_takes_no_shadow_on_it() {
++    use bevy::light::NotShadowReceiver;
++    let mut job = Job::new("Drawn", "made-up", "test");
++    let (_, walls) = four_walls(&mut job);
++    ed::mark(&mut job, &walls[3..], buildos_world::WorkStatus::Demolish, ed::ItsLines::Ask, how()).expect("marked");
++    let mut s = seen(&mut job, |_| ());
++    let mut q = s.world.query::<(&MeshMaterial3d<StandardMaterial>, Has<NotShadowReceiver>)>();
++    let of: std::collections::HashMap<_, _> = s.world.resource::<Drawing>().surfaces.iter().map(|x| (x.handle.id(), x.path.clone())).collect();
++    let mut even = |wall: &str| q.iter(&s.world).filter(|(m, _)| of.get(&m.0.id()).is_some_and(|p| p == wall)).map(|(_, e)| e).collect::<Vec<_>>();
++    let (down, stays) = (even(&walls[3]), even(&walls[0]));
++    assert!(!down.is_empty() && down.iter().all(|e| *e), "{down:?}");
++    assert!(!stays.is_empty() && stays.iter().all(|e| !*e), "{stays:?}");
++}
 diff --git a/crates/app/src/plans.rs b/crates/app/src/plans.rs
 index ab3590d..f52a3ef 100644
 --- a/crates/app/src/plans.rs
@@ -157,7 +207,7 @@ index ab3590d..f52a3ef 100644
  }
  
 diff --git a/crates/app/src/scene.rs b/crates/app/src/scene.rs
-index aa9f047..7346ab1 100644
+index aa9f047..797c5bc 100644
 --- a/crates/app/src/scene.rs
 +++ b/crates/app/src/scene.rs
 @@ -472,6 +472,41 @@ pub(crate) fn parts_of(snap: &Snapshot, p: &buildos_world::building::Placement,
@@ -202,7 +252,18 @@ index aa9f047..7346ab1 100644
  /// The openings of the sink bases under a countertop set at `at` (contract 472T), in the countertop's own frame: each
  /// sink base whose top the countertop lies on.
  fn sinks_under(snap: &Snapshot, at: [f64; 3], size: [f64; 3], angle: f64) -> Vec<buildos_world::building::forms::Opening> {
-@@ -782,6 +817,20 @@ fn panels_show(show: &crate::model::Show, p: &buildos_world::building::Placement
+@@ -667,6 +702,10 @@ impl Builder<'_, '_, '_> {
+             // What is drawn as glass does not darken what is inside it.
+             e.insert(NotShadowCaster);
+         }
++        if coming_down {
++            // A ghost is evenly lit: the sun through a window behind it stood on each of its two faces as a red spike.
++            e.insert(bevy::light::NotShadowReceiver);
++        }
+         if see_through {
+             // And a click goes through it, to what runs inside.
+             e.insert(Pickable::IGNORE);
+@@ -782,6 +821,20 @@ fn panels_show(show: &crate::model::Show, p: &buildos_world::building::Placement
  /// How far under the roof's surface the top of a gable's wall is drawn, in feet (a half inch).
  const GABLE_UNDER_ROOF: f32 = 0.04;
  
@@ -223,7 +284,7 @@ index aa9f047..7346ab1 100644
  pub fn rebuild(
      mut commands: Commands,
      mut doc: ResMut<Doc>,
-@@ -1365,13 +1414,21 @@ pub fn build_house(
+@@ -1365,13 +1418,21 @@ pub fn build_house(
                      let p4 = |x: f32, y: f32, z: f32| part.at(x, y, z);
                      let lay = Some(dress::Lay { across: along, up: Vec3::Y, tile: upper.as_ref().map(|u| u.tile).unwrap_or([1.0, 1.0]) });
                      let tris = [[0u32, 1, 2], [0, 2, 3]];
@@ -246,7 +307,7 @@ index aa9f047..7346ab1 100644
                          if has_out || both {
                              if upper.is_some() { over.add(&strip(half_t), &tris, out, lay) } else { bare.add(&strip(half_t), &tris, out, None) }
                          } else {
-@@ -1385,16 +1442,19 @@ pub fn build_house(
+@@ -1385,16 +1446,19 @@ pub fn build_house(
                          // The top, under the roof.
                          // A hair under the roof's surface: the roof is that very plane, and a face on it fights the roof's own (a strip of
                          // sparkle along the rake in the first picture taken).
@@ -270,7 +331,7 @@ index aa9f047..7346ab1 100644
                      }
                      let stays = under_solid && below_ground;
                      build.on_plan = None;
-@@ -1651,7 +1711,13 @@ pub fn build_house(
+@@ -1651,7 +1715,13 @@ pub fn build_house(
                      // tap, an oven's window (`forms::dressed`; a countertop is open over the sink bases under it). A shape of
                      // the job's own is drawn from its rows, and with these too where it was kept from a starter (contract 472T3).
                      use buildos_world::building::forms::{self, Made, Paint, Part};
@@ -285,7 +346,7 @@ index aa9f047..7346ab1 100644
                      match parts {
                          Some(shaped) => {
                              // A countertop is lined on a plan as the one slab it is.
-@@ -1700,6 +1766,12 @@ pub fn build_house(
+@@ -1700,6 +1770,12 @@ pub fn build_house(
                      p.path.clone(),
                      box_edges([corner(-1.0, -1.0, -1.0), corner(1.0, -1.0, -1.0), corner(1.0, -1.0, 1.0), corner(-1.0, -1.0, 1.0), corner(-1.0, 1.0, -1.0), corner(1.0, 1.0, -1.0), corner(1.0, 1.0, 1.0), corner(-1.0, 1.0, 1.0)]),
                  ));
@@ -298,6 +359,18 @@ index aa9f047..7346ab1 100644
              }
          }
      }
+@@ -1903,7 +1979,10 @@ pub fn build_house(
+                 // And its two ends, closed down into the roof: an open one showed dark under it.
+                 let along = (q[1] - q[0]).with_y(0.0).normalize_or(Vec3::X);
+                 for ([top, low], out) in [([q[0], q[3]], -along), ([q[1], q[2]], along)] {
+-                    skin.quad([top, low, low - drop * 1.3, top - drop * 1.3], out, None);
++                    // It takes the light of the way it faces, square to the end itself: at the foot of a hip the end lies along the eave, and
++                    // lit as if it looked down the hip the sunny side was a black block on a white fascia.
++                    let square = (low - top).with_y(0.0).cross(Vec3::Y).normalize_or(out);
++                    skin.quad([top, low, low - drop * 1.3, top - drop * 1.3], if square.dot(out) < 0.0 { -square } else { square }, None);
+                 }
+                 build.piece(&line.path, None, meshes.add(skin.mesh()), Transform::IDENTITY, paint, 0.85, 0.0, true);
+             }
 diff --git a/crates/app/src/scene_drawn.rs b/crates/app/src/scene_drawn.rs
 index 15a0e87..8b6b4b0 100644
 --- a/crates/app/src/scene_drawn.rs
