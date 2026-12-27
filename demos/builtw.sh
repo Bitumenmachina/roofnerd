@@ -86,6 +86,17 @@ shot                                     # 06 the gable corner: the rake over th
 on "Whole job"; sleep 10
 wheel_at 18 -0.25 5 7; aside
 shot                                     # 07 the double-hung window
+# The door has no hand yet (call 485): what the plan and its panel say of it, and then its hand given on its panel.
+on "Whole job"; sleep 10; aside
+on "Plan"; sleep 10; aside
+shot                                     # 12 the plan before the hand: the door's "?"
+for q in "6.8 0" "4.5 1.75" "12 3"; do plan_px \$q >> "\$T/bare-dots"; done
+at 5.4 0; sleep 6; aside
+shot                                     # 13 the door's panel before the hand
+cp "\$T/map.txt" "\$T/map-nohand.txt"
+on_right "Flip its hinge"; on_right "Flip its swing"   # the controls' names; they read Set hinge and Set swing here
+sleep 3; cp "\$T/map.txt" "\$T/map-hand.txt"
+esc; esc; strike t 8                     # and back to the house
 on "Whole job"; sleep 10
 wheel_at 6 -0.25 3.5 6; aside
 shot                                     # 08 the door, not picked
@@ -97,12 +108,14 @@ strike Escape
 on "Whole job"; sleep 10; aside
 on "Plan"; sleep 10; aside
 shot                                     # 10 the door and the window on the plan
-# The inside face across the door's opening, the leaf on the wall's line, and the inside face of the wall beside it.
-for q in "6.8 0.25" "6.8 0" "12 0.25" "12 3"; do plan_px \$q >> "\$T/plan-dots"; done
+# The inside face across the door's opening, the leaf standing open at its hinge jamb, the inside face of the wall beside it, the
+# floor, and where the "?" was.
+for q in "6.8 0.25" "4.5 1.75" "12 0.25" "12 3" "6.8 0"; do plan_px \$q >> "\$T/plan-dots"; done
 at 5.4 0; sleep 6; aside
 shot                                     # 11 the door picked on the plan
 close_window
-n=4; for k in 01 02 03 04 05 06 07; do n=\$((n + 1)); for w in model sheet; do cp "\$T/g/\$k-\$w.png" "\$OUT/\$(printf %02d \$n)-\$w.png"; done; done
+# In the order taken: 05 to 07, the two before the hand (12, 13), then 08 to 11.
+k=0; for n in 05 06 07 12 13 08 09 10 11; do k=\$((k + 1)); for w in model sheet; do cp "\$T/g/\$(printf %02d \$k)-\$w.png" "\$OUT/\$n-\$w.png"; done; done
 SESSION
 chmod +x "$T/four.sh"
 
@@ -130,7 +143,7 @@ timeout 1200 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session.sh" || true
 timeout 2400 xvfb-run -a -s "-screen 0 2500x980x24" "$T/four.sh" || true
 if [ -s "$T/missing.txt" ]; then echo "FAIL: the session stopped: a button it was to click was not on screen"; cat "$T/missing.txt"; exit 1; fi
 if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app.log" | head; exit 1; fi
-for n in 01 02 03 04 05 06 07 08 09 10 11; do [ "$OUT/$n-model.png" -nt "$T/before" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
+for n in 01 02 03 04 05 06 07 08 09 10 11 12 13; do [ "$OUT/$n-model.png" -nt "$T/before" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
 python3 -I - "$OUT" "$T/dots" "$T" <<'PY'
 import sys
 from PIL import Image
@@ -156,10 +169,23 @@ def say(good, words):
 before = patch("08", open(sys.argv[3] + "/door-before").read().split(), mean)
 after = patch("09", open(sys.argv[3] + "/door-after").read().split(), mean)
 say(max(abs(a - b) for a, b in zip(before, after)) <= 10, f"the door's leaf is {before} and, picked, {after}: its own colour")
-face, leaf, wall, floor = [patch("10", l.split(), darkest) for l in open(sys.argv[3] + "/plan-dots")]
+face, leaf, wall, floor, mark = [patch("10", l.split(), darkest) for l in open(sys.argv[3] + "/plan-dots")]
 say(wall < floor - 60, f"plan: the wall's inside face is inked ({wall:.0f} against {floor:.0f})")
 say(face > floor - 40, f"plan: no face line across the door's opening ({face:.0f} against {floor:.0f})")
-say(leaf < floor - 60, f"plan: the leaf is a line on the wall's line ({leaf:.0f} against {floor:.0f})")
+say(leaf < floor - 60, f"plan: the leaf is a line, open at its hinge jamb ({leaf:.0f} against {floor:.0f})")
+say(mark > floor - 40, f"plan: with its hand given, no ? over the door ({mark:.0f} against {floor:.0f})")
+# Before the hand was given: the door marked as having none, on the plan and in its panel's words, and no leaf where the leaf's
+# check reads, so that check is shown to fail where no leaf is drawn.
+dots = [l.split() for l in open(sys.argv[3] + "/bare-dots")]
+r, g, b = patch("12", dots[0], lambda d: max(d, key=lambda c: c[0] - c[1]))
+say(r - g > 60 and r - b > 60, f"before its hand: a red ? over the door ({r}, {g}, {b})")
+bare, floor12 = [patch("12", d, darkest) for d in dots[1:]]
+say(not bare < floor12 - 60, f"before its hand: the leaf's check finds no leaf ({bare:.0f} against {floor12:.0f})")
+def reads(name, words):
+    rows = [l.rstrip("\n").split("\t") for l in open(f"{sys.argv[3]}/{name}.txt")]
+    return any(f[0] == "text" and f[1] == "model" and words in f[2] for f in rows if len(f) > 2)
+say(reads("map-nohand", "hand not said"), "before its hand: the door's panel says hand not said")
+say(reads("map-hand", "LH (hardware), left hand (yard)") and not reads("map-hand", "hand not said"), "its hand given on the panel: LH, left hand")
 sys.exit(0 if ok else 1)
 PY
 echo "  PASS: pictures in $OUT"
