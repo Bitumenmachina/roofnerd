@@ -144,13 +144,13 @@ on "Layers"; sleep 4; park               # (call 269, point 4) the Show list is 
 shot                                    # 01 the Show list, its Trim switch and the count
 on "Layers"; sleep 3; park               # (call 269, point 4) the list put away again
 strike Tab                              # (call 266) one press of Tab puts all the glass away
-park; sleep 6
+park; settle
 shot                                    # 02 from the street corner, with trim
 cp "\$BUILDOS_MAP" "\$T/map-01.txt"   # the map of the street view
 strike Tab                              # (call 266) the glass back before the next control is pressed
 trim_switch; [ "\$(st Trim)" = off ] || fail "Trim does not read off after the switch"
 [ -n "\$(where model 'Show Trim')" ] && { on "Layers"; sleep 3; }   # (call 271) the list and the glass put away, as picture 02 was taken
-strike Tab; park; sleep 6
+strike Tab; park; settle
 shot                                    # 03 the same, Trim off
 # (call 490, point 2) Where casing would lie round the door and the window, asked of the program: demos/trimw.md has the places by hand.
 export MODEL_ORIGIN="12 8"
@@ -231,7 +231,7 @@ open_window "$J0"
 [ -z "\$(grep -P '^count\tTrim' "\$BUILDOS_MAP")" ] || echo "a job with no trim line priced reads a Trim count" >> "\$T/fails0.txt"
 [ -z "\$(where model 'Show Trim')" ] && [ -z "\$(way_of 'Show Trim')" ] || echo "a job with no trim line priced offers a Trim switch" >> "\$T/fails0.txt"
 strike Tab                              # (call 266) one press of Tab puts all the glass away
-park; sleep 6
+park; settle
 shot                                    # the street view, no trim priced (picture 10 of this demonstration)
 grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "\$T/view-10.txt"
 close_window
@@ -429,7 +429,7 @@ export APP="$APP" T="$T" OUT="$OUTH" ICD="$ICD" LOG="$T/app-h$n.log"
 . "$PWD/demos/window.sh"
 open_window "$T/h$n.json"
 strike Tab                              # (call 266) one press of Tab puts all the glass away
-park; sleep 6
+park; settle
 cp "\$BUILDOS_MAP" "$T/map-h$n.txt"
 shot                                    # the street view
 grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "$T/view-1$n.txt"
@@ -438,7 +438,7 @@ $([ "$n" = 2 ] && cat <<'TWO'
 strike Tab; on "Show Trim"; sleep 3; park; sleep 4
 [ -n "$(where model 'Show Trim')" ] && { on "Layers"; sleep 3; park; }
 cp "$BUILDOS_MAP" "$T/map-h2-off.txt"
-strike Tab; park; sleep 6
+strike Tab; park; settle
 shot                                    # the street view, its Trim switch off (picture 14)
 grep '^view' "$BUILDOS_MAP.view" | tail -1 > "$T/view-14.txt"
 TWO

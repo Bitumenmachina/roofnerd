@@ -63,6 +63,13 @@ taken from the same place (the view's own figures, to a hundredth).
 The limit is a mean difference of **3** of 255. It was set from the pictures: with casing in
 one and not the other the eight places read 6.00 to 17.28.
 
+**The stills are taken when the picture has settled (call 520, 2026-12-27).** The model's
+picture is steadied over several frames. Picture 10, of a house just opened, was taken six
+seconds on, ten frames of this renderer, and read 2.58 off picture 03 at a door head; three
+frames later 2.17, eight later 1.90. Each compared still now waits forty frames and six
+seconds (`settle`): the door heads read 1.86 and 1.75, the other six places 0.76 to 1.29,
+and casing 6.74 to 14.76. The limit is as it was.
+
 - **02 against 03** (casing there, and not): each of the eight over the limit. This is the
   proof that the reading sees casing.
 - **03 against 10** (no casing in either): each of the eight at or under it.

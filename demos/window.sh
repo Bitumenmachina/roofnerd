@@ -54,6 +54,10 @@ close_window() { kill "$APP_PID"; wait "$APP_PID" 2>/dev/null; }
 # A picture of both windows. The pointer stays where it is: what it is over is part of
 # the picture. `park` puts it on the model, clear of every panel and of the building.
 shot() { xdotool key F12; drawn_for 3 12; }
+# The model's picture is steadied over several frames (the camera in `scene.rs`), so a still taken a few frames after the job opens or a
+# layer is switched is still closing on what it will be: two stills that are to be compared are each taken when it has settled. Forty
+# frames and six seconds at least (call 520: at ten frames a door head read 2.6 of 255 off its settled self, at eighteen 1.9).
+settle() { drawn_for "${1:-40}" 6; }
 park() { xdotool mousemove 1000 800; drawn_for 2 1; }
 # A key struck, and what it did waited for ($2 seconds at least, 3 frames).
 strike() { xdotool key "$1"; drawn_for 3 "${2:-2}"; }
@@ -77,9 +81,11 @@ found() {
   # whose frames are slower than this script's waits, is listed where it was a frame
   # ago, and the click lands a row off (2026-11-16: a price typed on its line of the
   # sheet selected the row instead, twice, with the compiler running beside it).
+  # The two readings have two drawn frames between them, not a second by the clock (call 520): where a frame took longer than the
+  # wait, both read the same stale place, and a click meant for the last row of a card landed under the card, on the ground.
   local again
   for try in 1 2 3 4 5 6; do
-    sleep 1.2; again="$(where "$1" "$2")"
+    drawn_for 2 1.2; again="$(where "$1" "$2")"
     [ "$again" = "$at" ] && break
     [ -n "$again" ] && at="$again"
   done
