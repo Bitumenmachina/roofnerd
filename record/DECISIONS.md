@@ -25268,3 +25268,100 @@ designs met in one function is not a join for the lead to guess at.
 It goes back to its builder, to be laid on this tip with both
 pieces' tests passing and handed back again. No new piece; call
 512 stands.
+
+## Call 515: the window runs on 9293dad7 ruled; the last drawing piece joined; one mend piece issued (2026-12-27)
+
+**The runs.** Nine runners, 74 window demonstrations, each from a
+clean clone built by the README (`record/research/window-read-1227a.md`,
+the nine reports as sent): 64 pass, 10 fail twice. The README built
+in one pass on all nine. Three runners stumbled on it: its clone
+line names the other branch, `itemsw` needs IfcOpenShell, which it
+gives to one tool only, and it does not name `xdotool` outside the
+checks.
+
+**The ten.** Seven are scripts left behind by a join, one is the
+join's own fault in the program, one was mended already, one is
+not traced.
+
+| Demonstration | What it said | Cause | Mend |
+| --- | --- | --- | --- |
+| `benchw` | fascia 8.44, over 9 wanted | the eave stands at 18 ft 7 1/2 in since call 511; the patch read was above it | the patch moved by hand (`demos/places.md`); passes here |
+| `partitionw` | 8d | the command line counts "sheets" (465W3) | the word; passes here |
+| `fixes209w` | stopped in part a; then no placed list | the takeoff's heading is "Placed on this level"; a wall's row is taller (call 511) and the list is under the fold | the heading; the wheel brings the list up; passes here on its second try |
+| `lightw` | two colors, 0 dots | 495K moved two colors of systems (call 510) | the two colors; not run |
+| `vocab1w` | the menu's rows | the menu has Builder (call 505) | the row; Builder also added to the menu's ways on the map; not run |
+| `shapebenchw` | "set down from them" | "placed from them" (465W3) | the words; not run |
+| `screensw` | the door's hand, three lines | a door's panel says its two hands on two rows (500W piece A) | read as two rows; not run |
+| `cabinetsw` | Bath and Utility lost their names | **the program**: a room's tag gained its size between the walls (call 511) and no longer fitted at larger lettering | below |
+| `cardw` | K5, K7 | the two lines call 514 joined a mend for | joined after this run; not run again |
+| `navw` | the dive ends 1.01 ft off, about 0.8 wanted | **not traced**: it passed on 904c4cf6; the receptacle fills its limit sooner | run again on this join, where piece B draws the receptacle flush, and traced there |
+
+`trimw` and `roomlinew` failed once and passed their second run.
+
+**Ruled and built: a room keeps its name before its size.** Where a
+room's tag has no place whole, it is tried again without the line
+of its size, and stands so; where it has room again the line comes
+back (`nav::settle_giving`, with its test worked by hand;
+`GivesWay` in `panels.rs`). `cabinetsw` passes here and its picture
+was read: five rooms named, two with their sizes.
+
+**Ruled and built: the faces of a type's walls stand under its
+name** on the takeoff, where they wrap, and not beside its length,
+where they were cut ("rtitions one face", partitionw 04).
+
+**Contract 500W piece B joined** on 1807788c: a device on a wall is
+flush and casts no shadow, placed things are lined in their trade's
+color when seen through, a wall stops under a shed roof, a hip
+cap's end is lit as it faces, a plan's smaller copies keep their
+lines dark. It takes away no test and no expectation. One test of
+its own named a roof without call 511's two fields: named. Port map
+row for `forms::flush`. Not met by it, and why, in its notes: B2,
+B3, B4, B7, 8.
+
+**What a person would see wrong, from the pictures, and where each
+goes.** Three are faults against a ruling and are mended before the
+acceptance of call 512, as that call says of what fails:
+
+1. *A wall typed 24 ft reads 23 ft 9 in until the walls close*
+   (draww 04, planw 06). A wall that encloses nothing takes its
+   outside from the direction it was drawn (call 483); drawn the
+   other way round, the inside of the turn is read as out of doors.
+   **Ruled:** out of doors is the side away from the turn its chain
+   makes (join the chain's free ends in thought: what that closes
+   is indoors). One wall, or a run that does not turn, by the
+   direction drawn, as before.
+2. *The message says one length and the drawing another* ("Added
+   wall 4, 25' 6" long" by a tag of 26' 0"). **Ruled:** where a wall
+   is read at its outside face and that is not the length typed,
+   the message says both, the outside first.
+3. *A wall's all-in rate is not its cost over the area its panel is
+   headed by* (onewallw 05: $804.00, 195.00 SF, $4.22). **Ruled:**
+   it divides by the net area the wall is read by, and says so.
+4. *The sample's slab is 1,120 SF, to its walls' center lines*
+   (house 05). Calls 455 and 488; on call 505's list for the
+   contract's second piece.
+
+Points 1 to 3, with what call 511 left, are **contract 488F piece
+2a**, issued now to one builder; point 4 is piece 2, issued when 2a
+is joined, because the sample moves once. This is the one thing
+issued before the acceptance: an acceptance with the slab at the
+center line would fail at the first seat, by a ruling Patrick has
+given twice. Nothing else is issued.
+
+The rest of what the seats wrote is filed and waits: the next step
+that names a step already done (500W piece C), "Where it came from"
+that names a finish, a door that swings out, order quantities with
+four places, room sizes written "17 ft 7 in" beside dimensions
+written 17' 7".
+
+**Run on the join** (the join copy, one step at a time against a
+list): the build; the window's own tests; the command line's tests;
+the tests of the file, BIM, plans and sheets crates; eight
+command-line demonstrations with the samples' checksums (none
+moved); the port map (639). None failed. The model's whole suite
+was still running when this was committed, its first sixty-odd
+files passed; the next call says how it ended. Window
+demonstrations here: `benchw`, `partitionw`, `cabinetsw` pass;
+`fixes209w` on its second try. Not run: the whole check as one run,
+the commit's check, the other window demonstrations. Checkpoint,
+not accepted.

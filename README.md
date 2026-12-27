@@ -96,7 +96,7 @@ pricing, the list to verify, measuring on site.
 ```
 sudo apt-get install -y xvfb xdotool openbox tint2 x11-utils python3 python3-pil python3-openpyxl python3-numpy
 tools/fetch-plans.sh            # the public plan set the plan demonstrations read (the network, once)
-pip install ifcopenshell        # only for tools/ifc-check.py, the outside check of a BIM file written out; never linked
+pip install ifcopenshell        # the outside check of a BIM file written out (tools/ifc-check.py); ten demonstrations call it, demos/itemsw.sh among them; never linked
 tools/check.sh                 # every test, every command-line demonstration, the gates, the licences
 demos/d1.sh                    # one command-line demonstration
 tools/window-run.sh pricew     # one window demonstration, on a virtual display; its pictures land in demos/captured/price
