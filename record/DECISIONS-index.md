@@ -562,3 +562,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 25809 | Call 528: shapebenchw reads a long refusal as the window says it; the line is owed its point (2026-12-28) |
 | 25836 | Call 529: round d of the window read, on 635f00ce (2026-12-28) |
 | 25895 | Call 530: 518W joined: a thing is placed (2026-12-28) |
+| 25933 | Call 531: piece 2 of 488F joined: every floor to the outside of its walls; the sample's drawing mistakes mended (2026-12-28) |

@@ -25929,3 +25929,82 @@ tests pass on its base. The model's other tests, the rest of the
 command line's demonstrations and the gates are running as this is
 written. **Not run:** the eleven window demonstrations that say
 the word, and `shapebenchw`.
+
+## Call 531: piece 2 of 488F joined: every floor to the outside of its walls; the sample's drawing mistakes mended (2026-12-28)
+
+Round d's last group came in first: all nine pass on their first run
+(as sent, in `record/research/window-read-1227d.md`). The round is
+whole: **70 of 74 pass on 635f00ce**; the four are call 529's.
+
+Piece 2 came back as a second checkpoint (4e045a48, on 635f00ce), its
+window runs unfinished. It is joined here as it stands, because the
+slab it mends is Patrick's ruling (call 455) and the sample broke it;
+what its builder still sends comes as a small difference on top.
+
+**What it does** (contract 488F points 1 to 7; calls 488 and 523).
+- A floor laid by its walls goes to the outside face of its outside
+  walls, slab or framed, on any level; the program never picks their
+  center lines. A job saved with a floor the program itself took to
+  the center lines opens as saved, is worked again at the next change
+  of the job, and says both areas once; one a person set is left.
+- The sample's slab and second floor: 40.5 by 28.5, 1,154.25 SF and
+  138 LF each (1,120 SF and 136 LF).
+- The sample's drawing mistakes: no fixture inside the pipe that
+  serves it, no branch along its own main, the ducts under the
+  rafters, the kitchen sink at a counter's height, the service
+  conduit's elbow in division 16, doors of 6 ft 8 in said so. **Hard
+  clashes 11 to 5**, each two trades' drawings in one place, held by
+  name; within tolerance 10 to 8.
+- A header's size taken from the starter's own words is Assumed, not
+  Unknown. "Timber" is "lumber" and "worktop" is "countertop"; a
+  table written in the old words still comes in.
+- The rooms' total is the sum of the rooms as written (508S 18, for
+  rooms).
+
+**The sample moved once.** `sixteen` ebf46c007473a1c9 to
+ea720735ebadb007, price $468,346.14 to $468,909.98 (job cost
++$474.62: slab +285.99, floor +299.69, doors +1.44, 6.25 LF of attic
+duct at $18 gone, -112.50); assembled 4787fe8e535c9698 to
+844ba3d2e602e747, $421,855.50 to $422,152.46; `house`
+c464070a6da5a785 to efebf6f7f9608e04. VIF 93 questions and
+$27,003.44 to 90 and $26,766.89. The working is
+`demos/samplejob.md`, rewritten.
+
+**Read for what it takes away.** 148 files; none deleted; no test
+removed, renamed or skipped. Expectations moved, each with its hand
+figure beside it: the sample's sums, counts and hashes wherever they
+are held; a framed floor by its walls 768 to 796.25 SF, 384 to
+404.25, 448 to 470.25, the drawn cottage 600 to 625.25;
+`slabfollows` and `slabholds` ask for "now Known" where they asked
+for two areas, since a floor whose type comes to say slab no longer
+moves. Three private functions of `editing/floors.rs` are gone with
+the guess they made (`edge_for`, `lowest`). One new public item,
+`floor_there`; one new helper, `demos/branch-back.py`, which draws
+the old branch-in-its-main back so three demonstrations still meet
+the case they were written for. New tests: the model's `call488f2`,
+15 (13 red on the base), and one of the BIM file's.
+
+**The lead's, at the join.** Three files met 518W and call 527 and
+were settled by hand: `pricew.sh` (the tip's), `shapebenchw.sh`
+("lumber" and "placed"), `structure-takeoff.sh`: the sample
+takeoff's sum is neither hand-back's; worked on the joined tree it
+is 052226126c66d58a, and with the one word put back it is the
+builder's 87d8d4a04a4dd10e. The PORTMAP row for `floor_there`:
+BIMCraft searched whole at the pin; `floor_outline`
+(`core/src/commands.rs:2467`) gives a new floor its outline on the
+walls' center lines, and nothing there asks whether a floor already
+lies on one. Call 495's list run over the joined tree for the old
+sums and prices: every one left is in a line that says what it was
+before.
+
+**As built.** Laid on 8cc84436. Before the commit, on the joined
+tree: both programs build; the window's tests, the command line's,
+the files', BIM's, plans' and sheets'; the model's `call488f2`,
+`call488f2a`, `vif`, `tables`, `call389`; every command-line
+demonstration that holds a checksum: 42 steps, none failed. The
+builder's own, on its base: every test program passes; the
+command-line demonstrations pass but `crew` (call 525's, mended
+here); `clashw` and `movew` pass. The rest of the model's tests, the
+other demonstrations, the gates and the map against BIMCraft are
+running as this is written. **Not run on the join:** any window
+demonstration. Call 523's "as built" is this.
