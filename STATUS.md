@@ -17,7 +17,11 @@ check, the commit's check, every window demonstration and fresh judges (call 512
 533): five fresh judges, one from each seat of the demo, each broke something, though
 the whole check passed and 72 of the 74 window demonstrations did. What they broke
 went to seven builders, and all seven mends are in as checkpoints (calls 534, 536,
-537). Nothing else is out. The pass is being run again on that one commit.
+537). **The pass was run again on a0682a87, the commit that holds them, and it
+failed at the judges again** (call 538): none of the first round's faults came back,
+and four seats' fresh judges found about twenty new ones of the same weight (the
+homeowner's judge is still out). Seven builders are out on those, one contract each
+(538A to 538G), and nothing else is. The bar has not moved.
 
 **Who is working** (calls 459, 471, 476). Builders, runners and judges are cloud sessions
 that hand a difference back to the branch (`record/handoff/diffs/`); the lead reads
@@ -59,11 +63,27 @@ it for what it takes away, joins it with the others, runs it, rules and commits.
   with the price shows the builder's price; a subcontractor's copy carries
   none of the builder's hours; the homeowner's page says what a thing is
   made of now and what is over its allowance. **533G** a thing is taken by
-  the name the program prints. **All seven are in; the pass is being run
-  again on that commit.**
+  the name the program prints. All seven held when judged again.
+- **Out, mends only, since 2026-12-28** (call 538; what the second round's
+  judges broke on a0682a87, each with its check written and failing first):
+  **538A** a tape reads the face a wall is listed by (a true outside reading
+  moved the wall 3 in and the price, or was refused); an opening's place is
+  asked from the outside corner. **538B** a number typed as a quantity keeps
+  the line's unit ($1,015.74 left the price unsaid); a price list keeps each
+  row's own certainty and source; a line is typed in LS, hr, sheets. **538C**
+  a held price is in no yard's total ($1,260.00 was); a row of another size,
+  or of none where the job asks by size, is not used; a yard's total is what
+  it would bill. **538D** a door read from a BIM file is where its body is;
+  **nothing written out names a folder of the machine** (a traced job's BIM
+  file carried the sender's path); rooms have their numbers. **538E** a corner
+  that did not change keeps its corner boards; no part of a closed house is
+  in no room unsaid. **538F** a subcontractor's request carries work drawn
+  with no price, a thing in no system, the places with no fitting. **538G**
+  an awarded bid is in the price, ours kept beside ($18,500.00 awarded
+  changed no figure).
 - **Written, held until the acceptance:** a wall's inside face stops at the
   ceiling (533H: the sample boards its outside walls through the floor
-  above); twenty-seven smaller points of the judges and the builders (533Z); what the
+  above); twenty-eight smaller points of the judges and the builders (533Z); the yard's sheet as a yard can fill it (538Y, to write); what the
   window says (500W piece C, to C36); the estimate window (508S, 43 points);
   demolition (508D); 488F piece 3; 464W; 465W. **To write:** the tables in
   the window.
@@ -208,7 +228,13 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 - **On the full stack, 6fd4b80d** (533E, 533G; call 537): the two mends' tests
   (16), the test where two mends met, the port map (653 items), the gates,
   the licences, eleven demonstrations and every test of the command line
-  (273): none failed. The whole check on it is the acceptance pass's.
+  (273): none failed.
+- **The second acceptance pass, on a0682a87** (call 538). Four judges
+  (`record/research/judgment-builder-1228b.md`, `-supplier-`, `-architect-`,
+  `-subcontractor-`): each broke it; what held is in call 538. The whole
+  check, the commit's check and the window round (nine runners, each built
+  from the README as written) are not finished as this is written; their
+  results go here when they are.
 - Earlier runs are in calls 474 to 531.
 
 ## The release candidate: the thirteen
@@ -228,7 +254,7 @@ None is complete with evidence on one commit. The review's finding, then the lea
 | 9 | No software term on any screen | Not judged since 2026-11-16. |
 | 10 | A veteran completes a takeoff cold | Passed once, 2026-11-16. To judge again; B1 to B3 stand in the way. |
 | 11 | The visual judge passes every screen | Not judged since 2026-11-16; five lines of section G fail. |
-| 12 | A fresh judge cannot break the money path | **Not so**: five judges broke it on b3975d51 (call 533). The seven mends are in as checkpoints (calls 534, 536, 537); it is being judged again on them. |
+| 12 | A fresh judge cannot break the money path | **Not so**: five judges broke it on b3975d51 (call 533). The seven mends are in as checkpoints (calls 534, 536, 537) and held when judged again, but four judges broke a0682a87 on new faults (call 538): a taped wall, a typed quantity, a held price in a yard's total, a door read from a BIM file, an award that moved no figure. Seven mends are out. |
 | 13 | A hand estimate reproduced | Pending: only Patrick can place one. |
 
 ## The order of work (calls 452 and 455)
@@ -236,10 +262,11 @@ None is complete with evidence on one commit. The review's finding, then the lea
 By what a person would see wrong first. Each mend is proved red first, and each
 hand-back is read for what it takes away before it is committed.
 
-1. Join the seven mends of call 533 as they come back, each read for what
-   it takes away, in one run; then the acceptance pass again on that
-   commit: the whole check, the commit's check, all 74 window
-   demonstrations, and fresh judges from the five seats.
+1. Join the seven mends of call 538 as they come back, each read for what
+   it takes away, in one run; rule the homeowner's judgment when it is in;
+   then the acceptance pass a third time on that commit: the whole check,
+   the commit's check, all 74 window demonstrations, and fresh judges from
+   the five seats.
 2. **Nothing else is issued** (calls 512, 515) until one commit has passed the
    whole check, the commit's check and every window demonstration, and fresh
    judges have read it from the five seats. What fails is mended first.
