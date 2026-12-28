@@ -25769,3 +25769,23 @@ the page move to them.
 
 **As built.** `demos/crew.sh` c2, c5; `demos/crew.md` c2's table.
 Run on the join's build before the commit.
+
+## Call 526: quantityw reads a long refusal as the window now says it (2026-12-27)
+
+Round d, group 5: `quantityw` fails both runs at "refused, with the
+figures a wall has". The window says the refusal in one line with
+its reason whole on the line after, behind More (490S point 3, call
+517): "Can't price it by that: wall 1 cost line "Lap siding"." and
+then "Wall 1 cost line "Lap siding": its quantity "roof area"
+uses...". The script looked for both as one run of words, as the
+window said them before 490S. It last passed in round a.
+
+**Ruled.** The program stands; the script reads the line and the
+reason as two. The line itself is poor: it names the cost line and
+not what is wrong with it. That goes to contract 508S (the reason's
+first words to be what is wrong: "roof area" is not a figure of a
+wall), with round a's finding that the list of figures is too long
+to read.
+
+**As built.** `demos/quantityw.sh`, the one check made two. Not run
+at the commit; run with boxesw when the join's run ends.
