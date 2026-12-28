@@ -1,0 +1,251 @@
+diff --git a/crates/world/src/building/faces.rs b/crates/world/src/building/faces.rs
+index 8677522..9f14f49 100644
+--- a/crates/world/src/building/faces.rs
++++ b/crates/world/src/building/faces.rs
+@@ -7,7 +7,8 @@
+ //! the side away from the turn its chain of walls makes (call 515 point 1), else, where that does not turn, its exterior side by
+ //! the direction it was drawn; each way that is Assumed, and said (call 483 point 4).
+ //! An outside wall is as long as its own line, and to the corner at each end where it makes one with another wall's end; a wall
+-//! that meets it along its length, or that it ends on or runs past, adds nothing and takes nothing (call 533).
++//! that meets it along its length, or that it runs on past, adds nothing and takes nothing. An end that butts another wall's side
++//! stops at that wall's near face (call 533).
+ 
+ use super::wall_faces::enclosed_of;
+ use super::*;
+@@ -35,9 +36,6 @@ pub(crate) struct Faced {
+     pub(crate) ends: Option<(V, V)>,
+     /// Each side's own two ends along the line, whatever stands against it.
+     own: [(f64, f64); 2],
+-    /// The wall's line, and whether each end of it is on another wall between that one's ends.
+-    line: f64,
+-    ends_on_a_wall: [bool; 2],
+     /// Where an outside wall runs on past the house: the back of that part, by side. It is out of doors and is no more of the wall.
+     past: Vec<Stretch>,
+ }
+@@ -78,8 +76,7 @@ impl Faced {
+         self.stretches = out;
+     }
+ 
+-    /// An outside wall read by its one face out of doors (call 533): the back of what runs on past the house is no second length of
+-    /// it, and an end of it on another wall is where its own line ends.
++    /// An outside wall read by its one face out of doors (call 533): the back of what runs on past the house is no second length of it.
+     fn by_its_own_line(&mut self) {
+         let out = |side: usize| self.stretches.iter().any(|s| s.side == side) && self.stretches.iter().all(|s| s.side != side || s.outside);
+         let side = match (out(0), out(1)) {
+@@ -89,13 +86,6 @@ impl Faced {
+         };
+         let (past, kept) = std::mem::take(&mut self.stretches).into_iter().partition(|s: &Stretch| s.side != side && s.outside);
+         (self.past, self.stretches) = (past, kept);
+-        let [at_start, at_end] = self.ends_on_a_wall;
+-        if let Some(first) = self.stretches.iter_mut().find(|s| s.side == side).filter(|_| at_start) {
+-            first.from = 0.0;
+-        }
+-        if let Some(last) = self.stretches.iter_mut().rfind(|s| s.side == side).filter(|_| at_end) {
+-            last.to = self.line;
+-        }
+     }
+ 
+     fn set_ends(&mut self, w: &walls::PlanWall) {
+@@ -328,8 +318,7 @@ fn faces_of(tree: &Tree, set: &[&One], list: &[walls::PlanWall], i: usize, enclo
+             }
+         }
+     }
+-    let ends_on_a_wall = [false, true].map(|at_end| list.iter().enumerate().any(|(j, o)| j != i && ends_on(o, w, at_end, tol)));
+-    Ok(Faced { stretches, status, taken: None, ends: None, own, line: length, ends_on_a_wall, past: Vec::new() })
++    Ok(Faced { stretches, status, taken: None, ends: None, own, past: Vec::new() })
+ }
+ 
+ /// The side of an open wall away from the turn its chain makes (call 515 point 1): its chain is the walls end to end from it, and
+diff --git a/crates/world/tests/call533b.rs b/crates/world/tests/call533b.rs
+index 469cac2..706703b 100644
+--- a/crates/world/tests/call533b.rs
++++ b/crates/world/tests/call533b.rs
+@@ -42,14 +42,14 @@ fn running_on(east: f64) -> (Job, String, Vec<String>) {
+     (job, level, walls)
+ }
+ 
+-/// The south wall is its line and 3 in at its one corner, however far it runs on; the wall that ends on it is its line and 3 in at
+-/// its one corner; the other two have two corners each. And the level's walls are the sum of the four.
++/// The south wall is its line and 3 in at its one corner, however far it runs on; the wall that ends on its side stops at its near
++/// face, 3 in short of its line, and has 3 in at its one corner; the other two have two corners each. And the level's walls are the sum of the four.
+ #[test]
+ fn a_wall_past_its_corner_is_its_line_and_its_corners() {
+-    for (runs_to, south, face, all, all_faces) in [(44.0, 44.25, 398.25, 141.5, 1273.5), (41.0, 41.25, 371.25, 138.5, 1246.5), (60.0, 60.25, 542.25, 157.5, 1417.5)] {
++    for (runs_to, south, face, all, all_faces) in [(44.0, 44.25, 398.25, 141.25, 1271.25), (41.0, 41.25, 371.25, 138.25, 1244.25), (60.0, 60.25, 542.25, 157.25, 1415.25)] {
+         let (mut job, _, walls) = running_on(runs_to);
+         let got: Vec<_> = walls.iter().map(|w| read(&mut job, w)).collect();
+-        assert_eq!(got, [(true, south, face), (true, 28.25, 254.25), (true, 40.5, 364.5), (true, 28.5, 256.5)], "to {runs_to} ft");
++        assert_eq!(got, [(true, south, face), (true, 28.0, 252.0), (true, 40.5, 364.5), (true, 28.5, 256.5)], "to {runs_to} ft");
+         // What a line on it takes, and the length an edit reads before the figures are worked again.
+         assert_eq!((figure(&mut job, &walls[0], "outside_length"), figure(&mut job, &walls[0], "outside_net_area")), (south, face));
+         let edits = building::outside_lengths(&mut job);
+@@ -74,7 +74,25 @@ fn which_way_it_was_drawn_and_both_ends() {
+     let south = lay(&mut job, &level, &six, &[[-4.0, 0.0], [44.0, 0.0]], false).remove(0);
+     let rest = lay(&mut job, &level, &six, &[[40.0, 0.0], [40.0, 28.0], [0.0, 28.0], [0.0, 0.0]], false);
+     assert_eq!(read(&mut job, &south), (true, 48.0, 432.0));
+-    assert_eq!(rest.iter().map(|w| read(&mut job, w).1).collect::<Vec<_>>(), [28.25, 40.5, 28.25]);
++    assert_eq!(rest.iter().map(|w| read(&mut job, w).1).collect::<Vec<_>>(), [28.0, 40.5, 28.0]);
++}
++
++/// A wing wall ending on the side of a house wall, no two of a thickness: the house is 8 in, the wing 6 in, its return 4 in. The
++/// wing is its line less 4 in at the house and 2 in more at its corner; the return is its line and 3 in at that corner.
++#[test]
++fn a_wing_wall_stops_at_the_face_of_the_wall_it_ends_on() {
++    let (mut job, level, six) = ground();
++    let eight = ed::wall_type(&mut job, "wall 8 in", "8 in", K).unwrap();
++    let four = ed::wall_type(&mut job, "wall 4 in", "4 in", K).unwrap();
++    let house = lay(&mut job, &level, &eight, &[[0.0, 0.0], [40.0, 0.0], [40.0, 28.0], [0.0, 28.0]], true);
++    let wing = lay(&mut job, &level, &six, &[[40.0, 14.0], [52.0, 14.0]], false).remove(0);
++    // Its far end free, it is 12 ft less 4 in.
++    assert_eq!(read(&mut job, &wing), (true, 11.6667, 105.0));
++    let back = lay(&mut job, &level, &four, &[[52.0, 14.0], [52.0, 20.0]], false).remove(0);
++    assert_eq!(read(&mut job, &wing), (true, 11.8333, 106.5));
++    assert_eq!(read(&mut job, &back), (true, 6.25, 56.25));
++    // It takes nothing out of the house wall it ends on.
++    assert_eq!(read(&mut job, &house[1]), (true, 28.6667, 258.0));
+ }
+ 
+ /// Both walls run on past the corner they make: each is its line and its one other corner, and neither's indoors counts what is out.
+diff --git a/demos/pastcorner.md b/demos/pastcorner.md
+index 5c9a599..59fe4f7 100644
+--- a/demos/pastcorner.md
++++ b/demos/pastcorner.md
+@@ -10,23 +10,28 @@ Walls are 6 in and 9 ft high, laid on their center lines.
+ 
+ A house 40 ft by 28 ft. Its south wall is drawn from the southwest corner and runs on past the southeast one. An outside wall is
+ its own line, and half a wall (3 in) at each end where it makes a corner with another outside wall's end. A wall that meets it
+-along its length adds nothing and takes nothing.
++along its length adds nothing and takes nothing. An end of it that butts the side of another wall stops at that wall's near face:
++half that wall's thickness comes off there. An end that butts nothing and turns no corner is the line's end.
+ 
+-| Wall | Line | Corners it makes at its ends | Outside length | Area at 9 ft |
++| Wall | Line | Its ends | Outside length | Area at 9 ft |
+ |---|---|---|---|---|
+-| south, to 44 ft | 44 ft | one, the west | 44.25 LF | 398.25 SF |
+-| south, to 41 ft | 41 ft | one | 41.25 LF | 371.25 SF |
+-| south, to 60 ft | 60 ft | one | 60.25 LF | 542.25 SF |
+-| east, ends on the south wall | 28 ft | one, the north | 28.25 LF | 254.25 SF |
+-| north | 40 ft | two | 40.50 LF | 364.50 SF |
+-| west | 28 ft | two | 28.50 LF | 256.50 SF |
+-
+-- **p1** At 44 ft the south wall reads 44.25 LF and 398.25 SF (it read 48 LF and 432 SF). The level's walls are 44.25 + 28.25 +
+-  40.5 + 28.5 = 141.50 LF, and 1,273.50 SF.
+-- **p2** At 41 ft: 41.25 LF, 371.25 SF; all four 138.50 LF.
+-- **p3** At 60 ft: 60.25 LF, 542.25 SF (it read 80 LF and 720 SF); all four 157.50 LF, 1,417.50 SF, and the outside face's net is
+-  that same 1,417.50.
++| south, to 44 ft | 44 ft | a corner at the west; free at the east | 44.25 LF | 398.25 SF |
++| south, to 41 ft | 41 ft | the same | 41.25 LF | 371.25 SF |
++| south, to 60 ft | 60 ft | the same | 60.25 LF | 542.25 SF |
++| east | 28 ft | butts the south wall's side, 0.25 off; a corner at the north, 0.25 on | 28.00 LF | 252.00 SF |
++| north | 40 ft | two corners | 40.50 LF | 364.50 SF |
++| west | 28 ft | two corners | 28.50 LF | 256.50 SF |
++
++- **p1** At 44 ft the south wall reads 44.25 LF and 398.25 SF (it read 48 LF and 432 SF). The level's walls are 44.25 + 28.00 +
++  40.5 + 28.5 = 141.25 LF, and 1,271.25 SF.
++- **p2** At 41 ft: 41.25 LF, 371.25 SF; all four 138.25 LF.
++- **p3** At 60 ft: 60.25 LF, 542.25 SF (it read 80 LF and 720 SF); all four 157.25 LF, 1,415.25 SF, and the outside face's net is
++  that same 1,415.25.
+ - **p4** The same house with no wall past its corner: 40.5, 28.5, 40.5 and 28.5 is 138.00 LF, as call 511 has it.
++- **p11** A wing off a house of 8 in walls, 40 ft by 28 ft: a 6 in wall 12 ft long from the middle of the east wall's side, and a 4 in
++  return 6 ft long from its end. The wing is 12 ft less 4 in at the house and 2 in more at its corner: 11.8333 LF, 106.50 SF. The return
++  is 6 ft and 3 in: 6.25 LF, 56.25 SF. The house's east wall is 28 ft and 4 in at each corner, as it was without the wing: 28.6667 LF,
++  258 SF.
+ 
+ ## 2. A second room in a space
+ 
+diff --git a/demos/pastcorner.sh b/demos/pastcorner.sh
+index a9fdba0..ff2cc72 100755
+--- a/demos/pastcorner.sh
++++ b/demos/pastcorner.sh
+@@ -18,12 +18,12 @@ house() { start "$1"; SOUTH="$(wall "$1" "0,0 $2,0")"; EAST="$(wall "$1" "40,0 4
+ reads() { "$P" show "$2" "$3" > "$T/show.txt"; says "$1" "$T/show.txt" "outside length $4 LF"; says "$1" "$T/show.txt" "outside area $5 SF"; }
+ 
+ J="$T/j.json"
+-echo "== 1. A wall that runs on past its corner (p1 to p4) =="
+-for row in "p1 44 44.25 398.25 141.50 1,273.50" "p2 41 41.25 371.25 138.50 1,246.50" "p3 60 60.25 542.25 157.50 1,417.50"; do
++echo "== 1. A wall that runs on past its corner (p1 to p4, p11) =="
++for row in "p1 44 44.25 398.25 141.25 1,271.25" "p2 41 41.25 371.25 138.25 1,244.25" "p3 60 60.25 542.25 157.25 1,415.25"; do
+   read -r id to long area all faces <<<"$row"
+   house "$J" "$to"
+   reads "$id" "$J" "$SOUTH" "$long" "$area"
+-  reads "$id" "$J" "$EAST" 28.25 254.25
++  reads "$id" "$J" "$EAST" 28 252
+   reads "$id" "$J" "$NORTH" 40.5 364.5
+   reads "$id" "$J" "$WEST" 28.5 256.5
+   "$P" takeoff "$J" > "$T/takeoff.txt"
+@@ -31,6 +31,12 @@ for row in "p1 44 44.25 398.25 141.50 1,273.50" "p2 41 41.25 371.25 138.50 1,246
+   says "$id" "$T/takeoff.txt" "wall face, gross $faces SF"
+   says "$id" "$T/takeoff.txt" "outside face, net $faces SF"
+ done
++W="$T/w.json"; start "$W"; BASE6="$SIX"
++thick() { made "$("$P" type "$W" wall "wall $1 in" --thickness "$1 in" "${K[@]}")"; }
++EIGHT="$(thick 8)"; FOUR="$(thick 4)"
++SIX="$EIGHT"; wall "$W" "0,0 40,0" >/dev/null; SIDE="$(wall "$W" "40,0 40,28")"; wall "$W" "40,28 0,28" >/dev/null; wall "$W" "0,28 0,0" >/dev/null
++SIX="$BASE6"; WING="$(wall "$W" "40,14 52,14")"; SIX="$FOUR"; BACK="$(wall "$W" "52,14 52,20")"
++reads p11 "$W" "$WING" 11.8333 106.5; reads p11 "$W" "$BACK" 6.25 56.25; reads p11 "$W" "$SIDE" 28.6667 258
+ house "$J" 40
+ reads p4 "$J" "$SOUTH" 40.5 364.5; reads p4 "$J" "$EAST" 28.5 256.5
+ "$P" takeoff "$J" > "$T/takeoff.txt"; says p4 "$T/takeoff.txt" "138.00 LF"
+diff --git a/demos/sheetroad-was.txt b/demos/sheetroad-was.txt
+index 4f9b027..2fd2dcb 100644
+--- a/demos/sheetroad-was.txt
++++ b/demos/sheetroad-was.txt
+@@ -18,25 +18,25 @@
+ 18 s3[C] ac566faa1c1c6854 0 57313e17837f2f76
+ 19 s3[A0] 7fa330eb18e858d0 0 2dfd9691bf8003ec
+ 20 s3[A0 by] 375371e07efe22df 0 35315c4e0b0c2525
+-21 s3[A0 by lay] efe9015ac75656f0 0 e8d37c249aa4baee
++21 s3[A0 by lay] efe9015ac75656f0 0 cdf5b5aed2babb07
+ 22 s3[AK by] 69fbcc3c18157e8d 1 94b114aefed4abf5
+ 23 s3[AK anyway] 3cbb9e5344be4afd 0 35315c4e0b0c2525
+ 24 s3[A by 9] c8b2952a5841de01 1 2dfd9691bf8003ec
+ 25 s3[A0 none] 0c3365fa0ec32339 1 2dfd9691bf8003ec
+-26 s4[A] aecd500c3d16d6ad 0 833a72c8644fd127
++26 s4[A] aecd500c3d16d6ad 0 16b64fe4c353f442
+ 27 s4[B] 1bba6ea12d279304 0 cfd22eab15495706
+ 28 s4[C] c8463a0d87d66d24 0 d2988a2b661cf1c6
+ 29 s4[A box] 4dfe53cd5311ffb1 0 9ed26ac92f6d5444
+ 30 s4[C1] 389609e236976b4d 0 acc955d57d78e3ea
+-31 s5[A] 83bbc8df465f33d8 0 7de13e6c9f9c6825
++31 s5[A] 83bbc8df465f33d8 0 ecb76a894e91f5d3
+ 32 s5[B] e5a9475b3c097efc 0 cfd22eab15495706
+ 33 s5[C] 57a12cfce4e1ec5d 0 5adaa899ae3cf918
+-34 s5[A doors] d04162cb3438c492 0 b310d4a73e59335f
+-35 s5[A windows] e7417318a6e62e3a 0 80e2e96e2eaac1ff
++34 s5[A doors] d04162cb3438c492 0 2d6ca4230f755b88
++35 s5[A windows] e7417318a6e62e3a 0 cd58b0548bec6a02
+ 36 s6[A look] 2d8e01a0129ae9dc 0 ca9f6fb4b7f56b25
+-37 s6[A take] 341000c40ac12c88 0 b25ad99f2748a65e
+-38 s6[A take all] 341000c40ac12c88 0 b25ad99f2748a65e
+-39 s6[A other] aecd500c3d16d6ad 0 833a72c8644fd127
++37 s6[A take] 341000c40ac12c88 0 c130af0b2bd27c55
++38 s6[A take all] 341000c40ac12c88 0 c130af0b2bd27c55
++39 s6[A other] aecd500c3d16d6ad 0 16b64fe4c353f442
+ 40 s7[take] b35f8e300d7e1ccd 1 ca9f6fb4b7f56b25
+ 41 s7[take0] b96b0b9316483d0c 1 ca9f6fb4b7f56b25
+ 42 s7[plan] 15bbd98f5c245e52 1 ca9f6fb4b7f56b25
+@@ -49,7 +49,7 @@
+ 49 s7[winneg] cc478dedef7d2ffe 1 ca9f6fb4b7f56b25
+ 50 s7[anyway] be50b5a36fe3f3be 1 ca9f6fb4b7f56b25
+ 51 s7[flag] 2aa0b8b597239702 1 ca9f6fb4b7f56b25
+-52 s7[twice] 18f9a4bf1e723b34 1 833a72c8644fd127
++52 s7[twice] 18f9a4bf1e723b34 1 16b64fe4c353f442
+ 53 s7[chg] b2d0fcb93a90e457 1 ca9f6fb4b7f56b25
+ 54 s7[chg dims] b2d0fcb93a90e457 1 ca9f6fb4b7f56b25
+ 55 s7[gone] 76436b17bbc1b69e 1 ca9f6fb4b7f56b25
+diff --git a/demos/sheetroad.md b/demos/sheetroad.md
+index 0fa7239..334afcd 100644
+--- a/demos/sheetroad.md
++++ b/demos/sheetroad.md
+@@ -56,11 +56,3 @@ and of four on B differ. The replies are the kept ones, unchanged. Sheet C is a
+ program writes itself, whose strings are to the outside faces since call 511 (36 ft 6 in
+ where it was 36 ft): it is another sheet, and the program before this piece says and leaves the
+ same of it, byte for byte.
+-
+-## Call 533, contract 533B: nine records re-taken
+-
+-On sheet A wall 11 runs from (39.75, 22) to (51.6667, 22) ft and ends on the side of the house's
+-east wall, which is no corner; its other end makes a corner with wall 10, 8 in thick. Its outside
+-length is its line and half of 8 in: 11.9167 + 0.3333 = 12.25 LF, 110.25 SF at 9 ft, where it read
+-12 LF and 108 SF. The job files of nine lines differ by that one wall's outside length, area, net
+-area and formula. The replies and exits are the kept ones, unchanged.
