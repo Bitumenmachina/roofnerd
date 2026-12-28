@@ -106,3 +106,43 @@ thing said two ways; none makes a figure wrong.
     the page, and its clash is not), H16 (no plain tile floor for a
     room), H21 (alternates for the owner), H4 and H11 (words with no
     way to learn them: "water closet", "lavatory", "Running the job").
+30. From the nine mends of call 538 as they were handed back (call
+    541), what each builder left not done: the VIF list does not say
+    that the quantity of a line an awarded bid carries is the
+    subcontractor's (538G).
+31. An outside wall that was taped still lists its outside length and
+    areas Assumed: `figures.rs` takes the status from the wall's line
+    (538A).
+32. A door's reply on an outside wall laid on its center line names
+    no outside corner (`one_wall.rs`); `measure` and the field's sheet
+    do (538A).
+33. A partition that ends on a wall's side does not hold a door off;
+    a job that already has such a door opens, `check` says it, and its
+    net area is not refused (538A).
+34. The owner's page, point 5 at the price's size, is heavy on a phone
+    at three names (538I).
+35. The window, the workbook and the lenses do not say the old-price
+    sentence; a type measured larger is not counted as replaced;
+    `compare` and `take` name every thing at an old price, not only
+    the copy's (538I).
+36. The window's export message lacks the BIM file's note of which
+    quantities are which (538D).
+37. A copy sent before 538D holds the folder in its sources; coming
+    back, it may say its sources changed. Try it first (538D).
+38. Where partitions and outside walls are of one type, an open house
+    reads as before; with the house open, inside faces are short
+    (`faces.rs`) (538E).
+39. Three walls drawn onto a house's side have corners not known:
+    said, and on the list, and not worked (538E).
+40. The window does not say the receptacles line of the estimate;
+    doors and windows with no price are on no request; the estimate's
+    own CSV has neither that line nor "Leaves out" (538F).
+41. An hr line cannot be Labor without a production rate; `measure`
+    and the field list know the five measures only, so a `1 LS` line
+    is not asked for in the field; `lump_quantity` counts `1 EA` as a
+    lump and not `1 LS` (538B).
+42. With yards' quotes on a job the estimate takes longer to work
+    since 538C, each yard's bill being worked with it: on the
+    assembled sample with one yard's sheet filled, 1.0 s before and
+    1.7 s after in the unoptimised build (call 541). Work the bills
+    once for a change, or only where they are read.

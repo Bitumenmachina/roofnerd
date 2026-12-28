@@ -26503,3 +26503,209 @@ the same script (the one row left after the roof is measured) reads
 program says when one row is left; it is unchanged. Tried from the
 command line on the program as built at a0682a87, before and after the
 measuring; the window's part is owed a run.
+
+## Call 541: the nine mends of calls 538 and 539 joined, and what each left to rule (2026-12-28)
+
+**What was run on a0682a87 since call 539.** The whole check with its
+window part, here, with nothing beside it: **pass** (2,802 tests of the
+nine crates with none failed or ignored, 131 command-line
+demonstrations, the four gates, licences, the port map, the sample
+house `ea720735ebadb007` as it was). The window round f, nine runners
+each on a clean clone built from the README as written: **74 of 74
+pass** (`moneyw` on the check corrected in call 540, run from the
+tip's script on the program of a0682a87; `renow` failed its first run
+on one measure of a picture, "the middle of the wall is paper, lum
+223", and passed its second). Their reports are
+`record/research/window-read-1228f.md`, as sent. None of that makes
+a0682a87 accepted: the five judges broke it (calls 538, 539), and the
+nine mends below are the answer.
+
+**The nine came back** from nine builders, each a diff not applied,
+each red on the base first by its builder's own run: 538A (a tape
+reads the face a wall is listed by), 538B (a typed quantity keeps its
+unit; a price list keeps how sure and where from), 538C (a yard's
+prices are true), 538D (the BIM file in and out), 538E (corners, rooms
+and floors), 538F (a subcontractor's request is whole), 538G (an
+awarded bid is in the price), 538H (what an allowance stands in for),
+538I (the owner's page says what is so). Each diff was read for what
+it takes away before it was applied: no test is dropped, skipped or
+renamed in any of the nine; every assertion that left is replaced by
+one that holds the ruling it was written under, listed below.
+
+**Where they met, and how each meeting was settled.** They were
+applied in the order G, H, A, I, B, D, E, F, C.
+
+- G and H, `view.rs`, five places: settled by call 539's ruling. An
+  awarded bid takes a thing's allowance out of the price only where it
+  carries a line the allowance stands in for (`lines::under_allowance`),
+  and then the allowance's sentence says so; a bid on a line of its own
+  quantity (the kitchen's cabinets) leaves the allowance standing. The
+  lead's test of the meeting is `crates/world/tests/call541.rs`, two
+  tests on the assembled sample with $8.00/SF on the kitchen: a
+  $20,000.00 bid on the cabinets moves the job cost by $5,200.00 and
+  the price by $6,177.60 and the allowance stands; a bid on the dearest
+  line under the allowance takes the $1,254.53 allowance out, the other
+  twelve lines under it are in the price at their own figures, and the
+  sentence says both.
+- H and I, `owner.rs`: both kept (what is over an allowance, and what
+  is past the price or not covered).
+- I and G, H, `view.rs`: one line of names, both kept.
+- F and G, `bids.rs` and `tables_cmd.rs`: an award names a company
+  (F) and is carried in the price or left beside it (G); both.
+- B and F, `demos/linesure/check.py`: B's words for a line of 0 and
+  F's line of receptacles, both.
+- C and I, `cli/src/money.rs`, three places: the side by side has C's
+  row to whole quantities and its column headed "ours", and I's copy
+  with no price of the builder's shows no column of ours.
+- C and G, `view.rs`: the estimate holds the yards' bills and the
+  awards, both.
+- C and I, a word: I's test and demonstration of a copy sent without
+  the price read the column of the builder's own prices by its head
+  "generic"; C's point 6 heads it "ours". `call538i.rs`
+  (`four_a_copy_sent_without_the_price_says_so`) and
+  `demos/ownertrue.sh` read the head's own line now, and hold both
+  ways: the builder's own estimate has the column and the copy does
+  not. (The lead's first writing of it searched a padded word in text
+  the test squeezes first, and failed in the command line's whole
+  suite; the second reads the line.)
+- One place did not build once joined: `view/twice.rs`, H's new
+  sentence of a typed floor on a room called a function G had given
+  one more argument. It is given the bids' cover, as its neighbours
+  are.
+
+**The lead's own, in the join.** `call541.rs`. The sentence of an
+allowance a bid takes out read "and the other are in the price" for
+more than one line left: it says how many ("the other 12 are in the
+price at their own figures"). "his bid, as awarded" is "their bid, as
+awarded" (538F's point 8 reached every other place). `docs/SPEC.md`:
+the bid's `carried`. `docs/PORTMAP.md`: five rows for 538E's new
+public items, each with its search of BIMCraft (`space_at` is its
+`loop_at`; the others are ours, and it lists no space that has no
+room).
+
+**What was run on the nine joined, before the checkpoint** (here, in
+the side copy, on the tree that is committed). It builds. The lead's
+meeting test and the mends' own tests, with every test an expectation
+moved in; sixty demonstrations of the mends and of what they touch
+(thirty-four on the first eight joined, twenty-four again with the
+ninth), each a pass; the four gates; the licences; the port map (658
+public items). Then every test of every crate: the model 1,553, the
+command line 305, the window's crate 400, the plans 241, the BIM file
+185, the files 16, the sheets, roofing and the bodies 218: **2,918,
+none failed, none ignored**. (The command line's suite was run twice:
+the first run stopped at the one failing test above and the programs
+after it did not run; mended, it was run whole with no program
+skipped.) The whole check, the commit's check, the window
+demonstrations and the judges are the third acceptance pass, on the
+checkpoint's commit, and are not run as this is written. The two
+sample jobs save byte for byte as before; the library's tables are
+not touched.
+
+**Expectations that moved, each under a ruling already written.**
+
+- 538A (call 538, ruling 1: a tape reads the face the wall is listed
+  by): `call462m`, `call533c`, `tape`, `ridingtrue`.
+- 538B (ruling 2): `tables.rs` `j15_2_13_20`, the row's own "Known,
+  their flyer" stands where the person's word once overrode it;
+  `linesure` and SPEC, "4 lines of 0" to "4 lines with a quantity of
+  0"; `partwork`, "only a Labor line is switched off".
+- 538C (ruling 3). A yard's total is what it would bill on the whole
+  quantities its sheet asks: `d5` and `world_estimate` 7,861.41 to
+  7,861.36, 8,254.95 to 8,254.90, 6,714.91 to 6,714.89, 8,159.63 to
+  8,159.58; `imports` 8,122.74 to 8,122.69. A row with no size where
+  the job asks sizes is not used: `yard` y38 $2,313.00 to $2,110.00;
+  `unitprice` and `call410y4` held 57 to 54, not used 0 to 3, set 64
+  to 61; `call410s` -8.35 to -105.60. "set" counts rows: `yard` y15,
+  y32, y35, `yardunits` y2a, y3, `unitprice` u10, u16a, u18c, u22b,
+  u29. The checks of one row's total at a typed price moved from the
+  studs, which are no longer one row, to Joist, 2x10 (`unitprice` u2,
+  u5, u8b, u11, u12b, u21b, u23, u24; `call410` in both crates;
+  `call410y4`): the thing checked is the same, the row is another, and
+  `unitprice.md` works the new figures by hand. "generic" is "ours"
+  (`d5`, `recalc`, `vocab4w`). Two printed estimates: `trim-before`
+  priced and `linesure` h2, read line by line by the builder: the head
+  "ours", the yards' totals, the row to whole quantities and one line
+  under it, and nothing else.
+- 538D (ruling 4): `world_clashes.rs`, a traced source says the
+  drawing's name and not its folder; `call533f` point 4 and `ifcqto`,
+  the rooms' numbers are written and the line that said they were not
+  is gone.
+- 538E: none.
+- 538F (ruling 6). The sample's printed estimate, `e36b663604ce8868`
+  to `bd41f4b088fdafc9`: one line more, "Receptacles: 2 drawn and
+  priced; the rooms' rule counts 50", and nothing else (in `call233m`,
+  `devices`, `firm`, `yard`, `crew`, `doorhand`, `structure-takeoff`,
+  `trim-before.sha256`). "his" and "he" are "their" and "they" in the
+  tests and demonstrations of bids. `copyback`: an equal job cost with
+  and without a bid is no longer said. `page/check.py` 482P-7 reads
+  the rows, the list under "Drawn, not in this list:" being gone.
+- 538G (ruling 7): `call499b` and `bids` t9 award with `--beside`,
+  which is what they had tested; `call440`, the saved bid's
+  `carried: false`.
+- 538H (call 539): words only, in `call533e`, `partiestrue`,
+  `proposal`.
+- 538I (call 539): `copycarries` and `call499y`, "kept by the builder"
+  to "The price was not sent with this copy".
+
+The sample job's own sums did not move in any of the nine:
+`ea720735ebadb007`, and the assembled sample's.
+
+**Ruled, of what the builders left for the lead.**
+
+1. *A line an awarded bid carries rides no dollars on the VIF list*
+   (G). So: the bid is one Total for the work, and what its
+   quantities turn out to be is theirs under it (the reading call 499
+   took of a bid that is a lump sum for the whole request). That the
+   list says so in a line is point 30 of 533Z.
+2. *A Total with exclusions written covers every row and is "not like
+   for like"* (G). So. Two awards left beside the price on one piece
+   of work are allowed: neither is in it.
+3. *A price typed over ours with our old words left beside it takes
+   the word given, and is said* (B). So: nothing is shown Known that
+   rests on something else. With two yards on a list, a yard new to it
+   prices a material that had no price of ours (call 108): so.
+4. *Two optional keys in a copy's `priceSent`, `noPrice` and
+   `atOldPrice`* (I). So: each is absent when there is none, and a
+   copy from before reads as it did. Where both types are priced as
+   one assembly, a line a person took off no longer comes back when
+   the type is set: so, it was the fault.
+5. *The folder of a drawing* (D). `buildos drawings` prints the whole
+   path on the machine it is on, which is how the plan is found again
+   there, and writes it to no file: it stands. The contract said the
+   pages, the workbook, the CSV and the field's sheet hold the
+   drawing's name; they print no source of a traced line and hold
+   neither name nor folder: the contract was wrong there, and nothing
+   is owed.
+6. *A row with no size on a material the job asks in one size is still
+   taken; the estimator's own list and a typed price may price every
+   size at once* (C). They stand (call 533D). A sheet from before
+   contract 469Y, all sizes on one row, is refused with both sizes
+   said: so. The row "To the sheet's whole quantities" is cents where
+   the unit is pounds or feet: it is true, and it stays.
+7. *No verb puts a placed thing on a system later* (F): the reply
+   says to remove it and place it again. A verb is new work and waits.
+
+**To 533Z, points 30 to 42** (held with the rest until acceptance):
+30 the VIF list says a carried line's quantity is the subcontractor's;
+31 an outside wall taped still lists its outside length Assumed
+(`figures.rs`); 32 a door's reply on a wall laid on its center line
+names no outside corner; 33 a partition that ends on a wall's side
+does not hold a door off; 34 the owner's point 5 is heavy on a phone;
+35 the window, the workbook and the lenses do not say the old-price
+sentence; 36 the window's export message lacks the BIM file's note; 37
+a copy sent before 538D, coming back, may say its sources changed (try
+it first); 38 where partitions and outside walls are one type an open
+house reads as before, and inside faces are short while a house is
+open (`faces.rs`); 39 a wing of three walls on a house's side has
+corners not known (said, and on the list); 40 the window does not say
+the receptacles line; doors and windows with no price are on no
+request; 41 an hr line cannot be Labor without a production rate, and
+`measure` and the field list know the five measures only. 42 the
+estimate with yards' quotes on the job is slower to work since 538C
+(1.0 s to 1.7 s on the assembled sample with one yard's sheet filled,
+in the unoptimised build; bringing the sheet in 5.5 s to 6.0 s): the
+yards' bills are worked each time.
+
+**538Y** (the yard can fill its own sheet) is no longer held behind
+538C; it is held, with every other new piece, until acceptance (call
+512).

@@ -1,6 +1,7 @@
 # Contract 538Y: a yard can fill the sheet it is sent (2026-12-28)
 
-Call 538, held until contract 538C is joined (the same files). Found
+Call 538. Contract 538C is joined (call 541); this is held, with every
+other new piece, until the joined commit is accepted (call 512). Found
 by the supplier's judge on a0682a87
 (`record/research/judgment-supplier-1228b.md` F4, F7 and F9).
 Reproduce each first on `sixteen --assembled`. Read
@@ -39,6 +40,12 @@ Reproduce each first on `sixteen --assembled`. Read
    column.
 7. `export supplier ... --division` writes a yard's sheet for that
    division alone (the lumber, the roofing), as the usage line says.
+
+8. **Material inside an awarded bid is not asked of a yard as ours
+   to buy** (call 541): a line a carried bid stands for is in no total
+   of the price (`SheetLine.under_bid`), and the yard's sheet says of
+   its rows which are the subcontractor's to buy, or leaves them off
+   and says how many.
 
 **Files.** `crates/world/src/export.rs` and `export/by_size.rs` (the
 yard's sheet and the Suppliers tab), `crates/world/src/finish/

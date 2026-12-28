@@ -572,3 +572,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 26342 | Call 538: the second acceptance pass is not an acceptance; the judges' new findings ruled (2026-12-28) |
 | 26434 | Call 539: the homeowner's judgment of the second pass ruled (2026-12-28) |
 | 26483 | Call 540: `moneyw` reads the roof's row by the head it has now (2026-12-28) |
+| 26507 | Call 541: the nine mends of calls 538 and 539 joined, and what each left to rule (2026-12-28) |
