@@ -26043,3 +26043,64 @@ window's 400 tests; `house`, `clashw`, `pricew`, `quietw` pass on its
 tree. **The round of runners now out is on 6fb19b0b, without this:
 every window demonstration is run again on the commit this makes
 before anything is accepted.**
+
+## Call 533: the five judges broke b3975d51; it is not accepted; seven mends go out (2026-12-28)
+
+The acceptance of call 512 was run on b3975d51: the whole check here,
+nine runners on all 74 window demonstrations, and five fresh judges at
+the command line, one a seat (homeowner, architect, builder, supplier,
+subcontractor; Sonnet, each on a clean clone; their notes as written,
+`record/research/judgment-*-1228.md`). **Every judge broke it. It is
+not accepted.** Deliverable item 12 is not so.
+
+**What held**, by their hand: quantities of a house drawn from an empty
+job; money to the cent through overhead and profit; the workbook
+recalculated in another program to the program's price; CSV out and
+back; no builder's cost or another yard's price in anything a yard is
+sent; what a copy changed, by whom.
+
+**What did not, the lead's reading.** Three were made again here on the
+built program before anything was ruled: a line typed with a price and
+no cost type is in no price and nothing says so where it is typed; a
+44 ft wall that runs 4 ft past its corner reads 48 LF and 432 SF,
+Known (a fault of call 511's own arithmetic, on the tip since
+2026-12-26); a yard's price per thousand is read as each. The others
+are taken as the judges wrote them and are each made again by the
+builder that mends it.
+
+**Ruled and issued**, each a contract in `record/handoff/contracts/`,
+each with its check written and seen to fail first, their files kept
+apart so they join without meeting:
+- **533A** a typed line and a chosen assembly say what they do to the
+  price (a priced line with no cost type; an 8 in slab priced as 4 in;
+  an allowance of 0; a false "counted twice"; a price that falls
+  because a new door has none).
+- **533B** a wall is as long as it is, and a room that loses its size
+  says so (the wall past its corner; a second room in a space; a
+  partition taken out; what a door's offset is measured from).
+- **533C** the dollars riding on a question are true ("no cost impact"
+  on a value that moved the price $621.72).
+- **533D** a yard's prices land as the yard gave them. **A meaning,
+  the lead's:** a price by size is kept by size and a line's amount is
+  the sum over its sizes; an average is shown, worked each time, and
+  never stored. A "Per" column is read. A held price is still that
+  yard's quote.
+- **533E** what each party is sent is true and is theirs. **A meaning,
+  the lead's:** one job has one price; a copy sent with the price
+  states the builder's price as sent and never works out another. A
+  subcontractor's copy carries none of the builder's hours.
+- **533F** the BIM file's base quantities are its solids', by the
+  standard's own definitions, searched; a revised file brought into
+  its own job says what changed and changes nothing until taken.
+- **533G** a thing is taken by the name the program prints.
+
+**Held** (call 512 stands for everything that is not a mend): 533H, a
+wall's inside face and a room's height stop under the floor above (it
+moves every sample figure: with the samples' one move); 533Z,
+twenty-three points that are words, missing things and things said two
+ways, with what piece 2's builder saw and left.
+
+**Why builders now.** Call 512: what fails is mended before anything
+new. These are what failed. No held contract is issued with them.
+
+**As built.** The contracts. Nothing of the program yet.

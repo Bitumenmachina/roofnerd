@@ -1,0 +1,73 @@
+# Contract 533Z: what the five judges found that is not wrong money (2026-12-28). HELD
+
+Call 533. From `record/research/judgment-*-1228.md` and the last
+message of piece 2's builder. Nothing here is issued until the 533
+mends are accepted (call 512). Each is a word, a missing thing or a
+thing said two ways; none makes a figure wrong.
+
+**The plumber and the electrician** (subcontractor 3, 4, 8, 9).
+1. A bid request says the joints that have no fitting (13 on the
+   sample: tees and wyes), not elbows alone.
+2. A moved fixture says its pipes no longer reach it; `compare` and
+   `take` say an open connection.
+3. A cable can be given its size ("12/2"); the request does not say
+   "gauge, conductors and kind not said" of every foot with no way to
+   say it. A room's "~ receptacles" and the job's own receptacles say
+   which is to be bid. The sample has a switch.
+4. A cable that goes round a waste is not a hard clash; a cable
+   meeting the box it feeds is not listed.
+
+**The architect** (6, 7, 8, 10, 13).
+5. A door's and a window's mark stays when another is removed, and is
+   on `show`, in the BIM file's tag and on the printed plan.
+6. The printed plan gives each opening's mark and size, a schedule,
+   clear room sizes, and prints no dimension over another.
+7. The architect's page gives the roof's overhang and plate height, a
+   ceiling height, room numbers and their total. The two-storey sample
+   has a stair and its opening.
+8. "Within tolerance (2 in or less, not a clash)" says what the 2 in
+   is for (a thing set against a wall), since hard clashes of 5/16 in
+   stand above it.
+9. Lengths read in feet, inches and sixteenths on every list (not
+   "1 ft 4.95 in", "(16.1438, 25.95, 2.5)"); a pitch as 6:12; a scale
+   in US words.
+
+**The homeowner** (5, 6, 8, 9, 11, 12, 13).
+10. The page says what changed since the one sent before, with the
+    dollars of each change; alternates reach the homeowner.
+11. An allowance's own overhead and profit do not move the other
+    parts' figures on the page (to rule: each part carries its own).
+12. "Still to be checked on site" names its things; a thing picked on
+    the page shows what it is made of and its part of the price; "plane
+    1" has a homeowner's name.
+13. "Price good until" is at the head and a date gone by is said; a
+    date to decide by can be given.
+14. A trade's word on the page can be looked up on the page.
+15. A homeowner can ask for a thing with no price (a note on the job
+    or on a thing): `record/PROPOSALS.md`.
+
+**The builder** (8, 11) **and the yard** (4, 5, 10, 12).
+16. `estimate.csv` carries overhead, profit and the price. The
+    unquoted column is not headed "generic". A misspelled material in
+    a price list is said to match nothing.
+17. The yard's sheet can be quoted as sent: pieces by length for
+    joists, rafters, rim, sill and headers; a roll's, pail's and bag's
+    size; a window's and a door's kind; a waste or lap named. A
+    material holds the words a yard quotes by (species, grade, R value,
+    strength, a trim's section), each with its sureness and source:
+    one field on a material, the lead's to add to the saved job (488F
+    point 2, left by its builder).
+18. The plain sample sends a yard installed work; it goes with the
+    samples' move (call 505).
+19. What is bought whole is priced whole, or the difference is in the
+    price (to rule, with published practice).
+20. The side by side marks the lowest price on a line.
+
+**Piece 2's builder, seen and not mended.**
+21. Close in on the wet wall the window says "2 clashes in view" over
+    four tags.
+22. The reply on laying a framed floor says its line is "taken from
+    what it is called or its level"; there is one rule now.
+23. The sample's water heater stands in the utility door's way and its
+    kitchen sink before a door; the second floor's lights' cable runs
+    close under the roof.
