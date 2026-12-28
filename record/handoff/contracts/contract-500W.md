@@ -236,3 +236,53 @@ C26. A thing's own panel shows its sizes, trade and price (itemlibw
 03 to 05); a width changed to 48 in is not still titled "Vanity, 36
 in" (benchw 03); "Price $1,850.00/EA" does not stand over "Not
 priced" (fixes209w c/01).
+
+## Added 2026-12-28, from round e of the window read (call 535)
+
+C27. An entry door swings into the house whichever outside wall it is
+set on: on a north or a south wall it swings out today (draww 09,
+doorpickw 05).
+
+C28. A thing set on a wall stands against its face: a lavatory snapped
+to an outside wall's line stands half out of the house, with no word
+on the plan (draww 11); a panelboard stands through its wall and the
+window says only "Placed on Ground." (turnw 02).
+
+C29. A system's panel is not opened under the Layers panel (house 03,
+04). A hidden roof plane's outline is not drawn through the roof
+(d4w 03 to 06). The cable stops at the box, not across its face (navw
+a/07). Two ducts are in view, not cut off under the header (itemsw
+two/01).
+
+C30. A door on the plan reads as a door: the red "?" is smaller than
+the opening and the picture says what it asks (pricedw, twoplansw,
+builtw, drawnw).
+
+C31. "Next: ... N of 9" names the step that is next on this job: a
+finished house is not told to add a level (d2 01, foundw, shinglew 01,
+quantityw 01, roadw 07).
+
+C32. Clash marks stand on the plan whether or not the list is up
+(fieldw 03 to 05); a mark's label does not hide its mark (clashw 07);
+two tags of one pair say which pipe (fieldw 01, 06); "Clashes: See
+through is on until Clashes is off." (clashw 01).
+
+C33. A door's hand is said once and in the trade's letters; "Hardware
+hand RHR" does not stand over "Yard hand left hand" unexplained
+(doorhandw 04, builtw 11, glassw 08, toolsw 05, pagesw b/02).
+
+C34. No note of the program's own on the screen: "which cost code
+scheme this job is to follow is not settled" (d4w 02), "its page is
+read." (pagesw, pagew), "Where it came from: A frame", "Bare" (draww
+13, d2 02, glassw 08), block figures as formulas in millimetres
+(shapebenchw a/02).
+
+C35. In 3D the Legend's New and Existing to remain can be told apart
+(legendw d/03). A scan far too big is offered its size, not only
+"stand it up" (scanw 13). Recovery does not say "Not saved" beside a
+chip that says "Saved" (screensw d/01). The tool chest does not say
+"No items yet" on a job with items (lettersw b/03, sheetsw 04).
+
+C36. Seen through, a trade's runs and devices can be read: the house
+near white, runs hair-thin, 11 of 13 tags "size not known" (tradesw
+07, 09); pressing Inside does not turn Trim off (tradesw 13).

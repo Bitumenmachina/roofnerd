@@ -603,3 +603,105 @@ doorhandw
 Window: quiet, roomy.
 
 Report ends. Stopping.
+
+## Group 7, as sent 2026-12-28T05:43:34Z
+
+Window group 7, addendum (I read your two messages after my final report had gone).
+- Everything in that report, all nine scripts and every finding, is ON b572e588.
+- Then pulled to f6a5f33b (no diff from b3975d51 under crates, library, demos, tools), rebuilt, ran waysw only: PASS (run 1) on f6a5f33b.
+- The pale band across the siding at the second-floor line is GONE: ways/a/01-model, c/01-model, d/01-model show clean siding on the two faces in view (I read these three). I did not look at the face that thingsw/roof/01-model showed, or any other script's pictures, on the new commit.
+- The siding findings listed under thingsw, tradesw, vocab4w and waysw are that band (same place and look): treat as mended for the views above.
+Done; stopping.
+
+## Group 8, as sent 2026-12-28T06:05:54Z
+
+Runner group 8, after your two notes. The pale siding band is GONE at 340d8ab3 (has b3975d51): twoplansw PASS on run 1 there, and the 8 house pictures I checked (a/01, a/04, b/01, b/03 also at 2x, d/01, e/open, e/narrow, e/tabs3) show unbroken siding at the second-floor line. Only twoplansw ran on 340d8ab3. My final report sent earlier stands: all 8 rows and findings are on b572e588, including twoplansw finding 1 (the band), now mended. Stopping.
+
+## Group 6, as sent 2026-12-28T06:26:01Z
+
+WINDOW RUNNER GROUP 6, ROUND 28e: FINAL REPORT
+
+COMMIT: b572e588 (claude/hopeful-cannon-kng8eo; claude/nifty-tesla-qmn44n is at the same commit). Nothing committed, pushed or changed.
+
+README: every install line worked as written (apt, rustup, clone, fetch-plans, pip ifcopenshell). Small notes: pip warned about running as root; first cargo build took 17m54s on 4 cores (README says about 15); target/ 6.0G.
+NOT RUN: cargo test, tools/check.sh, the README's cargo run / "Try it" commands. The build and runs were in this session's own checkout, not the README clone.
+
+SCRIPTS (8)
+roomlinew     FAIL (both runs)
+saidw         FAIL (both runs)
+scalew        PASS
+scanw         PASS
+screensw      PASS
+shapebenchw   PASS
+sheetsw       PASS
+shinglew      PASS
+None failed once then passed.
+
+FAILURES
+
+roomlinew, both runs, one line: "the line lies over the pink of the wall that came down (red over blue by 20 at its sides): FAIL" (check wants more than 20). Every other picture line was as wanted. Last picture roomlinew/06-model.png: the wall that came down is a red dashed outline, white inside, no pink wash, with the dark blue room line down its middle; Living 368 SF, Kitchen 182 SF, Den with no area; strip says room line 2 "does not run from wall to wall".
+Seen in the same run, not a failed line (builder, estimator): 06-sheet.png lists "wall 2, 16.00 LF, 144.00 SF, one face", the wall marked to demolish, and counts it in "Walls, total 122.00 LF 1,098.00 SF" with no word that it comes down.
+
+saidw, both runs, the same two lines:
+"LINE w-S7 FAIL: the Clashes tab has eleven rows, by pair 2, 3, 3, 2, 1 as the table: 5 rows: duct and pipe 2; fixture and pipe 1; pipe and cable 1; two pipes 1"
+"LINE w-S7near FAIL: from near: 3 marks stand, for at least 7 clashes, each mark of one its row's pair and nothing else: 4 marks for 5 clashes: duct and pipe; fixture and pipe; two pipes; 2 clashes; not a row's pair: none; more than the rows: none"
+Both expectations look left behind: the sample has 5 hard clashes now. The lines are worked out at the end from saved screen maps (session w, m-W-K and m-W-Kn), and no picture shows that tab; the last picture of session w (said/w/08-model.png) is Vanity, 36 in on the bench.
+
+PICTURES OF THE SIX THAT PASSED (worst first, three a script; "a_01" = a/01)
+
+scalew. Window: quiet, has room. No software words noted.
+1. Builder, estimator: after the second level's drawing both are "made-up-plan"; open items read "scale: none" and "scale dimension: 30 ft" under that one name, and the unscaled plan looks like the scaled one (05-model, 05-sheet).
+2. Homeowner, builder: Layers headings "Building" and "Systems" have nothing under them and no sign they open (04-model).
+3. Homeowner: "corner on the plan: E 0' 0", N 0' 0" / lower-left corner put at the plan's corner" and the readout "Plan E 77' 4" S 4' 6" H 0' 0"" cannot be read (01-sheet, 02-model).
+
+screensw. Window: model keeps most of it; quiet. No software words noted.
+1. Homeowner, builder, roofer, finish carpenter: a ragged pale band runs across the sample house's siding at about the second floor, a different shape in nearly every shot, like two faces fighting (a/02 to a/14, g/01). Also in every sheetsw picture.
+2. Builder, estimator: on one screen the sheet window over the model hides the Price card and much of the model (h2/desktop, h3/desktop).
+3. Builder: recovery asks "Not saved, 1 minute ago: 1 level, 1 wall, 1 door." while the job chip says "Saved" and the sheet says "No levels." (d/01; also e/01, f/01).
+
+shapebenchw. Window: the item is clear, but the item list and item panel are long, wordy, and take much of the model window.
+1. Finish carpenter: block figures read as formulas in millimetres, "height - min(40 mm, 0.06 * height)", "up 32.925 in", where everything else is feet, inches and fractions (a/02).
+2. Finish carpenter: a refused figure says only "Can't change that block: shape "vanity with a panel", block 4.", with no reason without More (b/03).
+3. Estimator, builder: changing the assembly puts up an eight-line amber paragraph with 'where the assembly writes "outside net area + gable area"' (d/02).
+
+sheetsw. Window: quiet with room at 1600; cramped at 1366 with text size 4.
+1. All trades: 1366 plan at size 4: room cards and the selected wall's label cover most of the plan; walls cannot be read (1366/11-model).
+2. Estimator: at 1366 size 4 the Recap's "Job cost, 432 line items" row is cut in half under the pinned Price, about six rows showing (1366/01-sheet to 10).
+3. Finish carpenter, homeowner: tool chest says "No items yet. Import the Sample catalog" on a house whose estimate lists 17 Furnishings line items and Equipment (1366/04-model, 1600/04-model).
+
+scanw. Window: quiet, has room, first screen shows few things. No software words.
+1. Builder, estimator: a scan far too big says "not likely the size of a house" and the one button offered is "It is lying on its side: stand it up". The trouble is size (perhaps meters against feet) and nothing offers that (13-model).
+2. Builder, framer: two and three scans lie over one another as like grey outlines, none named on the plan, no switch in view for one; with the big one in, the drawn 24 ft wall and the rooms are a thumbnail in a corner (09, 10, 13-model).
+3. Builder: "Can't import the scan: made-up-room: no point of it is at that height." names no height and no next step (11-model, 12-sheet).
+
+shinglew. Window: quiet with room until Line items opens; then a tall, wordy roof panel fills the right side. No software words.
+1. Estimator, builder: Recap reads "80.35 hr more on 2 lines with no price" and "1 material sold whole has a line with no price; 1 has a line with no quantity, not in this"; cannot be followed (04-sheet).
+2. Roofer: under Roof sheathing, "the starter's size: the drawings decide" ("starter" is a shingle course to a roofer), and waste is put to "cuts at the hips and valleys" on a roof that shows Valley none (04-model).
+3. Homeowner, builder: a house with its roof drawn still says "Next: Import a drawing and set its scale, 2 of 9", and the price card says "Not priced, 13 drawn, no line" (01-model).
+
+END OF REPORT.
+
+## Group 6, as sent 2026-12-28T06:26:44Z
+
+GROUP 6: the failure details you asked for (all from b572e588; logs identical in runs 1 and 2 unless said). Your three messages reached me only after my final report, so that report's eight results and findings are all on b572e588 (I saw the siding band there). The one rerun on the mended commit follows.
+
+(a) saidw, word for word:
+LINE w-S7 FAIL: the Clashes tab has eleven rows, by pair 2, 3, 3, 2, 1 as the table: 5 rows: duct and pipe 2; fixture and pipe 1; pipe and cable 1; two pipes 1
+LINE w-S7far PASS: from far: 3 marks stand, for at least 5 clashes, each mark of one its row's pair and nothing else: 3 marks for 5 clashes: duct and pipe; 2 clashes; 2 clashes; not a row's pair: none; more than the rows: none
+LINE w-S7near FAIL: from near: 3 marks stand, for at least 7 clashes, each mark of one its row's pair and nothing else: 4 marks for 5 clashes: duct and pipe; fixture and pipe; two pipes; 2 clashes; not a row's pair: none; more than the rows: none
+
+By eye, said/w/01-model (far, house whole): 3 marks. (1) orange VIF, "second floor, in the wall of bath / 12 x 8 supply duct and 2 in vent / $334.55" (duct and pipe), no count. (2) orange dot "2 clashes". (3) red dot "2 clashes".
+said/w/02-model (near): 4 marks. (1) the same duct and vent, orange VIF $334.55, no count. (2) orange "2 clashes". (3) red Known, "first floor, kitchen / 1 in cold water and 2 in waste / $171.00" (two pipes). (4) red Known, "first floor, utility / Return grille, 20 x 20 and 3/4 in cold water / $152.45" (fixture and pipe). Far's red "2 clashes" has come apart into (3) and (4). 1 + 2 + 1 + 1 = 5.
+
+(b) roomlinew ink check, run 1:
+    the room line (03) is dark blue          0.51 of the rows blue on the line; the wall beside it reads red over blue by 20: as wanted
+    with Kitchen (04), still                 0.51 of the rows blue on the line; the wall beside it reads red over blue by 20: as wanted
+    before the tool (01): no blue            0.00 of the rows blue on the line; the wall beside it reads red over blue by 9: as wanted
+    6 ft west of the line (03): no blue      0.00 of the rows blue on the line; the wall beside it reads red over blue by -0: as wanted
+    the line lies over the pink of the wall that came down (red over blue by 20 at its sides): FAIL
+Run 2 differs in two figures only: Kitchen (04) reads 21, before the tool (01) reads 10.
+The log prints no plan scale that I found. From picture 03 it is about 24 dots to the foot (36' 6" spans about 876 dots).
+
+By eye and by pixel values, 03-model full size: NO. There is no pink fill on either side of the blue line. The blue dash is about 4 dots wide (x 777-780); each side of it is pure white (255,255,255) for about 2 dots; then the red dashes of the demolished wall's outline, about 4 dots wide each (x 771-774 and 783-786), pale at their edges. The "red over blue" the check reads at its sides comes from those outline dashes' soft edges, not from a wash.
+
+Neither script was changed.

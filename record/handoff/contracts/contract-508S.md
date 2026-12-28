@@ -163,3 +163,56 @@ still cannot read written under its name.
     name as a thing ("addition-12-ft", "Made-up-plan"), "ground"
     beside "Ground", "wall 2" beside "Wall 1", "cost line" beside
     "line item".
+
+## Added 2026-12-28, from round e of the window read (call 535)
+
+Each was seen on b572e588 by a runner from the seat named in
+`record/research/window-read-1228e.md`; the script is in brackets.
+
+30. **One quantity, one answer.** The sheet says a line's quantity is
+    Unknown where the thing's own panel shows it worked out (a roof
+    plane, waste not entered: d2 08). The sheet shows the quantity and
+    says what is still missing.
+31. **A line typed in the window lands in a division or is offered
+    one** (point 27 again, wider): every line of a house drawn in the
+    window reads "no division" (drawnw); "Hang the board" stands under
+    NO DIVISION beside its own board in 9 (moneyw 04); By division
+    reads None on every row under a job cost (movew 02); "1 line item
+    has no division" does not say which (doorhandw).
+32. **What came in is on the sheet.** A prior estimate of 830 lines is
+    said to have come in while the box over it says "No line items or
+    allowances in this job" (outinw b/04).
+33. **A rate typed in a unit is shown back in that unit.** 2 hr/SQ
+    typed, said, then shown "at 0.02 hr/SF" (roofw 05).
+34. **A figure reads as the trade writes it.** No bundle, sheet, LB or
+    SF to four places ("13.1187 bundle", "283.9250 SF", "461.1890
+    LB"), no "order factor: 0.002088889 pail/SF" (roofw, gablew, d2,
+    d5w, partitionw, doorpickw, pricedcardw).
+35. **Taking a wall out says what it did to the others.** Walls 2 and
+    4 go from 16.00 to 15.75 LF when wall 3 is deleted, and the
+    message is "Deleted wall 3." (tracew more/04, 05).
+36. **One word for one state of the price.** "needs overhead and
+    profit", "needs markup", "needs both" and "not worked" are one
+    thing (layoutsw, movew); "6 VIF, the whole price" and "2 drawn, no
+    line · 74 lines, no price" cannot be read (gablew, moneyw, pricew,
+    roadw, trimw).
+37. **A line under an allowance does not read as a credit**: "($1,170.00)"
+    (allowancew2 01, 09).
+38. **A copy's change shows its quantity and dollars on the panel**,
+    not the job cost alone (outinw d/02).
+39. **"6 figures are not worked out" says which and what to do**
+    (firstw, facew, buildw, tracew, cabinetsw).
+40. **Open items in a person's words**: no "E 0' 0", N 0' 0"" for a
+    place, no file name repeated on every row, no "what it is: 6 in
+    round elbow" (clashw, bringw, itemsw, teeoffw, pagesw, itemlibw,
+    onewallw).
+41. **A wall's tag counts the wall**: a shed wall standing 17 ft 6 in
+    reads "220.50 SF" with the 208.25 above the plate only in its
+    panel (gableendw 07, 03).
+42. **A thing renamed or resized has one name and one line**: "Vanity,
+    36 in" at 48 in wide (benchw, fixes197w); two "Wall oven" rows
+    after a rename (itemneww 05).
+43. **A recap in few words**: "There is no job cost: no line with a
+    cost type and no allowance comes to a figure", "80.35 hr more on 2
+    lines with no price" (foundw, roadw, pricedcardw, shinglew); the
+    same two faces of point 24 again (foundw 06, quantityw 03).

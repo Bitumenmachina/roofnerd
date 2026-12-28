@@ -565,3 +565,5 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 25933 | Call 531: piece 2 of 488F joined: every floor to the outside of its walls; the sample's drawing mistakes mended (2026-12-28) |
 | 26012 | Call 532: a floor is drawn a sheet back from its edge (488F2b, 2026-12-28) |
 | 26047 | Call 533: the five judges broke b3975d51; it is not accepted; seven mends go out (2026-12-28) |
+| 26108 | Call 534: four of the mends joined: typed lines, the dollars riding, the BIM file (2026-12-28) |
+| 26159 | Call 535: round e of the window read ruled: 72 of 74, and both failures were the checks (2026-12-28) |

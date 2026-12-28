@@ -26104,3 +26104,93 @@ ways, with what piece 2's builder saw and left.
 new. These are what failed. No held contract is issued with them.
 
 **As built.** The contracts. Nothing of the program yet.
+
+## Call 534: four of the mends joined: typed lines, the dollars riding, the BIM file (2026-12-28)
+
+533A, 533C and 533F came back and were read for what they take away:
+no test is gone, no check made easier. 533F came back twice, the second
+on a ruling of the lead's. 533B waits for one (below). Joined on the
+tip in one tree, with the lead's port-map rows.
+
+**Ruled by the lead on the hand-backs.**
+- **`--take` never takes a thing out of the job** (533F). The program
+  cannot tell a thing the designer took out of the model from one the
+  estimator put in after the file went out, and taking the second out
+  is the silent loss the architect's judge found. A revised BIM file's
+  reading lists what is in the job and not in the model, and says they
+  stay; `--take` makes the changes of size and place and brings in what
+  is new; `--take-out` with it takes those things out, naming each and
+  the dollars of its lines.
+- **A base quantity of the BIM file is its body's** (533F), by
+  buildingSMART's own words for `Qto_WallBaseQuantities` ("along the
+  wall center line", the profile "with all wall connections already
+  resolved"); the estimate's figures stand beside them under the
+  program's own set, named ("Length, outside face"). A strip footing's
+  length is its body's too.
+- **A quantity below zero is refused** (533A): no line takes a credit;
+  a deduct is a change order's or an alternate's.
+- **The dollars riding on a question are the whole dollars of the lines
+  that move with it** (533C), as the list always meant: not what one
+  inch changes.
+- **At an end that butts another wall's side the outside face stops at
+  that wall's near face** (533B, asked back): half the butted wall's
+  thickness comes off, as before call 533; only the run past a corner
+  was wrong.
+
+**Expectations moved**, each by call 533 and listed by its builder:
+`demos/allowsaid.sh` a1 (the floor's finish by its name);
+`demos/field-sheet.sh` and `call234m` (the sheet's sentence);
+`demos/roofmeets.sh` (the roof's two heads); `demos/foundation.sh` and
+`call488f2a` (the BIM file's base quantities are the bodies'; the old
+figures are held under the program's own names). No sample moved:
+`sixteen` is ea720735ebadb007.
+
+**As built.** The four diffs; `docs/PORTMAP.md`,
+four rows (BIMCraft holds no priced assemblies). Run on the joined
+tree here: the new tests of each (10, 8, 15, 2), `call409`, the
+demonstrations each moved or added, `page`, the four gates, the port
+map, licences; then the tests of the BIM file, files, command line and
+window crates. The model's whole suite and the whole check are owed on
+the full stack. **Not right, by the builders' own word:** neither
+window shows any of it; `apply` does not say an assembly is for
+another size; `--take-out` takes all or none; the window can read a
+revised BIM file and cannot take it.
+
+## Call 535: round e of the window read ruled: 72 of 74, and both failures were the checks (2026-12-28)
+
+Nine runners, each on a clean clone built from the README as written,
+ran all 74 window demonstrations on b572e588 (the program of 6fb19b0b)
+and read every picture from the seats of call 286
+(`record/research/window-read-1228e.md`, each report as sent).
+
+**What is so.** 72 passed on the first run. Two failed twice,
+`roomlinew` and `saidw`, and neither was the program:
+- **`roomlinew` read between the wall's two faces.** A wall that comes
+  down is drawn by its two faces, dashed red, with nothing between
+  them. The check sampled 0.167 ft off the room line, which is between
+  them, and passed or failed on one face's soft edge (20.3 here on
+  b3975d51 against "over 20"; 20 or under for the runner). It now
+  reads at the faces, 0.25 ft off (71), and must read nothing 6 ft
+  west (0). Stricter, and where the thing is. Run here: passes.
+- **`saidw` was left behind by call 531**, which left the sample five
+  clashes of its eleven. Its table is brought to the five, worked by
+  hand from where each is: three marks from far (1 + 2 + 2) and four
+  from near (1 + 2 + 1 + 1), as the runner saw by eye on both
+  pictures. The check now asks for all five from each, not "at
+  least". Not run here since (53 minutes a run): the next round's.
+- **The band across the siding** (call 532) was seen by all nine on
+  b572e588 and is gone on b3975d51 by the eight who looked again.
+- All nine built from the README with no line failing; the first
+  build took 10 to 18 minutes where the README says about 15.
+
+**Not accepted on this**, whatever the count: call 533.
+
+**Filed, nothing issued** (call 512): thirteen points to
+`contract-508S.md` (30 to 43: one quantity one answer, a line's
+division, a rate shown back in its unit, figures to four places, what
+a deleted wall did to the others) and ten to `contract-500W.md` (C27
+to C36: an entry door swings in, a thing stands against the wall's
+face, a door reads as a door, the next step named).
+
+**As built.** `demos/roomlinew.sh`; `demos/saidw.sh`, `demos/saidw.md`;
+the two contracts. No number of the program.
