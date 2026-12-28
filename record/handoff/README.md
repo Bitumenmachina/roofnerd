@@ -93,6 +93,13 @@ so, and `../../README.md` says what the program does.
   each hit moved in that commit or said in it (call 495: four window scripts
   held figures of before call 464F, and eight runners met them). Each rule was
   paid for by a whole check that failed on a demonstration nobody had run.
+- **A join is staged on the branch's own tip, and says every file it changed
+  that no hand-back named** (call 544). The side copy a join is staged in is
+  first put on the branch's tip (`git reset --hard <tip>`); a folder taken whole
+  from a staged tree carries whatever that copy stood on. Before the checkpoint,
+  the files the join changes are set against the files its hand-backs name, and
+  each one outside them is explained or put back (the join of dd061aa7 put one
+  demonstration back to before a correction, and a runner found it).
 - **The whole check and the commit's check are run with nothing building on the
   machine**, a worker's build included, and not beside the window demonstrations
   (call 415). Every other cargo command and demonstration goes through

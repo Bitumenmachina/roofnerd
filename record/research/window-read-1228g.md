@@ -269,3 +269,139 @@ drawnw. Quiet, with room.
 - Homeowner, drawnw/house/05-model.png, 06-model.png: a large red "?" sits over the door with no word of what is asked.
 
 SOFTWARE WORDS: none plainly a software word on the screens read. Nearest: "cost type" (foundw/08-sheet.png).
+
+## Group 4, as sent 2026-12-28T20:26:05Z
+
+WINDOW RUNNER GROUP 4, ROUND 28g — FINAL REPORT
+
+COMMIT: dd061aa7 (git log -1; checkout was already detached there). Nothing committed, pushed or edited.
+
+README (Linux), run once: apt line rc 0; rustup line rc 0 (rustup was already there, stable updated); the clone line in an empty folder gives dd061aa7; cargo build rc 0 in 861 s on 4 cores (README says about 15 min); checks' apt line, tools/fetch-plans.sh and pip install ifcopenshell rc 0; `sixteen` and `estimate` ran (job cost $394,705.37); the app opened both windows under xvfb-run and was ended by my timeout. No stumble. Not verified: stock Ubuntu 24.04's system pip is likely to refuse the plain `pip install` (externally managed); here `pip` is a 3.13 in /usr/local, so it worked. cargo test and tools/check.sh NOT run.
+
+RESULTS (tools/window-run.sh)
+itemsw PASS (run 1)
+jobcountsw PASS (run 1)
+layoutsw PASS (run 1)
+lettersw PASS (run 1)
+lightw PASS (run 1)
+moneyw FAIL (run 1 and run 2)
+movew PASS (run 1)
+navw PASS (run 1; about 44 min)
+legendw PASS (run 1)
+
+moneyw PARTICULARS
+Both runs fail in the command-line stage, before any picture. Line: "FAIL: the eave at the walls is with it, counted once: not said: Main roof: eave at the walls [roof-0008] (roof): with Main roof: footprint and pitch (~$71.55, 1 line)".
+The VIF list says "Main roof: eave at the walls [roof-0008] (roof): ~$512.55, 2 lines" and "Main roof: footprint and pitch [roof-0008] (roof): ~$71.55, 1 line" (plane 1 "with Main roof: eave at the walls"). Cause: dd061aa put demos/moneyw.sh lines 58-61 back to the text from before eaeec23's correction (git show dd061aa -- demos/moneyw.sh; eaeec23 is an ancestor). The program agrees with call 540 as corrected. The rest of moneyw was therefore NOT run.
+
+PICTURES: 175 captured by the passing scripts; every one was opened or is a byte-for-byte copy of one opened. moneyw: none.
+
+FINDINGS (worst first, at most three a script)
+
+itemsw — quiet, room. Software words: none beyond "VIF".
+- HVAC: the crossing ducts are cut off at the top edge of the view and no clash mark or count shows on the model, while the sheet says Clashes 1. items/two/01-model.png
+- Estimator: "13 values known · 10 assumed" and "Open items 5" cannot be reconciled. items/02-sheet.png
+- Builder: "2 drawn, no line" and "VIF" are not understood at a glance. items/02-model.png
+
+jobcountsw — quiet except the bench, which is busy (two long panels and a message). Words: "blocks", "box", "Keep as a new shape".
+- Estimator: "5 values known · 25 assumed · 2 unknown", "Open items 3", "4 VIF" and "Estimate 0" do not reconcile. jobcountsw/01-sheet.png
+- Estimator: "Not in the job: 91 assumed, 177 unknown" cannot be read. jobcountsw/02-model.png
+- Finish carpenter: the shape list ("1 enamel, box … 5 steel, box") says nothing about which part is which. jobcountsw/03-model.png
+
+layoutsw — model window quiet, room. Words: file ids shown to the user.
+- Estimator: compare and pick lists show file ids "(addition-12)", "(addition-12-ft)" under two alternates both named "Addition 12 ft"; the difference column heading is four lines of them. layoutsw/04-sheet.png, 07-sheet.png
+- Estimator: one thing, two words: model says "needs overhead and profit", sheet says "needs markup". layoutsw/06-sheet.png
+- Builder: Open items sentences are cut off ("wall 1 is cut to wall 5, whose line or…"). layoutsw/02-sheet.png
+
+lettersw — at 720x520 busy; otherwise quiet. Words: none new.
+- Plumber / homeowner: at the small window the room tags overlap each other and the walls; the plan cannot be read. letters/a/01-model.png
+- Builder: Tool chest says "No items yet. Import the Sample catalog…" in a sample house full of fixtures. letters/b/03-model.png
+- Estimator: at large lettering the "General conditions" row is half hidden under the pinned Price bar. letters/b/02-sheet.png
+
+lightw — quiet, room. Words: none.
+- Plumber / HVAC / electrician: coloured runs with no legend in view; room tags cover fixtures (Utility, Bath). light/04-model.png
+- Homeowner: a red "?" on every door, unexplained. light/04-model.png
+- Estimator: recap has Labor None and Fabrication None on a $203,748 material house; reads as labor left out. light/01-sheet.png
+
+movew — quiet, room. Words: "Bare", "VIF".
+- Homeowner: "Where it came from: Bare" means nothing. movew/02-model.png
+- Estimator: after a 4 ft move "198 values known" becomes 75 known, 132 assumed, with no line saying why. movew/01-sheet.png against 04-sheet.png
+- Estimator: "9 line items have no division" and all sixteen rows read None under a priced job cost. movew/02-sheet.png
+
+navw — quiet, room; no jump seen in the flight strips. Words: "VIF … cost impact".
+- Electrician: with See through, the wall all but vanishes, the receptacle floats with no height or distance given, and a purple cable is drawn down through its face. navw/a/04-model.png to 10-model.png, b/02-model.png
+- Plumber: on the plan the room tags sit on the tub, the water heater and the runs. navw/g/01-model.png
+- Finish carpenter: "hand not said / its hinge is not said, and its swing is not said" reads oddly, and "Where it came from: A panel door" is not a source. navw/e/02-model.png
+
+legendw — quiet, room. Words: none software.
+- Builder / homeowner: in 3D, "New" and "Existing to remain" look the same white, and the legend swatches look empty. legend/d/01-model.png, d/03-model.png
+- Plumber: legend counts have no unit ("Cold water 24") and the vent on the plan is not in the legend. legend/h/02-model.png
+- Homeowner: the clash note floats as bare text over a wall, and says "waste" where the legend says "Sanitary". legend/h/06-model.png
+
+All runs have ended. I am stopping here.
+
+## Group 1, as sent 2026-12-28T20:27:13Z
+
+WINDOW RUNNER GROUP 1, ROUND 28g. FINAL REPORT
+Commit dd061aa7. Nothing committed or pushed; tree clean.
+
+README
+No stumbles in "Install on Linux" or the three lines under "The checks". cargo build from no target/: 13m 44s on 4 cores. App window came up under xvfb-run (I closed it by timeout; no picture taken of it). "Try it" verbs ran; bare `cargo run -p buildos` ends exit 1 as README says. Not run: the git clone line (checkout already there; ls-remote has nifty-tesla-qmn44n at dd061aa7), cargo test --workspace, tools/check.sh, a command-line demo.
+
+RESULTS (all passed on run 1, none rerun)
+allowancew2 PASS
+benchw PASS
+boxesw PASS
+bringw PASS
+buildw PASS
+builtw PASS
+cabinetsw PASS
+cardw PASS
+carryw PASS
+
+PICTURES
+Read by Sonnet helpers (3 scripts each), who reported no old wording (timber, worktop, set down) anywhere. I opened only cabinetsw/01-sheet.png myself, to check the total below. Paths under demos/captured/.
+
+ALLOWANCEW2 (26 read, 4 of them in roof/). Model window quiet with room; sheet crowded under Recap (six or seven sentences of prose before By division). No software words ("values known" in the header reads like data talk).
+1. Estimator / floor layer, allowancew2/09-sheet.png: By item shows Oak, 2 places, 1,698.25 SF, $15,284.25, and Line items shows both Oak lines; neither says floor 1 and Den are the same floor, so oak gets ordered twice. The warning is only on the top chip, Recap and Not priced.
+2. Roofer / homeowner, allowancew2/roof/01-sheet.png (also 02): every plane reads Roofing "Not priced" though the price carries an allowance on them ($10,733.12); the $10/SF and its dollars are not on this page.
+3. Builder, allowancew2/09-sheet.png: a wall to demolish: each wall 1 line says "in no total: its allowance stands until its lines carry it", while Recap says the allowance itself is in no total. The line gives the wrong reason and never says "demolish"; the panel still offers "Carry lines" (06-model.png).
+
+BENCHW (16 read). Busy and cramped: long item list and long item panel flank the model (about 40 item rows plus the "Drawn as" choices). Software word: "blocks" ("a starter shape: 3 blocks", "Click a block").
+1. Finish carpenter / estimator, benchw/03-model.png, 05: width is now 48 in but the item is still named "Vanity, 36 in" in the panel title, list and message; its list line reads 48 x 21 x 34 1/2. Which to order?
+2. Finish carpenter, benchw/04-model.png: zoomed and turned, size tags leave their dimension lines: "34 1/2 in" sits on the bowl, "48 in" on the narrow end so it reads as depth.
+3. Finish carpenter / homeowner, benchw/02-model.png: "Shape" lists "1 lumber, box / 2 lumber, box / 3 countertop, box": no case, doors or toe kick to be told; sink and faucet in the picture are not listed.
+
+BOXESW (6 read, folder boxes/). Model has room, first screen quiet; with Cabinets in hand the lower left is crowded. No software words.
+1. Builder, boxes/01-model.png: closed row "Where it came from" shows "Bare": a finish, not a source. (Same row shows "Lap siding" in allowancew2/03-model.png.)
+2. Cabinetmaker, boxes/02-model.png: code list is five rows of small grey type, all boxes run together in one unbroken line, stacked with the red card and instruction bar; appliances must be typed with brackets ([Range, 30 in]).
+
+BRINGW (12 read). Model quiet with room; sheet after import crowded with Open items. No software words.
+1. Estimator, bring/05-sheet.png: price list says "5 rows read, 3 set ... 3 materials new", old estimate says "4 lines read, 4 kept to compare", but the sheet shows neither; still "No line items or allowances in this job". 05 differs from 04 only in two counts (131 assumed, 19 open items).
+2. Builder, bring/04-sheet.png: Open items cannot be acted on: nearly every second line is "made-up-house.ifc, brought in on screen: made-up-house.ifc..." repeated and cut off; "Great room 101: 6 figures are not worked out" does not say which six, and its reason is not understandable.
+3. Plumber / HVAC, bring/03-model.png: sheet says "Clashes 2" but the model, pipe and duct showing, lights nothing and shows no clash count, only "23 VIF".
+
+BUILDW (12 read). Quiet, model keeps the window; takeoff sheet clear above Open items. No software words.
+1. Architect / estimator, build/05-model.png (also 01 to 05): the program's 30' 0" wall dimension prints on top of the plan's title, reading "FLOOR 30' 0" /4" = 1'-0"": the plan's scale note is destroyed.
+2. Builder, build/03-sheet.png: Open items leads with "West room: 6 figures are not worked out" directly under a table showing that room's figures; receptacle rows give the same reason.
+3. Roofer / homeowner, build/06-model.png: finished roof is a flat grey slab with bright orange, green and purple edge lines; Legend shut, so colors mean nothing and it does not read as a house.
+
+BUILTW (26 read). Model quiet with room; sheet's first screen busy with empty rows (six "None" cost rows, divisions "No line items / None").
+1. Finish carpenter / builder, builtw/11-model.png (also 09, 13): door panel "Where it came from" reads "A frame and a plain leaf", which names no source.
+2. Estimator / mason / roofer, builtw/01-sheet.png: no quantity on the first sheet screen (no SF of brick or stucco, no LF of fascia), only "Unknown", "None" and long sentences; measured work is below the fold or under Takeoff.
+3. Framer / homeowner, builtw/05-model.png: small green triangles (eave line) poke through the rake board at the far gable end.
+Also: door panel "hand not said" (builtw/13-model.png) is not how a door schedule reads; level button reads "ground" here and "Ground" elsewhere; takeoff rows "wall 1" vs Open items "Wall 1".
+
+CABINETSW (26 read, 4 of them in larger/ and larger-house/). First screen quiet with room; with Cabinets in hand the code key, card, dock and two messages fill the lower third. "no cabinet rule reads Q" reads like a program talking.
+1. Estimator, cabinetsw/01-sheet.png (also 02-04, 10, 11): rooms show 368.12 SF and 182.12 SF; "Rooms, total" shows 550.26 SF. The rows add to 550.24. Checked by me on the picture; I did not trace the unrounded areas.
+2. Finish carpenter, cabinetsw/larger/01-model.png: at the larger text size every box code (B18, DW, SB36...) is gone from the plan: blank grey boxes, Kitchen tag against them.
+3. Builder, cabinetsw/05-model.png, 05-sheet.png: "Set 6 boxes" counts the dishwasher as a box (5 boxes and an appliance); the takeoff then says "6 furnishings" and counts the countertop (27.62 SF) among them: two different sixes.
+
+CARDW (30 read, card/c d f s t w). Quiet with room at 1600x960; cramped at 1024 with large text and at 720x520 (card, dock, price, job name and "Next" leave a small middle patch; unfolded Cabinets covers half, d/02). No software words.
+1. Framer / plumber / HVAC, card/f/01-model.png, card/s/01-model.png: small and large-text windows: room tags pile over the house, hiding walls, doors, pipes and ducts under Bath, Utility, Kitchen, Living (in f/ some tags are dropped while Bath and Living room still cover the middle).
+2. Builder, card/t/01-model.png: the "Wall · 1" tip sits on the Wall card's hint, which then reads "ab to the next..." with its start covered.
+3. Estimator, card/f/01-sheet.png (also 02, 03): pinned Price bar slices the "Job cost" row and "432 line items" is cut through the letters; Overhead and Profit out of sight.
+
+CARRYW (10 read). Quiet, with room. No software words.
+1. Plumber, carry/03-model.png: at the moment of the clash the "Water closet and Harbor Vanity 36 / VIF" tag sits over the overlap, hiding it.
+2. Homeowner / builder, carry/02-model.png: vanity turns solid red but the only words are "Selected Harbor Vanity 36."; neither message nor panel says it is in the water closet.
+3. Builder, carry/05-model.png: after Undo it is red and in the water closet again; message says only "Undone: Moved ... 2' 0" east, 0' 2" north.", not that the clash is back.

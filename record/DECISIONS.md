@@ -26948,3 +26948,78 @@ hand): the field judge's 2, 3 and 8 are 542E's points 4 to 6
 542A to H and S, and 543A, I, K, L, M, P, Q, R, V. Builders go out as
 the limit on sessions lets them; four of call 542's were refused a
 start by it and are started first. Nothing new is built (call 512).
+
+## Call 544: the project manager's judge; a join that undid a correction; two rulings for a builder (2026-12-28)
+
+**The fifth of the further judges** (`record/research/judgment-pm-1228d.md`,
+read whole): a project manager with three copies out at once, to an
+HVAC contractor, an architect and a homeowner, on dd061aa7. It broke.
+What held: a copy changes no byte of the job and holds no cost, bid,
+yard's price or markup; `compare` changes no file; a second take
+takes nothing; what both changed in a size, a place or a height is
+left for the builder with who on each side; the money after three
+takes adds to the cent.
+
+**Rulings.**
+1. **The job is never taken into its own copy** (pm 1, 14). The two
+   names the wrong way round wrote every cost and markup of the
+   builder into the copy sent without them. Refused, by what the
+   copy's own heading says.
+2. **A thing put back says what price it came back with** (pm 2).
+3. **Things that moved together are one choice** (pm 3).
+4. **What both changed is a conflict whatever it is**, an allowance
+   as a size (pm 6); nothing is added that no taken change needs
+   (pm 7); a removal says who and when (pm 5); one number names one
+   thing in one report (pm 8, in part); a party's own allowance is
+   in its copy (pm 9).
+5. **What was taken is kept** (pm 4). Call 379 asks that a copy come
+   back "with what it changed said and who changed it"; said once on
+   the screen and kept nowhere is not that. The saved job gains one
+   optional list in its heading, `taken`, beside `copiedFrom`, absent
+   from a job that has taken nothing, so no job saved today changes
+   by a byte and an older program that opens a newer job keeps the
+   list as it keeps any key it does not know. `docs/SPEC.md` gains
+   its paragraph with the mend.
+   All five are contract 544T.
+6. **To 533Z** (points 67 to 70): the same piece numbered differently
+   in a party's file and the builder's; a party's own work first in
+   its copy's estimate (call 379's own test: it is met today only by
+   the page written for a party, and is the first of the held work
+   after the acceptance); a table's source note printed as the
+   person who made a change; a ceiling register called a "plumbing
+   or light fixture".
+
+**A fault of the lead's joining, found by a runner.** The checkpoint
+dd061aa7 put `demos/moneyw.sh` back to its text before eaeec23c: the
+side copy the join was staged in stood on a commit older than that
+correction, and the join took the demonstrations' folder whole.
+`moneyw` failed on dd061aa7 for that and no other reason (runner 4,
+round 28g, who traced it). Put back in 256cae5c. Every file the join
+changed was then set against the files its nine hand-backs name:
+three were outside them, this script, the lead's own test of where
+two mends met, and the port map's rows. **From now on** a join is
+staged on the branch's own tip, and before its checkpoint every file
+it changes outside its hand-backs is listed and explained
+(`record/handoff/README.md`, the sixth list).
+
+**Two rulings given to the builder of 542H while it worked**, on the
+saved job's form, which is the lead's:
+- Work that left a room when its assembly was changed (cabinets,
+  countertops and appliances, $34,013.34) is not saved as a figure on
+  the room: a saved dollar is a second arithmetic that goes stale
+  when a price moves. It is said where both sides are in hand: in the
+  reply to the change, in `compare` and `take`, and on the owner's
+  page wherever it is set against an earlier job. The job's own page
+  says what is so now.
+- A copy sent with the price and without costs gets no cost of the
+  builder's added to it for the owner's four figures: its page says
+  the allowance and the price's change, and that the cost was not
+  sent.
+
+**The round.** Nineteen mends: 542A to H and S, 543A, I, K, L, M, P,
+Q, R, V, and 544T. Back and read for what they take away, both clean
+to join: 542C (one expectation moved, within its ruling: the 44 ft
+wall's corner boards are no longer "left out") and 542D (its moved
+expectations are ruling 2's marks; the sample's printed takeoff moves
+by one line, "~5 pieces of equipment", checksum 052226126c66d58a to
+13f6cf673ae910df; its saved job does not move).

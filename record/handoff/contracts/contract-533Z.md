@@ -246,3 +246,24 @@ seat's finding in brackets).
     and not which is wrong; a price list's "Net Each" heading is not
     taken [imports 27 and held notes]. The field judge's words
     [field 14].
+
+**From the project manager's judge** (call 544).
+
+67. After a take the job numbers what it added in its own order, so
+    "duct-0423" is one piece in the sub's file and another in the
+    builder's, and the next bid request prints the builder's
+    [pm 8; subcontractor 1228c 9].
+68. Nothing in a party's copy is that party's first: `estimate` on a
+    copy for an HVAC contractor is 1,647 lines with the first duct at
+    line 1,186, and `estimate` takes no `--division` [pm 10]. Call
+    379's own test; first of the held work after the acceptance.
+69. `compare` prints a table's source note ("10 % for cuts: a tile
+    maker's guidance read from a search extract ...") as if it were
+    who made the change; "the source as the job has it, sample plan
+    M-101; moved (...), taken from the copy (...)" cannot be parsed
+    [pm 11].
+70. A ceiling register left out of a page is "1 plumbing or light
+    fixture"; a `take` says of a door nobody named "added: as you
+    said"; `compare` and `take` print nothing while they work a
+    minute; an assembly for a bath's tile floor puts toilet
+    accessories on an office [pm 12, 14, 15].
