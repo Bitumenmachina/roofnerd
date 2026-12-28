@@ -1,0 +1,1296 @@
+diff --git a/crates/cli/src/main.rs b/crates/cli/src/main.rs
+index a31a2c1..5e4296b 100644
+--- a/crates/cli/src/main.rs
++++ b/crates/cli/src/main.rs
+@@ -786,7 +786,7 @@ fn run(args: &[String]) -> Result<(), String> {
+             // "60 SF": a measure typed outright, a value entered on the line (call 159). It
+             // says how sure it is and where it came from, as every entered value does.
+             // What is typed as a number and a word is read as a measure, as estimators write
+-            // one (1,200 SF, 60 sq ft, 24 ft); one that is not right is refused for what is
++            // one (1,200 SF, 60 sq ft, 24 ft, 1 LS, 8 hr); one that is not right is refused for what is
+             // wrong, with the units a measure takes (call 167).
+             let typed_measure = buildos_world::units::looks_like_measure(quantity);
+             let mut typed_said = quantity.trim().to_string();
+@@ -1343,6 +1343,8 @@ fn run(args: &[String]) -> Result<(), String> {
+                 (markup_said(&est, field), est.price.value)
+             });
+             let had: Vec<(String, String)> = if field == "order" && line.is_none() { view::estimate(&mut job).lines.iter().filter(|l| !l.off && l.amount.value.is_some()).map(|l| (l.path.clone(), l.description.clone())).collect() } else { Vec::new() };
++            // A quantity moves the price too, and what it did is said (call 538).
++            let quantity_before = (field == "quantity").then(|| view::estimate(&mut job).price.value);
+             let dropped = if field == "quantity" {
+                 let formula = value.ok_or("a quantity is a formula; it cannot be marked unknown")?;
+                 job.set_formula(element, line.as_deref(), formula, &with, status, &source)?
+@@ -1415,6 +1417,9 @@ fn run(args: &[String]) -> Result<(), String> {
+                     say!("  its price is as it was: check it is the price of what is now bought");
+                 }
+             }
++            if let Some(before) = quantity_before {
++                say!("  {}", buildos_world::fieldsheet::price_said((before, view::estimate(&mut job).price.value)));
++            }
+             if let Some((was, price)) = &price_before {
+                 let money = |p: &Option<f64>| p.map(view::money).unwrap_or_else(|| "Unknown".into());
+                 let est = view::estimate(&mut job);
+diff --git a/crates/cli/src/money.rs b/crates/cli/src/money.rs
+index 5c449c0..642f32c 100644
+--- a/crates/cli/src/money.rs
++++ b/crates/cli/src/money.rs
+@@ -651,7 +651,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
+     }
+     // And those of a quantity of 0, which wait for no price (call 482 point 3).
+     if est.of_nothing > 0 {
+-        let _ = writeln!(out, "  {:<20}{:>14}   {} of 0", "", "", view::so_many(est.of_nothing, "line"));
++        let _ = writeln!(out, "  {:<20}{:>14}   {} with a quantity of 0", "", "", view::so_many(est.of_nothing, "line"));
+     }
+     let rate = |v: Option<&buildos_world::Val<f64>>| v.and_then(|v| v.value.map(|x| format!(" at {}{}%", v.status.flag().trim_end(), view::num(x)))).unwrap_or_default();
+     out.push_str(&line(&format!("Overhead{}", rate(est.markup.as_ref().map(|m| &m.overhead))), &est.overhead));
+diff --git a/crates/cli/tests/call538b.rs b/crates/cli/tests/call538b.rs
+new file mode 100644
+index 0000000..1312099
+--- /dev/null
++++ b/crates/cli/tests/call538b.rs
+@@ -0,0 +1,207 @@
++//! Call 538, contract 538B: a typed quantity keeps its unit, and a price list its own word. Worked by hand: a closed house 36 ft
++//! by 28 ft to the outside face, 9 ft high, is 1,152 SF of siding; with the assembly's 10 % and $2.85/SF, $3,611.52. 500 typed on
++//! wall 1's line ($1,015.74 of it, and $2,595.78 on the other three) is 500 SF: 550 with the 10 %, $1,567.50, and $4,163.28 in all. Every name and dollar is made up.
++
++use std::path::{Path, PathBuf};
++use std::process::Command;
++
++const A: [&str; 4] = ["--status", "Assumed", "--source", "sketch"];
++const SIDING: &str = "Lap siding";
++
++fn run(dir: &Path, args: &[&str]) -> (bool, String) {
++    let out = Command::new(env!("CARGO_BIN_EXE_buildos")).current_dir(dir).env("BUILDOS_ME", dir.join("me.txt")).args(args).output().unwrap();
++    (out.status.success(), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
++}
++
++#[track_caller]
++fn does(dir: &Path, args: &[&str]) -> String {
++    let (ok, said) = run(dir, args);
++    assert!(ok, "{args:?}: {}", said.lines().take(4).collect::<Vec<_>>().join(" / "));
++    said
++}
++
++#[track_caller]
++fn assumed(dir: &Path, args: &[&str]) -> String {
++    does(dir, &[args, &A[..]].concat())
++}
++
++#[track_caller]
++fn refused(dir: &Path, args: &[&str]) -> String {
++    let (ok, said) = run(dir, args);
++    assert!(!ok, "{args:?} was taken: {said}");
++    said
++}
++
++/// The judge's m3 house, priced at $3,611.52.
++fn house(name: &str) -> PathBuf {
++    let dir: PathBuf = std::env::temp_dir().join(format!("call538b-{name}-{}", std::process::id()));
++    let _ = std::fs::remove_dir_all(&dir);
++    std::fs::create_dir_all(&dir).unwrap();
++    does(&dir, &["new", "j.json", "Fox Run"]);
++    assumed(&dir, &["level", "j.json", "L1", "--elevation", "0 ft", "--height", "9 ft"]);
++    assumed(&dir, &["type", "j.json", "wall", "E", "--thickness", "6 in"]);
++    assumed(&dir, &["wall", "j.json", "L1", "E", "--points", "0,0 36,0 36,28 0,28", "--closed", "--face", "outside", "--height", "9 ft"]);
++    does(&dir, &["import", "assemblies", "j.json", "starter"]);
++    does(&dir, &["set", "j.json", "E", "priced_as", "Exterior wall, 2x6, lap siding"]);
++    does(&dir, &["set", "j.json", SIDING, "price", "$2.85", "--status", "Known", "--source", "yard quote 114"]);
++    assumed(&dir, &["set", "j.json", "job-0001", "overhead", "0"]);
++    assumed(&dir, &["set", "j.json", "job-0001", "profit", "0"]);
++    dir
++}
++
++fn quantity(dir: &Path, typed: &str, line: &str) -> String {
++    assumed(dir, &["set", "j.json", "wall 1", "quantity", typed, "--line", line])
++}
++
++#[test]
++fn a_plain_number_is_in_the_lines_own_unit_and_the_price_is_said() {
++    for typed in ["500", "5", "250 + 250", "500 SF", "5 SQ"] {
++        // ("5" alone is 5 SF: 5.5 with the 10 %, $15.68.)
++        let d = house("plain");
++        let said = quantity(&d, typed, SIDING);
++        let (sf, price) = if typed == "5" { ("5.50 SF", "$2,611.46") } else { ("550.00 SF", "$4,163.28") };
++        assert!(said.contains(&format!("the price was $3,611.52 and is {price}")), "{typed}: {said}");
++        assert!(!said.contains("now comes out in"), "{typed}: {said}");
++        let est = does(&d, &["estimate", "j.json"]);
++        assert!(est.contains(sf), "{typed}: {est}");
++    }
++}
++
++#[test]
++fn a_thousand_typed_with_its_comma_and_a_half() {
++    let d = house("comma");
++    assert!(quantity(&d, "1,000", SIDING).contains("is $5,730.78"));
++    // 1/2 SF, 0.55 with the 10 %, at $2.85: $1.57.
++    assert!(quantity(&d, "1/2", SIDING).contains("the price was $5,730.78 and is $2,597.35"));
++}
++
++#[test]
++fn a_unit_that_is_typed_is_taken_and_what_it_cost_is_said() {
++    let d = house("typed");
++    let said = quantity(&d, "40 LF", SIDING);
++    assert!(said.contains("the line now comes out in LF; it came out in SF") && said.contains("the price was $3,611.52 and is $2,595.78"), "{said}");
++}
++
++#[test]
++fn a_count_stays_a_count_and_a_labor_line_its_measure() {
++    let d = house("labor");
++    // A labor line in SF, by the hour, takes a plain number too (the judge was refused).
++    does(&d, &["line", "j.json", "wall 1", "Siding, hung", "net_area"]);
++    assumed(&d, &["set", "j.json", "wall 1", "order", "50 SF/hr", "--line", "Siding, hung"]);
++    let said = quantity(&d, "5000", "Siding, hung");
++    assert!(!said.contains("now comes out in"), "{said}");
++    does(&d, &["line", "j.json", "wall 1", "Anchors", "12"]);
++    let said = quantity(&d, "14", "Anchors");
++    assert!(said.contains("quantity = 14\n") && !said.contains("now comes out in"), "{said}");
++    // A line typed as 1 LS, then 2, is 2 LS; and one by the thousand is by the thousand still.
++    for (unit, line) in [("LS", "Permit"), ("M", "Clips"), ("CY", "Fill"), ("mo", "Fence")] {
++        assumed(&d, &["line", "j.json", "job", line, &format!("1 {unit}"), "--cost-type", "general"]);
++        assumed(&d, &["set", "j.json", "job", "unit_cost", "10", "--line", line]);
++        let said = assumed(&d, &["set", "j.json", "job", "quantity", "3", "--line", line]);
++        assert!(!said.contains("now comes out in"), "{unit}: {said}");
++        let est = does(&d, &["estimate", "j.json"]);
++        assert!(est.lines().any(|l| l.contains("3.00") && l.contains(&format!("$10.00/{unit}")) && l.contains("30.00")), "{unit}: {est}");
++    }
++}
++
++#[test]
++fn a_price_lists_row_keeps_its_own_word() {
++    let d = house("list");
++    assumed(&d, &["set", "j.json", "Batt insulation", "price", "$1.10"]);
++    does(&d, &["export", "prices", "j.json", "k.csv"]);
++    let first = std::fs::read(d.join("k.csv")).unwrap();
++    let text = String::from_utf8_lossy(&first).to_string();
++    assert!(text.contains("Lap siding,SF,2.85,,Known,yard quote 114") && text.contains("Batt insulation,SF,1.1,,Assumed,sketch"), "{text}");
++    for how in [&["--status", "Assumed", "--source", "roundtrip"][..], &["--status", "Known", "--source", "roundtrip"], &[]] {
++        does(&d, &[&["import", "prices", "j.json", "k.csv"], how].concat());
++        does(&d, &["export", "prices", "j.json", "k2.csv"]);
++        assert_eq!(text, String::from_utf8_lossy(&std::fs::read(d.join("k2.csv")).unwrap()), "{how:?}");
++    }
++    // A row with no word of its own takes the one given; one with its own does not.
++    std::fs::write(d.join("two.csv"), "Material,Bought by,Price,How sure,Where from\nLap siding,SF,2.90,Known,yard quote 115\nBatt insulation,SF,1.20,,\n").unwrap();
++    let said = assumed(&d, &["import", "prices", "j.json", "two.csv"]);
++    assert!(said.contains("1 row keeps its own how sure and where from"), "{said}");
++    does(&d, &["export", "prices", "j.json", "k3.csv"]);
++    let text = std::fs::read_to_string(d.join("k3.csv")).unwrap();
++    assert!(text.contains("Lap siding,SF,2.9,,Known,yard quote 115") && text.contains("Batt insulation,SF,1.2,,Assumed,sketch"), "{text}");
++    // A price typed over ours, with our old words left beside it, is not the old quote's: it takes the word given.
++    std::fs::write(d.join("over.csv"), "Material,Bought by,Price,How sure,Where from\nLap siding,SF,3.05,Known,yard quote 115\n").unwrap();
++    assumed(&d, &["import", "prices", "j.json", "over.csv"]);
++    does(&d, &["export", "prices", "j.json", "k4.csv"]);
++    let text = std::fs::read_to_string(d.join("k4.csv")).unwrap();
++    assert!(text.contains("Lap siding,SF,3.05,,Assumed,sketch"), "{text}");
++}
++
++#[test]
++fn a_supplier_quote_the_job_does_not_use_round_trips_too() {
++    let d = house("quote");
++    assumed(&d, &["set", "j.json", SIDING, "quote", "$2.70", "--supplier", "North Yard"]);
++    assumed(&d, &["set", "j.json", "Batt insulation", "quote", "$1.00", "--supplier", "North Yard"]);
++    // The job has no price of its own for the batts, on purpose, and a yard's quote stands beside it.
++    assumed(&d, &["set", "j.json", "Batt insulation", "price", "unknown"]);
++    does(&d, &["export", "prices", "j.json", "k.csv"]);
++    let text = std::fs::read_to_string(d.join("k.csv")).unwrap();
++    assert!(text.contains("Batt insulation,SF,,,Unknown,sketch") && text.contains("Batt insulation,SF,1,North Yard,Assumed,sketch"), "{text}");
++    for how in [&A[..], &[]] {
++        does(&d, &[&["import", "prices", "j.json", "k.csv"], how].concat());
++        does(&d, &["export", "prices", "j.json", "k2.csv"]);
++        assert_eq!(text, std::fs::read_to_string(d.join("k2.csv")).unwrap(), "{how:?}");
++    }
++    // A yard new to it, written on the same list, prices the job as his own list does (call 108).
++    std::fs::write(d.join("more.csv"), format!("{text}Batt insulation,SF,1.05,South Yard,Assumed,a phone call\n")).unwrap();
++    assert!(does(&d, &["import", "prices", "j.json", "more.csv"]).contains("the job had no price for it and takes South Yard's"));
++}
++
++#[test]
++fn the_job_is_taken_by_what_the_program_calls_it() {
++    let d = house("job");
++    for (i, name) in ["the job", "job", "The Job", "Fox Run", "fox run", "job-0001"].iter().enumerate() {
++        let said = does(&d, &["line", "j.json", name, &format!("Dumpster {i}"), "1", "--cost-type", "general"]);
++        assert!(said.contains("added to job-0001"), "{name}: {said}");
++    }
++    assert!(assumed(&d, &["set", "j.json", "the job", "overhead", "10"]).contains("job-0001"));
++    does(&d, &["remove-line", "j.json", "the job", "Dumpster 0"]);
++    does(&d, &["show", "j.json"]);
++    // A thing of the job's that is called "job" is that thing.
++    assumed(&d, &["type", "j.json", "wall", "Job", "--thickness", "4 in"]);
++    assert!(!run(&d, &["line", "j.json", "job", "Tape", "1", "--cost-type", "general"]).1.contains("added to job-0001"));
++}
++
++#[test]
++fn a_line_is_typed_in_any_unit_the_estimate_prints() {
++    let d = house("units");
++    assumed(&d, &["line", "j.json", "the job", "Permit", "1 LS", "--cost-type", "general"]);
++    assumed(&d, &["set", "j.json", "the job", "unit_cost", "$450/LS", "--line", "Permit"]);
++    let est = does(&d, &["estimate", "j.json"]);
++    assert!(est.lines().any(|l| l.trim_start().starts_with("General conditions") && l.contains("$450.00")), "{est}");
++    for (typed, unit) in [("8 hr", "hr"), ("2 sheets", "sheet"), ("3 days", "day"), ("2 weeks", "wk"), ("1 month", "mo"), ("4 rolls", "roll"), ("6 boxes", "box"), ("5 bags", "bag"), ("2 pails", "pail"), ("12 gal", "gal"), ("40 lbs", "lb"), ("3 bundles", "bundle"), ("2.5 M", "M"), ("1 lump sum", "LS")] {
++        let name = format!("Sundry {typed}");
++        assumed(&d, &["line", "j.json", "the job", &name, typed, "--cost-type", "general"]);
++        let said = assumed(&d, &["set", "j.json", "the job", "unit_cost", &format!("$2/{unit}"), "--line", &name]);
++        assert!(said.contains("unit cost"), "{typed}: {said}");
++    }
++    // And the same typed as the quantity of a line there already.
++    assert!(assumed(&d, &["set", "j.json", "the job", "quantity", "3 M", "--line", "Sundry 2.5 M"]).lines().all(|l| !l.contains("now comes out in")));
++    for typed in ["3 furlongs", "5 m", "60 boards"] {
++        let said = refused(&d, &[&["line", "j.json", "the job", "Sundry", typed, "--cost-type", "general"], &A[..]].concat());
++        assert!(said.contains("is not a measure") && said.contains("LF, SF, SQ, CY, EA, LS, hr, day, wk, mo, sheet, roll, box, bag, pail, gal, lb, bundle, M"), "{typed}: {said}");
++    }
++    // One count is not another, and is no length.
++    for typed in ["2 hr + 1 day", "2 hr * 3 sheets", "2 rolls + 4 LF"] {
++        refused(&d, &[&["set", "j.json", "the job", "quantity", typed, "--line", "Permit"], &A[..]].concat());
++    }
++    // The job as saved opens again, and the assembly list, the workbook and the CSV take it.
++    does(&d, &["export", "estimate", "j.json", "e.csv"]);
++    assert!(std::fs::read_to_string(d.join("e.csv")).unwrap().contains("LS"));
++}
++
++#[test]
++fn what_is_not_labor_is_not_said_to_be_switched_off_and_nothing_of_what_is_said() {
++    let d = house("off");
++    assumed(&d, &["line", "j.json", "the job", "Permit runner", "1 LS", "--cost-type", "general"]);
++    let said = refused(&d, &["labor", "j.json", "job-0001", "off", "--line", "Permit runner"]);
++    assert!(said.contains("Permit runner is General conditions: only a Labor line is switched off"), "{said}");
++    does(&d, &["line", "j.json", "the job", "Shoring", "0", "--cost-type", "general"]);
++    let est = does(&d, &["estimate", "j.json"]);
++    assert!(est.contains(" with a quantity of 0"), "{est}");
++}
+diff --git a/crates/world/src/check.rs b/crates/world/src/check.rs
+index 78a101d..95eb0f3 100644
+--- a/crates/world/src/check.rs
++++ b/crates/world/src/check.rs
+@@ -421,8 +421,8 @@ pub fn cost(path: &str, kind: Kind, c: &Cost) -> Result<(), String> {
+                     Some(units::Len::One(_)) => return Err(format!("{named}: is not a usable number")),
+                     Some(units::Len::FtIn(_)) => return Err(format!("{named}: is a [feet, inches] pair with no unit; the unit for a pair is \"ft-in\"")),
+                 }
+-            } else if units::is_measure_unit(&v.unit) {
+-                // A typed measure: a number of LF, SF, SQ, CY or EA, zero or more.
++            } else if units::is_line_unit(&v.unit) {
++                // A typed measure: a number of LF, SF, SQ, CY or EA, or of another unit a line is typed in, zero or more.
+                 v.check_basics(&named)?;
+                 match v.value {
+                     None => {}
+diff --git a/crates/world/src/editing/find.rs b/crates/world/src/editing/find.rs
+index dd9a3cf..c25aab9 100644
+--- a/crates/world/src/editing/find.rs
++++ b/crates/world/src/editing/find.rs
+@@ -212,7 +212,7 @@ fn is_a_number(typed: &str) -> bool {
+ }
+ 
+ /// The one lookup of a thing by what was typed for it (contract 533G): its number, else its name, among the kinds
+-/// `wanted` where any of them has it. A name of more than one is refused with each and where it is. A name of one thing
++/// `wanted` where any of them has it. "The job", "job" and its title are the job (call 538). A name of more than one is refused with each and where it is. A name of one thing
+ /// of another kind comes back as that thing, for the model to refuse as what it is. A name of nothing is refused with
+ /// what is closest; where nothing is close it comes back as typed, and the model says it has no such thing.
+ pub fn thing_named(job: &mut Job, typed: &str, wanted: Wanted) -> Result<String, String> {
+@@ -227,6 +227,14 @@ pub fn thing_named(job: &mut Job, typed: &str, wanted: Wanted) -> Result<String,
+     if hits.is_empty() {
+         hits = called;
+     }
++    // The job itself, by what the program calls it and by its title (call 538), where nothing in it has the name.
++    if hits.is_empty() {
++        let root = job.root();
++        let titled = job.world.get::<JobInfo>(root).is_some_and(|j| said_as(&j.title) == t);
++        if let Some(n) = job.world.get::<Node>(root).filter(|_| titled || t == "job" || t == "the job") {
++            return Ok(n.path.clone());
++        }
++    }
+     let shown = typed.trim().trim_matches(['"', '\'']);
+     match hits.as_slice() {
+         [one] => Ok(one.1.path.clone()),
+diff --git a/crates/world/src/fieldsheet.rs b/crates/world/src/fieldsheet.rs
+index 038f8e5..c8c9cee 100644
+--- a/crates/world/src/fieldsheet.rs
++++ b/crates/world/src/fieldsheet.rs
+@@ -535,8 +535,8 @@ impl Done {
+     }
+ }
+ 
+-/// What a measurement did to the price.
+-fn price_said(price: (Option<f64>, Option<f64>)) -> String {
++/// What a measurement, or a quantity typed (call 538), did to the price.
++pub fn price_said(price: (Option<f64>, Option<f64>)) -> String {
+     match price {
+         (Some(a), Some(b)) if (a - b).abs() < 0.005 => format!("the price is {}, as it was", view::money(b)),
+         (Some(a), Some(b)) => format!("the price was {} and is {}", view::money(a), view::money(b)),
+diff --git a/crates/world/src/formula.rs b/crates/world/src/formula.rs
+index 7a9575f..921c89b 100644
+--- a/crates/world/src/formula.rs
++++ b/crates/world/src/formula.rs
+@@ -5,7 +5,7 @@
+ //! element's measures, the element's own entered dimensions, and the values entered on
+ //! the line. The four operations and brackets, the lesser or the greater of two or more
+ //! (`min(net_area, 100 SF)`, `max(a, b)`: call 198), and a fixed size written with its
+-//! unit (`4 in`, `100 mm`, `3 ft`, `20 LF`, `100 SF`).
++//! unit (`4 in`, `100 mm`, `3 ft`, `20 LF`, `100 SF`; `5 SQ`, `3 CY`, `1 LS`, `8 hr`, `2 sheets`: call 538).
+ //!
+ //! Three things a spreadsheet cell does not do, which is why this is ours:
+ //!
+@@ -16,6 +16,7 @@
+ //! * **Status.** The result is as good as its worst operand.
+ //! * **No number from nothing.** An Unknown operand leaves no result. It is never zero.
+ 
++use crate::units;
+ use crate::value::Status;
+ 
+ #[derive(Clone, Debug, PartialEq)]
+@@ -50,9 +51,53 @@ impl Pick {
+ /// an area, a square foot), and the dimension of what it measures (1 a length, 2 an area).
+ const UNITS: [(&str, f64, i32); 7] = [("in", 12.0, 1), ("ft", 1.0, 1), ("mm", 304.8, 1), ("cm", 30.48, 1), ("m", 0.3048, 1), ("lf", 1.0, 1), ("sf", 1.0, 2)];
+ 
++/// How a formula writes the M: an m is a meter in it, in any capitals.
++const THOUSAND: &str = "thousand";
++
+ fn unit_named(word: &str) -> Option<(&'static str, f64, i32)> {
+     let lower = word.to_ascii_lowercase();
+-    UNITS.iter().find(|(u, _, _)| *u == lower).copied()
++    UNITS.iter().find(|(u, _, _)| *u == lower).copied().or_else(|| {
++        // The other units a line is typed in (call 538): 5 SQ, 3 CY, 1 LS, 8 hr, 2 sheets. An m is a meter here in any
++        // capitals, as it always was: a quantity by the thousand is written out (`THOUSAND`; `in_its_own_unit`).
++        let unit = units::unit_word(word).and_then(|u| units::LINE_UNITS.into_iter().find(|m| *m == u && !matches!(*m, "SF" | "LF" | "EA")))?;
++        Some((if unit == "M" { THOUSAND } else { unit }, 1.0, units::counted_in(unit)?))
++    })
++}
++
++/// What is typed as a line's whole quantity, with its unit (call 538): a plain number, or numbers worked together, is in the
++/// unit the line comes out in already (`own`), and never turns 500 SF into 500 EA. A measure typed outright is in the unit
++/// typed, as a formula reads it; by the square on a line in SF, it is so many SF. Anything else is as it was typed.
++pub(crate) fn in_its_own_unit(typed: &str, own: Option<&str>) -> String {
++    let text = typed.trim();
++    let written = |x: f64, unit: &str| match unit {
++        "EA" => num_text(x),
++        "M" => format!("{} {THOUSAND}", num_text(x)),
++        unit => format!("{} {unit}", num_text(x)),
++    };
++    if let Some(Ok((x, unit))) = units::read_measure(text, true) {
++        return match (unit, own) {
++            ("SQ", Some("SF")) => written(x * 100.0, "SF"),
++            ("M", _) => written(x, "M"),
++            _ if parse(text).is_err() => written(x, unit),
++            _ => text.to_string(),
++        };
++    }
++    let own = own.filter(|u| units::is_line_unit(u));
++    let plain = if units::commas_part_thousands(text) { text.replace(',', "") } else { text.to_string() };
++    if let Ok(x) = units::parse_number(&plain) {
++        return match own {
++            Some(unit) if unit != "EA" => written(x, unit),
++            _ => plain,
++        };
++    }
++    // "each" is a unit typed.
++    let each = text.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| matches!(w.to_ascii_lowercase().as_str(), "each" | "ea"));
++    let nothing = |_: &str| Err(String::new());
++    let is_number = !each && parse(text).ok().filter(|e| names(e).is_empty()).and_then(|e| work(&e, &nothing).ok()).is_some_and(|w| w.dim == 0);
++    match own {
++        Some(unit) if unit != "EA" && is_number => format!("({text}) * {}", written(1.0, unit)),
++        _ => text.to_string(),
++    }
+ }
+ 
+ #[derive(Clone, Debug, PartialEq)]
+@@ -548,6 +593,9 @@ pub fn work(expr: &Expr, lookup: &dyn Fn(&str) -> Result<Operand, String>) -> Re
+                 let (_, per, dim) = unit_named(unit).unwrap_or((unit, 1.0, 1));
+                 // Lengths come in as feet and the worked formula says where (`4 ÷ 12`).
+                 if per == 1.0 {
++                    if let Some(unit) = units::unit_counted(dim) {
++                        return Ok(Part { value: Some(*x), dim, status: Status::Known, text: units::counted(*x, unit), tight: true, atom: true });
++                    }
+                     let shown = if dim == 2 { unit.to_ascii_uppercase() } else if *unit == "lf" { "LF".to_string() } else { unit.to_string() };
+                     Ok(Part { value: Some(*x), dim, status: Status::Known, text: format!("{} {shown}", num_text(*x)), tight: true, atom: true })
+                 } else {
+@@ -555,7 +603,10 @@ pub fn work(expr: &Expr, lookup: &dyn Fn(&str) -> Result<Operand, String>) -> Re
+                 }
+             }
+             Expr::Pick(pick, args) => {
+-                let parts = args.iter().map(|a| go(a, lookup)).collect::<Result<Vec<_>, _>>()?;
++                let mut parts = args.iter().map(|a| go(a, lookup)).collect::<Result<Vec<_>, _>>()?;
++                if parts.iter().any(|p| p.dim != parts[0].dim) {
++                    parts = parts.into_iter().map(measured).collect();
++                }
+                 let first = &parts[0];
+                 if let Some(at) = parts.iter().position(|p| p.dim != first.dim) {
+                     let odd = &parts[at];
+@@ -573,7 +624,14 @@ pub fn work(expr: &Expr, lookup: &dyn Fn(&str) -> Result<Operand, String>) -> Re
+                 Ok(Part { value: a.value.map(|x| -x), dim: a.dim, status: a.status, text, tight: true, atom: false })
+             }
+             Expr::Bin(ea, op, eb) => {
+-                let (a, b) = (go(ea, lookup)?, go(eb, lookup)?);
++                let (mut a, mut b) = (go(ea, lookup)?, go(eb, lookup)?);
++                let alone = if matches!(op, '+' | '-') { a.dim == b.dim } else { b.dim == 0 || (*op == '*' && a.dim == 0) || (*op == '/' && a.dim == b.dim) };
++                if !alone {
++                    (a, b) = (measured(a), measured(b));
++                    if matches!(op, '*' | '/') && (a.dim >= units::COUNTED || b.dim >= units::COUNTED) {
++                        return Err(format!("{} {} by {}: {} is {} and {} is {}", if *op == '*' { "multiplies" } else { "divides" }, typed(ea), typed(eb), typed(ea), dim_word(a.dim), typed(eb), dim_word(b.dim)));
++                    }
++                }
+                 let status = a.status.max(b.status);
+                 let both = a.value.zip(b.value);
+                 match op {
+@@ -602,6 +660,17 @@ pub fn work(expr: &Expr, lookup: &dyn Fn(&str) -> Result<Operand, String>) -> Re
+             }
+         }
+     }
++    // Squares and yards among areas and volumes are SF and CF (call 538): `net_area + 2 SQ`, `3 CY / 4 in`. By themselves they
++    // are what they were typed in.
++    fn measured(p: Part) -> Part {
++        let (dim, per) = match units::unit_counted(p.dim) {
++            Some("SQ") => (2, 100.0),
++            Some("CY") => (3, CF_PER_CY),
++            _ => return p,
++        };
++        let text = if p.tight { format!("{} \u{00D7} {}", p.text, num_text(per)) } else { format!("({}) \u{00D7} {}", p.text, num_text(per)) };
++        Part { value: p.value.map(|x| x * per), dim, text, tight: true, atom: false, ..p }
++    }
+     let p = go(expr, lookup)?;
+     Ok(Worked { value: p.value, dim: p.dim, status: p.status, text: p.text })
+ }
+@@ -612,6 +681,7 @@ fn dim_word(dim: i32) -> &'static str {
+         1 => "a length",
+         2 => "an area",
+         3 => "a volume",
++        d if units::unit_counted(d).is_some() => "a count of its own unit",
+         _ => "neither a number, a length, an area nor a volume",
+     }
+ }
+@@ -625,6 +695,7 @@ pub fn unit_of(dim: i32) -> Result<&'static str, String> {
+         1 => Ok("LF"),
+         2 => Ok("SF"),
+         3 => Ok("CY"),
++        d if units::unit_counted(d).is_some() => Ok(units::unit_counted(d).unwrap_or_default()),
+         d if d < 0 => Err("comes out as one over a length; a line is a count, a length, an area or a volume".into()),
+         _ => Err("comes out as more than a volume; a line is a count, a length, an area or a volume".into()),
+     }
+diff --git a/crates/world/src/job.rs b/crates/world/src/job.rs
+index fafc8f9..93db2ea 100644
+--- a/crates/world/src/job.rs
++++ b/crates/world/src/job.rs
+@@ -777,7 +777,7 @@ impl Job {
+     }
+ 
+     /// A new cost line whose quantity is a measure typed outright ("60 SF": call 159): a
+-    /// number and one of LF, SF, SQ, CY or EA. It is held as a value entered on the line,
++    /// number and one of `units::LINE_UNITS`. It is held as a value entered on the line,
+     /// named `measured`, with how sure it is and where it came from, as every entered
+     /// value is; the line's quantity is that value.
+     #[allow(clippy::too_many_arguments)]
+@@ -843,6 +843,16 @@ impl Job {
+ 
+     /// Switch a Labor line off or on. Off, it stays on the sheet and is out of every total.
+     pub fn set_off(&mut self, path: &str, line: Option<&str>, off: bool) -> Result<(), String> {
++        // One that is no Labor line is said for what it is (call 538).
++        if off {
++            let l = self.find(path).and_then(|e| self.world.get::<Cost>(e)).and_then(|c| Self::line_at(c, path, line, "switch").ok().map(|at| c.lines[at].clone()));
++            if let Some(l) = l.filter(|l| l.class != Some(Class::Labor)) {
++                return Err(match l.class {
++                    Some(c) => format!("{} is {}: only a Labor line is switched off", l.description, c.title()),
++                    None => format!("{} has no cost type: only a Labor line is switched off", l.description),
++                });
++            }
++        }
+         self.edit_line(path, line, "switch", |l| l.off = off)
+     }
+ 
+@@ -1025,13 +1035,13 @@ impl Job {
+                 // the one a line is typed with), a length in feet is LF, and what is typed
+                 // that is not a measure is refused with the units a measure takes.
+                 (Some(text), was) => {
+-                    let measure_held = name == "measured" || was.is_some_and(|w| units::is_measure_unit(&w.unit));
++                    let measure_held = name == "measured" || was.is_some_and(|w| units::is_line_unit(&w.unit));
+                     match units::read_measure(text, measure_held) {
+                         Some(read) => {
+                             let (x, unit) = read?;
+                             Ok(Val { value: Some(Len::One(x)), unit: unit.into(), status, source: source.into() })
+                         }
+-                        None if measure_held => Err(format!("{what}: {}", units::parse_measure(text).unwrap_err())),
++                        None if measure_held => Err(format!("{what}: {}", units::parse_measure_on_line(text).unwrap_err())),
+                         None => typed_length(Some(text), was, status, source),
+                     }
+                 }
+@@ -1046,7 +1056,7 @@ impl Job {
+             let heights: Vec<String> = crate::formula::parse(quantity).map(|e| crate::formula::names(&e).iter().filter_map(|n| crate::formula::height_entry(n).map(str::to_string)).collect()).unwrap_or_default();
+             let is_height = name.contains("height") || name == "wainscot" || heights.iter().any(|h| h == name);
+             let feet = v.value.as_ref().and_then(|len| len.feet(&v.unit).ok());
+-            if !v.unit.is_empty() && !units::is_measure_unit(&v.unit) && feet.is_some_and(|f| f < 0.0) {
++            if !v.unit.is_empty() && !units::is_line_unit(&v.unit) && feet.is_some_and(|f| f < 0.0) {
+                 return Err(format!("{what}: {} is below nothing ({}): a {} a line enters is nothing or more", name.replace('_', " "), units::show_length(v.value.as_ref().unwrap_or(&Len::One(0.0)), &v.unit), if is_height { "height" } else { "length" }));
+             }
+             Ok(())
+@@ -1062,6 +1072,9 @@ impl Job {
+                     return Err(format!("{what}: a quantity is a formula, not a value; it cannot be marked unknown. Mark what it uses unknown instead"));
+                 };
+                 lines::quantity_typed(text)?;
++                // A plain number is in the unit the line comes out in (call 538): 500 on a line in SF is 500 SF.
++                let own = lines::read(&lines::On { kind, measure: None, height: None }, l).ok().map(|r| r.unit);
++                let text = &crate::formula::in_its_own_unit(text, own);
+                 // (Typed as it is held, it is no change.)
+                 if text.trim() != l.quantity {
+                     l.quantity = outside.as_deref().unwrap_or(text).trim().to_string();
+diff --git a/crates/world/src/tables/assemblies.rs b/crates/world/src/tables/assemblies.rs
+index 5c0fca5..a2c98b1 100644
+--- a/crates/world/src/tables/assemblies.rs
++++ b/crates/world/src/tables/assemblies.rs
+@@ -73,7 +73,9 @@ pub(super) fn length_in(cell: &str, status: Status, source: &str) -> Result<Val<
+         return Ok(Val { value: Some(units::Len::One(x)), unit: String::new(), status, source: source.to_string() });
+     }
+     // 60 SF, 2 CY, 24 LF, 3 SQ, 4 EA: a measure typed on a line (call 159).
+-    if let Some(read) = units::read_measure(t, false) {
++    // Beside those, any other unit a line is typed in (1 LS, 8 hr: call 538); 24 ft is a length, as it was.
++    let other = || units::parse_length(t).is_err().then(|| units::read_measure(t, true)).flatten();
++    if let Some(read) = units::read_measure(t, false).or_else(other) {
+         let (x, unit) = read?;
+         return Ok(Val { value: Some(units::Len::One(x)), unit: unit.to_string(), status, source: source.to_string() });
+     }
+diff --git a/crates/world/src/tables/prices.rs b/crates/world/src/tables/prices.rs
+index a2a7b13..1fe66f5 100644
+--- a/crates/world/src/tables/prices.rs
++++ b/crates/world/src/tables/prices.rs
+@@ -158,11 +158,33 @@ pub(super) fn dollars(x: f64, by: &str) -> String {
+     format!("${}/{by}", crate::view::figure(x, places as usize))
+ }
+ 
++/// How sure a row's price is and where it came from, by the row's own "How sure" and "Where from" (call 538): its own where it
++/// has them. `how`, whoever brings the list in saying so, is for a row that has none. A row that says one of the two and not
++/// the other takes the other from `how`, and is no surer than either. One that says Unknown, or a word that is none of the
++/// three (a yard's "In stock"), says nothing of a price. The last is whether both are the row's own.
++fn own_word(cols: &Columns, row: &[String], how: &Entered) -> (Status, String, bool) {
++    let source = cols.cell(row, "source");
++    match status_read(cols.cell(row, "status")) {
++        Some(s) if s != Status::Unknown && cols.has("source") => match source {
++            "" => (s.max(how.status), how.source.to_string(), false),
++            source => (s, source.to_string(), true),
++        },
++        None if cols.cell(row, "status").is_empty() && cols.has("status") && !source.is_empty() => (how.status, source.to_string(), false),
++        _ => (how.status, how.source.to_string(), false),
++    }
++}
++
++/// Whether a row's price is typed over one the job holds with the job's own words left beside it (call 538): the words are the
++/// old price's, and not the new one's.
++fn over_our_words(held: Option<&Val<f64>>, price: Option<f64>, status: Status, source: &str) -> bool {
++    held.is_some_and(|v| v.status == status && v.source == source && v.value.zip(price).is_some_and(|(a, b)| (a - b).abs() > 1e-9))
++}
++
+ /// Bring a price list in. `supplier` says whose prices these are when the table has no
+ /// column for it (none: the job's own). `how` is whoever brings the list in saying how
+-/// sure its prices are and where they came from: it stands over the list's own columns
+-/// for that, and the result says so. With no `how`, the list's own columns are read; a
+-/// list that has neither is refused. With `add`, a row for a material the job does not
++/// sure its prices are and where they came from: it is for the rows that do not say so
++/// themselves (`own_word`, call 538), and the result says how many do. With no `how`, the
++/// list's own columns are read; a list that has neither is refused. With `add`, a row for a material the job does not
+ /// have adds the material. `numbers` gives each row's number in its file.
+ pub fn prices_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, supplier: Option<&str>, add: bool, how: Option<Entered>) -> Result<Brought, String> {
+     prices_in_as(job, rows, numbers, supplier, add, how, false)
+@@ -270,9 +292,6 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+     if !cols.has("unit") {
+         return Err("the price list has no column for what each thing is bought by (Unit, UOM or Bought by): a price is for a unit, and this cannot tell a pound from a sheet".into());
+     }
+-    // What the person bringing the list in says of it stands over what the list says of
+-    // itself: a supplier's flyer that calls its own prices Known does not make them so.
+-    let overruled = how.is_some() && cols.has("status") && cols.has("source");
+     let own_words = how.is_none() && cols.has("status") && cols.has("source");
+     if !own_words && how.is_none() {
+         return Err("say how sure these prices are and where they came from (--status, --source): the list has no columns for it".into());
+@@ -378,10 +397,24 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+         let mut changed_quotes = 0usize;
+         // Materials not quoted, on however many rows, that already hold that supplier's price (call 390, Y3).
+         let mut earlier_stands: std::collections::HashSet<String> = std::collections::HashSet::new();
+-        if overruled {
+-            let how = how.as_ref().expect("overruled only with a how");
+-            out.notes.push(format!("the list's own columns for how sure each price is and where it came from were not read: every price is {}, {}, as you said", status_said(how.status), how.source));
+-        }
++        // The rows typed over with the job's old words left beside them (call 538).
++        let mut old_words: std::collections::HashSet<usize> = std::collections::HashSet::new();
++        // The materials the list itself says the job has no price of its own for: a quote beside one stays a quote (call 538),
++        // but for one new to a material the job holds with no price, which prices it as a supplier's own list does (call 108).
++        let mut new_to_it = |r: &Vec<String>| {
++            let (who, name) = (cols.cell(r, "supplier"), cols.cell(r, "material"));
++            let Ok((x, _)) = price_cell(cols.cell(r, "price")) else { return false };
++            let Some(s) = by_plain.get(&check::plain_name(name)).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)) else { return false };
++            let held = s.quotes.iter().find(|(k, _)| check::same_name(k, who));
++            let is = |v: &Val<f64>| v.value.is_some_and(|v| (v - x).abs() < 1e-9);
++            !who.is_empty() && s.price.value.is_none() && !held.is_some_and(|(k, v)| is(v) || s.sizes(Some(k)).is_some_and(|m| m.values().any(is)))
++        };
++        let says_none: std::collections::HashSet<String> = if supplier.is_none() && cols.has("status") && cols.has("source") {
++            rows.iter().skip(cols.row + 1).filter(|r| cols.cell(r, "supplier").is_empty() && cols.cell(r, "price").is_empty() && status_read(cols.cell(r, "status")) == Some(Status::Unknown)).map(|r| check::plain_name(cols.cell(r, "material"))).collect()
++        } else {
++            Default::default()
++        };
++        let new_quotes: std::collections::HashSet<usize> = if says_none.is_empty() { Default::default() } else { (cols.row + 1..rows.len()).filter(|i| new_to_it(&rows[*i])).collect() };
+         // What each row of this list has priced so far: a thing priced twice at two
+         // prices is not taken a second time.
+         let mut priced: Vec<(String, Option<String>, usize, Option<f64>)> = Vec::new();
+@@ -585,6 +618,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+                 continue;
+             }
+             // How sure, and where from: the row's own words, or whoever brought the list.
++            let mut row_says = own_words && !retyped;
+             let (status, mut source) = if retyped {
+                 match how.as_ref() {
+                     Some(how) => (how.status, how.source.to_string()),
+@@ -604,7 +638,22 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+                 }
+             } else {
+                 let how = how.as_ref().expect("checked above");
+-                (how.status, how.source.to_string())
++                let (s, from, own) = own_word(&cols, row, how);
++                // The job's own row under a supplier's name says what our price is, and not what theirs is.
++                let ours = matches!(as_ours[i], AsOurs::TypedOver | AsOurs::FilledIn);
++                let held = by_plain.get(&check::plain_name(name)).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).and_then(|s| match cols.cell(row, "supplier") {
++                    "" => supplier.map_or(Some(&s.price), |w| s.quotes.get(w)),
++                    named => s.quotes.iter().find(|(k, _)| check::same_name(k, named)).map(|(_, v)| v),
++                });
++                let now = price_cell_by(cols.cell(row, "price"), &unit_as_written(cols.cell(row, "unit")), !by_hand).ok().map(|(x, _)| x);
++                let over = !by_size.carried.contains_key(&i) && (ours || over_our_words(held, now, s, &from));
++                if own && over {
++                    old_words.insert(i);
++                    (how.status, how.source.to_string())
++                } else {
++                    row_says = own;
++                    (s, from)
++                }
+             };
+             let typed = cols.cell(row, "price");
+             let (mut price, unit_in_price) = if typed.is_empty() {
+@@ -624,7 +673,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+             };
+             // A zero nobody stood behind is not a price (call 389 point 4): it is one only where the row itself says how
+             // sure it is and where it came from, or a person typed it.
+-            if price == Some(0.0) && (!own_words || retyped) && !by_hand {
++            if price == Some(0.0) && !row_says && !by_hand {
+                 skip(format!("{name}: $0.00 is not taken from a list as a price; a price of nothing is set by its name, on purpose"));
+                 continue;
+             }
+@@ -1050,7 +1099,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+                     // nothing, since only a list with no supplier's name set the price
+                     // a line is priced by). A price the job has is not written over;
+                     // the quote stands beside it.
+-                    if new.value.is_some() && !no_price.contains(&check::plain_name(name)) {
++                    if new.value.is_some() && !no_price.contains(&check::plain_name(name)) && (new_quotes.contains(&i) || !says_none.contains(&check::plain_name(name))) {
+                         let from = |v: &Val<f64>| Val { source: format!("{s}'s price list: {}", v.source), ..v.clone() };
+                         if supply.price.value.is_none() {
+                             let theirs = carried.map(|c| Carried { sizes: c.sizes.iter().map(|(k, v)| (k.clone(), from(v))).collect(), ..c.clone() });
+@@ -1168,6 +1217,16 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
+         let rows_that = |f: Fate| -> Vec<String> { came_to.iter().filter(|c| c.1 == f).map(|c| row_called(c.0)).collect() };
+         out.same_named = rows_that(Fate::Same);
+         out.same = out.same_named.len();
++        let read: Vec<usize> = came_to.iter().filter(|c| matches!(c.1, Fate::Set | Fate::Same | Fate::Held)).map(|c| c.0).collect();
++        let own_kept = how.as_ref().map_or(0, |how| read.iter().filter(|i| !old_words.contains(i) && own_word(&cols, &rows[**i], how).2).count());
++        let old_words = read.iter().filter(|i| old_words.contains(i)).count();
++        if own_kept > 0 {
++            out.notes.push(if own_kept == 1 { "1 row keeps its own how sure and where from".to_string() } else { format!("{own_kept} rows keep their own how sure and where from") });
++        }
++        if let (Some(how), 1..) = (how.as_ref(), old_words) {
++            let rows = if old_words == 1 { "1 row has a new price beside our old words: it is".to_string() } else { format!("{old_words} rows have a new price beside our old words: they are") };
++            out.notes.push(format!("{rows} {}, {}", status_said(how.status), how.source));
++        }
+         if changed_quotes >= 2 {
+             out.notes.push(format!("{changed_quotes} of {}'s {held_before} prices changed", supplier.unwrap_or_default()));
+         }
+@@ -2075,7 +2134,12 @@ fn sizes_listed(job: &mut Job, rows: &mut [Vec<String>], list: &List, how: Optio
+             let priced_by = on_it.map(|u| unit_as_written(&u)).unwrap_or_else(|| unit.clone());
+             let x = if same_unit(&priced_by, &by) { x } else { units::price_by(x, &priced_by, &by).ok_or_else(|| format!("{called}: priced by the {priced_by}; the job buys it by the {by}"))? };
+             let (status, source) = match how {
+-                Some(how) => (how.status, how.source.to_string()),
++                Some(how) => {
++                    let (s, from, _) = own_word(cols, row, how);
++                    let whose = cols.cell(row, "supplier");
++                    let held = supply.and_then(|s| s.sizes(Some(whose).filter(|w| !w.is_empty()).and_then(|w| s.quotes.keys().find(|k| check::same_name(k, w))).map(String::as_str).or(list.supplier))).and_then(|m| at_size(m, &size));
++                    if over_our_words(held, Some(x), s, &from) { (how.status, how.source.to_string()) } else { (s, from) }
++                }
+                 None => match (status_read(cols.cell(row, "status")), cols.cell(row, "source")) {
+                     (Some(s), from) if !from.is_empty() && s != Status::Unknown => (s, from.to_string()),
+                     _ => return Err(format!("{called}: it does not say how sure its price is, or where it came from")),
+@@ -2098,9 +2162,10 @@ fn sizes_listed(job: &mut Job, rows: &mut [Vec<String>], list: &List, how: Optio
+                     read.ours.insert(i);
+                     continue;
+                 }
+-                if how.is_none() {
+-                    (v.status, v.source) = (Status::Assumed, format!("{yard}, typed on our price list"));
+-                }
++                (v.status, v.source) = match how {
++                    Some(how) => (how.status, how.source.to_string()),
++                    None => (Status::Assumed, format!("{yard}, typed on our price list")),
++                };
+             }
+         }
+         let key = (name, check::plain_name(cols.cell(row, "supplier")));
+diff --git a/crates/world/src/units.rs b/crates/world/src/units.rs
+index 301bea9..560d1ae 100644
+--- a/crates/world/src/units.rs
++++ b/crates/world/src/units.rs
+@@ -494,14 +494,37 @@ pub fn parse_length(text: &str) -> Result<(Len, &'static str), String> {
+ /// model's own) is given in: a length, an area, a roofer's square, a volume, a count.
+ pub const MEASURE_UNITS: [&str; 5] = ["LF", "SF", "SQ", "CY", "EA"];
+ 
++/// The units a cost line's quantity is typed in (call 538): the five a figure of the house is measured in, and what a lump
++/// sum, an hour, a rental and a package are counted in. Every one of them is a unit the estimate prints.
++pub const LINE_UNITS: [&str; 19] = ["LF", "SF", "SQ", "CY", "EA", "LS", "hr", "day", "wk", "mo", "sheet", "roll", "box", "bag", "pail", "gal", "lb", "bundle", "M"];
++
+ /// Is this one of the units of a typed measure?
+ pub fn is_measure_unit(unit: &str) -> bool {
+     MEASURE_UNITS.contains(&unit)
+ }
+ 
++/// Is this one of the units a line's quantity is typed in?
++pub fn is_line_unit(unit: &str) -> bool {
++    LINE_UNITS.contains(&unit)
++}
++
++/// Where the kinds of a quantity that are no length, area or volume start (call 538): each unit of `LINE_UNITS` counted by
++/// itself is its own kind, so that hours are never added to sheets, nor either to feet.
++pub(crate) const COUNTED: i32 = 1000;
++
++/// The kind of a quantity counted in this unit, by its place in `LINE_UNITS`.
++pub(crate) fn counted_in(unit: &str) -> Option<i32> {
++    LINE_UNITS.iter().position(|u| *u == unit).map(|at| COUNTED + at as i32)
++}
++
++/// The unit of a quantity of such a kind.
++pub(crate) fn unit_counted(dim: i32) -> Option<&'static str> {
++    usize::try_from(dim - COUNTED).ok().and_then(|at| LINE_UNITS.get(at).copied())
++}
++
+ /// What a typed measure counts in, as a formula works it: its dimension (a count 0, a
+ /// length 1, an area 2, a volume 3) and what one of its unit is in feet to that power (a
+-/// square is 100 SF, a cubic yard 27 CF).
++/// square is 100 SF, a cubic yard 27 CF). A unit of `LINE_UNITS` beside those five is a kind of its own (`counted_in`).
+ pub fn measure_dimension(unit: &str) -> Option<(i32, f64)> {
+     match unit {
+         "EA" => Some((0, 1.0)),
+@@ -509,7 +532,7 @@ pub fn measure_dimension(unit: &str) -> Option<(i32, f64)> {
+         "SF" => Some((2, 1.0)),
+         "SQ" => Some((2, 100.0)),
+         "CY" => Some((3, 27.0)),
+-        _ => None,
++        _ => counted_in(unit).map(|kind| (kind, 1.0)),
+     }
+ }
+ 
+@@ -529,8 +552,10 @@ pub fn measure_dimension(unit: &str) -> Option<(i32, f64)> {
+ /// - <https://doa.la.gov/media/r4roqhpi/unitofmeasurecodes.pdf>: YD3, FT2; and WPI's STARS Units of Measure: SFT, SYD;
+ /// - a supplier's listing, <https://www.proconsupplies.com/products/dakota-3-tab-slate-grey-32-3-sf-bndl>: BNDL.
+ ///
++/// Call 538: LS, Mo, Wk and lump sum are in the first of them (read again 2026-12-28); day and pail are the words themselves.
++///
+ /// LNFT is in none of them: the comparison with a prior estimate read it before this table was made, and it is kept.
+-const UNIT_WORDS: [(&str, &[&str]); 23] = [
++const UNIT_WORDS: [(&str, &[&str]); 28] = [
+     ("SF", &["sf", "sqft", "squarefeet", "squarefoot", "sft", "ft2"]),
+     ("LF", &["lf", "linft", "linearfeet", "linearfoot", "linealfeet", "linealfoot", "lft", "lnft"]),
+     ("EA", &["ea", "each"]),
+@@ -555,11 +580,16 @@ const UNIT_WORDS: [(&str, &[&str]); 23] = [
+     ("CSF", &["csf"]),
+     ("CLF", &["clf"]),
+     ("hr", &["hr", "hrs", "hour", "hours"]),
++    ("LS", &["ls", "lumpsum"]),
++    ("day", &["day", "days"]),
++    ("wk", &["wk", "wks", "week", "weeks"]),
++    ("mo", &["mo", "mos", "month", "months"]),
++    ("pail", &["pail", "pails"]),
+ ];
+ 
+ /// The units a count over one is written in the plural of: what is counted by the package or the piece. The one table of them
+ /// (contract 490E, call 490 point 7). An abbreviation (SF, CY, EA, SQ, gal, lb) is written one way whatever the count.
+-const UNIT_PLURALS: [(&str, &str); 10] = [
++const UNIT_PLURALS: [(&str, &str); 11] = [
+     ("piece", "pieces"),
+     ("sheet", "sheets"),
+     ("roll", "rolls"),
+@@ -570,6 +600,7 @@ const UNIT_PLURALS: [(&str, &str); 10] = [
+     ("pail", "pails"),
+     ("tube", "tubes"),
+     ("case", "cases"),
++    ("day", "days"),
+ ];
+ 
+ /// So many of a unit, as a trade writes it: "31 sheets", "1 sheet", "2 boxes", "14 CY".
+@@ -674,35 +705,42 @@ pub fn parse_price_of_the_square(text: &str, bought: &str, ordered: Option<&crat
+     Some((x, price_of_the_square(x, typed, bought, ordered)?))
+ }
+ 
+-/// The unit a measure's last word is, by `UNIT_WORDS`: one of `MEASURE_UNITS`, a piece being a count; and, where a length
+-/// typed on a line is a length of the line (`ft_is_lf`), ft. In any capitals, with or without stops.
+-fn measure_unit_word(word: &str, ft_is_lf: bool) -> Option<&'static str> {
+-    if ft_is_lf && word.trim().trim_end_matches('.').eq_ignore_ascii_case("ft") {
++/// The unit a measure's last word is, by `UNIT_WORDS`: one of `MEASURE_UNITS`, a piece being a count; and, where it is typed
++/// on a line (`on_line`), one of `LINE_UNITS` (call 538), and ft, a length of the line. In any capitals, with or without
++/// stops, but for the M: a small m is a meter, which is not taken, and never a thousand.
++fn measure_unit_word(word: &str, on_line: bool) -> Option<&'static str> {
++    let written = word.trim().trim_end_matches('.');
++    if on_line && written.eq_ignore_ascii_case("ft") {
+         return Some("LF");
+     }
+     match unit_word(word)? {
+         "piece" => Some("EA"),
++        "M" if written == "m" => None,
++        unit if on_line => LINE_UNITS.into_iter().find(|m| *m == unit),
+         unit => MEASURE_UNITS.into_iter().find(|m| *m == unit),
+     }
+ }
+ 
+ /// What a typed measure is refused with when it is not one: the units it takes.
+-fn not_a_measure(typed: &str) -> String {
++fn not_a_measure(typed: &str, on_line: bool) -> String {
++    if on_line {
++        return format!("{typed:?} is not a measure; a measure is a number and one of {}, like 60 SF, 1 LS, 8 hr or 2 sheets", LINE_UNITS.join(", "));
++    }
+     format!("{typed:?} is not a measure; a measure is a number and one of {}, like 60 SF, 24 LF, 2 CY, 3 SQ or 4 EA", MEASURE_UNITS.join(", "))
+ }
+ 
+ /// Read what is typed as a measure, where it is one: a number (with a comma for the
+ /// thousands, `1,200`) and a unit as estimators write it. None when it is not a number
+ /// and a unit at all; Some(Err) when it is one and is not right (below zero, a comma
+-/// that is no thousands mark); `ft_is_lf` reads "ft" as LF, for a length typed on a line.
+-pub fn read_measure(text: &str, ft_is_lf: bool) -> Option<Result<(f64, &'static str), String>> {
++/// that is no thousands mark); `on_line` takes every unit a line is typed in (`LINE_UNITS`), and "ft" as LF.
++pub fn read_measure(text: &str, on_line: bool) -> Option<Result<(f64, &'static str), String>> {
+     let typed = text.trim();
+     // The figure of "yd3" and "ft2" is the unit's own, and not the measure's.
+     let lower = typed.to_ascii_lowercase();
+     let body = ["yd3", "ft2"].iter().find_map(|w| lower.strip_suffix(w)).map_or(typed.len(), str::len);
+     let split = typed[..body].rfind(|c: char| c.is_ascii_digit())? + 1;
+     let (number, unit) = (typed[..split].trim(), typed[split..].trim());
+-    let unit = measure_unit_word(unit, ft_is_lf)?;
++    let unit = measure_unit_word(unit, on_line)?;
+     let plain = if number.contains(',') {
+         if !commas_part_thousands(number) {
+             return Some(Err(format!("{typed:?} has a comma that is not a thousands mark; write 1,200 or 1200, and a part of a unit with a point")));
+@@ -713,7 +751,7 @@ pub fn read_measure(text: &str, ft_is_lf: bool) -> Option<Result<(f64, &'static
+     };
+     let x = match parse_number(&plain) {
+         Ok(x) => x,
+-        Err(_) => return Some(Err(not_a_measure(typed))),
++        Err(_) => return Some(Err(not_a_measure(typed, on_line))),
+     };
+     if x < 0.0 {
+         return Some(Err(format!("{typed:?} is below zero; a measure is zero or more")));
+@@ -725,12 +763,12 @@ pub fn read_measure(text: &str, ft_is_lf: bool) -> Option<Result<(f64, &'static
+ /// `24 LF`, `1,200 SF`, `60 sq ft`), in any capitals. A number alone is a count and is not
+ /// read here; a length in feet or inches is `parse_length`'s.
+ pub fn parse_measure(text: &str) -> Result<(f64, &'static str), String> {
+-    read_measure(text, false).unwrap_or_else(|| Err(not_a_measure(text.trim())))
++    read_measure(text, false).unwrap_or_else(|| Err(not_a_measure(text.trim(), false)))
+ }
+ 
+-/// As `parse_measure`, for a figure typed on a line to be bought by (a length is LF).
++/// As `parse_measure`, for a figure typed on a line to be bought by: any of `LINE_UNITS`, and a length is LF.
+ pub fn parse_measure_on_line(text: &str) -> Result<(f64, &'static str), String> {
+-    read_measure(text, true).unwrap_or_else(|| Err(not_a_measure(text.trim())))
++    read_measure(text, true).unwrap_or_else(|| Err(not_a_measure(text.trim(), true)))
+ }
+ 
+ /// Does what is typed as a quantity look like a measure someone meant to write, a number
+diff --git a/crates/world/tests/call538b.rs b/crates/world/tests/call538b.rs
+new file mode 100644
+index 0000000..8da44b8
+--- /dev/null
++++ b/crates/world/tests/call538b.rs
+@@ -0,0 +1,136 @@
++//! Call 538, contract 538B, the model's side: whose word a price list's row has, and the units a formula is typed in. Every name
++//! and dollar is made up; each figure by hand is beside it.
++
++use buildos_world::editing::Entered;
++use buildos_world::tables::{self, Brought};
++use buildos_world::value::Status;
++use buildos_world::{file, sample, units, Class, Job, Supply};
++
++const COPPER: &str = "Copper, 16 oz";
++
++fn given() -> Entered<'static> {
++    Entered { status: Status::Assumed, source: "a phone call" }
++}
++
++fn list(rows: &[&[&str]]) -> Vec<Vec<String>> {
++    rows.iter().map(|r| r.iter().map(|c| c.to_string()).collect()).collect()
++}
++
++/// A list of one row for the copper: its price, how sure, where from.
++fn one(price: &str, sure: &str, from: &str) -> Vec<Vec<String>> {
++    list(&[&["Material", "Bought by", "Price", "How sure", "Where from"], &[COPPER, "lb", price, sure, from]])
++}
++
++fn copper(job: &mut Job) -> (Option<f64>, Status, String) {
++    let mut q = job.world.query::<(&buildos_world::Node, &Supply)>();
++    let s = q.iter(&job.world).find(|(n, _)| n.name == COPPER).unwrap().1;
++    (s.price.value, s.price.status, s.price.source.clone())
++}
++
++fn brought(rows: &[Vec<String>], how: Entered) -> (Job, Brought) {
++    let mut job = sample::priced();
++    let b = tables::prices_in(&mut job, rows, None, None, false, Some(how)).unwrap();
++    (job, b)
++}
++
++#[test]
++fn whose_word_a_row_has() {
++    let known = Entered { status: Status::Known, source: "a phone call" };
++    for (sure, from, how, want) in [
++        // Both its own: kept, whatever is said beside it.
++        ("Known", "quote 12", given(), (Status::Known, "quote 12")),
++        ("Assumed", "quote 12", known, (Status::Assumed, "quote 12")),
++        // Neither: the word given.
++        ("", "", given(), (Status::Assumed, "a phone call")),
++        // One of the two: the other is the one given, and it is no surer than either.
++        ("Known", "", given(), (Status::Assumed, "a phone call")),
++        ("Assumed", "", known, (Status::Assumed, "a phone call")),
++        ("", "quote 12", given(), (Status::Assumed, "quote 12")),
++        // Unknown says nothing of a price that is there, and neither does a yard's "In stock".
++        ("Unknown", "no price entered", known, (Status::Known, "a phone call")),
++        ("In stock", "Mill 4", given(), (Status::Assumed, "a phone call")),
++    ] {
++        let (mut job, b) = brought(&one("7.77", sure, from), how);
++        assert!(b.not_used.is_empty(), "{sure} {from}: {b:?}");
++        assert_eq!(copper(&mut job), (Some(7.77), want.0, want.1.to_string()), "{sure} {from}");
++    }
++}
++
++#[test]
++fn our_own_row_with_a_yards_price_on_it_is_not_known_by_our_word() {
++    // Every price typed over, so no row is ours unchanged: the yard's figure is not our quote's.
++    let mut job = sample::priced();
++    let (at, sure, from) = copper(&mut job);
++    let sure = format!("{sure:?}");
++    let back = one(&format!("{}", at.unwrap() * 1.1), &sure, &from);
++    tables::prices_in(&mut job, &back, None, Some("Pine Yard"), false, Some(given())).unwrap();
++    let mut q = job.world.query::<(&buildos_world::Node, &Supply)>();
++    let quote = q.iter(&job.world).find(|(n, _)| n.name == COPPER).unwrap().1.quotes["Pine Yard"].clone();
++    assert_eq!((quote.status, quote.source.as_str()), (Status::Assumed, "a phone call"));
++}
++
++#[test]
++fn the_priced_sample_list_comes_back_as_it_went_out_whatever_is_said_beside_it() {
++    let mut job = sample::priced();
++    let out = tables::prices_out(&mut job);
++    for how in [None, Some(given()), Some(Entered { status: Status::Known, source: "x" })] {
++        tables::prices_in(&mut job, &out, None, None, false, how).unwrap();
++        assert!(tables::prices_out(&mut job) == out, "{:?}", how.map(|h| h.source));
++    }
++}
++
++/// What a line of its own on the job comes out as when `typed` is its quantity: its unit and how many.
++fn line(on: &str, typed: &str) -> Result<(String, f64), String> {
++    let mut job = Job::new("A shed (not a real job)", "test", "2026-12-28");
++    job.add_line_measured("job-0001", "It", on, Some(Class::General), false, Status::Assumed, "made-up")?;
++    job.set_formula("job-0001", Some("It"), typed, &[], Status::Assumed, "made-up")?;
++    job.derive();
++    // Saved and opened again it is the same.
++    let text = file::save(&mut job);
++    let (mut job, _) = file::load(&text).map_err(|e| e.to_string())?;
++    assert_eq!(file::save(&mut job), text);
++    let est = buildos_world::view::estimate(&mut job);
++    let l = &est.lines[0];
++    Ok((l.quantity.unit.clone(), l.quantity.value.ok_or(l.quantity.note.clone())?))
++}
++
++#[test]
++fn what_is_typed_comes_out_in_its_unit() {
++    for (on, typed, unit, n) in [
++        ("1 SF", "500", "SF", 500.0),
++        ("1 SF", "12 x 14 + 6 x 8", "SF", 216.0),
++        ("1 LF", "1,200", "LF", 1200.0),
++        ("1 CY", "3", "CY", 3.0),
++        ("1 CY", "(2 + 3) / 2", "CY", 2.5),
++        // A square is 100 SF; and 27 CF, a yard, over 4 in is 81 SF.
++        ("1 SF", "5 SQ", "SF", 500.0),
++        ("1 SF", "2 SQ + 50 SF", "SF", 250.0),
++        ("1 SF", "1 CY / 4 in", "SF", 81.0),
++        ("1 EA", "14", "EA", 14.0),
++        ("1 SF", "4 EA", "EA", 4.0),
++        ("1 SF", "4 each", "EA", 4.0),
++        ("1 LS", "2", "LS", 2.0),
++        ("1 hr", "2 x 8", "hr", 16.0),
++        ("1 sheet", "1/2", "sheet", 0.5),
++        ("2 M", "3", "M", 3.0),
++        ("2 M", "3 M", "M", 3.0),
++        ("1 hr", "3 days", "day", 3.0),
++        // 5 m is five meters, 16.4042 LF, as a formula always read it.
++        ("1 LF", "5 m", "LF", 5.0 / 0.3048),
++    ] {
++        let (u, x) = line(on, typed).unwrap_or_else(|why| panic!("{typed} on {on}: {why}"));
++        assert!(u == unit && (x - n).abs() < 1e-6, "{typed} on {on}: {x} {u}, by hand {n} {unit}");
++    }
++    for typed in ["2 hr + 1 day", "2 hr * 3 sheets", "8 LF / 2 rolls", "2 rolls + 4 LF", "min(2 hr, 3 LF)"] {
++        assert!(line("1 hr", typed).is_err(), "{typed}");
++    }
++}
++
++#[test]
++fn a_unit_the_estimate_prints_is_a_unit_a_line_takes() {
++    for unit in units::LINE_UNITS {
++        assert_eq!(units::parse_measure_on_line(&format!("2 {unit}")).unwrap(), (2.0, unit));
++    }
++    // What a figure of the house is measured in is the five it was.
++    assert!(units::parse_measure("2 LS").is_err() && units::parse_measure_on_line("5 m").is_err());
++}
+diff --git a/crates/world/tests/tables.rs b/crates/world/tests/tables.rs
+index 972d01d..7cfc855 100644
+--- a/crates/world/tests/tables.rs
++++ b/crates/world/tests/tables.rs
+@@ -235,14 +235,14 @@ fn j15_1_a_comma_is_a_thousands_mark_or_the_figure_is_not_read() {
+ #[test]
+ fn j15_2_13_20_whose_word_stands_and_what_a_row_cannot_say() {
+     let how = Entered { status: Status::Assumed, source: "their flyer, as I read it" };
+-    // The list calls its own price Known. Whoever brings it in says Assumed: that stands,
+-    // and the result says the list's columns were not read.
++    // The list calls its own price Known and says where it is from. Whoever brings it in says Assumed: the row keeps its own
++    // word, and the result says so (call 538: before it, the word of who brought it stood over the row's).
+     let mut job = sample::priced();
+     let list = rows(&[&["Material", "Bought by", "Price", "How sure", "Where from"], &["Copper, 16 oz", "lb", "7.77", "Known", "their flyer"]]);
+     let b = tables::prices_in(&mut job, &list, None, None, false, Some(how)).unwrap();
+-    assert!(b.notes.iter().any(|n| n.contains("were not read") && n.contains("Assumed, their flyer, as I read it")), "{:?}", b.notes);
++    assert_eq!(b.notes, ["1 row keeps its own how sure and where from"]);
+     let copper = supplies(&mut job).into_iter().find(|(n, _)| n == "Copper, 16 oz").unwrap().1;
+-    assert_eq!((copper.price.value, copper.price.status, copper.price.source.as_str()), (Some(7.77), Status::Assumed, "their flyer, as I read it"));
++    assert_eq!((copper.price.value, copper.price.status, copper.price.source.as_str()), (Some(7.77), Status::Known, "their flyer"));
+     // With nobody saying, the list's own words are read, as before.
+     let mut job = sample::priced();
+     tables::prices_in(&mut job, &list, None, None, false, None).unwrap();
+diff --git a/demos/README.md b/demos/README.md
+index 8d70fda..5058705 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -17,6 +17,7 @@ demos/allowance.sh         # an allowance stands until its lines are told to car
+ demos/proposal.sh          # the homeowner's page (contracts 461H and 469H; demos/proposal.md): the Price, the work by part with overhead and profit folded in to the cent, what is theirs to decide and what is still to be checked, the same words printed, in the PDF and on the web page; none of the builder's own figures on it; its PDF; the sample house's parts adding up to its price
+ demos/allowsaid.sh         # an allowance never puts a wrong figure in a price unsaid (call 480; demos/allowsaid.md): the same floor bought on the floor and the room; an allowance on what comes down; a roof drawn twice; hip to gable and back; a prior estimate from the workbook; the yards under an allowance; three light fixtures at $450.00 each
+ demos/typedline.sh          # a line typed with a price and no cost type (call 533; demos/typedline.md): said where it is typed and priced, under the job cost and the price, on the proposal and in the workbook; given its type, the price moves by its dollars, overhead and profit on them
++demos/typedunit.sh         # a typed quantity keeps its unit, and a price list its own word (call 538; demos/typedunit.md): 500 typed on a siding line is 500 SF and the price it moves is said; the price list out, in and out again byte for byte; "the job" by name; a permit at 1 LS, 8 hr, 2 sheets; what is not switched off
+ demos/carry.sh             # an allowance is carried by the estimator's choice (call 462; demos/carry.md): lines added, priced, switched and taken off under it; carried by its lines, back, and off; a job saved before; the CSV and a prior estimate; a thing removed; the PM's sheets
+ demos/facefigures.sh          # a wall's finish on its face (call 464; demos/facefigures.md): siding, sheathing and wrap on the outside face to the outside corners, board and paint on each inside face; a wall alone, a corner, a tee and a partition
+ demos/roofwhole.sh         # a roof priced whole is not asked for again (call 452; demos/roofwhole.md): its planes, eaves, hips and ridge not counted as unpriced; a hip cap put on a hip as well is said, a hip rafter is not
+diff --git a/demos/linesure.md b/demos/linesure.md
+index 2c20655..3734f13 100644
+--- a/demos/linesure.md
++++ b/demos/linesure.md
+@@ -33,7 +33,7 @@ The estimate as it was printed before this was built, with every `~` and `?` tak
+ held by its checksum: letter for letter what it is now, but for one line the recap of `sixteen` gains under Subcontract,
+ "$20,146.70 of it Assumed". By hand from the program as it was: the 86 lines on the things the
+ architect's page marks come to $20,146.70. So no price, quantity, total or count of lines moved. The recap of
+-`--assembled` gains one line too, **4 lines of 0** (point 6): four of its lines say their quantity is 0.
++`--assembled` gains one line too, **4 lines with a quantity of 0** (point 6): four of its lines say their quantity is 0.
+ 
+ ## 3. What a head says
+ 
+@@ -61,7 +61,7 @@ on the screen's list, the sheet written out and the project manager's; "its turn
+ 
+ One wall, four lines (material): Primer, 4 EA at $1.00; Touch up, 0 EA at $1.00; Corner bead, 0 EA, no price; Paint,
+ 3 EA, no price. 4 x 1 = **$4.00** is the job cost, marked Assumed as any that leaves a line out. A line of 0 comes to nothing at any price, so what is left out for no
+-price is Paint alone: **1 line**, and not 2. The recap says **2 lines of 0**, once. The yard's list asks for Primer and
++price is Paint alone: **1 line**, and not 2. The recap says **2 lines with a quantity of 0**, once. The yard's list asks for Primer and
+ Paint, and not for the other two.
+ 
+ ## 7. A bid priced before the program changed what it writes
+diff --git a/demos/linesure/check.py b/demos/linesure/check.py
+index 09e1419..d820af5 100644
+--- a/demos/linesure/check.py
++++ b/demos/linesure/check.py
+@@ -121,9 +121,9 @@ for h in ("h", "h2"):
+     # What a total says rests on something assumed is a statement of the marks (ruled): it moves with them, so it is held to them.
+     marked = sum(round(float(r["Amount"]) * 100) for r in rows_of(f"{h}.csv", "Element")[0] if r["How sure"] != "Known" and r["Amount"]) / 100
+     check("2c", rests(f"{h}.txt") == marked == RESTS[h], f"{h}: ${rests(f'{h}.txt'):,.2f} rests on something assumed; its marked lines come to ${marked:,.2f}")
+-    kept = "\n".join(l for l in read(f"{h}.txt").splitlines() if not (h == "h" and "of it Assumed" in l) and not re.match(r"^\s+\d+ lines? of 0$", l))
++    kept = "\n".join(l for l in read(f"{h}.txt").splitlines() if not (h == "h" and "of it Assumed" in l) and not re.match(r"^\s+\d+ lines? with a quantity of 0$", l))
+     noughts = len(re.findall(r"the line's quantity is 0", read(f"{h}.txt")))
+-    check("2d", re.findall(r"^\s+(\d+) lines? of 0$", read(f"{h}.txt"), re.M) == ([str(noughts)] if noughts else []) and noughts == {"h": 0, "h2": 4}[h], f"{h}: {noughts} lines of 0, and the recap counts them")
++    check("2d", re.findall(r"^\s+(\d+) lines? with a quantity of 0$", read(f"{h}.txt"), re.M) == ([str(noughts)] if noughts else []) and noughts == {"h": 0, "h2": 4}[h], f"{h}: {noughts} lines of 0, and the recap counts them")
+     plain = " ".join(re.sub(r"[~?]", " ", kept).split())
+     now = hashlib.sha256(plain.encode()).hexdigest()[:16]
+     check("2b", now == WAS[h], f"{h}: the printed estimate less its marks {now} (it was {WAS[h]})")
+@@ -161,7 +161,7 @@ for n in ("vif.txt", "vif.csv", "vif-pm.csv"):
+ 
+ # 6
+ t = read("unpriced.txt"); b, under = rows_of("unpriced-yard.csv", "What to quote")
+-check("6a", cost("unpriced") == "~$4.00" and len(re.findall(r"^\s+2 lines of 0$", t, re.M)) == 1, f"the job cost {cost('unpriced')}; lines of 0: {re.findall(r'[0-9]+ lines? of 0', t)}")
++check("6a", cost("unpriced") == "~$4.00" and len(re.findall(r"^\s+2 lines with a quantity of 0$", t, re.M)) == 1, f"the job cost {cost('unpriced')}; lines of 0: {re.findall(r'[0-9]+ lines? with a quantity of 0', t)}")
+ left = re.findall(r"leaves out (\d+) line", t)
+ check("6b", left and set(left) == {"1"}, f"left out for no price: {left} (by hand 1)")
+ check("6c", [r["What to quote"] for r in b] == ["Primer", "Paint"], f"the yard is asked for {[r['What to quote'] for r in b]}")
+diff --git a/demos/partwork.sh b/demos/partwork.sh
+index bae7deb..a8b4819 100755
+--- a/demos/partwork.sh
++++ b/demos/partwork.sh
+@@ -150,7 +150,7 @@ says "$T/est.txt" "Patch the walls it met [Subcontract] ~2.00 EA no price"
+ says "$T/est.txt" "Shore the floor above Unknown no price off (Unknown)"
+ says "$T/est.txt" "switched off, on the sheet and out of every total: $PART: \"Shore the floor above\""
+ refused "$P" labor "$J" "$PART" off --line "Take down the partition"
+-says "$T/out.txt" "only a Labor line can be"
++says "$T/out.txt" "only a Labor line is switched off"
+ 
+ echo
+ echo "== 5. The estimate's job cost: the four priced lines, the rest left out and said =="
+diff --git a/demos/typedunit.md b/demos/typedunit.md
+new file mode 100644
+index 0000000..df7bcb2
+--- /dev/null
++++ b/demos/typedunit.md
+@@ -0,0 +1,37 @@
++# typedunit: a typed quantity keeps its unit, and a price list keeps its own word (call 538)
++
++Written before it was built. The job, the names and the prices are made up.
++
++    demos/typedunit.sh
++
++## By hand
++
++A closed house 36 ft by 28 ft to the outside face, its walls 9 ft high: 2 x (36 + 28) = 128 LF and
++128 x 9 = 1,152 SF of outside face. Its assembly buys lap siding with 10 % waste: 1,267.2 SF at
++$2.85 = $3,611.52. Nothing else is priced, and overhead and profit are 0. Wall 1 is 36 ft of it:
++36 x 9 = 324 SF, 356.4 with waste, $1,015.74; the other three are $2,595.78.
++
++500 typed as the siding's quantity on wall 1 is 500 SF. With the 10 %: 550 SF x $2.85 = $1,567.50.
++The price was $3,611.52 and is 2,595.78 + 1,567.50 = $4,163.28. 250 + 250 is the same 500 SF. Typed
++as "5 SQ" on that line it is 500 SF too, for a square is 100 SF.
++
++A permit, 1 LS at $450.00, on the job, under General conditions: $450.00. A crane, 8 hr at $60.00:
++$480.00. Two sheets at $31.00: $62.00. The batts, priced at $1.10 for the price list of u2, are the
++walls' 1,152 SF: $1,267.20. The job cost is 4,163.28 + 1,267.20 + 450.00 + 480.00 + 62.00 =
++$6,422.48.
++
++## The points
++
++- **u1** 500, and 250 + 250, typed on the siding line stay in SF, and the reply says the price was
++  $3,611.52 and is $4,163.28. "5 SQ" is 500 SF. A unit that is typed is taken: "40 LF" says the line
++  now comes out in LF, and that the
++  price was $3,611.52 and is $2,595.78.
++- **u2** The program's own price list, one row Known from "yard quote 114" and one Assumed, written
++  out, brought back (with `--status` and `--source`, and with neither) and written out again is the
++  same file, byte for byte. A row with no word of its own takes the one given.
++- **u3** "the job", "job" and the job's title are the job.
++- **u4** 1 LS, 8 hr and 2 sheets are lines at $450.00, $480.00 and $62.00; the job cost is
++  $6,422.48. Every other unit the estimate prints is taken. "3 furlongs" is refused with the units a
++  line takes, and so is "5 m": a meter is no thousand.
++- **u5** `labor ... off` on the permit says only a Labor line is switched off. The estimate says how
++  many lines have a quantity of 0.
+diff --git a/demos/typedunit.sh b/demos/typedunit.sh
+new file mode 100755
+index 0000000..5b4c571
+--- /dev/null
++++ b/demos/typedunit.sh
+@@ -0,0 +1,96 @@
++#!/usr/bin/env bash
++# A typed quantity keeps its unit, and a price list keeps its own word (DECISIONS.md call 538, contract 538B): the figures by hand
++# are in demos/typedunit.md, written before it was built. From an empty job at the command line; every price is made up.
++# Run from the root:  demos/typedunit.sh     BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
++# Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL.
++set -uo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
++P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
++T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
++FAILS=0
++check() { if [ "$2" = yes ]; then echo "PASS $1: $3"; else echo "FAIL $1: $3"; FAILS=$((FAILS + 1)); fi; }
++has() { if grep -qF -- "$3" <<<"$2"; then check "$1" yes "$3"; else check "$1" no "it does not say: $3 (it says: $(tr '\n' '|' <<<"$2" | cut -c1-260))"; fi; }
++hasnt() { if grep -qF -- "$3" <<<"$2"; then check "$1" no "it says: $3"; else check "$1" yes "it does not say: $3"; fi; }
++same() { if cmp -s "$2" "$3"; then check "$1" yes "$4: the same file, byte for byte"; else check "$1" no "$4: $(diff "$2" "$3" | head -4 | tr '\n' '|')"; fi; }
++A=(--status Assumed --source sketch)
++J="$T/m3.json"
++"$P" new "$J" "Fox Run" >/dev/null
++"$P" level "$J" L1 --elevation "0 ft" --height "9 ft" "${A[@]}" >/dev/null
++"$P" type "$J" wall E --thickness "6 in" "${A[@]}" >/dev/null
++"$P" wall "$J" L1 E --points "0,0 36,0 36,28 0,28" --closed --face outside --height "9 ft" "${A[@]}" >/dev/null
++"$P" import assemblies "$J" starter >/dev/null
++"$P" set "$J" E priced_as "Exterior wall, 2x6, lap siding" >/dev/null
++"$P" set "$J" "Lap siding" price '$2.85' --status Known --source "yard quote 114" >/dev/null
++"$P" set "$J" job-0001 overhead 0 "${A[@]}" >/dev/null
++"$P" set "$J" job-0001 profit 0 "${A[@]}" >/dev/null
++
++echo "== u1. A typed quantity keeps the line's unit"
++MOVED='the price was $3,611.52 and is $4,163.28'
++for typed in 500 "250 + 250" "5 SQ" "500 SF"; do
++  cp "$J" "$T/q.json"
++  OUT="$("$P" set "$T/q.json" "wall 1" quantity "$typed" --line "Lap siding" "${A[@]}" 2>&1)"
++  has u1 "$OUT" "$MOVED"
++  hasnt u1 "$OUT" "now comes out in"
++  has u1 "$("$P" estimate "$T/q.json" | grep -F "550.00 SF")" '1,567.50'
++done
++cp "$J" "$T/lf.json"
++OUT="$("$P" set "$T/lf.json" "wall 1" quantity "40 LF" --line "Lap siding" "${A[@]}" 2>&1)"
++has u1 "$OUT" "the line now comes out in LF; it came out in SF"
++has u1 "$OUT" 'the price was $3,611.52 and is $2,595.78'
++"$P" set "$J" "wall 1" quantity 500 --line "Lap siding" "${A[@]}" >/dev/null
++
++echo "== u2. The price list keeps its own word"
++"$P" set "$J" "Batt insulation" price '$1.10' --status Assumed --source "last year's job" >/dev/null
++"$P" export prices "$J" "$T/k.csv" >/dev/null
++has u2 "$(cat "$T/k.csv")" "Lap siding,SF,2.85,,Known,yard quote 114"
++"$P" import prices "$J" "$T/k.csv" --status Assumed --source roundtrip >/dev/null 2>&1
++"$P" export prices "$J" "$T/k2.csv" >/dev/null
++same u2 "$T/k.csv" "$T/k2.csv" "brought back with a word given"
++"$P" import prices "$J" "$T/k.csv" >/dev/null 2>&1
++"$P" export prices "$J" "$T/k3.csv" >/dev/null
++same u2 "$T/k.csv" "$T/k3.csv" "brought back with none given"
++printf 'Material,Bought by,Price,How sure,Where from\nLap siding,SF,2.90,Known,yard quote 115\nBatt insulation,SF,1.20,,\n' > "$T/two.csv"
++cp "$J" "$T/two.json"
++"$P" import prices "$T/two.json" "$T/two.csv" --status Assumed --source "a phone call" >/dev/null 2>&1
++"$P" export prices "$T/two.json" "$T/two-out.csv" >/dev/null
++has u2 "$(cat "$T/two-out.csv")" "Lap siding,SF,2.9,,Known,yard quote 115"
++has u2 "$(cat "$T/two-out.csv")" "Batt insulation,SF,1.2,,Assumed,a phone call"
++
++echo "== u3. The job by its name"
++for name in "the job" job "Fox Run"; do
++  cp "$J" "$T/n.json"
++  has u3 "$("$P" line "$T/n.json" "$name" Dumpster 1 --cost-type general 2>&1)" "added to job-0001"
++done
++
++echo "== u4. A line in any unit the estimate prints"
++"$P" line "$J" "the job" Permit "1 LS" --cost-type general "${A[@]}" >/dev/null 2>&1
++"$P" set "$J" "the job" unit_cost '$450/LS' --line Permit "${A[@]}" >/dev/null 2>&1
++has u4 "$("$P" estimate "$J")" '$450.00/LS'
++has u4 "$("$P" estimate "$J" | grep '^  General conditions ')" '$450.00'
++"$P" line "$J" "the job" "Crane and operator" "8 hr" --cost-type subcontract "${A[@]}" >/dev/null 2>&1
++"$P" set "$J" "the job" unit_cost 60 --line "Crane and operator" "${A[@]}" >/dev/null 2>&1
++"$P" line "$J" "the job" "Floor protection" "2 sheets" --cost-type general "${A[@]}" >/dev/null 2>&1
++"$P" set "$J" "the job" unit_cost 31 --line "Floor protection" "${A[@]}" >/dev/null 2>&1
++E="$("$P" estimate "$J")"
++has u4 "$(grep -E '^  Job cost ' <<<"$E")" '$6,422.48'
++for typed in "3 days" "2 wk" "1 month" "4 rolls" "6 boxes" "5 bags" "2 pails" "12 gal" "40 lb" "3 bundles" "2.5 M"; do
++  cp "$J" "$T/u.json"
++  OUT="$("$P" line "$T/u.json" "the job" Sundry "$typed" --cost-type general "${A[@]}" 2>&1)"
++  has u4 "$OUT" "added to job-0001"
++done
++for typed in "3 furlongs" "5 m"; do
++  cp "$J" "$T/u.json"
++  OUT="$("$P" line "$T/u.json" "the job" Sundry "$typed" --cost-type general "${A[@]}" 2>&1)"
++  has u4 "$OUT" "is not a measure"
++  has u4 "$OUT" "LF, SF, SQ, CY, EA, LS, hr, day, wk, mo, sheet, roll, box, bag, pail, gal, lb, bundle, M"
++done
++
++echo "== u5. What is not a Labor line, and what is 0"
++OUT="$("$P" labor "$J" "the job" off --line Permit 2>&1)"
++has u5 "$OUT" "Permit is General conditions: only a Labor line is switched off"
++"$P" line "$J" "the job" Shoring 0 --cost-type general >/dev/null
++has u5 "$("$P" estimate "$J")" "with a quantity of 0"
++
++if [ "$FAILS" -gt 0 ]; then echo "$FAILS FAILED"; exit 1; fi
++echo "all passed"
+diff --git a/docs/SPEC.md b/docs/SPEC.md
+index 797a506..7497335 100644
+--- a/docs/SPEC.md
++++ b/docs/SPEC.md
+@@ -687,7 +687,7 @@ quantity's and the thing's. A total takes the worst of what is in it, and is Ass
+ The dollars a total says rest on something assumed are those of its marked lines. The mark is
+ worked out each time and is not in the job file; it moves no dollar and no quantity.
+ A line whose quantity is 0 comes to nothing whatever its price: it waits for none, is not among the lines left out for
+-want of one, and the recap counts such lines once ("4 lines of 0").
++want of one, and the recap counts such lines once ("4 lines with a quantity of 0").
+ A bid kept in the job is not made unlike by a mark or by what is to verify: those are the program's own words on a
+ request, and change with the job. A word of the sub's own in either cell is, and so are his rows, quantities and units.
+ Where the job is less sure of a row now than his sheet says, that is one line under the bid.
+@@ -1009,10 +1009,11 @@ window, the left panel's Drawings to trace.
+   is there, since beside a description "Item" is a part number), by what (Bought by,
+   Unit, UOM, U/M, Per, Sold by), the price (Price, Unit price, Cost, Unit cost, Each,
+   Net price), whose (Supplier, Vendor). A list with no column for one of the first three
+-  is refused whole. How sure its prices are and where they came from is what whoever
+-  brings it in says (`--status`, `--source`), and that stands over the list's own
+-  columns for it, with a note; with nobody saying, the list's own columns are read, and
+-  a list with neither is refused. A material is matched by its name (section 4's one
++  is refused whole. How sure its prices are and where they came from is each row's own
++  word where the row has both (How sure, Where from: call 538); what whoever brings it in
++  says (`--status`, `--source`) is for the rows that do not, and a row with one of the two
++  is no surer than either. A price typed over the job's own with the job's old words left
++  beside it is no row of that word, and takes the one given. A list with neither is refused. A material is matched by its name (section 4's one
+   name); its unit has to be the one the job buys it by (`lbs` and `lb.` are `lb`). A
+   thing priced twice in one list at two prices: the first is taken, the second is not
+   used. A supplier's row cannot say how the material is ordered; that part is noted as
