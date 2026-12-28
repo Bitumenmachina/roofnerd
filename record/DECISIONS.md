@@ -26493,8 +26493,11 @@ demonstration was not on that mend's list of what it moved, and call
 the row's head. **The check was stale, not the program.**
 
 **As built.** `demos/moneyw.sh`: the row is looked for by its new
-head, and one check is added, that "eave at the walls" is said to be
-with it and counted once. Nothing is taken away. The later check in
+head, and one check is added, that "eave at the walls" is its own row
+with the board's dollars and the plane's ($441.00 + $71.55 = $512.55,
+2 lines). (Corrected the same day: the check was first written from a
+job without the wall's board, where that row reads "with ... footprint
+and pitch"; the runner's own report showed the demonstration's row.) Nothing is taken away. The later check in
 the same script (the one row left after the roof is measured) reads
 "Main roof [roof]" with no more in its head, which is what the
 program says when one row is left; it is unchanged. Tried from the

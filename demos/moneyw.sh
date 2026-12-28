@@ -56,9 +56,10 @@ says "the board" "Gypsum board, hung and finished 220.50 SF \$2.00/SF \$441.00" 
 says "the underlayment" "Underlayment ~143.1084 SF \$0.50/SF ~\$71.55" "$BEFORE"
 says "the price, flagged" "PRICE ~\$676.57" "$BEFORE"
 # Two rows are the roof's while it is as scaled, and each says in its head what it asks (contract 533C point 2, call 534):
-# the plane's dollars are on "footprint and pitch" and "eave at the walls" is said to be with it.
+# the plane's dollars are on "footprint and pitch"; where the eave meets the walls moves the wall's board and the plane's
+# underlayment both, 441.00 + 71.55 = 512.55 on 2 lines.
 says "the roof is a question, with the plane's dollars" "Main roof: footprint and pitch [$ROOF] (roof): ~\$71.55, 1 line" "$VIF"
-says "the eave at the walls is with it, counted once" "Main roof: eave at the walls [$ROOF] (roof): with Main roof: footprint and pitch (~\$71.55, 1 line)" "$VIF"
+says "the eave at the walls is a question, with the board's dollars and the plane's" "Main roof: eave at the walls [$ROOF] (roof): ~\$512.55, 2 lines" "$VIF"
 
 echo
 echo "== The session: the roof from the list, measured and checked; a labor line; the wall deleted; a markup typed too large =="
