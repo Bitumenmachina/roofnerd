@@ -44,23 +44,24 @@ commits one checkpoint.
 | 542S | the sample's own yard sheet, filled in, prices nothing | back, read, takes nothing away; in join A |
 | 543P | a maker's sheet's "W x D x H" is read wrong; a placed item takes no price | back, read, takes nothing away; in join A |
 | 543A | a plain house with one partition is refused a floor | back, read, takes nothing away; not joined |
-| 542E | the field finds another thing than the one drawn | points 1 to 3 back; 4 to 6 were being built: see the hand-back's notes |
+| 542E | the field finds another thing than the one drawn | back whole after the stop (points 1 to 6, one gap in the sixth, in its notes); not read |
 | 542G | a bidder's two added rows are in no figure of the bid | back, all points; not read; two slow test programs not run to their end |
-| 543I | a BIM file with a wall's line cut opens as though whole | was out; the same |
-| 543K | `check` says "checks out" of a roof 12 ft above its walls | was out (started late); the same |
-| 543L | taking the stud line off a wall drops its plates too | was out (started late); the same |
-| 543Q | a prior estimate loses lines and takes markup as cost | was out; the same |
+| 543I | a BIM file with a wall's line cut opens as though whole | back whole after the stop; not read; its notes ask for rulings on the drawing-scale check |
+| 543K | `check` says "checks out" of a roof 12 ft above its walls | back whole after the stop; not read; it moves the sample's printed estimate (a level on 44 headings) and warns on both samples' first-floor walls: to rule |
+| 543L | taking the stud line off a wall drops its plates too | back whole after the stop (the command line; the window side not done); not read; it applies on 542D |
+| 543Q | a prior estimate loses lines and takes markup as cost | back after the stop, point 6 in part; not read; its later tests were not run |
 | 543R | a builder's own assembly sheet is not taken | back, all points; not read |
-| 544T | `take` with the two files the wrong way round writes costs into a party's copy | was out; the same |
-| 543M | a roof's measured eave height is thrown away by the next reading | written, not issued (it builds on 542E) |
-| 543V | $3,779.31 of Assumed lines is on no row of the verify list | written, not issued (it builds on 542E) |
+| 544T | `take` with the two files the wrong way round writes costs into a party's copy | back whole after the stop; not read; it adds two things to the saved job beyond its contract: to rule |
+| 543M | a roof's measured eave height is thrown away by the next reading | written, not issued (it builds on 542E, which is back) |
+| 543V | $3,779.31 of Assumed lines is on no row of the verify list | written, not issued (it builds on 542E, which is back) |
 
 **Join A** is the eight marked so, staged on the branch's tip with one conflict
 resolved and three edits of the lead's (`record/handoff/diffs/joinA-lead.md` says how
 to make it again). It builds and the port map passes on it. Its tests were running
 when the work stopped, so **it is not committed**: the branch's code is dd061aa7's.
-Rulings the hand-backs asked for are in call 546. A hand-back that came in after this
-page was written is in `record/handoff/diffs/` with its notes, not read.
+Rulings the hand-backs asked for are in call 546. Every builder is stopped. The eight
+marked "not read" came back at or after the stop and wait to be read for what they
+take away (542E joins over join A with two small conflicts, its notes say).
 
 **Written and not issued, for after the join** (call 545): **545N**, the window says
 the figure, the count and the mark the sheet says (two prices on two windows, "Not
