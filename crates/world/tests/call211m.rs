@@ -144,7 +144,9 @@ fn point_2_rows_are_kept_in_the_job_and_a_job_with_none_is_the_job_it_was() {
 /// id and author under the name a new job takes, call 409, the same file has 1,106,880 bytes, FNV-1a 0x7ec2d0551a2d0e0f).
 /// Since call 464 the walls carry their face figures and the starter rows name them: 1,154,247 bytes. Since call 505 the
 /// roof meets its walls: its eave height, on the roof and on its four planes, is 18.625 ft where it was 19.0, 1,154,257 bytes. Since call 511's first
-/// ruling the framing and batts of its 8 outside walls name the outside figures, 16 lines: 1,154,433 bytes.
+/// ruling the framing and batts of its 8 outside walls name the outside figures, 16 lines: 1,154,433 bytes. Contract 488F2
+/// (call 488) moved it once: both floors laid by their walls to the outside face, the doors 6 ft 8 in, the attic ducts under the roof, six
+/// clashes of its own mended: 1,155,861 bytes.
 #[test]
 fn point_9_the_sample_house_does_not_move() {
     let mut job = sample::house_priced();
@@ -154,7 +156,7 @@ fn point_9_the_sample_house_does_not_move() {
         h ^= u64::from(b);
         h = h.wrapping_mul(0x0000_0100_0000_01b3);
     }
-    assert_eq!((text.len(), h), (1_154_433, 0x87d7_0615_3fa3_4548), "buildos sixteen is the job it was");
+    assert_eq!((text.len(), h), (1_155_861, 0x32dc_15b7_1c41_8f05), "buildos sixteen is the job it was");
     assert!(!text.contains("item_connections"));
 }
 

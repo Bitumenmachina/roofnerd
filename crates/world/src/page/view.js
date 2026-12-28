@@ -37,7 +37,7 @@ doc.nodes.forEach((n, i) => {
 const inLight = (c) => { const x = c / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
 parts.forEach((p) => { const k = told.carries[p.path]; if (k !== undefined) { p.line = k; p.rgba = [...told.lines[k].rgb.map(inLight), 1]; } });
 // A thing that has a shape is drawn by it in place of its plain box: each block a box or an upright round, in what it is made of.
-const MADE = { timber: [170, 130, 90], worktop: [92, 90, 88], porcelain: [240, 242, 244], fabric: [140, 150, 165], steel: [170, 176, 182], enamel: [216, 219, 222] };
+const MADE = { lumber: [170, 130, 90], countertop: [92, 90, 88], porcelain: [240, 242, 244], fabric: [140, 150, 165], steel: [170, 176, 182], enamel: [216, 219, 222] };
 parts.forEach((p) => {
   const shape = told.shapes[p.path]; if (!shape) return;
   const a = shape.a / 1000 * Math.PI / 180, ux = [Math.cos(a), 0, -Math.sin(a)], uz = [Math.sin(a), 0, Math.cos(a)];

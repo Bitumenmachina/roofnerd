@@ -358,19 +358,18 @@ fn a_sharp_corner_of_a_slab_is_cut_where_its_walls_end() {
     assert_eq!(measure(&mut job, &slab, "plan_area").0, Some(570.18));
 }
 
-/// A framed floor from its walls is to their center lines, as it was: by its name on the lowest
-/// level, or on a level above; and so is any floor its type does not call a slab, concrete, a mat, on
-/// grade or a garage floor, however thin it is (call 460 point 2). A floor that says neither slab nor frame is a slab to
-/// the outside face on the lowest level where 6 in thick or less, and framed otherwise (calls 470, 476). A slab is a slab on any level.
+/// A floor from its walls goes to the outside face of its outside walls whatever its type is called and whatever its level (call 488,
+/// ruling 1): 32.5 x 24.5 = 796.25 SF. Before contract 488F2 the framed ones, and one that said neither above the ground, went to the center
+/// lines, 32 x 24 = 768 SF. The center lines are what a person says, and then the floor is 768 SF, as it was, on the same six.
 #[test]
 fn a_framed_floor_from_its_walls_is_as_it_was() {
     let ring = [[0.0, 0.0], [32.0, 0.0], [32.0, 24.0], [0.0, 24.0]];
     for (name, thick, above, want) in [
-        ("Framed floor, 4 in", "4 in", false, 768.0),
-        ("Floor, 12 in", "12 in", false, 768.0),
+        ("Framed floor, 4 in", "4 in", false, 796.25),
+        ("Floor, 12 in", "12 in", false, 796.25),
         ("floor 4 in", "4 in", false, 796.25),
         ("Concrete, 8 in", "8 in", false, 796.25),
-        ("floor 4 in", "4 in", true, 768.0),
+        ("floor 4 in", "4 in", true, 796.25),
         ("Garage slab, 8 in", "8 in", true, 796.25),
     ] {
         let (mut job, s, wt, _) = start();
@@ -381,7 +380,10 @@ fn a_framed_floor_from_its_walls_is_as_it_was() {
         let made = ed::floor(&mut job, &on, &ft, FloorBy::Walls, KNOWN).unwrap();
         assert_eq!(measure(&mut job, &made.path, "plan_area").0, Some(want), "{name}, above: {above}");
         let source = job.find(&made.path).and_then(|e| job.world.get::<Floor>(e)).unwrap().boundary.source.clone();
-        assert_eq!(source.starts_with("the outline of the walls on"), want == 768.0, "{source}");
+        assert!(!source.starts_with("the outline of the walls on"), "{source}");
+        ed::floor_edge(&mut job, &made.path, "center lines", KNOWN).unwrap();
+        job.derive();
+        assert_eq!(measure(&mut job, &made.path, "plan_area").0, Some(768.0), "{name}, its edge said to the center lines");
     }
 }
 

@@ -3,8 +3,8 @@
 # A made-up box house opened cold: 24 by 16 ft, 6 in walls 9 ft tall, a strip footing under
 # it, a floor and a hip... a 6:12 roof over it, a room, and prices on the floor, the footings
 # and the walls (the figures are those of demos/stretch.sh, worked by hand there: price
-# $7,654.00; the east wall 4 ft east takes the floor's edge, the footings and the roof's edge
-# and the price becomes $8,670.00).
+# $7,856.50; the east wall 4 ft east takes the floor's edge, the footings and the roof's edge
+# and the price becomes $8,892.50).
 #   1. the east wall picked on the plan, Move, a point on it, "4 ft" typed with the pointer
 #      east of it: the card says what went with it, in the model's own sentences;
 #   2. what the window saved is, byte for byte, what the command line's `move` makes of the
@@ -14,7 +14,7 @@
 #      changes;
 #   5. (call 193, E) the east wall pressed on and dragged 4 ft east with the real button held:
 #      the saved job is, byte for byte, what the command line's `move` makes (step 2), and the
-#      price $8,670.00.
+#      price $8,892.50.
 # Run from the repository root:  demos/movew.sh [folder for the pictures]
 # It drives the real program on a virtual display with a real pointer and keyboard.
 set -euo pipefail
@@ -59,16 +59,16 @@ for w in $SOUTH $EAST $NORTH $WEST; do
   "$P" set "$J" "$w" unit_cost '$3/SF' --line "Wall" "${K[@]}" >/dev/null
 done
 "$P" check "$J" >/dev/null
-[ "$(total "$J")" = "7654.00" ] || { echo "FAIL: the price is $(total "$J"), not 7654.00"; exit 1; }
+[ "$(total "$J")" = "7856.50" ] || { echo "FAIL: the price is $(total "$J"), not 7856.50"; exit 1; }
 # The walls on their outside faces (call 511): 2 x 24.5 and 2 x 16.5 LF, 82 LF x 9 ft x $3 = 2,214; 2,160 on their center lines.
-echo "    price \$7,654.00 (walls 2,214 + floor 3,840 + footings 1,600)"
+echo "    price \$7,856.50 (walls 2,214 + floor 24.5 x 16.5 = 404.25 SF, 4,042.50 + footings 1,600)"
 cp "$J" "$T/start.json"
 # What the command line makes of the same move, in the window's own words for who did it:
 # a move in the window is Assumed, "entered on screen; not yet checked against a drawing".
 cp "$J" "$T/cli.json"
 "$P" move "$T/cli.json" "$EAST" --by "4 ft east" --status Assumed --source "entered on screen; not yet checked against a drawing" > "$T/cli.txt"
 cat "$T/cli.txt" | sed 's/^/    cli: /'
-[ "$(total "$T/cli.json")" = "8670.00" ] || { echo "FAIL: the command line's price is not 8670.00"; exit 1; }
+[ "$(total "$T/cli.json")" = "8892.50" ] || { echo "FAIL: the command line's price is not 8892.50"; exit 1; }
 
 echo
 echo "== The session: pick the east wall, Move, 4 ft; Undo; a move across the house =="
@@ -141,7 +141,7 @@ while IFS= read -r line; do
   line="${line//center line/centerline}"
   [ -n "$line" ] && says "what went with it" "$line" "$LOG"
 done < "$T/cli.txt"
-says "the floor" "floor 1 followed: its edge on wall 2 went with it, 384.00 SF now 448.00 SF" "$LOG"
+says "the floor" "floor 1 followed: its edge on wall 2 went with it, 404.25 SF now 470.25 SF" "$LOG"
 says "the footing" "footing 1 followed: 4 ft longer" "$LOG"
 says "the roof" "Main roof followed: its edge over wall 2 went with it, plan area 384.00 SF now 448.00 SF, surface 429.33 SF now 500.88 SF" "$LOG"
 says "the refusal, one line" "Can't move wall 2: it would run into wall 4. | " "$LOG"
@@ -153,11 +153,11 @@ echo "    (the wall pressed on and dragged is said moved as the typed one was)"
 echo
 echo "== What it left in the saved jobs =="
 cmp -s "$T/window.json" "$T/cli.json" && echo "    the window's saved job is, byte for byte, what the command line's move makes of the same job" || { echo "FAIL: the window's job is not the command line's:"; diff <("$P" show "$T/window.json") <("$P" show "$T/cli.json") | head -30; diff "$T/window.json" "$T/cli.json" | head -20; exit 1; }
-[ "$(total "$T/window.json")" = "8670.00" ] || { echo "FAIL: the window's price is not 8670.00"; exit 1; }
-echo "    price \$7,654.00 to \$8,670.00 (floor +640, footings +160, walls +216)"
+[ "$(total "$T/window.json")" = "8892.50" ] || { echo "FAIL: the window's price is not 8892.50"; exit 1; }
+echo "    price \$7,856.50 to \$8,892.50 (floor +66 SF, 660; footings +160, walls +216)"
 cmp -s "$T/dragged.json" "$T/cli.json" && echo "    the wall pressed on and dragged 4 ft east: the saved job is, byte for byte, the command line's move" || { echo "FAIL: the dragged wall's job is not the command line's:"; diff <("$P" show "$T/dragged.json") <("$P" show "$T/cli.json") | head -30; exit 1; }
-[ "$(total "$T/dragged.json")" = "8670.00" ] || { echo "FAIL: the dragged wall's price is not 8670.00"; exit 1; }
-echo "    price \$7,654.00 to \$8,670.00 by the drag"
+[ "$(total "$T/dragged.json")" = "8892.50" ] || { echo "FAIL: the dragged wall's price is not 8892.50"; exit 1; }
+echo "    price \$7,856.50 to \$8,892.50 by the drag"
 cmp -s "$T/undone.json" "$T/start.json" && echo "    one Undo: the job is as it was opened, byte for byte" || { echo "FAIL: one Undo did not take all of it back"; diff <("$P" show "$T/undone.json") <("$P" show "$T/start.json") | head -30; exit 1; }
 cmp -s "$T/refused.json" "$T/start.json" && echo "    the refused move changed nothing" || { echo "FAIL: the refused move changed the job"; diff <("$P" show "$T/refused.json") <("$P" show "$T/start.json") | head -30; exit 1; }
 "$P" check "$T/window.json" > "$T/check.txt"; if grep -q '^!' "$T/check.txt"; then echo "FAIL: check cautions"; cat "$T/check.txt"; exit 1; fi

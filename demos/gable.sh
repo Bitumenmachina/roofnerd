@@ -112,7 +112,7 @@ sum "$T/est1.csv" "Weather barrier" "1.00" none
 sum "$T/est1.csv" "Wall sheathing" "26.86" none
 "$P" export supplier "$J" "$T/yard1.csv" >/dev/null
 YARD="$(grep "^Wall sheathing," "$T/yard1.csv" || true)"
-[ "$YARD" = 'Wall sheathing,27,sheet,Unknown,"4x8, thickness not said; includes 5 % waste; 26.855 sheet worked out",' ] || { echo "FAIL: the yard's sheet says of the wall sheathing: $YARD"; exit 1; }
+[ "$YARD" = 'Wall sheathing,27,sheet,Assumed,"4x8, 7/16 in; includes 5 % waste; 26.855 sheet worked out",' ] || { echo "FAIL: the yard's sheet says of the wall sheathing: $YARD"; exit 1; }
 echo "    the yard's sheet: $YARD"
 echo "  the hanging of the siding is in hours on the sheet, so its quantity is read on the west wall itself (148.5 + 40.21875 = 188.72 SF):"
 "$P" show "$J" "$WEST" > "$T/show-west2.txt"
@@ -206,7 +206,7 @@ says "$T/p3.txt" "corner boards: 8 pieces come to 107.00 LF; the lines price 107
 echo "  6.5 The boards read ~ where the roof is traced (Assumed), as the gable's area does: every line above says \"corner board ~\" and every piece is flagged ~:"
 grep -E '^  wall .*priced by "Corner boards"' "$T/p3.txt" | grep -vqE 'priced by "Corner boards": ~' && { echo "FAIL: a board is not marked ~"; exit 1; }
 echo "      (all eight pieces of the shed read ~; the Known case, a Known wall under a Known roof, is held by crates/world/tests/call204.rs)"
-echo "  6.6 The sample whole house, a hip roof: its corner boards are the 128 LF they were and its price the \$468,346.14 it was:"
+echo "  6.6 The sample whole house, a hip roof: its corner boards are the 128 LF they were and its price the \$468,909.98 it was:"
 "$P" sixteen "$T/sixteen.json" >/dev/null
 "$P" export estimate "$T/sixteen.json" "$T/est6s.csv" >/dev/null
 "$P" estimate "$T/sixteen.json" > "$T/est6s.txt"
@@ -218,7 +218,7 @@ print("    by hand 128.00 LF; said %.2f LF on %d walls" % (q, len(rows)))
 if abs(q - 128.0) > 0.005:
     print("FAIL: the sample's corner boards moved"); sys.exit(1)
 PY
-hand "$T/est6s.txt" "the sample's price" '$468,346.14' '$468,346.14'
+hand "$T/est6s.txt" "the sample's price" '$468,909.98' '$468,909.98'
 echo "  6.7 The shed's east wall over a stone wainscot (the starter wall with its stone line, wainscot 3 ft): the boards start at the top of the stone, each at its own corner's height: (9.5 - 3) + (17.5 - 3) = 21.00 LF:"
 K4="$T/boards-shed-stone.json"; house "$K4" "P G G G"
 "$P" import assemblies "$K4" starter >/dev/null

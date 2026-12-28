@@ -361,14 +361,14 @@ fn a_price_list_prices_the_lines_named_as_its_items_that_have_no_price_and_leave
     let how = Entered { status: Status::Assumed, source: "a made-up list" };
     let brought = tables::prices_in(&mut job, &list, None, None, true, Some(how)).unwrap();
     job.derive();
-    // The siding had no price and takes the list's: 334.99 x 4.25 = 1,423.7075 -> $1,423.71.
+    // The siding had no price and takes the list's: 335 x 4.25 = $1,423.75.
     assert!(brought.done.iter().any(|d| d == "\"Lap siding\" on south wall: priced at $4.25/SF, the list's"), "{:?}", brought.done);
     let est = view::estimate(&mut job);
     let line = |name: &str| est.lines.iter().find(|l| l.path == wall && l.description == name).unwrap().clone();
     let siding = line("Lap siding");
-    assert_eq!((siding.unit_cost.as_ref().and_then(|v| v.value), siding.amount.value), (Some(4.25), Some(1423.71)));
+    assert_eq!((siding.unit_cost.as_ref().and_then(|v| v.value), siding.amount.value), (Some(4.25), Some(1423.75)));
     assert_eq!(siding.unit_cost.as_ref().map(|v| (v.status, v.source.as_str())), Some((Status::Assumed, "a made-up list")));
-    // The barrier had a price and keeps it, and is named with both: 334.99 x 0.30 = $100.50 (100.497).
+    // The barrier had a price and keeps it, and is named with both: 335 x 0.30 = $100.50.
     assert_eq!(line("Weather barrier").amount.value, Some(100.5));
     assert!(brought.notes.iter().any(|n| n.contains("1 cost line named as an item on the list had a price and keeps it: \"Weather barrier\" on south wall keeps $0.30/SF (the list says $0.25/SF). To take the list's, type it on the line")), "{:?}", brought.notes);
     // The sheathing is priced by the sheet and the list's by the SF: named, and left.
@@ -544,13 +544,13 @@ fn a_named_suppliers_list_prices_what_the_job_has_no_price_for_and_writes_over_n
     // The priced line is said first; then the material, with whose price the job took.
     assert_eq!(brought.done[0], "\"Lap siding\" on south wall: priced at $4.25/SF, the list's");
     assert!(brought.done.iter().any(|d| d == "Lap siding from Harbor Supply: $4.25/SF, a new quote; the job had no price for it and takes Harbor Supply's"), "{:?}", brought.done);
-    // 334.99 x 4.25 = 1,423.7075 -> $1,423.71, Assumed, and it says whose list.
+    // 335 x 4.25 = $1,423.75, Assumed, and it says whose list.
     let est = view::estimate(&mut job);
     let line = |name: &str| est.lines.iter().find(|l| l.path == wall && l.description == name).unwrap().clone();
     let siding = line("Lap siding");
-    assert_eq!((siding.unit_cost.as_ref().and_then(|v| v.value), siding.amount.value), (Some(4.25), Some(1423.71)));
+    assert_eq!((siding.unit_cost.as_ref().and_then(|v| v.value), siding.amount.value), (Some(4.25), Some(1423.75)));
     assert_eq!(siding.unit_cost.as_ref().map(|v| (v.status, v.source.as_str())), Some((Status::Assumed, "Harbor Supply's price list: a made-up list")));
-    // The barrier's line had a price and keeps it: 334.99 x 0.30 = $100.50.
+    // The barrier's line had a price and keeps it: 335 x 0.30 = $100.50.
     assert_eq!(line("Weather barrier").amount.value, Some(100.5));
     assert!(brought.notes.iter().any(|n| n.contains("\"Weather barrier\" on south wall keeps $0.30/SF (the list says $0.25/SF)")), "{:?}", brought.notes);
     assert!(brought.notes.iter().any(|n| n == "1 of this list's items prices nothing on the job yet (no cost line is named as it, and nothing is made of it): Fiberglass batts R-21"), "{:?}", brought.notes);
@@ -562,7 +562,7 @@ fn a_named_suppliers_list_prices_what_the_job_has_no_price_for_and_writes_over_n
     assert_eq!(second.done, ["Lap siding from Ridge Lumber: $4.60/SF, a new quote"]);
     assert_eq!(second.notes, ["1 cost line named as an item on the list had a price and keeps it: \"Lap siding\" on south wall keeps $4.25/SF (the list says $4.60/SF). To take the list's, type it on the line"]);
     let est = view::estimate(&mut job);
-    assert_eq!(est.lines.iter().find(|l| l.path == wall && l.description == "Lap siding").unwrap().amount.value, Some(1423.71));
+    assert_eq!(est.lines.iter().find(|l| l.path == wall && l.description == "Lap siding").unwrap().amount.value, Some(1423.75));
     assert_eq!(load(&save(&mut job)).map(|_| ()).map_err(|e| e.to_string()), Ok(()));
 }
 

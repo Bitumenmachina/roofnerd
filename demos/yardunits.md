@@ -23,8 +23,8 @@ published lists each word was confirmed against.
 
 6 set, 2 not used. The job cost moves by the quantities worked out (`export
 supplier` gives each) times the change: 86.0346 x 0.60 = 51.62; 48.4248 x 0.40 =
-19.37; 36.75 x 0.50 = 18.38; 1,120 x 0.02 = 22.40; 2,291.49 x 0.05 = 114.57;
-32.2692 x 2.00 = 64.54; in all **$290.88** ($288.98 before call 511 put the batts on the outside face, $285.64 before the starter's waste, contract 452B2, and $286.49 before call 464),
+19.37; 37.8738 x 0.50 = 18.94; 1,154.25 x 0.02 = 23.09; 2,291.50 x 0.05 = 114.58;
+32.2707 x 2.00 = 64.54; in all **$292.14** ($290.88 before contract 488F2, $288.98 before call 511 put the batts on the outside face, $285.64 before the starter's waste, contract 452B2, and $286.49 before call 464),
 within ten cents for each line's own cents.
 
 ## y2. A workbook of nine rows, priced by another size of the same measure

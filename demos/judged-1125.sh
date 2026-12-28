@@ -365,7 +365,11 @@ lacks "$T/export.txt" " x cost line"
 lacks "$T/export.txt" "connection point"
 "$P" new "$T/in20.json" "Empty (not a real job)" >/dev/null
 "$P" import ifc "$T/in20.json" "$T/h16.ifc" "${K[@]}" > "$T/in.txt"
-says "$T/in.txt" "runs straight up and down: there is no length along the plan to cut it at"
+# Every fitting of the house has come in since contract 488F2; the refusal is of the house with the branch back in the main.
+python3 -I demos/branch-back.py "$T/h16.json" "$T/b16.json"; "$P" export ifc "$T/b16.json" "$T/b16.ifc" >/dev/null
+"$P" new "$T/in20b.json" "Empty (not a real job)" >/dev/null
+"$P" import ifc "$T/in20b.json" "$T/b16.ifc" "${K[@]}" > "$T/inb.txt"
+says "$T/inb.txt" "runs straight up and down: there is no length along the plan to cut it at"
 says "$T/in.txt" "not read: the notes the model carries on its things ("
 lacks "$T/in.txt" "would not take it"
 lacks "$T/in.txt" "stands upright"

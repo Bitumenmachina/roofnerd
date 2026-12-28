@@ -242,6 +242,8 @@ says "things: 0 added, 0 removed, 1 changed, 0 both changed" "$OUT"
 
 echo "-- the sample house: board swapped for tile, and the soil stack moved"
 "$P" sixteen sample.json >/dev/null
+# The closets are put against the stack, 0.15 ft north, as the sample drew them until contract 488F2: two clashes to be gone.
+for c in fixture-0154 fixture-0157; do "$P" move sample.json $c --by "0,0.15" "${K[@]}" >/dev/null; done
 BOARD="Gypsum board, both sides"
 "$P" material sample.json "Gypsum board 1/2 in" sheet >/dev/null
 "$P" set sample.json "Gypsum board 1/2 in" order "32 SF/sheet" "${M[@]}" >/dev/null

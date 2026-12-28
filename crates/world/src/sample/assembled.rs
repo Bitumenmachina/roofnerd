@@ -367,7 +367,7 @@ pub fn house_assembled() -> Job {
     for (path, name, kind, _) in &things {
         match kind {
             Kind::Fitting => {
-                let division = if name.to_lowercase().contains("conduit") { 16 } else { 15 };
+                let division = super::fitting_division(&mut job, path);
                 kept(&mut job, path, "Fitting, installed", "1", Class::Subcontract, division, "$38");
             }
             Kind::Fixture if name.starts_with("register") || name.starts_with("return grille") => kept(&mut job, path, "Set and connected", "1", Class::Subcontract, 15, "$85"),

@@ -124,5 +124,6 @@ fn a_box_by_its_code_houses_what_it_can() {
 #[test]
 fn the_samples_clashes_are_what_they_were() {
     let mut job = buildos_world::sample::house();
-    assert_eq!(clashes(&mut job, None).expect("tested").in_the_same_space().len(), 11);
+    // 11 before contract 488F2 mended the sample's own six; the five left are held by name in call488f2.rs.
+    assert_eq!(clashes(&mut job, None).expect("tested").in_the_same_space().len(), 5);
 }

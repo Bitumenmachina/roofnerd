@@ -3,8 +3,8 @@
 The estimate window takes `VOCABULARY.md`'s words a piece at a time; each piece
 adds its section here and its lines to the script. The job in every section is
 the sample whole house (`buildos sixteen`), made up, as `demos/vocab1w.sh`
-opens it in its session `h`: its price is $468,050.22, and 93 questions (84, with $17,683.44 riding, before call 485 asked nine doors their hand) for
-the field carry $27,003.44 (`buildos vif` on that house; 85 and $17,060.62
+opens it in its session `h`: its price is $468,909.98, and 90 questions (93 and $27,003.44 before contract 488F2; 84, with $17,683.44 riding, before call 485 asked nine doors their hand) for
+the field carry $26,766.89 (`buildos vif` on that house; 85 and $17,060.62
 before call 477: two rows of a cable set into its own receptacle left the
 list, $322.18, and the water heater in a door's way came on it, $945.00 of
 lines not already riding; they come from the model and no piece here moves
@@ -19,20 +19,20 @@ dollars that turn on one are its cost impact. Before this piece the window said
 What a person sees, 1600x960, the text at its first size, the house opened:
 
 - **a1** The caption under the price, in the model window, reads
-  "93 VIF, $27,003.44 cost impact".
+  "90 VIF, $26,766.89 cost impact".
 - **a2** The line under the job's name reads "Next: Clear the VIF list · 8 of
   9".
-- **a3** The estimate window has a tab named "VIF list", with 93 beside it. He
+- **a3** The estimate window has a tab named "VIF list", with 90 beside it. He
   clicks it (the price's caption opens it too).
-- **a4** The table's title reads "VIF list", and its count line begins "93  ·
-  $27,003.44 cost impact". Its second column is headed "Cost impact".
+- **a4** The table's title reads "VIF list", and its count line begins "90  ·
+  $26,766.89 cost impact". Its second column is headed "Cost impact".
 - **a5** Getting started's ninth step reads "Clear the VIF list".
 - **a6** With the VIF list open and with Getting started open, none of these is
   on either window's map, in any letter case: "Verify in field", "to verify",
   "riding". (The names the scripts click a row by, "Verify {name}", are not
   words on the screen and are left out of this check, as the map's own row
   `lettering` was in piece V1.)
-- **a7** The figures have not moved: the price reads $468,346.14 in both
+- **a7** The figures have not moved: the price reads $468,909.98 in both
   windows, and the first row of the VIF list carries the same dollars as
   `buildos vif` gives its first question for the same job.
 
@@ -63,7 +63,7 @@ What a person sees on the Estimate tab, 1600x960, the text at its first size:
 - **d2** (h) The first column of Line items and of Quotes is headed "Item".
 - **d3** (h) The count beside "Line items" ends "line items", and the count
   beside "By item" reads "{n} items from {m} line items", {m} the same number.
-- **d4** (h) The price reads $468,346.14 in both windows, as before the piece.
+- **d4** (h) The price reads $468,909.98 in both windows, as before the piece.
 - **d5** (h) On neither window's map, in any letter case, with the Estimate
   tab open and then the Budget tab: "the recap" as a title, "the sheet" as a
   title, "cost line", "no figure", "no lines", "none entered", "to price",
@@ -100,8 +100,8 @@ words the model writes into a row; the Clashes tab.
 Before this piece the tab said "In the same space", "Set against", "holes to
 cut", "Laid in a floor or a wall" and "finding". The job is the sample whole
 house. By the command line on the same job (`buildos clashes`, programs of
-87ff592): 11 in the same space, of them 5 between Known things and 6 for the
-field; 10 set against by no more than 2 in (8 and 2); 47 through a wall or a
+87ff592): 5 in the same space (11 before contract 488F2), of them 2 between Known things and 3 for the
+field; 8 set against by no more than 2 in (6 and 2); 47 through a wall or a
 floor (27 and 20); 18 laid in a floor or a wall (11 and 7). The piece moves
 none of these.
 
@@ -109,7 +109,7 @@ What a person sees on the Clashes tab, 1600x960, the text at its first size:
 
 - **e1** The tables are titled, top to bottom: "Hard clashes", "In a door's
   way" (contract 462K, call 477), "Within tolerance, not clashes", "Penetrations", "Embedded, no hole", "Not tested".
-- **e2** Beside "Hard clashes": 11, "5 Known" and "6 VIF".
+- **e2** Beside "Hard clashes": 5, "2 Known" and "3 VIF".
 - **e3** Beside "Penetrations": 47, "27 Known" and "20 VIF" (call 350: it
   said 47 and "20 VIF", and the counts did not add on the screen).
 - **e4** The columns of Hard clashes are headed "Items", "Overlap" and
@@ -119,7 +119,7 @@ What a person sees on the Clashes tab, 1600x960, the text at its first size:
   other", "holes to cut", "laid in a floor", "Where:".
 - **e6** The model window's Clashes switch says Known and VIF beside its
   counts, and not "finding".
-- **e7** The price reads $468,346.14 in both windows, as before the piece.
+- **e7** The price reads $468,909.98 in both windows, as before the piece.
 - **e8** Under Location each row gives its room and, on a line of its own
   under it, east, north and up (call 348). Before, the two stood on one line
   and a long one ("outside any room: 18' 6", 21' 10 5/8", 1' 2 3/8"") lost
@@ -181,7 +181,7 @@ What a person sees on the Estimate tab, 1600x960, the text at its first size:
   the totals row, is not made by this job and is not shown: call 341.)
 - **f11** (u) In a thing's panel, the reason under a line item is whole:
   it wraps and is not cut at the panel's right edge.
-- **f12** (h) The price reads $468,346.14 in both windows, as before the
+- **f12** (h) The price reads $468,909.98 in both windows, as before the
   piece.
 - **f13** (q; call 345) Under the Quotes totals, each line that names what
   a column's total does not hold begins "Not in Mesa Builders total: " or

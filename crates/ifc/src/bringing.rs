@@ -814,11 +814,9 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             };
             // A floor with this very outline already on the storey (the model brought in
             // a second time, or two trades' models that both carry the slab) would be
-            // counted twice: it is not made again.
-            let there = {
-                let mut q = job.world.query::<(&buildos_world::Node, &Floor)>();
-                q.iter(&job.world).any(|(n, f)| n.parent.as_deref() == Some(storey.as_str()) && f.boundary_ft().is_some_and(|b| b.len() == boundary.len() && b.iter().zip(&boundary).all(|(p, q)| (p[0] - q[0]).abs() < 0.001 && (p[1] - q[1]).abs() < 0.001)))
-            };
+            // counted twice: it is not made again. One to the walls' center lines is the
+            // one to their outside face (calls 455 and 488).
+            let there = buildos_world::editing::floor_there(job, &storey, &boundary).is_some();
             if there {
                 return Err("a floor with this very outline is already on this level: a second would be counted twice".into());
             }

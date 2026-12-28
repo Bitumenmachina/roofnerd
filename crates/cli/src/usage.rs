@@ -89,7 +89,7 @@ fn verbs() -> String {
   {WORD} import connections <file> <a connections table: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (an item that has connections already keeps them when the sample ones come in; one that is not in the job is not used)
   {WORD} shape <file> [\"<shape>\"]   (the job's own shapes; with a name, its blocks, and the items drawn as it)
   {WORD} shape <file> keep \"<item>\" \"<new name>\"   (the shape the item is drawn as is copied into the job under a new name, and the item is drawn as the copy)
-  {WORD} shape <file> add \"<shape>\" [--made timber|worktop|porcelain|fabric|steel|enamel]   (a block the whole size of the item)
+  {WORD} shape <file> add \"<shape>\" [--made lumber|countertop|porcelain|fabric|steel|enamel]   (a block the whole size of the item)
   {WORD} shape <file> set \"<shape>\" <block> \"<across from|across to|back from|back to|up from|up to|made of|form|there when>\" \"<value>\"   (form: box or round; there when: none for always; a figure is a formula in width, depth and height)
   {WORD} shape <file> take \"<shape>\" <block>   (a block taken away; the others are numbered again; a sample shape is never changed: keep it first)
   {WORD} import prior <file> <an estimate made before: CSV or XLSX> [--sheet \"<name>\"] [--name \"<what to call it>\"] --status <Known|Assumed> --source \"<where from>\"

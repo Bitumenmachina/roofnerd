@@ -21,8 +21,8 @@ Division 9 is six lines: 90 + 240 + 198 + 45 + 120 + 360 = $1,053.00.
 Division 16 is one line, $255.00. The job cost is $1,308.00.
 
 **The assembled sample** (`sixteen --assembled`): 830 lines, job cost
-$355,097.22 ($354,993.83 before call 511's first ruling, $353,959.81 before contract 452B2, $358,570.88 before call 483 point 1). Division 3 has 44 of them: 27 Material, 9 Subcontract, 8 Labor,
-$15,952.01.
+$355,347.19 ($355,097.22 before contract 488F2, $354,993.83 before call 511's first ruling, $353,959.81 before contract 452B2, $358,570.88 before call 483 point 1). Division 3 has 44 of them: 27 Material, 9 Subcontract, 8 Labor,
+$16,121.00.
 
 - **b1, the request.** `export subcontractor <sample> r.csv --division 3`:
   44 rows, whatever the cost type. The labor line "Place the wall concrete"
@@ -41,7 +41,7 @@ $15,952.01.
   $420.00. 108 + 300 + 225 + 54 + 150 + 420 = $1,257.00, which is
   1,257 - 1,053 = $204.00 over the Estimate. On the sample: $500.00 on 43
   rows and 4.50 a CY on wall 1's 3.9506 CY ($17.78): 43 x 500 + 17.78 =
-  $21,517.78, which is $5,565.77 over $15,952.01.
+  $21,517.78, which is $5,396.78 over $16,121.00.
 - **b3, one Total.** North Drywall writes `$1,000.00` and prices no row: his
   Total. No row is priced by itself: six Not priced, so it is not like for
   like and is not set against the Estimate (call 449).
@@ -75,7 +75,7 @@ $15,952.01.
 - **b10, nothing else moved.** With the bids on the job and without:
   `estimate`, `export estimate` (CSV), `export supplier`, `export pm`, `vif`
   are the same bytes. The plain sample house saves as it did
-  (ebf46c007473a1c9 (84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)). `check` passes on the job with bids: it saves back to
+  (ea720735ebadb007 (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)). `check` passes on the job with bids: it saves back to
   the same bytes.
 - **b11, not cut.** The sample's 202 lines classed Subcontract, in today's
   order, each with its `Ref` and two empty cells; the small job's three
@@ -99,8 +99,8 @@ small job with no bid, or the assembled sample with none.
   out, 121 at $100.00 = $12,100.00: 241 - 121 = 120 Not priced.
 - **m4, ten rows of 241.** $150.00 on each of the first ten: $1,500.00, 231
   Not priced. The Estimate for those ten: 158.64 + 14.77 + 2.31 + 5.27 +
-  29.71 + 74.75 + 606.65 + 168.99 + 116.78 + 10.87 = $1,188.74. His ten rows
-  are 1,500.00 - 1,188.74 = $311.26 over; no figure stands for the whole.
+  29.72 + 74.75 + 606.66 + 169.00 + 116.78 + 10.87 = $1,188.77. His ten rows
+  are 1,500.00 - 1,188.77 = $311.23 over; no figure stands for the whole.
 - **m5, every quantity made 1**, $100.00 a row: $600.00, six rows not at the
   job's quantity: `the job has 180 SF; his sheet says 1 SF`.
 - **m6, a row of his own.** Bay's rows ($1,257.00) and `Scaffold` at $300.00:

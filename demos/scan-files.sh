@@ -165,6 +165,6 @@ echo "== 7. Nothing of the sample whole house moves =="
 "$P" sixteen "$T/house.json" >/dev/null
 SUM="$(sha256sum "$T/house.json" | cut -c1-16)"
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-[ "$SUM" = "ebf46c007473a1c9" ] || { echo "FAIL: the sample whole house is $SUM, not ebf46c007473a1c9"; exit 1; }
+[ "$SUM" = "ea720735ebadb007" ] || { echo "FAIL: the sample whole house is $SUM, not ea720735ebadb007"; exit 1; }
 echo "    buildos sixteen: sha256 $SUM"
 echo "PASS: a scanner's own files (LAS, LAZ, E57) read down the same road as a PLY: the same room, the same sheet, Assumed, units and up said, what cannot be read refused by name"

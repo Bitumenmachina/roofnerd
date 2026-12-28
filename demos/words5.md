@@ -12,9 +12,9 @@ printed before the words were changed, written another way. (Part `w4`, the file
 | `overlap 3 1/2 in` | `in each other by 3.50 in` | 3.50 = 3 and 8/16 = 3 1/2 (the model's `inches_said`, to the sixteenth, as both windows say it) |
 | `42 LF, 9 in overhang` | `42 LF long; overhang 0.75 ft` | 0.75 x 12 = 9 |
 | `Corners counted twice: 1.125 SF` | `0.5625 SF` at each of the eave's two corners | 0.75 x 0.75 = 0.5625; twice, 1.125 |
-| `Hard clashes: 11 (5 Known, 6 to verify)` | `11 (5 findings, 6 to verify in the field)` | 5 + 6 = 11 |
-| `Within tolerance (2 in or less, ...): 10 (8 Known, 2 to verify)` | `no more than 2.00 in ... 10 (8 findings, 2 ...)` | 8 + 2 = 10 |
-| `102 items, ~$27,002.13 cost impact on 105 line items, each counted once` | `102 questions. ~$27,002.13 rides on them (105 lines ...)` | the same three figures |
+| `Hard clashes: 5 (2 Known, 3 to verify)` | `5 (2 findings, 3 to verify in the field)` | 2 + 3 = 5 |
+| `Within tolerance (2 in or less, ...): 8 (6 Known, 2 to verify)` | `no more than 2.00 in ... 8 (6 findings, 2 ...)` | 6 + 2 = 8 |
+| `99 items, ~$26,765.63 cost impact on 102 line items, each counted once` | `99 questions. ~$26,765.63 rides on them (102 lines ...)` | the same three figures |
 | `2.088889 pails per 1,000 SF` | `0.002088889 pail/SF` | the point three places on: x 1,000 |
 | `1.48 rolls per 1,000 SF` | `0.00148 roll/SF` | x 1,000 |
 | `2.7 lb per 1,000 SF` | `0.0027 lb/SF` | x 1,000 |
@@ -27,8 +27,11 @@ printed before the words were changed, written another way. (Part `w4`, the file
 The judge asked for `480 SF/pail`. 1 / 0.002088889 is 478.72, so that would be a figure rounded anew: it is written per 1,000 SF,
 as the maker's own table has it, and the figure stays the one held.
 
-The price at the foot is what it was: job cost `~$355,097.22`, with overhead at 10% and profit at 8%, `~$421,855.50`:
-355,097.22 x 1.10 = 390,758.90, and 390,758.90 x 1.08 = 421,855.50.
+The price at the foot is what it was: job cost `~$355,347.19`, with overhead at 10% and profit at 8%, `~$422,152.46`:
+355,347.19 x 1.10 = 390,881.91, and 390,881.91 x 1.08 = 422,152.46.
+
+Since contract 488F2 (it read 102 items, $27,002.13 on 105 lines; 11 and 10 clashes; $355,097.22, $421,855.50): the water heater's body is clear of
+three cold pipes, whose lines went with it: 141.55 + 48.45 + 46.55 = $236.55, less 0.05 on the front door's trim. `demos/samplejob.md` has the rest.
 
 ## The usage
 

@@ -141,7 +141,7 @@ sum shape,timber,box,-width / 2,width / 2,0,depth + 3,0,height
     let all: String = said.not_used.iter().map(|(_, w)| w.clone()).collect::<Vec<_>>().join("\n");
     assert!(all.contains("block 2, Back to") && all.contains("comes out as an area"), "{all}");
     assert!(all.contains("\"length\"") && all.contains("width, depth and height"), "{all}");
-    assert!(all.contains("\"paint\", which is none of timber"), "{all}");
+    assert!(all.contains("\"paint\", which is none of lumber"), "{all}");
     assert!(all.contains("adds what cannot be added"), "{all}");
 }
 

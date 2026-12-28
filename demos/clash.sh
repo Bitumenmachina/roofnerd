@@ -136,8 +136,12 @@ grep -qF "first-floor trunk, west, piece 2 of 3 [duct-0100] and soil stack [pipe
 echo "    first-floor trunk, west, piece 2 of 3 and soil stack: overlap 3 1/2 in"
 # A hot branch to a lavatory is drawn a foot back up inside the hot main it comes off: a
 # 1/2 in pipe in a 3/4 in pipe, in each other by both radii, 1/4 + 3/8 = 5/8 in. The two
-# are joined at the main's end. That excuses the joint, not the foot of pipe.
-grep -qF "hot main to the baths, piece 3 of 4 [pipe-0185] and hot to lavatory 1, piece 1 of 2 [pipe-0202]: overlap 5/8 in" "$T/house.txt" || { echo "FAIL: the hot branch drawn back up inside the hot main is not reported"; exit 1; }
+# are joined at the main's end. That excuses the joint, not the foot of pipe. (The house was drawn so until contract 488F2 brought the
+# branch off the main past its foot; here the branch is put back, 0.3 ft west, in a copy.)
+python3 -I demos/branch-back.py "$T/house.json" "$T/back.json"
+"$P" clashes "$T/back.json" > "$T/back.txt"
+grep -qF "hot main to the baths, piece 3 of 4 [pipe-0185] and hot to lavatory 1, piece 1 of 2 [pipe-0202]: overlap 5/8 in" "$T/house.txt" && { echo "FAIL: the house as drawn has the hot branch inside the hot main"; exit 1; }
+grep -qF "hot main to the baths, piece 3 of 4 [pipe-0185] and hot to lavatory 1, piece 1 of 2 [pipe-0202]: overlap 5/8 in" "$T/back.txt" || { echo "FAIL: the hot branch drawn back up inside the hot main is not reported"; exit 1; }
 echo "    hot main to the baths, piece 3 of 4 and hot to lavatory 1, piece 1 of 2: overlap 5/8 in (joined at one end, and one inside the other for a foot)"
 
 echo

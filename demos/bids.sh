@@ -88,7 +88,7 @@ S="$T/sample.json"; "$P" sixteen "$S" --assembled >/dev/null
 EST="$("$P" estimate "$S" 2>&1)"
 # $354,031.94 before call 464: the sample's finishes are on the faces (-72.13; demos/samplejob.md).
 # $354,993.83 before call 511's first ruling (+103.39, no division 3 line in it: call 521; demos/samplejob.md, round 11).
-check b0s "$(all "$EST" "\$355,097.22   830 lines" "\$15,952.01   44 lines")" "the sample: $(short "$(grep -E 'Job cost|3 Concrete' <<<"$EST")")"
+check b0s "$(all "$EST" "\$355,347.19   830 lines" "\$16,121.00   44 lines")" "the sample: $(short "$(grep -E 'Job cost|3 Concrete' <<<"$EST")")"
 
 # ---- b1
 echo "== b1: the request"
@@ -152,7 +152,7 @@ OUT="$("$P" import bid "$J" "$T/bay.csv" --from "Bay Interiors" 2>&1)"; RC=$?
 check b2 "$([ $RC = 0 ] && all "$OUT" "Bay Interiors" "Division 9, Finishes" "\$1,257.00, the sum of 6 rows" "rows priced: 6" "Not priced: 0" "\$1,053.00" "\$204.00 over" "Assumed" "Bay Interiors, typed on our bid request (bay.csv)")" "exit $RC; $(short "$OUT")"
 fill "$T/r3.csv" "$T/c.csv" "*/*/a=500" "wall 1/Place the wall concrete/a=" "wall 1/Place the wall concrete/u=4.50"
 OUT="$("$P" import bid "$S" "$T/c.csv" --from "Granite Concrete" 2>&1)"; RC=$?
-check b2s "$([ $RC = 0 ] && all "$OUT" "\$21,517.78, the sum of 44 rows" "\$15,952.01" "\$5,565.77 over")" "exit $RC; $(short "$OUT")"
+check b2s "$([ $RC = 0 ] && all "$OUT" "\$21,517.78, the sum of 44 rows" "\$16,121.00" "\$5,396.78 over")" "exit $RC; $(short "$OUT")"
 fill "$T/r.csv" "$T/north.xlsx" "Total=\$1,000.00"
 OUT="$("$P" import bid "$J" "$T/north.xlsx" --from "North Drywall" 2>&1)"; RC=$?
 check b3 "$([ $RC = 0 ] && all "$OUT" "\$1,000.00, his Total" "one Total for the whole" "\$53.00 under")" "exit $RC; $(short "$OUT")"
@@ -221,7 +221,7 @@ A1="$(same "$J" "$T/clean.json")"; A2="$(same "$S" "$T/s0.json")"
 "$P" sixteen "$T/plain.json" >/dev/null; SUM="$(sha256sum < "$T/plain.json" | cut -c1-16)"
 C="$("$P" check "$J" 2>&1)"; RC=$?; "$P" check "$S" >/dev/null 2>&1; RC2=$?
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-check b10 "$([ "$A1" = none ] && [ "$A2" = none ] && [ "$SUM" = ebf46c007473a1c9 ] && [ $RC = 0 ] && [ $RC2 = 0 ] && ! grep -q 'pl::bid' "$T/plain.json" && grep -q 'pl::bid' "$J" && echo yes || echo no)" "moved: small $A1, sample $A2; the plain house saves as $SUM; check with bids: exit $RC and $RC2, $(short "${C##*/}" 120)"
+check b10 "$([ "$A1" = none ] && [ "$A2" = none ] && [ "$SUM" = ea720735ebadb007 ] && [ $RC = 0 ] && [ $RC2 = 0 ] && ! grep -q 'pl::bid' "$T/plain.json" && grep -q 'pl::bid' "$J" && echo yes || echo no)" "moved: small $A1, sample $A2; the plain house saves as $SUM; check with bids: exit $RC and $RC2, $(short "${C##*/}" 120)"
 
 # ---- b11
 echo "== b11: not cut"
@@ -273,7 +273,7 @@ for r in a[h + 1:h + 11]: r[8] = "150"
 csv.writer(open(sys.argv[2], "w", newline=""), lineterminator="\n").writerows(a)
 PY
 cp "$T/s0.json" "$M"; OUT="$("$P" import bid "$M" "$T/m4.csv" --from "Ten Rows" 2>&1)"; RC=$?; LIST="$("$P" bids "$M" 2>&1)"
-check m4 "$([ "$(both "not like for like" "231 rows Not priced" "his 10 priced rows come to \$1,500.00" "\$1,188.74: \$311.26 over")" = yes ] && none "$OUT$LIST" "43,201.60")" "$(short "$LIST" 500)"
+check m4 "$([ "$(both "not like for like" "231 rows Not priced" "his 10 priced rows come to \$1,500.00" "\$1,188.77: \$311.23 over")" = yes ] && none "$OUT$LIST" "43,201.60")" "$(short "$LIST" 500)"
 fill "$T/r.csv" "$T/m5.csv" "*/*/q=1" "*/*/a=100"; bid "$T/m5.csv" "Ones"
 check m5 "$([ "$(both "not like for like" "6 rows not at the job's quantity" "wall 1: Gypsum board: the job has 180 SF; his sheet says 1 SF")" = yes ] && none "$OUT" "request said")" "$(short "$LIST" 700)"
 fill "$T/r.csv" "$T/m6.csv" "${ROWS[@]}" "own=Scaffold|300"; bid "$T/m6.csv" "Own Rows"; SHOW="$("$P" show "$M" bid-0006 2>&1)"

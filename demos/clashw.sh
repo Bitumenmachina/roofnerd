@@ -155,7 +155,7 @@ echo "== A clash is seen where it is (call 490; demos/clashw.md): the made-up wh
 H="$T/house.json"
 "$P" sixteen "$H" >/dev/null
 "$P" clashes "$H" > "$T/house-clashes.txt"
-says "the count stands" "Hard clashes: 11 (5 Known, 6 to verify)" "$T/house-clashes.txt"
+says "the count stands" "Hard clashes: 5 (2 Known, 3 to verify)" "$T/house-clashes.txt"
 rm -f "$T/map.txt" "$T/map.txt.said" "$T/missing.txt"
 OUT2="$OUT/house"; rm -rf "$OUT2"; mkdir -p "$OUT2"
 cat > "$T/session-h.sh" <<SESSION
@@ -215,12 +215,12 @@ line("h1", "See through is off as the job opens, on with Clashes, and off again 
 line("h2", "the sheet's Clashes tab is the same: on there, off when it is left", (glass("tab"), glass("left")) == ("on", "off"), (glass("tab"), glass("left")))
 line("h3", "seen through before Clashes, the house stays so after", (glass("glass"), glass("glass-on"), glass("glass-off")) == ("on", "on", "on"), (glass("glass"), glass("glass-on"), glass("glass-off")))
 vm, vn = marks("vif")
-line("h13", "the VIF list marks them as well: seen through there, all eleven stood for, and off when it is left", (glass("vif"), vn, glass("vif-left")) == ("on", 11, "off"), (glass("vif"), vn, glass("vif-left")))
+line("h13", "the VIF list marks them as well: seen through there, all five stood for, and off when it is left", (glass("vif"), vn, glass("vif-left")) == ("on", 5, "off"), (glass("vif"), vn, glass("vif-left")))
 said = [l for l in open(f"{T}/h-said.txt").read().splitlines() if "See through is on until Clashes is off." in l]
 line("h4", "said once each time it is switched, and not where the house was seen through already; and it is the line on the window", len(said) == 2 and any("See through is on until" in t for t in texts("on", "model")), (len(said), [t for t in texts("on", "model") if t.startswith("Clashes:")]))
 m, n = marks("on")
-line("h5", "the marks stand for all eleven, none twice and none hidden, and some are one mark with a count", n == 11 and any(x.startswith("Tag clashes") for x in m), f"{n}: {m}")
-WHERE = ["First floor, in the wall of bath", "Second floor, above bath", "First floor, utility", "Second floor, in the wall of bath", "First floor, kitchen", "Second floor, under bath"]
+line("h5", "the marks stand for all five, none twice and none hidden, and some are one mark with a count", n == 5 and any(x.startswith("Tag clashes") for x in m), f"{n}: {m}")
+WHERE = ["First floor, in the wall of bath", "First floor, utility", "Second floor, in the wall of bath", "First floor, kitchen", "Second floor, under bath"]
 low = [w.lower() for w in WHERE]
 on = [t for t in texts("on", "model") if t.lower() in low]
 line("h6", "each mark of one clash says its level and room", len(on) == sum(not x.startswith("Tag clashes") for x in m), on)
@@ -236,7 +236,7 @@ sheet = texts("tab", "sheet")
 place = re.compile(r"^\d+' \d+\" [EW], \d+' \d+\" [NS] of the (building's )?SW corner, \d+' \d+\" (up|down)$")
 places = [t for t in sheet if place.match(t)]
 rooms = Counter(t.lower() for t in sheet if t.lower() in low)
-line("h10", "the list's rows say level and room, and under it the place off the room's corner", len(places) >= 11 and sum(rooms.values()) >= 11, f"{len(places)} places; {places[:1]}")
+line("h10", "the list's rows say level and room, and under it the place off the room's corner", len(places) >= 5 and sum(rooms.values()) >= 5, f"{len(places)} places; {places[:1]}")
 line("h11", "\"outside any room\" is on neither window", not [t for t in sheet + texts("on", "model") if "outside any room" in t], "none")
 cut = [r[2] for r in rows("tab") if r[0] == "cut" and r[1] == "sheet"]
 line("h12", "nothing on the list is cut at a side", not cut, cut[:3])

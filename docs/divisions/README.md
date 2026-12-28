@@ -165,44 +165,44 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 - "Subfloor", in the assembly "Framed floor" (goes on a floor): material, by `plan_area`, 5 % waste (Assumed, contract 452B2), ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Subfloor"
 - "Floor joists, 2x10 at 16 in", in the assembly "Framed floor" (goes on a floor): material, by `joists`, made of "Joist, 2x10" (call 165: counted across the floor by the framer's rule, the way they run Assumed until said; blocking, hangers and doubled members are not in the count)
-- "Rim joist", in the assembly "Framed floor" (goes on a floor): material, by `rim_length`, made of "Rim joist"
+- "Rim joist, 2x10", in the assembly "Framed floor" (goes on a floor): material, by `rim_length`, made of "Rim joist"
 - "Frame the floor and lay the subfloor", in the assembly "Framed floor" (goes on a floor): labor, by `plan_area`, in hours, at 21 SF/hr, Assumed
 - "Ceiling joists, 2x8 at 16 in", in the assembly "Ceiling under a roof" (goes on a floor): material, by `joists`, made of "Joist, 2x8" (counted as a framed floor's joists are; no subfloor, no rim)
 - "Frame the ceiling", in the assembly "Ceiling under a roof" (goes on a floor): labor, by `plan_area`, in hours, at 40 SF/hr, Assumed
 - "Studs, 2x6 at 16 in", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `studs`, 10 % waste, made of "Stud, 2x6"
 - "Plates, 2x6", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `plate_length`, 10 % waste, ordered by the piece at 16 LF/piece (whole ones, Assumed), made of "Plate, 2x6"
-- "Headers, two plies", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `2 * header_length`, made of "Header"
+- "Headers, two 2x10", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `2 * header_length`, made of "Header"
 - "Rough sills, 2x6", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `sill_length`, made of "Sill, 2x6"
 - "Wall sheathing", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `face_area + gable_area`, 5 % waste (Assumed, contract 452B2), ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Wall sheathing"
 - "Corner boards", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `corner_board_length`, made of "Corner board"
 - "Frame and sheathe the wall", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): labor, by `face_area`, in hours, at 15 SF/hr, Assumed
 - "Studs, 2x6 at 16 in", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `studs`, 10 % waste, made of "Stud, 2x6"
 - "Plates, 2x6", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `plate_length`, 10 % waste, ordered by the piece at 16 LF/piece (whole ones, Assumed), made of "Plate, 2x6"
-- "Headers, two plies", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `2 * header_length`, made of "Header"
+- "Headers, two 2x10", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `2 * header_length`, made of "Header"
 - "Rough sills, 2x6", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `sill_length`, made of "Sill, 2x6"
 - "Wall sheathing", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `face_area + gable_area`, 5 % waste (Assumed, contract 452B2), ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Wall sheathing"
 - "Corner boards", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `corner_board_length_above_wainscot`, made of "Corner board" (wainscot = 3 ft, Assumed)
 - "Frame and sheathe the wall", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): labor, by `face_area`, in hours, at 15 SF/hr, Assumed
 - "Studs, 2x6 at 16 in", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `studs`, 10 % waste, made of "Stud, 2x6"
 - "Plates, 2x6", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `plate_length`, 10 % waste, ordered by the piece at 16 LF/piece (whole ones, Assumed), made of "Plate, 2x6"
-- "Headers, two plies", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `2 * header_length`, made of "Header"
+- "Headers, two 2x10", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `2 * header_length`, made of "Header"
 - "Rough sills, 2x6", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `sill_length`, made of "Sill, 2x6"
 - "Wall sheathing", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `face_area + gable_area`, 5 % waste (Assumed, contract 452B2), ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Wall sheathing"
 - "Frame and sheathe the wall", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): labor, by `face_area`, in hours, at 15 SF/hr, Assumed
 - "Studs, 2x6 at 16 in", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `studs`, 10 % waste, made of "Stud, 2x6"
 - "Plates, 2x6", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `plate_length`, 10 % waste, ordered by the piece at 16 LF/piece (whole ones, Assumed), made of "Plate, 2x6"
-- "Headers, two plies", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `2 * header_length`, made of "Header"
+- "Headers, two 2x10", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `2 * header_length`, made of "Header"
 - "Rough sills, 2x6", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `sill_length`, made of "Sill, 2x6"
 - "Wall sheathing", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `face_area + gable_area`, 5 % waste (Assumed, contract 452B2), ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Wall sheathing"
 - "Frame and sheathe the wall", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): labor, by `face_area`, in hours, at 15 SF/hr, Assumed
 - "Studs, 2x4 at 16 in", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `studs`, 10 % waste, made of "Stud, 2x4"
 - "Plates, 2x4", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `plate_length`, 10 % waste, ordered by the piece at 16 LF/piece (whole ones, Assumed), made of "Plate, 2x4"
-- "Headers, two plies", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `2 * header_length`, made of "Header"
+- "Headers, two 2x10", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `2 * header_length`, made of "Header"
 - "Rough sills, 2x4", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `sill_length`, made of "Sill, 2x4"
 - "Frame the partition", in the assembly "Interior partition, 2x4" (goes on a wall): labor, by `face_area`, in hours, at 30 SF/hr, Assumed
 - "Studs, 2x6 at 16 in", in the assembly "Interior partition, 2x6" (goes on a wall): material, by `studs`, 10 % waste, made of "Stud, 2x6"
 - "Plates, 2x6", in the assembly "Interior partition, 2x6" (goes on a wall): material, by `plate_length`, 10 % waste, ordered by the piece at 16 LF/piece (whole ones, Assumed), made of "Plate, 2x6"
-- "Headers, two plies", in the assembly "Interior partition, 2x6" (goes on a wall): material, by `2 * header_length`, made of "Header"
+- "Headers, two 2x10", in the assembly "Interior partition, 2x6" (goes on a wall): material, by `2 * header_length`, made of "Header"
 - "Rough sills, 2x6", in the assembly "Interior partition, 2x6" (goes on a wall): material, by `sill_length`, made of "Sill, 2x6"
 - "Frame the partition", in the assembly "Interior partition, 2x6" (goes on a wall): labor, by `face_area`, in hours, at 20 SF/hr, Assumed
 - "Base and trim", in the assembly "Room, hardwood floor" (goes on a room): material, by `base_run`

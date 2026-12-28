@@ -152,7 +152,7 @@ says "$T/waits.txt" "General conditions Unknown ? 1 line to price"
 echo
 echo "== The building as an IFC4 model: validated by IfcOpenShell, and read back by this program =="
 # The made-up whole house: two levels; eight walls a level, 210.00 LF a level, with 5 and
-# 4 doors and 8 and 9 windows; a floor of 1,120.00 SF a level; five rooms a level; a
+# 4 doors and 8 and 9 windows; a floor of 1,154.25 SF a level; five rooms a level; a
 # roof of four planes; and its ducts, pipes, conduit, cable, fittings, fixtures and
 # equipment on their systems.
 "$P" house "$T/house.json" >/dev/null
@@ -187,16 +187,18 @@ says "$T/in.txt" "16 walls"
 says "$T/in.txt" "10 rooms"
 # Call 197: the fixtures (of the 22, the six that IFC has a plumber's word for are written as sanitary
 # terminals, call 65, and the other 16 as flow terminals), the 5 pieces of equipment and the fittings come
-# in where they stood; of the 41 fittings written (call 204: the two with no size are written with their place alone), 39 come
-# in (two are refused where a third run ends at the joint, said by name). What is left out says why, and nothing goes missing.
+# in where they stood; of the 41 fittings written (call 204: the two with no size are written with their place alone), all 41 come
+# in (39 until contract 488F2: two were refused, where the hot main ended at the lavatory branch's own joint; the refusal is held by
+# `p2_fittings_come_in_on_their_runs` in crates/ifc/tests/whole.rs, on a house drawn so). What is left out says why, and nothing goes missing.
 says "$T/in.txt" "22 fixtures"
 says "$T/in.txt" "5 pieces of equipment"
-says "$T/in.txt" "39 fittings"
-says "$T/in.txt" "1 pipe fitting: pipe-"
+says "$T/in.txt" "41 fittings"
+says "$T/in.txt" "not brought in: 0 things"
 # (Its walls by type are left out of the comparison: a building model is written with
 # each wall's own thickness and not its type, which the export says, so the types a
-# reader makes for them are the reader's and are named by it.)
-level() { "$P" takeoff "$1" | sed -n "/^$2 /,/doors/p" | sed -E 's/^ +[~?]? ?//; s/ +/ /g; s/^ //; /^(first|second) floor/d; /^ ?of them /d'; }
+# reader makes for them are the reader's and are named by it. Which line a floor is laid to is the job's own word and a building
+# model has no place for it, so that line is left out too; the floor's square feet are compared.)
+level() { "$P" takeoff "$1" | sed -n "/^$2 /,/doors/p" | sed -E 's/^ +[~?]? ?//; s/ +/ /g; s/^ //; /^(first|second) floor/d; /^ ?of them /d; /^floor: .* to the outside face of the walls$/d'; }
 for floor in "first floor" "second floor"; do
   level "$T/house.json" "$floor" > "$T/was.txt"; level "$T/readback.json" "$floor" > "$T/is.txt"
   [ -s "$T/was.txt" ] && cmp -s "$T/was.txt" "$T/is.txt" || { echo "FAIL: the $floor read back is not the $floor written"; diff "$T/was.txt" "$T/is.txt"; exit 1; }

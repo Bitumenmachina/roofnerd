@@ -410,7 +410,7 @@ fn a_quantity_is_written_as_a_counter_writes_it() {
     let mut s = sheet(&mut job);
     let head = s.iter().position(|r| r[0] == "What to quote").unwrap();
     let of = |s: &[Vec<String>], name: &str| s.iter().find(|r| r[0] == name).unwrap()[1].clone();
-    assert_eq!(["Hardwood flooring", "Board screws", "Bar, #4", "Lap siding"].map(|n| of(&s, n)), ["2053.69", "17.43", "510.35", "2085.04"]);
+    assert_eq!(["Hardwood flooring", "Board screws", "Bar, #4", "Lap siding"].map(|n| of(&s, n)), ["2053.69", "17.43", "510.35", "2085.05"]);
     for r in s[head + 1..].iter().filter(|r| r.len() > 4 && r[1].parse::<f64>().is_ok()) {
         assert!(r[1].split_once('.').is_none_or(|(_, places)| places.len() <= 2 && !buildos_world::export::sold_whole(&r[2])), "{r:?}");
     }
@@ -431,7 +431,7 @@ fn a_quantity_is_written_as_a_counter_writes_it() {
 fn a_header_says_its_cuts_and_not_so_many_sticks() {
     let mut job = house();
     let s = sheet(&mut job);
-    assert_eq!(rows_of(&s, "Header"), [("Unknown", "size not said, 8 ft; 52 cuts from 8 ft, the longest 5'-3\"")]);
+    assert_eq!(rows_of(&s, "Header"), [("Assumed", "2x10, 8 ft; 52 cuts from 8 ft, the longest 5'-3\"")]);
     // One ridge board of 12 ft is one 12 ft stick; a hip of 22'-6" is asked of the yard.
     assert_eq!(rows_of(&s, "Ridge board, 2x10"), [("Known", "12 ft; 1 piece")]);
     assert_eq!(rows_of(&s, "Hip rafter, 2x10"), [("Known", "over 20 ft: ask the yard; 4 pieces; longest 22'-6\"")]);
@@ -460,8 +460,8 @@ fn the_builders_working_notes_are_not_on_the_yards_sheet() {
         assert!(!["say which way", "less 6.3 ft", "a count is whole", "not in this count", "left out"].iter().any(|w| r[4].contains(w)), "{r:?}");
     }
     assert_eq!(rows_of(&s, "Base and trim"), [("Known", "")]);
-    assert_eq!(rows_of(&s, "Joist, 2x10"), [("Assumed", "over 20 ft: ask the yard; longest 28'-0\"")]);
-    assert_eq!(rows_of(&s, "Concrete, 4 in slab"), [("Assumed", "includes 5 % waste; 14.5185 CY worked out")]);
+    assert_eq!(rows_of(&s, "Joist, 2x10"), [("Assumed", "over 20 ft: ask the yard; longest 28'-6\"")]);
+    assert_eq!(rows_of(&s, "Concrete, 4 in slab"), [("Assumed", "includes 5 % waste; 14.9625 CY worked out")]);
 }
 
 /// Parties 7: 4 x 1,200 + 4 x 1,000 + 4 x 800 + 2 x 900 + 2 x 850 + 1,150 = 16,650 over 17 windows is $979.4118, beside the

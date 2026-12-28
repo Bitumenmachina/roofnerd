@@ -326,7 +326,7 @@ for who in ("architect",):
 price = re.search(r"^\s*PRICE\s+(\S+)", open(T + "/h-estimate.txt").read(), re.M).group(1)
 got = [r.get("figure") for r in hp["owner"].of("price")]
 # The estimate's price is marked since contract 482E; the owner's page says in words that it is not firm.
-check("s1", ["~" + g for g in got] == [price] == ["~$468,346.14"], "the owner's price %s, the estimate's %s" % (got, price))
+check("s1", ["~" + g for g in got] == [price] == ["~$468,909.98"], "the owner's price %s, the estimate's %s" % (got, price))
 
 est = open(T + "/h-estimate.txt").read() + "\n" + open(T + "/h-pm.csv").read() + "\n" + open(T + "/h-estimate.csv").read()
 money = {float(m.replace(",", "")) for m in re.findall(r"\$(-?[\d,]+\.\d+)", est)}

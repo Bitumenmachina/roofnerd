@@ -72,11 +72,11 @@ is "a floor by its walls says it in the job" "$(python3 -I -c 'import json,sys;p
 
 echo "== 4. A line guessed from a word is Assumed, and asked =="
 house; FT="$(ftype 'Wood floor')"; lay "${K[@]}"
-is "a framed floor to the center lines" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Assumed"
+is "a framed floor to the outside face, as a slab is" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Assumed"
 says "unpriced, the list asks which line too" "$("$P" vif "$J")" "floor 1" "edge"
 "$P" line "$J" "$F" "Finish" plan_area --cost-type material >/dev/null; "$P" set "$J" "$F" unit_cost '$2.00/SF' --line Finish "${K[@]}" >/dev/null
 OUT="$("$P" vif "$J")"
-says "the list asks which line, with its dollars" "$OUT" "edge" '$1,536.00'
+says "the list asks which line, with its dollars" "$OUT" "edge" '$1,592.50'
 OUT="$("$P" set "$J" "$F" edge center "${K[@]}")"
 is "answered Known" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Known"
 silent "and asked no more" "$("$P" vif "$J")" "edge"
@@ -89,25 +89,25 @@ is "on the lowest level, a slab" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Assumed"
 "$P" export ifc "$J" "$T/p.ifc" >/dev/null
 is "and it goes out as a slab on grade" "$(grep -c 'IFCSLAB(.*\.BASESLAB\.)' "$T/p.ifc")" 1
 OUT="$("$P" measure "$J" "$FT" "floor thickness" "12 in" --source tape --anyway)"
-is "its type taped 12 in: framed, to the center lines" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Assumed"
-says "and said" "$OUT" "796.25 SF" "768 SF"
+is "its type taped 12 in: framed, and where it was" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Assumed"
+silent "and no change of its area is said" "$OUT" "768 SF"
 "$P" export ifc "$J" "$T/p.ifc" >/dev/null
 is "and no slab on grade" "$(grep -c 'IFCSLAB(.*\.BASESLAB\.)' "$T/p.ifc")" 0
 house; FT="$(ftype 'Floor, 6 in' '6 in')"; lay "${K[@]}"
 is "6 in is still a slab" "$(fig "$J" "$F" | cut -d' ' -f1-2)" "796.25 SF"
 house; FT="$(ftype 'Floor, 12 in' '12 in')"; lay "${K[@]}"
-is "12 in is framed" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Assumed"
+is "12 in is framed, to the same line" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Assumed"
 start "$J"; wall "0,0 32,0 32,24 0,24" --closed >/dev/null
 ON="$("$P" level "$J" second --elevation "10 ft" --height "9 ft" "${K[@]}" | made)"
 "$P" wall "$J" "$ON" "$W" --points "0,0 32,0 32,24 0,24" --closed --height "9 ft" "${K[@]}" >/dev/null
 FT="$(ftype 'floor 4 in')"; lay "${K[@]}"
-is "on a level with one below, framed" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Assumed"
+is "on a level with one below, framed, to the same line" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Assumed"
 unset ON
 
 echo "== 5. The words of the trade =="
-word() { house; FT="$(ftype "$1")"; lay "${K[@]}"; is "$1" "$(fig "$J" "$F" | cut -d' ' -f1-2)" "$2 SF"; }
-for n in "SOG 4 in" 'S.O.G. 4"' "Conc. 4 in" "4in conc." "Flatwork, 4 in" "Monolithic pour" "Basement floor" "Garage, 4 in" "Garage"; do word "$n" 796.25; done
-for n in "Lightweight concrete topping on 2x10 joists" "Concrete tile on 2x10 joists" "Plank floor on concrete beams" "Joist floor, walk-off mat" "Non-slab wood floor" "I-joist floor" "Floor truss, 14 in"; do word "$n" 768.0; done
+word() { house; FT="$(ftype "$1")"; lay "${K[@]}"; is "$1" "$(fig "$J" "$F")" "796.25 SF 114.0 LF $2"; }   # a slab by its name is no guess, a framed floor's line is one
+for n in "SOG 4 in" 'S.O.G. 4"' "Conc. 4 in" "4in conc." "Flatwork, 4 in" "Monolithic pour" "Basement floor" "Garage, 4 in" "Garage"; do word "$n" Known; done
+for n in "Lightweight concrete topping on 2x10 joists" "Concrete tile on 2x10 joists" "Plank floor on concrete beams" "Joist floor, walk-off mat" "Non-slab wood floor" "I-joist floor" "Floor truss, 14 in"; do word "$n" Assumed; done
 house; FT="$(ftype 'SOG 4 in')"; lay "${K[@]}"; "$P" export ifc "$J" "$T/s.ifc" >/dev/null
 is "a SOG goes out as a slab on grade" "$(grep -c 'IFCSLAB(.*\.BASESLAB\.)' "$T/s.ifc")" 1
 
@@ -115,10 +115,10 @@ echo "== 6. A slab assembly on the floor itself =="
 start "$J"; "$P" level "$J" basement --elevation "-9 ft" --height "9 ft" "${K[@]}" >/dev/null
 wall "0,0 32,0 32,24 0,24" --closed >/dev/null; "$P" import assemblies "$J" starter >/dev/null
 FT="$(ftype 'Lower level floor' '6 in')"; lay "${K[@]}"
-is "on a level over another, to the center lines" "$(fig "$J" "$F" | cut -d' ' -f1-2)" "768.0 SF"
+is "on a level over another, to the outside face, a guess" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Assumed"
 OUT="$("$P" apply "$J" "$F" "Slab on grade, by its thickness" --source "made up")"
-is "the assembly moves it to the outside" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Known"
-says "and says so" "$OUT" "outside face" "768 SF" "796.25 SF"
+is "the assembly says it is a slab: no guess" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Known"
+says "and says so" "$OUT" "outside face" "796.25 SF" "now Known"
 
 echo "== 8. Walls that part in two =="
 start "$J"; wall "0,0 32,0 32,24 0,24" --closed >/dev/null; OUT="$(wall "32,0 40,0")"; LINK="$(grep -oE 'wall-[0-9]+' <<<"$OUT" | head -1)"; wall "32,24 40,24" >/dev/null; wall "40,0 60,0 60,24 40,24" --closed >/dev/null; lay "${K[@]}"

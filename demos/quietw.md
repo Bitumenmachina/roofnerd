@@ -50,7 +50,7 @@ within what is said, or the script is wrong and is put right before it is truste
 | M1 | On the job entered Assumed: the east wall is 16 ft long and 9 ft tall, so its face is 16 x 9 = 144.00 SF, its length 16.00 LF, its cost on its outside face (call 511) 16.5 x 9 = 148.50 SF x $3 = $445.50. Each is Assumed in the model. The marks the map says stand before those three figures in the wall's panel | 3 at the least, each the half-filled amber circle, each within 16 px to the left of its figure; the builder lists the model's status of every figure the panel shows, and every Assumed or Unknown one has its mark |
 | M2 | In the picture of that screen, inside each mark's box: dots of the mark's colour; in each figure's own lettering: dots of amber or red | more than 0 in every mark; 0 in every figure |
 | M3 | On the same job the price has no figure (no overhead or profit is set): what stands before "needs overhead and profit" in the top bar (call 290; it read "no figure") | the open red circle of Unknown |
-| M4 | On the sample house at rest: what the top bar says beside the price | "93 VIF, $27,003.44 cost impact" (84 and $17,683.44 before call 485; the figures `buildos vif` gives), and the word Price before the price |
+| M4 | On the sample house at rest: what the top bar says beside the price | "90 VIF, $26,766.89 cost impact" (93 and $27,003.44 before contract 488F2, 84 and $17,683.44 before call 485; the figures `buildos vif` gives), and the word Price before the price |
 | M5 | The count of places a message stands, at rest, at work and on the new job; and any run of four words or more written in two places in view | 1 place at the most; 0 runs written twice |
 | M6 | At work at 1366 by 768 as at 1600 by 960: line 14 | 0 |
 | M7 | The job's name in the top bar | whole (no ellipsis) where it is narrower than two fifths of the window |
@@ -200,7 +200,7 @@ Two sessions: **e**, a screen of 1024 by 792 (the window is 1024 by 720), and **
   middle within 5 in the hundred of the rectangle's width and height of the rectangle's middle.
 - **F2, the price keeps its word.** In every view of e, f and p's model window, a word "Price" or "Price so far" stands in the price's cluster on the figure's
   own line, and the figure has its dollar sign. Where the window is under 900 units wide the figure is in whole dollars, the thousands parted as the recap parts them:
-  the sample house's $468,346.14 is "$468,346".
+  the sample house's $468,909.98 is "$468,910".
 - **F3, the price is on the estimate's first screen.** In p at each step the lettering "Price" (or "Price so far") with the figure the recap has at its right
   edge is whole inside the sheet, above the foot line, with nothing scrolled; once the recap's own Price line is scrolled into view it is written once, not twice.
 - **G at 1024 and at 720.** Lines 1 to 7, 10 to 13 and 15 are held in e and f as the job opens, and N7 in each of their views, at the figures the table has

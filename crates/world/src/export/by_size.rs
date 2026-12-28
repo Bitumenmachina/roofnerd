@@ -387,7 +387,13 @@ impl Held {
         let (mut lead, mut sure) = (Vec::new(), Status::Known);
         if !what.contains(|c: char| c.is_ascii_digit()) {
             match section(&l.description) {
-                Some(s) => lead.push(s),
+                Some(s) => {
+                    lead.push(s);
+                    // The starter's own words are a size to start from, and nobody's yet.
+                    if the_starters(&l.description) {
+                        sure = Status::Assumed;
+                    }
+                }
                 None => {
                     lead.push(SIZE_NOT_SAID.to_string());
                     sure = Status::Unknown;
@@ -458,7 +464,9 @@ impl Held {
         let mut said = Vec::new();
         let mut sure = Status::Known;
         if thickness(what).is_none() {
-            said.push(thickness(&l.description).unwrap_or_else(|| {
+            // What the sheet it is ordered by was taken to be says it too: Assumed, for no line of the job has it.
+            let ordered = || thickness(&self.order(l)?.factor.source);
+            said.push(thickness(&l.description).or_else(|| ordered().inspect(|_| sure = Status::Assumed)).unwrap_or_else(|| {
                 sure = Status::Unknown;
                 THICKNESS_NOT_SAID.into()
             }));
@@ -478,6 +486,19 @@ impl Held {
         said.reverse();
         Part { size: said.join(", "), sure, rank: 0.0, lines: vec![l.clone()], pieces: 0, longest: 0.0, shortest: f64::MAX, by_the_foot: false }
     }
+}
+
+/// Whether the starter wrote these words: a material line of its assemblies has them whole.
+fn the_starters(description: &str) -> bool {
+    static LINES: std::sync::OnceLock<std::collections::HashSet<String>> = std::sync::OnceLock::new();
+    LINES
+        .get_or_init(|| {
+            let rows = crate::building::shape::csv_rows(crate::tables::STARTER_LIBRARY);
+            let column = |name: &str| rows.first().and_then(|head| head.iter().position(|c| c == name));
+            let (Some(line), Some(class)) = (column("Line"), column("Cost type")) else { return Default::default() };
+            rows.iter().skip(1).filter(|r| r.get(class).is_some_and(|c| c == "Material")).filter_map(|r| r.get(line).cloned()).collect()
+        })
+        .contains(description)
 }
 
 /// Two figures with an x between them, as lumber and sheets are named: 2x10, 4x8.

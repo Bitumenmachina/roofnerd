@@ -126,7 +126,8 @@ valid IFCX.
 * **`shapes`** (call 198), where there are any: the shapes of its own the job carries, which an
   item names in its `form` (`pl::item`). A shape is a name and its blocks in the order they are
   drawn; a block is a box, or with `round` an upright round that fills its box, `made` of one of
-  `timber`, `worktop`, `porcelain`, `fabric`, `steel`, `enamel`, between six figures: `across`
+  `timber`, `worktop`, `porcelain`, `fabric`, `steel`, `enamel` (every screen and table says the
+  first two lumber and countertop), between six figures: `across`
   from and to (from the middle of the thing), `back` from and to (from its back, the side that
   goes to a wall, toward the front), `up` from and to (from its foot). Each figure is a formula
   in `width`, `depth` and `height` of the item, in feet, read by the reader a cost line's quantity
@@ -1202,18 +1203,22 @@ largest piece they make). Ported from BIMCraft (PORTMAP.md), with every value fl
   thickness it steps; at a corner too sharp for the walls to miter it is cut across
   where they end.
 * **Which line it is to is a value of the floor**, `outside face` or `center lines` (calls
-  460, 466, 470), decided by the words of its type's name, what the type is priced as and
-  the assembly the floor itself has. Joists, I-joist, truss, beams, framed, wood floor or non-slab say a
-  framed floor, to the center lines, whatever else is said. Else slab, SOG, S.O.G.,
+  460, 466, 470). The words are its type's name, what the type is priced as and
+  the assembly the floor itself has. The line the program picks is the outside
+  face, slab or framed, on any level (call 488); center lines is what a person sets. The words
+  say what the floor is, and how sure its line. Joists, I-joist, truss, beams, framed, wood floor or non-slab say a
+  framed floor, whatever else is said. Else slab, SOG, S.O.G.,
   concrete, conc., mat, flatwork, monolithic, on grade, basement floor or garage say a
-  slab, to the outside face. Else subfloor, plywood, OSB, framing, crawlspace or a lumber size say framed;
+  slab. Else subfloor, plywood, OSB, framing, crawlspace or a lumber size say framed;
   else the floor is a slab on the job's lowest level where its type is 6 in thick or less, and
   framed where thicker or above it (call 476). A floor taken for a slab, by words or so,
   goes out to the BIM file as BASESLAB. A slab's words are
   the only ones that are not a guess: every other line is Assumed, so is the area, and the
   verify list asks which (`--edge`, or `set <floor> edge … --status Known`, answers;
   `pl::floor_edge`). When the words change the floor is worked again and both areas are
-  said, unless a person said the line.
+  said, unless a person said the line. A floor an older program took to the center lines by its own pick,
+  Assumed, is worked again to the outside face at the job's next change, and both areas are said
+  (`editing::follow_their_walls`); one a person set is left.
 * **A floor by its walls follows them** (call 460): when a wall of its level is moved, added,
   taken out or replaced, or a wall type is measured, its outline is worked again by the one
   arithmetic that laid it, and the reply gives its area and edge before and now

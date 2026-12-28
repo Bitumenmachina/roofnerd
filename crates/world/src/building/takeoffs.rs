@@ -574,7 +574,11 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                     places[3].push(place);
                     figures[3].push(figure("plan_area"))
                 }
-                Kind::Room => figures[4].push(figure("floor_area")),
+                // The rooms' total is the sum of their areas as they are written, to the hundredth (calls 473 and 505).
+                Kind::Room => {
+                    let (path, area, sure) = figure("floor_area");
+                    figures[4].push((path, area.map(crate::lines::cents), sure));
+                }
                 Kind::Door => {
                     doors += 1;
                     door_places[place] += 1;

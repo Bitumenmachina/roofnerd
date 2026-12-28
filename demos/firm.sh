@@ -29,8 +29,10 @@ line job-0001 "Cleanup" 1 1
 "$P" export page "$J" "$T/s.html" --for subcontractor >/dev/null
 
 # ---- the samples
-for h in h h2; do
+# h3 is h with the service conduit's elbow put under Division 15, as the sample had it until contract 488F2: an electrical line under it.
+for h in h h2 h3; do
   "$P" sixteen "$T/$h.json" $([ $h = h2 ] && echo --assembled) >/dev/null
+  [ $h = h3 ] && "$P" division "$T/h3.json" fitting-0259 15 --line "Fitting, installed" >/dev/null
   "$P" export page "$T/$h.json" "$T/$h-arch.html" --for architect >/dev/null
   "$P" export page "$T/$h.json" "$T/$h-owner.html" --for owner >/dev/null
   "$P" export page "$T/$h.json" "$T/$h-pm.html" --for pm >/dev/null
@@ -71,7 +73,7 @@ said = "2 rows are on things still to verify on site"
 ok &= say("f2", sum(r == [said] for r in rows) == 1 and words(read("s.html")).count(said) == 1, "said once on the request and his page: %r" % said)
 ok &= say("f2", "$" not in read("s.csv") and "$" not in words(read("s.html")), "no dollar of ours on either")
 # f3: the samples, row for row against the architect's page
-for h, d in (("h", 15), ("h", 16), ("h2", 15), ("h2", 16)):
+for h, d in (("h", 15), ("h", 16), ("h2", 15), ("h2", 16), ("h3", 15), ("h3", 16)):
     arch = read(f"{h}-arch.html")
     thing = {number(at): sure or "Known" for sure, at in rows_of(arch, "drawn")}
     listed = {number(p) for _, at in rows_of(arch, "verify") for p in at.split()}
@@ -82,18 +84,19 @@ for h, d in (("h", 15), ("h", 16), ("h2", 15), ("h2", 16)):
     got = [b["How sure"] for b in body]
     bad = [(b["Ref"], g, w) for b, g, w in zip(body, got, want) if g != w]
     c = collections.Counter(got)
-    ok &= say("f3", not bad and (h, d) != ("h", 15) or (not bad and [c[x] for x in order] == [78, 65, 5]), "%s division %d: %d rows, %s; %d differ from the architect's page %s" % (h, d, len(got), dict(c), len(bad), bad[:2]))
+    ok &= say("f3", not bad and (h, d) not in (("h", 15), ("h3", 15)) or (not bad and [c[x] for x in order] == [78, 64 + (h == "h3"), 5]), "%s division %d: %d rows, %s; %d differ from the architect's page %s" % (h, d, len(got), dict(c), len(bad), bad[:2]))
     page = read(f"{h}-{d}.html")
     mine = {ref: sure or "Known" for sure, ref in re.findall(r'data-row="scope"(?: data-sure="(\w+)")?[^>]*?data-ref="([^"]*)"', page)}
     mine = {html.unescape(k): v for k, v in mine.items()}
     # Contract 499P: his page for division 15 is the plumber's and the HVAC man's. The service entrance's one elbow, on Power, is off it (it was on it before) and is counted under it.
+    # Contract 488F2 put the sample's elbow in Division 16, so h and h2 have none; h3 has it back.
     off = [b for b in body if d == 15 and b["System"] == "Power"]
-    ok &= say("f3", [b["Where"] for b in off] == ["service entrance, elbow 1"] * (d == 15) and words(page).count("1 electrical line under 15 Mechanical is not in this list") == (d == 15), "%s division %d: off his page and counted under it: %s" % (h, d, [b["Where"] for b in off]))
+    ok &= say("f3", [b["Where"] for b in off] == ["service entrance, elbow 1"] * ((h, d) == ("h3", 15)) and words(page).count("1 electrical line under 15 Mechanical is not in this list") == ((h, d) == ("h3", 15)), "%s division %d: off his page and counted under it: %s" % (h, d, [b["Where"] for b in off]))
     ok &= say("f3", mine == {b["Ref"]: b["How sure"] for b in body if b not in off}, "%s division %d: his page's %d rows read as the request's" % (h, d, len(mine)))
     n = sum(p in listed for p in paths)
     said = "%d rows are on things still to verify on site" % n
     his = "%d rows are on things still to verify on site" % (n - sum(b["Ref"].split()[1].rstrip(":") in listed for b in off))
-    ok &= say("f4", sum(r == [said] for r in rows) == 1 and words(page).count(his) == 1 and ((h, d) != ("h", 15) or (n, his[:3]) == (62, "61 ")), "%s division %d: %r on the request, %r on the page" % (h, d, said, his))
+    ok &= say("f4", sum(r == [said] for r in rows) == 1 and words(page).count(his) == 1 and ((h, d) not in (("h", 15), ("h3", 15)) or (n, his[:3]) == ((58, "58 ") if h == "h" else (59, "58 "))), "%s division %d: %r on the request, %r on the page" % (h, d, said, his))
 # f5: the homeowner
 for h in ("h", "h2"):
     for name, text in ((f"{h}-owner.html", words(read(f"{h}-owner.html"))), (f"{h}-proposal.txt", read(f"{h}-proposal.txt"))):
@@ -125,5 +128,5 @@ print("yes" if m and m.group(2)=="Assumed" else "no")' "$T/pm.html")" "his page'
 "$P" sixteen "$T/sum.json" >/dev/null
 # The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 and its estimate f4e624b8646cd803 before.
-check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = ebf46c007473a1c9 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = 9bb0832b8fe2768c ] && echo yes || echo no)" "sixteen and its estimate unmoved"
+check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = ea720735ebadb007 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = e36b663604ce8868 ] && echo yes || echo no)" "sixteen and its estimate unmoved"
 [ $FAILS = 0 ] && echo "firm: every point passed" || { echo "firm: FAIL"; exit 1; }

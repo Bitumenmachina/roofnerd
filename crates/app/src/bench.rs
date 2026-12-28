@@ -699,7 +699,7 @@ mod tests {
         let (mut doc, vanity, heater) = doc_with_items();
         let shape = drawn_shape(&mut doc.job, &vanity).expect("a vanity is drawn as a base cabinet");
         assert_eq!((shape.name.as_str(), shape.own, shape.pieces.len()), ("base cabinet", false, 3));
-        assert_eq!(shape.pieces.iter().map(|p| p.made.word()).collect::<Vec<_>>(), vec!["timber", "timber", "worktop"]);
+        assert_eq!(shape.pieces.iter().map(|p| p.made.word()).collect::<Vec<_>>(), vec!["lumber", "lumber", "countertop"]);
         assert!(shape.worked.iter().all(Option::is_some));
         assert_eq!(shape.size, [3.0, 1.75, 2.875]);
         // A tank is a starter shape too; an item drawn as a box has none.
@@ -771,7 +771,7 @@ mod tests {
         }
         doc.shaping = Some((name.clone(), 4, 7));
         crate::tools::shape_typed(&mut doc, "brass");
-        assert!(doc.tone == Tone::Refused && doc.message.contains("timber"), "{}", doc.message);
+        assert!(doc.tone == Tone::Refused && doc.message.contains("lumber"), "{}", doc.message);
         // Take block away takes the picked one, and the next is picked.
         crate::tools::shape_take(&mut doc, &name, 4);
         assert_eq!(drawn_shape(&mut doc.job, &vanity).map(|s| s.pieces.len()), Some(3));

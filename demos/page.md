@@ -58,7 +58,7 @@ Wall 2 is 10 ft by 9 ft, every value Known, and nothing is priced on it.
 - **s1** row for row: the yard's 42 rows (36 before call 464 part D: the 17 windows are 6 sizes
   and the 8 interior doors 2, 36 - 2 + 8), the bid request's 190, the PM's 432 lines, his
   budget and his list to verify, each against that party's CSV written from the same job.
-  The owner's price is the estimate's, $468,346.14.
+  The owner's price is the estimate's, $468,909.98.
 - **s2** every unit cost, amount, hour, class and division total, overhead, profit and markup
   of the estimate is looked for in the yard's, the subcontractor's, the architect's and
   the owner's file (source and unpacked 3D file). A figure that is also a quantity on that

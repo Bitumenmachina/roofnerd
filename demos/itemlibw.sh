@@ -44,7 +44,7 @@ shot                                     # 01 the items, trade by trade, each wi
 on "Item Vanity, 36 in"; sleep 4         # in hand
 at_model -2.6 12.2 0; sleep 5          # set down on the floor (call 250: on the ground 2.6 ft west and 12.2 ft north of the job's zero)
 esc; park
-shot                                     # 02 a vanity on the floor: a cabinet under a worktop
+shot                                     # 02 a vanity on the floor: a cabinet under a countertop
 on "Change item Vanity, 36 in"; sleep 5  # the item itself, opened on the right
 park
 shot                                     # 03 its sizes, its trade, what it is drawn as

@@ -39,7 +39,7 @@ MOVED="$(grep -E '^  the job cost was' <<<"$OUT" | python3 -I -c 'import re,sys;
 # 286.49 before call 464: the sheathing is 81.9376 sheets (80.75) and the paint 32.2692 gal (33.0479), on the faces.
 # 285.64 before contract 452B2: with 5 % waste the sheathing is 86.0346 sheets and the subfloor 36.75.
 # 288.98 before call 511: the batts are 2,291.49 SF, on the outside face (2,253.49).
-check y1c "$(python3 -I -c 'import sys; print("yes" if sys.argv[1]!="none" and abs(float(sys.argv[1])-290.88)<=0.10 else "no")' "$MOVED")" "the job cost moved by $MOVED (by hand 290.88, within ten cents)"
+check y1c "$(python3 -I -c 'import sys; print("yes" if sys.argv[1]!="none" and abs(float(sys.argv[1])-292.14)<=0.10 else "no")' "$MOVED")" "the job cost moved by $MOVED (by hand 292.14, within ten cents)"
 
 echo "== y2"
 python3 -I - "$T/nine.xlsx" <<'Y'

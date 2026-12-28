@@ -156,13 +156,14 @@ fn d6_the_sample_house_prices_the_slab_and_the_sheathing_as_worked_by_hand() {
     let mut job = sample::house_assembled();
     let est = view::estimate(&mut job);
     let a = Status::Assumed;
-    assert_eq!(line(&est, "floor-0009", "Gravel base, 4 in"), (Some(13.8272), Some(525.43), a));
-    assert_eq!(line(&est, "floor-0009", "Concrete, 4 in slab"), (Some(14.5185), Some(2395.55), a));
+    // Contract 488F2: the slab to the outside face, 40.5 x 28.5 = 1,154.25 SF / 81 = 14.25 CY x $38; x 1.05 = 14.9625 CY x $165.
+    assert_eq!(line(&est, "floor-0009", "Gravel base, 4 in"), (Some(14.25), Some(541.50), a));
+    assert_eq!(line(&est, "floor-0009", "Concrete, 4 in slab"), (Some(14.9625), Some(2468.81), a));
     for (plane, sheets, dollars) in [("plane-0073", 15.5651, 367.34), ("plane-0074", 8.6473, 204.08), ("plane-0075", 15.5651, 367.34), ("plane-0076", 8.6473, 204.08)] {
         assert_eq!(line(&est, plane, "Roof sheathing"), (Some(sheets), Some(dollars), a), "{plane}");
     }
     // The job cost: 353,959.81 (since call 464) and the starter's waste, +1,034.02 (contract 452B2; demos/samplejob.md round 10);
-    // the price 355,097.22 + 35,509.72 + 31,248.56.
-    assert_eq!(est.job_cost.value, Some(355097.22));
-    assert_eq!(est.price.value.map(|v| (v * 100.0).round() / 100.0), Some(421855.50));
+    // the price 355,097.22 + 35,509.72 + 31,248.56. Contract 488F2: +249.97; 355,347.19 + 35,534.72 + 31,270.55.
+    assert_eq!(est.job_cost.value, Some(355347.19));
+    assert_eq!(est.price.value.map(|v| (v * 100.0).round() / 100.0), Some(422152.46));
 }

@@ -19,15 +19,15 @@ fn the_sample_house_saves_and_loads_to_the_same_bytes_and_nothing_is_stale() {
 #[test]
 fn a_wall_is_its_length_by_its_height_less_its_openings() {
     let mut job = buildos_world::sample::house();
-    // The first floor's south wall: 40 ft long and 10 ft tall is 400 SF. A 3 ft by 6.67 ft
-    // door is 20.01 SF and two 5 ft by 5 ft windows are 50: 70.01 SF of openings, 329.99 net.
+    // The first floor's south wall: 40 ft long and 10 ft tall is 400 SF. A 3 ft by 6 ft 8 in
+    // door is 20 SF and two 5 ft by 5 ft windows are 50: 70 SF of openings, 330 net (6.67 ft, 70.01 and 329.99 before contract 488F2).
     let first = path_named(&mut job, "first floor");
     let south = job.children().get(&first).unwrap().get("south wall").unwrap().clone();
     assert_eq!(measure_of(&mut job, &south, "plan_length").value, Some(40.0));
     assert_eq!(measure_of(&mut job, &south, "face_area").value, Some(400.0));
-    assert_eq!(measure_of(&mut job, &south, "opening_area").value, Some(70.01));
+    assert_eq!(measure_of(&mut job, &south, "opening_area").value, Some(70.0));
     let net = measure_of(&mut job, &south, "net_area");
-    assert_eq!((net.value, net.status), (Some(329.99), Status::Known));
+    assert_eq!((net.value, net.status), (Some(330.0), Status::Known));
     // A wall with no openings has an opening area of zero, said as zero, and Known.
     let wet = job.children().get(&first).unwrap().get("wet wall").unwrap().clone();
     let none = measure_of(&mut job, &wet, "opening_area");
@@ -167,7 +167,7 @@ fn a_storey_totals_its_walls_and_floors_and_every_element_is_placed_or_accounted
     assert_eq!(storeys.len(), 2);
     // Four outside walls (136 LF on their center lines, 138 at their outside face, call 505) and partitions of 40, 12, 12 and 10 LF: 212 LF a floor.
     assert_eq!(storeys[0].walls.value, Some(212.0));
-    assert_eq!(storeys[0].floors.value, Some(1120.0));
+    assert_eq!(storeys[0].floors.value, Some(1154.25)); // 40.5 x 28.5, to the outside face (call 488)
     assert_eq!((storeys[0].doors, storeys[0].windows), (5, 8));
     assert_eq!((storeys[1].doors, storeys[1].windows), (4, 9));
     // Everything with a shape is drawn, but the two elbows on the branch that has no size:
@@ -263,7 +263,7 @@ fn a_storey_stands_under_the_job_and_counts_only_what_is_nearest_it() {
     job.world.get_mut::<buildos_world::Node>(e).unwrap().parent = Some(first.clone());
     let totals = storey_totals(&mut job);
     assert_eq!((totals[0].walls.members, totals[0].walls.value), (8, Some(212.0)));
-    assert_eq!((totals[1].walls.members, totals[1].floors.value), (8, Some(1120.0)));
+    assert_eq!((totals[1].walls.members, totals[1].floors.value), (8, Some(1154.25)));
 }
 
 #[test]
@@ -320,8 +320,8 @@ fn a_takeoff_is_no_surer_than_what_is_on_the_system_and_one_size_is_one_line() {
     let sizes: Vec<&str> = supply.lines.iter().map(|l| l.size.as_str()).collect();
     assert_eq!(sizes, ["6 in round", "12 in × 8 in", "14 in × 8 in", "16 in × 8 in"]);
     // Nine branches: five on the first floor of one piece each and four on the second
-    // of two, thirteen pieces, 88.4 LF.
-    assert_eq!((supply.lines[0].length.members, supply.lines[0].length.value), (13, Some(88.4)));
+    // of two, thirteen pieces, 83.4 LF (88.4 before contract 488F2 brought the attic's four down 1.25 ft).
+    assert_eq!((supply.lines[0].length.members, supply.lines[0].length.value), (13, Some(83.4)));
     // The two typed in feet are Known where the rest are Assumed: the line is still Assumed.
     assert_eq!(supply.lines[0].size_status, Status::Assumed);
     // A run whose type says a size nobody has is a run of no known size, like one with no type.
@@ -389,12 +389,12 @@ fn a_wall_held_to_the_storey_above_is_as_tall_as_the_storeys_are_apart() {
     assert_eq!((h.value, h.status), (Some(10.0), Status::Known));
     assert!(h.inputs.contains(&format!("{second}#pl::level")), "{:?}", h.inputs);
     // Raise the second floor a foot and the wall is 11 ft tall and 440 SF, with nothing
-    // typed on the wall. The door and two windows are still 70.01 SF: 369.99 net.
+    // typed on the wall. The door and two windows are still 70 SF: 370 net.
     job.put(&second, Level { elevation: ft(11.0), height: ft(9.0), computation_height: None }).unwrap();
     job.derive();
     assert_eq!(measure_of(&mut job, &south, "height").value, Some(11.0));
     assert_eq!(measure_of(&mut job, &south, "face_area").value, Some(440.0));
-    assert_eq!(measure_of(&mut job, &south, "net_area").value, Some(369.99));
+    assert_eq!(measure_of(&mut job, &south, "net_area").value, Some(370.0));
     // An elevation somebody assumed makes the height, the face and the net Assumed.
     job.put(&second, Level { elevation: Val::assumed(Len::One(11.0), "ft", "scaled off a section"), height: ft(9.0), computation_height: None }).unwrap();
     job.derive();
@@ -439,17 +439,17 @@ fn a_size_is_entered_once_on_a_type_and_every_opening_of_it_follows() {
     assert_eq!(measure_of(&mut job, &west_window, "width").value, Some(5.0));
     assert_eq!(measure_of(&mut job, &west_window, "opening_area").value, Some(25.0));
     // Make the 5 ft by 5 ft type 6 ft wide. Both south windows are of it: each is 30 SF,
-    // the wall's openings are 20.01 + 60 = 80.01 SF and its net is 319.99.
+    // the wall's openings are 20 + 60 = 80 SF and its net is 320.
     let five = path_named(&mut job, "Window 5 ft × 5 ft");
     job.put(&five, OpeningType { category: Kind::Window, width: ft(6.0), height: ft(5.0), priced_as: None, operation: None }).unwrap();
     job.derive();
     assert_eq!(measure_of(&mut job, &west_window, "opening_area").value, Some(30.0));
-    assert_eq!(measure_of(&mut job, &south, "opening_area").value, Some(80.01));
-    assert_eq!(measure_of(&mut job, &south, "net_area").value, Some(319.99));
+    assert_eq!(measure_of(&mut job, &south, "opening_area").value, Some(80.0));
+    assert_eq!(measure_of(&mut job, &south, "net_area").value, Some(320.0));
     // A width in inches on the type is the same width: 72 in.
     job.put(&five, OpeningType { category: Kind::Window, width: Val::known(Len::One(72.0), "in", "test"), height: ft(5.0), priced_as: None, operation: None }).unwrap();
     job.derive();
-    assert_eq!(measure_of(&mut job, &south, "net_area").value, Some(319.99));
+    assert_eq!(measure_of(&mut job, &south, "net_area").value, Some(320.0));
     // An assumed size on the type makes every wall with one of its windows Assumed.
     job.put(&five, OpeningType { category: Kind::Window, width: Val::assumed(Len::One(6.0), "ft", "scaled"), height: ft(5.0), priced_as: None, operation: None }).unwrap();
     job.derive();
@@ -538,7 +538,7 @@ fn a_type_named_has_to_be_a_type_of_the_right_sort() {
     let text = file::save(&mut job);
     let outside = path_named(&mut job, "Outside wall, 6 in");
     let slab = path_named(&mut job, "Slab on grade, 4 in");
-    let door = path_named(&mut job, "Door 3 ft × 6.67 ft");
+    let door = path_named(&mut job, "Door 3 ft × 6 ft 8 in");
     let window = path_named(&mut job, "Window 5 ft × 5 ft");
     let first = path_named(&mut job, "first floor");
     let swap = |from: &str, to: &str, n: usize| text.replacen(&format!("\"value\": \"{from}\""), &format!("\"value\": \"{to}\""), n);
@@ -762,7 +762,7 @@ fn the_sample_house_says_what_is_joined_what_is_open_and_where_a_tee_is_missing(
     // the attic trunk: ten places with no fitting entered.
     let supply = of("Supply air");
     assert_eq!((supply.networks, supply.open.len(), supply.no_fitting.len()), (2, 4, 10));
-    assert!(supply.open.iter().any(|o| o.said == "attic trunk: its first end" && o.at == [4.0, 14.0, 20.0]), "{:?}", supply.open);
+    assert!(supply.open.iter().any(|o| o.said == "attic trunk: its first end" && o.at == [4.0, 14.0, 18.75]), "{:?}", supply.open);
     // Return air and refrigerant are each one network with nothing open: every end is on
     // a grille, a unit, or an elbow.
     for name in ["Return air", "Refrigerant"] {

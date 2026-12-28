@@ -233,9 +233,9 @@ fn an_allowance_on_a_thing_with_no_cost_line_is_carried_in_the_price_and_noted_a
 #[test]
 fn in_house_work_is_added_with_its_production_rate_or_not_at_all() {
     use buildos_world::{view, Class, Status};
-    // The sample house's south wall is 334.99 SF net at its outside face (call 511). Siding labor at a made-up 40 SF
-    // an hour is 8.3748 hr (334.99 / 40 = 8.37475); at a made-up $60.00 an hour that
-    // is $502.49 (8.3748 x 60 = 502.488).
+    // The sample house's south wall is 335 SF net at its outside face (call 511). Siding labor at a made-up 40 SF
+    // an hour is 8.375 hr (335 / 40; the door is 6 ft 8 in since contract 488F2, 334.99 SF and 8.3748 hr before); at a made-up $60.00 an hour that
+    // is $502.50.
     let mut job = buildos_world::sample::house();
     let wall = job.order.clone().into_iter().find_map(|e| job.world.get::<buildos_world::Node>(e).filter(|n| n.name == "south wall").map(|n| n.path.clone())).unwrap();
     let lines_before = job.find(&wall).and_then(|e| job.world.get::<buildos_world::Cost>(e)).map(|c| c.lines.len()).unwrap_or(0);
@@ -249,16 +249,16 @@ fn in_house_work_is_added_with_its_production_rate_or_not_at_all() {
     job.derive();
     let est = view::estimate(&mut job);
     let line = est.lines.iter().find(|l| l.path == wall && l.description == "Siding labor").unwrap();
-    assert_eq!((line.class, line.priced.value, line.priced.unit.as_str(), line.amount.value), (Some(Class::Labor), Some(8.3748), "hr", Some(502.49)));
+    assert_eq!((line.class, line.priced.value, line.priced.unit.as_str(), line.amount.value), (Some(Class::Labor), Some(8.375), "hr", Some(502.5)));
     // A rate said in squares is taken on a line that comes out in SF (J24A-7): a
-    // square is 100 SF, so a made-up 0.5 SQ an hour is 50 SF an hour, 334.99 / 50 =
-    // 6.6998 hr; and 2 hr a square is 0.02 hr/SF, 334.99 x 0.02 = 6.6998 hr again.
+    // square is 100 SF, so a made-up 0.5 SQ an hour is 50 SF an hour, 335 / 50 =
+    // 6.7 hr; and 2 hr a square is 0.02 hr/SF, 335 x 0.02 = 6.7 hr again.
     for said in ["0.5 SQ/hr", "2 hr/SQ"] {
         job.set_on_line(&wall, "order", Some("Siding labor"), Some(said), Status::Assumed, "made up").unwrap();
         job.derive();
         let est = view::estimate(&mut job);
         let line = est.lines.iter().find(|l| l.path == wall && l.description == "Siding labor").unwrap();
-        assert_eq!((line.priced.value, line.priced.unit.as_str()), (Some(6.6998), "hr"), "{said}");
+        assert_eq!((line.priced.value, line.priced.unit.as_str()), (Some(6.7), "hr"), "{said}");
     }
     assert_eq!(view::estimate(&mut job).lines.iter().find(|l| l.path == wall && l.description == "Siding labor").unwrap().rate_said().as_deref(), Some("0.02 hr/SF"));
     // A rate in a unit that is neither is still refused.
@@ -300,10 +300,10 @@ fn the_estimate_reads_item_by_item_and_comes_to_the_same_money() {
     assert_eq!(footings.amount.value, Some(4533.40));
     assert_eq!(footings.division.map(|d| d.number()), Some(3));
     // Written to the places it needs: 10.07 x 450 is 4,531.50, not the amount, so the
-    // four it is held to are shown (call 120). The slab, 1,120 SF at $6.50, needs two.
+    // four it is held to are shown (call 120). The slab, 1,154.25 SF (40.5 x 28.5, call 488) at $6.50, needs two.
     assert_eq!(footings.quantity_said().as_deref(), Some("10.0742"));
     let slab = items.iter().find(|i| i.description == "Concrete slab on grade, 4 in").unwrap();
-    assert_eq!((slab.quantity_said().as_deref(), slab.amount.value), (Some("1,120.00"), Some(7280.0)));
+    assert_eq!((slab.quantity_said().as_deref(), slab.amount.value), (Some("1,154.25"), Some(7502.63)));
     // Every line that is on is in one item and no other, and the items come to what
     // the lines come to: nothing is worked out again and nothing is left behind.
     let on = est.lines.iter().filter(|l| !l.off).count();

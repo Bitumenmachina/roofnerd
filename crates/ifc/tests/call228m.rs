@@ -52,11 +52,13 @@ fn eleven_issues_in_the_clash_lists_order_five_findings_and_six_questions() {
     let mut job = sample::house_priced();
     let found = clash::clashes(&mut job, None).unwrap();
     let list = found.in_the_same_space();
-    assert_eq!(list.len(), 11);
+    // Contract 488F2 mended six of the sample's eleven: five left, two findings and three questions, and the two in a door's way
+    // (one finding, one question): 7 issues, (3 findings, 4 questions). Set against a wall, 10 less the 2 water closets: 8.
+    assert_eq!(list.len(), 5);
     let w = bcf::export(&mut job, false, WHEN).unwrap();
-    assert_eq!(w.issues.len(), 13);
-    assert_eq!((w.findings, w.questions, w.holes), (5, 6, 0));
-    assert_eq!(w.set_against, 10);
+    assert_eq!(w.issues.len(), 7);
+    assert_eq!((w.findings, w.questions, w.holes), (2, 3, 0));
+    assert_eq!(w.set_against, 8);
     for (issue, c) in w.issues.iter().zip(&list) {
         assert_eq!(issue.sort, Sort::Clash);
         // The same certainty the clash list gives: never raised.
@@ -78,7 +80,7 @@ fn eleven_issues_in_the_clash_lists_order_five_findings_and_six_questions() {
     let f = files(&w.bytes);
     assert_eq!(f[0].0, "bcf.version");
     assert!(f[0].1.contains("VersionId=\"2.1\""));
-    assert_eq!(f.len(), 1 + 2 * 13);
+    assert_eq!(f.len(), 1 + 2 * 7);
     for i in &w.issues {
         assert!(f.iter().any(|(n, _)| *n == format!("{}/markup.bcf", i.topic)));
         assert!(f.iter().any(|(n, _)| *n == format!("{}/viewpoint.bcfv", i.topic)));
@@ -116,7 +118,7 @@ fn every_id_in_the_issue_list_is_the_id_the_ifc_file_gives_a_thing_of_the_same_n
             checked += 1;
         }
     }
-    assert!(checked >= 22 + 47, "{checked}");
+    assert!(checked >= 10 + 47, "{checked}");
     eprintln!("{checked} ids checked; {said_otherwise} of them are said in the clash list with a size or a type the file's name does not have");
     // And the file says them: each markup's viewpoint selects them by those ids.
     for (name, text) in files(&w.bytes) {
@@ -172,14 +174,14 @@ fn the_view_looks_at_the_place_from_outside_both_things_with_both_in_it() {
 fn holes_go_out_only_when_asked_each_of_its_own_kind() {
     let mut job = sample::house_priced();
     let plain = bcf::export(&mut job, false, WHEN).unwrap();
-    // Without holes asked for none is a hole: eleven in the same space and two in a door's way (calls 467, 474).
+    // Without holes asked for none is a hole: five in the same space (eleven before contract 488F2) and two in a door's way (calls 467, 474).
     assert!(plain.issues.iter().all(|i| i.sort != Sort::Hole));
-    assert_eq!((plain.issues.iter().filter(|i| i.sort == Sort::Clash).count(), plain.issues.iter().filter(|i| i.sort == Sort::DoorWay).count()), (11, 2));
+    assert_eq!((plain.issues.iter().filter(|i| i.sort == Sort::Clash).count(), plain.issues.iter().filter(|i| i.sort == Sort::DoorWay).count()), (5, 2));
     let w = bcf::export(&mut job, true, WHEN).unwrap();
-    assert_eq!(w.issues.len(), 13 + 47);
+    assert_eq!(w.issues.len(), 7 + 47);
     assert_eq!(w.issues.iter().filter(|i| i.sort == Sort::Hole).count(), 47);
     assert_eq!(w.holes, 47);
-    // What is set against never goes out: no issue is one of the ten.
+    // What is set against never goes out: no issue is one of the eight.
     let found = clash::clashes(&mut job, None).unwrap();
     for c in found.set_against() {
         assert!(!w.issues.iter().any(|i| i.things.iter().map(|t| t.path.as_str()).collect::<Vec<_>>() == vec![c.a.as_str(), c.b.as_str()]));

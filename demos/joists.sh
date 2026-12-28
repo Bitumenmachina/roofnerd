@@ -151,7 +151,7 @@ BASE="$(made "$("$P" floor "$J" "$GROUND" "$FT" --points "30,0 54,0 54,16 30,16"
 "$P" show "$J" | tr -s ' ' > "$T/show.txt"
 of "$BASE"
 says "$T/of.txt" "= ~ quantity: Floor joists, 2x10 at 16 in 19 EA"
-says "$T/of.txt" "= ~ quantity: Rim joist 48 LF"
+says "$T/of.txt" "= ~ quantity: Rim joist, 2x10 48 LF"
 refused "$P" line "$J" "$BASE" "Nothing" joists_all --cost-type material
 says "$T/out.txt" "No \"joists all\" on a floor. Try joists, joist length, joist longest."
 

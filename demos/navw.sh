@@ -609,7 +609,7 @@ if "h" in only:
         q = nav.project(x, p); return q is not None and 0 <= q[0] <= nav.W and 0 <= q[1] <= nav.H
     CORNERS = [nav.view_of(e, n, u) for e in (0.0, 40.0) for n in (0.0, 28.0) for u in (0.0, 19.0)]
     # The south wall's face: its ends, its foot and its top, and the sides of its six openings (from east, to east, from up, to up), a point each inch and a half or so.
-    SIDES = [(-0.25, 40.25, 0.0, 19.0), (18.5, 21.5, 0.0, 6.67), (5.0, 10.0, 2.5, 7.5), (30.0, 35.0, 2.5, 7.5), (17.5, 22.5, 12.5, 17.0), (5.0, 10.0, 12.5, 17.5), (30.0, 35.0, 12.5, 17.5)]
+    SIDES = [(-0.25, 40.25, 0.0, 19.0), (18.5, 21.5, 0.0, 6.6667), (5.0, 10.0, 2.5, 7.5), (30.0, 35.0, 2.5, 7.5), (17.5, 22.5, 12.5, 17.0), (5.0, 10.0, 12.5, 17.5), (30.0, 35.0, 12.5, 17.5)]
     EDGES = [nav.view_of(e, -0.25, u) for (w, x, y, z) in SIDES for k in range(301) for (e, u) in ((w + (x - w) * k / 300, y), (w + (x - w) * k / 300, z), (w, y + (z - y) * k / 300), (x, y + (z - y) * k / 300))]
     for name in ("ground", "wall"):
         seg = log[m[f"{name}-0"]:m[f"{name}-end"]]

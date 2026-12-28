@@ -15,10 +15,11 @@ fn a_line_on_an_unknown_thing_reads_unknown_and_the_price_keeps_its_figure() {
     // 432 lines; 81 on things Assumed and 5 on things Unknown (the judge's count from the architect's page).
     assert_eq!([of(Status::Known), of(Status::Assumed), of(Status::Unknown)], [346, 81, 5]);
     assert!(est.lines.iter().all(|l| l.amount.value.is_some() && l.amount.status == l.sure()));
-    assert_eq!((est.job_cost.value, est.job_cost.status), (Some(394_230.75), Status::Assumed));
-    assert_eq!((est.price.value, est.price.status), (Some(468_346.14), Status::Assumed)); // +220.40 and +261.84 since call 511, all on Known walls
-    // What a total says rests on something assumed is a statement of the marks: the 86 lines' dollars, by hand (0.00 before).
-    assert_eq!(est.job_cost.assumed, 20_146.70);
+    assert_eq!((est.job_cost.value, est.job_cost.status), (Some(394_705.37), Status::Assumed));
+    assert_eq!((est.price.value, est.price.status), (Some(468_909.98), Status::Assumed)); // 394,230.75 and 468,346.14 before contract 488F2
+    // What a total says rests on something assumed is a statement of the marks: the 86 lines' dollars, by hand (0.00 before): $20,146.70, less the
+    // attic ducts' 6.25 LF at $18.00 since contract 488F2.
+    assert_eq!(est.job_cost.assumed, 20_034.20);
     // The divisions that hold them are marked, and no other.
     let marked: Vec<Division> = est.divisions.iter().filter(|d| d.total.value.is_some() && d.total.status != Status::Known).map(|d| d.division).collect();
     assert_eq!(marked.iter().map(|d| d.number()).collect::<Vec<_>>(), [15, 16]);

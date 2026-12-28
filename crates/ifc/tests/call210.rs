@@ -102,7 +102,7 @@ fn step_2_only_runs_brings_the_duct_and_the_air_handler_and_counts_the_rest_as_n
 fn step_3_the_samples_figures_and_price_do_not_move() {
     let mut job = sample::house_priced();
     let before = (count(&mut job, Kind::Wall), count(&mut job, Kind::Room), count(&mut job, Kind::Floor), count(&mut job, Kind::Roof), price(&mut job));
-    assert_eq!(before.4, 468_346.14); // 468,084.30 before call 511, ruling 1 (+220.40 of job cost)
+    assert_eq!(before.4, 468_909.98); // 468,346.14 before contract 488F2 (+474.62 of job cost); 468,084.30 before call 511, ruling 1 (+220.40 of job cost)
     import_choosing(&mut job, designer().as_bytes(), "designer.ifc", HOW, Bring::RunsOnly).unwrap();
     let after = (count(&mut job, Kind::Wall), count(&mut job, Kind::Room), count(&mut job, Kind::Floor), count(&mut job, Kind::Roof), price(&mut job));
     assert_eq!(after, before);
@@ -117,9 +117,9 @@ fn step_4_the_reply_counts_the_clashes_made_by_the_clash_list_before_and_after()
     let mut job = sample::house_priced();
     let b = import_choosing(&mut job, designer().as_bytes(), "designer.ifc", HOW, Bring::RunsOnly).unwrap();
     let c = b.clashes.clone().expect("the reply says what it was done for");
-    // The sample alone: 11 in the same space, 10 set against, 47 holes. With the two things: one more hole.
-    assert_eq!(c.before, buildos_ifc::ClashCounts { same_space: 11, set_against: 10, holes: 47, laid_in: c.before.laid_in });
-    assert_eq!(c.after, buildos_ifc::ClashCounts { same_space: 11, set_against: 10, holes: 48, laid_in: c.before.laid_in });
+    // The sample alone: 5 in the same space, 8 set against, 47 holes (11 and 10 before contract 488F2). With the two things: one more hole.
+    assert_eq!(c.before, buildos_ifc::ClashCounts { same_space: 5, set_against: 8, holes: 47, laid_in: c.before.laid_in });
+    assert_eq!(c.after, buildos_ifc::ClashCounts { same_space: 5, set_against: 8, holes: 48, laid_in: c.before.laid_in });
     assert_eq!(c.made, buildos_ifc::ClashCounts { same_space: 0, set_against: 0, holes: 1, laid_in: 0 });
     assert_eq!(c.after, counts(&mut job), "the same function the clashes verb calls");
     assert_eq!(c.listed.len(), 1, "{:#?}", c.listed);

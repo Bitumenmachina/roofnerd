@@ -161,9 +161,9 @@ echo "    (the job is read back as it was)"
 # The box: 24 ft (east) by 16 ft (north), 6 in walls, one level 9 ft, a floor on the walls'
 # outline, strip footings under all four walls, a gable roof (6:12, eave 9 ft, ridge east-west,
 # the east and west edges gables) on the outline, a room inside.  By hand:
-#   floor 24 x 16 = 384 SF; footings 2 x 24 + 2 x 16 = 80 LF; room 23.5 x 15.5 = 364.25 SF;
+#   floor 24.5 x 16.5 = 404.25 SF (to the walls' outside faces, slab or framed: call 488 ruling 1); footings 2 x 24 + 2 x 16 = 80 LF; room 23.5 x 15.5 = 364.25 SF;
 #   roof plan 384 SF, surface 384 x sqrt(1 + (6/12)^2) = 384 x 1.118034 = 429.33 SF.
-# East wall 4 ft east: floor 28 x 16 = 448; footings 2 x 28 + 2 x 16 = 88; room 27.5 x 15.5 = 426.25;
+# East wall 4 ft east: floor 28.5 x 16.5 = 470.25; footings 2 x 28 + 2 x 16 = 88; room 27.5 x 15.5 = 426.25;
 #   roof plan 448, surface 448 x 1.118034 = 500.88 SF (plan +64 SF).
 # Priced at a made-up $10.00/SF floor, $20.00/LF footing, $3.00/SF wall face:
 #   floor +64 x 10 = $640.00; footings +8 x 20 = $160.00; walls (north and south +4 LF x 9 ft = +72 SF) 72 x 3 = $216.00;
@@ -189,9 +189,9 @@ no_caution() { "$P" check "$1" > "$T/check.txt"; if grep -q '^!' "$T/check.txt";
 total() { "$P" estimate "$1" | grep -E 'column totals' | grep -oE '\$[0-9,]+\.[0-9]+' | tr -d '$,' | awk '{ s += $1 } END { printf "%.2f", s }'; }
 
 echo
-echo "== 11. The box: floor 384 SF, footings 80 LF, room 364.25 SF, roof 384 SF plan =="
+echo "== 11. The box: floor 404.25 SF, footings 80 LF, room 364.25 SF, roof 384 SF plan =="
 box
-block "$B" "$BFLOOR"; says "$T/block.txt" "plan area        384 SF"
+block "$B" "$BFLOOR"; says "$T/block.txt" "plan area        404.25 SF"
 [ "$(footings_lf "$B")" = 80 ] || { echo "FAIL: the footings are not 80 LF"; exit 1; }
 echo "    (footings 80 LF)"
 block "$B" "$BROOM"; says "$T/block.txt" "floor area       364.25 SF"
@@ -206,9 +206,9 @@ for w in $BSOUTH $BEAST $BNORTH $BWEST; do
     "$P" set "$B" "$w" unit_cost '$3/SF' --line "Wall" "${K[@]}" >/dev/null
 done
 PRICE0="$(total "$B")"
-# walls 60 + ... : 82 LF at the outside faces (call 511; 80 on the center lines) x 9 ft = 738 SF x 3 = 2214; floor 3840; footings 80 x 20 = 1600
-[ "$PRICE0" = "7654.00" ] || { echo "FAIL: the price is $PRICE0, not 7654.00 (2,214 + 3,840 + 1,600)"; exit 1; }
-echo "    (price \$7,654.00 = walls 2,214 + floor 3,840 + footings 1,600)"
+# walls 60 + ... : 82 LF at the outside faces (call 511; 80 on the center lines) x 9 ft = 738 SF x 3 = 2214; floor 4042.50; footings 80 x 20 = 1600
+[ "$PRICE0" = "7856.50" ] || { echo "FAIL: the price is $PRICE0, not 7856.50 (2,214 + 4,042.50 + 1,600)"; exit 1; }
+echo "    (price \$7,856.50 = walls 2,214 + floor 4,042.50 + footings 1,600)"
 no_caution "$B"
 cp "$B" "$T/box-start.json"
 
@@ -219,31 +219,31 @@ says "$T/out.txt" "moved 4 ft east"
 lacks "$T/out.txt" "-4"
 says "$T/out.txt" "wall 1 followed: 4 ft longer"
 says "$T/out.txt" "wall 3 followed: 4 ft longer"
-says "$T/out.txt" "floor 1 followed: its edge on wall 2 went with it, 384.00 SF now 448.00 SF"
+says "$T/out.txt" "floor 1 followed: its edge on wall 2 went with it, 404.25 SF now 470.25 SF"
 says "$T/out.txt" "footing 1 followed: 4 ft longer"
 says "$T/out.txt" "footing 2 followed: moved with it, the same length"
 says "$T/out.txt" "footing 3 followed: 4 ft longer"
 says "$T/out.txt" "Main roof followed: its edge over wall 2 went with it, plan area 384.00 SF now 448.00 SF, surface 429.33 SF now 500.88 SF"
-block "$B" "$BFLOOR"; says "$T/block.txt" "plan area        448 SF"
+block "$B" "$BFLOOR"; says "$T/block.txt" "plan area        470.25 SF"
 [ "$(footings_lf "$B")" = 88 ] || { echo "FAIL: the footings are not 88 LF"; exit 1; }
 echo "    (footings 88 LF)"
 block "$B" "$BROOM"; says "$T/block.txt" "floor area       426.25 SF"
 no_caution "$B"
 PRICE1="$(total "$B")"
-# floor 448 x 10 = 4480; footings 88 x 20 = 1760; walls 90 LF x 9 = 810 SF x 3 = 2430; total 8670 = 7654 + 640 + 160 + 216
-[ "$PRICE1" = "8670.00" ] || { echo "FAIL: the price is $PRICE1, not 8670.00"; exit 1; }
-echo "    (price \$7,654.00 to \$8,670.00: floor +\$640.00, footings +\$160.00, walls +\$216.00 = +\$1,016.00; it did not fall)"
+# floor 470.25 x 10 = 4702.50; footings 88 x 20 = 1760; walls 90 LF x 9 = 810 SF x 3 = 2430; total 8892.50 = 7856.50 + 660 + 160 + 216
+[ "$PRICE1" = "8892.50" ] || { echo "FAIL: the price is $PRICE1, not 8892.50"; exit 1; }
+echo "    (price \$7,856.50 to \$8,892.50: floor +\$660.00, footings +\$160.00, walls +\$216.00 = +\$1,036.00; it did not fall)"
 
 echo
 echo "== 13. Moved back 4 ft west: every figure is what it was =="
 "$P" move "$B" "$BEAST" --by "4 ft west" "${K[@]}" > "$T/out.txt"
 says "$T/out.txt" "moved 4 ft west"
-says "$T/out.txt" "floor 1 followed: its edge on wall 2 went with it, 448.00 SF now 384.00 SF"
-block "$B" "$BFLOOR"; says "$T/block.txt" "plan area        384 SF"
+says "$T/out.txt" "floor 1 followed: its edge on wall 2 went with it, 470.25 SF now 404.25 SF"
+block "$B" "$BFLOOR"; says "$T/block.txt" "plan area        404.25 SF"
 [ "$(footings_lf "$B")" = 80 ] || { echo "FAIL: the footings are not 80 LF"; exit 1; }
 block "$B" "$BROOM"; says "$T/block.txt" "floor area       364.25 SF"
-[ "$(total "$B")" = "7654.00" ] || { echo "FAIL: the price is not back to 7654.00"; exit 1; }
-echo "    (floor 384, footings 80, room 364.25, price \$7,654.00)"
+[ "$(total "$B")" = "7856.50" ] || { echo "FAIL: the price is not back to 7856.50"; exit 1; }
+echo "    (floor 404.25, footings 80, room 364.25, price \$7,856.50)"
 
 echo
 echo "== 14. The same move with --alone: only the wall moves, and what it left is said; check cautions =="
@@ -251,7 +251,7 @@ cp "$T/box-start.json" "$B"
 "$P" move "$B" "$BEAST" --by "4 ft east" --alone "${K[@]}" > "$T/out.txt"
 says "$T/out.txt" "moved alone: nothing followed it"
 says "$T/out.txt" "it left where they were: wall 1, wall 3, footing 1, footing 2, footing 3, floor 1 and Main roof"
-block "$B" "$BFLOOR"; says "$T/block.txt" "plan area        384 SF"
+block "$B" "$BFLOOR"; says "$T/block.txt" "plan area        404.25 SF"
 "$P" check "$B" > "$T/check.txt"
 says "$T/check.txt" "wall 2 stands 4 ft off footing 2, which has no wall on it"
 echo "    (the room's walls no longer close, so it has no outline to reach past the floor with: see the report)"

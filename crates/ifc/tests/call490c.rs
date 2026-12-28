@@ -12,7 +12,7 @@ fn an_issue_says_where_as_the_clash_list_does() {
     let (at, _) = clash::places_of(&mut job, &found);
     let w = bcf::export(&mut job, true, "2026-12-26T09:30:00").unwrap();
     let same = found.in_the_same_space();
-    assert_eq!(same.len(), 11);
+    assert_eq!(same.len(), 5); // 11 before contract 488F2
     for (c, issue) in same.iter().zip(&w.issues) {
         let i = found.found.iter().position(|x| std::ptr::eq(x, *c)).unwrap();
         assert!(issue.description.contains(&format!("Where: {}.", at[i].said())), "{}", issue.description);

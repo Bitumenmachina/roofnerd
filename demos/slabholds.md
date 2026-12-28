@@ -19,23 +19,22 @@ Typed corners whose source says "the outside face of the walls on ground" are ty
 and they stay when the walls are taped 10 in.
 
 ## 4. A line guessed from a word is Assumed, and asked
-"Wood floor": 768 SF, Assumed; on a $2.00 line, $1,536.00 rides on the question "edge".
+"Wood floor": 796.25 SF, a framed floor to the outside face as a slab is (call 488 ruling 1; 768 before), Assumed; on a $2.00 line, $1,592.50 rides on the question "edge".
 `set <floor> edge center` as Known answers it. "SOG, 4 in" is a slab by its name: 796.25, Known.
 
 ## 12. A floor that says neither
 A floor 6 in thick or less is a slab on the lowest level (call 476): "floor 4 in" and "Floor, 6 in",
-796.25 SF to the outside face; "floor 4 in" on a level over another, and "Floor, 12 in" on the lowest,
-768 to the center lines; all Assumed. The type of the first taped 12 in: 796.25 before, 768 after, both
-said. It goes out to the BIM file as a slab on grade while it is a slab, and not after.
+796.25 SF; "floor 4 in" on a level over another, and "Floor, 12 in" on the lowest, are framed, and
+796.25 too (768 before call 488 ruling 1); all Assumed. The type of the first taped 12 in: 796.25 still, and no change said. It goes out to the BIM file as a slab on grade while it is a slab, and not after.
 
 ## 5. The trade's words
-To the outside: SOG, S.O.G., Conc., conc., Flatwork, Monolithic, Basement floor, Garage.
-To the center lines, whatever else they say: joists, I-joist, truss, beams, "Non-slab wood floor". A SOG goes out
+A slab, its line no guess, 796.25 Known: SOG, S.O.G., Conc., conc., Flatwork, Monolithic, Basement floor, Garage.
+Framed, whatever else they say, 796.25 Assumed (768 before call 488 ruling 1): joists, I-joist, truss, beams, "Non-slab wood floor". A SOG goes out
 to the BIM file as a slab on grade.
 
 ## 6. A slab assembly on the floor itself
-"Lower level floor" on a level over another: 768. "Slab on grade, by its thickness" applied to the
-floor: 796.25, said with both figures.
+"Lower level floor" on a level over another: 796.25, Assumed (768 before call 488 ruling 1). "Slab on grade, by its thickness" applied to the
+floor: 796.25, Known, and said.
 
 ## 8. Walls that part in two
 A house, a link and a second part: 60.5 x 24.5 = 1,482.25 SF, 170 LF. The link taken out: the

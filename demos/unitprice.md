@@ -389,3 +389,12 @@ u22c, u27, u29. The points that ask of a row's total (389 x a price) or count th
 - u19b, the shed: the batts are 594 SF (20.5 and 12.5 LF x 9, twice each) for 576, at 1.00: 6,005.04 + 18.00 = **$6,023.04**.
 - u2: Material after it is 126,327.38 + 1,033,884.20 = **$1,160,211.58**.
 - u23: **+$68,043,471.93** (+181,308.42, the batts), worked in `crates/world/tests/call410y4.rs` v7.
+
+## Contract 488F2: the sample's mistakes, and the second floor by its walls' outside faces
+
+- The sample's job cost is **$355,347.19** ($355,097.22: +249.97, by hand in `demos/samplejob.md`), and every job cost above that starts from it
+  moves by the same: $355,398.81 with the sheathing at 22.00, $355,405.54 (u18c), $355,363.19 (u13, u17, from $352,867.19), $355,286.40 (u16a).
+- Material is **$126,499.31** ($126,327.38: +171.93), and with it u2's **$1,160,383.51**, u3c's $126,366.81, u4's $126,550.93, u10's
+  $126,414.78 and u16a's $126,438.52. The profit: (355,347.19 + 35,534.72) x 8 % = **$31,270.55**.
+- u21c: **+$3,328.33** (+$3,327.93), and u23: **+$68,075,301.44** (+$68,043,471.93): both material by material in
+  `crates/world/tests/call410y4.rs`.

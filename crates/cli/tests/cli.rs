@@ -384,7 +384,7 @@ fn the_estimate_is_read_by_item_and_comes_to_the_same_job_cost() {
     // The made-up whole house: 432 lines of the sheet are 56 items (call 194: 33 lines and 4 items more than 399 and 52, the outside
     // trim: corner boards, exterior casing, fascia and soffit, each one item). Its four strip
     // footings, 2.9630 + 2.0741 + 2.9630 + 2.0741 = 10.0742 CY at a made-up $450.00,
-    // are one row of 4 places at $4,533.40, under Division 3 at $32,485.40, and the
+    // are one row of 4 places at $4,533.40, under Division 3 at $32,708.03 ($32,485.40 before contract 488F2, the slab 34.25 SF more at $6.50), and the
     // foot is the job cost `estimate` gives.
     let dir = std::env::temp_dir().join(format!("buildos-by-item-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -394,10 +394,10 @@ fn the_estimate_is_read_by_item_and_comes_to_the_same_job_cost() {
     let out = Command::new(bin).arg("estimate").arg(&job).arg("by-item").output().unwrap();
     let said = String::from_utf8_lossy(&out.stdout).to_string();
     assert!(out.status.success(), "{said}");
-    assert!(said.contains("THE ESTIMATE, BY ITEM: 56 items from 432 lines"), "{said}");
+    assert!(said.contains("THE ESTIMATE, BY ITEM: 57 items from 432 lines"), "{said}");
     let squeezed = |line: &str| line.split_whitespace().collect::<Vec<_>>().join(" ");
     let rows: Vec<String> = said.lines().map(squeezed).collect();
-    assert!(rows.iter().any(|r| r == "Division 3 Concrete $32,485.40"), "{said}");
+    assert!(rows.iter().any(|r| r == "Division 3 Concrete $32,708.03"), "{said}");
     assert!(rows.iter().any(|r| r == "Concrete footing, in place Subcontract 4 10.0742 CY $450.00/CY $4,533.40"), "{said}");
     let every = String::from_utf8_lossy(&Command::new(bin).arg("estimate").arg(&job).output().unwrap().stdout).to_string();
     let job_cost = every.lines().map(squeezed).find(|l| l.starts_with("Job cost ")).unwrap();
@@ -406,8 +406,10 @@ fn the_estimate_is_read_by_item_and_comes_to_the_same_job_cost() {
     // Call 194: $3,721.40 more, the outside trim: $390,260.26 + $3,721.40 = $393,981.66.
     // Contract 464F: $28.69 more, each wall's finish measured on its face: $394,230.75. Contract 482E point 2 marks it, for
     // lines of it are on things not Known.
-    assert!(job_cost.starts_with("Job cost ~$394,230.75"), "{job_cost}");
-    assert!(rows.last().unwrap().ends_with("$394,230.75"), "{said}");
+    // Contract 488F2: +$474.62, both floors to the outside face (+285.99 and +299.69), the doors 6 ft 8 in (+1.44), the attic ducts
+    // 6.25 LF less (-112.50); the service conduit's elbow is Division 16's, so the fittings are two items, 57.
+    assert!(job_cost.starts_with("Job cost ~$394,705.37"), "{job_cost}");
+    assert!(rows.last().unwrap().ends_with("$394,705.37"), "{said}");
     // A word that is not a way to read it is refused, and says the two that are.
     let no = Command::new(bin).arg("estimate").arg(&job).arg("by-thing").output().unwrap();
     assert_eq!(no.status.code(), Some(1));

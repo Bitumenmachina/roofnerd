@@ -7,8 +7,8 @@ every line twice. It is `demos/estimatew.sh`, by `tools/window-run.sh`.
 ## The job
 
 The sample whole house (`buildos sixteen`): 432 lines, 56 items, sixteen
-divisions, job cost $394,230.75, overhead at 10 % $39,423.08, profit at 8 %
-$34,692.31, price $468,346.14. The estimate window at 880 by 960.
+divisions, job cost $394,705.37, overhead at 10 % $39,470.54, profit at 8 %
+$34,734.07, price $468,909.98. The estimate window at 880 by 960.
 
 ## What is checked, with the figures
 
@@ -18,31 +18,31 @@ $34,692.31, price $468,346.14. The estimate window at 880 by 960.
    still reaches Building (the way on the map), and what it shows has the rows it
    has today (the script counts them before and after from a build of the commit
    before).
-2. **The head**: the price is written once in the estimate window, $468,346.14;
+2. **The head**: the price is written once in the estimate window, $468,909.98;
    "85 VIF" pressed shows the VIF list.
 3. **At rest**: sixteen division rows, their figures as below, adding to
-   $394,230.75; 56 item rows; no row of a place. The division rows and the items
+   $394,705.37; 56 item rows; no row of a place. The division rows and the items
    under each:
 
    | Division | Figure | Items | Lines |
    |---|---|---|---|
    | 1 General Requirements | $48,050.00 | 4 | 4 |
-   | 2 Site Construction | $18,372.00 | 3 | 3 |
-   | 3 Concrete | $32,485.40 | 3 | 9 |
-   | 4 Masonry | $12,635.00 | 1 | 4 |
+   | 2 Site Construction | $18,435.36 | 3 | 3 |
+   | 3 Concrete | $32,708.03 | 3 | 9 |
+   | 4 Masonry | $12,825.00 | 1 | 4 |
    | 5 Metals | $504.00 | 1 | 1 |
-   | 6 Wood and Plastics | $54,955.22 | 11 | 74 |
-   | 7 Thermal and Moisture Protection | $51,488.19 | 8 | 54 |
+   | 6 Wood and Plastics | $55,255.09 | 11 | 74 |
+   | 7 Thermal and Moisture Protection | $51,932.92 | 8 | 54 |
    | 8 Doors and Windows | $28,735.00 | 4 | 35 |
-   | 9 Finishes | $48,955.12 | 7 | 52 |
+   | 9 Finishes | $48,411.14 | 7 | 52 |
    | 10 Specialties | $1,550.00 | 2 | 3 |
    | 11 Equipment | $10,900.00 | 2 | 2 |
    | 12 Furnishings | $6,460.00 | 1 | 17 |
    | 13 Special Construction | $9,200.00 | 1 | 1 |
    | 14 Conveying Systems | $38,000.00 | 1 | 1 |
-   | 15 Mechanical | $27,182.24 | 4 | 148 |
-   | 16 Electrical | $4,669.09 | 3 | 24 |
-   | | $394,230.75 | 56 | 432 |
+   | 15 Mechanical | $27,031.74 | 4 | 147 |
+   | 16 Electrical | $4,707.09 | 3 | 25 |
+   | | $394,705.37 | 56 | 432 |
 
 4. **A division closed and opened**: Division 6 pressed, 45 item rows; pressed
    again, 56. "Close all": 16 rows and no item; "Open all": 16, 56 and 432.
@@ -54,7 +54,7 @@ $34,692.31, price $468,346.14. The estimate window at 880 by 960.
 6. **A price typed on a place moves every depth above it, in both windows.** Footing
    1's unit cost typed as 500: its line 2.9630 x 500 = $1,481.50; the item $4,533.40
    - 1,333.35 + 1,481.50 = $4,681.55, and its unit cost says the prices vary;
-   Division 3 $32,485.40 + 148.15 = $32,633.55; job cost $394,378.90; overhead
+   Division 3 $32,708.03 + 148.15 = $32,633.55; job cost $394,378.90; overhead
    $39,437.89; profit $34,705.34; price $468,522.13, in the estimate window's head
    and in the model window. Undo: every figure as it was. The saved job after Undo
    is byte for byte the job before.

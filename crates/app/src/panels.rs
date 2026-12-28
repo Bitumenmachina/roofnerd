@@ -983,7 +983,7 @@ pub fn floor_note(snap: &Snapshot, storey: &buildos_world::building::StoreyTotal
     if !(storey.floors.members > 0 && storey.rooms.members > 0 && differs) {
         return None;
     }
-    // A slab goes to the outside face of its walls (call 455); a framed floor to their center lines.
+    // A floor goes to the outside face of its walls (call 488), unless a person set it to their center lines.
     if snap.floors_to_outside.contains(&storey.path) {
         Some("to the outside face of the walls")
     } else {
@@ -2787,7 +2787,7 @@ fn entry_words(doc: &Doc, snap: &Snapshot, field: Entry) -> (String, String) {
             Some((_, _, what)) => match what {
                 0..=5 => "A length in width, depth and height, like height - 6 in or -width / 2 + 2 in",
                 6 => "box or round",
-                7 => "timber, worktop, porcelain, fabric, steel or enamel",
+                7 => "lumber, countertop, porcelain, fabric, steel or enamel",
                 _ => "A comparison, like width >= 30 in, or none for every size",
             },
             None => "",

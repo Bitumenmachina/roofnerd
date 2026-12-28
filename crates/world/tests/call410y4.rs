@@ -137,9 +137,10 @@ fn v1_a_far_price_is_held_said_and_counted() {
     }
     // No note of a far price: a held one is not taken.
     assert!(!b.notes.iter().any(|n| n.contains("check the unit")), "{:?}", b.notes);
-    // The seven materials at a tenth more, +$3,219.93, and the one window of its size, $1,080.00 to $1,188.00: +$3,327.93.
+    // The seven materials at a tenth more, +$3,220.33, and the one window of its size, $1,080.00 to $1,188.00: +$3,328.33 (40 cents less
+    // before contract 488F2: the vapor barrier is 0.3926 roll for 0.381, at $34.00 a roll more).
     let (after, _) = cost(&mut job);
-    assert!(near(after.unwrap() - before.unwrap(), 3_327.93), "{before:?} {after:?}");
+    assert!(near(after.unwrap() - before.unwrap(), 3_328.33), "{before:?} {after:?}");
     // A price far under, in the lead's words: half of, 1/N of where one over it is whole, else a percent (u29).
     let mut low = sample::house_assembled();
     let sheet = sheet_with(&mut low, "", None, &[("Stud, 2x6", "2.74", ""), ("Wall sheathing", "2.68", ""), ("Underlayment", "9.50", ""), ("Paint", "23.00", "")]);
@@ -180,7 +181,7 @@ fn v3_a_row_priced_on_its_lines_is_compared_with_what_its_lines_hold() {
     // The plain sample: Door hardware, 9 lines at $185.00; Paint, two coats, 8 lines at $1.10/SF.
     let mut job = sample::house_priced();
     let (before, _) = cost(&mut job);
-    assert!(near(before.unwrap(), 394_230.75), "{before:?}");
+    assert!(near(before.unwrap(), 394_705.37), "{before:?}");
     let sheet = sheet_with(&mut job, "", None, &[("Door hardware", "1665", "")]);
     let b = bring(&mut job, &sheet, false).unwrap();
     assert_eq!(b.held, ["Door hardware: $1,665.00/EA is 9 times the job's $185.00/EA; it reads like the row's total (9 x $185.00)"]);
@@ -301,7 +302,11 @@ fn v7_take_far_takes_them_with_the_note_a_far_price_had() {
     // rounding: 67,862,163.51.
     // Contract 488F2a (call 511, ruling 1), the outside walls' batts on their outside faces: 2,253.49 to 2,291.49 SF at row totals of
     // $2,366.16 and $2,406.06, +181,308.42: 68,043,471.93.
-    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 68_043_471.93), "{:?}", cost(&mut job));
+    // Contract 488F2, each quantity times its row's new total: wire reinforcing 1,154.25 SF at $357.82 for 1,120 at $347.20, +24,140.15; subfloor
+    // +3,149.09; joists +1,693.84; the slab's concrete +1,135.53; gravel, 15 CY at $627.00, +827.00; rim joist +520.30; siding +214.09; base +100.43;
+    // batts +69.88; board +38.69; paint 2.42, primer 0.56, vapor barrier 0.40, compound 0.21, screws 0.11, tape 0.01; header -48.66; exterior
+    // casing -14.54. In all +31,829.51: 68,075,301.44.
+    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 68_075_301.44), "{:?}", cost(&mut job));
 }
 
 #[test]

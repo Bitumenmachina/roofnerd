@@ -77,7 +77,7 @@ all: 230.5 + 184.5 + 262.5 + 184.5 = 862 SF.
   are unpriced again (nothing had been entered on their lines), the estimate counts 4
   windows unpriced, and the walls' siding is as it was.
 - **p10, the saved job.** A job where nothing is priced by type or kind is written
-  byte for byte as before: the sample whole house is `ebf46c007473a1c9 (84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`, and the drawn
+  byte for byte as before: the sample whole house is `ea720735ebadb007 (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`, and the drawn
   cottage before p1 is the same file from the old program and the new. The cottage
   after p9, read and written again, is the same file.
 
@@ -86,5 +86,5 @@ all: 230.5 + 184.5 + 262.5 + 184.5 = 862 SF.
 The starter's siding is bought with 10 % waste, Assumed. The four walls on their outside faces (call 464): 230.50, 184.50, 262.50,
 184.50 SF x 1.10 = 253.55, 202.95, 288.75, 202.95 SF; the new wall 87.75 x 1.10 = 96.525, 96.53; p9b 228.25, 168.00, 262.50, 184.50,
 87.75 x 1.10 = 251.075 (the program holds 251.07), 184.80, 288.75, 202.95, 96.53. Points moved: p1f, p5a, p5b, p9b; p10b, the drawn
-cottage's mark, c1b27f844ffcc2a0 > 69b4c6135a71cc16: the two files were read side by side and differ in the starter's wastes, the
+cottage's mark, c1b27f844ffcc2a0 > 69b4c6135a71cc16 (79c250736903b6f9 since contract 488F2: the starter's sizes, and the floor to the outside faces): the two files were read side by side and differ in the starter's wastes, the
 shingles' bundle and the partitions' two names, and in nothing drawn.

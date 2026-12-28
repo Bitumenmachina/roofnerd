@@ -89,7 +89,8 @@ OUTSIDE="796.25 SF 114.0 LF"; CENTER="768.0 SF 112.0 LF"
 named "Concrete, 8 in" "8 in" "$OUTSIDE"; named "Garage floor, 6 1/2 in concrete" "6 1/2 in" "$OUTSIDE"; named "Mat foundation, 12 in" "12 in" "$OUTSIDE"
 named "Garage floor, 4 in" "4 in" "$OUTSIDE" yes; named "Concrete, 4 in" "4 in" "$OUTSIDE" yes
 named "Slab, no framing" "8 in" "$OUTSIDE"; named "Slab with truss-pattern mesh" "4 in" "$OUTSIDE"
-named "Subfloor, 3/4 in T&G" "3/4 in" "$CENTER"; named "Hardwood over crawlspace" "3/4 in" "$CENTER"; named "Floor, 2x6 at 16 in" "5 1/2 in" "$CENTER"; named "Wood floor" "6 in" "$CENTER"
+# Framed floors go to the same line since call 488's ruling 1; the center lines are what a person sets.
+named "Subfloor, 3/4 in T&G" "3/4 in" "$OUTSIDE"; named "Hardwood over crawlspace" "3/4 in" "$OUTSIDE"; named "Floor, 2x6 at 16 in" "5 1/2 in" "$OUTSIDE"; named "Wood floor" "6 in" "$OUTSIDE"
 J="$T/g.json"; house "$J"; lay "$J" --walls --edge center
 is "laid to the center lines, as said" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Known"
 says "the reply says the line" "$OUT" "768 SF, 112 LF, to the center lines of the walls"
@@ -99,10 +100,10 @@ is "set to the outside after" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Known"
 says "the reply says both" "$OUT" "768 SF" "796.25 SF"
 J="$T/h.json"; house "$J"; "$P" import assemblies "$J" starter >/dev/null
 FT="$("$P" type "$J" floor "Floor, 8 in" --thickness "8 in" "${K[@]}" | made)"; lay "$J" --walls
-is "a plain floor" "$(fig "$J" "$F" | cut -d' ' -f1-4)" "$CENTER"; cp "$J" "$T/h2.json"
+is "a plain floor" "$(fig "$J" "$F")" "$OUTSIDE Assumed"; cp "$J" "$T/h2.json"
 OUT="$("$P" set "$J" "$FT" priced_as "Slab on grade, 4 in")"
-is "its type priced as a slab" "$(fig "$J" "$F" | cut -d' ' -f1-4)" "$OUTSIDE"
-says "the reply says both" "$OUT" "768 SF" "796.25 SF" "outside face"
+is "its type priced as a slab: no guess now" "$(fig "$J" "$F")" "$OUTSIDE Known"
+says "the reply says it" "$OUT" "796.25 SF" "outside face" "now Known"
 "$P" set "$T/h2.json" "$F" edge center "${K[@]}" >/dev/null; "$P" set "$T/h2.json" "$FT" priced_as "Slab on grade, 4 in" >/dev/null
 is "one a person said stays" "$(fig "$T/h2.json" "$F" | cut -d' ' -f1-4)" "$CENTER"
 J="$T/priced.json"; F="$(python3 -I -c 'import json,sys;print(next(x["path"] for x in json.load(open(sys.argv[1]))["data"] if "pl::floor" in x["attributes"]))' "$J")"

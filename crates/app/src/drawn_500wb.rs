@@ -103,16 +103,24 @@ fn a_plans_lines_are_read_when_it_is_seen_small() {
     assert_eq!(crate::plans::smaller_copies(&photo, 4, 4).0[..4], [120, 120, 120, 255]);
 }
 
-/// Point 6: nothing on a roof goes without a name. The sample's supply riser turns at 20 ft, 18.4 east and 26.2 north, where the roof is
-/// 19 + (29 - 26.2) / 2 = 20.4 ft up: the elbow, 8 in high round 20 ft and 12 in square, comes through it on its low side (20.33 against 20.15).
-/// Pointed at, it says what it is; an elbow inside the house says nothing, as before.
+/// Point 6: nothing on a roof goes without a name. The sample's supply riser turned at 20 ft, 18.4 east and 26.2 north, where the roof is
+/// 19 + (29 - 26.2) / 2 = 20.4 ft up: the elbow, 8 in high round 20 ft and 12 in square, came through it on its low side (20.33 against 20.15).
+/// Contract 488F2 brought the attic's ducts down 15 in, under the roof, and nothing of the house comes through it now. With every fitting
+/// put back up the 15 in, that elbow alone is through, and pointed at it says what it is; one inside the house says nothing, as before.
 #[test]
 fn an_elbow_through_the_roof_says_what_it_is() {
     use buildos_world::building::through_roof::name_on_model;
     let s = seen(&mut buildos_world::sample::house(), |_| ());
     let planes: Vec<_> = s.snap().planes.iter().filter_map(|p| p.solid.clone()).collect();
-    let named: Vec<_> = s.snap().drawn.iter().filter(|p| p.kind == Kind::Fitting).filter_map(|p| name_on_model(p, &planes)).collect();
-    assert_eq!(named, ["riser to the attic, elbow 1 through roof"]);
+    let mut fittings: Vec<_> = s.snap().drawn.iter().filter(|p| p.kind == Kind::Fitting).cloned().collect();
+    let named = |all: &[buildos_world::building::Placement]| all.iter().filter_map(|p| name_on_model(p, &planes)).collect::<Vec<_>>();
+    assert_eq!(named(&fittings), Vec::<String>::new());
+    for p in &mut fittings {
+        if let Shape::Box { at, .. } = &mut p.shape {
+            at[2] += 1.25;
+        }
+    }
+    assert_eq!(named(&fittings), ["riser to the attic, elbow 1 through roof"]);
 }
 
 /// Point B5: the closed end of a hip cap is lit as what it is. At the foot of a hip each half's end lies along its own eave and faces out

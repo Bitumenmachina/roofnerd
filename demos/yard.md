@@ -85,7 +85,7 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
   is $0.00 as entered"). The workbook the same.
 - **y6, nothing else moved.** `buildos kind back.csv` says what it is in a
   builder's words (a price list). `buildos house` is byte for byte
-  (`ebf46c007473a1c9 (84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`). `madeof`, `pricelist`, `imports`, `lists`, `export`,
+  (`ea720735ebadb007 (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`). `madeof`, `pricelist`, `imports`, `lists`, `export`,
   `judged-1125` and `database` pass unchanged; `tools/check.sh` passes.
 
 Red first: on the program as it was, y0 fails (the sheet has no Price column)
@@ -338,7 +338,7 @@ no price cannot be worked, and is counted, not guessed.
   carries no such row.
 - **y21b, the plain house does not move.** `sixteen` without `--assembled` has no
   material sold whole that is not whole and no line with waste: its printed estimate
-  is the same bytes (sha256 begins 9bb0832b8fe2768c; 1dbf7c35fc5d40ac before call 511's first ruling; 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; a725434ae45676b0 before contract 482E), with no "Bought whole".
+  is the same bytes (sha256 begins e36b663604ce8868; 9bb0832b8fe2768c before contract 488F2; 1dbf7c35fc5d40ac before call 511's first ruling; 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; a725434ae45676b0 before contract 482E), with no "Bought whole".
 - **y21c, a row with a line with no price.** y19's job, "Stock" by the roll at 250 SF
   to the roll to the exact amount, two lines of 600 SF and 250 SF: 3.4 roll worked
   out, 4 to buy. With no price on Stock: no "Bought whole" figure can be worked;
@@ -582,7 +582,7 @@ By hand:
   whole number is taken, to the estimate's own lines of it, within half a hundredth a row since y43 (a ten-thousandth before); each scope of a sub's sheet to the estimate's
   within the same half a hundredth a row, or, where it is counted or sold whole, over it by less than one a row and never under
   (contract 501F; to a hundredth in all before). The CSV, the
-  workbook and the page have the same rows, but that the samples' one electrical line under division 15 is off its page (contract 499P).
+  workbook and the page have the same rows, the samples' one electrical line under division 15, off its page since contract 499P, being under Electrical since 488F2.
 - **y31, the money.** The job's own price written on every row of the assembled sample's sheet and brought in: the job cost
   is what it was, to the cent.
 
@@ -672,3 +672,19 @@ hold to half a hundredth a row, where they held to a ten-thousandth (`samplejob`
 
 Red first: on the program as it was (3f651a29) y32 to y38 fail, 8 points: `rows 5 and 6 of this list give it two prices ...;
 neither was used`, $6.85 taken for all 29 with the 9 ft blank, and the old doors' and windows' rows `the job has none of that size`.
+
+## Retaken for contract 488F2 (the sample's mistakes, and the starter's rows say their size)
+
+The house is `demos/samplejob.md`'s as it now is; each figure is the sum of its lines, to four places.
+
+- **Sizes** (y13, y17, y18, y21d, y22a, y22c, y26, y27, y40). `thickness not said` and `size not said`, Unknown, are now the starter's own
+  size, **Assumed**: wall and roof sheathing `4x8, 7/16 in`, subfloor `4x8, 23/32 in`, gypsum board `4x8, 1/2 in`, header and rim joist `2x10`.
+- **Quantities.** Gravel 13.8272 to 1,154.25 / 81 = **14.25 CY**, 15 to buy (14); slab concrete 14.5185 to **14.9625 CY**, 15; vapor barrier
+  0.381 to 1,154.25 / 2,940 = **0.3926 roll**, 1; subfloor 36.75 to **37.8738 sheets**, 38 (37); the joists' longest 28'-0" to **28'-6"**. The
+  doors being 6 ft 8 in and 2 ft 8 in: header 2 x (69 + 23.6667 + 6.5) = **198.33 LF** (198.36); board 221.8487 to **221.8599**, compound
+  13.4815 to **13.4822**, tape 9.5514 to **9.5518**, paint 32.2692 to **32.2707**; siding 2085.04 to **2085.05 SF**. y18: board 195.6322 to
+  195.6434, the south wall's part 11.1715 to 11.1719 (325 x 1.10 / 32), paint 28.4559 to 28.4574, base 342.68 to 342.69.
+- **y21a, y22d, bought whole**, 545.03 to **$484.95** on 17: gravel 0.75 x 38 = 28.50 (6.57); slab concrete 0.0375 x 165 = 6.19 (79.45); vapor
+  barrier 206.51 (210.46); subfloor 0.1262 x 36.50 = 4.61 (9.13); board 1.99 (2.15); compound 11.26 (11.28); primer 17.91 (17.94); paint
+  33.55 (33.62); the other nine as they were. The recap is `samplejob.md`'s.
+- **y33a.** 355,347.19 + 3,105.32 - 2,664.65 = **$355,787.86** ($355,537.89).

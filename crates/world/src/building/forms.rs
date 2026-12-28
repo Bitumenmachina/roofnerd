@@ -55,11 +55,11 @@ pub enum Made {
 impl Made {
     pub const ALL: [Made; 6] = [Made::Timber, Made::Worktop, Made::Porcelain, Made::Fabric, Made::Steel, Made::Enamel];
 
-    /// The word a shape's table says it by.
+    /// The word a shape's table and every screen say it by. A saved job keeps the words it was first written in.
     pub fn word(self) -> &'static str {
         match self {
-            Made::Timber => "timber",
-            Made::Worktop => "worktop",
+            Made::Timber => "lumber",
+            Made::Worktop => "countertop",
             Made::Porcelain => "porcelain",
             Made::Fabric => "fabric",
             Made::Steel => "steel",
@@ -67,9 +67,14 @@ impl Made {
         }
     }
 
-    /// The material of that word, however it is capitalised.
+    /// The material of that word, however it is capitalised; the words a table was written in before contract 488F2 too.
     pub fn named(word: &str) -> Option<Made> {
-        Made::ALL.into_iter().find(|m| m.word().eq_ignore_ascii_case(word.trim()))
+        let word = match word.trim().to_lowercase().as_str() {
+            "timber" => "lumber".to_string(),
+            "worktop" => "countertop".to_string(),
+            w => w.to_string(),
+        };
+        Made::ALL.into_iter().find(|m| m.word() == word)
     }
 }
 

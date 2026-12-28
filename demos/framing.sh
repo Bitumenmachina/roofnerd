@@ -46,7 +46,7 @@ says "$T/plain.txt" "studs            10 EA"
 says "$T/plain.txt" "with waste: Studs, 2x6 at 16 in 11 EA"
 says "$T/plain.txt" "quantity: Plates, 2x6 36 LF"
 says "$T/plain.txt" "to order: Plates, 2x6 3 pieces"
-says "$T/plain.txt" "quantity: Headers, two plies 0 LF"
+says "$T/plain.txt" "quantity: Headers, two 2x10 0 LF"
 
 echo
 echo "== The 24 ft wall with its door and window =="
@@ -55,7 +55,7 @@ says "$T/open.txt" "with waste: Studs, 2x6 at 16 in 32 EA"
 says "$T/open.txt" "quantity: Plates, 2x6 72 LF"
 says "$T/open.txt" "to order: Plates, 2x6 5 pieces"
 says "$T/open.txt" "header length    7.5 LF"
-says "$T/open.txt" "quantity: Headers, two plies 15 LF"
+says "$T/open.txt" "quantity: Headers, two 2x10 15 LF"
 says "$T/open.txt" "quantity: Rough sills, 2x6 4 LF"
 says "$T/open.txt" "~ waste: Studs, 2x6 at 16 in 10%"
 

@@ -14,8 +14,8 @@ or its edge was short.
 * it says neither slab nor frame and is on the lowest level (call 470), and its line is Assumed.
 
 What says "joists", "beams", "framed" or "wood floor" is a framed floor. A framed floor laid out
-from walls is measured to the walls' center lines, as before, and its line is Assumed (call 466
-point 4).
+from walls is measured to the same outside face (call 488 ruling 1; to their center lines before), and its line is Assumed
+(call 466 point 4).
 
 ## The figures, by hand
 
@@ -46,7 +46,7 @@ round it, 2 x (36.5 + 28.5) = 130 LF (128).
 
 **By its corners.** 0,0 32,0 32,24 0,24 is 768 SF and 112 LF, as drawn.
 
-**A framed floor** on the level above, from the same walls: 768 SF, as it was, Assumed: its line is
+**A framed floor** on the level above, from the same walls: 796.25 SF (768 before call 488 ruling 1), Assumed: its line is
 taken from a word (call 466 point 4).
 
 **The BIM file.** The slab's outline in the file, by its own corners: 796.25 SF.

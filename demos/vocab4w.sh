@@ -284,22 +284,22 @@ def line(name, what, ok, seen): lines.append((name, ok)); print(f"LINE {name} {'
 rest, lst, steps, cap = load("rest"), load("list"), load("steps"), load("caption")
 # a1, a2: the model window's caption and the next-step line, on the house opened.
 mw = words(rest, "model")
-line("a1", "the caption under the price reads \"93 VIF, $27,003.44 cost impact\"", "93 VIF, $27,003.44 cost impact" in mw, [w for w in mw if "VIF" in w or "verify" in w.lower()])
+line("a1", "the caption under the price reads \"90 VIF, $26,766.89 cost impact\"", "90 VIF, $26,766.89 cost impact" in mw, [w for w in mw if "VIF" in w or "verify" in w.lower()])
 line("a2", "the line under the job's name reads \"Next: Clear the VIF list · 8 of 9\"", "Next: Clear the VIF list · 8 of 9" in mw, [w for w in mw if w.startswith("Next:")])
-# a3: the tab named VIF list with 93 beside it, and the price's caption opens the list too.
+# a3: the tab named VIF list with 90 beside it, and the price's caption opens the list too.
 def tab_of(m):
     ws = [(y, x, w) for win, w, x, y in (m["text"] if m else []) if win == "sheet"]
     tabs = sorted((y, x) for y, x, w in ws if w == "VIF list")
     return tabs[0] if tabs else None
 tab = tab_of(lst)
-beside = [w for win, w, x, y in (lst["text"] if lst else []) if win == "sheet" and tab and w == "93" and abs(y - tab[0]) < 8 and x > tab[1]]
-line("a3", "the estimate window has a tab named \"VIF list\" with 93 beside it", tab is not None and bool(beside), f"tab at {tab}; beside {beside}")
+beside = [w for win, w, x, y in (lst["text"] if lst else []) if win == "sheet" and tab and w == "90" and abs(y - tab[0]) < 8 and x > tab[1]]
+line("a3", "the estimate window has a tab named \"VIF list\" with 90 beside it", tab is not None and bool(beside), f"tab at {tab}; beside {beside}")
 opened = [w for w in words(cap, "sheet") if w == "VIF list"]
 line("a3b", "the price's caption opens the VIF list", len(opened) >= 2, f"\"VIF list\" read {len(opened)} times on the sheet after the caption was clicked")
 # a4: the table's title, its count line, its second column.
 sw = words(lst, "sheet")
-count = [w for w in sw if re.match(r"93 · \$27,003\.44 cost impact", w)]
-line("a4", "the table's title reads \"VIF list\", its count begins \"93 · $27,003.44 cost impact\", its second column is headed \"Cost impact\"", sw.count("VIF list") >= 2 and bool(count) and "cost impact" in [w.lower() for w in sw], f"title x{sw.count('VIF list')}; count {count[:1]}; column {'cost impact' in [w.lower() for w in sw]} (the screen letters a heading in capitals)")
+count = [w for w in sw if re.match(r"90 · \$26,766\.89 cost impact", w)]
+line("a4", "the table's title reads \"VIF list\", its count begins \"90 · $26,766.89 cost impact\", its second column is headed \"Cost impact\"", sw.count("VIF list") >= 2 and bool(count) and "cost impact" in [w.lower() for w in sw], f"title x{sw.count('VIF list')}; count {count[:1]}; column {'cost impact' in [w.lower() for w in sw]} (the screen letters a heading in capitals)")
 # a5: Getting started's ninth step.
 st = words(steps, "model")
 line("a5", "Getting started's ninth step reads \"Clear the VIF list\"", "Clear the VIF list" in st and "Next: Clear the VIF list · 8 of 9" in st, [w for w in st if "VIF" in w][:3])
@@ -314,8 +314,8 @@ old = re.compile(r"verify in field|to verify|riding", re.I)
 found = sorted({w for m in (rest, lst, steps, cap) for w in spoken(m) if old.search(w)})
 line("a6", "none of \"Verify in field\", \"to verify\", \"riding\" on either map", all(m is not None for m in (rest, lst, steps)) and not found, found[:4] or "none")
 # a7: the figures have not moved.
-price = "$468,346.14"
-line("a7a", "the price reads $468,346.14 in both windows", price in words(rest, "model") and price in words(rest, "sheet"), f"model {price in words(rest, 'model')}, sheet {price in words(rest, 'sheet')}")
+price = "$468,909.98"
+line("a7a", "the price reads $468,909.98 in both windows", price in words(rest, "model") and price in words(rest, "sheet"), f"model {price in words(rest, 'model')}, sheet {price in words(rest, 'sheet')}")
 cli = open(os.path.join(out, "vif.txt")).read().splitlines()
 first = next((re.search(r"(\$[\d,]+\.\d\d), \d+ lines?$", l).group(1) for l in cli[1:] if l.startswith("  ") and not l.startswith("      ") and re.search(r"\$[\d,]+\.\d\d, \d+ lines?$", l)), None)
 ws = sorted(((y, x, w) for win, w, x, y in (lst["text"] if lst else []) if win == "sheet"))
@@ -343,7 +343,7 @@ for m in cl:
 newtitles = ["Hard clashes", "In a door's way", "Within tolerance, not clashes", "Penetrations", "Embedded, no hole", "Not tested"]
 line("e1", "the tables are titled, top to bottom: Hard clashes, In a door's way, Within tolerance, not clashes, Penetrations, Embedded, no hole, Not tested", tt == newtitles, f"{tt} over {len(cl)} maps")
 hcc = cc.get("Hard clashes", cc.get("In the same space", ""))
-line("e2", "beside Hard clashes: 11, \"5 Known\" and \"6 VIF\"", hcc == "11 · 5 Known · 6 VIF", repr(hcc))
+line("e2", "beside Hard clashes: 5, \"2 Known\" and \"3 VIF\"", hcc == "5 · 2 Known · 3 VIF", repr(hcc))
 pen = cc.get("Penetrations", cc.get("Through a wall or a floor: holes to cut", ""))
 line("e3", "beside Penetrations: 47, \"27 Known\" and \"20 VIF\"", pen == "47 · 27 Known · 20 VIF", repr(pen))
 nt = cc.get("Not tested", "")
@@ -361,11 +361,11 @@ hite = [w for w in sayse if olde.search(w)]
 line("e5", "on neither window's map, with the Clashes tab open: \"finding\", \"in the same space\", \"set against\", \"set into it\", \"in each other\", \"holes to cut\", \"laid in a floor\", \"Where:\"", bool(cl) and not hite, hite[:4] or "none")
 lay = raw_e("h", "e-lay")
 mwe = [w for win, w, _, _ in (lay["text"] if lay else []) if win == "model"]
-line("e6", "the model window's Clashes switch says \"5 Known\" and \"6 VIF\", and not \"finding\"", "5 Known" in mwe and "6 VIF" in mwe and not [w for w in mwe if "finding" in w.lower()], [w for w in mwe if "Known" in w or "VIF" in w or "finding" in w.lower()][:5])
+line("e6", "the model window's Clashes switch says \"2 Known\" and \"3 VIF\", and not \"finding\"", "2 Known" in mwe and "3 VIF" in mwe and not [w for w in mwe if "finding" in w.lower()], [w for w in mwe if "Known" in w or "VIF" in w or "finding" in w.lower()][:5])
 e0 = cl[0] if cl else None
 # (The sheet window carries the price on the Estimate tab only: it is read there, on the first map of piece d, and in the model window on the Clashes tab.)
 d0 = raw_e("h", "d-est-00")
-line("e7", "the price reads $468,346.14 in both windows", bool(e0) and bool(d0) and price in [w for win, w, _, _ in e0["text"] if win == "model"] and price in [w for win, w, _, _ in d0["text"] if win == "sheet"], "model on the Clashes tab, sheet on the Estimate tab")
+line("e7", "the price reads $468,909.98 in both windows", bool(e0) and bool(d0) and price in [w for win, w, _, _ in e0["text"] if win == "model"] and price in [w for win, w, _, _ in d0["text"] if win == "sheet"], "model on the Clashes tab, sheet on the Estimate tab")
 # e8 (call 348): a row's Location is its room with the place under it, two lines; on one line a long room was cut off at its left edge.
 place_e = re.compile(r"^-?\d+' [^:]*, -?\d+' [^:]*, -?\d+' [^:]*$")
 joined_e = re.compile(r": -?\d+' [^:]*, -?\d+' ")
@@ -418,7 +418,7 @@ line("d3", "the count beside Line items ends \"line items\"; beside By item \"{n
 # d4: the price as before the piece, in both windows.
 e0 = est[0] if est else None
 w0 = lambda window: [w for win, w, _, _ in (e0["text"] if e0 else []) if win == window]
-line("d4", "the price reads $468,346.14 in both windows", price in w0("model") and price in w0("sheet"), f"model {price in w0('model')}, sheet {price in w0('sheet')}")
+line("d4", "the price reads $468,909.98 in both windows", price in w0("model") and price in w0("sheet"), f"model {price in w0('model')}, sheet {price in w0('sheet')}")
 # d5: none of the old words on either window's map, the Estimate tab open and then the Budget tab.
 oldd = re.compile(r"cost line|no figure|no lines|none entered|to price|left out|leaves out|rests on something|side by side", re.I)
 said5 = [w for m in est + bud for win, w, _, _ in m["text"]] + [n for m in est + bud for win, n, _, _ in m["named"]]
@@ -551,7 +551,7 @@ line("f14", "By item's unit cost of an item with no place priced reads \"Not pri
 seen11 = any(n == "Count of Line items: on Lavatory" for m in mixed if m for win, n, x, y in m["named"])
 cut11 = sorted({w[:60] for m in mixed + smalls if m for win, w, x, y in m["cut"] if "(the line" in w or "×" in w})
 line("f11", "in the Lavatory's Line items (its panel on the Estimate tab) the reason under a line item is whole: no row of it cut at the panel's right edge", seen11 and not cut11, f"panel seen {seen11}; cut {cut11 or 'none'}")
-line("f12", "the price reads $468,346.14 in both windows (h), and job f's is the same", price in words(rest, "model") and price in words(rest, "sheet") and price in [w for win, w, x, y in (fe["text"] if fe else []) if win == "sheet"], f"model {price in words(rest, 'model')}, sheet {price in words(rest, 'sheet')}, f {price in [w for win, w, x, y in (fe['text'] if fe else []) if win == 'sheet']}")
+line("f12", "the price reads $468,909.98 in both windows (h), and job f's is the same", price in words(rest, "model") and price in words(rest, "sheet") and price in [w for win, w, x, y in (fe["text"] if fe else []) if win == "sheet"], f"model {price in words(rest, 'model')}, sheet {price in words(rest, 'sheet')}, f {price in [w for win, w, x, y in (fe['text'] if fe else []) if win == 'sheet']}")
 if "END: session f reached its end" not in log: line("f-end", "session f reached its end", False, "it did not")
 if "END: session q reached its end" not in log: line("q-end", "session q reached its end", False, "it did not")
 if "END: session u reached its end" not in log: line("u-end", "session u reached its end", False, "it did not")

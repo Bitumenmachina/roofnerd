@@ -166,10 +166,11 @@ fn the_sample_house_puts_the_finish_trades_to_work_and_prices_its_ceilings_as_wo
     // Contract 410C (round 8): +2,200.01. Contract 411D: -332.24. Contract 410D (round 9): +17.90.
     // Contract 452B2, the starter's waste: +1,034.02.
     // Contract 488F2a (call 511, ruling 1): Material +36.11, Labor +67.28, job cost +103.39 (demos/samplejob.md round 11).
-    assert_eq!(row(Class::Material), Some(126_327.38));
-    assert_eq!(row(Class::Labor), Some(41_948.81));
+    // Contract 488F2: Material +171.93, Labor +44.98, the slab's subcontract lines +145.56, the attic ducts -112.50: +249.97.
+    assert_eq!(row(Class::Material), Some(126_499.31));
+    assert_eq!(row(Class::Labor), Some(41_993.79));
     let hours = est.classes.iter().find(|x| x.class == Class::Labor).and_then(|x| x.hours).map(|(h, _)| (h * 1.0e4).round() / 1.0e4);
-    assert_eq!(hours, Some(755.2703));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(355_097.22));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(421_855.50));
+    assert_eq!(hours, Some(756.0469));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(355_347.19));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(422_152.46));
 }

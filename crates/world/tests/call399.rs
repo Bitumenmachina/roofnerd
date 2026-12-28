@@ -73,7 +73,7 @@ fn the_east_wall_and_a_partition_come_to_the_figures_worked_by_hand() {
     for (line, want) in [
         ("Studs, 2x6 at 16 in", 267.15),
         ("Plates, 2x6", 81.60),
-        ("Headers, two plies", 59.25),
+        ("Headers, two 2x10", 59.25),
         ("Rough sills, 2x6", 6.02),
         // Contract 464F: the east wall is 28.5 ft on its outside face and 27.125 ft inside, so sheathing is 285 SF, the barrier and
         // siding are on 253 SF, the board and paint inside on 239.25 SF.
@@ -190,12 +190,13 @@ fn the_roof_is_framed_and_the_floor_is_not_framed_twice() {
     // Contract 452B2, the starter's waste: siding +824.51, wall sheathing +87.70, subfloor +63.88, weather barrier +44.55,
     // underlayment +13.38 = +1,034.02 (demos/samplejob.md; 125,257.25, job cost 353,959.81 and price 420,504.25 before it).
     // Contract 488F2a (call 511, ruling 1), round 11 of demos/samplejob.md: Material +36.11, Labor +67.28, job cost +103.39.
-    assert_eq!(row(Class::Material), Some(126_327.38));
+    // Contract 488F2: Material +171.93, Labor +44.98, the slab's subcontract lines +145.56, the attic ducts -112.50: +249.97.
+    assert_eq!(row(Class::Material), Some(126_499.31));
     // Round 3: the four planes' labor is rounded plane by plane and added as shown, one cent over round 2. Round 7: the
     // finish trades' labor, 71 lines.
-    assert_eq!(row(Class::Labor), Some(41_948.81));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(355_097.22));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(421_855.50));
+    assert_eq!(row(Class::Labor), Some(41_993.79));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(355_347.19));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(422_152.46));
 }
 
 #[test]
