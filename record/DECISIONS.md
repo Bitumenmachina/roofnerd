@@ -25805,3 +25805,30 @@ for the same reason: the old figure was not searched for.
 
 **As built.** `demos/pricew.sh`, the one line and its comment. Not
 run at the commit; run here after boxesw and quantityw.
+
+## Call 528: shapebenchw reads a long refusal as the window says it; the line is owed its point (2026-12-28)
+
+Round d, group 6: `shapebenchw` fails both runs at step 5, "not on
+screen: above the top". The card reads `Can't change that block:
+shape "vanity with a panel", block 4.` and the reason, with its
+"1 in above the top", is behind More. It is call 526's case again:
+490S point 3, taken in by call 517, and a script that last ran
+before it.
+
+**Looked at before ruling.** Whether `refusal` in the window could
+pick the fault for its one line. It cannot from the words alone:
+the model's reason opens with the thing's name and puts the fault
+in the middle ("...block 4: on Vanity, 36 in (36 in wide, 21 in
+deep and 34 1/2 in high) it would stand 1 in above the top; a shape
+is held inside its item"), and no cut of it both fits a line and
+says the fault.
+
+**Ruled.** The script reads the card's line on screen and the
+reason in what was said, as `quantityw` does. The fault a person
+should see at a glance is not there, here and in call 526: a
+refusal's one line is to say what is wrong, so the model gives a
+refusal its point apart from its detail. That is the first point
+of contract 508S when it is issued, with these two as its checks.
+
+**As built.** `demos/shapebenchw.sh` step 5. Not run at the commit;
+run with the join of 518W.
