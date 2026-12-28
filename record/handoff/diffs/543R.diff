@@ -1,0 +1,1369 @@
+diff --git a/crates/cli/src/tables_cmd.rs b/crates/cli/src/tables_cmd.rs
+index 24dd662..b0044ab 100644
+--- a/crates/cli/src/tables_cmd.rs
++++ b/crates/cli/src/tables_cmd.rs
+@@ -25,6 +25,7 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
+             "--anyway" => flags.push("--anyway", None),
+             "--take" => flags.push("--take", None),
+             "--take-out" => flags.push("--take-out", None),
++            "--change" => flags.push("--change", None),
+             f @ ("--sheet" | "--supplier" | "--status" | "--source" | "--name" | "--page" | "--as" | "--level" | "--units" | "--unit" | "--up" | "--cut" | "--division" | "--system" | "--only" | "--from" | "--tab") => {
+                 let v = args.get(i + 1).ok_or_else(|| format!("{f} needs a value after it"))?;
+                 if f == "--as" && v.starts_with("--") {
+diff --git a/crates/cli/src/usage.rs b/crates/cli/src/usage.rs
+index ee0206a..1487ddd 100644
+--- a/crates/cli/src/usage.rs
++++ b/crates/cli/src/usage.rs
+@@ -67,7 +67,7 @@ fn verbs() -> String {
+   {WORD} export bcf <file> <out.bcfzip> [--holes]   (the clashes as an issue list another program opens, each naming its two things as the IFC file does; --holes adds each hole to cut)
+   {WORD} export <supplier|subcontractor|pm> <file> <out.xlsx|out.csv> [--division <1 to 16>] [--system \"<name, or Plumbing or HVAC>\"]   (--division and --system cut the subcontractor's list to one trade's or one system's scope; one lens on the estimate: what to quote, with an empty Price column for the yard to fill; the bid request, with a Unit price and an Amount to fill, of every line of the division or system it is cut to, or uncut of the lines of cost type Subcontract; what is drawn of that trade with no price of ours has its row too; the lines, budget and what is to verify)
+   {WORD} import prices <file> <a price list, or the sheet to quote filled in: CSV or XLSX> [--sheet \"<name>\"] [--supplier \"<whose prices>\"] [--add] [--take-far] [--status <Known|Assumed> --source \"<where from>\"]
+-  {WORD} import assemblies <file> <an assembly library this program wrote: CSV or XLSX> [--sheet \"<name>\"]
++  {WORD} import assemblies <file> <an assembly library: CSV or XLSX> [--sheet \"<name>\"] [--change]   (its headings in any order: Assembly, Goes on, Line, Cost type, Quantity and Unit cost, and any other this program writes; --change: an assembly the job has is changed to the file's, and what is priced with it follows)
+   {WORD} import assemblies <file> starter   (the sample library the program ships with: whole assemblies for walls, floors, rooms, roofs, openings and runs, a line in every division, each material line made of a material of the price list, no prices)
+   {WORD} import items <file> <an item library: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (the things that can be placed, by trade: each row an item, its kind, what it is drawn as and its sizes; a row whose item the job has changes it)
+   {WORD} export owner <file> <out.pdf> [--good-until <2027-01-31>]   (the homeowner's page: the Price, the work by part, the allowances, what is not included and what is still to be checked; no cost, quantity, overhead or profit on it)
+diff --git a/crates/files/src/bring.rs b/crates/files/src/bring.rs
+index 73f96d4..d215aee 100644
+--- a/crates/files/src/bring.rs
++++ b/crates/files/src/bring.rs
+@@ -81,6 +81,21 @@ macro_rules! say {
+     }};
+ }
+ 
++/// A workbook's unit costs shown by a unit ("$0.55/EA" is 0.55 in the cell and the rest in how it is shown): read as shown, so
++/// that a price is never taken for one by another unit (contract 543R point 4).
++fn shown_per_unit(sheet: &mut buildos_sheets::Sheet, bytes: &[u8]) {
++    let Some(at) = sheet.rows.first().and_then(|head| head.iter().position(|h| h.trim().eq_ignore_ascii_case("unit cost"))) else { return };
++    let shown = buildos_sheets::shown(bytes, &sheet.name);
++    for (row, number) in sheet.rows.iter_mut().zip(&sheet.numbers).skip(1) {
++        let Some(format) = shown.formats.get(&(*number, at)) else { continue };
++        let plain: String = format.split(';').next().unwrap_or("").chars().filter(|c| !matches!(c, '"' | '\\')).collect();
++        let unit: String = plain.split_once('/').map(|(_, u)| u.trim().chars().take_while(|c| c.is_alphanumeric()).collect()).unwrap_or_default();
++        if let (true, Some(cell)) = (unit.starts_with(|c: char| c.is_ascii_alphabetic()), row.get_mut(at)) {
++            *cell = format!("${}/{unit}", cell.trim());
++        }
++    }
++}
++
+ /// A file of a kind brought into a job. `job_file` is the job's own file as it is said (a folder is taken from it), `file` the
+ /// file brought in (`starter` where a kind has one the program ships with), `kind` what it is.
+ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &Flags) -> Result<Done, String> {
+@@ -113,10 +128,22 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
+             Ok(Done { said: told, changed: true })
+         }
+         Kind::Assemblies => {
+-            flags.only(&["--sheet"])?;
+-            let sheet = table(flags.get("--sheet"))?;
+-            let brought = tables::assemblies_in(&mut job, &sheet.rows, Some(&sheet.numbers)).map_err(|why| format!("{other}: {why}"))?;
++            flags.only(&["--sheet", "--change"])?;
++            let mut sheet = table(flags.get("--sheet"))?;
++            if sheet.sort == buildos_sheets::Sort::Xlsx {
++                shown_per_unit(&mut sheet, &std::fs::read(other).unwrap_or_default());
++            }
++            let change = flags.has("--change");
++            let before = change.then(|| buildos_world::pricelist::job_cost_now(job));
++            let from = std::path::Path::new(other).file_name().and_then(|n| n.to_str()).unwrap_or(other);
++            let brought = tables::assemblies_in_from(&mut job, &sheet.rows, Some(&sheet.numbers), from, change).map_err(|why| format!("{other}: {why}"))?;
+             told.push_str(&brought_said(other, &sheet, &brought));
++            if let Some(before) = before {
++                say!(told, "  {}", buildos_world::pricelist::job_cost_said(before, buildos_world::pricelist::job_cost_now(job)));
++            } else if brought.not_used.iter().any(|(_, why)| why.contains(tables::LEFT)) {
++                let tab = flags.get("--sheet").map(|s| format!(" --sheet {s:?}")).unwrap_or_default();
++                say!(told, "  to take the file's in place of the job's: `{WORD} import assemblies {path} {other}{tab} --change`");
++            }
+             Ok(Done { said: told, changed: true })
+         }
+         // The item library: the things that can be placed, by trade, as a table a
+diff --git a/crates/world/src/tables/assemblies.rs b/crates/world/src/tables/assemblies.rs
+index a2c98b1..2851037 100644
+--- a/crates/world/src/tables/assemblies.rs
++++ b/crates/world/src/tables/assemblies.rs
+@@ -1,4 +1,5 @@
+ use super::*;
++use crate::lines;
+ pub const ASSEMBLY_HEADINGS: [&str; 28] = [
+     "Assembly",
+     "Goes on",
+@@ -207,7 +208,9 @@ pub(super) fn line_in(cells: &[String], written: Written) -> Result<(crate::comp
+         None
+     } else {
+         let (status, source) = how(7, "waste")?;
+-        let value = if cell(6) == "unknown" { None } else { Some(cell(6).parse::<f64>().map_err(|_| format!("its waste, {:?}, is not a percentage", cell(6)))?) };
++        // "10%", as people write it and as a workbook's 0.10 shown 10% is read, is 10 (contract 543R point 2).
++        let figure = cell(6).strip_suffix('%').unwrap_or(cell(6)).trim();
++        let value = if figure == "unknown" { None } else { Some(figure.parse::<f64>().map_err(|_| format!("its waste, {:?}, is not a percentage", cell(6)))?) };
+         Some(Val { value, unit: "%".into(), status, source })
+     };
+     let order = if cell(9).is_empty() && cell(10).is_empty() {
+@@ -367,19 +370,37 @@ fn material_said(s: &Supply, other: &Supply) -> String {
+     }
+ }
+ 
+-/// Bring an assembly library in: a table this program wrote. An assembly the job already
+-/// has by that name is left as it is: counted as the same if it is, listed if it differs.
++/// Bring an assembly library in, its headings found by name (`by_name`). An assembly the job already
++/// has by that name is left as it is: counted as the same if it is, and what differs said if it is not.
+ /// A line made of a material (call 384) finds it by name in the job; where the job has none it is made from the row,
+ /// and two rows that say one material is bought or priced two ways are refused, with every assembly that names it.
+ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<Brought, String> {
+-    assemblies_read(job, rows, numbers, false)
++    assemblies_in_from(job, rows, numbers, "the assembly library", false)
++}
++
++/// `assemblies_in`, from the file named (the source of a figure the table gives none for), and, with `change`, an assembly
++/// the job has written otherwise is changed to what the file says and what is priced with it follows (contract 543R).
++pub fn assemblies_in_from(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, from: &str, change: bool) -> Result<Brought, String> {
++    let head = rows.first().ok_or("the table is empty")?;
++    if let Some(written) = in_order(head) {
++        return assemblies_read(job, rows, numbers, &Reading { written, from, change, database: false, absent: [false; COLUMNS] });
++    }
++    let found = by_name(head)?;
++    let turned: Vec<Vec<String>> = rows.iter().enumerate().map(|(i, r)| if i == 0 { r.clone() } else { found.row(r, from) }).collect();
++    let mut out = assemblies_read(job, &turned, numbers, &Reading { written: Written::Now, from, change, database: false, absent: found.absent() })?;
++    out.columns_not_used = found.not_read(rows);
++    out.notes.extend(found.absent_said(from));
++    Ok(out)
+ }
+ 
+ /// `assemblies_in`, for the Assemblies tab of the job's own database come back (call 461 point 3): an assembly the job has
+ /// and the tab writes otherwise is changed to what the tab says, under its own name, with each row's before and after said,
+ /// and what is priced with it follows (`changed.rs`). A figure typed in the tab is the estimator's own (`owned`).
+ pub(crate) fn assemblies_in_database(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<Brought, String> {
+-    let Some(written) = rows.first().and_then(|head| assembly_head(head)) else { return assemblies_read(job, rows, numbers, true) };
++    let head = rows.first().ok_or("the table is empty")?;
++    let Some(written) = assembly_head(head) else {
++        return Err(format!("this is not an assembly library this program wrote: its headings have to be, in order: {}", ASSEMBLY_HEADINGS.join(", ")));
++    };
+     // Where a line's own figures begin: after the last heading the library was written with.
+     let figures_at = match written {
+         Written::Now => 28,
+@@ -387,20 +408,170 @@ pub(crate) fn assemblies_in_database(job: &mut Job, rows: &[Vec<String>], number
+         Written::BeforeDivision => 26,
+     };
+     let filled: Vec<Vec<String>> = std::iter::once(rows[0].clone()).chain(rows[1..].iter().map(|r| changed::blanks_filled(r, figures_at))).collect();
+-    assemblies_read(job, &filled, numbers, true)
++    assemblies_read(job, &filled, numbers, &Reading { written, from: changed::WORKBOOK, change: true, database: true, absent: [false; COLUMNS] })
+ }
+ 
+-fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, change: bool) -> Result<Brought, String> {
+-    use crate::components::{Cost, CostCode, Recipe};
+-    let head = rows.first().ok_or("the table is empty")?;
+-    let Some(written) = assembly_head(head) else {
+-        return Err(format!("this is not an assembly library this program wrote: its headings have to be, in order: {}", ASSEMBLY_HEADINGS.join(", ")));
++/// How a library's rows are read: how it was written, the file they are from, whether an assembly the job has written
++/// otherwise is changed, whether they are a tab of the job's own database, and the columns the file has not got.
++struct Reading<'a> {
++    written: Written,
++    from: &'a str,
++    change: bool,
++    database: bool,
++    absent: [bool; COLUMNS],
++}
++
++/// Why an assembly is refused: a fault every one of its rows has a part in; one of the assembly itself, said on its first
++/// row; or faults each in its own row.
++enum Fault {
++    Every(String),
++    Own(String),
++    Rows(Vec<(usize, String)>),
++}
++
++/// The rows of a refused assembly, each fault said once and on its own row (contract 543R point 5), and every other row
++/// said to be left out with it and not blamed for it.
++fn refused(name: &str, numbers: &[usize], fault: Fault) -> Vec<(usize, String)> {
++    match fault {
++        Fault::Every(why) => numbers.iter().map(|n| (*n, format!("{name}: {why}"))).collect(),
++        Fault::Own(why) => numbers.iter().enumerate().map(|(i, n)| (*n, if i == 0 { format!("{name}: {why}") } else { format!("{name}: left out with row {}", numbers[0]) })).collect(),
++        Fault::Rows(faults) => {
++            let named: Vec<String> = faults.iter().map(|(n, _)| format!("row {n}")).collect();
++            numbers
++                .iter()
++                .map(|n| match faults.iter().find(|(r, _)| r == n) {
++                    Some((_, why)) => (*n, format!("{name}: {why}")),
++                    None => (*n, format!("{name}: nothing wrong with this row; it is left out with the rest of its assembly, which is refused whole because of {}", named.join(" and "))),
++                })
++                .collect()
++        }
++    }
++}
++
++/// What is wrong with one line of an assembly, by itself, in a builder's words. `check::recipe` is the rule; where what it
++/// says is how to mend a line of a job, a library's row is told what to write in it.
++fn line_fault(recipe: &crate::components::Recipe, line: &crate::components::CostLine) -> Option<String> {
++    use crate::components::{Class, Cost, CostLine, Recipe};
++    let alone = Recipe { applies_to: recipe.applies_to.clone(), cost: Cost { code: recipe.cost.code.clone(), lines: vec![line.clone()] } };
++    let why = check::recipe("the assembly", Kind::Condition, &alone).err()?;
++    let named = format!("its line {:?}: ", line.description);
++    let reads: Option<Vec<&'static str>> = recipe.applies_to.iter().map(|k| lines::read(&lines::On { kind: *k, measure: None, height: None }, line).ok().map(|r| r.unit)).collect();
++    if let Some(quantity) = reads.as_ref().and_then(|r| r.first()) {
++        let priced = lines::priced_in(line, quantity);
++        let per = line.unit_cost.unit.trim_start_matches("$/");
++        if line.class.is_some_and(Class::in_hours) && !line.in_hours() {
++            let class = line.class.map(Class::title).unwrap_or_default();
++            return Some(format!("{named}{class} is by the hour: give \"Ordered by\" hr, \"Ordered at\" how many {quantity} an hour, like 40 {quantity}/hr, and its unit cost by the hour, or make its cost type Subcontract"));
++        }
++        if line.made_of.is_none() && !line.of_material && !CostLine::is_no_price_of_its_own(&line.unit_cost) && !lines::price_fits(&line.unit_cost.unit, priced) {
++            return Some(format!("{named}its unit cost is by the {per} and the line is in {priced}"));
++        }
++    }
++    // The rule's own words, without the name of the thing it was tried on and without how it is typed on a line of a job.
++    let desc = format!("line {:?}", line.description);
++    let mut why = match why.split_once(&desc) {
++        Some((_, rest)) => rest.trim_start_matches(':').trim().to_string(),
++        // A line with no name is not named; else it is the assembly's own (what it goes on, its code), said by the caller.
++        None => why.split_once(" cost line: ")?.1.to_string(),
++    };
++    if let (Some(a), Some(b)) = (why.find(" (at the command line"), why.rfind(')')) {
++        if b > a {
++            why.replace_range(a..=b, "");
++        }
++    }
++    Some(format!("{named}{why}"))
++}
++
++/// What is wrong with an assembly read whole: its lines' faults each on its own row (`rows`, a row for each line), or a
++/// fault of its own.
++fn recipe_fault(name: &str, recipe: &crate::components::Recipe, rows: &[usize]) -> Option<Fault> {
++    use crate::components::{Cost, Recipe};
++    let why = check::recipe(&format!("the assembly {name:?}"), Kind::Condition, recipe).err()?;
++    let its = &recipe.cost.lines;
++    let faults: Vec<(usize, String)> = its.iter().zip(rows).filter_map(|(l, n)| line_fault(recipe, l).map(|why| (*n, why))).collect();
++    if !faults.is_empty() {
++        return Some(Fault::Rows(faults));
++    }
++    // Lines each right alone and wrong together (two of one name): the one that brings the fault in.
++    let up_to = |n: usize| Recipe { applies_to: recipe.applies_to.clone(), cost: Cost { code: recipe.cost.code.clone(), lines: its[..n].to_vec() } };
++    let wrong = |n: usize| check::recipe("the assembly", Kind::Condition, &up_to(n)).err();
++    let at = if wrong(1).is_some() { None } else { (2..=its.len()).find_map(|n| Some((*rows.get(n - 1)?, wrong(n)?))) };
++    Some(match at {
++        Some((row, why)) => Fault::Rows(vec![(row, why.split_once(": ").map(|(_, w)| w.to_string()).unwrap_or(why))]),
++        None => Fault::Own(why),
++    })
++}
++
++/// The unit a row's line is counted in, and the unit it is priced in: its order's, else its quantity's. None where the row
++/// does not say, or says one unit on one thing the assembly goes on and another on the next.
++fn row_units(row: &[String], applies_to: &[Kind], written: Written) -> (Option<&'static str>, Option<String>) {
++    let mut probe = row.to_vec();
++    probe.resize(probe.len().max(COLUMNS), String::new());
++    for (i, text) in [(UNIT_COST, "$?/EA"), (UNIT_COST + 1, "Unknown"), (UNIT_COST + 2, "asked")] {
++        probe[i] = text.to_string();
++    }
++    if written == Written::Now {
++        probe[27].clear();
++    }
++    let unit = |probe: &[String]| {
++        let line = line_in(&probe[7..], written).ok()?.0;
++        let mut units = applies_to.iter().map(|k| lines::read(&lines::On { kind: *k, measure: None, height: None }, &line).ok().map(|r| r.unit));
++        let first = units.next()??;
++        units.all(|u| u == Some(first)).then_some(first)
++    };
++    let by = probe[16].trim().to_string();
++    for c in &mut probe[16..21] {
++        c.clear();
++    }
++    let quantity = unit(&probe);
++    (quantity, if by.is_empty() { quantity.map(str::to_string) } else { Some(units::unit_meant(&by)) })
++}
++
++/// A row with what its other cells say filled in: the unit of a unit cost written as a bare figure (contract 543R point 4),
++/// and the half of an order whose column the file has not got. The price as it is read, where its unit was the line's own.
++fn units_filled(row: &[String], applies_to: &[Kind], how: &Reading) -> Result<(Vec<String>, Option<String>), String> {
++    let mut row = row.to_vec();
++    let cell = |row: &[String], i: usize| row.get(i).map(|s| s.trim().to_string()).unwrap_or_default();
++    if how.absent[17] || how.absent[16] {
++        let quantity = row_units(&row, applies_to, how.written).0.unwrap_or("SF");
++        let (by, at) = (cell(&row, 16), cell(&row, 17));
++        if how.absent[17] && !by.is_empty() {
++            for (i, text) in [(17, format!("unknown {quantity}/{by}")), (19, "Unknown".to_string()), (20, how.from.to_string())] {
++                row[i] = text;
++            }
++        } else if let (true, Some((a, b))) = (how.absent[16], at.split_once(' ').and_then(|(_, per)| per.split_once('/'))) {
++            row[16] = if units::unit_meant(a.trim()) == quantity { b.trim().to_string() } else { a.trim().to_string() };
++        }
++    }
++    let price = cell(&row, UNIT_COST);
++    let figure = price.trim_start_matches('$').trim();
++    let bare = figure == "?" || (figure.starts_with(|c: char| c.is_ascii_digit() || c == '.') && figure.chars().all(|c| c.is_ascii_digit() || c == '.' || c == ','));
++    if !bare {
++        return Ok((row, None));
++    }
++    let Some(unit) = row_units(&row, applies_to, how.written).1 else {
++        return Err(format!("its unit cost, {price:?}, does not say what it is for, and its quantity, {:?}, gives no unit: write it \"${figure}/SF\", or by what the line is in", cell(&row, 9)));
+     };
++    let read = format!("${figure}/{unit}");
++    row[UNIT_COST] = read.clone();
++    Ok((row, Some(read)))
++}
++
++/// A few rows named, and the rest counted.
++fn few(all: &[String]) -> String {
++    if all.len() > 4 { format!("{}; and {} more", all[..4].join("; "), all.len() - 4) } else { all.join("; ") }
++}
++
++fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, how: &Reading) -> Result<Brought, String> {
++    use crate::components::{Cost, CostCode, Recipe};
++    let (written, change) = (how.written, how.change);
+     all_or_nothing(job, |job| {
+         let mut out = Brought { rows: rows.len() - 1, ..Brought::default() };
+         let mut materials_added: Vec<String> = Vec::new();
+         let mut not_as_job: Vec<String> = Vec::new();
+         let mut priced_where: Vec<(String, bool, String)> = Vec::new();
++        // Unit costs read by their line's own unit, and wastes under one percent, each by its row.
++        let (mut by_the_line, mut under_one): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
+         // Rows gathered by assembly, in the order each is first named.
+         let mut gathered: Vec<(String, Vec<(usize, &Vec<String>)>)> = Vec::new();
+         for (i, row) in rows.iter().enumerate().skip(1) {
+@@ -416,9 +587,9 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
+             }
+         }
+         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
+-        // Each assembly read whole: its recipe and the materials its lines are made of (row, name, as the row says it), or
+-        // the row at fault and why.
+-        type Made = Result<(Recipe, Vec<(usize, String, Supply)>), (Option<usize>, String)>;
++        // Each assembly read whole: its recipe, the row of each of its lines and the materials its lines are made of (row,
++        // name, as the row says it), or why it is refused.
++        type Made = Result<(Recipe, Vec<usize>, Vec<(usize, String, Supply)>), Fault>;
+         let mut read: Vec<(String, Vec<usize>, Made)> = Vec::new();
+         for (name, its) in &gathered {
+             let first = its[0].1;
+@@ -429,24 +600,52 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
+                 // goes on and its cost code. Two that differ are two assemblies under one
+                 // name, and neither is taken for the other.
+                 if let Some((n, _)) = its.iter().find(|(_, row)| (1..7).any(|c| row.get(c).map(|s| s.trim()).unwrap_or("") != cell(c))) {
+-                    return Err((None, format!("its rows do not agree on what it goes on or on its cost code (row {} and row {n}): two assemblies cannot have one name", its[0].0)));
++                    return Err(Fault::Every(format!("its rows do not agree on what it goes on or on its cost code (row {} and row {n}): two assemblies cannot have one name", its[0].0)));
+                 }
+-                let applies_to: Vec<Kind> = cell(1).split(',').filter(|s| !s.trim().is_empty()).map(|s| kind_read(s).ok_or_else(|| format!("it goes on {:?}, which is not a kind of element", s.trim()))).collect::<Result<_, String>>().map_err(|why| (None, why))?;
+-                let status = status_read(cell(5)).ok_or((None, "its cost code does not say how sure it is".to_string()))?;
++                let applies_to: Vec<Kind> = cell(1).split(',').filter(|s| !s.trim().is_empty()).map(|s| kind_read(s).ok_or_else(|| format!("it goes on {:?}, which is not a kind of element", s.trim()))).collect::<Result<_, String>>().map_err(Fault::Own)?;
+                 let value = if cell(2).is_empty() && cell(3).is_empty() && cell(4).is_empty() { None } else { Some(CostCode { scheme: cell(4).to_string(), code: cell(2).to_string(), title: cell(3).to_string() }) };
+-                let code = Val { value, unit: String::new(), status, source: cell(6).to_string() };
++                // No code and no word on how sure is no code, not a fault (contract 543R point 3).
++                let status = match status_read(cell(5)) {
++                    Some(status) => status,
++                    None if value.is_none() && cell(5).is_empty() => Status::Unknown,
++                    None => return Err(Fault::Own("its cost code does not say how sure it is".to_string())),
++                };
++                let source = if value.is_none() && cell(6).is_empty() { "not coded" } else { cell(6) };
++                let code = Val { value, unit: String::new(), status, source: source.to_string() };
+                 let mut lines = Vec::new();
++                let mut line_rows = Vec::new();
++                let mut faults: Vec<(usize, String)> = Vec::new();
+                 let mut materials = Vec::new();
+                 for (n, row) in its {
+                     if row.len() > 7 && row[7..].iter().any(|c| !c.trim().is_empty()) {
+-                        let (line, material) = line_in(&row[7..], written).map_err(|why| (Some(*n), format!("its line {:?}: {why}", row.get(7).map(|s| s.as_str()).unwrap_or(""))))?;
++                        let read = units_filled(row, &applies_to, how).and_then(|(row, price)| line_in(&row[7..], written).map(|made| (made, price)));
++                        let ((line, material), price) = match read {
++                            Ok(read) => read,
++                            Err(why) => {
++                                faults.push((*n, format!("its line {:?}: {why}", row.get(7).map(|s| s.as_str()).unwrap_or(""))));
++                                continue;
++                            }
++                        };
++                        by_the_line.extend(price.map(|p| format!("row {n} {p}")));
++                        let waste = row.get(13).map(|s| s.trim()).unwrap_or("");
++                        if !waste.ends_with('%') && waste.parse::<f64>().is_ok_and(|x| x > 0.0 && x < 1.0) {
++                            under_one.push(format!("row {n}: waste {waste} was read as {waste}%"));
++                        }
+                         lines.push(line);
++                        line_rows.push(*n);
+                         if let Some((m, supply)) = material {
+                             materials.push((*n, m, supply));
+                         }
+                     }
+                 }
+-                Ok((Recipe { applies_to, cost: Cost { code, lines } }, materials))
++                let recipe = Recipe { applies_to, cost: Cost { code, lines } };
++                if !faults.is_empty() {
++                    // The rows that can be read are looked at too, so that none at fault is said to have nothing wrong.
++                    faults.extend(recipe.cost.lines.iter().zip(&line_rows).filter_map(|(l, n)| line_fault(&recipe, l).map(|why| (*n, why))));
++                    faults.sort_by_key(|(n, _)| *n);
++                    return Err(Fault::Rows(faults));
++                }
++                Ok((recipe, line_rows, materials))
+             })();
+             read.push((name.clone(), its.iter().map(|(n, _)| *n).collect(), made));
+         }
+@@ -457,7 +656,7 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
+         // "ordered at" is), and the "ordered at" the first row gives it, to say how it is changed (call 387, N4).
+         let mut price_two_ways: std::collections::HashMap<String, bool> = std::collections::HashMap::new();
+         for (_, _, made) in &read {
+-            let Ok((_, materials)) = made else { continue };
++            let Ok((_, _, materials)) = made else { continue };
+             for (n, m, supply) in materials {
+                 let key = check::plain_name(m);
+                 match first_said.get(&key) {
+@@ -480,15 +679,10 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
+             }
+         }
+         for (name, numbers, made) in read {
+-            let (mut recipe, materials) = match made {
++            let (mut recipe, line_rows, materials) = match made {
+                 Ok(r) => r,
+-                // The row at fault is named for what is wrong with it; the rest of the
+-                // assembly's rows are said to be left out with it, not blamed for it.
+-                Err((at, why)) => {
+-                    out.not_used.extend(numbers.iter().map(|n| match at {
+-                        Some(bad) if bad != *n => (*n, format!("{name}: nothing wrong with this row; it is left out with the rest of its assembly, which is refused whole because of row {bad}")),
+-                        _ => (*n, format!("{name}: {why}")),
+-                    }));
++                Err(fault) => {
++                    out.not_used.extend(refused(&name, &numbers, fault));
+                     continue;
+                 }
+             };
+@@ -501,11 +695,7 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
+                         priced_where.push((m.clone(), price_two_ways.get(&check::plain_name(m)).copied().unwrap_or(true), per));
+                     }
+                 }
+-                let named: Vec<String> = faults.iter().map(|(n, _)| format!("row {n}")).collect();
+-                out.not_used.extend(numbers.iter().map(|n| match faults.iter().find(|(r, _)| r == n) {
+-                    Some((_, why)) => (*n, format!("{name}: {why}")),
+-                    None => (*n, format!("{name}: nothing wrong with this row; it is left out with the rest of its assembly, which is refused whole because of {}", named.join(" and "))),
+-                }));
++                out.not_used.extend(refused(&name, &numbers, Fault::Rows(faults)));
+                 continue;
+             }
+             // A material the job has already: the job's stands, and a row that says it otherwise is named (call 385 point 4)
+@@ -527,16 +717,31 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
+                 let mut q = job.world.query::<(&Node, &Kind, Option<&Recipe>)>();
+                 q.iter(&job.world).find(|(n, k, _)| **k == Kind::Condition && check::same_name(&n.name, &name)).map(|(n, _, r)| (n.path.clone(), r.cloned()))
+             };
+-            if change {
++            // A figure typed over with the old one's words left beside it is the file's (call 461 point 3).
++            if how.database {
+                 changed::owned(&mut recipe, known.as_ref().and_then(|(_, has)| has.as_ref()));
++            } else if let Some((_, Some(has))) = &known {
++                changed::figures_owned(&mut recipe, has, how.from);
+             }
+             match known {
+                 Some((_, Some(has))) if has == recipe => out.same += numbers.len() - otherwise,
+-                Some((path, _)) if !change => out.not_used.extend(numbers.iter().map(|n| (*n, format!("the job already has an assembly called {name:?} ({path}) and it is not the same: it was left as it is")))),
++                // Left, each row that differs saying what does (contract 543R point 6).
++                Some((path, has)) if !change => {
++                    let differs = changed::differs(has.as_ref(), &recipe).rows;
++                    let of = |n: usize| -> Vec<&str> { differs.iter().filter(|(line, _)| line.and_then(|i| line_rows.get(i)).copied().unwrap_or(numbers[0]) == n).map(|(_, said)| said.as_str()).collect() };
++                    let first = numbers.iter().copied().find(|n| !of(*n).is_empty()).unwrap_or(numbers[0]);
++                    out.not_used.extend(numbers.iter().map(|n| {
++                        let its = of(*n).join("; ");
++                        (*n, match (*n == first, its.is_empty()) {
++                            (true, _) => format!("the job already has an assembly called {name:?} ({path}) and it is not the same: {LEFT}. In the file, {its}"),
++                            (false, false) => format!("{name}: in the file, {its}"),
++                            (false, true) => format!("{name}: as the job has it"),
++                        })
++                    }));
++                }
+                 known => {
+-                    if let Err(why) = check::recipe(&format!("the assembly {name:?}"), Kind::Condition, &recipe) {
+-                        // (In a database the rest of its rows are counted, not each given the one reason.)
+-                        out.not_used.extend(numbers.iter().map(|n| (*n, if change && *n != numbers[0] { format!("{name}: nothing wrong with this row") } else { why.clone() })));
++                    if let Some(fault) = recipe_fault(&name, &recipe, &line_rows) {
++                        out.not_used.extend(refused(&name, &numbers, fault));
+                         continue;
+                     }
+                     // What its lines are made of, where the job has none of that name: made as the row says it.
+@@ -563,7 +768,7 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
+                         materials_added.push(m);
+                     }
+                     if let Some((path, has)) = known {
+-                        let done = changed::change(job, &path, has.as_ref(), &recipe).map_err(|why| format!("{name}: {why}"))?;
++                        let done = changed::change(job, &path, has.as_ref(), &recipe, if how.database { "tab" } else { "file" }).map_err(|why| format!("{name}: {why}"))?;
+                         out.same += done.same.saturating_sub(otherwise);
+                         out.done.push(done.said);
+                         continue;
+@@ -583,14 +788,20 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
+                 out.notes.push(format!("a material's \"ordered at\" is changed in the price list, not in an assembly's rows: set <job> {m:?} order \"<how many> {per}\" --status Assumed --source \"<where from>\""));
+             }
+         }
++        if !by_the_line.is_empty() {
++            out.notes.push(format!("a unit cost with no unit was read by its line's own: {}", few(&by_the_line)));
++        }
++        if !under_one.is_empty() && !how.database {
++            out.notes.push(format!("{}; ten percent is written 10%", few(&under_one)));
++        }
+         if !not_as_job.is_empty() {
+             let n = not_as_job.len();
+-            let shown = if n > 4 { format!("{}; and {} more", not_as_job[..4].join("; "), n - 4) } else { not_as_job.join("; ") };
++            let shown = few(&not_as_job);
+             out.notes.push(format!("{} {} a material otherwise than the job has it, and the job's price list stands: {shown}", crate::view::so_many(n, "row"), if n == 1 { "says" } else { "say" }));
+         }
+         if !materials_added.is_empty() {
+             let n = materials_added.len();
+-            let shown = if n > 4 { format!("{}; and {} more", materials_added[..4].join("; "), n - 4) } else { materials_added.join("; ") };
++            let shown = few(&materials_added);
+             out.notes.push(format!("{} the lines are made of {} added to the price list: {shown}", crate::view::so_many(n, "material"), if n == 1 { "is" } else { "are" }));
+         }
+         Ok(out)
+@@ -616,7 +827,168 @@ fn assembly_head(head: &[String]) -> Option<Written> {
+     }
+ }
+ 
+-/// Whether a table's rows have the headings an assembly library's reader needs: its first row, the headings, in order.
++/// How a library was written, if its headings are this program's in its order and nothing but its lines' own figures stands
++/// after them.
++fn in_order(head: &[String]) -> Option<Written> {
++    let written = assembly_head(head)?;
++    let count = match written {
++        Written::Now => 28,
++        Written::BeforeMadeOf => 27,
++        Written::BeforeDivision => 26,
++    };
++    head[count..].iter().map(|h| heading(h)).all(|h| h.is_empty() || figure_column(&h).is_some()).then_some(written)
++}
++
++/// How many headings a library has as it is written now, before its lines' own figures.
++const COLUMNS: usize = ASSEMBLY_HEADINGS.len();
++/// Where the unit cost stands among them.
++const UNIT_COST: usize = 21;
++
++/// The six a line cannot be without, each with what its cells hold and an example (contract 543R point 1).
++const NEEDED: [(usize, &str); 6] = [
++    (0, "the assembly's name, like Shop wall"),
++    (1, "what it is put on, like Wall"),
++    (7, "the part or the work, like Drywall"),
++    (8, "Material, Labor or Subcontract"),
++    (9, "a count or a figure of what it is put on, like net area"),
++    (UNIT_COST, "dollars for a unit, like $0.55/SF"),
++];
++
++/// Each figure's column, its "how sure" and its "where from".
++const FIGURES: [(usize, usize, usize); 5] = [(2, 5, 6), (10, 11, 12), (13, 14, 15), (17, 19, 20), (UNIT_COST, UNIT_COST + 1, UNIT_COST + 2)];
++
++/// What is said of an assembly the job has and the file writes otherwise.
++pub const LEFT: &str = "it was left as it is";
++
++/// Where a column of a line's own figures stands ("Figure 2: how sure"), after the library's own.
++fn figure_column(h: &str) -> Option<usize> {
++    let rest = h.strip_prefix("figure ")?;
++    let (k, part) = match rest.split_once(": ") {
++        None => (rest, 0),
++        Some((k, "how sure")) => (k, 1),
++        Some((k, "where from")) => (k, 2),
++        Some(_) => return None,
++    };
++    let k = k.parse::<usize>().ok().filter(|k| (1..=1000).contains(k))?;
++    Some(COLUMNS + 3 * (k - 1) + part)
++}
++
++/// A table's columns found by their headings, wherever they stand.
++struct Found {
++    /// For each of the file's columns, its place in a library as it is written now.
++    places: Vec<Option<usize>>,
++    head: Vec<String>,
++}
++
++/// Each heading of a library found by its name, or what the table lacks of the six a line cannot be without.
++fn by_name(head: &[String]) -> Result<Found, String> {
++    let mut places: Vec<Option<usize>> = Vec::new();
++    for h in head {
++        let h = heading(h).replace(" %", "%");
++        // A line's cost type was once headed "Class".
++        let h = if h == "class" { "cost type" } else { h.as_str() };
++        let place = ASSEMBLY_HEADINGS.iter().position(|x| heading(x).replace(" %", "%") == h).or_else(|| figure_column(h));
++        // Two columns of one heading: the first is read, and the other is said.
++        places.push(place.filter(|p| !places.contains(&Some(*p))));
++    }
++    let lacks: Vec<String> = NEEDED.iter().filter(|(i, _)| !places.contains(&Some(*i))).map(|(i, holds)| format!("no {:?} ({holds})", ASSEMBLY_HEADINGS[*i])).collect();
++    if !lacks.is_empty() {
++        let no_place: Vec<String> = head.iter().zip(&places).filter(|(h, p)| p.is_none() && !h.trim().is_empty()).map(|(h, _)| format!("{:?}", h.trim())).collect();
++        let not_read = if no_place.is_empty() { String::new() } else { format!(". Not read: {}", no_place.join(", ")) };
++        return Err(format!("this is not an assembly library this program wrote, and its first row lacks what a line needs: {}{not_read}", lacks.join(", ")));
++    }
++    // How sure a figure is, or where it came from, with no column for the figure, says nothing.
++    let has: Vec<usize> = places.iter().flatten().copied().collect();
++    for (figure, sure, from) in FIGURES {
++        if !has.contains(&figure) {
++            let alone = [Some(sure), Some(from)];
++            places.iter_mut().filter(|p| alone.contains(p) || (figure == 2 && [Some(3), Some(4)].contains(p))).for_each(|p| *p = None);
++        }
++    }
++    Ok(Found { places, head: head.to_vec() })
++}
++
++impl Found {
++    fn absent(&self) -> [bool; COLUMNS] {
++        std::array::from_fn(|i| !self.places.contains(&Some(i)))
++    }
++
++    /// The columns the program has no place for, by name; one with no heading only where it holds anything.
++    fn not_read(&self, rows: &[Vec<String>]) -> Vec<String> {
++        let holds = |i: usize| rows[1..].iter().any(|r| r.get(i).is_some_and(|c| !c.trim().is_empty()));
++        // (Rows may run past the headings.)
++        let widest = rows.iter().map(Vec::len).max().unwrap_or(0);
++        (0..widest)
++            .filter(|i| self.places.get(*i).copied().flatten().is_none())
++            .filter_map(|i| match self.head.get(i).map(|h| h.trim()).filter(|h| !h.is_empty()) {
++                Some(h) => Some(h.to_string()),
++                None => holds(i).then(|| format!("{}, with no heading", i + 1)),
++            })
++            .collect()
++    }
++
++    /// A row with its cells in the order the program writes them. Beside a figure whose "how sure" or "where from" the file
++    /// has no column for: Assumed (Unknown where there is no figure), from the file.
++    fn row(&self, row: &[String], from: &str) -> Vec<String> {
++        let widest = self.places.iter().flatten().max().map_or(COLUMNS, |p| COLUMNS.max(COLUMNS + (p + 1).saturating_sub(COLUMNS).div_ceil(3) * 3));
++        let mut out = vec![String::new(); widest];
++        for (cell, place) in row.iter().zip(&self.places) {
++            if let Some(p) = place {
++                out[*p] = cell.clone();
++            }
++        }
++        let lacks = |i: usize| !self.places.contains(&Some(i));
++        for (figure, sure, source) in FIGURES.into_iter().chain((COLUMNS..widest).step_by(3).map(|i| (i, i + 1, i + 2))) {
++            let text = out[figure].trim().to_string();
++            if text.is_empty() {
++                continue;
++            }
++            if lacks(sure) {
++                let value = text.split_once('=').map(|(_, v)| v.trim()).unwrap_or(&text);
++                let unknown = figure != 2 && (value.starts_with("unknown") || value.contains('?'));
++                out[sure] = status_said(if unknown { Status::Unknown } else { Status::Assumed }).to_string();
++            }
++            if lacks(source) {
++                out[source] = from.to_string();
++            }
++        }
++        // A code with no column for what list it is of.
++        if lacks(4) && !out[2].trim().is_empty() {
++            out[4] = "not said".to_string();
++        }
++        out
++    }
++
++    /// The columns the file has not got, said once for the file. A figure's "how sure" and "where from" go with it.
++    fn absent_said(&self, from: &str) -> Option<String> {
++        let lacks = |i: usize| !self.places.contains(&Some(i));
++        let beside = |i: usize| FIGURES.iter().find(|(_, sure, source)| [*sure, *source].contains(&i)).map(|(figure, _, _)| *figure);
++        let mut said: Vec<String> = Vec::new();
++        let (mut blank, mut sure) = (false, false);
++        for i in (0..COLUMNS).filter(|i| lacks(*i)) {
++            match beside(i) {
++                Some(figure) if lacks(figure) => continue,
++                Some(_) => sure = true,
++                None => blank = true,
++            }
++            said.push(format!("{:?}", ASSEMBLY_HEADINGS[i]));
++        }
++        if said.is_empty() {
++            return None;
++        }
++        let mut then: Vec<String> = Vec::new();
++        if blank {
++            then.push(format!("what that would say is not known{}", if lacks(13) { ", and no waste is added" } else { "" }));
++        }
++        if sure {
++            then.push(format!("a figure the file does not say how sure of, or where from, is Assumed, from {from}"));
++        }
++        Some(format!("it has no column {}: {}", said.join(", "), then.join("; ")))
++    }
++}
++
++/// Whether a table's rows have the headings an assembly library's reader needs: the six a line cannot be without, in its
++/// first row, in any order.
+ pub fn assemblies_headings(rows: &[Vec<String>]) -> bool {
+-    rows.first().is_some_and(|head| assembly_head(head).is_some())
++    rows.first().is_some_and(|head| assembly_head(head).is_some() || by_name(head).is_ok())
+ }
+diff --git a/crates/world/src/tables/changed.rs b/crates/world/src/tables/changed.rs
+index beabcf0..9ce9416 100644
+--- a/crates/world/src/tables/changed.rs
++++ b/crates/world/src/tables/changed.rs
+@@ -62,11 +62,11 @@ pub(super) fn blanks_filled(row: &[String], figures_at: usize) -> Vec<String> {
+ 
+ /// A figure as the tab gives it, against the job's: typed over with the old words left beside it, it is from the
+ /// workbook; the figure the job has from the workbook already keeps saying so when the same workbook comes in again.
+-fn typed<T: PartialEq>(new: &mut Val<T>, old: Option<&Val<T>>) {
++fn typed<T: PartialEq>(new: &mut Val<T>, old: Option<&Val<T>>, from: &str) {
+     let Some(old) = old else { return };
+     let same = new.value == old.value && new.unit == old.unit;
+-    if (same && from_the_workbook(&old.source)) || (!same && new.source == old.source) {
+-        new.source = WORKBOOK.to_string();
++    if (same && old.source.trim() == from) || (!same && new.source == old.source) {
++        new.source = from.to_string();
+     }
+ }
+ 
+@@ -78,24 +78,30 @@ pub(super) fn owned(new: &mut Recipe, old: Option<&Recipe>) {
+         (false, _) => code.status = Status::Unknown,
+         _ => {}
+     }
+-    let Some(old) = old else { return };
+-    typed(code, Some(&old.cost.code));
++    if let Some(old) = old {
++        figures_owned(new, old, WORKBOOK);
++    }
++}
++
++/// `owned`, for a file named (`from`): each figure typed over with the old one's words left beside it is from that file.
++pub(super) fn figures_owned(new: &mut Recipe, old: &Recipe, from: &str) {
++    typed(&mut new.cost.code, Some(&old.cost.code), from);
+     for l in &mut new.cost.lines {
+         let Some(o) = old.cost.lines.iter().find(|o| check::same_name(&o.description, &l.description)) else { continue };
+         if let Some(v) = &mut l.stretch_out {
+-            typed(v, o.stretch_out.as_ref());
++            typed(v, o.stretch_out.as_ref(), from);
+         }
+         if let Some(v) = &mut l.waste {
+-            typed(v, o.waste.as_ref());
++            typed(v, o.waste.as_ref(), from);
+         }
+         if let Some(v) = &mut l.order {
+-            typed(&mut v.factor, o.order.as_ref().map(|o| &o.factor));
++            typed(&mut v.factor, o.order.as_ref().map(|o| &o.factor), from);
+         }
+         if !CostLine::is_no_price_of_its_own(&l.unit_cost) {
+-            typed(&mut l.unit_cost, Some(&o.unit_cost));
++            typed(&mut l.unit_cost, Some(&o.unit_cost), from);
+         }
+         for (name, v) in &mut l.inputs {
+-            typed(v, o.inputs.get(name));
++            typed(v, o.inputs.get(name), from);
+         }
+     }
+ }
+@@ -156,41 +162,61 @@ fn row_changes(old: &CostLine, new: &CostLine) -> Vec<String> {
+     out
+ }
+ 
+-/// Put what the tab says in place of what the job has at `path`, say what changed, and have what is priced with it follow.
+-pub(super) fn change(job: &mut Job, path: &str, old: Option<&Recipe>, new: &Recipe) -> Result<Done, String> {
+-    let name = job.find(path).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or_default();
++/// What an assembly says now that it did not: each said, with the place among the new lines of the line it is of, and how
++/// many lines are changed, added, taken out and the same.
++#[derive(Default)]
++pub(super) struct Differs {
++    pub rows: Vec<(Option<usize>, String)>,
++    changed: usize,
++    added: usize,
++    taken: usize,
++    same: usize,
++}
++
++pub(super) fn differs(old: Option<&Recipe>, new: &Recipe) -> Differs {
+     let empty = Recipe { applies_to: Vec::new(), cost: Cost { code: new.cost.code.clone(), lines: Vec::new() } };
+     let old = old.unwrap_or(&empty);
+     let of = |r: &Recipe, d: &str| r.cost.lines.iter().find(|l| check::same_name(&l.description, d)).cloned();
+-    let (mut rows, mut changed, mut added, mut taken, mut same) = (Vec::new(), 0, 0, 0, 0);
++    let mut out = Differs::default();
+     let on = |r: &Recipe| r.applies_to.iter().map(|k| assemblies::kind_said(*k)).collect::<Vec<_>>().join(", ");
+     if on(old) != on(new) {
+-        rows.push(format!("Goes on {} becomes {}", or_nothing(&on(old)), on(new)));
++        out.rows.push((None, format!("Goes on {} becomes {}", or_nothing(&on(old)), on(new))));
+     }
+     if old.cost.code != new.cost.code {
+         let code = |r: &Recipe| r.cost.code.value.as_ref().map(|c| format!("{} {}", c.code, c.title).trim().to_string()).unwrap_or_else(|| "nothing".to_string());
+-        rows.push(if code(old) != code(new) { format!("Cost code {} becomes {}", code(old), code(new)) } else { format!("Cost code {}: now {} ({})", code(new), status_said(new.cost.code.status), new.cost.code.source) });
++        out.rows.push((None, if code(old) != code(new) { format!("Cost code {} becomes {}", code(old), code(new)) } else { format!("Cost code {}: now {} ({})", code(new), status_said(new.cost.code.status), new.cost.code.source) }));
+     }
+-    for l in &new.cost.lines {
++    for (i, l) in new.cost.lines.iter().enumerate() {
+         match of(old, &l.description) {
+             None => {
+-                added += 1;
+-                rows.push(format!("{}: added", l.description));
++                out.added += 1;
++                out.rows.push((Some(i), format!("{}: added", l.description)));
+             }
+-            Some(o) if o == *l => same += 1,
++            Some(o) if o == *l => out.same += 1,
+             Some(o) => {
+-                changed += 1;
+-                rows.push(format!("{}: {}", l.description, row_changes(&o, l).join("; ")));
++                out.changed += 1;
++                out.rows.push((Some(i), format!("{}: {}", l.description, row_changes(&o, l).join("; "))));
+             }
+         }
+     }
+     for o in old.cost.lines.iter().filter(|o| of(new, &o.description).is_none()) {
+-        taken += 1;
+-        rows.push(format!("{}: taken out", o.description));
++        out.taken += 1;
++        out.rows.push((None, format!("{}: taken out", o.description)));
+     }
+-    if rows.is_empty() {
+-        rows.push("its rows are in another order".to_string());
++    if out.rows.is_empty() {
++        out.rows.push((None, "its rows are in another order".to_string()));
+     }
++    out
++}
++
++/// Put what the file says (`says`: a "tab" of the database, or a "file") in place of what the job has at `path`, say what
++/// changed, and have what is priced with it follow.
++pub(super) fn change(job: &mut Job, path: &str, old: Option<&Recipe>, new: &Recipe, says: &str) -> Result<Done, String> {
++    let name = job.find(path).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or_default();
++    let Differs { rows, changed, added, taken, same } = differs(old, new);
++    let mut rows: Vec<String> = rows.into_iter().map(|(_, said)| said).collect();
++    let empty = Recipe { applies_to: Vec::new(), cost: Cost { code: new.cost.code.clone(), lines: Vec::new() } };
++    let old = old.unwrap_or(&empty);
+     let mut parts: Vec<String> = [(changed, "changed"), (added, "added"), (taken, "taken out")].iter().filter(|(n, _)| *n > 0).map(|(n, what)| format!("{} {what}", view::so_many(*n, "row"))).collect();
+     if same > 0 {
+         parts.push(if parts.is_empty() { format!("{} as {} {}", view::so_many(same, "row"), if same == 1 { "it" } else { "they" }, if same == 1 { "was" } else { "were" }) } else { format!("{same} as {}", if same == 1 { "it was" } else { "they were" }) });
+@@ -198,7 +224,7 @@ pub(super) fn change(job: &mut Job, path: &str, old: Option<&Recipe>, new: &Reci
+     // What a line that comes off a thing came to, for the reply to say it (call 206 point 1).
+     let before = (taken > 0).then(|| view::estimate(job));
+     job.put(path, new.clone())?;
+-    rows.extend(follow(job, &name, path, old, new, before.as_ref())?);
++    rows.extend(follow(job, &name, path, old, new, before.as_ref(), says)?);
+     let said = std::iter::once(format!("{name}: {}", parts.join(", "))).chain(rows).collect::<Vec<_>>().join("\n      ");
+     Ok(Done { said, same })
+ }
+@@ -316,7 +342,7 @@ fn follow_line(kind: Kind, t: &mut CostLine, old: &CostLine, new: &CostLine) ->
+ 
+ /// Every thing priced with the assembly takes what changed in it, by the rule at the head of this file, and each thing that
+ /// keeps something of its own is named.
+-fn follow(job: &mut Job, name: &str, path: &str, old: &Recipe, new: &Recipe, before: Option<&view::Estimate>) -> Result<Vec<String>, String> {
++fn follow(job: &mut Job, name: &str, path: &str, old: &Recipe, new: &Recipe, before: Option<&view::Estimate>, says: &str) -> Result<Vec<String>, String> {
+     let mut things: Vec<(u64, String, String, Kind)> = {
+         let mut q = job.world.query::<(&Node, &Kind, &Condition)>();
+         q.iter(&job.world)
+@@ -333,7 +359,7 @@ fn follow(job: &mut Job, name: &str, path: &str, old: &Recipe, new: &Recipe, bef
+     for (_, thing, called, kind) in things {
+         let who = if called.is_empty() || called == thing { thing.clone() } else { format!("{called} ({thing})") };
+         if !new.applies_to.contains(&kind) {
+-            return Err(format!("{who} is priced with it, and the tab says it does not go on {}", kind.a()));
++            return Err(format!("{who} is priced with it, and the {says} says it does not go on {}", kind.a()));
+         }
+         if let Some(mark) = crate::editing::marked_work(job, &thing) {
+             out.push(format!("{who} is left as it was: it is {mark}"));
+diff --git a/crates/world/tests/call543r.rs b/crates/world/tests/call543r.rs
+new file mode 100644
+index 0000000..381d1ed
+--- /dev/null
++++ b/crates/world/tests/call543r.rs
+@@ -0,0 +1,265 @@
++//! An assembly library brought in by its headings' names and brought back changed (contract 543R, call 543). The wall and
++//! its figures are in demos/libraryback.md; every name and price is made up.
++
++use buildos_world::components::{CostLine, Recipe};
++use buildos_world::tables::{self, Brought, ASSEMBLY_HEADINGS};
++use buildos_world::value::Status;
++use buildos_world::{file, sample, Job, Node};
++
++const FROM: &str = "shop.csv";
++
++fn empty() -> Job {
++    Job::new("empty (not a real job)", "test", "test")
++}
++
++fn bring(job: &mut Job, rows: &[Vec<String>], change: bool) -> Result<Brought, String> {
++    tables::assemblies_in_from(job, rows, None, FROM, change)
++}
++
++fn table(rows: &[&[&str]]) -> Vec<Vec<String>> {
++    rows.iter().map(|r| r.iter().map(|c| c.to_string()).collect()).collect()
++}
++
++/// The three lines under the program's own headings, every "how sure" said.
++fn shop() -> Vec<Vec<String>> {
++    let line = |name: &str, kind: &str, quantity: &str, waste: &str, price: &str| {
++        ASSEMBLY_HEADINGS
++            .iter()
++            .map(|h| match *h {
++                "Assembly" => "Shop wall",
++                "Goes on" => "Wall",
++                "Code: how sure" => "Unknown",
++                "Code: where from" => "not coded",
++                "Line" => name,
++                "Cost type" => kind,
++                "Quantity" => quantity,
++                "Waste %" => waste,
++                "Waste: how sure" if !waste.is_empty() => "Assumed",
++                "Waste: where from" if !waste.is_empty() => "made up",
++                "Unit cost" => price,
++                "Unit cost: how sure" => "Known",
++                "Unit cost: where from" => "made up",
++                "Division" => "9",
++                _ => "",
++            })
++            .map(str::to_string)
++            .collect::<Vec<_>>()
++    };
++    vec![
++        ASSEMBLY_HEADINGS.iter().map(|h| h.to_string()).collect(),
++        line("Drywall", "Material", "net_area", "10", "$0.55/SF"),
++        line("Studs", "Material", "plan_length / 1.333", "5", "$4.50/LF"),
++        line("Hang and tape", "Subcontract", "plan_length", "", "$12.00/LF"),
++    ]
++}
++
++fn at(heading: &str) -> usize {
++    ASSEMBLY_HEADINGS.iter().position(|h| *h == heading).unwrap()
++}
++
++fn lines(job: &mut Job) -> Vec<CostLine> {
++    let mut q = job.world.query::<(&Node, &Recipe)>();
++    q.iter(&job.world).find(|(n, _)| n.name == "Shop wall").map(|(_, r)| r.cost.lines.clone()).unwrap_or_default()
++}
++
++fn row(b: &Brought, n: usize) -> &str {
++    b.not_used.iter().find(|(r, _)| *r == n).map(|(_, why)| why.as_str()).unwrap_or("")
++}
++
++#[test]
++fn the_six_are_enough_in_any_order_and_what_is_not_there_is_said_once() {
++    let rows = table(&[
++        &["UNIT COST", "Line", "Quantity", "Goes on", "Cost type", "Assembly"],
++        &["$0.55/SF", "Drywall", "net_area * 1.10", "Wall", "Material", "Shop wall"],
++        &["$?/LF", "Studs", "plan_length", "Wall", "Material", "Shop wall"],
++    ]);
++    let mut job = empty();
++    let b = bring(&mut job, &rows, false).unwrap();
++    assert_eq!((b.done.len(), b.not_used.len()), (1, 0), "{:?}", b.not_used);
++    let l = lines(&mut job);
++    assert_eq!((l[0].unit_cost.value, l[0].unit_cost.status, l[0].unit_cost.source.as_str()), (Some(0.55), Status::Assumed, FROM));
++    // A price nobody has is Unknown, never Assumed at nothing.
++    assert_eq!((l[1].unit_cost.value, l[1].unit_cost.status), (None, Status::Unknown));
++    assert!(l[0].waste.is_none() && l[0].division.is_none());
++    let said: Vec<_> = b.notes.iter().filter(|n| n.starts_with("it has no column")).collect();
++    assert_eq!(said.len(), 1, "{:?}", b.notes);
++    for h in ["Waste %", "Division", "Unit cost: how sure"] {
++        assert!(said[0].contains(&format!("{h:?}")), "{h}: {}", said[0]);
++    }
++}
++
++#[test]
++fn a_builders_own_sheet_is_refused_for_what_it_lacks() {
++    let rows = table(&[&["Assembly", "Part", "Quantity", "Unit", "Waste %", "Unit Cost", "Labor"], &["Shop wall", "Drywall", "1", "SF", "10", "0.55", "0.60"]]);
++    let mut job = empty();
++    let before = file::save(&mut job);
++    let why = bring(&mut job, &rows, false).unwrap_err();
++    for lacks in ["no \"Goes on\" (", "no \"Line\" (", "no \"Cost type\" (", "\"Part\", \"Unit\", \"Labor\""] {
++        assert!(why.contains(lacks), "{lacks}: {why}");
++    }
++    for has in ["no \"Assembly\"", "no \"Quantity\"", "no \"Unit cost\"", "Division"] {
++        assert!(!why.contains(has), "{has}: {why}");
++    }
++    assert_eq!(file::save(&mut job), before);
++    assert!(!tables::assemblies_headings(&rows));
++}
++
++#[test]
++fn a_library_turned_about_is_the_same_library() {
++    let mut job = sample::priced();
++    let out = tables::assemblies_out(&mut job);
++    let wide = out[0].len();
++    // Every column from the last to the first, the figures' among them.
++    let turned: Vec<Vec<String>> = out.iter().map(|r| (0..wide).rev().map(|i| r.get(i).cloned().unwrap_or_default()).collect()).collect();
++    assert!(tables::assemblies_headings(&turned));
++    let mut fresh = empty();
++    let b = bring(&mut fresh, &turned, false).unwrap();
++    assert!(b.not_used.is_empty() && b.columns_not_used.is_empty() && b.notes.iter().all(|n| !n.contains("no column")), "{b:?}");
++    let again = tables::assemblies_out(&mut fresh);
++    assert_eq!(again, out);
++}
++
++#[test]
++fn a_column_there_is_no_place_for_is_named() {
++    let mut rows = shop();
++    rows[0].insert(9, "Notes".into());
++    rows[1].insert(9, "hung long way".into());
++    for r in &mut rows[2..] {
++        r.insert(9, String::new());
++    }
++    let mut job = empty();
++    let b = bring(&mut job, &rows, false).unwrap();
++    assert_eq!(b.columns_not_used, ["Notes"]);
++    assert_eq!((b.done.len(), b.not_used.len()), (1, 0));
++    // At the end, where a line's own figures stand, it is not taken for one of them.
++    let mut rows = shop();
++    rows[0].push("Notes".into());
++    rows[1].push("hung long way".into());
++    let mut job = empty();
++    let b = bring(&mut job, &rows, false).unwrap();
++    assert_eq!((b.columns_not_used, b.not_used), (vec!["Notes".to_string()], vec![]));
++}
++
++#[test]
++fn ten_percent_three_ways_and_a_tenth_of_one_said() {
++    for (cell, is) in [("10", 10.0), ("10%", 10.0), ("10 %", 10.0), ("0.1", 0.1)] {
++        let mut rows = shop();
++        rows[1][at("Waste %")] = cell.into();
++        let mut job = empty();
++        let b = bring(&mut job, &rows, false).unwrap();
++        assert_eq!(lines(&mut job)[0].waste.as_ref().unwrap().value, Some(is), "{cell}: {:?}", b.not_used);
++        assert_eq!(b.notes.iter().any(|n| n.contains("was read as 0.1%")), is == 0.1, "{:?}", b.notes);
++    }
++}
++
++#[test]
++fn no_code_needs_no_word_on_how_sure() {
++    let mut rows = shop();
++    for r in &mut rows[1..] {
++        r[at("Code: how sure")].clear();
++        r[at("Code: where from")].clear();
++    }
++    let mut job = empty();
++    let b = bring(&mut job, &rows, false).unwrap();
++    assert_eq!((b.done.len(), b.not_used.len()), (1, 0), "{:?}", b.not_used);
++    // A code that is there still says it.
++    for r in &mut rows[1..] {
++        r[at("Cost code")] = "09 29 00".into();
++        r[at("Code scheme")] = "MasterFormat 1995".into();
++    }
++    let b = bring(&mut empty(), &rows, false).unwrap();
++    assert!(row(&b, 2).contains("its cost code does not say how sure it is"), "{:?}", b.not_used);
++}
++
++#[test]
++fn a_bare_price_takes_the_lines_own_unit_or_says_what_to_write() {
++    let mut rows = shop();
++    rows[1][at("Unit cost")] = "0.55".into();
++    rows[2][at("Unit cost")] = "$4.50".into();
++    let mut job = empty();
++    let b = bring(&mut job, &rows, false).unwrap();
++    assert!(b.not_used.is_empty(), "{:?}", b.not_used);
++    let l = lines(&mut job);
++    assert_eq!((l[0].unit_cost.unit.as_str(), l[1].unit_cost.unit.as_str()), ("$/SF", "$/LF"));
++    assert!(b.notes.iter().any(|n| n.contains("row 2 $0.55/SF; row 3 $4.50/LF")), "{:?}", b.notes);
++    // One ordered by the sheet is priced by the sheet.
++    let mut rows = shop();
++    rows[1][at("Unit cost")] = "14".into();
++    for (h, c) in [("Ordered by", "sheet"), ("Ordered at", "32 SF/sheet"), ("Ordered at: how sure", "Known"), ("Ordered at: where from", "made up")] {
++        rows[1][at(h)] = c.into();
++    }
++    let mut job = empty();
++    let b = bring(&mut job, &rows, false).unwrap();
++    assert_eq!(lines(&mut job)[0].unit_cost.unit, "$/sheet", "{:?}", b.not_used);
++    // Nothing to take the unit from.
++    let mut rows = shop();
++    rows[1][at("Unit cost")] = "0.55".into();
++    rows[1][at("Quantity")] = "wall face".into();
++    let b = bring(&mut empty(), &rows, false).unwrap();
++    assert!(row(&b, 2).contains("write it \"$0.55/SF\""), "{:?}", b.not_used);
++}
++
++#[test]
++fn a_fault_is_on_its_own_row_and_said_once() {
++    let mut rows = shop();
++    rows[3][at("Cost type")] = "Labor".into();
++    rows[2][at("Unit cost")] = "$4.50/EA".into();
++    let b = bring(&mut empty(), &rows, false).unwrap();
++    assert_eq!(b.not_used.len(), 3);
++    assert!(row(&b, 3).contains("by the EA and the line is in LF"), "{:?}", b.not_used);
++    assert!(row(&b, 4).contains("Labor is by the hour"), "{:?}", b.not_used);
++    assert!(row(&b, 2).contains("nothing wrong with this row") && row(&b, 2).contains("row 3 and row 4"), "{:?}", b.not_used);
++    assert!(b.not_used.iter().all(|(_, why)| !why.contains("--") && !why.contains("set <")), "{:?}", b.not_used);
++    // Two lines of one name: the second is the row at fault.
++    let mut rows = shop();
++    rows[3][at("Line")] = "drywall".into();
++    let b = bring(&mut empty(), &rows, false).unwrap();
++    assert!(row(&b, 4).contains("two cost lines") && row(&b, 2).contains("nothing wrong with this row"), "{:?}", b.not_used);
++    // A line with no name, in an assembly whose name has a colon in it.
++    let mut rows = shop();
++    rows[2][at("Line")].clear();
++    for r in &mut rows[1..] {
++        r[0] = "Wall: shop".into();
++    }
++    let b = bring(&mut empty(), &rows, false).unwrap();
++    assert!(row(&b, 3).contains("has no description") && row(&b, 2).contains("nothing wrong with this row"), "{:?}", b.not_used);
++}
++
++#[test]
++fn a_changed_library_is_left_and_said_or_taken() {
++    let mut job = empty();
++    bring(&mut job, &shop(), false).unwrap();
++    let before = file::save(&mut job);
++    let mut rows = shop();
++    rows[1][at("Waste %")] = "20".into();
++    let b = bring(&mut job, &rows, false).unwrap();
++    assert_eq!((b.done.len(), b.not_used.len()), (0, 3));
++    assert!(row(&b, 2).contains("Drywall: Waste % 10 becomes 20") && row(&b, 2).contains("it was left as it is"), "{:?}", b.not_used);
++    assert_eq!(b.not_used.iter().filter(|(_, why)| why.contains("Waste %")).count(), 1);
++    assert_eq!(file::save(&mut job), before);
++    let b = bring(&mut job, &rows, true).unwrap();
++    assert_eq!((b.done.len(), b.not_used.len(), b.same), (1, 0, 2), "{b:?}");
++    // The words beside the old figure are not the new one's: it is the file's.
++    let w = lines(&mut job)[0].waste.clone().unwrap();
++    assert_eq!((w.value, w.source.as_str()), (Some(20.0), FROM));
++    // The same file again: the same, either way.
++    for change in [false, true] {
++        let b = bring(&mut job, &rows, change).unwrap();
++        assert_eq!((b.done.len(), b.not_used.len(), b.same), (0, 0, 3), "{b:?}");
++    }
++}
++
++#[test]
++fn an_order_with_a_column_missing_is_unknown_and_not_refused() {
++    // "Ordered at" is not in the file: how many SF to the sheet is not known, and nothing is guessed.
++    let rows = table(&[
++        &["Assembly", "Goes on", "Line", "Cost type", "Quantity", "Unit cost", "Ordered by", "Cost code"],
++        &["Shop wall", "Wall", "Drywall", "Material", "net_area", "$14/sheet", "sheet", "09 29 00"],
++    ]);
++    let mut job = empty();
++    let b = bring(&mut job, &rows, false).unwrap();
++    assert!(b.not_used.is_empty(), "{:?}", b.not_used);
++    let l = &lines(&mut job)[0];
++    let o = l.order.as_ref().unwrap();
++    assert_eq!((o.unit.as_str(), o.factor.value, o.factor.status, o.factor.unit.as_str()), ("sheet", None, Status::Unknown, "SF/sheet"));
++}
+diff --git a/demos/README.md b/demos/README.md
+index 6e17da2..b55454a 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -53,6 +53,7 @@ demos/fieldnotes.sh       # what the field writes on that sheet (call 461; demos
+ demos/tape.sh             # measuring in the field (call 462 part D; demos/tape.md): the same readings in either order leave the same certainty, one door measured says the ten it stands for, a wall takes its length and a thing its size, a wild reading is asked about, and measure says what the price and the clashes did
+ demos/div.sh               # sixteen divisions: a whole house's lines in all sixteen, the recap by division, and the workbook's Divisions sheet
+ demos/library.sh           # the starter assemblies: no price in them, a house's takeoff in fourteen divisions, three prices by division
++demos/libraryback.sh       # an assembly library brought in by its headings' names and brought back changed (contract 543R, call 543; demos/libraryback.md): six columns in any order, a builder's own sheet refused for what it lacks, 10% three ways, a money cell, a fault on its own row, a waste raised and taken with --change ($407.09 to $415.83 by hand), the 298 rows turned about and back
+ demos/partwork.sh          # work on part of a thing typed as a measure ("60 SF", with how sure and where from) and the starter assembly "Take down a partition", each against a figure worked by hand
+ demos/hidden.sh            # what a wall the work opens may be hiding: bearing and what is in it asked in the field, what a bearing wall that comes down needs, and what is in the way of it
+ demos/stretch.sh           # a wall moved takes the ends of the walls that meet it: an addition made longer, a partition slid between two walls, a move refused for a window it would strand, and --alone, each against a figure worked by hand
+diff --git a/demos/libraryback.md b/demos/libraryback.md
+new file mode 100644
+index 0000000..e0dea6e
+--- /dev/null
++++ b/demos/libraryback.md
+@@ -0,0 +1,42 @@
++# An assembly library brought in and brought back (contract 543R, call 543)
++
++`demos/libraryback.sh`. Every name and figure is made up. Command line only; Python 3 with
++openpyxl makes the workbooks.
++
++**The wall.** 20 ft long, 9 ft high, one door 3 ft by 7 ft. Its face is 20 x 9 = 180 SF, net of
++the door 180 - 21 = 159 SF.
++
++**The assembly, "Shop wall".** Three lines.
++
++| line | quantity | with its waste | unit cost | amount |
++| Drywall | 159 SF | x 1.10 = 174.90 SF | $0.55/SF | $96.195, $96.20 |
++| Studs | 20 / 1.333 = 15.0038 LF | x 1.05 = 15.7539 LF | $4.50/LF | $70.89 |
++| Hang and tape | 20 LF | none | $12.00/LF | $240.00 |
++
++96.20 + 70.89 + 240.00 = **$407.09**.
++
++1. **Six columns.** A sheet with only Assembly, Goes on, Line, Cost type, Quantity and Unit cost,
++   in another order. It has no waste column, so the waste is in the quantity
++   (`net_area * 1.10`, `plan_length / 1.333 * 1.05`). $407.09, each price Assumed from the file; the
++   columns it has not got are said once.
++2. **A builder's own headings** (Assembly, Part, Quantity, Unit, Waste %, Unit Cost, Labor):
++   refused for what it lacks, "Goes on", "Line" and "Cost type", and for nothing it has.
++3. **A percentage three ways.** Waste typed `10%`; a workbook's 0.10 shown 10%; `10`. Each
++   $407.09. A workbook's plain 0.10 is a tenth of one percent, and is said:
++   159 x 1.001 = 159.159 SF x $0.55 = $87.54; 87.54 + 70.89 + 240.00 = $398.43.
++4. **No cost code, and nothing said of how sure:** taken.
++5. **A money cell.** A workbook's 0.55 shown "$0.55": the line is in SF, so $0.55/SF, and said;
++   $407.09. Shown "$0.55/EA": it is $0.55/EA, which the line is not, and its row is refused.
++   Where the quantity gives no unit the refusal says to write it "$0.55/SF".
++6. **A fault on its own row.** Hang and tape as Labor at $12.00/LF: row 4 has the fault, rows 2
++   and 3 have not. Studs at $4.50/EA: row 3 has it. No command in either.
++7. **The waste raised, 10 to 20, and brought back.** Without `--change`: the row says Waste % 10
++   and 20, the assembly is left and the job stays $407.09. With it: 159 x 1.20 = 190.80 SF x
++   $0.55 = $104.94; 104.94 + 70.89 + 240.00 = **$415.83**, said beside the $407.09 it was. The
++   same file again changes nothing.
++8. **The program's own library, its columns shuffled.** The assembled sample's 298 rows out, the
++   columns turned about, into an empty job, and out again: the same file, byte for byte. With
++   Code title, Waste: where from and Unit cost: how sure taken out: every assembly comes in, the
++   three are named, and each price is Assumed where it has a figure. In their own order the 298
++   rows still come back row for row.
++9. **A column the program has no place for** ("Notes") is said as not read, by name.
+diff --git a/demos/libraryback.sh b/demos/libraryback.sh
+new file mode 100755
+index 0000000..f86daf7
+--- /dev/null
++++ b/demos/libraryback.sh
+@@ -0,0 +1,183 @@
++#!/usr/bin/env bash
++# An assembly library brought in by its headings' names and brought back changed (contract 543R, call 543): the figures
++# are worked by hand in demos/libraryback.md, written before it was built. Every name and price is made up.
++# Run from the root:  demos/libraryback.sh     BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
++# Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL.
++# It needs Python 3 with openpyxl.
++set -uo pipefail
++cd "$(dirname "$0")/.."
++python3 -c "import openpyxl" 2>/dev/null || { echo "demos/libraryback.sh needs Python 3 with openpyxl, which is not installed"; exit 2; }
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
++P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
++T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
++FAILS=0
++check() { if [ "$2" = yes ]; then echo "PASS $1: $3"; else echo "FAIL $1: $3"; FAILS=$((FAILS + 1)); fi; }
++is() { if [ "$2" = "$3" ]; then check "$1" yes "$4 $2"; else check "$1" no "$4 $2, by hand $3"; fi; }
++has() { if grep -qF -- "$3" <<<"$2"; then check "$1" yes "$3"; else check "$1" no "it does not say: $3"; fi; }
++hasnt() { if grep -qF -- "$3" <<<"$2"; then check "$1" no "it says: $3"; else check "$1" yes "it does not say: $3"; fi; }
++first() { grep -oE '[a-z]+-[0-9]{4}' <<<"$1" | head -1; }
++K=(--status Known --source made-up)
++# The assembled sample, for point 8, takes over a minute to make: begun now, and waited for there.
++"$P" sixteen "$T/s.json" --assembled >/dev/null & SAMPLE=$!
++
++# One table maker: the three lines, with what a point changes. make <out> <mode>
++make() {
++  python3 - "$T/$1" "$2" <<'PY'
++import csv, sys, openpyxl
++out, mode = sys.argv[1:]
++full = ["Assembly", "Goes on", "Cost code", "Code title", "Code scheme", "Code: how sure", "Code: where from", "Line", "Cost type", "Quantity", "Stretch-out", "Stretch-out: how sure", "Stretch-out: where from", "Waste %", "Waste: how sure", "Waste: where from", "Ordered by", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: where from", "Unit cost", "Unit cost: how sure", "Unit cost: where from", "Made of the element's material", "Off", "Division", "Made of"]
++def line(name, kind, quantity, waste, price):
++    r = {"Assembly": "Shop wall", "Goes on": "Wall", "Code: how sure": "Unknown", "Code: where from": "not coded", "Line": name, "Cost type": kind, "Quantity": quantity, "Unit cost": price, "Unit cost: how sure": "Known", "Unit cost: where from": "made-up", "Division": "9"}
++    if waste != "":
++        r.update({"Waste %": waste, "Waste: how sure": "Assumed", "Waste: where from": "made-up"})
++    return r
++rows = [line("Drywall", "Material", "net_area", "10", "$0.55/SF"), line("Studs", "Material", "plan_length / 1.333", "5", "$4.50/LF"), line("Hang and tape", "Subcontract", "plan_length", "", "$12.00/LF")]
++head, formats = full, {}
++if mode == "six":
++    head = ["Unit cost", "Line", "Quantity", "Goes on", "Cost type", "Assembly"]
++    rows[0]["Quantity"], rows[1]["Quantity"] = "net_area * 1.10", "plan_length / 1.333 * 1.05"
++elif mode == "percent":
++    rows[0]["Waste %"], rows[1]["Waste %"] = "10%", "5 %"
++elif mode in ("cell-percent", "cell-figure"):
++    rows[0]["Waste %"] = 0.10
++    formats["Waste %"] = "0%" if mode == "cell-percent" else "General"
++elif mode == "blank-code":
++    for r in rows: r["Code: how sure"] = r["Code: where from"] = ""
++elif mode in ("money", "money-each", "money-none"):
++    rows[0]["Unit cost"] = 0.55
++    formats["Unit cost"] = '"$"0.00"/EA"' if mode == "money-each" else '"$"0.00'
++    if mode == "money-none": rows[0]["Quantity"] = "wall face"
++elif mode == "labor":
++    rows[2]["Cost type"] = "Labor"
++elif mode == "unit":
++    rows[1]["Unit cost"] = "$4.50/EA"
++elif mode == "notes":
++    head = full[:9] + ["Notes"] + full[9:]
++    rows[0]["Notes"] = "hung long way"
++table = [head] + [[r.get(h, "") for h in head] for r in rows]
++if out.endswith(".xlsx"):
++    book = openpyxl.Workbook(); sheet = book.active
++    for r in table: sheet.append([c if c != "" else None for c in r])
++    for h, f in formats.items(): sheet.cell(row=2, column=head.index(h) + 1).number_format = f
++    book.save(out)
++else:
++    csv.writer(open(out, "w", newline="")).writerows(table)
++PY
++}
++# A job with the wall in it and nothing on it.
++"$P" new "$T/wall.json" "A made-up wall (not a real job)" >/dev/null
++W="$T/wall.json"
++LEVEL="$(first "$("$P" level "$W" Main --elevation "0 ft" --height "9 ft" "${K[@]}")")"
++TYPE="$(first "$("$P" type "$W" wall "Shop, 6 in" --thickness "6 in" "${K[@]}")")"
++WALL="$(first "$("$P" wall "$W" "$LEVEL" "$TYPE" --points "0,0 20,0" --height "9 ft" "${K[@]}")")"
++DOOR="$(first "$("$P" type "$W" door "3 by 7" --width "3 ft" --height "7 ft" "${K[@]}")")"
++"$P" door "$W" "$WALL" "$DOOR" --offset "5 ft" --sill "0 ft" "${K[@]}" >/dev/null || { echo "FAIL setup: the door"; exit 1; }
++cost() { "$P" estimate "$1" 2>&1 | awk '/^ *Job cost/ {gsub("~", ""); print $3; exit}'; }
++# bring <table>: into a fresh copy of the wall's job, the assembly put on the wall where it came in; OUT and COST.
++bring() {
++  cp "$W" "$T/j.json"
++  OUT="$("$P" import assemblies "$T/j.json" "$T/$1" 2>&1)"
++  "$P" apply "$T/j.json" "$WALL" "Shop wall" --source made-up >/dev/null 2>&1
++  COST="$(cost "$T/j.json")"
++}
++
++echo "== 1. Six columns, in another order =="
++make six.csv six; bring six.csv
++is 1a "$COST" '$407.09' "the job cost"
++is 1b "$(grep -c 'NOTE: it has no column' <<<"$OUT")" 1 "times the missing columns are said"
++has 1c "$OUT" '"Waste %"'
++has 1d "$OUT" "Assumed, from six.csv"
++has 1e "$("$P" estimate "$T/j.json")" '~$0.55/SF'
++
++echo "== 2. A builder's own headings =="
++printf 'Assembly,Part,Quantity,Unit,Waste %%,Unit Cost,Labor\nShop wall,Drywall,1,SF,10,0.55,0.60\n' > "$T/own.csv"
++bring own.csv
++for h in "Goes on" "Line" "Cost type"; do has "2 lacks $h" "$OUT" "no \"$h\" ("; done
++for h in Assembly Quantity "Unit cost"; do hasnt "2 has $h" "$OUT" "no \"$h\" ("; done
++has "2 not read" "$OUT" '"Part", "Unit", "Labor"'
++
++echo "== 3. A percentage as people write it =="
++make bare.csv plain; bring bare.csv; is 3a "$COST" '$407.09' "10:"
++make percent.csv percent; bring percent.csv; is 3b "$COST" '$407.09' "10%:"
++make cell.xlsx cell-percent; bring cell.xlsx; is 3c "$COST" '$407.09' "0.10 shown 10%:"
++make figure.xlsx cell-figure; bring figure.xlsx; is 3d "$COST" '$398.43' "0.10 the figure:"
++has 3e "$OUT" "row 2: waste 0.1 was read as 0.1%"
++
++echo "== 4. No cost code =="
++make code.csv blank-code; bring code.csv; is 4 "$COST" '$407.09' "with the code and its how sure blank:"
++
++echo "== 5. A money cell =="
++make money.xlsx money; bring money.xlsx; is 5a "$COST" '$407.09' "0.55 shown \$0.55:"
++has 5b "$OUT" 'row 2 $0.55/SF'
++make each.xlsx money-each; bring each.xlsx
++has 5c "$OUT" "row 2: Shop wall: its line \"Drywall\": its unit cost is by the EA and the line is in SF"
++make none.xlsx money-none; bring none.xlsx
++has 5d "$OUT" 'write it "$0.55/SF"'
++
++echo "== 6. A fault on its own row =="
++make labor.csv labor; bring labor.csv
++has 6a "$OUT" 'row 4: Shop wall: its line "Hang and tape": Labor is by the hour'
++is 6b "$(grep -c 'by the hour' <<<"$OUT")" 1 "times it is said"
++has 6c "$OUT" "row 2: Shop wall: nothing wrong with this row"
++hasnt 6d "$OUT" "--line"
++hasnt 6e "$OUT" "set <thing>"
++make unit.csv unit; bring unit.csv
++has 6f "$OUT" 'row 3: Shop wall: its line "Studs": its unit cost is by the EA and the line is in LF'
++is 6g "$(grep -c 'by the EA' <<<"$OUT")" 1 "times it is said"
++
++echo "== 7. A waste raised and brought back =="
++make seven.csv plain; bring seven.csv
++"$P" export assemblies "$T/j.json" "$T/out.csv" >/dev/null
++python3 - "$T/out.csv" "$T/raised.csv" <<'PY'
++import csv, sys
++rows = list(csv.reader(open(sys.argv[1])))
++at = rows[0].index("Waste %")
++assert rows[1][at] == "10", rows[1]
++rows[1][at] = "20"
++csv.writer(open(sys.argv[2], "w", newline="")).writerows(rows)
++PY
++OUT="$("$P" import assemblies "$T/j.json" "$T/raised.csv" 2>&1)"
++has 7a "$OUT" "Drywall: Waste % 10 becomes 20"
++has 7b "$OUT" "it was left as it is"
++has 7c "$OUT" "import assemblies $T/j.json $T/raised.csv --change"
++is 7d "$(cost "$T/j.json")" '$407.09' "left, the job cost"
++OUT="$("$P" import assemblies "$T/j.json" "$T/raised.csv" --change 2>&1)"
++has 7e "$OUT" "Drywall: Waste % 10 becomes 20"
++has 7f "$OUT" 'the job cost was $407.09 and is now $415.83'
++is 7g "$(cost "$T/j.json")" '$415.83' "changed, the job cost"
++cp "$T/j.json" "$T/once.json"
++OUT="$("$P" import assemblies "$T/j.json" "$T/raised.csv" --change 2>&1)"
++has 7h "$OUT" 'the job cost is as it was: $415.83'
++if cmp -s "$T/j.json" "$T/once.json"; then check 7i yes "the same file again changes nothing"; else check 7i no "the same file again changed the job"; fi
++has 7j "$("$P" import items "$T/j.json" starter --change 2>&1)" "does not take --change"
++
++echo "== 8. The program's own library, turned about =="
++wait "$SAMPLE" || check 8 no "the assembled sample"
++"$P" export assemblies "$T/s.json" "$T/lib.csv" >/dev/null
++is 8a "$(python3 -c 'import csv,sys; print(len(list(csv.reader(open(sys.argv[1]))))-1)' "$T/lib.csv")" 298 "rows"
++python3 - "$T/lib.csv" "$T/turned.csv" "$T/three.csv" <<'PY'
++import csv, random, sys
++rows = list(csv.reader(open(sys.argv[1])))
++order = list(range(len(rows[0])))
++random.Random(543).shuffle(order)
++csv.writer(open(sys.argv[2], "w", newline="")).writerows([[r[i] if i < len(r) else "" for i in order] for r in rows])
++gone = {rows[0].index(h) for h in ("Code title", "Waste: where from", "Unit cost: how sure")}
++order = [i for i in order if i not in gone]
++csv.writer(open(sys.argv[3], "w", newline="")).writerows([[r[i] if i < len(r) else "" for i in order] for r in rows])
++PY
++for f in lib turned three; do
++  "$P" new "$T/$f.json" "Empty (not a real job)" >/dev/null
++  OUT="$("$P" import assemblies "$T/$f.json" "$T/$f.csv" 2>&1)"
++  has "8 $f" "$OUT" "not used: 0"
++  "$P" export assemblies "$T/$f.json" "$T/$f-again.csv" >/dev/null 2>&1
++done
++cmp -s "$T/lib.csv" "$T/lib-again.csv" && check 8b yes "in order: row for row the same" || check 8b no "in order: not the same"
++cmp -s "$T/lib.csv" "$T/turned-again.csv" && check 8c yes "turned about: the same" || check 8c no "turned about: not the same"
++for h in "Code title" "Waste: where from" "Unit cost: how sure"; do has 8d "$OUT" "\"$h\""; done
++
++echo "== 9. A column there is no place for =="
++make notes.csv notes; bring notes.csv
++has 9a "$OUT" 'not read: the column "Notes"'
++is 9b "$COST" '$407.09' "the job cost"
++
++[ "$FAILS" = 0 ] && echo "PASS: all" || { echo "FAIL: $FAILS"; exit 1; }
+diff --git a/docs/using.md b/docs/using.md
+index 47db776..4fb5ae9 100644
+--- a/docs/using.md
++++ b/docs/using.md
+@@ -167,6 +167,12 @@ job's price. A model from another trade or a designer (IFC) comes in as levels,
+ with their doors and windows, floors, rooms, ducts, pipes, trays and cables; what the
+ program has no element for, or cannot read the shape of, is listed with why.
+ 
++An assembly library is a CSV file or a workbook whose first row has these headings, in any
++order: Assembly, Goes on, Line, Cost type, Quantity and Unit cost. Any other heading that
++`export assemblies` writes is read too, and one it has no place for is named. An assembly the
++job has and the file writes otherwise is left, with what differs said; `--change` takes the
++file's, and gives the job cost before and after.
++
+ A **maker's sheet** (a cut sheet, as a PDF with words on it) is read into an *item*: a
+ thing that can be placed any number of times. What is read off it is its name, its
+ maker, its model number, its width, depth and height, and its weight. Each is Assumed
