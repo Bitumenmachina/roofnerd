@@ -405,3 +405,37 @@ CARRYW (10 read). Quiet, with room. No software words.
 1. Plumber, carry/03-model.png: at the moment of the clash the "Water closet and Harbor Vanity 36 / VIF" tag sits over the overlap, hiding it.
 2. Homeowner / builder, carry/02-model.png: vanity turns solid red but the only words are "Selected Harbor Vanity 36."; neither message nor panel says it is in the water closet.
 3. Builder, carry/05-model.png: after Undo it is red and in the water closet again; message says only "Undone: Moved ... 2' 0" east, 0' 2" north.", not that the clash is back.
+
+## Group 3, as sent 2026-12-28T20:31:02Z
+
+WINDOW RUNNER GROUP 3, ROUND 28g: FINAL REPORT, supplement on gablew (your four questions; this replaces my guess that the panel was never scrolled to Work).
+
+How got: one more gablew call (two runs, both FAIL on the same line at :114), from a copy of the script outside the repository (WINDOW_RUN_FROM) that keeps its temp folder and logs each click with the map's Gable/Work rows before and after. Kit, script and program unchanged; repository clean. The click numbers below came out the same in both runs.
+
+(1) gablew/03-model.png: plane 2's panel is open. Shown: header (Roof plane, plane 2, rises from edge 2 of Main roof; Move, Copy, Delete), Surface / Pitch, Cost / 4 lines no price, Measure, "Line items: 5" open (Assembly, Allowance, Unit cost, Add line item, Material, Labor on or off), Roof sheathing in full, the head of Underlayment, and "more below". "Work" is NOT on screen.
+
+(2) At the end of the run map.txt has no row named Gable or Work (nothing selected by then). Along the way:
+- just before the click meant for Work: "model Work 1424 843", "way Gable Work". Panel box 1264,64 320x808 (bottom 872).
+- after it: "away Work down", "away Gable down", "keyof Gable G": the Work section DID open.
+- just before the click meant for Gable: "away Gable down 1424 419" (no "model Gable" row), "model Work 1424 747", "model More below 1424 778". Panel box now 1264,64 320x732 (bottom 796).
+
+(3) map.txt.said, whole: "Opened." / "Selected wall 1." / "Cancelled." / "Pick an assembly for this wall from the list." / "Wall 1 is now ... $970.20 is out of the job cost (2 of them had no price yet)." / "Selected plane 2." / "Cancelled." / "Nothing selected." / "Saved." No missing.txt.
+
+(4) "Cancelled." was not said by a click: it is the script's `esc` after the sheet click that selected plane 2. The next two clicks, both from `on "Gable"`:
+- (1424, 843): on Work; the section opened.
+- (1512, 818): meant for Gable; it is 22 dots BELOW the panel's bottom (796), on the ground; said "Nothing selected." and the panel went.
+My inference, not seen: `found` read Gable at 1512 818 while the panel was still 808 tall (or before it settled), the panel then stood 732 tall with Gable scrolled away, and `found` keeps its last non-empty reading (demos/window.sh, `[ -n "$again" ] &amp;&amp; at="$again"`).
+
+New row since 28f: I have no 28f picture and cannot compare. "Line items: 5" is the count. From a0682a87 to dd061aa7, demos/gablew.sh and demos/window.sh are unchanged; crates/app/src changed only panels.rs (a "lines under the allowance" label and one allowance condition), sheet.rs and tools.rs. I saw no new row on this panel.
+
+## Group 4, as sent 2026-12-28T20:36:32Z
+
+WINDOW RUNNER GROUP 4, ROUND 28g — FINAL REPORT, addendum: moneyw on the corrected script
+
+PASS, run 1 (20:26 to 20:32 UTC). Script: demos/moneyw.sh from FETCH_HEAD 85fc74a (the only file under crates, demos, tools, library that differs from dd061aa7). Binary: the one built from dd061aa7, not rebuilt. Read all 12 pictures, money/01 to 06, model and sheet. This replaces the FAIL in my table; the other eight are unchanged.
+
+Model window quiet with room, except the wall's line-item panel in 04-model.png, which is long and busy. Words: "VIF".
+
+- Estimator: the price shows with no Assumed mark while the same bar says "1 VIF, the whole price" and the roof panel marks the eave-at-walls note Assumed. money/03-model.png, 03-sheet.png
+- Estimator: at 200 % overhead the message shows only "overhead set to 200.00 %." and More; the "If 20 % was meant" sentence the script checks for is not on the screen. money/06-model.png
+- Builder / framer: after every Check and the eave measurement, 1 VIF remains and the roof panel's main button is "Price it"; nothing in view says how to clear the last one. money/03-model.png

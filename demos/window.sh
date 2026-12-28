@@ -83,12 +83,17 @@ found() {
   # sheet selected the row instead, twice, with the compiler running beside it).
   # The two readings have two drawn frames between them, not a second by the clock (call 520): where a frame took longer than the
   # wait, both read the same stale place, and a click meant for the last row of a card landed under the card, on the ground.
-  local again
+  # A control that was listed and then is not (its panel was laid out again and it is scrolled off) has no place: the place it had is
+  # never given, or the click lands where it was, on the ground (call 545: gablew pressed Work, Gable showed for a frame at the panel's
+  # foot, the panel grew shorter, and the click on the kept place said "Nothing selected."). `found` ends 2 with nothing said, and
+  # `on` turns the wheel for it as it does for any control scrolled away.
+  local again gone=0
   for try in 1 2 3 4 5 6; do
     drawn_for 2 1.2; again="$(where "$1" "$2")"
-    [ "$again" = "$at" ] && break
-    [ -n "$again" ] && at="$again"
+    [ "$again" = "$at" ] && { gone=0; break; }
+    if [ -n "$again" ]; then at="$again"; gone=0; else gone=1; fi
   done
+  if [ "$gone" = 1 ] && [ -z "$(where "$1" "$2")" ]; then echo "listed, then gone from the $1 window: $2" >&2; return 2; fi
   echo "$at"
 }
 # A button, a row or a field of the model window, by the word on it.
@@ -109,11 +114,20 @@ on() {
     opener="$(way_of "$1")"
     if [ -n "$opener" ]; then echo "the way to $1 is through $opener" >&2; on "$opener"; drawn_for 3 1; fi
   fi
-  while [ -z "$(where model "$1")" ] && [ "$n" -lt 40 ]; do
-    way="$(away "$1")"; [ -n "$way" ] || break
-    xdotool mousemove $(away_at "$1"); drawn_for 1 0.5; xdotool click "$([ "$way" = down ] && echo 5 || echo 4)"; drawn_for 2 2; n=$((n + 1))
+  local round held
+  for round in 1 2 3 4; do
+    while [ -z "$(where model "$1")" ] && [ "$n" -lt 40 ]; do
+      way="$(away "$1")"; [ -n "$way" ] || break
+      xdotool mousemove $(away_at "$1"); drawn_for 1 0.5; xdotool click "$([ "$way" = down ] && echo 5 || echo 4)"; drawn_for 2 2; n=$((n + 1))
+    done
+    at="$(found model "$1")"; held=$?
+    [ "$held" = 0 ] && break
+    # Listed and gone again: the wheel once more. Four times over, it is a failure, written where `found` writes its own.
+    if [ "$held" = 2 ] && [ "$round" = 4 ]; then echo "listed and gone, four times over, in the model window: $1" >> "$T/missing.txt"; close_window; exit 1; fi
+    [ "$held" = 2 ] || exit 1
+    drawn_for 2 1
   done
-  at="$(found model "$1")" || exit 1; click $at
+  click $at
 }
 # The same, in the sheet window. The keyboard goes back to the model window after. A page under the sheet's "More" tab is reached as a person reaches
 # it (call 487, point 5): the program writes `way<TAB>sheet <page><TAB>More`, "sheet" before the name so that it is not the model window's tool of that name.
