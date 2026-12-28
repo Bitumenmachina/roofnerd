@@ -569,3 +569,80 @@ doorhandw
 Window: quiet; the door panel is long but readable. No software word.
 
 END OF FINAL REPORT
+
+## Group 7, as sent 2026-12-28T22:43:07Z
+
+WINDOW RUNNER GROUP 7, ROUND 28g — FINAL REPORT
+
+COMMIT: dd061aa7 (git log -1 shows dd061aa). Nothing pushed, committed or changed in the tree.
+
+README
+- First `cargo build`: 17m02s on four cores (README says about 15).
+- apt lines, tools/fetch-plans.sh, `pip install ifcopenshell`, the four `cargo run -p buildos` sample-house verbs: ran clean. `xvfb-run -a cargo run -p buildos-app` started both windows (stopped by my timeout at 420 s).
+- Not run: the `git clone` line (already checked out), the rustup install line (rustup already present), check.sh, cargo test.
+- No stumble found.
+
+RUNS
+thingsw PASS (run 1, 19 min)
+toolsw PASS (run 1)
+tracew PASS (run 1, 28 min)
+tradesw PASS (run 1)
+turnw PASS (run 1)
+vocab1w PASS (run 1)
+vocab4w FAIL (run 1 and run 2, 40 min each)
+waysw PASS (run 1)
+wholejobw PASS (run 1)
+My own slip, not the program's: all nine first went in one background call, which hit my harness's 2 h limit during vocab4w. That run was discarded; the last three were run one per call with WINDOW_RUN_KEEP=1.
+
+FAILURE: vocab4w
+Failing line, the same on both runs (46 lines, only this one red):
+"LINE d10 FAIL: Quotes stands on job u (a line item made of a material): its title reads "Quotes" and its first column "Item": title not seen; first column not seen; over 7 maps"
+Last picture before it (vocab4/u/07-sheet.png, "the foot of the Estimate tab: Quotes"): the tab ends with Totals, Open items, "Line items on Lavatory". There is no Quotes table. "The item itself" reads "Unknown ... the line is made of the element's material, and the element does not say what it is made of". Job q's sheet (q/01) does show Quotes, with a material and a supplier's price. My guess, not diagnosed: job u's line has no material, so no table is made.
+
+FINDINGS (at most three a script, worst first)
+
+thingsw — quiet and has room, except 09 (bench: two long panels).
+- Electrician: the bench's size marks (1/2 in, 2 3/4 in, 4 1/2 in) float on the floor and air, well away from the receptacle; cannot tell what each measures. thingsw/09-model.
+- Electrician: its shape list reads "enamel, box / porcelain, box / porcelain, box" for a duplex receptacle. thingsw/09-model.
+- Roofer: flashing under the vent and hood is a flat white square laid across the standing seam ribs; would not trust it as a detail. thingsw/roof/02-model.
+
+toolsw — quiet and has room.
+- Framer/builder: the "24' 0"" figure floats well above the wall with no dimension or extension lines, a grid line through it. tools/01-model.
+- Finish carpenter: with the tool down or up, no door on the plan carries a width or mark; cannot read 3' 6" from 2' 8" except by eye. tools/05-model.
+- Builder: the readout "Plan E 21' 8"  S 9' 0"  H 0' 0"" reads as survey coordinates. tools/02-model.
+
+tracew — quiet with the tool down; with the Wall tool up the lower left stacks message, readout, tool card and dock (four tiers).
+- Framer: the partition's length is under the "Wall 5" name tag; only "16'" shows. tracew/again/01-model.
+- Builder: import says "198,325 points, measured in meters, Assumed." — points and meters are not the builder's. tracew/02-model (same words under Open items).
+- Estimator: a traced scan is given to sixteenths and opposite walls differ (31' 0" / 30' 11 15/16"; 16' 11 15/16" / 17' 0 1/16"). tracew/again/03-model.
+
+tradesw (pictures in demos/captured/layers) — model keeps room; the Layers panel is long but clear; HVAC and Electrical tags crowd the house.
+- Electrician: 10 of 12 tags read "power, size not known" / "lighting, size not known"; no device can be told in the see-through house, the runs are faint. layers/09-model.
+- Framer: a tag on the frame reads "joists: direction not said"; reads as the program talking to itself. layers/10-model.
+- Concrete: eight near-identical tags for one rectangle; "24 in x 12 in" (letter x) beside "36 × 36" with no unit. layers/11-model.
+
+turnw — quiet, has room.
+- Electrician/builder: the panel stands into the wall and the line on screen reads only "Placed on Ground." with an amber dot; that it is in the wall and by how much (said.txt: "4 3/8 in into each other") is behind More (More not pressed by the script). turnw/02-model.
+- Builder: no wall carries a length on the plan in any of the four pictures; cannot judge the room. turnw/01-model.
+- Estimator: "57 items read, 1 set on the job." — cannot tell what "1 set on the job" means. turnw/04-model.
+
+vocab1w — quiet, has room.
+- Homeowner: Import: Drawing shows "Import" then "Import: Drawing", "No drawing here", and a field "Or type its name" (the fixed rule says nobody types where a file lies; this asks for a name). vocab1/w/07-model.
+- Builder: Activity log of a new job is mostly "Text size: 1 of 4". vocab1/w/04-model.
+- Roofer: at 720 wide the Roof tool drops off the dock into More tools. vocab1/s/01-model.
+
+vocab4w (failed; what I saw while reading its pictures)
+- Estimator: wall panel says "Outside face 180.00 SF"; the line item under it says "Quantity 180.00 SF — face area (face area is on its centerline)". Would not trust which face was measured. vocab4/u/02-model.
+- Builder: software word "element" ("the element does not say what it is made of"). vocab4/u/07-sheet, u/06-model.
+- Estimator: Price reads "needs both" with no word of what "both" is on that row. vocab4/u/05-sheet.
+
+waysw — quiet at default size; busy and cramped at largest lettering, 1024×768, on plan.
+- Builder: room labels are bigger than the rooms; they cover walls and runs and each other; the plan cannot be read. ways/e/01-model, ways/d/02-model.
+- Estimator: at text size 4 the Recap's "Job cost / 432 line items" row is sliced in half under the fixed Price bar. ways/c/01-sheet.
+- Estimator: one price shown two ways side by side: "$468,910" in the model window, "$468,909.98" on the sheet. ways/d/01-model, ways/d/01-sheet.
+
+wholejobw — quiet, has room.
+- Homeowner/builder: with nothing built, "Whole job" shows the drawing small and faint; its title and dimension cannot be read. wholejobw/01-model.
+- Builder: "Made-up-plan, corner on the plan: E 0' 0", N 0' 0"" is not a builder's way of saying where. wholejobw/01-sheet.
+
+SOFTWARE WORDS seen: "element" (vocab4w), "points"/"meters" (tracew, scan import).
