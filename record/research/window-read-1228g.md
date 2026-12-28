@@ -439,3 +439,133 @@ Model window quiet with room, except the wall's line-item panel in 04-model.png,
 - Estimator: the price shows with no Assumed mark while the same bar says "1 VIF, the whole price" and the roof panel marks the eave-at-walls note Assumed. money/03-model.png, 03-sheet.png
 - Estimator: at 200 % overhead the message shows only "overhead set to 200.00 %." and More; the "If 20 % was meant" sentence the script checks for is not on the screen. money/06-model.png
 - Builder / framer: after every Check and the eave measurement, 1 VIF remains and the roof panel's main button is "Price it"; nothing in view says how to clear the last one. money/03-model.png
+
+## Group 6, as sent 2026-12-28T21:11:12Z
+
+WINDOW RUNNER GROUP 6, ROUND 28g — FINAL REPORT
+
+COMMIT dd061aa7. Nothing committed, pushed or changed; tree clean.
+
+README, "Install on Linux" + first three lines of "The checks": all ran, none failed. Notes:
+- Step 3's git clone not run: I used the session's checkout. claude/nifty-tesla-qmn44n, the branch the README names, was at dd061aa7 when I looked.
+- rustup was already on the machine; the install line updated stable to 1.101.0; the build used the pinned 1.97.1.
+- First cargo build 13m32s on 4 cores (README: about 15).
+- pip install ifcopenshell printed the run-as-root warning only.
+- xvfb-run cargo run -p buildos-app opened both windows (I killed it by timeout). sixteen, estimate and bare buildos ran as said; vif, clashes, cargo test, check.sh, d1.sh NOT run.
+
+RESULTS (all on run 1, no reruns)
+roomlinew PASS 4 min | saidw PASS 51 min | scalew PASS 6 | scanw PASS 12 | screensw PASS 27 | shapebenchw PASS 21 | sheetsw PASS 16 | shinglew PASS 4
+No failures.
+
+FINDINGS (271 pictures, all viewed, mostly as 2x2 sheets at reduced size)
+
+roomlinew — quiet, roomy.
+- Estimator: Rooms total does not add up: 550.26 SF over rows 368.12 + 182.12 (06-sheet.png); 368.13 over a single row of 368.12 (03-sheet.png); it was 550.25 as one room.
+- Estimator: wall 2, red dashed on the plan (to be demolished), is listed like any wall and counted in Walls total 122.00 LF / 1,098.00 SF; the sheet never says demolish (06-sheet.png).
+- Builder: the Room tool's card reads "Room line  Room line", title and button the same words (02-model.png).
+
+saidw — mostly quiet; lower left stacks three cards (message, pointer readout, tool card), and the item panel's long "Drawn as" list takes the right side.
+- Homeowner/builder: room labels cover each other and the small house plan; rooms and runs under them can't be read (s/02-model.png, t/02-model.png, f/02-model.png).
+- Concrete: in 3D the foundation walls are a faint white outline, barely told from the ground (g/01-model.png, g/02-model.png).
+- Estimator/finish carpenter: the bench panel talks of "a starter shape", "3 blocks", "lumber, box", "countertop, box" (w/08-model.png).
+Words: "Activity log", "starter shape", "blocks", "drop it on this window".
+
+scalew — quiet, roomy.
+- Estimator: after the Upper level gets the same drawing, Open items has "Made-up-plan, scale: none" and "Made-up-plan, scale dimension: 30 ft" with nothing saying which level is which (05-sheet.png).
+- Builder: the same step "Set the drawing's scale" reads "1 of 9", later "2 of 9" (01-model.png, 05-model.png).
+- Homeowner: the message on import says "8 drawn lines to snap to" and shows nothing about scale without More (01-model.png). "snap" is a CAD word.
+
+scanw — quiet, roomy.
+- Builder: big-house says "not likely the size of a house", gives no size, and the only button offered is "It is lying on its side: stand it up" (13-model.png).
+- Estimator: two or three scans lie over each other in the same grey with no name on any (09-, 10-, 13-model.png).
+- Builder: "The walls just laid by Face / Other side" stays on screen long after the wall tool is put away (08- through 15-model.png).
+
+screensw — quiet, roomy at every size.
+- Builder/homeowner: on the 1366x768 desktop pictures the sheet window lies over the model window; the price and most of the house are hidden (h3/desktop.png, h2/desktop.png).
+- Homeowner: job menu item "Builder" does not say what it opens (e/02-model.png, e/03-model.png).
+- (nothing else)
+
+shapebenchw — NOT quiet on the bench: item list left and long panel right, small text, cramped.
+- Finish carpenter: the refusal reads only "Can't change that block: shape "vanity with a panel", block 4." with no reason, for a height + 1 in typed (b/03-model.png).
+- Finish carpenter: block figures are formulas, "-width / 2", "height - min(40 mm, 0.06 * height)": millimetres and "min(" on a US screen (a/02-model.png, c/01-model.png).
+- Homeowner: back at the house the two vanities stand outdoors on the ground beside it (c/03-model.png; may be only where the script's job puts them).
+Also: d/02-model.png's assembly-change message is a seven-line paragraph.
+
+sheetsw — quiet at 1600; at 1366 with text 4 of 4 the plan is crowded.
+- Builder: at 1366, the selected wall's blue label and the room labels cover the plan; kitchen and bath are gone under them (1366/11-model.png).
+- Estimator: at 1366 the "Job cost" row's line-item count is cut in half under the pinned Price strip on the first screen (1366/01-sheet.png).
+- Builder: "Text size: 4 of 4." stays in the sheet's strip through every later step (1366/02- to 10-sheet.png).
+
+shinglew — quiet, roomy.
+- Roofer: the roof panel gives "To order 48.4248 sheet" and "Quantity 1,408.7228 SF": four decimals on a sheet count, while the recap says 49 sheets (04-model.png).
+- Builder: with walls and roof drawn, Next still says "Import a drawing and set its scale · 2 of 9" (01-model.png to 05-model.png).
+- Roofer: the orange, green and purple edge lines stay on top of the shingled roof, hiding the hip and ridge caps (05-model.png).
+
+## Group 8, as sent 2026-12-28T21:12:25Z
+
+WINDOW RUNNER GROUP 8, ROUND 28g: FINAL REPORT
+
+COMMIT: dd061aa7 (git log -1 matched; no detach needed). Pushed and committed nothing.
+
+README: apt line (install), rustup line, cargo build, the checks' apt line, tools/fetch-plans.sh and pip install ifcopenshell all ran as written. pip warns about running as root, nothing else. First cargo build 13m53s (846 s wall) on 4 cores, Ubuntu 24.04.5. NOT run: step 3's git clone (used the session's checkout), cargo run, cargo test, tools/check.sh. rustup was already on the machine.
+
+RESULTS (all passed on run 1, none rerun)
+pricedcardw PASS 18:35-18:50
+gableendw PASS 18:50-19:02
+trimw PASS 19:02-19:21
+pricew PASS 19:22-19:27
+startw PASS 19:27-19:41
+fixes197w PASS 19:41-20:11
+twoplansw PASS 20:12-20:42
+doorhandw PASS 20:42-21:11
+
+No failures, so no failure particulars. Pictures were read as reduced contact sheets, with crops at full size where a finding needed it; not every picture was opened one by one at full size. Paths are under demos/captured/.
+
+FINDINGS (worst first, at most three a script)
+
+pricedcardw
+- Estimator: pricedcardw/05-sheet.png: wall 3's condition line is cut off, "...brick veneer, 6 in, outside fac".
+- Builder: 03-model.png, 10-model.png: the message after drawing reads only "Added wall 1, 20' 0" long." / "Added door 1 in wall 1."; what it was priced as is not in sight (there is a More button).
+- Framer: 11-model.png, 12-model.png: door 1's swing is drawn over wall 1's "20' 0"" size.
+Window: quiet, model keeps nearly all of it. Words: "order factor" (sheet, Open items), with figures like "0.002088889 pail/SF" nobody will read.
+
+gableendw
+- Estimator/mason-siding: gableendw/07-shed-north-selected.png: the chip on the picked wall reads 220.50 SF while the wall as drawn goes on up to the roof (the script's gable there is 208.25 SF); 03-west-selected.png the same, 148.50 SF with 40.22 SF of gable not in the chip.
+- Estimator: 04-west-bare.png: panel says "Line items: 20" and, just above, "18 lines, no price", with none priced; the other two are not accounted for on screen.
+- Builder: 04-west-bare.png: the row "Where it came from" shows "Lap siding", which reads as an assembly, not a source.
+Window: quiet. No software word seen.
+
+trimw
+- Homeowner/roofer: trimw/11-model.png to 14-model.png (and 05, 09 with Trim off): with no fascia drawn the roof edge is a broad dark slate band and dark slot under the eave; reads as metal fascia or a hole, not as "not priced" or "switched off".
+- Builder: 08-model.png: in the View card "Sun" is a bare word with no chevron, switch or value; nothing says it opens.
+Window: quiet; Layers card covers about a fifth at the right when open. No software word.
+
+pricew
+- Estimator: price/07-model.png, 08-model.png: the price box reads "18 drawn, no line · 18 lines, no price" (two different 18s side by side) and "2 VIF, the whole price", which does not say what it means.
+Window: quiet until the wall's panel is open with its line items; then a tall dense column of small grey text at the right. No software word.
+
+startw
+- Estimator: startw/opened/01-model.png: the price list message "128 rows read, 109 set: 19 already in the job; 15 materials new to the job; 6 line items of the same name priced by it." cannot be added up, and the job cost and the 31 lines left out are only behind More. "rows" is a spreadsheet word.
+- Builder/homeowner: 04-model.png, 05-model.png: the entry door is drawn swinging OUT. I did not check whether the script's pointer side caused that.
+- Estimator: 04-sheet.png: "Great room: 19 figures are not worked out" / "its outline counts on wall 1, wall 2, wall 3..." does not say what is wrong or what to do.
+Window: quiet. Software word: "rows".
+
+fixes197w
+- Builder: fixes197w/c/08-model.png: "Door 1 carries 5 cost lines, and what comes down is not built." is not understandable; "cost lines" here, "line items" everywhere else.
+- Estimator: d2/03-model.png: "Corner boards now stops at a 3 ft wainscot." (number wrong: "now stop").
+- Finish carpenter: b/03-model.png: the item still named "Vanity, 36 in" shows width 48 in.
+Window: quiet in a, d, e. Busy in c/02 to c/06 (the Cabinets card is five lines of small codes plus a sentence, with appliances typed "with its brackets") and in a/04 to a/09 (Items list and item panel both open, long explaining sentences such as "Click one. Every one of this item already placed is drawn that way, inside the box of its sizes."). Words: "brackets" typing is a computer habit.
+
+twoplansw
+- Framer/builder: twoplansw/a/02-sheet.png, b/01-sheet.png, c/01-sheet.png: the second window's plan has no sizes and no room names at all; the model window's plan of the same house has both.
+- Estimator: a/02-sheet.png (every Plan view): "PRICE $468,909.98" carries no Assumed mark, only an amber colour; the estimate and the model window mark it.
+- Homeowner: e/narrow-model.png: the price reads "$468,910" where everywhere else it is $468,909.98.
+Window: model window quiet; second window's plans have room but every door is a red "?" (hands not said in the sample house), which a homeowner reads as errors. No software word.
+
+doorhandw
+- Builder/finish carpenter: doorhandw/05-model.png: after Swing is marked Known its note still reads "entered on screen; not yet checked against a drawing; found as drawn (checked on site)", which contradicts itself.
+- Estimator: again/01-sheet.png: "By division ... 1 line item has no division".
+- Homeowner: 05-model.png: "Hardware hand LHR" sits directly over "Yard hand right hand" for one door; a non-trade reader takes it as a contradiction.
+Window: quiet; the door panel is long but readable. No software word.
+
+END OF FINAL REPORT
