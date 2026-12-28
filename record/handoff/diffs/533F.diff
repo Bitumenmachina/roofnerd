@@ -1,0 +1,2210 @@
+diff --git a/crates/cli/src/tables_cmd.rs b/crates/cli/src/tables_cmd.rs
+index 0af5a27..2709269 100644
+--- a/crates/cli/src/tables_cmd.rs
++++ b/crates/cli/src/tables_cmd.rs
+@@ -21,6 +21,7 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
+             "--counts" => flags.push("--counts", None),
+             "--holes" => flags.push("--holes", None),
+             "--anyway" => flags.push("--anyway", None),
++            "--take" => flags.push("--take", None),
+             f @ ("--sheet" | "--supplier" | "--status" | "--source" | "--name" | "--page" | "--as" | "--level" | "--units" | "--unit" | "--up" | "--cut" | "--division" | "--system" | "--only" | "--from" | "--tab") => {
+                 let v = args.get(i + 1).ok_or_else(|| format!("{f} needs a value after it"))?;
+                 if f == "--as" && v.starts_with("--") {
+diff --git a/crates/cli/src/usage.rs b/crates/cli/src/usage.rs
+index 6796527..5944449 100644
+--- a/crates/cli/src/usage.rs
++++ b/crates/cli/src/usage.rs
+@@ -103,7 +103,7 @@ fn verbs() -> String {
+   {WORD} import spec <file> <a maker's sheet: PDF> [--page <n>] [--as <equipment|fixture|furnishing>] [--name \"<what it is called>\"]   (an item to place: its name, maker, model, width, depth, height and weight read off the sheet, each Assumed and sourced to its line; what is not there is Unknown)
+   {WORD} import maker-model <file> <a maker's model: IFC2x3 or IFC4> [--as <equipment|fixture|furnishing>]   (items to place, one for each kind of thing in a maker's own model, which needs no building and no level and places nothing: its sizes are the extent of its body, its maker and model are read off the model's manufacturer information, where it connects is read off its connection points; each Assumed and sourced to the file, what the model does not say Unknown; an item is drawn as a box of its sizes, and the body's own shape is not kept; a thing of no stated kind is left out and named unless --as says what such things are; a name the catalog has is refused for that item and the rest come in)
+   {WORD} import maker-model <file> <a maker's OBJ, STEP or DWG file> --as <equipment|fixture|furnishing> [--unit <in|ft|mm|cm|m>] [--up y] [--name \"<name>\"]   (one item, sized by the extent of its body; the file does not say what the thing is, so --as does; an OBJ file states no unit and without --unit its sizes are Unknown; --up y is for a file that stands on y; the body is read apart, under a limit of 60 s and 2 GB)
+-  {WORD} import ifc <file> <a model: IFC2x3 or IFC4> --status <Known|Assumed> --source \"<where from>\" [--only runs]   (--only runs: of a model another trade made of the same building, only its runs and what they serve: ducts, pipes, conduit and cable, their fittings, every fixture and piece of equipment, whether a run reaches it or not (an air handler is wanted before its ducts are drawn), their systems and what is connected to what; its walls, floors, roofs, footings, doors, windows and rooms are not asked for and are counted as that; no level is added, a run on a level at a height the job does not have goes on the job's level it stands within; it says how many clashes the things brought in make with what the job has, by kind, and the job's own count of each before and after)
++  {WORD} import ifc <file> <a model: IFC2x3 or IFC4> --status <Known|Assumed> --source \"<where from>\" [--only runs | --take]   (this job's own model, come back with changes, says thing by thing what differs and changes nothing; --take makes those changes, each with the file as its source, and says what it leaves; --only runs: of a model another trade made of the same building, only its runs and what they serve: ducts, pipes, conduit and cable, their fittings, every fixture and piece of equipment, whether a run reaches it or not (an air handler is wanted before its ducts are drawn), their systems and what is connected to what; its walls, floors, roofs, footings, doors, windows and rooms are not asked for and are counted as that; no level is added, a run on a level at a height the job does not have goes on the job's level it stands within; it says how many clashes the things brought in make with what the job has, by kind, and the job's own count of each before and after)
+   {WORD} plan-set <file> <level> <out.pdf> [--scale \"1/4\"] [--paper \"ARCH A\"] [--date <the day>] [--list]   (the plan of a level as it stands, the demolition plan and the proposed plan, a page each, as line work to print: walls joined, doors and windows, room names and areas, a dimension along each wall (VIF after a length that is not Known), a title box and notes; 1/4 in to the foot unless said (1/8, 3/16, 1/4, 3/8, 1/2); the smallest of ARCH A, B, C and D it fits unless said; a level with no mark on anything gets one page, FLOOR PLAN; --list says what is on each page, wall by wall; the name ends .pdf; a plan set already there is written over and it says so, and a file there that is not a PDF is not; the job is not changed)
+   {WORD} page <file> [--page <n>] [--lines [--longer-than <points>]] [--png <out.png>]   (what a page of a PDF holds as this program reads it: its size, the straight lines it draws; --png writes the page as a picture)
+   {WORD} marks <a marked-up PDF> [--page <n>]   (the measured marks on a page, in the page's own order: each length, run of lengths, area and count with its label and the figure the mark itself says, and where it is; a note that measures nothing is a note; where a mark's points, at the scale it carries, work out to another figure, both are said and the mark is flagged; what cannot be read is named and why)
+diff --git a/crates/cli/tests/call488f2a.rs b/crates/cli/tests/call488f2a.rs
+index 1b6a2a5..d905720 100644
+--- a/crates/cli/tests/call488f2a.rs
++++ b/crates/cli/tests/call488f2a.rs
+@@ -104,6 +104,8 @@ fn the_angles_of_a_wing_are_between_the_walls_own_lines() {
+ }
+ 
+ /// Point 6, the BIM file: the south wall 24.5 ft, 24.5 x 9 = 220.5 SF, less the door's 21 = 199.5; the partition 16 ft, 144 SF.
++/// Since call 533 (contract 533F) these are under the program's own names, and the standard's are the bodies', each corner in one
++/// wall and not two: 24.5, 16, 24 and 15.5 ft round (80 = 2 x (24 + 16)), the partition 16.
+ #[test]
+ fn the_bim_files_quantities_are_the_outside_faces() {
+     let (dir, _, _) = house("bim");
+@@ -114,9 +116,17 @@ fn the_bim_files_quantities_are_the_outside_faces() {
+         got.sort_by(f64::total_cmp);
+         got
+     };
+-    assert_eq!(every("Length"), [16.0, 16.5, 16.5, 24.5, 24.5]);
+-    assert_eq!(every("GrossSideArea"), [144.0, 148.5, 148.5, 220.5, 220.5]);
+-    assert_eq!(every("NetSideArea"), [144.0, 148.5, 148.5, 199.5, 220.5]);
++    let both = |outside: &str, inside: &str| -> Vec<f64> {
++        let mut all = [every(outside), every(inside)].concat();
++        all.sort_by(f64::total_cmp);
++        all
++    };
++    assert_eq!(both("Length, outside face", "Length, center line"), [16.0, 16.5, 16.5, 24.5, 24.5]);
++    assert_eq!(both("Area, outside face", "Area, one face"), [144.0, 148.5, 148.5, 220.5, 220.5]);
++    assert_eq!(both("Net area, outside face", "Net area, one face"), [144.0, 148.5, 148.5, 199.5, 220.5]);
++    assert_eq!(every("Length"), [15.5, 16.0, 16.0, 24.0, 24.5]);
++    assert_eq!(every("GrossSideArea"), [139.5, 144.0, 144.0, 216.0, 220.5]);
++    assert_eq!(every("NetSideArea"), [139.5, 144.0, 144.0, 199.5, 216.0]);
+ }
+ 
+ /// Point 7: the Assumed and the Unknown counted are the rows of the list under them. An item 30 x 25 x 36 in set down once is one row.
+diff --git a/crates/files/src/bring.rs b/crates/files/src/bring.rs
+index 85c47eb..a42ef8b 100644
+--- a/crates/files/src/bring.rs
++++ b/crates/files/src/bring.rs
+@@ -222,7 +222,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
+             Ok(Done { said: told, changed: true })
+         }
+         Kind::DesignersModel => {
+-            flags.only(&["--status", "--source", "--only"])?;
++            flags.only(&["--status", "--source", "--only", "--take"])?;
+             let (status, source) = how.clone().ok_or("say how sure the model is and where it came from: --status, --source")?;
+             // What of the model is brought in (call 210): all of it, or only its runs and what they serve.
+             let choice = match flags.get("--only") {
+@@ -232,6 +232,64 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
+             };
+             let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
+             let called = std::path::Path::new(other).file_name().and_then(|s| s.to_str()).unwrap_or("the model");
++            // The job's own model come back with changes (call 533 F2): what differs is said and nothing is changed; --take is the
++            // second step, and is said again as it is made.
++            if flags.has("--take") && choice != buildos_ifc::Bring::Whole {
++                return Err("--take and --only are not given together: --take takes what a revised model changes, --only what a model is brought in for".to_string());
++            }
++            if choice == buildos_ifc::Bring::Whole {
++                let revised = buildos_ifc::revised(&mut job, &bytes).map_err(|why| format!("{other}: {why}"))?;
++                match revised.filter(|r| !r.differs.is_empty()) {
++                    Some(r) if flags.has("--take") => {
++                        let before = view::estimate(&mut job);
++                        let taken = buildos_ifc::take_revised(&mut job, &bytes, called, ed::Entered { status, source: &source }).map_err(|why| format!("{other}: {why}"))?;
++                        let _ = writeln!(told, "{other} ({}): this job's model, revised: {} taken, {} left as the job has {}", r.schema, taken.taken.len(), taken.left.len(), if taken.left.len() == 1 { "it" } else { "them" });
++                        if !taken.taken.is_empty() {
++                            let _ = writeln!(told, "  taken, each Assumed until it is measured, its source the file:");
++                        }
++                        for line in &taken.taken {
++                            let _ = writeln!(told, "    {line}");
++                        }
++                        if !taken.left.is_empty() {
++                            let _ = writeln!(told, "  left:");
++                            for line in &taken.left {
++                                let _ = writeln!(told, "    {line}");
++                            }
++                        }
++                        for note in r.notes() {
++                            let _ = writeln!(told, "  note: {note}");
++                        }
++                        if let Some(went) = view::went_with_said(&before, &mut job) {
++                            let _ = writeln!(told, "  of what is gone: {went}");
++                        }
++                        let after = view::estimate(&mut job);
++                        if let (Some(was), Some(is)) = (before.job_cost.value, after.job_cost.value) {
++                            let _ = writeln!(told, "  the job cost was {} and is {}", view::money(was), view::money(is));
++                        }
++                        // A line that had a figure and has none now is out of that cost, and is said.
++                        let had: Vec<(&str, &str)> = before.lines_left_out().map(|(l, _)| (l.path.as_str(), l.description.as_str())).collect();
++                        for (line, why) in after.lines_left_out().filter(|(l, _)| !had.contains(&(l.path.as_str(), l.description.as_str()))) {
++                            let _ = writeln!(told, "    left out of it now: {}, {}: {why}", line.element, line.description);
++                        }
++                        return Ok(Done { said: told, changed: !taken.taken.is_empty() });
++                    }
++                    Some(r) => {
++                        let _ = writeln!(told, "{other} ({}): this job's model, revised: {}", r.schema, r.count_said());
++                        for line in r.lines() {
++                            let _ = writeln!(told, "    {line}");
++                        }
++                        let _ = writeln!(told, "  the same in both: {}", count(r.same, "thing", "things"));
++                        for note in r.notes() {
++                            let _ = writeln!(told, "  note: {note}");
++                        }
++                        let how_to = if r.to_take() { format!(". To take these: `{WORD} import ifc {path} {other} --take --status Assumed --source \"<where from>\"`") } else { String::new() };
++                        let _ = writeln!(told, "  nothing in the job was changed{how_to}");
++                        return Ok(Done { said: told, changed: false });
++                    }
++                    None if flags.has("--take") => return Err(format!("{other}: there is nothing to take: --take is for this job's own model come back with changes")),
++                    None => {}
++                }
++            }
+             // The word that makes the choice at the command line is said where the model's own words offer it.
+             let with_the_word = |said: String| said.replace("choose only its runs and the equipment they serve", "choose only its runs and the equipment they serve (--only runs)").replace("can be brought in alone, without its walls and floors", "can be brought in alone, without its walls and floors (--only runs)");
+             let b = buildos_ifc::import_choosing(&mut job, &bytes, called, buildos_world::editing::Entered { status, source: &source }, choice).map_err(|why| format!("{other}: {}", with_the_word(why)))?;
+diff --git a/crates/ifc/src/bringing.rs b/crates/ifc/src/bringing.rs
+index 4985554..7c74940 100644
+--- a/crates/ifc/src/bringing.rs
++++ b/crates/ifc/src/bringing.rs
+@@ -731,7 +731,9 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
+     }
+     // ---- Floor slabs.
+     let root = job.world.get::<buildos_world::Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
+-    let mut floor_types: HashMap<i64, String> = HashMap::new();
++    let mut floor_types: HashMap<(String, i64), String> = HashMap::new();
++    // The floors the model says lie on the ground (IFC4's BASESLAB), as they came in (call 533 point 3).
++    let mut on_the_ground: Vec<(String, String, String)> = Vec::new();
+     let slab_ids: Vec<u64> = of(&["IFCSLAB", "IFCSLABSTANDARDCASE", "IFCSLABELEMENTEDCASE"]).into_iter().map(|(id, _)| id).collect();
+     let cut_floors: Vec<u64> = hole_in.values().copied().filter(|host| slab_ids.contains(host)).collect();
+     let mut floors_cut = 0usize;
+@@ -787,13 +789,15 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
+         let source = from(e, id);
+         let thickness = tidy(body.depth * k * 12.0);
+         let done = (|| -> Result<(), String> {
+-            let key = (thickness * 1.0e4).round() as i64;
++            // Its type goes by the name this program wrote it under (call 533 point 3), and one another program wrote by what it is.
++            let on_grade = matches!(r.arg(e, 8), V::Enum(k) if k == "BASESLAB");
++            let named = said_of.get(&id).and_then(|it| it.type_name.clone()).unwrap_or_else(|| format!("{} {thickness} in", if on_grade { "slab on grade" } else { "floor" }));
++            let key = (named.clone(), (thickness * 1.0e4).round() as i64);
+             let floor_type = match floor_types.get(&key) {
+                 Some(path) => path.clone(),
+                 None => {
+                     // A floor type of this name and thickness the job already has (from
+                     // a model brought in before) is this one.
+-                    let named = format!("floor {thickness} in");
+                     let has = {
+                         let mut q = job.world.query::<(&buildos_world::Node, &FloorType)>();
+                         q.iter(&job.world).find(|(n, t)| n.name == named && t.thickness.feet().is_some_and(|f| (f * 12.0 - thickness).abs() < 1.0e-6)).map(|(n, _)| n.path.clone())
+@@ -801,7 +805,8 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
+                     let path = match has {
+                         Some(path) => path,
+                         None => {
+-                            let path = job.add(&root, Kind::Type, &named)?;
++                            let called = free_name(job, &root, &named, "floor", id);
++                            let path = job.add(&root, Kind::Type, &called)?;
+                             let t = FloorType { thickness: Val { value: Some(Len::One(thickness)), unit: "in".into(), status: how.status, source: source.clone() }, layers: Vec::new(), priced_as: None };
+                             building::check_floor_type(&path, Kind::Type, &t)?;
+                             job.put(&path, t)?;
+@@ -830,7 +835,11 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
+             let outline = if cut { Val { value: Some(boundary.clone()), unit: "ft".into(), status: how.status.max(buildos_world::Status::Assumed), source: format!("{source}; the model cuts an opening in this floor that is not cut here, so this outline is more than the floor") } } else { Val { value: Some(boundary.clone()), unit: "ft".into(), status: how.status, source: source.clone() } };
+             let f = Floor { type_name: path_val(&source, &floor_type), boundary: outline, offset: (offset.abs() > 0.001).then(|| val(&source, offset)), by_walls: None };
+             building::check_floor(&path, Kind::Floor, &f)?;
+-            job.put(&path, f)
++            job.put(&path, f)?;
++            if on_grade {
++                on_the_ground.push((path, storey.clone(), floor_type));
++            }
++            Ok(())
+         })();
+         match done {
+             Ok(()) => {
+@@ -845,6 +854,20 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
+     if floors_cut > 0 {
+         out.notes.push(format!("{floors_cut} floor{} an opening cut in {} in the model (a stair, a shaft): the opening is not cut here, so {} area is more than the floor. Each is flagged Assumed and says so", if floors_cut == 1 { " has" } else { "s have" }, if floors_cut == 1 { "it" } else { "them" }, if floors_cut == 1 { "its" } else { "each one's" }));
+     }
++    // One that nothing here takes for a slab on the ground, by its type's name or its level, is said: it would go out again as a floor.
++    let lowest = {
++        let mut q = job.world.query::<(&buildos_world::Node, &building::Level)>();
++        q.iter(&job.world).filter_map(|(n, l)| Some((l.elevation.feet()?, n.path.clone()))).min_by(|a, b| a.0.total_cmp(&b.0)).map(|l| l.1)
++    };
++    for (path, storey, floor_type) in on_the_ground {
++        if !ed::slab_on_grade(job, &path, &floor_type, lowest.as_deref() == Some(storey.as_str())) {
++            out.notes.push(format!("{} is a slab on grade in the model and is taken for a floor here: say so in its type's name", name_of(job, &path)));
++        }
++    }
++    // What this program's own type names bring back with them, and what they do not.
++    if said_of.values().any(|it| it.type_name.is_some()) && !only_runs {
++        out.notes.push("types came back by name and size: what each is built of, and the assembly it is priced as, are not in the model".to_string());
++    }
+     // ---- Spaces, as rooms: a point inside each.
+     for (id, e) in of(&["IFCSPACE"]) {
+         if only_runs {
+@@ -1865,3 +1888,8 @@ fn hangs(how: &str, own: &str, opens: P3, along: P3) -> Works {
+     let swing = if square > 0.0 { Swing::Left } else { Swing::Right };
+     Works::Swings(if (swing == Swing::Left) == hinges_left { Hinge::First } else { Hinge::Second }, swing)
+ }
++
++/// What a thing of the job goes by.
++pub(super) fn name_of(job: &mut Job, path: &str) -> String {
++    job.find(path).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| path.to_string())
++}
+diff --git a/crates/ifc/src/entry.rs b/crates/ifc/src/entry.rs
+index a80c82b..1e784c0 100644
+--- a/crates/ifc/src/entry.rs
++++ b/crates/ifc/src/entry.rs
+@@ -308,6 +308,13 @@ pub(super) fn import_whole(job: &mut Job, bytes: &[u8], name: &str, how: Entered
+     if how.source.trim().is_empty() {
+         return Err("say where the model came from".into());
+     }
++    // A model of the job it came from, revised, adds no second house and asks for nothing to be taken out: what changed is said, and
++    // nothing in the job is (call 533 point 2). One with no change is said to be in the job already, below.
++    if choice == Bring::Whole {
++        if let Some(changed) = crate::revised::read(job, &file)?.filter(|c| !c.differs.is_empty()) {
++            return Err(changed.said());
++        }
++    }
+     let r = Reader { file: &file };
+     let (unit_name, k) = length_unit(&r);
+     let twice = numbers_used_twice(bytes, file.entities.len());
+diff --git a/crates/ifc/src/lib.rs b/crates/ifc/src/lib.rs
+index 1ee737c..a958f6f 100644
+--- a/crates/ifc/src/lib.rs
++++ b/crates/ifc/src/lib.rs
+@@ -37,6 +37,8 @@ pub use maker::{maker_model, MadeItem, MakerModel};
+ 
+ mod bringing;
+ mod entry;
++mod revised;
++pub use revised::{revised, take_revised, Difference, Revised, Taken};
+ use bringing::*;
+ pub use entry::*;
+ 
+diff --git a/crates/ifc/src/revised.rs b/crates/ifc/src/revised.rs
+new file mode 100644
+index 0000000..dd08db5
+--- /dev/null
++++ b/crates/ifc/src/revised.rs
+@@ -0,0 +1,900 @@
++//! A model brought into the job it came from (DECISIONS.md call 533, contract 533F point 2): what the file has that the job has not,
++//! thing by thing, and nothing in the job changed by saying it; and, as a step of its own, those changes made.
++//!
++//! The job is read the way the file is: it is written out as a model and the two models are read by the one reader, so what a model
++//! cannot hold is no difference. A thing is the same thing in both where it has the same identifier (`write::guid`, made from the job
++//! and the thing), or, in a model another program wrote that was brought in before, the same kind, name and level. A figure said is the
++//! job's beside the file's. What cannot be read on either side is listed as not compared.
++
++use super::*;
++use buildos_world::editing::OpeningTo;
++use buildos_world::view::figure2;
++
++/// Two lengths are one within a sixteenth of an inch, what a model rounded to the millimeter leaves.
++const SAME_FT: f64 = 1.0 / 16.0 / 12.0;
++/// Two areas are one within a tenth of a square foot.
++const SAME_SF: f64 = 0.1;
++
++/// One thing that is not in the job as it is in the file.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Difference {
++    /// The thing and its level: "south wall, first floor".
++    pub what: String,
++    path: Option<String>,
++    id: Option<u64>,
++    kind: &'static str,
++    /// Each thing that differs of it, as it is said and as it is taken.
++    parts: Vec<(String, Act)>,
++}
++
++impl Difference {
++    /// What differs, the file's figure first and the job's after it.
++    pub fn said(&self) -> String {
++        self.parts.iter().map(|p| p.0.as_str()).collect::<Vec<_>>().join("; ")
++    }
++    fn is(&self, f: impl Fn(&Act) -> bool) -> bool {
++        self.parts.iter().any(|p| f(&p.1))
++    }
++}
++
++/// What taking a difference does to the thing.
++#[derive(Clone, Debug, PartialEq)]
++enum Act {
++    Elevation(f64),
++    Height(f64),
++    Line([[f64; 2]; 2]),
++    /// A door, a window or an opening: its middle on the plan.
++    To([f64; 2]),
++    Sill(f64),
++    Size(f64, f64),
++    Outline(Vec<[f64; 2]>),
++    Shift(f64, f64),
++    Gone,
++    /// Not in the job: brought in as a thing of a model is.
++    New,
++    /// A new door or window in a wall the job has, by the wall's path.
++    NewIn(String),
++    /// Said and not made here, and why.
++    Not(&'static str),
++}
++
++/// What a revised model has that the job it came from has not.
++#[derive(Clone, Debug, Default, PartialEq)]
++pub struct Revised {
++    /// What the file says it is written in: IFC4, IFC2X3.
++    pub schema: String,
++    pub differs: Vec<Difference>,
++    /// How many things are the same in both.
++    pub same: usize,
++    /// What was not compared, and why, a line each.
++    pub not_compared: Vec<String>,
++    /// Each door, window and opening that stands in a wall the file has on another line, and its middle on the plan in the file: it
++    /// stays where the file has it when the wall's line is taken.
++    stay: Vec<(String, [f64; 2])>,
++}
++
++impl Revised {
++    /// "3 things differ", "1 thing differs".
++    pub fn count_said(&self) -> String {
++        match self.differs.len() {
++            1 => "1 thing differs".to_string(),
++            n => format!("{n} things differ"),
++        }
++    }
++    /// Whether any of it is something `take_revised` makes in the job.
++    pub fn to_take(&self) -> bool {
++        self.differs.iter().any(|d| d.is(|a| !matches!(a, Act::Not(_))))
++    }
++    /// Each difference, a line each.
++    pub fn lines(&self) -> Vec<String> {
++        self.differs.iter().map(|d| format!("{}: {}", d.what, d.said())).collect()
++    }
++    /// What there is to know in reading them.
++    pub fn notes(&self) -> Vec<String> {
++        let mut out = self.not_compared.clone();
++        if self.differs.iter().any(|d| d.is(|a| *a == Act::Gone)) {
++            out.push("a thing put in the job since the model was written reads as not in the model".to_string());
++        }
++        out
++    }
++    /// All of it in one line, for a window that says one message.
++    pub fn said(&self) -> String {
++        format!("this model is of this job, revised: {}. {}. Nothing in the job was changed", self.count_said(), self.lines().join(". "))
++    }
++}
++
++/// What taking a revised model's changes did.
++#[derive(Clone, Debug, Default, PartialEq)]
++pub struct Taken {
++    pub taken: Vec<String>,
++    /// Each difference left as it is in the job, and why.
++    pub left: Vec<String>,
++}
++
++/// A thing of one of the two models.
++struct Thing {
++    id: u64,
++    guid: String,
++    kind: &'static str,
++    /// The file's own class for a kind this has no word of its own for.
++    class: String,
++    name: String,
++    /// The number of its level in the file, its level's name, and where the level's floor is placed.
++    level: Option<(u64, String, f64)>,
++}
++
++impl Thing {
++    fn what(&self) -> String {
++        let called = if self.name.is_empty() { self.kind_said() } else { self.name.clone() };
++        match &self.level {
++            Some((_, level, _)) if self.kind != "level" => format!("{called}, {level}"),
++            _ => called,
++        }
++    }
++    fn kind_said(&self) -> String {
++        if self.kind.is_empty() { said(&self.class) } else { self.kind.to_string() }
++    }
++    fn floor(&self) -> f64 {
++        self.level.as_ref().map_or(0.0, |l| l.2)
++    }
++}
++
++/// One of the two models, read.
++struct Side<'a> {
++    r: Reader<'a>,
++    k: f64,
++    things: Vec<Thing>,
++    /// The hole each door and window fills, and the wall or floor each hole is in.
++    fills: HashMap<u64, u64>,
++    hole_in: HashMap<u64, u64>,
++    heights: HashMap<u64, f64>,
++    lines: HashMap<u64, Result<Upright, String>>,
++}
++
++fn kind_of(class: &str, sort: &V) -> &'static str {
++    match class.trim_end_matches("STANDARDCASE").trim_end_matches("ELEMENTEDCASE") {
++        "IFCBUILDINGSTOREY" => "level",
++        "IFCWALL" => "wall",
++        "IFCDOOR" => "door",
++        "IFCWINDOW" => "window",
++        "IFCOPENINGELEMENT" => "opening",
++        "IFCSLAB" if matches!(sort, V::Enum(s) if s == "ROOF") => "roof plane",
++        "IFCSLAB" => "floor",
++        "IFCROOF" => "roof",
++        "IFCFOOTING" => "footing",
++        "IFCSPACE" => "room",
++        _ => "",
++    }
++}
++
++/// The kinds a job is known to hold a model by.
++const MAIN: [&str; 5] = ["wall", "door", "window", "opening", "floor"];
++
++impl<'a> Side<'a> {
++    fn of(file: &'a File) -> Side<'a> {
++        let r = Reader { file };
++        let k = length_unit(&r).1;
++        let mut ids: Vec<u64> = file.entities.keys().copied().collect();
++        ids.sort_unstable();
++        let each = |class: &str| -> Vec<&'a Entity> { ids.iter().map(|id| &file.entities[id]).filter(|e| e.name == class).collect() };
++        let pairs = |class: &str, one: usize, many: usize, of_many: bool| -> HashMap<u64, u64> {
++            let mut out = HashMap::new();
++            for rel in each(class) {
++                let V::Ref(whole) = r.arg(rel, one) else { continue };
++                let parts = r.arg(rel, many);
++                for part in if of_many { Reader::list(parts) } else { std::slice::from_ref(parts) } {
++                    if let V::Ref(part) = part {
++                        out.entry(*part).or_insert(*whole);
++                    }
++                }
++            }
++            out
++        };
++        let fills = pairs("IFCRELFILLSELEMENT", 4, 5, false);
++        let hole_in = pairs("IFCRELVOIDSELEMENT", 4, 5, false);
++        let mut on = pairs("IFCRELCONTAINEDINSPATIALSTRUCTURE", 5, 4, true);
++        for (part, whole) in pairs("IFCRELAGGREGATES", 4, 5, true) {
++            on.entry(part).or_insert(whole);
++        }
++        let level = |id: u64| -> Option<(u64, String, f64)> {
++            let e = file.entities.get(&id).filter(|e| e.name == "IFCBUILDINGSTOREY")?;
++            Some((id, r.name(e), r.placed(r.arg(e, 5)).o[2] * k))
++        };
++        let filled: HashSet<u64> = fills.values().copied().collect();
++        let mut things = Vec::new();
++        for id in &ids {
++            let e = &file.entities[id];
++            let kind = kind_of(&e.name, r.arg(e, 8));
++            let stands = on.get(id).copied();
++            let host = hole_in.get(id).and_then(|w| on.get(w)).copied();
++            match kind {
++                "opening" if filled.contains(id) || !hole_in.contains_key(id) => continue,
++                "" if stands.is_none() || matches!(e.name.as_str(), "IFCSITE" | "IFCBUILDING") => continue,
++                _ => {}
++            }
++            let mut name = r.name(e);
++            if kind == "room" {
++                let long = Reader::text(r.arg(e, 7)).unwrap_or("").trim();
++                name = [long, name.as_str()].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(" ");
++            }
++            let its = if kind == "level" { level(*id) } else { stands.or(host).and_then(level) };
++            things.push(Thing { id: *id, guid: Reader::text(r.arg(e, 0)).unwrap_or("").to_string(), kind, class: e.name.clone(), name, level: its });
++        }
++        let heights = storey_heights(&r).into_iter().map(|(id, h)| (id, h * k)).collect();
++        let lines = things.iter().filter(|t| t.kind == "wall" || t.kind == "footing").map(|t| (t.id, r.upright(&file.entities[&t.id], k))).collect();
++        Side { r, k, things, fills, hole_in, heights, lines }
++    }
++    fn e(&self, id: u64) -> &'a Entity {
++        &self.r.file.entities[&id]
++    }
++    /// The wall a door, a window or an opening is in.
++    fn wall_of(&self, id: u64) -> Option<u64> {
++        self.hole_in.get(self.fills.get(&id).unwrap_or(&id)).copied()
++    }
++    /// The line a wall or a strip footing is drawn on, in feet.
++    fn line(&self, id: u64) -> Option<[[f64; 2]; 2]> {
++        let u = self.lines.get(&id)?.as_ref().ok()?;
++        Some([u.a, u.b].map(|p| [p[0] * self.k, p[1] * self.k]))
++    }
++    /// Every corner of a thing's body in space, in feet: of a body pushed straight, of a line alone, or of flat faces.
++    fn corners(&self, id: u64) -> Option<Vec<P3>> {
++        let (r, e) = (&self.r, self.e(id));
++        let placed = r.placed(r.arg(e, 5));
++        let points: Vec<P3> = if let Some(body) = r.pushed(e) {
++            let frame = placed.then(&body.frame);
++            let round: Vec<[f64; 2]> = match &body.profile {
++                Profile::Rect { x, y, at, along } => rect_corners(*x, *y, *at, *along),
++                Profile::Circle { radius, at } => [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().map(|(u, v)| [at[0] + radius * u, at[1] + radius * v]).collect(),
++                Profile::Outline(points) => points.clone(),
++            };
++            round.iter().flat_map(|p| [0.0, body.depth].map(|d| frame.place([p[0] + body.way[0] * d, p[1] + body.way[1] * d, body.way[2] * d]))).collect()
++        } else if let Some((a, b)) = r.line_only(e) {
++            vec![a, b]
++        } else {
++            let (_, shape) = r.get(r.arg(e, 6))?;
++            let faces = Reader::list(r.arg(shape, 2)).iter().filter_map(|rep| r.get(rep)).flat_map(|(_, rep)| Reader::list(r.arg(rep, 3))).filter_map(|i| r.get(i)).find(|(_, f)| f.name == "IFCPOLYGONALFACESET")?.1;
++            let list = r.get(r.arg(faces, 0))?.1;
++            Reader::list(r.arg(list, 0)).iter().map(|c| Reader::list(c).iter().filter_map(Reader::number).collect::<Vec<_>>()).filter(|c| c.len() == 3).map(|c| placed.place([c[0], c[1], c[2]])).collect()
++        };
++        (!points.is_empty()).then(|| points.iter().map(|p| p.map(|x| x * self.k)).collect())
++    }
++    /// The least and the greatest of each coordinate.
++    fn extent(&self, id: u64) -> Option<(P3, P3)> {
++        Some(self.corners(id)?.iter().fold(([f64::MAX; 3], [f64::MIN; 3]), |(lo, hi), p| (std::array::from_fn(|i| lo[i].min(p[i])), std::array::from_fn(|i| hi[i].max(p[i])))))
++    }
++    /// How long a thing's body is along a way on the plan.
++    fn body_along(&self, id: u64, line: [[f64; 2]; 2]) -> Option<f64> {
++        let (dx, dy) = (line[1][0] - line[0][0], line[1][1] - line[0][1]);
++        let long = dx.hypot(dy);
++        let (lo, hi) = self.corners(id)?.iter().map(|p| (p[0] * dx + p[1] * dy) / long).fold((f64::MAX, f64::MIN), |(lo, hi), s| (lo.min(s), hi.max(s)));
++        (long > 1.0e-9).then_some(hi - lo)
++    }
++    /// A floor's or a room's outline and the outline of each opening drawn in it, on the plan and in feet; how high its top is and how
++    /// thick it is.
++    fn flat(&self, id: u64) -> Option<(Vec<Vec<[f64; 2]>>, f64, f64)> {
++        let (r, e, k) = (&self.r, self.e(id), self.k);
++        let (rings, frame, way, depth) = match r.pushed(e) {
++            Some(body) => {
++                let ring = match &body.profile {
++                    Profile::Outline(points) => points.clone(),
++                    Profile::Rect { x, y, at, along } => rect_corners(*x, *y, *at, *along),
++                    Profile::Circle { .. } => return None,
++                };
++                (vec![ring], body.frame, body.way, body.depth)
++            }
++            // An outline with openings in it, which is not brought in as a floor yet and is read here to be compared.
++            None => {
++                let (_, shape) = r.get(r.arg(e, 6))?;
++                let solid = Reader::list(r.arg(shape, 2)).iter().filter_map(|rep| r.get(rep)).flat_map(|(_, rep)| Reader::list(r.arg(rep, 3))).filter_map(|i| r.get(i)).find(|(_, s)| s.name == "IFCEXTRUDEDAREASOLID")?.1;
++                let area = r.get(r.arg(solid, 0)).filter(|(_, a)| a.name == "IFCARBITRARYPROFILEDEFWITHVOIDS")?.1;
++                let ring = |v: &V| -> Option<Vec<[f64; 2]>> {
++                    let (_, curve) = r.get(v)?;
++                    let mut points: Vec<[f64; 2]> = match curve.name.as_str() {
++                        "IFCPOLYLINE" => Reader::list(r.arg(curve, 0)).iter().map(|p| r.triple(p).map(|p| [p[0], p[1]])).collect::<Option<_>>()?,
++                        "IFCINDEXEDPOLYCURVE" => r.indexed(curve).ok()?,
++                        _ => return None,
++                    };
++                    if points.len() > 1 && points.first() == points.last() {
++                        points.pop();
++                    }
++                    Some(points)
++                };
++                let rings = std::iter::once(r.arg(area, 2)).chain(Reader::list(r.arg(area, 3))).map(ring).collect::<Option<Vec<_>>>()?;
++                (rings, r.axes(r.arg(solid, 1)), r.triple(r.arg(solid, 2)).and_then(unit)?, Reader::number(r.arg(solid, 3))?)
++            }
++        };
++        let frame = r.placed(r.arg(e, 5)).then(&frame);
++        let up = frame.turn(way);
++        if up[2].abs() < UPRIGHT || frame.z[2].abs() < UPRIGHT {
++            return None;
++        }
++        let rings = rings.iter().map(|ring| ring.iter().map(|p| frame.place([p[0], p[1], 0.0])).map(|p| [p[0] * k, p[1] * k]).collect()).collect();
++        Some((rings, (if up[2] > 0.0 { frame.o[2] + depth } else { frame.o[2] }) * k, depth * k))
++    }
++    /// A door's, a window's or an opening's middle on the plan, how wide and how high it is, and its sill over the foot of its wall.
++    fn hole(&self, id: u64) -> Option<([f64; 2], f64, f64, f64)> {
++        let (r, e, k) = (&self.r, self.e(id), self.k);
++        let wall = self.lines.get(&self.wall_of(id)?)?.as_ref().ok()?;
++        if e.name.starts_with("IFCOPENING") {
++            let Hole::Takes(_, Some([from, to, foot, head])) = r.hole(e, wall) else { return None };
++            let mid = (from + to) / 2.0;
++            return Some(([(wall.a[0] + wall.way[0] * mid) * k, (wall.a[1] + wall.way[1] * mid) * k], (to - from) * k, (head - foot) * k, foot * k));
++        }
++        let (high, wide) = (Reader::number(r.arg(e, 8))?, Reader::number(r.arg(e, 9))?);
++        let frame = r.placed(r.arg(e, 5));
++        // On its wall's line, which its own corner may stand off.
++        let from = [frame.o[0] + frame.x[0] * wide / 2.0 - wall.a[0], frame.o[1] + frame.x[1] * wide / 2.0 - wall.a[1], 0.0];
++        let along = dot(from, wall.way);
++        Some(([(wall.a[0] + wall.way[0] * along) * k, (wall.a[1] + wall.way[1] * along) * k], wide * k, high * k, (frame.o[2] - wall.base) * k))
++    }
++}
++
++fn ft(x: f64) -> String {
++    units::length_said(x + 0.0)
++}
++
++fn sf(x: f64) -> String {
++    format!("{} SF", figure2(x))
++}
++
++fn point(p: [f64; 2]) -> String {
++    format!("({}, {})", ft(p[0]), ft(p[1]))
++}
++
++fn apart(p: [f64; 2], q: [f64; 2]) -> f64 {
++    (p[0] - q[0]).hypot(p[1] - q[1])
++}
++
++/// The corners an outline turns at.
++fn corners_of(ring: &[[f64; 2]]) -> Vec<[f64; 2]> {
++    turns(ring, SAME_FT)
++}
++
++fn one_ring(a: &[[f64; 2]], b: &[[f64; 2]]) -> bool {
++    let (a, b) = (corners_of(a), corners_of(b));
++    let near = |p: &[f64; 2], r: &[[f64; 2]]| r.iter().any(|q| apart(*p, *q) <= SAME_FT);
++    a.iter().all(|p| near(p, &b)) && b.iter().all(|p| near(p, &a))
++}
++
++/// "40 ft 6 in by 28 ft 6 in" of a rectangle square to the plan, and "7 corners" of any other outline.
++fn size_said(ring: &[[f64; 2]]) -> String {
++    let corners = corners_of(ring);
++    let (lo, hi) = corners.iter().fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1])], [hi[0].max(p[0]), hi[1].max(p[1])]));
++    let (w, d) = (hi[0] - lo[0], hi[1] - lo[1]);
++    if corners.len() == 4 && (area_in(&corners).abs() - w * d).abs() < SAME_SF { format!("{} by {}", ft(w), ft(d)) } else { format!("{} corners", corners.len()) }
++}
++
++/// What differs of one thing, as it is said and as it is taken.
++#[derive(Default)]
++struct Differs {
++    parts: Vec<(String, Act)>,
++}
++
++impl Differs {
++    fn add(&mut self, said: String, act: Act) {
++        self.parts.push((said, act));
++    }
++    fn length(&mut self, what: &str, theirs: f64, ours: f64, act: Act) {
++        if (theirs - ours).abs() > SAME_FT {
++            self.add(format!("{}{what} where the job has {}", ft(theirs), ft(ours)), act);
++        }
++    }
++}
++
++const BY_TYPE: &str = "its type gives that, and other things may be of the type: change its type";
++const BY_HAND: &str = "change it by hand";
++const BY_WALLS: &str = "a room follows its walls";
++
++/// What differs between a thing of the job (`a`) and the same thing of the file (`b`). An error is why the two were not compared.
++fn compare(mine: &Side, a: &Thing, file: &Side, b: &Thing, by_id: bool) -> Result<Differs, String> {
++    let mut d = Differs::default();
++    if by_id && a.name != b.name && !b.name.is_empty() {
++        d.add(format!("called \"{}\" where the job has \"{}\"", b.name, a.name), Act::Not("a name is changed by hand"));
++    }
++    if a.kind != b.kind {
++        d.add(format!("a {} where the job has a {}", b.kind_said(), a.kind_said()), Act::Not(BY_HAND));
++        return Ok(d);
++    }
++    if a.kind != "level" {
++        if let (Some(la), Some(lb)) = (&a.level, &b.level) {
++            if (la.2 - lb.2).abs() > SAME_FT && la.1 != lb.1 {
++                d.add(format!("on {} where the job has it on {}", lb.1, la.1), Act::Not(BY_HAND));
++            }
++        }
++    }
++    match a.kind {
++        "level" => {
++            let at = |s: &Side, t: &Thing| Reader::number(s.r.arg(s.e(t.id), 9)).map(|z| z * s.k).unwrap_or(t.floor());
++            let (ours, theirs) = (at(mine, a), at(file, b));
++            if (theirs - ours).abs() > SAME_FT {
++                d.add(format!("its floor at {} where the job has {}", ft(theirs), ft(ours)), Act::Elevation(theirs));
++            }
++            if let (Some(ours), Some(theirs)) = (mine.heights.get(&a.id), file.heights.get(&b.id)) {
++                d.length(" high", *theirs, *ours, Act::Height(*theirs));
++            }
++        }
++        "wall" => {
++            let (ua, ub) = (mine.lines[&a.id].as_ref().map_err(String::clone)?, file.lines[&b.id].as_ref().map_err(String::clone)?);
++            let ([a0, a1], [mut b0, mut b1]) = (mine.line(a.id).ok_or("its line is not read")?, file.line(b.id).ok_or("its line is not read")?);
++            if apart(a0, b1) + apart(a1, b0) < apart(a0, b0) + apart(a1, b1) {
++                std::mem::swap(&mut b0, &mut b1);
++            }
++            on_line(&mut d, [a0, a1], [b0, b1], "");
++            // A body changed and its line left as it was: a program that does not keep the two together.
++            if by_id && d.parts.iter().all(|x| !matches!(x.1, Act::Line(_))) {
++                if let (Some(ours), Some(theirs)) = (mine.body_along(a.id, [a0, a1]), file.body_along(b.id, [a0, a1])) {
++                    if (ours - theirs).abs() > SAME_FT {
++                        d.add(format!("its body is {} long where the job writes it {}, on a line of the same length", ft(theirs), ft(ours)), Act::Not("the model gives the wall two lengths: ask which is meant"));
++                    }
++                }
++            }
++            let (ka, kb) = (mine.k, file.k);
++            d.length(" high", ub.depth * kb, ua.depth * ka, Act::Height(ub.depth * kb));
++            d.length(" thick", ub.thickness * kb, ua.thickness * ka, Act::Not(BY_TYPE));
++            d.length(" over its level's floor", ub.base * kb - b.floor(), ua.base * ka - a.floor(), Act::Not(BY_HAND));
++        }
++        "door" | "window" | "opening" => {
++            let (ours, theirs) = (mine.hole(a.id).ok_or("its size and place are not read")?, file.hole(b.id).ok_or("its size and place are not read, or it is in no wall that is")?);
++            if (ours.1 - theirs.1).abs() > SAME_FT || (ours.2 - theirs.2).abs() > SAME_FT {
++                d.add(format!("{} by {} where the job has {} by {}", ft(theirs.1), ft(theirs.2), ft(ours.1), ft(ours.2)), Act::Size(theirs.1, theirs.2));
++            }
++            // Moved where it is neither at the same place nor as far along its wall: a wall that moved took it along.
++            let along = |s: &Side, id: u64, p: [f64; 2]| s.wall_of(id).and_then(|w| s.line(w)).map(|l| [apart(l[0], p), apart(l[1], p)]);
++            let shift = apart(ours.0, theirs.0);
++            let kept = match (along(mine, a.id, ours.0), along(file, b.id, theirs.0)) {
++                (Some(x), Some(y)) => x.iter().any(|p| y.iter().any(|q| (p - q).abs() <= SAME_FT)),
++                _ => false,
++            };
++            if shift > SAME_FT && !kept {
++                d.add(format!("moved {}", ed::way_said(theirs.0[0] - ours.0[0], theirs.0[1] - ours.0[1])), Act::To(theirs.0));
++            }
++            d.length(" over the floor at its foot", theirs.3, ours.3, Act::Sill(theirs.3));
++        }
++        "floor" | "room" => {
++            let ((ra, ta, da), (rb, tb, db)) = (mine.flat(a.id).ok_or("its outline is not read")?, file.flat(b.id).ok_or("its outline is not read: it is round, a mesh or not level")?);
++            let net = |rings: &[Vec<[f64; 2]>]| area_in(&rings[0]).abs() - rings[1..].iter().map(|r| area_in(r).abs()).sum::<f64>();
++            let (ours, theirs) = (net(&ra), net(&rb));
++            let one = ra.len() == rb.len() && one_ring(&ra[0], &rb[0]) && ra[1..].iter().all(|r| rb[1..].iter().any(|q| one_ring(r, q)));
++            if !one {
++                let mut words = if (theirs - ours).abs() > 0.005 { vec![format!("{} {}, {} where the job has {}", sf((theirs - ours).abs()), if theirs < ours { "less" } else { "more" }, sf(theirs), sf(ours))] } else { vec![format!("another outline of the same {}", sf(ours))] };
++                let (x, y) = (size_said(&ra[0]), size_said(&rb[0]));
++                if x != y {
++                    words.push(format!("{y} where the job has {x}"));
++                }
++                if ra.len() != rb.len() {
++                    words.push(format!("{} where the job has {}", so_many(rb.len() - 1, "opening"), so_many(ra.len() - 1, "opening")));
++                }
++                let act = if a.kind == "room" { Act::Not(BY_WALLS) } else if rb.len() > 1 { Act::Not("a floor with an opening in it is drawn by hand") } else { Act::Outline(rb[0].clone()) };
++                d.add(words.join("; "), act);
++            }
++            // (A room's height is its level's, said there.)
++            if a.kind == "floor" {
++                d.length(" thick", db, da, Act::Not(BY_TYPE));
++                d.length(" from its level to its top", tb - b.floor(), ta - a.floor(), Act::Not(BY_HAND));
++                let cut = |s: &Side, id: u64| s.hole_in.values().filter(|h| **h == id).count();
++                if cut(mine, a.id) != cut(file, b.id) {
++                    d.add(format!("{} cut in it where the job has {}", so_many(cut(file, b.id), "opening"), cut(mine, a.id)), Act::Not("a floor with an opening in it is drawn by hand"));
++                }
++                let on_grade = |s: &Side, id: u64| matches!(s.r.arg(s.e(id), 8), V::Enum(x) if x == "BASESLAB");
++                // (Another program's word for it was weighed when the model was brought in, and the job's is the job's own.)
++                if by_id && on_grade(mine, a.id) != on_grade(file, b.id) {
++                    let word = |yes: bool| if yes { "a slab on grade" } else { "a floor over a space" };
++                    d.add(format!("{} where the job has {}", word(on_grade(file, b.id)), word(on_grade(mine, a.id))), Act::Not(BY_TYPE));
++                }
++            }
++        }
++        // A roof is its planes, each compared.
++        "roof" => {}
++        _ => {
++            let place = |s: &Side, t: &Thing| s.extent(t.id).or_else(|| matches!(s.r.arg(s.e(t.id), 6), V::Null).then(|| s.r.placed(s.r.arg(s.e(t.id), 5)).o.map(|x| x * s.k)).map(|o| (o, o)));
++            let (Some((al, ah)), Some((bl, bh))) = (place(mine, a), place(file, b)) else { return Err("its shape is not read".to_string()) };
++            let (sa, sb): (P3, P3) = (std::array::from_fn(|i| ah[i] - al[i]), std::array::from_fn(|i| bh[i] - bl[i]));
++            if (0..3).any(|i| (sa[i] - sb[i]).abs() > SAME_FT) {
++                let size = |s: P3| format!("{} by {} by {} high", ft(s[0]), ft(s[1]), ft(s[2]));
++                d.add(format!("{} where the job has {}", size(sb), size(sa)), Act::Not(BY_HAND));
++            } else {
++                let by: P3 = std::array::from_fn(|i| (bl[i] + bh[i] - al[i] - ah[i]) / 2.0);
++                let up = by[2] - b.floor() + a.floor();
++                if by[0].hypot(by[1]) > SAME_FT {
++                    d.add(format!("moved {}", ed::way_said(tidy(by[0]), tidy(by[1]))), Act::Shift(by[0], by[1]));
++                }
++                if up.abs() > SAME_FT {
++                    d.add(format!("{} {}", ft(up.abs()), if up > 0.0 { "higher" } else { "lower" }), Act::Not(BY_HAND));
++                }
++            }
++        }
++    }
++    Ok(d)
++}
++
++fn so_many(n: usize, what: &str) -> String {
++    buildos_world::view::so_many(n, what)
++}
++
++/// What differs of a line: how much longer or shorter, or where its ends are.
++fn on_line(d: &mut Differs, [a0, a1]: [[f64; 2]; 2], [b0, b1]: [[f64; 2]; 2], what: &str) {
++    if apart(a0, b0) <= SAME_FT && apart(a1, b1) <= SAME_FT {
++        return;
++    }
++    let (ours, theirs) = (apart(a0, a1), apart(b0, b1));
++    let act = Act::Line([b0, b1]);
++    let along = |p: [f64; 2]| ((p[0] - a0[0]) * (a1[1] - a0[1]) - (p[1] - a0[1]) * (a1[0] - a0[0])).abs() / ours.max(1.0e-9) <= SAME_FT;
++    let one_end = apart(a0, b0) <= SAME_FT || apart(a1, b1) <= SAME_FT;
++    if (ours - theirs).abs() > SAME_FT {
++        let ends = if one_end && along(b0) && along(b1) { String::new() } else { format!("; from {} to {} where the job has {} to {}", point(b0), point(b1), point(a0), point(a1)) };
++        d.add(format!("{} {}{what}, {} where the job has {}{ends}", ft((theirs - ours).abs()), if theirs > ours { "longer" } else { "shorter" }, ft(theirs), ft(ours)), act);
++    } else if (0..2).all(|i| ((b0[i] - a0[i]) - (b1[i] - a1[i])).abs() <= SAME_FT) {
++        d.add(format!("moved {}", ed::way_said(tidy(b0[0] - a0[0]), tidy(b0[1] - a0[1]))), act);
++    } else {
++        d.add(format!("from {} to {} where the job has {} to {}", point(b0), point(b1), point(a0), point(a1)), act);
++    }
++}
++
++/// How a thing the job has not is said: what it is and its size.
++fn new_said(file: &Side, t: &Thing) -> String {
++    let size = match t.kind {
++        "wall" => file.line(t.id).map(|l| format!("{} long", ft(apart(l[0], l[1])))),
++        "door" | "window" | "opening" => file.hole(t.id).map(|h| format!("{} by {}", ft(h.1), ft(h.2))),
++        "floor" | "room" => file.flat(t.id).map(|(r, ..)| sf(area_in(&r[0]).abs() - r[1..].iter().map(|r| area_in(r).abs()).sum::<f64>())),
++        _ => file.extent(t.id).map(|(lo, hi)| format!("{} by {} by {} high", ft(hi[0] - lo[0]), ft(hi[1] - lo[1]), ft(hi[2] - lo[2]))),
++    };
++    format!("not in the job: a {}{}", t.kind_said(), size.map(|s| format!(", {s}")).unwrap_or_default())
++}
++
++/// The model a thing was brought in from, as the source of its value says it ("rev A: house.ifc"), where it was.
++fn brought_from(job: &mut Job, path: &str) -> Option<String> {
++    let e = job.find(path)?;
++    let source = [
++        job.world.get::<Wall>(e).map(|w| &w.line.source),
++        job.world.get::<Floor>(e).map(|f| &f.boundary.source),
++        job.world.get::<buildos_world::Opening>(e).map(|o| &o.offset.source),
++        job.world.get::<Room>(e).map(|r| &r.point.source),
++        job.world.get::<building::Level>(e).map(|l| &l.elevation.source),
++    ]
++    .into_iter()
++    .flatten()
++    .next()?;
++    source.contains(" in the file").then(|| source.rsplit_once(", ").map_or(source.as_str(), |(head, _)| head)).map(|head| head.split(", \"").next().unwrap_or(head).to_string())
++}
++
++/// A model read against the job, where the job already holds what it describes: None where it does not, and the model is one to bring
++/// in. Nothing in the job is changed.
++pub fn revised(job: &mut Job, bytes: &[u8]) -> Result<Option<Revised>, String> {
++    let file = step::parse(bytes).map_err(|why| format!("it is not an IFC file this can read ({why})"))?;
++    if !file.schema.starts_with("IFC") {
++        return Ok(None);
++    }
++    read(job, &file)
++}
++
++pub(super) fn read(job: &mut Job, theirs: &File) -> Result<Option<Revised>, String> {
++    let title = write::job_title(job);
++    let nodes: Vec<(String, String)> = {
++        let mut q = job.world.query::<(&buildos_world::Node, &Kind)>();
++        q.iter(&job.world).filter(|(_, k)| !matches!(k, Kind::Job | Kind::Type | Kind::Material | Kind::Condition)).map(|(n, _)| (n.path.clone(), n.name.clone())).collect()
++    };
++    let path_of: HashMap<String, (String, String)> = nodes.iter().map(|(p, n)| (write::guid(&title, p), (p.clone(), n.clone()))).collect();
++    let theirs_side = Side::of(theirs);
++    let main: Vec<&Thing> = theirs_side.things.iter().filter(|t| MAIN.contains(&t.kind)).collect();
++    if main.is_empty() {
++        return Ok(None);
++    }
++    // By identifier, and by name too: two jobs of one title number their things alike.
++    let by_id = main.iter().filter(|t| path_of.get(&t.guid).is_some_and(|(_, name)| *name == t.name)).count() * 2 >= main.len();
++    let brought: HashMap<String, String> = if by_id { HashMap::new() } else { nodes.iter().filter_map(|(p, _)| brought_from(job, p).map(|f| (p.clone(), f))).collect() };
++    if !by_id && brought.is_empty() {
++        return Ok(None);
++    }
++    let text = write::export(job, "the job", "2000-01-01T00:00:00")?.text;
++    let ours = step::parse(text.as_bytes()).map_err(|why| format!("the job could not be read as a model ({why})"))?;
++    let mine = Side::of(&ours);
++    let path_in = |t: &Thing| path_of.get(&t.guid).map(|(p, _)| p.clone());
++    // Which thing of the file each thing of the job is.
++    let key = |t: &Thing| (t.kind, t.name.clone(), t.level.as_ref().filter(|_| t.kind != "level").map(|l| (l.2 * 8.0).round() as i64));
++    let mut pairs: Vec<(usize, usize)> = Vec::new();
++    if by_id {
++        let at: HashMap<&str, usize> = theirs_side.things.iter().enumerate().map(|(i, t)| (t.guid.as_str(), i)).collect();
++        pairs.extend(mine.things.iter().enumerate().filter_map(|(i, t)| at.get(t.guid.as_str()).map(|j| (i, *j))));
++    } else {
++        let once = |side: &Side| -> HashMap<_, Option<usize>> {
++            let mut all = HashMap::new();
++            for (i, t) in side.things.iter().enumerate().filter(|(_, t)| !t.name.is_empty()) {
++                all.entry(key(t)).and_modify(|x| *x = None).or_insert(Some(i));
++            }
++            all
++        };
++        let there = once(&theirs_side);
++        for (k, i) in once(&mine) {
++            if let (Some(i), Some(Some(j))) = (i, there.get(&k)) {
++                if path_in(&mine.things[i]).is_some_and(|p| brought.contains_key(&p)) {
++                    pairs.push((i, *j));
++                }
++            }
++        }
++        // It is that model again where most of its walls, floors, doors and windows are ones brought in before, by name.
++        if pairs.iter().filter(|(_, j)| MAIN.contains(&theirs_side.things[*j].kind)).count() * 2 < main.len() {
++            return Ok(None);
++        }
++    }
++    let mut mine_done: HashSet<usize> = pairs.iter().map(|p| p.0).collect();
++    let mut theirs_done: HashSet<usize> = pairs.iter().map(|p| p.1).collect();
++    // A level of another program's model at the height of one the job has came in as that one, whatever the job calls it.
++    if !by_id {
++        let floors: Vec<f64> = mine.things.iter().filter(|t| t.kind == "level").map(Thing::floor).collect();
++        theirs_done.extend(theirs_side.things.iter().enumerate().filter(|(_, t)| t.kind == "level" && floors.iter().any(|z| (z - t.floor()).abs() <= SAME_HEIGHT_FT)).map(|(j, _)| j));
++    }
++    // What is left on both sides and stands in one place is one thing, whatever it is called now.
++    for (i, a) in mine.things.iter().enumerate() {
++        if mine_done.contains(&i) || !MAIN.contains(&a.kind) {
++            continue;
++        }
++        let near = |x: P3, y: P3| (0..3).all(|n| (x[n] - y[n]).abs() <= SAME_FT);
++        let spot = |s: &Side, t: &Thing| s.extent(t.id);
++        let Some(here) = spot(&mine, a) else { continue };
++        let found = theirs_side.things.iter().enumerate().find(|(j, b)| !theirs_done.contains(j) && b.kind == a.kind && spot(&theirs_side, b).is_some_and(|there| near(here.0, there.0) && near(here.1, there.1)));
++        if let Some((j, _)) = found {
++            pairs.push((i, j));
++            mine_done.insert(i);
++            theirs_done.insert(j);
++        }
++    }
++    pairs.sort_unstable();
++    let mut out = Revised { schema: theirs.schema.clone(), ..Revised::default() };
++    let mut unread: BTreeMap<(String, String), usize> = BTreeMap::new();
++    let mut moved_walls: HashSet<u64> = HashSet::new();
++    let compared = |t: &Thing| by_id || matches!(t.kind, "level" | "wall" | "door" | "window" | "opening" | "floor");
++    for (i, j) in &pairs {
++        let (a, b) = (&mine.things[*i], &theirs_side.things[*j]);
++        if !compared(a) {
++            continue;
++        }
++        match compare(&mine, a, &theirs_side, b, by_id) {
++            Ok(d) if d.parts.is_empty() => out.same += 1,
++            Ok(d) => {
++                if d.parts.iter().any(|x| matches!(x.1, Act::Line(_))) {
++                    moved_walls.insert(b.id);
++                }
++                out.differs.push(Difference { what: a.what(), path: path_in(a), id: Some(b.id), kind: a.kind, parts: d.parts });
++            }
++            Err(why) => *unread.entry((a.kind_said(), why)).or_insert(0) += 1,
++        }
++    }
++    for (i, j) in &pairs {
++        let (a, b) = (&mine.things[*i], &theirs_side.things[*j]);
++        if theirs_side.wall_of(b.id).is_some_and(|w| moved_walls.contains(&w)) {
++            if let (Some(path), Some(hole)) = (path_in(a), theirs_side.hole(b.id)) {
++                out.stay.push((path, hole.0));
++            }
++        }
++    }
++    // What the file has not, and what the job has not. A thing of the job another model or a person put in is not this file's to have.
++    let tag: Option<String> = {
++        let mut n: BTreeMap<&String, usize> = BTreeMap::new();
++        pairs.iter().filter_map(|(i, _)| path_in(&mine.things[*i])).filter_map(|p| brought.get(&p)).for_each(|t| *n.entry(t).or_insert(0) += 1);
++        n.into_iter().max_by_key(|x| x.1).map(|x| x.0.clone())
++    };
++    for (_, a) in mine.things.iter().enumerate().filter(|(i, a)| !mine_done.contains(i) && compared(a)) {
++        let path = path_in(a);
++        if !by_id && path.as_ref().and_then(|p| brought.get(p)) != tag.as_ref() {
++            continue;
++        }
++        let open = path.as_ref().is_some_and(|p| matches!(a.kind, "door" | "window") && theirs_side.things.iter().any(|t| t.kind == "opening" && t.guid == write::guid(&title, &format!("{p} hole"))));
++        out.differs.push(Difference { what: a.what(), path, id: None, kind: a.kind, parts: vec![(format!("not in the model now{}", if open { "; its opening is still in the wall" } else { "" }), Act::Gone)] });
++    }
++    let path_of_wall: HashMap<u64, String> = pairs.iter().filter(|(_, j)| theirs_side.things[*j].kind == "wall").filter_map(|(i, j)| Some((theirs_side.things[*j].id, path_in(&mine.things[*i])?))).collect();
++    let holes_of_ours: HashSet<String> = nodes.iter().map(|(p, _)| write::guid(&title, &format!("{p} hole"))).collect();
++    for b in theirs_side.things.iter().enumerate().filter(|(j, b)| !theirs_done.contains(j) && compared(b) && !(b.kind == "opening" && holes_of_ours.contains(&b.guid))).map(|(_, b)| b) {
++        let act = match theirs_side.wall_of(b.id).and_then(|w| path_of_wall.get(&w)) {
++            Some(wall) => Act::NewIn(wall.clone()),
++            None => Act::New,
++        };
++        out.differs.push(Difference { what: b.what(), path: None, id: Some(b.id), kind: b.kind, parts: vec![(new_said(&theirs_side, b), act)] });
++    }
++    out.not_compared = unread.into_iter().map(|((what, why), n)| format!("not compared: {}, {why}", so_many(n, &what))).collect();
++    let others = theirs_side.things.iter().filter(|t| !compared(t)).count();
++    if others > 0 {
++        out.not_compared.push(format!("not compared: {}, in a model another program wrote: only its levels, walls, doors, windows, openings and floors are", so_many(others, "other thing")));
++    }
++    out.not_compared.push("not compared: the names of types, what each is built of, the notes on a thing, the systems and what is joined to what".to_string());
++    Ok(Some(out))
++}
++
++/// The changes a revised model has, made in the job (`revised` says them): each Assumed, with the file as its source, all of a change
++/// or none of it. What is not made is listed with why. A priced line follows its thing as it does after any change.
++pub fn take_revised(job: &mut Job, bytes: &[u8], name: &str, how: Entered) -> Result<Taken, String> {
++    let file = step::parse(bytes).map_err(|why| format!("it is not an IFC file this can read ({why})"))?;
++    if how.source.trim().is_empty() {
++        return Err("say where the model came from".into());
++    }
++    let rev = read(job, &file)?.ok_or("the job does not hold what this model describes, so there are no changes of it to take: bring it in as a model")?;
++    let names: HashMap<String, String> = {
++        let mut q = job.world.query::<&buildos_world::Node>();
++        q.iter(&job.world).map(|n| (n.path.clone(), n.name.clone())).collect()
++    };
++    let mut out = Taken::default();
++    let mut done = |d: &Difference, said: &str, did: Result<(), String>| match did {
++        Ok(()) => out.taken.push(format!("{}: {said}", d.what)),
++        Err(mut why) => {
++            let mut paths: Vec<&String> = names.keys().filter(|p| why.contains(p.as_str())).collect();
++            paths.sort_by_key(|p| std::cmp::Reverse(p.len()));
++            for p in paths {
++                why = why.replace(p.as_str(), &names[p]);
++            }
++            out.left.push(format!("{}: {said}: {why}", d.what));
++        }
++    };
++    let r = Reader { file: &file };
++    let source_of = |id: Option<u64>| -> String {
++        let Some((id, e)) = id.and_then(|id| Some((id, file.entities.get(&id)?))) else { return format!("{}: {name}", how.source) };
++        let called = r.name(e);
++        format!("{}: {name}, {}{} #{id} in the file", how.source, if called.is_empty() { String::new() } else { format!("\"{called}\", ") }, said(&e.name))
++    };
++    // The walls' lines together, for one side of a house moved is three walls changed; one by one where together they are refused.
++    let lines: Vec<(&Difference, &String, [[f64; 2]; 2])> = rev.differs.iter().flat_map(|d| d.parts.iter().filter_map(move |(said, act)| if let Act::Line(l) = act { Some((d, said, *l)) } else { None })).collect();
++    let set_line = |job: &mut Job, d: &Difference, l: [[f64; 2]; 2]| -> Result<(), String> {
++        let path = d.path.as_deref().ok_or("it is not in the job")?;
++        let mut wall = job.find(path).and_then(|e| job.world.get::<Wall>(e)).cloned().ok_or("it has no line")?;
++        wall.line = Val { value: Some(l.map(|p| p.map(tidy))), unit: "ft".into(), status: Status::Assumed, source: source_of(d.id) };
++        job.put(path, wall)
++    };
++    let stay = |job: &mut Job| -> Result<(), String> {
++        for (path, to) in &rev.stay {
++            let off = middle_of(job, path).is_none_or(|at| apart(at, *to) > SAME_FT);
++            if off && job.find(path).is_some() {
++                ed::move_opening(job, path, &OpeningTo::Point { wall: None, point: *to }, Entered { status: Status::Assumed, source: &source_of(None) })?;
++            }
++        }
++        Ok(())
++    };
++    // Levels first, for what stands on them; then what is gone out of the walls, before the walls are changed.
++    for order in 0..4 {
++        for d in &rev.differs {
++            for (said, act) in &d.parts {
++                let turn = match act {
++                    Act::Elevation(_) | Act::Height(_) if d.kind == "level" => 0,
++                    Act::Gone if matches!(d.kind, "door" | "window" | "opening") => 0,
++                    Act::Line(_) => continue,
++                    Act::Gone => 2,
++                    _ => 3,
++                };
++                if turn != order {
++                    continue;
++                }
++                let source = source_of(d.id);
++                let entered = Entered { status: Status::Assumed, source: &source };
++                let val = |x: f64| Val { value: Some(Len::One(tidy(x))), unit: "ft".to_string(), status: Status::Assumed, source: source.clone() };
++                let path = d.path.clone().unwrap_or_default();
++                let did = match act {
++                    Act::Line(_) | Act::New => continue,
++                    Act::Not(why) => Err(why.to_string()),
++                    Act::Gone => ed::remove(job, &path).map(|_| ()),
++                    Act::To(p) => {
++                        if middle_of(job, &path).is_some_and(|at| apart(at, *p) <= SAME_FT) { Ok(()) } else { ed::move_opening(job, &path, &OpeningTo::Point { wall: None, point: *p }, entered).map(|_| ()) }
++                    }
++                    Act::Shift(east, north) => ed::move_by(job, &path, tidy(*east), tidy(*north), entered),
++                    Act::Elevation(x) => set_level(job, &path, |level| level.elevation = val(*x)),
++                    Act::Height(x) if d.kind == "level" => set_level(job, &path, |level| level.height = val(*x)),
++                    Act::Height(x) => ed::all_or_nothing(job, |job| {
++                        let mut wall = job.find(&path).and_then(|e| job.world.get::<Wall>(e)).cloned().ok_or("it has no height of its own")?;
++                        (wall.height, wall.top_level, wall.top_offset) = (Some(val(*x)), None, None);
++                        job.put(&path, wall)
++                    }),
++                    Act::Sill(x) => ed::all_or_nothing(job, |job| {
++                        let mut o = job.find(&path).and_then(|e| job.world.get::<buildos_world::Opening>(e)).cloned().ok_or("it is in no wall")?;
++                        o.sill = val(*x);
++                        job.put(&path, o)
++                    }),
++                    Act::Size(wide, high) => ed::all_or_nothing(job, |job| {
++                        let mut o = job.find(&path).and_then(|e| job.world.get::<buildos_world::Opening>(e)).cloned().ok_or("it is in no wall")?;
++                        let kind = job.kind(&path).ok_or("it has no kind")?;
++                        let t = ed::opening_type_for(job, kind, &inches(*wide), &inches(*high), entered)?;
++                        o.type_name = Val { value: Some(t), unit: String::new(), status: Status::Assumed, source: source.clone() };
++                        job.put(&path, o)
++                    }),
++                    Act::Outline(ring) => ed::all_or_nothing(job, |job| {
++                        let mut floor = job.find(&path).and_then(|e| job.world.get::<Floor>(e)).cloned().ok_or("it has no outline")?;
++                        // Laid by its walls, it may have followed them to where the file has it.
++                        if floor.boundary_ft().is_some_and(|now| one_ring(&now, ring)) {
++                            return Ok(());
++                        }
++                        floor.boundary = Val { value: Some(ring.iter().map(|p| p.map(tidy)).collect()), unit: "ft".into(), status: Status::Assumed, source: source.clone() };
++                        floor.by_walls = None;
++                        building::check_floor(&path, Kind::Floor, &floor)?;
++                        job.put(&path, floor)
++                    }),
++                    Act::NewIn(wall) => new_opening(job, &file, d, wall, entered),
++                };
++                done(d, said, did);
++            }
++        }
++        if order != 1 || lines.is_empty() {
++            continue;
++        }
++        let together = ed::all_or_nothing(job, |job| {
++            lines.iter().try_for_each(|(d, _, l)| set_line(job, d, *l))?;
++            stay(job)
++        });
++        for (d, said, l) in &lines {
++            let did = if together.is_ok() {
++                Ok(())
++            } else {
++                ed::all_or_nothing(job, |job| {
++                    set_line(job, d, *l)?;
++                    stay(job)
++                })
++            };
++            done(d, said, did);
++        }
++    }
++    // What the job has not, as a thing of a model is brought in: the file less everything the job has.
++    let new: Vec<&Difference> = rev.differs.iter().filter(|d| d.is(|a| *a == Act::New)).collect();
++    if !new.is_empty() {
++        let wanted: HashSet<u64> = new.iter().filter_map(|d| d.id).collect();
++        let side = Side::of(&file);
++        let not_these: HashSet<u64> = side.things.iter().filter(|t| t.kind != "level" && !wanted.contains(&t.id)).map(|t| t.id).collect();
++        let runs = new.iter().any(|d| d.kind.is_empty());
++        let less = File { schema: file.schema.clone(), entities: file.entities.iter().filter(|(id, e)| !not_these.contains(id) && (runs || e.name != "IFCRELASSIGNSTOGROUP")).map(|(id, e)| (*id, Entity { name: e.name.clone(), args: e.args.clone() })).collect() };
++        let came = ed::all_or_nothing(job, |job| {
++            let r = Reader { file: &less };
++            let (unit, k) = length_unit(&r);
++            bring(job, &r, name, Entered { status: Status::Assumed, source: how.source }, unit, k, false, false)
++        });
++        // (A model with nothing left out brought in every one of them.)
++        let why = match &came {
++            Ok(b) if b.left_out.is_empty() => None,
++            Ok(b) => Some(b.left_out_said().join("; ")),
++            Err(why) => Some(why.clone()),
++        };
++        let there = came.is_ok().then(|| buildos_world::file::save(job)).unwrap_or_default();
++        for d in new {
++            let is_in = came.is_ok() && d.id.is_some_and(|id| there.contains(&format!("#{id} in the file")));
++            done(d, &d.said(), if is_in { Ok(()) } else { Err(why.clone().unwrap_or_else(|| "it was not brought in".to_string())) });
++        }
++    }
++    job.derive();
++    Ok(out)
++}
++
++fn set_level(job: &mut Job, path: &str, set: impl FnOnce(&mut building::Level)) -> Result<(), String> {
++    ed::all_or_nothing(job, |job| {
++        let mut level = job.find(path).and_then(|e| job.world.get::<building::Level>(e)).cloned().ok_or("it is not a level of the job")?;
++        set(&mut level);
++        job.put(path, level)
++    })
++}
++
++fn inches(x: f64) -> String {
++    format!("{} in", tidy(x * 12.0))
++}
++
++/// Where a door's or a window's middle is on the plan.
++fn middle_of(job: &mut Job, path: &str) -> Option<[f64; 2]> {
++    let e = job.find(path)?;
++    let wall = job.world.get::<buildos_world::Node>(e)?.parent.clone()?;
++    let [a, b] = job.find(&wall).and_then(|w| job.world.get::<Wall>(w))?.line_ft()?;
++    let (at, long) = (job.world.get::<buildos_world::Opening>(e)?.offset.feet()?, apart(a, b));
++    (long > 1.0e-9).then(|| std::array::from_fn(|i| a[i] + (b[i] - a[i]) * at / long))
++}
++
++/// A door, a window or an opening the job has not, set in a wall it has.
++fn new_opening(job: &mut Job, file: &File, d: &Difference, wall: &str, how: Entered) -> Result<(), String> {
++    let side = Side::of(file);
++    let id = d.id.ok_or("it is not in the file")?;
++    let (at, wide, high, sill) = side.hole(id).ok_or("its size and place are not read")?;
++    let kind = match d.kind {
++        "door" => Kind::Door,
++        "window" => Kind::Window,
++        _ => Kind::Opening,
++    };
++    let called = side.r.name(side.e(id));
++    ed::all_or_nothing(job, |job| {
++        let t = ed::opening_type_for(job, kind, &inches(wide), &inches(high), how)?;
++        let path = ed::opening(job, wall, kind, &t, ed::OnWall::Point(at), &feet(sill), how)?;
++        if !called.is_empty() && !job.children().get(wall).is_some_and(|c| c.contains_key(&called)) {
++            if let Some(mut node) = job.find(&path).and_then(|e| job.world.get_mut::<buildos_world::Node>(e)) {
++                node.name = called.clone();
++            }
++        }
++        Ok(())
++    })
++}
+diff --git a/crates/ifc/src/write.rs b/crates/ifc/src/write.rs
+index 4a6d543..319a4bc 100644
+--- a/crates/ifc/src/write.rs
++++ b/crates/ifc/src/write.rs
+@@ -79,6 +79,8 @@ enum Q {
+ /// program does not keep, is not made up here.
+ fn base_quantities(kind: Kind) -> Option<(&'static str, &'static [(&'static str, &'static str, Q)])> {
+     Some(match kind {
++        // A strip footing's, a wall's and a floor's are its solid's as it is written (call 533), by the names here and the figure of
++        // ours that says how sure each is (`Solid`); the estimate's own go beside them (`own_quantities`).
+         Kind::Footing => ("Qto_FootingBaseQuantities", &[("Length", "plan_length", Q::Length), ("Width", "width", Q::Length), ("Height", "depth", Q::Length), ("NetVolume", "volume", Q::Volume)]),
+         // A beam and a post: BIMCraft's `member_quantities` (`ifc.rs:707`), from figures the
+         // program has already worked out; a pad footing is a footing (call 164).
+@@ -86,7 +88,7 @@ fn base_quantities(kind: Kind) -> Option<(&'static str, &'static [(&'static str,
+         Kind::Post => ("Qto_ColumnBaseQuantities", &[("Length", "height", Q::Length), ("CrossSectionArea", "section_area", Q::Area), ("GrossVolume", "volume", Q::Volume)]),
+         Kind::PadFooting => ("Qto_FootingBaseQuantities", &[("Length", "length", Q::Length), ("Width", "width", Q::Length), ("Height", "thickness", Q::Length), ("NetVolume", "volume", Q::Volume)]),
+         Kind::Wall => ("Qto_WallBaseQuantities", &[("Length", "plan_length", Q::Length), ("Width", "thickness", Q::Length), ("Height", "height", Q::Length), ("GrossSideArea", "face_area", Q::Area), ("NetSideArea", "net_area", Q::Area)]),
+-        Kind::Floor => ("Qto_SlabBaseQuantities", &[("Width", "thickness", Q::Length), ("Perimeter", "perimeter", Q::Length), ("GrossArea", "plan_area", Q::Area)]),
++        Kind::Floor => ("Qto_SlabBaseQuantities", &[("Width", "thickness", Q::Length), ("Perimeter", "perimeter", Q::Length), ("GrossArea", "plan_area", Q::Area), ("NetArea", "plan_area", Q::Area)]),
+         Kind::RoofPlane => ("Qto_SlabBaseQuantities", &[("GrossArea", "surface_area", Q::Area)]),
+         Kind::Door => ("Qto_DoorBaseQuantities", &[("Width", "width", Q::Length), ("Height", "height", Q::Length), ("Area", "opening_area", Q::Area)]),
+         Kind::Window => ("Qto_WindowBaseQuantities", &[("Width", "width", Q::Length), ("Height", "height", Q::Length), ("Area", "opening_area", Q::Area)]),
+@@ -96,6 +98,51 @@ fn base_quantities(kind: Kind) -> Option<(&'static str, &'static [(&'static str,
+     })
+ }
+ 
++/// The body a wall, a strip footing or a floor was written as, for the base quantities that stand beside it (call 533). buildingSMART's
++/// IFC4 pages: a wall's `Length` is "along the wall center line (even if different to the wall path)", and `IfcWall`'s profile is
++/// "given with all wall connections already resolved": the body at its corners, not the line the wall was drawn on. The pages are quoted in
++/// `demos/ifcqto.md`.
++enum Solid {
++    /// So long, so thick, so high; what its openings take out of its face; whether a corner made it longer or shorter than its line.
++    Straight { length: f64, thickness: f64, height: f64, cut: f64, at_a_corner: bool },
++    /// The area inside its outer line and the length of that line, and the area of its openings.
++    Flat { gross: f64, round: f64, cut: f64 },
++}
++
++impl Solid {
++    /// A base quantity of it, in feet, and what it is, said. None for one that is the thing's own figure as it stands.
++    fn figure(&self, called: &str) -> Option<(f64, &'static str)> {
++        Some(match (self, called) {
++            (Solid::Straight { length, .. }, "Length") => (*length, "the length of the body as written, its corners made"),
++            (Solid::Straight { length, height, .. }, "GrossSideArea") => (length * height, "the body's length × its height, openings not taken out"),
++            (Solid::Straight { length, height, cut, .. }, "NetSideArea") => (length * height - cut, "the body's length × its height, less its openings"),
++            (Solid::Straight { length, thickness, height, .. }, "NetVolume") => (length * thickness * height, "the body's length × width × depth"),
++            (Solid::Flat { gross, .. }, "GrossArea") => (*gross, "the area inside the outer edge, openings not taken out"),
++            (Solid::Flat { gross, cut, .. }, "NetArea") => (gross - cut, "the area inside the outer edge, less its openings"),
++            (Solid::Flat { round, .. }, "Perimeter") => (*round, "round the outer edge"),
++            _ => return None,
++        })
++    }
++}
++
++/// The area inside a line round, and how long it is.
++fn area_and_round(ring: &[[f64; 2]]) -> (f64, f64) {
++    let sides = || (0..ring.len()).map(|i| (ring[i], ring[(i + 1) % ring.len()]));
++    ((sides().map(|(a, b)| a[0] * b[1] - b[0] * a[1]).sum::<f64>() / 2.0).abs(), sides().map(|(a, b)| (b[0] - a[0]).hypot(b[1] - a[1])).sum())
++}
++
++/// The estimate's own figures of a wall, a strip footing or a floor, by names that say what each is measured on: they go in this
++/// program's own set beside the base quantities, which are the solid's (call 533).
++fn own_quantities(kind: Kind, outside: bool) -> &'static [(&'static str, &'static str, Q)] {
++    match (kind, outside) {
++        (Kind::Wall, true) => &[("Length, outside face", "plan_length", Q::Length), ("Area, outside face", "face_area", Q::Area), ("Net area, outside face", "net_area", Q::Area)],
++        (Kind::Wall, false) => &[("Length, center line", "plan_length", Q::Length), ("Area, one face", "face_area", Q::Area), ("Net area, one face", "net_area", Q::Area)],
++        (Kind::Footing, _) => &[("Length, center line", "plan_length", Q::Length), ("Volume", "volume", Q::Volume)],
++        (Kind::Floor, _) => &[("Area", "plan_area", Q::Area), ("Edge", "perimeter", Q::Length)],
++        _ => &[],
++    }
++}
++
+ /// A number as a STEP file writes one: a point always, no exponent, no negative zero.
+ fn real(x: f64) -> String {
+     let rounded = (x * 1.0e6).round() / 1.0e6;
+@@ -371,6 +418,36 @@ fn slabs_on_grade(job: &mut Job, storeys: &[building::StoreyTotals]) -> std::col
+         .collect()
+ }
+ 
++/// One quantity, written: its name, how sure it is, its figure and what it was worked from.
++fn quantity(o: &mut Out, called: &str, sort: &Q, how: &str, value: f64, formula: &str) -> String {
++    let entity = match sort {
++        Q::Length => "IFCQUANTITYLENGTH",
++        Q::Area => "IFCQUANTITYAREA",
++        Q::Volume => "IFCQUANTITYVOLUME",
++    };
++    format!("#{}", o.add(format!("{entity}({},{},$,{},{})", text(called), text(how), real(value), text(formula))))
++}
++
++/// A figure of ours as a quantity, where it has a value.
++fn one_quantity(o: &mut Out, called: &str, sort: &Q, d: &buildos_world::value::Derived) -> Option<String> {
++    let value = d.value?;
++    // A volume this program keeps in cubic yards is written in the model's unit, the cubic foot, from the figure as it was
++    // worked (call 133) and to four places, as every figure is written; its formula says so. (Its ÷ 27 to the yard is not
++    // written to be multiplied by 27 again: it is left off. And the figures are named in words, not as the program holds them:
++    // call 179, C8.)
++    let yards = matches!(sort, Q::Volume) && d.unit == "CY";
++    let value = if yards { (d.worked().unwrap_or(value) * 27.0 * 10_000.0).round() / 10_000.0 } else { value };
++    let formula = if yards {
++        match d.formula.strip_suffix(" ÷ 27") {
++            Some(inside) => format!("{}, in cubic feet", buildos_world::view::words(inside.strip_prefix('(').and_then(|x| x.strip_suffix(')')).filter(|x| !x.contains(')')).unwrap_or(inside))),
++            None => format!("({}) × 27, in cubic feet", buildos_world::view::words(&d.formula)),
++        }
++    } else {
++        buildos_world::view::words(&d.formula)
++    };
++    Some(quantity(o, called, sort, &format!("{:?}", d.status), value, &formula))
++}
++
+ /// The job's building as an IFC4 file. `when` is the moment it is written, as the file's
+ /// own heading says it (`2026-01-31T09:30:00`), and `file` what the file is called.
+ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> {
+@@ -479,6 +556,9 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String>
+     // How much longer (or, below nought, shorter) each end of each is written.
+     let carried = buildos_world::solids::corner_carry(&placed);
+ 
++    // The body each wall, strip footing and floor is written as, for its base quantities (call 533).
++    let mut solids: HashMap<String, Solid> = HashMap::new();
++
+     // Each door's hinge and swing, where both are said, and how many say one of the two (call 485).
+     let mut hung: HashMap<String, (Hinge, Swing)> = HashMap::new();
+     // How each door that does not swing opens, by its type (call 485 point 5).
+@@ -518,6 +598,8 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String>
+                 let at = o.placed(Some(within), [a[0], a[1], base - floor], up, way);
+                 // From so far before its first end to so far past its last (a corner).
+                 let [before, after] = carried.get(&p.path).copied().unwrap_or([0.0, 0.0]);
++                let cut = holes.iter().map(|(_, _, [from, to, sill, head])| (to - from).max(0.0) * (head - sill).max(0.0)).sum();
++                solids.insert(p.path.clone(), Solid::Straight { length: length + before + after, thickness: *thickness, height: *height, cut, at_a_corner: before != 0.0 || after != 0.0 });
+                 let body = o.pushed_rect_on_axis([(length + after - before) / 2.0, 0.0], length + before + after, *thickness, *height, 0.0, length);
+                 // A strip footing is IFC's footing of that sort; anything else here is a wall.
+                 let wall = if p.kind == buildos_world::Kind::Footing {
+@@ -592,6 +674,9 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String>
+             Shape::Floor { boundary, top, thickness } => {
+                 let at = o.placed(Some(within), [0.0, 0.0, top - thickness - floor], up, [1.0, 0.0, 0.0]);
+                 let body = o.pushed_floor(boundary, *thickness);
++                let (outer, openings) = building::floor_rings(boundary).unwrap_or_else(|| (boundary.clone(), Vec::new()));
++                let (gross, round) = area_and_round(&outer);
++                solids.insert(p.path.clone(), Solid::Flat { gross, round, cut: openings.iter().map(|h| area_and_round(h).0).sum() });
+                 count("floors");
+                 o.add(format!("IFCSLAB({},$,{name},$,$,#{at},#{body},$,.{}.)", o.id(&p.path), if on_grade.contains(&p.path) { "BASESLAB" } else { "FLOOR" }))
+             }
+@@ -1015,51 +1100,42 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String>
+         }
+     }
+ 
+-    // ---- Each thing's base quantities, as IFC4 names them (`Qto_*BaseQuantities`):
+-    // the figures this program has already worked out for it, the same ones the
+-    // estimate is priced from, and nothing worked out here (call 131). A figure with no
+-    // value is left out, not written as zero; each one written says how sure it is and
+-    // what it was worked from.
++    // ---- Each thing's base quantities, as IFC4 names and defines them (`Qto_*BaseQuantities`). A wall's, a strip footing's and a
++    // floor's are the figures of its solid as it is written above, and the estimate's own go in this program's own set beside them,
++    // by names that say what each is measured on (call 533); any other thing's are the figures the estimate is priced from
++    // (call 131). A figure with no value is left out, not written as zero; each one written says how sure it is and what it was
++    // worked from.
+     for (path, id) in &written {
+         let Some(e) = job.find(path) else { continue };
+         let Some(kind) = job.world.get::<Kind>(e).copied() else { continue };
+         let Some(measure) = job.world.get::<buildos_world::Measure>(e).cloned() else { continue };
+         let Some((set, wanted)) = base_quantities(kind) else { continue };
+         let wall = buildos_world::building::wall_read(&job.world, e);
++        // An outside wall's length, face and net are the ones it is read by (call 511).
++        let read = |ours: &str| wall.as_ref().and_then(|w| match ours { "plan_length" => Some(&w.length), "face_area" => Some(&w.face), "net_area" => Some(&w.net), _ => None }).or_else(|| measure.0.get(ours));
++        let solid = solids.get(path);
+         let mut items = Vec::new();
+         for (ifc_name, ours, sort) in wanted {
+-            // An outside wall's length, face and net are the ones it is read by (call 511).
+-            let read = wall.as_ref().and_then(|w| match *ours { "plan_length" => Some(&w.length), "face_area" => Some(&w.face), "net_area" => Some(&w.net), _ => None });
+-            let Some(d) = read.or_else(|| measure.0.get(*ours)) else { continue };
+-            let Some(value) = d.value else { continue };
+-            // A volume this program keeps in cubic yards is written in the model's unit,
+-            // the cubic foot, from the figure as it was worked (call 133) and to four
+-            // places, as every figure is written.
+-            let (entity, value) = match *sort {
+-                Q::Length => ("IFCQUANTITYLENGTH", value),
+-                Q::Area => ("IFCQUANTITYAREA", value),
+-                Q::Volume if d.unit == "CY" => ("IFCQUANTITYVOLUME", (d.worked().unwrap_or(value) * 27.0 * 10_000.0).round() / 10_000.0),
+-                Q::Volume => ("IFCQUANTITYVOLUME", value),
+-            };
+-            let how = format!("{:?}", d.status);
+-            // A volume kept in CY is written in cubic feet, and its formula says so.
+-            // (Its ÷ 27 to the yard is not written to be multiplied by 27 again: it is left off. And the figures are
+-            // named in words, not as the program holds them: call 179, C8.)
+-            let formula = if matches!(sort, Q::Volume) && d.unit == "CY" {
+-                match d.formula.strip_suffix(" ÷ 27") {
+-                    Some(inside) => format!("{}, in cubic feet", buildos_world::view::words(inside.strip_prefix('(').and_then(|x| x.strip_suffix(')')).filter(|x| !x.contains(')')).unwrap_or(inside))),
+-                    None => format!("({}) × 27, in cubic feet", buildos_world::view::words(&d.formula)),
+-                }
+-            } else {
+-                buildos_world::view::words(&d.formula)
++            let Some(d) = read(ours).filter(|d| d.value.is_some()) else { continue };
++            let Some((figure, what)) = solid.and_then(|s| s.figure(ifc_name)) else {
++                items.extend(one_quantity(&mut o, ifc_name, sort, d));
++                continue;
+             };
+-            items.push(format!("#{}", o.add(format!("{entity}({},{},$,{},{})", text(ifc_name), text(&how), real(value), text(&formula)))));
++            // As sure as the figure of ours it stands beside, and as the thickness of the walls that made its corners.
++            let mut status = d.status;
++            if let Some(Solid::Straight { at_a_corner: true, .. }) = solid {
++                status = status.max(measure.0.get("thickness").or_else(|| measure.0.get("width")).map_or(status, |t| t.status));
++            }
++            items.push(quantity(&mut o, ifc_name, sort, &format!("{status:?}"), (figure * 10_000.0).round() / 10_000.0, what));
+         }
+-        if items.is_empty() {
+-            continue;
++        let own: Vec<String> = own_quantities(kind, wall.as_ref().is_some_and(|w| w.outside)).iter().filter_map(|(called, ours, sort)| one_quantity(&mut o, called, sort, read(ours)?)).collect();
++        for (called, key, said, items) in [(set.to_string(), "quantities", "$".to_string(), items), (format!("{NAME}_Quantities"), "estimate quantities", text("what the estimate is worked from"), own)] {
++            if items.is_empty() {
++                continue;
++            }
++            let q = o.add(format!("IFCELEMENTQUANTITY({},$,{},{said},$,({}))", o.id(&format!("{path} {key}")), text(&called), items.join(",")));
++            o.add(format!("IFCRELDEFINESBYPROPERTIES({},$,$,$,(#{id}),#{q})", o.id(&format!("{path} has {key}"))));
+         }
+-        let q = o.add(format!("IFCELEMENTQUANTITY({},$,{},$,$,({}))", o.id(&format!("{path} quantities")), text(set), items.join(",")));
+-        o.add(format!("IFCRELDEFINESBYPROPERTIES({},$,$,$,(#{id}),#{q})", o.id(&format!("{path} has quantities"))));
+     }
+     // ---- What a model has no place for, counted.
+     if half_said > 0 {
+@@ -1091,6 +1167,25 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String>
+         }
+     }
+ 
++    // What a designer looks for in a model and this one has not (call 533 point 4): a line each. (Its type lists are said above.)
++    {
++        let numbered = {
++            let there: std::collections::HashSet<&str> = written.iter().map(|w| w.0.as_str()).collect();
++            let mut q = job.world.query::<(&Node, &buildos_world::Room)>();
++            q.iter(&job.world).filter(|(n, r)| there.contains(n.path.as_str()) && r.number.as_ref().is_some_and(|v| v.value.is_some())).count()
++        };
++        let of = |kinds: &[&str]| kinds.iter().filter_map(|k| made.get(*k)).sum::<usize>();
++        for (n, what, why) in [
++            (of(&["walls", "floors", "roofs"]), "wall, floor or roof build-up", "each goes as one solid, and the layers and materials it is built of are not written"),
++            (of(&["walls", "doors", "windows"]), "wall, door or window rating", "whether each is outside, and its fire, sound and heat ratings, are not written; its work mark and a wall's bearing are, where they are said"),
++            (numbered, "room number", "each room goes by its name, and its number stays among its values"),
++        ] {
++            if n > 0 {
++                not_written.push((what.to_string(), n, why.to_string()));
++            }
++        }
++    }
++
+     let mut out = String::new();
+     out.push_str("ISO-10303-21;\nHEADER;\n");
+     out.push_str("FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');\n");
+diff --git a/crates/ifc/tests/call533f.rs b/crates/ifc/tests/call533f.rs
+new file mode 100644
+index 0000000..c1d6092
+--- /dev/null
++++ b/crates/ifc/tests/call533f.rs
+@@ -0,0 +1,436 @@
++//! Contract 533F (DECISIONS.md call 533): the BIM file's base quantities are its solids', by the standard's own definitions; a revised
++//! file brought into the job it came from says what changed and changes nothing; a slab on grade comes back as one; what the file does
++//! not write is said. The figures on paper are in `demos/ifcqto.md` and `demos/ifcrev.md`. Everything is made up.
++
++use buildos_ifc::step::{parse, Entity, File, V};
++use buildos_ifc::{import, revised as read, take_revised, write::export};
++use buildos_world::editing::{self as ed, ByWalls, Entered, FloorBy, Top};
++use buildos_world::value::Status;
++use buildos_world::*;
++use std::collections::BTreeMap;
++
++const WHEN: &str = "2026-01-31T09:30:00";
++const REV_B: Entered = Entered { status: Status::Known, source: "revision B" };
++const MADE: Entered = Entered { status: Status::Known, source: "made-up plan" };
++
++fn num(v: &V) -> f64 {
++    match v {
++        V::Real(x) => *x,
++        V::Int(i) => *i as f64,
++        other => panic!("no number: {other:?}"),
++    }
++}
++
++fn get<'a>(f: &'a File, v: &V) -> &'a Entity {
++    let V::Ref(id) = v else { panic!("no reference: {v:?}") };
++    &f.entities[id]
++}
++
++fn list(v: &V) -> &[V] {
++    let V::List(l) = v else { panic!("no list: {v:?}") };
++    l
++}
++
++fn word(v: &V) -> &str {
++    if let V::Str(s) = v { s } else { "" }
++}
++
++/// The figures of one named set on each thing that has it, by the thing's number in the file.
++fn sets(f: &File, called: &str) -> BTreeMap<u64, BTreeMap<String, f64>> {
++    let mut out = BTreeMap::new();
++    for rel in f.entities.values().filter(|e| e.name == "IFCRELDEFINESBYPROPERTIES") {
++        let set = get(f, &rel.args[5]);
++        if set.name != "IFCELEMENTQUANTITY" || word(&set.args[2]) != called {
++            continue;
++        }
++        let figures: BTreeMap<String, f64> = list(&set.args[5]).iter().map(|q| get(f, q)).map(|q| (word(&q.args[0]).to_string(), num(&q.args[3]))).collect();
++        for thing in list(&rel.args[4]) {
++            let V::Ref(id) = thing else { continue };
++            out.insert(*id, figures.clone());
++        }
++    }
++    out
++}
++
++/// The rectangle a thing's body is, and how far it is pushed: long, across, up.
++fn solid(f: &File, thing: &Entity) -> [f64; 3] {
++    let shape = get(f, &thing.args[6]);
++    let body = list(&shape.args[2]).iter().map(|r| get(f, r)).find(|r| word(&r.args[1]) == "Body").unwrap();
++    let pushed = get(f, &list(&body.args[3])[0]);
++    let rect = get(f, &pushed.args[0]);
++    assert_eq!(rect.name, "IFCRECTANGLEPROFILEDEF");
++    [num(&rect.args[3]), num(&rect.args[4]), num(&pushed.args[3])]
++}
++
++fn near(a: f64, b: f64) -> bool {
++    (a - b).abs() < 0.001
++}
++
++#[test]
++fn point_1_each_walls_and_footings_base_quantities_are_its_solids() {
++    let f = parse(export(&mut sample::house(), "house.ifc", WHEN).unwrap().text.as_bytes()).unwrap();
++    let walls = sets(&f, "Qto_WallBaseQuantities");
++    let ours = sets(&f, &format!("{}_Quantities", name::NAME));
++    let mut cut: BTreeMap<u64, f64> = BTreeMap::new();
++    for rel in f.entities.values().filter(|e| e.name == "IFCRELVOIDSELEMENT") {
++        let [w, _, h] = solid(&f, get(&f, &rel.args[5]));
++        let V::Ref(wall) = rel.args[4] else { continue };
++        *cut.entry(wall).or_default() += w * h;
++    }
++    let mut seen = 0;
++    for (id, e) in f.entities.iter().filter(|(_, e)| e.name == "IFCWALL") {
++        let [l, t, h] = solid(&f, e);
++        let q = &walls[id];
++        let gross = l * h;
++        assert!(near(q["Length"], l) && near(q["Width"], t) && near(q["Height"], h), "{}: {q:?} beside {l} x {t} x {h}", word(&e.args[2]));
++        assert!(near(q["GrossSideArea"], gross) && near(q["NetSideArea"], gross - cut.get(id).copied().unwrap_or(0.0)), "{}: {q:?} beside {gross}", word(&e.args[2]));
++        seen += 1;
++    }
++    assert!(seen >= 16, "{seen}");
++    // By hand (demos/ifcqto.md): 40 by 28 on the walls' middles, 6 in thick, 10 ft high, drawn south, east, north, west.
++    for (called, body, outside) in [("south wall", 40.5, 40.5), ("east wall", 28.0, 28.5), ("north wall", 40.0, 40.5), ("west wall", 27.5, 28.5)] {
++        let on_paper = f.entities.iter().filter(|(_, e)| e.name == "IFCWALL" && word(&e.args[2]) == called).filter(|(id, _)| near(walls[id]["Height"], 10.0)).count();
++        assert!(on_paper >= 1, "{called}");
++        for (id, _) in f.entities.iter().filter(|(_, e)| e.name == "IFCWALL" && word(&e.args[2]) == called) {
++            assert!(near(walls[id]["Length"], body), "{called}: {:?}", walls[id]);
++            // The estimate's own, beside it, by names that say which they are.
++            assert!(near(ours[id]["Length, outside face"], outside), "{called}: {:?}", ours[id]);
++            assert!(near(ours[id]["Area, outside face"], outside * walls[id]["Height"]), "{called}: {:?}", ours[id]);
++        }
++    }
++}
++
++#[test]
++fn point_1_a_strip_footings_base_quantities_are_its_solids() {
++    let mut job = Job::new("Footings (not a real job)", "test", "test");
++    let l = ed::storey(&mut job, "foundation", "0 ft", "9 ft", MADE).unwrap();
++    let t = ed::footing_type(&mut job, "footing 24 in", "24 in", MADE).unwrap();
++    ed::footings(&mut job, &l, &t, &[[0.0, 0.0], [40.0, 0.0], [40.0, 28.0], [0.0, 28.0]], true, "12 in", MADE).unwrap();
++    let f = parse(export(&mut job, "footings.ifc", WHEN).unwrap().text.as_bytes()).unwrap();
++    let (footings, ours) = (sets(&f, "Qto_FootingBaseQuantities"), sets(&f, &format!("{}_Quantities", name::NAME)));
++    let (mut lengths, mut volume, mut drawn) = (Vec::new(), 0.0, 0.0);
++    for (id, e) in f.entities.iter().filter(|(_, e)| e.name == "IFCFOOTING") {
++        let [l, w, d] = solid(&f, e);
++        let q = &footings[id];
++        assert!(near(q["Length"], l) && near(q["Width"], w) && near(q["Height"], d) && near(q["NetVolume"], l * w * d), "{q:?} beside {l} x {w} x {d}");
++        lengths.push(l);
++        volume += q["NetVolume"];
++        drawn += ours[id]["Volume"];
++    }
++    // 24 in wide by 12 in deep, round 40 by 28: 40 + 2, 28, 40 and 28 - 2 long; 136 ft x 2 SF = 272 CF both ways.
++    lengths.sort_by(f64::total_cmp);
++    assert_eq!(lengths, [26.0, 28.0, 40.0, 42.0]);
++    assert!(near(volume, 272.0) && near(drawn, 272.0), "{volume} {drawn}");
++}
++
++#[test]
++fn point_1_a_slab_with_an_opening_has_its_gross_area_with_the_opening_in_it() {
++    let mut job = Job::new("A slab (not a real job)", "test", "test");
++    let l = ed::storey(&mut job, "first floor", "0 ft", "9 ft", MADE).unwrap();
++    let w = ed::wall_type(&mut job, "wall 6 in", "6 in", MADE).unwrap();
++    let t = ed::floor_type(&mut job, "House slab, 4 in", "4 in", MADE).unwrap();
++    ed::walls(&mut job, &l, &w, &[[0.0, 0.0], [40.0, 0.0], [40.0, 40.0], [0.0, 40.0]], true, Top::Height("9 ft"), MADE).unwrap();
++    ed::walls(&mut job, &l, &w, &[[15.0, 15.0], [25.0, 15.0], [25.0, 25.0], [15.0, 25.0]], true, Top::Height("9 ft"), MADE).unwrap();
++    ed::floor(&mut job, &l, &t, FloorBy::WallsAs(ByWalls { open: &[[20.0, 20.0]], ..ByWalls::default() }), MADE).unwrap();
++    let f = parse(export(&mut job, "slab.ifc", WHEN).unwrap().text.as_bytes()).unwrap();
++    let profile = f.entities.values().find(|e| e.name == "IFCARBITRARYPROFILEDEFWITHVOIDS").unwrap();
++    let round = |line: &V| -> Vec<[f64; 2]> { list(&get(&f, line).args[0]).iter().map(|p| list(&get(&f, p).args[0])).map(|c| [num(&c[0]), num(&c[1])]).collect() };
++    let area = |r: &[[f64; 2]]| (r.windows(2).map(|w| w[0][0] * w[1][1] - w[1][0] * w[0][1]).sum::<f64>() / 2.0).abs();
++    let (outer, hole) = (area(&round(&profile.args[2])), area(&round(&list(&profile.args[3])[0])));
++    // 40 ft 6 in square to the outside of its walls: 1,640.25 SF, 162 LF round it; the opening is about 10 ft square.
++    assert!(near(outer, 1640.25) && hole > 80.0, "{outer} {hole}");
++    let q = sets(&f, "Qto_SlabBaseQuantities").into_values().next().unwrap();
++    assert!(near(q["GrossArea"], outer) && near(q["NetArea"], outer - hole) && near(q["Perimeter"], 162.0), "{q:?} beside {outer} less {hole}");
++}
++
++/// A file written as text, a line a thing, that can be changed as a designer's program would.
++struct Text(BTreeMap<u64, String>, String, String);
++
++impl Text {
++    fn of(text: &str) -> Text {
++        let (head, rest) = text.split_once("DATA;\n").unwrap();
++        let (data, tail) = rest.split_once("ENDSEC;").unwrap();
++        let lines = data.lines().filter_map(|l| l.strip_prefix('#')?.split_once('=').map(|(n, t)| (n.parse().unwrap(), t.to_string()))).collect();
++        Text(lines, format!("{head}DATA;\n"), format!("ENDSEC;{tail}"))
++    }
++    fn text(&self) -> String {
++        format!("{}{}{}", self.1, self.0.iter().map(|(n, t)| format!("#{n}={t}\n")).collect::<String>(), self.2)
++    }
++    /// The first thing of a class with this name, in the order written: the first floor's stand before the second's.
++    fn named(&self, class: &str, called: &str) -> u64 {
++        *self.0.iter().find(|(_, t)| t.starts_with(&format!("{class}('")) && t.contains(&format!(",'{called}',"))).unwrap_or_else(|| panic!("no {class} {called}")).0
++    }
++    fn refs(&self, n: u64) -> Vec<u64> {
++        self.0[&n].split('#').skip(1).map(|p| p.chars().take_while(char::is_ascii_digit).collect::<String>().parse().unwrap()).collect()
++    }
++    /// The first line of a class that a thing is made of, however far down.
++    fn part(&self, of: u64, class: &str) -> u64 {
++        let mut next = self.refs(of);
++        while !next.is_empty() {
++            if let Some(n) = next.iter().find(|n| self.0[n].starts_with(&format!("{class}("))) {
++                return *n;
++            }
++            next = next.iter().flat_map(|n| self.refs(*n)).collect();
++        }
++        panic!("#{of} has no {class}");
++    }
++    fn swap(&mut self, n: u64, from: &str, to: &str) {
++        let line = self.0.get_mut(&n).unwrap();
++        assert!(line.contains(from), "{line} has no {from}");
++        *line = line.replacen(from, to, 1);
++    }
++    /// Take a line out, and its number out of every list; what is only about it goes too.
++    fn gone(&mut self, n: u64) {
++        self.0.remove(&n);
++        let me = format!("#{n}");
++        let is = |t: &str| t.match_indices(&me).any(|(at, _)| !t[at + me.len()..].starts_with(|c: char| c.is_ascii_digit()));
++        let about: Vec<u64> = self.0.iter().filter(|(_, t)| is(t)).map(|(n, _)| *n).collect();
++        for a in about {
++            let t = self.0[&a].clone();
++            if t.contains(&format!("({me})")) || t.starts_with("IFCRELFILLS") || t.starts_with("IFCRELVOIDS") {
++                self.0.remove(&a);
++            } else {
++                self.0.insert(a, t.replace(&format!(",{me},"), ",").replace(&format!("({me},"), "(").replace(&format!(",{me})"), ")"));
++            }
++        }
++    }
++}
++
++/// The judge's revision: the first floor's south wall 4 ft longer, its bath door taken out with the hole it stood in, and the second
++/// floor's outline cut back 6 ft from the east.
++fn revised(text: &str) -> String {
++    let mut t = Text::of(text);
++    let south = t.named("IFCWALL", "south wall");
++    let rect = t.part(south, "IFCRECTANGLEPROFILEDEF");
++    t.swap(rect, ",40.5,", ",44.5,");
++    let middle = t.part(rect, "IFCCARTESIANPOINT");
++    t.swap(middle, "((20.,0.))", "((22.,0.))");
++    let line = t.part(south, "IFCPOLYLINE");
++    let end = t.refs(line)[1];
++    t.swap(end, "((40.,0.))", "((44.,0.))");
++    let door = t.named("IFCDOOR", "bath door");
++    let hole = *t.0.iter().find(|(_, l)| l.starts_with("IFCRELFILLS") && l.contains(&format!(",#{door})"))).unwrap().0;
++    let hole = t.refs(hole)[0];
++    t.gone(door);
++    t.gone(hole);
++    let slab = *t.0.iter().filter(|(_, l)| l.starts_with("IFCSLAB(") && l.contains(".FLOOR.")).map(|(n, _)| n).next().unwrap();
++    let outline = t.part(slab, "IFCPOLYLINE");
++    let mut moved = 0;
++    for p in t.refs(outline) {
++        if t.0[&p].contains("((40.25,") {
++            t.swap(p, "((40.25,", "((34.25,");
++            moved += 1;
++        }
++    }
++    assert_eq!(moved, 2);
++    t.text()
++}
++
++#[test]
++fn point_2_a_revised_file_says_what_differs_and_changes_nothing() {
++    let mut job = sample::house();
++    let text = export(&mut job, "house.ifc", WHEN).unwrap().text;
++    let before = file::save(&mut job);
++    let why = import(&mut job, revised(&text).as_bytes(), "rev-b.ifc", REV_B).unwrap_err();
++    println!("{why}");
++    // 40 ft to 44 ft; 2 ft 6 in by 6 ft 8 in; 40.5 x 28.5 = 1,154.25 SF to 34.5 x 28.5 = 983.25, 171.00 less.
++    assert!(why.contains("3 things differ"), "{why}");
++    assert!(why.contains("south wall, first floor: 4 ft longer, 44 ft where the job has 40 ft"), "{why}");
++    assert!(why.contains("bath door, first floor: not in the model now"), "{why}");
++    assert!(why.contains("floor, second floor: 171.00 SF less, 983.25 SF where the job has 1,154.25 SF; 34 ft 6 in by 28 ft 6 in where the job has 40 ft 6 in by 28 ft 6 in"), "{why}");
++    assert!(why.contains("Nothing in the job was changed"), "{why}");
++    assert!(!why.contains("counted twice") && !why.contains("take out of the job"), "{why}");
++    assert_eq!(file::save(&mut job), before, "nothing was changed");
++}
++
++#[test]
++fn point_2_the_same_file_is_the_job_as_it_is() {
++    let mut job = sample::house();
++    let text = export(&mut job, "house.ifc", WHEN).unwrap().text;
++    let before = file::save(&mut job);
++    let why = import(&mut job, text.as_bytes(), "house.ifc", REV_B).unwrap_err();
++    assert!(why.contains("this model is already in the job: nothing was brought in"), "{why}");
++    assert_eq!(file::save(&mut job), before);
++}
++
++#[test]
++fn point_2_a_levels_height_that_differs_is_said() {
++    let mut job = sample::house();
++    let text = export(&mut job, "house.ifc", WHEN).unwrap().text;
++    let mut t = Text::of(&text);
++    let level = t.named("IFCBUILDINGSTOREY", "first floor");
++    let set = *t.0.iter().find(|(_, l)| l.starts_with("IFCRELDEFINESBYPROPERTIES(") && l.contains(&format!("(#{level})"))).unwrap().0;
++    let height = t.part(set, "IFCQUANTITYLENGTH");
++    t.swap(height, ",10.,", ",10.5,");
++    let why = import(&mut job, t.text().as_bytes(), "rev-b.ifc", REV_B).unwrap_err();
++    assert!(why.contains("1 thing differs") && why.contains("first floor: 10 ft 6 in high where the job has 10 ft"), "{why}");
++}
++
++fn path_of(job: &mut Job, called: &str, kind: Kind) -> Option<String> {
++    let mut q = job.world.query::<(&Node, &Kind)>();
++    q.iter(&job.world).filter(|(n, k)| n.name == called && **k == kind).map(|(n, _)| n.path.clone()).min()
++}
++
++/// The same thing taken: the wall is 44 ft, the bath door is gone, the second floor is 983.25 SF, each by the file's word.
++#[test]
++fn point_2_the_changes_taken_are_in_the_job_assumed_and_sourced() {
++    let mut job = sample::house();
++    let text = revised(&export(&mut job, "house.ifc", WHEN).unwrap().text);
++    let (wall, door) = (path_of(&mut job, "south wall", Kind::Wall).unwrap(), path_of(&mut job, "bath door", Kind::Door).unwrap());
++    let done = take_revised(&mut job, text.as_bytes(), "rev-b.ifc", REV_B).unwrap();
++    assert_eq!((done.taken.len(), done.left.len()), (3, 0), "{done:#?}");
++    let e = job.find(&wall).unwrap();
++    let line = job.world.get::<building::Wall>(e).unwrap().line.clone();
++    assert_eq!((line.value, line.status), (Some([[0.0, 0.0], [44.0, 0.0]]), Status::Assumed));
++    assert!(line.source.starts_with("revision B: rev-b.ifc, \"south wall\", wall #") && line.source.ends_with(" in the file"), "{}", line.source);
++    assert!(job.find(&door).is_none());
++    let areas: Vec<f64> = { let mut q = job.world.query::<(&Kind, &Measure)>(); q.iter(&job.world).filter(|(k, _)| **k == Kind::Floor).filter_map(|(_, m)| m.0["plan_area"].value).collect() };
++    assert!(areas.iter().any(|a| near(*a, 983.25)) && areas.iter().any(|a| near(*a, 1154.25)), "{areas:?}");
++    let left = read(&mut job, text.as_bytes()).unwrap().unwrap();
++    // The south wall now runs 4 ft past the east wall, and the job meets the two by its own rule: 3 in of body each, on the same lines.
++    assert_eq!(left.lines(), [
++        "south wall, first floor: its body is 44 ft 6 in long where the job writes it 44 ft 3 in, on a line of the same length",
++        "east wall, first floor: its body is 28 ft long where the job writes it 28 ft 3 in, on a line of the same length",
++    ]);
++}
++
++/// Every kind of change there is to take: a copy of the job is changed, goes out, and is taken back into the job.
++#[test]
++fn point_2_each_kind_of_change_is_said_and_taken() {
++    let mut job = sample::house();
++    let copy = &mut file::load(&file::save(&mut job)).unwrap().0;
++    let window = {
++        let mut q = copy.world.query::<(&Node, &Kind)>();
++        q.iter(&copy.world).filter(|(_, k)| **k == Kind::Window).map(|(n, _)| (n.path.clone(), n.name.clone())).min().unwrap()
++    };
++    let set = |job: &mut Job, path: &str, f: &dyn Fn(&mut Opening)| {
++        let e = job.find(path).unwrap();
++        let mut o = job.world.get::<Opening>(e).unwrap().clone();
++        f(&mut o);
++        job.put(path, o).unwrap();
++    };
++    let front = path_of(copy, "front door", Kind::Door).unwrap();
++    // The front door 3 ft along its wall; a window's sill to 40 in and its size to 2 ft by 3 ft.
++    set(copy, &front, &|o| o.offset.value = Some(Len::One(o.offset.feet().unwrap() + 3.0)));
++    let small = ed::opening_type_for(copy, Kind::Window, "2 ft", "3 ft", MADE).unwrap();
++    set(copy, &window.0, &|o| {
++        o.sill.value = Some(Len::One(40.0 / 12.0));
++        o.type_name.value = Some(small.clone());
++    });
++    // The hall partition 1 ft north; the second level up 1 ft and the first with it to 11 ft.
++    let hall = path_of(copy, "hall partition", Kind::Wall).unwrap();
++    ed::move_by(copy, &hall, 0.0, 1.0, MADE).unwrap();
++    for (called, up, high) in [("first floor", 0.0, 11.0), ("second floor", 11.0, 0.0)] {
++        let path = path_of(copy, called, Kind::Storey).unwrap();
++        let e = copy.find(&path).unwrap();
++        let mut level = copy.world.get::<building::Level>(e).unwrap().clone();
++        level.elevation.value = Some(Len::One(up));
++        if high > 0.0 {
++            level.height.value = Some(Len::One(high));
++        }
++        copy.put(&path, level).unwrap();
++    }
++    copy.derive();
++    let text = export(copy, "house.ifc", WHEN).unwrap().text;
++    let rev = read(&mut job, text.as_bytes()).unwrap().unwrap();
++    let said = rev.lines().join("\n");
++    println!("{said}");
++    for one in ["second floor: its floor at 11 ft where the job has 10 ft", "first floor: 11 ft high where the job has 10 ft", "front door, first floor: moved 3 ft", "2 ft by 3 ft where the job has", "3 ft 4 in over the floor at its foot where the job has", "hall partition, first floor: moved 1 ft north"] {
++        assert!(said.contains(one), "it does not say {one:?}:\n{said}");
++    }
++    let done = take_revised(&mut job, text.as_bytes(), "rev-b.ifc", REV_B).unwrap();
++    println!("{done:#?}");
++    let after = read(&mut job, text.as_bytes()).unwrap().unwrap();
++    println!("STILL {:#?}", after.lines());
++    assert!(after.differs.is_empty(), "{:#?}", after.lines());
++}
++
++/// A partition with its door, a door in a wall the job has, and a pipe: in the file and not in the job.
++#[test]
++fn point_2_what_is_new_is_said_and_taken() {
++    let mut job = sample::house();
++    let text = export(&mut job, "house.ifc", WHEN).unwrap().text;
++    for (called, kind) in [("front door", Kind::Door), ("partition at 14", Kind::Wall)] {
++        let path = path_of(&mut job, called, kind).unwrap();
++        ed::remove(&mut job, &path).unwrap();
++    }
++    let rev = read(&mut job, text.as_bytes()).unwrap().unwrap();
++    let said = rev.lines().join("\n");
++    println!("{said}");
++    assert!(said.contains("front door, first floor: not in the job: a door, 3 ft by 6 ft 8 in"), "{said}");
++    assert!(said.contains("partition at 14, first floor: not in the job: a wall, 12 ft long"), "{said}");
++    let n = rev.differs.len();
++    let done = take_revised(&mut job, text.as_bytes(), "rev-b.ifc", REV_B).unwrap();
++    println!("{done:#?}");
++    assert_eq!(done.taken.len() + done.left.len(), n, "each is taken or left: {done:#?}");
++    let door = path_of(&mut job, "front door", Kind::Door).unwrap();
++    let e = job.find(&door).unwrap();
++    assert_eq!(job.world.get::<Opening>(e).unwrap().offset.status, Status::Assumed);
++    assert!(path_of(&mut job, "partition at 14", Kind::Wall).is_some());
++}
++
++/// Another program's model, brought in, and its next revision: told by the names its things came in with.
++#[test]
++fn point_2_another_programs_next_revision_is_read_against_what_came_in() {
++    let mut t = Text::of(&export(&mut sample::house(), "house.ifc", WHEN).unwrap().text);
++    let notes: Vec<u64> = t.0.iter().filter(|(_, l)| l.starts_with("IFCPROPERTYSET(") && l.contains("_Values'")).map(|(n, _)| *n).collect();
++    for n in notes {
++        t.swap(n, "_Values'", "_Other'");
++    }
++    let first = t.text();
++    let mut job = Job::new("The estimator's own (not a real job)", "test", "test");
++    import(&mut job, first.as_bytes(), "a.ifc", MADE).unwrap();
++    let same = read(&mut job, first.as_bytes()).unwrap().unwrap();
++    assert!(same.differs.is_empty(), "{:#?}", same.lines());
++    let rev = read(&mut job, revised(&first).as_bytes()).unwrap().unwrap();
++    assert_eq!(rev.differs.len(), 3, "{:#?}", rev.lines());
++    let said = rev.lines().join("\n");
++    assert!(said.contains("south wall, first floor: 4 ft longer") && said.contains("bath door, first floor: not in the model now") && said.contains("171.00 SF less"), "{said}");
++}
++
++/// Another house altogether is no revision, and is brought in or refused as it always was.
++#[test]
++fn point_2_another_model_is_no_revision() {
++    let text = export(&mut sample::house(), "house.ifc", WHEN).unwrap().text;
++    let mut job = Job::new("Another (not a real job)", "test", "test");
++    ed::storey(&mut job, "first floor", "0 ft", "10 ft", MADE).unwrap();
++    assert_eq!(read(&mut job, text.as_bytes()).unwrap(), None);
++    assert!(take_revised(&mut job, text.as_bytes(), "a.ifc", REV_B).unwrap_err().contains("does not hold what this model describes"));
++}
++
++#[test]
++fn point_3_a_slab_on_grade_out_and_back_is_one_and_types_keep_their_names() {
++    let text = export(&mut sample::house(), "house.ifc", WHEN).unwrap().text;
++    let mut back = Job::new("read back (not a real job)", "test", "test");
++    let brought = import(&mut back, text.as_bytes(), "house.ifc", REV_B).unwrap();
++    let names: Vec<String> = { let mut q = back.world.query::<(&Node, &Kind)>(); q.iter(&back.world).filter(|(_, k)| **k == Kind::Type).map(|(n, _)| n.name.clone()).collect() };
++    for kept in ["Slab on grade, 4 in", "Framed floor, 12 in", "Door 2.5 ft × 6 ft 8 in", "Outside wall, 6 in"] {
++        assert!(names.iter().any(|n| n == kept), "{kept}: {names:?}");
++    }
++    assert!(!names.iter().any(|n| n.starts_with("floor ")), "{names:?}");
++    assert!(brought.notes.iter().any(|n| n.contains("types came back by name and size")), "{:#?}", brought.notes);
++    let again = export(&mut back, "back.ifc", WHEN).unwrap().text;
++    assert_eq!((text.matches(".BASESLAB.").count(), again.matches(".BASESLAB.").count()), (1, 1));
++    assert_eq!((text.matches(",.FLOOR.)").count(), again.matches(",.FLOOR.)").count()), (1, 1));
++}
++
++#[test]
++fn point_3_another_programs_slab_on_grade_comes_in_as_one() {
++    let mut t = Text::of(&export(&mut sample::house(), "house.ifc", WHEN).unwrap().text);
++    // Its own notes taken off, as another program's file has none.
++    let notes: Vec<u64> = t.0.iter().filter(|(_, l)| l.starts_with("IFCPROPERTYSET(") && l.contains("_Values'")).map(|(n, _)| *n).collect();
++    for n in notes {
++        t.swap(n, "_Values'", "_Other'");
++    }
++    let mut back = Job::new("read back (not a real job)", "test", "test");
++    import(&mut back, t.text().as_bytes(), "theirs.ifc", REV_B).unwrap();
++    assert_eq!(export(&mut back, "back.ifc", WHEN).unwrap().text.matches(".BASESLAB.").count(), 1);
++}
++
++#[test]
++fn point_4_the_file_says_what_it_does_not_write() {
++    let said = export(&mut sample::house(), "house.ifc", WHEN).unwrap().not_written_said().join("\n");
++    for line in ["build-ups: ", "wall, door or window ratings: ", "wall, door, window or run types: ", "room numbers: "] {
++        assert!(said.contains(line), "{line}:\n{said}");
++    }
++}
+diff --git a/demos/README.md b/demos/README.md
+index 4fac55a..ff71640 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -154,6 +154,8 @@ demos/model.sh             # another trade's model (IFC) brought in: what comes
+ demos/doorhand.sh        # a door has a hand (call 485, contract 485D; demos/doorhand.md): eight doors, each hand as worked on paper; one not said, on the verify list with its dollars; each fact set with how sure it is; the yard, the finish carpenter and the architect; the BIM file out, checked, and back; a job saved before untouched. It needs IfcOpenShell for the check
+ demos/ifc-whole.sh         # a model brought in whole (call 197) and what is connected (call 200): the made-up whole house written out as IFC4 and brought into an empty job: its fixtures and equipment where they stood, each connection of a thing and each end of a run written as a connection point and the joined ones tied, so the open ends by system (supply air 4, cold water 1, sanitary 1, vent 1, power 1, the rest none) and the three hot-water runs with no size come back as they were, a run 0.5 ft from a fixture with nothing tied reads open and says so, its fittings on their runs (and where the file's word for one is not what the runs make, the place and both words), its footings, its roof (a hip, and a gable made on two edges) by the change the Roof tool makes, its names; what is left out says what follows; IfcOpenShell as the outside checker (the model, and each tie's two points at one place)
+ demos/ifc-runs.sh          # another trade's model into a job that has a building (call 210): the made-up whole house is the job; a designer's model made in the script (four walls and a floor over the house's own, one duct through a partition, one air handler) is brought in whole (the duct and the air handler come in, the walls and the floor are left out for lying over the house's, and the reply says only its runs can be chosen) and as `--only runs` (1 duct and 1 piece of equipment; 4 walls and 1 floor counted as not asked for; its level is the house's first floor and none is added; the price stays $468,909.98; the one clash it makes, a hole to cut where the duct goes through the partition at 24, is counted from the clash list before (47 holes) and after (48) and is on the list to verify in the field), the same file again refused, everything Assumed and sourced to the file, a run on a level at a height the job lacks put on the level it stands within, a model of walls alone brings nothing
++demos/ifcqto.sh            # the BIM file's base quantities are its bodies' (contract 533F; demos/ifcqto.md has the standard's words): a shell's four walls by hand, the outside faces under the program's own name beside them, then every wall, footing and floor of the made-up whole house measured by IfcOpenShell
++demos/ifcrev.sh            # this job's BIM file come back with changes (contract 533F; demos/ifcrev.md): a wall 4 ft longer, a door gone, a floor cut back, said thing by thing with nothing changed; then taken with --take, each Assumed and sourced to the file, and what the job cost was and is
+ demos/change-assembly.sh   # an assembly changed for another writes the quantities of the one it becomes (call 199): a wall changed for the wainscot wall and back, each shared line named with what it was and what it is, a quantity typed by hand left as entered and what the new assembly would write said
+ demos/itemcost.sh          # an item carries its cost (call 196, the bench's step B): "Water heater, 50 gal" placed twice and said to be placed and not priced; priced as "Bought and set", the two follow; the price list prices it from two suppliers side by side; "Set in place" at 4 hr and $85.00/hr; priced as another assembly and back, the hours named when they go; the chest written out is a priced table that comes back to the byte
+ demos/pricelist.sh         # a price set where it is seen (call 207, the model's half): the price list as rows (`price <file> list`) and one change, `set <item or material, by name> price`, that sets or clears the estimator's price or a named supplier's and says the lines it prices, on how many things, and the job cost before and after: $1,850.00 each makes $3,700.00, a new supplier's $1,790.00 makes $3,580.00; cleared is no price and never $0.00, $0.00 typed is taken and marked, refusals leave the job as it was, four suppliers, a rename, a list over a typed price, and the list written out comes back byte for byte
+diff --git a/demos/foundation.sh b/demos/foundation.sh
+index 2a3acf8..6263706 100755
+--- a/demos/foundation.sh
++++ b/demos/foundation.sh
+@@ -168,9 +168,13 @@ for name, value in re.findall(r"IFCQUANTITY(?:LENGTH|AREA|VOLUME)\('(\w+)','(?:K
+     q.setdefault(name, []).append(float(value))
+ # A 40 ft footing's volume is 40 x 20/12 x 10/12 = 55.5556 CF (2.0576 CY), written in cubic feet.
+ assert 55.5556 in q["NetVolume"], q["NetVolume"]
+-assert sorted(set(q["GrossSideArea"])) == [114.6667, 162.6667], q["GrossSideArea"]
++# Each wall's own body, 4 ft high (call 533, contract 533F): 40.6667, 28, 40 and 27.3333 ft long, each corner in one wall and not two.
++assert sorted(q["GrossSideArea"]) == [109.3333, 112.0, 160.0, 162.6667], q["GrossSideArea"]
++# To their outside faces, under the program's own name (call 511): 40.6667 and 28.6667 ft.
++outside = sorted(float(x) for x in re.findall(r"IFCQUANTITYAREA\('Area, outside face','(?:Known|Assumed)',\$,([0-9.]+),", text))
++assert outside == [114.6667, 114.6667, 162.6667, 162.6667], outside
+ assert 0.6667 in q["Width"] and 1.6667 in q["Width"], q["Width"]
+-print("    4 Qto_FootingBaseQuantities, 4 Qto_WallBaseQuantities; a 40 ft footing's NetVolume 55.5556 CF (2.0576 CY); wall side areas 162.6667 and 114.6667 SF, of their outside faces (call 511); widths 0.6667 and 1.6667 ft")
++print("    4 Qto_FootingBaseQuantities, 4 Qto_WallBaseQuantities; a 40 ft footing's NetVolume 55.5556 CF (2.0576 CY); wall side areas 162.6667, 112, 160 and 109.3333 SF, of their bodies, and 162.6667 and 114.6667 to their outside faces (calls 511, 533); widths 0.6667 and 1.6667 ft")
+ PY
+ if command -v python3 >/dev/null && python3 -c 'import ifcopenshell' 2>/dev/null; then
+   python3 -I - "$T/f.ifc" <<'PY'
+diff --git a/demos/ifcqto.md b/demos/ifcqto.md
+new file mode 100644
+index 0000000..74a4e02
+--- /dev/null
++++ b/demos/ifcqto.md
+@@ -0,0 +1,42 @@
++# The base quantities in the BIM file are the body's (call 533, contract 533F point 1)
++
++An architect opens the file, measures a wall and reads its base quantities beside it: the two
++are the same figure, or the file is not trusted. The program wrote an outside wall's length to
++its outside face, which is what the estimate is worked from, under the standard's name.
++
++## What the standard says (buildingSMART, IFC4 ADD2 TC1, read 2026-12-28)
++
++* `Qto_WallBaseQuantities`, Length: "Total nominal length of the wall along the wall center line
++  (even if different to the wall path)."
++  standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/schema/ifcsharedbldgelements/qset/qto_wallbasequantities.htm
++* `IfcWall`: "The profile is given with all wall connections already resolved."
++  .../ifcsharedbldgelements/lexical/ifcwall.htm
++* `Qto_SlabBaseQuantities`, Width: "Nominal width (or thickness) of the slab. Only given, if the
++  slab is prismatic (constant thickess)." (their spelling); the gross area leaves openings in, the
++  net area takes them out.
++  .../ifcsharedbldgelements/qset/qto_slabbasequantities.htm
++* `Qto_FootingBaseQuantities`, Length: of a strip footing, along its path, and only where it is
++  constant; the net volume takes openings and recesses out.
++  .../ifcstructuralelementsdomain/qset/qto_footingbasequantities.htm
++
++So a wall's length is its body's, corners resolved, and not its drawn line's.
++
++## Figures, by hand
++
++A shell 40 ft by 28 ft on its center lines, walls 6 in thick and 10 ft high, no doors.
++
++| Wall | Body, long | Body, one side | To the outside face |
++|---|---|---|---|
++| south | 40.5 | 405 SF | 40.5 LF, 405 SF |
++| east | 28.0 | 280 SF | 28.5 LF, 285 SF |
++| north | 40.0 | 400 SF | 40.5 LF, 405 SF |
++| west | 27.5 | 275 SF | 28.5 LF, 285 SF |
++
++Each corner's 6 in by 6 in is in one wall and not two: 40.5 + 28 + 40 + 27.5 = 136 =
++2 x (40 + 28), the center lines all round. To the outside: 2 x (40.5 + 28.5) = 138 LF, and it
++is in the file under the program's own name, `BuildOS_Quantities`, "Length, outside face".
++
++Then the made-up whole house (`buildos sixteen`): every wall, footing and floor, the standard's
++figure against what IfcOpenShell measures of the solid it makes (openings left in). IfcOpenShell
++is an outside checker and is never linked; where it is not on the machine that step is skipped
++and says so.
+diff --git a/demos/ifcqto.sh b/demos/ifcqto.sh
+new file mode 100755
+index 0000000..3b2c430
+--- /dev/null
++++ b/demos/ifcqto.sh
+@@ -0,0 +1,106 @@
++#!/usr/bin/env bash
++# The base quantities in the BIM file are the body's (call 533, contract 533F point 1; demos/ifcqto.md has the standard's words and
++# the figures by hand). Everything is made up and lives in a temporary folder. Run from the repository root:  demos/ifcqto.sh
++set -euo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
++P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
++T="$(mktemp -d)"
++trap 'rm -rf "$T"' EXIT
++A=(--status Assumed --source made-up)
++says() { grep -qF -- "$2" "$1" || { echo "FAIL: it does not say: $2"; cat "$1"; exit 1; }; printf '    %s\n' "$2"; }
++made() { grep -oE '[a-z]+-[0-9]+' <<<"$1" | head -1; }
++
++echo "== A shell 40 ft by 28 ft: each wall's base quantities, and its outside face's beside them =="
++"$P" new "$T/a.json" "A shell (not a real job)" >/dev/null
++L="$(made "$("$P" level "$T/a.json" "first floor" --elevation "0 ft" --height "10 ft" "${A[@]}")")"
++W="$(made "$("$P" type "$T/a.json" wall "wall 6 in" --thickness "6 in" "${A[@]}")")"
++"$P" wall "$T/a.json" "$L" "$W" --points "0,0 40,0 40,28 0,28" --closed --height "10 ft" "${A[@]}" >/dev/null
++"$P" export ifc "$T/a.json" "$T/a.ifc" > "$T/a.txt"
++python3 -I - "$T/a.ifc" <<'PY'
++import re, sys
++lines = dict(re.findall(r"(?m)^#(\d+)=(.*);$", open(sys.argv[1]).read()))
++refs = lambda text: re.findall(r"#(\d+)", text)
++def figures(called):
++    out = []
++    for body in lines.values():
++        if body.startswith("IFCELEMENTQUANTITY(") and f",'{called}'," in body:
++            rows = [re.match(r"IFCQUANTITY\w+\('([^']+)','\w+',\$,([0-9.]+)", lines[r]) for r in refs(body) if lines[r].startswith("IFCQUANTITY")]
++            out.append({m[1]: float(m[2]) for m in rows})
++    return out
++base, ours = figures("Qto_WallBaseQuantities"), figures("BuildOS_Quantities")
++assert [q["Length"] for q in base] == [40.5, 28.0, 40.0, 27.5], base
++assert [q["GrossSideArea"] for q in base] == [405.0, 280.0, 400.0, 275.0], base
++assert [q["Length, outside face"] for q in ours] == [40.5, 28.5, 40.5, 28.5], ours
++assert [q["Area, outside face"] for q in ours] == [405.0, 285.0, 405.0, 285.0], ours
++assert sum(q["Length"] for q in base) == 136 and sum(q["Length, outside face"] for q in ours) == 138
++print("    Length 40.5, 28, 40, 27.5 ft (136 in all); to the outside face 40.5, 28.5, 40.5, 28.5 (138)")
++PY
++
++echo "== The made-up whole house: every wall, footing and floor against its solid =="
++"$P" sixteen "$T/h.json" >/dev/null
++"$P" export ifc "$T/h.json" "$T/h.ifc" > "$T/h.txt"
++if python3 -c 'import ifcopenshell, ifcopenshell.geom' 2>/dev/null; then
++  python3 tools/ifc-check.py "$T/a.ifc" > "$T/c1.txt" || { cat "$T/c1.txt"; exit 1; }
++  python3 tools/ifc-check.py "$T/h.ifc" > "$T/c2.txt" || { cat "$T/c2.txt"; exit 1; }
++  says "$T/c2.txt" "no fault"
++  cat > "$T/measure.py" <<'PY'
++import sys, ifcopenshell, ifcopenshell.geom, ifcopenshell.util.element as el
++FT = 0.3048
++# (The figures are written to four places of a foot.)
++near = lambda a, b, by=0.01: abs(a - b) < by
++gross = ifcopenshell.geom.settings()
++gross.set("disable-opening-subtractions", True)
++cut = ifcopenshell.geom.settings()
++def solid(thing, settings):
++    """Its box in its own directions, in feet, and its volume in cubic feet."""
++    g = ifcopenshell.geom.create_shape(settings, thing).geometry
++    v = [g.verts[i:i + 3] for i in range(0, len(g.verts), 3)]
++    box = [(max(p[i] for p in v) - min(p[i] for p in v)) / FT for i in range(3)]
++    vol = 0.0
++    for i in range(0, len(g.faces), 3):
++        a, b, c = (v[j] for j in g.faces[i:i + 3])
++        vol += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6
++    return box, abs(vol) / FT ** 3
++f = ifcopenshell.open(sys.argv[1])
++n, wrong = {}, []
++def hold(thing, what, theirs, body, by=0.01):
++    if not near(theirs, body, by):
++        wrong.append(f"{thing.is_a()} {thing.Name}: {what} {theirs}, its solid {body:.4f}")
++for w in f.by_type("IfcWall"):
++    q = el.get_psets(w)["Qto_WallBaseQuantities"]
++    (l, t, h), vol = solid(w, gross)
++    _, left = solid(w, cut)
++    hold(w, "Length", q["Length"], l), hold(w, "Width", q["Width"], t), hold(w, "Height", q["Height"], h)
++    hold(w, "GrossSideArea", q["GrossSideArea"], vol / t, 0.05), hold(w, "NetSideArea", q["NetSideArea"], left / t, 0.05)
++    n["walls"] = n.get("walls", 0) + 1
++for w in f.by_type("IfcFooting"):
++    q = el.get_psets(w)["Qto_FootingBaseQuantities"]
++    (l, t, h), vol = solid(w, cut)
++    hold(w, "Length", q["Length"], l), hold(w, "Width", q["Width"], t), hold(w, "Height", q["Height"], h), hold(w, "NetVolume", q["NetVolume"], vol, 0.05)
++    n["footings"] = n.get("footings", 0) + 1
++for w in f.by_type("IfcSlab"):
++    q = el.get_psets(w).get("Qto_SlabBaseQuantities")
++    if not q or w.PredefinedType not in ("FLOOR", "BASESLAB"):
++        continue
++    (_, _, h), vol = solid(w, gross)
++    _, left = solid(w, cut)
++    hold(w, "Width", q["Width"], h), hold(w, "GrossArea", q["GrossArea"], vol / h, 0.05), hold(w, "NetArea", q["NetArea"], left / h, 0.05)
++    n["floors"] = n.get("floors", 0) + 1
++if wrong:
++    sys.exit("FAIL:\n" + "\n".join(wrong))
++print("    " + ", ".join(f"{k} {what}" for what, k in n.items()) + ": each base quantity is its solid's, by IfcOpenShell")
++PY
++  python3 -I "$T/measure.py" "$T/h.ifc" | tee "$T/m.txt"
++  says "$T/m.txt" "20 walls, 4 footings, 2 floors"
++else
++  echo "    SKIPPED: IfcOpenShell is not on this machine, so no solid was measured by it (crates/ifc/tests/call533f.rs holds the written points)"
++fi
++
++echo "== What the file does not hold is said =="
++says "$T/h.txt" "wall, door, window or run types:"
++says "$T/h.txt" "wall, floor or roof build-ups: each goes as one solid"
++says "$T/h.txt" "wall, door or window ratings:"
++says "$T/h.txt" "10 room numbers:"
++echo
++echo "demos/ifcqto.sh: done"
+diff --git a/demos/ifcrev.md b/demos/ifcrev.md
+new file mode 100644
+index 0000000..e2f7119
+--- /dev/null
++++ b/demos/ifcrev.md
+@@ -0,0 +1,29 @@
++# This job's BIM file come back with changes (call 533, contract 533F point 2)
++
++The architect was sent the job's BIM file, changed three things in it and sent it back. It is
++read against the job and says, thing by thing, what differs; nothing in the job is changed by
++reading it. Taking the changes is a second step, said again as it is made.
++
++## Figures, by hand
++
++The made-up whole house (`buildos sixteen`); the first floor is 40 ft by 28 ft on center lines,
++in 6 in walls.
++
++* The south wall from 40 ft to 44 ft: **4 ft longer, 44 ft where the job has 40 ft**.
++* The bath door and its hole gone: **not in the model now**.
++* The second floor cut back 6 ft from the east. It was 40.5 x 28.5 = 1,154.25 SF and is
++  34.5 x 28.5 = 983.25 SF: **171.00 SF less** (6 x 28.5).
++* Everything else the same, and the job's file the same byte for byte.
++
++Taken (`--take`): each of the three in the job, Assumed, its source the file and the thing's
++number in it. The second floor's framing at $8.75/SF goes from 1,154.25 x 8.75 = $10,099.69 to
++983.25 x 8.75 = **$8,603.44**. The bath door's three cost lines go with it and are said ($945.00).
++The south wall now runs 4 ft past the east wall, so the outside is no longer one closed
++round: the corner boards on its four walls have no figure until it is, and each is named
++as left out of the job cost beside what that was and is.
++
++Read again after: the south and east walls' bodies are 3 in apart from the file's, on the same
++lines. The job meets a corner by its own rule and the file kept the old corner; it is said, and
++not offered to be taken.
++
++What was not compared is said: the names of types, what a thing is built of, notes, systems.
+diff --git a/demos/ifcrev.sh b/demos/ifcrev.sh
+new file mode 100755
+index 0000000..a49d710
+--- /dev/null
++++ b/demos/ifcrev.sh
+@@ -0,0 +1,102 @@
++#!/usr/bin/env bash
++# This job's BIM file come back with changes (call 533, contract 533F point 2; demos/ifcrev.md has the figures by hand). Everything
++# is made up and lives in a temporary folder. Run from the repository root:  demos/ifcrev.sh
++set -euo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
++P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
++T="$(mktemp -d)"
++trap 'rm -rf "$T"' EXIT
++J="$T/job.json"
++B=(--status Assumed --source "revision B")
++says() { grep -qF -- "$2" "$1" || { echo "FAIL: it does not say: $2"; cat "$1"; exit 1; }; printf '    %s\n' "$2"; }
++
++echo "== The made-up whole house goes out, and the architect's file comes back with three changes =="
++"$P" sixteen "$J" >/dev/null
++"$P" export ifc "$J" "$T/a.ifc" >/dev/null
++# As another program would leave it: the south wall's body and line 4 ft longer, the bath door and its hole gone, the second floor cut
++# back 6 ft from the east.
++python3 -I - "$T/a.ifc" "$T/rev-b.ifc" <<'PY'
++import re, sys
++text = open(sys.argv[1]).read()
++lines = dict(re.findall(r"(?m)^#(\d+)=(.*);$", text))
++refs = lambda n: re.findall(r"#(\d+)", lines[n])
++first = lambda what, name="": next(n for n in sorted(lines, key=int) if lines[n].startswith(what + "(") and name in lines[n])
++def part(n, what):
++    """The first of a kind a thing is made of, whatever it stands in."""
++    todo = [n]
++    while todo:
++        m = todo.pop(0)
++        if lines[m].startswith(what + "("):
++            return m
++        todo += [r for r in refs(m) if not lines[r].startswith(("IFCLOCALPLACEMENT", "IFCOWNERHISTORY"))]
++    sys.exit(f"no {what} under #{n}")
++def swap(n, old, new):
++    assert old in lines[n], (n, lines[n], old)
++    lines[n] = lines[n].replace(old, new)
++south = first("IFCWALL", "'south wall'")
++rect = part(south, "IFCRECTANGLEPROFILEDEF")
++swap(rect, ",40.5,", ",44.5,")
++swap(part(rect, "IFCCARTESIANPOINT"), "((20.,0.))", "((22.,0.))")
++swap(refs(part(south, "IFCPOLYLINE"))[1], "((40.,0.))", "((44.,0.))")
++door = first("IFCDOOR", "'bath door'")
++hole = refs(next(n for n in lines if lines[n].startswith("IFCRELFILLS") and lines[n].endswith(f",#{door})")))[0]
++floor = next(n for n in sorted(lines, key=int) if lines[n].startswith("IFCSLAB(") and ".FLOOR." in lines[n])
++for p in refs(part(floor, "IFCPOLYLINE")):
++    lines[p] = lines[p].replace("((40.25,", "((34.25,")
++for gone in (door, hole):
++    del lines[gone]
++    for n in list(lines):
++        if not re.search(rf"#{gone}\b", lines[n]):
++            continue
++        # Out of a list where it is one of several; a relation that was to it alone goes.
++        kept = re.sub(rf"#{gone},|,#{gone}(?=\))", "", lines[n]) if re.search(rf"\([^()]*#{gone},|,#{gone}\)[^)]", lines[n]) else ""
++        if kept and not re.search(rf"#{gone}\b", kept):
++            lines[n] = kept
++        else:
++            del lines[n]
++out = re.sub(r"(?m)^#(\d+)=.*;\n", lambda m: f"#{m[1]}={lines[m[1]]};\n" if m[1] in lines else "", text)
++open(sys.argv[2], "w").write(out)
++PY
++
++echo "== What differs, and nothing in the job changed =="
++cp "$J" "$T/before.json"
++"$P" import ifc "$J" "$T/rev-b.ifc" "${B[@]}" > "$T/read.txt"
++cmp -s "$J" "$T/before.json" || { echo "FAIL: reading changed the job"; exit 1; }
++says "$T/read.txt" "this job's model, revised: 3 things differ"
++says "$T/read.txt" "south wall, first floor: 4 ft longer, 44 ft where the job has 40 ft"
++says "$T/read.txt" "bath door, first floor: not in the model now"
++says "$T/read.txt" "floor, second floor: 171.00 SF less, 983.25 SF where the job has 1,154.25 SF; 34 ft 6 in by 28 ft 6 in where the job has 40 ft 6 in by 28 ft 6 in"
++says "$T/read.txt" "nothing in the job was changed. To take these:"
++says "$T/read.txt" "not compared: the names of types"
++
++echo "== The file as it went out is the job as it is, and there is nothing to take =="
++"$P" import ifc "$J" "$T/a.ifc" "${B[@]}" > "$T/same.txt" 2>&1 && { echo "FAIL: it was brought in again"; exit 1; }
++says "$T/same.txt" "this model is already in the job: nothing was brought in"
++"$P" import ifc "$J" "$T/a.ifc" --take "${B[@]}" > "$T/none.txt" 2>&1 && { echo "FAIL: it took something"; exit 1; }
++says "$T/none.txt" "there is nothing to take"
++cmp -s "$J" "$T/before.json" || { echo "FAIL: a refusal changed the job"; exit 1; }
++
++echo "== The changes taken, as a step of its own =="
++"$P" estimate "$J" > "$T/e1.txt"
++"$P" import ifc "$J" "$T/rev-b.ifc" --take "${B[@]}" > "$T/take.txt"
++"$P" estimate "$J" > "$T/e2.txt"
++says "$T/take.txt" "revised: 3 taken, 0 left as the job has them"
++says "$T/take.txt" "taken, each Assumed until it is measured, its source the file:"
++says "$T/take.txt" "of what is gone: 3 cost lines went with it: \$945.00 is out of the job cost."
++says "$T/take.txt" "the job cost was \$394,705.37 and is \$393,751.78"
++says "$T/take.txt" "left out of it now: south wall, Corner boards, 5/4 x 6 cedar"
++# The second floor's framing at $8.75/SF: 1,154.25 x 8.75 = 10,099.69 before, 983.25 x 8.75 = 8,603.44 after, marked Assumed.
++says "$T/e1.txt" "\$10,099.69"
++says "$T/e2.txt" "~\$8,603.44"
++grep -q "revision B: rev-b.ifc, .*south wall.*wall #[0-9]* in the file" "$J" || { echo "FAIL: the wall's line does not say it is the file's"; exit 1; }
++echo "    the wall's line is sourced: revision B: rev-b.ifc, \"south wall\", its number in the file"
++
++echo "== Read again: what is left is how two corners meet, which is the job's own =="
++"$P" import ifc "$J" "$T/rev-b.ifc" "${B[@]}" > "$T/again.txt"
++says "$T/again.txt" "revised: 2 things differ"
++says "$T/again.txt" "south wall, first floor: its body is 44 ft 6 in long where the job writes it 44 ft 3 in, on a line of the same length"
++if grep -q "To take these" "$T/again.txt"; then echo "FAIL: it offers to take what it does not make"; exit 1; fi
++
++echo
++echo "demos/ifcrev.sh: done"
+diff --git a/docs/SPEC.md b/docs/SPEC.md
+index 21af4ae..c84ee0f 100644
+--- a/docs/SPEC.md
++++ b/docs/SPEC.md
+@@ -1379,7 +1379,11 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
+ * **`buildos_ifc::write::export` writes the building as IFC4**, lengths in feet:
+   levels; walls as a rectangle on plan pushed up, each door and window in a hole cut
+   for it; each opening with no leaf as its `IfcOpeningElement` with nothing filling it,
+-  under its own name, with `Qto_OpeningElementBaseQuantities`; an outside wall's `Length`, `GrossSideArea` and `NetSideArea` are its outside face's (call 511); floors as their outline pushed up; rooms as the outline their floor area is
++  under its own name, with `Qto_OpeningElementBaseQuantities`; the
++  base quantities (`Qto_WallBaseQuantities`, `Qto_FootingBaseQuantities`,
++  `Qto_SlabBaseQuantities`) are of the body beside them, as the standard has it, and the
++  figures the estimate is worked from, an outside wall's outside face among them, are in a
++  set of the program's own beside them (`BuildOS_Quantities`: call 533, contract 533F); floors as their outline pushed up; rooms as the outline their floor area is
+   the area of, as high as their level is to the next; the roof's planes as they lie;
+   runs as their section pushed along their run; fittings, fixtures and equipment as
+   their boxes; systems with what is on them. Every value entered on a thing goes with
+@@ -1393,7 +1397,10 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
+   wall whose bearing is not said have neither (call 175). Read back, `Status` is the
+   thing's mark and `LoadBearing` the wall's bearing, each Assumed and sourced to the file;
+   a wall's, door's or window's type comes back by the name the program wrote (its
+-  `BuildOS_Values` row `type`). The roof is not read back. A thing's
++  `BuildOS_Values` row `type`). The roof is not read back. This job's own
++  model come back with changes is read against the job (`buildos_ifc::revised`): what
++  differs is said thing by thing and nothing is changed; `take_revised` (`--take`) makes
++  those changes, each Assumed with the file as its source (call 533). A thing's
+   identifier is worked from the job and the thing, so a model written twice is the
+   same file. What a model has no place for (cost lines, materials, conditions,
+   drawings, estimates made before, types) and what has no shape is counted and said.
