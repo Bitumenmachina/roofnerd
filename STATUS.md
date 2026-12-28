@@ -10,39 +10,24 @@ real-world demo to a homeowner, an architect, a builder, a supplier and a subcon
 (call 395).
 
 **Nothing has been accepted since f6bc88ed (2026-12-21).** Everything in since is a
-checkpoint: built, tested in part, read by the lead, not yet run whole and not yet
-judged. Patrick asked on 2026-12-27 why the work was not moving forward; that is
-why. **No new piece is issued until the last piece out is in and one commit has
-passed the whole check, the commit's check, every window demonstration and fresh
-judges** (call 512). The one exception (call 515) was what the window runs of
-2026-12-27 found against a ruling, the sample's slab at its walls' center lines:
-both its pieces are in. **Everything out is in. The acceptance pass is what is
-running now.**
+checkpoint. Patrick asked on 2026-12-27 why the work was not moving forward; the
+answer was that nothing new would be issued until one commit had passed the whole
+check, the commit's check, every window demonstration and fresh judges (call 512).
+**That pass was run on b3975d51 on 2026-12-28 and it failed at the judges** (call
+533): five fresh judges, one from each seat of the demo, each broke something. What
+they broke is being mended by seven builders, and nothing else is out.
 
 **Who is working** (calls 459, 471, 476). Builders, runners and judges are cloud sessions
 that hand a difference back to the branch (`record/handoff/diffs/`); the lead reads
 it for what it takes away, joins it with the others, runs it, rules and commits.
-- **In since 2026-12-26, as checkpoints, pushed** (calls 499 to 511 have each one's
-  rulings): thirty-eight pieces. The six mends of what three fresh judges found (a
-  bid back, a copy back, mounting heights, the homeowner's page, the plumber's and
-  the architect's page, a roof and its walls); a partition taken off as one; a yard
-  prices each size; the estimate window's figures, both parts; the next step and
-  its count; everything out of the window and into it; a picked thing shows its
-  figures; the bid request a subcontractor is sent; what a copy carries of the
-  builder's costs and other parties' prices; drawn as it is priced; a door and an
-  opening say their size; two window scripts a door's hand left behind; a wall's
-  size on the drawing; a legend for every colour and mark; the command line's
-  replies in the trades' words; one count of what the price leaves out; and **one
-  wall, one length and one area** (call 511): an outside wall is read at its
-  outside face on every list, a roof holds its overhang and its height above
-  plate, the sample's roof meets its walls, a room says its clear size, the price
-  names its builder. Since: **the window at a small size** (498S, call 514),
-  **things drawn so a trade knows them** (500W piece B, call 515), and **one card
-  for a tool, and what the program says** (490S, call 517). The lead's own: a
-  room keeps its name before its size; a door nobody has said the hand of has no
-  pull in 3D (call 516); a room's size on the plan reads as a dimension does
-  (call 518); a card has a Work row only where something is under it (call 519);
-  the window kit waits on frames where it waited on the clock (call 520).
+- **In since 2026-12-26, as checkpoints, pushed** (calls 499 to 520 have each
+  one's rulings): forty-two pieces. Among them: the six mends of what three
+  judges found (a bid back, a copy back, mounting heights, the parties'
+  pages); a yard prices each size; everything out of the window and into
+  it; a picked thing shows its figures; a legend for every colour and mark;
+  the command line's replies in the trades' words; **one wall, one length
+  and one area** (call 511); the window at a small size; things drawn so a
+  trade knows them; one card for a tool.
 - **In, 2026-12-27 and 28, checkpoints** (488F piece 2a, calls 521 and 522;
   piece 2, calls 523 and 531; 518W, call 530): an outside wall's lines read
   its outside face and its all-in rate is over the area its panel is headed
@@ -54,14 +39,28 @@ it for what it takes away, joins it with the others, runs it, rules and commits.
   place (11). A thing is **placed** on every screen (it was "set down");
   lumber and countertop (timber, worktop). The sample moved once: `sixteen`
   ea720735ebadb007, $468,909.98.
-- **Out: nobody builds.** Nine runners have all 74 window demonstrations on
-  the tip's code (6fb19b0b). The builder of piece 2 may still send a small
-  difference from its own window runs.
-- **Written, held until the acceptance:** what the window says (500W piece C,
-  to C26); the estimate window as an estimator and a homeowner read it (508S,
-  29 points); work to demolish taken off apart and priced (508D); 488F piece
-  3; 464W (two pieces); 465W (three more). **To write:** the tables in the
-  window.
+- **In, 2026-12-28** (488F2b, call 532): a floor is drawn a sheet back from
+  its edge, so the second floor no longer shows as a band across the siding.
+- **Out, seven builders, mends only** (call 533; each contract has its check
+  written and failing first): **533A** a line typed with a price and no cost
+  type says at once that it is in no price, and the price's head counts it;
+  an 8 in slab priced as a 4 in one is said. **533B** a wall that runs past
+  its corner is as long as it is (44 ft read 48 LF, Known: a fault of call
+  511's arithmetic); a room that loses its size says so. **533C** the dollars
+  riding on a question are true. **533D** a yard's price by size stays by
+  size, a price per thousand is read as one, a held price is still the yard's
+  quote. **533E** a copy sent with the price shows the builder's price; a
+  subcontractor's copy carries none of the builder's hours; the homeowner's
+  page says what a thing is made of now and what is over its allowance.
+  **533F** the BIM file's quantities are its solids'; a revised file says what
+  changed. **533G** a thing is taken by the name the program prints.
+- **Out, nine runners:** all 74 window demonstrations on b3975d51.
+- **Written, held until the acceptance:** a wall's inside face stops at the
+  ceiling (533H: the sample boards its outside walls through the floor
+  above); twenty-three smaller points of the five judges (533Z); what the
+  window says (500W piece C, to C26); the estimate window (508S, 29 points);
+  demolition (508D); 488F piece 3; 464W; 465W. **To write:** the tables in
+  the window.
 
 ## What works, what works in part, what does not
 
@@ -91,10 +90,19 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 
 ## What is not right, worst first (calls 452 to 508 have each ruling)
 
-- **Nothing since f6bc88ed is accepted.** Everything since is a checkpoint.
-  5ccf93c8 is the last commit that passed the whole check and the commit's
-  check (call 499); the thirty pieces joined since were each run with the others
-  they were joined with (below), and the tip has had neither check.
+- **Nothing since f6bc88ed is accepted, and the tip's money path breaks**
+  (call 533; `record/research/judgment-*-1228.md`). On b3975d51 a fresh
+  judge at each seat found, by the commands written in its notes: a typed
+  line left out of the price unsaid; a thicker slab priced as 4 in; a wall
+  past its corner read long; "no cost impact" on values that move the price;
+  a yard's price by length averaged and a price per thousand read as each;
+  a copy for a homeowner showing $389,334.51 where the builder's file says
+  $422,152.46; the builder's hours in a subcontractor's copy; a
+  subcontractor's added pipe dropped from the next bid request; a revised BIM
+  file that cannot come back. **Nothing is to be shown to a real party from
+  this tip.** What held, by their hand: quantities from an empty job, money
+  to the cent, the workbook, CSV out and back, and no builder's cost in
+  anything a yard is sent.
 - **A wall's panel shows its all-in rate without naming the face it is worked
   on**, and explains a quantity as "face area is on its centerline" under a
   head that says "Outside face" (508S 24, held).
@@ -139,9 +147,9 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 - **The words fail the deliverable's item 9** (calls 465, 490): 33 places speak
   the machine's words, 29 things have two names, 12 units are not the trades' way.
 - **The sample is not believable.** `sixteen` is the older house with every figure
-  Known; the assembled one is behind a flag; its labor and fabrication read
-  "None" beside its price (508S 22). Its slab, its clashes, its rooms' total
-  and its conduit elbow are mended (call 531).
+  Known and sends a yard installed work; the assembled one is behind a flag;
+  its labor reads "None" beside its price; its outside walls are boarded
+  through the floor above (533H).
 - **The starter**: 110 material rows carry no waste; a typed count reads Known on
   a thing that is Assumed (452D). The sheet's "net area" is still center line
   where finishes are priced on the face.
@@ -181,10 +189,13 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 - **On the join of 518W and 488F piece 2, 6fb19b0b** (calls 530, 531):
   before the commit, 42 steps, none failed: the build; the window's tests;
   the command line's and the other crates'; the pieces' own tests; every
-  demonstration that carries a checksum. The model's whole suite, the rest of the
-  command-line demonstrations, the gates and the port map are running here
-  as this is written. The window demonstrations are with nine runners. **Neither the whole check as one run nor the
-  commit's check has been run on it.**
+  demonstration that carries a checksum; then 104 steps of the rest, none
+  failed, before the run was stopped for the next join.
+- **The acceptance pass, on b3975d51** (calls 532, 533): the window's 400
+  tests, the BIM file's size test and `page` pass on the join. **Five fresh
+  judges, one a seat: every one broke it** (above). The whole check as one
+  run is going here as this is written; nine runners have all 74 window
+  demonstrations. The commit's check has not been run.
 - Earlier runs are in calls 474 to 522.
 
 ## The release candidate: the thirteen
@@ -204,7 +215,7 @@ None is complete with evidence on one commit. The review's finding, then the lea
 | 9 | No software term on any screen | Not judged since 2026-11-16. |
 | 10 | A veteran completes a takeoff cold | Passed once, 2026-11-16. To judge again; B1 to B3 stand in the way. |
 | 11 | The visual judge passes every screen | Not judged since 2026-11-16; five lines of section G fail. |
-| 12 | A fresh judge cannot break the money path | **Not so**: the review broke it at W1, W5, W6, W7, W8. |
+| 12 | A fresh judge cannot break the money path | **Not so**: five judges broke it on b3975d51 (call 533); seven mends are out. |
 | 13 | A hand estimate reproduced | Pending: only Patrick can place one. |
 
 ## The order of work (calls 452 and 455)
@@ -212,9 +223,10 @@ None is complete with evidence on one commit. The review's finding, then the lea
 By what a person would see wrong first. Each mend is proved red first, and each
 hand-back is read for what it takes away before it is committed.
 
-1. Read the nine runners' reports on 6fb19b0b and mend what fails; run the
-   whole check as one run and the commit's check on that commit; fresh judges
-   from the five seats.
+1. Join the seven mends of call 533 as they come back, each read for what
+   it takes away, in one run; then the acceptance pass again on that
+   commit: the whole check, the commit's check, all 74 window
+   demonstrations, and fresh judges from the five seats.
 2. **Nothing else is issued** (calls 512, 515) until one commit has passed the
    whole check, the commit's check and every window demonstration, and fresh
    judges have read it from the five seats. What fails is mended first.
