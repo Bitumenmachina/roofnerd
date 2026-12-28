@@ -558,3 +558,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 25717 | Call 524: a tool that draws lets go of what was picked; boxesw's last line follows it (2026-12-27) |
 | 25743 | Call 525: the crew demonstration's hand figures follow the outside face (2026-12-27) |
 | 25773 | Call 526: quantityw reads a long refusal as the window now says it (2026-12-27) |
+| 25793 | Call 527: pricew's framing hours follow the outside face (2026-12-28) |

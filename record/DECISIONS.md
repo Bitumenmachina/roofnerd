@@ -25789,3 +25789,19 @@ to read.
 
 **As built.** `demos/quantityw.sh`, the one check made two. Not run
 at the commit; run with boxesw when the join's run ends.
+
+## Call 527: pricew's framing hours follow the outside face (2026-12-28)
+
+Round d, group 8: `pricew` fails both runs at "the framing labor
+has hours": the script looks for ~5.4 hr and the window says
+~5.5125 hr.
+
+**Worked again by hand.** The south wall is 24 ft on its center
+line in a closed ring of 6 in walls: 24.5 LF at the outside face,
+by 9 ft, 220.5 SF (216 on the center line). At 40 SF/hr: 5.5125 hr
+(5.4 before). Call 521 put an outside wall's frame at its outside
+face; the script was left behind as `crew.sh` was (call 525), and
+for the same reason: the old figure was not searched for.
+
+**As built.** `demos/pricew.sh`, the one line and its comment. Not
+run at the commit; run here after boxesw and quantityw.
