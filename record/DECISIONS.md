@@ -25891,3 +25891,41 @@ quantities to four places, and a refusal that does not say why.
 
 **As built.** The two contracts; `README.md`;
 `record/handoff/cloud-runner-window.md`.
+
+## Call 530: 518W joined: a thing is placed (2026-12-28)
+
+Contract 518W came back (5ff78d2, on 635f00ce): "set down" is
+"placed" on every screen, in every message of the model, the
+command line and the BIM writer, and in the tests, demonstrations
+and pages that quote them. Words only: no figure, no control's
+name, no public item.
+
+**Read for what it takes away.** 66 files; no file deleted, no test
+removed or renamed, none skipped; 205 lines out and 209 in, and
+each line out has its twin in but for the words. **One expectation
+moved**: the sample's takeoff as `demos/structure-takeoff.sh` holds
+it, e89403c6fc395bed to 2b8ae12d21b99c3c, for the one line "Nothing
+is placed on this level."; the job file is as it was
+(ebf46c007473a1c9).
+
+**The lead's, in the same commit.** The source written on a thing
+placed in the window read "set down by hand in the model" and was
+left as written into jobs. It is a word a person reads under "Where
+it came from", so it is "placed by hand in the model" (two places
+in the window, two tests, `demos/itemsw.sh`). A job saved before
+keeps the words it has. And `demos/shapebenchw.sh` step 5 (call
+528).
+
+**Left, and why.** Made-up job titles ("Set down (not a real
+job)"); the checks that the old words are gone; `VOCABULARY.md`'s
+line naming the word not to use; comments.
+
+**As built.** Laid on a2404c13 with no conflict. Before the commit,
+on the joined tree: both programs build; the window's 399 tests,
+the command line's, the files', BIM's, plans' and sheets'; five of
+the model's test files; and every command-line demonstration that
+holds a checksum: 42 steps, none failed. The worker's own: 2,706
+tests pass on its base. The model's other tests, the rest of the
+command line's demonstrations and the gates are running as this is
+written. **Not run:** the eleven window demonstrations that say
+the word, and `shapebenchw`.
