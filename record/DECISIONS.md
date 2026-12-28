@@ -26265,3 +26265,76 @@ the field's sheet and the BIM issue file still say "no price yet" for
 a room with no size; the window's Quotes table does not say held; a
 copy's prices by size do not come back. `cabinetsw`, `layoutsw` and
 `roomlinew` were edited and are owed a window run.
+
+## Call 537: what each party is sent, and a thing by its name, joined (2026-12-28)
+
+533E and 533G came back, the last two of call 533's seven. Each was
+read for what it takes away: no test is gone or renamed. Joined on the
+second join's commit.
+
+**533E: what each party is sent is true and is theirs.** A copy states
+the builder's price as it was sent, a figure the copy's own lines do
+not work out again; `--with price` carries the price and each part's
+and no cost, rate, hour or markup; `--with costs` carries those and
+now overhead, profit and the price; a subcontractor's copy carries no
+hours (`--with hours` is the builder's word for them). The homeowner's
+page puts a room under what its floor is made of now, says what is
+over an allowance in the price's own dollars, and says at its head
+what the price leaves out. Work drawn and not priced is a row of a
+bid request and its bid comes back. `--system` makes the plumbing's
+and the HVAC's request.
+- **The saved job:** a copy, and only a copy, gains the optional
+  `copiedFrom.priceSent`. Old jobs and old copies open as before. Its
+  lines are in `docs/SPEC.md`.
+- **Ruled on the hand-back.** A production rate a subcontractor types
+  in his copy waits for the builder's word, as his price does, and the
+  job's own figure stands until then: kept. A wall he copies comes
+  back with its labor line unpriced and said so, since his copy held
+  no rate to copy: kept as true, and filed to 533Z (the line should
+  take the type's own rate in the builder's file).
+- **Two mends met, and the lead's mend between them.** 533A says a
+  priced line with no cost type is in no price; 533E sends the price
+  as a figure. Joined as handed back, a copy sent with the price lost
+  that sentence. `PriceSent` now carries `untyped` (how many items of
+  work, by part), left out when there is none, and the copy's page
+  says it as the builder's does. `crates/cli/tests/call537.rs`, by
+  hand: 180 SF at $10.00 is $1,800.00, $2,178.00 with 10 % and 10 %;
+  a permit at $1,500.00 with no cost type is in neither, on the
+  builder's page and on both copies'.
+- **Expectations moved,** each by call 533 and listed before and after
+  in the hand-back: `copycarries` (a sub's copy has no rate and no
+  hours; a priced copy has no cost), `copyback` and `call499c` (made
+  `--with costs`, which carries what they check), `call499y` (the
+  typed rate waits; the copied wall's labor is unpriced), `proposal`
+  and `owner` ("Leaves out: 2 windows, not priced"), `page` (an
+  interior door is a row of what is bought).
+- **To read:** the homeowner's PDF sets its lines closer to stay on
+  one letter sheet; the lettering is no smaller.
+
+**533G: a thing is taken by the name the program prints.** Every verb
+that takes a thing takes its name; a name of more than one thing is
+refused by listing each with its number and where it is (ten and the
+count); a name of nothing offers the closest and takes none; `find`
+prints each thing's number; `place` says whether what it placed is
+priced. **Expectation moved by the contract:** `cli.rs`
+`a_refusal_says_what_to_give_instead` held that a level typed by its
+name was refused with a hint; it is now taken. `call219m` and
+`tools-feel` read `find`'s rows with their numbers.
+
+**As built.** The two diffs; `owner.rs` and `finish/bought.rs` settled
+as 533E's notes say; `PriceSent::untyped` and its test; `docs/SPEC.md`;
+`docs/PORTMAP.md`, three rows (BIMCraft looks a view or a schedule up
+by name and takes the first of two; here two are refused). **Not
+right, by the builders' own word:** `place` by a placed thing's name
+refuses and gives the `copy` command; two types of one name keep the
+older wording; the estimate's CSV states no price, a copy's too.
+What the builders of the seven left is filed as points 24 to 27 of the
+held contract 533Z.
+
+**Proven before the commits:** on the join of 533E, its ten tests,
+`call537`, `call533a`, `call499y`, `call499c`, `owner`, `call499o`,
+`call409`, eleven demonstrations, the gates and the port map; on the
+full stack, `call533g` 6, `call219m`, `call537`, `call533e`, `call409`,
+eleven demonstrations, the gates, the port map (653 items), the
+licences and every test of the command line. The whole check on the
+full stack is the acceptance pass's, next.

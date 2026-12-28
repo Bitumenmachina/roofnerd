@@ -71,3 +71,16 @@ thing said two ways; none makes a figure wrong.
 23. The sample's water heater stands in the utility door's way and its
     kitchen sink before a door; the second floor's lights' cable runs
     close under the roof.
+24. A wall a subcontractor copies in his copy comes back with its labor
+    line unpriced and said so: his copy held no rate to copy (call 537).
+    On the way back the line takes the rate its type has in the
+    builder's file, Assumed, and the reply says it did.
+25. `place` by the name of a thing already placed refuses and gives the
+    `copy` command; two types of one name keep the older "give the one
+    by its tag" wording, not the list (533G, left).
+26. The window's Quotes table shows a held quote without the word held;
+    its rows "price, <size>" lack the note that they are not typed there;
+    a copy's prices by size do not come back (533D, left).
+27. The back of a wing wall that stands out of doors is in no outside
+    figure; the window's estimate, the field's sheet and the BIM issue
+    file still say "no price yet" for a room with no size (533B, left).
