@@ -16,8 +16,8 @@ check, the commit's check, every window demonstration and fresh judges (call 512
 **That pass was run on b3975d51 on 2026-12-28 and it failed at the judges** (call
 533): five fresh judges, one from each seat of the demo, each broke something, though
 the whole check passed and 72 of the 74 window demonstrations did. What they broke
-went to seven builders: five mends are in, one is joined and being run, one is
-still out, and nothing else is out. The pass is then run again on one commit.
+went to seven builders, and all seven mends are in as checkpoints (calls 534, 536,
+537). Nothing else is out. The pass is being run again on that one commit.
 
 **Who is working** (calls 459, 471, 476). Builders, runners and judges are cloud sessions
 that hand a difference back to the branch (`record/handoff/diffs/`); the lead reads
@@ -55,14 +55,15 @@ it for what it takes away, joins it with the others, runs it, rules and commits.
   48 LF, Known: a fault of call 511's arithmetic); a second room in one
   space is refused; a room that loses its size says so. **533D** a yard's
   price by size stays by size, a price per thousand is read as one, a far
-  quote is held as that yard's. **Back, joined and being run:** **533E** a copy sent
+  quote is held as that yard's. **In, checkpoints ccf45e58 and 6fd4b80d** (call 537): **533E** a copy sent
   with the price shows the builder's price; a subcontractor's copy carries
   none of the builder's hours; the homeowner's page says what a thing is
-  made of now and what is over its allowance. **Out, one builder:** **533G**
-  a thing is taken by the name the program prints.
+  made of now and what is over its allowance. **533G** a thing is taken by
+  the name the program prints. **All seven are in; the pass is being run
+  again on that commit.**
 - **Written, held until the acceptance:** a wall's inside face stops at the
   ceiling (533H: the sample boards its outside walls through the floor
-  above); twenty-three smaller points of the five judges (533Z); what the
+  above); twenty-seven smaller points of the judges and the builders (533Z); what the
   window says (500W piece C, to C36); the estimate window (508S, 43 points);
   demolition (508D); 488F piece 3; 464W; 465W. **To write:** the tables in
   the window.
@@ -204,6 +205,10 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   one mend of the lead's own joining (a room with no size was said to have
   "no price yet"; `pastcorner` caught it). Three window demonstrations it
   edited are owed a run (`cabinetsw`, `layoutsw`, `roomlinew`).
+- **On the full stack, 6fd4b80d** (533E, 533G; call 537): the two mends' tests
+  (16), the test where two mends met, the port map (653 items), the gates,
+  the licences, eleven demonstrations and every test of the command line
+  (273): none failed. The whole check on it is the acceptance pass's.
 - Earlier runs are in calls 474 to 531.
 
 ## The release candidate: the thirteen
@@ -223,7 +228,7 @@ None is complete with evidence on one commit. The review's finding, then the lea
 | 9 | No software term on any screen | Not judged since 2026-11-16. |
 | 10 | A veteran completes a takeoff cold | Passed once, 2026-11-16. To judge again; B1 to B3 stand in the way. |
 | 11 | The visual judge passes every screen | Not judged since 2026-11-16; five lines of section G fail. |
-| 12 | A fresh judge cannot break the money path | **Not so**: five judges broke it on b3975d51 (call 533). Five of the seven mends are in, one is joined and being run, one is out; then it is judged again. |
+| 12 | A fresh judge cannot break the money path | **Not so**: five judges broke it on b3975d51 (call 533). The seven mends are in as checkpoints (calls 534, 536, 537); it is being judged again on them. |
 | 13 | A hand estimate reproduced | Pending: only Patrick can place one. |
 
 ## The order of work (calls 452 and 455)
