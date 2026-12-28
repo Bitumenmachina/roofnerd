@@ -26479,3 +26479,24 @@ stands in for; both are in `view.rs`. A line under an allowance and
 on an awarded request is tried by the lead when both are in.
 
 **As built.** The two contracts. No number of the program.
+
+## Call 540: `moneyw` reads the roof's row by the head it has now (2026-12-28)
+
+Round 28f's fourth runner: `moneyw` failed twice on a0682a87 before
+its first picture, at "the roof is a question, with the plane's
+dollars": it looked for "Main roof [roof] (roof): ~$71.55, 1 line" and
+the list says "Main roof: footprint and pitch [roof] (roof): ~$71.55,
+1 line". The words are contract 533C's point 2, ruled in call 534 (one
+thing listed twice says in its head what each row asks); the
+demonstration was not on that mend's list of what it moved, and call
+495's search of the old words was run over the figure and not over
+the row's head. **The check was stale, not the program.**
+
+**As built.** `demos/moneyw.sh`: the row is looked for by its new
+head, and one check is added, that "eave at the walls" is said to be
+with it and counted once. Nothing is taken away. The later check in
+the same script (the one row left after the roof is measured) reads
+"Main roof [roof]" with no more in its head, which is what the
+program says when one row is left; it is unchanged. Tried from the
+command line on the program as built at a0682a87, before and after the
+measuring; the window's part is owed a run.

@@ -55,7 +55,10 @@ BEFORE="$("$P" estimate "$J" | tr -s ' ')"; VIF="$("$P" vif "$J")"
 says "the board" "Gypsum board, hung and finished 220.50 SF \$2.00/SF \$441.00" "$BEFORE"
 says "the underlayment" "Underlayment ~143.1084 SF \$0.50/SF ~\$71.55" "$BEFORE"
 says "the price, flagged" "PRICE ~\$676.57" "$BEFORE"
-says "the roof is a question, with the plane's dollars" "Main roof [$ROOF] (roof): ~\$71.55, 1 line" "$VIF"
+# Two rows are the roof's while it is as scaled, and each says in its head what it asks (contract 533C point 2, call 534):
+# the plane's dollars are on "footprint and pitch" and "eave at the walls" is said to be with it.
+says "the roof is a question, with the plane's dollars" "Main roof: footprint and pitch [$ROOF] (roof): ~\$71.55, 1 line" "$VIF"
+says "the eave at the walls is with it, counted once" "Main roof: eave at the walls [$ROOF] (roof): with Main roof: footprint and pitch (~\$71.55, 1 line)" "$VIF"
 
 echo
 echo "== The session: the roof from the list, measured and checked; a labor line; the wall deleted; a markup typed too large =="
