@@ -204,3 +204,45 @@ seat's finding in brackets).
     here so that it is not found again unexplained [builder 8].
 58. `drawings` prints a plan's path with `../` six deep [architect
     10; call 541 ruling 5 has why it is the path on its own machine].
+
+**From the second wave of judges on dd061aa7** (call 543).
+
+59. No verb changes a wall's type, length or height by design: the
+    road is remove and draw again, and the refusals (`set ... length`,
+    `set ... type`, `set ... height`) point at `--line` or at
+    `measure`. A room, a wall or a type cannot be renamed; a floor is
+    not moved or reshaped [framer 3, 9]. The verbs are held work; the
+    refusals' words are 543L point 7's kind and go with them.
+60. Corner and tee studs are not counted, and the estimate calls the
+    starter table's "culls, corners and blocking" allowance "waste"
+    [framer 12].
+61. A crew rate set on a trade whose lines all carry their own rate
+    changes nothing and the crew table shows it beside money it did
+    not make; no verb says "use the crew" for a trade. A labor line
+    with a production rate cannot be made a subcontract in place
+    [estimator 4, 5].
+62. The written estimate (CSV, workbook) brings no change back: a
+    quantity or a line typed in the spreadsheet comes in only as a
+    prior estimate. The database workbook brings prices and assembly
+    figures back, not a job's typed line [estimator 9].
+63. A second line for the same work under another name is priced
+    twice unsaid; `estimate` on the assembled sample runs 3,000
+    lines with the totals buried under "leaves out" rows; no verb
+    prices the job from a chosen yard; a superintendent is 480 hr
+    on the sheet and 60 EA in a reply; two counts of lines to price
+    ("11 still to price", "13 of 13 cannot be extended"); a removal's
+    words ("with made of Casing ... entered on it") [estimator 12,
+    13].
+64. A prior estimate's "Material" and "Labor" columns are not read
+    (said); a foreign heading for quantity leaves lines with no
+    quantity and no word of it [imports 8].
+65. A window unit from a maker's sheet is a furnishing: it cuts no
+    wall and its rough opening is not read. `import assemblies <job>
+    starter` into the plain sample is refused whole for one name
+    already there [imports 23, 24].
+66. `drawing` without `--status` answers only "Known or Assumed?";
+    a scanned sheet's refusal does not name the command to type the
+    sizes; an item library with a renamed heading lists what it needs
+    and not which is wrong; a price list's "Net Each" heading is not
+    taken [imports 27 and held notes]. The field judge's words
+    [field 14].

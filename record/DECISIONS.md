@@ -26855,3 +26855,96 @@ the same round, so that the fourth pass is judged on more ground.
 **The bar has not moved** (call 512): nothing new is built; the nine
 mends are joined, proved and committed as one checkpoint, and the pass
 is run a fourth time.
+
+## Call 543: the third pass, the second wave of judges: nine more mends (2026-12-28)
+
+Call 542 sent five more judges down roads the five seats do not walk
+(a drawn house changed; the estimate sheet and what is written out of
+it; every file a builder has, in and out; a field day; the project
+manager's week). Four are back and read whole by the lead
+(`record/research/judgment-framer-1228d.md`, `-estimator-`,
+`-imports-`, `-field-`); the project manager's is still out and is
+ruled in the next call. All four judged dd061aa7, by the command
+line, and each broke it. **Still not accepted** (call 542).
+
+**What held.** The framer: every quantity of a drawn two-storey house
+by hand, and every move, removal and redrawing back to the cent but
+the ones below. The estimator: recaps to the cent on both samples
+and after every change tried; an allowance swapped for its lines and
+never added to them; a bid awarded once; workbooks recalculated
+equal to the program; no dollar of ours on a yard's or a sub's sheet.
+The imports judge: the assembly library, the item, shape, connection,
+crew and price tables and the whole database out and back, row for
+row; plans of four kinds said for what they are; a damaged job file
+refused by name eleven ways. The field judge: a day's readings taken
+from the sheet, each said, and the price following.
+
+**Rulings.**
+1. **A floor laid by its walls is laid wherever they close** (framer
+   1, 2). A plain 38 x 24 ft house with one partition at 12 ft is
+   refused a floor; an outside wall moved exactly 2 ft leaves both
+   floors at the old size and price. It is one fault of the outline
+   where a partition's end meets the ring. Contract 543A.
+2. **A wall taken out does not shrink the floor** (framer 7). The
+   floor keeps its last outline until its walls close again, and
+   every place it is priced says so (543A).
+3. **"Checks out" is said only of a job with nothing listed, and
+   `check` names a house that does not stand** (framer 4, 5, 6, 8,
+   10, 11; builder 4): a roof clear of its walls, a wall with no
+   footing where the others have one, a level with no floor, a wall
+   through the floor above, an open corner, a door across a
+   partition's end (refused, as at a corner), a joist longer than
+   lumber comes. A first takeoff of walls alone is not nagged for
+   what is not drawn yet. Contract 543K. 533Z point 33 is closed
+   into it.
+4. **A reading is never changed by another reading, and stands for
+   the thing read** (field 1, 6, 7, 9, 13). Contract 543M. One taped
+   duct no longer makes thirteen measured; a sheet's row that says it
+   stands for thirteen, answered, is the man's word for thirteen.
+5. **The field's list holds every dollar the estimate marks in
+   doubt** (field 4, 5, 10, 11, 12; builder 7; imports 25). The
+   list's total is the estimate's Assumed and Unknown money or says
+   what it leaves out; a door's hand carries the unit, not the door;
+   a row says where in the words `clashes` uses. The sample's 90
+   questions and $26,766.89 move by this ruling, and only the printed
+   list: the builder works the new figures by hand and they are
+   written in the join's call. Contract 543V.
+6. **A line taken off the sheet takes nothing else with it, and a
+   change typed on a line says what it did** (estimator 1, 2, 4 to 8,
+   10, 11). Contract 543L.
+7. **An allowance on an outside wall is on its outside net area**
+   (estimator 3). Call 511 left this as not right ("an allowance
+   still uses the wall's own net area"): one wall, one area, on every
+   list, the allowance among them. If a sample's price moves by it
+   the builder stops and reports (543L point 3).
+8. **A maker's sheet is read as it is written or not read** (imports
+   17 to 22, 24): three sizes on a line each to its own letter; a
+   sheet of several models takes none unasked; a shipping size or a
+   collar is not the unit's; a range is Unknown; an item with a price
+   is in the price when placed. Contract 543P.
+9. **A prior estimate is read as an estimator keeps one** (imports 1
+   to 7, 9): "12 CY" is a quantity; overhead and profit are markups
+   and no line; a total is told by its sum; a credit in brackets is a
+   credit. Contract 543Q.
+10. **An assembly library's headings are found by name, and a
+    changed library comes back with `--change`** (imports 11 to 16).
+    The fixed rule says a builder brings the assembly library they
+    have. Ruled: the program takes any sheet that names the six
+    things a line cannot be without, in any order, and refuses for
+    exactly what is missing; it does not guess what a builder's
+    "Quantity" is per. Contract 543R.
+11. **A file is not opened as though it were whole** (imports 26, 28
+    to 31): a BIM file whose lines point at what is not there, a job
+    from a newer program, a cell emptied in the job's workbook, a
+    calibration unlike any drawing's scale. Contract 543I.
+
+**Added to open contracts of call 542** (the same functions were in
+hand): the field judge's 2, 3 and 8 are 542E's points 4 to 6
+(f67cd999).
+
+**To 533Z** (points 59 to 66).
+
+**The round.** Eighteen mends are now owed before the fourth pass:
+542A to H and S, and 543A, I, K, L, M, P, Q, R, V. Builders go out as
+the limit on sessions lets them; four of call 542's were refused a
+start by it and are started first. Nothing new is built (call 512).
