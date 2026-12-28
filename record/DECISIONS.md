@@ -26338,3 +26338,95 @@ full stack, `call533g` 6, `call219m`, `call537`, `call533e`, `call409`,
 eleven demonstrations, the gates, the port map (653 items), the
 licences and every test of the command line. The whole check on the
 full stack is the acceptance pass's, next.
+
+## Call 538: the second acceptance pass is not an acceptance; the judges' new findings ruled (2026-12-28)
+
+The pass was run again on a0682a87, the commit that holds the seven
+mends of call 533. Four of the five seats' judges are back
+(`record/research/judgment-builder-1228b.md`, `-supplier-`,
+`-architect-`, `-subcontractor-`; the homeowner's follows in its own
+call). **Every one broke it again. It is not accepted.**
+
+**What the round shows.** None of the first round's faults came back:
+each judge was given the same seat and the same piece, and the wall
+past its corner, the typed line, the price by size, the price per
+thousand, the copy's price, the hours in a subcontractor's copy and
+the names all held, and were said to. What they found is new, and of
+the same weight: about twenty findings of wrong money, wrong quantity
+or silent loss in four seats. Two rounds have not shown the count
+falling. The bar is not lowered: item 12 of the deliverable is
+Patrick's, and a wrong dollar that is not said blocks it. What
+changes is how a round is mended: each contract below rules the class
+of the fault, not the judge's one case, and each judge's commands
+become a test and a demonstration that stay.
+
+**What held, by the judges' own word.** A hand takeoff of a house
+drawn from nothing, to the figure; the price recap to the cent and
+the workbook recalculated to the same cent; refusals of bad rows of a
+price list; the counts of a yard's sheet adding to the rows sent; no
+builder's cost, hour or markup, and no other party's price, in
+anything a yard or a subcontractor is sent; pipe and cable by size to
+the tenth of a foot; a bid by line, with exclusions and alternates,
+read and set beside the estimate; a copy taken back moving only what
+was changed, each change signed; the sample's slab, walls and rooms
+the same in the takeoff, the estimate, the page and the BIM file's
+own set; a hand-changed BIM file's slab, wall and removal each said.
+
+**Ruled, a contract each** (`record/handoff/contracts/contract-538A`
+to `-538G`; each has its check written and failing first):
+- **538A, a tape reads the face the wall is listed by.** An outside
+  wall is taped on its outside face, and a reading equal to what was
+  drawn moves nothing (it moved the wall 3 in and the price $22.50, or
+  was refused with advice that would make the house 6 in long). An
+  opening's place is asked from the outside corner and says so. A
+  door stops at the face of the wall its wall meets.
+- **538B, a typed quantity keeps its unit.** A plain number is in the
+  line's own unit and the price's change is said ($1,015.74 left
+  without a word). A price list's row keeps its own certainty and
+  source, and the program's list round-trips byte for byte. The job
+  is taken by "the job". A line is typed in any unit the estimate
+  prints: LS, hr, sheet, roll.
+- **538C, a yard's prices as the yard gave them.** A held price is in
+  no total ($1,260.00 of held paint stood in a yard's column and in
+  the workbook's SUM). A row of another size, or of no size where the
+  job asks by size, is not used and says why. A yard's total is what
+  it would bill, on the whole quantities its sheet asked; **the job's
+  own price is not moved by that**.
+- **538D, the BIM file.** A door read from a model is where its body
+  is: placement and profile together. **Nothing written out names a
+  folder of the machine**: a traced value's source is the drawing's
+  file name and page (a home path went out in the BIM file, 21 lines
+  of it). A room has its number, stops at its ceiling; marks are
+  tags. **The base quantities stay the bodies' (call 534)**: the
+  architect's finding 2 is that ruling seen from the other side, and
+  the file is to say in a line which set is which.
+- **538E, corners, rooms and floors.** A corner that did not change
+  keeps its corner boards (a 6 ft stub took all four walls' to
+  Unknown, $530.37). No part of a closed house is in no room without
+  `check` saying so. "A wall is missing" only where one is. A
+  partition is never listed as outside face.
+- **538F, a subcontractor's request carries all his work.** Work drawn
+  with no price is on the plain request as on the one by system; a
+  thing placed in no system is said and listed; the rooms' rule and
+  what is drawn are both said (50 against 2); places with no fitting
+  are on the request; a resized run's elbow follows or is said; a
+  fixture moved off its pipes says so to him and to the builder.
+- **538G, an awarded bid is in the price.** This is what call 440
+  left owed. Published practice has both (the survey of 2026-12-20: a
+  program pushes the awarded figure onto the cost lines, or awards
+  without pushing, and keeps the builder's own figure beside,
+  restorable). **Ruled:** `award` carries the bid's Total in the job
+  cost in place of our figures for the lines its request covered,
+  ours kept beside and put back by `decline`; `--beside` awards
+  without carrying and says the two figures at the price's head; one
+  award to a piece of work. A bid gains one optional key, `carried`;
+  a job saved with an old award opens at the price it had.
+
+**Held, filed, not issued.** The yard's sheet as a yard can fill it
+(the supplier's F4, F7, F9: roll, pail and bag sizes, lengths, whole
+boxes, the stud's own length, MBF on studs, the low price marked) is
+contract 538Y, to write when 538C is back: it is the same files. The
+smaller ones go to 533Z: the builder's 10 to 13, the supplier's F10,
+the architect's 6, 7, 8 and 10, the subcontractor's 9, 10 and 11.
+
+**As built.** The seven contracts. No number of the program.
