@@ -206,6 +206,6 @@ if command -v node >/dev/null && node -e 'require("playwright")' 2>/dev/null; th
   node demos/page/look.cjs "$T" demos/captured/page || FAILS=$((FAILS + 1))
   node demos/page/parties.cjs "$T" demos/captured/page || FAILS=$((FAILS + 1))
 else
-  echo "NOT CHECKED in a browser here (no Playwright): b1 to b5"
+  echo "NOT CHECKED in a browser here (no Playwright): b1 to b6"
 fi
 [ "$FAILS" = 0 ] && echo "page: every point passed" || { echo "page: FAIL"; exit 1; }

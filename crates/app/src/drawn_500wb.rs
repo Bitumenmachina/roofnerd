@@ -123,6 +123,32 @@ fn an_elbow_through_the_roof_says_what_it_is() {
     assert_eq!(named(&fittings), ["riser to the attic, elbow 1 through roof"]);
 }
 
+/// Contract 488F2: the second floor ends on the outside face of its walls, 40.5 by 28.5 ft, and is drawn 7/16 in inside it all round. Drawn in
+/// the face's own plane the two flickered: a speckled band across the siding, 9 to 10 ft up. Its figures are the model's and do not move.
+#[test]
+fn a_floors_edge_is_not_drawn_in_the_plane_of_the_walls_face() {
+    let mut job = buildos_world::sample::house();
+    let s = seen(&mut job, |_| ());
+    let floors: Vec<_> = s.snap().drawn.iter().filter(|p| p.kind == Kind::Floor).cloned().collect();
+    assert_eq!(floors.len(), 2);
+    for f in &floors {
+        let Shape::Floor { boundary, .. } = &f.shape else { unreachable!() };
+        for (k, side) in [(0, [-0.25, 40.25]), (1, [-0.25, 28.25])] {
+            let own = [boundary.iter().map(|p| p[k]).fold(f64::MAX, f64::min), boundary.iter().map(|p| p[k]).fold(f64::MIN, f64::max)];
+            assert_eq!(own, side, "{}", f.name);
+            let back = 7.0 / 16.0 / 12.0;
+            let (lo, hi) = (s.of(&f.path).map(|d| d.lo(k)).fold(f64::MAX, f64::min), s.of(&f.path).map(|d| d.hi(k)).fold(f64::MIN, f64::max));
+            assert!((lo - side[0] - back).abs() < 1e-4 && (side[1] - back - hi).abs() < 1e-4, "{}: {lo} to {hi}", f.name);
+        }
+    }
+    // Round an L, whichever way it is drawn, every edge goes in, and the inside corner with them.
+    let ell = [[0.0, 0.0], [10.0, 0.0], [10.0, 4.0], [6.0, 4.0], [6.0, 8.0], [0.0, 8.0]];
+    let want = [[1.0, 1.0], [9.0, 1.0], [9.0, 3.0], [5.0, 3.0], [5.0, 7.0], [1.0, 7.0]];
+    let backward = |r: &[[f64; 2]]| r.iter().rev().copied().collect::<Vec<_>>();
+    assert_eq!(pulled_in(&ell, 1.0), want);
+    assert_eq!(pulled_in(&backward(&ell), 1.0), backward(&want));
+}
+
 /// Point B5: the closed end of a hip cap is lit as what it is. At the foot of a hip each half's end lies along its own eave and faces out
 /// over it, as the fascia under it does; every face of a cap that stands plumb has the light of the way it faces (its own square), where
 /// they had the light of the hip's way, 45 degrees off, and the ends were black over a sunny fascia.

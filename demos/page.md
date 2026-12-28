@@ -78,6 +78,9 @@ Wall 2 is 10 ft by 9 ft, every value Known, and nothing is priced on it.
 - **b3** a row tapped: the house turns to the thing and its name is said.
 - **b4** a drag turns it, a double tap brings it back.
 - **b5** where the device cannot draw: one line says so and the rows still read.
+- **b6** the siding runs whole past the second floor. Since contract 488F2 that floor ends on the outside face of its
+  walls, and in one plane with the siding its edge showed as a pale band across the house; the page draws it 7/16 in
+  back. Two strips of the front wall, 80 dots high: red stands at least 60 over blue in each (35 and 42 with the band).
 
 The pictures land in `demos/captured/page/`.
 

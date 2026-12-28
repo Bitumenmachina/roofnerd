@@ -60,6 +60,16 @@ parts.forEach((p) => {
   const a = [run[0] / 1000, run[1] / 1000, run[2] / 1000], d = sub([run[3] / 1000, run[4] / 1000, run[5] / 1000], a), long = dot(d, d) || 1, least = p.kind === 'pipes' ? 0.045 : 0.025;
   p.points = p.points.map((q) => { const on = add(a, d, Math.max(0, Math.min(1, dot(sub(q, a), d) / long))), out = sub(q, on), r = Math.hypot(out[0], out[1], out[2]); return r > 1e-4 && r < least ? add(on, out, least / r) : q; });
 });
+// A floor laid by its walls ends on their outside face. It is drawn a 7/16 in sheet back from it: in one plane with the siding it showed
+// as a band across the house.
+parts.filter((p) => p.kind === 'floors' && p.faces).forEach((p) => {
+  const back = 0.0111, sides = new Map(), key = (q) => q.map((x) => Math.round(x * 2000)).join(',');
+  for (let k = 0; k < p.faces.length; k += 3) {
+    const t = [0, 1, 2].map((e) => p.points[p.faces[k + e]]), n = unit(cross(sub(t[1], t[0]), sub(t[2], t[0])));
+    if (Math.hypot(n[0], n[2]) > 0.9) t.map(key).forEach((q) => { const had = sides.get(q) || []; if (!had.some((m) => dot(m, n) > 0.999)) had.push(n); sides.set(q, had); });
+  }
+  p.points = p.points.map((q) => { const [a, b] = sides.get(key(q)) || []; return !a ? q : !b ? add(q, a, -back) : add(add(q, a, -back / Math.max(1 + dot(a, b), 0.13)), b, -back / Math.max(1 + dot(a, b), 0.13)); });
+});
 const trades = told.trades.map((t, i) => ({ name: t.name, on: t.on, seen: t.on ? 1 : 0, any: parts.some((p) => p.trade === i) }));
 const nth = (name) => trades.findIndex((t) => t.name === name);
 const SHELL = new Set(['Roof', 'Walls', 'Doors and windows', 'Floors', 'Foundation'].map(nth));   // what is glass when the house is seen through

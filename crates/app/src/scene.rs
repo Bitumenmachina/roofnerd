@@ -440,6 +440,30 @@ fn pens<const S: u8>(store: &mut GizmoConfigStore) {
     c.render_layers = layers;
 }
 
+/// How far back from the outside face a floor's edge is drawn: a 7/16 in sheet, as the starter's wall sheathing is.
+const BEHIND_THE_SHEATHING: f64 = 7.0 / 16.0 / 12.0;
+
+/// An outline `by` ft inside itself, each edge moved square to its own line. For drawing only: no figure is taken from it.
+fn pulled_in(ring: &[[f64; 2]], by: f64) -> Vec<[f64; 2]> {
+    let n = ring.len();
+    let turn: f64 = (0..n).map(|i| (ring[i], ring[(i + 1) % n])).map(|(a, b)| a[0] * b[1] - b[0] * a[1]).sum::<f64>().signum();
+    // Toward the inside of the edge that leaves corner `i`.
+    let inward = |i: usize| {
+        let (a, b) = (ring[i % n], ring[(i + 1) % n]);
+        let (x, y) = (b[0] - a[0], b[1] - a[1]);
+        let long = x.hypot(y).max(1.0e-9);
+        [-y / long * turn, x / long * turn]
+    };
+    (0..n)
+        .map(|i| {
+            let (a, b) = (inward(i + n - 1), inward(i));
+            // At a very sharp corner (30 degrees or less) it goes no farther than at one of 30.
+            let k = by / (1.0 + a[0] * b[0] + a[1] * b[1]).max(0.13);
+            [ring[i][0] + (a[0] + b[0]) * k, ring[i][1] + (a[1] + b[1]) * k]
+        })
+        .collect()
+}
+
 /// Cut a simple outline into triangles, for drawing: the core's cut, taken as it comes
 /// even where an outline was too thin to cut cleanly.
 fn triangles(pts: &[[f64; 2]]) -> Vec<[u32; 3]> {
@@ -1645,7 +1669,10 @@ pub fn build_house(
             }
             Shape::Floor { boundary, top, thickness } => {
                 let tris = triangles(boundary);
-                let high: Vec<Vec3> = boundary.iter().map(|q| to_view(origin, [q[0], q[1], *top])).collect();
+                let edge: Vec<Vec3> = boundary.iter().map(|q| to_view(origin, [q[0], q[1], *top])).collect();
+                // Drawn a sheet's thickness back from its edge. Laid by its walls it ends on their outside face, and the two drawn in
+                // one plane flickered in a band across the siding.
+                let high: Vec<Vec3> = pulled_in(boundary, BEHIND_THE_SHEATHING).iter().map(|q| to_view(origin, [q[0], q[1], *top])).collect();
                 let low: Vec<Vec3> = high.iter().map(|q| *q - Vec3::Y * *thickness as f32).collect();
                 let mut faces = Faces::new();
                 faces.add(&high, &tris, Vec3::Y);
@@ -1664,7 +1691,7 @@ pub fn build_house(
                         normal = -normal;
                     }
                     faces.quad([high[i], high[j], low[j], low[i]], normal);
-                    frame.push((high[i], high[j]));
+                    frame.push((edge[i], edge[j]));
                 }
                 build.piece(&p.path, None, meshes.add(faces.mesh()), Transform::IDENTITY, if on_plan_view { theme::plan_paper() } else { theme::floor_colour() }, 0.75, 0.0, true);
                 build.drawing.frames.push((p.path.clone(), frame));
