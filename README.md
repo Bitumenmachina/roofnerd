@@ -93,6 +93,8 @@ pricing, the list to verify, measuring on site.
 
 ## The checks
 
+The first three lines are installed once, before any check or window demonstration is run.
+
 ```
 sudo apt-get install -y xvfb xdotool openbox tint2 x11-utils python3 python3-pil python3-openpyxl python3-numpy
 tools/fetch-plans.sh            # the public plan set the plan demonstrations read (the network, once)

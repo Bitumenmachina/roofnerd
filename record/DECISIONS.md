@@ -25832,3 +25832,62 @@ of contract 508S when it is issued, with these two as its checks.
 
 **As built.** `demos/shapebenchw.sh` step 5. Not run at the commit;
 run with the join of 518W.
+
+## Call 529: round d of the window read, on 635f00ce (2026-12-28)
+
+Nine runners on Sonnet, each from the README on a machine of its
+own, all 74 window demonstrations. As sent:
+`record/research/window-read-1227d.md`.
+
+**The README.** Built as written on all nine; the first build took
+12 to 18 minutes on four cores. One runner ran a demonstration
+before the installs under "The checks" and it stopped for want of
+the outside BIM checker: that section now says its first three
+lines come first.
+
+**What ran.** Eight groups have sent their last word: 61 of their 65 pass,
+two of those on a second run, and four fail twice. Group 2 sent six
+of its nine, all passing on the first run, and then went quiet with
+`dressw`, `facew` and `fieldw` running: its session had ended its
+turn and the run died with it. It is woken to finish; those three
+are owed. (`facew` and `fieldw` passed for the builder of piece 2a
+on its laid piece.) So 67 of 71 run pass.
+
+**The four that failed twice are scripts left behind, not the
+program**, each ruled in its own call, mended, and run here on the
+join's code, where the first three pass on their first run: `boxesw` (524),
+`quantityw` (526), `pricew` (527), `shapebenchw` (528; this one is mended and not yet run).
+`crew.sh`, of the command line, the same (525). Three were left by
+490S and two by call 521: the old figure or the old words were not
+searched for over the scripts, which is call 495's list. It is the
+lead's to run that list at every join; it was not run at 517 or
+522.
+
+**Two passed only on a second run, cause not proven**: `gablew`
+(the click for Gable seems not taken) and `screensw` (a job taken
+from the recovery copy was not, byte for byte, the command line's).
+Their first runs' pictures were gone. The runners' brief now asks
+for the first log of any such run. Both are watched in the next
+round and are not called sound.
+
+**Ruled on what the runners put first.**
+- A foundation wall's forms and concrete on its center line beside
+  an outside face: as call 521 has it; the words are 508S 24.
+- The sample's slab at 1,120 SF: piece 2 of 488F, in hand.
+- A BIM file's slab of 600 SF inside 30.5 by 20.5 ft walls: the
+  file's own outline, carried as it came; looked at with piece 2.
+- Board typed on an outside wall taking the outside net area: the
+  typed-line rule stands (call 521); the inside face is offered
+  (508S 25).
+- A partition on center lines dimensioned 40' 0" over a room 39' 6"
+  clear: left, with the dimension strings.
+
+**Filed, nothing issued** (call 512): contract 508S points 17 to
+29; contract 500W B9 to B11 and C17 to C26. What a person at each
+seat said most: the room names over the work, runs with no key, a
+door that is a slab with a red "?", counts and marks at the head of
+the sheet that say nothing ("264 unknown", "drawn, no line", "VIF"),
+quantities to four places, and a refusal that does not say why.
+
+**As built.** The two contracts; `README.md`;
+`record/handoff/cloud-runner-window.md`.

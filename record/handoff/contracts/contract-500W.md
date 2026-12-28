@@ -186,3 +186,53 @@ C15. A scan: two overlaid are told apart; "not likely the size of a
 C16. A thing set into a wall says which wall; its place in the open
     items reads from a wall, not from the job's corner (turnw 02,
     04-sheet; carryw 01-sheet).
+
+## Added 2026-12-28 from the nine runners on 635f00ce (call 529; `record/research/window-read-1227d.md`)
+
+**Piece B gains:**
+B9. The front door has a knob, and a door a leaf: "a flat brown slab"
+(lightw 01, outinw a/01, screensw b/01, tradesw layers/01); a doorway
+on the plan shows its swing, and its red "?" says what it asks (every
+plan with a door).
+B10. Dark bars inside the upper windows read as broken glass (outinw
+a/01); a thin dark outline floats off the casing (builtw 07 to 09).
+B11. A water closet is two boxes and a cylinder (carryw 01, drawnw
+house/07); a double-bowl sink lies on the floor (thingsw 05).
+
+**Piece C gains:**
+C17. A room's name does not cover the work in it: Utility and Bath lie
+over the water heater, fixtures, pipes and ducts, and at 720 to 1366
+wide over each other's rooms (quietw e/04, lightw 04, lettersw a/01,
+sheetsw 1366/11, cardw s/01, waysw e/01, saidw, fixes209w b/05).
+C18. With a trade's runs on, their key is on: coloured runs with the
+Legend shut (quietw r/03, twoplansw b/07, cardw w/01, roofw eaves/03,
+gableendw 01).
+C19. The pinned Price row does not slice the row under it (cardw
+s/01-sheet, lettersw a/01, waysw c/01, twoplansw e/tabs3, quietw
+p/02).
+C20. A picked outside wall's outline runs as far as its length says
+(movew: the outline stops at the center line, the label says the
+outside length); a wall drawn to a typed 10 ft that reads 10' 6" says
+why (tracew more/07).
+C21. Clashes: the model's count is the panel's and the sheet's
+(tradesw: 11 against 12); a tag does not sit on a room's name and
+says which two things (legendw h/06); a tag carries its dollars
+(carryw 03); "See through is on until Clashes is off" goes when
+Clashes is off (vocab4w h/06).
+C22. What is placed is in view: two ducts 8 ft up are above the top of
+the window (itemsw two/01); "The whole job, in view." leaves the house
+right of center (navw d/02).
+C23. A tag of the program does not print over the drawing's own
+words: the scale's "30' 0"" over the plan's title (buildw 01 to 06);
+wall labels over the drawing's dimensions (planw plan/06).
+C24. Walls traced on a drawing's outer lines with Set by at Centerline
+read 6 in over the drawing's own dimensions and nothing says so (planw
+plan/07, 08): over a drawing the tool offers Face first, or says the
+difference.
+C25. The estimate window does not open over the model at 1366 by 768
+(screensw h3, h2); a stray blue "+" stands at the top left at the
+smallest sizes (waysw e/01); "Text size: 4 of 4." stays up (sheetsw).
+C26. A thing's own panel shows its sizes, trade and price (itemlibw
+03 to 05); a width changed to 48 in is not still titled "Vanity, 36
+in" (benchw 03); "Price $1,850.00/EA" does not stand over "Not
+priced" (fixes209w c/01).

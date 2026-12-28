@@ -91,3 +91,75 @@ still cannot read written under its name.
     is not said under a row that reads "2 EA" (fixes197w a/07-sheet);
     "maker: unknown, and 1 more for the same reason" names the other
     (turnw 04-sheet).
+
+## Added 2026-12-28 from the nine runners on 635f00ce (call 529; `record/research/window-read-1227d.md`)
+
+17. **A refusal's one line says what is wrong** (calls 526, 528). The
+    card reads `Can't price it by that: wall 1 cost line "Lap siding".`
+    and `Can't change that block: shape "vanity with a panel", block
+    4.`, the reason behind More. The model gives a refusal its point
+    apart from its detail, and the line is the point: "roof area is
+    not a figure of a wall", "it would stand 1 in above the top".
+    Checks: quantityw 03, shapebenchw b/03.
+18. **A total is the sum of its rows as they are written.** Walls of
+    31.00, 17.00, 31.00 and 17.00 LF total 95.99 (tracew 04-sheet;
+    91.99, 93.99, 98.99 on 05, 08, 06); rooms of 368.12 and 182.12 SF
+    total 550.25 (roomlinew 04-sheet).
+19. **A wall coming down, and a wall that stands, are not in "Walls,
+    total" unsaid** (legendw d/01-sheet, roomlinew 01-sheet, cabinetsw
+    01-sheet): the takeoff says new, existing and to demolish apart,
+    as the Alternates sheet does.
+20. **What is bought reads as it is bought**: "48.4248 sheet" on the
+    model beside "49 sheets" on the sheet (shinglew 04), "143.1084 SF"
+    (moneyw 04), "0.2255 roll x $180" and "18.00 piece" (roadw 12),
+    "7.0875 sheet" (startw), "order factor: 0.002088889 pail/SF"
+    (partitionw 01, firstw 03, pricedcardw 05).
+21. **A count at the head says what it counts**: "264 unknown" over a
+    price marked only Assumed; "82 values known / 326 assumed / 127
+    unknown" beside "Open items 97" and "6 VIF"; "0 values known / 2
+    assumed" on a job with nothing drawn (pagesw, partitionw, quietw,
+    saidw, screensw, sheetsw).
+22. **A cost type with nothing in it says why**: Labor "None" and
+    Fabrication "None" beside the sample's $468,346.14 (thingsw,
+    lettersw, quietw, saidw, fixes209w). The sample has no crew rate;
+    the recap says the price is material and subcontract, or the
+    sample is given made-up rates (the lead's, with 488F piece 3).
+23. **A VIF row inside another says so**: "$512.55 cost impact" over
+    rows of $512.55 and $71.55 (moneyw 01-sheet); "$804.00, 2 lines
+    counted once" over $804.00 and $381.00 (onewallw 05-sheet); "no
+    dollars" on a row that is Unknown.
+24. **A wall's two faces are each said once, with what each is for**:
+    a panel headed "Outside face 180.00 SF" explains a quantity as
+    "face area (face area is on its centerline)" (vocab4w u/04,
+    quantityw 03, onewallw 05, renow multi/09); "Wall face, less
+    openings 702 SF" and "Outside face, less openings 702 SF" (roadw
+    03); forms "2 x face area (face area is on its centerline)" beside
+    Outside face 162.67 SF (foundw 07). Call 521 stands: say it in a
+    builder's words.
+25. **A line typed for the inside of an outside wall is offered the
+    inside face**: "Gypsum board, hung and finished" typed on wall 1
+    takes the outside net area, 220.50 SF (moneyw; the starter's own
+    board is on the inside face, call 464).
+26. **What comes down is on the sheet**: a demolished partition is in
+    no line and no total and the recap says only "Nothing is priced on
+    5 things"; the bearing wall's beam, posts and shoring are said on
+    the wall's panel and not on the sheet (renow).
+27. **A line lands in its division**: an added labor line under "No
+    division" (moneyw 04); two shingle lines under "no division" while
+    division 7 says "No line items" (drawnw); a lavatory's "Set in
+    place" in Division 11 (vocab4w q/01).
+28. **A message says what matters, not only that it was done**:
+    "Deleted 6 in round tee." (whether the run is one piece again, and
+    that a branch now meets the main with no fitting: teeoffw);
+    "Moved wall 2 4 ft east." (what went with it: movew 04); "57 items
+    read, 1 set on the job" (a placed panelboard went from 15 to 20
+    in: turnw 04); "5 prices read, 3 set: 2 not used" (bringw); "Made
+    a gable on edge 2" (the cost that moved: gablew 04).
+29. **The words left over**: "values", "cost type", "element",
+    "factor", "Database", "Activity log", "Pin", "blocks", "timber,
+    box", "worktop, box", "starter shape", "made of", "Generic" as a
+    supplier's column, "hand not said / its hinge is not said, and its
+    swing is not said", "Where it came from: Lap siding", a file's
+    name as a thing ("addition-12-ft", "Made-up-plan"), "ground"
+    beside "Ground", "wall 2" beside "Wall 1", "cost line" beside
+    "line item".

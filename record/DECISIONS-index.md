@@ -560,3 +560,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 25773 | Call 526: quantityw reads a long refusal as the window now says it (2026-12-27) |
 | 25793 | Call 527: pricew's framing hours follow the outside face (2026-12-28) |
 | 25809 | Call 528: shapebenchw reads a long refusal as the window says it; the line is owed its point (2026-12-28) |
+| 25836 | Call 529: round d of the window read, on 635f00ce (2026-12-28) |
