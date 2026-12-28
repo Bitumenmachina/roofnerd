@@ -1,0 +1,1386 @@
+diff --git a/crates/app/src/sheet.rs b/crates/app/src/sheet.rs
+index 810d541..bcca6db 100644
+--- a/crates/app/src/sheet.rs
++++ b/crates/app/src/sheet.rs
+@@ -1487,6 +1487,7 @@ fn verify(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
+     }
+     let impact = match list.riding {
+         Some(x) => format!("{} cost impact  ·  {} of the estimate, each counted once", money(x), lines(list.riding_lines)),
++        None if list.riding_unpriced > 0 => "cost impact not worked out".to_string(),
+         None => "no cost impact yet: nothing here is priced".to_string(),
+     };
+     // What rides on a question and has no price yet is in no figure here, and is said.
+@@ -1513,7 +1514,7 @@ fn verify(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
+                         theme::sure_mark(x, q.dollars_status);
+                         named(x, fonts, money(d), theme::ink(), lines(q.lines), theme::ink_faint())
+                     }
+-                    None => words(x, fonts, "no dollars", 12.0, Weight::Regular, theme::ink_faint()),
++                    None => words(x, fonts, if q.not_worked_said().is_some() { "not worked out" } else { "no dollars" }, 12.0, Weight::Regular, theme::ink_faint()),
+                 });
+                 // What it is and what to do about it: the model's one wording, the same
+                 // on the sheet that is written out for the field.
+diff --git a/crates/cli/src/look.rs b/crates/cli/src/look.rs
+index 66a9da1..5596d9c 100644
+--- a/crates/cli/src/look.rs
++++ b/crates/cli/src/look.rs
+@@ -9,7 +9,7 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
+     let list = buildos_world::vif::vif(job);
+     let money = |dollars: Option<f64>, status: Status| match dollars {
+         Some(x) => format!("{}${}", status.flag().trim(), view::figure(x, 2)),
+-        None => "no dollars".to_string(),
++        None => "not worked out".to_string(),
+     };
+     let lines = |n: usize| buildos_world::view::so_many(n, "line");
+     let overlap = |c: &buildos_world::vif::Between| match c.by {
+@@ -22,23 +22,28 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
+     let _ = match (n, list.riding) {
+         (0, _) => writeln!(out, "VIF list (verify in field): nothing. Every value that can be measured is Known, and no clash is left to verify."),
+         (_, Some(x)) => writeln!(out, "VIF list (verify in field): {}, {} cost impact on {}, each counted once.", buildos_world::view::so_many(n, "item"), money(Some(x), list.riding_status), buildos_world::view::so_many(list.riding_lines, "line item")),
++        (_, None) if list.riding_unpriced > 0 => writeln!(out, "VIF list (verify in field): {}, cost impact not worked out: nothing on it comes to a figure yet.", buildos_world::view::so_many(n, "item")),
+         (_, None) => writeln!(out, "VIF list (verify in field): {}, no cost impact yet: nothing on it is priced.", buildos_world::view::so_many(n, "item")),
+     };
+     // What rides on a question and has no price yet is in no figure above, and is said.
+-    if list.riding_unpriced > 0 {
+-        let _ = writeln!(out, "  Not in that: {} with no price yet.", buildos_world::view::so_many(list.riding_unpriced, "line item"));
++    let no_price = list.riding_unpriced - list.riding_no_quantity;
++    if no_price > 0 {
++        let _ = writeln!(out, "  Not in that: {} with no price yet.", buildos_world::view::so_many(no_price, "line item"));
++    }
++    if list.riding_no_quantity > 0 {
++        let _ = writeln!(out, "  Not in that: {} with no quantity yet.", buildos_world::view::so_many(list.riding_no_quantity, "line item"));
+     }
+     if let Some(why) = &list.clashes_not_tested {
+         let _ = writeln!(out, "  The clashes are not on this list: they could not be worked out ({why}).");
+     }
+     for q in &list.questions {
+         let on = if q.storey.is_empty() || q.kind == buildos_world::Kind::Storey { String::new() } else { format!(", on {}", q.storey) };
+-        let more = |n: usize| if n == 1 { "1 line has no price yet".to_string() } else { format!("{n} lines have no price yet") };
+-        let riding = match (q.dollars, q.unpriced) {
+-            (Some(_), 0) => format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)),
+-            (Some(_), u) => format!("{}, {}; {}", money(q.dollars, q.dollars_status), lines(q.lines), more(u)),
+-            (None, 0) => "no cost impact".to_string(),
+-            (None, u) => format!("no cost impact yet: {}", more(u)),
++        // A thing with two rows says on each which of its values it asks (call 533).
++        let name = q.asks.as_ref().map_or_else(|| q.name.clone(), |asks| format!("{}: {asks}", q.name));
++        let riding = match (q.dollars, buildos_world::vif::waits_said(q.unpriced, q.no_quantity, "line")) {
++            (Some(_), None) => format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)),
++            (Some(_), Some(more)) => format!("{}, {}; {more}", money(q.dollars, q.dollars_status), lines(q.lines)),
++            (None, _) => q.no_dollars_said(),
+         };
+         // Dollars already on a row above are said as that row's (contract 490E, point 5).
+         let riding = match q.with_said() {
+@@ -46,7 +51,7 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
+             None => riding,
+         };
+         if let Some(w) = &q.in_the_way {
+-            let _ = writeln!(out, "  {} [{}] ({}){on}: {riding}", q.name, q.path, q.kind.said());
++            let _ = writeln!(out, "  {name} [{}] ({}){on}: {riding}", q.path, q.kind.said());
+             let _ = writeln!(out, "      {}", w.said());
+             continue;
+         }
+@@ -73,7 +78,7 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
+                 if !measure.is_empty() {
+                     to_do.push(format!("measure: {measure}"));
+                 }
+-                let _ = writeln!(out, "  {} [{}] ({}){on}: {riding}", q.name, q.path, q.kind.said());
++                let _ = writeln!(out, "  {name} [{}] ({}){on}: {riding}", q.path, q.kind.said());
+                 if !to_do.is_empty() {
+                     let _ = writeln!(out, "      {}", to_do.join("; "));
+                 }
+@@ -90,13 +95,14 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
+         let both = list.on_both.map(|x| format!(" {} of that is on the list too.", view::money(x))).unwrap_or_default();
+         let _ = match list.on_findings {
+             Some(x) => writeln!(out, "Hard clashes, all of it Known: {}. {} cost impact on {}.{both}", list.findings.len(), money(Some(x), list.on_findings_status), view::so_many(list.on_findings_lines, "line item")),
++            None if list.findings.iter().any(|q| q.unpriced > 0) => writeln!(out, "Hard clashes, all of it Known: {}. Cost impact not worked out: nothing on them comes to a figure yet.", list.findings.len()),
+             None => writeln!(out, "Hard clashes, all of it Known: {}. No cost impact: nothing on them is priced.", list.findings.len()),
+         };
+         for q in &list.findings {
+             let Some(c) = &q.clash else { continue };
+             let met = overlap(c);
+             let on = if q.storey.is_empty() { String::new() } else { format!(", on {}", q.storey) };
+-            let _ = writeln!(out, "  {} [{}] and {} [{}] {met}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { "no cost impact".to_string() });
++            let _ = writeln!(out, "  {} [{}] and {} [{}] {met}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { q.no_dollars_said() });
+         }
+     }
+     out
+diff --git a/crates/cli/tests/call234m.rs b/crates/cli/tests/call234m.rs
+index 5892ac1..b5edf56 100644
+--- a/crates/cli/tests/call234m.rs
++++ b/crates/cli/tests/call234m.rs
+@@ -98,7 +98,7 @@ fn the_sheet_is_written_as_csv_and_as_a_workbook_and_says_what_is_not_a_row() {
+     let n = field_job(&dir);
+     let said = ok(&dir, &["export", "field-sheet", "job.json", "sheet.csv"]);
+     assert!(said.contains("a sheet to fill on site") && said.contains("to measure, the most dollars first"), "{said}");
+-    assert!(said.contains("2 of the 5 questions on the list to verify are not rows"), "{said}");
++    assert!(said.contains("2 of the 5 questions have nothing to measure; the sheet says why below its rows:"), "{said}");
+     let table = read_table(&dir.join("sheet.csv"));
+     assert_eq!(table[0][FOUND], "As found");
+     assert_eq!(table[0][REFERENCE], "Reference");
+diff --git a/crates/files/src/write.rs b/crates/files/src/write.rs
+index d645c46..c8aa652 100644
+--- a/crates/files/src/write.rs
++++ b/crates/files/src/write.rs
+@@ -157,12 +157,8 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
+             };
+             std::fs::write(other, bytes).map_err(|e| format!("cannot write {other}: {e}"))?;
+             let mut said = format!("wrote {other}: a sheet to fill on site from {path}: {} to measure, the most dollars first, each with its reference; fill As found, Measured by and On", count(sheet.rows.len(), "row", "rows"));
+-            let without = sheet.questions_without_rows();
+-            if without > 0 || !sheet.left.is_empty() {
+-                said.push_str(&format!("\n{} of the {} on the list to verify {}, and the sheet says why under its rows:", without, count(sheet.questions, "question", "questions"), if without == 1 { "is not a row" } else { "are not rows" }));
+-                for l in &sheet.left {
+-                    said.push_str(&format!("\n  {}: {}", l.what, l.why));
+-                }
++            if let Some(left) = sheet.left_said() {
++                said.push_str(&format!("\n{left}"));
+             }
+             say!(told, "{said}");
+             Ok(told)
+diff --git a/crates/world/src/fieldsheet.rs b/crates/world/src/fieldsheet.rs
+index a41a254..038f8e5 100644
+--- a/crates/world/src/fieldsheet.rs
++++ b/crates/world/src/fieldsheet.rs
+@@ -25,7 +25,7 @@ use crate::building::clash;
+ use crate::names_out::Names;
+ use crate::editing::{self, measure::AGREE_FT, Reading};
+ use crate::value::Status;
+-use crate::{file, units, view, vif, Cost, Job, Justify};
++use crate::{file, units, view, vif, Cost, Job, Justify, P2};
+ 
+ /// The headings of the sheet, in the order it is written. A sheet read back is read by these
+ /// headings, not by where its columns lie.
+@@ -43,12 +43,14 @@ pub struct Row {
+     pub where_said: String,
+     pub what: String,
+     pub to_do: String,
+-    /// The value as the job holds it when the sheet goes out, as the screen writes it.
++    /// The value as the job holds it when the sheet goes out, as a man with a tape reads it (`told`).
+     pub had: String,
+     /// How sure it is then: Assumed or Unknown.
+     pub how_sure: Status,
+     /// What rides on the question the value belongs to; None when nothing priced does.
+     pub dollars: Option<f64>,
++    /// Why what rides on it is not worked out, where it is not and there may be some (call 533).
++    pub not_worked: Option<String>,
+     /// Which value of which thing, by the thing's number: `1 level height`, or for a quantity typed on a line
+     /// `1 "Gypsum board" measured`. (A sheet written before call 464 has the thing's path in place of its number, and is
+     /// read back the same.)
+@@ -79,6 +81,19 @@ impl Sheet {
+         self.left.iter().filter(|l| l.whole).count()
+     }
+ 
++    /// What is on the list and has nothing on it to measure, said once the sheet is written: None where every question has its rows
++    /// and nothing of any is left out (call 533).
++    pub fn left_said(&self) -> Option<String> {
++        if self.left.is_empty() {
++            return None;
++        }
++        let head = match self.questions_without_rows() {
++            0 => "To look at, not measured:".to_string(),
++            n => format!("{n} of the {} {} nothing to measure; the sheet says why below its rows:", view::so_many(self.questions, "question"), if n == 1 { "has" } else { "have" }),
++        };
++        Some(std::iter::once(head).chain(self.left.iter().map(|l| format!("  {}: {}", l.what, l.why))).collect::<Vec<_>>().join("\n"))
++    }
++
+     /// What is written out: the headings, a row for each value, then a note for what is not a row
+     /// (its Reference is empty, so it is never read back as a measurement).
+     pub fn table(&self) -> Vec<Vec<String>> {
+@@ -90,7 +105,7 @@ impl Sheet {
+                 r.to_do.clone(),
+                 r.had.clone(),
+                 status_said(r.how_sure).to_string(),
+-                r.dollars.map(view::money).unwrap_or_else(|| "no dollars".to_string()),
++                r.dollars.map(view::money).unwrap_or_else(|| r.not_worked.as_ref().map_or_else(|| "no dollars".to_string(), |why| format!("not worked out: {why}"))),
+                 String::new(),
+                 String::new(),
+                 String::new(),
+@@ -159,6 +174,8 @@ fn parse_reference(text: &str, names: &Names) -> Result<Target, String> {
+ #[derive(Clone, Debug)]
+ struct Has {
+     text: String,
++    /// The same as a man with a tape reads it, where the screen's words are points on the plan (`told`).
++    told: String,
+     status: Status,
+     source: String,
+     /// The figure, in feet for a length and in its own unit for a quantity typed on a line.
+@@ -206,7 +223,7 @@ impl Values {
+                     // What a tape reads of a wall's line is its length.
+                     figure = job.find(path).and_then(|e| job.world.get::<crate::Wall>(e)).and_then(|w| w.line_ft()).map(|[a, b]| crate::geom::dist(a, b));
+                 }
+-                Some(Has { text: r.text.clone(), status: r.status, source: r.basis.clone(), figure, unit: String::new() })
++                Some(Has { text: r.text.clone(), told: told(job, path, label, &r.text), status: r.status, source: r.basis.clone(), figure, unit: String::new() })
+             }
+             Target::Line { path, line, name } => {
+                 let e = job.find(path)?;
+@@ -216,9 +233,128 @@ impl Values {
+                     Some(len) => (units::show_length(len, &v.unit), if let units::Len::One(x) = len { Some(*x) } else { None }),
+                     None => ("no figure yet".to_string(), None),
+                 };
+-                Some(Has { text, status: v.status, source: v.source.clone(), figure, unit: v.unit.clone() })
++                Some(Has { told: text.clone(), text, status: v.status, source: v.source.clone(), figure, unit: v.unit.clone() })
++            }
++        }
++    }
++}
++
++impl Has {
++    /// Whether this is what a sheet had for the value: in a carpenter's words, or as sheets before call 533 wrote it.
++    fn is(&self, had: &str, names: &Names) -> bool {
++        let same = |a: &str| names.said(had).split_whitespace().eq(names.said(a).split_whitespace());
++        same(&self.told) || same(&self.text)
++    }
++}
++
++/// A level's plan, as a place on it is said from, in feet.
++#[derive(Clone, Copy)]
++struct LevelPlan {
++    /// The southwest and the northeast corner by the walls' center lines.
++    low: P2,
++    high: P2,
++    /// The southwest corner outside, at the walls' faces: where a tape is hooked.
++    corner: P2,
++}
++
++/// The plan of a level by its walls. None where no walls go round one.
++fn plan_of(job: &mut Job, level: &str) -> Option<LevelPlan> {
++    let mut q = job.world.query::<(&crate::Node, &crate::Kind, &crate::Wall)>();
++    let walls: Vec<([P2; 2], Option<String>)> = q.iter(&job.world).filter(|(n, k, _)| **k == crate::Kind::Wall && n.parent.as_deref() == Some(level)).filter_map(|(_, _, w)| Some((w.line_ft()?, w.type_name.value.clone()))).collect();
++    let [low, high] = around(&walls.iter().flat_map(|w| w.0).collect::<Vec<_>>())?;
++    if high[0] - low[0] <= NEAR || high[1] - low[1] <= NEAR {
++        return None;
++    }
++    let mut corner = low;
++    for (line, of) in walls {
++        let half = of.and_then(|t| job.find(&t)).and_then(|e| job.world.get::<crate::WallType>(e)).and_then(|t| t.thickness.feet()).unwrap_or(0.0) / 2.0;
++        for i in (0..2).filter(|&i| (line[0][i] - line[1][i]).abs() <= NEAR) {
++            corner[i] = corner[i].min(line[0][i] - half);
++        }
++    }
++    Some(LevelPlan { low, high, corner })
++}
++
++/// The least and the greatest of these points each way.
++fn around(points: &[P2]) -> Option<[P2; 2]> {
++    let first = *points.first()?;
++    Some(points.iter().fold([first, first], |[l, h], p| [[l[0].min(p[0]), l[1].min(p[1])], [h[0].max(p[0]), h[1].max(p[1])]]))
++}
++
++/// As near as a place on the plan is said, in feet: half an inch.
++const NEAR: f64 = 1.0 / 24.0;
++
++/// How far one way and the other: "3 ft east and 2 ft north".
++fn off(at: P2, from: P2) -> String {
++    let one = |by: f64, plus: &str, minus: &str| format!("{} {}", units::length_said(by.abs()), if by < 0.0 { minus } else { plus });
++    format!("{} and {}", one(at[0] - from[0], "east", "west"), one(at[1] - from[1], "north", "south"))
++}
++
++/// A line on the plan by its length and where it is (call 533). One along an outside edge of its level is that side's: "south wall,
++/// 31 ft 6 in, 23 ft 6 in on center from the north wall". Any other, by the end nearer the southwest corner.
++fn line_told(line: [P2; 2], plan: Option<LevelPlan>, wall: bool) -> String {
++    let long = units::length_said(crate::geom::dist(line[0], line[1]));
++    let across = |i: usize| (line[0][i] - line[1][i]).abs() <= NEAR;
++    let (way, run) = match (across(1), across(0)) {
++        (true, _) => ("east and west", 0),
++        (_, true) => ("north and south", 1),
++        _ => ("at an angle", 2),
++    };
++    let Some(LevelPlan { low, high, corner }) = plan else { return format!("runs {way}, {long}") };
++    if run == 2 {
++        return format!("runs at an angle, {long}, from {} to {} of the outside southwest corner", off(line[0], corner), off(line[1], corner));
++    }
++    let other = 1 - run;
++    let (at, from) = (line[0][other], line[0][run].min(line[1][run]));
++    let names = [["south", "north"], ["west", "east"]][run];
++    let side = if (at - low[other]).abs() <= NEAR { Some(0) } else if (at - high[other]).abs() <= NEAR { Some(1) } else { None };
++    let end = ["west", "south"][run];
++    match side.filter(|_| wall) {
++        Some(side) => {
++            let along = if from - low[run] > NEAR { format!(", its {end} end {} from the {end} wall", units::length_said(from - low[run])) } else { String::new() };
++            format!("{} wall, {long}, {} on center from the {} wall{along}", names[side], units::length_said(high[other] - low[other]), names[1 - side])
++        }
++        None => format!("runs {way}, {long}, its {end} end {} of the outside southwest corner", off(if run == 0 { [from, at] } else { [at, from] }, corner)),
++    }
++}
++
++/// An outline by its size: "34 ft by 26 ft", and one that is no rectangle by how far it goes each way and what it covers.
++fn outline_told(ring: &[P2]) -> Option<String> {
++    let [low, high] = around(ring)?;
++    let (wide, deep) = (high[0] - low[0], high[1] - low[1]);
++    let size = format!("{} by {}", units::length_said(wide), units::length_said(deep));
++    let area = crate::geom::plan_area(ring).abs();
++    Some(if (area - wide * deep).abs() <= 0.5 { size } else { format!("{size} overall, {} sides, {} SF on plan", ring.len(), view::figure(area, 0)) })
++}
++
++/// What the job has for a value, as a man with a tape reads it (call 533): a line by its length and where it is, an outline by its size,
++/// a pitch as 6:12, a place from the outside southwest corner of its level's walls. Any other is as the screen has it.
++fn told(job: &mut Job, path: &str, label: &str, text: &str) -> String {
++    let as_it_is = || text.to_string();
++    if let Some(rise) = text.strip_suffix(" in/12") {
++        return format!("{rise}:12");
++    }
++    let Some(e) = job.find(path) else { return as_it_is() };
++    let level = job.world.get::<crate::Node>(e).and_then(|n| n.parent.clone()).unwrap_or_default();
++    match label {
++        "wall line" | "footing line" | "line" | "line on the plan" => {
++            let w = &job.world;
++            let line = w.get::<crate::Wall>(e).and_then(|w| w.line_ft()).or_else(|| w.get::<crate::RoomLine>(e).and_then(|l| l.line_ft())).or_else(|| w.get::<crate::Segment>(e).and_then(|s| s.line_ft()));
++            let Some(line) = line else { return as_it_is() };
++            let plan = plan_of(job, &level);
++            line_told(line, plan, label == "wall line")
++        }
++        "footprint" => job.world.get::<crate::components::Footprint>(e).and_then(|f| f.points_ft()).and_then(|r| outline_told(&r)).unwrap_or_else(as_it_is),
++        "boundary" => job.world.get::<crate::Floor>(e).and_then(|f| f.boundary_ft()).and_then(|r| outline_told(&r)).unwrap_or_else(as_it_is),
++        "a point inside it" | "position" => {
++            let w = &job.world;
++            let at = w.get::<crate::Room>(e).and_then(|r| r.point_ft()).or_else(|| w.get::<crate::Placed>(e).and_then(|p| p.at_ft())).or_else(|| w.get::<crate::Stood>(e).and_then(|s| s.at_ft()));
++            match (at, plan_of(job, &level)) {
++                (Some(at), Some(plan)) => format!("{} of the outside southwest corner", off(at, plan.corner)),
++                _ => as_it_is(),
+             }
+         }
++        _ => as_it_is(),
+     }
+ }
+ 
+@@ -258,7 +394,7 @@ pub fn make(job: &mut Job) -> Sheet {
+     let mut rows = Vec::new();
+     let mut left = Vec::new();
+     for q in &list.questions {
+-        let (where_said, what) = (q.where_said(), q.what());
++        let (where_said, what) = (q.where_said(), q.thing());
+         if let Some(c) = &q.clash {
+             let why = if c.joists.is_some() {
+                 "a run through a floor's joists is a hole in each: which way the joists run is looked at, and there is no length to type for it"
+@@ -286,7 +422,7 @@ pub fn make(job: &mut Job) -> Sheet {
+             let drawn = off.said();
+             let ask = format!("Eave height, {what}: ____ (drawn {})", drawn.strip_prefix(crate::building::ROOF_OFF).unwrap_or(&drawn));
+             let to_do = std::iter::once(ask).chain(notes_said(EAVE, &has.source)).collect::<Vec<_>>().join(" ");
+-            let row = Row { where_said, what, to_do: names.said(&to_do), had: names.said(&has.text), how_sure: has.status, dollars: q.dollars, reference: reference_of(&target, &names) };
++            let row = Row { where_said, what, to_do: names.said(&to_do), had: names.said(&has.told), how_sure: has.status, dollars: q.dollars, not_worked: q.not_worked_said(), reference: reference_of(&target, &names) };
+             // One row for one value: in place of the one the roof's own question has for it.
+             match rows.iter().position(|r: &Row| r.reference == row.reference) {
+                 Some(at) => rows[at] = row,
+@@ -348,7 +484,7 @@ pub fn make(job: &mut Job) -> Sheet {
+             };
+             // What the field has said of it already goes out with it.
+             let to_do = std::iter::once(to_do).chain(notes_said(label, &has.source)).collect::<Vec<_>>().join(" ");
+-            rows.push(Row { where_said: where_said.clone(), what: what.clone(), to_do: names.said(&to_do), had: names.said(&has.text), how_sure: has.status, dollars: q.on_value(label), reference: reference_of(&target, &names) });
++            rows.push(Row { where_said: where_said.clone(), what: what.clone(), to_do: names.said(&to_do), had: names.said(&has.told), how_sure: has.status, dollars: q.on_value(label), not_worked: q.not_worked_on(label).map(str::to_string), reference: reference_of(&target, &names) });
+             made += 1;
+         }
+         if made == 0 {
+@@ -846,10 +982,10 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
+             _ => None,
+         };
+         let status = status_said(has.status);
+-        let unchanged = stamp.as_ref().is_some_and(|(h, k)| names.said(h).split_whitespace().collect::<Vec<_>>() == names.said(&has.text).split_whitespace().collect::<Vec<_>>() && k.eq_ignore_ascii_case(status));
++        let unchanged = stamp.as_ref().is_some_and(|(h, k)| has.is(h, &names) && k.eq_ignore_ascii_case(status));
+         let (reading, agrees_now) = match &found {
+             // Marked Known since at the very figure the sheet went out with (this sheet brought in before, or another hand): the same again.
+-            Found::Same => (None, has.status == Status::Known && f.had.as_ref().is_some_and(|h| names.said(h).split_whitespace().eq(names.said(&has.text).split_whitespace()))),
++            Found::Same => (None, has.status == Status::Known && f.had.as_ref().is_some_and(|h| has.is(h, &names))),
+             Found::Note(_) => (None, false),
+             Found::Length(text, to) => (Some((text.clone(), *to)), agrees(&has, text)),
+         };
+@@ -858,7 +994,7 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
+         if has.status == Status::Known && agrees_now && !matches!(found, Found::Same) {
+             reading = None;
+         }
+-        let how_said = |had: &str| format!("the sheet had {had} and the job has {}, {status} ({})", names.said(&has.text), has.source);
++        let how_said = |had: &str| format!("the sheet had {had} and the job has {}, {status} ({})", names.said(&has.told), has.source);
+         if !(unchanged || agrees_now || anyway) {
+             let had = match &stamp {
+                 Some((h, k)) => format!("{h}, {k}"),
+@@ -869,14 +1005,14 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
+             continue;
+         }
+         if has.status == Status::Known && !agrees_now && !anyway {
+-            refused.push(not_taken(f.number, who, &f.found, &format!("the job has {}, Known ({}). A second measurement that differs is not put over it without --anyway", has.text, has.source)));
++            refused.push(not_taken(f.number, who, &f.found, &format!("the job has {}, Known ({}). A second measurement that differs is not put over it without --anyway", has.told, has.source)));
+             continue;
+         }
+         let from = [f.by.clone(), f.on.clone(), format!("field sheet {name:?}"), format!("row {}", f.number)].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
+         if let Found::Note(said) = &found {
+             // Words are not a measurement: they do not go over one, --anyway or not.
+             if has.status == Status::Known {
+-                refused.push(not_taken(f.number, who, &f.found, &format!("the job has {}, Known ({}), and words are not put over a measurement", has.text, has.source)));
++                refused.push(not_taken(f.number, who, &f.found, &format!("the job has {}, Known ({}), and words are not put over a measurement", has.told, has.source)));
+                 continue;
+             }
+             words.push(Words { number: f.number, reference: f.reference.clone(), target: f.target.clone(), words: said.clone(), from });
+diff --git a/crates/world/src/riding.rs b/crates/world/src/riding.rs
+index 3c548a5..87f951d 100644
+--- a/crates/world/src/riding.rs
++++ b/crates/world/src/riding.rs
+@@ -7,6 +7,10 @@
+ //! The whole job is worked again at each try, so many values are tried at once: where a
+ //! line does not move with all of them out, none of them moves it. Only where one does is
+ //! it asked which, and then values that share no such line are still tried together.
++//!
++//! Two values move more than the figures do, and are measured on a copy of the job by the way a tape's reading goes in
++//! (`editing::measure`; call 533): a roof's overhang, whose planes are solved again, and the thickness of a
++//! wall's type, which moves the walls held at a face, the floors laid by them, the walls they meet and the rooms beside them (`measured`).
+ 
+ use std::collections::BTreeSet;
+ 
+@@ -14,8 +18,9 @@ use bevy_ecs::prelude::*;
+ 
+ use crate::components::{Footprint, Height, Kind, LineQuantities, Measure, Node, Outline, Solved, Taper};
+ use crate::units::Len;
++use crate::editing::{self, Reading};
+ use crate::value::{Status, Val};
+-use crate::{Connectors, Floor, FloorType, Job, Level, Opening, OpeningType, Placed, Segment, SegmentType, Stood, Wall, WallType};
++use crate::{file, Connectors, Floor, FloorType, Job, Level, Opening, OpeningType, Placed, Segment, SegmentType, Stood, Wall, WallType};
+ 
+ /// What of a thing is priced: the line of that name, or the figure its allowance is a rate on.
+ #[derive(Clone, Debug, PartialEq)]
+@@ -220,6 +225,47 @@ enum Went {
+     Lost,
+ }
+ 
++/// Why the dollars on a value are not worked out: the job takes neither step.
++pub(crate) const NO_STEP: &str = "an inch either way does not fit";
++
++/// What a value moves, measured on a copy of the job a step (`STEPS`) from where it is: every line that comes out otherwise or
++/// has no figure then, whatever stands between the two; and, where a line in `t.lines` goes by whole pieces and an inch did not
++/// show in it, those a bay moves. Err where the job takes the value neither an inch more nor an inch less. `saved` is the job,
++/// written out.
++pub(crate) fn measured(job: &mut Job, saved: &str, t: &Try, priced: &[Priced]) -> Result<BTreeSet<usize>, &'static str> {
++    let now = job.find(&t.path).and_then(|e| length_now(&job.world, e, &t.label)).ok_or(NO_STEP)?;
++    let was: Vec<Option<(f64, String)>> = priced.iter().map(|p| figure(job, &p.on, &p.figure)).collect();
++    let out = |by: f64| -> Option<BTreeSet<usize>> {
++        let mut job = file::load(saved).ok()?.0;
++        editing::measure(&mut job, &t.path, &t.label, Reading::Length(&format!("{} ft", now + by)), None, "a step to see what moves").ok()?;
++        Some((0..priced.len()).filter(|&l| was[l].is_some() && went(&was[l], &figure(&mut job, &priced[l].on, &priced[l].figure)) != Went::Same).collect())
++    };
++    let mut moved = out(STEPS[0]).or_else(|| out(STEPS[1])).ok_or(NO_STEP)?;
++    if t.lines.iter().any(|&l| priced[l].by_count && !moved.contains(&l)) {
++        moved.extend(out(STEPS[2]).or_else(|| out(STEPS[3])).into_iter().flatten().filter(|&l| priced[l].by_count));
++    }
++    // A line with no figure as it stands is still a question: nothing a step does tells of it.
++    moved.extend(t.lines.iter().copied().filter(|&l| was[l].is_none()));
++    Ok(moved)
++}
++
++/// A value `measured` tries, in feet.
++fn length_now(world: &World, e: Entity, label: &str) -> Option<f64> {
++    match label {
++        "overhang" => crate::building::overhang_of(world.get::<Footprint>(e)?)?.feet(),
++        _ => world.get::<WallType>(e)?.thickness.feet(),
++    }
++}
++
++/// How a line went from one figure to another.
++fn went(was: &Option<(f64, String)>, now: &Option<(f64, String)>) -> Went {
++    match (was, now) {
++        (Some((a, from)), Some((b, to))) if (a - b).abs() <= 1.0e-9 * a.abs().max(1.0) && from == to => Went::Same,
++        (_, None) => Went::Lost,
++        _ => Went::Moved,
++    }
++}
++
+ /// Values a wall, a floor or a run is seldom measured by: tried together first, since they
+ /// mostly move nothing.
+ fn quiet(label: &str) -> bool {
+@@ -249,13 +295,7 @@ pub(crate) fn moves(job: &mut Job, tries: &[Try], priced: &[Priced]) -> Vec<BTre
+             .iter()
+             .map(|&l| {
+                 let now = figure(job, &priced[l].on, &priced[l].figure);
+-                let went = match (&was[l], &now) {
+-                    (Some((a, from)), Some((b, to))) if (a - b).abs() <= 1.0e-9 * a.abs().max(1.0) && from == to => Went::Same,
+-                    (Some(_), None) => Went::Lost,
+-                    (None, None) => Went::Lost,
+-                    _ => Went::Moved,
+-                };
+-                (l, went)
++                (l, went(&was[l], &now))
+             })
+             .collect();
+         put_back(job, undo);
+diff --git a/crates/world/src/vif.rs b/crates/world/src/vif.rs
+index 5ca3846..d59b32c 100644
+--- a/crates/world/src/vif.rs
++++ b/crates/world/src/vif.rs
+@@ -11,7 +11,8 @@
+ //!
+ //! The dollars riding on a thing are what the estimate's lines come to that its values
+ //! can move (call 462): each value asked is put off and the figures worked again
+-//! (`riding`), and an allowance is a line like any other. The dollars riding on a clash are
++//! (`riding`), and an allowance is a line like any other. Where they cannot be worked out (a line with no price or no quantity
++//! yet, a value the job will not have moved) that is said, and never that there are none (call 533). The dollars riding on a clash are
+ //! what the lines on the two things in it come to. A question nothing priced rests on has
+ //! no dollars, which is not $0.00. A clash that rests only on what is Known is a finding:
+ //! it asks nothing, and is kept beside the list with what sits on it. Nothing here is kept beside the job: it is read from the figures the job
+@@ -85,6 +86,11 @@ pub struct Question {
+     /// What rides on each of `values`, in their order: the lines that value can move. None
+     /// where it can move none (a door's sill, an upper level nothing stands on).
+     pub on_values: Vec<Option<f64>>,
++    /// Why what rides on each of `values` is not worked out, in their order, where it is not and there may be some: "3 lines have no
++    /// price yet". None where it is, and where nothing rides on it (call 533).
++    pub not_worked: Vec<Option<String>>,
++    /// Which of its thing's values this row asks, where the thing has two rows: "footprint, pitch and overhang" (call 533).
++    pub asks: Option<String>,
+     /// What rides on it, to the cent. None when nothing priced rests on it.
+     pub dollars: Option<f64>,
+     pub dollars_status: Status,
+@@ -97,6 +103,8 @@ pub struct Question {
+     /// Lines that ride on it and have no figure yet (no price entered): they are in
+     /// no dollar figure here, and are counted so that is said (J17A-7).
+     pub unpriced: usize,
++    /// Of those, the ones that have a price and no quantity (a room no walls close round).
++    pub no_quantity: usize,
+     /// What the program says of a wall the work opens besides the values to check (call
+     /// 176): what stands on it, and which opening's header is to be sized. Each is a
+     /// sentence, with what it is worked from. And what the field said of a value that is
+@@ -115,6 +123,8 @@ pub struct Vif {
+     pub riding_lines: usize,
+     /// Lines that ride on some question and have no figure yet, each counted once.
+     pub riding_unpriced: usize,
++    /// Of those, the ones that have a price and no quantity.
++    pub riding_no_quantity: usize,
+     /// What rides on them is the job's whole cost.
+     pub whole_price: bool,
+     /// The clashes that are findings: two things in the same space with everything they rest
+@@ -133,7 +143,7 @@ pub struct Vif {
+ 
+ impl Default for Vif {
+     fn default() -> Vif {
+-        Vif { questions: Vec::new(), riding: None, riding_status: Status::Known, riding_lines: 0, riding_unpriced: 0, whole_price: false, findings: Vec::new(), on_findings: None, on_findings_status: Status::Known, on_findings_lines: 0, on_both: None, clashes_not_tested: None }
++        Vif { questions: Vec::new(), riding: None, riding_status: Status::Known, riding_lines: 0, riding_unpriced: 0, riding_no_quantity: 0, whole_price: false, findings: Vec::new(), on_findings: None, on_findings_status: Status::Known, on_findings_lines: 0, on_both: None, clashes_not_tested: None }
+     }
+ }
+ 
+@@ -146,6 +156,8 @@ struct Line {
+     /// (`nothing`: and it waits for none, its quantity being 0.)
+     amount: Option<f64>,
+     nothing: bool,
++    /// It has a price, and no quantity to put it on.
++    no_quantity: bool,
+     /// How sure its dollars are (its price and its quantity together).
+     status: Status,
+     /// How sure its quantity is: what a measurement can make surer.
+@@ -196,6 +208,8 @@ enum Moves {
+     Nothing,
+     /// The value is put off and the figures worked again.
+     Try,
++    /// The value is measured a step off on a copy of the job, for more than the figures follow it (`riding::measured`).
++    Measure,
+ }
+ 
+ /// How what a value can move is found. A type, a size, what a thing is: call 59. A line on the
+@@ -206,9 +220,13 @@ fn how_it_moves(job: &mut Job, path: &str, label: &str, length: bool) -> Moves {
+         l if l == crate::hidden::BEARING || l == crate::hidden::IN_THE_WALL => Moves::AllAndOpenings,
+         "type" | "what it is" | "size" | HAND | OPENS | "hinge" | "swing" => Moves::All,
+         "system" | "number" => Moves::Nothing,
+-        // Nothing is worked from either as it stands: the eave line is drawn (call 505), and moves when an overhang is typed (call 511).
+-        // What rides on a roof off its walls is on that row.
+-        "overhang" | "height above plate" => Moves::Nothing,
++        // The eave line goes out and in with it, and every plane is solved again (call 511).
++        "overhang" => Moves::Measure,
++        // A wall held at a face moves its center line and one a floor is laid by moves the floor; every wall it meets and every room
++        // beside it is another size.
++        "wall thickness" => Moves::Measure,
++        // Nothing is worked from it as it stands (call 505): what rides on a roof off its walls is on that row.
++        "height above plate" => Moves::Nothing,
+         l if !length && l.starts_with("connection ") => Moves::Nothing,
+         l if (length || l == "position" || l == "turned") && riding::can_try(job, path, l) => Moves::Try,
+         _ => Moves::Worked,
+@@ -299,14 +317,17 @@ pub fn vif(job: &mut Job) -> Vif {
+         })
+         .collect();
+ 
+-    // Of those, the floors measured to the outside face.
+-    let mut to_outside: BTreeSet<String> = BTreeSet::new();
+-    for path in by_walls.keys() {
+-        let edge = job.find(path).and_then(|e| job.world.get::<crate::Floor>(e)?.edge(job.world.get::<crate::building::FloorEdge>(e)));
+-        if edge.and_then(|v| v.value).as_deref() == Some(crate::building::OUTSIDE_FACE) {
+-            to_outside.insert(path.clone());
+-        }
++    // Each wall's type, for what is worked from the wall's faces: a room's clear size, and so its floor, its board, its paint and its
++    // base (call 533).
++    let mut type_of_wall: BTreeMap<String, String> = BTreeMap::new();
++    let mut walls = job.world.query::<(&crate::Node, &crate::Wall)>();
++    for (node, wall) in walls.iter(&job.world) {
++        type_of_wall.extend(wall.type_name.value.clone().map(|of| (node.path.clone(), of)));
+     }
++    let and_their_types = |rests: &mut BTreeSet<String>| {
++        let types: Vec<String> = rests.iter().filter_map(|p| type_of_wall.get(p)).cloned().collect();
++        rests.extend(types);
++    };
+ 
+     // Every line that is in the totals, with what its quantity is worked from: the things
+     // the measures its formula names say they rest on. A line under a standing allowance is
+@@ -319,6 +340,7 @@ pub fn vif(job: &mut Job) -> Vif {
+         let typed = line.is_some_and(|l| typed_unsure(l).is_some());
+         let names = line.and_then(|l| formula::parse(&l.quantity).ok()).map(|expr| formula::names(&expr)).unwrap_or_default();
+         let (mut rests, _) = rests_on(job, &sheet.path, &names, &on_walls);
++        and_their_types(&mut rests);
+         let by_count = by_count(job, &sheet.path, &names);
+         if laid_openings.contains(&sheet.path) {
+             rests.insert(sheet.path.clone());
+@@ -333,7 +355,7 @@ pub fn vif(job: &mut Job) -> Vif {
+         for drawing in rests.iter().filter_map(|p| traced_over.get(p)).cloned().collect::<Vec<_>>() {
+             rests.insert(drawing);
+         }
+-        lines.push(Line { key: (sheet.path.clone(), sheet.description.clone()), on: sheet.path.clone(), amount, status: if amount.is_some() { crate::sure::sum_sure(sheet.sure()) } else { sheet.priced.status }, quantity: sheet.quantity.status, rests, typed, nothing: crate::lines::waits_for_none(&sheet.amount), figure: Figure::Line(sheet.description.clone()), by_count });
++        lines.push(Line { key: (sheet.path.clone(), sheet.description.clone()), on: sheet.path.clone(), amount, status: if amount.is_some() { crate::sure::sum_sure(sheet.sure()) } else { sheet.priced.status }, quantity: sheet.quantity.status, rests, typed, nothing: crate::lines::waits_for_none(&sheet.amount), no_quantity: amount.is_none() && sheet.quantity.value.is_none() && sheet.priced.value.is_some(), figure: Figure::Line(sheet.description.clone()), by_count });
+     }
+     // What is carried as an allowance (a thing priced by an allowance until its every
+     // line is priced) rides as a line does: it is an area or a length times a rate, and where
+@@ -346,15 +368,18 @@ pub fn vif(job: &mut Job) -> Vif {
+         let names: Vec<String> = if name.is_empty() { Vec::new() } else { vec![name.to_string()] };
+         let (mut rests, quantity) = rests_on(job, path, &names, &on_walls);
+         rests.insert(path.clone());
++        and_their_types(&mut rests);
+         for roof in rests.iter().filter_map(|p| solved_from.get(p)).cloned().collect::<Vec<_>>() {
+             rests.insert(roof);
+         }
+         for drawing in rests.iter().filter_map(|p| traced_over.get(p)).cloned().collect::<Vec<_>>() {
+             rests.insert(drawing);
+         }
+-        lines.push(Line { key: (path.clone(), "its allowance".to_string()), on: path.clone(), amount: d.value, status: if d.value.is_some() { crate::sure::sum_sure(d.status) } else { d.status }, quantity, rests, typed: false, nothing: false, figure: Figure::Allowance(name), by_count: name.is_empty() && by_count(job, path, &names) });
++        lines.push(Line { key: (path.clone(), "its allowance".to_string()), on: path.clone(), amount: d.value, status: if d.value.is_some() { crate::sure::sum_sure(d.status) } else { d.status }, quantity, rests, typed: false, nothing: false, no_quantity: d.value.is_none(), figure: Figure::Allowance(name), by_count: name.is_empty() && by_count(job, path, &names) });
+     }
+     let cents = crate::lines::cents;
++    // Of the lines with no figure yet, those that have a price and no quantity.
++    let without_quantity = |picked: &[&Line]| picked.iter().filter(|l| l.amount.is_none() && !l.nothing && l.no_quantity).count();
+     let sum = |picked: &[&Line]| -> (Option<f64>, Status, usize, usize) {
+         let unpriced = picked.iter().filter(|l| l.amount.is_none() && !l.nothing).count();
+         let priced: Vec<&&Line> = picked.iter().filter(|l| l.amount.is_some()).collect();
+@@ -412,11 +437,14 @@ pub fn vif(job: &mut Job) -> Vif {
+                     eave_off: None,
+                     values: Vec::new(),
+                     on_values: Vec::new(),
++                    not_worked: Vec::new(),
++                    asks: None,
+                     dollars,
+                     dollars_status,
+                     with: None,
+                     lines: n,
+                     unpriced,
++                    no_quantity: without_quantity(&picked),
+                     also: Vec::new(),
+                 }
+             };
+@@ -462,10 +490,14 @@ pub fn vif(job: &mut Job) -> Vif {
+         worked: BTreeSet<usize>,
+         others: Vec<(String, Status)>,
+         also: Vec<String>,
++        /// The values a step could not be measured of, each with why.
++        no_step: BTreeMap<usize, String>,
+     }
+     let mut asked: Vec<Asked> = Vec::new();
+     let mut tries: Vec<Try> = Vec::new();
+     let mut tried_for: Vec<(usize, usize)> = Vec::new();
++    // Those a step is measured of on a copy: the question, the value of it, and the value to try.
++    let mut to_measure: Vec<(usize, usize, Try)> = Vec::new();
+     for el in &elements {
+         // An item is a thing that can be placed, not a thing in the building: it is
+         // on this list only through what is set down from it (J27A-27: a carpenter
+@@ -558,22 +590,35 @@ pub fn vif(job: &mut Job) -> Vif {
+                     Moves::Try => {
+                         tries.push(Try { path: el.path.clone(), label: label.clone(), lines: worked.clone() });
+                         tried_for.push((asked.len(), i));
+-                        // Working a figure again does not lay a floor again: the thickness of the type rides on
+-                        // the lines of a floor that goes to the outside face of its walls, untried (call 467).
+-                        worked.iter().copied().filter(|&l| label == "wall thickness" && to_outside.contains(&lines[l].on)).collect()
++                        BTreeSet::new()
++                    }
++                    Moves::Measure => {
++                        to_measure.push((asked.len(), i, Try { path: el.path.clone(), label: label.clone(), lines: worked.clone() }));
++                        BTreeSet::new()
+                     }
+                 }
+             });
+         }
+         // What the program says of a wall the work opens is said of what the wall is.
+         let whole = if also.is_empty() { BTreeSet::new() } else { and_openings };
+-        asked.push(Asked { el, values, picks, whole, worked, others, also });
++        asked.push(Asked { el, values, picks, whole, worked, others, also, no_step: BTreeMap::new() });
+     }
+     let figures: Vec<Priced> = lines.iter().map(|l| Priced { on: l.on.clone(), figure: l.figure.clone(), by_count: l.by_count }).collect();
+     for ((of, value), moved) in tried_for.into_iter().zip(riding::moves(job, &tries, &figures)) {
+         asked[of].picks[value].extend(moved);
+     }
+-    for Asked { el, mut values, mut picks, whole, worked, others, also } in asked {
++    if !to_measure.is_empty() && !lines.is_empty() {
++        let saved = crate::file::save(job);
++        for (of, value, t) in to_measure {
++            match riding::measured(job, &saved, &t, &figures) {
++                Ok(moved) => asked[of].picks[value].extend(moved),
++                Err(why) => {
++                    asked[of].no_step.insert(value, why.to_string());
++                }
++            }
++        }
++    }
++    for Asked { el, mut values, mut picks, whole, worked, others, also, no_step } in asked {
+         let mut riding = picks.iter().fold(whole, |all, p| &all | p);
+         if !others.is_empty() && !worked.is_subset(&riding) {
+             riding.extend(&worked);
+@@ -586,7 +631,12 @@ pub fn vif(job: &mut Job) -> Vif {
+             continue;
+         }
+         let of = |set: &BTreeSet<usize>| -> Vec<&Line> { set.iter().map(|&i| &lines[i]).collect() };
+-        let on_values = picks.iter().map(|p| sum(&of(p)).0).collect();
++        let on_values: Vec<Option<f64>> = picks.iter().map(|p| sum(&of(p)).0).collect();
++        let not_worked = picks
++            .iter()
++            .enumerate()
++            .map(|(i, p)| no_step.get(&i).cloned().or_else(|| (on_values[i].is_none()).then(|| waits_said(sum(&of(p)).3, without_quantity(&of(p)), "line")).flatten()))
++            .collect();
+         let picked = of(&riding);
+         // What the field said of a value that is not as drawn stands beside the question until the value is measured (call
+         // 461 point 4). Added after `identity`: a note moves no dollars.
+@@ -603,7 +653,7 @@ pub fn vif(job: &mut Job) -> Vif {
+         }
+         counted.extend(picked.iter().map(|l| l.key.clone()));
+         let (dollars, dollars_status, n, unpriced) = sum(&picked);
+-        place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, clash: None, in_the_way: None, eave_off: None, values, on_values, dollars, dollars_status, with: None, lines: n, unpriced, also }, riding, &mut with, &mut without);
++        place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, clash: None, in_the_way: None, eave_off: None, values, on_values, not_worked, asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also }, riding, &mut with, &mut without);
+     }
+ 
+     // A roof that does not meet its walls (contract 487R2, call 505): one sentence, and what is priced on the roof and on those walls
+@@ -615,7 +665,7 @@ pub fn vif(job: &mut Job) -> Vif {
+         let (dollars, dollars_status, n, unpriced) = sum(&picked);
+         let (path, name) = (off.roof.clone(), names.get(off.roof.as_str()).copied().unwrap_or("").to_string());
+         let values = vec![(off.said(), off.status, false)];
+-        place(Question { path, name, kind: Kind::Roof, storey: String::new(), room: None, clash: None, in_the_way: None, eave_off: Some(off), values, on_values: vec![dollars], dollars, dollars_status, with: None, lines: n, unpriced, also: Vec::new() }, rides, &mut with, &mut without);
++        place(Question { path, name, kind: Kind::Roof, storey: String::new(), room: None, clash: None, in_the_way: None, eave_off: Some(off), values, on_values: vec![dollars], not_worked: vec![waits_said(unpriced, without_quantity(&picked), "line").filter(|_| dollars.is_none())], asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also: Vec::new() }, rides, &mut with, &mut without);
+     }
+ 
+     // What is in the way of a wall that comes down: cap it, reroute it or take it out.
+@@ -629,7 +679,7 @@ pub fn vif(job: &mut Job) -> Vif {
+                 let (dollars, dollars_status, n, unpriced) = sum(&picked);
+                 let rides = (0..lines.len()).filter(|&i| lines[i].on == w.thing).collect();
+                 place(
+-                    Question { path: w.thing.clone(), name: w.thing_name.clone(), kind: w.thing_kind, storey: storey_name(&w.thing, w.thing_kind), room: None, clash: None, in_the_way: Some(w), eave_off: None, values: Vec::new(), on_values: Vec::new(), dollars, dollars_status, with: None, lines: n, unpriced, also: Vec::new() },
++                    Question { path: w.thing.clone(), name: w.thing_name.clone(), kind: w.thing_kind, storey: storey_name(&w.thing, w.thing_kind), room: None, clash: None, in_the_way: Some(w), eave_off: None, values: Vec::new(), on_values: Vec::new(), not_worked: Vec::new(), asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also: Vec::new() },
+                     rides,
+                     &mut with,
+                     &mut without,
+@@ -638,11 +688,22 @@ pub fn vif(job: &mut Job) -> Vif {
+         }
+     }
+ 
++    // A thing with two rows says on each which of its values it asks.
++    {
++        let mut rows: BTreeMap<String, usize> = BTreeMap::new();
++        let mut all: Vec<&mut Question> = with.iter_mut().map(|w| &mut w.0).chain(without.iter_mut()).filter(|q| q.clash.is_none()).collect();
++        all.iter().for_each(|q| *rows.entry(q.path.clone()).or_default() += 1);
++        for q in all.iter_mut().filter(|q| rows[&q.path] > 1) {
++            q.asks = Some(q.asks_said());
++        }
++    }
++
+     // Largest first; a tie keeps the order found, which is clashes and then the job's.
+     with.sort_by(|a, b| b.0.dollars.unwrap_or(0.0).total_cmp(&a.0.dollars.unwrap_or(0.0)));
+     let mut with = said_with(with, &solved_from);
+     let all: Vec<&Line> = lines.iter().filter(|l| counted.contains(&l.key)).collect();
+     let (riding, riding_status, riding_lines, riding_unpriced) = sum(&all);
++    let riding_no_quantity = without_quantity(&all);
+     findings.sort_by(|a, b| b.dollars.unwrap_or(-1.0).total_cmp(&a.dollars.unwrap_or(-1.0)));
+     let (on_findings, on_findings_status, on_findings_lines, _) = sum(&lines.iter().filter(|l| on_found.contains(&l.key)).collect::<Vec<_>>());
+     // To the cent, as each is said.
+@@ -671,7 +732,7 @@ pub fn vif(job: &mut Job) -> Vif {
+         };
+         q.room = rooms.iter().find(|(of, _, outline)| of == storey && inside(outline, at)).map(|r| r.1.clone());
+     }
+-    Vif { questions: with, riding, riding_status, riding_lines, riding_unpriced, whole_price, findings, on_findings, on_findings_status, on_findings_lines, on_both, clashes_not_tested }
++    Vif { questions: with, riding, riding_status, riding_lines, riding_unpriced, riding_no_quantity, whole_price, findings, on_findings, on_findings_status, on_findings_lines, on_both, clashes_not_tested }
+ }
+ 
+ /// The rows in their order, each whose dollars are already on a row above saying which (`Question::with`): a plane's, on the
+@@ -914,11 +975,7 @@ impl Vif {
+     /// What a sheet says of its rows, so that nobody adds its column up: they share lines, and
+     /// what rides on them with each line counted once.
+     pub fn once_said(&self) -> String {
+-        let more = match self.riding_unpriced {
+-            0 => String::new(),
+-            1 => "; 1 more line has no price yet".to_string(),
+-            n => format!("; {n} more lines have no price yet"),
+-        };
++        let more = waits_said(self.riding_unpriced, self.riding_no_quantity, "more line").map(|w| format!("; {w}")).unwrap_or_default();
+         match self.riding {
+             Some(x) => format!("Rows share lines of the estimate: do not add them up. Each line counted once, {}{} rides on them ({}){more}.", view::money(x), assumed(self.riding_status), view::so_many(self.riding_lines, "line")),
+             None => format!("Nothing priced rides on these rows{more}."),
+@@ -949,6 +1006,14 @@ impl Vif {
+     }
+ }
+ 
++/// What lines with no figure yet wait on: "13 lines have no price yet", "2 lines have no quantity yet", or both. None where none waits.
++/// `lines` is the word for them.
++pub fn waits_said(unpriced: usize, no_quantity: usize, lines: &str) -> Option<String> {
++    let said = |n: usize, what: &str| (n > 0).then(|| format!("{} {} no {what} yet", view::so_many(n, lines), if n == 1 { "has" } else { "have" }));
++    let both: Vec<String> = [said(unpriced.saturating_sub(no_quantity), "price"), said(no_quantity, "quantity")].into_iter().flatten().collect();
++    (!both.is_empty()).then(|| both.join(", "))
++}
++
+ /// Beside dollars on a printed sheet that rest on something not Known.
+ fn assumed(status: Status) -> &'static str {
+     if status == Status::Known { "" } else { " (Assumed)" }
+@@ -1005,6 +1070,48 @@ impl Question {
+         self.values.iter().position(|v| v.0 == label).and_then(|i| self.on_values.get(i).copied()).flatten()
+     }
+ 
++    /// Why what rides on one of its values is not worked out, by the name the list has it under: None where it is, or none rides.
++    pub fn not_worked_on(&self, label: &str) -> Option<&str> {
++        self.values.iter().position(|v| v.0 == label).and_then(|i| self.not_worked.get(i)).and_then(|w| w.as_deref())
++    }
++
++    /// Why what rides on it is not worked out, where it has no dollars and there may be some (call 533).
++    pub fn not_worked_said(&self) -> Option<String> {
++        self.dollars.is_none().then(|| waits_said(self.unpriced, self.no_quantity, "line").or_else(|| self.not_worked.iter().flatten().next().cloned())).flatten()
++    }
++
++    /// In the dollars' place where it has none: "no cost impact" where nothing priced moves with it, or that it is not worked out, and why.
++    pub fn no_dollars_said(&self) -> String {
++        self.not_worked_said().map_or_else(|| "no cost impact".to_string(), |why| format!("not worked out: {why}"))
++    }
++
++    /// Which of its values a row asks, in a few words: "footprint, pitch and overhang". A roof's edges are its pitch; its eave height
++    /// is the other row's, where the roof does not meet its walls, and is named only where it is all this row asks.
++    fn asks_said(&self) -> String {
++        if let Some(w) = &self.in_the_way {
++            return format!("in {}, which comes down", w.wall_name);
++        }
++        if self.eave_off.is_some() {
++            return "eave at the walls".to_string();
++        }
++        let mut words: Vec<&str> = Vec::new();
++        for (name, ..) in &self.values {
++            let word = if name.starts_with("edge ") && self.kind == Kind::Roof { "pitch" } else { shown_as(name) };
++            if !words.contains(&word) {
++                words.push(word);
++            }
++        }
++        if words.len() > 1 && self.kind == Kind::Roof {
++            words.retain(|w| *w != "eave height");
++        }
++        view::listed(&words.iter().map(|w| w.to_string()).collect::<Vec<_>>())
++    }
++
++    /// The thing itself, or the two things of a clash, without which of its values the row asks.
++    pub fn thing(&self) -> String {
++        Question { asks: None, ..self.clone() }.what()
++    }
++
+     /// In the dollars' place, where they are already on a row above: "with Main roof". None where they are its own.
+     pub fn with_said(&self) -> Option<String> {
+         self.with.as_ref().map(|row| format!("with {row}"))
+@@ -1022,7 +1129,10 @@ impl Question {
+         };
+         match &self.clash {
+             Some(c) => format!("{} and {}", run(&self.name), run(&c.other_name)),
+-            None => run(&self.name),
++            None => match &self.asks {
++                Some(asks) => format!("{}: {asks}", run(&self.name)),
++                None => run(&self.name),
++            },
+         }
+     }
+ 
+diff --git a/crates/world/tests/call533c.rs b/crates/world/tests/call533c.rs
+new file mode 100644
+index 0000000..0919546
+--- /dev/null
++++ b/crates/world/tests/call533c.rs
+@@ -0,0 +1,273 @@
++//! Contract 533C (call 533; the builder's judge of 2026-12-28, findings 3, 8 and 9): the dollars riding on a question are
++//! true, a row says which value it asks, and the field's sheet asks in a carpenter's words. The cottage is the judge's, drawn
++//! by the functions the verbs call; its figures are worked by hand in `demos/ridingtrue.md`. Every price is made up.
++
++use std::collections::BTreeMap;
++
++use buildos_world::building::eave_line;
++use buildos_world::editing::{self as ed, Entered, Face, FloorBy, OnFace, OnWall, Reading, Top};
++use buildos_world::value::{Status, Val};
++use buildos_world::vif::vif;
++use buildos_world::*;
++
++const PLAN: Entered = Entered { status: Status::Assumed, source: "a made-up plan" };
++
++fn price(job: &mut Job, path: &str, line: &str, quantity: &str, at: &str) {
++    job.add_line(path, line, quantity, Some(Class::Material), false).unwrap();
++    job.set_on_line(path, "unit_cost", Some(line), Some(at), Status::Known, "a made-up price").unwrap();
++}
++
++struct Cottage {
++    job: Job,
++    level: String,
++    outside: String,
++    partition: String,
++    slab: String,
++    roof: String,
++}
++
++fn plan<T>(value: T, unit: &str) -> Val<T> {
++    Val { value: Some(value), unit: unit.to_string(), status: PLAN.status, source: PLAN.source.to_string() }
++}
++
++/// 32 ft by 24 ft to the outside faces of 6 in walls, 9 ft high; two 4.5 in partitions make three rooms; a slab by its walls; a hip
++/// roof at 6:12 with its eaves 1 ft out. $8/SF on each room's floor, $2/SF on each roof plane, $3/SF on the slab, $4/SF on each wall.
++fn cottage(eave: f64) -> Cottage {
++    let mut job = Job::new("The cottage (not a real job)", "test", "test");
++    let level = ed::storey(&mut job, "First floor", "0 ft", "9 ft", PLAN).unwrap();
++    let outside = ed::wall_type(&mut job, "2x6 ext", "6 in", PLAN).unwrap();
++    let partition = ed::wall_type(&mut job, "2x4 int", "4.5 in", PLAN).unwrap();
++    let door = ed::opening_type(&mut job, "3068", Kind::Door, "3 ft", "6 ft 8 in", PLAN).unwrap();
++    let window = ed::opening_type(&mut job, "3040", Kind::Window, "3 ft", "4 ft", PLAN).unwrap();
++    let slab_type = ed::floor_type(&mut job, "slab", "4 in", PLAN).unwrap();
++    let corners = [[0.0, 0.0], [32.0, 0.0], [32.0, 24.0], [0.0, 24.0]];
++    let out = Some(OnFace { face: Face::Outside, side: None });
++    let mut walls: Vec<String> = ed::walls_laid(&mut job, &level, &outside, &corners, true, out, Top::Height("9 ft"), PLAN).unwrap().into_iter().map(|w| w.path).collect();
++    for line in [[[16.0, 0.5], [16.0, 23.5]], [[16.0, 12.0], [31.5, 12.0]]] {
++        walls.extend(ed::walls(&mut job, &level, &partition, &line, false, Top::Height("9 ft"), PLAN).unwrap());
++    }
++    for (wall, at) in [(0, "5 ft"), (4, "5 ft"), (5, "14 ft")] {
++        ed::opening(&mut job, &walls[wall], Kind::Door, &door, OnWall::Offset(at), "0 ft", PLAN).unwrap();
++    }
++    for (wall, at) in [(0, "20 ft"), (1, "10 ft")] {
++        ed::opening(&mut job, &walls[wall], Kind::Window, &window, OnWall::Offset(at), "3 ft", PLAN).unwrap();
++    }
++    let slab = ed::floor(&mut job, &level, &slab_type, FloorBy::Walls, PLAN).unwrap().path;
++    let rooms: Vec<String> = [("Great", [8.0, 12.0]), ("Bed 1", [24.0, 6.0]), ("Bed 2", [24.0, 18.0])].into_iter().map(|(n, at)| ed::room(&mut job, &level, n, at, PLAN).unwrap()).collect();
++    let line = eave_line(&mut job, &corners, 1.0).unwrap();
++    let points = Val { value: Some(line.points.clone()), unit: "ft".to_string(), status: Status::Assumed, source: format!("a made-up plan; {}", line.said("1 ft", "typed", "the line given")) };
++    let footprint = Footprint {
++        overhang: Some(plan(units::Len::One(1.0), "ft")),
++        height_above_plate: None,
++        points,
++        eave_height: plan(units::Len::One(eave), "ft"),
++        edges: (0..4).map(|_| plan(Rise::Pitch(6.0), "in/12")).collect(),
++    };
++    let roof = solve::new_roof(&mut job, "Main", footprint).unwrap().0;
++    for room in &rooms {
++        price(&mut job, room, "Hardwood floor", "floor_area", "$8.00/SF");
++    }
++    let planes: Vec<String> = job.world.query::<(&Node, &Solved)>().iter(&job.world).filter(|(_, s)| s.edge.is_some()).map(|(n, _)| n.path.clone()).collect();
++    for plane in &planes {
++        price(&mut job, plane, "Shingles", "surface_area", "$2.00/SF");
++    }
++    price(&mut job, &slab, "Slab", "plan_area", "$3.00/SF");
++    for wall in &walls {
++        price(&mut job, wall, "Framing", "net_area", "$4.00/SF");
++    }
++    job.derive();
++    Cottage { job, level, outside, partition, slab, roof }
++}
++
++/// Each priced line's amount, and the job cost.
++fn priced(job: &mut Job) -> (BTreeMap<(String, String), f64>, f64) {
++    let e = view::estimate(job);
++    (e.lines.iter().filter(|l| l.counts()).filter_map(|l| Some(((l.path.clone(), l.description.clone()), l.amount.value?))).collect(), e.job_cost.value.unwrap_or(0.0))
++}
++
++fn again(job: &mut Job) -> Job {
++    file::load(&file::save(job)).unwrap().0
++}
++
++fn stepped(job: &mut Job, path: &str, label: &str, by: f64) -> Option<Result<Job, String>> {
++    let e = view::elements(job).into_iter().find(|e| e.path == path)?;
++    let row = e.rows.iter().find(|r| !r.derived && r.label == label)?;
++    let (len, unit) = units::parse_length(&row.text).ok()?;
++    let now = len.feet(unit).ok()? + by;
++    let mut copy = again(job);
++    Some(ed::measure(&mut copy, path, label, Reading::Length(&format!("{now} ft")), None, "tape").map(|_| copy))
++}
++
++/// The step the list uses where a length is measured to see what it moves: an inch.
++const STEP: f64 = 1.0 / 12.0;
++
++type Line = (String, String);
++
++/// The lines that come to another amount with the value an inch more (an inch less, where the job does not take an inch more),
++/// what they came to before it, and how far the job cost went. None where the value is not a length, or neither inch fits.
++fn an_inch(job: &mut Job, path: &str, label: &str) -> Option<(Vec<Line>, f64, f64)> {
++    let (was, cost) = priced(job);
++    let mut off = match stepped(job, path, label, STEP)? {
++        Ok(job) => job,
++        Err(_) => stepped(job, path, label, -STEP)?.ok()?,
++    };
++    let (now, then) = priced(&mut off);
++    let moved: Vec<Line> = was.iter().filter(|(k, v)| now.get(*k).is_none_or(|x| (x - *v).abs() > 0.0005)).map(|(k, _)| k.clone()).collect();
++    let dollars = moved.iter().map(|k| was[k]).sum();
++    Some((moved, dollars, then - cost))
++}
++
++/// The job cost less the job cost with these lines at no dollars: the dollars that are riding, as a difference of two prices.
++fn without(job: &mut Job, lines: &[Line]) -> f64 {
++    let cost = priced(job).1;
++    let mut copy = again(job);
++    for (path, line) in lines {
++        copy.set_on_line(path, "unit_cost", Some(line), Some("$0.00/SF"), Status::Known, "taken out to see what is left").unwrap();
++    }
++    copy.derive();
++    cost - priced(&mut copy).1
++}
++
++fn near(got: f64, hand: f64, what: &str) {
++    assert!((got - hand).abs() < 0.006, "{what}: {got:.4}, by hand {hand:.2}");
++}
++
++fn rides_on(job: &mut Job, path: &str, label: &str) -> f64 {
++    let list = vif(job);
++    list.questions.iter().filter(|q| q.path == path && q.clash.is_none()).find_map(|q| q.on_value(label)).unwrap_or(0.0)
++}
++
++fn cell(job: &mut Job, path: &str, label: &str, heading: &str) -> String {
++    let table = fieldsheet::make(job).table();
++    let (reference, column) = (format!("{} {label}", path.rsplit('-').next().unwrap().trim_start_matches('0')), table[0].iter().position(|h| h == heading).unwrap());
++    table.iter().find(|r| r.get(9) == Some(&reference)).unwrap_or_else(|| panic!("no row {reference}"))[column].clone()
++}
++
++/// The two partitions are the inside faces of all three rooms: Great 15.3125 x 23, each bed 15.3125 x 11.3125, 698.6328 SF at $8.
++/// An inch thicker takes half an inch off each room's side at each: 3.1736 SF, $25.39.
++#[test]
++fn the_partitions_thickness_carries_the_three_floors_beside_them() {
++    let mut c = cottage(9.0);
++    let (lines, before, went) = an_inch(&mut c.job, &c.partition, "wall thickness").unwrap();
++    assert_eq!(lines.iter().map(|l| l.1.as_str()).collect::<Vec<_>>(), ["Hardwood floor"; 3]);
++    near(before, 5589.06, "what the three floors come to");
++    near(went, -25.39, "the price, an inch thicker");
++    near(without(&mut c.job, &lines), 5589.06, "the price less the price without them");
++    near(rides_on(&mut c.job, &c.partition, "wall thickness"), 5589.06, "the list");
++}
++
++/// 34 x 26 ft at 6:12, at $2: two planes of 305.2233 SF, $610.45, and two of 188.9477 SF, $377.90. The eave an inch further out
++/// each way: 308.3985 SF, $616.80, and 191.3779 SF, $382.76, $22.42 more.
++#[test]
++fn the_overhang_carries_the_whole_roof() {
++    let mut c = cottage(9.0);
++    let (lines, before, went) = an_inch(&mut c.job, &c.roof, "overhang").unwrap();
++    assert_eq!(lines.iter().map(|l| l.1.as_str()).collect::<Vec<_>>(), ["Shingles"; 4]);
++    near(before, 1976.70, "what the four planes come to");
++    near(went, 22.42, "the price, an inch further out");
++    near(without(&mut c.job, &lines), 1976.70, "the price less the price without them");
++    near(rides_on(&mut c.job, &c.roof, "overhang"), 1976.70, "the list");
++}
++
++/// The outside walls are held at their outside faces: thicker, they take from the rooms and leave the slab where it is.
++#[test]
++fn a_type_held_at_the_outside_face_carries_the_rooms_and_not_the_slab() {
++    let mut c = cottage(9.0);
++    let (lines, before, _) = an_inch(&mut c.job, &c.outside, "wall thickness").unwrap();
++    assert!(lines.iter().all(|l| l.0 != c.slab), "{lines:?}");
++    near(before, 5589.06, "what an inch moves");
++    near(rides_on(&mut c.job, &c.outside, "wall thickness"), 5589.06, "the list");
++}
++
++/// Every length the list asks on the cottage, an inch off: the row's dollars are those of the lines that moved, and where the row
++/// has none the price stands still. The eaves are drawn at the walls' top, and a foot short of it.
++#[test]
++fn no_length_with_no_dollars_moves_the_price_and_no_other_says_less_than_it_moves() {
++    let mut tried = 0;
++    for eave in [9.0, 8.0] {
++        let mut job = cottage(eave).job;
++        let text = file::save(&mut job);
++        // The row of a roof and the walls it stands on has its own arithmetic (call 505).
++        let asked: Vec<(String, String, String, f64)> = vif(&mut job).questions.iter().filter(|q| q.clash.is_none() && q.eave_off.is_none()).flat_map(|q| q.values.iter().filter(|v| v.2).map(|v| (q.path.clone(), q.name.clone(), v.0.clone(), q.on_value(&v.0).unwrap_or(0.0)))).collect();
++        let wrong: Vec<String> = std::thread::scope(|s| {
++            let parts: Vec<_> = asked.chunks(asked.len().div_ceil(4)).map(|part| {
++                let text = &text;
++                s.spawn(move || {
++                    let mut job = file::load(text).unwrap().0;
++                    part.iter().filter_map(|(path, name, label, said)| {
++                        let (_, dollars, went) = an_inch(&mut job, path, label)?;
++                        let ok = said + 0.006 >= dollars && (*said > 0.0 || went.abs() < 0.006);
++                        (!ok).then(|| format!("eave {eave}: {name}, {label}: the list has {said:.2}, the lines that move come to {dollars:.2}, the price goes {went:+.2}"))
++                    }).collect::<Vec<_>>()
++                })
++            }).collect();
++            parts.into_iter().flat_map(|p| p.join().unwrap()).collect()
++        });
++        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
++        tried += asked.len();
++    }
++    assert!(tried > 30, "{tried} lengths asked");
++}
++
++/// Lines with no price are not "no dollars": the row says it cannot be worked out, and why.
++#[test]
++fn lines_with_no_price_are_not_worked_out_and_never_no_dollars() {
++    let mut c = cottage(9.0);
++    let rooms: Vec<Line> = priced(&mut c.job).0.into_keys().filter(|l| l.1 == "Hardwood floor").collect();
++    for (path, line) in &rooms {
++        c.job.set_on_line(path, "unit_cost", Some(line), None, Status::Unknown, "not priced yet").unwrap();
++    }
++    c.job.derive();
++    let said = cell(&mut c.job, &c.partition, "wall thickness", "Riding on its question");
++    assert!(said.starts_with("not worked out: ") && said.contains("no price"), "{said}");
++    // The level's own elevation moves nothing here: that one is "no dollars" still.
++    let said = cell(&mut c.job, &c.level, "elevation", "Riding on its question");
++    assert_eq!(said, "no dollars");
++}
++
++/// The roof is on the list twice, and each row's head says which of its values it asks; no two rows read the same.
++#[test]
++fn a_thing_listed_twice_says_what_tells_the_two_apart() {
++    let mut c = cottage(8.0);
++    let heads: Vec<String> = vif(&mut c.job).questions.iter().map(|q| q.what()).collect();
++    let roof: Vec<&str> = heads.iter().map(String::as_str).filter(|h| *h == "Main" || h.starts_with("Main:")).collect();
++    assert_eq!(roof, ["Main: eave at the walls", "Main: footprint, overhang and pitch"]);
++    let mut once = heads.clone();
++    once.sort();
++    once.dedup();
++    assert_eq!(once.len(), heads.len(), "{heads:?}");
++}
++
++/// The outside walls' lines are 6 in inside the 32 by 24 ft: 31 ft 6 in and 23 ft 6 in. The partition runs 0.5 to 23.5 ft, 23 ft.
++#[test]
++fn the_fields_sheet_asks_in_a_carpenters_words() {
++    let mut c = cottage(9.0);
++    let has = |job: &mut Job, path: &str, label: &str| cell(job, path, label, "The job has");
++    let walls: Vec<String> = view::elements(&mut c.job).into_iter().filter(|e| e.path.starts_with("wall-")).map(|e| e.path).collect();
++    assert_eq!(has(&mut c.job, &walls[0], "wall line"), "south wall, 31 ft 6 in, 23 ft 6 in on center from the north wall");
++    assert_eq!(has(&mut c.job, &walls[1], "wall line"), "east wall, 23 ft 6 in, 31 ft 6 in on center from the west wall");
++    let partition = has(&mut c.job, &walls[4], "wall line");
++    assert_eq!(partition, "runs north and south, 23 ft, its south end 16 ft east and 6 in north of the outside southwest corner");
++    assert_eq!(has(&mut c.job, &c.roof, "footprint"), "34 ft by 26 ft");
++    assert_eq!(has(&mut c.job, &c.roof, "edge 1"), "6:12");
++    let table = fieldsheet::make(&mut c.job).table();
++    assert!(!table.iter().flatten().any(|cell| cell.contains(") to (") || cell.contains("in/12") || cell.contains("points ft")), "{table:?}");
++}
++
++/// A sheet sent out before these words has a wall's line by its coordinates and a pitch as 6 in/12: it still comes back.
++#[test]
++fn a_sheet_in_the_old_words_is_still_taken() {
++    let mut c = cottage(9.0);
++    let mut table = fieldsheet::make(&mut c.job).table();
++    let (had, found) = (table[0].iter().position(|h| h == "The job has").unwrap(), table[0].iter().position(|h| h == "As found").unwrap());
++    let wall = view::elements(&mut c.job).into_iter().find(|e| e.path.starts_with("wall-")).unwrap().path;
++    let number = |p: &str| p.rsplit('-').next().unwrap().trim_start_matches('0').to_string();
++    let old = [(format!("{} wall line", number(&wall)), "(0.25, 0.25) to (31.75, 0.25) ft"), (format!("{} edge 1", number(&c.roof)), "6 in/12"), (format!("{} footprint", number(&c.roof)), "4 points ft")];
++    for (reference, words) in &old {
++        let row = table.iter_mut().find(|r| r.get(9) == Some(reference)).unwrap_or_else(|| panic!("no row {reference}"));
++        (row[had], row[found]) = (words.to_string(), "same".to_string());
++    }
++    let numbers: Vec<usize> = (1..=table.len()).collect();
++    let brought = fieldsheet::bring(&mut c.job, &table, &numbers, "old.csv", false).unwrap();
++    assert_eq!((brought.done.len(), brought.not_taken.len()), (3, 0), "{:?}", brought.not_taken);
++}
+diff --git a/demos/README.md b/demos/README.md
+index 4fac55a..555029b 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -147,6 +147,7 @@ demos/drawnw.sh            # drawn as it is priced, in the window: a roof of cop
+ demos/vif.sh               # the verify-in-field list: each question, what to measure, and the dollars riding on it, before and after measuring
+ demos/figuresaid.sh        # the figures the estimate says are ones a reader can trust (call 490, contract 490E; demos/figuresaid.md): a plane's dollars said with its roof's on the VIF list, a price list and a prior estimate counted in one unit with the reason, what is bought whole plural and headed Rounding up
+ demos/riding.sh            # what rides on a question: an allowance on all its area rests on, no dollars on a value that moves none, the sheets that share lines say so, a confirmed clash stays with its dollars, and who measured a value on what day
++demos/ridingtrue.sh        # the dollars riding on a question are true: a partition type's thickness and a roof's overhang, each by an inch and two prices, "not worked out" and why, a roof listed twice said apart, and the field's sheet in a carpenter's words
+ demos/recalc.sh            # the estimate workbook worked again by LibreOffice (call 462 part F; demos/recalc.md): a yard that quoted nothing reads "no quote" and never 0, a switched-off line is in no row of the recap; needs soffice
+ demos/export.sh            # the estimate as a workbook of formulas (worked again by a second hand), as CSV, three lenses, and the building as IFC4 checked by IfcOpenShell
+ demos/imports.sh           # a price list and an assembly library out as CSV and back; a supplier's list from CSV and from a workbook; a prior estimate set against the job
+diff --git a/demos/field-sheet.sh b/demos/field-sheet.sh
+index 9bd2169..d4fa703 100755
+--- a/demos/field-sheet.sh
++++ b/demos/field-sheet.sh
+@@ -65,7 +65,7 @@ eval "$(demos/field-job.sh "$J")"
+ cp "$J" "$T/start.json"
+ "$P" export field-sheet "$J" "$T/sheet.csv" > "$T/out.txt"
+ says "$T/out.txt" "a sheet to fill on site"
+-says "$T/out.txt" "2 of the 5 questions on the list to verify are not rows"
++says "$T/out.txt" "2 of the 5 questions have nothing to measure; the sheet says why below its rows:"
+ python3 -I - "$T/sheet.csv" <<'PY'
+ import csv, sys
+ rows = list(csv.reader(open(sys.argv[1], newline="", encoding="utf-8")))
+diff --git a/demos/ridingtrue.md b/demos/ridingtrue.md
+new file mode 100644
+index 0000000..9139d72
+--- /dev/null
++++ b/demos/ridingtrue.md
+@@ -0,0 +1,73 @@
++# ridingtrue: the dollars riding on a question are true (call 533, contract 533C)
++
++Written before the program was changed, from the builder's judge of 2026-12-28
++(`record/research/judgment-builder-1228.md`, findings 3, 8 and 9). The house is drawn from
++an empty job at the command line; every name and price is made up.
++
++    demos/ridingtrue.sh
++
++## The cottage
++
++32 ft by 24 ft to the outside faces of 6 in walls ("2x6 ext", held at the outside face),
++9 ft high, everything Assumed. Two partitions of 4 1/2 in ("2x4 int"): one north and south
++16 ft from the west face, 23 ft long, and one east and west from it, 12 ft from the south
++face. Three rooms, a slab laid by the walls, and a hip roof at 6:12, its eaves 1 ft out.
++Three priced lines a kind, every price Known: a hardwood floor on each room at $8.00/SF,
++shingles on each plane of the roof at $2.00/SF, the slab at $3.00/SF.
++
++    Great    16 - 0.5 - 0.1875 = 15.3125 by 24 - 1 = 23          352.1875 SF   $2,817.50
++    Bed 1    15.3125 by 12 - 0.5 - 0.1875 = 11.3125              173.2227 SF   $1,385.78
++    Bed 2    the same                                            173.2227 SF   $1,385.78
++                                                                               $5,589.06
++    Roof     34 by 26 ft on plan, slope factor 1.118034
++             2 planes (34 + 8) / 2 x 13 = 273 SF, 305.2233 SF      $610.45 each
++             2 planes 26 x 13 / 2 = 169 SF, 188.9477 SF            $377.90 each
++                                                                               $1,976.70
++    Slab     32 by 24 = 768 SF                                                 $2,304.00
++    Job cost                                                                   $9,869.76
++
++**The step is one inch**: a wall's thickness and a roof's overhang are each measured an inch
++more on a copy of the job, and every line that comes out otherwise rides on the value.
++
++## t1. The partition's thickness
++
++The partitions are a side of all three rooms, so $5,589.06, 3 lines, rides on "2x4 int". They
++are the lines wall 5, the partition itself, has on the row above, so the list says "with wall 5".
++Measured 5 1/2 in, an inch more, each room loses half an inch at each partition:
++
++    Great    15.270833 by 23           351.2292 SF   $2,809.83
++    Beds     15.270833 by 11.270833    172.1150 SF   $1,376.92 each
++
++$5,563.67 in all: the job cost is $9,844.37, $25.39 less. With the three floors taken out it is
++9,869.76 - 5,589.06 = $4,280.70. The list on the base said "no cost impact".
++
++## t2. The overhang
++
++It carries the four planes, $1,976.70. Measured 13 in: 34.1667 by 26.1667 ft, two planes of
++308.3988 SF, $616.80, and two of 191.3779 SF, $382.76, $1,999.12 in all: the job cost is
++$9,892.18, $22.42 more. The field's sheet on the base said "no dollars".
++
++## t3. The outside walls' type
++
++Held at the outside face, thicker walls take from the rooms and leave the slab: the three
++floors, $5,589.06, 3 lines, and not the slab's $2,304.00 with or without them.
++
++## t4. "Not worked out", and why
++
++The same cottage with no price on the floors: on "2x4 int" the list says "not worked out" and
++"3 lines have no price yet", never "no cost impact"; the field's sheet says "not worked out".
++The level's elevation and height move no area of a floor, a roof or a slab: that row still
++says "no cost impact", and the sheet "no dollars".
++
++## t5. The roof is on the list twice, and each says what it asks
++
++"Main: eave at the walls" and "Main: footprint, overhang and pitch".
++The eaves are drawn a foot under the walls' top for this, at 8 ft.
++
++## t6. The field's sheet in a carpenter's words
++
++* Wall 1: its line is 3 in in from each face: "south wall, 31 ft 6 in, 23 ft 6 in on center
++  from the north wall", not two points.
++* The roof's footprint is "34 ft by 26 ft"; its pitch is "6:12".
++* Every question has a row but the doors' hands, which are looked at. The sentence "0 of the
++  28 questions on the list to verify are not rows" is not said: "To look at, not measured:".
+diff --git a/demos/ridingtrue.sh b/demos/ridingtrue.sh
+new file mode 100755
+index 0000000..af7d5ff
+--- /dev/null
++++ b/demos/ridingtrue.sh
+@@ -0,0 +1,101 @@
++#!/usr/bin/env bash
++# The dollars riding on a question are true (DECISIONS.md call 533, contract 533C): the
++# recipes and the figures are in demos/ridingtrue.md, written before they were built. Drawn
++# from an empty job at the command line; every price is made up.
++# Run from the root:  demos/ridingtrue.sh     BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
++# Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL.
++set -uo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
++P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
++T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
++FAILS=0
++check() { if [ "$2" = yes ]; then echo "PASS $1: $3"; else echo "FAIL $1: $3"; FAILS=$((FAILS + 1)); fi; }
++is() { [ "$2" = "$3" ] && check "$1" yes "$4 $2" || check "$1" no "$4 $2, by hand $3"; }
++has() { if grep -qF -- "$3" <<<"$2"; then check "$1" yes "$3"; else check "$1" no "it does not say: $3"; fi; }
++hasnt() { if grep -qF -- "$3" <<<"$2"; then check "$1" no "it says: $3"; else check "$1" yes "it does not say: $3"; fi; }
++A=(--status Assumed --source plan)
++K=(--status Known --source "a made-up price")
++p() { "$P" "$@" >/dev/null || { echo "FAIL: $*"; exit 1; }; }
++cost() { "$P" estimate "$1" | awk '/^THE RECAP/ {on=1} on && index($0, "  Job cost ") == 1 {print $3; exit}'; }
++# The dollars and lines on a thing's row of the list, and a row of it whole.
++row() { "$P" vif "$1" | grep -F "[$2] (" | sed -E 's/^.*\] \([a-z ]+\)(, on [^:]+)?: //' | head -1; }
++heads() { "$P" vif "$1" | grep -F "[$2] (" | sed -E 's/^ *(.*) \[.*$/\1/'; }
++# cell <csv> <reference> <heading>: what a row of the field's sheet has under a heading.
++cell() { python3 -I -c 'import csv,sys
++rows = list(csv.reader(open(sys.argv[1], newline="", encoding="utf-8")))
++print(next((r[rows[0].index(sys.argv[3])] for r in rows[1:] if len(r) > 9 and r[9] == sys.argv[2]), "no row"))' "$@"; }
++cottage() { # $1 the job, $2 the eaves' height, $3 the floors' price or nothing
++  local j="$1"
++  p new "$j" "The cottage (not a real job)"
++  p level "$j" "First floor" --elevation "0 ft" --height "9 ft" "${A[@]}"
++  p type "$j" wall "2x6 ext" --thickness "6 in" "${A[@]}"
++  p type "$j" wall "2x4 int" --thickness "4.5 in" "${A[@]}"
++  p type "$j" door 3068 --width "3 ft" --height "6 ft 8 in" "${A[@]}"
++  p type "$j" floor slab --thickness "4 in" "${A[@]}"
++  p wall "$j" level-0002 type-0003 --points "0,0 32,0 32,24 0,24" --closed --face outside --height "9 ft" "${A[@]}"
++  p wall "$j" level-0002 type-0004 --points "16,0.5 16,23.5" --height "9 ft" "${A[@]}"
++  p wall "$j" level-0002 type-0004 --points "16,12 31.5,12" --height "9 ft" "${A[@]}"
++  p door "$j" wall-0007 type-0005 --offset "5 ft" --sill "0 ft" "${A[@]}"
++  p floor "$j" level-0002 type-0006 --walls "${A[@]}"
++  p room "$j" level-0002 Great --at 8,12 "${A[@]}"
++  p room "$j" level-0002 "Bed 1" --at 24,6 "${A[@]}"
++  p room "$j" level-0002 "Bed 2" --at 24,18 "${A[@]}"
++  p roof "$j" Main --points "0,0 32,0 32,24 0,24" --pitch 6:12 --eave-height "$2" --overhang "1 ft" "${A[@]}"
++  local on
++  for on in $(grep -oE '"(room|plane|floor)-[0-9]+"' "$j" | tr -d '"' | sort -u); do
++    case "$on" in
++      room-*) p line "$j" "$on" "Hardwood floor" floor_area --cost-type material; [ -z "${3:-}" ] || p set "$j" "$on" unit_cost "$3" --line "Hardwood floor" "${K[@]}" ;;
++      plane-*) p line "$j" "$on" Shingles surface_area --cost-type material; p set "$j" "$on" unit_cost 2 --line Shingles "${K[@]}" ;;
++      floor-*) p line "$j" "$on" Slab plan_area --cost-type material; p set "$j" "$on" unit_cost 3 --line Slab "${K[@]}" ;;
++    esac
++  done
++}
++J="$T/cottage.json"; cottage "$J" "9 ft" 8
++ROOF="$(grep -oE 'roof-[0-9]+' "$J" | head -1)"; R=$((10#${ROOF#roof-}))
++"$P" export field-sheet "$J" "$T/sheet.csv" > "$T/sheet.txt" || exit 1
++SHEET="$(cat "$T/sheet.txt")"
++
++echo "== t1. The partition's thickness carries the three floors beside it"
++is t1 "$(cost "$J")" '~$9,869.76' "the job cost is"
++is t1 "$(row "$J" type-0004)" 'with wall 5 (~$5,589.06, 3 lines)' "on 2x4 int:"
++is t1 "$(cell "$T/sheet.csv" "4 wall thickness" "Riding on its question")" '$5,589.06' "on the field's sheet:"
++cp "$J" "$T/thick.json"; p measure "$T/thick.json" type-0004 "wall thickness" "5.5 in" --source JM
++is t1 "$(cost "$T/thick.json")" '~$9,844.37' "measured 5 1/2 in, the job cost is"
++cp "$J" "$T/less.json"; for on in $(grep -oE '"room-[0-9]+"' "$J" | tr -d '"' | sort -u); do p set "$T/less.json" "$on" unit_cost 0 --line "Hardwood floor" "${K[@]}"; done
++is t1 "$(cost "$T/less.json")" '~$4,280.70' "with the three floors at nothing, the job cost is"
++
++echo "== t2. The overhang carries the roof"
++is t2 "$(cell "$T/sheet.csv" "$R overhang" "Riding on its question")" '$1,976.70' "on the field's sheet:"
++cp "$J" "$T/out.json"; p measure "$T/out.json" "$ROOF" overhang "13 in" --source JM
++is t2 "$(cost "$T/out.json")" '~$9,892.18' "measured 13 in, the job cost is"
++
++echo "== t3. Walls held at the outside face carry the rooms and not the slab"
++is t3 "$(cell "$T/sheet.csv" "3 wall thickness" "Riding on its question")" '$5,589.06' "on 2x6 ext:"
++
++echo "== t4. Not worked out, and why"
++U="$T/unpriced.json"; cottage "$U" "9 ft"
++LIST="$("$P" vif "$U")"; INT="$(row "$U" type-0004)"
++has t4 "$INT" "not worked out"
++has t4 "$INT" "3 lines have no price yet"
++hasnt t4 "$INT" "no cost impact"
++"$P" export field-sheet "$U" "$T/unpriced.csv" > /dev/null
++has t4 "$(cell "$T/unpriced.csv" "4 wall thickness" "Riding on its question")" "not worked out"
++is t4 "$(row "$U" level-0002)" "no cost impact" "on the level, which moves none of them:"
++is t4 "$(cell "$T/unpriced.csv" "2 elevation" "Riding on its question")" "no dollars" "the level's elevation moves nothing, and still says"
++
++echo "== t5. The roof is on the list twice, and each says what it asks"
++E="$T/eave.json"; cottage "$E" "8 ft" 8
++H="$(heads "$E" "$ROOF")"
++is t5 "$(sort <<<"$H" | paste -sd'|')" "Main: eave at the walls|Main: footprint, overhang and pitch" "its two rows are"
++
++echo "== t6. The field's sheet in a carpenter's words"
++is t6 "$(cell "$T/sheet.csv" "7 wall line" "The job has")" "south wall, 31 ft 6 in, 23 ft 6 in on center from the north wall" "wall 1 is"
++is t6 "$(cell "$T/sheet.csv" "$R footprint" "The job has")" "34 ft by 26 ft" "the roof is"
++is t6 "$(cell "$T/sheet.csv" "$R edge 1" "The job has")" "6:12" "its pitch is"
++hasnt t6 "$SHEET" "0 of the"
++hasnt t6 "$SHEET" "are not rows"
++has t6 "$SHEET" "To look at, not measured:"
++
++echo
++if [ "$FAILS" = 0 ]; then echo "ridingtrue: every point passes"; else echo "ridingtrue: $FAILS failed"; exit 1; fi
+diff --git a/demos/roofmeets.sh b/demos/roofmeets.sh
+index 30841d1..ebf19d3 100755
+--- a/demos/roofmeets.sh
++++ b/demos/roofmeets.sh
+@@ -86,8 +86,8 @@ eave "8 ft 6 in" Known; lacks "$T/vif.txt" "the walls' top"
+ eave "10 ft 2 in" Assumed
+ OFF="roof 1 ft 8 in above the walls' top: 10 ft 8 in at the outside face, top at 9 ft"
+ says "$T/vif.txt" "~$OFF"
+-says "$T/vif.txt" "Main roof [$ROOF] (roof): ~\$517.53, 2 lines"
+-says "$T/vif.txt" "Main roof [$ROOF] (roof): ~\$85.53, 1 line"
++says "$T/vif.txt" "Main roof: eave at the walls [$ROOF] (roof): ~\$517.53, 2 lines"
++says "$T/vif.txt" "Main roof: footprint, overhang and pitch [$ROOF] (roof): ~\$85.53, 1 line"
+ "$P" export vif "$J" "$T/verify.csv" >/dev/null
+ says "$T/verify.csv" "R${OFF#r}."
+ says "$T/verify.csv" "eave height 10 ft 2 in; at the walls' outside face 10 ft 8 in; walls' top 9 ft"
