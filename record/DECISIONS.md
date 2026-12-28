@@ -27023,3 +27023,84 @@ wall's corner boards are no longer "left out") and 542D (its moved
 expectations are ruling 2's marks; the sample's printed takeoff moves
 by one line, "~5 pieces of equipment", checksum 052226126c66d58a to
 13f6cf673ae910df; its saved job does not move).
+
+## Call 545: the whole check on dd061aa7; window rounds 28f and 28g ruled; the kit clicked where a control had been (2026-12-28)
+
+**The whole check, with the window's crate, on dd061aa7: PASS.**
+Tests 2,918, none failed (world 1,553; the command line 305; sheets
+12; BIM 185; roofing 122; plans 241; files 16; bodies 84; the window
+400); 140 command-line demonstrations, none failed; the four gates;
+licences; the window lock; the port map; the sample whole house
+`ea720735ebadb007`, as it was. The commit's check was not run on
+dd061aa7: the judges broke it (calls 542 to 544), it will not be
+accepted, and the check is owed on the join's tip.
+
+**Window round 28f** (a0682a87, nine runners): 74 of 74 passed
+(`record/research/window-read-1228f.md`). **Window round 28g**
+(dd061aa7, nine runners, each built from the README as written in 13
+to 17 minutes): groups 1 to 6, 8 and 9 are in, 63 of 65 passed on
+the runners' machines; group 7 is still running (7 of its 9 passed
+so far) and is filed when it ends
+(`record/research/window-read-1228g.md`). The two failures were not
+the program's:
+- `moneyw`: the join of dd061aa7 had undone the script's correction
+  (call 544). On the corrected script it passed for runner 4 and
+  here.
+- `gablew`: the kit. `found` reads a control's place twice with two
+  drawn frames between, and where the second reading was empty it
+  kept the first. Pressing Work opened the section, Gable was listed
+  for a frame at the foot of the plane's panel, the panel was laid
+  out again 76 dots shorter with Gable scrolled off, and the click
+  went to the kept place, 22 dots under the panel, on the ground:
+  "Nothing selected." Runner 3 traced it click by click. **As
+  built** (`demos/window.sh`): a control listed and then gone has no
+  place; `found` ends with nothing said and `on` turns the wheel for
+  it as for any control scrolled away, four times at most, then
+  fails in writing. No demonstration's expectation changed. Run here
+  on dd061aa7: `gablew` PASS on its first run, the gable made;
+  `moneyw` PASS. That an opened section at a panel's foot is not
+  brought into view is the program's, and goes to 500W piece C.
+
+**What the pictures showed, sorted**
+(`record/research/window-sort-1228.md`, by a reader that built
+nothing; group 7 is added when it ends): 215 distinct findings over
+the two rounds, 115 of them seen in both. 99 are covered by a point
+of a contract already written (held, or out as a mend). 116 are
+covered by nothing: 28 are figures (wrong, not adding up, or unlike
+between two screens), 10 the house drawn wrong, 12 a next step that
+is wrong or missing, 31 words, 35 the look.
+
+**Rulings.**
+1. **A figure on the screen is not a matter of the look.** The
+   window contracts were held as look and wording while the money
+   was mended on the command line. Two prices on two windows
+   ("$468,910", "$468,909.98"), "Not priced" on a roof the price
+   carries $10,733.12 for, "2 line items added" where twelve went
+   on, a price with no Assumed mark: a homeowner sees these before
+   any figure a judge worked by hand (call 455: what a person would
+   see wrong comes first). They are mends, in two contracts:
+   **545N** (the window says the figure, the count and the mark the
+   sheet says; the window's crate only) and **545C** (seven that
+   pictures caught and the core makes: one floor bought under a
+   room's name too, a duct's size that changes with nothing
+   following, a move that turns 132 figures Assumed with no word, a
+   wall's length that changes when another closes the loop, an area
+   that goes, a yard that quoted part set beside yards that quoted
+   all, two heights of one roof).
+2. **They are issued when the mends of calls 542 to 544 are joined,
+   on that tip**, not beside them: several of the same replies are
+   being changed now (543L, 543V, 542A, 542S), and a part is built
+   on what the last one left.
+3. **Four of the figures are the lead's to rule first** (what a
+   partition's LF and a wall total's SF are measured to; a wall
+   picked by hand into the siding total; a BIM file's slab to wall
+   centres after 542A): searched in published estimating practice
+   and ruled in the join's call, not handed to a builder.
+4. **The rest of the new rows** (the house drawn wrong, the next
+   step, words, the look: 88 rows) join the held window contracts by
+   reference: `contract-533Z.md` point 71 is the sorted file's table
+   "New", every row of kind model, flow, word and look. Still held.
+5. **A hand-back whose builder was sent more points after it was
+   pushed is not joined until its whole difference is in** (542E:
+   points 4 to 6 reached it after its push; it asked that the first
+   be held).

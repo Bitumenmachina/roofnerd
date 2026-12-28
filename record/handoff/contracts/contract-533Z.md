@@ -267,3 +267,5 @@ seat's finding in brackets).
     said"; `compare` and `take` print nothing while they work a
     minute; an assembly for a bath's tile floor puts toilet
     accessories on an office [pm 12, 14, 15].
+
+71. **Every row of kind model, flow, word and look in the table "New" of `record/research/window-sort-1228.md`** (call 545, ruling 4): 88 rows of rounds 28f and 28g that no point above covers, each with its demonstration and picture. Rows of kind number are contracts 545N and 545C.

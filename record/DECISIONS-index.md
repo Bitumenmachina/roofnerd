@@ -576,3 +576,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 26713 | Call 542: the third acceptance pass, at the judges: not accepted; nine mends (2026-12-28) |
 | 26859 | Call 543: the third pass, the second wave of judges: nine more mends (2026-12-28) |
 | 26952 | Call 544: the project manager's judge; a join that undid a correction; two rulings for a builder (2026-12-28) |
+| 27027 | Call 545: the whole check on dd061aa7; window rounds 28f and 28g ruled; the kit clicked where a control had been (2026-12-28) |
