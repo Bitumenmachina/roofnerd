@@ -705,3 +705,7 @@ The log prints no plan scale that I found. From picture 03 it is about 24 dots t
 By eye and by pixel values, 03-model full size: NO. There is no pink fill on either side of the blue line. The blue dash is about 4 dots wide (x 777-780); each side of it is pure white (255,255,255) for about 2 dots; then the red dashes of the demolished wall's outline, about 4 dots wide each (x 771-774 and 783-786), pale at their edges. The "red over blue" the check reads at its sides comes from those outline dashes' soft edges, not from a wash.
 
 Neither script was changed.
+
+## Group 6, as sent 2026-12-28T06:52:13Z
+
+GROUP 6, last item: THE SIDING BAND IS GONE. Ran sheetsw on 5b4bc08c (crates, library, demos and the Cargo files unchanged since b3975d51): PASS, run 1, 06:35 to 06:51. Looked at models 01 to 08 at both 1366 and 1600: no pale band or patch at the second-floor line. For comparison, the b572e588 picture 1600/01 has the pale patches there and the same shot now is clean. All my other results and findings stand as sent, on b572e588. Nothing committed or pushed. This ends my round.

@@ -26194,3 +26194,74 @@ face, a door reads as a door, the next step named).
 
 **As built.** `demos/roomlinew.sh`; `demos/saidw.sh`, `demos/saidw.md`;
 the two contracts. No number of the program.
+
+## Call 536: the wall past its corner and a yard's prices joined (2026-12-28)
+
+533B with its second hand-back and 533D came back and were read for
+what they take away: no test is gone or renamed, no check made easier.
+Joined on 3cdbcca5 in one tree. One conflict, in the list to verify's
+reply (533C and 533B each changed how a line with no quantity is
+said): both kept. A room with no size says "no quantity: the room has
+no size"; its lines are counted once, as having no quantity, and
+never also as having no price. The lead's first resolution said "no
+price yet" for such a room and `pastcorner` p8 caught it.
+
+**533B: a wall is as long as it is.** The fault was in
+`building/faces.rs`: a face out of doors ran on to the last corner of
+the wall that butts it. A 44 ft wall with one corner is 44.25 LF and
+398.25 SF at 9 ft, with nothing at its free end. **Ruled by the lead
+on the hand-back:** where a wall's end butts the side of another (a
+T), its outside face stops at that wall's near face: half the butted
+wall's thickness comes off, as before call 533. The builder's first
+hand-back ran such an end to its line's end (28.25 for 28.00); the
+second took that out. `demos/sheetroad-was.txt` is the base's byte
+for byte. A second room in a space is refused, naming the room that
+has it; taking out a wall that closed a room names each room left
+with no size and the dollars out of the job cost; a door's or a
+window's offset says what it is measured from.
+
+**533D: a yard's prices land as the yard gave them.** A price by size
+is kept by size; a line's amount is the sum over its sizes to the
+cent and its unit cost, where it holds more than one, is shown as
+"the average of N sizes" and never stored. A "Per" column (M, C, MSF,
+MBF) is read and said, and one the program does not know refuses its
+row. A far quote is held as that yard's quote. Rows sent and not back
+are named; the counts are of rows and add.
+- **The saved job gains three optional fields** on a material's
+  supply (`price_by_size`, `quotes_by_size`, `held`), each left out
+  when empty: a job without them saves byte for byte as it did, and
+  one saved with an average opens as it was and says so once. The
+  lead's line for them is in `docs/SPEC.md`.
+- **Ruled by its builder, taken as written:** one price on every size
+  is one price for the material; a size a yard skips keeps that
+  party's earlier price, said "as before"; M on a sheet or a roll is
+  refused. No published page was found for a printed Per of M, C or
+  CWT on a yard's sheet: trade usage, said as such.
+- **Expectations moved**, each by call 533 and listed before and
+  after with its hand figure in the hand-back (now in this commit's
+  demonstrations): `demos/yard.sh` (each size's own price in place of
+  7.03, 7.9828, 979.4118 and 9.5676; $355,787.86 to $355,787.84),
+  `call410s` (440.67 to 440.65), `call410y4` v4 and `unitprice` u22c
+  (rows not used 1 to 3), "prices read" to "rows read", "asked 87,
+  quoted on 100 sheet", and a counted thing on a yard's sheet is EA
+  where it read "piece" (`samplejob` s4, `linesure` 2a, `call411`).
+  No sample's checksum moved.
+
+**Proven on the joined tree before this was committed:** the new
+tests (`call533b` 8, `call533d` 19) and `call533a`, `call533c`,
+`call409`; eighteen demonstrations that read a wall, a room, a yard's
+sheet or the list to verify; the four gates; the port map; every test
+of the command line (256), the files (16), the BIM file (168) and the
+window's crate (400). The model's whole suite is in the commit that
+follows. Call 495's list was run over the old figures and words: one
+stale figure in `demos/yard.md`'s history, marked as overtaken.
+
+**As built.** The three diffs; `crates/cli/src/look.rs` as resolved;
+`docs/SPEC.md`; `docs/PORTMAP.md`, two rows (BIMCraft places a second
+room in one space with a warning, as Revit does; here it is refused).
+**Not right, by the builders' own word:** the back of a wing wall that
+stands out of doors is in no outside figure; the window's estimate,
+the field's sheet and the BIM issue file still say "no price yet" for
+a room with no size; the window's Quotes table does not say held; a
+copy's prices by size do not come back. `cabinetsw`, `layoutsw` and
+`roomlinew` were edited and are owed a window run.

@@ -567,3 +567,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 26047 | Call 533: the five judges broke b3975d51; it is not accepted; seven mends go out (2026-12-28) |
 | 26108 | Call 534: four of the mends joined: typed lines, the dollars riding, the BIM file (2026-12-28) |
 | 26159 | Call 535: round e of the window read ruled: 72 of 74, and both failures were the checks (2026-12-28) |
+| 26198 | Call 536: the wall past its corner and a yard's prices joined (2026-12-28) |
