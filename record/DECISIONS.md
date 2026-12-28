@@ -26709,3 +26709,149 @@ yards' bills are worked each time.
 **538Y** (the yard can fill its own sheet) is no longer held behind
 538C; it is held, with every other new piece, until acceptance (call
 512).
+
+## Call 542: the third acceptance pass, at the judges: not accepted; nine mends (2026-12-28)
+
+The pass was run a third time, on dd061aa7 (the nine mends of calls 538
+and 539, call 541). Its judges came back first and this call rules
+them; the whole check, the commit's check and the nine runners' window
+demonstrations were still running as it was written and are reported in
+STATUS.md and the next call. **Not accepted.** Five fresh judges, one
+from each seat, each tried again what the last five broke and then
+broke it somewhere new (`record/research/judgment-builder-1228c.md`,
+`-subcontractor-`, `-architect-`, `-supplier-`, `-homeowner-`, read
+whole by the lead).
+
+**What held.** Of the second round's findings tried again by their own
+steps: the builder's 1 to 9 all mended (5 at the end wall; a partition
+teeing into a door is 533Z point 33); the subcontractor's 1 to 5 and 7;
+the architect's 1, 4, 5 and 9, and 3 for the separate stub; the
+supplier's F1, F3, F5 and F6; the homeowner's H7, H9, H8, H15, H17,
+H18, H19, H20. None of the first round's came back. What was filed to
+533Z and 538Y was found still so and not counted. The money by hand:
+every recap, workbook, yard's total and page a judge worked came out
+to the cent.
+
+**What broke, and the mend each gets** (one contract a builder, the
+check written and failing first; `record/handoff/contracts/`):
+- **542A.** A second roof over the same walls, the overhang left off
+  or the eave 1 in higher, is taken and priced again (+$4,614.29 on
+  $45,650.00) and the job "checks out" (builder 1, architect 4). A
+  slab's reach past its walls is said from the wall line, 6 ft 3 in
+  for 6 ft, against call 455 (architect 1).
+- **542B.** An outside wall moved 4 ft leaves the partition that ended
+  on it 3 ft 6 in short; two rooms become one, one room's lines go
+  Unknown and out of the cost, and nothing says so (builder 2).
+- **542C.** A wall made longer past its corner takes the corner boards
+  of all four walls to Unknown and tells a wall that ends on another
+  that it "ends free" (architect 2; 538E mended only the stub).
+- **542D.** A count typed bare on a line reads Known on nobody's word
+  and cannot be marked Assumed, where "4 EA" must say how sure it is
+  (builder 3). The takeoff's counts of doors, windows, equipment and
+  fixtures carry no mark when every one is Assumed (architect 3).
+- **542E.** The field says the air handler is another unit: the name
+  changes, the old unit's $4,300.00 stays unsaid and the question
+  leaves the list (builder 6).
+- **542F.** A receptacle raised 3 1/2 in comes off its cable and no
+  verb says so; an unpriced receptacle reads "drawn and priced";
+  added work with no price is counted 2 of 3, and not said for one;
+  a system is refused by the name the takeoff prints (subcontractor
+  1, 2, 5 in part, 6).
+- **542G.** A bidder's own rows are in no figure: "their bid" and the
+  award are $610.00 under what the sheet asks; with a Total, the part
+  "on no row" is $250.00 too many; the sheet's foot has no place for
+  an alternate; a change's "job cost with it" reads backwards on a
+  removal (subcontractor 3, 4, 5).
+- **542S.** The plain sample's own yard sheet, all 42 rows filled,
+  comes back "0 set"; two window sizes quoted alike are refused and
+  quoted apart are taken; a 4x12 board under "Dimensions" is priced
+  as the 4x8; rolls, pails and bags are asked with no size though the
+  job holds it; a workbook behind a cover is "not a price list"
+  (supplier C1, C2, C2a, C3, C6, C9).
+- **542H.** On the owner's page: a window set to another size the job
+  already has keeps the old size's unit price and the price moves the
+  wrong way, unsaid; tile applied to the kitchen takes the cabinets,
+  tops and appliances out ($34,013.34) and the page does not name
+  them; a copy without the price says an allowance has "no rate yet";
+  the allowance and the amount over it are on two footings; a choice
+  shown is not the one priced; 17 changes are counted and none named;
+  "west window" is four windows (homeowner J1 to J6).
+
+**Ruled, where a ruling was needed.**
+1. **A bid is what the bidder asked** (542G). Calls 449 to 451 kept a
+   bidder's own rows out of the sum of our rows so that a bid is not
+   read as a plain "under"; that stands for the comparison. It was
+   wrong for the bid's own figure and for an award. Searched,
+   2026-12-28, bid leveling as the bidding programs' own pages give
+   it (Autodesk's "Construction Bid Leveling Explained", Procore's
+   library page and its "Level Bids for a Bid Form", BuildingConnected's
+   help on plugs): each element is marked in the base bid, excluded,
+   an alternate or unclear; an adjustment sits beside the bid for the
+   comparison and "overrides the calculated total without changing the
+   company's original submission"; where scope differs the bidder is
+   asked to revise. So the bid's figure and what an award carries are
+   the sheet's own sum, own rows in, said with its parts.
+2. **A count typed by hand says how sure it is** (542D). The fixed
+   rule has no exception for a number with no unit. About seventy
+   lines of thirty demonstrations and ten of five tests type one;
+   each gains a status and a source and nothing else of them moves.
+3. **A roof over a roof is refused unless asked for** (542A), on the
+   ground the two share inside their walls, with `--over` for a roof
+   above or below another on purpose.
+4. **A wall that ends on a moved wall follows it** (542B), as the
+   walls at its corners do; where it cannot, the move is refused
+   whole.
+5. **The field's finding of another thing leaves the old price
+   standing and says so until someone prices it** (542E): the program
+   does not guess the found unit's price, and does not let the
+   question go.
+6. **An allowance is shown at cost, with what was chosen and the
+   difference at cost, and the price's change as a fourth figure**
+   (542H; the allowances clause and the three figures an owner is
+   shown are on file in `record/research/survey-practice-1224.md`).
+7. **The size of a roll, a pail, a bag and a piece goes on the yard's
+   row** (542S), out of held contract 538Y, because a price that comes
+   back for another roll is wrong money, not only a sheet hard to
+   fill. The rest of 538Y stays held.
+8. **Soffit stays eave length times overhang** (builder 8: 132 SF
+   where the true area is 128). Searched the same day: the estimating
+   glossaries and calculators the search returned take soffit as
+   "eave run length (lf) times overhang width (ft)"; one adds the
+   overhang squared at each outside corner. The program's figure is
+   the published one and errs toward buying enough. No change.
+
+**To 533Z, points 43 to 58** (not counted against acceptance; each is
+said by the program or is a word): a room named at a point outside
+the house is taken and said only by `takeoff`; a door's hand carries
+the whole door's dollars on the field's list; "24 hr" refused on a
+labor line worked from SF, and a plain 24 taken as SF (said); a
+refused comma quotes "9.05" whatever was typed; "no entered value
+called"; a field's sheet brought in twice says "1 value was measured";
+a cable's gauge cannot be set and reads "size not known" beside "12/2
+NM-B"; a switch placed goes out as "Fixture, amperage not said";
+`place` without the word `fixture`; a thing renumbered when a copy is
+taken; tees written small size first, bends called elbows; a clash's
+place in coordinates on the field's list; ".xlsx ... decimals ... are
+not read"; a copy's `estimate` does not open on the party's own trade;
+pitch written three ways; lengths in hundredths of an inch; the
+sample's roof overhangs 9 in from the face where the verb's 1 ft is
+1 ft (the sample does not move for it: with 410Y5); a returned BIM
+file loses that a floor was laid to the outside face, unsaid; the
+owner's page: "Framing and carpentry 1", "door 1", "99 to check",
+the builder's research note under the owner's name in `compare`.
+**To 538Y** (held): quantities a yard cannot fill (LF of 8 ft stock,
+lb of bar, SF of siding), the plain sample asking a yard for installed
+work, no low price marked, a list row by length, `#`, MSF and MBF.
+
+**The round was widened.** Each round's five judges walk the same five
+roads and find what the last round's mends uncovered beside them. Five
+more judges were sent on dd061aa7 the same hour, on what the five
+seats do not walk: the estimate sheet and everything written out of
+it; the field's loop from Assumed to Known; a drawn house changed wall
+by wall; three parties out on one file at once; every kind of file
+brought in. What they find is ruled in the next call and mended in
+the same round, so that the fourth pass is judged on more ground.
+
+**The bar has not moved** (call 512): nothing new is built; the nine
+mends are joined, proved and committed as one checkpoint, and the pass
+is run a fourth time.

@@ -146,3 +146,61 @@ thing said two ways; none makes a figure wrong.
     assembled sample with one yard's sheet filled, 1.0 s before and
     1.7 s after in the unoptimised build (call 541). Work the bills
     once for a change, or only where they are read.
+
+**Added by call 542** (the third round's judges, on dd061aa7; the
+seat's finding in brackets).
+43. `room <level> <name> --at` at a point outside every wall is taken
+    with thirteen unpriced lines and a line on the owner's page;
+    `takeoff` says no walls close round it, the verb does not
+    [builder 5].
+44. A door's hand in doubt carries the whole door's dollars on the
+    field's list, above the hard clashes [builder 7].
+45. A labor line worked from SF prints in hours; `"24 hr"` typed over
+    it is refused in words nobody can act on, and a plain 24 is taken
+    as 24 SF (said) [builder 10].
+46. A refused comma always quotes "9.05"; "has no entered value
+    called"; a field's sheet brought in twice says "1 value was
+    measured"; `set ... unit_cost` on a typed line says nothing of
+    the job cost [builder 9].
+47. A cable's gauge can only be given through a made-up round size,
+    cannot be set on a run, and reads "size not known" in `compare`
+    beside "12/2 NM-B" on the request [subcontractor 7].
+48. A switch placed as Known goes out as "Fixture, amperage not
+    said, Unknown"; `place` without the word `fixture` says the item
+    is not in the job [subcontractor 8].
+49. A thing placed, removed and placed again in a copy takes another
+    number when the copy is taken [subcontractor 9].
+50. Tees written small size first; drain bends called elbows; a
+    clash's place in coordinates on the field's list where `clashes`
+    has it in words; ".xlsx ... decimals ... are not read" where they
+    are; a note changed on a bid row reported clumsily; a copy's
+    `estimate` and `takeoff` do not open on the party's own trade
+    [subcontractor 10].
+51. A roof's pitch is written `3.5:12`, `3.5 in/12` and as the plan
+    has it; lengths in hundredths of an inch on a traced plan where
+    the page has fractions; a type from a BIM file named in inches
+    and said in feet; calibrate's "370.5 on its page" has no unit
+    [architect 8, 9, 10].
+52. The sample's own roof stands 9 in past the wall's face where the
+    verb's `--overhang "1 ft"` is 1 ft from the face. The sample does
+    not move for it; with 410Y5 [architect 7].
+53. A BIM file brought back loses that a floor was laid to the
+    outside face, and the notes do not name it; a floor's difference
+    reads "8 corners where the job has 40 ft 6 in by 28 ft 6 in"
+    [architect 10].
+54. The owner's page: "Framing and carpentry 1; Doors and windows 1"
+    reads as names; "door 1" is nowhere else; "99 to check" names
+    nothing; in `compare` the builder's research note prints under
+    the owner's name; "boundary: 4 points ft" [homeowner J7].
+55. `take` of a copy with 24 changed things took minutes in the
+    unoptimised build [homeowner, not counted].
+56. Two walls on two levels both read "wall 1" side by side; plates
+    are `piece` in the estimate and `EA` on the yard's sheet; one
+    sentence about MBF printed six times in a line; `export supplier`
+    refuses `--division` without saying what to do; plumbing fixtures
+    are on no row of the yard's sheet, unsaid [supplier F10].
+57. Soffit is eave length times overhang, the published method (call
+    542 ruling 8); the corners make it 132 SF for 128. No change;
+    here so that it is not found again unexplained [builder 8].
+58. `drawings` prints a plan's path with `../` six deep [architect
+    10; call 541 ruling 5 has why it is the path on its own machine].

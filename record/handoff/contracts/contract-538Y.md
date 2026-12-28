@@ -61,3 +61,15 @@ rows' lengths; $900.00 per MBF on a 2x4 x 92-5/8 in stud worked by
 hand; the low yard marked on three lines of three yards; the sheet
 for division 6 alone holding only its rows. The counts of 533D and
 538C still add to the rows sent.
+
+**Call 542** (the supplier's third judge, on dd061aa7): the size of a
+roll, a pail, a bag and a piece on the row went out as contract 542S
+point 3 and is no longer this contract's. Still here, found again:
+quantities a yard cannot fill (LF of 8 ft stock, lb of bar by the 20 ft
+bar, SF of siding, batts and flooring, joists "over 20 ft" with no
+lengths); the plain sample asking a yard for installed work and SF of
+framing; no low price marked side by side; a list row by length
+("Rafter, 2x8 8 ft"), `#` for lb, MSF, MBF, the stick, the 5 gal, the
+bag. Added: the stud to send (104-5/8 in precut or 9 footers), not the
+wall's height.
+
