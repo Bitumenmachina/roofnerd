@@ -84,3 +84,14 @@ thing said two ways; none makes a figure wrong.
 27. The back of a wing wall that stands out of doors is in no outside
     figure; the window's estimate, the field's sheet and the BIM issue
     file still say "no price yet" for a room with no size (533B, left).
+28. From the second round's judges (call 538), each in its notes of
+    2026-12-28b: the builder's 10 (a column "generic" and a wall of
+    "left out" lines before any yard is named), 11 (the workbook's
+    Price cell does not say it is short), 13 (words: "9 lines of 0",
+    "cannot be extended", the field sheet's example for an LF line);
+    the supplier's F10; the architect's 6 (the page's roof and room
+    heights, "6 in/12"), 7 (the roof check's sentence), 8 (a 5/16 in
+    overlap is a clash and a 1 13/16 in one is not, with no word why)
+    and 10 (four decimals of a SF); the subcontractor's 9 (a proposed
+    mounting height can only go in as measured), 10 (he cannot say
+    what a pipe is made of) and 11 (the request's columns and scope).
