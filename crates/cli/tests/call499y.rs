@@ -44,16 +44,17 @@ fn text(d: &Path, name: &str) -> String {
 fn copy_sends_no_price_unless_it_is_told_to_and_says_so() {
     let d = house("said");
     let said = does(&d, &["copy", "j.json", "yard.json", "--for", "Cedar Yard"]);
-    assert!(said.contains("wrote yard.json: a copy for Cedar Yard") && said.contains("1 thing and 1 line") && said.contains("no costs, no markup, no other party's prices"), "{said}");
+    assert!(said.contains("wrote yard.json: a copy for Cedar Yard") && said.contains("1 thing and 1 line") && said.contains("no hours, no costs, no markup, no other party's prices"), "{said}");
     assert!((3..=4).contains(&said.trim().lines().count()), "{said}");
     assert!(!text(&d, "yard.json").contains("4.17") && !text(&d, "yard.json").contains("the builder's book, by"));
     assert!(does(&d, &["estimate", "yard.json"]).contains("kept by the builder"));
     // The words stand on either side of the party, and each says what it sent.
     let said = does(&d, &["copy", "j.json", "costs.json", "--for", "Pat Owner", "--with", "costs"]);
-    assert!(said.contains("no markup, no other party's prices") && !said.contains("no costs"), "{said}");
+    assert!(said.contains("overhead, profit and the price, $418.44") && said.contains("no other party's prices") && !said.contains("no costs") && !said.contains("no markup"), "{said}");
     assert!(text(&d, "costs.json").contains("4.17"));
     let said = does(&d, &["copy", "j.json", "price.json", "--with", "price", "--for", "Pat Owner"]);
-    assert!(said.contains("overhead, profit and the price") && !said.contains("no markup"), "{said}");
+    assert!(said.contains("the price, $418.44, and each part's price") && said.contains("no hours, no costs, no markup, no other party's prices"), "{said}");
+    assert!(!text(&d, "price.json").contains("4.17"));
     // 333.60 and 11 % of it, 36.70, are 370.30; 13 % of that is 48.14: 418.44.
     assert!(does(&d, &["estimate", "price.json"]).contains("$418.44"));
 }

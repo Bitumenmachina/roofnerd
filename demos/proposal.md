@@ -52,7 +52,7 @@ riding on it. That is a cost, so it is given as its share of the price, as the p
 - **p1** before overhead and profit are entered: the Price and each part say "no
   price yet"; no part's cost and no $0.00 is on the page; the allowance is $1,500.00.
 - **p2** both entered: every figure above, the four parts and the allowances in the
-  sixteen's order, "2 windows are drawn and not priced", 1 thing to check with $279.44
+  sixteen's order, "Leaves out: 2 windows, not priced" under the price (contract 533E), 1 thing to check with $279.44
   resting on it, no "Price good until" line with no date given, and the price said not to be
   firm. The allowance is under "Yours to decide" as "Allowance: Wood floor".
 - **p3** none of the job's costs, quantities, unit costs, its overhead or its profit is on
@@ -65,7 +65,8 @@ riding on it. That is a cost, so it is given as its share of the price, as the p
   3,689.75: 1,187.999187, 641.519561, 2,034.448608, 519.452645; cut to the cent they are 3
   cents short, which go to Framing, Concrete and Finishes: 1,188.00 + 641.52 + 2,034.45 +
   519.45 = 4,383.42. "The price covers everything drawn."
-  No allowances, nothing to check, and the price is firm.
+  No allowances, nothing to check, and the price is firm. What the allowance was is still said
+  (contract 533E): $1,500.00, and the oak over it by 1.00, with overhead 0.08 and profit 0.11: $1.19.
 - **p6** the PDF: one page, letter size, the dollar sign lettered; a name that
   is not a PDF's, the job itself and a file that is not a PDF are refused.
 - **p7** the sample whole house: the parts add up to its price to the cent, and its PDF is
@@ -83,8 +84,8 @@ riding on it. That is a cost, so it is given as its share of the price, as the p
 - **The words.** "Price", not "Contract price" (there is no contract yet). The roof is "the
   roof": none of its slopes, edges or ridges is counted to a homeowner. An allowance says what
   it buys, by the type of the thing ("Allowance: Wood floor"; "Allowance: Floor, Tile" where
-  the type's name does not say what it is). Under "Yours to decide": each allowance and each
-  thing drawn and not priced. No row of the builder's list to verify: how many things are still
+  the type's name does not say what it is). Under "Yours to decide": each allowance. What is drawn
+  and not priced is one line under the Price (contract 533E). No row of the builder's list to verify: how many things are still
   to be checked on site and the dollars of the price on them.
 - **Allowances.** AIA Document A201-2017, General Conditions, section 3.8.2.2: unless the
   contract documents say otherwise, the contractor's costs for unloading and handling,
@@ -100,10 +101,9 @@ riding on it. That is a cost, so it is given as its share of the price, as the p
 - **p11** a floor 10 ft by 10 ft, 100 SF at an allowance of $7.50: $750.00; overhead 10 %
   75.00; profit 8 % of 825.00 = 66.00; Price $891.00. 891 / 750 is the markup, and nothing
   on the page says otherwise.
-- **p12** the made-up house with no price on its roof says "The roof is drawn and not priced".
+- **p12** the made-up house with no price on its roof says "Drawn, not priced: " and, in it, "the roof".
 - **Call 482 point 8 (contract 482P).** The things to check that are counted are those with dollars; those with
-  none are said as what they are ("25 more to check; no cost is tied to them": call 499). A thing not priced with nothing to choose (an
-  opening, a footing, a beam, a post, a duct, a pipe, conduit, cable, a fitting) stands under "Not priced
-  yet". The page does not say who the price is from: the job holds no name of a firm. Checked in `demos/page.sh`.
+  none are said as what they are ("25 more to check; no cost is tied to them": call 499). A thing not priced is in the
+  line under the Price, whatever it is, and never under "Yours to decide" (contract 533E). The page does not say who the price is from: the job holds no name of a firm. Checked in `demos/page.sh`.
 - **The PDF** is lettering in Helvetica and Helvetica-Bold, two of the fourteen faces every PDF
   reader has: it can be searched, copied and read aloud. "Not firm yet" is bold and full black.

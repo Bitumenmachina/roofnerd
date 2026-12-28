@@ -2702,6 +2702,10 @@ pub fn estimate(job: &mut Job) -> Estimate {
         let left = lines_and_allowances(n - of_allowances, of_allowances);
         price.note = format!("it leaves out {left}, named below: it is the price of {} in the job cost, not of the job", if of_allowances == 0 { "the lines" } else { "what is" });
     }
+    // A copy sent with the builder's price has that price and no other (call 533).
+    if let Some(sent) = crate::copyback::price_sent(job) {
+        price = sent.stands();
+    }
     // The suppliers, side by side, over the lines made of a material: those in the totals, and those under an allowance.
     type AtEach = (MoneyTotal, Vec<(String, MoneyTotal)>);
     let side_by_side = |of_material: Vec<&SheetLine>| -> AtEach {

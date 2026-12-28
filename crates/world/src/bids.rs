@@ -56,6 +56,14 @@ impl Ours {
     }
 }
 
+/// The trade a scope is, plumbing or HVAC, where the job has no system of that name (contract 533E point 8).
+fn its_trade(job: &mut Job, scope: &BidScope) -> Option<&'static str> {
+    let BidScope::System(name) = scope else { return None };
+    let trade = crate::page::a_trade(name)?;
+    let mut q = job.world.query::<(&Node, &crate::building::SystemInfo)>();
+    (!q.iter(&job.world).any(|(n, _)| n.name == *name)).then_some(trade)
+}
+
 /// The lines of a scope that are on, as the bid request cut to it lists them.
 /// A fixture on two systems is priced on the first's request alone (contract 501F).
 fn scope_lines<'a>(job: &mut Job, est: &'a Estimate, scope: &BidScope) -> Vec<&'a SheetLine> {
@@ -68,6 +76,9 @@ fn lines_on<'a>(job: &mut Job, est: &'a Estimate, scope: &BidScope) -> Vec<&'a S
 }
 
 fn lines_of<'a>(job: &mut Job, est: &'a Estimate, scope: &BidScope, on: impl Fn(&Systems, &str, &str) -> bool) -> Vec<&'a SheetLine> {
+    if let Some(trade) = its_trade(job, scope) {
+        return est.lines.iter().filter(|l| !l.off && l.division == Some(Division::Mechanical)).filter(|l| crate::page::is_of_trade(job, &l.path, trade)).collect();
+    }
     let systems = matches!(scope, BidScope::System(_)).then(|| Systems::of(job));
     est.lines
         .iter()
@@ -469,7 +480,9 @@ fn counts_the_rest(words: &str) -> bool {
     let counted = number(n)
         && ["other line, ", "other lines, "].iter().any(|p| rest.strip_prefix(p).is_some_and(|r| ["in other divisions or on other systems", "in other divisions or in none", "in other divisions", "on other systems or on none"].iter().any(|whose| ["is", "are"].iter().any(|be| r == format!("{whose}, {be} not in this list")))));
     let headed = w.strip_prefix("not in this list: ").and_then(|r| r.split_once(' ')).is_some_and(|(n, r)| number(n) && (r.starts_with("line with no cost type") || r.starts_with("lines with no cost type")));
-    counted || headed
+    // Of a request cut to a trade: "51 other lines under 15 Mechanical are not in this list".
+    let of_the_division = number(n) && ["other line under ", "other lines under "].iter().any(|p| rest.starts_with(p)) && rest.ends_with(" not in this list");
+    counted || headed || of_the_division
 }
 
 impl Words {
@@ -782,6 +795,8 @@ fn marked(his: &str) -> Option<Status> {
 fn ours_since(words: &Words, a: &Asked, head: &str, his: &str) -> bool {
     match head {
         "How sure" => marked(his).is_some(),
+        // It said that we had no price on it, and we have one since.
+        "Note" if his.split("; ").any(|p| p == request::NO_PRICE) && !a.cells[NOTE].contains(request::NO_PRICE) => true,
         "Note" => {
             let now = a.cells[NOTE].as_str();
             let ((ours, to_verify), (before, said)) = (export::to_verify_in(now), export::to_verify_in(his));
@@ -1173,6 +1188,9 @@ fn scope_of(above: &[Vec<String>]) -> Result<BidScope, String> {
     if said.contains("; system ") {
         return Err("this request was cut to a division and a system, and a bid stands on one of them: write the request again for the one or the other".into());
     }
+    if let Some(trade) = crate::page::a_trade(said) {
+        return Ok(BidScope::System(trade.into()));
+    }
     Division::parse(said.split(',').next().unwrap_or(said)).map(BidScope::Division).map_err(|why| format!("the sheet's scope, {said:?}: {why}"))
 }
 
@@ -1183,7 +1201,8 @@ fn scope_by_rows(job: &mut Job, est: &Estimate, on: &[(String, String)]) -> Opti
     let first = lines.first()?;
     // A fixture is on every system it is piped to (contract 499P): each of them could be what the request was cut to.
     let systems: Vec<BidScope> = Systems::of(job).all_on(&first.path).iter().cloned().map(BidScope::System).collect();
-    let could = first.division.map(BidScope::Division).into_iter().chain(systems).chain((first.class == Some(Class::Subcontract)).then_some(BidScope::Class(Class::Subcontract)));
+    let trades = [crate::page::PLUMBING, crate::page::HVAC].into_iter().filter(|t| first.division == Some(Division::Mechanical) && crate::page::is_of_trade(job, &first.path, t)).map(|t| BidScope::System(t.into())).collect::<Vec<_>>();
+    let could = first.division.map(BidScope::Division).into_iter().chain(systems).chain(trades).chain((first.class == Some(Class::Subcontract)).then_some(BidScope::Class(Class::Subcontract)));
     // One that asks for every row; else, for a request sent before a fixture was priced once, one whose things they are on.
     let could: Vec<BidScope> = could.collect();
     for of in [scope_lines, lines_on] {
@@ -1314,7 +1333,7 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
     let ref_of = |cell: &str| -> Option<(String, String)> {
         let (on, line) = his_ref(cell)?;
         let path = things.path(&on);
-        let ours = asked.iter().find(|a| a.on == path && a.line == line).or_else(|| asked.iter().find(|a| a.on == path && straight(&a.line) == straight(&line)));
+        let ours = asked.iter().find(|a| a.on == path && a.line == line).or_else(|| asked.iter().find(|a| a.on == path && straight(&a.line) == straight(&line))).or_else(|| asked.iter().find(|a| a.on == path && request::same_line(&a.line, &line)));
         Some((on, ours.map_or(line, |a| a.line.clone())))
     };
     // A request written before call 464 names each thing by its place in the file.
@@ -1905,10 +1924,11 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
     // The sheet against the job (call 449 point 1): a bid is kept only on a scope of this job, by a sheet that is of it.
     let live = lines_on(job, &est, &scope);
     let ours_of = |r: &BidRow| est.lines.iter().find(|l| l.path == r.on && l.description == r.line);
-    if !bid.rows.iter().any(|r| ours_of(r).is_some()) {
+    // A row for what is drawn with no price of ours is on no line of the job's, and is the job's all the same.
+    if !bid.rows.iter().any(|r| ours_of(r).is_some() || asked.iter().any(|a| a.on == r.on && a.line == r.line)) {
         return Err("no row of it names a line of this job: it is not this job's bid request".into());
     }
-    if live.is_empty() {
+    if live.is_empty() && asked.is_empty() {
         return Err(format!("the sheet says it is for {}, and the job has no line in {}", scope.said(), scope.said()));
     }
     let outside: Vec<String> = bid.rows.iter().filter(|r| ours_of(r).is_some_and(|l| !l.off && !live.iter().any(|x| std::ptr::eq(*x, l)))).map(|r| named(&est, asked, &r.on, &r.line)).collect();
@@ -1934,7 +1954,7 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
     if let Some(total) = total.filter(|t| set.why.iter().any(|w| w.starts_with("his Total is ")) && !rounded(*t)) {
         notes.push(if total > sum { format!("{} of his Total is on no row", money(cents(total - sum))) } else { format!("his rows come to {} more than his Total", money(cents(sum - total))) });
     }
-    let systems = matches!(scope, BidScope::System(_)).then(|| Systems::of(job));
+    let systems = (matches!(scope, BidScope::System(_)) && its_trade(job, &scope).is_none()).then(|| Systems::of(job));
     for (row, name) in bid.rows.iter().zip(&names).filter(|(r, _)| !of_nothing(&est, r) && !asked.iter().any(|a| a.on == r.on && a.line == r.line)) {
         let gone = match ours_of(row) {
             Some(l) if l.off => "this line is switched off now".to_string(),

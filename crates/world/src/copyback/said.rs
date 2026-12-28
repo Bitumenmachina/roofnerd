@@ -210,6 +210,8 @@ pub(super) struct Reading {
     allowed: HashSet<String>,
     pub(super) cost: Money,
     pub(super) price: Option<f64>,
+    /// What is drawn and has nothing priced on it.
+    bare: HashSet<String>,
 }
 
 impl Reading {
@@ -224,7 +226,11 @@ impl Reading {
             lines.entry(l.path.clone()).or_default().push(Priced { description: l.description.clone(), said: format!("{much}{money}{out}") });
         }
         let allowed = est.allowance_on.iter().map(|(p, _, _)| p.clone()).collect();
-        Reading { is: HashMap::new(), lines, allowed, cost: (est.job_cost.value, est.job_cost.left_out.len()), price: est.price.value }
+        Reading { is: HashMap::new(), lines, allowed, cost: (est.job_cost.value, est.job_cost.left_out.len()), price: est.price.value, bare: view::not_priced_things(job).into_iter().filter_map(|(e, _)| Some(job.world.get::<Node>(e)?.path.clone())).collect() }
+    }
+    /// How many things it has that a job did not have before and that nobody has priced: they are in no total (contract 533E).
+    pub(super) fn added_no_price(&self, before: &Things) -> usize {
+        self.bare.iter().filter(|p| before.get(p).is_none()).count()
     }
     /// The money, and what each thing is.
     pub(super) fn of(job: &mut Job, things: &Things) -> Reading {

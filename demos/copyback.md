@@ -21,7 +21,7 @@ Overhead 10 %, and profit 10 % on cost and overhead: the price is 1.21 times the
 
 ## Part 1: the plumber's copy
 
-`buildos copy house.json plumber.json --for "Reyes Plumbing"`. The house's own file does not change by a byte.
+`buildos copy house.json plumber.json --for "Reyes Plumbing" --with costs`. The house's own file does not change by a byte.
 
 In the copy, by Ana Ruiz, plumbing (`buildos me`):
 
@@ -82,8 +82,8 @@ it, 8 ft × 8 ft = 64 SF, with no price; a run of 10 ft is drawn beside the firs
 | the run | 3/4 in cold water, 10 ft long, ground, not priced | | |
 | overhead | 10 %; in the copy 20 % | price 1,801 × 1.2 × 1.1 = $2,377.32 | 1,801 × 1.21 = $2,179.21 |
 
-Things: 1 added, 1 changed. Lines: 1 added, 1 removed. `set` on overhead in the copy says the price it had, 1,545 × 1.21 =
-$1,869.45, and has, 1,545 × 1.32 = $2,039.40. `copy` with no `--for` asks for it. With all taken the job's cost is the
+Things: 1 added, 1 changed. Lines: 1 added, 1 removed. The copy was sent with the costs, so its price is
+the builder's as it went, $2,179.21, and `set` on overhead in it says that it is as it was (contract 533E). `copy` with no `--for` asks for it. With all taken the job's cost is the
 copy's, and nothing is left to take.
 
 **The framer's copy.** The copy sets a waste of 15 % on the framing, the job 10 %: 64 × 1.10 = 70.4 SF × $4 = $281.60, and the

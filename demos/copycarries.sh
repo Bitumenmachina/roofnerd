@@ -74,7 +74,9 @@ says "1 price of Cedar Yard's" "$OUT"
 says "no costs, no markup, no other party's prices" "$OUT"
 [ "$(wc -l <<<"$OUT")" -le 4 ] || fail "more than four lines"
 cmp -s job.json asitwas.json || fail "making a copy changed the job"
+says "no hours" "$OUT"
 in_it yard.json 1.43 "Lap siding" "Hang board" "SF/hr" face_area
+never "2.00 hr" "$("$P" estimate yard.json)"
 not_in_it yard.json Ridgeback 1.29 "Bay Interiors" 913.25 1.37 0.87 4.17 61.5 "the builder's payroll"
 is "overhead and profit" "$(markup yard.json)" "overhead None Unknown, kept by the builder; profit None Unknown, kept by the builder"
 "$P" check yard.json >/dev/null || fail "the copy does not open as a job"
@@ -121,18 +123,19 @@ is "job cost at Cedar Yard's siding" "$(cost job.json)" '$719.40'
 echo; echo "== 3. When the builder sends more =="
 cp asitwas.json job.json
 OUT="$("$P" copy job.json costs.json --for "Cedar Yard" --with costs)"; echo "$OUT"
-says "unit costs and labor rates" "$OUT"
-says "no markup, no other party's prices" "$OUT"
+says "unit costs and labor rates, hours, overhead, profit and the price, \$839.33" "$OUT"
+says "it has no other party's prices" "$OUT"
 in_it costs.json 1.43 1.37 0.87 4.17 61.5
 not_in_it costs.json Ridgeback 1.29 "Bay Interiors" 913.25
-is "overhead and profit" "$(markup costs.json)" "overhead None Unknown, kept by the builder; profit None Unknown, kept by the builder"
+is "overhead and profit" "$(markup costs.json)" "overhead 11.0 Known, the builder's book; profit 13.0 Known, the builder's book"
 is "the copy's job cost" "$(cost costs.json)" '$669.16'
+says '$839.33' "$("$P" estimate costs.json)"
 OUT="$("$P" copy job.json price.json --for "Cedar Yard" --with price)"; echo "$OUT"
-says "overhead, profit and the price" "$OUT"
-says "no other party's prices" "$OUT"
-in_it price.json 1.43 1.37 0.87 4.17 61.5
-not_in_it price.json Ridgeback 1.29 "Bay Interiors" 913.25
-is "overhead and profit" "$(markup price.json)" "overhead 11.0 Known, the builder's book; profit 13.0 Known, the builder's book"
+says "the price, \$839.33, and each part's price" "$OUT"
+says "no hours, no costs, no markup, no other party's prices" "$OUT"
+in_it price.json 1.43 839.33
+not_in_it price.json Ridgeback 1.29 "Bay Interiors" 913.25 1.37 0.87 4.17 61.5 "the builder's payroll"
+is "overhead and profit" "$(markup price.json)" "overhead None Unknown, kept by the builder; profit None Unknown, kept by the builder"
 says '$839.33' "$("$P" estimate price.json)"
 for F in costs price; do
   says "nothing to take" "$("$P" take job.json "$F.json" --all)"

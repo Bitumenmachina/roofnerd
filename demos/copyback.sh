@@ -59,7 +59,7 @@ is "job cost, by hand 256 + 1,450 + 95" "$(cost house.json)" '~$1,801.00'
 cp house.json asitwas.json
 
 echo; echo "== 1. The plumber's copy =="
-OUT="$("$P" copy house.json plumber.json --for "Reyes Plumbing" --with price)"
+OUT="$("$P" copy house.json plumber.json --for "Reyes Plumbing" --with costs)"
 says "a copy for Reyes Plumbing" "$OUT"
 cmp -s house.json asitwas.json || fail "making a copy changed the job"
 "$P" check plumber.json >/dev/null || fail "the copy does not check"
@@ -179,13 +179,13 @@ echo "-- a line taken off, one added, a run added, overhead"
 cp asitwas.json house.json
 refused '--for "<party>"' "$P" copy house.json forgot.json
 [ ! -e forgot.json ] || fail "a copy for nobody was written"
-"$P" copy house.json sub.json --for "Reyes Plumbing" --with price >/dev/null
+"$P" copy house.json sub.json --for "Reyes Plumbing" --with costs >/dev/null
 "$P" remove-line sub.json "$W5" "Partition framing" >/dev/null
 "$P" line sub.json "$W5" "Blocking" face_area --cost-type material --division 6 >/dev/null
 NEW="$("$P" run sub.json level-0002 pipe type-0004 --points "2,4 12,4" --height "1 ft" --system system-0005 "${K[@]}" | grep -o 'pipe-[0-9]*')"
 OUT="$("$P" set sub.json job-0001 overhead 20 "${K[@]}")"
 says "overhead was 10% and is now 20%" "$OUT"
-says 'the price was $1,869.45 and is now $2,039.40' "$OUT"
+says 'the price is as it was: $2,179.21' "$OUT"          # the builder's, as it was sent: 1,801.00 x 1.1 x 1.1 (contract 533E)
 never "no measure changed" "$OUT"
 OUT="$("$P" compare house.json sub.json)"; echo "$OUT"
 says "removed   wall 5 ($W5), line Partition framing taken off: 64 SF, \$256.00" "$OUT"
@@ -251,7 +251,7 @@ BOARD="Gypsum board, both sides"
 "$P" material sample.json "Tile flooring" SF >/dev/null
 "$P" set sample.json "Tile flooring" price 9 "${M[@]}" >/dev/null
 "$P" set sample.json wall-0017 made_of "Gypsum board 1/2 in" --line "$BOARD" >/dev/null
-"$P" copy sample.json owner.json --for "Pat Owner" --with price >/dev/null
+"$P" copy sample.json owner.json --for "Pat Owner" --with costs >/dev/null
 "$P" copy sample.json reyes.json --for "Reyes Plumbing" >/dev/null
 "$P" set owner.json wall-0017 made_of "Tile flooring" --line "$BOARD" >/dev/null
 "$P" move reyes.json pipe-0246 --by "0,0.5" "${K[@]}" >/dev/null

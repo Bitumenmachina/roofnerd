@@ -12,6 +12,9 @@ pub(crate) const SAID_BEFORE: &str = "Scope and quantities. Price each row, or w
 /// What a row's Note says where its thing is in the list to verify. What there is to verify is the builder's list.
 pub(crate) const VERIFY: &str = "verify on site";
 
+/// What a row's Note says where its thing is drawn and we have nothing priced on it (contract 533E point 7).
+pub(crate) const NO_PRICE: &str = "no price of ours";
+
 /// What heads the fixtures that are on the system a request is cut to, and are priced on another's.
 pub(crate) fn priced_on(system: &str) -> String {
     format!("Priced on the request for {system}, not here:")

@@ -1,5 +1,6 @@
-//! What a homeowner is buying, named: the roofing, the outside walls, the windows, the exterior doors, and the floors room by
-//! room with each room's size (contract 499O point 2). Each is what the job's own lines, materials and assemblies name
+//! What a homeowner is buying, named: the roofing, the outside walls, the windows, the doors, the floors room by room with each
+//! room's size (contract 499O point 2), and by its own name each thing of the parts of the work that are things: shelving,
+//! appliances, cabinets, a sauna, an elevator, the fixtures (contract 533E point 6). Each is what the job's own lines, materials and assemblies name
 //! (`dress`, and the flooring read here); where they name none it says "not chosen yet", or "by allowance" where an
 //! allowance stands for it. What is existing or to come down is not bought and is not here.
 
@@ -79,17 +80,15 @@ pub fn bought(job: &mut Job, est: &view::Estimate) -> Vec<Bought> {
     }
     out.extend(in_one("Outside walls", &walls));
 
-    // The windows, and the doors in the outside walls.
-    let (mut windows, mut doors): (Vec<Named>, Vec<Named>) = Default::default();
+    // The windows, and the doors: those in the outside walls, those inside, and those in a wall whose outside is not known.
+    let (mut windows, mut doors, mut inside, mut others): (Vec<Named>, Vec<Named>, Vec<Named>, Vec<Named>) = Default::default();
     for x in &new {
         let its: fn(&str) -> bool = match x.kind {
             Kind::Window => |t| about(t, SASHES, WINDOW_KIND, NOT_WINDOW),
             Kind::Door => |t| about(t, LEAVES, DOOR_KIND, NOT_DOOR),
             _ => continue,
         };
-        if x.kind == Kind::Door && !parent(&x.path).and_then(|w| d.walls.get(&w.2.path)).is_some_and(|w| !matches!(w.outside, Outside::Neither | Outside::NotKnown)) {
-            continue;
-        }
+        let its_wall = parent(&x.path).and_then(|w| d.walls.get(&w.2.path)).map(|w| w.outside);
         let Some(&(e, _, _)) = nodes.get(&x.path) else { continue };
         // Its lines for the thing itself, and what it is made of: setting it is labor, and says nothing of what was chosen.
         let labor = |t: &str| est.lines.iter().any(|l| l.path == x.path && !l.off && l.description == t && !matches!(l.class, None | Some(Class::Material | Class::Subcontract)));
@@ -99,10 +98,18 @@ pub fn bought(job: &mut Job, est: &view::Estimate) -> Vec<Bought> {
         // Where no line says how it is built, it is named in the line's own words.
         let what = built.map(|b| format!("{b}{}{}", o.and_then(|o| o.divided).map(|l| format!(", {}", l.said())).unwrap_or_default(), toned(&o.and_then(|o| o.tone)))).or_else(|| lines.iter().find(|t| says_more_than_its_name(t)).cloned());
         let one = (what.or_else(|| bare(at_allowance(e))), of(&x.path, &lines.iter().map(String::as_str).collect::<Vec<_>>()));
-        if x.kind == Kind::Window { &mut windows } else { &mut doors }.push(one);
+        match (x.kind, its_wall) {
+            (Kind::Window, _) => &mut windows,
+            (_, Some(Outside::Neither)) => &mut inside,
+            (_, None | Some(Outside::NotKnown)) => &mut others,
+            _ => &mut doors,
+        }
+        .push(one);
     }
     out.extend(counted("window", &windows));
     out.extend(counted("exterior door", &doors));
+    out.extend(counted("interior door", &inside));
+    out.extend(counted("door", &others));
 
     // The floors, room by room: the room's own line, or that of the floor it lies on.
     let floors: Vec<(Option<String>, Vec<[f64; 2]>, Vec<(String, Status)>)> = new
@@ -146,13 +153,73 @@ pub fn bought(job: &mut Job, est: &view::Estimate) -> Vec<Bought> {
         }
     }
     out.extend(by_finish);
+    let places: Vec<Vec<String>> = elements.iter().filter(|x| matches!(x.kind, Kind::Room | Kind::Storey)).map(|x| super::words(&x.name)).collect();
+    out.extend(in_the_parts(est, &places));
     out
+}
+
+/// The parts of the work that are things to a homeowner, each with its things by their own names. What is set down goes by the name
+/// it has on the job, once with how many ("water closet (2)"); what is on a room or on the job, by its line's. What runs in the walls
+/// is in the part's price and is not a thing bought. `places` are the words of each room's and level's name.
+fn in_the_parts(est: &view::Estimate, places: &[Vec<String>]) -> Vec<Bought> {
+    use crate::components::Division as D;
+    // What stands in the house in one row, so that the page stays on its one sheet; what a trade sets, in a row of its own.
+    const THINGS: [(&str, &[D]); 3] = [
+        ("Appliances and built-ins", &[D::Specialties, D::Equipment, D::Furnishings, D::SpecialConstruction, D::ConveyingSystems]),
+        ("Plumbing, heating and cooling", &[D::Mechanical]),
+        ("Electrical", &[D::Electrical]),
+    ];
+    // In a copy that holds the price of a line back, it is paid for all the same.
+    let paid = |l: &view::SheetLine| l.amount.value.map_or_else(|| l.unit_cost.as_ref().is_some_and(|c| c.source == crate::copyback::KEPT), |x| x > 0.0);
+    let mut out = Vec::new();
+    for (what, parts) in THINGS {
+        // Each name, whether it is a thing set down, and which things go by it.
+        let mut named: Vec<(String, bool, Vec<&str>)> = Vec::new();
+        let mut status = Status::Known;
+        for l in est.lines.iter().filter(|l| l.division.is_some_and(|d| parts.contains(&d)) && l.counts() && matches!(l.class, Some(Class::Material | Class::Subcontract)) && paid(l)) {
+            let set_down = matches!(l.kind, Kind::Fixture | Kind::Equipment | Kind::Furnishing);
+            let name = if set_down {
+                its_name(&l.element, places)
+            } else if matches!(l.kind, Kind::Job | Kind::Room | Kind::Window) && !not_in_the_work(&l.description) {
+                l.made_of.clone().unwrap_or_else(|| l.description.clone())
+            } else {
+                continue;
+            };
+            // A grille where the air comes out is part of the ducts.
+            if set_down && any(&super::words(&name), &["register", "grille", "diffuser"]) {
+                continue;
+            }
+            status = status.max(l.sure_of(&l.quantity));
+            match named.iter_mut().find(|n| n.0.eq_ignore_ascii_case(&name)) {
+                Some(n) if !n.2.contains(&l.path.as_str()) => n.2.push(&l.path),
+                Some(_) => {}
+                None => named.push((name, set_down, vec![&l.path])),
+            }
+        }
+        if !named.is_empty() {
+            let said = named.into_iter().map(|(n, set_down, at)| if set_down && at.len() > 1 { format!("{n} ({})", at.len()) } else { n }).collect::<Vec<_>>().join("; ");
+            out.push(Bought { what: what.into(), said, status });
+        }
+    }
+    out
+}
+
+/// What a thing is called without its number or its room: "water closet 2" is a water closet, "light, hall" a light.
+fn its_name(name: &str, places: &[Vec<String>]) -> String {
+    let name = match name.rsplit_once(' ') {
+        Some((first, n)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => first,
+        _ => name,
+    };
+    match name.rsplit_once(", ") {
+        Some((what, at)) if super::words(at).first().is_some_and(|w| places.iter().any(|p| p.contains(w))) => what.to_string(),
+        _ => name.to_string(),
+    }
 }
 
 /// Whether a window's or a door's line says anything of it but that it is one: "Window unit" and "Entry door, prehung" do not
 /// say what was chosen.
 fn says_more_than_its_name(line: &str) -> bool {
-    const ITS_NAME: &[&str] = &["window", "windows", "unit", "units", "door", "doors", "entry", "front", "back", "side", "exterior", "outside", "prehung", "new", "set", "hang", "fit", "the", "a", "and", "install", "installed", "installation", "furnish", "supply", "of", "for", "frame", "with"];
+    const ITS_NAME: &[&str] = &["window", "windows", "unit", "units", "door", "doors", "entry", "front", "back", "side", "exterior", "interior", "inside", "outside", "prehung", "new", "set", "hang", "fit", "the", "a", "and", "install", "installed", "installation", "furnish", "supply", "of", "for", "frame", "with"];
     super::words(line).iter().any(|w| !ITS_NAME.contains(&w.as_str()) && w.parse::<f64>().is_err())
 }
 
@@ -185,13 +252,18 @@ pub(crate) fn is_flooring(description: &str, by_the_floor: bool) -> bool {
     is && !parts(description, NOT_FLOORING).iter().any(|p| any(p, NOT_FLOORING))
 }
 
-/// What the lines of a room or a floor name as its finish, each in the line's own words. Labor is not a finish.
+/// What the lines of a room or a floor name as its finish: what the line is made of where that is a flooring, whatever it was first
+/// called (contract 533E point 3), and else the line's own words. Labor is not a finish.
 fn floored_in(est: &view::Estimate, path: &str) -> Vec<(String, Status)> {
     let mut out: Vec<(String, Status)> = Vec::new();
     for l in est.lines.iter().filter(|l| l.path == path && !l.off && matches!(l.class, None | Some(Class::Material | Class::Subcontract)) && !not_in_the_work(&l.description)) {
         let by_the_floor = l.kind == Kind::Room && l.quantity.formula.contains("floor_area");
-        if is_flooring(&l.description, by_the_floor) && !out.iter().any(|o| o.0 == l.description) {
-            out.push((l.description.clone(), l.sure_of(&l.quantity)));
+        if !is_flooring(&l.description, by_the_floor) {
+            continue;
+        }
+        let what = l.made_of.as_ref().filter(|m| is_flooring(m, by_the_floor)).unwrap_or(&l.description);
+        if !out.iter().any(|o| o.0 == *what) {
+            out.push((what.clone(), l.sure_of(&l.quantity)));
         }
     }
     out

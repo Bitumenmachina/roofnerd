@@ -279,8 +279,18 @@ struct Cut {
     trade: Option<&'static str>,
 }
 
-const PLUMBING: &str = "Plumbing";
-const HVAC: &str = "HVAC";
+pub(crate) const PLUMBING: &str = "Plumbing";
+pub(crate) const HVAC: &str = "HVAC";
+
+/// The trade a name typed is, in any capitals.
+pub(crate) fn a_trade(name: &str) -> Option<&'static str> {
+    [PLUMBING, HVAC].into_iter().find(|t| t.eq_ignore_ascii_case(name.trim()))
+}
+
+/// Whether a thing is one of a trade's, plumbing's or HVAC's, within division 15.
+pub(crate) fn is_of_trade(job: &mut Job, path: &str, trade: &str) -> bool {
+    trade_in(job, path, "15", "") == Some(trade)
+}
 
 impl Cut {
     /// A name is a system's first, as the bid request takes it; then a trade's, in any capitals, whose division is 15.
@@ -291,7 +301,7 @@ impl Cut {
         if let Some((_, name)) = all.iter().find(|(p, n)| n == asked || p == asked) {
             return Ok(Cut { division, system: Some(name.clone()), trade: None });
         }
-        match [PLUMBING, HVAC].into_iter().find(|t| t.eq_ignore_ascii_case(asked.trim())) {
+        match a_trade(asked) {
             Some(trade) if division.is_none_or(|d| d == Division::Mechanical) => Ok(Cut { division: Some(Division::Mechanical), system: None, trade: Some(trade) }),
             Some(trade) => Err(format!("{trade} is division 15, Mechanical: leave --division off, or give 15")),
             None if all.is_empty() => Err(format!("no system called {asked:?}: this job has no systems; Plumbing and HVAC are taken too")),
@@ -310,7 +320,7 @@ impl Cut {
             return None;
         }
         let of = on.iter().filter(|p| match self.trade {
-            Some(trade) => trade_in(job, p, "15", "") == Some(trade),
+            Some(trade) => is_of_trade(job, p, trade),
             None => discipline_of(job, p) != Some(Discipline::Electrical),
         });
         Some(Trade { of: of.cloned().collect(), others: if self.trade.is_none() { "electrical" } else { "other" } })
@@ -752,32 +762,42 @@ fn trade_in(job: &mut Job, path: &str, division: &str, scope: &str) -> Option<&'
     }
 }
 
-/// What of a sub's trade is drawn and has nothing priced on it (call 482 point 7).
-fn drawn_unlisted(job: &mut Job, division: Division, cut: &Cut, set: &mut Set) {
-    if !matches!(division, Division::Mechanical | Division::Electrical) {
-        return;
-    }
-    let bare: Vec<String> = view::not_priced_things(job).into_iter().filter_map(|(e, _)| job.world.get::<Node>(e).map(|n| n.path.clone())).collect();
-    let of_trade = |job: &mut Job, path: &str| match discipline_of(job, path)? {
+/// The division the work on a thing of the pipes, the ducts or the wiring is in.
+pub(crate) fn division_of(job: &mut Job, path: &str) -> Option<Division> {
+    match discipline_of(job, path)? {
         Discipline::Plumbing | Discipline::Mechanical => Some(Division::Mechanical),
         Discipline::Electrical => Some(Division::Electrical),
         _ => None,
-    };
-    let storeys = crate::building::storeys_of(job);
-    let elements = view::elements(job);
-    let names: HashMap<&str, &str> = elements.iter().map(|e| (e.path.as_str(), e.name.as_str())).collect();
-    let systems = cut.system.as_ref().map(|_| Systems::of(job));
-    let on_it = |job: &mut Job, p: &str| match (&cut.system, &systems, cut.trade) {
+    }
+}
+
+/// The things of a sub's trade that are drawn and have nothing priced on them, by path (call 482 point 7): the page names them, and
+/// the sheet to price has a row for each (contract 533E point 7). `division` None: of any the pipes, the ducts and the wiring are in.
+pub(crate) fn drawn_no_price(job: &mut Job, division: Option<Division>, system: Option<&str>, trade: Option<&str>) -> Vec<String> {
+    if division.is_some_and(|d| !matches!(d, Division::Mechanical | Division::Electrical)) {
+        return Vec::new();
+    }
+    let bare: Vec<String> = view::not_priced_things(job).into_iter().filter_map(|(e, _)| job.world.get::<Node>(e).map(|n| n.path.clone())).collect();
+    let systems = system.map(|_| Systems::of(job));
+    let on_it = |job: &mut Job, p: &str| match (system, &systems, trade) {
         (Some(s), Some(on), _) => on.on(p, s),
-        (_, _, Some(trade)) => trade_in(job, p, "15", "") == Some(trade),
+        (_, _, Some(trade)) => is_of_trade(job, p, trade),
         _ => true,
     };
-    let here: Vec<&String> = bare.iter().filter(|p| of_trade(job, p) == Some(division) && on_it(job, p)).collect();
+    bare.into_iter().filter(|p| division_of(job, p).is_some_and(|d| division.is_none_or(|asked| asked == d)) && on_it(job, p)).collect()
+}
+
+/// Those named under a sub's page.
+fn drawn_unlisted(job: &mut Job, division: Division, cut: &Cut, set: &mut Set) {
+    let here = drawn_no_price(job, Some(division), cut.system.as_deref(), cut.trade);
     if here.is_empty() {
         return;
     }
+    let storeys = crate::building::storeys_of(job);
+    let elements = view::elements(job);
+    let names: HashMap<&str, &str> = elements.iter().map(|e| (e.path.as_str(), e.name.as_str())).collect();
     set.open("Drawn, not in this list:", "scope");
-    for path in here {
+    for path in &here {
         let level = storeys.get(path).and_then(|s| names.get(s.as_str())).map(|s| s.to_string()).unwrap_or_default();
         set.row("unlisted", "", &Cells { what: names.get(path.as_str()).map(|n| n.to_string()).unwrap_or_default(), place: level, at: vec![path.clone()], ..Cells::default() });
         set.work.push(path.clone());

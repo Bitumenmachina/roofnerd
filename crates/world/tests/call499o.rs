@@ -141,11 +141,11 @@ fn what_they_are_buying_is_named_under_the_price() {
     // No roof is drawn: nothing is said of one. The door inside is not an exterior door. The fourth wall has nothing on it.
     assert_eq!(
         said,
-        "What you are buying Outside walls lap siding, white; brick veneer, red; part not chosen yet 3 windows 2 casement, white; 1 not chosen yet 1 exterior door panel, mahogany Oak flooring, 3/4 in Kitchen 109 SF Floor not chosen yet Pantry 71 SF "
+        "What you are buying Outside walls lap siding, white; brick veneer, red; part not chosen yet 3 windows 2 casement, white; 1 not chosen yet 1 exterior door panel, mahogany 1 interior door flush Oak flooring, 3/4 in Kitchen 109 SF Floor not chosen yet Pantry 71 SF "
     );
     // The same words on the web page, each row marked as the page marks its rows.
     let web = page::page(&mut job, page::Party::Owner, None, Err("none"), DAY).unwrap().html;
-    assert_eq!(web.matches("data-row=\"buying\"").count(), 5, "{web}");
+    assert_eq!(web.matches("data-row=\"buying\"").count(), 6, "{web}");
 }
 
 /// "Window unit" says there is a window and not which: nothing is chosen. A line that says more, and no way it opens, is

@@ -183,8 +183,19 @@ and a program that does not know it keeps it.
 
 ```
 "copiedFrom": { "job", "started", "title", "made", "for",
-                "asItWas": { "<path>": "<marks>" } }
+                "asItWas": { "<path>": "<marks>" },
+                "priceSent"?: { "price", "by"?, "on", "sure", "parts": [ { "name", "amount" } ],
+                                "waiting"?, "untyped"?, "allowances"?, "against"?, "assumed",
+                                "toCheck", "toCheckNoDollars", "riding"? } }
 ```
+
+`priceSent` (contract 533E) is on a copy sent `--with price` or `--with costs`, and on no other: the
+builder's price as a figure, whose it is, the day it went, how sure it was, and what the homeowner's
+page says of money with it (the parts, the allowances and how far what was chosen is over each, the
+dollars still to check). Where it is there it **is** the job's price, in the estimate, on every page
+and in every file written out; the copy's own lines work out none. A copy without it opens as before. `untyped`
+(call 537) is how many items of work, by part, have a priced line that is in no part of the price for
+want of a cost type; it is left out when there is none, and the copy's page says it as the builder's does.
 
 `job` and `started` are the job's own `id` and `timestamp`, `made` when the copy was made and `for`
 the party. `asItWas` has each thing of the job as it stood then: a run of marks, 20 characters to a
@@ -195,11 +206,14 @@ compared by name and kind, and `compare` says so.
 
 **What a copy carries** (contract 499Y, call 506; `copyback/sent.rs`). A copy is the takeoff: every
 thing and every line, with sizes and quantities. The builder's unit costs, labor rates and allowances
-go only with `--with costs`; those and overhead, profit and so the price only with `--with price`.
+go only with `--with costs`, and with them the hours, overhead, profit and the price; `--with price`
+sends `priceSent` and none of those; the builder's hours and production rates (the rate of every line
+in hours, and a supervision line's own days) go only with `--with hours` or `--with costs`.
 Another party's price (a bid, a yard's quote, a cost whose source names another yard) is never in a
 copy, by any word, and neither is an earlier estimate; the party's own prices are. A name of another
 party in a source reads "another party". What went and what did not is said when the copy is made,
-with how many of each, and one mark more in `asItWas`, `(sent with)`, says it in the copy, so that a
+with how many of each, and one mark more in `asItWas`, `(sent with)`, says it in the copy ("no hours", "price alone", "unpriced" for hours, "price" for costs;
+"costs", of a copy made before contract 533E, has no markup and no price), so that a
 price the copy never held is not read as a price taken out. A price a party types on a line that has
 the builder's own unit cost is listed when the copy comes back and is taken only by name
 (`--use-copy`). The window's copy is the takeoff alone.

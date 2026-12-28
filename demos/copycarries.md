@@ -1,4 +1,4 @@
-# demos/copycarries.sh: what a copy carries (contract 499Y)
+# demos/copycarries.sh: what a copy carries (contract 499Y; contract 533E)
 
 Everything is made up. The program is driven at the command line from an empty job.
 
@@ -25,11 +25,12 @@ Board 1/2 in is quoted by two yards: Ridgeback Supply $1.29, Cedar Yard $1.43. B
 | in it | not in it |
 |---|---|
 | 1.43, Cedar Yard's own price | Ridgeback, 1.29 |
-| the four lines, their formulas, 40 SF/hr, 10 % waste | Bay Interiors, 913.25 |
+| the four lines, their formulas, 10 % waste | Bay Interiors, 913.25 |
+| | the crew's 40 SF/hr, and so its 2 hr |
 | | 1.37, 0.87, 4.17, 61.5, and where they are from |
 | | an overhead or a profit: both Unknown, kept by the builder |
 
-The job's own file is as it was, to the byte. The copy reads as a takeoff: 80, 80 and 88 SF and 2 hr, no job cost and no price.
+The job's own file is as it was, to the byte. The copy reads as a takeoff: 80, 80 and 88 SF, no hours, no job cost and no price.
 
 **Untouched and brought back:** 0 of everything, and after `take --all` the job's bytes are as they were.
 
@@ -57,7 +58,7 @@ stands until `--use-copy` says otherwise. Then 88 × 3.95 = $347.60, and the job
 
 | | in it | not in it |
 |---|---|---|
-| `--with costs` | 1.37, 0.87, 4.17, 61.5; job cost $669.16 | overhead, profit, price; Ridgeback, 1.29, Bay Interiors, 913.25 |
-| `--with price` | those, 11 %, 13 %; the price $839.33 | Ridgeback, 1.29, Bay Interiors, 913.25 |
+| `--with costs` | 1.37, 0.87, 4.17, 61.5, 11 %, 13 %; job cost $669.16; the price $839.33 | Ridgeback, 1.29, Bay Interiors, 913.25 |
+| `--with price` | the price $839.33 and each part's, as sent | 1.37, 0.87, 4.17, 61.5, overhead, profit, hours; Ridgeback, 1.29, Bay Interiors, 913.25 |
 
 `--with quotes` is refused: no word sends another party's prices.

@@ -69,7 +69,7 @@ is p2 "$(row "$PAGE" "$WORK" Allowances)" '$1,500.00' "Allowances are"
 is p2 "$(added "$PAGE")" 4296.70 "the rows add up to"
 is p2 "$(awk -v h="$WORK" '$0 == h {on=1; next} on && /^[^ ]/ {exit} on && /[A-Za-z]/ {print $1}' <<<"$PAGE" | paste -sd' ')" "Concrete Framing Finishes Electrical Allowances Price" "the rows are, in order,"
 is p2 "$(row "$PAGE" "Yours to decide" "Allowance: Wood floor")" '$1,500.00' "floor 1's allowance is"
-has p2 "$PAGE" "2 windows are drawn and not priced"
+has p2 "$PAGE" "Leaves out: 2 windows, not priced"
 has p2 "$PAGE" '$279.44 of this price rests on 1 thing'
 is p2 "$("$P" vif "$J" | grep -oE '\$[0-9,.]+ cost impact' | head -1)" '$211.50 cost impact' "the verify list, in cost, says"
 hasnt p2 "$("$P" proposal "$J" 2>/dev/null)" "Price good until"
@@ -121,6 +121,8 @@ is p5 "$(row "$PAGE" "$WORK" Finishes)" '$2,034.45' "Finishes is"
 is p5 "$(row "$PAGE" "$WORK" Electrical)" '$519.45' "Electrical is"
 is p5 "$(added "$PAGE")" 4383.42 "the rows add up to"
 has p5 "$PAGE" "The price covers everything drawn"
+has p5 "$PAGE" "Floor 1: the allowance was \$1,500.00"
+is p5 "$(grep -oE '^ +Over the allowance, in this price +\$[0-9.,]+' <<<"$PAGE" | grep -oE '\$.*')" '$1.19' "over the allowance by"
 for x in Allowances "Yours to decide" "Still to be checked" "Not firm" "leaves out"; do hasnt p5 "$PAGE" "$x"; done
 
 echo "== p6. The PDF"
@@ -186,7 +188,7 @@ echo "== p12. The roof is the roof"
 J="$T/plain.json"
 "$P" house "$J" >/dev/null || exit 1
 page
-has p12 "$PAGE" "The roof is drawn and not priced"
+has p12 "$(grep -F "Drawn, not priced: " <<<"$PAGE")" "the roof"
 for x in "roof slope" "roof edge" "roof ridge" "roof valley"; do hasnt p12 "$PAGE" "$x"; done
 
 echo
