@@ -1,0 +1,1015 @@
+diff --git a/crates/cli/src/drawing.rs b/crates/cli/src/drawing.rs
+index d30518a..eed47bd 100644
+--- a/crates/cli/src/drawing.rs
++++ b/crates/cli/src/drawing.rs
+@@ -106,9 +106,19 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+     }
+     // What is read of the job by number or by name is read before anything else (contract 533G).
+     let mut plain: Vec<String> = plain.to_vec();
++    // A system taken by the name of its kind is said by its own (contract 542F).
++    let mut on_system = String::new();
+     if cmd != "new" {
+         let (mut job, _) = read(path)?;
++        let system = |given: &[(String, String)]| given.iter().find(|(f, _)| f == "--system").map(|(_, v)| v.clone());
++        let typed = system(&given);
+         by_names(&mut job, cmd, &mut plain, &mut given)?;
++        if let Some(path) = system(&given).filter(|p| Some(p) != typed.as_ref()) {
++            let name = job.find(&path).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or(path);
++            if typed.is_some_and(|t| t.trim().to_lowercase() != name.to_lowercase()) {
++                on_system = format!("\n  in {name}");
++            }
++        }
+     }
+     let plain = plain.as_slice();
+     let mut used: Vec<&str> = Vec::new();
+@@ -613,9 +623,9 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+         ("turn", [element]) => {
+             let (status, source) = how(&status, &source)?;
+             let by: f64 = need(flag("--by"), "--by", "\"90\" (degrees counter-clockwise from east; 90 is a quarter turn)")?.trim().trim_end_matches("deg").trim().parse().map_err(|_| "--by is a number of degrees, like 90 or -45".to_string())?;
+-            let now = ed::turn(&mut job, element, by, ed::Entered { status, source: &source })?;
++            let (now, left) = ed::turn_said(&mut job, element, by, ed::Entered { status, source: &source })?;
+             // Said from 0 up to 360, as everywhere (call 213 point 7).
+-            format!("{element} is rotated {} degrees from east now", view::num(ed::turned_said(now)))
++            format!("{element} is rotated {} degrees from east now{}", view::num(ed::turned_said(now)), left.map(|l| format!("\n  {l}")).unwrap_or_default())
+         }
+         ("move", [element]) => {
+             let (status, source) = how(&status, &source)?;
+@@ -754,7 +764,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+         return Err(format!("{unused} is not something {cmd} takes; it would be ignored\n{}", usage()));
+     }
+     std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
+-    say!("{said}");
++    say!("{said}{on_system}");
+     Ok(())
+ }
+ 
+diff --git a/crates/cli/src/money.rs b/crates/cli/src/money.rs
+index 1d443e5..1b4972a 100644
+--- a/crates/cli/src/money.rs
++++ b/crates/cli/src/money.rs
+@@ -196,7 +196,11 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
+         let j = &t.joined;
+         if t.runs.members > 0 {
+             let plural = |n: usize, one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
+-            let over = if j.over_connection.is_empty() { String::new() } else { format!("; {}", plural(j.over_connection.len(), "place where a run passes over a thing's connection (joined to it)", "places where a run passes over a thing's connection (joined to it)")) };
++            let past = j.over_connection.iter().filter(|o| o.past.is_some()).count();
++            let mut over = if j.over_connection.len() == past { String::new() } else { format!("; {}", plural(j.over_connection.len() - past, "place where a run passes over a thing's connection (joined to it)", "places where a run passes over a thing's connection (joined to it)")) };
++            if past > 0 {
++                over.push_str(&format!("; {}", plural(past, "place where a run passes a thing's connection and does not end on it", "places where a run passes a thing's connection and does not end on it")));
++            }
+             let _ = writeln!(out, "    joined: {}; {}; {}{over}", plural(j.networks, "network", "networks"), plural(j.open.len(), "open end", "open ends"), plural(j.no_fitting.len(), "place where a run meets another along its length with no fitting", "places where a run meets another along its length with no fitting"));
+         }
+         for o in &j.open {
+@@ -206,7 +210,7 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
+             let _ = writeln!(out, "      no fitting at ({}, {}, {})", view::num(at[0]), view::num(at[1]), view::num(at[2]));
+         }
+         for o in &j.over_connection {
+-            let _ = writeln!(out, "      {} at ({}, {}, {}): joined to it, with no fitting", o.said, view::num(o.at[0]), view::num(o.at[1]), view::num(o.at[2]));
++            let _ = writeln!(out, "      {} at ({}, {}, {}): {}", o.said, view::num(o.at[0]), view::num(o.at[1]), view::num(o.at[2]), o.past.as_deref().unwrap_or("joined to it, with no fitting"));
+         }
+         for warning in &j.warnings {
+             let _ = writeln!(out, "      {warning}");
+diff --git a/crates/cli/tests/call538f.rs b/crates/cli/tests/call538f.rs
+index deacf5f..6acd06f 100644
+--- a/crates/cli/tests/call538f.rs
++++ b/crates/cli/tests/call538f.rs
+@@ -156,7 +156,7 @@ fn three_what_the_rooms_rule_counts_is_said_beside_what_is_drawn() {
+         never(&request(&d, "j.json", cut), &["rooms' rule"]);
+     }
+     known(&d, &["place", "j.json", "first floor", "fixture", "receptacle", "--at", "8,1", "--offset", "1 ft", "--system", "Power"]);
+-    has(&does(&d, &["estimate", "j.json"]), &["Receptacles: 3 drawn, 2 of them priced; the rooms' rule counts 50"]);
++    has(&does(&d, &["estimate", "j.json"]), &["Receptacles: 3 drawn, 2 priced; the rooms' rule counts 50"]);
+ }
+ 
+ #[test]
+diff --git a/crates/world/src/building/faults.rs b/crates/world/src/building/faults.rs
+index c30dbc2..5f3bc42 100644
+--- a/crates/world/src/building/faults.rs
++++ b/crates/world/src/building/faults.rs
+@@ -57,7 +57,11 @@ pub fn check_whole(job: &mut Job) -> Result<(), String> {
+         }
+         if let Some(named) = in_system.and_then(|s| s.0.value.as_ref()) {
+             if kinds.get(named) != Some(&Kind::System) {
+-                return Err(format!("{me}: says it belongs to {named:?}, which is not a system in this job"));
++                // The systems it has, by name, to pick one from (contract 542F).
++                let mut have: Vec<(&String, &Kind)> = kinds.iter().filter(|(_, k)| **k == Kind::System).collect();
++                have.sort_by(|a, b| a.0.cmp(b.0));
++                let have = if have.is_empty() { "it has none".to_string() } else { format!("it has {}", have.iter().map(|(p, _)| format!("{:?}", tree.called(p))).collect::<Vec<_>>().join(", ")) };
++                return Err(format!("{me}: says it belongs to {named:?}, which is not a system in this job: {have}"));
+             }
+             // A duct does not carry water. A fixture, equipment or a fitting can be on any system.
+             let goes_on = run_goes_on(*kind);
+diff --git a/crates/world/src/building/network.rs b/crates/world/src/building/network.rs
+index 8ed7bc3..d7f5779 100644
+--- a/crates/world/src/building/network.rs
++++ b/crates/world/src/building/network.rs
+@@ -126,6 +126,36 @@ pub struct Network {
+     pub left_out: Vec<(String, String)>,
+ }
+ 
++impl Network {
++    /// The run that passes over the one connection at a node and has an end that meets nothing, by its place in the node's joints, and
++    /// which of its ends are open: it does not end on the connection, and may be what came off it (contract 542F). None where a run ends
++    /// there, where another connection meets it, and where every run over it goes on at both its ends.
++    pub(crate) fn only_passes<'a>(&self, node: &'a Node) -> Option<(&'a str, [bool; 2])> {
++        let connections = node.joints.iter().filter(|j| matches!(j, Joint::Connector { .. })).count();
++        if connections != 1 || node.joints.iter().any(|j| matches!(j, Joint::RunEnd { .. })) {
++            return None;
++        }
++        let over: Vec<(&str, [bool; 2])> = node.joints.iter().filter_map(|j| if let Joint::RunSide { run } = j { Some((run.as_str(), self.open_ends(run))) } else { None }).collect();
++        if over.iter().any(|(_, open)| *open == [false, false]) {
++            return None;
++        }
++        over.first().copied()
++    }
++
++    /// Whether a run's first end and its second meet nothing.
++    fn open_ends(&self, of: &str) -> [bool; 2] {
++        let mut open = [false, false];
++        for &n in &self.open {
++            if let Some(Joint::RunEnd { run, end }) = self.nodes[n].joints.first() {
++                if run == of {
++                    open[usize::from(*end)] = true;
++                }
++            }
++        }
++        open
++    }
++}
++
+ /// A point in a thing's own axes (x along its angle, y to its left, z up from its base), in the world: turned about the middle of
+ /// its base and moved to where it stands. The one place that works it (BIMCraft `model.rs:3313`); a connection's place on a thing
+ /// and a thing's blocks are both turned this way (call 211).
+diff --git a/crates/world/src/building/takeoffs.rs b/crates/world/src/building/takeoffs.rs
+index 75a7396..debbfa4 100644
+--- a/crates/world/src/building/takeoffs.rs
++++ b/crates/world/src/building/takeoffs.rs
+@@ -61,6 +61,9 @@ pub struct OverConnection {
+     pub at: P3,
+     /// "pipe 1 passes over Lavatory's Waste connection".
+     pub said: String,
++    /// Where the run has an end that meets nothing: that no end of it is on the connection, and which is open. It is not said to be
++    /// joined there then (contract 542F). None: it goes on at both its ends, and is joined.
++    pub past: Option<String>,
+ }
+ 
+ /// How a system's runs hang together, read off the job's network (`network.rs`). Nothing
+@@ -294,7 +297,15 @@ pub fn takeoff(job: &mut Job) -> Vec<SystemTakeoff> {
+                                 };
+                                 format!("{} passes over {}'s {connection}", runs.first().map(|r| tree.called(r)).unwrap_or_else(|| "a run".to_string()), tree.called(thing))
+                             });
+-                            found[i].over_connection.push(OverConnection { at, said: said.unwrap_or_else(|| warning.message.clone()) });
++                            let past = net.nodes.iter().find(|n| n.at == at && warning.connector.as_ref().is_some_and(|c| n.joints.iter().any(|j| matches!(j, network::Joint::Connector { element, index, .. } if *element == c.0 && *index == c.1)))).and_then(|n| net.only_passes(n)).map(|(_, open)| {
++                                let which = match open {
++                                    [true, true] => "both its ends are",
++                                    [true, false] => "its first end is",
++                                    _ => "its second end is",
++                                };
++                                format!("no end of it is there, and {which} open")
++                            });
++                            found[i].over_connection.push(OverConnection { at, said: said.unwrap_or_else(|| warning.message.clone()), past });
+                         }
+                         _ => found[i].warnings.push(warning.message.clone()),
+                     }
+diff --git a/crates/world/src/copyback.rs b/crates/world/src/copyback.rs
+index b74949c..63ff50a 100644
+--- a/crates/world/src/copyback.rs
++++ b/crates/world/src/copyback.rs
+@@ -495,8 +495,17 @@ fn sources(v: &Value, out: &mut Vec<String>) {
+     }
+ }
+ 
++const TAKEN: &str = ", taken from the copy (";
++
+ fn taken_by(party: &str) -> String {
+-    format!(", taken from the copy ({party})")
++    format!("{TAKEN}{party})")
++}
++
++/// Whether a run or a placed thing was added by a party's copy: what it is says so (contract 542F).
++pub(crate) fn came_in_a_copy(job: &mut Job, path: &str) -> bool {
++    let Some(e) = job.find(path) else { return false };
++    let what = job.world.get::<crate::building::Placed>(e).map(|p| &p.what).or_else(|| job.world.get::<crate::building::Segment>(e).map(|s| &s.type_name));
++    what.is_some_and(|w| w.source.contains(TAKEN))
+ }
+ 
+ /// Where a value taken from the copy came from: what the copy says, and whose copy. Four sources are read by the
+@@ -1147,9 +1156,11 @@ fn compared(job: &mut Job, copy: &mut Job, clashes: bool) -> Result<Comparison,
+             None => priced_with(ch, &mut trial, &made.paths, &p),
+         }
+         ch.notes.extend(made.said);
+-        // One that waits is in no list of what is taken: what it would leave open is read with it alone.
+-        if ch.waits() && ch.moves_or_sizes() {
+-            ch.notes.extend(joined.since(&crate::joints::Joined::of(&mut trial), &ch.path));
++        // One that waits, and one that is taken only when it is named, are in no list of what is taken: what each would leave open is
++        // read with it alone.
++        if !to_take(ch, plain) && (ch.moves_or_sizes() || ch.takes_a_run_out()) {
++            let now = crate::joints::Joined::of(&mut trial);
++            ch.notes.extend(if ch.takes_a_run_out() { joined.left_open(&now, &[&ch.path]).into_iter().flat_map(|x| x.1).collect() } else { joined.since(&now, &ch.path) });
+         }
+     }
+     let mut trial = file::load(&text)?.0;
+@@ -1200,11 +1211,16 @@ fn joints_since(was: &crate::joints::Joined, job: &mut Job, changes: &[Change],
+     let mut of: Vec<usize> = done.iter().copied().filter(|i| !changes[*i].waits() && changes[*i].moves_or_sizes()).collect();
+     of.sort_unstable();
+     of.retain(|i| seen.insert(changes[*i].path.as_str()));
+-    if of.is_empty() {
++    // And the runs taken out, with what they leave open (contract 542F).
++    let mut out: Vec<usize> = done.iter().copied().filter(|i| changes[*i].takes_a_run_out()).collect();
++    out.sort_unstable();
++    if of.is_empty() && out.is_empty() {
+         return Vec::new();
+     }
+     let now = crate::joints::Joined::of(job);
+-    of.into_iter().map(|i| (i, was.since(&now, &changes[i].path))).filter(|x| !x.1.is_empty()).collect()
++    let runs: Vec<&str> = out.iter().map(|i| changes[*i].path.as_str()).collect();
++    let left = was.left_open(&now, &runs).into_iter().map(|(at, said)| (out[at], said));
++    of.into_iter().map(|i| (i, was.since(&now, &changes[i].path))).filter(|x| !x.1.is_empty()).chain(left).collect()
+ }
+ 
+ /// How many of the copy's other changes are tried beside one that does not go alone, the likeliest first.
+@@ -2136,6 +2152,9 @@ impl Change {
+     fn moves_or_sizes(&self) -> bool {
+         matches!(&self.how, Do::Set(_, way, _) if matches!(way.first().map(String::as_str), Some("pl::placed" | "pl::segment")))
+     }
++    fn takes_a_run_out(&self) -> bool {
++        matches!(self.how, Do::Remove(_)) && self.kind.is_some_and(|k| k.is_segment())
++    }
+     /// What is said where the party priced what the job has a price for.
+     fn stands(&self) -> &'static str {
+         if self.of_the_job() || self.what.ends_with("production rate") { "left for you: the job's own figure stands" } else { "left for you: the job's own price stands" }
+diff --git a/crates/world/src/copyback/said.rs b/crates/world/src/copyback/said.rs
+index a571bea..9d05f8a 100644
+--- a/crates/world/src/copyback/said.rs
++++ b/crates/world/src/copyback/said.rs
+@@ -210,7 +210,7 @@ pub(super) struct Reading {
+     allowed: HashSet<String>,
+     pub(super) cost: Money,
+     pub(super) price: Option<f64>,
+-    /// What is drawn and has nothing priced on it.
++    /// What is drawn and has nothing priced on it, or has a line with no price.
+     bare: HashSet<String>,
+     /// What is in the price at what it was before it was made another type, by name (contract 538I point 1).
+     pub(super) at_old_price: Vec<String>,
+@@ -229,7 +229,8 @@ impl Reading {
+         }
+         let allowed = est.allowance_on.iter().map(|(p, _, _)| p.clone()).collect();
+         let at_old_price = view::at_the_old_price(job, &est);
+-        Reading { at_old_price, is: HashMap::new(), lines, allowed, cost: (est.job_cost.value, est.job_cost.left_out.len()), price: est.price.value, bare: view::not_priced_things(job).into_iter().filter_map(|(e, _)| Some(job.world.get::<Node>(e)?.path.clone())).collect() }
++        let bare = view::not_priced_things(job).into_iter().filter_map(|(e, _)| Some(job.world.get::<Node>(e)?.path.clone())).chain(crate::export::with_no_price(job, &est)).collect();
++        Reading { at_old_price, is: HashMap::new(), lines, allowed, cost: (est.job_cost.value, est.job_cost.left_out.len()), price: est.price.value, bare }
+     }
+     /// How many things it has that a job did not have before and that nobody has priced: they are in no total (contract 533E).
+     pub(super) fn added_no_price(&self, before: &Things) -> usize {
+diff --git a/crates/world/src/editing.rs b/crates/world/src/editing.rs
+index 02219fe..7238452 100644
+--- a/crates/world/src/editing.rs
++++ b/crates/world/src/editing.rs
+@@ -39,7 +39,7 @@ pub mod stretch;
+ pub mod taped;
+ pub mod trying;
+ 
+-pub use connections::{connection_add, connection_row, connection_row_facing, connection_set, connection_set_how, connection_take, connections_outside_their_boxes, connections_standing, item_connections_worked, item_rows, ConnectionDone, ConnectionsFollowed, Near, Standing, StandsHow, StandsOff, WorkedConnection};
++pub use connections::{connection_add, connection_row, connection_row_facing, connection_set, connection_set_how, connection_take, connections_outside_their_boxes, connections_standing, item_connections_worked, item_rows, turn_said, ConnectionDone, ConnectionsFollowed, Near, Standing, StandsHow, StandsOff, WorkedConnection};
+ pub use copies::{copy_by, copy_row, row_said, Copied};
+ pub use find::{find_in_job, find_lines, find_names, is_called, nothing_said, thing_named, NameFound, Wanted};
+ pub use history::{History, UNDO_LIMIT};
+diff --git a/crates/world/src/editing/changes.rs b/crates/world/src/editing/changes.rs
+index e986064..e6d1463 100644
+--- a/crates/world/src/editing/changes.rs
++++ b/crates/world/src/editing/changes.rs
+@@ -171,10 +171,15 @@ pub fn take_out(job: &mut Job, path: &str, before: &mut crate::view::Estimate) -
+     let fitting = job.kind(path) == Some(Kind::Fitting);
+     let sized = if fitting { Vec::new() } else { super::room_figures(job) };
+     let closing = if job.kind(path) == Some(Kind::Wall) { crate::building::closing(job, path) } else { None };
++    // What a run ended on, and what ended on it, before it goes (contract 542F).
++    let met = job.kind(path).filter(|k| k.is_segment()).map(|_| crate::joints::Joined::met(job));
+     let (gone, mut said) = remove_said(job, path)?;
+     let open = closing.and_then(|c| c.open_said(job));
+     if !fitting {
+         said.extend(rooms_lost_said(job, &sized, before));
++        if let Some(met) = met {
++            said.extend(met.left_open(&crate::joints::Joined::met(job), &[path]).into_iter().flat_map(|x| x.1));
++        }
+         return Ok(TakenOut { went: gone.clone(), gone, said, left: false, open });
+     }
+     let joined = |p: &String| p != path && gone.contains(p);
+diff --git a/crates/world/src/editing/connections.rs b/crates/world/src/editing/connections.rs
+index 9ad7d90..da4bb6b 100644
+--- a/crates/world/src/editing/connections.rs
++++ b/crates/world/src/editing/connections.rs
+@@ -202,6 +202,13 @@ fn put_rows(job: &mut Job, path: &str, rows: Vec<ItemConnection>) -> Result<(),
+     }
+ }
+ 
++/// `turn`, and what the thing's connections met before and do not now, in the words `move` says it in (contract 542F).
++pub fn turn_said(job: &mut Job, path: &str, degrees: f64, how: Entered) -> Result<(f64, Option<String>), String> {
++    let met = crate::joints::Joined::met(job);
++    let now = super::turn(job, path, degrees, how)?;
++    Ok((now, met.left_behind(&crate::joints::Joined::met(job), path)))
++}
++
+ // ---------------------------------------------------------------- what follows
+ 
+ /// How a run's end stands from a connection now that a change has been made (call 213 point 2).
+diff --git a/crates/world/src/editing/find.rs b/crates/world/src/editing/find.rs
+index c25aab9..3cea9df 100644
+--- a/crates/world/src/editing/find.rs
++++ b/crates/world/src/editing/find.rs
+@@ -224,6 +224,14 @@ pub fn thing_named(job: &mut Job, typed: &str, wanted: Wanted) -> Result<String,
+     let all: Vec<(bevy_ecs::entity::Entity, Node, Kind)> = order.into_iter().filter_map(|e| Some((e, job.world.get::<Node>(e)?.clone(), job.world.get::<Kind>(e).copied()?))).collect();
+     let called: Vec<&(bevy_ecs::entity::Entity, Node, Kind)> = all.iter().filter(|a| said_as(&a.1.name) == t).collect();
+     let mut hits: Vec<&(bevy_ecs::entity::Entity, Node, Kind)> = called.iter().copied().filter(|a| is_wanted(job, a.0, a.2, wanted)).collect();
++    // A system by the name of its kind, as the takeoff heads it (contract 542F): the one there is; where there are two or none it comes
++    // back as typed, and the model says which systems the job has.
++    if hits.is_empty() && matches!(wanted, Wanted::Of([Kind::System])) {
++        if let Some((kind, _)) = crate::building::CLASSIFICATIONS.iter().find(|c| said_as(c.0) == t) {
++            let of: Vec<&Node> = all.iter().filter(|a| job.world.get::<crate::building::SystemInfo>(a.0).is_some_and(|s| s.classification == *kind)).map(|a| &a.1).collect();
++            return Ok(if let [one] = of.as_slice() { one.path.clone() } else { typed.to_string() });
++        }
++    }
+     if hits.is_empty() {
+         hits = called;
+     }
+diff --git a/crates/world/src/editing/measure.rs b/crates/world/src/editing/measure.rs
+index 78b1f1f..101b64f 100644
+--- a/crates/world/src/editing/measure.rs
++++ b/crates/world/src/editing/measure.rs
+@@ -188,6 +188,8 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
+         // What a run or a placed thing is joined to before it is measured: a height
+         // that changes can pull it off its joints, and that has to be said.
+         let joined_before = if kind.is_segment() || kind.is_placed() { joined_to(job, path) } else { Vec::new() };
++        // And what its own connections meet, said as `move` says it (contract 542F).
++        let met_before = kind.is_placed().then(|| crate::joints::Joined::met(job));
+         let by_walls = kind == Kind::Floor && job.world.get::<Floor>(e).is_some_and(|f| f.follows());
+         let type_was = taped::type_was(job, path);
+         let mut also = Vec::new();
+@@ -236,6 +238,9 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
+                     ));
+                 }
+             }
++            if let Some(met) = met_before {
++                done.also.extend(met.left_behind(&crate::joints::Joined::met(job), path));
++            }
+             return Ok(done);
+         }
+         // Nothing of that name. Say what it does have.
+@@ -320,7 +325,8 @@ pub fn measure_on_line(job: &mut Job, path: &str, line: &str, name: &str, readin
+ /// What a run or a placed thing meets at its ends or its connectors, by path and name.
+ fn joined_to(job: &mut Job, path: &str) -> Vec<(String, String)> {
+     let Ok(net) = building::network::network(job, None, None, building::network::TOLERANCE_FT) else { return Vec::new() };
+-    let mut met: Vec<String> = net.nodes.iter().filter(|n| n.joints.iter().any(|j| j.element() == path)).flat_map(|n| n.joints.iter().map(|j| j.element().to_string())).filter(|p| p != path).collect();
++    // A run that passes a connection and has an end that meets nothing is not what the thing is joined to: the test `move` goes by.
++    let mut met: Vec<String> = net.nodes.iter().filter(|n| n.joints.iter().any(|j| j.element() == path) && net.only_passes(n).is_none()).flat_map(|n| n.joints.iter().map(|j| j.element().to_string())).filter(|p| p != path).collect();
+     met.sort();
+     met.dedup();
+     met.into_iter().map(|p| {
+diff --git a/crates/world/src/editing/stretch.rs b/crates/world/src/editing/stretch.rs
+index 8b6288c..ca9d730 100644
+--- a/crates/world/src/editing/stretch.rs
++++ b/crates/world/src/editing/stretch.rs
+@@ -1070,7 +1070,7 @@ pub fn move_wall(job: &mut Job, path: &str, east: f64, north: f64, how: Entered,
+         let called = |p: &str| names.get(p).cloned().unwrap_or_else(|| p.to_string());
+         let mut report = Moved { alone, wall: path.to_string(), names: names.iter().map(|(k, v)| (k.clone(), v.clone())).collect(), ..Moved::default() };
+         if kind != Kind::Wall || job.world.get::<Wall>(e).is_none() {
+-            let met = |job: &mut Job| matches!(kind, Kind::Fixture | Kind::Equipment).then(|| crate::joints::Joined::of(job));
++            let met = |job: &mut Job| kind.is_placed().then(|| crate::joints::Joined::met(job));
+             let before = met(job);
+             shift_one(job, path, east, north, how)?;
+             report.left_behind = before.zip(met(job)).and_then(|(was, now)| was.left_behind(&now, path));
+diff --git a/crates/world/src/editing/trying.rs b/crates/world/src/editing/trying.rs
+index d5c0f5d..b391c75 100644
+--- a/crates/world/src/editing/trying.rs
++++ b/crates/world/src/editing/trying.rs
+@@ -25,7 +25,7 @@ use crate::{Kind, P2, P3};
+ use super::copies::{copy_by, copy_row};
+ use super::slide::{by_name, move_opening, said_len, FaceChange, OpeningTo};
+ use super::stretch::{move_wall, names_of, way_said};
+-use super::{opening, place, place_item_said, runs, turn, walls, Entered, OnWall, Top};
++use super::{opening, place, place_item_said, runs, walls, Entered, OnWall, Top};
+ 
+ /// How tall a wall is to be: so tall, or held to another level.
+ #[derive(Clone, Debug, PartialEq)]
+@@ -119,9 +119,10 @@ pub fn apply(job: &mut Job, change: &Change, how: Entered) -> Result<ChangeDone,
+             out.notes.extend(moved.said());
+         }
+         Change::Turn { path, degrees } => {
+-            let now = turn(job, path, *degrees, how)?;
++            let (now, left) = super::turn_said(job, path, *degrees, how)?;
+             out.touched.push(path.clone());
+             out.notes.push(format!("turned {} degrees from east", crate::view::num(super::turned_said(now))));
++            out.notes.extend(left);
+         }
+         Change::MoveOpening { path, to } => {
+             let moved = move_opening(job, path, to, how)?;
+diff --git a/crates/world/src/export.rs b/crates/world/src/export.rs
+index f4716a9..982f410 100644
+--- a/crates/world/src/export.rs
++++ b/crates/world/src/export.rs
+@@ -34,6 +34,7 @@ mod roof_words;
+ pub(crate) mod trade_words;
+ pub(crate) mod yard_size;
+ 
++pub(crate) use not_carried::with_no_price;
+ pub use not_carried::{division_asked, receptacles_said};
+ 
+ /// One cell of what is written out.
+@@ -1226,6 +1227,10 @@ fn laid_out_as(job: &mut Job, lens: Lens, division: Option<&str>, system: Option
+             let roof = roof_words::of(job);
+             // A fitting that does not fit its run, and a fixture's connections that meet nothing (contract 538F).
+             let joints = crate::joints::Joined::of(job);
++            // What came in from a party's copy with a line that has no price says so on its row, as what has no line does (contract
++            // 542F). Not every subcontractor's line without one: his price for it is what is asked.
++            let unpriced: std::collections::HashSet<String> = with_no_price(job, &est).into_iter().filter(|p| crate::copyback::came_in_a_copy(job, p)).collect();
++            let no_price = |l: &SheetLine| if unpriced.contains(&l.path) && not_carried::has_no_price(l) { request::NO_PRICE } else { "" };
+             let joints_said = |path: &str| if joints.is_off(path) { crate::joints::KEEPS.to_string() } else { joints.open(path).unwrap_or_default() };
+             for l in live.iter().filter(|l| cut || l.class == Some(Class::Subcontract)) {
+                 if !wanted(l) {
+@@ -1275,7 +1280,7 @@ fn laid_out_as(job: &mut Job, lens: Lens, division: Option<&str>, system: Option
+                 let rests = if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", names.note(&l.quantity.note)) } else { String::new() };
+                 let was = names.said(&joined(&[&rests, &waste, &hand, &to_verify.as_ref().map(|said| format!("{HAS_TO_VERIFY}{said}")).unwrap_or_default()]));
+                 let up = at.up.get(&l.path).cloned().unwrap_or_default();
+-                let note = joined(&[&waste, &hand, &up, &joints_said(&l.path), if to_verify.is_some() { request::VERIFY } else { "" }]);
++                let note = joined(&[no_price(l), &waste, &hand, &up, &joints_said(&l.path), if to_verify.is_some() { request::VERIFY } else { "" }]);
+                 let size = run.map(|r| &r.0).or_else(|| at.placed.get(&l.path)).cloned().unwrap_or_default();
+                 let its = roof.get(&l.path);
+                 asked.push(AskedFor { path: l.path.clone(), line: l.description.clone(), worked: q.value, before: [on(l), was, level.to_string(), size.clone()] });
+diff --git a/crates/world/src/export/not_carried.rs b/crates/world/src/export/not_carried.rs
+index 9fcba8d..0fdee5f 100644
+--- a/crates/world/src/export/not_carried.rs
++++ b/crates/world/src/export/not_carried.rs
+@@ -3,12 +3,14 @@
+ //!
+ //! Ours.
+ 
++use std::collections::HashSet;
++
+ use crate::building::{forms, takeoff, Discipline, InSystem, Placed, SystemTakeoff};
+ use crate::components::{Cost, Division, Measure};
+ use crate::export::on_systems::Systems;
+ use crate::export::{text, Out};
+ use crate::page::{discipline_of, division_of, is_of_trade, HVAC, PLUMBING};
+-use crate::{joints, view, Job, Kind, Node, Room};
++use crate::{joints, lines, view, Job, Kind, Node, Room};
+ 
+ /// What a request is cut to.
+ #[derive(Clone, Copy)]
+@@ -90,6 +92,20 @@ pub(super) fn under(job: &mut Job, cut: Cut, systems: &Systems, place: &dyn Fn(&
+     parts.into_iter().filter(|p| !p.is_empty()).flat_map(|p| std::iter::once(vec![]).chain(p.into_iter().map(|w| vec![text(w)]))).collect()
+ }
+ 
++/// Whether a line is in the work and nobody has put a price on it (contract 542F): not one of nothing, which wants none.
++pub(super) fn has_no_price(l: &view::SheetLine) -> bool {
++    l.counts() && l.amount.value.is_none() && !lines::waits_for_none(&l.amount) && l.unit_cost.as_ref().is_none_or(|p| p.value.is_none())
++}
++
++/// The things with a line that has no price, by path. None in a copy sent without the builder's price: it was kept back, and is not
++/// missing (contract 538I).
++pub(crate) fn with_no_price(job: &Job, est: &view::Estimate) -> HashSet<String> {
++    if crate::copyback::price_not_sent(job) {
++        return HashSet::new();
++    }
++    est.lines.iter().filter(|l| has_no_price(l)).map(|l| l.path.clone()).collect()
++}
++
+ /// The receptacles drawn, each with whether it is priced; and what the rooms' rule counts in the rooms whose own lines do not price
+ /// it, with how many of those it could not count.
+ fn receptacles(job: &mut Job) -> (Vec<(String, bool)>, Option<f64>, usize) {
+@@ -116,7 +132,10 @@ fn receptacles(job: &mut Job) -> (Vec<(String, bool)>, Option<f64>, usize) {
+ pub fn receptacles_said(job: &mut Job) -> Option<String> {
+     let (drawn, counted, not) = receptacles(job);
+     let counted = counted?;
+-    let priced = drawn.iter().filter(|d| d.1).count();
++    // One with a line that has no price is not priced (contract 542F).
++    let est = (!drawn.is_empty()).then(|| view::estimate(job));
++    let bare = est.map(|est| with_no_price(job, &est)).unwrap_or_default();
++    let priced = drawn.iter().filter(|d| d.1 && !bare.contains(&d.0)).count();
+     if priced == drawn.len() && counted == drawn.len() as f64 {
+         return None;
+     }
+@@ -135,7 +154,7 @@ pub fn receptacles_said(job: &mut Job) -> Option<String> {
+         (0, _) => "none drawn".to_string(),
+         (n, p) if n == p => format!("{n} drawn and priced"),
+         (n, 0) => format!("{n} drawn, not priced"),
+-        (n, p) => format!("{n} drawn, {p} of them priced"),
++        (n, p) => format!("{n} drawn, {p} priced"),
+     };
+     let not = if not > 0 { format!(", and {} not counted", view::so_many(not, "room")) } else { String::new() };
+     Some(format!("Receptacles: {drawn}; the rooms' rule counts {}{not}", view::num(counted)))
+diff --git a/crates/world/src/joints.rs b/crates/world/src/joints.rs
+index 73b1e71..104802b 100644
+--- a/crates/world/src/joints.rs
++++ b/crates/world/src/joints.rs
+@@ -14,11 +14,27 @@ use crate::{Job, Kind, Node};
+ /// What a fitting's row says where the run it is on is another size now, and what is said of it beside its name.
+ pub(crate) const KEEPS: &str = "keeps the size it was made: check it";
+ 
++/// What a connection meets: nothing; only a run that passes it and has an end that meets nothing (`Network::only_passes`, contract
++/// 542F); or something that ends on it, or goes on through it.
++#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
++enum Meets {
++    Nothing,
++    Passed,
++    Joined,
++}
++
+ /// Which connections meet something, and which fittings do not fit.
+ #[derive(Default)]
+ pub(crate) struct Joined {
+-    /// Of each fixture and piece of equipment, by path: each connection as it is said, and whether anything meets it.
+-    at: HashMap<String, Vec<(Option<String>, bool)>>,
++    /// Of each placed thing, by path: each connection as it is said, and what it meets.
++    at: HashMap<String, Vec<(Option<String>, Meets)>>,
++    /// The fittings among them: what their ends meet is not on their rows.
++    fittings: HashSet<String>,
++    /// What each run, by path, meets there and at its ends: the joints of the other things.
++    on_run: HashMap<String, Vec<Joint>>,
++    /// Each end and each connection that meets nothing.
++    open: Vec<Joint>,
++    names: HashMap<String, String>,
+     /// Each fitting that does not fit a run it is on: its path, its name and the runs.
+     off: BTreeMap<String, (String, HashSet<String>)>,
+ }
+@@ -58,25 +74,89 @@ pub(crate) fn is_of_the_joints(part: &str) -> bool {
+ impl Joined {
+     pub(crate) fn of(job: &mut Job) -> Joined {
+         let Ok(net) = network::network(job, None, None, network::TOLERANCE_FT) else { return Joined::default() };
+-        let mut met: HashSet<(&str, usize)> = HashSet::new();
++        let off = crate::editing::fittings_that_do_not_fit(job, &net);
++        Joined { off, ..Joined::on(job, &net) }
++    }
++
++    /// What meets what alone, and nothing of which fittings fit: for before and after a change.
++    pub(crate) fn met(job: &mut Job) -> Joined {
++        network::network(job, None, None, network::TOLERANCE_FT).map(|net| Joined::on(job, &net)).unwrap_or_default()
++    }
++
++    fn on(job: &mut Job, net: &network::Network) -> Joined {
++        let mut met: HashMap<(&str, usize), Meets> = HashMap::new();
++        // An elbow's two connections are drawn at one point: they are not what it is joined to.
++        let mut on_its_own: HashSet<&str> = HashSet::new();
++        let mut on_run: HashMap<String, Vec<Joint>> = HashMap::new();
+         for node in net.nodes.iter().filter(|n| n.joints.len() > 1) {
++            let meets = if net.only_passes(node).is_some() { Meets::Passed } else { Meets::Joined };
+             met.extend(node.joints.iter().filter_map(|j| match j {
+-                Joint::Connector { element, index, .. } => Some((element.as_str(), *index)),
++                Joint::Connector { element, index, .. } => Some(((element.as_str(), *index), meets)),
+                 _ => None,
+             }));
++            if let Some(first) = node.joints.first().filter(|f| node.joints.iter().all(|j| j.element() == f.element())) {
++                on_its_own.insert(first.element());
++            }
++            for j in node.joints.iter().filter(|j| !matches!(j, Joint::Connector { .. })) {
++                on_run.entry(j.element().to_string()).or_default().extend(node.joints.iter().filter(|o| o.element() != j.element()).cloned());
++            }
+         }
++        let open = net.open.iter().filter_map(|&n| net.nodes[n].joints.first().cloned()).collect();
+         let mut q = job.world.query::<(&Node, &Kind, &Connectors)>();
+         let at = q
+             .iter(&job.world)
+-            .filter(|(_, k, _)| matches!(k, Kind::Fixture | Kind::Equipment))
+-            .map(|(n, _, c)| (n.path.clone(), c.0.iter().enumerate().map(|(i, c)| (called(c), met.contains(&(n.path.as_str(), i)))).collect()))
++            .filter(|(_, k, _)| k.is_placed())
++            .map(|(n, k, c)| {
++                let alone = *k == Kind::Fitting && on_its_own.contains(n.path.as_str());
++                (n.path.clone(), c.0.iter().enumerate().map(|(i, c)| (called(c), met.get(&(n.path.as_str(), i)).copied().filter(|_| !alone).unwrap_or(Meets::Nothing))).collect())
++            })
+             .collect();
+-        Joined { at, off: crate::editing::fittings_that_do_not_fit(job, &net) }
++        let mut q = job.world.query::<(&Node, &Kind)>();
++        let things: Vec<(String, String, Kind)> = q.iter(&job.world).filter(|(_, k)| k.is_segment() || k.is_placed()).map(|(n, k)| (n.path.clone(), n.name.clone(), *k)).collect();
++        let fittings = things.iter().filter(|t| t.2 == Kind::Fitting).map(|t| t.0.clone()).collect();
++        Joined { at, fittings, on_run, open, names: things.into_iter().map(|t| (t.0, t.1)).collect(), off: BTreeMap::new() }
+     }
+ 
+     /// A thing's connections that meet nothing, as its row says it; None where each meets something, or it has none.
+     pub(crate) fn open(&self, path: &str) -> Option<String> {
+-        said(&self.at.get(path)?.iter().filter(|c| !c.1).map(|c| &c.0).collect::<Vec<_>>(), "is open", "are open")
++        if self.fittings.contains(path) {
++            return None;
++        }
++        said(&self.at.get(path)?.iter().filter(|c| c.1 == Meets::Nothing).map(|c| &c.0).collect::<Vec<_>>(), "is open", "are open")
++    }
++
++    /// What taking runs out left open, under the first of them each was on: "water closet 1: its cold connection is open: 1 open end";
++    /// of a run, "cold main: its first end is open: 1 open end" (contract 542F).
++    pub(crate) fn left_open(&self, now: &Joined, runs: &[&str]) -> Vec<(usize, Vec<String>)> {
++        let mut seen: Vec<&Joint> = Vec::new();
++        let mut out = Vec::new();
++        for (i, run) in runs.iter().enumerate() {
++            let mut of: BTreeMap<&str, Vec<&Joint>> = BTreeMap::new();
++            for j in self.on_run.get(*run).into_iter().flatten().filter(|j| now.open.contains(j)) {
++                if !seen.contains(&j) {
++                    seen.push(j);
++                    of.entry(j.element()).or_default().push(j);
++                }
++            }
++            let lines: Vec<String> = of
++                .into_iter()
++                .filter_map(|(path, joints)| {
++                    let its = match joints.as_slice() {
++                        [Joint::RunEnd { end, .. }] => format!("its {} end is open: 1 open end", if *end { "second" } else { "first" }),
++                        [Joint::RunEnd { .. }, ..] => "its first and second ends are open: 2 open ends".to_string(),
++                        all => {
++                            let have = now.at.get(path)?;
++                            said(&all.iter().filter_map(|j| if let Joint::Connector { index, .. } = j { have.get(*index).map(|c| &c.0) } else { None }).collect::<Vec<_>>(), "is open", "are open")?
++                        }
++                    };
++                    Some(format!("{}: {its}", now.names.get(path).map_or(path, String::as_str)))
++                })
++                .collect();
++            if !lines.is_empty() {
++                out.push((i, lines));
++            }
++        }
++        out
+     }
+ 
+     /// Whether a fitting does not fit the run it is on.
+@@ -84,10 +164,10 @@ impl Joined {
+         self.off.contains_key(path)
+     }
+ 
+-    /// What a thing's connections met before and do not now.
++    /// What a thing's connections met before and do not now: a run that no longer ends on one, and only passes it, was left behind.
+     pub(crate) fn left_behind(&self, now: &Joined, path: &str) -> Option<String> {
+         let (was, now) = (self.at.get(path)?, now.at.get(path)?);
+-        said(&was.iter().zip(now).filter(|(a, b)| a.1 && !b.1).map(|(_, b)| &b.0).collect::<Vec<_>>(), "stayed behind", "stayed behind")
++        said(&was.iter().zip(now).filter(|(a, b)| b.1 < a.1).map(|(_, b)| &b.0).collect::<Vec<_>>(), "stayed behind", "stayed behind")
+     }
+ 
+     /// What a change to a thing did to what it is joined to, a line each: the connections it left behind, and the fittings that fitted
+diff --git a/crates/world/tests/call542f.rs b/crates/world/tests/call542f.rs
+new file mode 100644
+index 0000000..246ab83
+--- /dev/null
++++ b/crates/world/tests/call542f.rs
+@@ -0,0 +1,204 @@
++//! Contract 542F: a device moved off its circuit says so, whatever verb moved it; a run taken out says what it leaves open; what has no
++//! price is counted; a system goes by the name of its kind. The figures are worked by hand in demos/offcircuit.md; every name is made up.
++
++use buildos_world::building::takeoff;
++use buildos_world::copyback::{compare, copy_sent, take, Sent, Which};
++use buildos_world::editing::{self as ed, Reading};
++use buildos_world::file::{load, save};
++use buildos_world::value::Status;
++use buildos_world::*;
++
++const K: ed::Entered = ed::Entered { status: Status::Known, source: "made-up" };
++const HEIGHT: &str = "height above its level";
++const RECEPTACLE: &str = "receptacle, living";
++const POWER: &str = "its power connection stayed behind: 1 open end";
++const LAVATORY: &str = "its cold, hot and waste connections stayed behind: 3 open ends";
++
++fn path_of(job: &mut Job, name: &str) -> String {
++    ed::thing_named(job, name, ed::Wanted::Any).unwrap()
++}
++
++/// What a copy did, as `compare` says it and as `take` says it of all of it.
++fn came_back(does: impl Fn(&mut Job)) -> (String, String) {
++    let mut job = sample::house_priced();
++    let mut copy = load(&copy_sent(&mut job, "Sparks Electric", Sent::Unpriced).unwrap().text).unwrap().0;
++    does(&mut copy);
++    let said = compare(&mut job, &mut copy).unwrap().lines().join("\n");
++    let taken = take(&mut job, &mut copy, &Which::All).unwrap().lines().join("\n");
++    (said, taken)
++}
++
++fn measured(job: &mut Job, name: &str, height: &str) -> String {
++    let path = path_of(job, name);
++    ed::measure(job, &path, HEIGHT, Reading::Length(height), None, "Sparks").unwrap().also.join("\n")
++}
++
++/// The open ends of a system, and the places a run passes over a connection.
++fn joined(job: &mut Job, system: &str) -> (Vec<String>, Vec<(String, Option<String>)>) {
++    let t = takeoff(job).into_iter().find(|t| t.name == system).unwrap();
++    (t.joined.open.iter().map(|o| o.said.clone()).collect(), t.joined.over_connection.iter().map(|o| (o.said.clone(), o.past.clone())).collect())
++}
++
++#[test]
++fn one_a_receptacle_raised_off_its_cable_says_so_everywhere() {
++    let mut job = sample::house();
++    assert_eq!(joined(&mut job, "Power"), (vec!["service entrance, piece 2 of 2: its second end".to_string()], vec![]));
++    let said = measured(&mut job, RECEPTACLE, "18 in");
++    assert_eq!(said.matches(POWER).count(), 1, "{said}");
++    assert!(said.contains("receptacle, living no longer meets living circuit, piece 4 of 4: it is where it was and did not move with it"), "{said}");
++    // The cable's end is open, and the takeoff does not say the cable is joined where it passes the box.
++    let (open, over) = joined(&mut job, "Power");
++    assert_eq!(open, ["service entrance, piece 2 of 2: its second end", "living circuit, piece 4 of 4: its second end"]);
++    assert_eq!(over, [("living circuit, piece 4 of 4 passes over receptacle, living's Power connection".to_string(), Some("no end of it is there, and its second end is open".to_string()))]);
++    // Raised again, it left nothing more.
++    assert!(!measured(&mut job, RECEPTACLE, "19 in").contains("stayed behind"));
++    let (said, taken) = came_back(|copy| drop(measured(copy, RECEPTACLE, "18 in")));
++    assert_eq!(said.matches(POWER).count(), 1, "{said}");
++    assert!(taken.contains(&format!("receptacle, living: {POWER}")), "{taken}");
++}
++
++#[test]
++fn one_a_height_is_measured_and_not_set() {
++    let mut job = sample::house();
++    let path = path_of(&mut job, RECEPTACLE);
++    let before = save(&mut job);
++    let why = job.set_on_line(&path, HEIGHT.replace(' ', "_").as_str(), None, Some("18 in"), Status::Known, "made-up").unwrap_err();
++    assert!(why.contains("is a measurement: measure <job>"), "{why}");
++    assert_eq!(save(&mut job), before);
++}
++
++#[test]
++fn one_moved_turned_and_through_the_fields_sheet() {
++    let mut job = sample::house();
++    let path = path_of(&mut job, RECEPTACLE);
++    let moved = ed::move_wall(&mut job, &path, 1.0, 0.0, K, false).unwrap();
++    assert_eq!(moved.said(), [POWER]);
++    // A lavatory's connections are off its middle: turned end for end, all three leave their pipes.
++    let mut job = sample::house();
++    let path = path_of(&mut job, "lavatory 1");
++    assert_eq!(ed::turn_said(&mut job, &path, 180.0, K).unwrap(), (180.0, Some(LAVATORY.to_string())));
++    let mut job = sample::house();
++    let table: Vec<Vec<String>> = [["Reference", "As found", "Measured by", "On"], ["271 height above its level", "18 in", "Sam", "2026-12-20"]].iter().map(|r| r.iter().map(|c| c.to_string()).collect()).collect();
++    let brought = fieldsheet::bring(&mut job, &table, &[1, 2], "yard.csv", true).unwrap();
++    assert_eq!(format!("{brought:?}").matches(POWER).count(), 1, "{brought:?}");
++}
++
++#[test]
++fn one_a_register_and_a_lavatory_say_it_the_same_way() {
++    let mut job = sample::house();
++    let path = path_of(&mut job, "register, living west");
++    let supply = "its supply connection stayed behind: 1 open end";
++    assert_eq!(ed::move_wall(&mut job, &path, 1.0, 0.0, K, false).unwrap().said(), [supply]);
++    assert!(measured(&mut sample::house(), "register, living west", "8 ft").contains(supply));
++    assert!(measured(&mut sample::house(), "lavatory 1", "36 in").contains(LAVATORY));
++    let (said, taken) = came_back(|copy| drop(measured(copy, "lavatory 1", "36 in")));
++    assert!(said.contains(LAVATORY) && taken.contains(&format!("lavatory 1: {LAVATORY}")), "{said}\n{taken}");
++    // An elbow moved off its two pipes.
++    let mut job = sample::house();
++    let path = path_of(&mut job, "cold main to the baths, elbow 1");
++    assert_eq!(ed::move_wall(&mut job, &path, 1.0, 1.0, K, false).unwrap().said(), ["its 2 connections stayed behind: 2 open ends"]);
++}
++
++#[test]
++fn one_a_run_that_goes_through_with_both_ends_joined_is_joined_still() {
++    // A cable on from the box's cable down to a second receptacle: the raised one has the circuit through it.
++    let mut job = sample::house();
++    measured(&mut job, RECEPTACLE, "18 in");
++    let (second, cable) = (path_of(&mut job, RECEPTACLE), path_of(&mut job, "living circuit, piece 4 of 4"));
++    let _ = second;
++    let e = job.find(&cable).unwrap();
++    let run = job.world.get::<Segment>(e).unwrap().clone();
++    let (level, ty) = (job.world.get::<Node>(e).unwrap().parent.clone().unwrap(), run.type_name.value.clone().unwrap());
++    let end = run.line_ft().unwrap()[1];
++    let foot = run.offsets_ft().unwrap().1;
++    let on = path_of(&mut job, "Power");
++    let more = ed::runs(&mut job, &level, Kind::Cable, &ty, &[end, [end[0] + 3.0, end[1]]], &format!("{foot} ft"), Some(&on), K).unwrap();
++    assert_eq!(more.len(), 1);
++    let (_, over) = joined(&mut job, "Power");
++    assert_eq!(over, [("living circuit, piece 4 of 4 passes over receptacle, living's Power connection".to_string(), None)]);
++}
++
++#[test]
++fn two_a_run_taken_out_says_what_it_leaves_open() {
++    let cold = "water closet 1: its cold connection is open: 1 open end";
++    let out = |job: &mut Job, name: &str| {
++        let path = path_of(job, name);
++        let mut before = view::estimate(job);
++        ed::take_out(job, &path, &mut before).unwrap().said
++    };
++    assert_eq!(out(&mut sample::house(), "cold to water closet 1"), [cold]);
++    let (said, taken) = came_back(|copy| drop(out(copy, "cold to water closet 1")));
++    assert_eq!(said.matches(cold).count(), 1, "{said}");
++    assert_eq!(taken.matches(cold).count(), 1, "{taken}");
++    // The last piece of a circuit: the end of the piece before it, and the box it fed.
++    assert_eq!(out(&mut sample::house(), "living circuit, piece 4 of 4"), ["living circuit, piece 3 of 4: its second end is open: 1 open end", "receptacle, living: its power connection is open: 1 open end"]);
++    // The pipe and the fixture on it both taken out: nothing is left open.
++    let (said, taken) = came_back(|copy| {
++        out(copy, "cold to water closet 1");
++        out(copy, "water closet 1");
++    });
++    assert!(!said.contains("its cold connection") && !taken.contains("its cold connection"), "{said}\n{taken}");
++}
++
++fn copied(job: &mut Job) -> String {
++    let path = path_of(job, "receptacle, kitchen");
++    ed::copy_by(job, &path, -6.0, 0.0, K).unwrap().made.remove(0)
++}
++
++#[test]
++fn three_and_four_a_copied_receptacle_with_no_price_is_counted() {
++    let rule = |job: &mut Job| export::receptacles_said(job).unwrap();
++    assert_eq!(rule(&mut sample::house_priced()), "Receptacles: 2 drawn and priced; the rooms' rule counts 50");
++    // Copied in the job itself it carries its price.
++    let mut job = sample::house_priced();
++    copied(&mut job);
++    assert_eq!(rule(&mut job), "Receptacles: 3 drawn and priced; the rooms' rule counts 50");
++    let mut job = sample::house_priced();
++    let mut copy = load(&copy_sent(&mut job, "Sparks Electric", Sent::Unpriced).unwrap().text).unwrap().0;
++    // Sent without the price, the copy's own words do not say the builder has none.
++    assert_eq!(rule(&mut copy), "Receptacles: 2 drawn and priced; the rooms' rule counts 50");
++    copied(&mut copy);
++    let said = compare(&mut job, &mut copy).unwrap();
++    assert_eq!(said.added_no_price, 1);
++    assert!(said.lines().contains(&"  added work with no price: 1 thing".to_string()));
++    assert!(take(&mut job, &mut copy, &Which::All).unwrap().lines().iter().any(|l| l.ends_with("; 1 thing added has no price yet")));
++    assert_eq!(rule(&mut job), "Receptacles: 3 drawn, 2 priced; the rooms' rule counts 50");
++}
++
++#[test]
++fn four_three_things_added_three_ways_are_three() {
++    let (said, taken) = came_back(|copy| {
++        let (level, power, ty) = (path_of(copy, "first floor"), path_of(copy, "Power"), path_of(copy, "Cable 0.4 in round, assumed"));
++        ed::runs(copy, &level, Kind::Cable, &ty, &[[2.0, 3.0], [21.0, 3.0]], "8 ft", Some(&power), K).unwrap();
++        ed::place(copy, &level, Kind::Fixture, "Switch", [20.0, 0.3], "48 in", None, Some(&power), K).unwrap();
++        copied(copy);
++    });
++    assert!(said.contains("added work with no price: 3 things"), "{said}");
++    assert!(taken.contains("; 3 things added have no price yet"), "{taken}");
++}
++
++#[test]
++fn five_a_system_goes_by_the_name_of_its_kind() {
++    const SYSTEM: ed::Wanted = ed::Wanted::Of(&[Kind::System]);
++    let mut job = sample::house_priced();
++    let cold = path_of(&mut job, "Cold water");
++    for typed in ["Domestic Cold Water", "domestic cold water", "Cold water"] {
++        assert_eq!(ed::thing_named(&mut job, typed, SYSTEM).unwrap(), cold, "{typed}");
++    }
++    let level = path_of(&mut job, "first floor");
++    let hung = |job: &mut Job, typed: &str| {
++        let on = ed::thing_named(job, typed, SYSTEM)?;
++        ed::place(job, &level, Kind::Fixture, "hose bibb", [0.0, 10.0], "2 ft", None, Some(&on), K)
++    };
++    hung(&mut job, "Domestic Cold Water").unwrap();
++    // Of a kind the job has none of, and of one it has two of: refused, with the systems it has.
++    let have = r#"it has "Supply air", "Return air", "Refrigerant", "Cold water", "Hot water", "Sanitary", "Vent", "Power", "Lighting""#;
++    let why = hung(&mut job, "Exhaust Air").unwrap_err();
++    assert!(why.contains(&format!("\"Exhaust Air\", which is not a system in this job: {have}")), "{why}");
++    ed::system(&mut job, "Cold, upstairs", "Domestic Cold Water").unwrap();
++    let why = hung(&mut job, "Domestic Cold Water").unwrap_err();
++    assert!(why.contains(&format!("\"Domestic Cold Water\", which is not a system in this job: {have}, \"Cold, upstairs\"")), "{why}");
++    // One whose own name it is comes first.
++    let named = ed::system(&mut job, "Domestic Cold Water", "Domestic Cold Water").unwrap();
++    assert_eq!(ed::thing_named(&mut job, "Domestic Cold Water", SYSTEM).unwrap(), named);
++}
+diff --git a/demos/README.md b/demos/README.md
+index 6e17da2..5e64a38 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -117,6 +117,7 @@ demos/ownertrue.sh       # the owner's page says what is so (contract 538I; demo
+ demos/partiestrue.sh     # what each party is sent is true and is theirs (contract 533E; demos/partiestrue.md): a copy with the price states the builder's price as sent; no hours in a sub's copy; a room under what its floor is made of now; over an allowance said in the price's dollars; what the price leaves out at its head; every part bought by name; what is drawn and not priced a row of the bid request; --system Plumbing
+ demos/allowancefor.sh    # an allowance on a room stands in for its floor, base, walls and ceiling and no more (contract 538H; demos/allowancefor.md): cabinets, tops and appliances stay in the price; over and under said the way the money goes
+ demos/requestwhole.sh    # the bid request asks for all of the work (contract 538F; demos/requestwhole.md): what is drawn with no price of ours a row of the plain request, of one cut to a trade and of the page; a thing in no system said and listed; the rooms' rule beside the receptacles drawn; the places with no fitting by size; a resized run's elbow; a fixture moved off its pipes; what the price leaves out in the workbook and the PM's file; a bid awarded by its company's name
++demos/offcircuit.sh      # a device moved off its circuit says so (contract 542F; demos/offcircuit.md): a receptacle raised off its cable said by `measure`, `move`, the field's sheet, `compare` and `take`, and open and not joined in the takeoff; a register, a lavatory, a turn; a run taken out and what it leaves open; the receptacles drawn and those priced; added work with no price counted whole; a system by the name of its kind
+ demos/samplejob.sh       # the sample whole house made the way a job is made (call 399; demos/samplejob.md): sixteen --assembled prices it from the starter's assemblies and a made-up list of three made-up yards and the estimator's own, every Material line made of a material of the price list, labor in hours, the yard's sheet in bought units, five typed prices back and pricing the job
+ demos/starterrows.sh     # the starter's rows a yard can quote (call 402, contract 402L; demos/starterrows.md): from an empty job, the starter's 43 assemblies; a framed floor with no Floor framing line; Interior partition, 2x6 for a wet wall; paint ordered by the gallon and weather barrier, underlayment and vapor barrier by the roll, whole ones, at a maker's coverage, Assumed and sourced; sixteen unmoved
+ demos/unitprice.sh       # a price on the yard's sheet says per what (call 410, contract 410Y; demos/unitprice.md): the column headed "Unit price"; a row's total typed for its price is taken and said; a price ten times the one it replaces, or a tenth of it, is said; a list headed "Price" lands the same; the profit row says what it is on
+diff --git a/demos/offcircuit.md b/demos/offcircuit.md
+new file mode 100644
+index 0000000..d79f037
+--- /dev/null
++++ b/demos/offcircuit.md
+@@ -0,0 +1,50 @@
++# demos/offcircuit.sh: a device moved off its circuit says so; what has no price is counted (contract 542F)
++
++Everything is made up. The program is driven at the command line on its sample house (`buildos sixteen`), in copies made for an
++electrician and a plumber. The figures are worked by hand from the sample's own plan (`crates/world/src/sample.rs`).
++
++## 1. A receptacle raised off its cable
++
++The living room's receptacle is on the end of its circuit: the cable comes down the wall to **1.4 ft**, where the box's connection is.
++The box is measured at 18 in where it was 1.2 ft (14.4 in): it goes up 3.6 in = 0.3 ft, and its connection with it, to **1.7 ft**. The
++cable did not move. Its end at 1.4 ft is open, and it now runs past the connection with no end there.
++
++| who says it | what |
++|---|---|
++| `measure`, the field's sheet, `move`, `compare`, `take` | its power connection stayed behind: **1 open end** |
++| `takeoff`, Power, before | 1 open end: the service entrance's, at the street |
++| `takeoff`, Power, after | **2**: that one and the cable's second end; the cable passes the box, "no end of it is there" |
++
++`set` does not take a height: how high a thing hangs is a measurement, and `set` says the `measure` to type, as it did.
++
++Moved 1 ft east by `move`, the box meets nothing: the same words. `takeoff` has 3 open ends then, the cable's and the box's own beside
++the service's.
++
++## 2. The same words for every trade
++
++The living room's west register moved 1 ft east leaves its branch: its supply connection, **1 open end**. Lavatory 1 raised from 2.3 ft
++to 36 in leaves its cold, its hot and its waste: **3 open ends**. Lavatory 1 turned half round: its three, the same.
++
++## 3. A run taken out
++
++"cold to water closet 1" is one pipe from the cold main to the water closet. Taken out in the plumber's copy, the water closet's cold
++connection is open: **1 open end**, said by `remove`, `compare` and `take`, as the bid request has it.
++
++## 4. Drawn, and priced
++
++The sample has 2 receptacles, each with its price, and its rooms count 25 on each of 2 floors, 50. The electrician's copy is sent with
++no prices. A third receptacle copied in it comes back with a line and no price: **3 drawn, 2 priced**. The electrician's request has
++its row, "no price of ours", and the other two rows are as they were. `compare` counts **1** thing with no price.
++
++With a cable of 19 ft (from 2 to 21) and a switch as well: a run, a thing placed and a thing copied, **3**. On the request the three
++are rows with no price of ours.
++
++## 5. A system by the name of its kind
++
++The takeoff heads the cold water "Cold water (Domestic Cold Water; ...)". `--system "Domestic Cold Water"` is that system, and the reply
++says "in Cold water": its 22 pieces and 69.62 LF are **23 and 75.62** with one of 6 ft. With a second system of that kind in the job, "Cold, upstairs", it is refused with the job's systems by name: 9
++in the sample, and the one made, 10. A kind the job has none of (Exhaust Air) is refused the same way.
++
++## The samples
++
++`sixteen` and its printed estimate do not move: `demos/samplejob.sh` and `demos/trim.sh` hold their checksums.
+diff --git a/demos/offcircuit.sh b/demos/offcircuit.sh
+new file mode 100755
+index 0000000..28f9451
+--- /dev/null
++++ b/demos/offcircuit.sh
+@@ -0,0 +1,90 @@
++#!/usr/bin/env bash
++# A device moved off its circuit says so, whatever verb moved it, and what has no price is counted (contract 542F; the figures are worked
++# by hand in demos/offcircuit.md). Made up from end to end. Run from the repository root:  demos/offcircuit.sh
++set -euo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
++P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
++T="$(mktemp -d)"
++trap 'rm -rf "$T"' EXIT
++export BUILDOS_ME="$T/me.txt"
++cd "$T"
++K=(--status Known --source "made-up")
++BAD=0
++fail() { echo "FAIL: $*"; BAD=$((BAD + 1)); }
++says() { if grep -qF -- "$1" <<<"$2"; then echo "    $1"; else fail "not said: $1"; fi; }
++never() { if grep -qiF -- "$1" <<<"$2"; then fail "said, and should not be: $1"; fi; }
++is() { if [ "$2" = "$3" ]; then printf '    %-46s %s\n' "$1" "$2"; else fail "$1: got $2, wanted $3"; fi; }
++refused() { if OUT="$("$P" "$@" 2>&1)"; then fail "taken, and should be refused: $*"; fi; }
++power() { "$P" takeoff "$1" | sed -n '/^Power /,/^$/p'; }
++request() { "$P" export subcontractor "$1" r.csv "${@:2}" >said.txt; sed 's/""/"/g' r.csv; }
++
++"$P" sixteen h.json >/dev/null
++LEFT="its power connection stayed behind: 1 open end"
++BOX="receptacle, living"
++
++echo "== 1. A receptacle raised off its cable =="
++"$P" copy h.json e.json --for "Sparks Electric" >/dev/null
++says "Power: 1 open end" "Power: $(power h.json | grep -oE '[0-9]+ open ends?')"
++OUT="$("$P" measure e.json "$BOX" "height above its level" "18 in" --source Sparks)"; echo "$OUT"
++says "$LEFT" "$OUT"
++says "$LEFT" "$("$P" compare h.json e.json)"
++cp h.json t.json; says "$BOX: $LEFT" "$("$P" take t.json e.json --all)"
++OUT="$(power t.json)"
++says "2 open ends" "$OUT"; says "open: living circuit, piece 4 of 4: its second end at (30, 0.35, 1.4)" "$OUT"
++says "living circuit, piece 4 of 4 passes over receptacle, living's Power connection at (30, 0.35, 1.7): no end of it is there, and its second end is open" "$OUT"
++never "joined to it" "$OUT"
++cp h.json m.json; says "$LEFT" "$("$P" move m.json "$BOX" --by "1 ft east" "${K[@]}")"
++says "3 open ends" "$(power m.json)"
++printf 'Reference,As found,Measured by,On\n271 height above its level,18 in,Sam,2026-12-20\n' >found.csv
++cp h.json f.json; says "$LEFT" "$("$P" import field-sheet f.json found.csv --anyway)"
++refused set h.json "$BOX" "height above its level" "18 in" "${K[@]}"; says 'is a measurement: measure' "$OUT"
++
++echo; echo "== 2. The same words for every trade =="
++LAV="its cold, hot and waste connections stayed behind: 3 open ends"
++cp h.json m.json; says "its supply connection stayed behind: 1 open end" "$("$P" move m.json "register, living west" --by "1 ft east" "${K[@]}")"
++"$P" copy h.json l.json --for "Drip Plumbing" >/dev/null
++says "$LAV" "$("$P" measure l.json "lavatory 1" "height above its level" "36 in" --source Drip)"
++says "$LAV" "$("$P" compare h.json l.json)"
++cp h.json m.json; says "$LAV" "$("$P" turn m.json "lavatory 1" --by 180 "${K[@]}")"
++
++echo; echo "== 3. A run taken out =="
++COLD="water closet 1: its cold connection is open: 1 open end"
++"$P" copy h.json w.json --for "Drip Plumbing" >/dev/null
++says "$COLD" "$("$P" remove w.json "cold to water closet 1")"
++says "$COLD" "$("$P" compare h.json w.json)"
++cp h.json t.json; says "$COLD" "$("$P" take t.json w.json --all)"
++says "its cold connection is open: 1 open end" "$(request t.json --system Plumbing | grep -F ',water closet 1,')"
++
++echo; echo "== 4. Drawn, and priced =="
++says "Receptacles: 2 drawn and priced; the rooms' rule counts 50" "$("$P" estimate h.json)"
++never "no price of ours" "$(request h.json --division 16)"
++"$P" copy h.json c.json --for "Sparks Electric" >/dev/null
++"$P" copy c.json "receptacle, kitchen" --by "6 ft west" --source Sparks >/dev/null
++says "added work with no price: 1 thing" "$("$P" compare h.json c.json)"
++cp h.json t.json; says "1 thing added has no price yet" "$("$P" take t.json c.json --all)"
++RULE="Receptacles: 3 drawn, 2 priced; the rooms' rule counts 50"
++says "$RULE" "$("$P" estimate t.json)"
++OUT="$(request t.json --division 16)"
++says "$RULE" "$OUT"; says "no price of ours" "$(grep -F ',Duplex receptacle,' <<<"$OUT")"
++is "rows with no price of ours" "$(grep -cF 'no price of ours' <<<"$OUT")" 1
++says "1 drawn with no price of ours" "$(cat said.txt)"
++"$P" run c.json "first floor" cable "Cable 0.4 in round, assumed" --points "2,3 21,3" --height "8 ft" --system Power "${K[@]}" >/dev/null
++"$P" place c.json "first floor" fixture Switch --at "20,0.3" --offset "48 in" --system Power "${K[@]}" >/dev/null
++says "added work with no price: 3 things" "$("$P" compare h.json c.json)"
++cp h.json t.json; says "3 things added have no price yet" "$("$P" take t.json c.json --all)"
++is "rows with no price of ours" "$(request t.json --division 16 | grep -cF 'no price of ours')" 3
++
++echo; echo "== 5. A system by the name of its kind =="
++cp h.json s.json
++RUN=("first floor" pipe "Pipe 1/2 in round" --points "30,3 30,9" --height "2 ft" "${K[@]}" --system)
++says "in Cold water" "$("$P" run s.json "${RUN[@]}" "Domestic Cold Water")"
++says "Cold water  (Domestic Cold Water; 23 straight pieces, 75.62 LF)" "$("$P" takeoff s.json)"
++never "in Cold water" "$("$P" run s.json "${RUN[@]}" "Cold water")"
++"$P" system s.json "Cold, upstairs" "Domestic Cold Water" >/dev/null
++HAVE='which is not a system in this job: it has "Supply air", "Return air", "Refrigerant", "Cold water", "Hot water", "Sanitary", "Vent", "Power", "Lighting"'
++refused run s.json "${RUN[@]}" "Domestic Cold Water"; says "$HAVE, \"Cold, upstairs\"" "$OUT"
++refused run h.json "${RUN[@]}" "Exhaust Air"; says "$HAVE" "$OUT"
++
++echo
++if [ "$BAD" = 0 ]; then echo "offcircuit: all of it holds"; else echo "offcircuit: $BAD FAILED"; exit 1; fi
