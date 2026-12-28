@@ -21,11 +21,11 @@ Overhead 10 %, and profit 10 % on cost and overhead: the price is 1.21 times the
 
 ## Part 1: the plumber's copy
 
-`buildos copy house.json plumber.json --for "Reyes Plumbing"`. The house's own file does not change by a byte.
+`buildos copy house.json plumber.json --for "Reyes Plumbing" --with costs`. The house's own file does not change by a byte.
 
 In the copy, by Ana Ruiz, plumbing (`buildos me`):
 
-* a lavatory is set down at (3, 8), with a line of $620.00;
+* a lavatory is placed at (3, 8), with a line of $620.00;
 * the pipe run is moved 1 ft north, to (2, 3) to (12, 3): as long as it was, so its $95.00 stands;
 * the water heater is measured: 20 in wide.
 
@@ -34,12 +34,12 @@ In the job meanwhile: wall 5 is moved 1 ft north, and the same water heater is m
 | | in four words | job cost with it taken | without |
 |---|---|---|---|
 | Lavatory | added | 1,801 + 620 = $2,421.00 | $1,801.00 |
-| the pipe run | changed | $1,801.00 | $1,801.00 |
+| the pipe run | changed | as it was, $1,801.00, and not said (contract 538F: it was, both the same) | |
 | the water heater's width | both changed: 24 in and 20 in | not taken | |
 | wall 5 | the job's own: not listed | | |
 
 1 added, 0 removed, 1 changed, 1 both changed. With all taken: job cost $2,421.00, price
-2,421 × 1.21 = **$2,929.41**. The heater set down follows its item and is not listed a second time. `compare` changes neither file.
+2,421 × 1.21 = **$2,929.41**. The heater placed follows its item and is not listed a second time. `compare` changes neither file.
 
 `take --but "Water heater, 50 gal"`: the lavatory and the run are in the job, each source says it was taken from
 the copy and by whom it was drawn; the heater is 24 in as the job has it; wall 5 is where the job moved it (0, 7);
@@ -82,8 +82,8 @@ it, 8 ft × 8 ft = 64 SF, with no price; a run of 10 ft is drawn beside the firs
 | the run | 3/4 in cold water, 10 ft long, ground, not priced | | |
 | overhead | 10 %; in the copy 20 % | price 1,801 × 1.2 × 1.1 = $2,377.32 | 1,801 × 1.21 = $2,179.21 |
 
-Things: 1 added, 1 changed. Lines: 1 added, 1 removed. `set` on overhead in the copy says the price it had, 1,545 × 1.21 =
-$1,869.45, and has, 1,545 × 1.32 = $2,039.40. `copy` with no `--for` asks for it. With all taken the job's cost is the
+Things: 1 added, 1 changed. Lines: 1 added, 1 removed. The copy was sent with the costs, so its price is
+the builder's as it went, $2,179.21, and `set` on overhead in it says that it is as it was (contract 533E). `copy` with no `--for` asks for it. With all taken the job's cost is the
 copy's, and nothing is left to take.
 
 **The framer's copy.** The copy sets a waste of 15 % on the framing, the job 10 %: 64 × 1.10 = 70.4 SF × $4 = $281.60, and the
@@ -97,4 +97,4 @@ place of 6. Each is a row, and is taken by the name of the thing.
 **The sample house** (made up), the judge's two cases (`record/research/judgment-parties-1226.md` 1 and 6). A line
 made of gypsum board by the sheet, swapped for tile by the SF on wall-0017, names both, and the job cost with it taken is the
 one the copy's own estimate says. The soil stack moved 6 in north comes off the two water closets and goes into the two
-cold lines behind them: 2 gone, 2 new, and `clashes` run on each file by itself has the same four.
+cold lines behind them: 2 gone, 2 new, and `clashes` run on each file by itself has the same four. (Since contract 488F2 the sample's closets stand 0.15 ft clear of the stack; the check puts them back against it before the copies are made.)

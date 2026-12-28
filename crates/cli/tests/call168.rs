@@ -56,12 +56,12 @@ fn the_three_pages_come_out_to_the_figures_worked_by_hand() {
     }
     // Kitchen is lettered only on the proposed plan.
     assert_eq!(said.matches("KITCHEN 182 SF").count(), 1);
-    // The longest line on the sheet is now the overall dimension, 36 ft at 1/4 in: 648
-    // points (call 182, item 1: each side carries its strings and an overall; before, the
+    // The longest line on the sheet is now the overall dimension, 36 ft 6 in at 1/4 in, to
+    // the outside faces (call 511; 36 ft and 648 before): 657 points (call 182, item 1: each side carries its strings and an overall; before, the
     // longest was the south wall's own 24 ft string, 432 points).
     let page = ok(&d, &["page", "set.pdf", "--page", "3", "--lines", "--longer-than", "600"]);
     assert!(page.contains("864 by 648 points (12 by 9 in)"), "{page}");
-    assert!(page.contains(": 648.00 points (9.0000 in)"), "{page}");
+    assert!(page.contains(": 657.00 points (9.1250 in)"), "{page}");
     let again = ok(&d, &["plan-set", "job.json", &s, "again.pdf", "--date", "2026-11-22"]);
     assert!(again.starts_with("wrote again.pdf"));
     assert_eq!(std::fs::read(d.join("set.pdf")).unwrap(), std::fs::read(d.join("again.pdf")).unwrap());
@@ -72,11 +72,12 @@ fn a_length_that_is_not_known_carries_vif_and_a_scale_that_does_not_fit_is_refus
     let d = folder("planset-vif");
     let (s, _) = house(&d, &["--status", "Assumed", "--source", "made-up sketch"]);
     let said = ok(&d, &["plan-set", "job.json", &s, "set.pdf", "--date", "2026-11-22", "--list"]);
-    // On each of the three pages the 24 ft wall is lettered on its own string and again on
-    // the string of partitions outside it (call 182, item 1): 6 where it was 3. The note
-    // still counts the model's one length to verify, once a page.
-    assert_eq!(said.matches("24'-0\" VIF").count(), 6, "{said}");
-    assert_eq!(said.matches("1 LENGTH IS TO VERIFY IN FIELD (VIF).").count(), 3);
+    // An outside wall is dimensioned to its outside face (call 511), so what is not Known of the north wall is not Known of the two
+    // walls that end on it: three lengths to verify a page (one, the north wall's own, before). As it stands the wall is 24'-6", on
+    // its row and on the overall, on two pages: 4. As the work leaves it, it runs on into the new one: 24'-3" from its corner, on its
+    // row and on the strings north and south: 3. (24'-0" was lettered 6 times on its line.)
+    assert_eq!((said.matches("24'-6\" VIF").count(), said.matches("24'-3\" VIF").count()), (4, 3), "{said}");
+    assert_eq!(said.matches("3 LENGTHS ARE TO VERIFY IN FIELD (VIF).").count(), 3);
     let before = std::fs::read(d.join("job.json")).unwrap();
     let (good, why) = run(&d, &["plan-set", "job.json", &s, "small.pdf", "--scale", "1/2 in", "--paper", "ARCH A"]);
     assert!(!good && why.contains("at 1/4\" = 1'-0\" it does"), "{why}");

@@ -63,7 +63,7 @@ fn a_suppliers_own_list_sets_what_it_can_and_says_what_it_could_not() {
     assert_eq!(save(&mut job), before);
     let b = tables::prices_in(&mut job, &list, None, Some("tinners yard"), false, Some(how)).unwrap();
     assert_eq!((b.rows, b.above, b.same), (5, 2, 0));
-    assert_eq!(b.done, ["Copper, 16 oz from Tinners Yard: $9.10/lb becomes $9.05/lb", "Copper, 20 oz from Tinners Yard: $9.40/lb, which Tinners Yard had not quoted"]);
+    assert_eq!(b.done, ["Copper, 16 oz from Tinners Yard: $9.10/lb becomes $9.05/lb", "Copper, 20 oz from Tinners Yard: $9.40/lb, a new quote"]);
     assert_eq!(
         b.not_used,
         [
@@ -235,14 +235,14 @@ fn j15_1_a_comma_is_a_thousands_mark_or_the_figure_is_not_read() {
 #[test]
 fn j15_2_13_20_whose_word_stands_and_what_a_row_cannot_say() {
     let how = Entered { status: Status::Assumed, source: "their flyer, as I read it" };
-    // The list calls its own price Known. Whoever brings it in says Assumed: that stands,
-    // and the result says the list's columns were not read.
+    // The list calls its own price Known and says where it is from. Whoever brings it in says Assumed: the row keeps its own
+    // word, and the result says so (call 538: before it, the word of who brought it stood over the row's).
     let mut job = sample::priced();
     let list = rows(&[&["Material", "Bought by", "Price", "How sure", "Where from"], &["Copper, 16 oz", "lb", "7.77", "Known", "their flyer"]]);
     let b = tables::prices_in(&mut job, &list, None, None, false, Some(how)).unwrap();
-    assert!(b.notes.iter().any(|n| n.contains("were not read") && n.contains("Assumed, their flyer, as I read it")), "{:?}", b.notes);
+    assert_eq!(b.notes, ["1 row keeps its own how sure and where from"]);
     let copper = supplies(&mut job).into_iter().find(|(n, _)| n == "Copper, 16 oz").unwrap().1;
-    assert_eq!((copper.price.value, copper.price.status, copper.price.source.as_str()), (Some(7.77), Status::Assumed, "their flyer, as I read it"));
+    assert_eq!((copper.price.value, copper.price.status, copper.price.source.as_str()), (Some(7.77), Status::Known, "their flyer"));
     // With nobody saying, the list's own words are read, as before.
     let mut job = sample::priced();
     tables::prices_in(&mut job, &list, None, None, false, None).unwrap();
@@ -343,7 +343,7 @@ fn j15_23_no_spelling_of_time_is_what_a_material_is_ordered_by() {
 
 #[test]
 fn a_price_list_prices_the_lines_named_as_its_items_that_have_no_price_and_leaves_the_rest() {
-    // J24A-18, call 104. The sample house's south wall is 329.99 SF net. Three lines of
+    // J24A-18, call 104. The sample house's south wall is 334.99 SF net. Three lines of
     // its own, made of no material: "Lap siding" with no price, "Weather barrier" at a
     // made-up $0.30/SF, and "Wall sheathing" priced by the sheet.
     let mut job = sample::house();
@@ -361,15 +361,15 @@ fn a_price_list_prices_the_lines_named_as_its_items_that_have_no_price_and_leave
     let how = Entered { status: Status::Assumed, source: "a made-up list" };
     let brought = tables::prices_in(&mut job, &list, None, None, true, Some(how)).unwrap();
     job.derive();
-    // The siding had no price and takes the list's: 329.99 x 4.25 = 1,402.4575 -> $1,402.46.
+    // The siding had no price and takes the list's: 335 x 4.25 = $1,423.75.
     assert!(brought.done.iter().any(|d| d == "\"Lap siding\" on south wall: priced at $4.25/SF, the list's"), "{:?}", brought.done);
     let est = view::estimate(&mut job);
     let line = |name: &str| est.lines.iter().find(|l| l.path == wall && l.description == name).unwrap().clone();
     let siding = line("Lap siding");
-    assert_eq!((siding.unit_cost.as_ref().and_then(|v| v.value), siding.amount.value), (Some(4.25), Some(1402.46)));
+    assert_eq!((siding.unit_cost.as_ref().and_then(|v| v.value), siding.amount.value), (Some(4.25), Some(1423.75)));
     assert_eq!(siding.unit_cost.as_ref().map(|v| (v.status, v.source.as_str())), Some((Status::Assumed, "a made-up list")));
-    // The barrier had a price and keeps it, and is named with both: 329.99 x 0.30 = $99.00 (98.997).
-    assert_eq!(line("Weather barrier").amount.value, Some(99.0));
+    // The barrier had a price and keeps it, and is named with both: 335 x 0.30 = $100.50.
+    assert_eq!(line("Weather barrier").amount.value, Some(100.5));
     assert!(brought.notes.iter().any(|n| n.contains("1 cost line named as an item on the list had a price and keeps it: \"Weather barrier\" on south wall keeps $0.30/SF (the list says $0.25/SF). To take the list's, type it on the line")), "{:?}", brought.notes);
     // The sheathing is priced by the sheet and the list's by the SF: named, and left.
     assert_eq!(line("Wall sheathing").unit_cost.as_ref().and_then(|v| v.value), Some(28.0));
@@ -511,7 +511,7 @@ fn a_size_changed_in_the_library_reaches_what_is_already_set_down_and_says_so() 
     let row = edited.iter().position(|r| r[0] == "Range, 30 in").unwrap();
     edited[row][4] = "32 in".into();
     let brought = tables::items_in(&mut job, &edited, None).unwrap();
-    assert_eq!(brought.done, ["Range, 30 in: changed: its width; the 2 set down are now that size"]);
+    assert_eq!(brought.done, ["Range, 30 in: changed: its width; the 2 placed are now that size"]);
     assert!((width(&mut job, &one).unwrap() - 32.0 / 12.0).abs() < 1e-9 && (width(&mut job, &two).unwrap() - 32.0 / 12.0).abs() < 1e-9);
     // A trade changed changes no size: nothing set down is said to follow.
     let mut edited = tables::items_out(&mut job);
@@ -527,7 +527,7 @@ fn a_size_changed_in_the_library_reaches_what_is_already_set_down_and_says_so() 
 
 #[test]
 fn a_named_suppliers_list_prices_what_the_job_has_no_price_for_and_writes_over_nothing() {
-    // J25A-12, call 108. The same wall, 329.99 SF net, with two lines made of no
+    // J25A-12, call 108. The same wall, 334.99 SF net, with two lines made of no
     // material: "Lap siding" with no price, "Weather barrier" at a made-up $0.30/SF.
     let mut job = sample::house();
     let wall = job.order.clone().into_iter().find_map(|e| job.world.get::<Node>(e).filter(|n| n.name == "south wall").map(|n| n.path.clone())).unwrap();
@@ -543,15 +543,15 @@ fn a_named_suppliers_list_prices_what_the_job_has_no_price_for_and_writes_over_n
     job.derive();
     // The priced line is said first; then the material, with whose price the job took.
     assert_eq!(brought.done[0], "\"Lap siding\" on south wall: priced at $4.25/SF, the list's");
-    assert!(brought.done.iter().any(|d| d == "Lap siding from Harbor Supply: $4.25/SF, which Harbor Supply had not quoted; the job had no price for it and takes Harbor Supply's"), "{:?}", brought.done);
-    // 329.99 x 4.25 = 1,402.4575 -> $1,402.46, Assumed, and it says whose list.
+    assert!(brought.done.iter().any(|d| d == "Lap siding from Harbor Supply: $4.25/SF, a new quote; the job had no price for it and takes Harbor Supply's"), "{:?}", brought.done);
+    // 335 x 4.25 = $1,423.75, Assumed, and it says whose list.
     let est = view::estimate(&mut job);
     let line = |name: &str| est.lines.iter().find(|l| l.path == wall && l.description == name).unwrap().clone();
     let siding = line("Lap siding");
-    assert_eq!((siding.unit_cost.as_ref().and_then(|v| v.value), siding.amount.value), (Some(4.25), Some(1402.46)));
+    assert_eq!((siding.unit_cost.as_ref().and_then(|v| v.value), siding.amount.value), (Some(4.25), Some(1423.75)));
     assert_eq!(siding.unit_cost.as_ref().map(|v| (v.status, v.source.as_str())), Some((Status::Assumed, "Harbor Supply's price list: a made-up list")));
-    // The barrier's line had a price and keeps it: 329.99 x 0.30 = $99.00.
-    assert_eq!(line("Weather barrier").amount.value, Some(99.0));
+    // The barrier's line had a price and keeps it: 335 x 0.30 = $100.50.
+    assert_eq!(line("Weather barrier").amount.value, Some(100.5));
     assert!(brought.notes.iter().any(|n| n.contains("\"Weather barrier\" on south wall keeps $0.30/SF (the list says $0.25/SF)")), "{:?}", brought.notes);
     assert!(brought.notes.iter().any(|n| n == "1 of this list's items prices nothing on the job yet (no cost line is named as it, and nothing is made of it): Fiberglass batts R-21"), "{:?}", brought.notes);
     // A second supplier's list, dearer: the job's price and the line's stay; the quote
@@ -559,10 +559,10 @@ fn a_named_suppliers_list_prices_what_the_job_has_no_price_for_and_writes_over_n
     let dearer = rows(&[&["item", "unit", "price"], &["Lap siding", "SF", "4.60"]]);
     let second = tables::prices_in(&mut job, &dearer, None, Some("Ridge Lumber"), true, Some(how())).unwrap();
     job.derive();
-    assert_eq!(second.done, ["Lap siding from Ridge Lumber: $4.60/SF, which Ridge Lumber had not quoted"]);
+    assert_eq!(second.done, ["Lap siding from Ridge Lumber: $4.60/SF, a new quote"]);
     assert_eq!(second.notes, ["1 cost line named as an item on the list had a price and keeps it: \"Lap siding\" on south wall keeps $4.25/SF (the list says $4.60/SF). To take the list's, type it on the line"]);
     let est = view::estimate(&mut job);
-    assert_eq!(est.lines.iter().find(|l| l.path == wall && l.description == "Lap siding").unwrap().amount.value, Some(1402.46));
+    assert_eq!(est.lines.iter().find(|l| l.path == wall && l.description == "Lap siding").unwrap().amount.value, Some(1423.75));
     assert_eq!(load(&save(&mut job)).map(|_| ()).map_err(|e| e.to_string()), Ok(()));
 }
 

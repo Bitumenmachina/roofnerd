@@ -37,6 +37,8 @@ pub use maker::{maker_model, MadeItem, MakerModel};
 
 mod bringing;
 mod entry;
+mod revised;
+pub use revised::{revised, take_revised, Difference, Revised, Taken};
 use bringing::*;
 pub use entry::*;
 
@@ -814,6 +816,17 @@ struct BeamBody {
     bottom: f64,
 }
 
+/// Where a door or a window stands in its wall and how big it is (call 538), in the file's unit.
+struct Stands {
+    /// Its middle, along the wall's line from its first end, and its foot, above the wall's base.
+    along: f64,
+    foot: f64,
+    wide: f64,
+    high: f64,
+    /// How wide and how high its own body is, where that is neither what the file says of it nor what is cut for it.
+    body: Option<[f64; 2]>,
+}
+
 /// A body read as a box: where its middle is (in the file's unit), its bottom, its three
 /// sizes (along, across, up) and how far it is turned on plan, in degrees.
 struct Boxed {
@@ -915,6 +928,50 @@ impl<'a> Reader<'a> {
         let square = ((b - a) * (d - c) - area_in(&outline)).abs() <= (b - a) * (d - c) * 1.0e-3;
         Hole::Takes(area_in(&inside_of(&outline, [0.0, 0.0], [wall.length, wall.depth])), square.then_some([a, b, c, d]))
     }
+    /// Where a door or a window stands and how big it is (call 538, contract 538D), None where the file does not say how big. It is where
+    /// its body is: its placement, its solid's position and its profile's own, together (IFC4, `IfcRectangleProfileDef`: the profile is
+    /// drawn about its position, which need not be the placement). Where it has no body of one piece that is read, it is where the
+    /// `hole` cut for it is. Its place alone, a lower corner with its own x along its width, is taken where it stands in that body or
+    /// hole (a casing past a door's edges, a rough opening round it) or where neither is read.
+    ///
+    /// Its size is the one said of it, unless its body and its hole are both of another and agree.
+    fn stands(&self, e: &'a Entity, hole: Option<&'a Entity>, wall: &Upright, k: f64) -> Option<Stands> {
+        let near = SQUARE_SLACK_FT / k;
+        let (high, wide) = (Reader::number(self.arg(e, 8))?, Reader::number(self.arg(e, 9))?);
+        let body = (self.pieces(e) == 1).then(|| self.span(e, wall)).flatten();
+        let cut = hole.and_then(|h| if let Hole::Takes(_, Some(cut)) = self.hole(h, wall) { Some(cut) } else { None });
+        let size = |[from, to, foot, head]: [f64; 4]| [to - from, head - foot];
+        let one = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).abs() <= near && (a[1] - b[1]).abs() <= near;
+        let own = body.map(size).filter(|own| !one(*own, [wide, high]));
+        let agreed = own.filter(|own| cut.is_some_and(|cut| one(size(cut), *own)));
+        let [wide, high] = agreed.unwrap_or([wide, high]);
+        let frame = self.placed(self.arg(e, 5));
+        let from_wall = [frame.o[0] - wall.a[0], frame.o[1] - wall.a[1], 0.0];
+        let (along, foot) = (dot(from_wall, wall.way) + dot(frame.x, wall.way) * wide / 2.0, frame.o[2] - wall.base);
+        let placed = [along - wide / 2.0, along + wide / 2.0, foot, foot + high];
+        let within = |[a, b, c, d]: [f64; 4], [p, q, r, s]: [f64; 4]| a >= p - near && b <= q + near && c >= r - near && d <= s + near;
+        let (along, foot) = match body.or(cut) {
+            Some(there) if !within(placed, there) && !within(there, placed) => ((there[0] + there[1]) / 2.0, there[2]),
+            _ => (along, foot),
+        };
+        Some(Stands { along, foot, wide, high, body: own.filter(|_| agreed.is_none()) })
+    }
+    /// How far a thing's pushed body reaches on the face of a wall: along the wall's line from its first end, and up from its base.
+    fn span(&self, e: &'a Entity, wall: &Upright) -> Option<[f64; 4]> {
+        let on_face = |p: P3| (dot([p[0] - wall.a[0], p[1] - wall.a[1], 0.0], wall.way), p[2] - wall.base);
+        Some(self.body_corners(e)?.into_iter().map(on_face).fold([f64::MAX, f64::MIN, f64::MAX, f64::MIN], |[a, b, c, d], (s, z)| [a.min(s), b.max(s), c.min(z), d.max(z)]))
+    }
+    /// Every corner of a thing's pushed body in space, at both its ends, in the file's unit (a round one as the square round it).
+    fn body_corners(&self, e: &'a Entity) -> Option<Vec<P3>> {
+        let body = self.pushed(e)?;
+        let frame = self.placed(self.arg(e, 5)).then(&body.frame);
+        let round: Vec<[f64; 2]> = match &body.profile {
+            Profile::Rect { x, y, at, along } => rect_corners(*x, *y, *at, *along),
+            Profile::Circle { radius, at } => [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().map(|(u, v)| [at[0] + radius * u, at[1] + radius * v]).collect(),
+            Profile::Outline(points) => points.clone(),
+        };
+        Some(round.iter().flat_map(|p| [0.0, body.depth].map(|d| frame.place([p[0] + body.way[0] * d, p[1] + body.way[1] * d, body.way[2] * d]))).collect())
+    }
     /// A beam's body: a rectangle pushed straight along a level line, its sides level and plumb. Why not, where it is not (call 204,
     /// point 5): a beam here is one rectangular section, level, square to its length and not turned about it.
     fn beam(&self, e: &'a Entity, k: f64) -> Result<BeamBody, String> {
@@ -950,27 +1007,11 @@ impl<'a> Reader<'a> {
     /// Where a thing stood, as the least and the greatest of each coordinate its body reaches (the
     /// file's unit), or its place alone where its body is not one this reads.
     fn reach(&self, e: &'a Entity) -> Option<([f64; 3], [f64; 3])> {
-        let placed = self.placed(self.arg(e, 5));
-        let Some(body) = self.pushed(e) else {
+        let Some(corners) = self.body_corners(e) else {
+            let placed = self.placed(self.arg(e, 5));
             return self.get(self.arg(e, 5)).map(|_| (placed.o, placed.o));
         };
-        let frame = placed.then(&body.frame);
-        let points: Vec<[f64; 2]> = match &body.profile {
-            Profile::Rect { x, y, at, along } => rect_corners(*x, *y, *at, *along),
-            Profile::Circle { radius, at } => [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().map(|(u, v)| [at[0] + radius * u, at[1] + radius * v]).collect(),
-            Profile::Outline(points) => points.clone(),
-        };
-        let (mut lo, mut hi) = ([f64::MAX; 3], [f64::MIN; 3]);
-        for p in points {
-            for along in [0.0, body.depth] {
-                let at = frame.place([p[0] + body.way[0] * along, p[1] + body.way[1] * along, body.way[2] * along]);
-                for i in 0..3 {
-                    lo[i] = lo[i].min(at[i]);
-                    hi[i] = hi[i].max(at[i]);
-                }
-            }
-        }
-        Some((lo, hi))
+        Some(corners.iter().fold(([f64::MAX; 3], [f64::MIN; 3]), |(lo, hi), at| (std::array::from_fn(|i| lo[i].min(at[i])), std::array::from_fn(|i| hi[i].max(at[i])))))
     }
     /// The area of the one face a roof slab is written as, in the file's unit squared.
     fn face_area(&self, slab: &'a Entity) -> Option<f64> {

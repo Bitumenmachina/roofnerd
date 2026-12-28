@@ -34,11 +34,15 @@ fn two_allowances_on_the_sample_are_carried_at_once_and_totaled() {
     }
     std::fs::copy(dir.join("j.json"), dir.join("one.json")).unwrap();
     let said = does(&dir, &["set", "j.json", "walls", "carry", "lines"]);
+    // The south wall's lines since call 511's first ruling: batts 5 SF more at $0.95, 0.125 hr at $58.00, 0.0333 hr at $48.00:
+    // 4.75 + 7.25 + 1.60 = $13.60 over $8,146.72.
+    // Contract 488F2, the doors 6 ft 8 in: the south wall is 330 SF, $9,900.00, its lines $0.11 more; the partition 91.3333 SF, $730.67, its
+    // lines $766.93. Together $10,630.67 and $8,927.36: $1,703.31 under.
     for line in [
         "south wall: carried by its lines",
-        "  south wall is carried by its lines, ~$8,146.72: ~$1,752.98 under its allowance of $9,899.70",
+        "  south wall is carried by its lines, ~$8,160.43: ~$1,739.57 under its allowance of $9,900.00",
         "partition at 14: carried by its lines",
-        "  partition at 14 is carried by its lines, ~$766.88: ~$36.28 over its allowance of $730.60",
+        "  partition at 14 is carried by its lines, ~$766.93: ~$36.26 over its allowance of $730.67",
     ] {
         assert_eq!(said.lines().filter(|l| *l == line).count(), 1, "{line}: {said}");
     }
@@ -48,7 +52,7 @@ fn two_allowances_on_the_sample_are_carried_at_once_and_totaled() {
     }
     assert!(std::fs::read(dir.join("j.json")).unwrap() == std::fs::read(dir.join("one.json")).unwrap(), "not the job one wall at a time makes");
     let estimate = does(&dir, &["estimate", "j.json"]);
-    assert!(estimate.contains("  ! carried by lines, in all: allowances $10,630.30, in no total; lines ~$8,913.60; ~$1,716.70 under\n"), "{estimate}");
+    assert!(estimate.contains("  ! carried by lines, in all: allowances $10,630.67, in no total; lines ~$8,927.36; ~$1,703.31 under\n"), "{estimate}");
 }
 
 #[test]

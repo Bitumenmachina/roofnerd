@@ -27,7 +27,7 @@ says() { grep -qF -- "$2" "$1" || { echo "FAIL: it does not say: $2"; cat "$1"; 
 lacks() { if grep -qF -- "$2" "$1"; then echo "FAIL: it says what it should not: $2"; cat "$1"; exit 1; fi; printf '    (not said: %s)\n' "$2"; }
 newjob() { "$P" new "$1" "A job (not a real one)" >/dev/null; }
 
-echo "== 1. File 1 into a new job: one item of its sizes, its maker and model; no level, nothing set down =="
+echo "== 1. File 1 into a new job: one item of its sizes, its maker and model; no level, nothing placed =="
 J="$T/j.json"; newjob "$J"
 "$P" import maker-model "$J" "$F/nl-2018.ifc" > "$T/1.txt"
 cat "$T/1.txt"
@@ -55,7 +55,7 @@ echo "== 3. It is drawn as a box, and the body's own shape was not kept =="
 says "$T/1.txt" "drawn as a box of its sizes"
 says "$T/1.txt" "the body's own shape was not kept"
 
-echo "== 4. Set down on a level: takeoff names its three connections open =="
+echo "== 4. Placed on a level: takeoff names its three connections open =="
 L="$("$P" level "$J" "Level 1" --elevation "0 ft" --height "9 ft" "${A[@]}" | grep -oE 'level-[0-9]+' | head -1)"
 IT="$(grep -oE '^type-[0-9]+' "$T/1.txt" | head -1)"
 "$P" place "$J" "$L" "$IT" --at "10,20" "${A[@]}" > "$T/place.txt"

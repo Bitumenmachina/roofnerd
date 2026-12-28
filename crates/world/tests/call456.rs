@@ -134,7 +134,7 @@ fn a_bid_on_a_system_is_set_against_what_the_job_cost_has_of_it() {
     let numbers: Vec<usize> = (1..=sheet.len()).collect();
     // All three lines are asked for: a line at an allowance is work to bid.
     let brought = bids::bring(&mut job, &sheet, &numbers, &[], "Made-up Air", "made up/back.csv").unwrap();
-    assert!(!brought.said.iter().any(|s| s.contains("not on his sheet")), "{:?}", brought.said);
+    assert!(!brought.said.iter().any(|s| s.contains("not on their sheet")), "{:?}", brought.said);
     let said = bids::listed(&mut job, None);
     let own = said.lines().find(|l| l.trim_start().starts_with("Estimate")).unwrap();
     // Every line that has a figure, in the price or not (call 462 A9, which takes back the bid's part of call 458): the duct

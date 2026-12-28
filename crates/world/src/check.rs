@@ -421,8 +421,8 @@ pub fn cost(path: &str, kind: Kind, c: &Cost) -> Result<(), String> {
                     Some(units::Len::One(_)) => return Err(format!("{named}: is not a usable number")),
                     Some(units::Len::FtIn(_)) => return Err(format!("{named}: is a [feet, inches] pair with no unit; the unit for a pair is \"ft-in\"")),
                 }
-            } else if units::is_measure_unit(&v.unit) {
-                // A typed measure: a number of LF, SF, SQ, CY or EA, zero or more.
+            } else if units::is_line_unit(&v.unit) {
+                // A typed measure: a number of LF, SF, SQ, CY or EA, or of another unit a line is typed in, zero or more.
                 v.check_basics(&named)?;
                 match v.value {
                     None => {}
@@ -598,6 +598,17 @@ pub fn supply(path: &str, kind: Kind, s: &Supply) -> Result<(), String> {
         }
         price(&format!("{path} quote from {supplier:?}"), quote, &mut per)?;
     }
+    for (size, v) in &s.price_by_size {
+        price(&format!("{path} price, {}", crate::pricelist::size_said(size)), v, &mut per)?;
+    }
+    for (supplier, sizes) in &s.quotes_by_size {
+        for (size, v) in sizes {
+            price(&format!("{path} quote from {supplier:?}, {}", crate::pricelist::size_said(size)), v, &mut per)?;
+        }
+    }
+    if let Some((supplier, against)) = s.held.iter().find(|(_, a)| ![crate::components::HELD_JOBS, crate::components::HELD_YARDS].contains(&a.as_str())) {
+        return Err(format!("{path}: the quote from {supplier:?} is held against {against:?}, which is neither the job's price nor the yards'"));
+    }
     Ok(())
 }
 
@@ -744,6 +755,9 @@ pub fn bid(path: &str, kind: Kind, b: &Bid) -> Result<(), String> {
         (Some(d), BidStatus::Awarded | BidStatus::Declined) if d.status != crate::value::Status::Unknown && !d.source.trim().is_empty() => {}
         _ => return Err(format!("{path}: a bid awarded or declined is Known or Assumed and says where that is from, and one submitted says neither")),
     }
+    if b.carried && (b.status != BidStatus::Awarded || b.total.as_ref().is_none_or(|t| t.value.is_none())) {
+        return Err(format!("{path}: a bid is in the price only where it is awarded and has a total"));
+    }
     for s in &b.sums {
         usable(&format!("the figure on {:?}", s.words), s.amount)?;
     }
@@ -772,13 +786,13 @@ pub fn bid(path: &str, kind: Kind, b: &Bid) -> Result<(), String> {
     }
     for o in &b.own {
         if o.words.trim().is_empty() {
-            return Err(format!("{path}: a row of his own does not say what it is"));
+            return Err(format!("{path}: a row of their own does not say what it is"));
         }
         // A deduct, or an alternate that takes off, is under zero (call 481).
         usable(&format!("the figure on {:?}", o.words), o.amount.abs())?;
     }
     if b.unread.iter().any(|w| w.trim().is_empty()) {
-        return Err(format!("{path}: a thing on his sheet that was not read has no words"));
+        return Err(format!("{path}: a thing on their sheet that was not read has no words"));
     }
     if b.whole && (b.total.is_none() || !b.own.is_empty() || !b.unread.is_empty() || b.rows.iter().any(|r| r.amount.is_some() || r.excluded)) {
         return Err(format!("{path}: its Total is said to be for the whole request, and more than one Total is written on it"));

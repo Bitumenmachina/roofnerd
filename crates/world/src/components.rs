@@ -133,7 +133,7 @@ pub enum Kind {
     Drawing,
     /// An estimate made before, brought in to be set against this one. Under the job.
     Prior,
-    /// A subcontractor's bid, kept beside the estimate (call 440). Under the job.
+    /// A subcontractor's bid: beside the estimate (call 440), and in the price once it is awarded and carried (call 538). Under the job.
     Bid,
 }
 
@@ -1060,6 +1060,70 @@ pub struct Supply {
     pub price: Val<f64>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub quotes: BTreeMap<String, Val<f64>>,
+    /// The job's price where it goes by size (call 533): each size's, by the size as the yard's sheet writes it (`9'-0" wall`).
+    /// `price` then holds the first size's and prices no line; what a line comes to is worked from these
+    /// (`pricelist::at_sizes`), and an average is never held.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub price_by_size: BySize,
+    /// A supplier's quote where it goes by size, the same way. Its entry in `quotes` then has no price and says so.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub quotes_by_size: BTreeMap<String, BySize>,
+    /// The suppliers whose quote is held as far from what it was compared with, and what that was: `HELD_JOBS` or
+    /// `HELD_YARDS`. The figures are said from what the job has now, and are never kept here.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub held: BTreeMap<String, String>,
+}
+
+/// Prices by size: each by the size as the yard's sheet writes it.
+pub type BySize = BTreeMap<String, Val<f64>>;
+
+/// What a held quote was far from.
+pub const HELD_JOBS: &str = "the job's";
+pub const HELD_YARDS: &str = "the yards'";
+
+impl Supply {
+    /// One bought and priced as said, with nobody's quote.
+    pub fn new(order: Option<Order>, price: Val<f64>) -> Supply {
+        Supply { order, price, quotes: BTreeMap::new(), price_by_size: BTreeMap::new(), quotes_by_size: BTreeMap::new(), held: BTreeMap::new() }
+    }
+
+    /// The job's prices by size (`whose` None), or a supplier's; None where there is one price, or none.
+    pub fn sizes(&self, whose: Option<&str>) -> Option<&BySize> {
+        match whose {
+            None => Some(&self.price_by_size),
+            Some(s) => self.quotes_by_size.get(s),
+        }
+        .filter(|m| !m.is_empty())
+    }
+
+    /// Whether anybody's price of it goes by size.
+    pub fn is_by_size(&self) -> bool {
+        !self.price_by_size.is_empty() || !self.quotes_by_size.is_empty()
+    }
+
+    /// Whether a supplier has quoted it, at one price or by size.
+    pub fn quoted(&self, supplier: &str) -> bool {
+        self.sizes(Some(supplier)).is_some() || self.quotes.get(supplier).is_some_and(|v| v.value.is_some())
+    }
+
+    /// The job's price set to one price for whatever size.
+    pub fn set_price(&mut self, price: Val<f64>) {
+        self.price = price;
+        self.price_by_size.clear();
+    }
+
+    /// What no longer stands on anything taken off: the sizes of a price that is gone (a copy made for a yard has the
+    /// builder's price taken out of it, and no other yard's quote), and a hold against a price that is not there.
+    pub fn tidy(&mut self) {
+        if self.price.value.is_none() {
+            self.price_by_size.clear();
+        }
+        let quotes = &self.quotes;
+        self.quotes_by_size.retain(|s, sizes| quotes.contains_key(s) && !sizes.is_empty());
+        let quoted: Vec<String> = self.quotes.keys().filter(|s| self.quoted(s)).cloned().collect();
+        let priced = self.price.value.is_some();
+        self.held.retain(|s, against| quoted.contains(s) && if against == HELD_JOBS { priced } else { quoted.iter().any(|q| q != s) });
+    }
 }
 
 /// `pl::markup`: on the job, overhead and profit, each a percentage. Overhead is taken on
@@ -1160,8 +1224,8 @@ pub struct BidSum {
     pub rows: f64,
 }
 
-/// `pl::bid`: on a Bid under the job, what a subcontractor bid on a scope (call 440). It is no part of the job's price:
-/// nothing adds it to anything. The dates are the sheet's own words.
+/// `pl::bid`: on a Bid under the job, what a subcontractor bid on a scope (call 440). It is no part of the job's price
+/// until it is awarded and `carried`. The dates are the sheet's own words.
 #[derive(Component, Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bid {
@@ -1171,6 +1235,10 @@ pub struct Bid {
     /// Named once the bid is awarded or declined, and not before (call 499).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decided: Option<BidDecided>,
+    /// Awarded, and its Total stands in the price for our figures for the rows it prices (call 538). Absent for an award beside the
+    /// price, and on every job saved before.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub carried: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub total: Option<Val<f64>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

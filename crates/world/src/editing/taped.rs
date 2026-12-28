@@ -10,6 +10,8 @@
 //! value is not made Known by it: what was read is written after the value's source
 //! ("...; wall line measured 19' 10" (JM)"), and `building::model::taped` reads it back.
 
+use std::collections::HashMap;
+
 use bevy_ecs::entity::Entity;
 
 use super::measure::{put, Do, Reading, AGREE_FT};
@@ -62,7 +64,117 @@ fn some_said(names: &[String]) -> String {
     format!("{} and {} more", names[..5].join(", "), names.len() - 5)
 }
 
+// ---------------------------------------------------------------- the face a wall is read by
+
+/// A wall read at its outside face, as every list reads it: how long that face is, and how far it starts before the wall's line
+/// does (less than nothing where it starts after it, at an inside corner or at the face of a wall it ends on), in feet.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct OutsideFace {
+    pub(crate) length: f64,
+    pub(crate) before: f64,
+}
+
+/// Every wall read at its outside face, by path (contract 538A). A partition is not among them: it is read by its line.
+pub(crate) fn outside_faces(job: &mut Job) -> HashMap<String, OutsideFace> {
+    let tree = building::Tree::of(&mut job.world);
+    let faced = building::faces::all(&mut job.world, &tree);
+    faced
+        .into_iter()
+        .filter_map(|(path, f)| {
+            let f = f.ok().filter(|f| f.outside_wall())?;
+            let [a, b] = wall_of(job, &path)?.line_ft()?;
+            let (start, _) = f.ends?;
+            let long = geom::dist(a, b);
+            let before = ((a[0] - start.0) * (b[0] - a[0]) + (a[1] - start.1) * (b[1] - a[1])) / long;
+            Some((path, OutsideFace { length: f.length(true), before }))
+        })
+        .collect()
+}
+
+/// A wall's length as its lists have it, and which face that is of: `` for a partition's.
+fn as_listed(job: &mut Job, path: &str) -> Option<(f64, &'static str)> {
+    let [a, b] = wall_of(job, path)?.line_ft()?;
+    Some(outside_faces(job).get(path).map_or((geom::dist(a, b), ""), |f| (f.length, " on its outside face")))
+}
+
+/// Where along a wall its doors and windows are, as the screen names the value.
+pub(crate) const PLACE: &str = "center, along the wall";
+
+/// What an opening's place is taped from: how far that is before the wall's line starts, in feet, and in words ("from the outside
+/// corner at its west end"). In an outside wall it is where the outside face starts; in a partition, where its line does.
+pub(crate) fn place_from(job: &mut Job, opening: &str, outside: &HashMap<String, OutsideFace>) -> Option<(f64, String)> {
+    let wall = node_of(job, opening)?.parent?;
+    let line = wall_of(job, &wall)?.line_ft()?;
+    let end = wall_ends(line).0;
+    if let Some(f) = outside.get(&wall) {
+        return Some((f.before, if f.before > TOL { format!("from the outside corner at its {end}") } else { format!("from the {end} of the outside face") }));
+    }
+    let way = |l: [P2; 2]| [(l[1][0] - l[0][0]) / geom::dist(l[0], l[1]), (l[1][1] - l[0][1]) / geom::dist(l[0], l[1])];
+    let (me, names) = (way(line), names_of(job));
+    let across = |l: [P2; 2]| (me[0] * way(l)[1] - me[1] * way(l)[0]).abs() > 0.05;
+    let on = beside(job, &wall).into_iter().find(|(_, _, l)| across(*l) && geom::point_to_segment(line[0], l[0], l[1]) <= TOL);
+    Some((0.0, match on {
+        Some((p, _, _)) => format!("from the center of {} at its {end}", names.get(&p).unwrap_or(&p)),
+        None => format!("from the wall's {end}"),
+    }))
+}
+
+/// An opening's place in its wall read by a tape, from where `place_from` says. A reading that is the place it has moves
+/// nothing. None when it is not that value, or is only asked about.
+pub(super) fn opening_place(job: &mut Job, e: Entity, path: &str, kind: Kind, name: &str, what: &str, reading: Do, source: &str) -> Result<Option<String>, String> {
+    let Some(mut o) = job.world.get::<Opening>(e).cloned().filter(|_| what == PLACE) else { return Ok(None) };
+    let outside = outside_faces(job);
+    let Some((before, from)) = place_from(job, path, &outside) else { return Ok(None) };
+    let now = o.offset.feet();
+    let told = |along: f64| units::length_said(along + before);
+    let was = match now {
+        Some(x) => format!("it was {}, {}: {}", told(x), sure(o.offset.status), o.offset.source),
+        None => format!("it was not known: {}", o.offset.source),
+    };
+    let said = match reading {
+        Do::Probe => return Ok(None),
+        Do::Same => {
+            let Some(x) = now.filter(|_| o.offset.status != Status::Unknown) else { return Ok(None) };
+            let found = if o.offset.status == Status::Known { "found the same again" } else { "found as drawn" };
+            o.offset.source = after(&o.offset.source, "found as drawn", source);
+            o.offset.status = Status::Known;
+            format!("{name}: center, {from}, is {}, {found}", told(x))
+        }
+        Do::Length(typed) => {
+            let (read, _) = read_feet(typed)?;
+            let along = read - before;
+            if along < 0.0 {
+                return Err(format!("{name}: {} {from} is before its wall starts", units::length_said(read)));
+            }
+            if !now.is_some_and(|x| (x - along).abs() <= AGREE_FT) {
+                let unit = if len_in(0.0, &o.offset.unit).is_some() { o.offset.unit.clone() } else { units::FT.to_string() };
+                (o.offset.value, o.offset.unit) = (len_in(along, &unit), unit);
+            }
+            o.offset.source = if before == 0.0 { source.to_string() } else { format!("{source}, {} {from}", units::length_said(read)) };
+            o.offset.status = Status::Known;
+            format!("{name}: center, {from}, is {}, measured ({was})", units::length_said(read))
+        }
+    };
+    building::check_opening(path, kind, &o)?;
+    job.put(path, o)?;
+    Ok(Some(said))
+}
+
 // ---------------------------------------------------------------- a wall's length
+
+/// A wall's length as a tape read it, as its lists had it, and on which face both are.
+struct Tape {
+    read: f64,
+    had: f64,
+    face: &'static str,
+}
+
+impl Tape {
+    /// How much longer it is than it was drawn: on its outside face or on its line, the same.
+    fn by(&self) -> f64 {
+        self.read - self.had
+    }
+}
 
 /// Every wall of a wall's level but itself: its path and its line in feet.
 fn beside(job: &mut Job, path: &str) -> Vec<(String, Wall, [P2; 2])> {
@@ -78,7 +190,7 @@ fn wall_of(job: &mut Job, path: &str) -> Option<Wall> {
     job.world.get::<Wall>(e).cloned()
 }
 
-/// A wall's length read by a tape. The end nothing meets moves. Where both ends are met the
+/// A wall's length read by a tape, on the face it is listed by (contract 538A). The end nothing meets moves. Where both ends are met the
 /// length alone does not say which is out: the walls that could be are named with how far,
 /// and one is moved only where no other can be. Where the wall stands was not measured, so
 /// its line is as sure as it was; how long it is is Known.
@@ -88,36 +200,51 @@ pub(super) fn wall_length(job: &mut Job, path: &str, name: &str, typed: &str, so
         return Err(format!("where {name} stands is not known, so its length does not place it: draw it where it stands"));
     };
     let (read, text) = read_feet(typed)?;
-    let now = geom::dist(line[0], line[1]);
-    let was = format!("it was {}, {}: {}", long(now), sure(w.line.status), w.line.source);
-    if (read - now).abs() > AGREE_FT {
+    let (had, face) = as_listed(job, path).ok_or_else(|| format!("{name} has no line"))?;
+    let tape = Tape { read, had, face };
+    let was = format!("it was {}, {}: {}", long(had), sure(w.line.status), w.line.source);
+    if tape.by().abs() > AGREE_FT {
         let others = beside(job, path);
         let meets = |p: P2| -> Vec<String> { others.iter().filter(|(_, _, l)| geom::point_to_segment(p, l[0], l[1]) <= TOL).map(|o| o.0.clone()).collect() };
         let at = [meets(line[0]), meets(line[1])];
         if !at[0].is_empty() && !at[1].is_empty() {
-            also.push(by_a_wall_that_meets_it(job, path, name, line, now, read, &at, source)?);
+            also.push(by_a_wall_that_meets_it(job, path, name, line, &tape, &at, source)?);
         } else {
-            move_an_end(job, path, name, &w, line, read, &at, source, also)?;
+            move_an_end(job, path, name, &w, line, &tape, &at, source, also)?;
+        }
+        let (now, face) = as_listed(job, path).ok_or_else(|| format!("{name} has no line"))?;
+        if (now - read).abs() > AGREE_FT || face != tape.face {
+            return Err(format!("{name} would be {}{face}, not {}{}: what it meets there changes how it is read. Draw what is there first", long(now), long(read), tape.face));
         }
     }
     let mut w = wall_of(job, path).ok_or_else(|| format!("{name} has no line"))?;
-    w.line.source = after(&w.line.source, &format!("wall line measured {text}"), source);
+    // The line is what is held, so what is kept is its length, then what the tape read on the outside face.
+    w.line.source = match w.line_ft() {
+        Some([a, b]) if !face.is_empty() => after(&w.line.source, &format!("wall line measured {}", long(geom::dist(a, b))), &format!("{}{face}, {source}", long(read))),
+        _ => after(&w.line.source, &format!("wall line measured {text}"), source),
+    };
     let where_known = w.line.status == Status::Known;
     building::check_wall(path, Kind::Wall, &w)?;
     job.put(path, w)?;
     if !where_known {
         also.push("how long it is is Known; where it stands was not measured: say same once it is seen to stand where it is drawn".to_string());
     }
-    Ok(format!("{name}: wall line is {} long, measured ({was})", long(read)))
+    Ok(format!("{name}: wall line is {}{}, measured ({was})", long(read), if face.is_empty() { " long" } else { face }))
 }
 
 /// Move one end of a wall along its own line: the one no wall meets. Its doors and windows
 /// stay where they are in the house, but for one whose place along the wall was measured.
 #[allow(clippy::too_many_arguments)]
-fn move_an_end(job: &mut Job, path: &str, name: &str, w: &Wall, line: [P2; 2], read: f64, at: &[Vec<String>; 2], source: &str, also: &mut Vec<String>) -> Result<(), String> {
+fn move_an_end(job: &mut Job, path: &str, name: &str, w: &Wall, line: [P2; 2], tape: &Tape, at: &[Vec<String>; 2], source: &str, also: &mut Vec<String>) -> Result<(), String> {
     let names = names_of(job);
     let called = |p: &String| names.get(p).cloned().unwrap_or_else(|| p.clone());
+    // As long as its line is now, and as it would be.
     let now = geom::dist(line[0], line[1]);
+    let read = now + tape.by();
+    if read <= 0.0 {
+        return Err(format!("{name} cannot be {}{}: nothing would be left of it", long(tape.read), tape.face));
+    }
+    let as_read = format!("{}{}", long(tape.read), if tape.face.is_empty() { " long" } else { tape.face });
     let i = if at[1].is_empty() { 1 } else { 0 };
     let hold = 1 - i;
     let way = [(line[i][0] - line[hold][0]) / now, (line[i][1] - line[hold][1]) / now];
@@ -126,12 +253,12 @@ fn move_an_end(job: &mut Job, path: &str, name: &str, w: &Wall, line: [P2; 2], r
     for (p, _, l) in beside(job, path) {
         for q in l {
             if geom::point_to_segment(q, line[0], line[1]) <= TOL && geom::point_to_segment(q, line[hold], end) > TOL {
-                return Err(format!("{name} cannot be {} long as the job is drawn: {} meets it {} along. Move {} first, or measure again", long(read), called(&p), long(geom::dist(line[hold], q)), called(&p)));
+                return Err(format!("{name} cannot be {as_read} as the job is drawn: {} meets it {} along. Move {} first, or measure again", called(&p), long(geom::dist(line[hold], q)), called(&p)));
             }
         }
         if let Some(x) = crossed(line[i], end, l) {
             if read > now && geom::dist(line[i], x) > TOL && geom::dist(x, end) > TOL {
-                return Err(format!("{name} cannot be {} long as the job is drawn: it would run through {}. Move {} first, or measure again", long(read), called(&p), called(&p)));
+                return Err(format!("{name} cannot be {as_read} as the job is drawn: it would run through {}. Move {} first, or measure again", called(&p), called(&p)));
             }
         }
     }
@@ -194,7 +321,10 @@ fn crossed(a: P2, b: P2, l: [P2; 2]) -> Option<P2> {
 /// stands, one that will not go there, and one that would undo what was measured of another
 /// wall is not a way. The only way is taken; of two, neither is.
 #[allow(clippy::too_many_arguments)]
-fn by_a_wall_that_meets_it(job: &mut Job, path: &str, name: &str, line: [P2; 2], now: f64, read: f64, at: &[Vec<String>; 2], source: &str) -> Result<String, String> {
+fn by_a_wall_that_meets_it(job: &mut Job, path: &str, name: &str, line: [P2; 2], tape: &Tape, at: &[Vec<String>; 2], source: &str) -> Result<String, String> {
+    // As long as its line is now, and as it would be.
+    let now = geom::dist(line[0], line[1]);
+    let read = now + tape.by();
     let names = names_of(job);
     let called = |p: &String| names.get(p).cloned().unwrap_or_else(|| p.clone());
     let how = Entered { status: Status::Known, source };
@@ -246,11 +376,12 @@ fn by_a_wall_that_meets_it(job: &mut Job, path: &str, name: &str, line: [P2; 2],
             }
             Ok(said)
         }
-        [] => Err(format!("{name} reads {} and is drawn {}, and is met at both ends: {}. One of them is wrong, and the program does not pick", long(read), long(now), not.join("; "))),
+        [] => Err(format!("{name} reads {}{} and is drawn {}, and is met at both ends: {}. One of them is wrong, and the program does not pick", long(tape.read), tape.face, long(tape.had), not.join("; "))),
         many => Err(format!(
-            "{name} reads {} and is drawn {}, and is met at both ends: the length does not say which is out. Move {}, whichever is not where it is drawn, and measure {name} again",
-            long(read),
-            long(now),
+            "{name} reads {}{} and is drawn {}, and is met at both ends: the length does not say which is out. Move {}, whichever is not where it is drawn, and measure {name} again",
+            long(tape.read),
+            tape.face,
+            long(tape.had),
             many.iter().map(|(p, d)| format!("{}, {}", called(p), way_said(d[0], d[1]))).collect::<Vec<_>>().join(", or ")
         )),
     }
@@ -300,7 +431,7 @@ pub(super) fn thing_size(job: &mut Job, e: Entity, path: &str, kind: Kind, name:
             also.extend(done.also);
         }
         also.dedup();
-        also.insert(0, format!("it is one of the item {item_name}, and the item is what was measured: every one set down is that size"));
+        also.insert(0, format!("it is one of the item {item_name}, and the item is what was measured: every one placed is that size"));
         return Ok(Some(format!("{name}: {}", said.join("; "))));
     }
     let three = |s: &[f64; 3]| s.iter().map(|x| long(*x)).collect::<Vec<_>>().join(" x ");
@@ -535,7 +666,7 @@ pub(crate) fn stands_for(job: &mut Job, path: &str) -> Option<(String, bool)> {
 }
 
 /// What is said of the fittings on a run that has another size now: they are as they were made. None where there is none.
-pub(super) fn fittings_keep_said(names: &[String]) -> Option<String> {
+pub(crate) fn fittings_keep_said(names: &[String]) -> Option<String> {
     match names {
         [] => None,
         [one] => Some(format!("{one} is on it, and keeps the size it was made: check it")),
@@ -728,9 +859,14 @@ fn had_and_read(job: &mut Job, path: &str, what: &str, line: Option<&str>, typed
             }
         };
     }
-    if let Some(l) = job.world.get::<Wall>(e).filter(|_| what == "wall line").and_then(|w| w.line_ft()) {
-        let had = geom::dist(l[0], l[1]);
+    if what == "wall line" && job.world.get::<Wall>(e).is_some() {
+        let (had, _) = as_listed(job, path)?;
         return Some((had, feet(typed)?, long(had)));
+    }
+    if let Some(along) = job.world.get::<Opening>(e).filter(|_| what == PLACE).and_then(|o| o.offset.feet()) {
+        let outside = outside_faces(job);
+        let had = along + place_from(job, path, &outside)?.0;
+        return Some((had, feet(typed)?, units::length_said(had)));
     }
     let row = crate::view::elements(job).into_iter().find(|el| el.path == path)?.rows.into_iter().find(|r| !r.derived && r.label == what)?;
     if let (Ok(had), Ok(read)) = (units::parse_pitch(&row.text), units::parse_pitch(typed)) {
@@ -780,11 +916,13 @@ pub fn far_off(job: &mut Job, path: &str, what: &str, line: Option<&str>, readin
 }
 
 /// What to write on the field's sheet for a value that is looked at, where it is not as it is drawn.
-pub(crate) fn what_to_write(kind: Kind, label: &str, how_sure: Status, item: bool) -> String {
+/// `outside` is a wall read at its outside face.
+pub(crate) fn what_to_write(kind: Kind, label: &str, how_sure: Status, item: bool, outside: bool) -> String {
     let unknown = how_sure == Status::Unknown;
     let not = if unknown { "It is not known." } else { "Write same if it is as drawn." };
     let runs = kind.is_segment() || matches!(kind, Kind::Post | Kind::PadFooting | Kind::Beam);
     let other = match label {
+        "wall line" if !unknown && outside => "If not, write its length as taped on its outside face, like 19 ft 10 in.",
         "wall line" if !unknown => "If not, write its length as taped, like 19 ft 10 in.",
         "size" => "Write its width x depth x height as taped, like 2 ft 6 in x 1 ft 9 in x 2 ft 10 in.",
         "type" if unknown || runs => "Write the name of the type it is.",

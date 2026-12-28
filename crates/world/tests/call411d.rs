@@ -43,17 +43,17 @@ fn d1_a_walls_gypsum_line_is_a_fraction_and_the_yards_row_is_whole() {
     let ceiling = the_line(&est, "room-0039", "Ceiling board");
     assert_eq!(ceiling.priced.unit, "sheet");
     assert!((ceiling.priced.value.unwrap() - 614.7188 * 1.1 / 32.0).abs() < 1e-3, "{:?}", ceiling.priced.value);
-    // The south wall's board, on its inside face (contract 464F): 324.99 SF x 1.10 / 32 = 11.1715 sheet.
+    // The south wall's board, on its inside face (contract 464F): 325 SF (39.5 x 10 less 70) x 1.10 / 32 = 11.1719 sheet.
     let wall = the_line(&est, "wall-0010", "Gypsum board, inside face");
-    assert!((wall.priced.value.unwrap() - 324.99 * 1.1 / 32.0).abs() < 1e-3, "{:?}", wall.priced.value);
-    assert!(near(wall.amount.value.unwrap(), 324.99 * 1.1 / 32.0 * 14.20), "{:?}", wall.amount.value);
+    assert!((wall.priced.value.unwrap() - 325.0 * 1.1 / 32.0).abs() < 1e-3, "{:?}", wall.priced.value);
+    assert!(near(wall.amount.value.unwrap(), 325.0 * 1.1 / 32.0 * 14.20), "{:?}", wall.amount.value);
     let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
-    assert_eq!(yard_row(&sheet, "Gypsum board"), "222|sheet|Unknown|4x8, thickness not said; includes 10 % waste; 221.8487 sheet worked out");
+    assert_eq!(yard_row(&sheet, "Gypsum board"), "222|sheet|Assumed|4x8, 1/2 in; includes 10 % waste; 221.8599 sheet worked out");
     // Contract 452B2: 2,622 x 1.05 / 32, wall by wall, 86.0346 sheets of wall sheathing (81.9376, 82 to buy, with no waste), and
-    // 1,120 x 1.05 / 32 = 36.75 of subfloor (35); each Assumed as its waste is.
-    assert_eq!(yard_row(&sheet, "Wall sheathing"), "87|sheet|Unknown|4x8, thickness not said; includes 5 % waste; 86.0346 sheet worked out");
-    assert_eq!(yard_row(&sheet, "Roof sheathing"), "49|sheet|Unknown|4x8, thickness not said; includes 10 % waste; 48.4248 sheet worked out");
-    assert_eq!(yard_row(&sheet, "Subfloor"), "37|sheet|Unknown|4x8, thickness not said; includes 5 % waste; 36.75 sheet worked out");
+    // 1,154.25 x 1.05 / 32 = 37.8738 of subfloor (1,120 and 36.75 before contract 488F2); each Assumed as its waste and its thickness are.
+    assert_eq!(yard_row(&sheet, "Wall sheathing"), "87|sheet|Assumed|4x8, 7/16 in; includes 5 % waste; 86.0346 sheet worked out");
+    assert_eq!(yard_row(&sheet, "Roof sheathing"), "49|sheet|Assumed|4x8, 7/16 in; includes 10 % waste; 48.4248 sheet worked out");
+    assert_eq!(yard_row(&sheet, "Subfloor"), "38|sheet|Assumed|4x8, 23/32 in; includes 5 % waste; 37.8738 sheet worked out");
 }
 
 #[test]
@@ -61,26 +61,27 @@ fn d2_the_sheet_rows_and_the_recap_against_the_hand_figures() {
     let mut job = sample::house_assembled();
     let est = view::estimate(&mut job);
     let dollars = |what: &str| est.lines.iter().filter(|l| !l.off && l.class == Some(Class::Material) && l.material.as_deref() == Some(what)).filter_map(|l| l.amount.value).sum::<f64>();
-    for (what, by_hand) in [("Gypsum board", 3150.24), ("Wall sheathing", 1841.14), ("Roof sheathing", 1142.84), ("Subfloor", 1341.38), ("Underlayment paper", 226.88), ("Concrete", 3899.68), ("Joint tape", 45.86), ("Joint compound", 293.25)] {
+    for (what, by_hand) in [("Gypsum board", 3150.38), ("Wall sheathing", 1841.14), ("Roof sheathing", 1142.84), ("Subfloor", 1382.39), ("Underlayment paper", 226.88), ("Concrete", 3899.68), ("Joint tape", 45.87), ("Joint compound", 293.27)] {
         assert!(near(dollars(what), by_hand), "{what}: {} (by hand {by_hand})", dollars(what));
     }
     let adds = export::whole_adds(&est);
-    for (what, worked, whole, added) in [("Gypsum board", 221.8487, 222.0, 2.15), ("Wall sheathing", 86.0346, 87.0, 20.66), ("Subfloor", 36.75, 37.0, 9.13), ("Roof sheathing", 48.4248, 49.0, 13.57), ("Gravel base, 4 in", 13.8272, 14.0, 6.57), ("Concrete, 4 in slab", 14.5185, 15.0, 79.45), ("Underlayment paper", 3.9117, 4.0, 5.12), ("Concrete", 24.6816, 25.0, 50.31), ("Joint tape", 9.5514, 10.0, 2.15), ("Joint compound", 13.4815, 14.0, 11.28)] {
+    for (what, worked, whole, added) in [("Gypsum board", 221.8599, 222.0, 1.99), ("Wall sheathing", 86.0346, 87.0, 20.66), ("Subfloor", 37.8738, 38.0, 4.61), ("Roof sheathing", 48.4248, 49.0, 13.57), ("Gravel base, 4 in", 14.25, 15.0, 28.50), ("Concrete, 4 in slab", 14.9625, 15.0, 6.19), ("Underlayment paper", 3.9117, 4.0, 5.12), ("Concrete", 24.6816, 25.0, 50.31), ("Joint tape", 9.5518, 10.0, 2.15), ("Joint compound", 13.4822, 14.0, 11.26)] {
         let row = adds.rows.iter().find(|r| r.what == what).unwrap_or_else(|| panic!("no row {what}: {:?}", adds.rows));
         assert!((row.worked - worked).abs() < 1e-9 && row.whole == whole, "{what}: {row:?}");
         assert_eq!(row.adds.map(|d| near(d, added)), Some(true), "{what}: {row:?}");
     }
-    // The subfloor's 35 sheets were whole and added nothing; its 36.75 with waste are bought as 37, a row above (contract 452B2).
+    // The subfloor's 35 sheets were whole and added nothing; its 37.8738 with waste are bought as 38, a row above (contract 452B2).
     assert_eq!(adds.rows.iter().filter(|r| r.what == "Subfloor").count(), 1);
     // Contract 410D: the gravel and the slab's concrete (y23).
     assert_eq!(adds.materials, 17);
-    assert!(near(adds.dollars.unwrap(), 545.03), "{:?}", adds.dollars);
+    assert!(near(adds.dollars.unwrap(), 484.95), "{:?}", adds.dollars);
     assert_eq!(adds.said().as_deref(), Some("17 materials sold whole; not in the price"));
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).unwrap();
     // Contract 410D: +17.90 (demos/samplejob.md round 9). Contract 452B2, the starter's waste: +1,034.02.
-    assert!(near(row(Class::Material), 126_291.27), "{}", row(Class::Material));
-    assert!(near(est.job_cost.value.unwrap(), 354_993.83));
-    assert!(near(est.price.value.unwrap(), 421_732.67));
+    // Contract 488F2, the house's mistakes mended: Material +171.93, Labor +44.98, job cost +249.97 (demos/samplejob.md).
+    assert!(near(row(Class::Material), 126_499.31), "{}", row(Class::Material));
+    assert!(near(est.job_cost.value.unwrap(), 355_347.19));
+    assert!(near(est.price.value.unwrap(), 422_152.46));
 }
 
 #[test]
@@ -110,7 +111,7 @@ fn d3_paper_by_the_roll_and_the_three_by_their_rate() {
         assert!(export::sold_whole(unit), "{unit}");
     }
     let est = view::estimate(&mut job);
-    // The south wall's board is on its inside face, 324.99 SF (contract 464F): tape x 0.00148 = 0.481 roll, compound
+    // The south wall's board is on its inside face, 325 SF (contract 464F): tape x 0.00148 = 0.481 roll, compound
     // x 0.002088889 = 0.6789 pail.
     assert_eq!(the_line(&est, "wall-0010", "Joint tape").priced.value, Some(0.481));
     assert_eq!(the_line(&est, "wall-0010", "Joint compound").priced.value, Some(0.6789));
@@ -132,10 +133,10 @@ fn d4_cy_is_asked_for_whole_and_lf_sf_and_lb_are_not() {
     let mut job = sample::house_assembled();
     let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
     assert_eq!(yard_row(&sheet, "Concrete"), "25|CY|Assumed|includes 5 % waste; 24.6816 CY worked out");
-    assert_eq!(yard_row(&sheet, "Gravel base, 4 in"), "14|CY|Known|13.8272 CY worked out");
-    assert_eq!(yard_row(&sheet, "Header"), "198.36|LF|Unknown|size not said, 8 ft; 52 cuts from 8 ft, the longest 5'-3\"");
-    assert_eq!(yard_row(&sheet, "Joint tape"), "10|roll|Assumed|9.5514 roll worked out");
-    assert_eq!(yard_row(&sheet, "Joint compound"), "14|pail|Assumed|13.4815 pail worked out");
+    assert_eq!(yard_row(&sheet, "Gravel base, 4 in"), "15|CY|Known|14.25 CY worked out");
+    assert_eq!(yard_row(&sheet, "Header"), "198.33|LF|Assumed|2x10, 8 ft; 52 cuts from 8 ft, the longest 5'-3\"");
+    assert_eq!(yard_row(&sheet, "Joint tape"), "10|roll|Assumed|9.5518 roll worked out");
+    assert_eq!(yard_row(&sheet, "Joint compound"), "14|pail|Assumed|13.4822 pail worked out");
     assert_eq!(yard_row(&sheet, "Board screws"), "17.43|lb|Assumed|");
     // The pad's concrete takes the waste the other concrete rows have.
     let rows = buildos_world::building::shape::csv_rows(tables::STARTER_LIBRARY);
@@ -158,7 +159,7 @@ fn d5_a_note_on_many_lines_is_written_once_with_its_places() {
     let note = |name: &str| yard_row(&sheet, name).splitn(4, '|').nth(3).unwrap().to_string();
     assert_eq!(note("Rafter, 2x8"), "8 ft");
     assert_eq!(note("Anchor bolt, 1/2 in, with nut and washer"), "");
-    assert_eq!(note("Joist, 2x10"), "over 20 ft: ask the yard; longest 28'-0\"");
+    assert_eq!(note("Joist, 2x10"), "over 20 ft: ask the yard; longest 28'-6\"");
 }
 
 #[test]

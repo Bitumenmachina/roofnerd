@@ -65,15 +65,15 @@ impl ShapeChanged {
     /// What follows, in the words a window and the command line both use.
     pub fn follows(&self) -> String {
         let items = match self.items.len() {
-            0 => return "No item is drawn as it, so nothing set down follows.".to_string(),
+            0 => return "No item is drawn as it, so nothing placed follows.".to_string(),
             1 => "1 item is drawn as it".to_string(),
             n => format!("{n} items are drawn as it"),
         };
         let them = if self.items.len() == 1 { "it" } else { "them" };
         let things = match self.set_down.len() {
-            0 => format!("nothing is set down from {them}"),
-            1 => format!("1 thing set down from {them} follows"),
-            n => format!("{n} things set down from {them} follow"),
+            0 => format!("nothing is placed from {them}"),
+            1 => format!("1 thing placed from {them} follows"),
+            n => format!("{n} things placed from {them} follow"),
         };
         format!("{items}, and {things}.")
     }

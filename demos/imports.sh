@@ -57,7 +57,7 @@ cmp -s "$J" "$T/before.json" || { echo "FAIL: a refused list changed the job"; e
 OUT="$("$P" import prices "$J" demos/tables/tinners-yard.csv --supplier "tinners yard" --status Known --source "Tinners Yard price list (made up)")"
 echo "$OUT" | sed 's/^/    /'
 says "a price changed" "Copper, 16 oz from Tinners Yard: \$9.10/lb becomes \$9.05/lb" "$OUT"
-says "a price that supplier had not given" "Copper, 20 oz from Tinners Yard: \$9.40/lb, which Tinners Yard had not quoted" "$OUT"
+says "a price that supplier had not given" "Copper, 20 oz from Tinners Yard: \$9.40/lb, a new quote" "$OUT"
 says "a material the job does not have" "row 6: the job has no material called \"Zinc, 0.7 mm\"" "$OUT"
 says "the wrong unit" "row 7: Copper, 16 oz: priced by the sheet; the job buys Copper, 16 oz by the lb" "$OUT"
 says "a price that is a word" "row 8: Lead-coated copper: its price, \"call\", is not a figure" "$OUT"
@@ -71,13 +71,15 @@ sed -n '/SUPPLIERS, SIDE BY SIDE/,$p' "$T/after.txt" | sed 's/^/    /'
 # 276.7133; 1,113.24 / 9 = 123.6933; 270.00 / 9 = 30.
 #   south   461.1889 x 9.05 = 4,173.76      east     276.7133 x 9.05 = 2,504.26
 #   shed    123.6933 x 9.40 = 1,162.72      headwall  30      x 9.40 =   282.00
-#   total   4,173.76 + 2,504.26 + 1,162.72 + 282.00 = 8,122.74, and no line left out
+#   the lines  4,173.76 + 2,504.26 + 1,162.72 + 282.00 = 8,122.74, and no line left out
+# Its total is what it would bill on the pounds its sheet asks, to two places (call 538): 461.1889 + 276.7133 = 737.90 at
+# 9.05 = 6,678.00, and 123.6933 + 30 = 153.69 at 9.40 = 1,444.69: 8,122.69, five cents under the lines.
 is() { [ "$2" = "$3" ] || { echo "FAIL: $1: got $2, wanted $3"; exit 1; }; printf '    %-44s %s\n' "$1" "$2"; }
 is "south at Tinners Yard" "$(amount "south: Standing seam panels" "$T/after.txt")" "\$4,173.76"
 is "east at Tinners Yard" "$(amount "east: Standing seam panels" "$T/after.txt")" "\$2,504.26"
 is "shed at Tinners Yard" "$(amount "shed: Standing seam panels" "$T/after.txt")" "~\$1,162.72"
 is "headwall at Tinners Yard" "$(amount "headwall: Headwall flashing" "$T/after.txt")" "~\$282.00"
-is "all of them" "$(awk '$1 == "total" { print $NF }' "$T/after.txt")" "~\$8,122.74"
+is "all of them" "$(awk '$1 == "total" { print $NF }' "$T/after.txt")" "~\$8,122.69"
 says "none left out" "4 of 4         4 of 4         4 of 4         4 of 4" "$(cat "$T/after.txt")"
 
 echo
@@ -85,7 +87,7 @@ echo "== 3. The same list as a workbook: a second sheet, and one price that is a
 cp "$T/before.json" "$T/x.json"
 OUT="$("$P" import prices "$T/x.json" demos/tables/tinners-yard.xlsx --supplier "Tinners Yard" --status Known --source "Tinners Yard price list (made up)")"
 echo "$OUT" | sed 's/^/    /'
-says "the same two prices" "Copper, 20 oz from Tinners Yard: \$9.40/lb, which Tinners Yard had not quoted" "$OUT"
+says "the same two prices" "Copper, 20 oz from Tinners Yard: \$9.40/lb, a new quote" "$OUT"
 says "the other sheet" "not read: the sheet \"Prices\" was read; 1 other sheet was not: \"Terms\"" "$OUT"
 says "the formula" "not read: 1 cell holds a formula: what it last worked out to was read, not the formula" "$OUT"
 says "how cells are shown" "not read: how its cells are shown" "$OUT"

@@ -39,7 +39,7 @@ fn point_2_every_thing_set_down_is_renamed_and_keeps_its_number() {
         assert_eq!(count, n, "the count renamed");
         let mut want: Vec<String> = (1..=n).map(|i| if i == 1 { "Vanity, 42 in".to_string() } else { format!("Vanity, 42 in {i}") }).collect();
         want.sort();
-        assert_eq!(names(&mut job), want, "{n} set down");
+        assert_eq!(names(&mut job), want, "{n} placed");
     }
 }
 
@@ -60,7 +60,7 @@ fn point_2_a_name_a_person_gave_is_left_and_counted() {
     assert_eq!(names(&mut job), ["Guest bath vanity", "Vanity, 42 in", "Vanity, 42 in 3"]);
     // Said by the model, with the count of the ones left.
     let said = done.said();
-    assert!(said.contains("2 of the 3 set down are called that too"), "{said}");
+    assert!(said.contains("2 of the 3 placed are called that too"), "{said}");
     assert!(said.contains("1 has a name a person gave it and keeps it: Guest bath vanity"), "{said}");
     // The item's own sentence does not name a command, and says nothing of a thing left when none is.
     let mut job2 = Job::new("Renamed (not a real job)", "test", "test");
@@ -68,7 +68,7 @@ fn point_2_a_name_a_person_gave_is_left_and_counted() {
     let v2 = item(&mut job2, "Vanity, 36 in");
     set_down(&mut job2, &l2, &v2, 2);
     let all = ed::rename_item_counted(&mut job2, &v2, "Vanity, 42 in").unwrap();
-    assert_eq!(all.said(), "The 2 set down are called that too.");
+    assert_eq!(all.said(), "The 2 placed are called that too.");
     assert!(all.kept.is_empty());
     let none = {
         let mut j = Job::new("Renamed (not a real job)", "test", "test");

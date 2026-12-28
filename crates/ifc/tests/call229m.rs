@@ -494,8 +494,8 @@ fn each_part_has_the_name_the_clash_list_uses() {
     let list = found.in_the_same_space();
     let glb = gltf::export(&mut job).unwrap();
     let parts = read(&glb.bytes).parts();
-    // Every thing the clash list names is a part, by the path the list gives it, under the very name the list gives it: 11 clashes, 22
-    // names, among them a return grille the list calls "Return grille, 20 × 20 (return grille, first floor)".
+    // Every thing the clash list names is a part, by the path the list gives it, under the very name the list gives it: 5 clashes, 10
+    // names (11 and 22 before contract 488F2), among them a return grille the list calls "Return grille, 20 × 20 (return grille, first floor)".
     let mut held = 0;
     for c in &list {
         for (path, name) in [(&c.a, &c.a_name), (&c.b, &c.b_name)] {
@@ -504,7 +504,7 @@ fn each_part_has_the_name_the_clash_list_uses() {
             held += 1;
         }
     }
-    assert_eq!(held, 22);
+    assert_eq!(held, 10);
     assert!(parts.iter().any(|p| p.name == "Return grille, 20 × 20 (return grille, first floor)"));
     // A door and a window go by the name the model gives them, as the BIM file names them: no part is nameless but a door or a window the
     // model gives no name.

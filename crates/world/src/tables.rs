@@ -60,7 +60,7 @@ pub const PRICE_HEADINGS: [&str; 10] = ["Material", "Bought by", "Price", "Suppl
 /// by rule (`price_heading`, call 416 point 2): the headings that say per one come before "price" and "cost". A price
 /// word that says per one ("Your price", "Each") comes before a cost word ("Unit cost", "Cost each"): beside the
 /// yard's price to the builder, a cost is the yard's own (call 437).
-const PRICE_COLUMNS: [(&str, &[&str]); 10] = [
+const PRICE_COLUMNS: [(&str, &[&str]); 12] = [
     // A list with a part number and a description heads the number "Item": the words
     // that say what the thing is come first, and "item" last.
     ("material", &["material", "material description", "item description", "description", "product", "name", "item", "what to quote"]),
@@ -73,6 +73,9 @@ const PRICE_COLUMNS: [(&str, &[&str]); 10] = [
     ("whole", &["whole ones only"]),
     ("order status", &["ordered at: how sure"]),
     ("order source", &["ordered at: where from"]),
+    // As this program writes them, on a job that has a price by size or a held quote (call 533).
+    ("size priced", &["size priced"]),
+    ("held", &["held"]),
 ];
 
 /// How many rows down a table's headings are looked for: a supplier's list often has
@@ -135,6 +138,10 @@ fn price_heading(text: &str, words: &[&str]) -> Option<usize> {
     if h.starts_with("$/") {
         return Some(2 * PER_ONE - 1);
     }
+    // "Price per" and no more heads what the price is for, not the price (call 533).
+    if PER_HEADINGS.contains(&h.as_str()) {
+        return None;
+    }
     let h = heading(&h.replace('$', " ")).replace(" /", "/").replace("/ ", "/");
     match words.iter().position(|w| *w == h) {
         Some(at) => Some(2 * at),
@@ -142,6 +149,10 @@ fn price_heading(text: &str, words: &[&str]) -> Option<usize> {
         None => None,
     }
 }
+
+/// What a column is headed that says what the price beside it is for ("M", "MSF"), where another column has the unit the
+/// quantity is in (call 533). Alone, "Per" is the unit, as it was.
+const PER_HEADINGS: [&str; 8] = ["per", "priced per", "price per", "cost per", "price uom", "pricing uom", "price unit", "pricing unit"];
 
 /// The words of a heading after "per" or a stroke, in small letters, the brackets' words kept ("Unit price (per M)" is
 /// "unit price per m"): what a price is said to be for.
@@ -314,6 +325,8 @@ pub struct Brought {
     pub notes: Vec<String>,
     /// The rows counted, for a price list and for a prior estimate.
     pub counts: Option<RowCounts>,
+    /// The rows of a price list in `same`, each by its name (call 533).
+    pub same_named: Vec<String>,
 }
 
 /// What a list's rows came to, each row counted once, for a list whose rows are each one of a thing: prices, or the lines of an
@@ -327,6 +340,8 @@ pub struct RowCounts {
     pub done: &'static str,
     /// How many rows it was done with.
     pub taken: usize,
+    /// Rows held: a material's rows by size are one reply and each a row (call 533).
+    pub held: usize,
     /// Rows that hold no price for the job to take: left empty by a yard, or the job's own come back.
     pub no_price: usize,
     /// Materials the job did not have, added for a row.
@@ -337,12 +352,12 @@ pub struct RowCounts {
 
 impl Brought {
     /// The count of a list brought in, in one unit, with the reason where its figures differ and what the list did besides: "128
-    /// prices read, 128 set; 2 materials new to the job", "5 prices read, 3 set: 2 not used". It was the rows read beside the number
+    /// rows read, 128 set; 2 materials new to the job", "5 rows read, 3 set: 2 not used". It was the rows read beside the number
     /// of replies ("128 prices read, 130 set"). None for a table whose rows are not each one of a thing.
     pub fn count_said(&self) -> Option<String> {
         let c = self.counts.as_ref()?;
         let mut said = format!("{} {} read, {} {}", self.rows, if self.rows == 1 { c.one } else { c.many }, c.taken, c.done);
-        let why: Vec<String> = [(self.same, "already in the job"), (self.held.len(), "held"), (c.no_price, "with no price to take"), (self.not_used.len(), "not used")].iter().filter(|(n, _)| *n > 0).map(|(n, what)| format!("{n} {what}")).collect();
+        let why: Vec<String> = [(self.same, "already in the job"), (c.held, "held"), (c.no_price, "with no price"), (self.not_used.len(), "not used")].iter().filter(|(n, _)| *n > 0).map(|(n, what)| format!("{n} {what}")).collect();
         if !why.is_empty() {
             said.push_str(&format!(": {}", why.join(", ")));
         }

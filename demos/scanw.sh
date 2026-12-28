@@ -210,7 +210,7 @@ on "Measured in meters"; sleep 2
 on "File big-house.ply"; sleep 20
 park; sleep 6
 cp "$T/map.txt" "\$T/map-big.txt"
-shot                                    # 13 a warning, the sentence first
+shot                                    # 13 a warning: what came in, its size, then what to do
 cp "$T/map.txt" "\$T/map-card13.txt"        # where the program says the card is at this picture (call 255, point 2)
 # The same scan again: it is already in, under the plan.
 on "3D scan"; sleep 3
@@ -253,18 +253,20 @@ says "$SAID" "Which way is up is not clear from the scan. If the house looks to 
 says "$SAID" "On plan, where it is cut, it is about 24' 0\" by 10' 0\"." "the scan stood up"
 says "$SAID" "Floor to ceiling reads about 9' 0\" on the scan." "the scan stood up"
 # Every scan's message ends with the sentence about the other measure; a scan refused because nothing
-# of it is at the height it is cut at adds it; a house over 150 ft long is a warning with it first;
+# of it is at the height it is cut at says to choose the other; a house over 150 ft long is a warning, and says so before it;
 # the same scan twice says it is in; stood up begins "Stood up." (call 169).
 SENT="If that is not the size of the house, choose the other measure at the head of the list and bring it in again."
-[ "$(grep -cF "$SENT" "$SAID")" -ge 5 ] || { echo "FAIL: the sentence about the other measure was not said enough times"; grep -cF "$SENT" "$SAID"; exit 1; }
-says "$SAID" "nothing to draw. $SENT" "the scan in the wrong measure"
+OTHER="Choose the other measure at the head of the list and import it again."
+[ "$(grep -cF -e "$SENT" -e "$OTHER" "$SAID")" -ge 5 ] || { echo "FAIL: the sentence about the other measure was not said enough times"; grep -cF -e "$SENT" -e "$OTHER" "$SAID"; exit 1; }
+says "$SAID" "nothing to draw. $OTHER" "the scan in the wrong measure"
 says "$SAID" "Stood up. " "the scan stood up"
 says "$SAID" "about 196' 10\" by 131' 3\"" "the 60 ft house read as meters"
 says "$SAID" "It is already in, under the plan. Undo takes it out." "the same scan twice"
-# (what the window said is one line to a message, its lines joined with " | ": the sentence begins the message)
+# (what the window said is one line to a message, its lines joined with " | ")
 BIG="$(grep -F 'Imported the scan "big-house"' "$SAID" | head -1)"
-case "$BIG" in "$SENT | Imported the scan"*) ;; *) echo "FAIL: the sentence is not first in the warning for the 197 ft house"; echo "$BIG" | cut -c1-200; exit 1;; esac
-echo "    the warning for a house over 150 ft puts the sentence first"
+# What happened, then what to do (contract 490S point 14): the line that stands says the scan came in and that its size is not likely a house's; then the size; then the other measure.
+case "$BIG" in "Imported the scan \"big-house\": not likely the size of a house. | "*" by "*" | $SENT"*) ;; *) echo "FAIL: the warning for the 197 ft house does not say what came in, then its size, then the other measure"; echo "$BIG" | cut -c1-300; exit 1;; esac
+echo "    the warning for a house over 150 ft says what came in, that its size is not likely, then what to do"
 grep -q $'^model\tPut the message away\t' "$T/map-wrong.txt" || { echo "FAIL: the card has no mark to put it away"; exit 1; }
 ! grep -q $'^model\tPut the message away\t' "$T/map-away.txt" || { echo "FAIL: the card is still up after its mark was pressed"; exit 1; }
 grep -q $'^model\tPut the message away\t' "$T/map-twice.txt" || { echo "FAIL: the card for the second bring-in is not up"; exit 1; }

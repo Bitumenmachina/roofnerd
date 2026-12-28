@@ -57,11 +57,12 @@ echo "  pictures in $OUT"
 for f in open items bench; do [ -f "$T/map-$f.txt" ] && cp "$T/map-$f.txt" "$OUT/" || : > "$T/map-$f.txt"; done
 chips="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /^[0-9,]+ (values? known|assumed|unknown)$/ {print $3}' "$T/map-open.txt" | tr '\n' ';')"
 # 28 assumed since call 464 (contract 464F): a wall has seven face figures more, each Assumed with the wall (demos/jobcounts.md, step 4);
-# it was 21, and 464F moved the command line's demonstration and left this one behind.
-check w1 "$([ "$(words_in "$T/map-open.txt" sheet "5 values known")$(words_in "$T/map-open.txt" sheet "28 assumed")$(words_in "$T/map-open.txt" sheet "2 unknown")" = yesyesyes ] && echo yes || echo no)" "the heading says 5 values known, 28 assumed, 2 unknown (worked by hand): $chips"
+# it was 21, and 464F moved the command line's demonstration and left this one behind. 25 since call 511 (488F2a point 7):
+# an item's three sizes are one row of the list and one in its count, and the thing set down from it does not say them again.
+check w1 "$([ "$(words_in "$T/map-open.txt" sheet "5 values known")$(words_in "$T/map-open.txt" sheet "25 assumed")$(words_in "$T/map-open.txt" sheet "2 unknown")" = yesyesyes ] && echo yes || echo no)" "the heading says 5 values known, 25 assumed, 2 unknown (worked by hand): $chips"
 RANGE="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /Range, 30 in|Dishwasher|Gravel base/' "$T/map-open.txt" | wc -l)"
 FRIDGE="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /Refrigerator, maker/' "$T/map-open.txt" | wc -l)"
-check w2 "$([ "$RANGE" = 0 ] && [ "$FRIDGE" -ge 1 ] && echo yes || echo no)" "Open items names the refrigerator set down ($FRIDGE) and no row nothing uses ($RANGE)"
-check w3 "$(words_in "$T/map-items.txt" model "Not in the job: 191 assumed, 177 unknown")" "the tool chest says the tables' own: Not in the job: 191 assumed, 177 unknown"
+check w2 "$([ "$RANGE" = 0 ] && [ "$FRIDGE" -ge 1 ] && echo yes || echo no)" "Open items names the refrigerator placed ($FRIDGE) and no row nothing uses ($RANGE)"
+check w3 "$(words_in "$T/map-items.txt" model "Not in the job: 91 assumed, 177 unknown")" "the tool chest says the tables' own: Not in the job: 91 assumed, 177 unknown"
 check w4 "$(words_in "$T/map-bench.txt" model "This item: 3 assumed, 2 unknown")" "the bench says the item's own: This item: 3 assumed, 2 unknown"
 [ "$FAILS" = 0 ] && echo "jobcountsw: all pass" || { echo "jobcountsw: $FAILS FAILED"; exit 1; }

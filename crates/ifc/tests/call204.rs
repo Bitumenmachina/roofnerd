@@ -155,13 +155,14 @@ fn a_fitting_with_no_size_is_written_with_its_place_and_comes_back_with_its_size
         v
     };
     // The first job's two elbows with no size, and where each stood: each is there again, its size Unknown (a third, the hot main's
-    // tee at the water heater, had no size from the runs there before this and still has none).
+    // tee at the water heater, had no size from the runs there before this).
     let (was, is) = (unsized_at(&mut job), unsized_at(&mut back));
     assert_eq!(was.len(), 2, "{was:?}");
     for w in &was {
         assert!(is.iter().any(|p| near(p.0, w.0) && near(p.1, w.1) && near(p.2, w.2)), "the elbow at {w:?} did not come back: {is:?} {:#?}", b.left_out);
     }
     assert_eq!(is.len(), 3, "{is:?}");
-    // 41 written; the two the tool refuses where a third end meets are left out and said, as before: 39 come back.
-    assert_eq!(b.made.get("fittings"), Some(&39), "{:#?}", b.left_out);
+    // 41 written, 41 back. Until contract 488F2 two were refused, for a hot branch the sample drew inside the hot main: that refusal is
+    // held in whole.rs, on the house drawn that way.
+    assert_eq!(b.made.get("fittings"), Some(&41), "{:#?}", b.left_out);
 }

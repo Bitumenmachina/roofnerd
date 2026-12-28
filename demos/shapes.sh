@@ -30,9 +30,9 @@ echo "      plinth: back 0 to 21 - 2.362 = 18.638 in, up 0 to 3.937 in;  case: b
 "$P" items "$J" "Vanity, 36 in" > "$T/vanity.txt"
 sed 's/^/    | /' "$T/vanity.txt"
 says "$T/vanity.txt" "its shape is 3 blocks"
-says "$T/vanity.txt" "block 1, timber: across -18 in to 18 in; back 0 in to 18.638 in; up 0 in to 3.937 in"
-says "$T/vanity.txt" "block 2, timber: across -18 in to 18 in; back 0 in to 20.213 in; up 3.937 in to 32.925 in"
-says "$T/vanity.txt" "block 3, worktop: across -18 in to 18 in; back 0 in to 21 in; up 32.925 in to 34.5 in"
+says "$T/vanity.txt" "block 1, lumber: across -18 in to 18 in; back 0 in to 18.638 in; up 0 in to 3.937 in"
+says "$T/vanity.txt" "block 2, lumber: across -18 in to 18 in; back 0 in to 20.213 in; up 3.937 in to 32.925 in"
+says "$T/vanity.txt" "block 3, countertop: across -18 in to 18 in; back 0 in to 21 in; up 32.925 in to 34.5 in"
 says "$T/vanity.txt" "a block is neither Known nor Assumed; the sizes above are"
 says "$T/vanity.txt" "sizes: 36 in wide, 21 in deep, 34.5 in high; ~"
 
@@ -111,7 +111,7 @@ grep -qF '"name": "wall-hung closet"' "$J" && echo "    carrying the wall-hung c
 grep -qF 'base cabinet' <(sed -n '/"shapes"/,/"data"/p' "$J") && { echo "FAIL: the job carries a starter shape"; exit 1; } || echo "    and no starter shape (they are in the program)"
 
 echo
-echo "== 5. A job saved before: no shapes in it, it opens, the thing set down has the blocks it had, the estimate is what it was =="
+echo "== 5. A job saved before: no shapes in it, it opens, the thing placed has the blocks it had, the estimate is what it was =="
 "$P" house "$T/house.json" >/dev/null
 if grep -q '"shapes"' "$T/house.json"; then echo "FAIL: a job that carries no shape of its own has a shapes list"; exit 1; fi
 echo "    the sample house has no shapes list"
@@ -139,22 +139,22 @@ J4="$T/walls.json"
 says "$T/walls.txt" "Siding cap 100.00 SF"
 says "$T/walls.txt" "Siding cap 80.00 SF"
 echo
-echo "== 7. A shape changed by hand (call 205): the 36 in vanity (36 x 21 x 34 1/2 in), set down twice, beside the base cabinet (36 x 24 x 34 1/2 in) =="
+echo "== 7. A shape changed by hand (call 205): the 36 in vanity (36 x 21 x 34 1/2 in), placed twice, beside the base cabinet (36 x 24 x 34 1/2 in) =="
 J5="$T/hand.json"
 "$P" new "$J5" "By hand (not a real job)" >/dev/null
 "$P" level "$J5" ground --elevation "0 ft" --height "9 ft" "${K[@]}" >/dev/null
 "$P" import items "$J5" starter >/dev/null
 "$P" place "$J5" level-0002 "Vanity, 36 in" --at "5,5" "${K[@]}" >/dev/null
 "$P" place "$J5" level-0002 "Vanity, 36 in" --at "9,5" "${K[@]}" >/dev/null
-echo "-- 7.1 the vanity's shape kept as a new shape: the job has one of its own, three blocks, word for word the base cabinet's; the vanity is drawn as it, the base cabinet still as base cabinet; 1 item and 2 set down follow --"
+echo "-- 7.1 the vanity's shape kept as a new shape: the job has one of its own, three blocks, word for word the base cabinet's; the vanity is drawn as it, the base cabinet still as base cabinet; 1 item and 2 placed follow --"
 "$P" shape "$J5" keep "Vanity, 36 in" "vanity with a panel" > "$T/keep.txt"
 sed 's/^/    | /' "$T/keep.txt"
 says "$T/keep.txt" "kept as a new shape from base cabinet"
-says "$T/keep.txt" "1 item is drawn as it, and 2 things set down from it follow."
+says "$T/keep.txt" "1 item is drawn as it, and 2 things placed from it follow."
 "$P" shape "$J5" > "$T/own.txt"
 says "$T/own.txt" "vanity with a panel: 3 blocks; 1 item drawn as it, 2 things placed from them"
 "$P" shape "$J5" "vanity with a panel" > "$T/panel.txt"
-says "$T/panel.txt" "block 3, worktop: across -width / 2 to width / 2; back 0 to depth; up height - min(40 mm, 0.06 * height) to height"
+says "$T/panel.txt" "block 3, countertop: across -width / 2 to width / 2; back 0 to depth; up height - min(40 mm, 0.06 * height) to height"
 "$P" items "$J5" "Vanity, 36 in" | grep -qF "drawn as a vanity with a panel" && echo "    the vanity is drawn as a vanity with a panel"
 "$P" items "$J5" "Base cabinet, 36 in" | grep -qF "drawn as a base cabinet" && echo "    the base cabinet is still drawn as a base cabinet"
 echo "-- 7.2 a block added and its six figures typed: across -width / 2 + 2 in to width / 2 - 2 in = -16 to 16 in; back depth - 1 in to depth = 20 to 21 in; up 4 in to height - 6 in = 28 1/2 in. Four blocks --"
@@ -168,10 +168,10 @@ says "$T/add.txt" "it has 4 blocks now"
 "$P" shape "$J5" set "vanity with a panel" 4 "up from" "4 in" >/dev/null
 "$P" shape "$J5" set "vanity with a panel" 4 "up to" "height - 6 in" > "$T/figures.txt"
 sed 's/^/    | /' "$T/figures.txt"
-says "$T/figures.txt" "Block 4 reads, at Vanity, 36 in's sizes (36 in x 21 in x 34.5 in): timber: across -16 in to 16 in; back 20 in to 21 in; up 4 in to 28.5 in."
+says "$T/figures.txt" "Block 4 reads, at Vanity, 36 in's sizes (36 in x 21 in x 34.5 in): lumber: across -16 in to 16 in; back 20 in to 21 in; up 4 in to 28.5 in."
 "$P" items "$J5" "Vanity, 36 in" > "$T/vanity4.txt"
 says "$T/vanity4.txt" "its shape is 4 blocks"
-says "$T/vanity4.txt" "block 4, timber: across -16 in to 16 in; back 20 in to 21 in; up 4 in to 28.5 in"
+says "$T/vanity4.txt" "block 4, lumber: across -16 in to 16 in; back 20 in to 21 in; up 4 in to 28.5 in"
 cp "$J5" "$T/hand-two.json"
 echo "-- 7.3 its Up to set as height + 1 in: refused, naming the block, the item it is drawn on, its sizes in inches, and that block 4 would stand 1 in above the top; the job as it was --"
 cp "$J5" "$T/hand-before.json"
@@ -204,8 +204,8 @@ sed 's/^/    | /' "$T/take.txt"
 says "$T/take.txt" "vanity with a panel: block 4 taken away"
 says "$T/take.txt" "it has 3 blocks now"
 "$P" items "$J5" "Vanity, 36 in" > "$T/vanity3.txt"
-says "$T/vanity3.txt" "block 1, timber: across -18 in to 18 in; back 0 in to 18.638 in; up 0 in to 3.937 in"
-says "$T/vanity3.txt" "block 3, worktop: across -18 in to 18 in; back 0 in to 21 in; up 32.925 in to 34.5 in"
+says "$T/vanity3.txt" "block 1, lumber: across -18 in to 18 in; back 0 in to 18.638 in; up 0 in to 3.937 in"
+says "$T/vanity3.txt" "block 3, countertop: across -18 in to 18 in; back 0 in to 21 in; up 32.925 in to 34.5 in"
 lacks "$T/vanity3.txt" "block 4"
 echo "-- 7.7 the job saved after 7.2, opened and saved again: the same to the byte; written out as a table the shape has its four rows --"
 "$P" check "$T/hand-two.json" >/dev/null && echo "    the job with the fourth block opens and checks"

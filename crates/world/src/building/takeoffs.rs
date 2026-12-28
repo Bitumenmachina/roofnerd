@@ -402,7 +402,7 @@ impl SetDown {
     /// not priced, then what cannot be drawn. A level with nothing set down says so.
     pub fn said(&self) -> Vec<String> {
         if self.kinds.is_empty() {
-            return vec!["Nothing is set down on this level.".to_string()];
+            return vec!["Nothing is placed on this level.".to_string()];
         }
         let mut out: Vec<String> = self.kinds.iter().map(|k| format!("{}: {}", k.kind.so_many(k.count), k.names.join(", "))).collect();
         let bare: Vec<&SetDownKind> = self.kinds.iter().filter(|k| k.not_priced > 0).collect();
@@ -478,6 +478,8 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
     let order = job.order.clone();
     // What is drawn, and how sure each is: a thing set down with no shape is not in this list.
     let drawn_status: HashMap<String, Status> = placements(job).0.into_iter().map(|p| (p.path, p.status)).collect();
+    // The partitions of a house left open read as outside walls: here they are by one face, as they are with the house closed (538E).
+    let partitions = super::partitions_of_an_open_house(job);
     let w = &job.world;
     let parents: HashMap<String, Option<String>> = order.iter().filter_map(|e| w.get::<Node>(*e)).map(|n| (n.path.clone(), n.parent.clone())).collect();
     let storeys: Vec<String> = order.iter().filter(|e| w.get::<Kind>(**e) == Some(&Kind::Storey)).filter_map(|e| w.get::<Node>(*e)).map(|n| n.path.clone()).collect();
@@ -525,7 +527,8 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                     }
                     // The wall as every screen reads it (call 505): an outside wall at its outside face, a partition by one.
                     let read = super::wall_read(w, e);
-                    let outside = read.as_ref().is_some_and(|r| r.outside);
+                    let partition = partitions.contains(&n.path);
+                    let outside = read.as_ref().is_some_and(|r| r.outside) && !partition;
                     let three = match read {
                         Some(r) => [r.length, r.face, r.net].map(|d| (n.path.clone(), d.value, d.status)),
                         None => super::wall_figures(false).map(figure),
@@ -535,7 +538,14 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                     }
                     for (at, name) in [(9, "outside_net_area"), (10, "inside_net_area")] {
                         places[at].push(place);
-                        figures[at].push(figure(name));
+                        let (path, area, sure) = figure(name);
+                        // Its face that reads as out of doors is one of the inside faces.
+                        let area = match (partition, at) {
+                            (false, _) => area,
+                            (true, 9) => area.map(|_| 0.0),
+                            (true, _) => area.zip(figure("outside_net_area").1).map(|(inside, out)| inside + out),
+                        };
+                        figures[at].push((path, area, sure));
                     }
                     let its_type = w.get::<Wall>(e).and_then(|wall| wall.type_name.value.clone()).unwrap_or_default();
                     let at = match of_type.iter().position(|(t, ..)| *t == its_type) {
@@ -574,7 +584,11 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                     places[3].push(place);
                     figures[3].push(figure("plan_area"))
                 }
-                Kind::Room => figures[4].push(figure("floor_area")),
+                // The rooms' total is the sum of their areas as they are written, to the hundredth (calls 473 and 505).
+                Kind::Room => {
+                    let (path, area, sure) = figure("floor_area");
+                    figures[4].push((path, area.map(crate::lines::cents), sure));
+                }
                 Kind::Door => {
                     doors += 1;
                     door_places[place] += 1;

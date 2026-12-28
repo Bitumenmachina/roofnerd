@@ -44,7 +44,7 @@ echo "== m1. In the open =="
 SAID="$("$P" export database "$J" "$T/a.xlsx" 2>&1)"
 check m1 "$([ "$(has "$SAID" ", Mounting heights 4")" = yes ] && cmp -s "$T/a/$TAB" library/mounting-heights.csv && [ "$(wc -l < "$T/a/$TAB")" = 5 ] && echo yes || echo no)" "$(sed 's/^wrote [^:]*: //' <<<"$SAID")"
 
-echo "== m2. A thing set down with no height said =="
+echo "== m2. A thing placed with no height said =="
 PB="$(put "Panelboard, 200 A" "5,5")"
 GOT="$(for i in "Panelboard, 200 A" "Duplex receptacle" Switch Thermostat; do up "$J" "$(put "$i" "9,5")" | cut -d' ' -f1,2; done | tr '\n' ';')"
 SAIDUP="$(up "$J" "$(put Switch "9,5" --offset "4 ft")")"
@@ -82,7 +82,7 @@ check m7 "$([ "$(all "$SAID" "panelboard: top 5 ft 6 in up becomes top 6 ft up" 
 echo "== m8. The sample =="
 "$P" sixteen "$T/h.json" >/dev/null
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
-check m8 "$([ "$SUM" = 84659020e179c83e ] && [ "$(grep -c 'pl::mounting' "$T/h.json")" = 0 ] && echo yes || echo no)" "$SUM (84659020e179c83e)"
+check m8 "$([ "$SUM" = ea720735ebadb007 ] && [ "$(grep -c 'pl::mounting' "$T/h.json")" = 0 ] && echo yes || echo no)" "$SUM (ea720735ebadb007)"
 
 # A job of its own for each point below (contract 499M), with the starter's items and one level 9 ft high.
 fresh() {

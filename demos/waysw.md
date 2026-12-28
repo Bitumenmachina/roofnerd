@@ -52,3 +52,11 @@ do what they did, pressed as a person presses them.
 **Red proof for 4:** on the frozen programs of before call 278 (`bin-276`) the three
 have no way row at 1366 at the largest lettering (they stand on the cluster): the
 first line of session c fails there, 0 of 3.
+
+## What contract 498S added: the panel of the tool in hand, folded
+
+6. **Session e: 720 by 520 (the least window), the sample house with the program's own items in it.** Cabinets is taken in hand on the plan. Its panel
+   with all it has is over a third of the window's height, so it stands folded (`demos/cardw.md`, P1 to P4). Wanted: the map has
+   `way<TAB>Countertop<TAB>Tool more` and Countertop is not in view; `on "Countertop"` presses "More" and then the switch, and the message or the card says so:
+   Countertop is in view after it; Esc puts the tool down, and with it taken in hand again the panel is folded again. **Red proof:** on the program before, no
+   way row for Countertop, and the lists stand over the model.

@@ -110,12 +110,16 @@ fn a_boundary_measured_no_longer_follows() {
     assert_eq!(figures(&mut h.job, &h.floor), (796.25, 114.0, Status::Known));
 }
 
-/// The words of the type's name decide the line, and nothing else.
+/// Whatever its type is called, the line is the outside face (call 488, ruling 1). Until contract 488F2 the words of the name decided it, and
+/// the framed ones were 768 SF, to the center lines; that is now what a person says, and each is 768 SF then.
 #[test]
 fn its_type_s_words_decide_the_line() {
-    for (called, thick, want) in [("Concrete, 8 in", "8 in", 796.25), ("Mat foundation, 12 in", "12 in", 796.25), ("Slab, no framing", "8 in", 796.25), ("Garage floor", "4 in", 796.25), ("SLAB-ON-GRADE", "4 in", 796.25), ("Wood floor", "4 in", 768.0), ("Laminate over plywood", "1 in", 768.0), ("Subfloor, 3/4 in", "3/4 in", 768.0)] {
+    for (called, thick, want) in [("Concrete, 8 in", "8 in", 796.25), ("Mat foundation, 12 in", "12 in", 796.25), ("Slab, no framing", "8 in", 796.25), ("Garage floor", "4 in", 796.25), ("SLAB-ON-GRADE", "4 in", 796.25), ("Wood floor", "4 in", 796.25), ("Laminate over plywood", "1 in", 796.25), ("Subfloor, 3/4 in", "3/4 in", 796.25)] {
         let mut h = house(called, thick, KNOWN);
         assert_eq!(figures(&mut h.job, &h.floor).0, want, "{called}");
+        ed::floor_edge(&mut h.job, &h.floor, "center lines", KNOWN).unwrap();
+        h.job.derive();
+        assert_eq!(figures(&mut h.job, &h.floor).0, 768.0, "{called}, its edge said to the center lines");
     }
 }
 

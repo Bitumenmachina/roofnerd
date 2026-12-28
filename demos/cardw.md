@@ -119,3 +119,28 @@ with 0.4 ft over for the walls' faces its box is (-0.4, -0.4) to (40.4, 28.4) ft
 the dots the map's `plan x0 y0 k` line gives. By hand on the run without the change:
 at 1024 by 768, fourth step, the Wall card was 153 dots (102 units) tall from dot 411
 and the house ran to 458; at 720 by 520 it was 78 tall from 354 and the house to 357.
+
+## What contract 498S added
+
+**The Door card keeps to its line.** The two buttons that turn a door (contract 485O) put 186 units on its line, "Flip hinge" 83, "Flip swing" 85, 4 between
+them, 2 over and the gap of 12: 626 + 184 = 810 at the map, so 980 - 810 - 14 - 1 = 155 were left for the hint, under its 240, and it went down a line: K7
+found the card 78 high from 794 where it is 56 from 816. "Flip" is now said once over the two and the buttons read "Hinge" and "Swing" (about 56 and 59, 119
+with the 4 between), and a door's fields are 84 wide in place of 96. The line's parts are then 31 (the name) + 3 x 84 + 119 + 230 and four gaps of 12 and two
+between the fields, 31 + 252 + 119 + 230 + 5 x 12 = 692; inside 980 less 30 of sides and edge that leaves 950 - 692 - 12 = 246 for the hint: beside, on two lines.
+The table's Door is 692 in place of 626: at 1024 x 696 and x1.50 (650.7) and at 720 x 520 (688 less 30 of sides, 658) "Priced as" goes down a line whole, as Wall's does.
+
+**The dock stands by itself at the foot.** K5 found it one dot lower with Door in hand at the third step (592, then 593): the card and the dock were laid in one
+column from its top, and a card whose height is not whole dots rounded the dock onto the next. The dock's row now hangs from the foot alone.
+
+**The panel in hand folds before it covers the model** (point 2). Two more sessions: **c**, a screen of 1024 by 792 (the window 1024 by 720), and **d**, 720 by
+520 (the least window), the first step, the sample house with the program's own items in it, so that the Cabinets tool has its lists. A third of 720 is 240, of 520 173.
+Cabinets is taken in hand on the plan. Its panel is one card (contract 490S, point 2), the lists at its head, and no list stands on a card over it.
+
+- **P1** the panel as it is taken in hand is no taller than a third of the window's height (240 and 173);
+- **P2** its name and its hint stand whole in its card;
+- **P3** where all it has is taller than the third, it is folded: the map has `way<TAB>Countertop<TAB>Tool more`, Countertop is not in view, "More" opens the
+  lists and the Countertop switch, and pressed again (it reads "Less") folds them; where all it has is a third or less it stands open and has no "More";
+  Today: 143 tall at 1024 by 720 (167 with the two cards), under its 240, so it stands open; at 720 by 520 it is 192, over 173 (206 with the two);
+- **P4** the dock has the left, the top and the height it had before.
+
+No other tool's panel is over a third at any window here: the tallest, Wall's on three lines, is 104 units, at x1.50 156 dots of the 173 a third of 520 is.

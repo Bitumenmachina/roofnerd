@@ -91,24 +91,24 @@ check("y25", got == want, "the doors: %s" % got)
 FOOT = "by the foot: the job has its length, not its pieces"
 for what, want in {
     "Stud, 2x6": [("11", "EA", "8'-0\" wall", "Assumed"), ("18", "EA", "9'-0\" wall", "Assumed")],
-    "Plate, 2x6": [("8", "piece", "16 ft", "Assumed")],
+    "Plate, 2x6": [("8", "EA", "16 ft", "Assumed")],
     "Headers, two 2x10": [("37.67", "LF", "8 ft", "Assumed"), ("16.5", "LF", "10 ft", "Assumed")],
     "Joist, 2x10": [("1", "EA", "8 ft", "Assumed"), ("9", "EA", "12 ft", "Assumed"), ("7", "EA", "18 ft", "Assumed"), ("24", "EA", "over 20 ft: ask the yard", "Assumed")],
     "Rafter, 2x8": [("24", "EA", "8 ft", "Known"), ("12", "EA", "10 ft", "Known")],
     "Hip rafter, 2x10": [("48", "LF", "12 ft", "Known")],
     "Sill plate, treated, 2x6": [("20", "LF", FOOT, "Known")],
-    "Rim joist": [("100", "LF", "size not said", "Unknown")],
+    "Rim joist": [("100", "LF", "2x10", "Assumed")],
 }.items():
     got = of(yard, what)
     check("y26", got == want, "%s: %s" % (what, got))
 got = [note("Headers, two 2x10", "8 ft"), note("Headers, two 2x10", "10 ft"), note("Hip rafter, 2x10", "12 ft")]
 check("y26", got == ["8 ft; 12 cuts from 8 ft, the longest 3'-3\"", "10 ft; 2 pieces", "12 ft; 4 pieces"], "priced by the foot, their pieces said: %s" % got)
-check("y26", FOOT in note("Rim joist", "size not said") and sum(FOOT in r["Note"] for r in yard if r["What to quote"] == "Rim joist") == 1, "the rim: %s" % note("Rim joist", ""))
+check("y26", FOOT in note("Rim joist", "2x10") and sum(FOOT in r["Note"] for r in yard if r["What to quote"] == "Rim joist") == 1, "the rim: %s" % note("Rim joist", ""))
 check("y26", "longest 22'-0\"" in note("Joist, 2x10", "over 20 ft"), "the long joists: %s" % note("Joist, 2x10", "over 20 ft"))
 
 # ---- y27. Sheets ----
 got = {w: of(yard, w) for w in ("Wall sheathing", "Subfloor", "Plywood underlayment, 23/32 in")}
-check("y27", got["Wall sheathing"] == [("10", "sheet", "4x8, thickness not said", "Unknown")] and got["Subfloor"] == [("32", "sheet", "4x8, thickness not said", "Unknown")] and got["Plywood underlayment, 23/32 in"] == [("10", "sheet", "4x8", "Known")], "the sheets: %s" % got)
+check("y27", got["Wall sheathing"] == [("10", "sheet", "4x8, 7/16 in", "Assumed")] and got["Subfloor"] == [("32", "sheet", "4x8, 23/32 in", "Assumed")] and got["Plywood underlayment, 23/32 in"] == [("10", "sheet", "4x8", "Known")], "the sheets: %s" % got)
 
 # ---- y28. The subs' rows ----
 sub, under = table("small-sub15", "Ref")
@@ -150,7 +150,8 @@ for job in ("small", "sample", "assembled"):
         if r.get("Cost type") != "Material" or "switched off" in r["Note"] or num(r["Quantity"]) is None:
             continue
         made = re.search(r'made of "((?:[^"\\]|\\.)*)"', r["Note"])
-        key = (made[1].replace('\\"', '"') if made else r["Line"], r["Unit"])
+        # A counted thing has one word on the yard's sheet, the EA (call 533); the estimate has the job's own.
+        key = (made[1].replace('\\"', '"') if made else r["Line"], "EA" if r["Unit"] == "piece" else r["Unit"])
         lines[key] = lines.get(key, 0) + num(r["Quantity"])
     sums, many = {}, {}
     for r in yard:
@@ -198,8 +199,9 @@ for job in ("small", "sample", "assembled"):
         cells = ("Ref", "Where", "Note", "Level", "Size")
         same = [[r.get(c) for c in cells] for r in rows] == [[r.get(c) for c in cells] for r in lens] and "Level" in (rows or [{}])[0]
         whose = lambda r: r["Where"] if r["Where"].endswith(r.get("Level") or "") else "%s, %s" % (r["Where"], r["Level"])
-        # Contract 499P: nothing electrical is on the page of division 15. The samples' service entrance has one elbow priced there: 147 of 148.
+        # Contract 499P: nothing electrical is on the page of division 15. The samples' service entrance had one elbow
+        # priced there until contract 488F2 put it under Electrical; demos/firm.sh (h3) puts it back and holds that it is off the page.
         off = [r["Where"] for r in rows if d == "15" and r["System"] == "Power"]
-        check("y30", off == (["service entrance, elbow 1"] if d == "15" and job != "small" else []), "%s, division %s: off the page, being electrical: %s" % (job, d, off))
+        check("y30", off == [], "%s, division %s: off the page, being electrical: %s" % (job, d, off))
         check("y30", same and on == sorted((r["Scope"], whose(r), r["How sure"]) for r in rows if r["Where"] not in off), "%s, division %s: the same %d rows in the workbook and on the page (%d)" % (job, d, len(rows), len(on)))
 sys.exit(1 if fails else 0)

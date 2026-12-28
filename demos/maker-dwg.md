@@ -159,7 +159,7 @@ counted.
     placed on the level; `estimate` and `check` run as before.
 18. The saved job is read back and written again byte for byte; nothing in
     its format is new.
-19. The sample whole house is what it was (84659020e179c83e (4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)), and every
+19. The sample whole house is what it was (ea720735ebadb007 (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)), and every
     step of `demos/maker-shape.sh` passes as it did.
 
 20. `box-with-notes.dwg --as fixture`: width 24 in, depth 18 in, height

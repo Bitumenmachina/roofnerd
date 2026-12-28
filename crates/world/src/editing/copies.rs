@@ -165,7 +165,7 @@ fn copy_in(job: &mut Job, path: &str, east: f64, north: f64, how: Entered) -> Re
         return Err("how far to copy it is not a figure".into());
     }
     if east == 0.0 && north == 0.0 {
-        return Err("a copy is set down where the thing is: say how far to copy it".into());
+        return Err("a copy is placed where the thing is: say how far to copy it".into());
     }
     let e = job.find(path).ok_or_else(|| format!("no element {path}"))?;
     let kind = job.kind(path).ok_or_else(|| format!("{path} has no kind"))?;

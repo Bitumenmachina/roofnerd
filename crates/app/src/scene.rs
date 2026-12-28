@@ -124,6 +124,9 @@ pub struct Orbit {
     /// What the view was carried over by for the plan (the house brought to the free middle, the card of fields made room for): taken back when
     /// the plan is left, so that going to the plan and back does not move the 3D view (call 255: what is asked changes only what is asked).
     pub plan_delta: Vec3,
+    /// On a small window the plan is fitted to its room, nearer or farther than the 3D view was (`small_fit`): the view as it was, and the plan's as it
+    /// was set. Leaving the plan gives the 3D view back as it was, where the plan has not been moved by hand.
+    pub before_plan: Option<(crate::nav::Pose, crate::nav::Pose)>,
 }
 
 pub const HOME_YAW: f32 = -0.66;
@@ -131,7 +134,7 @@ pub const HOME_PITCH: f32 = 0.27;
 
 impl Orbit {
     pub fn new() -> Orbit {
-        Orbit { target: Vec3::ZERO, yaw: HOME_YAW, pitch: HOME_PITCH, distance: 120.0, now: (Vec3::ZERO, HOME_YAW, HOME_PITCH, 120.0), home: (Vec3::ZERO, 120.0), wish: HOME_PITCH, flight: None, arrow_click: -10.0, view_h: 960.0, k: 1.0, fit_centre: Vec3::ZERO, plan_delta: Vec3::ZERO }
+        Orbit { target: Vec3::ZERO, yaw: HOME_YAW, pitch: HOME_PITCH, distance: 120.0, now: (Vec3::ZERO, HOME_YAW, HOME_PITCH, 120.0), home: (Vec3::ZERO, 120.0), wish: HOME_PITCH, flight: None, arrow_click: -10.0, view_h: 960.0, k: 1.0, fit_centre: Vec3::ZERO, plan_delta: Vec3::ZERO, before_plan: None }
     }
     /// Where the view is going, as a pose.
     pub fn pose(&self) -> crate::nav::Pose {
@@ -153,6 +156,35 @@ impl Orbit {
     /// rest on that); it is the pose that is carried over by what the glass takes.
     pub fn fly_to_thing(&mut self, to: crate::nav::Pose, plan: bool, off: Vec2) {
         self.fly(shift_pose(to, off, self.view_h, plan));
+    }
+    /// The home, as a pose: what F gives back, from the side the job is first seen from.
+    pub fn pose_home(&self) -> crate::nav::Pose {
+        crate::nav::Pose { target: self.home.0, yaw: HOME_YAW, pitch: HOME_PITCH, distance: self.home.1 }
+    }
+    /// The view set to a plan fitted to its room, with the 3D view it is to give back (`small_fit`).
+    pub fn set_plan(&mut self, before: crate::nav::Pose, plan: crate::nav::Pose) {
+        self.target = plan.target;
+        self.distance = plan.distance;
+        self.plan_delta = Vec3::ZERO;
+        self.before_plan = Some((before, plan));
+    }
+    /// Leaving a plan fitted to its room: the 3D view as it was, where the plan stands as it was set (or is on its way there); where a hand has moved
+    /// it, the place it was moved to, carried back by what the plan was carried over by. False where the plan was not so fitted.
+    pub fn leave_plan(&mut self, on_foot: bool) -> bool {
+        let Some((before, plan)) = self.before_plan.take() else { return false };
+        // Gone on foot, the eye is already where the walk begins.
+        if on_foot {
+            return true;
+        }
+        let at = self.flight.map_or(self.pose(), |f| f.to);
+        if at.target.distance(plan.target) < 0.05 && (at.distance - plan.distance).abs() < 0.05 {
+            self.flight = None;
+            self.target = before.target;
+            self.distance = before.distance;
+        } else {
+            self.target += (before.target - plan.target).with_y(0.0);
+        }
+        true
     }
     pub fn go_home(&mut self) {
         self.target = self.home.0;
@@ -408,6 +440,30 @@ fn pens<const S: u8>(store: &mut GizmoConfigStore) {
     c.render_layers = layers;
 }
 
+/// How far back from the outside face a floor's edge is drawn: a 7/16 in sheet, as the starter's wall sheathing is.
+const BEHIND_THE_SHEATHING: f64 = 7.0 / 16.0 / 12.0;
+
+/// An outline `by` ft inside itself, each edge moved square to its own line. For drawing only: no figure is taken from it.
+fn pulled_in(ring: &[[f64; 2]], by: f64) -> Vec<[f64; 2]> {
+    let n = ring.len();
+    let turn: f64 = (0..n).map(|i| (ring[i], ring[(i + 1) % n])).map(|(a, b)| a[0] * b[1] - b[0] * a[1]).sum::<f64>().signum();
+    // Toward the inside of the edge that leaves corner `i`.
+    let inward = |i: usize| {
+        let (a, b) = (ring[i % n], ring[(i + 1) % n]);
+        let (x, y) = (b[0] - a[0], b[1] - a[1]);
+        let long = x.hypot(y).max(1.0e-9);
+        [-y / long * turn, x / long * turn]
+    };
+    (0..n)
+        .map(|i| {
+            let (a, b) = (inward(i + n - 1), inward(i));
+            // At a very sharp corner (30 degrees or less) it goes no farther than at one of 30.
+            let k = by / (1.0 + a[0] * b[0] + a[1] * b[1]).max(0.13);
+            [ring[i][0] + (a[0] + b[0]) * k, ring[i][1] + (a[1] + b[1]) * k]
+        })
+        .collect()
+}
+
 /// Cut a simple outline into triangles, for drawing: the core's cut, taken as it comes
 /// even where an outline was too thin to cut cleanly.
 fn triangles(pts: &[[f64; 2]]) -> Vec<[u32; 3]> {
@@ -475,6 +531,41 @@ pub(crate) fn parts_of(snap: &Snapshot, p: &buildos_world::building::Placement, 
         None => forms::dressed(p.form, &p.name, size).or_else(|| p.form.map(|form| forms::blocks(form, size).into_iter().map(plain).collect())),
     }
 }
+
+/// Which side of a receptacle or a switch is on a wall's face: its back (true) or its front; None where no wall's face is there. It is
+/// asked of the job as the model holds it: one that stands off its wall there stands off it on the screen.
+fn device_on_wall(drawn: &[buildos_world::building::Placement], p: &buildos_world::building::Placement) -> Option<bool> {
+    use buildos_world::building::forms::Form;
+    let device = matches!(p.form, Some(Form::Receptacle | Form::Switch)) || (p.form.is_none() && p.name.to_ascii_lowercase().contains("receptacle"));
+    let Shape::Box { at, size, angle } = &p.shape else { return None };
+    if !device {
+        return None;
+    }
+    // Its own way from front to back, on plan.
+    let (sin, cos) = angle.to_radians().sin_cos();
+    let deep = [-sin, cos];
+    [true, false].into_iter().find(|back| {
+        let way = if *back { 1.0 } else { -1.0 };
+        let face = [at[0] + deep[0] * way * size[1] / 2.0, at[1] + deep[1] * way * size[1] / 2.0];
+        drawn.iter().filter(|w| w.kind == Kind::Wall && w.storey == p.storey).any(|w| {
+            let Shape::Wall { a, b, base, height, thickness, .. } = &w.shape else { return false };
+            let long = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-9);
+            let along = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+            let from = [face[0] - a[0], face[1] - a[1]];
+            let on = from[0] * along[0] + from[1] * along[1];
+            // How far the wall's line lies past the thing's own face, the way that face looks.
+            let past = -(from[0] - on * along[0]) * deep[0] * way - (from[1] - on * along[1]) * deep[1] * way;
+            (along[0] * deep[0] + along[1] * deep[1]).abs() < 0.02
+                && (past - thickness / 2.0).abs() <= ON_THE_FACE_FT
+                && (0.0..=long).contains(&on)
+                && at[2] >= base - 0.01
+                && at[2] + size[2] <= base + height + 0.01
+        })
+    })
+}
+
+/// How near a wall's face a device's own is to be on it (a quarter inch).
+const ON_THE_FACE_FT: f64 = 0.25 / 12.0;
 
 /// The openings of the sink bases under a countertop set at `at` (contract 472T), in the countertop's own frame: each
 /// sink base whose top the countertop lies on.
@@ -671,6 +762,10 @@ impl Builder<'_, '_, '_> {
             // What is drawn as glass does not darken what is inside it.
             e.insert(NotShadowCaster);
         }
+        if coming_down {
+            // A ghost is evenly lit: the sun through a window behind it stood on each of its two faces as a red spike.
+            e.insert(bevy::light::NotShadowReceiver);
+        }
         if see_through {
             // And a click goes through it, to what runs inside.
             e.insert(Pickable::IGNORE);
@@ -786,6 +881,20 @@ fn panels_show(show: &crate::model::Show, p: &buildos_world::building::Placement
 /// How far under the roof's surface the top of a gable's wall is drawn, in feet (a half inch).
 const GABLE_UNDER_ROOF: f32 = 0.04;
 
+/// How much higher (or lower) than the line over a wall's middle one face of the wall stops under the roof: nothing where the roof runs
+/// level across the wall, as under a rake. `mid` is on the wall's line at the height `z` the model gives, `face` beside it on the face.
+fn roof_leans(planes: &[&buildos_world::roof::SolidPlane], mid: [f64; 2], face: [f64; 2], z: f64) -> f64 {
+    let lean = |p: &buildos_world::roof::SolidPlane| p.height_at(face) - p.height_at(mid);
+    // The plane the line lies on: the roof there, and not one that is far below it or beside it.
+    planes
+        .iter()
+        .filter(|p| (p.height_at(mid) - z).abs() < 0.01 && inside(&p.points, face))
+        .map(|p| lean(p))
+        .min_by(f64::total_cmp)
+        .filter(|l| l.abs() > 1e-3)
+        .map_or(0.0, |l| l - f64::from(GABLE_UNDER_ROOF))
+}
+
 pub fn rebuild(
     mut commands: Commands,
     mut doc: ResMut<Doc>,
@@ -842,6 +951,12 @@ pub fn rebuild(
             let carried = shift_pose(crate::nav::Pose { target: orbit.target, yaw: HOME_YAW, pitch: HOME_PITCH, distance: orbit.distance }, free_offset(&*doc, orbit.k, false), orbit.view_h, false);
             orbit.target = carried.target;
             orbit.home = (orbit.target, orbit.distance);
+            // On a small window the job is fitted to the room its panels leave, both ways (contract 498S, point 1).
+            if let (None, Some(fit)) = (sheet, small_fit(&*doc, &snap, orbit.pose_home(), false)) {
+                orbit.target = fit.target;
+                orbit.distance = fit.distance;
+                orbit.home = (fit.target, fit.distance);
+            }
             // On the plan the same framing is made for the plan: the middle of the sheet or the house in what the glass leaves free, with room for the
             // card of a tool's fields; and leaving the plan takes the view back to the 3D framing (`plan_delta`).
             if doc.plan && !doc.walk {
@@ -849,6 +964,10 @@ pub fn rebuild(
                 orbit.plan_delta = Vec3::new(on_plan.target.x - orbit.home.0.x, 0.0, on_plan.target.z - orbit.home.0.z);
                 orbit.target.x = on_plan.target.x;
                 orbit.target.z = on_plan.target.z;
+                let before = orbit.pose_home();
+                if let (None, Some(fit)) = (sheet, small_fit(&*doc, &snap, before, true)) {
+                    orbit.set_plan(before, fit);
+                }
             }
             // As the job opens the eye is set where it frames it. After that no view
             // jumps (R21-21: a file brought in, a drawing added or a scale set cut to
@@ -1370,13 +1489,21 @@ pub fn build_house(
                     let p4 = |x: f32, y: f32, z: f32| part.at(x, y, z);
                     let lay = Some(dress::Lay { across: along, up: Vec3::Y, tile: upper.as_ref().map(|u| u.tile).unwrap_or([1.0, 1.0]) });
                     let tris = [[0u32, 1, 2], [0, 2, 3]];
+                    // The model's line is the roof's height over the wall's middle. Where the roof slopes across the wall (the high side of a
+                    // shed roof) each face stops under the roof at its own place: level, the inside came through it as a white line.
+                    let planes: Vec<_> = snap.planes.iter().filter_map(|p| p.solid.as_ref()).collect();
+                    let lean = |(x, z): (f32, f32), side: f32| {
+                        let feet = |v: Vec3| [f64::from(v.x) + origin[0], origin[1] - f64::from(v.z)];
+                        let (mid, face) = (feet(p4(x, 0.0, 0.0)), feet(p4(x, 0.0, side)));
+                        roof_leans(&planes, mid, face, f64::from(z) + *base) as f32
+                    };
                     for pair in top.windows(2) {
                         let ((xa, za), (xb, zb)) = (pair[0], pair[1]);
                         if xb - xa < 1e-4 {
                             continue;
                         }
                         // The outside face, in whatever skin the wall's own outside is in below it; the inside face plain.
-                        let strip = |z: f32| [p4(xa, h, z), p4(xb, h, z), p4(xb, zb, z), p4(xa, za, z)];
+                        let strip = |z: f32| [p4(xa, h, z), p4(xb, h, z), p4(xb, zb + lean(pair[1], z), z), p4(xa, za + lean(pair[0], z), z)];
                         if has_out || both {
                             if upper.is_some() { over.add(&strip(half_t), &tris, out, lay) } else { bare.add(&strip(half_t), &tris, out, None) }
                         } else {
@@ -1390,16 +1517,19 @@ pub fn build_house(
                         // The top, under the roof.
                         // A hair under the roof's surface: the roof is that very plane, and a face on it fights the roof's own (a strip of
                         // sparkle along the rake in the first picture taken).
-                        let (za, zb) = (za - GABLE_UNDER_ROOF, zb - GABLE_UNDER_ROOF);
-                        plain.add(&[p4(xa, za, -half_t), p4(xb, zb, -half_t), p4(xb, zb, half_t), p4(xa, za, half_t)], &tris, Vec3::Y, None);
+                        let under = |at: (f32, f32), z: f32| {
+                            let l = lean(at, z);
+                            p4(at.0, at.1 + if l == 0.0 { -GABLE_UNDER_ROOF } else { l }, z)
+                        };
+                        plain.add(&[under(pair[0], -half_t), under(pair[1], -half_t), under(pair[1], half_t), under(pair[0], half_t)], &tris, Vec3::Y, None);
                     }
                     // The two ends, above the top of what is beside them.
                     let (first, last) = (top[0], top[top.len() - 1]);
                     if !(first.0 < -1e-4 && past[0] > 1e-4) {
-                        plain.add(&[p4(first.0, h, -half_t), p4(first.0, h, half_t), p4(first.0, first.1, half_t), p4(first.0, first.1, -half_t)], &tris, -along, None);
+                        plain.add(&[p4(first.0, h, -half_t), p4(first.0, h, half_t), p4(first.0, first.1 + lean(first, half_t), half_t), p4(first.0, first.1 + lean(first, -half_t), -half_t)], &tris, -along, None);
                     }
                     if !(last.0 > length + 1e-4 && past[1] > 1e-4) {
-                        plain.add(&[p4(last.0, h, -half_t), p4(last.0, h, half_t), p4(last.0, last.1, half_t), p4(last.0, last.1, -half_t)], &tris, along, None);
+                        plain.add(&[p4(last.0, h, -half_t), p4(last.0, h, half_t), p4(last.0, last.1 + lean(last, half_t), half_t), p4(last.0, last.1 + lean(last, -half_t), -half_t)], &tris, along, None);
                     }
                     let stays = under_solid && below_ground;
                     build.on_plan = None;
@@ -1448,6 +1578,10 @@ pub fn build_house(
                         Kind::Opening => opening_unit(&stood, to - from, head - sill, t, sides, masonry, f64::from(sill) <= buildos_world::check::FIT_TOLERANCE_FT, cased),
                         _ => dress::door(&stood, to - from, head - sill, t, od, sides, masonry),
                     };
+                    // A pull on one stile says which jamb the door hangs from. Where nobody has said, it has its leaf and no pull (call 516).
+                    if plan_as == Some(PlanOpening::NotSaid) {
+                        unit.knobs.clear();
+                    }
                     if let Some(PlanOpening::Swings { first, opens }) = plan_as {
                         for (at, turned) in hang(&mut unit.knobs, &stood, to - from, head - sill, first, opens) {
                             build.piece(hole_path, None, solids.cylinder.clone(), Transform { translation: at, rotation: turned, scale: KNUCKLE }, theme::hardware(), 0.4, 0.7, true);
@@ -1535,7 +1669,10 @@ pub fn build_house(
             }
             Shape::Floor { boundary, top, thickness } => {
                 let tris = triangles(boundary);
-                let high: Vec<Vec3> = boundary.iter().map(|q| to_view(origin, [q[0], q[1], *top])).collect();
+                let edge: Vec<Vec3> = boundary.iter().map(|q| to_view(origin, [q[0], q[1], *top])).collect();
+                // Drawn a sheet's thickness back from its edge. Laid by its walls it ends on their outside face, and the two drawn in
+                // one plane flickered in a band across the siding.
+                let high: Vec<Vec3> = pulled_in(boundary, BEHIND_THE_SHEATHING).iter().map(|q| to_view(origin, [q[0], q[1], *top])).collect();
                 let low: Vec<Vec3> = high.iter().map(|q| *q - Vec3::Y * *thickness as f32).collect();
                 let mut faces = Faces::new();
                 faces.add(&high, &tris, Vec3::Y);
@@ -1554,7 +1691,7 @@ pub fn build_house(
                         normal = -normal;
                     }
                     faces.quad([high[i], high[j], low[j], low[i]], normal);
-                    frame.push((high[i], high[j]));
+                    frame.push((edge[i], edge[j]));
                 }
                 build.piece(&p.path, None, meshes.add(faces.mesh()), Transform::IDENTITY, if on_plan_view { theme::plan_paper() } else { theme::floor_colour() }, 0.75, 0.0, true);
                 build.drawing.frames.push((p.path.clone(), frame));
@@ -1663,7 +1800,13 @@ pub fn build_house(
                     // tap, an oven's window (`forms::dressed`; a countertop is open over the sink bases under it). A shape of
                     // the job's own is drawn from its rows, and with these too where it was kept from a starter (contract 472T3).
                     use buildos_world::building::forms::{self, Made, Paint, Part};
-                    let parts = parts_of(snap, p, *at, *size, *angle);
+                    let mut parts = parts_of(snap, p, *at, *size, *angle);
+                    // A receptacle or a switch on a wall's face: its plate is drawn on the face and stands out no more than a device does.
+                    let on_wall = if on_bench { None } else { device_on_wall(&snap.drawn, p) };
+                    if let (Some(back), Some(shaped)) = (on_wall, parts.as_mut()) {
+                        forms::flush(shaped, size[1], back);
+                        build.unshaded = true;
+                    }
                     match parts {
                         Some(shaped) => {
                             // A countertop is lined on a plan as the one slab it is.
@@ -1712,6 +1855,12 @@ pub fn build_house(
                     p.path.clone(),
                     box_edges([corner(-1.0, -1.0, -1.0), corner(1.0, -1.0, -1.0), corner(1.0, -1.0, 1.0), corner(-1.0, -1.0, 1.0), corner(-1.0, 1.0, -1.0), corner(1.0, 1.0, -1.0), corner(1.0, 1.0, 1.0), corner(-1.0, 1.0, 1.0)]),
                 ));
+                // Seen through the house a white panelboard and a white receptacle were lost in white glass: what is set down and
+                // stands solid there is lined in its own trade's color, as the runs are colored by theirs.
+                if show.ghost && !on_plan_view && !on_bench && matches!(p.kind, Kind::Equipment | Kind::Fixture) {
+                    let edges = build.drawing.frames.last().map(|(_, e)| e.clone()).unwrap_or_default();
+                    build.drawing.lines.extend(edges.into_iter().map(|(a, b)| (a, b, colour, false)));
+                }
             }
         }
     }
@@ -1910,13 +2059,17 @@ pub fn build_house(
                 skin.quad(q, normal, None);
                 // The cap's lower edge, which is what reads against the slope.
                 let drop = Vec3::Y * CAP_PROUD_FT as f32;
-                let toward = ((q[2] + q[3]) / 2.0 - (q[0] + q[1]) / 2.0).with_y(0.0).normalize_or(Vec3::X);
-                skin.quad([q[3], q[2], q[2] - drop, q[3] - drop], toward, None);
+                // Each plumb face takes the light of the way it faces, square to itself: at the foot of a hip the end lies along the eave,
+                // and lit as if it looked down the hip the sunny side was a black block on a white fascia.
+                let mut plumb = |top: Vec3, low: Vec3, deep: f32, out: Vec3| {
+                    let square = (low - top).with_y(0.0).cross(Vec3::Y).normalize_or(out);
+                    skin.quad([top, low, low - drop * deep, top - drop * deep], if square.dot(out) < 0.0 { -square } else { square }, None);
+                };
+                plumb(q[3], q[2], 1.0, ((q[2] + q[3]) / 2.0 - (q[0] + q[1]) / 2.0).with_y(0.0).normalize_or(Vec3::X));
                 // And its two ends, closed down into the roof: an open one showed dark under it.
                 let along = (q[1] - q[0]).with_y(0.0).normalize_or(Vec3::X);
-                for ([top, low], out) in [([q[0], q[3]], -along), ([q[1], q[2]], along)] {
-                    skin.quad([top, low, low - drop * 1.3, top - drop * 1.3], out, None);
-                }
+                plumb(q[0], q[3], 1.3, -along);
+                plumb(q[1], q[2], 1.3, along);
                 build.piece(&line.path, None, meshes.add(skin.mesh()), Transform::IDENTITY, paint, 0.85, 0.0, true);
             }
         }
@@ -2268,6 +2421,16 @@ pub fn free_offset(doc: &Doc, k: f32, panel: bool) -> Vec2 {
     }
     let right = if panel && doc.bench.is_none() { right + RIGHT_W + theme::GAP } else { right };
     Vec2::new((left - right) * k / 2.0, (top - bottom) * k / 2.0)
+}
+
+/// How far the middle of the room the panels leave is from the middle of the window, in dots, on a small window (contract 498S): None on a wider one.
+fn small_offset(doc: &Doc, snap: &Snapshot) -> Option<Vec2> {
+    let (w, h) = doc.fit.window?;
+    if doc.fit.width <= 0.0 || doc.fit.width >= crate::nav::SMALL_BELOW || doc.bench.is_some() {
+        return None;
+    }
+    let free = crate::panels::free_room(doc, snap.verify.questions.len(), doc.plan).map(|v| v * w / doc.fit.width);
+    Some(Vec2::new(free[0] + free[2] - w, free[1] + free[3] - h) / 2.0)
 }
 
 /// The band of the window the glass leaves free for a plan, as dots from the top and from the foot: the clusters and the next step at the top, and at
@@ -2715,6 +2878,31 @@ pub fn built_pose(built: ([f64; 2], [f64; 2], f64), origin: [f64; 3]) -> crate::
     crate::nav::Pose { target, yaw: HOME_YAW, pitch: HOME_PITCH, distance: size * 1.6 }
 }
 
+/// The corners of what is drawn of the job over the ground, in the view's own space: the house (its walls, floors and roof), which a fit puts in the
+/// middle of its room, and all the rest (a condenser on its pad, a drain run out to the street), which it holds in view. Where there is no house, what
+/// there is stands for it. (What is under the ground is not seen, and does not lift the house in its room.)
+fn job_points(doc: &Doc, snap: &Snapshot) -> (Vec<Vec3>, Vec<Vec3>) {
+    let over = |path: &String| corners_of(doc, snap, path).into_iter().map(|p| p.with_y(p.y.max(0.0)));
+    let (house, rest): (Vec<_>, Vec<_>) = snap.drawn.iter().partition(|p| matches!(p.shape, Shape::Wall { .. } | Shape::Floor { .. }));
+    let mut house: Vec<Vec3> = house.iter().flat_map(|p| over(&p.path)).collect();
+    house.extend(snap.planes.iter().flat_map(|p| over(&p.path)));
+    let rest: Vec<Vec3> = rest.iter().flat_map(|p| over(&p.path)).collect();
+    if house.is_empty() { (rest, Vec::new()) } else { (house, rest) }
+}
+
+/// The whole job fitted to the room the panels leave, on a window under `nav::SMALL_BELOW` units wide (contract 498S, point 1): `from` says which way
+/// it is looked at. None on a wider window, on the bench and on a job with nothing drawn, which are framed as they were.
+pub fn small_fit(doc: &Doc, snap: &Snapshot, from: crate::nav::Pose, plan: bool) -> Option<crate::nav::Pose> {
+    let (w, h) = doc.fit.window?;
+    if doc.fit.width <= 0.0 || doc.fit.width >= crate::nav::SMALL_BELOW || doc.bench.is_some() {
+        return None;
+    }
+    let k = w / doc.fit.width;
+    let free = crate::panels::free_room(doc, snap.verify.questions.len(), plan).map(|v| v * k);
+    let (house, rest) = job_points(doc, snap);
+    crate::nav::fit_in(&house, &rest, from, Vec2::new(w, h), free, plan)
+}
+
 /// F: the selected thing in view from the side the view is on, or, with nothing selected, the whole job (call 218, point 6).
 /// Says what it framed.
 pub fn frame(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
@@ -2729,6 +2917,18 @@ pub fn frame(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
             doc.say(Tone::Done, format!("{} in view.", crate::panels::pretty(&name)));
         }
         None => {
+            // On a small window, all that is drawn in the room the panels leave (contract 498S, point 1).
+            let fit = small_fit(doc, snap, orbit.pose_home(), doc.plan);
+            if let Some(fit) = fit {
+                if doc.plan {
+                    let before = small_fit(doc, snap, orbit.pose_home(), false).unwrap_or(orbit.pose_home());
+                    orbit.plan_delta = Vec3::ZERO;
+                    orbit.before_plan = Some((before, fit));
+                }
+                orbit.fly(fit);
+                doc.say(Tone::Done, "The whole job, in view.");
+                return;
+            }
             // Where a drawing is laid in the job and something is built, the whole job is what is built (call 349); else it is the home.
             let to = match (snap.built, snap.drawings.is_empty()) {
                 (Some(built), false) => {
@@ -2911,6 +3111,13 @@ pub fn in_what_now(doc: &mut Doc, path: &str) -> Option<String> {
     said_in(&found, path)
 }
 
+/// How far a thing was carried by hand, to the inch: a hand is no finer than that (contract 490S point 12). The place it stands at is kept whole.
+pub(crate) fn went_said(east: f64, north: f64) -> String {
+    let way = |x: f64, plus: &str, minus: &str| ((x * 12.0).round() != 0.0).then(|| format!("{} {}", buildos_world::units::feet_as_ft_in(x.abs(), 1), if x > 0.0 { plus } else { minus }));
+    let ways: Vec<String> = [way(east, "east", "west"), way(north, "north", "south")].into_iter().flatten().collect();
+    if ways.is_empty() { "less than an inch".to_string() } else { ways.join(", ") }
+}
+
 /// Each thing `path` is in, with how far in brackets after its name: "Bathtub, 5 ft by
 /// 1' 4"" read as a size (J25A-5).
 fn said_in(found: &buildos_world::building::clash::Clashes, path: &str) -> Option<String> {
@@ -3051,28 +3258,28 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
             (_, None) => Err("there is no level to stand it on: add a level first".to_string()),
             (Some(p), Some(level)) => {
                 let o = doc.origin;
-                buildos_world::editing::place_item(&mut doc.job, &level, &item, [tidy(o[0] + f64::from(p.x)), tidy(o[1] - f64::from(p.z))], "", buildos_world::editing::Entered { status: buildos_world::value::Status::Assumed, source: "set down by hand in the model" })
+                buildos_world::editing::place_item(&mut doc.job, &level, &item, [tidy(o[0] + f64::from(p.x)), tidy(o[1] - f64::from(p.z))], "", buildos_world::editing::Entered { status: buildos_world::value::Status::Assumed, source: "placed by hand in the model" })
             }
         };
         match made {
             Ok(path) => {
-                doc.edit("set a thing down");
+                doc.edit("placed a thing");
                 doc.placing = None;
                 doc.selected = Some(path.clone());
                 // One with a size that is not all known has no shape: that is said at
                 // the moment it is set down, not left to be found (J19-25, J19-26).
                 let shapeless = doc.job.find(&path).and_then(|e| doc.job.world.get::<buildos_world::Placed>(e)).filter(|p| p.size_ft().is_none()).map(|p| p.size.source.clone());
                 match shapeless {
-                    Some(why) => doc.say(Tone::Warned, format!("Set one down, but it cannot be drawn or tested for clashes yet: {why}. Select it under Items and measure what is missing; this one will follow.")),
+                    Some(why) => doc.say(Tone::Warned, format!("Placed, but it cannot be drawn or tested for clashes yet: {why}. Select it under Items and measure what is missing; this one will follow.")),
                     // Set down into a wall or another thing, it says so, as a move does
                     // (J25A-4: only a move did).
                     None => match in_what_now(&mut doc, &path) {
-                        Some(what) => doc.say(Tone::Warned, format!("Set one down on {level_name}. It is in the same space as {what}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
-                        None => doc.say(Tone::Done, format!("Set one down on {level_name}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
+                        Some(what) => doc.say(Tone::Warned, format!("Placed on {level_name}. It is in the same space as {what}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
+                        None => doc.say(Tone::Done, format!("Placed on {level_name}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
                     },
                 }
             }
-            Err(why) => crate::tools::cant(&mut doc, "set it down", why),
+            Err(why) => crate::tools::cant(&mut doc, "place it", why),
         }
         // This press was the setting down: it selects nothing else and lets go of nothing.
         DRAGGED.store(true, Relaxed);
@@ -3135,7 +3342,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
                         doc.redraw();
                     }
                     Err(why) => {
-                        doc.say(Tone::Refused, format!("Can't move {name} there: {why}"));
+                        crate::tools::cant(&mut doc, &format!("move {name}"), why);
                         doc.touch();
                     }
                 }
@@ -3156,7 +3363,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
         if carry.gone != [0.0, 0.0] {
             doc.edit("moved it");
             let (east, north) = (carry.gone[0], carry.gone[1]);
-            let went = format!("{} {}, {} {}", buildos_world::units::feet_as_ft_in(east.abs(), 16), if east >= 0.0 { "east" } else { "west" }, buildos_world::units::feet_as_ft_in(north.abs(), 16), if north >= 0.0 { "north" } else { "south" });
+            let went = went_said(east, north);
             let said = match in_what(&snap, &path) {
                 Some(what) => format!("Moved {name} {went}. It is in the same space as {what}."),
                 None => format!("Moved {name} {went}. It is clear of everything."),
@@ -3342,7 +3549,9 @@ pub fn orbit_input(mut orbit: ResMut<Orbit>, mut feel: ResMut<Feel>, buttons: Re
                         }
                         None => {
                             let close = crate::nav::Pose { target: to, yaw: orbit.yaw, pitch: orbit.pitch, distance: (orbit.distance * 0.45).clamp(10.0, 6000.0) };
-                            orbit.fly(close)
+                            // On a small window the place comes to the middle of the room the panels leave (contract 498S, point 1).
+                            let off = small_offset(&doc, &snap).unwrap_or(Vec2::ZERO);
+                            orbit.fly_to_thing(close, doc.plan, off)
                         }
                     }
                     feel.hold = None;
@@ -3702,19 +3911,29 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup, 
         }
         // A selected system: every run on it is drawn over in its own colour, so even a
         // half-inch pipe can be followed through the building.
-        let mut done: Vec<&str> = Vec::new();
-        for surface in drawing.surfaces.iter().filter(|s| s.system.as_ref() == Some(selected)) {
-            if done.contains(&surface.path.as_str()) || drawing.fittings.contains(&surface.path) {
-                continue;
-            }
-            done.push(&surface.path);
-            for (_, frame) in drawing.frames.iter().filter(|(p, _)| *p == surface.path) {
-                for (a, b) in frame {
-                    highlight.line(*a, *b, surface.colour.with_alpha(1.0));
-                }
-            }
+        for (a, b, colour) in system_outlined(snap, drawing, selected) {
+            highlight.line(a, b, colour);
         }
     }
+}
+
+/// The lines a picked system is followed by, through the walls: each run in the color it is drawn in, and what is set down on it (its water
+/// heater, its panelboard) in the system's own. In the thing's own white a water heater was a wire cage at the corner of the house.
+fn system_outlined(snap: &Snapshot, drawing: &Drawing, system: &str) -> Vec<(Vec3, Vec3, Color)> {
+    let mut done: Vec<&str> = Vec::new();
+    let mut out = Vec::new();
+    for surface in drawing.surfaces.iter().filter(|s| s.system.as_deref() == Some(system)) {
+        if done.contains(&surface.path.as_str()) || drawing.fittings.contains(&surface.path) {
+            continue;
+        }
+        done.push(&surface.path);
+        let set_down = snap.drawn.iter().any(|p| p.path == surface.path && p.kind.is_placed());
+        let colour = if set_down { theme::system_colour(snap.classification(Some(&system.to_string()))) } else { surface.colour };
+        for (_, frame) in drawing.frames.iter().filter(|(p, _)| *p == surface.path) {
+            out.extend(frame.iter().map(|(a, b)| (*a, *b, colour.with_alpha(1.0))));
+        }
+    }
+    out
 }
 
 /// A board's eight corners (bit 0 along, bit 1 across, bit 2 out, each the far end when set), cut under the roof.

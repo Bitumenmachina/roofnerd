@@ -34,6 +34,8 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         carries: Option<bool>,
         type_name: Option<String>,
         what: Option<String>,
+        /// It has the values this program writes on a thing.
+        ours: bool,
     }
     let mut said_of: HashMap<u64, OfIt> = HashMap::new();
     for (_, rel) in of(&["IFCRELDEFINESBYPROPERTIES"]) {
@@ -42,7 +44,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             continue;
         }
         let set_name = Reader::text(r.arg(set, 2)).unwrap_or("");
-        let mut it = OfIt::default();
+        let mut it = OfIt { ours: is_our_set(set_name, "Values", VALUES_SETS), ..OfIt::default() };
         for prop in Reader::list(r.arg(set, 4)) {
             let Some((_, p)) = r.get(prop) else { continue };
             if p.name != "IFCPROPERTYSINGLEVALUE" {
@@ -72,6 +74,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 at.carries = at.carries.or(it.carries);
                 at.type_name = at.type_name.take().or(it.type_name.clone());
                 at.what = at.what.take().or(it.what.clone());
+                at.ours |= it.ours;
             }
         }
     }
@@ -216,7 +219,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             // The height the model gives the level, where it gives one (a model this program wrote does).
             (Some(h), _) => ed::storey(job, &called, &feet(*elevation), &format!("{} ft", (h * k * 1.0e6).round() / 1.0e6 + 0.0), entered)?,
             (None, Some(next)) => {
-                out.notes.push(format!("the model does not give the height of \"{called}\": it was taken as the distance to the floor of the level above, {}, which is the height and the floor's depth", feet(next.2 - elevation)));
+                out.notes.push(format!("no height given for \"{called}\": taken as {}, floor to floor", feet(next.2 - elevation)));
                 ed::storey(job, &called, &feet(*elevation), &feet(next.2 - elevation), entered)?
             }
             (None, None) => {
@@ -399,22 +402,23 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             *na.entry(if kind == Kind::Door { "doors" } else { "windows" }).or_insert(0) += 1;
             continue;
         }
-        let Some((wall, start, way, _)) = fills.get(&id).and_then(|hole| hole_in.get(hole)).and_then(|w| wall_of.get(w)) else {
+        let hole = fills.get(&id);
+        let Some(((wall, _, way, _), body)) = hole.and_then(|hole| hole_in.get(hole)).and_then(|w| wall_of.get(w).zip(wall_bodies.get(w))) else {
             leave(&e.name, "it fills no hole in a wall that was brought in");
             continue;
         };
-        let (Some(height), Some(width)) = (Reader::number(r.arg(e, 8)), Reader::number(r.arg(e, 9))) else {
+        // Where its body is: its placement and its profile's own position together (call 538).
+        let Some(Stands { along, foot: sill, wide: width, high: height, .. }) = r.stands(e, hole.and_then(|hole| r.file.entities.get(hole)), body, k) else {
             leave(&e.name, "the model does not give its width and its height");
             continue;
         };
-        // It is placed by a lower corner, its own x along its width.
         let frame = r.placed(r.arg(e, 5));
-        let along = dot([frame.o[0] - start[0], frame.o[1] - start[1], 0.0], *way) + dot(frame.x, *way) * width / 2.0;
-        let sill = frame.o[2] - start[2];
         let source = from(e, id);
         let entered = Entered { status: how.status, source: &source };
         let size = |x: f64| format!("{} in", tidy(x * k * 12.0));
-        let type_for = match said_of.get(&id).and_then(|it| it.type_name.as_deref()) {
+        // A type's name is not kept for a size that is not the one the thing is said to be: "Door 2 ft 8 in" is no name for 3 ft (call 538).
+        let as_said = Reader::number(r.arg(e, 8)) == Some(height) && Reader::number(r.arg(e, 9)) == Some(width);
+        let type_for = match said_of.get(&id).and_then(|it| it.type_name.as_deref()).filter(|_| as_said) {
             Some(called) => ed::opening_type_named(job, kind, called, &size(width), &size(height), entered),
             None => ed::opening_type_for(job, kind, &size(width), &size(height), entered),
         };
@@ -731,7 +735,9 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
     }
     // ---- Floor slabs.
     let root = job.world.get::<buildos_world::Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
-    let mut floor_types: HashMap<i64, String> = HashMap::new();
+    let mut floor_types: HashMap<(String, i64), String> = HashMap::new();
+    // The floors the model says lie on the ground (IFC4's BASESLAB), as they came in (call 533 point 3).
+    let mut on_the_ground: Vec<(String, String, String)> = Vec::new();
     let slab_ids: Vec<u64> = of(&["IFCSLAB", "IFCSLABSTANDARDCASE", "IFCSLABELEMENTEDCASE"]).into_iter().map(|(id, _)| id).collect();
     let cut_floors: Vec<u64> = hole_in.values().copied().filter(|host| slab_ids.contains(host)).collect();
     let mut floors_cut = 0usize;
@@ -787,13 +793,15 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         let source = from(e, id);
         let thickness = tidy(body.depth * k * 12.0);
         let done = (|| -> Result<(), String> {
-            let key = (thickness * 1.0e4).round() as i64;
+            // Its type goes by the name this program wrote it under (call 533 point 3), and one another program wrote by what it is.
+            let on_grade = matches!(r.arg(e, 8), V::Enum(k) if k == "BASESLAB");
+            let named = said_of.get(&id).and_then(|it| it.type_name.clone()).unwrap_or_else(|| format!("{} {thickness} in", if on_grade { "slab on grade" } else { "floor" }));
+            let key = (named.clone(), (thickness * 1.0e4).round() as i64);
             let floor_type = match floor_types.get(&key) {
                 Some(path) => path.clone(),
                 None => {
                     // A floor type of this name and thickness the job already has (from
                     // a model brought in before) is this one.
-                    let named = format!("floor {thickness} in");
                     let has = {
                         let mut q = job.world.query::<(&buildos_world::Node, &FloorType)>();
                         q.iter(&job.world).find(|(n, t)| n.name == named && t.thickness.feet().is_some_and(|f| (f * 12.0 - thickness).abs() < 1.0e-6)).map(|(n, _)| n.path.clone())
@@ -801,7 +809,8 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                     let path = match has {
                         Some(path) => path,
                         None => {
-                            let path = job.add(&root, Kind::Type, &named)?;
+                            let called = free_name(job, &root, &named, "floor", id);
+                            let path = job.add(&root, Kind::Type, &called)?;
                             let t = FloorType { thickness: Val { value: Some(Len::One(thickness)), unit: "in".into(), status: how.status, source: source.clone() }, layers: Vec::new(), priced_as: None };
                             building::check_floor_type(&path, Kind::Type, &t)?;
                             job.put(&path, t)?;
@@ -814,11 +823,9 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             };
             // A floor with this very outline already on the storey (the model brought in
             // a second time, or two trades' models that both carry the slab) would be
-            // counted twice: it is not made again.
-            let there = {
-                let mut q = job.world.query::<(&buildos_world::Node, &Floor)>();
-                q.iter(&job.world).any(|(n, f)| n.parent.as_deref() == Some(storey.as_str()) && f.boundary_ft().is_some_and(|b| b.len() == boundary.len() && b.iter().zip(&boundary).all(|(p, q)| (p[0] - q[0]).abs() < 0.001 && (p[1] - q[1]).abs() < 0.001)))
-            };
+            // counted twice: it is not made again. One to the walls' center lines is the
+            // one to their outside face (calls 455 and 488).
+            let there = buildos_world::editing::floor_there(job, &storey, &boundary).is_some();
             if there {
                 return Err("a floor with this very outline is already on this level: a second would be counted twice".into());
             }
@@ -832,7 +839,11 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             let outline = if cut { Val { value: Some(boundary.clone()), unit: "ft".into(), status: how.status.max(buildos_world::Status::Assumed), source: format!("{source}; the model cuts an opening in this floor that is not cut here, so this outline is more than the floor") } } else { Val { value: Some(boundary.clone()), unit: "ft".into(), status: how.status, source: source.clone() } };
             let f = Floor { type_name: path_val(&source, &floor_type), boundary: outline, offset: (offset.abs() > 0.001).then(|| val(&source, offset)), by_walls: None };
             building::check_floor(&path, Kind::Floor, &f)?;
-            job.put(&path, f)
+            job.put(&path, f)?;
+            if on_grade {
+                on_the_ground.push((path, storey.clone(), floor_type));
+            }
+            Ok(())
         })();
         match done {
             Ok(()) => {
@@ -846,6 +857,20 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
     }
     if floors_cut > 0 {
         out.notes.push(format!("{floors_cut} floor{} an opening cut in {} in the model (a stair, a shaft): the opening is not cut here, so {} area is more than the floor. Each is flagged Assumed and says so", if floors_cut == 1 { " has" } else { "s have" }, if floors_cut == 1 { "it" } else { "them" }, if floors_cut == 1 { "its" } else { "each one's" }));
+    }
+    // One that nothing here takes for a slab on the ground, by its type's name or its level, is said: it would go out again as a floor.
+    let lowest = {
+        let mut q = job.world.query::<(&buildos_world::Node, &building::Level)>();
+        q.iter(&job.world).filter_map(|(n, l)| Some((l.elevation.feet()?, n.path.clone()))).min_by(|a, b| a.0.total_cmp(&b.0)).map(|l| l.1)
+    };
+    for (path, storey, floor_type) in on_the_ground {
+        if !ed::slab_on_grade(job, &path, &floor_type, lowest.as_deref() == Some(storey.as_str())) {
+            out.notes.push(format!("{} is a slab on grade in the model and is taken for a floor here: say so in its type's name", name_of(job, &path)));
+        }
+    }
+    // What this program's own type names bring back with them, and what they do not.
+    if said_of.values().any(|it| it.type_name.is_some()) && !only_runs {
+        out.notes.push("types came back by name and size: what each is built of, and the assembly it is priced as, are not in the model".to_string());
     }
     // ---- Spaces, as rooms: a point inside each.
     for (id, e) in of(&["IFCSPACE"]) {
@@ -869,7 +894,11 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         let (storey, _) = storey_of(id, at[2] * k);
         let source = from(e, id);
         let (number, long) = (r.name(e), Reader::text(r.arg(e, 7)).unwrap_or("").trim().to_string());
+        // This program's own file: its name is the one and its number the other (call 538). A room with no number has its name in both.
+        let ours = said_of.get(&id).is_some_and(|it| it.ours) && !long.is_empty();
+        let its_number = (ours && !number.is_empty() && number != long).then(|| Val { value: Some(number.clone()), unit: String::new(), status: how.status, source: source.clone() });
         let called = match (long.is_empty(), number.is_empty()) {
+            (false, _) if ours || number == long => long,
             (false, false) => format!("{long} {number}"),
             (false, true) => long,
             (true, false) => format!("room {number}"),
@@ -877,7 +906,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         };
         let done = (|| -> Result<(), String> {
             let path = job.add(&storey, Kind::Room, &called)?;
-            let room = Room { point: Val { value: Some([tidy(at[0] * k), tidy(at[1] * k)]), unit: "ft".into(), status: how.status, source: source.clone() }, number: None };
+            let room = Room { point: Val { value: Some([tidy(at[0] * k), tidy(at[1] * k)]), unit: "ft".into(), status: how.status, source: source.clone() }, number: its_number };
             building::check_room(&path, Kind::Room, &room)?;
             job.put(&path, room)
         })();
@@ -1866,4 +1895,9 @@ fn hangs(how: &str, own: &str, opens: P3, along: P3) -> Works {
     }
     let swing = if square > 0.0 { Swing::Left } else { Swing::Right };
     Works::Swings(if (swing == Swing::Left) == hinges_left { Hinge::First } else { Hinge::Second }, swing)
+}
+
+/// What a thing of the job goes by.
+pub(super) fn name_of(job: &mut Job, path: &str) -> String {
+    job.find(path).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| path.to_string())
 }

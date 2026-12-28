@@ -197,6 +197,7 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
                 let names = super::stretch::names_of(job);
                 Some(taped::wall_length(job, path, &name, typed, source, &mut also).map_err(|why| super::slide::by_name(&names, &why))?)
             }
+            Do::Length(_) | Do::Same if what == taped::PLACE && kind.is_opening() => taped::opening_place(job, e, path, kind, &name, what, reading, source)?,
             _ => match taped::thing_size(job, e, path, kind, &name, what, reading, source, &mut also)? {
                 None => match reading {
                     Do::Length(typed) => taped::found_to_be(job, e, path, kind, &name, what, typed, source)?,
@@ -652,10 +653,11 @@ pub(super) fn put(job: &mut Job, e: Entity, path: &str, kind: Kind, name: &str, 
                 solved_again(job, path, &name, &mut also)?;
                 return Ok(Some(Measured { said, also }));
             }
+            let was_out = building::overhang_of(&c);
             // The two a roof may hold none of yet (call 505) are typed as they would be read: the overhang it was drawn with, and
             // a height above plate of 0 ft.
             match what {
-                "overhang" => c.overhang = building::overhang_of(&c).or_else(|| Some(Val { value: None, unit: units::FT.into(), status: Status::Unknown, source: "none said".into() })),
+                "overhang" => c.overhang = was_out.clone().or_else(|| Some(Val { value: None, unit: units::FT.into(), status: Status::Unknown, source: "none said".into() })),
                 "height above plate" => c.height_above_plate = Some(building::plate_of(&c)),
                 _ => {}
             }
@@ -670,6 +672,9 @@ pub(super) fn put(job: &mut Job, e: Entity, path: &str, kind: Kind, name: &str, 
                 let said = apply(slot, &name, what, reading, source)?;
                 if matches!(reading, Do::Probe) {
                     return Ok(Some(Measured { said, also }));
+                }
+                if what == "overhang" {
+                    also.extend(building::carry_overhang(&mut c, was_out)?);
                 }
                 check::footprint(path, kind, &c)?;
                 // An eave at the job's zero or under it is taken (a canopy over a

@@ -22,20 +22,24 @@ pub const HELD_SAID: &str = "a held price is not taken: if it is right, set it, 
 /// What bringing a table in did, line by line: the same words for one table brought in alone and for each tab of a database.
 pub fn brought_body(b: &buildos_world::tables::Brought, lost: &[String]) -> String {
     let mut out = String::new();
-    let _ = writeln!(out, "  set: {}", b.done.len());
+    // The rows of a list counted as `count_said` counts them, where it does (call 538).
+    let _ = writeln!(out, "  set: {}", b.counts.as_ref().map_or(b.done.len(), |c| c.taken));
     for d in &b.done {
         let _ = writeln!(out, "    {d}");
     }
     // Prices far from what they are compared with, not set (contract 410Y4 point 1): counted beside what was set, each
     // row said, and once under them what to do.
     if !b.held.is_empty() {
-        let _ = writeln!(out, "  held: {}", b.held.len());
+        let _ = writeln!(out, "  held: {}", b.counts.as_ref().map_or(b.held.len(), |c| c.held));
         for h in &b.held {
             let _ = writeln!(out, "    {h}");
         }
         let _ = writeln!(out, "    {HELD_SAID}");
     }
-    let _ = writeln!(out, "  the same as the job already has: {}", b.same);
+    // Each of them by its name, the first ten (call 533).
+    let same: Vec<&str> = b.same_named.iter().take(10).map(String::as_str).collect();
+    let more = if b.same_named.len() > 10 { format!("; and {} more", b.same_named.len() - 10) } else { String::new() };
+    let _ = writeln!(out, "  the same as the job already has: {}{}{more}", b.same, if same.is_empty() { String::new() } else { format!(": {}", same.join("; ")) });
     let _ = writeln!(out, "  not used: {}", b.not_used.len());
     for (row, why) in &b.not_used {
         let _ = writeln!(out, "    row {row}: {why}");

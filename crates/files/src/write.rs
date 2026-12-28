@@ -157,12 +157,8 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
             };
             std::fs::write(other, bytes).map_err(|e| format!("cannot write {other}: {e}"))?;
             let mut said = format!("wrote {other}: a sheet to fill on site from {path}: {} to measure, the most dollars first, each with its reference; fill As found, Measured by and On", count(sheet.rows.len(), "row", "rows"));
-            let without = sheet.questions_without_rows();
-            if without > 0 || !sheet.left.is_empty() {
-                said.push_str(&format!("\n{} of the {} on the list to verify {}, and the sheet says why under its rows:", without, count(sheet.questions, "question", "questions"), if without == 1 { "is not a row" } else { "are not rows" }));
-                for l in &sheet.left {
-                    said.push_str(&format!("\n  {}: {}", l.what, l.why));
-                }
+            if let Some(left) = sheet.left_said() {
+                said.push_str(&format!("\n{left}"));
             }
             say!(told, "{said}");
             Ok(told)
@@ -236,6 +232,9 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
             let one = |what: &str| what.strip_prefix("pieces ").map(|rest| format!("piece {rest}")).unwrap_or_else(|| what.strip_suffix('s').unwrap_or(what).to_string());
             say!(told, "  written: {}", written.made.iter().map(|(what, n)| format!("{n} {}", if *n == 1 { one(what) } else { what.clone() })).collect::<Vec<_>>().join(", "));
             say!(told, "  every value entered on each goes with it, with how sure it is and where it came from");
+            for note in &written.notes {
+                say!(told, "  {note}");
+            }
             if !written.not_written.is_empty() {
                 say!(told, "  not written (a building model has no place for it, or it has no shape):");
                 // The model says each in a builder's words; here, at the command line, the command that writes the estimate out is
@@ -317,12 +316,15 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                 Some(Lens::Pm) => (export::lens_out(&mut job, Lens::Pm), "the lines, the budget by cost type and by division, and what is to verify, at cost, with no overhead or profit"),
             };
             let lines: usize = sheets.first().map(|s| s.rows.len().saturating_sub(s.head + 1)).unwrap_or(0);
+            // What is drawn of the trade that we have no price on is a row of its request, and that is said.
+            let drawn = sheets.first().map_or(0, export::drawn_with_no_price);
+            let drawn = if Lens::parse(what) == Some(Lens::Subcontractor) && drawn > 0 { format!("; {drawn} drawn with no price of ours") } else { String::new() };
             // The yard's sheet counts the rows to quote, not what is under "Not in this list" (call 418 point 6).
             let to_quote = (what == "supplier").then(|| count(sheets.first().map(export::rows_to_quote).unwrap_or(0), "row to quote", "rows to quote"));
             if workbook {
                 let (bytes, formulas) = buildos_sheets::workbook(&title(job), &sheets)?;
                 std::fs::write(other, bytes).map_err(|e| format!("cannot write {other}: {e}"))?;
-                say!(told, "wrote {other}: {said} of {path}; {}: {}; {}{}", count(sheets.len(), "sheet", "sheets"), sheets.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "), if formulas == 0 { "figures, no formulas".to_string() } else { count(formulas, "figure that is a formula", "figures that are formulas") }, to_quote.as_ref().map(|n| format!("; {n}")).unwrap_or_default());
+                say!(told, "wrote {other}: {said} of {path}; {}: {}; {}{}", count(sheets.len(), "sheet", "sheets"), sheets.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "), if formulas == 0 { "figures, no formulas".to_string() } else { count(formulas, "figure that is a formula", "figures that are formulas") }, to_quote.as_ref().map(|n| format!("; {n}")).unwrap_or(drawn));
             } else {
                 // The estimate as values is its lines under their headings and nothing
                 // else, so it reads back as an estimate made before.
@@ -334,7 +336,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                 // its letters are UTF-8 (call 468).
                 let mark = if Lens::parse(what) == Some(Lens::Subcontractor) { "\u{feff}" } else { "" };
                 std::fs::write(other, format!("{mark}{}", buildos_sheets::csv(&rows))).map_err(|e| format!("cannot write {other}: {e}"))?;
-                say!(told, "wrote {other}: {said} of {path}, {}", to_quote.unwrap_or_else(|| format!("{} under its headings", count(lines, "row", "rows"))));
+                say!(told, "wrote {other}: {said} of {path}, {}", to_quote.unwrap_or_else(|| format!("{} under its headings{drawn}", count(lines, "row", "rows"))));
             }
             Ok(told)
         }

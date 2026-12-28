@@ -15,8 +15,8 @@ roof is the first row, the plane the second, as they were.
 ## f2. A price list says its count in one unit (point 6)
 
 Three rows: a roll of felt at 20.00, a box of nails at 9.40, lead by the lb at "call". Two set, each a material the job did not have,
-and one not used: "3 prices read, 2 set: 1 not used; 2 materials new to the job". Brought in again: 0 set, 2 already in the job, 1 not
-used. A list of the first two at new prices: "2 prices read, 2 set", with no reason, since the two figures agree.
+and one not used: "3 rows read, 2 set: 1 not used; 2 materials new to the job". Brought in again: 0 set, 2 already in the job, 1 not
+used. A list of the first two at new prices: "2 rows read, 2 set", with no reason, since the two figures agree.
 
 ## f3. A prior estimate says every line it kept (point 6)
 

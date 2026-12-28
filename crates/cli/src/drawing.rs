@@ -104,6 +104,13 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         let value = if flag == "--closed" || flag == "--all" || flag == "--walls" || flag == "--countertop" || flag == "--clear" || flag == "--keep" || flag == "--alone" || (flag == "--anyway" && cmd == "measure") { String::new() } else { it.next().cloned().ok_or_else(|| format!("{flag} needs a value"))? };
         given.push((flag.clone(), value));
     }
+    // What is read of the job by number or by name is read before anything else (contract 533G).
+    let mut plain: Vec<String> = plain.to_vec();
+    if cmd != "new" {
+        let (mut job, _) = read(path)?;
+        by_names(&mut job, cmd, &mut plain, &mut given)?;
+    }
+    let plain = plain.as_slice();
     let mut used: Vec<&str> = Vec::new();
     let mut flag = |name: &'static str| -> Option<String> {
         used.push(name);
@@ -147,6 +154,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         Ok((status, source.clone().ok_or("--source is required: say where it came from")?))
     };
     let (mut job, _) = read(path)?;
+    let before = matches!(cmd, "door" | "window" | "measure").then(|| (buildos_world::view::BeforeCut::of(&mut job), ed::for_another_size(&mut job)));
     // What is traced over a drawing is Assumed and says which drawing. `--on <drawing>`
     // stands in place of --status and --source, and the points given are then places on
     // the drawing's page, turned into places on the plan by its scale.
@@ -432,7 +440,14 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                     job.set(&made, field, Some(word), status, &source)?;
                 }
             }
-            format!("{made}: {} {cmd} in {wall}{}", if cmd == "opening" { "an" } else { "a" }, priced_said(&mut job, std::slice::from_ref(&made)))
+            let along = job.find(&made).and_then(|e| job.world.get::<buildos_world::Opening>(e)).and_then(|o| o.offset.feet());
+            // What its offset is measured from, and from the corner a tape is hooked on where that is another (call 533).
+            let whence = along.map(|ft| {
+                let corner = buildos_world::building::from_outside_corner(&mut job, wall, ft).map(|c| format!("; {} from the outside corner", units::length_said(c)));
+                format!(", its center {} along the wall from its first point{}", units::length_said(ft), corner.unwrap_or_default())
+            });
+            let whence = whence.unwrap_or_default();
+            format!("{made}: {} {cmd} in {wall}{whence}{}", if cmd == "opening" { "an" } else { "a" }, priced_said(&mut job, std::slice::from_ref(&made)))
         }
         ("floor", [storey, type_path]) => {
             let (status, source) = how(&status, &source)?;
@@ -474,7 +489,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let pts = points(&need(flag("--points"), "--points", "\"24,0 24,16\" (feet)")?)?;
             let made = ed::room_lines(&mut job, storey, &pts, ed::Entered { status, source: &source })?;
             let mut said = format!("{} room divider{}: {}", made.len(), if made.len() == 1 { "" } else { "s" }, made.join(", "));
-            for note in ed::room_lines_unreached_said(&mut job, &made) {
+            for note in ed::room_lines_unreached_said(&mut job, &made).into_iter().chain(ed::room_lines_part_said(&mut job, &made)) {
                 said.push_str(&format!("\n  {note}"));
             }
             said
@@ -499,7 +514,26 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let (status, source) = how(&status, &source)?;
             let at = points(&need(flag("--at"), "--at", "\"14,7\" (feet)")?)?;
             let [at] = at.as_slice() else { return Err("--at is one point, x,y in feet".into()) };
+            // What is set and is no item of the job is not "not in the job": it is said for what it is (contract 533G).
+            if job.find(item).is_none() {
+                let wanted = buildos_world::check::plain_name(item);
+                let stem = |n: &str| buildos_world::check::plain_name(n.trim_end_matches(|c: char| c.is_ascii_digit()).trim());
+                let mut q = job.world.query::<(&buildos_world::Node, &Kind, Option<&buildos_world::Item>)>();
+                let items = q.iter(&job.world).any(|(n, _, it)| it.is_some() && buildos_world::check::plain_name(&n.name) == wanted);
+                let mut set: Vec<String> = q.iter(&job.world).filter(|(n, k, _)| matches!(k, Kind::Fixture | Kind::Equipment | Kind::Furnishing) && (buildos_world::check::plain_name(&n.name) == wanted || stem(&n.name) == wanted)).map(|(n, _, _)| n.path.clone()).collect();
+                set.sort();
+                if let (false, Some(one)) = (items, set.first()) {
+                    return Err(format!("No item is called {item:?}; {} set: `copy {path} {one} --by \"3 ft east\"` puts one more, with its line items", if set.len() == 1 { "1 such thing is".to_string() } else { format!("{} such things are", set.len()) }));
+                }
+            }
             let (made, notes) = ed::place_item_said(&mut job, storey, item, *at, &flag("--offset").unwrap_or_default(), ed::Entered { status, source: &source })?;
+            if let Some(system) = flag("--system") {
+                let on = Val { value: Some(system), unit: String::new(), status, source: source.clone() };
+                let kind = job.kind(&made).unwrap_or(Kind::Fixture);
+                let on = buildos_world::building::InSystem(on);
+                buildos_world::building::check_in_system(&made, kind, &on)?;
+                job.put(&made, on)?;
+            }
             let size = job.find(&made).and_then(|e| job.world.get::<buildos_world::Placed>(e)).map(|p| match p.size_ft() {
                 Some([w, d, h]) => format!("{} wide, {} deep, {} high{}", units::feet_as_ft_in(w, 16), units::feet_as_ft_in(d, 16), units::feet_as_ft_in(h, 16), if p.size.status == Status::Known { "" } else { " (as its sheet says; not yet checked)" }),
                 None => format!("no size yet, so it has no shape and is not tested for clashes: {}", p.size.source),
@@ -507,7 +541,9 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             // The assembly its item is priced as, which it took (call 196).
             let priced = job.find(&made).and_then(|e| job.world.get::<buildos_world::components::Condition>(e)).and_then(|c| c.0.value.clone()).map(|a| format!("; priced as {a:?}")).unwrap_or_default();
             let notes: String = notes.iter().map(|n| format!("; {n}")).collect();
-            format!("{made}: one of {item}{}{priced}{notes}", size.map(|s| format!(", {s}")).unwrap_or_default())
+            let money = placed_price_said(&mut job, &made);
+            let no_system = no_system_said(&mut job, &made);
+            format!("{made}: one of {item}{}{priced}{money}{notes}{no_system}", size.map(|s| format!(", {s}")).unwrap_or_default())
         }
         // A run of cabinet boxes along the face a wall has on a room's side, by their codes (call 155).
         ("cabinets", [storey, wall]) => {
@@ -570,7 +606,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 },
             };
             let made = ed::place(&mut job, storey, kind_of(what)?, name, *at, &need(flag("--offset"), "--offset", "\"0 ft\" above the level's floor")?, size, flag("--system").as_deref(), ed::Entered { status, source: &source })?;
-            format!("{made}: {name:?}")
+            format!("{made}: {name:?}{}{}", placed_price_said(&mut job, &made), no_system_said(&mut job, &made))
         }
         // A thing turned (call 211 needed it at the command line; the window turns one with a key): so many degrees further,
         // counter-clockwise from east. What is joined to its connections is not moved: the reply is what the model says.
@@ -635,7 +671,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             // What is set against a wall's faces still stands when the wall goes (call 157).
             let against = ed::set_against_said(&mut job, element);
             let priced = ed::prices_that_go(&mut job, element);
-            let ed::TakenOut { gone, said: more, .. } = ed::take_out(&mut job, element, &mut before)?;
+            let ed::TakenOut { gone, said: more, open, .. } = ed::take_out(&mut job, element, &mut before)?;
             let mut said = match view::went_with_said(&before, &mut job) {
                 Some(went) => format!("removed {}\n  {went}", gone.join(", ")),
                 None => format!("removed {}", gone.join(", ")),
@@ -643,7 +679,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             if let Some(moved) = view::went_and_moved_said(&before, &mut job) {
                 said.push_str(&format!("\n  {moved}"));
             }
-            for line in more {
+            for line in open.into_iter().chain(more) {
                 said.push_str(&format!("\n  {line}"));
             }
             if let Some(against) = against {
@@ -705,6 +741,12 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
     };
     // The floors laid by the walls this changed, each worked again from them (call 460).
     let mut said = said;
+    // What a door or a window took out of the price unsaid, and what is now priced as another thickness (contract 533A).
+    if let Some((before, sizes)) = &before {
+        job.derive();
+        said.extend(before.cut_out_said(&mut job).map(|cut| format!("\n  ! {cut}")));
+        said.extend(ed::newly_for_another_size(sizes, &ed::for_another_size(&mut job)).iter().map(|now| format!("\n  ! {now}")));
+    }
     for line in ed::floors_followed_said(&mut job) {
         said.push_str(&format!("\n  {line}"));
     }
@@ -714,6 +756,108 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
     std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
     say!("{said}");
     Ok(())
+}
+
+/// Each word of a verb that names a thing of the job, turned into its number by the one lookup (contract 533G): what
+/// stands before the flags, and the flags that name a thing. The words that name something new are left as they are.
+pub(crate) fn by_names(job: &mut buildos_world::Job, cmd: &str, plain: &mut [String], flags: &mut [(String, String)]) -> Result<(), String> {
+    use buildos_world::editing::Wanted::{self, Any, Of, TypeOf};
+    use buildos_world::Kind;
+    const LEVEL: Wanted = Of(&[Kind::Storey]);
+    const WALL: Wanted = Of(&[Kind::Wall]);
+    const RUN: Wanted = Of(&[Kind::Duct, Kind::Pipe, Kind::Conduit, Kind::Cable]);
+    // A wall's, a door's, a window's or a run's type is read by `type_tag`, which says two of one name itself.
+    const TAGGED: Wanted = TypeOf(&[Kind::Wall, Kind::Door, Kind::Window, Kind::Opening, Kind::Duct, Kind::Pipe, Kind::Conduit, Kind::Cable]);
+    let wanted: &[Option<Wanted>] = match (cmd, plain.len()) {
+        ("drawing" | "room" | "room-line" | "fitting", _) => &[Some(LEVEL)],
+        ("calibrate" | "lineup", _) => &[Some(Of(&[Kind::Drawing]))],
+        ("wall", _) => &[Some(LEVEL), Some(TAGGED)],
+        ("footing", _) => &[Some(LEVEL), Some(TypeOf(&[Kind::Footing]))],
+        ("floor", _) => &[Some(LEVEL), Some(TypeOf(&[Kind::Floor]))],
+        ("beam", _) => &[Some(LEVEL), Some(TypeOf(&[Kind::Beam]))],
+        ("post", _) => &[Some(LEVEL), Some(TypeOf(&[Kind::Post]))],
+        ("pad", _) => &[Some(LEVEL), Some(TypeOf(&[Kind::PadFooting]))],
+        ("run", _) => &[Some(LEVEL), None, Some(TAGGED)],
+        ("place", _) => &[Some(LEVEL)],
+        ("cabinets", _) => &[Some(LEVEL), Some(WALL)],
+        ("door" | "window" | "opening", _) => &[Some(WALL), Some(TAGGED)],
+        ("drains", _) => &[Some(Of(&[Kind::LowSlopeArea]))],
+        ("move" | "turn" | "measure" | "remove" | "copy" | "repeat", _) => &[Some(Any)],
+        ("size" | "split", _) => &[Some(RUN)],
+        ("connect", _) => &[Some(Any), Some(RUN)],
+        _ => &[],
+    };
+    let count = plain.len();
+    for (i, word) in plain.iter_mut().enumerate() {
+        // `mark` takes any number of things and then what the work does to them.
+        let takes = if cmd == "mark" { (i + 1 < count).then_some(Any) } else { wanted.get(i).copied().flatten() };
+        let Some(takes) = takes else { continue };
+        if takes != TAGGED || !buildos_world::editing::is_called(job, word) {
+            *word = buildos_world::editing::thing_named(job, word, takes)?;
+        }
+    }
+    for (flag, value) in flags.iter_mut() {
+        // A flag is read only for the verbs where it names a thing: a beam's `--top` is a height, a measurement's `--on` a day.
+        let takes = match (cmd, flag.as_str()) {
+            ("wall", "--top") => LEVEL,
+            ("run" | "place" | "fitting", "--system") => Of(&[Kind::System]),
+            ("cabinets", "--in") => Of(&[Kind::Room]),
+            ("wall" | "door" | "window" | "opening" | "room" | "run" | "place" | "floor", "--on") => Of(&[Kind::Drawing]),
+            ("move", "--to") => WALL,
+            _ => continue,
+        };
+        *value = buildos_world::editing::thing_named(job, value, takes)?;
+    }
+    Ok(())
+}
+
+/// The words of `import scan` with its `--level` given by name turned into its number (contract 533G).
+pub(crate) fn scan_level_by_name(args: &[String]) -> Result<Vec<String>, String> {
+    let mut args = args.to_vec();
+    let at = args.iter().position(|a| a == "--level").map(|i| i + 1).filter(|i| *i < args.len());
+    if let (Some(at), Some("scan"), Some(path)) = (at, args.get(1).map(String::as_str), args.get(2)) {
+        let (mut job, _) = read(path)?;
+        args[at] = buildos_world::editing::thing_named(&mut job, &args[at], buildos_world::editing::Wanted::Of(&[buildos_world::Kind::Storey]))?;
+    }
+    Ok(args)
+}
+
+/// Whether what was just set down is in the price, and from where; where it is not, why, in one line (contract 533G).
+fn placed_price_said(job: &mut buildos_world::Job, made: &str) -> String {
+    job.derive();
+    let lines: Vec<Option<f64>> = view::estimate(job).lines.iter().filter(|l| l.path == made && !l.off).map(|l| l.amount.value).collect();
+    if lines.is_empty() {
+        let kind = job.kind(made);
+        let name = job.find(made).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_default();
+        // One of the same name but for its number that has line items: copying it carries them.
+        let stem = |n: &str| n.trim_end_matches(|c: char| c.is_ascii_digit()).trim().to_lowercase();
+        let like = {
+            let mut q = job.world.query::<(&buildos_world::Node, &buildos_world::Kind, &buildos_world::components::Cost)>();
+            let mut like: Vec<String> = q.iter(&job.world).filter(|(n, k, c)| n.path != made && Some(**k) == kind && !c.lines.is_empty() && stem(&n.name) == stem(&name)).map(|(n, _, _)| n.path.clone()).collect();
+            like.sort();
+            like.into_iter().next()
+        };
+        return format!("; no line item, so no price{}", like.map(|p| format!(": {p} has one, and `copy` of it carries it")).unwrap_or_default());
+    }
+    let none = lines.iter().filter(|a| a.is_none()).count();
+    if none > 0 {
+        return format!("; {} of its {} with no price yet", none, view::so_many(lines.len(), "line item"));
+    }
+    format!("; {} in the estimate from its {}", view::money(lines.iter().flatten().sum()), view::so_many(lines.len(), "line item"))
+}
+
+/// Whose request a fixture or a device just set down with no system is on, and how to give it one (contract 538F point 2).
+fn no_system_said(job: &mut buildos_world::Job, made: &str) -> String {
+    use buildos_world::Kind;
+    let on_one = job.find(made).is_some_and(|e| job.world.get::<buildos_world::building::InSystem>(e).is_some());
+    if on_one || !matches!(job.kind(made), Some(Kind::Fixture | Kind::Equipment)) {
+        return String::new();
+    }
+    let give = "`remove` it and `place` it with --system \"<the system's name>\"";
+    match buildos_world::export::division_asked(job, made) {
+        Some(d) => format!("; in no system: on the request for division {} alone. To give it one, {give}", d.number()),
+        None => format!("; in no system, so on no trade's request: {give}"),
+    }
 }
 
 /// What the things just drawn are priced as by their type or their kind, a line for each rule (call 363 point 5); nothing

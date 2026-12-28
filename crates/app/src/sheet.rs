@@ -742,25 +742,94 @@ pub fn rebuild(mut commands: Commands, mut doc: ResMut<Doc>, snap: Res<Snapshot>
             notes(body, fonts, &doc, &snap);
             cost_lines(body, fonts, &snap);
         });
+        price_foot(root, fonts, &doc, &snap);
         foot(root, fonts, &doc);
     });
+}
+
+/// How tall the line of the price at the foot of the recap is, in units, with the gap over it.
+const PRICE_FOOT_H: f32 = 32.0;
+const PRICE_FOOT_GAP: f32 = 4.0;
+
+/// The recap's own Price line, and the line that stands for it at the foot of the sheet while it is out of sight below (contract 498S, point 4).
+#[derive(Component)]
+pub struct PriceRow;
+#[derive(Component)]
+pub struct PriceFoot;
+
+/// The price at the foot of the recap: on a low window, or at a large lettering, the recap ended at Overhead and the price was a scroll away. It is a
+/// strip of its own under what scrolls, never over it, and says the recap's own words and figure. `price_foot_shown` shows it.
+fn price_foot(root: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+    let Some(est) = snap.estimate.as_ref().filter(|e| doc.tab == Tab::Estimate && !(e.lines.is_empty() && e.allowance_on.is_empty())) else { return };
+    let (said, status) = price_said(est, true);
+    let node = Node { height: px(0.0), flex_shrink: 0.0, margin: UiRect::horizontal(px(18.0)), padding: UiRect::horizontal(px(17.0)), align_items: AlignItems::Center, justify_content: JustifyContent::SpaceBetween, column_gap: px(12.0), overflow: Overflow::clip(), ..default() };
+    root.spawn((rounded(node, theme::BUTTON_RADIUS + 2.0), BackgroundColor(theme::control()), Visibility::Hidden, PriceFoot)).with_children(|r| {
+        words(r, fonts, price_label(est, snap), 12.5, Weight::Semibold, theme::ink());
+        r.spawn(Node { align_items: AlignItems::Center, flex_shrink: 0.0, ..default() }).with_children(|c| figure(c, fonts, said, 13.5, Weight::Semibold, status));
+    });
+}
+
+/// Whether the line at the foot is wanted: the recap's own ends below what is seen of the sheet with nothing at its foot. `row` is the bottom of the
+/// recap's Price line, `seen` the bottom of the sheet as it stands, `shown` whether the line stands now (all in units). Asked of the sheet as it is
+/// without the line, so that showing it cannot change the answer, and the price is not written twice where the recap's own has room.
+pub fn price_foot_wanted(row: f32, seen: f32, shown: bool) -> bool {
+    let without = if shown { seen + PRICE_FOOT_H + PRICE_FOOT_GAP } else { seen };
+    row > without + 0.5
+}
+
+/// Shows the price at the foot of the sheet while the recap's own is below it, and puts it away (no height, and not seen) when that comes into view.
+pub fn price_foot_shown(
+    sheet: Query<(&ComputedNode, &bevy::ui::UiGlobalTransform), With<SheetScroll>>,
+    rows: Query<(&ComputedNode, &bevy::ui::UiGlobalTransform), With<PriceRow>>,
+    mut feet: Query<(&mut Node, &mut Visibility), With<PriceFoot>>,
+) {
+    let (Ok((body, body_at)), Ok((row, row_at)), Ok((mut foot, mut seen))) = (sheet.single(), rows.single(), feet.single_mut()) else { return };
+    if body.size.y <= 0.0 || row.size.y <= 0.0 {
+        return;
+    }
+    let end = |node: &ComputedNode, at: &bevy::ui::UiGlobalTransform| (at.translation.y + node.size.y / 2.0) * node.inverse_scale_factor;
+    let shown = *seen != Visibility::Hidden;
+    let want = price_foot_wanted(end(row, row_at), end(body, body_at), shown);
+    if want != shown {
+        *seen = if want { Visibility::Inherited } else { Visibility::Hidden };
+        foot.height = px(if want { PRICE_FOOT_H } else { 0.0 });
+        foot.margin.top = px(if want { PRICE_FOOT_GAP } else { 0.0 });
+    }
 }
 
 /// The last thing that happened, along the foot of the window. It cannot push the sheet wider than its window.
 pub fn foot(root: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     // The last thing that happened. It cannot push the sheet wider than its window.
     // Written as the model window writes it, with its first letter a capital.
-    let first = crate::panels::bar_message(doc, crate::panels::BAR_HOLDS);
+    let first = crate::panels::bar_message(doc);
     let height = Node { min_height: px(28.0), flex_shrink: 0.0, margin: UiRect { left: px(theme::GAP), right: px(theme::GAP), top: px(4.0), bottom: px(theme::GAP) }, ..default() };
     // With nothing to say there is no box and no dot, only the room it takes, so that nothing above it moves when a message comes (call 472).
     if first.is_empty() {
         root.spawn(height);
         return;
     }
+    let rest = crate::panels::said_split(&doc.message).1;
     let (tone_dot, ink) = tone_ink(doc.tone);
-    root.spawn((rounded(Node { padding: UiRect::horizontal(px(14.0)), align_items: AlignItems::Center, column_gap: px(9.0), border: UiRect::all(px(1.0)), overflow: Overflow::clip(), ..height }, theme::BUTTON_RADIUS + 6.0), BackgroundColor(theme::panel()), BorderColor::all(theme::hairline()), theme::card_shadow())).with_children(|bar| {
+    root.spawn((rounded(Node { padding: UiRect::axes(px(14.0), px(2.0)), align_items: AlignItems::Center, column_gap: px(9.0), border: UiRect::all(px(1.0)), overflow: Overflow::clip(), ..height }, theme::BUTTON_RADIUS + 6.0), BackgroundColor(theme::panel()), BorderColor::all(theme::hairline()), theme::card_shadow())).with_children(|bar| {
         bar.spawn((rounded(Node { width: px(7.0), height: px(7.0), flex_shrink: 0.0, ..default() }, 4.0), BackgroundColor(tone_dot)));
-        bar.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), overflow: Overflow::clip(), ..default() }).with_children(|m| long(m, fonts, first, 12.0, Weight::Regular, ink));
+        bar.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), overflow: Overflow::clip(), ..default() }).with_children(|m| {
+            long(m, fonts, first, 12.0, Weight::Regular, ink);
+            if doc.glass.foot_open {
+                for line in &rest {
+                    long(m, fonts, line.clone(), 12.0, Weight::Regular, theme::ink());
+                }
+            }
+        });
+        // What the line does not hold is opened here, where it is read (contract 490S point 4).
+        if !rest.is_empty() {
+            let word = if doc.glass.foot_open { "Less" } else { "More" };
+            let mut e = theme::button(bar, fonts, word, "", false);
+            e.insert(theme::Named { name: format!("Message {word}"), scrolls: false });
+            crate::panels::on_click(&mut e, |doc| {
+                doc.glass.foot_open = !doc.glass.foot_open;
+                doc.touch();
+            });
+        }
     });
 }
 
@@ -1064,13 +1133,6 @@ fn lines(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
 /// How wide the walls' length is drawn: the word for which length it is, and the figure.
 const LONG_W: f32 = 170.0;
 
-/// Before the length of a type's walls added up, the faces the model read them by (call 505). No word where there is none to say.
-fn length_of(c: &mut ChildSpawnerCommands, fonts: &Fonts, which: &str) {
-    if !which.is_empty() {
-        words(c, fonts, which, 11.0, Weight::Regular, theme::ink_faint());
-    }
-}
-
 /// The walls and floors, storey by storey.
 fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     if snap.storeys.is_empty() {
@@ -1159,11 +1221,11 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     for of in &storey.walls_by_type {
                         t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::FlexEnd, padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(28.0), ..default() }, BackgroundColor(theme::panel_alt()))).with_children(|r| {
                             no_mark(r);
-                            cell(r, 0.0, false, |c| long(c, fonts, format!("{}, total", of.name), 12.0, Weight::Medium, theme::ink_soft()));
-                            cell(r, LONG_W, true, |c| {
-                                length_of(c, fonts, of.face_said());
-                                summed(c, fonts, &of.length, 12.0, Weight::Medium);
+                            cell(r, 0.0, false, |c| {
+                                long(c, fonts, format!("{}, total", of.name), 12.0, Weight::Medium, theme::ink_soft());
+                                long(c, fonts, of.face_said(), 11.0, Weight::Regular, theme::ink_faint());
                             });
+                            cell(r, LONG_W, true, |c| summed(c, fonts, &of.length, 12.0, Weight::Medium));
                             cell(r, 110.0, true, |c| summed(c, fonts, &of.face, 12.0, Weight::Medium));
                             cell(r, 100.0, true, |_| {});
                             cell(r, 110.0, true, |c| summed(c, fonts, &of.net, 12.0, Weight::Medium));
@@ -1425,6 +1487,7 @@ fn verify(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
     }
     let impact = match list.riding {
         Some(x) => format!("{} cost impact  ·  {} of the estimate, each counted once", money(x), lines(list.riding_lines)),
+        None if list.riding_unpriced > 0 => "cost impact not worked out".to_string(),
         None => "no cost impact yet: nothing here is priced".to_string(),
     };
     // What rides on a question and has no price yet is in no figure here, and is said.
@@ -1451,7 +1514,7 @@ fn verify(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
                         theme::sure_mark(x, q.dollars_status);
                         named(x, fonts, money(d), theme::ink(), lines(q.lines), theme::ink_faint())
                     }
-                    None => words(x, fonts, "no dollars", 12.0, Weight::Regular, theme::ink_faint()),
+                    None => words(x, fonts, if q.not_worked_said().is_some() { "not worked out" } else { "no dollars" }, 12.0, Weight::Regular, theme::ink_faint()),
                 });
                 // What it is and what to do about it: the model's one wording, the same
                 // on the sheet that is written out for the field.
@@ -1929,8 +1992,10 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
     // The recap first: what the job comes to and how the price is built is what the
     // sheet is opened for. Then the same cost by division, then every line.
     table(p, fonts, "Recap", String::new(), |t| {
+        // The row last written: the Price line is marked by it (`PriceRow`).
+        let last = std::cell::Cell::new(None);
         let line = |t: &mut ChildSpawnerCommands, name: String, about: String, note: String, said: String, status: Status, strong: bool| {
-            row(t, false, None, |r| {
+            let written = row_of(t, false, None, |r| {
                 no_mark(r);
                 cell(r, 0.0, false, |c| {
                     long(c, fonts, name, 12.5, if strong { Weight::Semibold } else { Weight::Medium }, theme::ink());
@@ -1942,6 +2007,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 }
                 cell(r, 130.0, true, |c| figure(c, fonts, said, if strong { 13.5 } else { 12.5 }, Weight::Semibold, status));
             });
+            last.set(Some(written));
         };
         let lines_of = |n: usize| view::so_many(n, "line item");
         let rests = |assumed: f64| if assumed != 0.0 { format!("${} of it Assumed", view::figure(assumed, 2)) } else { String::new() };
@@ -2024,6 +2090,9 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     cell(r, 130.0, true, |c| figure(c, fonts, said.clone(), 12.5, Weight::Semibold, status));
                 }),
             }
+            if let (true, Some(written)) = (name == "Price", last.get()) {
+                t.commands().entity(written).insert(PriceRow);
+            }
             // Why there is no figure; or, on a price over a job cost that leaves lines
             // out, that it is the price of what is in it and not of the job.
             if (d.value.is_none() || !d.note.is_empty()) && !said_why.contains(&d.note) {
@@ -2053,6 +2122,10 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 // and noted as an allowance (call 114).
                 if let Some(said) = snap.pricing.as_ref().and_then(|p| p.allowances_alone_said()) {
                     t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, ..default() }).with_child(text(fonts, format!("{said}."), 11.5, Weight::Medium, theme::ink_soft()));
+                }
+                // Each awarded bid, in the price or beside it (call 538).
+                for said in est.awards.iter().map(|a| format!("{}.", a.said())) {
+                    t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, ..default() }).with_child(text(fonts, said, 11.5, Weight::Medium, theme::ink_soft()));
                 }
                 // Each allowance that stands over line items not all priced yet, by name: the
                 // first three, then how many more (call 452, W1).
@@ -2229,6 +2302,8 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     });
                 });
             }
+            // An awarded bid's amount is the bid's: nothing of it is typed here (call 538).
+            let bid = l.kind == buildos_world::Kind::Bid;
             let priced_row = row_of(t, selected, Some(l.path.clone()), |r| {
                 no_mark(r);
                 let tag = match (l.class, &l.material) {
@@ -2254,7 +2329,9 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                             });
                         }
                         // Its division, said and changed here. A line with none says so.
-                        {
+                        if bid {
+                            words(under, fonts, l.division.map(|d| format!("Div {}", d.number())).unwrap_or_default(), 11.0, Weight::Regular, theme::ink_faint());
+                        } else {
                             let (path, line) = (path.clone(), line.clone());
                             // Not entered, it names what is not (call 332, point 3).
                             let said = l.division.map(|d| format!("Div {}", d.number())).unwrap_or_else(|| "Division not entered".to_string());
@@ -2312,6 +2389,10 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     // now, in words.
                     let (path, line) = (l.path.clone(), l.description.clone());
                     theme::sure_mark(c, l.priced.status);
+                    if bid {
+                        words(c, fonts, quantity_said(l), 12.5, Weight::Regular, theme::ink());
+                        return;
+                    }
                     editable(c, fonts, format!("Quantity of {} on {}", l.description, l.element), quantity_said(l), theme::ink(), typing(Entry::Quantity), move |doc| {
                         doc.select(&path);
                         let now = doc.job.find(&path).and_then(|e| doc.job.world.get::<buildos_world::Cost>(e)).and_then(|c| c.lines.iter().find(|x| x.description == line).map(|x| x.quantity.replace('_', " "))).unwrap_or_default();
@@ -2330,7 +2411,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     // material takes its material's price, which is the price list's. One made
                     // of a named material is priced here too: a price typed on it is the line's
                     // own (call 385).
-                    if l.material.is_none() || l.made_of.is_some() {
+                    if !bid && (l.material.is_none() || l.made_of.is_some()) {
                         let (path, line) = (l.path.clone(), l.description.clone());
                         editable(c, fonts, format!("Unit cost of {} on {}", l.description, l.element), said, ink, typing(Entry::UnitCost), move |doc| {
                             doc.select(&path);
@@ -2344,7 +2425,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 let (said, ink, how) = match (l.off, l.amount.value) {
                     (true, _) => (format!("Off ({})", money(&l.amount).0), theme::ink_faint(), Status::Known),
                     // Under an allowance that stands: what it comes to, in no total.
-                    (false, Some(_)) if l.under_allowance => (format!("({})", money(&l.amount).0), theme::ink_faint(), Status::Known),
+                    (false, Some(_)) if l.under_allowance || l.under_bid => (format!("({})", money(&l.amount).0), theme::ink_faint(), Status::Known),
                     (false, Some(_)) => (money(&l.amount).0, theme::ink(), l.amount.status),
                     (false, None) => ("Unknown".to_string(), theme::ink(), Status::Unknown),
                 };
@@ -2416,10 +2497,10 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
         });
     });
     let made: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.material.is_some() && l.counts()).collect();
-    if !made.is_empty() {
+    if !made.is_empty() && !est.suppliers.is_empty() {
         table(p, fonts, "Quotes", format!("{} with material", view::so_many(made.len(), "line item")), |t| {
             let width = if est.suppliers.len() > 3 { 96.0 } else { 118.0 };
-            let mut columns: Vec<(&str, f32, bool)> = vec![("", MARK_W, false), ("Item", 0.0, false), ("Generic", width, true)];
+            let mut columns: Vec<(&str, f32, bool)> = vec![("", MARK_W, false), ("Item", 0.0, false), ("Ours", width, true)];
             columns.extend(est.suppliers.iter().map(|s| (s.as_str(), width, true)));
             header_row(t, fonts, &columns);
             for l in &made {
@@ -2430,6 +2511,8 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     cell(r, width, true, |c| figure(c, fonts, said, 12.5, Weight::Medium, status));
                     for s in &est.suppliers {
                         cell(r, width, true, |c| match l.quotes.get(s) {
+                            // In no total (call 538).
+                            Some(d) if view::held(d) => figure(c, fonts, "Held", 12.5, Weight::Regular, Status::Unknown),
                             Some(d) => {
                                 let (said, status) = money(d);
                                 figure(c, fonts, said, 12.5, Weight::Regular, status)
@@ -2440,13 +2523,25 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 });
             }
             let totals: Vec<&view::MoneyTotal> = std::iter::once(&est.at_generic).chain(est.at_supplier.iter().map(|x| &x.1)).collect();
+            // What takes each yard's lines to the whole sheets and rolls it bills (call 538).
+            if est.suppliers.iter().any(|s| view::to_whole(est, s, false).is_some()) {
+                row(t, false, None, |r| {
+                    no_mark(r);
+                    cell(r, 0.0, false, |c| words(c, fonts, buildos_world::export::TO_WHOLE, 11.5, Weight::Regular, theme::ink_soft()));
+                    cell(r, width, true, |_| {});
+                    for s in &est.suppliers {
+                        let to = view::to_whole(est, s, false).map(view::money).unwrap_or_default();
+                        cell(r, width, true, |c| words(c, fonts, to, 11.5, Weight::Regular, theme::ink_soft()));
+                    }
+                });
+            }
             row(t, false, None, |r| {
                 no_mark(r);
                 cell(r, 0.0, false, |c| words(c, fonts, "Total", 12.5, Weight::Semibold, theme::ink()));
                 for (i, total) in totals.iter().enumerate() {
                     // A supplier who has quoted none of these reads "No quote"; one who quoted and whose total cannot be worked, "Unknown"
-                    // (call 332, point 10); the generic column, as every column of money (call 290).
-                    let quoted = i > 0 && est.suppliers.get(i - 1).is_some_and(|s| made.iter().any(|l| l.quotes.contains_key(s)));
+                    // (call 332, point 10); our own column, as every column of money (call 290).
+                    let quoted = i > 0 && est.suppliers.get(i - 1).is_some_and(|s| made.iter().any(|l| l.quotes.get(s).is_some_and(|d| !view::held(d))));
                     let none = if i > 0 { if quoted { "Unknown" } else { "No quote" } } else if total.left_out.is_empty() { "None" } else { "Unknown" };
                     cell(r, width, true, |c| match total.value {
                         Some(x) => figure(c, fonts, view::money(x), 12.5, Weight::Semibold, total.status),
@@ -2464,7 +2559,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 }
             });
             // What a column's total does not hold, said as the Recap says it, with the total's name (call 345: it read "{supplier} excludes").
-            for (s, total) in std::iter::once(("Generic", &est.at_generic)).chain(est.at_supplier.iter().map(|(s, t)| (s.as_str(), t))) {
+            for (s, total) in std::iter::once(("Ours", &est.at_generic)).chain(est.at_supplier.iter().map(|(s, t)| (s.as_str(), t))) {
                 for (who, why) in &total.left_out {
                     t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(2.0), bottom: px(4.0) }, ..default() }).with_child(text(fonts, format!("Not in {s} total: {who}: {why}"), 11.5, Weight::Regular, theme::ink_soft()));
                 }
@@ -2637,6 +2732,10 @@ fn money(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
                     _ => words(c, fonts, "", 12.5, Weight::Regular, theme::ink_faint()),
                 });
             });
+            // A room's lines that its allowance does not stand in for are in its detail and not in its difference (call 539).
+            if let Some(said) = e.beside_said() {
+                t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(7.0) }, ..default() }).with_child(text(fonts, theme::capital(&said), 11.5, Weight::Regular, theme::ink_soft()));
+            }
             // Why a figure is missing is said under the element, not left for a tooltip.
             for d in [&e.allowance, &e.detail].iter().filter_map(|d| d.as_ref()).filter(|d| d.value.is_none()) {
                 t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(7.0) }, ..default() }).with_child(text(fonts, d.note.clone(), 11.5, Weight::Regular, theme::ink_soft()));
@@ -2928,6 +3027,29 @@ mod tests {
         assert_eq!(added_bare_said(&est, &mut job), None);
         let bare = view::estimate(&mut Job::new("empty", "a test", "2026-12-25"));
         assert_eq!(added_bare(&bare, &mut job), est.lines.iter().filter(|l| !l.off && l.amount.value.is_none()).count());
+    }
+
+    /// Contract 498S, point 4. By hand, a sheet that ends at 372: the line at the foot takes 32 and 4 over it, so a Price line that ends at 336 is seen
+    /// with it there and is not said twice; one that ends at 337 is not. Asked with the line standing, the sheet ends at 336 and the answers are the same.
+    #[test]
+    fn the_price_stands_at_the_foot_while_its_own_line_is_below() {
+        for (row, want) in [(300.0, false), (336.0, false), (372.0, false), (373.0, true), (900.0, true)] {
+            assert_eq!(price_foot_wanted(row, 372.0, false), want, "{row}");
+            assert_eq!(price_foot_wanted(row, 336.0, true), want, "{row}, with the line standing");
+        }
+    }
+
+    /// The line at the foot is on the Estimate alone, with the recap's own word and figure.
+    #[test]
+    fn the_line_at_the_foot_says_the_recaps_price() {
+        let mut world = drawn(buildos_world::sample::house_priced(), Tab::Estimate, Vec::new());
+        let own = world.query_filtered::<Entity, With<PriceRow>>().single(&world).expect("the recap's Price line");
+        let foot = world.query_filtered::<Entity, With<PriceFoot>>().single(&world).expect("the line at the foot");
+        let said = |world: &mut World, e: Entity| lettering(world, e).into_iter().filter(|(t, _)| !t.is_empty()).collect::<Vec<_>>();
+        let (own, foot) = (said(&mut world, own), said(&mut world, foot));
+        assert_eq!(foot, own);
+        let mut world = drawn(buildos_world::sample::house_priced(), Tab::Building, Vec::new());
+        assert_eq!(world.query_filtered::<Entity, With<PriceFoot>>().iter(&world).count(), 0);
     }
 
     #[test]
@@ -3423,7 +3545,7 @@ mod tests {
             doc.second.mode = crate::second::Mode::Plan;
             doc.not_priced_list = true;
             crate::bring::bring(&mut doc, crate::model::Bring::Prices, list.to_str().unwrap());
-            assert!(doc.message.contains("1 price read, 1 set"), "{}", doc.message);
+            assert!(doc.message.contains("1 row read, 1 set"), "{}", doc.message);
             assert!(doc.second.mode == crate::second::Mode::Estimate && doc.tab == Tab::Estimate && !doc.not_priced_list);
             assert_eq!(doc.show_line, Some((walls[2].clone(), "Felt".to_string())));
         }

@@ -51,6 +51,8 @@ fn set_a_type_and_a_kind_priced_as() {
     let said = ok(&with(&["wall", &j, &level, &outside, "--points", "30,0 40,0", "--height", "9 ft"]));
     assert_eq!(said.lines().nth(1).map(str::trim), Some("priced as \"Exterior wall, 2x6, lap siding\", by its type \"Outside, 6 in\""), "{said}");
     // A kind with no type, held on the job; a room drawn after takes it and says so.
+    // Parted by a room divider: a space takes one room (call 533).
+    ok(&with(&["room-line", &j, &level, "--points", "16,0 16,20"]));
     ok(&with(&["room", &j, &level, "Living", "--at", "8,10"]));
     let said = ok(&["set".into(), j.clone(), "rooms".into(), "priced_as".into(), "Room, hardwood floor".into()]);
     assert_eq!(said.trim(), "Rooms are now priced as \"Room, hardwood floor\"; 1 room takes it");

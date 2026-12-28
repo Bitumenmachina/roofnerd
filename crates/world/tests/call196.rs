@@ -101,7 +101,7 @@ fn step_1_a_thing_set_down_from_an_item_with_no_priced_as_has_no_line_and_is_sai
     let (mut job, _, [a, b]) = two();
     assert!(lines_of(&mut job, &a).is_empty() && lines_of(&mut job, &b).is_empty());
     let p = pricing(&mut job);
-    assert_eq!(p.not_priced, vec![(Kind::Equipment, 2)], "two pieces of equipment are set down and not priced");
+    assert_eq!(p.not_priced, vec![(Kind::Equipment, 2)], "two pieces of equipment are placed and not priced");
     let est = estimate(&mut job);
     assert!(est.job_cost.value.is_none(), "nothing is priced at nothing: no figure, not $0.00");
 }
@@ -111,7 +111,7 @@ fn step_2_priced_as_is_followed_by_the_things_already_set_down() {
     let (mut job, _, [a, b]) = two();
     let followed = ed::item_priced_as(&mut job, HEATER, Some(BOUGHT)).unwrap();
     assert_eq!(followed.followed.len(), 2, "{followed:?}");
-    assert!(followed.said().iter().any(|s| s.contains("2 set down from it follow")), "{:?}", followed.said());
+    assert!(followed.said().iter().any(|s| s.contains("2 placed from it follow")), "{:?}", followed.said());
     for t in [&a, &b] {
         assert_eq!(lines_of(&mut job, t), vec![HEATER.to_string(), "Set in place".to_string()]);
     }

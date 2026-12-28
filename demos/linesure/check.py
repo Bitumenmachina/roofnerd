@@ -80,8 +80,16 @@ check("1d", cost("known") == "$4,902.00", f"all measured, the job cost {cost('kn
 # (the two printed estimates compared line by line): it was 117df238df8f1265.
 # Contract 465W3 (the replies in the trade's words): 82f1897630c70cc4 and 0f82a7c4ba42f2d9 before it. Of the 719 and the 3,182 lines, every
 # figure is as it was and in its order; what moved is words, a unit's plural and noughts after the point.
-WAS = {"h": "c3807bbe8d578506", "h2": "04636f63ff17db43"}
-RESTS = {"h": 20146.70, "h2": 349541.77}
+# Contract 488F2a (call 511, ruling 1): the framing and batts of the 8 outside walls over the ground are of their outside faces:
+# c3807bbe8d578506 and 04636f63ff17db43 before it. Of h's lines 16 moved, +220.40; of h2's, those of the same walls, +103.39, all
+# Assumed: 349,541.77 + 103.39 = 349,645.16 (demos/samplejob.md, round 11).
+# Contract 488F2 (demos/samplejob.md): 3f53c21c13d720e1 and 90933049a6485c6e before it. h rests on 112.50 less, the attic's ducts, all Assumed:
+# 20,146.70 - 112.50 = 20,034.20. h2: the job cost moves +249.97 and its Known lines -0.04 (headers -0.10, base +0.08, casing -0.02):
+# 349,645.16 + 250.01 = 349,895.17.
+# Contract 538C: h2 was c13a87f34f24c5f5. In the side by side alone: the column of ours is headed "ours", each yard's total is what it would
+# bill on the whole quantities its sheet asks (+40.81, +41.97, +43.12), with its row and one line that say so. Every figure of the job as it was.
+WAS = {"h": "e57798e7d1507cad", "h2": "c10c79ac433ae3b8"}
+RESTS = {"h": 20034.20, "h2": 349895.17}
 for h in ("h", "h2"):
     things = {k: v for k, v in thing_marks(f"{h}-arch.html").items() if v != "Known"}
     lines = estimate(f"{h}.txt")
@@ -107,16 +115,21 @@ for h in ("h", "h2"):
     for p, r in zip(on, pm):
         if r["Cost type"] != "Material" or not r["Quantity"] or float(r["Quantity"]) == 0: continue
         m = re.search(r'made of "((?:[^"\\]|\\.)*)"', r["Note"])
-        key = (m.group(1).replace('\\"', '"') if m else r["Line"], r["Unit"])
+        # A counted thing has one word on the yard's sheet, the EA (call 533).
+        key = (m.group(1).replace('\\"', '"') if m else r["Line"], "EA" if r["Unit"] == "piece" else r["Unit"])
         met.add(key in yard)
         if p in things and yard.get(key) == "Known": bare.add(key)
     check("2a", met == {True} and not bare, f"{h}: the yard's list, {len(yard)} rows; {len(bare)} unmarked over a line on such a thing {sorted(bare)[:2]}")
     # What a total says rests on something assumed is a statement of the marks (ruled): it moves with them, so it is held to them.
     marked = sum(round(float(r["Amount"]) * 100) for r in rows_of(f"{h}.csv", "Element")[0] if r["How sure"] != "Known" and r["Amount"]) / 100
     check("2c", rests(f"{h}.txt") == marked == RESTS[h], f"{h}: ${rests(f'{h}.txt'):,.2f} rests on something assumed; its marked lines come to ${marked:,.2f}")
-    kept = "\n".join(l for l in read(f"{h}.txt").splitlines() if not (h == "h" and "of it Assumed" in l) and not re.match(r"^\s+\d+ lines? of 0$", l))
+    kept = "\n".join(l for l in read(f"{h}.txt").splitlines() if not (h == "h" and "of it Assumed" in l) and not re.match(r"^\s+\d+ lines? with a quantity of 0$", l))
     noughts = len(re.findall(r"the line's quantity is 0", read(f"{h}.txt")))
-    check("2d", re.findall(r"^\s+(\d+) lines? of 0$", read(f"{h}.txt"), re.M) == ([str(noughts)] if noughts else []) and noughts == {"h": 0, "h2": 4}[h], f"{h}: {noughts} lines of 0, and the recap counts them")
+    check("2d", re.findall(r"^\s+(\d+) lines? with a quantity of 0$", read(f"{h}.txt"), re.M) == ([str(noughts)] if noughts else []) and noughts == {"h": 0, "h2": 4}[h], f"{h}: {noughts} lines of 0, and the recap counts them")
+    # Contract 538F: the estimate gained this one line; with it out, every other word is as it was, and 2b's sums stand.
+    gained = "  Receptacles: 2 drawn and priced; the rooms' rule counts 50"
+    check("2e", kept.split("\n").count(gained) == 1, f"{h}: the rooms' rule beside the receptacles drawn, once")
+    kept = "\n".join(l for l in kept.split("\n") if l != gained)
     plain = " ".join(re.sub(r"[~?]", " ", kept).split())
     now = hashlib.sha256(plain.encode()).hexdigest()[:16]
     check("2b", now == WAS[h], f"{h}: the printed estimate less its marks {now} (it was {WAS[h]})")
@@ -154,7 +167,7 @@ for n in ("vif.txt", "vif.csv", "vif-pm.csv"):
 
 # 6
 t = read("unpriced.txt"); b, under = rows_of("unpriced-yard.csv", "What to quote")
-check("6a", cost("unpriced") == "~$4.00" and len(re.findall(r"^\s+2 lines of 0$", t, re.M)) == 1, f"the job cost {cost('unpriced')}; lines of 0: {re.findall(r'[0-9]+ lines? of 0', t)}")
+check("6a", cost("unpriced") == "~$4.00" and len(re.findall(r"^\s+2 lines with a quantity of 0$", t, re.M)) == 1, f"the job cost {cost('unpriced')}; lines of 0: {re.findall(r'[0-9]+ lines? with a quantity of 0', t)}")
 left = re.findall(r"leaves out (\d+) line", t)
 check("6b", left and set(left) == {"1"}, f"left out for no price: {left} (by hand 1)")
 check("6c", [r["What to quote"] for r in b] == ["Primer", "Paint"], f"the yard is asked for {[r['What to quote'] for r in b]}")
@@ -163,7 +176,7 @@ check("6c", [r["What to quote"] for r in b] == ["Primer", "Paint"], f"the yard i
 said = {b: " ".join(read(f"bid-{b}.txt").split()) for b in ("was", "his", "in-ours", "known", "now")}
 like = lambda b: "+$305.00" in said[b] and "not like for like" not in said[b] and "differs" not in said[b] and "not read" not in said[b]
 check("7a", like("was") and "less sure" not in said["was"], said["was"])
-check("7b", all("not like for like" in said[b] and w in said[b] for b, w in (("his", "Note: his sheet by others"), ("in-ours", "Cutting by others."))), f"{said['his']} | {said['in-ours']}")
-check("7c", like("known") and said["known"].count("1 row is marked less sure now than on his sheet") == 1, said["known"])
+check("7b", all("not like for like" in said[b] and w in said[b] for b, w in (("his", "Note: their sheet by others"), ("in-ours", "Cutting by others."))), f"{said['his']} | {said['in-ours']}")
+check("7c", like("known") and said["known"].count("1 row is marked less sure now than on their sheet") == 1, said["known"])
 check("7d", like("now") and "less sure" not in said["now"], said["now"])
 sys.exit(1 if fails else 0)

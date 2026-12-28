@@ -51,13 +51,13 @@ fn rows(job: &mut Job) -> Vec<(String, Option<String>, Option<f64>, usize, Vec<S
 fn as_traced_two_levels_carry_the_wall_and_the_duct_and_its_clashes_carry_nothing() {
     let mut m = made();
     let list = vif(&mut m.job);
-    // 24 ft by 9 ft is 216 SF, at $2.40: $518.40, one line, counted once in the total.
-    assert_eq!((list.riding, list.riding_status, list.riding_lines), (Some(518.40), Status::Assumed, 1));
+    // 24 ft 6 in at its outside face (call 511) by 9 ft is 220.5 SF, at $2.40: $529.20, one line, counted once in the total.
+    assert_eq!((list.riding, list.riding_status, list.riding_lines), (Some(529.20), Status::Assumed, 1));
     let found = rows(&mut m.job);
     let levels = vec!["elevation".to_string(), "level height".to_string()];
     assert_eq!(found.len(), 5, "{found:#?}");
-    assert_eq!(found[0], (m.ground.clone(), None, Some(518.40), 1, levels.clone()));
-    assert_eq!(found[1], (m.upper.clone(), None, Some(518.40), 1, levels));
+    assert_eq!(found[0], (m.ground.clone(), None, Some(529.20), 1, levels.clone()));
+    assert_eq!(found[1], (m.upper.clone(), None, Some(529.20), 1, levels));
     // The two clashes, with no dollars, before the duct itself.
     assert_eq!((found[2].0.as_str(), found[2].1.as_deref(), found[2].2, found[2].3), (m.duct.as_str(), Some(m.pipe_a.as_str()), None, 0));
     assert_eq!((found[3].0.as_str(), found[3].1.as_deref(), found[3].2, found[3].3), (m.duct.as_str(), Some(m.pipe_b.as_str()), None, 0));
@@ -102,18 +102,18 @@ fn a_measurement_takes_its_question_off_and_a_line_that_is_known_has_nothing_rid
 fn a_line_on_two_things_in_question_is_counted_once_in_the_total() {
     let mut m = made();
     // The duct is priced too: 20 LF at $12.00, $240.00. It rides on the duct, and on
-    // each of the duct's two clashes; the total counts it once: $518.40 + $240.00.
+    // each of the duct's two clashes; the total counts it once: $529.20 + $240.00.
     m.job.add_line(&m.duct, "Duct, 12 x 8, hung", "true_length", Some(Class::Material), false).unwrap();
     m.job.set_on_line(&m.duct, "unit_cost", Some("Duct, 12 x 8, hung"), Some("$12.00/LF"), Status::Known, "made-up plan").unwrap();
     m.job.derive();
     let list = vif(&mut m.job);
-    assert_eq!((list.riding, list.riding_lines), (Some(758.40), 2));
+    assert_eq!((list.riding, list.riding_lines), (Some(769.20), 2));
     let duct_rows: Vec<&buildos_world::vif::Question> = list.questions.iter().filter(|q| q.path == m.duct).collect();
     assert_eq!(duct_rows.len(), 3);
     assert!(duct_rows.iter().all(|q| q.dollars == Some(240.00) && q.lines == 1), "{duct_rows:#?}");
-    // Largest first: the two levels at $518.40, then the three at $240.00.
+    // Largest first: the two levels at $529.20, then the three at $240.00.
     let order: Vec<Option<f64>> = list.questions.iter().map(|q| q.dollars).collect();
-    assert_eq!(order, vec![Some(518.40), Some(518.40), Some(240.00), Some(240.00), Some(240.00)]);
+    assert_eq!(order, vec![Some(529.20), Some(529.20), Some(240.00), Some(240.00), Some(240.00)]);
 }
 
 /// Dollars ride on a measurement only where the line's own quantity is in question
@@ -225,14 +225,14 @@ fn a_roof_measured_on_site_leaves_the_list_and_takes_its_dollars_with_it() {
 #[test]
 fn what_is_priced_on_a_thing_is_said_as_it_is_deleted() {
     // J22A-17: a priced wall went with "Deleted wall 1." and the price fell without a
-    // word. The wall carries 216 SF of gypsum board at $2.40: $518.40.
+    // word. The wall carries 220.5 SF of gypsum board at $2.40: $529.20.
     let mut m = made();
     let before = view::estimate(&mut m.job);
     ed::remove(&mut m.job, &m.pipe_a).unwrap();
     assert_eq!(view::went_with_said(&before, &mut m.job), None, "nothing is priced on the pipe");
     let before = view::estimate(&mut m.job);
     ed::remove(&mut m.job, &m.wall).unwrap();
-    assert_eq!(view::went_with_said(&before, &mut m.job).as_deref(), Some("1 cost line went with it: $518.40 is out of the job cost."));
+    assert_eq!(view::went_with_said(&before, &mut m.job).as_deref(), Some("1 cost line went with it: $529.20 is out of the job cost."));
     // A line with no price yet says the price is as it was.
     let mut m = made();
     m.job.add_line(&m.duct, "Duct, hung", "true_length", Some(Class::Material), false).unwrap();
@@ -364,12 +364,12 @@ fn lines_that_come_off_or_go_with_a_dropped_plane_are_said_to_the_cent() {
     let e = m.job.find(&m.wall).unwrap();
     m.job.world.entity_mut(e).remove::<Cost>();
     m.job.derive();
-    assert_eq!(view::came_off_said(&before, &mut m.job).as_deref(), Some("1 cost line came off: $518.40 is out of the job cost."));
+    assert_eq!(view::came_off_said(&before, &mut m.job).as_deref(), Some("1 cost line came off: $529.20 is out of the job cost."));
     // Overhead typed ten times too large is answered; an ordinary one is not.
-    assert_eq!(view::markup_large_said("250").as_deref(), Some("That is more than what it is a percentage of. If 25.00 % was meant, enter it again."));
+    assert_eq!(view::markup_large_said("250").as_deref(), Some("That is more than what it is a percentage of. If 25 % was meant, enter 25 in place of 250."));
     assert_eq!(view::markup_large_said("12"), None);
     // 100 typed for 10 doubles a bid: asked about too (call 124), in its own words.
-    assert_eq!(view::markup_large_said("100").as_deref(), Some("That is a large markup. If 10.00 % was meant, enter it again."));
+    assert_eq!(view::markup_large_said("100").as_deref(), Some("That is a large markup. If 10 % was meant, enter 10 in place of 100."));
     assert_eq!(view::markup_large_said("49"), None);
 }
 

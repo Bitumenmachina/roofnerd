@@ -11,7 +11,7 @@ use buildos_world::value::Status;
 use buildos_world::view;
 use buildos_world::Job;
 
-const HELD_STUDS: &str = "Stud, 2x6: $2,933.06/EA is 428 times the job's $6.85/EA; it reads like the row's total (389 x $7.54)";
+const HELD_JOISTS: &str = "Joist, 2x10: $872.96/EA is 35 times the job's $24.80/EA; it reads like the row's total (32 x $27.28)";
 const HELD_SHEATHING: &str = "Wall sheathing: $2,047.98/sheet is 96 times the job's $21.40/sheet; it reads like the row's total (87 x $23.54)";
 const HELD_BARRIER: &str = "Weather barrier: $577.50/roll is 3.3 times the job's $175.00/roll; it reads like the row's total (3 x $192.50)";
 
@@ -127,19 +127,22 @@ fn v1_a_far_price_is_held_said_and_counted() {
     // Since call 464 part D a window or a door is a row for each size: the 17 windows are 4, 4, 4, 2, 2 and 1, the 8 doors 4 and 4.
     assert_eq!(ones, 8, "the rows of quantity 1");
     let b = bring(&mut job, &sheet, false).unwrap();
-    // The eight of quantity 1 are a tenth over: set. The 57 of 2 or more are 2.2 times or more: held.
+    // The eight of quantity 1 are a tenth over: set. The 54 of 2 or more that say their size, or are asked by none, are 2.2 times or more: held.
     assert_eq!(b.done.len(), 8, "{:?}", b.done);
-    assert_eq!(b.held.len(), 57, "{:?}", b.held);
-    assert!(b.not_used.is_empty(), "{:?}", b.not_used);
+    assert_eq!(b.held.len(), 54, "{:?}", b.held);
+    // The studs and the rafters, on one row each with no size, where the job asks them by size: not used (call 538).
+    assert_eq!(b.not_used.iter().map(|(_, w)| w.split(':').next().unwrap()).collect::<Vec<_>>(), ["Stud, 2x6", "Stud, 2x4", "Rafter, 2x8"]);
+    assert!(b.not_used.iter().all(|(_, w)| w.contains("its row says no size; the job asks ")), "{:?}", b.not_used);
     assert!(b.held.iter().all(|h| h.contains("; it reads like the row's total (")), "{:?}", b.held);
-    for want in [HELD_STUDS, HELD_SHEATHING, HELD_BARRIER] {
+    for want in [HELD_JOISTS, HELD_SHEATHING, HELD_BARRIER] {
         assert!(b.held.iter().any(|h| h == want), "{want}: {:?}", b.held);
     }
     // No note of a far price: a held one is not taken.
     assert!(!b.notes.iter().any(|n| n.contains("check the unit")), "{:?}", b.notes);
-    // The seven materials at a tenth more, +$3,219.93, and the one window of its size, $1,080.00 to $1,188.00: +$3,327.93.
+    // The seven materials at a tenth more, +$3,220.33, and the one window of its size, $1,080.00 to $1,188.00: +$3,328.33 (40 cents less
+    // before contract 488F2: the vapor barrier is 0.3926 roll for 0.381, at $34.00 a roll more).
     let (after, _) = cost(&mut job);
-    assert!(near(after.unwrap() - before.unwrap(), 3_327.93), "{before:?} {after:?}");
+    assert!(near(after.unwrap() - before.unwrap(), 3_328.33), "{before:?} {after:?}");
     // A price far under, in the lead's words: half of, 1/N of where one over it is whole, else a percent (u29).
     let mut low = sample::house_assembled();
     let sheet = sheet_with(&mut low, "", None, &[("Stud, 2x6", "2.74", ""), ("Wall sheathing", "2.68", ""), ("Underlayment", "9.50", ""), ("Paint", "23.00", "")]);
@@ -158,21 +161,21 @@ fn v1_a_far_price_is_held_said_and_counted() {
 fn v2_with_no_price_of_the_jobs_it_is_compared_with_the_yards_middle() {
     let mut job = sample::house_assembled();
     let (before, _) = cost(&mut job);
-    for m in ["Stud, 2x6", "Wall sheathing"] {
+    for m in ["Joist, 2x10", "Wall sheathing"] {
         buildos_world::pricelist::set_price(&mut job, m, None, None, Entered { status: Status::Unknown, source: "made up: to be quoted" }).unwrap();
     }
-    // 389 x $6.85 + the sheathing's 8 lines, 86.0346 sheets at $21.40, $1,841.14 (contract 452B2) = $4,505.79 left out, on 18 lines.
+    // 32 x $24.80 + the sheathing's 8 lines, 86.0346 sheets at $21.40, $1,841.14 (contract 452B2) = $2,634.74 left out, on 9 lines.
     let (mid, left) = cost(&mut job);
-    assert!(near(before.unwrap() - mid.unwrap(), 4_505.79) && left == 18, "{mid:?} {left}");
-    let sheet = one_row_each(sheet_with(&mut job, "", None, &[("Stud, 2x6", "2933.06", ""), ("Wall sheathing", "22.00", "")]));
+    assert!(near(before.unwrap() - mid.unwrap(), 2_634.74) && left == 9, "{mid:?} {left}");
+    let sheet = one_row_each(sheet_with(&mut job, "", None, &[("Joist, 2x10", "872.96", ""), ("Wall sheathing", "22.00", "")]));
     let b = bring(&mut job, &sheet, false).unwrap();
-    assert_eq!(b.held, ["Stud, 2x6: $2,933.06/EA is 413 times the yards' $7.10/EA; it reads like the row's total (389 x $7.54)"]);
+    assert_eq!(b.held, ["Joist, 2x10: $872.96/EA is 34 times the yards' $25.60/EA; it reads like the row's total (32 x $27.28)"]);
     assert_eq!(b.done, ["Wall sheathing: $22.00/sheet"]);
     // The sheathing had the yards' quotes to be checked against: it is not said to have had nothing.
     assert!(!b.notes.iter().any(|n| n.contains("had none before")), "{:?}", b.notes);
     let (after, left) = cost(&mut job);
     // The same 8 lines at $22.00: $1,892.76 (contract 452B2; $1,802.62 with no waste).
-    assert!(near(after.unwrap() - mid.unwrap(), 1_892.76) && left == 10, "{after:?} {left}");
+    assert!(near(after.unwrap() - mid.unwrap(), 1_892.76) && left == 1, "{after:?} {left}");
 }
 
 #[test]
@@ -180,7 +183,7 @@ fn v3_a_row_priced_on_its_lines_is_compared_with_what_its_lines_hold() {
     // The plain sample: Door hardware, 9 lines at $185.00; Paint, two coats, 8 lines at $1.10/SF.
     let mut job = sample::house_priced();
     let (before, _) = cost(&mut job);
-    assert!(near(before.unwrap(), 394_010.35), "{before:?}");
+    assert!(near(before.unwrap(), 394_705.37), "{before:?}");
     let sheet = sheet_with(&mut job, "", None, &[("Door hardware", "1665", "")]);
     let b = bring(&mut job, &sheet, false).unwrap();
     assert_eq!(b.held, ["Door hardware: $1,665.00/EA is 9 times the job's $185.00/EA; it reads like the row's total (9 x $185.00)"]);
@@ -226,7 +229,7 @@ fn v4_a_heading_that_prices_by_more_than_one_is_not_a_price_for_one() {
     let sheet = sheet_with(&mut job, "Price/LF", None, &[("Stud, 2x6", "7.00", ""), ("Header", "4.00", "")]);
     let b = bring(&mut job, &sheet, false).unwrap();
     assert_eq!(b.done, ["Header: $3.95/LF becomes $4.00/LF"]);
-    assert_eq!(b.not_used.iter().map(|(_, w)| w.as_str()).collect::<Vec<_>>(), ["Stud, 2x6: it is bought by the EA and priced by the LF"]);
+    assert_eq!(b.not_used.iter().map(|(_, w)| w.as_str()).collect::<Vec<_>>(), ["Stud, 2x6: it is bought by the EA and priced by the LF"; 3]);
 }
 
 #[test]
@@ -276,14 +279,14 @@ fn v7_take_far_takes_them_with_the_note_a_far_price_had() {
     let (before, _) = cost(&mut job);
     let sheet = totals(&mut job);
     let b = bring(&mut job, &sheet, true).unwrap();
-    // The 57 others, the windows by their 6 sizes, and the doors once: their two sizes have one price.
-    assert_eq!(b.done.len(), 64);
+    // The 54 others, the windows by their 6 sizes, and the doors once: their two sizes have one price.
+    assert_eq!(b.done.len(), 61);
     assert!(b.held.is_empty(), "{:?}", b.held);
-    // One note a far price, in the words it had before: all 56 "twice it or more", 50, the windows' 5 and the doors' 1. (Before contract 411D one was the joint
+    // One note a far price, in the words it had before: all 53 "twice it or more", 47, the windows' 5 and the doors' 1. (Before contract 411D one was the joint
     // tape's row's total to the cent; the tape is bought by the roll now, and no row is within a dollar of its total.)
-    assert_eq!(b.notes.iter().filter(|n| n.ends_with("twice it or more; check the unit")).count(), 56, "{:?}", b.notes);
+    assert_eq!(b.notes.iter().filter(|n| n.ends_with("twice it or more; check the unit")).count(), 53, "{:?}", b.notes);
     assert!(!b.notes.iter().any(|n| n.contains("it reads like the row's total")), "{:?}", b.notes);
-    assert!(b.notes.contains(&"Stud, 2x6: $2,933.06/EA was $6.85/EA: twice it or more; check the unit".to_string()), "{:?}", b.notes);
+    assert!(b.notes.contains(&"Joist, 2x10: $872.96/EA was $24.80/EA: twice it or more; check the unit".to_string()), "{:?}", b.notes);
     // What the program as it was (b4ffbd40) made of the same sheet: $358,552.98 to $64,324,737.63.
     // Contract 410D: the gravel, the slab's concrete and the roof sheathing priced at their rows' totals move it by
     // -94.55, -1,231.43 and +10,067.22 (the lines at 13.8272, 14.5185 and 48.4248 where they were at 14, 15 and 44.0226; the
@@ -299,7 +302,15 @@ fn v7_take_far_takes_them_with_the_note_a_far_price_had() {
     // Contract 469Y2, the yard's quantities to two places: hardwood's row total at 2,053.69 SF is $17,620.66, 4 cents more on each of
     // 2,053.6852 SF, +82.15; tile's 2 cents on 176.0173, +3.52; the screws' 3 cents on 17.4251 lb, +0.52; a cent less in the lines'
     // rounding: 67,862,163.51.
-    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 67_862_163.51), "{:?}", cost(&mut job));
+    // Contract 488F2a (call 511, ruling 1), the outside walls' batts on their outside faces: 2,253.49 to 2,291.49 SF at row totals of
+    // $2,366.16 and $2,406.06, +181,308.42: 68,043,471.93.
+    // Contract 488F2, each quantity times its row's new total: wire reinforcing 1,154.25 SF at $357.82 for 1,120 at $347.20, +24,140.15; subfloor
+    // +3,149.09; joists +1,693.84; the slab's concrete +1,135.53; gravel, 15 CY at $627.00, +827.00; rim joist +520.30; siding +214.09; base +100.43;
+    // batts +69.88; board +38.69; paint 2.42, primer 0.56, vapor barrier 0.40, compound 0.21, screws 0.11, tape 0.01; header -48.66; exterior
+    // casing -14.54. In all +31,829.51: 68,075,301.44.
+    // Call 538: the three rows with no size are not taken: 389 x (2,933.06 - 6.85) + 136 x (621.52 - 4.15) + 68 x (1,376.32 - 18.40) =
+    // 1,138,295.69 + 83,962.32 + 92,338.56 = 1,314,596.57 less: 66,760,704.87.
+    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 66_760_704.87), "{:?}", cost(&mut job));
 }
 
 #[test]

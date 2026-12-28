@@ -235,6 +235,8 @@ pub fn house() -> Job {
     const P: &str = "sample plan P-101";
     const E: &str = "sample plan E-101";
     const RULE: &str = "sized by rule of thumb; no load calculation has been done";
+    /// A 6-8 door, in feet.
+    const DOOR_HIGH: f64 = 6.0 + 8.0 / 12.0;
     let mut job = Job::new("Sample whole house (not a real job)", &format!("{WORD} sample"), "sample");
     let root = "job-0001".to_string();
     let ft = |x: f64, src: &str| Val::known(Len::One(x), "ft", src);
@@ -257,15 +259,20 @@ pub fn house() -> Job {
     };
     let slab = floor_type(&mut job, "Slab on grade, 4 in", 4.0);
     let framed = floor_type(&mut job, "Framed floor, 12 in", 12.0);
+    // A door is 6 ft 8 in and not 6.67 ft (call 487): a size in whole inches that is no half foot is held, and said, in
+    // feet and inches.
+    let in_inches = |x: f64| ((x * 2.0).fract() > 1.0e-9).then(|| [x.floor(), ((x - x.floor()) * 12.0).round()]);
+    let size = |x: f64| in_inches(x).map_or_else(|| ft(x, A), |pair| Val::known(Len::FtIn(pair), crate::units::FT_IN, A));
+    let size_said = |x: f64| in_inches(x).map_or_else(|| format!("{} ft", crate::view::num(x)), |[feet, inches]| format!("{feet} ft {inches} in"));
     // A door or window type is made the first time a size is met on the plan.
     let mut opening_types: Vec<(Kind, f64, f64, String)> = Vec::new();
     let mut opening_type = |job: &mut Job, kind: Kind, width: f64, height: f64| -> String {
         if let Some(t) = opening_types.iter().find(|t| t.0 == kind && t.1 == width && t.2 == height) {
             return t.3.clone();
         }
-        let name = format!("{} {} ft × {} ft", if kind == Kind::Door { "Door" } else { "Window" }, crate::view::num(width), crate::view::num(height));
+        let name = format!("{} {} × {}", if kind == Kind::Door { "Door" } else { "Window" }, size_said(width), size_said(height));
         let t = job.add(&root, Kind::Type, &name).expect(OK);
-        job.put(&t, OpeningType { category: kind, width: ft(width, A), height: ft(height, A), priced_as: None, operation: None }).expect(OK);
+        job.put(&t, OpeningType { category: kind, width: size(width), height: size(height), priced_as: None, operation: None }).expect(OK);
         opening_types.push((kind, width, height, t.clone()));
         t
     };
@@ -311,7 +318,7 @@ pub fn house() -> Job {
         let wet = inside_wall(&mut job, "wet wall", [14.0, 22.0], [24.0, 22.0], &wet_wall);
         let _ = wet;
         if i == 0 {
-            open(&mut job, &south, Kind::Door, "front door", 18.5, 3.0, 6.67, 0.0);
+            open(&mut job, &south, Kind::Door, "front door", 18.5, 3.0, DOOR_HIGH, 0.0);
         } else {
             open(&mut job, &south, Kind::Window, "window over the door", 17.5, 5.0, 4.5, 2.5);
         }
@@ -323,11 +330,21 @@ pub fn house() -> Job {
         open(&mut job, &north, Kind::Window, "west window", 31.0, 4.0, 3.5, 4.0);
         open(&mut job, &west, Kind::Window, "back window", 4.0, 3.0, 4.0, 3.5);
         open(&mut job, &west, Kind::Window, "front window", 19.0, 4.0, 5.0, 2.5);
-        open(&mut job, &hall, Kind::Door, "west door", 8.0, 2.67, 6.67, 0.0);
-        open(&mut job, &hall, Kind::Door, "bath door", 15.0, 2.5, 6.67, 0.0);
-        open(&mut job, &hall, Kind::Door, "east door", 28.0, 2.67, 6.67, 0.0);
-        open(&mut job, &p14, Kind::Door, "door", 8.0, 2.5, 6.67, 0.0);
+        open(&mut job, &hall, Kind::Door, "west door", 8.0, 2.0 + 8.0 / 12.0, DOOR_HIGH, 0.0);
+        open(&mut job, &hall, Kind::Door, "bath door", 15.0, 2.5, DOOR_HIGH, 0.0);
+        open(&mut job, &hall, Kind::Door, "east door", 28.0, 2.0 + 8.0 / 12.0, DOOR_HIGH, 0.0);
+        open(&mut job, &p14, Kind::Door, "door", 8.0, 2.5, DOOR_HIGH, 0.0);
         let _ = p24;
+        // Each floor is laid by its walls, to their outside face, as `floor <job> --walls` lays it (calls 455, 460 and 488):
+        // 40 ft 6 in by 28 ft 6 in, 1,154.25 SF and 138 LF round.
+        let outline = floor_outlines(&mut job, &s).expect(OK).swap_remove(0).outside;
+        let by_walls = FloorFollows { line: crate::editing::line_of(OUTSIDE_FACE, false), laid: Status::Known, at: None, open: Vec::new() };
+        let boundary = Val::known(outline, "ft", &format!("{TO_THE_OUTSIDE} {} ({A})", ["first floor", "second floor"][i]));
+        job.put(&f, Floor { type_name: named(floor, A), boundary, offset: None, by_walls: Some(by_walls) }).expect(OK);
+        // A slab's line is known by its words; a framed floor's is Known where it is said (`--edge outside`), as the plan has it.
+        if i == 1 {
+            job.put(&f, FloorEdge(Val::known(OUTSIDE_FACE.to_string(), "", A))).expect(OK);
+        }
         // The rooms: a point inside each. What each comes to is found from its walls.
         let rooms: [(&str, &str, P2); 5] = if i == 0 {
             [("living room", "101", [20.0, 8.0]), ("kitchen", "102", [7.0, 22.0]), ("bath", "103", [19.0, 19.0]), ("utility", "104", [19.0, 25.0]), ("office", "105", [32.0, 22.0])]
@@ -453,10 +470,13 @@ pub fn house() -> Job {
         run(&mut job, &first, Kind::Duct, &format!("branch to {name}"), &supply, M, round_assumed(6.0), &[[from[0], from[1], 8.4], [to[0], to[1], 8.4]]);
         thing(&mut job, &first, Kind::Fixture, &format!("register, {name}"), &supply, M, said("Ceiling register, 4 × 10", M), [to[0], to[1], 8.85], boxed(0.83, 0.33, 0.12, M));
     }
-    run(&mut job, &first, Kind::Duct, "riser to the attic", &supply, M, rect(12.0, 8.0), &[[18.4, 26.2, 5.0], [18.4, 26.2, 20.0], [18.4, 14.0, 20.0]]);
-    run(&mut job, &second, Kind::Duct, "attic trunk", &supply, M, rect(12.0, 8.0), &[[4.0, 14.0, 20.0], [36.0, 14.0, 20.0]]);
+    // The attic's duct lies at 18 ft 9 in, under the rafters: at the riser's elbow the roof is 19 ft 9 1/4 in up and a 2x8
+    // rafter is 8 1/8 in deep plumb, 19 ft 1 1/4 in; the duct's top is 19 ft 1 in. (At 20 ft it stood through the roof: call 475.)
+    const ATTIC: f64 = 18.75;
+    run(&mut job, &first, Kind::Duct, "riser to the attic", &supply, M, rect(12.0, 8.0), &[[18.4, 26.2, 5.0], [18.4, 26.2, ATTIC], [18.4, 14.0, ATTIC]]);
+    run(&mut job, &second, Kind::Duct, "attic trunk", &supply, M, rect(12.0, 8.0), &[[4.0, 14.0, ATTIC], [36.0, 14.0, ATTIC]]);
     for (name, x, y) in [("bedroom 1", 6.0, 6.0), ("bedroom 2", 34.0, 6.0), ("bedroom 3", 8.0, 23.0), ("bedroom 4", 32.0, 23.0)] {
-        run(&mut job, &second, Kind::Duct, &format!("branch to {name}"), &supply, M, round_assumed(6.0), &[[x, 14.0, 20.0], [x, y, 20.0], [x, y, 18.15]]);
+        run(&mut job, &second, Kind::Duct, &format!("branch to {name}"), &supply, M, round_assumed(6.0), &[[x, 14.0, ATTIC], [x, y, ATTIC], [x, y, 18.15]]);
         thing(&mut job, &second, Kind::Fixture, &format!("register, {name}"), &supply, M, said("Ceiling register, 4 × 10", M), [x, y, 17.9], boxed(0.83, 0.33, 0.12, M));
     }
     run(&mut job, &first, Kind::Duct, "return riser", &ret, M, rect(20.0, 10.0), &[[21.2, 27.0, 17.4], [21.2, 27.0, 0.9], [20.0, 25.8, 0.9]]);
@@ -466,10 +486,12 @@ pub fn house() -> Job {
     run(&mut job, &first, Kind::Pipe, "refrigerant line set", &refrigerant, M, round(0.875, M), &[[41.5, 25.0, 1.0], [39.5, 25.0, 1.0], [39.5, 25.0, 9.5], [20.0, 25.0, 9.5], [20.0, 25.0, 5.0]]);
 
     // ---- Plumbing ----
-    thing(&mut job, &first, Kind::Equipment, "water heater", &hot, P, Val::assumed("Water heater, 50 gal".into(), "", "the size is not on the plan"), [16.0, 26.5, 0.0], typical(2.0, 2.0, 5.0));
+    // The water heater stands clear of the cold water beside it and behind it, 7/8 in and 11/16 in off the pipes.
+    thing(&mut job, &first, Kind::Equipment, "water heater", &hot, P, Val::assumed("Water heater, 50 gal".into(), "", "the size is not on the plan"), [16.6, 26.4, 0.0], typical(2.0, 2.0, 5.0));
     for (storey, z, n) in [(&first, 0.0, 1), (&second, 10.0, 2)] {
         thing(&mut job, storey, Kind::Fixture, &format!("lavatory {n}"), &cold, P, said("Lavatory", P), [16.0, 21.2, z + 2.3], boxed(1.6, 1.3, 0.6, P));
-        thing(&mut job, storey, Kind::Fixture, &format!("water closet {n}"), &cold, P, said("Water closet", P), [18.5, 20.8, z], boxed(1.3, 2.2, 2.4, P));
+        // Its back is at the wet wall's face, 21 ft 9 in: the soil stack is in the wall behind it.
+        thing(&mut job, storey, Kind::Fixture, &format!("water closet {n}"), &cold, P, said("Water closet", P), [18.5, 20.65, z], boxed(1.3, 2.2, 2.4, P));
         thing(&mut job, storey, Kind::Fixture, &format!("tub {n}"), &cold, P, said("Bathtub, 5 ft", P), [22.6, 19.2, z], boxed(2.5, 5.0, 1.6, P));
     }
     thing(&mut job, &first, Kind::Fixture, "kitchen sink", &cold, P, said("Kitchen sink, double bowl", P), [11.0, 27.0, 2.3], boxed(2.75, 1.8, 0.7, P));
@@ -480,6 +502,8 @@ pub fn house() -> Job {
     run(&mut job, &first, Kind::Pipe, "cold to the kitchen sink", &cold, P, round(0.5, P), &[[10.6, 27.5, 0.7], [10.6, 27.5, 2.3]]);
     run(&mut job, &first, Kind::Pipe, "cold riser", &cold, P, round(0.75, P), &[[17.0, 22.4, 0.7], [17.0, 22.4, 10.7]]);
     run(&mut job, &second, Kind::Pipe, "cold header, second floor", &cold, P, round(0.75, P), &[[16.0, 22.4, 10.7], [22.6, 22.4, 10.7]]);
+    // The first floor's lavatory takes its hot off the main past the foot of the main's own drop, not up along the drop.
+    let lav_hot = |n: i32| if n == 1 { 16.6 } else { 16.3 };
     // Hot water. The kitchen branch is drawn on the sample plan with no size on it.
     run(&mut job, &first, Kind::Pipe, "hot main to the baths", &hot, P, round(0.75, P), &[[16.3, 26.5, 5.0], [16.3, 26.5, 6.0], [16.3, 22.7, 6.0], [16.3, 22.7, 1.0], [22.3, 22.7, 1.0]]);
     run(&mut job, &first, Kind::Pipe, "hot to the kitchen sink", &hot, P, Section::NotOnPlan("drawn on the plan with no size"), &[[16.3, 26.5, 6.0], [16.3, 27.3, 6.0], [11.4, 27.3, 6.0], [11.4, 27.3, 2.3]]);
@@ -489,7 +513,7 @@ pub fn house() -> Job {
         run(&mut job, storey, Kind::Pipe, &format!("cold to lavatory {n}"), &cold, P, round(0.5, P), &[[16.0, 22.4, z + 0.7], [16.0, 22.4, z + 2.0], [16.0, 21.8, z + 2.0]]);
         run(&mut job, storey, Kind::Pipe, &format!("cold to water closet {n}"), &cold, P, round(0.5, P), &[[18.2, 22.4, z + 0.7], [18.2, 21.8, z + 0.7]]);
         run(&mut job, storey, Kind::Pipe, &format!("cold to tub {n}"), &cold, P, round(0.5, P), &[[22.6, 22.4, z + 0.7], [22.6, 22.4, z + 2.5], [22.6, 21.7, z + 2.5]]);
-        run(&mut job, storey, Kind::Pipe, &format!("hot to lavatory {n}"), &hot, P, round(0.5, P), &[[16.3, 22.7, z + 1.0], [16.3, 22.7, z + 2.0], [16.3, 21.8, z + 2.0]]);
+        run(&mut job, storey, Kind::Pipe, &format!("hot to lavatory {n}"), &hot, P, round(0.5, P), &[[lav_hot(n), 22.7, z + 1.0], [lav_hot(n), 22.7, z + 2.0], [lav_hot(n), 21.8, z + 2.0]]);
         run(&mut job, storey, Kind::Pipe, &format!("hot to tub {n}"), &hot, P, round(0.5, P), &[[22.3, 22.7, z + 1.0], [22.3, 22.7, z + 2.5], [22.3, 21.7, z + 2.5]]);
         // Waste from each fixture to the stack in the wet wall.
         let low = z - 0.8;
@@ -551,7 +575,7 @@ pub fn house() -> Job {
     }
     for (z, n) in [(0.0, 1), (10.0, 2)] {
         plugs.push((format!("lavatory {n}"), "Cold water", ConnectorKind::Pipe, Some(Domain::Cold), Flow::In, [16.0, 21.8, z + 2.0]));
-        plugs.push((format!("lavatory {n}"), "Hot water", ConnectorKind::Pipe, Some(Domain::Hot), Flow::In, [16.3, 21.8, z + 2.0]));
+        plugs.push((format!("lavatory {n}"), "Hot water", ConnectorKind::Pipe, Some(Domain::Hot), Flow::In, [lav_hot(n), 21.8, z + 2.0]));
         plugs.push((format!("lavatory {n}"), "Waste", ConnectorKind::Pipe, Some(Domain::Waste), Flow::Out, [16.0, 21.6, z + 1.5]));
         plugs.push((format!("water closet {n}"), "Cold water", ConnectorKind::Pipe, Some(Domain::Cold), Flow::In, [18.2, 21.8, z + 0.7]));
         plugs.push((format!("water closet {n}"), "Waste", ConnectorKind::Pipe, Some(Domain::Waste), Flow::Out, [18.5, 21.0, z]));
@@ -599,6 +623,9 @@ pub fn priced() -> Job {
             order: Some(Order { unit: "lb".into(), factor: Val::known(lb_per_sf, "lb/SF", "its weight is its name"), round_up: false }),
             price: Val::known(price, "$/lb", MADE_UP),
             quotes: quotes.iter().map(|(who, p)| (who.to_string(), Val::known(*p, "$/lb", "made-up quote"))).collect::<BTreeMap<_, _>>(),
+            price_by_size: BTreeMap::new(),
+            quotes_by_size: BTreeMap::new(),
+            held: BTreeMap::new(),
         };
         job.put(&m, supply).expect(OK);
     };
@@ -659,6 +686,14 @@ pub fn priced() -> Job {
     let stale = job.derive();
     debug_assert!(!stale.is_empty());
     job
+}
+
+/// A fitting is filed under the division of its system (calls 396 and 501): an elbow of the service's conduit is Division
+/// 16's, whatever it is called.
+fn fitting_division(job: &mut Job, path: &str) -> u8 {
+    let system = job.find(path).and_then(|e| job.world.get::<crate::building::InSystem>(e)).and_then(|s| s.0.value.clone());
+    let of = system.and_then(|s| job.find(&s)).and_then(|e| job.world.get::<crate::building::SystemInfo>(e)).map(|s| s.discipline);
+    if of == Some(crate::building::Discipline::Electrical) { 16 } else { 15 }
 }
 
 /// The sample whole house with a made-up price on everything in it, in all sixteen
@@ -774,7 +809,7 @@ pub fn house_priced() -> Job {
             }
             Kind::Hip => put(&mut job, path, "Hip cap", "true_length", Material, 7, "$22/LF"),
             Kind::Fitting => {
-                let division = if job.kind(path).is_some() && name.to_lowercase().contains("conduit") { 16 } else { 15 };
+                let division = fitting_division(&mut job, path);
                 put(&mut job, path, "Fitting, installed", "1", Subcontract, division, "$38");
             }
             Kind::Duct => put(&mut job, path, "Ductwork, installed", "true_length", Subcontract, 15, "$18/LF"),

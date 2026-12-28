@@ -108,7 +108,7 @@ pub fn items_out(job: &mut Job) -> Vec<Vec<String>> {
         }
         row.push(it.priced_as.clone().unwrap_or_default());
         // Its price: the item's own entry in the price list (a Supply on the item), one home (call 196).
-        match job.world.get::<Supply>(e).map(|s| s.price.clone()) {
+        match job.world.get::<Supply>(e).map(|s| if s.sizes(None).is_some() { Val::unknown(&s.price.unit, "priced by size, on the price list") } else { s.price.clone() }) {
             Some(p) if p.value.is_some() => row.extend([dollars(p.value.unwrap_or_default(), p.unit.trim_start_matches("$/")), status_said(p.status).to_string(), p.source.clone()]),
             Some(p) => row.extend([String::new(), status_said(Status::Unknown).to_string(), p.source.clone()]),
             None => row.extend([String::new(), status_said(Status::Unknown).to_string(), PRICE_NOT_SAID.to_string()]),
@@ -298,8 +298,8 @@ pub fn items_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) 
                     let followed = crate::editing::placed_follow(job, &path, name, &item)?;
                     let mut also = match followed.len() {
                         0 => String::new(),
-                        1 => "; the one set down is now that size".to_string(),
-                        n => format!("; the {n} set down are now that size"),
+                        1 => "; the one placed is now that size".to_string(),
+                        n => format!("; the {n} placed are now that size"),
                     };
                     if !trade_said.is_empty() {
                         also.push_str(&format!("; {trade_said}"));
@@ -309,7 +309,7 @@ pub fn items_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) 
                         let said = crate::editing::item_priced_as(job, &path, priced_as.as_deref())?;
                         let n = said.followed.len();
                         if said.set_down > 0 {
-                            also.push_str(&format!("; {} set down {} priced as {}", n, if n == 1 { "is now" } else { "are now" }, priced_as.as_deref().map(|a| format!("{a:?}")).unwrap_or_else(|| "nothing".to_string())));
+                            also.push_str(&format!("; {} placed {} priced as {}", n, if n == 1 { "is now" } else { "are now" }, priced_as.as_deref().map(|a| format!("{a:?}")).unwrap_or_else(|| "nothing".to_string())));
                         }
                         for line in said.said().into_iter().skip(1) {
                             out.notes.push(format!("{name}: {}", line.trim()));

@@ -111,12 +111,12 @@ cp "$C" "$T/kept.json"
 OUT="$("$P" floor "$C" "$S" "$FT" --walls "${K[@]}" 2>&1)"; RC=$?
 is "a second from the walls, over a slab to the center lines, is refused" "$([ $RC != 0 ] && grep -q "counted twice" <<<"$OUT" && cmp -s "$C" "$T/kept.json" && echo yes || echo no)" "yes"
 
-echo "== A framed floor above is as it was =="
+echo "== A framed floor above goes to the same outside face (call 488 ruling 1) =="
 U="$T/upper.json"; start "$U"; walls "$U" "$S" "0,0 32,0 32,24 0,24"
 S2="$("$P" level "$U" second --elevation "10 ft" --height "9 ft" "${K[@]}" | made)"; walls "$U" "$S2" "0,0 32,0 32,24 0,24"
 FF="$("$P" type "$U" floor "Floor, 12 in" --thickness "12 in" "${K[@]}" | made)"
 F="$("$P" floor "$U" "$S2" "$FF" --walls "${K[@]}" | made)"
-is "the framed floor, 32 by 24" "$(figure "$U" "$F" plan_area)" "768.0 Assumed"
+is "the framed floor, 32.5 by 24.5" "$(figure "$U" "$F" plan_area)" "796.25 Assumed"
 
 echo
 if [ "$FAILED" = 0 ]; then echo "PASS: a slab laid out from its walls is measured to their outside face, and what is bought for it and the BIM file follow"; else echo "FAIL: see above"; exit 1; fi

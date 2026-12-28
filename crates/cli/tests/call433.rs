@@ -39,14 +39,14 @@ fn d1_an_order_changed_says_the_job_cost_before_and_after() {
     let said = ok(&dir, &args);
     let lines: Vec<&str> = said.lines().collect();
     assert_eq!(lines[0], "set Gypsum board order = 48 SF/sheet (Known)", "{said}");
-    // The board alone moves it, -$1,050.05; the job cost since contract 452B2 ($353,959.81 to $352,909.76 before it).
-    assert_eq!(lines[1], "  the job cost was $354,993.83 and is now $353,943.78", "{said}");
+    // The board alone moves it, -$1,050.09 since contract 488F2 (26 lines: $3,150.38 less $2,100.29; -$1,050.05 on $355,097.22 before it); the job cost since contract 452B2 ($353,959.81 to $352,909.76 before it).
+    assert_eq!(lines[1], "  the job cost was $355,347.19 and is now $354,297.10", "{said}");
     assert_eq!(lines[2], "  its price is as it was: check it is the price of what is now bought", "{said}");
 
     // Said again, nothing moves, and the price is not spoken of.
     let again = ok(&dir, &args);
     let lines: Vec<&str> = again.lines().collect();
-    assert_eq!(lines[1], "  the job cost is as it was: $353,943.78", "{again}");
+    assert_eq!(lines[1], "  the job cost is as it was: $354,297.10", "{again}");
     assert!(!again.contains("its price is as it was"), "{again}");
     let _ = std::fs::remove_dir_all(&dir);
 }

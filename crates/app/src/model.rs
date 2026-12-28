@@ -584,10 +584,19 @@ impl Doc {
         // Said here in full, so not again as an allowance that is no longer carried.
         self.carried = view::carried_now(&mut self.job);
         self.edit(&format!("carry {word}"));
-        let cost = pricelist::job_cost_said(before, pricelist::job_cost_now(&mut self.job));
+        let after = pricelist::job_cost_now(&mut self.job);
+        let cost = pricelist::job_cost_said(before, after);
         let its = view::pricing(&mut self.job).elements.into_iter().find(|e| e.path == path);
         let name = its.as_ref().map_or(path.to_string(), |e| e.name.clone());
-        let mut said = vec![format!("{name}: carried by its {word}"), cost];
+        // One line: what changed, the new job cost and by how much (contract 490S point 11). A cost that leaves lines out is "so far".
+        let moved = match (before.0, after.0) {
+            (Some(was), Some(is)) if (was - is).abs() >= 0.005 => {
+                let is_said = if after.1 > 0 { format!("{} so far", view::money(is)) } else { format!("is now {}", view::money(is)) };
+                format!(". Job cost {is_said}, {} {}", if is < was { "down" } else { "up" }, view::money((is - was).abs()))
+            }
+            _ => String::new(),
+        };
+        let mut said = vec![format!("{name}: carried by its {word}{moved}"), cost];
         said.extend(its.and_then(|e| e.carry_said()));
         self.say(Tone::Done, said.iter().map(|s| format!("{}.", crate::theme::capital(s))).collect::<Vec<_>>().join("\n"));
         self.redraw();
@@ -623,12 +632,20 @@ impl Doc {
         self.show.off_levels.retain(|p| job.find(p).is_some());
         self.show.off_systems.retain(|p| job.find(p).is_some());
     }
+    /// The level on show alone is the one worked on: a tool taken up from All levels goes back to it (contract 490S point 1).
+    fn keep_level(&mut self) {
+        if self.show.storey.is_some() && self.glass.last_level != self.show.storey {
+            self.glass.last_level = self.show.storey.clone();
+        }
+    }
     /// The panels have something new to show.
     pub fn touch(&mut self) {
+        self.keep_level();
         self.revision += 1;
     }
     /// What is drawn in space has changed too.
     pub fn redraw(&mut self) {
+        self.keep_level();
         self.revision += 1;
         self.geometry += 1;
     }
@@ -643,6 +660,7 @@ impl Doc {
         crate::panels::giving_way(self, &message);
         self.card_away = false;
         self.card_more = false;
+        self.glass.foot_open = false;
         self.hint_only = false;
         // Something half typed that was let go is said first, once (J18-6).
         match self.lost.take() {
@@ -1030,7 +1048,9 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     // The heading, Open items and the next step are of the job (call 473 point 5): a row of the tables that nothing of the job
     // uses is counted where the tables are shown. The model says which (`view::of_the_tables`).
     let tables = view::of_the_tables(&mut doc.job, &elements);
-    let apart = view::split(&elements, &tables);
+    // Counted as the list has them (call 511): an item's size, and the size of what was set down from it, are one (call 505).
+    let once = view::sizes_once(&mut doc.job, &elements);
+    let apart = view::split(&once, &tables);
     s.wall_reads = elements.iter().filter(|el| el.kind == Kind::Wall).filter_map(|el| {
         let e = doc.job.find(&el.path)?;
         Some((el.path.clone(), buildos_world::building::wall_read(&doc.job.world, e)?))
@@ -1097,6 +1117,7 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     s.bench = doc.bench.as_ref().and_then(|b| crate::bench::layout(&mut doc.job, &b.item).ok());
     s.bench_shape = doc.bench.as_ref().and_then(|b| crate::bench::drawn_shape(&mut doc.job, &b.item));
     s.boxes = buildos_world::editing::box_codes(&mut doc.job).into_iter().map(|(_, name)| name).collect();
+    doc.glass.no_boxes = s.boxes.is_empty();
     s.layouts = if doc.beside.is_empty() {
         None
     } else {
@@ -1253,8 +1274,6 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     // A line the price leaves out is listed once, by the model's own count (`sheet::open_items`): not again by its unit cost and its extension.
     let left_out: std::collections::HashSet<(String, String)> = s.estimate.iter().flat_map(|e| e.lines_left_out()).map(|(l, _)| (l.path.clone(), l.description.clone())).collect();
     let listed = |path: &str, label: &str| label.strip_prefix("unit cost: ").or(label.strip_prefix("extension: ")).is_some_and(|what| left_out.contains(&(path.to_string(), what.to_string())));
-    // An item's size, and the size of what was set down from it, are one item of the list (call 505).
-    let once = view::sizes_once(&mut doc.job, &elements);
     for el in &once {
         if el.kind == Kind::Condition || solved.contains(&el.path) || tables.contains(&el.path) {
             continue;

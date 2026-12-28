@@ -33,10 +33,24 @@ pub struct LevelWall {
     /// Its line, its faces, its heights, and whether it joins, as the model has them.
     pub wall: PlanWall,
     pub place: WorkPlace,
-    /// Its length on the plan (the model's `plan_length`), feet, none when not known, and
-    /// how sure it is.
+    /// Its outside face, where it is an outside wall (call 511): as the work leaves the house, and as it stands. A sheet reads the
+    /// walls that are on it: an outside wall of the house as it stands can be a partition of the house to be.
+    pub outside: [Option<OutsideFace>; 2],
+    /// Its own line's length (`plan_length`), feet, none when not known, and how sure it is.
+    pub line: (Option<f64>, Status),
+    /// Its length on the plan as the takeoff reads it (`outside_length` on an outside wall, `plan_length` on any other), feet, none
+    /// when not known, and how sure it is.
     pub length: Option<f64>,
     pub length_status: Status,
+}
+
+/// An outside wall's outside face on a plan.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct OutsideFace {
+    /// Its two ends, on the wall's line, from the wall's first end.
+    pub ends: [crate::skeleton::P2; 2],
+    pub length: f64,
+    pub status: Status,
 }
 
 /// A door or window of a level.
@@ -192,11 +206,22 @@ pub fn level_plan(job: &mut Job, storey: &str) -> Result<LevelPlan, String> {
                     walls_left_off.push((path, format!("it does not stand at {} above the floor, where the walls are cut", buildos_roofing::drawing::feet_written(cut))));
                     continue;
                 }
-                let (length, length_status) = figures.get(&path).and_then(|m| m.get("plan_length")).map_or((None, Status::Unknown), |d| (d.value, d.status));
+                let own = |name: &str| figures.get(&path).and_then(|m| m.get(name)).map_or((None, Status::Unknown), |d| (d.value, d.status));
+                let line = own("plan_length");
+                let (length, length_status) = if job.world.get::<super::OutsideWall>(e).is_some() { own("outside_length") } else { line };
                 bounds.push(w.room_bounding);
                 shapes.push((shape, span));
-                walls.push(LevelWall { path, name, wall: pw, place, length, length_status });
+                walls.push(LevelWall { path, name, wall: pw, place, outside: [None, None], line, length, length_status });
             }
+        }
+    }
+
+    for (k, off) in [(0, 2), (1, 0)] {
+        let not_there: std::collections::HashSet<String> = walls.iter().filter(|w| w.place == off).map(|w| w.path.clone()).collect();
+        let faced = super::faces::among(&mut job.world, &tree, &|path| !not_there.contains(path));
+        for w in &mut walls {
+            let face = faced.get(&w.path).and_then(|f| f.as_ref().ok()).filter(|f| f.outside_wall());
+            w.outside[k] = face.and_then(|f| f.ends.map(|(a, b)| OutsideFace { ends: [a, b], length: f.length(true), status: f.status }));
         }
     }
 

@@ -184,7 +184,7 @@ mod tests {
         let how = || ed::Entered { status: Status::Known, source: "made-up plan" };
         let level = ed::storey(&mut doc.job, "Ground", "0 ft", "9 ft", how()).expect("a level");
         for (kind, name, at, up, size) in things {
-            ed::place(&mut doc.job, &level, *kind, name, *at, up, Some(*size), None, how()).expect("set down");
+            ed::place(&mut doc.job, &level, *kind, name, *at, up, Some(*size), None, how()).expect("placed");
         }
         doc.origin = [0.0; 3];
         let snap = Snapshot { drawn: buildos_world::building::placements(&mut doc.job).0, ..Default::default() };

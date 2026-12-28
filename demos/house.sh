@@ -34,8 +34,8 @@ check() { grep -qF -- "$2" "$OUT/takeoff.txt" || { echo "FAIL: $1: the takeoff d
 # Four outside walls at the outside face (2 x (40.5 + 28.5) = 138) and partitions of 40, 12, 12 and 10 LF.
 check "first floor: 8 walls, 212 LF" "walls 8            212.00 LF"
 # Five rooms a floor, inside the faces of their walls: 614.7188 + 156.8164 + 53.5391 +
-# 52.9375 + 179.9414 = 1,057.9532 SF.
-check "first floor: 5 rooms, 1,057.95 SF inside their walls" "rooms 5            1,057.95 SF"
+# 52.9375 + 179.9414, each to the hundredth as it is printed: 614.72 + 156.82 + 53.54 + 52.94 + 179.94 = 1,057.96 SF.
+check "first floor: 5 rooms, 1,057.96 SF inside their walls" "rooms 5            1,057.96 SF"
 # Hot water: two lavatory branches of 1.9 LF and two tub branches of 2.5 LF, each of them
 # two straight pieces with an elbow between.
 check "hot water, 1/2 in: 8 straight pieces, 8.80 LF" "Pipe     1/2\" round        8 pieces     8.80 LF"

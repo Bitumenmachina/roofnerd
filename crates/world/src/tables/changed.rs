@@ -342,7 +342,19 @@ fn follow(job: &mut Job, name: &str, path: &str, old: &Recipe, new: &Recipe, bef
         let Some(e) = job.find(&thing) else { continue };
         let Some(was) = job.world.get::<Cost>(e).cloned() else { continue };
         let item = job.world.get::<crate::Placed>(e).and_then(|p| p.item.clone()).and_then(|i| job.find(&i)).and_then(|ie| Some((job.world.get::<Node>(ie)?.name.clone(), job.world.get::<crate::Item>(ie)?.division)));
-        let (theirs, now) = (on_thing(old, &was, item.as_ref()), on_thing(new, &was, item.as_ref()));
+        let (mut theirs, plain) = (on_thing(old, &was, item.as_ref()), on_thing(new, &was, item.as_ref()));
+        // On an outside wall a line is written in its outside figures (call 511, ruling 1): what the assembly wrote is read so, and
+        // what it writes now goes on so; a line whose formula the tab did not change keeps the figure it names.
+        let mut now = crate::building::written_on(job, &thing, &plain);
+        for o in &mut theirs {
+            let Some(has) = was.lines.iter().find(|l| check::same_name(&l.description, &o.description)) else { continue };
+            let as_written = o.quantity.clone();
+            *o = crate::building::as_it_has(o, has);
+            let same = plain.iter().position(|n| check::same_name(&n.description, &o.description)).filter(|&i| plain[i].quantity == as_written);
+            if let Some(i) = same {
+                now[i].quantity = o.quantity.clone();
+            }
+        }
         let mut cost = was.clone();
         let mut off: Vec<Took> = Vec::new();
         for o in &theirs {

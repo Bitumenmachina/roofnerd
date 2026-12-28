@@ -82,7 +82,13 @@ line B5 "the saved job's estimate is the estimate of before, and the job checks"
 p2="$(cat "$T/plan-2.txt")"; p3="$(cat "$T/plan-3.txt")"
 line B6 "the plan lies where it lay before the keys" "$([ -n "$p2" ] && [ "$p2" = "$p3" ] && echo yes || echo no)" "before: ${p2:-not on the map}; after: ${p3:-not on the map}"
 # (Contract 472S: what was said, and the stacked panels at the foot, leave the picked wall in view.)
-for n in 3 4; do python3 demos/onscreen.py "$T/map-$n.txt" --clear || line B7 "nothing floats on the picked wall at step $n" no "see above"; done
+# (Call 524: a tool that draws lets go of what was picked, 490S. The work is the house on the plan, 14 by 10 ft: what was said lies off it,
+# and nothing is picked under the tool.)
+for n in 3 4; do
+  python3 demos/onscreen.py "$T/map-$n.txt" --off-plan 0 0 14 10 "No run is started yet" || line B7 "what was said lies off the house on the plan at step $n" no "see above"
+  picked="$(awk -F'\t' '$1=="selected" {print $2}' "$T/map-$n.txt")"
+  [ -z "$picked" ] || line B7 "nothing is picked under the tool at step $n" no "picked: $picked"
+done
 ls "$OUT"/*.png >/dev/null 2>&1 || { echo "FAIL: no pictures from this run"; exit 1; }
 if [ -n "$red" ]; then echo "FAIL: red:$red"; exit 1; fi
 echo "PASS boxesw"

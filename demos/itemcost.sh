@@ -30,7 +30,7 @@ echo "== An empty job, the starter assemblies and the starter tool chest =="
 "$P" import items "$J" starter >/dev/null
 
 echo
-echo "== 1. Set down twice, nothing more done: no line, and said to be set down and not priced =="
+echo "== 1. Placed twice, nothing more done: no line, and said to be placed and not priced =="
 "$P" place "$J" level-0002 "$HEATER" --at "10,5" "${K[@]}" > "$T/placed.txt"
 "$P" place "$J" level-0002 "$HEATER" --at "14,5" "${K[@]}" >> "$T/placed.txt"
 lacks "$T/placed.txt" "priced as"
@@ -42,10 +42,10 @@ cost
 says "$T/price.txt" "not priced at all: 2 things that could be (2 pieces of equipment)"
 
 echo
-echo "== 2. Priced as \"$BOUGHT\": the 2 set down follow; four lines have no figure =="
+echo "== 2. Priced as \"$BOUGHT\": the 2 placed follow; four lines have no figure =="
 "$P" set "$J" "$HEATER" priced_as "$BOUGHT" > "$T/said.txt"
 sed 's/^/    | /' "$T/said.txt"
-says "$T/said.txt" "2 set down from it follow"
+says "$T/said.txt" "2 placed from it follow"
 sheet
 # Each has the item's line (Material, 1 EA, no price) and "Set in place" (Labor), both in the item's trade, Division 15.
 says "$T/sheet.txt" "Water heater, 50 gal 1.00 EA no price Unknown"
@@ -92,7 +92,7 @@ echo
 echo "== 5. Priced as \"Mechanical equipment\": 2 follow, the lines are gone and one is there; the hours are named when they go =="
 "$P" set "$J" "$HEATER" priced_as "Mechanical equipment" > "$T/said.txt"
 sed 's/^/    | /' "$T/said.txt"
-says "$T/said.txt" "2 set down from it follow"
+says "$T/said.txt" "2 placed from it follow"
 # call 233: the starter chest grew; call 387: the starter's 54 materials are made before what is set down; call 402: one more starter assembly; contract 410C: nine materials and two assemblies more; contract 410D: two of each more
 says "$T/said.txt" "\"Set in place\" came off equipment-0172, with 4 hr/EA and \$85.00/hr entered on it"
 sheet
@@ -100,7 +100,7 @@ says "$T/sheet.txt" "Equipment, set and connected"
 says "$T/sheet.txt" "leaves out 2 lines, named above"
 echo "-- Changed back: the price list still has the heater, so each material line is priced again; the hours are gone --"
 "$P" set "$J" "$HEATER" priced_as "$BOUGHT" > "$T/said.txt"
-says "$T/said.txt" "2 set down from it follow"
+says "$T/said.txt" "2 placed from it follow"
 sheet
 says "$T/sheet.txt" "Water heater, 50 gal 1.00 EA ~\$1,850.00/EA ~\$1,850.00"
 says "$T/sheet.txt" "Set in place Unknown no price"

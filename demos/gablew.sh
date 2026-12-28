@@ -112,7 +112,7 @@ says "what came off, in dollars" "\$970.20 is out of the job cost (2 of them had
 # Shingles 205.72 + 205.72 + 82.28 = 493.72: a gable and a hip of one pitch cover the
 # same roof, so the job cost is the same, and so is what is bought: 6.1716 x 2 + 2.4684 = 14.8116 bundles, 15, as the hip's.
 says "what went with the plane" "5 cost lines went with it: \$82.28 is out of the job cost (4 of them had no price yet)." "$LOG"
-says "and the whole of it" "The planes that stay changed with it: the job cost was \$493.72 and is \$493.72." "$LOG"
+says "and the whole of it" "The planes that stay took it back: the job cost is \$493.72, as it was." "$LOG"
 
 echo
 echo "== What the session left in the saved job =="

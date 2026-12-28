@@ -395,6 +395,8 @@ struct Ends<'a> {
     walls: &'a [&'a WallRec],
     /// For each wall and each end: the (wall, end) pairs that end at the same point.
     meets: Vec<[Vec<(usize, usize)>; 2]>,
+    /// The outline of each group of walls joined by their ends, from out of doors: the walls in it and its points.
+    outlines: Vec<(HashSet<usize>, Vec<P2>)>,
 }
 
 fn point_of(w: &WallRec, end: usize) -> P2 {
@@ -427,77 +429,137 @@ impl<'a> Ends<'a> {
                 }
             }
         }
-        Ends { walls, meets }
+        let mut ends = Ends { walls, meets, outlines: Vec::new() };
+        ends.outlines = ends.outlined();
+        ends
     }
 
-    /// Walk the ring from wall `start` out of its end `out`: the walls in order, each with the end it is entered
-    /// at, back to `start`; or why it does not close.
-    fn ring(&self, start: usize, out: usize) -> Result<Vec<(usize, usize)>, String> {
-        let mut ring = vec![(start, 1 - out)];
+    /// Follow the face of wall `start`, leaving it by its end `out`, on the left hand of the way walked or on the right: at each point the
+    /// next wall round it, turning back at a free end, to `start` again. The walls in order, each with the end it is entered at, and the
+    /// first that ends free (538E).
+    fn round(&self, start: usize, out: usize, left: bool) -> Result<(Vec<(usize, usize)>, Option<usize>), String> {
+        let mut round = vec![(start, 1 - out)];
+        let mut free = None;
         let (mut at, mut leave) = (start, out);
-        loop {
+        while round.len() <= 2 * self.walls.len() {
             let here = &self.meets[at][leave];
-            match here.as_slice() {
-                [] => return Err(format!("its ring of walls is not closed: {} ends free", self.walls[at].path)),
-                [(next, entered)] => {
-                    if *next == start {
-                        return if *entered == 1 - out { Ok(ring) } else { Err("its ring of walls is not closed: it comes back to the wall it began at by its far end".to_string()) };
-                    }
-                    if ring.iter().any(|(w, _)| w == next) {
-                        return Err(format!("its ring of walls is not closed: {} is met twice going round", self.walls[*next].path));
-                    }
-                    ring.push((*next, *entered));
-                    at = *next;
-                    leave = 1 - *entered;
+            if here.is_empty() {
+                free.get_or_insert(at);
+            }
+            let back = direction_out(self.walls[at], leave);
+            // How far round the point from the way it came, on the side walked: the least is next.
+            let next = here.iter().copied().min_by(|&a, &b| {
+                let turn = |(j, ej): (usize, usize)| {
+                    let to = direction_out(self.walls[j], ej);
+                    if left { round_from(to, back) } else { round_from(back, to) }
+                };
+                turn(a).total_cmp(&turn(b))
+            });
+            let (next, entered) = next.unwrap_or((at, leave));
+            if (next, entered) == (start, 1 - out) {
+                return Ok((round, free));
+            }
+            round.push((next, entered));
+            at = next;
+            leave = 1 - entered;
+        }
+        Err(format!("its ring of walls is not closed: going round from {} does not come back to it", self.walls[start].path))
+    }
+
+    fn outlined(&self) -> Vec<(HashSet<usize>, Vec<P2>)> {
+        let mut seen: HashSet<(usize, usize)> = HashSet::new();
+        let mut out = Vec::new();
+        for start in 0..self.walls.len() {
+            for leave in 0..2 {
+                if seen.contains(&(start, 1 - leave)) {
+                    continue;
                 }
-                many => {
-                    return Err(format!("{} walls end at one point where {} ends, so which of its corners point out is not worked", many.len() + 1, self.walls[at].path));
+                let Ok((round, _)) = self.round(start, leave, true) else { continue };
+                seen.extend(round.iter().copied());
+                let points = self.points(&round);
+                if signed_area(&points) < -TOL {
+                    out.push((round.iter().map(|(w, _)| *w).collect(), points));
                 }
             }
         }
+        out
+    }
+
+    fn points(&self, round: &[(usize, usize)]) -> Vec<P2> {
+        round.iter().map(|(w, entered)| point_of(self.walls[*w], *entered)).collect()
     }
 }
 
-/// How each wall's ends are, one level at a time: for wall `i`, end `e`: is it an outside corner, and what the answer
-/// rests on, or why it is not worked.
-fn end_of(ends: &Ends, all: &[&WallRec], i: usize, e: usize) -> Result<(bool, Vec<usize>), String> {
-    let w = all[i];
-    match ends.meets[i][e].as_slice() {
+/// How far counter-clockwise from `a` to `b`, over nothing and up to a whole turn.
+fn round_from(a: P2, b: P2) -> f64 {
+    let by = (a[0] * b[1] - a[1] * b[0]).atan2(a[0] * b[0] + a[1] * b[1]);
+    if by <= 1e-9 { by + std::f64::consts::TAU } else { by }
+}
+
+fn signed_area(points: &[P2]) -> f64 {
+    (0..points.len()).map(|k| points[k][0] * points[(k + 1) % points.len()][1] - points[(k + 1) % points.len()][0] * points[k][1]).sum::<f64>() / 2.0
+}
+
+/// How each wall's ends are, one level at a time: for wall `i`, end `e`: is it an outside corner (the wall across
+/// it and the end that wall meets it by), and what the answer rests on, or why it is not worked. Worked from the walls that meet at that end and nothing else (538E): the corner is open more than
+/// half round on one side, this wall is one of the two that side lies between, and that side is out of doors.
+fn end_of(ends: &Ends, all: &[&WallRec], i: usize, e: usize) -> Result<(Option<(usize, usize)>, Vec<usize>), String> {
+    let u = direction_out(all[i], e);
+    let met = &ends.meets[i][e];
+    match met.as_slice() {
         // Free, or on the middle of another wall: no corner.
-        [] => Ok((false, Vec::new())),
+        [] => return Ok((None, Vec::new())),
+        // A straight join is no corner.
         [(j, ej)] => {
-            let (u, v) = (direction_out(w, e), direction_out(all[*j], *ej));
-            // A straight join is no corner.
+            let v = direction_out(all[*j], *ej);
             if (u[0] * v[1] - u[1] * v[0]).abs() <= STRAIGHT {
-                return Ok((false, Vec::new()));
+                return Ok((None, Vec::new()));
             }
-            // Which side is the house: the ring this corner is in, followed round from this wall away from this end.
-            let ring = ends.ring(i, 1 - e)?;
-            // Points of the ring, in order, and which way it goes round.
-            let points: Vec<P2> = ring.iter().map(|(w, entered)| point_of(all[*w], *entered)).collect();
-            let area: f64 = (0..points.len()).map(|k| points[k][0] * points[(k + 1) % points.len()][1] - points[(k + 1) % points.len()][0] * points[k][1]).sum::<f64>() / 2.0;
-            if area.abs() <= TOL {
-                return Err("its ring of walls encloses nothing".to_string());
-            }
-            // The ring was followed from this wall away from this end, so it comes back to this end last: it arrives along the
-            // wall it meets here (travelling toward this end, against `v`) and goes on along this wall (along `u`). It turns
-            // the way it goes round when the turn from one to the other has the sign of the ring's area.
-            let turn = (-v[0]) * u[1] - (-v[1]) * u[0];
-            let convex = turn * area > 0.0;
-            // Inside another ring (a closet): it points out of that, not out of the house.
-            let inside_another = (0..all.len()).any(|k| {
-                if ring.iter().any(|(w, _)| *w == k) || all[k].storey != w.storey {
-                    return false;
-                }
-                [0usize, 1].iter().any(|&out| ends.ring(k, out).ok().is_some_and(|other| {
-                    let outer: Vec<P2> = other.iter().map(|(w, entered)| point_of(all[*w], *entered)).collect();
-                    !ring.iter().any(|(w, _)| other.iter().any(|(x, _)| x == w)) && points.iter().all(|p| crate::vif::inside(&outer, *p))
-                }))
-            });
-            Ok((convex && !inside_another, ring.iter().map(|(w, _)| *w).collect()))
         }
-        many => Err(format!("{} walls end at one point where {} ends, so which of its corners point out is not worked", many.len() + 1, w.path)),
+        _ => {}
     }
+    // The gap each side of this wall, to the next wall round the point: is either more than half round?
+    let gap = |left: bool| {
+        let to = |&(j, ej): &(usize, usize)| if left { round_from(u, direction_out(all[j], ej)) } else { round_from(direction_out(all[j], ej), u) };
+        met.iter().map(|m| (to(m), *m)).min_by(|a, b| a.0.total_cmp(&b.0)).filter(|g| g.0 > std::f64::consts::PI + STRAIGHT).map(|g| g.1)
+    };
+    let (left, across) = match (gap(true), gap(false)) {
+        (Some(m), _) => (true, m),
+        (_, Some(m)) => (false, m),
+        // The walls run on past it here, or it is shut in between two others.
+        _ => return Ok((None, std::iter::once(i).chain(met.iter().map(|m| m.0)).collect())),
+    };
+    let twice = |round: &[(usize, usize)], w: usize| round.contains(&(w, 0)) && round.contains(&(w, 1));
+    let (round, free) = ends.round(i, 1 - e, left)?;
+    if twice(&round, i) {
+        return Err(match free {
+            Some(w) => format!("its ring of walls is not closed: {} ends free", all[w].path),
+            None => "it is in no ring of walls: it stands between two".to_string(),
+        });
+    }
+    let points = ends.points(&round);
+    let area = signed_area(&points);
+    if area.abs() <= TOL {
+        return Err("its ring of walls encloses nothing".to_string());
+    }
+    // Out of doors is the side that goes round the walls and not round a room.
+    let outdoors = (area < 0.0) == left;
+    // Inside another ring (a closet): it points out of that, not out of the house.
+    let mine: HashSet<usize> = round.iter().map(|(w, _)| *w).collect();
+    let inside_another = ends.outlines.iter().any(|(walls, outline)| walls.is_disjoint(&mine) && points.iter().all(|p| crate::vif::inside(outline, *p)));
+    // It rests on the ring this corner is of: the walls round what is indoors of it, where one ring turns here, and never on a wall that
+    // only runs out from it.
+    let ring = match ends.round(i, 1 - e, !left) {
+        Ok((inner, _)) if met.len() == 1 && !twice(&inner, i) && (signed_area(&ends.points(&inner)) > 0.0) != left => inner,
+        _ => round,
+    };
+    let mut rests: Vec<usize> = Vec::new();
+    for &(w, _) in &ring {
+        if !twice(&ring, w) && !rests.contains(&w) {
+            rests.push(w);
+        }
+    }
+    Ok(((outdoors && !inside_another).then_some(across), rests))
 }
 
 /// A wall's outside corners and the corner boards they take (call 204).
@@ -559,7 +621,7 @@ pub(crate) fn corners(world: &mut World, wanted: Option<&HashSet<String>>) -> Ha
             for e in 0..2 {
                 match end_of(&ends, &level, i, e) {
                     Ok((outside, ring)) => {
-                        if outside {
+                        if outside.is_some() {
                             count += 1.0;
                             outside_ends.push(e);
                         }
@@ -620,6 +682,22 @@ pub(crate) fn corners(world: &mut World, wanted: Option<&HashSet<String>>) -> Ha
         }
     }
     out
+}
+
+/// Why a line priced by a wall's outside corners has no quantity, and how to give it one: None where the corners are worked, or the line
+/// is not priced by them (538E). The walls are said by name; the figure's own note keeps the words it was saved with.
+pub(crate) fn corners_not_known(job: &crate::Job, wall: bevy_ecs::prelude::Entity, line: &crate::CostLine) -> Option<String> {
+    let used = crate::formula::names(&crate::formula::parse(&line.quantity).ok()?);
+    if line.off || !(names_figure(&used, OUTSIDE_CORNERS) || names_figure(&used, CORNER_BOARD_LENGTH)) {
+        return None;
+    }
+    let count = job.world.get::<Measure>(wall)?.0.get(OUTSIDE_CORNERS)?;
+    if count.value.is_some() || count.note.is_empty() || count.note.starts_with("the wall cannot be placed") {
+        return None;
+    }
+    let name = |word: &str| job.order.iter().filter_map(|&e| job.world.get::<Node>(e)).find(|n| n.path == word).map_or(word.to_string(), |n| n.name.clone());
+    let why: Vec<String> = count.note.split(' ').map(name).collect();
+    Some(format!("outside corners not known ({}): type the LF as the line's quantity", why.join(" ").trim_start_matches("its ring of walls is not closed: ")))
 }
 
 // ------------------------------------------------------------------------------------------ casing

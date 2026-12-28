@@ -50,7 +50,7 @@ for l in estimate supplier subcontractor pm vif; do "$P" export $l "$T/h.json" "
 "$P" estimate "$T/h.json" > "$T/h-estimate.txt"
 "$P" proposal "$T/h.json" > "$T/h-proposal.txt" 2>/dev/null
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-[ "$SUM" = 84659020e179c83e ] && [ "$(sha256sum "$T/h.json" | cut -c1-16)" = "$SUM" ] && echo "PASS s5: the job is 84659020e179c83e before and after" || bad "s5: the job moved"
+[ "$SUM" = ea720735ebadb007 ] && [ "$(sha256sum "$T/h.json" | cut -c1-16)" = "$SUM" ] && echo "PASS s5: the job is ea720735ebadb007 before and after" || bad "s5: the job moved"
 
 "$P" new "$T/words.json" 'Shed </script><img src=x onerror=alert(1)> & Co' >/dev/null
 page "$T/words.json" "$T/words.html" --for owner >/dev/null || bad "p7: no page for a job with nothing drawn"
@@ -206,6 +206,6 @@ if command -v node >/dev/null && node -e 'require("playwright")' 2>/dev/null; th
   node demos/page/look.cjs "$T" demos/captured/page || FAILS=$((FAILS + 1))
   node demos/page/parties.cjs "$T" demos/captured/page || FAILS=$((FAILS + 1))
 else
-  echo "NOT CHECKED in a browser here (no Playwright): b1 to b5"
+  echo "NOT CHECKED in a browser here (no Playwright): b1 to b6"
 fi
 [ "$FAILS" = 0 ] && echo "page: every point passed" || { echo "page: FAIL"; exit 1; }

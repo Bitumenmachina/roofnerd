@@ -157,7 +157,7 @@ fn replied(path: &str, before: &str, verb: Option<&str>) -> Vec<String> {
 /// nothing, what is typed next. A job saved before the choice was kept says once which of
 /// its things are carried by their lines (point 5).
 fn carried_said(path: &str, was: &mut buildos_world::Job, report: &file::LoadReport, is: &mut buildos_world::Job, verb: Option<&str>) -> Vec<String> {
-    let mut out: Vec<String> = report.carried_by_lines_said().into_iter().collect();
+    let mut out: Vec<String> = report.carried_by_lines_said().into_iter().chain(report.averages_said()).collect();
     let before = view::carry_states(was);
     let changed = if verb == Some(CARRY_A_KIND) { Vec::new() } else { view::carry_changed(&before, view::carry_states(is)) };
     const MOST: usize = 3;
@@ -188,6 +188,33 @@ fn markup_said(est: &view::Estimate, field: &str) -> String {
     v.and_then(|v| v.value).map(|x| format!("{x}%")).unwrap_or_else(|| "Unknown".into())
 }
 
+
+/// The thing a command names, by its number or its name (contract 533G): the one lookup, on the job as it stands.
+fn thing_of(path: &str, typed: &str) -> Result<String, String> {
+    let (mut job, _) = read(path)?;
+    buildos_world::editing::thing_named(&mut job, typed, buildos_world::editing::Wanted::Any)
+}
+
+/// What `set` is said of: a thing by its number or its name; a kind's word where a kind is meant, and a material's or an
+/// item's name where the price list or the item is, stay as typed.
+fn set_thing(path: &str, element: &str, field: &str, on_a_line: bool) -> Result<String, String> {
+    use buildos_world::editing as ed;
+    let (mut job, _) = read(path)?;
+    if matches!(field, "priced_as" | "assembly" | "carry" | "allowance") && ed::kind_said(element).is_some() {
+        return Ok(element.to_string());
+    }
+    if !on_a_line {
+        let mut q = job.world.query::<(&buildos_world::Node, &buildos_world::Kind, Option<&buildos_world::Item>)>();
+        if q.iter(&job.world).any(|(n, k, item)| (item.is_some() || *k == buildos_world::Kind::Material) && buildos_world::check::same_name(&n.name, element)) {
+            return Ok(element.to_string());
+        }
+    }
+    // A price or a rule said of a word that names nothing is answered by the price list or the rule, in their words.
+    if matches!(field, "price" | "quote" | "priced_as") && !ed::is_called(&mut job, element) {
+        return Ok(element.to_string());
+    }
+    ed::thing_named(&mut job, element, ed::Wanted::Any)
+}
 
 fn read(path: &str) -> Result<(buildos_world::Job, file::LoadReport), String> {
     let text = std::fs::read_to_string(path).map_err(|e| said::not_read(path, &e))?;
@@ -416,6 +443,10 @@ fn run(args: &[String]) -> Result<(), String> {
             for said in buildos_world::carries::cautions(&mut job) {
                 say!("! {}", said.1);
             }
+            // A thing priced as an assembly for another thickness than its own (contract 533A point 2).
+            for other in buildos_world::editing::for_another_size(&mut job) {
+                say!("! {}", other.said);
+            }
             // A floor whose joists are said to bear on what cannot bear them (call 434).
             for said in buildos_world::building::bearing_cautions(&mut job) {
                 say!("! {}", said.1);
@@ -507,7 +538,12 @@ fn run(args: &[String]) -> Result<(), String> {
         "vif" => {
             let path = args.get(1).ok_or_else(usage)?;
             let (mut job, _) = read(path)?;
-            let _ = std::io::stdout().write_all(vif(&mut job).as_bytes());
+            let said = match args.get(2).map(String::as_str) {
+                None => vif(&mut job),
+                Some("--row") if args.len() == 4 => vif_row(&mut job, &args[3])?,
+                Some(_) => return Err(format!("vif takes a file, and --row with a row's place on the list or its name\n{}", usage())),
+            };
+            let _ = std::io::stdout().write_all(said.as_bytes());
             Ok(())
         }
         // The job's items: the things that can be placed, trade by trade, each with
@@ -736,6 +772,7 @@ fn run(args: &[String]) -> Result<(), String> {
         // A cost line typed by hand onto an element (or onto the job, for general conditions).
         "line" => {
             let [_, path, element, description, quantity, rest @ ..] = args else { return Err(usage()) };
+            let element = &thing_of(path, element)?;
             let (mut class, mut of_material, mut division) = (None, false, None);
             let (mut status, mut source): (Option<String>, Option<String>) = (None, None);
             let mut it = rest.iter();
@@ -754,7 +791,7 @@ fn run(args: &[String]) -> Result<(), String> {
             // "60 SF": a measure typed outright, a value entered on the line (call 159). It
             // says how sure it is and where it came from, as every entered value does.
             // What is typed as a number and a word is read as a measure, as estimators write
-            // one (1,200 SF, 60 sq ft, 24 ft); one that is not right is refused for what is
+            // one (1,200 SF, 60 sq ft, 24 ft, 1 LS, 8 hr); one that is not right is refused for what is
             // wrong, with the units a measure takes (call 167).
             let typed_measure = buildos_world::units::looks_like_measure(quantity);
             let mut typed_said = quantity.trim().to_string();
@@ -775,6 +812,9 @@ fn run(args: &[String]) -> Result<(), String> {
             job.derive();
             std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
             say!("added to {element}: {description:?} = {}{}{}", if typed_measure { format!("{} ({}, {})", typed_said, status.as_deref().unwrap_or_default(), source.as_deref().unwrap_or_default()) } else { quantity.to_string() }, if of_material { ", made of the element's material".to_string() } else { ", with no price yet".to_string() }, division.map(|d| format!("; {}", d.said())).unwrap_or_default());
+            if let Some(said) = wants_a_cost_type_said(&mut job, path, element, Some(description)) {
+                say!("{said}");
+            }
             Ok(())
         }
         // One cost line taken off a thing, with whatever was entered on it (call 166).
@@ -782,11 +822,12 @@ fn run(args: &[String]) -> Result<(), String> {
             let [_, path, element, description] = args else {
                 return Err(format!("remove-line takes the thing and the line to take off it: {WORD} remove-line <file> <thing> \"<line>\""));
             };
+            let element = &thing_of(path, element)?;
             let (mut job, _) = read(path)?;
             // What the line came to before it goes, as the estimate has it.
             job.derive();
             let before = view::estimate(&mut job);
-            let was = before.lines.iter().find(|l| l.path == *element && l.description == *description).map(|l| (l.quantity.value, l.quantity.unit.clone(), l.amount.value, l.under_allowance));
+            let was = before.lines.iter().find(|l| l.path == *element && l.description == *description).map(|l| (l.quantity.value, l.quantity.unit.clone(), l.amount.value, l.under_allowance || l.under_bid));
             let line = job.remove_line(element, description);
             // What was entered on it, against its assembly's line (call 206 point 1).
             let entered = match &line {
@@ -813,6 +854,7 @@ fn run(args: &[String]) -> Result<(), String> {
         // Which of the sixteen divisions a line's work is.
         "division" => {
             let [_, path, element, value, rest @ ..] = args else { return Err(usage()) };
+            let element = &thing_of(path, element)?;
             let line = match rest {
                 [] => None,
                 [flag, line] if flag == "--line" => Some(line.as_str()),
@@ -831,6 +873,7 @@ fn run(args: &[String]) -> Result<(), String> {
             let [_, path, element, trade, rest @ ..] = args else {
                 return Err(format!("trade takes the thing and the trade: {WORD} trade <file> <thing> \"Painter\" --line \"<line item>\""));
             };
+            let element = &thing_of(path, element)?;
             let line = match rest {
                 [] => None,
                 [flag, line] if flag == "--line" => Some(line.as_str()),
@@ -849,6 +892,7 @@ fn run(args: &[String]) -> Result<(), String> {
         // A line's cost type; "class" is the word this verb had before and is still taken.
         "cost-type" | "class" | "labor" => {
             let [_, path, element, value, rest @ ..] = args else { return Err(usage()) };
+            let element = &thing_of(path, element)?;
             let line = match rest {
                 [] => None,
                 [flag, line] if flag == "--line" => Some(line.as_str()),
@@ -874,6 +918,7 @@ fn run(args: &[String]) -> Result<(), String> {
         }
         "apply" => {
             let [_, path, element, condition, rest @ ..] = args else { return Err(usage()) };
+            let element = &if buildos_world::editing::kind_said(element).is_some() { element.clone() } else { thing_of(path, element)? };
             // Every one of a kind that has no assembly, now and once (call 363 point 9): a kind is named by its word, not a path.
             if let Some(kind) = buildos_world::editing::kind_said(element) {
                 let (mut job, _) = read(path)?;
@@ -990,9 +1035,11 @@ fn run(args: &[String]) -> Result<(), String> {
                 }
             }
             let [_, path, element, field, value, rest @ ..] = args else { return Err(usage()) };
+            // The thing by its number or its name (contract 533G).
+            let element = &set_thing(path, element, &field.trim().replace(' ', "_").to_lowercase(), rest.iter().any(|a| a == "--line"))?;
             // Nothing of a bid is typed over: it is his (call 499).
             if element.starts_with("bid-") && read(path)?.0.find(element).is_some() {
-                return Err(format!("a bid is awarded or declined: {WORD} award {path} {element} --status Known --source \"<where from>\", or {WORD} decline; what he wrote is his, and a new sheet from him takes its place"));
+                return Err(format!("a bid is awarded or declined: {WORD} award {path} {element} --status Known --source \"<where from>\", or {WORD} decline; what they wrote is theirs, and a new sheet from them takes its place"));
             }
             // A field is named by its words, joined or not: "unit cost" is unit_cost.
             let field = &field.trim().replace(' ', "_");
@@ -1056,6 +1103,10 @@ fn run(args: &[String]) -> Result<(), String> {
                     for said in followed.said() {
                         say!("{said}");
                     }
+                    let of = ed::type_named(&mut job, element)?;
+                    for other in ed::for_another_size(&mut job).iter().filter(|o| assembly.is_some() && of.as_ref().is_some_and(|t| t.0 == o.of)) {
+                        say!("  ! {}", other.said);
+                    }
                     return Ok(());
                 }
                 // A word that is none of those is answered as that, and not asked for a status (call 367 point 6).
@@ -1104,10 +1155,22 @@ fn run(args: &[String]) -> Result<(), String> {
                         (Some("Known" | "Assumed"), None) => return Err("--source is required: say where the value came from".into()),
                         (Some(other), _) => return Err(format!("{other:?}: Known or Assumed?")),
                     };
+                    let before = view::BeforeCut::of(&mut job);
                     let said = ed::retype_opening(&mut job, element, value, ed::Entered { status, source: &source })?;
                     std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
                     for line in said {
                         say!("{line}");
+                    }
+                    // What of the wall it took out of the price unsaid (contract 533A point 5).
+                    if let Some(cut) = before.cut_out_said(&mut job) {
+                        say!("  ! {cut}");
+                    }
+                    // And that it is at the price of what it replaced, as the page says it (contract 538I point 1).
+                    let est = view::estimate(&mut job);
+                    let its = job.find(element).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone());
+                    let old: Vec<String> = view::at_the_old_price(&mut job, &est).into_iter().filter(|name| Some(name) == its.as_ref()).take(1).collect();
+                    if let Some(said) = view::at_the_old_price_said(&old) {
+                        say!("  ! {said}");
                     }
                     return Ok(());
                 }
@@ -1179,6 +1242,24 @@ fn run(args: &[String]) -> Result<(), String> {
             let source = source.ok_or("--source is required: say where the value came from")?;
             let value = if value == "unknown" { None } else { Some(value.as_str()) };
             let (mut job, report) = read(path)?;
+            // A beam's, a post's, a pad's or a run's type by its name (contract 533G).
+            let named_type = match (field.as_str(), value, job.kind(element)) {
+                ("type", Some(typed), Some(kind)) if !kind.is_opening() && buildos_world::editing::is_called(&mut job, typed) => {
+                    let of: &'static [buildos_world::Kind] = match kind {
+                        buildos_world::Kind::Beam => &[buildos_world::Kind::Beam],
+                        buildos_world::Kind::Post => &[buildos_world::Kind::Post],
+                        buildos_world::Kind::PadFooting => &[buildos_world::Kind::PadFooting],
+                        buildos_world::Kind::Duct => &[buildos_world::Kind::Duct],
+                        buildos_world::Kind::Pipe => &[buildos_world::Kind::Pipe],
+                        buildos_world::Kind::Conduit => &[buildos_world::Kind::Conduit],
+                        buildos_world::Kind::Cable => &[buildos_world::Kind::Cable],
+                        _ => &[],
+                    };
+                    Some(buildos_world::editing::thing_named(&mut job, typed, buildos_world::editing::Wanted::TypeOf(of))?)
+                }
+                _ => None,
+            };
+            let value = named_type.as_deref().or(value);
             if !report.stale.is_empty() {
                 say!("WARNING: before this change, the file's figures did not agree with what is drawn for: {}. They have been worked out again.", report.stale.join(", "));
             }
@@ -1274,6 +1355,8 @@ fn run(args: &[String]) -> Result<(), String> {
                 (markup_said(&est, field), est.price.value)
             });
             let had: Vec<(String, String)> = if field == "order" && line.is_none() { view::estimate(&mut job).lines.iter().filter(|l| !l.off && l.amount.value.is_some()).map(|l| (l.path.clone(), l.description.clone())).collect() } else { Vec::new() };
+            // A quantity moves the price too, and what it did is said (call 538).
+            let quantity_before = (field == "quantity").then(|| view::estimate(&mut job).price.value);
             let dropped = if field == "quantity" {
                 let formula = value.ok_or("a quantity is a formula; it cannot be marked unknown")?;
                 job.set_formula(element, line.as_deref(), formula, &with, status, &source)?
@@ -1286,6 +1369,9 @@ fn run(args: &[String]) -> Result<(), String> {
                         std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
                     }
                     for said in &done.said {
+                        say!("{said}");
+                    }
+                    if let Some(said) = wants_a_cost_type_said(&mut job, path, element, line.as_deref()).filter(|_| field == "unit_cost") {
                         say!("{said}");
                     }
                     return Ok(());
@@ -1325,6 +1411,12 @@ fn run(args: &[String]) -> Result<(), String> {
                 if matches!(field.as_str(), "unit_cost" | "price") && zero_price(value) {
                     say!("  ! that price is $0.00: it is taken, as a thing can be free; nothing is charged for it, and the estimate marks the line");
                 }
+                if field == "allowance" && zero_price(value) {
+                    say!("  ! that allowance is $0.00: it is taken, as a thing can be free; nothing is charged for it, and the estimate marks it");
+                }
+                if let Some(said) = wants_a_cost_type_said(&mut job, path, element, line.as_deref()).filter(|_| field == "unit_cost") {
+                    say!("{said}");
+                }
                 // Overhead or profit over 100 % is taken, and answered (J23-8).
                 if let Some(large) = value.filter(|_| matches!(field.as_str(), "overhead" | "profit")).and_then(view::markup_large_said) {
                     say!("  {large}");
@@ -1336,6 +1428,9 @@ fn run(args: &[String]) -> Result<(), String> {
                 if before != after && field == "order" {
                     say!("  its price is as it was: check it is the price of what is now bought");
                 }
+            }
+            if let Some(before) = quantity_before {
+                say!("  {}", buildos_world::fieldsheet::price_said((before, view::estimate(&mut job).price.value)));
             }
             if let Some((was, price)) = &price_before {
                 let money = |p: &Option<f64>| p.map(view::money).unwrap_or_else(|| "Unknown".into());

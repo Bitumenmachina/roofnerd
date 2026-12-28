@@ -9,7 +9,7 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
     let list = buildos_world::vif::vif(job);
     let money = |dollars: Option<f64>, status: Status| match dollars {
         Some(x) => format!("{}${}", status.flag().trim(), view::figure(x, 2)),
-        None => "no dollars".to_string(),
+        None => "not worked out".to_string(),
     };
     let lines = |n: usize| buildos_world::view::so_many(n, "line");
     let overlap = |c: &buildos_world::vif::Between| match c.by {
@@ -22,23 +22,42 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
     let _ = match (n, list.riding) {
         (0, _) => writeln!(out, "VIF list (verify in field): nothing. Every value that can be measured is Known, and no clash is left to verify."),
         (_, Some(x)) => writeln!(out, "VIF list (verify in field): {}, {} cost impact on {}, each counted once.", buildos_world::view::so_many(n, "item"), money(Some(x), list.riding_status), buildos_world::view::so_many(list.riding_lines, "line item")),
+        (_, None) if list.riding_unpriced > 0 => writeln!(out, "VIF list (verify in field): {}, cost impact not worked out: nothing on it comes to a figure yet.", buildos_world::view::so_many(n, "item")),
         (_, None) => writeln!(out, "VIF list (verify in field): {}, no cost impact yet: nothing on it is priced.", buildos_world::view::so_many(n, "item")),
     };
+    // A room with no size: its lines have no quantity, whatever their prices are (call 533).
+    let no_size: std::collections::HashMap<&str, usize> = list.questions.iter().filter(|q| q.kind == buildos_world::Kind::Room).filter_map(|q| Some((q.path.as_str(), lines_of_no_size(job, &q.path)?.min(q.unpriced)))).filter(|(_, n)| *n > 0).collect();
+    // Those of them the list has not itself counted as having no quantity (contract 533C counts a line whose quantity cannot be worked out
+    // for another reason; one line is never counted twice).
+    let more_no_quantity: usize = list.questions.iter().map(|q| no_size.get(q.path.as_str()).copied().unwrap_or(0).saturating_sub(q.no_quantity)).sum();
+    let all_no_quantity = (list.riding_no_quantity + more_no_quantity).min(list.riding_unpriced);
+    let no_quantity = no_size.values().sum::<usize>().min(list.riding_unpriced);
     // What rides on a question and has no price yet is in no figure above, and is said.
-    if list.riding_unpriced > 0 {
-        let _ = writeln!(out, "  Not in that: {} with no price yet.", buildos_world::view::so_many(list.riding_unpriced, "line item"));
+    let no_price = list.riding_unpriced - all_no_quantity;
+    if no_price > 0 {
+        let _ = writeln!(out, "  Not in that: {} with no price yet.", buildos_world::view::so_many(no_price, "line item"));
+    }
+    if all_no_quantity > 0 && no_quantity == all_no_quantity {
+        // Every one of them is a room's with no size (call 533, contract 533B): say why.
+        let _ = writeln!(out, "  Not in that: {} with no quantity, on {}.", buildos_world::view::so_many(no_quantity, "line item"), if no_size.len() == 1 { "a room with no size" } else { "rooms with no size" });
+    } else if all_no_quantity > 0 {
+        let _ = writeln!(out, "  Not in that: {} with no quantity yet.", buildos_world::view::so_many(all_no_quantity, "line item"));
     }
     if let Some(why) = &list.clashes_not_tested {
         let _ = writeln!(out, "  The clashes are not on this list: they could not be worked out ({why}).");
     }
     for q in &list.questions {
         let on = if q.storey.is_empty() || q.kind == buildos_world::Kind::Storey { String::new() } else { format!(", on {}", q.storey) };
-        let more = |n: usize| if n == 1 { "1 line has no price yet".to_string() } else { format!("{n} lines have no price yet") };
-        let riding = match (q.dollars, q.unpriced) {
-            (Some(_), 0) => format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)),
-            (Some(_), u) => format!("{}, {}; {}", money(q.dollars, q.dollars_status), lines(q.lines), more(u)),
-            (None, 0) => "no cost impact".to_string(),
-            (None, u) => format!("no cost impact yet: {}", more(u)),
+        // A thing with two rows says on each which of its values it asks (call 533).
+        let name = q.asks.as_ref().map_or_else(|| q.name.clone(), |asks| format!("{}: {asks}", q.name));
+        // A room with no size: its lines have no quantity, and the row says why (contract 533B).
+        let gone = no_size.get(q.path.as_str()).copied().unwrap_or(0);
+        let why = |said: String| if gone > 0 { said.replace("no quantity yet", "no quantity: the room has no size") } else { said };
+        let riding = match (q.dollars, buildos_world::vif::waits_said(q.unpriced, q.no_quantity.max(gone).min(q.unpriced), "line")) {
+            (Some(_), None) => format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)),
+            (Some(_), Some(more)) => format!("{}, {}; {}", money(q.dollars, q.dollars_status), lines(q.lines), why(more)),
+            (None, Some(more)) if gone > 0 => format!("not worked out: {}", why(more)),
+            (None, _) => q.no_dollars_said(),
         };
         // Dollars already on a row above are said as that row's (contract 490E, point 5).
         let riding = match q.with_said() {
@@ -46,7 +65,7 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
             None => riding,
         };
         if let Some(w) = &q.in_the_way {
-            let _ = writeln!(out, "  {} [{}] ({}){on}: {riding}", q.name, q.path, q.kind.said());
+            let _ = writeln!(out, "  {name} [{}] ({}){on}: {riding}", q.path, q.kind.said());
             let _ = writeln!(out, "      {}", w.said());
             continue;
         }
@@ -73,7 +92,7 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
                 if !measure.is_empty() {
                     to_do.push(format!("measure: {measure}"));
                 }
-                let _ = writeln!(out, "  {} [{}] ({}){on}: {riding}", q.name, q.path, q.kind.said());
+                let _ = writeln!(out, "  {name} [{}] ({}){on}: {riding}", q.path, q.kind.said());
                 if !to_do.is_empty() {
                     let _ = writeln!(out, "      {}", to_do.join("; "));
                 }
@@ -90,16 +109,66 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
         let both = list.on_both.map(|x| format!(" {} of that is on the list too.", view::money(x))).unwrap_or_default();
         let _ = match list.on_findings {
             Some(x) => writeln!(out, "Hard clashes, all of it Known: {}. {} cost impact on {}.{both}", list.findings.len(), money(Some(x), list.on_findings_status), view::so_many(list.on_findings_lines, "line item")),
+            None if list.findings.iter().any(|q| q.unpriced > 0) => writeln!(out, "Hard clashes, all of it Known: {}. Cost impact not worked out: nothing on them comes to a figure yet.", list.findings.len()),
             None => writeln!(out, "Hard clashes, all of it Known: {}. No cost impact: nothing on them is priced.", list.findings.len()),
         };
         for q in &list.findings {
             let Some(c) = &q.clash else { continue };
             let met = overlap(c);
             let on = if q.storey.is_empty() { String::new() } else { format!(", on {}", q.storey) };
-            let _ = writeln!(out, "  {} [{}] and {} [{}] {met}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { "no cost impact".to_string() });
+            let _ = writeln!(out, "  {} [{}] and {} [{}] {met}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { q.no_dollars_said() });
         }
     }
     out
+}
+
+/// One row of the list opened (contract 538E): the line items its dollars are, each once, and what they add to. `asked` is its place on
+/// the list, from the top, or its name or tag as the list has them.
+pub(super) fn vif_row(job: &mut buildos_world::Job, asked: &str) -> Result<String, String> {
+    let list = buildos_world::vif::vif(job);
+    let n = list.questions.len();
+    let is = |q: &buildos_world::vif::Question| [&q.path, &q.name].into_iter().any(|x| x.eq_ignore_ascii_case(asked.trim())) || q.what().eq_ignore_ascii_case(asked.trim());
+    let found: Vec<usize> = match asked.trim().parse::<usize>() {
+        Ok(at) if (1..=n).contains(&at) => vec![at - 1],
+        Ok(_) => Vec::new(),
+        Err(_) => (0..n).filter(|&i| is(&list.questions[i])).collect(),
+    };
+    let [at] = found.as_slice() else {
+        let which: Vec<String> = found.iter().map(|i| format!("{} ({}, {})", i + 1, list.questions[*i].what(), if list.questions[*i].storey.is_empty() { "no level" } else { &list.questions[*i].storey })).collect();
+        return Err(if which.is_empty() { format!("no row {asked:?}: the list has {}", view::so_many(n, "row")) } else { format!("{asked:?} is {} rows: say which by its place on the list, {}", which.len(), view::listed(&which)) });
+    };
+    let q = &list.questions[*at];
+    let on = if q.storey.is_empty() || q.kind == buildos_world::Kind::Storey { String::new() } else { format!(", on {}", q.storey) };
+    let mut out = format!("Row {} of {n}: {} [{}]{on}\n", at + 1, q.what(), q.path);
+    let sum = match q.dollars {
+        Some(x) => format!("{}${}, {}", q.dollars_status.flag().trim(), view::figure(x, 2), view::so_many(q.lines, "line")),
+        None => q.no_dollars_said(),
+    };
+    let _ = writeln!(out, "  {sum}{}", buildos_world::vif::waits_said(q.unpriced, q.no_quantity, "line").filter(|_| q.dollars.is_some()).map(|more| format!("; {more}")).unwrap_or_default());
+    if let Some(with) = q.with_said() {
+        let _ = writeln!(out, "  {with}: the same lines, counted once");
+    }
+    let names: std::collections::HashMap<String, String> = view::elements(job).into_iter().map(|e| (e.path, e.name)).collect();
+    let whole = |l: &buildos_world::vif::RowLine| format!("{}: {}", names.get(&l.path).map(|n| if *n == l.path { n.clone() } else { format!("{n} [{}]", l.path) }).unwrap_or_else(|| l.path.clone()), l.line);
+    let wide = q.on_lines.iter().map(|l| whole(l).chars().count()).max().unwrap_or(0).min(80);
+    for l in &q.on_lines {
+        let amount = l.amount.map_or_else(|| if l.why.is_empty() { "not priced".to_string() } else { l.why.clone() }, |x| format!("{}${}", l.status.flag().trim(), view::figure(x, 2)));
+        let _ = writeln!(out, "    {:<wide$}  {amount}", whole(l));
+    }
+    if q.on_lines.is_empty() {
+        let _ = writeln!(out, "    no line item rides on it");
+    }
+    Ok(out)
+}
+
+/// How many of a room's lines have no quantity because the room has no size. None where it has one.
+fn lines_of_no_size(job: &mut buildos_world::Job, room: &str) -> Option<usize> {
+    let e = job.find(room)?;
+    if job.world.get::<buildos_world::Measure>(e)?.0.get("floor_area")?.value.is_some() {
+        return None;
+    }
+    let off = |name: &str| job.world.get::<buildos_world::Cost>(e).is_some_and(|c| c.lines.iter().any(|l| l.off && l.description == name));
+    Some(job.world.get::<buildos_world::LineQuantities>(e)?.0.iter().filter(|(name, q)| q.quantity.value.is_none() && !off(name)).count())
 }
 
 pub(super) fn clashes(job: &mut buildos_world::Job, clearance: Option<f64>) -> Result<String, String> {

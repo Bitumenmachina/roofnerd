@@ -525,8 +525,9 @@ fn a_room_line_parts_two_rooms_where_no_wall_stands() {
     let outer = ed::walls(&mut job, &level, &w6, &[[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], true, ed::Top::Height("9 ft"), known()).unwrap();
     ed::mark(&mut job, &[outer[1].clone()], WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
     ed::walls(&mut job, &level, &w6, &[[24.0, 0.0], [36.0, 0.0], [36.0, 16.0], [24.0, 16.0]], false, ed::Top::Height("9 ft"), known()).unwrap();
+    // As a job holds a second room in a space since the wall between was taken out: it is not placed so (call 533).
     let living = ed::room(&mut job, &level, "Living", [6.0, 8.0], known()).unwrap();
-    let kitchen = ed::room(&mut job, &level, "Kitchen", [30.0, 8.0], known()).unwrap();
+    let kitchen = common::room(&mut job, &level, "Kitchen", [30.0, 8.0]);
     job.derive();
     // One room is the whole inside; the second has no figures: the first has the space.
     assert_eq!(measure(&mut job, &living, "floor_area").value, Some(550.25));
@@ -599,14 +600,14 @@ fn two_layouts_are_set_side_by_side_from_their_own_takeoff_and_estimate() {
     let two = options(&mut [&mut a, &mut b]);
     assert_eq!(two.titles, ["Addition 12 ft", "Addition 16 ft"]);
     let row = |t: &buildos_world::view::Options, label: &str| t.rows.iter().find(|r| r.label.contains(label)).unwrap_or_else(|| panic!("no row {label}: {:?}", t.rows.iter().map(|r| &r.label).collect::<Vec<_>>())).clone();
-    // To the figures worked by hand in STATUS.md; the new walls 1 ft more, read at their outside face (call 505: 40 and 48 on their center lines).
+    // To the figures worked by hand in STATUS.md; the new walls 1 ft more (and $108.00, their framing, since call 511), read at their outside face (call 505: 40 and 48 on their center lines).
     for (label, x, y, said) in [
         ("Living", 368.125, 368.125, "same"),
         ("Kitchen", 182.125, 244.125, "+62 SF"),
         ("all rooms", 550.25, 612.25, "+62 SF"),
         ("walls, new", 41.0, 49.0, "+8 LF"),
-        ("job cost", 5777.0, 7137.0, "+$1,360.00"),
-        ("Wood and Plastics", 4320.0, 5184.0, "+$864.00"),
+        ("job cost", 5885.0, 7245.0, "+$1,360.00"),
+        ("Wood and Plastics", 4428.0, 5292.0, "+$864.00"),
         ("Finishes", 1457.0, 1953.0, "+$496.00"),
     ] {
         let r = row(&two, label);
@@ -661,9 +662,9 @@ fn a_run_of_cabinet_boxes_stands_along_a_wall_to_the_figures_worked_by_hand() {
     ed::mark(&mut job, &[outer[1].clone()], WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
     let new = ed::walls(&mut job, &level, &w6, &[[24.0, 0.0], [36.0, 0.0], [36.0, 16.0], [24.0, 16.0]], false, ed::Top::Height("9 ft"), assumed()).unwrap();
     let east = new[1].clone();
+    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
     ed::room(&mut job, &level, "Living", [6.0, 8.0], known()).unwrap();
     let kitchen = ed::room(&mut job, &level, "Kitchen", [30.0, 8.0], known()).unwrap();
-    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
     // The tool chest: 27 boxes in Division 12, by their codes.
     let rows: Vec<Vec<String>> = buildos_world::tables::STARTER_ITEMS
         .lines()

@@ -286,10 +286,37 @@ impl Job {
         Ok(())
     }
 
+    /// `derive` where a price goes by size (call 533): the quantities first, then how much of each line is of each size, then
+    /// the money again where that moved. What changed is told from what stood before both.
+    fn derive_by_size(&mut self) -> Vec<String> {
+        use crate::components::{LineQuantities, Measure, Priced};
+        type Figures = (Option<Measure>, Option<LineQuantities>, Option<Priced>);
+        let figures = |world: &mut World| -> HashMap<String, Figures> {
+            let mut q = world.query::<(&Node, Option<&Measure>, Option<&LineQuantities>, Option<&Priced>)>();
+            q.iter(world).map(|(n, m, l, p)| (n.path.clone(), (m.cloned(), l.cloned(), p.cloned()))).collect()
+        };
+        let before = figures(&mut self.world);
+        let changed = derive::derive(&mut self.world);
+        let parts = crate::export::by_size::line_parts(self);
+        if self.world.get_resource::<crate::pricelist::SizeParts>() == Some(&parts) {
+            return changed;
+        }
+        self.world.insert_resource(parts);
+        derive::derive(&mut self.world);
+        figures(&mut self.world).into_iter().filter(|(path, now)| before.get(path) != Some(now)).map(|(path, _)| path).collect()
+    }
+
     /// Recompute what follows from the geometry. Returns the paths whose measures
     /// changed, in job order.
     pub fn derive(&mut self) -> Vec<String> {
-        let changed = derive::derive(&mut self.world);
+        let by_size = {
+            let mut q = self.world.query::<&crate::components::Supply>();
+            q.iter(&self.world).any(|s| s.is_by_size())
+        };
+        let changed = if by_size { self.derive_by_size() } else {
+            self.world.remove_resource::<crate::pricelist::SizeParts>();
+            derive::derive(&mut self.world)
+        };
         let mut q = self.world.query::<&Node>();
         self.order.iter().filter_map(|e| q.get(&self.world, *e).ok()).map(|n| n.path.clone()).filter(|p| changed.contains(p)).collect()
     }
@@ -580,7 +607,8 @@ impl Job {
             "price" => {
                 let mut new = self.world.get::<Supply>(e).cloned().ok_or_else(|| format!("{path} is {kind:#}, not a material; a price is set on a material, and a cost line's is its unit_cost"))?;
                 let per = new.price.unit.clone();
-                new.price = Val { value: value.map(|t| units::parse_price(t, &per)).transpose()?, unit: per, status, source: source.into() };
+                new.set_price(Val { value: value.map(|t| units::parse_price(t, &per)).transpose()?, unit: per, status, source: source.into() });
+                new.tidy();
                 check::supply(path, kind, &new)?;
                 self.world.entity_mut(e).insert(new);
             }
@@ -675,7 +703,7 @@ impl Job {
     /// this name (a price list keeps every name it has seen, and asks once a row).
     pub(crate) fn add_material_not_there(&mut self, name: &str, unit: &str) -> Result<String, String> {
         let root = self.world.get::<Node>(self.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
-        let supply = Supply { order: None, price: Val::unknown(&format!("$/{unit}"), "no price entered"), quotes: BTreeMap::new() };
+        let supply = Supply::new(None, Val::unknown(&format!("$/{unit}"), "no price entered"));
         check::supply("the new material", Kind::Material, &supply)?;
         let path = self.add(&root, Kind::Material, name)?;
         self.put(&path, supply)?;
@@ -693,6 +721,15 @@ impl Job {
     fn add_line_with(&mut self, path: &str, description: &str, quantity: &str, class: Option<Class>, of_material: bool, inputs: BTreeMap<String, Val<Len>>) -> Result<(), String> {
         let e = self.find(path).ok_or_else(|| format!("no element {path}"))?;
         let kind = *self.world.get::<Kind>(e).ok_or_else(|| format!("{path} has no kind"))?;
+        // The same line typed again is one line, there already: not two that clash (contract 533A point 6).
+        if let Some(l) = self.world.get::<Cost>(e).and_then(|c| c.lines.iter().find(|l| check::same_name(&l.description, description))) {
+            return Err(format!("{path} has a line {:?} already: change its quantity with set, or give this one another name", l.description));
+        }
+        lines::quantity_typed(quantity)?;
+        // On an outside wall it names the wall's outside figures (call 511, ruling 1).
+        let outside = crate::building::on_the_outside(quantity).filter(|_| crate::building::is_outside_typed(self, path));
+        let typed = quantity;
+        let quantity = outside.as_deref().unwrap_or(quantity);
         let mut line = if of_material { CostLine::of_material(description, quantity) } else { CostLine::of(description, quantity, Val::unknown("", "no price entered")) };
         line.inputs = inputs;
         if !of_material {
@@ -707,7 +744,19 @@ impl Job {
         new.lines.push(line);
         check::cost(path, kind, &new)?;
         self.world.entity_mut(e).insert(new);
+        self.typed_as(e, description, outside.is_some().then_some(typed));
         Ok(())
+    }
+
+    /// Remember a line's quantity as a person typed it, where the wall's outside figures were put for it; else forget it.
+    fn typed_as(&mut self, e: Entity, line: &str, typed: Option<&str>) {
+        let mut all = self.world.get::<crate::building::AsTyped>(e).cloned().unwrap_or_default();
+        match typed {
+            Some(q) => drop(all.0.insert(line.to_string(), q.to_string())),
+            None if all.0.remove(line).is_none() => return,
+            None => {}
+        }
+        self.world.entity_mut(e).insert(all);
     }
 
     /// Take one cost line off a thing, with whatever was entered on it (call 166). The
@@ -728,7 +777,7 @@ impl Job {
     }
 
     /// A new cost line whose quantity is a measure typed outright ("60 SF": call 159): a
-    /// number and one of LF, SF, SQ, CY or EA. It is held as a value entered on the line,
+    /// number and one of `units::LINE_UNITS`. It is held as a value entered on the line,
     /// named `measured`, with how sure it is and where it came from, as every entered
     /// value is; the line's quantity is that value.
     #[allow(clippy::too_many_arguments)]
@@ -782,11 +831,28 @@ impl Job {
 
     /// Say which of the sixteen divisions a cost line's work is.
     pub fn set_division(&mut self, path: &str, line: Option<&str>, division: crate::components::Division) -> Result<(), String> {
-        self.edit_line(path, line, "division", |l| l.division = Some(division))
+        let typed = self.find(path).and_then(|e| self.world.get::<crate::building::AsTyped>(e)).cloned().unwrap_or_default();
+        self.edit_line(path, line, "division", |l| {
+            l.division = Some(division);
+            // Concrete goes by the wall's center line (call 521): a line typed a moment ago is as it was typed.
+            if let Some(q) = typed.0.get(&l.description).filter(|q| crate::building::by_center_line(l) && crate::building::on_the_outside(q).as_deref() == Some(l.quantity.as_str())) {
+                l.quantity = q.clone();
+            }
+        })
     }
 
     /// Switch a Labor line off or on. Off, it stays on the sheet and is out of every total.
     pub fn set_off(&mut self, path: &str, line: Option<&str>, off: bool) -> Result<(), String> {
+        // One that is no Labor line is said for what it is (call 538).
+        if off {
+            let l = self.find(path).and_then(|e| self.world.get::<Cost>(e)).and_then(|c| Self::line_at(c, path, line, "switch").ok().map(|at| c.lines[at].clone()));
+            if let Some(l) = l.filter(|l| l.class != Some(Class::Labor)) {
+                return Err(match l.class {
+                    Some(c) => format!("{} is {}: only a Labor line is switched off", l.description, c.title()),
+                    None => format!("{} has no cost type: only a Labor line is switched off", l.description),
+                });
+            }
+        }
         self.edit_line(path, line, "switch", |l| l.off = off)
     }
 
@@ -822,11 +888,17 @@ impl Job {
         let name = l.made_of.clone()?;
         let material = self.material_path_named(&name)?;
         let m = self.find(&material)?;
-        let supply = self.world.get::<crate::components::Supply>(m);
+        let by_size = self.world.get::<crate::components::Supply>(m).is_some_and(|s| s.sizes(None).is_some());
+        // One priced by size: what this line comes to at its own (call 533).
+        let supply = self.world.get::<crate::components::Supply>(m).map(|s| crate::pricelist::SizeParts::of_line(&self.world, s, path, &description));
+        let supply = supply.as_ref();
         let order = supply.and_then(|s| s.order.clone());
         let held = supply.map(|s| s.price.clone());
         let held_name = self.world.get::<Node>(m).map(|n| n.name.clone()).unwrap_or(name);
         let price = held.as_ref().and_then(|p| p.value);
+        if by_size && price.is_none() {
+            return None;
+        }
         let Some(typed) = value.map(str::trim) else {
             return price.is_none().then_some(OnMaterial::Clear { material });
         };
@@ -908,6 +980,8 @@ impl Job {
         if line.is_none() && matches!(field.to_ascii_lowercase().as_str(), "offset" | "mounting_height" | "height_above_its_level") && self.world.get::<crate::Placed>(e).is_some() {
             return Err(format!("how high {path} hangs is a measurement: measure <job> {path} \"height above its level\" {:?} --source \"who measured it\"", value.unwrap_or("6 ft")));
         }
+        // A formula typed on an outside wall names its outside figures (call 511, ruling 1).
+        let outside = value.filter(|_| field == "quantity").and_then(crate::building::on_the_outside).filter(|_| crate::building::is_outside_typed(self, path));
         let Some(cost) = self.world.get::<Cost>(e) else {
             return Err(if matches!(field, "stretch_out" | "quantity" | "waste" | "order" | "unit_cost") {
                 format!("{path} has no cost line to set a {field} on")
@@ -925,13 +999,15 @@ impl Job {
         };
         let found = wanted.as_deref().and_then(|name| self.material_named(name));
         let l = &mut new.lines[at];
+        let outside = outside.filter(|_| !crate::building::by_center_line(l));
         let what = format!("{path} cost line {:?}", l.description);
         // A price or an "ordered at" typed on a line made of a material is the line's own (call 385): the line first takes
         // what the material had as its own, then what was typed, and no longer follows the material.
         if matches!(field, "unit_cost" | "order") && l.made_of.take().is_some() {
             match &found {
                 Some((_, supply)) => {
-                    l.unit_cost = supply.price.clone();
+                    // One that goes by size: what this line comes to at its own (call 533).
+                    l.unit_cost = crate::pricelist::SizeParts::of_line(&self.world, supply, path, &l.description).price;
                     l.order = supply.order.clone();
                 }
                 None => {
@@ -959,13 +1035,13 @@ impl Job {
                 // the one a line is typed with), a length in feet is LF, and what is typed
                 // that is not a measure is refused with the units a measure takes.
                 (Some(text), was) => {
-                    let measure_held = name == "measured" || was.is_some_and(|w| units::is_measure_unit(&w.unit));
+                    let measure_held = name == "measured" || was.is_some_and(|w| units::is_line_unit(&w.unit));
                     match units::read_measure(text, measure_held) {
                         Some(read) => {
                             let (x, unit) = read?;
                             Ok(Val { value: Some(Len::One(x)), unit: unit.into(), status, source: source.into() })
                         }
-                        None if measure_held => Err(format!("{what}: {}", units::parse_measure(text).unwrap_err())),
+                        None if measure_held => Err(format!("{what}: {}", units::parse_measure_on_line(text).unwrap_err())),
                         None => typed_length(Some(text), was, status, source),
                     }
                 }
@@ -980,7 +1056,7 @@ impl Job {
             let heights: Vec<String> = crate::formula::parse(quantity).map(|e| crate::formula::names(&e).iter().filter_map(|n| crate::formula::height_entry(n).map(str::to_string)).collect()).unwrap_or_default();
             let is_height = name.contains("height") || name == "wainscot" || heights.iter().any(|h| h == name);
             let feet = v.value.as_ref().and_then(|len| len.feet(&v.unit).ok());
-            if !v.unit.is_empty() && !units::is_measure_unit(&v.unit) && feet.is_some_and(|f| f < 0.0) {
+            if !v.unit.is_empty() && !units::is_line_unit(&v.unit) && feet.is_some_and(|f| f < 0.0) {
                 return Err(format!("{what}: {} is below nothing ({}): a {} a line enters is nothing or more", name.replace('_', " "), units::show_length(v.value.as_ref().unwrap_or(&Len::One(0.0)), &v.unit), if is_height { "height" } else { "length" }));
             }
             Ok(())
@@ -995,7 +1071,14 @@ impl Job {
                 let Some(text) = value else {
                     return Err(format!("{what}: a quantity is a formula, not a value; it cannot be marked unknown. Mark what it uses unknown instead"));
                 };
-                l.quantity = text.trim().to_string();
+                lines::quantity_typed(text)?;
+                // A plain number is in the unit the line comes out in (call 538): 500 on a line in SF is 500 SF.
+                let own = lines::read(&lines::On { kind, measure: None, height: None }, l).ok().map(|r| r.unit);
+                let text = &crate::formula::in_its_own_unit(text, own);
+                // (Typed as it is held, it is no change.)
+                if text.trim() != l.quantity {
+                    l.quantity = outside.as_deref().unwrap_or(text).trim().to_string();
+                }
                 for (name, typed) in with {
                     if name == lines::STRETCH_OUT {
                         let v = typed_length(Some(typed), l.stretch_out.as_ref(), status, source)?;
@@ -1163,7 +1246,11 @@ impl Job {
             }
         }
         check::cost(path, kind, &new)?;
+        let (line, held) = (new.lines[at].description.clone(), new.lines[at].quantity.clone());
         *self.world.get_mut::<Cost>(e).ok_or_else(|| format!("{path} has no cost lines"))? = new;
+        if field == "quantity" {
+            self.typed_as(e, &line, value.map(str::trim).filter(|_| outside.is_some_and(|q| q.trim() == held)));
+        }
         Ok(dropped)
     }
 
@@ -1207,6 +1294,8 @@ impl Job {
         // The assembly it has already, put on again: only what it lacks of it goes on (a
         // line taken off with remove-line comes back), and no other line is touched.
         let has_it = self.world.get::<Condition>(e).and_then(|c| c.0.value.as_deref()) == Some(name.as_str());
+        let mut recipe = recipe;
+        recipe.cost.lines = crate::building::written_on(self, path, &recipe.cost.lines);
         let lacking: Vec<CostLine> = match self.world.get::<Cost>(e) {
             Some(have) if has_it => recipe.cost.lines.iter().filter(|l| !have.lines.iter().any(|h| h.description == l.description)).cloned().collect(),
             _ => recipe.cost.lines.clone(),
@@ -1276,6 +1365,8 @@ impl Job {
             return Err(format!("{:?} goes on {}, and {path} is a {}", new.1, new.2.applies_to.iter().map(|k| format!("a {}", k.said())).collect::<Vec<_>>().join(" or "), kind.said()));
         }
         let old = all.iter().find(|r| r.1 == have || r.0 == have);
+        // The new one's lines as they go on this thing: on an outside wall, in its outside figures (call 511, ruling 1).
+        let on_it = crate::building::written_on(self, path, &new.2.cost.lines);
         let was: Vec<String> = old.map(|r| r.2.cost.lines.iter().map(|l| l.description.clone()).collect()).unwrap_or_default();
         let will: Vec<String> = new.2.cost.lines.iter().map(|l| l.description.clone()).collect();
         let mut cost = self.world.get::<Cost>(e).cloned().unwrap_or_else(|| Cost { code: new.2.cost.code.clone(), lines: Vec::new() });
@@ -1317,7 +1408,9 @@ impl Job {
         let mut probes: Vec<(bool, usize, CostLine)> = Vec::new();
         let mut trades = Vec::new();
         for line in cost.lines.iter_mut() {
-            let Some(nl) = new.2.cost.lines.iter().find(|n| n.description == line.description) else { continue };
+            let Some(at) = new.2.cost.lines.iter().position(|n| n.description == line.description) else { continue };
+            // One that reads as the new assembly writes it is not moved to another figure.
+            let nl = if line.quantity == new.2.cost.lines[at].quantity { &new.2.cost.lines[at] } else { &on_it[at] };
             // Its trade is the new assembly's where it is still as the old one wrote it; one a person named stays.
             let was_theirs = old.and_then(|r| r.2.cost.lines.iter().find(|o| o.description == line.description)).is_some_and(|o| o.crew == line.crew);
             if was_theirs && nl.crew != line.crew && crate::crews::is_crews(line) {
@@ -1334,7 +1427,7 @@ impl Job {
             let (has, has_written, would_written) = (said(line), written(line), written(nl));
             let why = match old_line {
                 None if old.is_none() => Some(LeftAsIs::OldAssemblyGone),
-                Some(o) if reads_the_same(line, o) => None,
+                Some(o) if reads_the_same(line, &crate::building::as_it_has(o, line)) => None,
                 _ => Some(LeftAsIs::Entered),
             };
             if let Some(why) = why {
@@ -1360,7 +1453,7 @@ impl Job {
             *line = candidate;
         }
         let mut added = Vec::new();
-        for l in &new.2.cost.lines {
+        for l in &on_it {
             if !cost.lines.iter().any(|h| h.description == l.description) {
                 cost.lines.push(l.clone());
                 added.push(l.description.clone());

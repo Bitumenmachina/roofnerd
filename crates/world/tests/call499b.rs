@@ -131,7 +131,7 @@ fn w_above_with_nothing_priced_above_it_is_not_priced() {
     let s = honest(|r, at| r[at][PRICE] = "w/ above".into()).taken();
     assert_eq!(s.total(), Some(1181.10));
     s.each("1 row Not priced");
-    s.each("wall 1: Gypsum board: he wrote \"w/ above\": nothing priced above it");
+    s.each("wall 1: Gypsum board: they wrote \"w/ above\": nothing priced above it");
     s.none("at no charge");
     s.none("in the row above");
     // Under a row left out, however it is left out: 1,332.30 - 259.20 - 81.90 = $991.20.
@@ -143,7 +143,7 @@ fn w_above_with_nothing_priced_above_it_is_not_priced() {
         .taken();
         assert_eq!(s.total(), Some(991.20), "{left}");
         s.each("2 rows Not priced");
-        s.each("wall 2: Gypsum board: he wrote \"w/ above\": nothing priced above it");
+        s.each("wall 2: Gypsum board: they wrote \"w/ above\": nothing priced above it");
         s.none("at no charge");
     }
     // Alone, and on every row: no figure, and never $0.00.
@@ -151,7 +151,7 @@ fn w_above_with_nothing_priced_above_it_is_not_priced() {
         let s = sheet(|r, at| (0..n).for_each(|i| r[at + i][PRICE] = "w/ above".into())).taken();
         assert_eq!(s.total(), None, "{}", s.all());
         s.each("5 rows Not priced");
-        s.none("his bid: $0.00");
+        s.none("their bid: $0.00");
         s.none("nothing is filled in");
     }
     // Under a priced row it is in that row, and so is one under it: 1,332.30 - 259.20 - 81.90.
@@ -163,11 +163,11 @@ fn w_above_with_nothing_priced_above_it_is_not_priced() {
     .taken();
     assert_eq!(s.total(), Some(991.20));
     s.each("2 rows at no charge");
-    s.each("wall 1: Paint, two coats: he wrote \"w/ above\": in the row above");
+    s.each("wall 1: Paint, two coats: they wrote \"w/ above\": in the row above");
     // "w/ hang" names the row it is in, above it or not.
     let s = honest(|r, at| r[at][PRICE] = "w/ hang".into()).taken();
     s.each("1 row at no charge");
-    s.each("wall 1: Gypsum board: he wrote \"w/ hang\": in wall 1: Hang and tape");
+    s.each("wall 1: Gypsum board: they wrote \"w/ hang\": in wall 1: Hang and tape");
 }
 
 // ---- 2
@@ -203,19 +203,19 @@ fn a_sum_of_his_own_rows_is_not_a_row_of_his() {
     );
     // Not the sum: both figures, once in each place, and the bid stands.
     let s = honest(|r, at| r.insert(at + 5, own("Subtotal", "", "1,300"))).taken();
-    let want = "Subtotal: his sheet says $1,300.00, and the rows above it come to $1,332.30";
+    let want = "Subtotal: their sheet says $1,300.00, and the rows above it come to $1,332.30";
     s.each(want);
     assert_eq!((s.list.matches("$1,300.00").count(), s.like(), s.total()), (1, true, Some(1332.30)), "{}", s.all());
     // A figure with no words that is no sum is still a row of his own.
     let s = honest(|r, at| r.insert(at + 5, own("", "", "300"))).taken();
-    s.each("$300.00 on 1 row of his own: a row with no words");
+    s.each("$300.00 on 1 row of their own: a row with no words");
     // What it leaves out is still his words.
     let s = honest(|r, at| r.insert(at + 5, own("Subtotal, paint excluded", "", "1332.30"))).taken();
     assert!(!s.like());
     s.each("Subtotal, paint excluded");
     // Only sums, and no row priced: never nothing.
     let s = sheet(|r, at| r.insert(at + 5, own("Subtotal", "", "1332.30"))).taken();
-    s.each("Subtotal: his sheet says $1,332.30, and the rows above it come to $0.00");
+    s.each("Subtotal: their sheet says $1,332.30, and the rows above it come to $0.00");
 }
 
 // ---- 3 is on the sample house, whose south wall is on two floors (`crates/cli/tests/call499b.rs`).
@@ -234,7 +234,7 @@ fn nothing_is_filled_in_is_said_only_of_a_sheet_with_nothing_filled_in() {
         })
         .taken();
         assert_eq!(s.total(), None);
-        s.each(&format!("1 row priced per another unit: wall 1: Paint, two coats: his {shown} per {unit}, and the job has SF"));
+        s.each(&format!("1 row priced per another unit: wall 1: Paint, two coats: their {shown} per {unit}, and the job has SF"));
         s.each("5 rows Not priced");
         s.none("nothing is filled in");
     }
@@ -245,7 +245,7 @@ fn a_heading_he_renamed_is_read_where_it_stands_in_ours() {
     for name in ["Price", "Rate", "Unit cost", "UNIT COST ($)"] {
         let s = honest(|r, at| r[at - 1][PRICE] = name.into()).taken();
         assert!(s.like() && s.total() == Some(1332.30), "{name}\n{}", s.all());
-        assert!(s.reply.as_ref().unwrap().contains(&format!("his heading \"{name}\" read as Unit price")), "{}", s.all());
+        assert!(s.reply.as_ref().unwrap().contains(&format!("their heading \"{name}\" read as Unit price")), "{}", s.all());
     }
     for name in ["Total", "Extended", "Price"] {
         let amounts = ["151.20", "378.00", "259.20", "81.90", "462.00"];
@@ -266,14 +266,14 @@ fn a_heading_he_renamed_is_read_where_it_stands_in_ours() {
     assert!(s.like() && s.total() == Some(1332.30), "{}", s.all());
     // One the program does not know, and one that could be either: the heading is the trouble, and is named.
     let why = honest(|r, at| r[at - 1][PRICE] = "Birch".into()).reply.unwrap_err();
-    assert!(why.contains("his figures stand under \"Birch\"") && !why.contains("nothing is filled in"), "{why}");
+    assert!(why.contains("their figures stand under \"Birch\"") && !why.contains("nothing is filled in"), "{why}");
     let why = honest(|r, at| {
         r[at - 1][PRICE] = "Price".into();
         r.iter_mut().skip(at - 1).take(6).for_each(|r| drop(r.remove(AMOUNT)));
     })
     .reply
     .unwrap_err();
-    assert!(why.contains("his figures stand under \"Price\"") && !why.contains("nothing is filled in"), "{why}");
+    assert!(why.contains("their figures stand under \"Price\"") && !why.contains("nothing is filled in"), "{why}");
 }
 
 #[test]
@@ -288,7 +288,7 @@ fn his_bid_is_never_a_figure_he_did_not_write() {
         })
         .taken();
         assert!(!s.like() && s.total() == Some(1381.10), "{name}\n{}", s.all());
-        s.each("wall 1: Gypsum board: 216 SF at $0.70 is $151.20, and he wrote $200.00");
+        s.each("wall 1: Gypsum board: 216 SF at $0.70 is $151.20, and they wrote $200.00");
         s.none("$1,332.30");
     }
 }
@@ -302,21 +302,21 @@ fn money_prints_as_money() {
         r[at + 2][PRICE] = "10.80".into();
     })
     .taken();
-    s.each("his $10.80 per SY is $1.20 per SF");
+    s.each("their $10.80 per SY is $1.20 per SF");
     s.none("1.2000000");
     let s = honest(|r, at| {
         r[at + 2][UNIT] = "SQ".into();
         r[at + 2][PRICE] = "1337.77".into();
     })
     .taken();
-    s.each("his $1,337.77 per SQ is $13.3777 per SF");
+    s.each("their $1,337.77 per SQ is $13.3777 per SF");
     // 100 / 9 = 11.1111 a SF.
     let s = honest(|r, at| {
         r[at + 2][UNIT] = "SY".into();
         r[at + 2][PRICE] = "100".into();
     })
     .taken();
-    s.each("his $100.00 per SY is $11.1111 per SF");
+    s.each("their $100.00 per SY is $11.1111 per SF");
 }
 
 // ---- 6
@@ -333,7 +333,7 @@ fn one_price_per_unit_is_taken_one_way() {
     };
     let in_cell = |price: &str| honest(|r, at| r[at + 2][PRICE] = price.into()).taken();
     let square = by_column("SQ", "1200");
-    square.each("his $1,200.00 per SQ is $12.00 per SF");
+    square.each("their $1,200.00 per SQ is $12.00 per SF");
     for cell in ["1200/SQ", "$1,200/sq", "1200 per square", "1200 a square", "1200 SQ", "US$1,200/SQ"] {
         let s = in_cell(cell);
         assert_eq!((&s.list, &s.show), (&square.list, &square.show), "{cell}");
@@ -369,7 +369,7 @@ fn dollars_said_in_words_a_deduction_and_the_words_of_a_row_left_open() {
         })
         .taken();
         assert_eq!(s.total(), Some(813.90), "{price} {amount}\n{}", s.all());
-        s.each("deduct of $259.20 on 1 row of his own: wall 1: Paint, two coats");
+        s.each("deduct of $259.20 on 1 row of their own: wall 1: Paint, two coats");
         s.each("1 row Not priced");
     }
     // 1,332.30 - 259.20 = $1,073.10.
@@ -377,7 +377,7 @@ fn dollars_said_in_words_a_deduction_and_the_words_of_a_row_left_open() {
         let s = honest(|r, at| r[at + 2][PRICE] = words.into()).taken();
         assert_eq!(s.total(), Some(1073.10), "{words}");
         s.each("1 row Not priced");
-        s.each(&format!("wall 1: Paint, two coats: he wrote \"{words}\": {}", if left { "left out" } else { "Not priced" }));
+        s.each(&format!("wall 1: Paint, two coats: they wrote \"{words}\": {}", if left { "left out" } else { "Not priced" }));
         assert_eq!(s.bid.as_ref().unwrap().rows[2].excluded, left, "{words}");
         // The only thing on the sheet: taken, with no figure.
         let s = sheet(|r, at| r[at + 2][PRICE] = words.into()).taken();
@@ -431,7 +431,7 @@ fn a_lump_under_the_names_subs_give_it() {
 #[test]
 fn a_unit_emptied_a_total_to_the_dollar_and_a_quantity_with_its_unit() {
     let s = honest(|r, at| r[at + 2][UNIT] = String::new()).taken();
-    s.each("1 row not in the job's unit: wall 1: Paint, two coats: the job has SF; his sheet has none");
+    s.each("1 row not in the job's unit: wall 1: Paint, two coats: the job has SF; their sheet has none");
     s.none("not at the job's quantity");
     assert_eq!(s.total(), Some(1332.30));
     let s = honest(|r, at| {
@@ -440,13 +440,13 @@ fn a_unit_emptied_a_total_to_the_dollar_and_a_quantity_with_its_unit() {
         r[at + 2][AMOUNT] = "250".into();
     })
     .taken();
-    s.each("1 row not in the job's unit: wall 1: Paint, two coats: the job has SF; his sheet says LS");
+    s.each("1 row not in the job's unit: wall 1: Paint, two coats: the job has SF; their sheet says LS");
     s.none("not at the job's quantity");
     // 1332 on 1,332.30 is said once.
     let s = honest(|r, _| r.iter_mut().find(|r| r.first().is_some_and(|c| c == "Total")).unwrap()[1] = "1332".into()).taken();
     let reply = s.reply.as_ref().unwrap();
-    assert_eq!(reply.matches("his rows come to").count(), 1, "{reply}");
-    s.each("his Total is $1,332.00; his rows come to $1,332.30");
+    assert_eq!(reply.matches("their rows come to").count(), 1, "{reply}");
+    s.each("their Total is $1,332.00; their rows come to $1,332.30");
     // The quantity with the row's own unit.
     for typed in ["216 SF", "216 sq ft", "216SF"] {
         let s = honest(|r, at| r[at + 2][QUANTITY] = typed.into()).taken();

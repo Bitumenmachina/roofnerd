@@ -73,7 +73,7 @@ shot                                     # 04 two rooms, each with its floor are
 on "Room"; sleep 2                       # a third room, in the space Living has (call 169)
 at 6 12; sleep 2; typed "Den"
 park
-shot                                     # 05 it has no area yet, and the card says what to do
+shot                                     # 05 it is refused, and the card says what to do (call 533)
 esc
 on "Room"; sleep 2                       # (call 266) Room first: Room line is in its fields
 on "Room line"; sleep 3
@@ -100,9 +100,9 @@ cp "$T/map.txt.said" "$T/said.txt"
 says "$T/said.txt" "Room line: from here. Click the other end."
 says "$T/said.txt" "It parts two rooms where no wall stands."
 says "$T/said.txt" "Added room \"Kitchen\": "
-# A room placed in the space another has says what to do (the model's own sentence, call 169); a
+# A room placed in the space another has is refused and says what to do (call 533; call 169 took it with no area); a
 # room line that runs from no wall to no wall says it parts nothing yet.
-says "$T/said.txt" "Den has no area yet: its point is in the space Living has. Part the two with a wall or a room line, and each gets its own."
+says "$T/said.txt" "Living is already in this space. Part it with a wall or a room line first"
 says "$T/said.txt" "It does not run from wall to wall, so it parts nothing yet."
 if grep -q "was placed first" "$T/said.txt"; then echo "FAIL: the window said the program's order, not what to do"; exit 1; fi
 says "$T/said.txt" "Undone: "
@@ -146,7 +146,7 @@ echo "== The pictures, measured =="
 # 6 ft west, where the room line is not (a check that passes anywhere is no check).
 # Then its ink (call 161): the dark pixels of the dashes are counted again, now those that are
 # blue (luminance under 130 and blue over red by more than 50). The room line is dark blue
-# (11, 42, 140) over the pink of the wall that came down (238, 188, 188 either side of it).
+# (11, 42, 140) between the two dashed red faces of the wall that came down (0.25 ft either side of it: call 535).
 #   the room line, picture 03: 0.51 of the rows have a dark blue pixel on the line, 0.49 a dark one
 #   before the tool (01): 0.00 blue; 6 ft west of the line (03): 0.00 blue
 #   the picture from before this change (demos/captured/roomlinew/02-model.png at the commit
@@ -197,8 +197,11 @@ def blue(name, east=24.0, north0=0.25, north1=15.75):
             if (p[0] * 299 + p[1] * 587 + p[2] * 114) / 1000 < 130 and p[2] - p[0] > 50:
                 n += 1
                 break
-    # Call 250: "either side of it" is 0.167 ft (4 dots at the 23.95 pixels to the foot the plan stood at), turned to dots by the plan's own scale.
-    side_dots = round(0.167 * k)
+    # Call 535: "either side of it" is the wall's own two faces, 0.25 ft off the line (the wall that came down is 6 in thick: 6 dots at the
+    # 23.95 pixels to the foot the plan stood at), turned to dots by the plan's own scale. A wall that comes down is drawn by its two faces,
+    # dashed red, with nothing between them. Until call 535 this read 0.167 ft off, which is between the faces: it read the soft edge of one
+    # face (20.3 on one run, 20 or under on another) and passed or failed on it. At the faces half the rows are red: about 69.
+    side_dots = round(0.25 * k)
     side = [px[x + dx, y] for y in rows for dx in (-side_dots, side_dots)]
     return n / len(rows), sum(p[0] - p[2] for p in side) / len(side)
 for what, name, east, want in (("the room line (03) is dark blue", "03", 24.0, True), ("with Kitchen (04), still", "04", 24.0, True), ("before the tool (01): no blue", "01", 24.0, False), ("6 ft west of the line (03): no blue", "03", 18.0, False)):
@@ -206,11 +209,16 @@ for what, name, east, want in (("the room line (03) is dark blue", "03", 24.0, T
     good = (share >= 0.3) == want
     ok = ok and good
     print("    %-40s %.2f of the rows blue on the line; the wall beside it reads red over blue by %.0f: %s" % (what, share, pink, "as wanted" if good else "FAIL"))
-# the wall it lies on is pink on either side of the line: the ink is over the demolished wall's pink
+# the wall it lies on shows its two dashed red faces either side of the line: the line is drawn on the wall that came down
 share, pink = blue("03")
-good = pink > 20
+good = pink > 40
 ok = ok and good
-print("    the line lies over the pink of the wall that came down (red over blue by %.0f at its sides): %s" % (pink, "as wanted" if good else "FAIL"))
+print("    the line lies between the two red faces of the wall that came down (red over blue by %.0f at its faces): %s" % (pink, "as wanted" if good else "FAIL"))
+# and 6 ft west, where no wall came down, there are no red faces (the same measure must fail there)
+share, bare = blue("03", 18.0)
+good = bare < 10
+ok = ok and good
+print("    6 ft west of it no wall came down (red over blue by %.0f there): %s" % (bare, "as wanted" if good else "FAIL"))
 sys.exit(0 if ok else 1)
 PY
 echo

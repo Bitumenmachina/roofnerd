@@ -32,7 +32,7 @@ fn item(job: &mut Job, name: &str, form: Option<&str>, high: &str) -> String {
 }
 
 fn up(job: &mut Job, path: &str) -> (f64, Status, String) {
-    let e = job.find(path).expect("set down");
+    let e = job.find(path).expect("placed");
     let p = job.world.get::<Placed>(e).expect("placed").clone();
     (p.offset.feet().expect("a height"), p.offset.status, p.offset.source)
 }
@@ -55,7 +55,7 @@ fn a_height_that_is_said_wins() {
     let (mut job, level) = job();
     let it = item(&mut job, "Panelboard, 200 A", Some("panelboard"), "30 in");
     for (typed, feet) in [("4 ft", 4.0), ("0 ft", 0.0)] {
-        let set = ed::place_item(&mut job, &level, &it, [5.0, 5.0], typed, how()).expect("set down");
+        let set = ed::place_item(&mut job, &level, &it, [5.0, 5.0], typed, how()).expect("placed");
         assert_eq!(up(&mut job, &set), (feet, Status::Known, "made-up plan".to_string()));
     }
 }
@@ -91,7 +91,7 @@ const COOKTOP: (Kind, &str, [f64; 2], f64, [f64; 3]) = (Kind::Equipment, "Cookto
 #[test]
 fn an_appliance_in_the_cabinet_that_houses_it_is_no_clash() {
     assert_eq!(hard(&[OVEN_CABINET, OVEN]), 0, "an oven in its cabinet");
-    assert_eq!(hard(&[OVEN, OVEN_CABINET]), 0, "the oven set down first");
+    assert_eq!(hard(&[OVEN, OVEN_CABINET]), 0, "the oven placed first");
     assert_eq!(hard(&[SINK_BASE, SINK]), 0, "a sink in a sink base");
     assert_eq!(hard(&[(Kind::Furnishing, "Cabinet, base, 36 in", SINK_BASE.2, 0.0, SINK_BASE.4), COOKTOP]), 0, "a cooktop in a base cabinet");
 }
@@ -124,5 +124,6 @@ fn a_box_by_its_code_houses_what_it_can() {
 #[test]
 fn the_samples_clashes_are_what_they_were() {
     let mut job = buildos_world::sample::house();
-    assert_eq!(clashes(&mut job, None).expect("tested").in_the_same_space().len(), 11);
+    // 11 before contract 488F2 mended the sample's own six; the five left are held by name in call488f2.rs.
+    assert_eq!(clashes(&mut job, None).expect("tested").in_the_same_space().len(), 5);
 }

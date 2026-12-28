@@ -219,7 +219,7 @@ impl Drawing {
 pub fn rows(w: &bevy_ecs::world::World, e: bevy_ecs::entity::Entity, path: &str) -> Vec<crate::view::Row> {
     use crate::view::{self, Row};
     let Some(d) = w.get::<Drawing>(e) else { return Vec::new() };
-    let mut rows = vec![view::entered(path, "file", &d.file, |f| format!("{f}, page {}", d.page))];
+    let mut rows = vec![view::entered(path, "file", &d.file, |f| format!("{}, page {}", file_name(f), d.page))];
     match &d.scale {
         Some(s) => rows.push(view::length(path, "scale dimension", &s.distance)),
         None => rows.push(Row { path: path.into(), label: "scale".into(), text: "none".into(), status: Status::Unknown, basis: "not set: nothing can be traced over it".into(), note: String::new(), derived: false, number: None, unit: String::new() }),
@@ -427,10 +427,53 @@ fn drawing_of(job: &mut Job, path: &str) -> Result<Drawing, String> {
     job.world.get::<Drawing>(e).cloned().ok_or_else(|| format!("{path} is not a drawing"))
 }
 
+/// The name of a drawing's file, without the folder it is in: all of it that is ever written out (call 538). A folder of the machine
+/// is a client's name or the user's.
+pub fn file_name(file: &str) -> &str {
+    file.rsplit(['/', '\\']).next().unwrap_or(file)
+}
+
+/// What opens the source of a value traced over a drawing, and what comes before its page.
+const TRACED: &str = "traced from ";
+const ON_PAGE: &str = ", page ";
+
+/// A source with the folder taken out of each "traced from <drawing> (<file>, page <n>)" in it (call 538): a job saved before that
+/// call has the file's path there. It is said without it wherever it is read, and the saved job is not changed.
+pub fn without_folder(source: &str) -> String {
+    let (mut out, mut rest) = (String::new(), source);
+    while let Some(at) = rest.find(TRACED) {
+        let (before, said) = rest.split_at(at + TRACED.len());
+        out.push_str(before);
+        // Its page, a number and the bracket's end, closes it: a file's own name may have ", page " in it.
+        let page = said.match_indices(ON_PAGE).map(|(i, _)| i).find(|i| {
+            let n = &said[i + ON_PAGE.len()..];
+            let digits = n.len() - n.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+            digits > 0 && n[digits..].starts_with(')')
+        });
+        let Some(page) = page else {
+            rest = said;
+            continue;
+        };
+        let whole = &said[..page];
+        // The file opens at the first bracket after which every bracket is closed: the drawing's name or a folder's may have its own.
+        let closed = |file: &str| file.chars().try_fold(0_i32, |n, c| match c { '(' => Some(n + 1), ')' => (n > 0).then_some(n - 1), _ => Some(n) }) == Some(0);
+        let opens = || whole.match_indices(" (").map(|(i, _)| i + 2);
+        match opens().find(|i| closed(&whole[*i..])).or_else(|| opens().next()) {
+            Some(i) => {
+                out.push_str(&whole[..i]);
+                out.push_str(file_name(&whole[i..]));
+            }
+            None => out.push_str(whole),
+        }
+        rest = &said[page..];
+    }
+    out + rest
+}
+
 /// The source a thing traced over this drawing carries.
 fn traced_text(job: &mut Job, drawing: &str, d: &Drawing) -> String {
     let name = job.find(drawing).and_then(|e| job.world.get::<Node>(e).map(|n| n.name.clone())).unwrap_or_default();
-    format!("traced from {name} ({}, page {})", d.file.value.clone().unwrap_or_default(), d.page)
+    format!("{TRACED}{name} ({}{ON_PAGE}{})", file_name(d.file.value.as_deref().unwrap_or_default()), d.page)
 }
 
 /// Every element with a value traced over this drawing, by path, in the job's order.

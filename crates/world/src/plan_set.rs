@@ -8,7 +8,7 @@
 //! each shows, and how), a dimension string made along a wall by itself on the side away
 //! from the building, the rooms as they stand, a dash measured on paper, the notes, and the
 //! fitting of the plan to the paper at a scale. The model's own figures are what is
-//! lettered: a wall's length is its `plan_length` and a room's area its `floor_area`
+//! lettered: a wall's length is the one it is read by and a room's area its `floor_area`
 //! (`building::planset`), and the drawing never measures its own lines to letter a figure.
 
 use crate::building::planset::{level_named, level_plan, levels_from_the_lowest, LevelPlan, LevelRoom};
@@ -143,7 +143,7 @@ pub struct DrawnThing {
 }
 
 /// The overall dimensions of a page's plan, as lettered outside the strings: across (east to
-/// west) and up the page (north to south), the extent of the walls' lines as drawn.
+/// west) and up the page (north to south), to the outside walls' outside faces.
 #[derive(Clone, Debug)]
 pub struct DrawnOverall {
     pub across: String,
@@ -500,6 +500,8 @@ struct Layer {
     edge: Vec<bool>,
     /// Each wall's length as the model has it, and how sure that is; and its path.
     lengths: Vec<(Option<f64>, Status)>,
+    /// The ends of each outside wall's outside face, on its line (call 511).
+    outside: Vec<Option<[V; 2]>>,
     paths: Vec<String>,
     /// A room: its name, its point, the area as lettered, and why there is none when there is none.
     rooms: Vec<(String, [f64; 2], String, String)>,
@@ -523,19 +525,30 @@ struct Laid {
     scale_bar: String,
 }
 
+/// A wall as a sheet dimensions it: the ends of its outside face and that face's length where it is an outside wall of the walls on
+/// the sheet (call 511), else no ends and its own line's length; and how sure.
+fn on_the_sheet(w: &crate::building::planset::LevelWall, show: Show) -> (Option<[V; 2]>, Option<f64>, Status) {
+    match w.outside[usize::from(show.as_it_stands())] {
+        Some(face) => (Some(face.ends), Some(face.length), face.status),
+        None => (None, w.line.0, w.line.1),
+    }
+}
+
 fn page_data(plan: &LevelPlan, show: Show, tol: f64, number: usize) -> (PlanPage, Layer) {
     let on: Vec<usize> = (0..plan.walls.len()).filter(|&i| show.weight(plan.walls[i].place).is_some()).collect();
     let page_walls: Vec<PlanWall> = on.iter().map(|&i| plan.walls[i].wall.clone()).collect();
     let mut drawn = Vec::new();
     let mut places_drawn: Vec<usize> = Vec::new();
-    let mut layer = Layer { walls: Vec::new(), openings: Vec::new(), outward: Vec::new(), edge: Vec::new(), lengths: Vec::new(), paths: Vec::new(), rooms: Vec::new(), things: Vec::new(), room_lines: Vec::new() };
+    let mut layer = Layer { walls: Vec::new(), openings: Vec::new(), outward: Vec::new(), edge: Vec::new(), lengths: Vec::new(), outside: Vec::new(), paths: Vec::new(), rooms: Vec::new(), things: Vec::new(), room_lines: Vec::new() };
     for (k, &i) in on.iter().enumerate() {
         let w = &plan.walls[i];
         let weight = show.weight(w.place).unwrap_or(Weight::Heavy);
         drawn.push(DrawnWall { path: w.path.clone(), name: w.name.clone(), weight, filled: weight == Weight::Heavy });
         layer.walls.push((i, weight, walls::outline(&page_walls, k, tol), w.wall.clone()));
         places_drawn.push(w.place);
-        layer.lengths.push((w.length, w.length_status));
+        let (ends, length, status) = on_the_sheet(w, show);
+        layer.lengths.push((length, status));
+        layer.outside.push(ends);
         layer.paths.push(w.path.clone());
     }
     // Which way is out, wall by wall: the side the walls of the page do not close round.
@@ -582,7 +595,8 @@ fn page_data(plan: &LevelPlan, show: Show, tol: f64, number: usize) -> (PlanPage
     let mut dimensions = Vec::new();
     for &i in &on {
         let w = &plan.walls[i];
-        let (text, vif, unknown) = match (w.length, w.length_status) {
+        let (_, length, status) = on_the_sheet(w, show);
+        let (text, vif, unknown) = match (length, status) {
             (Some(l), Status::Known) => (lf(l), false, false),
             (Some(l), _) => (format!("{} VIF", lf(l)), true, false),
             (None, _) => ("?".to_string(), false, true),
@@ -636,8 +650,8 @@ fn page_data(plan: &LevelPlan, show: Show, tol: f64, number: usize) -> (PlanPage
             parts.join("; ")
         }
     });
-    // The overall: the extent of the walls' lines as drawn, east to west and north to south.
-    let ends: Vec<V> = page_walls.iter().flat_map(|w| [w.start, w.end]).collect();
+    // The overall: from outside face to outside face, a wall with none by its line, east to west and north to south.
+    let ends: Vec<V> = page_walls.iter().zip(&layer.outside).flat_map(|(w, o)| o.unwrap_or([w.start, w.end])).collect();
     let span = |f: fn(&V) -> f64| {
         let lo = ends.iter().map(f).fold(f64::INFINITY, f64::min);
         let hi = ends.iter().map(f).fold(f64::NEG_INFINITY, f64::max);
@@ -669,7 +683,7 @@ fn page_data(plan: &LevelPlan, show: Show, tol: f64, number: usize) -> (PlanPage
 /// The notes of a page, in words, before they are wrapped.
 fn notes_of(plan: &LevelPlan, page: &PlanPage, art: &Art) -> Vec<String> {
     let crowded = faults_in(&art.d, &[]).len();
-    let mut notes = vec!["PLAN NORTH IS UP THE PAGE; TRUE NORTH IS NOT SET.".to_string(), "DOOR SWINGS ARE NOT SET.".to_string(), "DIMENSIONS ARE TO THE WALLS' LINES AS DRAWN. OPENINGS ARE TO THEIR CENTERS.".to_string()];
+    let mut notes = vec!["PLAN NORTH IS UP THE PAGE; TRUE NORTH IS NOT SET.".to_string(), "DOOR SWINGS ARE NOT SET.".to_string(), "OUTSIDE WALLS ARE TO OUTSIDE FACES, OTHERS TO THEIR LINES. OPENINGS ARE TO CENTERS.".to_string()];
     if !art.no_overall.is_empty() {
         let sides: Vec<String> = art.no_overall.iter().map(|(s, _)| s.to_uppercase()).collect();
         let off_square = art.angles.iter().len() > 0 || art.strings.iter().any(|s| s.kind == "along its wall");
@@ -1440,8 +1454,13 @@ fn plan_prims(_page: &PlanPage, layer: &Layer, k: f64, n: f64) -> Art {
     let mut run_strings = false;
 
     // ---- The strings outside the plan ----
-    let sw: Vec<strings::W> = layer.walls.iter().enumerate().map(|(i, w)| strings::W { start: w.3.start, end: w.3.end, ext: w.3.ext, int: w.3.int, edge: layer.edge[i], out: layer.outward[i], sure: layer.lengths[i].0.is_some() && layer.lengths[i].1 == Status::Known }).collect();
-    let sops: Vec<strings::Op> = layer.openings.iter().map(|(wi, [s0, s1], _, _, sure)| strings::Op { wall: *wi, s0: *s0, s1: *s1, sure: *sure }).collect();
+    let lines: Vec<strings::W> = layer.walls.iter().enumerate().map(|(i, w)| strings::W { start: w.3.start, end: w.3.end, ext: w.3.ext, int: w.3.int, edge: layer.edge[i], out: layer.outward[i], sure: layer.lengths[i].0.is_some() && layer.lengths[i].1 == Status::Known }).collect();
+    // An outside wall is dimensioned from end to end of its outside face (call 511); its openings are where they are, from there.
+    let sw: Vec<strings::W> = lines.iter().zip(&layer.outside).map(|(w, o)| o.map_or_else(|| w.clone(), |[start, end]| strings::W { start, end, ..w.clone() })).collect();
+    let sops: Vec<strings::Op> = layer.openings.iter().map(|(wi, [s0, s1], _, _, sure)| {
+        let by = (lines[*wi].start - sw[*wi].start).dot((lines[*wi].end - lines[*wi].start).unit());
+        strings::Op { wall: *wi, s0: s0 + by, s1: s1 + by, sure: *sure }
+    }).collect();
     let sides = strings::sides(&sw, &sops, tol);
     for (side, why) in &sides.no_overall {
         no_overall.push((side.name().to_string(), why.clone()));
@@ -1511,12 +1530,12 @@ fn plan_prims(_page: &PlanPage, layer: &Layer, k: f64, n: f64) -> Art {
         dims.push((Dim { pts, ext, out: o, texts, ends_ok: true, turned_ok: true }, record));
     }
     // Lines first, then the figures, so a figure keeps clear of every string's lines.
-    let lines: Vec<(Vec<Prim>, Vec<(Pt, Pt)>)> = dims.iter().map(|(d, _)| dim_lines(d)).collect();
-    for (prims, segs) in &lines {
+    let drawn_dims: Vec<(Vec<Prim>, Vec<(Pt, Pt)>)> = dims.iter().map(|(d, _)| dim_lines(d)).collect();
+    for (prims, segs) in &drawn_dims {
         out.extend(prims.iter().cloned());
         ctx.segs.extend(segs.iter().copied());
     }
-    for ((d, record), (_, segs)) in dims.iter().zip(&lines) {
+    for ((d, record), (_, segs)) in dims.iter().zip(&drawn_dims) {
         let (texts, _) = dim_texts(d, &ctx, &[]);
         let _ = segs;
         for (text, c, h, angle) in texts {
@@ -1639,8 +1658,8 @@ fn plan_prims(_page: &PlanPage, layer: &Layer, k: f64, n: f64) -> Art {
     }
     // Runs of things set in place against a wall, located by their start from the wall's first end.
     let thing_rings: Vec<([V; 4], bool)> = layer.things.iter().map(|t| ([t.1[0], t.1[1], t.1[2], t.1[3]], t.2)).collect();
-    for run in strings::runs(&sw, &thing_rings) {
-        let w = &sw[run.wall];
+    for run in strings::runs(&lines, &thing_rings) {
+        let w = &lines[run.wall];
         let length = w.length();
         let stations: Vec<f64> = vec![0.0, run.s0.max(0.0), run.s1.min(length), length];
         let mut steps: Vec<i64> = Vec::new();
@@ -1675,7 +1694,8 @@ fn plan_prims(_page: &PlanPage, layer: &Layer, k: f64, n: f64) -> Art {
     }
 
     // ---- Where walls meet off square: the angle, lettered at the corner ----
-    for c in strings::corners(&sw, tol) {
+    // The angle at a corner is between the walls' own lines, which meet there; their outside faces end past it.
+    for c in strings::corners(&lines, tol) {
         let text = strings::degrees_written(c.degrees);
         let at = p(c.at, k);
         let b = (c.bisector.0 as f32, c.bisector.1 as f32);

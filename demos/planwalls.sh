@@ -122,26 +122,27 @@ new_job() { # $1 job file, $2 sheet file; prints the drawing's mark
   local s; s="$(made "$("$P" level "$1" ground --elevation "0 ft" --height "9 ft" "${A[@]}")")"
   made "$("$P" drawing "$1" "$s" "A-103" --file "$2" --page "${3:-3}" "${A[@]}")"
 }
-# The overall dimension along the north side: the highest of the two long level lines 648 points (36 ft) long.
+# The overall dimension along the north side: the highest of the two long level lines 657 points (36 ft 6 in) long:
+# the sheet's overall is from outside face to outside face since call 511 (648 points, 36 ft, between the walls' lines before).
 overall() { "$P" page "$1" --page "${2:-3}" --lines | python3 -c '
 import re, sys
 L = [tuple(map(float, re.findall(r"-?\d+\.\d+", l)[:4])) for l in sys.stdin if l.startswith("line ")]
-H = [l for l in L if abs(l[1] - l[3]) < 1e-6 and abs(abs(l[2] - l[0]) - 648) < 0.01]
+H = [l for l in L if abs(l[1] - l[3]) < 1e-6 and abs(abs(l[2] - l[0]) - 657) < 0.01]
 n = max(H, key=lambda l: l[1]); print("%s,%s %s,%s" % (n[0], n[1], n[2], n[3]))'; }
 # The house's southwest corner on the page, worked from the sheet's own lines, not from where the plan sits on the page:
-# x is the west end of the overall dimension, y the middle of the lowest pair of long level lines 6 in apart (9 points at
+# x is 3 in (4.5 points) east of the west end of the overall dimension, which is the west wall's outside face, y the middle of the lowest pair of long level lines 6 in apart (9 points at
 # 1/4 in to the foot: the two faces of the south wall, whose walls are 6 in thick).
 corner() { "$P" page "$1" --page "${2:-3}" --lines | python3 -c '
 import re, sys
 L = [tuple(map(float, re.findall(r"-?\d+\.\d+", l)[:4])) for l in sys.stdin if l.startswith("line ")]
 H = [l for l in L if abs(l[1] - l[3]) < 1e-6 and abs(l[2] - l[0]) >= 200]
-top = max([l for l in H if abs(abs(l[2] - l[0]) - 648) < 0.01], key=lambda l: l[1])
-x = min(top[0], top[2])
+top = max([l for l in H if abs(abs(l[2] - l[0]) - 657) < 0.01], key=lambda l: l[1])
+x = round(min(top[0], top[2]) + 4.5, 3)
 ys = sorted(set(round((a[1] + b[1]) / 2, 3) for a in H for b in H if abs(abs(a[1] - b[1]) - 9) < 0.01 and a[1] < b[1] and min(a[0], a[2]) < max(b[0], b[2]) and min(b[0], b[2]) < max(a[0], a[2])))
 print("%s,%s" % (x, ys[0]))'; }
 scale_it() { # $1 job, $2 drawing, $3 sheet file
   read -r FROM TO <<<"$(overall "$3" "${4:-3}")"
-  "$P" calibrate "$1" "$2" --from "$FROM" --to "$TO" --distance "36 ft" --status Assumed --source "read off the drawing" >/dev/null
+  "$P" calibrate "$1" "$2" --from "$FROM" --to "$TO" --distance "36 ft 6 in" --status Assumed --source "read off the drawing" >/dev/null
   "$P" lineup "$1" "$2" --page-point "$(corner "$3" "${4:-3}")" --plan-point "0,0" --status Assumed --source "the house's southwest corner" >/dev/null
 }
 
@@ -153,10 +154,10 @@ cp "$JB" "$T/b-before.json"
 refused "an unscaled sheet" "has no scale yet: nothing is found on a sheet that is not scaled" "$P" find-walls "$JB" "$DB"
 
 echo
-echo "== 2. Scaled from one dimension: the overall dimension along the north side, 36 ft =="
+echo "== 2. Scaled from one dimension: the overall dimension along the north side, 36 ft 6 in =="
 read -r FROM TO <<<"$(overall "$T/sheet.pdf")"
-OUT="$("$P" calibrate "$JB" "$DB" --from "$FROM" --to "$TO" --distance "36 ft" --status Assumed --source "read off the drawing")"
-says "the scale" "36 ft is 648 on its page: 1/4\" = 1'-0\"" "$OUT"
+OUT="$("$P" calibrate "$JB" "$DB" --from "$FROM" --to "$TO" --distance "36 ft 6 in" --status Assumed --source "read off the drawing")"
+says "the scale" "36 ft 6 in is 657 on its page: 1/4\" = 1'-0\"" "$OUT"
 "$P" lineup "$JB" "$DB" --page-point "$(corner "$T/sheet.pdf")" --plan-point "0,0" --status Assumed --source "the house's southwest corner" >/dev/null
 cp "$JB" "$T/b-scaled.json"
 
@@ -609,7 +610,7 @@ echo
 echo "-- 8.8 A sheet not lined up with the job says where it lays the walls; a name that is no drawing lists the job's --"
 JN="$T/n.json"; DN="$(new_job "$JN" "$T/sheet.pdf")"
 read -r FROM TO <<<"$(overall "$T/sheet.pdf")"
-"$P" calibrate "$JN" "$DN" --from "$FROM" --to "$TO" --distance "36 ft" --status Assumed --source "read off the drawing" >/dev/null
+"$P" calibrate "$JN" "$DN" --from "$FROM" --to "$TO" --distance "36 ft 6 in" --status Assumed --source "read off the drawing" >/dev/null
 OUT="$("$P" find-walls "$JN" "$DN")"
 says "not lined up, and why" "the sheet has not been lined up with the job: its lower left corner is taken as 0, 0" "$OUT"
 LAID="$("$P" find-walls "$JN" "$DN" --lay)"
@@ -620,16 +621,16 @@ lacks "a lined-up sheet says nothing of it" "has not been lined up" "$FOUND"
 
 echo
 echo "-- 8.9 A scale no drawing is made at is cautioned, when it is set and when walls are found, with the nearest scales --"
-# By hand: 648 points set as 39 ft is 16.6 points to the foot: 0.231 in of paper to the foot. The scales either side: 1:50 (0.240 in) and 3/16 in.
+# By hand: 657 points set as 39 ft is 16.85 points to the foot: 0.234 in of paper to the foot. The scales either side: 1:50 (0.240 in) and 3/16 in.
 JW="$T/w.json"; DW="$(new_job "$JW" "$T/sheet.pdf")"
 OUT="$("$P" calibrate "$JW" "$DW" --from "$FROM" --to "$TO" --distance "39 ft" --status Assumed --source "read off the drawing")"
 says "cautioned when set" "caution: " "$OUT"
 says "and why" "is not a scale drawings are made at (the nearest are 1:50 and 3/16\" = 1'-0\")" "$OUT"
-says "it is no refusal" "$DW: 39 ft is 648 on its page" "$OUT"
+says "it is no refusal" "$DW: 39 ft is 657 on its page" "$OUT"
 "$P" lineup "$JW" "$DW" --page-point "$(corner "$T/sheet.pdf")" --plan-point "0,0" --status Assumed --source "the house's southwest corner" >/dev/null
 OUT="$("$P" find-walls "$JW" "$DW")"
 says "cautioned again when walls are found" "caution: " "$OUT"
-OUT="$("$P" calibrate "$JW" "$DW" --from "$FROM" --to "$TO" --distance "36 ft" --status Assumed --source "read off the drawing")"
+OUT="$("$P" calibrate "$JW" "$DW" --from "$FROM" --to "$TO" --distance "36 ft 6 in" --status Assumed --source "read off the drawing")"
 lacks "a scale drawings are made at is not cautioned" "caution: " "$OUT"
 
 echo
@@ -809,7 +810,7 @@ echo "== 10. What the judge of call 191 found: one drawing is its own walls, a b
 echo
 echo "-- 10.1 --plan takes the walls of that drawing and no others (A1) --"
 # By hand: a U of three walls, 80 + 80 + 80 = 240 LF, and a house 30 x 30 ft (120 LF) standing inside the box round it. Two drawings, 240 ft and 120 ft.
-# --plan 1 --lay: the U's three walls, takeoff 239.50 LF (it laid 360). --plan 2 --lay on a fresh job: the house's four walls, 122.00 LF at the outside face.
+# --plan 1 --lay: the U's three walls, takeoff 241.00 LF (it laid 360). --plan 2 --lay on a fresh job: the house's four walls, 122.00 LF at the outside face.
 sheet_of uhouse
 JU="$T/c191-u.json"; DU="$(new_job "$JU" "$T/uhouse.pdf" 1)"; scale_wide "$JU" "$DU" 121.5 1570.5 "80 ft 6 in"
 OUT="$("$P" find-walls "$JU" "$DU")"
@@ -821,10 +822,10 @@ says "the U's 3 walls" "walls found: 3 (everything found is Assumed" "$OUT"
 says "and the other drawing's walls said to be left out" "taking drawing 1 of the sheet's 2: 4 walls of the sheet's other drawings (120 ft of wall) are left out" "$OUT"
 LAID="$("$P" find-walls "$JU" "$DU" --plan 1 --lay)"
 says "laid: 3 walls" "laid on ground: 3 walls" "$LAID"
-# (Three walls enclose nothing, so out of doors is taken as the left of the way each is drawn, Assumed (call 483): the south from the west, between the
-# other two, 79.5; the west 80.25; the east, its inner side, 79.75.)
+# (Three walls enclose nothing, so out of doors is taken as the side away from the turn they make, Assumed (call 515 point 1): the south between the two
+# corners 80.5, the west and the east 80.25 each. By the way each was drawn (call 483) it was 79.5, 80.25 and 79.75, 239.50.)
 TAKE="$("$P" takeoff "$JU")"
-grep -E "walls +[0-9]+ +239\.50 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 239.50 LF (by hand 79.5 + 80.25 + 79.75; it laid 360)" || { echo "FAIL: the walls are not 239.50 LF"; echo "$TAKE" | head; exit 1; }
+grep -E "walls +[0-9]+ +241\.00 LF" <<<"$TAKE" >/dev/null && echo "    takeoff: walls 241.00 LF (by hand 80.5 + 80.25 + 80.25; it laid 360)" || { echo "FAIL: the walls are not 241.00 LF"; echo "$TAKE" | head; exit 1; }
 cp "$T/c191-u-before.json" "$JU"
 LAID="$("$P" find-walls "$JU" "$DU" --plan 2 --lay)"
 says "laid: the house's 4 walls" "laid on ground: 4 walls" "$LAID"
@@ -931,7 +932,7 @@ echo "$OUT" | sed 's/^/    | /' | grep -E "NOT MOVED" | cut -c1-300
 says "the 4 laid walls named" "NOT MOVED: 4 things were traced over it or laid from its sheet at the scale it had before: " "$OUT"
 SHOWN="$("$P" show "$JV" "$DV")"
 says "and the drawing says so" "traced before it was rescaled or moved" "$SHOWN"
-echo "  (call 191 item 14) walls laid from the sheet ride on its scale in the verify-in-field list. By hand: the house laid whole, 100 LF of wall 9 ft high, gypsum board on each wall's face at a made-up \$3.00/SF: 900 SF, \$2,700.00 riding on the scale of its sheet (the list had none of it):"
+echo "  (call 191 item 14) walls laid from the sheet ride on its scale in the verify-in-field list. By hand: the house laid whole, 102 LF of wall at its outside face 9 ft high, a line typed on each wall's face there (call 511) at a made-up \$3.00/SF: 918 SF, \$2,754.00 riding on the scale of its sheet (the list had none of it):"
 JR="$T/c191-r.json"; DR="$(new_job "$JR" "$T/wrongone.pdf" 1)"; scale_wide "$JR" "$DR" 121.5 670.5 "30 ft 6 in"
 "$P" find-walls "$JR" "$DR" --lay >/dev/null
 "$P" vif "$JR" > "$T/c191-vif0.txt" || true
@@ -941,8 +942,8 @@ for w in $(grep -oE ' wall-[0-9]+' <<<"$("$P" show "$JR")" | sort -u); do
 done
 "$P" vif "$JR" > "$T/c191-vif1.txt"
 sed 's/^/    | /' "$T/c191-vif1.txt" | grep -E "$DR|scale" | head -4
-grep -F "$DR" "$T/c191-vif1.txt" | grep -qF '$2,700.00' && echo "    the sheet's scale: \$2,700.00 riding (by hand 900 SF x \$3.00)" || { echo "FAIL: \$2,700.00 is not riding on the scale"; cat "$T/c191-vif1.txt"; exit 1; }
-echo "  (call 191 item 16) doors laid from the sheet ride on its scale too. By hand: the 50 by 20 ft house with its 16 ft garage door laid 7 ft high: 140 LF x 9 ft = 1,260 SF gross, less 16 x 7 = 112 SF, 1,148 SF net at a made-up \$3.00/SF = \$3,444.00 (4 lines), the door at \$500.00: \$3,944.00 riding on the scale, 5 lines; the door priced alone: \$500.00:"
+grep -F "$DR" "$T/c191-vif1.txt" | grep -qF '$2,754.00' && echo "    the sheet's scale: \$2,754.00 riding (by hand 918 SF x \$3.00)" || { echo "FAIL: \$2,754.00 is not riding on the scale"; cat "$T/c191-vif1.txt"; exit 1; }
+echo "  (call 191 item 16) doors laid from the sheet ride on its scale too. By hand: the 50 by 20 ft house with its 16 ft garage door laid 7 ft high: 142 LF at the outside face (call 511) x 9 ft = 1,278 SF gross, less 16 x 7 = 112 SF, 1,166 SF net at a made-up \$3.00/SF = \$3,498.00 (4 lines), the door at \$500.00: \$3,998.00 riding on the scale, 5 lines; the door priced alone: \$500.00:"
 JG16="$T/c191-g16.json"; DG16="$(new_job "$JG16" "$T/garage.pdf" 1)"; scale_wide "$JG16" "$DG16" 121.5 1030.5 "50 ft 6 in"
 "$P" find-walls "$JG16" "$DG16" --lay --doors "7 ft" >/dev/null
 DOOR16="$(grep -oE ' door-[0-9]+' <<<"$("$P" show "$JG16")" | sort -u | head -1 | tr -d ' ')"
@@ -955,7 +956,7 @@ for w in $(grep -oE ' wall-[0-9]+' <<<"$("$P" show "$JG16")" | sort -u); do
   "$P" set "$JG16" "$w" unit_cost '$3.00/SF' --line "Lap siding" --status Known --source "made-up price" >/dev/null
 done
 "$P" vif "$JG16" > "$T/c191-vif16b.txt"
-grep -F "$DG16" "$T/c191-vif16b.txt" | grep -qF '$3,944.00, 5 lines' && echo "    walls and door: \$3,944.00 riding on the scale, 5 lines (by hand)" || { echo "FAIL: not \$3,944.00 and 5 lines"; cat "$T/c191-vif16b.txt"; exit 1; }
+grep -F "$DG16" "$T/c191-vif16b.txt" | grep -qF '$3,998.00, 5 lines' && echo "    walls and door: \$3,998.00 riding on the scale, 5 lines (by hand)" || { echo "FAIL: not \$3,998.00 and 5 lines"; cat "$T/c191-vif16b.txt"; exit 1; }
 echo "  (B9) strings that cannot be used are counted: \"0'-0\\\"\" has no length, \"240 in\" is inches alone, \"9.144 m\" and \"2744 mm\" are metric:"
 sheet_of badstrings
 JS="$T/c191-s.json"; DS="$(new_job "$JS" "$T/badstrings.pdf" 1)"

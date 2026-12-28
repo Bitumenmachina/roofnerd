@@ -56,12 +56,23 @@ pub(crate) fn on_a_drawing(feet: f64) -> String {
     units::feet_as_ft_in(if (feet * 48.0).round() == 0.0 { 0.0 } else { feet }, 4).replacen("' ", "'-", 1)
 }
 
-/// The figures in feet inside a name, as a drawing writes them: `Window 5 ft × 3.5 ft` reads `Window 5'-0" x 3'-6"`.
+/// The figures in feet inside a name, as a drawing writes them: `Window 5 ft × 3.5 ft` reads `Window 5'-0" x 3'-6"`, and
+/// `Door 3 ft × 6 ft 8 in` reads `Door 3'-0" x 6'-8"`.
 pub(crate) fn feet_and_inches(name: &str) -> String {
     let mut out: Vec<String> = Vec::new();
     let mut marked = false;
     for w in name.split_whitespace() {
         let (word, end) = w.strip_suffix(',').map_or((w, ""), |w| (w, ","));
+        // The inches of "6 ft 8 in", whose feet are written already: `6'-8"`.
+        if word == "in" {
+            let figure = out.last().and_then(|l| l.parse::<f64>().ok());
+            let feet = out.len().checked_sub(2).and_then(|i| out[i].strip_suffix("'-0\"")?.parse::<f64>().ok());
+            if let (Some(inches), Some(feet)) = (figure.filter(|i| *i < 12.0), feet) {
+                out.truncate(out.len() - 2);
+                out.push(format!("{}{end}", on_a_drawing(feet + inches / 12.0)));
+                continue;
+            }
+        }
         let feet = out.last().filter(|_| word == "ft").and_then(|l| l.parse::<f64>().ok());
         match feet {
             Some(x) => {

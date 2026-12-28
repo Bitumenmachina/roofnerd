@@ -40,9 +40,9 @@ fn a_bid_goes_out_comes_back_and_stands_beside_the_estimate() {
     // $22,000.00 less $20,490.95.
     let said = ok(&dir, &["import", "bid", "j.json", "back.csv", "--from", "Granite Concrete"]);
     // Call 468 point 7: a lump sum is said once, not as every row Not priced.
-    assert!(said.contains("$22,000.00, his Total") && said.contains("$6,047.99 over") && said.contains("one Total for the whole") && !said.contains("Not priced"), "{said}");
+    assert!(said.contains("$22,000.00, their Total") && said.contains("$5,879.00 over") && said.contains("one Total for the whole") && !said.contains("Not priced"), "{said}");
     let list = ok(&dir, &["bids", "j.json", "--division", "3"]);
-    assert!(list.contains("Division 3, Concrete") && list.contains("$15,952.01") && list.contains("+$6,047.99"), "{list}");
+    assert!(list.contains("Division 3, Concrete") && list.contains("$16,121.00") && list.contains("+$5,879.00"), "{list}");
     assert!(ok(&dir, &["bids", "j.json", "--division", "4"]).contains("no bids on Division 4, Masonry"));
     assert_eq!(ok(&dir, &["estimate", "j.json"]), before);
     ok(&dir, &["check", "j.json"]);
@@ -74,9 +74,9 @@ fn an_empty_request_writes_no_file_and_a_lump_sum_is_his_total() {
     let text = std::fs::read_to_string(dir.join("r.csv")).unwrap();
     std::fs::write(dir.join("lump.csv"), format!("{text}Base bid:,\"$22,000.00\"\n")).unwrap();
     let said = ok(&dir, &["import", "bid", "j.json", "lump.csv", "--from", "Granite Concrete"]);
-    assert!(said.contains("$22,000.00, his Total") && said.contains("one Total for the whole") && !said.contains("Not priced"), "{said}");
+    assert!(said.contains("$22,000.00, their Total") && said.contains("one Total for the whole") && !said.contains("Not priced"), "{said}");
     let list = ok(&dir, &["bids", "j.json"]);
-    assert!(!list.contains("not like for like") && list.contains("+$6,047.99"), "{list}");
+    assert!(!list.contains("not like for like") && list.contains("+$5,879.00"), "{list}");
 }
 
 /// Contract 440S1c (call 451): what the reading has no place for is said by `bids` and `show`; a Total of nothing alone is refused.
@@ -88,8 +88,8 @@ fn what_is_not_read_is_said_by_the_list_and_a_total_of_nothing_is_refused() {
     std::fs::write(dir.join("back.csv"), format!("{text}Grand Total,\"$23,500.00\"\n")).unwrap();
     ok(&dir, &["import", "bid", "j.json", "back.csv", "--from", "Granite Concrete"]);
     let list = ok(&dir, &["bids", "j.json"]);
-    let want = "1 thing on his sheet not read: Grand Total $23,500.00";
-    assert!(list.contains("not like for like") && list.contains("$22,000.00") && list.contains(want) && !list.contains("$6,047.99"), "{list}");
+    let want = "1 thing on their sheet not read: Grand Total $23,500.00";
+    assert!(list.contains("not like for like") && list.contains("$22,000.00") && list.contains(want) && !list.contains("$5,879.00"), "{list}");
     let at = list.find("(bid-").unwrap() + 1;
     let id = list[at..].split(')').next().unwrap();
     assert!(ok(&dir, &["show", "j.json", id]).contains(want));
@@ -127,8 +127,8 @@ fn another_tab_of_his_workbook_marks_the_bid() {
         let id = &list[list.find("(bid-").unwrap() + 1..];
         let shown = ok(&dir, &["show", "j.json", &id[..id.find(')').unwrap()]]);
         match want {
-            Some(want) => assert!([&said, &list, &shown].iter().all(|s| s.contains("not like for like") && s.contains(want)) && !list.contains("$6,047.99"), "{list}\n{shown}"),
-            None => assert!(list.contains("+$6,047.99; Submitted") && !shown.contains("not like for like"), "{list}\n{shown}"),
+            Some(want) => assert!([&said, &list, &shown].iter().all(|s| s.contains("not like for like") && s.contains(want)) && !list.contains("$5,879.00"), "{list}\n{shown}"),
+            None => assert!(list.contains("+$5,879.00; Submitted") && !shown.contains("not like for like"), "{list}\n{shown}"),
         }
     }
 }

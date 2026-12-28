@@ -38,18 +38,19 @@ check y1b "$([ "$(all "$OUT" "Weather barrier: priced by the SF; the job buys We
 MOVED="$(grep -E '^  the job cost was' <<<"$OUT" | python3 -I -c 'import re,sys; m=re.findall(r"\$([0-9,]+\.\d\d)", sys.stdin.read()); print("%.2f" % (float(m[1].replace(",",""))-float(m[0].replace(",",""))) if len(m)>1 else "none")')"
 # 286.49 before call 464: the sheathing is 81.9376 sheets (80.75) and the paint 32.2692 gal (33.0479), on the faces.
 # 285.64 before contract 452B2: with 5 % waste the sheathing is 86.0346 sheets and the subfloor 36.75.
-check y1c "$(python3 -I -c 'import sys; print("yes" if sys.argv[1]!="none" and abs(float(sys.argv[1])-288.98)<=0.10 else "no")' "$MOVED")" "the job cost moved by $MOVED (by hand 288.98, within ten cents)"
+# 288.98 before call 511: the batts are 2,291.49 SF, on the outside face (2,253.49).
+check y1c "$(python3 -I -c 'import sys; print("yes" if sys.argv[1]!="none" and abs(float(sys.argv[1])-292.14)<=0.10 else "no")' "$MOVED")" "the job cost moved by $MOVED (by hand 292.14, within ten cents)"
 
 echo "== y2"
 python3 -I - "$T/nine.xlsx" <<'Y'
 import openpyxl, sys
 b = openpyxl.Workbook(); s = b.active; s.title = "Quote"
-for r in [["Item", "UOM", "Price"], ["Lap siding", "SQ", 450], ["Soffit", "SF", "$380/SQ"], ["Hardwood flooring", "SY", 72], ["Stud, 2x4", "C", 430],
+for r in [["Item", "UOM", "Price", "Size"], ["Lap siding", "SQ", 450], ["Soffit", "SF", "$380/SQ"], ["Hardwood flooring", "SY", 72], ["Stud, 2x4", "C", 430, "8 ft"], ["Stud, 2x4", "C", 430, "9 ft"],
           ["Anchor bolt, 1/2 in, with nut and washer", "M", 2500], ["Subfloor", "sheet", "$37.00 / sheet"], ["Gypsum board", "sheet", "13.90 per sheet"], ["Door hardware", "EA", "150 ea"], ["Underlayment", "SQ", 30]]: s.append(r)
 b.save(sys.argv[1])
 Y
 bring nine "$T/nine.xlsx"
-check y2a "$([ $RC = 0 ] && [ "$(all "$OUT" "  set: 8" "  not used: 1" "\$450.00/SQ taken as \$4.50/SF" "\$380.00/SQ taken as \$3.80/SF" "\$72.00/SY taken as \$8.00/SF" "\$430.00/C taken as \$4.30/EA" "\$2,500.00/M taken as \$2.50/EA" "Subfloor: \$36.50/sheet becomes \$37.00/sheet" "Gypsum board: \$14.20/sheet becomes \$13.90/sheet" "Door hardware: \$145.00/EA becomes \$150.00/EA" "Underlayment: priced by the SQ; the job buys Underlayment by the roll")" = yes ] && [ "$(grep -c ' taken as ' <<<"$OUT")" = 5 ] && echo yes || echo no)" "exit $RC; $(told) $(grep -c ' taken as ' <<<"$OUT") converted (by hand set 8, not used 1, 5 converted)"
+check y2a "$([ $RC = 0 ] && [ "$(all "$OUT" "  set: 9" "  not used: 1" "\$450.00/SQ taken as \$4.50/SF" "\$380.00/SQ taken as \$3.80/SF" "\$72.00/SY taken as \$8.00/SF" "\$430.00/C taken as \$4.30/EA" "\$2,500.00/M taken as \$2.50/EA" "Subfloor: \$36.50/sheet becomes \$37.00/sheet" "Gypsum board: \$14.20/sheet becomes \$13.90/sheet" "Door hardware: \$145.00/EA becomes \$150.00/EA" "Underlayment: priced by the SQ; the job buys Underlayment by the roll")" = yes ] && [ "$(grep -c ' taken as ' <<<"$OUT")" = 5 ] && echo yes || echo no)" "exit $RC; $(told) $(grep -c ' taken as ' <<<"$OUT") converted (by hand set 9, not used 1, 5 converted)"
 LAP="$(row "$T/nine.json" "Lap siding")"
 check y2b "$([ "$LAP" = "Lap siding|SF|4.5||Known|a yard's list (made up) (\$450.00/SQ)" ] && echo yes || echo no)" "$LAP"
 OUT="$("$P" import prices "$T/nine.json" "$T/nine.xlsx" "${K[@]}" 2>&1)"
@@ -68,7 +69,7 @@ for r in rows:
 csv.writer(open(sys.argv[2], "w", newline=""), lineterminator="\n").writerows(rows)
 Y
 bring back "$T/back.csv"
-check y3 "$([ $RC = 0 ] && [ "$(all "$OUT" "  set: 6" "  not used: 1" "becomes \$13.90/sheet" "becomes \$24.00/sheet" "becomes \$37.00/sheet" "becomes \$7.00/EA" "becomes \$48.00/gal" "\$450.00/SQ taken as \$4.50/SF" "Header: its price, \"call for price\", is not a figure")" = yes ] && echo yes || echo no)" "exit $RC; $(told) (by hand set 6, not used 1)"
+check y3 "$([ $RC = 0 ] && [ "$(all "$OUT" "  set: 8" "  not used: 1" "becomes \$13.90/sheet" "becomes \$24.00/sheet" "becomes \$37.00/sheet" "becomes \$7.00/EA" "becomes \$48.00/gal" "\$450.00/SQ taken as \$4.50/SF" "Header: its price, \"call for price\", is not a figure")" = yes ] && echo yes || echo no)" "exit $RC; $(told) (by hand set 8: the studs are three rows, not used 1)"
 
 echo "== y4"
 printf 'Item,UOM,Price\nLap siding,SQ,450\nLap siding,SF,4.60\n' > "$T/two.csv"

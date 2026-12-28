@@ -1,6 +1,6 @@
 # Mounting heights are the builder's table (contract 493H)
 
-How high a thing hangs when it is set down and nobody has said is a row of a table: what it is drawn as, where it hangs, how
+How high a thing hangs when it is placed and nobody has said is a row of a table: what it is drawn as, where it hangs, how
 sure that is and where it came from. The table goes out as the tab "Mounting heights" of the workbook of tables, after Crew
 rates, and comes back. `demos/mounting.sh` drives the program from an empty job; every size, place and job is made up.
 
@@ -17,7 +17,7 @@ held is how far up the thing's foot is.
 
 - **m1. In the open.** The database's folder has `mounting heights.csv`, byte for byte `library/mounting-heights.csv`: a heading
   and four rows. The workbook's tabs end with "Mounting heights", and the message counts "Mounting heights 4".
-- **m2. A thing set down** with no height said hangs as the table above, Assumed; with a height said (4 ft) it is at 4 ft.
+- **m2. A thing placed** with no height said hangs as the table above, Assumed; with a height said (4 ft) it is at 4 ft.
 - **m3. Nothing changed, nothing saved.** The table brought in as it went sets nothing: the job is byte for byte what it was,
   with no `pl::mounting` in it.
 - **m4. A height changed.** The panelboard's row made "top 5 ft 6 in up", Known, "our own, made-up", and a row added, "tank,
@@ -29,7 +29,7 @@ held is how far up the thing's foot is.
   source; "6 ft up"; a thing nothing is drawn as; a kind said twice. The job is as it was.
 - **m7. Put back.** The starter's own table brought in sets the panelboard back; with the tank's row left the key holds that
   one alone, and the message says the tank is not in the table and is left as it is.
-- **m8. The sample does not move.** `sixteen` begins 84659020e179c83e, and has no `pl::mounting`.
+- **m8. The sample does not move.** `sixteen` begins ea720735ebadb007, and has no `pl::mounting`.
 
 What the electrician and the builder met in it (contract 499M). Each point starts from an empty job with the starter's items.
 

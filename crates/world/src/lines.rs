@@ -194,10 +194,21 @@ fn whole_up(x: f64) -> f64 {
     (x - 1e-9 * x.abs().max(1.0)).ceil().max(0.0)
 }
 
+/// Why a quantity worked out below zero is none.
+const BELOW_ZERO: &str = "the formula comes out below zero";
+
+/// A quantity typed as a figure below zero, refused in true words: a line's quantity is what is bought or done. A credit is carried in
+/// the books as an amount taken off, on a change order or a deduct, never as a quantity; no line here takes one (contract 533A point 6).
+pub(crate) fn quantity_typed(text: &str) -> Result<(), String> {
+    let nothing = |_: &str| Err(String::new());
+    let below = formula::parse(text).ok().filter(|e| formula::names(e).is_empty()).and_then(|e| formula::work(&e, &nothing).ok()).is_some_and(|w| w.value.is_some_and(|x| x < 0.0));
+    if below { Err(format!("{:?} is below zero: a quantity is 0 or more, and no line takes a credit", text.trim())) } else { Ok(()) }
+}
+
 /// A count rounded up, or the reason it cannot be.
 fn count(value: Option<f64>) -> Result<Option<f64>, &'static str> {
     match value {
-        Some(v) if v < 0.0 => Err("the formula comes out below zero"),
+        Some(v) if v < 0.0 => Err(BELOW_ZERO),
         Some(v) if v > 0.0 && v < 1e-9 => Err("the formula comes out too small to tell from zero"),
         Some(v) => Ok(Some(whole_up(v))),
         None => Ok(None),
@@ -292,6 +303,8 @@ fn extension(price: &Price, quantity: &Derived, with_waste: Option<&Derived>, or
     let no_hours = (base.unit == crate::components::HOURS && base.value.is_none() && base.note.starts_with("no production rate")).then(|| base.note.clone());
     match (at.value, base.value) {
         (None, _) if no_hours.is_some() => Derived::refused("$", &formula, inputs, &format!("{} has {} and no price ({})", price.whose, no_hours.unwrap_or_default(), at.source)),
+        // Below zero it is no quantity, whatever its price: that is said first.
+        (None, None) if base.note == BELOW_ZERO => Derived::refused("$", &formula, inputs, &format!("the line has no quantity to price: {BELOW_ZERO}")),
         (None, _) => Derived::refused("$", &formula, inputs, &format!("{} has no price ({})", price.whose, at.source)),
         (Some(_), None) if no_hours.is_some() => Derived::refused("$", &formula, inputs, &format!("{} has {}, so no hours to price", price.whose, no_hours.unwrap_or_default())),
         (Some(_), None) if base.note.is_empty() => Derived::refused("$", &formula, inputs, "the line has no quantity to price: a figure it is worked out from is not known"),
@@ -454,7 +467,7 @@ fn worked(me: &str, on: &On, line: &CostLine, order_by: Option<&Order>, price: &
     };
     let mut quantity = match value {
         Err(why) => Derived::refused(read.unit, &text, &inputs, why),
-        Ok(Some(v)) if v < 0.0 => Derived::refused(read.unit, &text, &inputs, "the formula comes out below zero"),
+        Ok(Some(v)) if v < 0.0 => Derived::refused(read.unit, &text, &inputs, BELOW_ZERO),
         Ok(v) => Derived::new(v, read.unit, &[read.worked.status], &text, &inputs),
     };
     // A count that was rounded up says what it was rounded from.
@@ -502,9 +515,20 @@ fn worked(me: &str, on: &On, line: &CostLine, order_by: Option<&Order>, price: &
     LineFigures { quantity, with_waste, order, extension, quotes: BTreeMap::new() }
 }
 
+/// What a room's own size is said by: its floor, its edge, its walls' faces and its base. (`receptacles` is a count of things.)
+const ROOM_SIZES: [&str; 6] = ["floor_area", "gross_area", "perimeter", "wall_area", "wall_run", "base_run"];
+
+/// Whether an allowance on a thing of this kind stands in for this line of it (call 539): on a room, a rate stands in for what is worked
+/// out from the room's own size, and a line with a quantity of its own (one set of cabinets, a count, a typed length) is not under it; on
+/// any other thing it stands in for every line. The ONE rule for it: what is under an allowance is told here and nowhere else.
+pub fn under_allowance(kind: Kind, line: &CostLine) -> bool {
+    kind != Kind::Room || formula::parse(&line.quantity).is_ok_and(|by| formula::names(&by).iter().any(|name| ROOM_SIZES.contains(&name.as_str())))
+}
+
 /// What an element comes to, both ways (`pl::priced`): from its allowance, from its cost
 /// lines, and the two set against each other. `figure` is the one figure a thing of its
-/// kind is bought by. Empty when the element has neither an allowance nor a cost line.
+/// kind is bought by. Empty when the element has neither an allowance nor a cost line. Where some of its lines are not under its
+/// allowance (`under_allowance`), what those that are come to is `under_allowance`, and the difference is taken from that.
 pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowance>, cost: Option<&Cost>, line_quantities: &BTreeMap<String, LineFigures>) -> BTreeMap<String, Derived> {
     use std::collections::BTreeMap as Map;
     let mut out: Map<String, Derived> = Map::new();
@@ -537,14 +561,14 @@ pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowa
         out.insert("allowance".into(), d);
     }
     // From the lines: whole, or not at all.
-    if !lines.is_empty() {
+    let whole = |lines: &[&CostLine]| -> Derived {
         let inputs = [format!("{me}#{K_LINE_QUANTITIES}")];
         let f = if lines.len() == 1 { "its cost line's extension".to_string() } else { format!("its {} cost lines' extensions, added up", lines.len()) };
         let each: Vec<(&str, Option<&Derived>)> = lines.iter().map(|l| (l.description.as_str(), line_quantities.get(&l.description).and_then(|q| q.extension.as_ref()))).collect();
         // A line of 0 with no price takes nothing from the whole, where the others have their figures.
         let any = each.iter().any(|(_, d)| d.is_some_and(|d| d.value.is_some()));
         let missing: Vec<&(&str, Option<&Derived>)> = each.iter().filter(|(_, d)| d.and_then(|d| d.value).is_none() && !(any && d.is_some_and(waits_for_none))).collect();
-        let detail = match missing.first() {
+        match missing.first() {
             Some((description, d)) => {
                 let why = d.map(|d| d.note.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| "it has no extension".into());
                 let more = if missing.len() > 1 { format!(", and {} more", missing.len() - 1) } else { String::new() };
@@ -563,10 +587,13 @@ pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowa
                 }
                 d
             }
-        };
+        }
+    };
+    if !lines.is_empty() {
+        let detail = whole(&lines);
         // Rolled back up: over the same figure the allowance is priced on.
         if let Some((name, unit, figure)) = &basis {
-            let inputs = [in_measure.clone(), inputs[0].clone()];
+            let inputs = [in_measure.clone(), format!("{me}#{K_LINE_QUANTITIES}")];
             let f = format!("detail ÷ {name}");
             let rate_unit = format!("$/{unit}");
             let rate = match (detail.value, figure.and_then(|d| d.value)) {
@@ -579,19 +606,26 @@ pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowa
         }
         out.insert("detail".into(), detail);
     }
+    // What the allowance stands in for, where that is not all that is on it (call 539).
+    let under: Vec<&CostLine> = lines.iter().copied().filter(|l| under_allowance(kind, l)).collect();
+    let split = allowance.is_some() && under.len() < lines.len();
+    if split && !under.is_empty() {
+        out.insert("under_allowance".into(), whole(&under));
+    }
+    let (against, less) = if split { ("under_allowance", "lines under the allowance − allowance") } else { ("detail", "detail − allowance") };
     // Set against each other, when both are there.
-    if let (Some(a), Some(d)) = (out.get("allowance").cloned(), out.get("detail").cloned()) {
+    if let (Some(a), Some(d)) = (out.get("allowance").cloned(), out.get(against).cloned()) {
         let inputs = [format!("{me}#{K_PRICED}")];
         let (difference, percent) = match (a.value, d.value) {
             (Some(a_v), Some(d_v)) => {
                 let statuses = [a.status, d.status];
-                let diff = Derived::new(Some(cents(d_v - a_v)), "$", &statuses, "detail − allowance", &inputs);
+                let diff = Derived::new(Some(cents(d_v - a_v)), "$", &statuses, less, &inputs);
                 let pct = if a_v == 0.0 { Derived::refused("%", "difference ÷ allowance × 100", &inputs, "the allowance is $0.00, and a difference is not a share of nothing") } else { Derived::new(Some((d_v - a_v) / a_v * 100.0), "%", &statuses, "difference ÷ allowance × 100", &inputs) };
                 (diff, pct)
             }
             _ => {
                 let why = if a.value.is_none() { format!("the allowance has no figure: {}", a.note) } else { d.note.clone() };
-                (Derived::refused("$", "detail − allowance", &inputs, &why), Derived::refused("%", "difference ÷ allowance × 100", &inputs, &why))
+                (Derived::refused("$", less, &inputs, &why), Derived::refused("%", "difference ÷ allowance × 100", &inputs, &why))
             }
         };
         out.insert("difference".into(), difference);

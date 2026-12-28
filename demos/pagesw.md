@@ -31,10 +31,9 @@ By the command line: a job with one level (the job as saved, an hour old), and t
 walls and a door drawn after it, put beside it as its recovery copy, 12 minutes old.
 
 3. Opened: the card reads "Not saved, 12 minutes ago: 1 level, 4 walls, 1 door." on one line (its
-   lettering is under 24 tall; two lines of 13 would be over 30). The two answers keep their names; beside "Take the
-   recovered work" is "replaces this job", beside "Leave it" is "keeps this job as saved".
-4. "Take the recovered work", then Save: the job is the copy, byte for byte.
-5. The same again with "Leave it", then Save: the job is as it was last saved, byte for byte.
+   lettering is under 24 tall; two lines of 13 would be over 30). The two answers keep their names; beside "Recover" is "replaces this job", beside "Discard" is "keeps this job as saved".
+4. "Recover", then Save: the job is the copy, byte for byte.
+5. The same again with "Discard", then Save: the job is as it was last saved, byte for byte.
 
 ## Red on the program before it
 

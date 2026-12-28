@@ -2,8 +2,8 @@
 # The field's measurements brought back by file (call 234): the list to verify written as a sheet to fill on site, and what was
 # found brought back, each row setting its value Known the way a typed measurement does. The job is the one demos/field.sh
 # measures by typing (made by demos/field-job.sh, made up); the figures are that demonstration's own, worked by hand in STATUS.md
-# ("Field entry"): the south wall 216 SF, $518.40, price $615.86; the ground level at 8 ft 10 1/2 in makes it 213 SF, $511.20,
-# price $607.31; the duct's underside at 7 ft 10 3/4 in clears pipe A and leaves pipe B in the duct by 2 1/4 in, a finding.
+# ("Field entry"): the south wall 220.50 SF, $529.20, price $628.69; the ground level at 8 ft 10 1/2 in makes it 217.44 SF, $521.85,
+# price $619.96; the duct's underside at 7 ft 10 3/4 in clears pipe A and leaves pipe B in the duct by 2 1/4 in, a finding.
 # Run from the repository root:  demos/field-sheet.sh
 # Every step fails the script if the program does not say what the step expects.
 set -euo pipefail
@@ -65,7 +65,7 @@ eval "$(demos/field-job.sh "$J")"
 cp "$J" "$T/start.json"
 "$P" export field-sheet "$J" "$T/sheet.csv" > "$T/out.txt"
 says "$T/out.txt" "a sheet to fill on site"
-says "$T/out.txt" "2 of the 5 questions on the list to verify are not rows"
+says "$T/out.txt" "2 of the 5 questions have nothing to measure; the sheet says why below its rows:"
 python3 -I - "$T/sheet.csv" <<'PY'
 import csv, sys
 rows = list(csv.reader(open(sys.argv[1], newline="", encoding="utf-8")))
@@ -87,7 +87,7 @@ echo "== 2. The measurements field.sh types, filled into the sheet and brought b
 cp "$T/sheet.csv" "$T/one.csv"
 fill_field "$T/one.csv"
 "$P" import field-sheet "$J" "$T/one.csv" | tee "$T/out.txt" | sed 's/^/    /' | cut -c1-200
-says "$T/out.txt" "the price was \$615.86 and is \$607.31"
+says "$T/out.txt" "the price was \$628.69 and is \$619.96"
 says "$T/out.txt" "upper's floor is now at 8' 10 1/2\", Known; it was at 9' 0\""
 says "$T/out.txt" "clash cleared"
 says "$T/out.txt" "clash confirmed, now a finding"
@@ -109,8 +109,8 @@ for verb in estimate clashes vif; do
   echo "    $verb: text for text what typing the same measurements leaves"
 done
 "$P" estimate "$J" | tr -s ' ' > "$T/sheet.txt"
-says "$T/sheet.txt" "Gypsum board, hung and finished 213.00 SF \$2.40/SF \$511.20"
-says "$T/sheet.txt" "PRICE \$607.31"
+says "$T/sheet.txt" "Gypsum board, hung and finished 217.4375 SF \$2.40/SF \$521.85"
+says "$T/sheet.txt" "PRICE \$619.96"
 "$P" clashes "$J" > "$T/clashes.txt"
 says "$T/clashes.txt" "Hard clashes: 1 (1 Known)"
 says "$J" 'measured in the field by JM on 2026-11-26: field sheet \"one.csv\", row '
@@ -134,7 +134,7 @@ cp "$T/bad.csv" "$T/both.csv"
 fill "$T/both.csv" "$GROUND elevation" "same"
 "$P" import field-sheet "$J" "$T/both.csv" > "$T/out.txt"
 says "$T/out.txt" "($((10#${GROUND##*-})) level height) not taken: \"about nine feet\""
-says "$T/out.txt" "the price is \$615.86, as it was"
+says "$T/out.txt" "the price is \$628.69, as it was"
 says "$T/out.txt" "1 row taken, 1 not taken."
 fresh "$J"
 refused "level height" "$P" import field-sheet "$J" "$T/bad.csv"
@@ -160,7 +160,7 @@ echo "== 7. A row that agrees with what the job has =="
 fresh "$J"
 cp "$T/sheet.csv" "$T/agree.csv"; fill "$T/agree.csv" "$GROUND level height" "9 ft"
 "$P" import field-sheet "$J" "$T/agree.csv" > "$T/out.txt"
-says "$T/out.txt" "the price is \$615.86, as it was"
+says "$T/out.txt" "the price is \$628.69, as it was"
 "$P" show "$J" > "$T/show.txt"
 says "$T/show.txt" "level height     9 ft"
 not_said "$T/show.txt" "~9 ft"
@@ -181,7 +181,7 @@ echo "== 9. Nothing of the sample whole house moves =="
 "$P" sixteen "$T/house.json" >/dev/null
 SUM="$(sha256sum "$T/house.json" | cut -c1-16)"
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-[ "$SUM" = "84659020e179c83e" ] || { echo "FAIL: the sample whole house is $SUM"; exit 1; }
+[ "$SUM" = "ea720735ebadb007" ] || { echo "FAIL: the sample whole house is $SUM"; exit 1; }
 echo "    buildos sixteen: sha256 $SUM"
 "$P" export field-sheet "$T/house.json" "$T/house-sheet.csv" > "$T/out.txt"
 head -2 "$T/out.txt" | sed 's/^/    /' | cut -c1-200

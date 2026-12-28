@@ -303,8 +303,15 @@ done
 # With both, sample is 2450852083024cca and priced 648d7d381073393b (465W3 alone gave 49d6eff061b6faf0 and 0ffa29ef1e2d1306, 495N alone
 # b4505adbf5b86566 and 9d518bdac6255547): read by the lead line by line against the tip's, 5 lines of 48 and 12 of 79, words alone, and
 # every figure of each in its order the same.
+# Contract 488F2 moved the house and sixteen once (house.json c464070a6da5a785, sixteen.json ebf46c007473a1c9,
+# sixteen.estimate.txt 9bb0832b8fe2768c before; the house has no price and its estimate is as it was): both floors to the outside face, the doors 6 ft 8 in, the
+# attic ducts under the roof, the sample's own six clashes mended (demos/samplejob.md). The other four are as they were.
+# sixteen.estimate.txt once more by contract 538F (e36b663604ce8868 before): one line more, "Receptacles: 2 drawn and priced; the rooms'
+# rule counts 50".
+# priced.estimate.txt once more by contract 538C (648d7d381073393b before): the side by side's column of ours is headed "ours", and each
+# yard's total is what it would bill on the pounds its sheet asks (-$0.05, -$0.05, -$0.02), with its row and one line that say so.
 ( cd "$T" && sha256sum -c --quiet "$OLDPWD/demos/trim-before.sha256" ) || { echo "FAIL: a sample house's file or estimate is not what it was (demos/trim-before.sha256)"; exit 1; }
-echo "    (the four sample houses' files and estimates: every checksum as it was, but for what calls 194, 196, 426 and 482 and contracts 465W3 and 495N moved and say)"
+echo "    (the four sample houses' files and estimates: every checksum as it was, but for what calls 194, 196, 426 and 482 and contracts 465W3, 495N, 488F2 and 538F moved and say)"
 
 echo
 echo "== 8. What the judge of call 191 found: every priced line is drawn or said, no figure is not nothing, the corners of the soffit are said =="

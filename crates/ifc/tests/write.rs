@@ -55,12 +55,12 @@ fn read_back_the_levels_walls_floors_and_rooms_are_what_was_written() {
     for (a, b) in was.iter().zip(&is) {
         assert_eq!(a.name, b.name);
         assert_eq!(a.elevation, b.elevation);
-        // 212.00 LF of wall a level, the outside four at their outside face (call 505), 2 x (40.5 + 28.5) = 138, and 74 of partition; 1,120.00 SF of floor; the rooms' floor inside the walls.
+        // 212.00 LF of wall a level, the outside four at their outside face (call 505), 2 x (40.5 + 28.5) = 138, and 74 of partition; 1,154.25 SF of floor, 40.5 x 28.5 to the outside face (call 488; 1,120.00 before contract 488F2); the rooms' floor inside the walls.
         assert_eq!((a.walls.members, cents(a.walls.value)), (b.walls.members, cents(b.walls.value)), "{}: walls", a.name);
         assert_eq!(cents(a.walls.value), Some(212.00));
         assert_eq!(cents(a.wall_net.value), cents(b.wall_net.value), "{}: wall faces less openings", a.name);
         assert_eq!((a.floors.members, cents(a.floors.value)), (b.floors.members, cents(b.floors.value)), "{}: floors", a.name);
-        assert_eq!(cents(a.floors.value), Some(1120.00));
+        assert_eq!(cents(a.floors.value), Some(1154.25));
         assert_eq!((a.rooms.members, cents(a.rooms.value)), (b.rooms.members, cents(b.rooms.value)), "{}: rooms", a.name);
         assert_eq!((a.doors, a.windows), (b.doors, b.windows), "{}: doors and windows", a.name);
         // What was Known in the job comes back no surer than whoever brought it in says.
@@ -178,7 +178,9 @@ fn a_door_in_a_wall_to_demolish_is_read_back_in_it_and_what_is_said_is_in_words(
     let written = export(&mut job, "demolition.ifc", WHEN).unwrap();
     // Figures are named in words.
     assert!(!written.text.contains("plan_length") && !written.text.contains("face_area"), "a figure is named as the program holds it");
-    assert!(written.text.contains("plan length"));
+    // The wall is read at its outside face since call 511: its face is its outside length by its height (plan length before).
+    assert!(!written.text.contains("outside_length") && !written.text.contains("outside_area"), "nor one of its outside face");
+    assert!(written.text.contains("outside length"));
     let mut back = Job::new("read back (not a real job)", "test", "test");
     let brought = buildos_ifc::import(&mut back, written.text.as_bytes(), "demolition.ifc", Entered { status: Status::Assumed, source: "its own model" }).unwrap();
     assert_eq!((brought.made.get("walls").copied(), brought.made.get("doors").copied()), (Some(1), Some(1)), "{:#?}", brought.notes);

@@ -131,7 +131,11 @@ fn an_unpriced_copy_has_the_takeoff_and_the_partys_own_prices_and_no_other_dolla
     never(&text, &OTHERS);
     never(&text, &COSTS);
     never(&text, &["the builder's book"]);
-    has(&text, &["1.43", "Cedar Yard, by phone", "face_area", SIDING, HANG, WRAP, "Board 1/2 in", "40"]);
+    has(&text, &["1.43", "Cedar Yard, by phone", "face_area", SIDING, HANG, WRAP, "Board 1/2 in"]);
+    // How fast the builder's crew hangs it is the builder's (contract 533E point 2).
+    never(&text, &["SF/hr\",\"value\":40", "\"40"]);
+    let hang = attr(&text, &h.wall, "pl::cost")["lines"].as_array().unwrap().iter().find(|l| l["description"] == HANG).unwrap().clone();
+    assert_eq!(hang["order"]["factor"]["value"], serde_json::Value::Null, "{hang}");
     let root = "job-0001".to_string();
     let marks = attr(&text, &root, "pl::markup");
     for k in ["overhead", "profit"] {
@@ -158,13 +162,14 @@ fn costs_and_price_go_only_when_said_and_another_partys_never() {
     has(&text, &COSTS);
     near(cost(&mut copy), COST);
     let root = "job-0001".to_string();
-    assert_eq!(attr(&text, &root, "pl::markup")["overhead"]["value"], serde_json::Value::Null);
-    assert_eq!(view::estimate(&mut copy).price.value, None);
+    // 1,699.56 x 1.11 x 1.13 = 2,131.76: the costs go with the overhead, the profit and the price (contract 533E point 1).
+    assert_eq!(attr(&text, &root, "pl::markup")["overhead"]["value"], 11.0);
+    near(view::estimate(&mut copy).price.value, 2131.76);
     let (text, mut copy) = sent(&mut h.job, Sent::Price);
     never(&text, &OTHERS);
-    has(&text, &COSTS);
-    // 1,699.56 x 1.11 x 1.13 = 2,131.76.
-    assert_eq!(attr(&text, &root, "pl::markup")["overhead"]["value"], 11.0);
+    never(&text, &COSTS);
+    // The same price, as it was sent, and nothing it is made of.
+    assert_eq!(attr(&text, &root, "pl::markup")["overhead"]["value"], serde_json::Value::Null);
     near(view::estimate(&mut copy).price.value, 2131.76);
 }
 
@@ -212,14 +217,13 @@ fn what_is_said_of_what_went() {
     let said = |h: &mut House, what| copy_sent(&mut h.job, ME, what).unwrap().said.join("\n");
     // Two walls, four lines.
     let text = said(&mut h, Sent::Unpriced);
-    has(&text, &["2 things and 4 lines", "1 price of Cedar Yard's", "no costs, no markup, no other party's prices", "--with costs"]);
+    has(&text, &["2 things and 4 lines", "1 price of Cedar Yard's", "no hours, no costs, no markup, no other party's prices", "--with costs"]);
     assert!(text.lines().count() <= 3, "{text}");
     let text = said(&mut h, Sent::Costs);
-    has(&text, &["unit costs and labor rates", "no markup, no other party's prices"]);
-    never(&text, &["no costs"]);
-    let text = said(&mut h, Sent::Price);
-    has(&text, &["overhead, profit and the price", "no other party's prices"]);
+    has(&text, &["unit costs and labor rates, hours, overhead, profit and the price, $2,131.76", "no other party's prices"]);
     never(&text, &["no costs", "no markup"]);
+    let text = said(&mut h, Sent::Price);
+    has(&text, &["the price, $2,131.76, and each part's price", "no hours, no costs, no markup, no other party's prices"]);
     never(&text, &["Ridgeback", "Bay"]);
 }
 
@@ -244,7 +248,11 @@ fn what_the_party_changed_comes_back_and_every_kept_figure_stands() {
     set(&mut copy, &h.wall, "waste", Some(SIDING), "15", "the yard");
     set(&mut copy, &h.wall, "order", Some(HANG), "50 SF/hr", "the yard");
     let done = take(&mut h.job, &mut copy, &Which::All).unwrap();
-    assert!(done.left.is_empty(), "{:?}", done.lines());
+    // How fast the builder's own crew goes was never sent, and is not written over without his word (contract 533E point 2).
+    assert_eq!(done.left.len(), 1, "{:?}", done.lines());
+    has(&done.lines().join("\n"), &["Hang board, production rate: 40 SF/hr; in the copy 50 SF/hr: left for you: the job's own figure stands"]);
+    let hang = attr(&save(&mut h.job), &h.wall, "pl::cost")["lines"].as_array().unwrap().iter().find(|l| l["description"] == HANG).unwrap().clone();
+    assert_eq!(hang["order"]["factor"]["value"], 40.0);
     let text = save(&mut h.job);
     has(&text, &["1.37", "4.17", "61.5", "27.5", "1.29", "1.43", "913.25", "Ridgeback Supply, by phone"]);
     never(&text, &["kept by the builder", "another party"]);
@@ -374,8 +382,11 @@ fn a_thing_added_in_an_unpriced_copy_comes_in_not_priced_and_is_not_said_to_be_k
     take(&mut h.job, &mut copy, &Which::All).unwrap();
     let text = save(&mut h.job);
     never(&text, &["kept by the builder"]);
-    // Its board $109.60, and its hours at the crew's rate $123.00.
-    near(cost(&mut h.job), COST + 109.60 + 123.0);
+    // Its board $109.60. Its hours were $123.00 while the builder's rate went with the copy; it has none now, and is not priced.
+    near(cost(&mut h.job), COST + 109.60);
+    let doc: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let rates: Vec<serde_json::Value> = doc["data"].as_array().unwrap().iter().filter_map(|d| d["attributes"]["pl::cost"]["lines"].as_array()).flatten().filter(|l| l["description"] == HANG).map(|l| l["order"]["factor"]["value"].clone()).collect();
+    assert_eq!(rates, [40.0.into(), serde_json::Value::Null]);
 }
 
 #[test]

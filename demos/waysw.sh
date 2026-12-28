@@ -148,12 +148,35 @@ awk -F'\t' '$1=="rect" && $2=="model" && $3=="Wall" {x=$4; y=$5; w=$6; h=$7} {r[
 shot
 close_window
 STEPS
+# Contract 498S (waysw.md point 6): what the panel of the tool in hand folds away is reached through its "More".
+JC="$T/cabinets.json"; cp "$J" "$JC"; "$P" import items "$JC" starter >/dev/null
+cat > "$T/steps-e.sh" <<'STEPS'
+export BUILDOS_SETTINGS="$T/settings-e.txt"; rm -f "$BUILDOS_SETTINGS"
+park() { xdotool mousemove 5 5; drawn_for 2 1; }
+raised() { xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1; }
+open_window "$T/cabinets.json"; park
+echo "WINDOW: $(awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$BUILDOS_MAP")"
+focus; strike t 4; view_rest
+raised; on "Cabinets"; drawn_for 4 4; park
+echo "COUNTERWAY: $(way_of Countertop)"; [ -n "$(where model Countertop)" ] && echo "COUNTERTOP IN VIEW, FOLDED"
+shot
+if [ "$(way_of Countertop)" = "Tool more" ]; then
+  on "Countertop"; drawn_for 4 4; park
+  echo "COUNTERTOP AFTER: $(where model Countertop)"
+  shot
+  esc; esc; park; raised; on "Cabinets"; drawn_for 4 4; park
+  echo "COUNTERWAY AGAIN: $(way_of Countertop)"
+fi
+close_window
+STEPS
 # Session b's message is what its assertion below reads: kept aside while c and d run, and put back.
 cp "$T/missing.txt" "$T/missing-b.txt" 2>/dev/null || rm -f "$T/missing-b.txt"
 echo "---- session c (1366 by 768, the largest lettering: Walk, the north arrow and Whole job through View)"
 session_at c 1366x768 | tee "$T/c.log"
 echo "---- session d (1024 by 768, the largest lettering: the dock's opener, and Wall through it)"
 session_at d 1024x768 | tee "$T/d.log"
+echo "---- session e (720 by 520: the Cabinets panel folded, and Countertop through its More)"
+session_at e 720x520 | tee "$T/e.log"
 if [ -e "$T/missing-b.txt" ]; then cp "$T/missing-b.txt" "$T/missing.txt"; else rm -f "$T/missing.txt"; fi
 # What is asserted (the lines above are the evidence)
 # Two rows or more: ten and up begin with any digit, and 100 is more than two (the lead's ruling, contract 473M).
@@ -176,5 +199,8 @@ grep -q "^END: session d reached its end" "$T/d.log" && ! grep -q "^MISSING (d)"
 grep -q $'^WALLWAY: way\tWall\tMore tools' "$T/d.log" || { echo "FAIL: at 1024 by 768 Wall has no way through More tools"; exit 1; }
 grep -qE "^OPENER: at [0-9].*WORDS: (.*; )?Tools; " "$T/d.log" && ! grep -q "^OPENER: .*More tools; " "$T/d.log" || { echo "FAIL: at 1024 by 768 the dock's opener does not read Tools"; exit 1; }
 grep -q "^IN HAND: Wall " "$T/d.log" && grep -q "^D SAID: Wall: " "$T/d.log" || { echo "FAIL: Wall through the dock's opener did not put the Wall tool in hand"; exit 1; }
+grep -q "^END: session e reached its end" "$T/e.log" && ! grep -q "^MISSING (e)" "$T/e.log" && grep -q "^WINDOW: 720 520" "$T/e.log" || { echo "FAIL: session e stopped before its end"; exit 1; }
+grep -q "^COUNTERWAY: Tool more$" "$T/e.log" && ! grep -q "^COUNTERTOP IN VIEW, FOLDED" "$T/e.log" || { echo "FAIL: at 720 by 520 the Cabinets panel is not folded with Countertop under its More"; exit 1; }
+grep -qE "^COUNTERTOP AFTER: [0-9]" "$T/e.log" && grep -q "^COUNTERWAY AGAIN: Tool more$" "$T/e.log" || { echo "FAIL: Countertop was not reached through More, or the panel did not fold again when it was taken in hand anew"; exit 1; }
 echo "PASS: with the view's cluster folded, Walk, the north arrow (North up) and Whole job pressed through View do what they did; at 1024 by 768 the opener reads Tools and Wall is reached through it"
 echo "PASS: a control in a menu that is shut is reached through its way; one with none still fails as it did"

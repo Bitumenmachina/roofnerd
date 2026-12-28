@@ -1,4 +1,4 @@
-// The pages opened in a browser from their files (demos/page.md, b1 to b5). Run by demos/page.sh: node look.cjs <pages> <pictures>
+// The pages opened in a browser from their files (demos/page.md, b1 to b6). Run by demos/page.sh: node look.cjs <pages> <pictures>
 const { chromium } = require('playwright');
 const path = require('path');
 const [, , from, to] = process.argv;
@@ -12,6 +12,9 @@ const counted = (page, a, b) => page.evaluate(async ([a, b]) => {
   for (let k = 0; k < p.length; k += 4) { seen.add(p[k] << 16 | p[k + 1] << 8 | p[k + 2]); if (Math.abs(p[k] - q[k]) + Math.abs(p[k + 1] - q[k + 1]) + Math.abs(p[k + 2] - q[k + 2]) > 24) differ++; }
   return { colours: seen.size, differ: differ / (p.length / 4) };
 }, [a, b]);
+
+// The least that red stands over blue in a picture: cedar is far over, a bare floor's edge is not.
+const leastRed = (page, a) => page.evaluate(async (d) => { const s = atob(d), u = Uint8Array.from(s, (c) => c.charCodeAt(0)), i = await createImageBitmap(new Blob([u], { type: 'image/png' })), x = new OffscreenCanvas(i.width, i.height).getContext('2d'); x.drawImage(i, 0, 0); const p = x.getImageData(0, 0, i.width, i.height).data; let least = 255; for (let k = 0; k < p.length; k += 4) least = Math.min(least, p[k] - p[k + 2]); return least; }, a);
 
 const SIZES = { phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, desk: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 } };
 const still = (page) => page.waitForFunction(() => document.documentElement.dataset.house === 'still', null, { timeout: 60000 });
@@ -27,6 +30,11 @@ async function one(browser, size, who) {
   const shot = async () => { await still(page); return (await page.screenshot({ clip })).toString('base64'); };
   const first = await shot(), n = await counted(page, first);
   check('b1', n.colours > 200 && !asked.length && !wrong.length, `${who}, ${size}: ${n.colours} colours in the middle of the house, ${asked.length} asked for, ${wrong.length} errors ${wrong.slice(0, 2)}`);
+  if (who === 'owner' && size === 'desk') {
+    // Two strips of the front wall, between its windows, across the height the second floor is at: cedar from top to bottom.
+    const strips = []; for (const x of [400, 540]) strips.push(await leastRed(page, (await page.screenshot({ clip: { x, y: 560, width: 4, height: 80 } })).toString('base64')));
+    check('b6', strips.every((least) => least > 60), `the siding runs whole past the second floor: the palest of two strips is ${strips.join(' and ')} redder than blue (35 and 42 where the floor's edge showed as a band)`);
+  }
   if (who === 'owner') {
     const roof = page.getByRole('switch', { name: 'Roof' });
     if (!(await roof.isVisible())) await page.getByRole('button', { name: 'Show', exact: true }).click();

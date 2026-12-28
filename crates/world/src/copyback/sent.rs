@@ -1,37 +1,55 @@
-//! What a copy carries (contract 499Y, call 499): the takeoff, and none of the builder's costs, overhead, profit or price
-//! unless the builder says so, and never another party's prices or bids. What is kept back is Unknown in the copy, its
-//! source saying the builder kept it. `Kept::from` is the one place that says what stays: the copy is made by it, and when
+//! What a copy carries (contract 499Y, call 499; contract 533E, call 533): the takeoff, and none of the builder's costs, hours,
+//! overhead, profit or price unless the builder says so, and never another party's prices or bids. What is kept back is Unknown in the
+//! copy, its source saying the builder kept it. **One job has one price**: a copy sent with it states it as a figure, as it was sent
+//! (`owner::PriceSent`), and works out no other. `Kept::from` is the one place that says what stays: the copy is made by it, and when
 //! the copy comes back the job is read through it again, so that what was kept back is no change on either side.
 
 use super::*;
 use crate::check::{plain_name, same_name};
 use crate::crews::{CrewRates, K_CREW_RATES};
+use crate::owner::PriceSent;
 use crate::tables::K_PRIOR;
 
-/// What of the builder's money goes with a copy. No choice sends another party's.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+/// What of the builder's goes with a copy. No choice sends another party's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sent {
-    /// The takeoff, with no costs and no markup.
+    /// The takeoff, with no hours, no costs and no markup.
     Unpriced,
-    /// The builder's unit costs, labor rates and allowances too.
-    Costs,
-    /// Those, and overhead, profit and so the price.
+    /// The takeoff with the builder's hours and production rates. Every unpriced copy made before contract 533E is this.
+    Hours,
+    /// The price, and each part's as the homeowner's page has them, and not one figure they are made of.
     Price,
+    /// Unit costs, labor rates, allowances, hours, overhead and profit, and so the price.
+    Costs,
+    /// Those with no overhead, profit or price: what `--with costs` sent before contract 533E. Read in a copy that comes back;
+    /// none is made now.
+    CostsAlone,
 }
 
 impl Sent {
-    const ALL: [Sent; 3] = [Sent::Unpriced, Sent::Costs, Sent::Price];
+    const ALL: [Sent; 5] = [Sent::Unpriced, Sent::Hours, Sent::Price, Sent::Costs, Sent::CostsAlone];
+    /// The mark a copy says it by. The last three words are of copies already sent and stay what they meant.
     fn mark(self) -> &'static str {
         match self {
-            Sent::Unpriced => "unpriced",
-            Sent::Costs => "costs",
-            Sent::Price => "price",
+            Sent::Unpriced => "no hours",
+            Sent::Price => "price alone",
+            Sent::Hours => "unpriced",
+            Sent::CostsAlone => "costs",
+            Sent::Costs => "price",
         }
+    }
+    pub(super) fn costs(self) -> bool {
+        matches!(self, Sent::Costs | Sent::CostsAlone)
+    }
+    fn hours(self) -> bool {
+        self == Sent::Hours || self.costs()
     }
 }
 
 /// Where a figure is from in a copy that does not carry it.
 pub const KEPT: &str = "kept by the builder";
+/// The figure entered on a line whose quantity is the builder's own time (a superintendent's days on site), where the time is kept.
+const TIME: &str = "time";
 /// Where a figure is from that the job never had: what a kept one is on a thing the copy added, once in the job.
 const NO_PRICE: &str = "no price entered";
 /// What stands in a source for the name of another party.
@@ -55,6 +73,18 @@ pub(super) struct Kept {
     rates: CrewRates,
 }
 
+/// Every source in a value said without the folder of a drawing's file.
+fn no_folder(v: &mut Value) {
+    match v {
+        Value::Object(m) => m.iter_mut().for_each(|(k, x)| match x {
+            Value::String(s) if k == "source" => *s = crate::plans::without_folder(s),
+            x => no_folder(x),
+        }),
+        Value::Array(a) => a.iter_mut().for_each(no_folder),
+        _ => {}
+    }
+}
+
 /// A figure as a copy that does not carry it has it.
 fn kept(v: &Value) -> Value {
     let mut v = v.clone();
@@ -62,7 +92,7 @@ fn kept(v: &Value) -> Value {
     v
 }
 
-fn is_kept(v: &Value) -> bool {
+pub(super) fn is_kept(v: &Value) -> bool {
     is_val(v) && v["value"].is_null() && v["source"] == KEPT
 }
 
@@ -97,21 +127,38 @@ impl Kept {
     fn cost(&self, v: &mut Value) {
         // A price the builder took from another yard's list is that yard's (call 108), and is sent by no word.
         let anothers = v["source"].as_str().is_some_and(|s| self.named(s).is_some());
-        if !v["value"].is_null() && (self.sent < Sent::Costs || anothers) {
+        if !v["value"].is_null() && (!self.sent.costs() || anothers) {
             *v = kept(v);
         }
     }
     fn lines(&self, cost: &mut Value) {
         for line in cost["lines"].as_array_mut().into_iter().flatten() {
             // A labor line its crew's rate prices has a price, and it is the builder's.
-            let by_crew = line["unit_cost"]["value"].is_null() && self.sent < Sent::Costs && serde_json::from_value::<CostLine>(line.clone()).is_ok_and(|l| self.rates.price_for(&l).is_some());
+            let by_crew = line["unit_cost"]["value"].is_null() && !self.sent.costs() && serde_json::from_value::<CostLine>(line.clone()).is_ok_and(|l| self.rates.price_for(&l).is_some());
             if let Some(v) = line.get_mut("unit_cost") {
                 if by_crew { *v = kept(v) } else { self.cost(v) }
+            }
+            // How fast the builder's crew goes, and with it the hours; of supervision the quantity is time itself.
+            if !self.sent.hours() && line["order"]["unit"] == crate::components::HOURS {
+                if !line["order"]["factor"]["value"].is_null() {
+                    line["order"]["factor"] = kept(&line["order"]["factor"]);
+                }
+                if line["class"] == json!(Class::Supervision) {
+                    line["quantity"] = json!(TIME);
+                    line["inputs"] = json!({ TIME: { "value": null, "unit": "", "status": "Unknown", "source": KEPT } });
+                }
             }
         }
     }
     /// A thing's values as the copy has them.
     pub(super) fn from_body(&self, body: &mut Map<String, Value>) {
+        // The folders of the builder's machine are the builder's (call 538): a drawing goes by its file's name, and so does each source.
+        if let Some(file) = body.get_mut(crate::plans::K_DRAWING).and_then(|d| d.get_mut("file")).and_then(|f| f.get_mut("value")) {
+            if let Some(name) = file.as_str().map(|f| crate::plans::file_name(f).to_string()) {
+                *file = json!(name);
+            }
+        }
+        body.values_mut().for_each(no_folder);
         if let Some(c) = body.get_mut(K_COST) {
             self.lines(c);
         }
@@ -136,7 +183,7 @@ impl Kept {
                 }
             }
         }
-        if self.sent < Sent::Price {
+        if self.sent != Sent::Costs {
             for (_, v) in body.get_mut(K_MARKUP).and_then(Value::as_object_mut).into_iter().flatten() {
                 if !v["value"].is_null() {
                     *v = kept(v);
@@ -145,8 +192,9 @@ impl Kept {
         }
         // A day a figure was checked is kept with what it read.
         if let Some(days) = body.get_mut(K_MEASURED_ON).and_then(Value::as_object_mut) {
-            let dollars: Vec<String> = days.iter().filter(|(name, t)| self.sent < Sent::Costs && t["value"].as_str().is_some_and(|v| v.contains('$')) || self.sent < Sent::Price && matches!(name.as_str(), "overhead" | "profit")).map(|(name, _)| name.clone()).collect();
-            dollars.iter().for_each(|k| { days.remove(k); });
+            let read = |t: &Value, any: &[&str]| t["value"].as_str().is_some_and(|v| any.iter().any(|w| v.contains(w)));
+            let held: Vec<String> = days.iter().filter(|(name, t)| !self.sent.costs() && read(t, &["$"]) || !self.sent.hours() && read(t, &["/hr", "hr/"]) || self.sent != Sent::Costs && matches!(name.as_str(), "overhead" | "profit")).map(|(name, _)| name.clone()).collect();
+            held.iter().for_each(|k| { days.remove(k); });
             if days.is_empty() {
                 body.remove(K_MEASURED_ON);
             }
@@ -217,9 +265,21 @@ pub fn copy_sent(job: &mut Job, party: &str, sent: Sent) -> Result<Copied, Strin
     let mut from = where_from(job, party.clone(), &mut copy)?;
     let root = top_of(&things).ok_or("the job does not read")?;
     from.as_it_was.entry(root).or_default().push_str(&format!("{}{}", way_mark(&vec![SENT_WITH.to_string()]), value_mark(sent.mark())));
+    if matches!(sent, Sent::Price | Sent::Costs) {
+        from.price = PriceSent::of(job);
+    }
+    let price = from.price.as_ref().map(|p| p.price);
     copy.header.extra.insert(COPIED_FROM.into(), serde_json::to_value(from).map_err(|e| e.to_string())?);
     let text = file::save(&mut copy);
-    Ok(Copied { text, said: said_of(&things, &party, sent) })
+    Ok(Copied { text, said: said_of(&things, &party, sent, price) })
+}
+
+/// Whether this job is a copy that was sent without the builder's price: it is his, and is not missing (contract 538I point 4). Not where the
+/// price was to go and the job had none yet.
+pub fn price_not_sent(job: &Job) -> bool {
+    let Ok(Some(from)) = copied_from(job) else { return false };
+    let Some(root) = job.world.get::<Node>(job.root()).map(|n| n.path.clone()) else { return false };
+    from.price.is_none() && Base::read(&from).is_ok_and(|b| matches!(b.sent(&root), Some(Sent::Unpriced | Sent::Hours | Sent::CostsAlone)))
 }
 
 /// The job itself, among its things.
@@ -228,7 +288,7 @@ pub(super) fn top_of(things: &Things) -> Option<String> {
 }
 
 /// What went and what did not, in the lines `copy` gives.
-fn said_of(things: &Things, party: &str, sent: Sent) -> Vec<String> {
+fn said_of(things: &Things, party: &str, sent: Sent, price: Option<f64>) -> Vec<String> {
     let so_many = view::so_many;
     let drawn = things.list.iter().filter(|t| said::is_bought(t.kind)).count();
     let lines: usize = things.list.iter().filter_map(|t| t.body.get(K_COST)?["lines"].as_array().map(Vec::len)).sum();
@@ -238,25 +298,29 @@ fn said_of(things: &Things, party: &str, sent: Sent) -> Vec<String> {
         None => false,
     }).count();
     let mut went = vec![format!("{} and {}, with sizes and quantities", so_many(drawn, "thing"), so_many(lines, "line"))];
+    let price = price.map(view::money);
     match sent {
         Sent::Unpriced => {}
-        Sent::Costs => went.push("unit costs and labor rates".into()),
-        Sent::Price => went.push("unit costs and labor rates; overhead, profit and the price".into()),
+        Sent::Hours => went.push("your hours and production rates".into()),
+        Sent::Price => went.push(price.map_or_else(|| "no price: the job has none yet".into(), |p| format!("the price, {p}, and each part's price"))),
+        Sent::Costs => went.push(format!("unit costs and labor rates, hours, overhead, profit and the price{}", price.map_or_else(|| "; the job has none yet".into(), |p| format!(", {p}")))),
+        Sent::CostsAlone => went.push("unit costs, labor rates and hours".into()),
     }
     let theirs: Vec<String> = [(own(K_SUPPLY), "price"), (own(K_BID), "bid")].into_iter().filter(|(n, _)| *n > 0).map(|(n, what)| so_many(n, what)).collect();
     if !theirs.is_empty() {
         went.push(format!("{} of {party}'s", theirs.join(" and ")));
     }
     let mut not = match sent {
-        Sent::Unpriced => "no costs, no markup, no other party's prices",
-        Sent::Costs => "no markup, no other party's prices",
-        Sent::Price => "no other party's prices",
+        Sent::Unpriced | Sent::Price => "no hours, no costs, no markup, no other party's prices",
+        Sent::Hours => "no costs, no markup, no other party's prices",
+        Sent::CostsAlone => "no markup, no other party's prices",
+        Sent::Costs => "no other party's prices",
     }.to_string();
     if things.list.iter().any(|t| t.body.contains_key(K_PRIOR)) {
         not.push_str(", no earlier estimate");
     }
-    // A cost that is another yard's price stays though costs were asked for, and the copy's sums are short by it.
-    if sent >= Sent::Costs {
+    // A cost that is another yard's price stays though costs were asked for, and the copy's job cost is short by it; its price is not.
+    if sent.costs() {
         let what_stays = Kept::from(things, party, sent);
         let short: usize = things.list.iter().map(|t| {
             let mut b = t.body.clone();
@@ -265,12 +329,12 @@ fn said_of(things: &Things, party: &str, sent: Sent) -> Vec<String> {
             how_many_kept(&Value::Object(b))
         }).sum();
         if short > 0 {
-            not.push_str(&format!("; {} of yours {} another yard's price: not sent, and its sums leave {} out", so_many(short, "cost"), if short == 1 { "is" } else { "are" }, if short == 1 { "it" } else { "them" }));
+            not.push_str(&format!("; {} of yours {} another yard's price: not sent, and its job cost leaves {} out; its price is yours as sent", so_many(short, "cost"), if short == 1 { "is" } else { "are" }, if short == 1 { "it" } else { "them" }));
         }
     }
     let mut out = vec![format!("  it has {}", went.join("; ")), format!("  it has {not}")];
     if sent == Sent::Unpriced {
-        out.push("  to send more: --with costs, or --with price".into());
+        out.push("  to send more: --with hours, --with price, or --with costs".into());
     }
     out
 }

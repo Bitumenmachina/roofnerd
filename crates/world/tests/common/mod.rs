@@ -359,9 +359,9 @@ pub fn addition_layout(title: &str, x: f64) -> Job {
     ed::mark(&mut job, &[outer[0].clone(), outer[2].clone(), outer[3].clone()], WorkStatus::Existing, ed::ItsLines::Keep, known()).unwrap();
     ed::mark(&mut job, &[outer[1].clone()], WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
     let new = ed::walls(&mut job, &level, &w6, &[[24.0, 0.0], [x, 0.0], [x, 16.0], [24.0, 16.0]], false, ed::Top::Height("9 ft"), assumed()).unwrap();
+    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
     ed::room(&mut job, &level, "Living", [6.0, 8.0], known()).unwrap();
     let kitchen = ed::room(&mut job, &level, "Kitchen", [x - 6.0, 8.0], known()).unwrap();
-    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
     for (path, what, quantity, division, rate) in new.iter().map(|w| (w.clone(), "Wall, framed and finished", "face_area", Division::WoodAndPlastics, "$12.00/SF")).chain([(kitchen, "Flooring", "floor_area", Division::Finishes, "$8.00/SF")]) {
         job.add_line(&path, what, quantity, Some(Class::Material), false).unwrap();
         job.set_division(&path, Some(what), division).unwrap();

@@ -157,6 +157,9 @@ pub fn type_tag(job: &mut Job, typed: &str, kind: Kind) -> Result<String, String
     }
     let family = |k: Kind| (k.is_opening(), k.is_segment());
     let called: Vec<&(String, String, Kind)> = all.iter().filter(|t| t.1.trim().eq_ignore_ascii_case(asked) && family(t.2) == family(kind)).collect();
+    // A size is typed with an x as it is with a × (contract 538I point 3).
+    let as_typed = |s: &str| s.to_lowercase().replace('×', "x").split_whitespace().collect::<Vec<_>>().join(" ");
+    let called = if called.is_empty() { all.iter().filter(|t| as_typed(&t.1) == as_typed(asked) && family(t.2) == family(kind)).collect() } else { called };
     let its: Vec<&(String, String, Kind)> = called.iter().copied().filter(|t| t.2 == kind).collect();
     match (its.as_slice(), called.as_slice()) {
         ([one], _) | ([], [one, ..]) => Ok(one.0.clone()),
@@ -166,7 +169,8 @@ pub fn type_tag(job: &mut Job, typed: &str, kind: Kind) -> Result<String, String
 }
 
 /// One door, window or opening made of another type (contract 499P): that one alone. Where it was priced by its old type's rule it is
-/// priced by the new one's; an assembly of its own, or one the new type says nothing of, stays with its prices, and is said.
+/// priced by the new one's; an assembly of its own, or one the new type says nothing of, stays with its prices, and is said. Where both
+/// types are priced as one assembly its lines and prices stay as they are, and it goes by the new type's rule (contract 538I point 3).
 pub fn retype_opening(job: &mut Job, thing: &str, typed: &str, how: Entered) -> Result<Vec<String>, String> {
     let kind = job.kind(thing).ok_or_else(|| format!("no element {thing}"))?;
     let tag = type_tag(job, typed, kind)?;
@@ -176,6 +180,7 @@ pub fn retype_opening(job: &mut Job, thing: &str, typed: &str, how: Entered) -> 
         let ruled = |job: &mut Job| rule_for(job, thing).and_then(|(by, name, typed)| assembly_for(job, &typed, kind).ok().map(|(a, _)| (rule_source(&by, &name, &a), a)));
         let was = job.world.get::<Condition>(e).cloned();
         let by_rule = was.as_ref().is_some_and(|c| ruled(job).is_some_and(|(source, _)| c.0.source == source));
+        let (same, had) = (opening.type_name.value.as_ref() == Some(&tag), opening.type_name.clone());
         opening.type_name = how.path(&tag);
         building::check_opening(thing, kind, &opening)?;
         job.put(thing, opening)?;
@@ -185,12 +190,20 @@ pub fn retype_opening(job: &mut Job, thing: &str, typed: &str, how: Entered) -> 
         // Nothing entered on it by hand is priced over.
         let priced = was.is_some() || job.world.get::<Cost>(e).is_some_and(|c| !c.lines.is_empty());
         match ruled(job) {
+            Some((source, assembly)) if !same && by_rule && was.as_ref().is_some_and(|c| c.0.value.as_ref() == Some(&assembly)) => {
+                job.put(thing, Condition(Val { value: Some(assembly.clone()), unit: String::new(), status: Status::Known, source }))?;
+                said.push(format!("priced as {assembly:?}, by its type"));
+            }
             Some((source, assembly)) if by_rule || !priced => {
                 job.change_assembly_in(thing, &assembly, Status::Known, &source, None)?;
                 said.push(format!("priced as {assembly:?}, by its type"));
             }
             _ if priced => said.push("its prices are as they were: check them against its new size".into()),
             _ => {}
+        }
+        // What it is still priced at is what it was (contract 538I point 1).
+        if let Some(name) = had.value.and_then(|t| job.find(&t)).and_then(|t| job.world.get::<Node>(t)).map(|n| n.name.clone()) {
+            crate::view::mark_price_kept(job, thing, &name, &had.source, &[]);
         }
         Ok(said)
     })

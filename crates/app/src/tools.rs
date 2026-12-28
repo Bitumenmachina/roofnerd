@@ -734,7 +734,35 @@ pub fn cant(doc: &mut Doc, what: &str, why: impl std::fmt::Display) {
     // The model names the two things it found one over the other as "the new wall: lies along wall 1 ..."; the
     // colon is not a builder's (call 193, F).
     let why = why.to_string().replace(": lies along ", " lies along ");
-    doc.say(Tone::Refused, format!("Can't {what}: {why}"));
+    doc.say(Tone::Refused, refusal(what, &why));
+}
+
+/// A refusal in one line, its reason behind More where the line does not hold it (contract 490S point 3). One that fits is said as it is.
+/// Else the line has as much of the reason as says one whole thing by itself, up to a place where the reason goes on to another; and where
+/// there is none, only what could not be done. The reason is then whole on the line after.
+fn refusal(what: &str, why: &str) -> String {
+    use crate::panels::{said_split, SAID_HOLDS};
+    let fits = |s: &str| said_split(s).0.chars().count() <= SAID_HOLDS;
+    let whole = format!("Can't {what}: {why}");
+    if fits(&whole) {
+        return whole;
+    }
+    // The thing named in what was tried is "it" in the reason: "Can't move wall 2: it would run into wall 4."
+    let named = what.split_once(' ').map(|(_, n)| n).filter(|n| !n.is_empty() && !n.starts_with("the "));
+    let short = match named.and_then(|n| why.strip_prefix(n)).filter(|r| r.starts_with(' ')) {
+        Some(rest) => format!("it{rest}"),
+        None => why.to_string(),
+    };
+    let heads = [", a wall it does not meet", "; ", ": ", ". "]
+        .iter()
+        .flat_map(|mark| short.match_indices(mark).map(|(at, _)| &short[..at]))
+        // Never inside a name in quotes or a figure in brackets, and never a word or two.
+        .filter(|part| part.matches('"').count() % 2 == 0 && part.matches('(').count() == part.matches(')').count() && part.split_whitespace().count() >= 4)
+        .map(|part| format!("Can't {what}: {part}."))
+        .collect::<Vec<_>>();
+    // The longest that fits; else the shortest, which long names make go on to a second line, whole (contract 473M point 3).
+    let head = heads.iter().filter(|h| fits(h)).max_by_key(|h| h.len()).or(heads.iter().min_by_key(|h| h.len())).cloned().unwrap_or_else(|| format!("Can't {what}."));
+    format!("{head}\n{}", crate::theme::capital(why))
 }
 
 /// Each room's name and floor area, as the job works it out now (a room is said by its
@@ -811,7 +839,7 @@ pub fn mark_work(doc: &mut Doc, status: buildos_world::WorkStatus, lines: ed::It
 }
 
 /// Take a tool in hand. It goes to the plan and to a storey by itself: with the whole
-/// building on show, the lowest storey is the one drawn on. With its settings not yet
+/// building on show, the level last worked on is the one drawn on. With its settings not yet
 /// said, it asks for them first.
 pub fn start(doc: &mut Doc, tool: Tool) {
     begin(doc, tool, true)
@@ -851,9 +879,23 @@ fn begin(doc: &mut Doc, tool: Tool, ask: bool) {
         doc.measuring = None;
     }
     if doc.show.storey.is_none() {
-        let lowest = buildos_world::building::storey_totals(&mut doc.job).into_iter().min_by(|a, b| a.elevation.unwrap_or(f64::MAX).total_cmp(&b.elevation.unwrap_or(f64::MAX))).map(|s| s.path);
-        match lowest {
-            Some(path) => doc.show.storey = Some(path),
+        // The level last worked on; else the lowest that is not below the ground, and a foundation only where there is nothing over it
+        // (contract 490S point 1).
+        let last = doc.glass.last_level.clone().filter(|l| doc.job.find(l).is_some());
+        let goes_to = last.or_else(|| {
+            let levels = buildos_world::building::storey_totals(&mut doc.job);
+            levels.into_iter().min_by(|a, b| crate::panels::below_ground(a).cmp(&crate::panels::below_ground(b)).then(a.elevation.unwrap_or(f64::MAX).total_cmp(&b.elevation.unwrap_or(f64::MAX)))).map(|s| s.path)
+        });
+        match goes_to {
+            Some(path) => {
+                doc.show.storey = Some(path);
+                // What was picked in the view of the whole house is let go for a tool that draws a new thing: its panel stood beside the
+                // new one's card (docs/VISUAL.md G1). It went before only because the plan was the foundation's, where it is not drawn.
+                if Tool::BUILDING.contains(&tool) {
+                    doc.selected = None;
+                    doc.together.clear();
+                }
+            }
             None => {
                 // Nothing to draw on yet: the first thing a job needs is asked for.
                 doc.open_form(Entry::Storey, vec![String::new(); 3], 0);
@@ -1000,8 +1042,8 @@ pub fn rename_item(doc: &mut Doc, typed: &str) {
             doc.edit("renamed an item");
             let also = match placed {
                 0 => String::new(),
-                1 => " The one set down is called that too.".to_string(),
-                n => format!(" The {n} set down are called that too."),
+                1 => " The one placed is called that too.".to_string(),
+                n => format!(" The {n} placed are called that too."),
             };
             doc.say(Tone::Done, format!("The item is now called {:?}.{also}", typed.trim()));
         }
@@ -1304,9 +1346,11 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
                 doc.job.derive();
             }
             Some(result.map(|made| {
-                let long = made.last().and_then(|path| doc.job.find(path)).and_then(|e| doc.job.world.get::<buildos_world::Measure>(e)).and_then(|m| m.0.get("plan_length").and_then(|d| d.value));
+                let last = made.last().and_then(|path| doc.job.find(path));
+                let long = last.and_then(|e| doc.job.world.get::<buildos_world::Measure>(e)).and_then(|m| m.0.get("plan_length").and_then(|d| d.value));
+                let read = last.and_then(|e| outside_said(&doc.job, e));
                 let mut said = match long {
-                    Some(feet) => format!("Added {}, {} long.", made.join(", "), units::feet_as_ft_in(feet, 16)),
+                    Some(feet) => format!("Added {}, {}.", made.join(", "), length_echoed(read, feet)),
                     None => format!("Added {}.", made.join(", ")),
                 };
                 said.push_str(no_partition);
@@ -1404,7 +1448,8 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
                 if loose {
                     format!("Added {}. It does not run from wall to wall, so it parts nothing yet.", made.join(", "))
                 } else {
-                    format!("Added {}. It parts two rooms where no wall stands.", made.join(", "))
+                    let more: String = ed::room_lines_part_said(&mut doc.job, &made).iter().map(|s| format!(" {s}.")).collect();
+                    format!("Added {}. It parts two rooms where no wall stands.{more}", made.join(", "))
                 }
             }))
         }
@@ -1534,6 +1579,11 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
             doc.say(if warned { Tone::Refused } else { Tone::Done }, what);
         }
         Some(Err(why)) if matches!(tool, Tool::Wall | Tool::Run(_)) && doc.draw.picked.len() == 1 => corner_refused(doc, tool, &why),
+        // What is moved is named: "Can't move wall 2: it would run into wall 4." (contract 490S point 3).
+        Some(Err(why)) if tool == Tool::Move => {
+            let name = doc.selected.as_ref().and_then(|s| doc.job.find(s)).and_then(|e| doc.job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone());
+            cant(doc, &name.map_or_else(|| doing(tool), |n| format!("move {n}")), why)
+        }
         Some(Err(why)) => cant(doc, &doing(tool), why),
         None => {}
     }
@@ -1624,6 +1674,21 @@ fn said_lengths(job: &mut buildos_world::Job, run: &Faced, faces: &[crate::plans
         }
     }
     lengths
+}
+
+/// The length of a wall's outside face, where it is an outside wall and is read there (call 511).
+fn outside_said(job: &buildos_world::Job, e: Entity) -> Option<f64> {
+    buildos_world::building::wall_read(&job.world, e).filter(|r| r.outside).and_then(|r| r.length.value)
+}
+
+/// How long the wall or the run just laid is said to be: `feet` is its own line's, as typed. Where the wall is read at its outside
+/// face and that is another length, both are said, the outside first (call 515, point 2).
+fn length_echoed(read: Option<f64>, feet: f64) -> String {
+    let own = units::feet_as_ft_in(feet, 16);
+    match read.map(|r| units::feet_as_ft_in(r, 16)).filter(|r| *r != own) {
+        Some(outside) => format!("{outside} on its outside face, {own} on its center line"),
+        None => format!("{own} long"),
+    }
 }
 
 /// The walls that stand on a level, each its line and its thickness.
@@ -1936,7 +2001,10 @@ fn wall_by_face(doc: &mut Doc, storey: &str, at: [f64; 2], s: &[&str], traced: &
                     let own = if (middle - feet).abs() > 1.0 / 32.0 { format!(", {} on its center line", units::feet_as_ft_in(middle, 16)) } else { String::new() };
                     format!("Added {last}, {} on its outside face{own}.", units::feet_as_ft_in(feet, 16))
                 }
-                Some(feet) => format!("Added {last}, {} long.", units::feet_as_ft_in(feet, 16)),
+                Some(feet) => {
+                    let read = doc.job.find(&last).and_then(|e| outside_said(&doc.job, e));
+                    format!("Added {last}, {}.", length_echoed(read, feet))
+                }
                 None => format!("Added {last}."),
             };
             match run.seen.last() {
@@ -2171,21 +2239,23 @@ pub fn cabinets_entered(doc: &mut Doc, values: &[String]) {
             doc.job.derive();
             doc.edit("set a run of cabinets");
             let num = buildos_world::view::num;
+            // A length is feet and inches, as a tape reads (contract 490S point 12).
+            let long = |x: f64| units::feet_as_ft_in(x, 16);
             let mut said = format!(
-                "Set {} along {wall}, in {room}: a run of {} ft, from {} ft to {} ft along the wall; {} ft left to the corner.",
+                "Set {} along {wall}, in {room}: a run of {}, from {} to {} along the wall; {} left to the corner.",
                 if made.boxes.len() == 1 { "1 box".to_string() } else { format!("{} boxes", made.boxes.len()) },
-                num(made.run),
-                num(made.from),
-                num(made.from + made.run),
-                num(made.left)
+                long(made.run),
+                long(made.from),
+                long(made.from + made.run),
+                long(made.left)
             );
             if let Some(up) = made.hung {
                 said.push_str(&format!(" The boxes hang {} up.", units::feet_as_ft_in(up, 16)));
             }
             if let Some((path, _)) = &made.countertop {
                 let figure = |doc: &mut Doc, name: &str| doc.job.find(path).and_then(|e| doc.job.world.get::<buildos_world::components::Measure>(e)).and_then(|m| m.0.get(name).and_then(|d| d.worked()));
-                if let (Some(long), Some(area)) = (figure(doc, "width"), figure(doc, "plan_area")) {
-                    said.push_str(&format!("\nCountertop: {} ft long by 25 1/2 in deep, 34 1/2 in up; {} SF, front edge {} LF.", num(long), buildos_world::view::figure(area, 2), num(long)));
+                if let (Some(wide), Some(area)) = (figure(doc, "width"), figure(doc, "plan_area")) {
+                    said.push_str(&format!("\nCountertop: {} long by 25 1/2 in deep, 34 1/2 in up; {} SF, front edge {} LF.", long(wide), buildos_world::view::figure(area, 2), num(wide)));
                 }
             }
             doc.draw.cabinets = None;
@@ -2710,13 +2780,31 @@ pub fn step(doc: &mut Doc, redo: bool) {
                 doc.roof = doc.job.order.iter().find_map(|e| (doc.job.world.get::<Kind>(*e) == Some(&Kind::Roof)).then(|| doc.job.world.get::<buildos_world::Node>(*e).map(|n| n.path.clone())).flatten());
             }
             doc.carried = buildos_world::view::carried_now(&mut doc.job);
-            doc.say(Tone::Done, format!("{}: {label}.", if redo { "Redone" } else { "Undone" }));
+            // The panel of the tool in hand is measured again: a step can take the boxes it lists away (contracts 490S point 1, 498S point 2).
+            doc.glass.tool_panel = None;
+            let (said, tone) = stepped_said(doc, &label);
+            doc.say(tone, format!("{}: {said}", if redo { "Redone" } else { "Undone" }));
         }
         Err(why) => cant(doc, if redo { "redo" } else { "undo" }, why),
     }
     doc.pointer = None;
     doc.hover = None;
     doc.redraw();
+}
+
+/// What a step taken back or done again is said to have been, with what it said then of clashes left out: whether the thing is clear is asked
+/// of the model as it stands after the step (contract 490S point 8).
+fn stepped_said(doc: &mut Doc, label: &str) -> (String, Tone) {
+    const CLEAR: &str = "It is clear of everything";
+    let Some(at) = [CLEAR, "It is in the same space as "].iter().filter_map(|w| label.find(w)).min() else { return (format!("{label}."), Tone::Done) };
+    let did = label[..at].trim_end().trim_end_matches('.').to_string();
+    // Only of the thing the step named, while it is the one picked.
+    let named = doc.selected.clone().filter(|s| doc.job.find(s).and_then(|e| doc.job.world.get::<buildos_world::Node>(e)).is_some_and(|n| did.contains(&n.name)));
+    match named.map(|path| crate::scene::in_what_now(doc, &path)) {
+        Some(Some(what)) => (format!("{did}. It is in the same space as {what}."), Tone::Warned),
+        Some(None) => (format!("{did}. {CLEAR}."), Tone::Done),
+        None => (format!("{did}."), Tone::Done),
+    }
 }
 
 /// What is said of a wall the work opens (call 160), in the window: whether it is bearing,
@@ -2815,7 +2903,7 @@ pub fn delete(doc: &mut Doc) {
             match ed::take_out(&mut doc.job, &path, &mut before) {
                 Ok(out) => {
                     gone.extend(out.went);
-                    more.extend(out.said);
+                    more.extend(out.open.into_iter().chain(out.said));
                     left |= out.left;
                 }
                 Err(why) => {
@@ -2851,7 +2939,8 @@ pub fn delete(doc: &mut Doc) {
             // What is priced on it, and on what goes with it, is said as it goes.
             let mut before = buildos_world::view::estimate(&mut doc.job);
             match ed::take_out(&mut doc.job, &sel, &mut before) {
-            Ok(ed::TakenOut { went: gone, said: more, left, .. }) => {
+            Ok(ed::TakenOut { went: gone, said, left, open, .. }) => {
+                let more: Vec<String> = open.into_iter().chain(said).collect();
                 let went = buildos_world::view::went_with_said(&before, &mut doc.job);
                 doc.selected = None;
                 doc.hover = None;
@@ -3491,8 +3580,9 @@ mod w197_tests {
         let rewritten = vec![buildos_world::Rewritten { line: "Lap siding".into(), was: "200.00 SF".into(), now: "140.00 SF".into(), was_written: "net_area".into(), now_written: "net_area - net_area_below_wainscot".into() }];
         let left = vec![buildos_world::Left { line: "Corner boards".into(), has: "18.00 LF".into(), has_written: "2 * height".into(), would: "14.00 LF".into(), would_written: "2 * (height - wainscot)".into(), why: buildos_world::LeftAsIs::Entered }];
         let said = crate::shared_lines_said(&rewritten, &left);
-        assert!(said.contains("1 line item it already had now reads as the new assembly's quantity, and kept its price, its waste and how it is ordered:\n  Lap siding: 200.00 SF to 140.00 SF (net_area to net_area - net_area_below_wainscot)"), "{said}");
-        assert!(said.contains("1 line item it already had was left as it is:\n  Corner boards: left as entered, 18.00 LF (2 * height); the new assembly writes 2 * (height - wainscot), which comes to 14.00 LF"), "{said}");
+        assert!(said.contains("1 line item it already had now reads as the new assembly's quantity, and kept its price, its waste and how it is ordered:\n  Lap siding: 200.00 SF to 140.00 SF"), "{said}");
+        assert!(!said.contains("net_area"), "no formula (contract 490S point 13): {said}");
+        assert!(said.contains("1 line item it already had was left as it is:\n  Corner boards: left as entered, 18.00 LF; the new assembly's is 14.00 LF"), "{said}");
         assert_eq!(crate::shared_lines_said(&[], &[]), "");
     }
 }
@@ -3852,6 +3942,10 @@ mod w452e_tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "tools_488f2a.rs"]
+mod call488f2a_tests;
 
 /// Contract 475W: a wall drawn inside the house is offered the job's partition, until a person picks on the card.
 #[cfg(test)]

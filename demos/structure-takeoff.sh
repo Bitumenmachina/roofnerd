@@ -72,17 +72,19 @@ lacks "$T/sixteen.takeoff.txt" "posts "
 lacks "$T/sixteen.takeoff.txt" "beams "
 # The checksums of before call 319, taken with the programs of before: the job file, and its takeoff.
 # Since call 464 each level also says its walls' faces, two lines and nothing else moved (the takeoff was fa0f72e1e866d6c3):
-# the two floors 138 x 10 and 138 x 9 ft outside, less openings, 1,215.99 and 1,075.50 SF; foundation 138.67 x 4 = 554.67 SF.
+# the two floors 138 x 10 and 138 x 9 ft outside, less openings, 1,216.00 and 1,075.50 SF; foundation 138.67 x 4 = 554.67 SF.
 sha() { sha256sum "$1" | cut -c1-16; }
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-[ "$(sha "$T/sixteen.json")" = 84659020e179c83e ] || { echo "FAIL: the sample whole house's file is not 84659020e179c83e"; exit 1; }
-echo "    the file: 84659020e179c83e, as it was"
+[ "$(sha "$T/sixteen.json")" = ea720735ebadb007 ] || { echo "FAIL: the sample whole house's file is not ea720735ebadb007"; exit 1; }
+echo "    the file: ea720735ebadb007, as it was"
 # Since call 505 the outside walls are read at their outside face: each floor 138 LF and 74 of partition, 212 (it was 210); the foundation
 # 138.67 (136); and the face goes with them, 2,046 and 1,834 SF (2,026 and 1,816) and 554.67 (544). Each says its face, and each room its clear size.
 # Contract 465W3 moved 37 of its lines in their words and no figure (91c26b6c514e3321 before both; bece38cc2f496fb9 with 465W3 alone,
 # bda381d4b5bfd373 with call 505 alone). Joined (call 511), read against the program before both: those 37 lines, and seven places of call 505's.
-[ "$(sha "$T/sixteen.takeoff.txt")" = e89403c6fc395bed ] || { echo "FAIL: the sample whole house's takeoff is not what it was (e89403c6fc395bed)"; exit 1; }
-echo "    its takeoff: e89403c6fc395bed, as it was"
+# Contract 518W ("placed"): one line's words, "Nothing is set down on this level." to "Nothing is placed", and no figure; it was e89403c6fc395bed.
+# Piece 2 of 488F (call 531) moved the sample once more; this sum is of the two together, worked on the joined tree.
+[ "$(sha "$T/sixteen.takeoff.txt")" = 052226126c66d58a ] || { echo "FAIL: the sample whole house's takeoff is not what it was (052226126c66d58a)"; exit 1; }
+echo "    its takeoff: 052226126c66d58a, as it was"
 
 echo
 echo "== 3. One pad existing to remain, the other and the beam to demolish, one post existing: said three ways, nothing twice"
@@ -223,7 +225,7 @@ if not ok:
 PY
 "$P" estimate "$T/sixteen.json" > "$T/sixteen.estimate.txt"
 # The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
-[ "$(sha "$T/sixteen.estimate.txt")" = 1dbf7c35fc5d40ac ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
+[ "$(sha "$T/sixteen.estimate.txt")" = bd41f4b088fdafc9 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
 echo "    the sample whole house's estimate: as it was, to the byte"
 
 echo

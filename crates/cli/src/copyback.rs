@@ -2,9 +2,9 @@
 //! and `take`. What differs and what is done about it is `buildos_world::copyback`'s; here are the words typed.
 //!
 //!   buildos me "<name>" "<trade>"                          who is working on this machine; `me` alone says who, `me none` forgets
-//!   buildos copy <job> <file> --for "<party>" [--with costs|price]
+//!   buildos copy <job> <file> --for "<party>" [--with hours|price|costs]
 //!                                                          a copy that says which job it was made from, when and for whom: the
-//!                                                          takeoff and the party's own prices, and the builder's only when said (499Y)
+//!                                                          takeoff and the party's own prices, and the builder's only when said (499Y, 533E)
 //!   buildos compare <job> <copy>                           what the copy has that the job has not, and what each moves in the price
 //!   buildos take <job> <copy> --all | --only "<name>" ... | --but "<name>" ...
 //!   buildos take <job> <copy> --use-copy "<row>"           the copy's side of one row that both changed (contract 499C)
@@ -120,7 +120,7 @@ pub fn copy(args: &[String]) -> Result<(), String> {
     if let (true, [_, from, to, ..]) = (party_forgotten(args), args) {
         return Err(format!("say who the copy is for with --for: {WORD} copy {from} {to} --for \"<party>\""));
     }
-    let how = || format!("a copy of the job is made with: {WORD} copy <job> <file> --for \"<party>\" [--with costs | --with price]");
+    let how = || format!("a copy of the job is made with: {WORD} copy <job> <file> --for \"<party>\" [--with hours | --with price | --with costs]");
     let (Some(from), Some(to)) = (args.get(1), args.get(2)) else { return Err(how()) };
     let (mut party, mut with) = (None, None);
     for pair in args[3..].chunks(2) {
@@ -128,9 +128,10 @@ pub fn copy(args: &[String]) -> Result<(), String> {
             [flag, said] if flag == "--for" && party.is_none() => party = Some(said),
             [flag, said] if flag == "--with" && with.is_none() => {
                 with = Some(match said.as_str() {
+                    "hours" => Sent::Hours,
                     "costs" => Sent::Costs,
                     "price" => Sent::Price,
-                    _ => return Err(format!("--with {said} is not one: --with costs sends your unit costs and labor rates, --with price those, overhead, profit and the price; another party's prices are never sent")),
+                    _ => return Err(format!("--with {said} is not one: --with hours sends your hours and production rates, --with price the price and each part's price, --with costs unit costs, labor rates, hours, overhead, profit and the price; another party's prices are never sent")),
                 });
             }
             _ => return Err(how()),

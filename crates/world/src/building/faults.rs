@@ -163,6 +163,56 @@ pub fn check_whole(job: &mut Job) -> Result<(), String> {
     Ok(())
 }
 
+/// How far a wall is clear along its line, between the near faces of the walls it meets at its ends, in feet from its first end;
+/// and which wall stands at each. An end nothing meets is clear to the end.
+struct Clear<'a> {
+    from: f64,
+    to: f64,
+    met: [Option<&'a str>; 2],
+}
+
+/// The same for one wall of those that stand: where they are cut at its ends (`walls::cap`). None where it cannot be placed.
+fn clear_of_what_it_meets<'a>(standing: &[(&'a str, Option<&str>, walls::PlanWall)], wall: &str, tol: f64) -> Option<Clear<'a>> {
+    let (_, level, me) = standing.iter().find(|s| s.0 == wall)?;
+    let here: Vec<&(&str, Option<&str>, walls::PlanWall)> = standing.iter().filter(|s| s.1 == *level).collect();
+    let list: Vec<walls::PlanWall> = here.iter().map(|s| s.2.clone()).collect();
+    let i = here.iter().position(|s| s.0 == wall)?;
+    let way = (me.end - me.start).unit();
+    let along = |at_end: bool| walls::cap(&list, i, at_end, tol).into_iter().map(move |p| (p - me.start).dot(way));
+    let met = |at_end: bool| walls::meets(&list, i, at_end, tol).into_iter().find(|&j| (list[j].end - list[j].start).unit().cross(way).abs() > 0.05).map(|j| here[j].0);
+    let (from, to) = (along(false).fold(0.0, f64::max), along(true).fold(me.start.dist(me.end), f64::min));
+    Some(Clear { from, to, met: [met(false), met(true)] })
+}
+
+/// An opening refused at an end of its wall, by its place in the list of faults, and where its center can go, along the wall's line.
+struct Stopped {
+    at: usize,
+    wall: String,
+    /// Or, where it is wider than what is clear, how much is.
+    goes: Result<f64, f64>,
+    far: bool,
+}
+
+impl Stopped {
+    fn of(at: usize, wall: &str, clear: &Option<Clear>, wide: f64, far: bool) -> Option<Stopped> {
+        let c = clear.as_ref()?;
+        let goes = if c.to - c.from < wide - 1.0e-9 { Err(c.to - c.from) } else { Ok(if far { c.to - wide / 2.0 } else { c.from + wide / 2.0 }) };
+        Some(Stopped { at, wall: wall.to_string(), goes, far })
+    }
+
+    /// "; its center can be 33 ft 9 in along the wall at most, 34 ft from the outside corner".
+    fn said(&self, outside: &HashMap<String, crate::editing::taped::OutsideFace>) -> String {
+        let said = crate::units::length_said;
+        match self.goes {
+            Err(clear) => format!("; the wall is clear for {} and it does not fit", said(clear)),
+            Ok(center) => {
+                let corner = outside.get(&self.wall).filter(|f| f.before > crate::check::FIT_TOLERANCE_FT).map(|f| format!(", {} from the outside corner", said(center + f.before))).unwrap_or_default();
+                format!("; its center can be {} along the wall at {}{corner}", said(center), if self.far { "most" } else { "least" })
+            }
+        }
+    }
+}
+
 /// What may not be drawn, and is said of a job that already has it (call 179, B5 and B6): an
 /// opening past the end of its wall or over another opening in it; two floors of one level in
 /// each other; two beams, two posts or two pad footings in one place. Each is a thing counted
@@ -178,7 +228,13 @@ pub fn drawn_faults(job: &mut Job) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
     let mut nodes: Vec<(&Node, Entity)> = job.order.iter().filter_map(|&e| w.get::<Node>(e).map(|n| (n, e))).collect();
     nodes.sort_by(|x, y| x.0.path.cmp(&y.0.path));
-    // Openings: within the wall, clear of one another.
+    // Openings: within the wall, clear of the walls it meets at its ends (contract 538A), clear of one another.
+    let standing: Vec<(&str, Option<&str>, walls::PlanWall)> = nodes
+        .iter()
+        .filter(|(n, e)| w.get::<Kind>(*e) == Some(&Kind::Wall) && !gone.contains(&n.path))
+        .filter_map(|(n, e)| Some((n.path.as_str(), tree.storey_of(&n.path), plan_wall(&tree, &n.path, w.get::<Wall>(*e)?).ok()?.0)))
+        .collect();
+    let mut stopped: Vec<Stopped> = Vec::new();
     for (n, e) in &nodes {
         if w.get::<Kind>(*e) != Some(&Kind::Wall) {
             continue;
@@ -187,6 +243,7 @@ pub fn drawn_faults(job: &mut Job) -> Vec<(String, String)> {
         let length = geom::dist(line[0], line[1]);
         let wall_high = w.get::<Wall>(*e).and_then(|c| plan_wall(&tree, &n.path, c).ok()).map(|(placed, _, _, _)| placed.top - placed.base);
         let mut spans: Vec<(&str, [f64; 4])> = Vec::new();
+        let clear = clear_of_what_it_meets(&standing, &n.path, tol);
         for (c, ce) in &nodes {
             if c.parent.as_deref() != Some(n.path.as_str()) || !w.get::<Kind>(*ce).is_some_and(|k| k.is_opening()) {
                 continue;
@@ -207,8 +264,14 @@ pub fn drawn_faults(job: &mut Job) -> Vec<(String, String)> {
             }
             if from < -tol {
                 out.push((format!("{} off the start", c.path), format!("{} starts {} before the start of its wall: an opening lies within its wall", c.path, crate::units::length_said(-from))));
+                stopped.extend(Stopped::of(out.len() - 1, &n.path, &clear, to - from, false));
             } else if to > length + tol {
                 out.push((format!("{} off the end", c.path), format!("{} ends {} along a wall {} long: an opening lies within its wall", c.path, crate::units::length_said(to), crate::units::length_said(length))));
+                stopped.extend(Stopped::of(out.len() - 1, &n.path, &clear, to - from, true));
+            } else if let Some(open) = clear.as_ref().filter(|open| from < open.from - tol || to > open.to + tol) {
+                let (far, by, met) = if from < open.from - tol { (false, open.from - from, open.met[0]) } else { (true, to - open.to, open.met[1]) };
+                out.push((format!("{} in the wall its wall meets", c.path), format!("{}: its jamb is {} inside {}", c.path, crate::units::length_said(by), met.map_or("the wall its wall meets".to_string(), |p| tree.called(p)))));
+                stopped.extend(Stopped::of(out.len() - 1, &n.path, &clear, to - from, far));
             }
             for (other, s) in &spans {
                 if from < s[1] && s[0] < to && span[2] < s[3] && s[2] < span[3] {
@@ -295,6 +358,13 @@ pub fn drawn_faults(job: &mut Job) -> Vec<(String, String)> {
             }
         }
     }
+    if !stopped.is_empty() {
+        let outside = crate::editing::taped::outside_faces(job);
+        for s in &stopped {
+            let said = s.said(&outside);
+            out[s.at].1.push_str(&said);
+        }
+    }
     out
 }
 
@@ -318,6 +388,7 @@ pub fn reach_cautions(job: &mut Job) -> Vec<(String, String)> {
     let tree = Tree::of(&mut job.world);
     let outlines = room_outlines(job);
     let bodies = crate::carries::bodies(job);
+    let unroomed: Vec<(NoRoom, String)> = in_no_room(job).into_iter().map(|s| { let said = in_no_room_said(job, &s); (s, said) }).collect();
     let w = &job.world;
     let mut out: Vec<(String, String)> = Vec::new();
     let mut nodes: Vec<(&Node, Entity)> = job.order.iter().filter_map(|&e| w.get::<Node>(e).map(|n| (n, e))).collect();
@@ -348,6 +419,10 @@ pub fn reach_cautions(job: &mut Job) -> Vec<(String, String)> {
             let nearest = there.iter().min_by(|a, b| reach(Some(&a.1)).total_cmp(&reach(Some(&b.1)))).map(|(f, _)| f.name.clone()).unwrap_or_default();
             out.push((format!("{} past its floor", n.path), format!("{} reaches {} past {nearest}: the floor is drawn smaller than the room (a wall was moved, or the floor was drawn short)", if n.name.is_empty() { n.path.clone() } else { n.name.clone() }, ft_in_said(past))));
         }
+    }
+    // A space closed all round that no room of its level is in (538E).
+    for space in &unroomed {
+        out.push((format!("{} in no room at {},{}", space.0.storey, view::num(space.0.at[0]), view::num(space.0.at[1])), space.1.clone()));
     }
     // A floor or a roof that no longer reaches the walls under it, or reaches past them (call 180, B1): an edge
     // along a wall with no other wall between, the wall outside it by more than its thickness, or the edge

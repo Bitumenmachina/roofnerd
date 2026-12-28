@@ -176,13 +176,13 @@ fn a_price_of_allowances_alone_is_one_row_and_what_is_not_priced_is_counted() {
     assert_eq!(p.parts.iter().map(|x| x.amount).collect::<Vec<_>>(), [p.price]);
     assert_eq!(p.allowances.iter().map(|a| a.1).collect::<Vec<_>>(), [Some(allowance)]);
     let text = p.text();
-    assert!(text.contains(&format!("{} windows are drawn and not priced", windows.len() - 1)), "{text}");
+    assert!(text.lines().any(|l| l.trim().starts_with("Leaves out: ") && l.contains(&format!(" {} windows, ", windows.len() - 1))), "{text}");
     assert!(text.contains("1 window is drawn and left out of this price"), "{text}");
     assert!(!text.contains("covers everything"), "{text}");
     // An eave and a rake are one word to a homeowner, and one count.
     let edges = of(&mut job, Kind::Eave).len() + of(&mut job, Kind::Rake).len();
     // The roof is the roof to a homeowner: its slopes and edges are not counted to them (call 469 point 3).
-    assert!(edges > 1 && text.contains("The roof is drawn and not priced") && !text.contains("roof edge") && !text.contains("roof slope"), "{text}");
+    assert!(edges > 1 && text.lines().any(|l| l.trim().starts_with("Leaves out: ") && l.contains("the roof") && l.ends_with(", not priced")) && !text.contains("roof edge") && !text.contains("roof slope"), "{text}");
 }
 
 /// What a page's content streams set as text: each run with its face, from the file as written.

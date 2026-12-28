@@ -139,17 +139,17 @@ rows = [l.rstrip("\n").split("\t") for l in open(sys.argv[1])]
 shape = [r for r in rows if r[0] == "shape"]
 assert len(shape) == 1, "no picked block on the map"
 r = shape[0]
-assert r[2:4] == ["3", "worktop"] and r[4:6] == ["box", "always"], r
+assert r[2:4] == ["3", "countertop"] and r[4:6] == ["box", "always"], r
 want = ["-width / 2", "width / 2", "0", "depth", "height - min(40 mm, 0.06 * height)", "height"]
 assert r[6:12] == want, f"the picked block's rows read {r[6:12]}, to read {want}"
 assert any(x[0] == "edge" and x[1] == "block" for x in rows), "the block is not outlined on the bench"
-print("    block 3 is the worktop, a box, there always: across -width / 2 to width / 2, back 0 to depth, up from height - min(40 mm, 0.06 * height) to height")
+print("    block 3 is the countertop, a box, there always: across -width / 2 to width / 2, back 0 to depth, up from height - min(40 mm, 0.06 * height) to height")
 PY
 says "$T/said-a-02t.txt" "is a starter shape, and a starter shape is not changed"
 says "$T/said-a-02t.txt" "keep it as a new shape first, then change that"
 echo
-echo "== 3. Kept as a new shape: one item drawn as it, two set down follow; the item's Drawn as lists it; the picture is the vanity as it was =="
-says "$T/said-a-03.txt" "Vanity with a panel: kept as a new shape from base cabinet: its 3 blocks, word for word. 1 item is drawn as it, and 2 things set down from it follow."
+echo "== 3. Kept as a new shape: one item drawn as it, two placed follow; the item's Drawn as lists it; the picture is the vanity as it was =="
+says "$T/said-a-03.txt" "Vanity with a panel: kept as a new shape from base cabinet: its 3 blocks, word for word. 1 item is drawn as it, and 2 things placed from it follow."
 shown a-04 "Drawn as Vanity with a panel"; shown a-04 "Add block"; absent a-04 "Keep as a new shape"
 shown a-03k "Take block away"; absent a-03k "Keep as a new shape"; absent a-04 "Take block away"
 python3 -I - "$OUT/a" <<'PY'
@@ -169,7 +169,7 @@ echo "    the vanity's front, side and top, before and after being kept: as they
 python3 -W ignore demos/places.py same 3 "$OUT/a/01-model.png" "$OUT/a/04-model.png" "$T" front-west front-east side top || exit 1
 "$P" check "$T/saved-a.json"
 "$P" shape "$T/saved-a.json" > "$T/a-shapes.txt"
-says "$T/a-shapes.txt" "vanity with a panel: 3 blocks; 1 item drawn as it, 2 things set down from them"
+says "$T/a-shapes.txt" "vanity with a panel: 3 blocks; 1 item drawn as it, 2 things placed from them"
 fi
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -213,7 +213,7 @@ echo "  6 pictures saved to $OUT/b"
 echo
 echo "== 4. Add block: a fourth row, picked; its figures typed; the panel on the vanity's front, 2 in in from each side: 32 / 36 = 0.889 of its width (0.86 to 0.92) =="
 shown b-01 "Shape block 4"; shown b-01 "Take block away"
-says "$T/said-b-01.txt" "block 4 added, the whole size of the item, made of timber until its figures are typed"
+says "$T/said-b-01.txt" "block 4 added, the whole size of the item, made of lumber until its figures are typed"
 python3 -I - "$T/map-b-01.txt" "$T/map-b-02.txt" <<'PY'
 import sys, math
 def rows(p): return [l.rstrip("\n").split("\t") for l in open(p)]
@@ -236,16 +236,16 @@ PY
 for f in "block 4, Across from, set to -width / 2 + 2 in" "block 4, Across to, set to width / 2 - 2 in" "block 4, Back from, set to depth - 1 in" "block 4, Back to, set to depth" "block 4, Up from, set to 4 in" "block 4, Up to, set to height - 6 in"; do
   says "$T/said-b-02.txt" "$f"
 done
-says "$T/said-b-02.txt" "Block 4 reads, at Vanity, 36 in's sizes (36 in x 21 in x 34.5 in): timber: across -16 in to 16 in; back 20 in to 21 in; up 4 in to 28.5 in."
-says "$T/said-b-02.txt" "1 item is drawn as it, and 2 things set down from it follow."
+says "$T/said-b-02.txt" "Block 4 reads, at Vanity, 36 in's sizes (36 in x 21 in x 34.5 in): lumber: across -16 in to 16 in; back 20 in to 21 in; up 4 in to 28.5 in."
+says "$T/said-b-02.txt" "1 item is drawn as it, and 2 things placed from it follow."
 echo "    the vanity with the panel on it beside the vanity as it was kept (call 492): the panel is seen on each half of its front"
 python3 -W ignore demos/places.py seen 3 "$OUT/a/04-model.png" "$OUT/b/02-model.png" "$T" front-west front-east || exit 1
 echo
 echo "== 5. A figure above the box is refused, in the model's words; the row is as it was; the job is as it was =="
 # (the model's words since call 212: "above the top"; they were "above the box")
 says "$T/said-b-03.txt" "1 in above the top"
-# (Contract 472S: the refusal is read on the screen the person is on.)
-python3 demos/onscreen.py "$T/map-b-03.txt" "above the top"
+# (Contract 472S: the refusal is read on the screen the person is on. Call 528: its one line is there, the reason behind More, 490S point 3.)
+python3 demos/onscreen.py "$T/map-b-03.txt" "Can't change that block"
 python3 -I - "$T/map-b-03.txt" <<'PY'
 import sys
 r = [l.rstrip("\n").split("\t") for l in open(sys.argv[1]) if l.startswith("shape\t")][0]
@@ -330,9 +330,9 @@ done
 "$P" shape "$T/saved-c.json" "vanity with a panel" > "$T/e-list.txt"
 sed 's/^/    | /' "$T/e-list.txt"
 says "$T/e-list.txt" "vanity with a panel (the job's own): 4 blocks"
-says "$T/e-list.txt" "block 4, timber: across -width / 2 + 2 in to width / 2 - 2 in; back depth - 1 in to depth; up 4 in to height - 6 in"
+says "$T/e-list.txt" "block 4, lumber: across -width / 2 + 2 in to width / 2 - 2 in; back depth - 1 in to depth; up 4 in to height - 6 in"
 "$P" items "$T/saved-c.json" "Vanity, 36 in" > "$T/e-items.txt"
-says "$T/e-items.txt" "block 4, timber: across -16 in to 16 in; back 20 in to 21 in; up 4 in to 28.5 in"
+says "$T/e-items.txt" "block 4, lumber: across -16 in to 16 in; back 20 in to 21 in; up 4 in to 28.5 in"
 cmp "$T/cli.json" "$T/saved-c.json" && echo "    the job the command line made and the job the window saved are the same file, to the byte"
 BEFORE="$("$P" price "$T/saved-0.json")"; AFTER="$("$P" price "$T/saved-c.json")"
 [ "$BEFORE" = "$AFTER" ] || { echo "FAIL: the price changed with a shape"; exit 1; }

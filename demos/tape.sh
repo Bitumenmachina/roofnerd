@@ -43,7 +43,7 @@ house_a() {
 house_a "$T/a.json"
 estimate "$T/a.json"
 echo "== House A as traced =="
-says "$T/sheet.txt" "PRICE ~\$1,917.85"
+says "$T/sheet.txt" "PRICE ~\$1,951.13"
 
 echo
 echo "== 1. The same two readings in either order =="
@@ -58,7 +58,7 @@ for verb in estimate vif; do
   "$P" "$verb" "$T/one.json" > "$T/x.txt"; "$P" "$verb" "$T/two.json" > "$T/y.txt"
   same_file "$T/x.txt" "$T/y.txt" "$verb differs with the order the readings were typed in"
 done
-estimate "$T/two.json"; says "$T/sheet.txt" "PRICE ~\$1,881.55"
+estimate "$T/two.json"; says "$T/sheet.txt" "PRICE ~\$1,914.22"
 
 echo
 echo "== 2. Two floors that agree leave the height between them Known, as two that differ do =="
@@ -93,23 +93,23 @@ says "$T/out.txt" "the price was \$510.00 and is \$500.00"
 echo
 echo "== 4. A wall's length =="
 cp "$T/a.json" "$T/w.json"
-m "$T/w.json" "$W1" "wall line" "19' 10\"" "${JM[@]}"
-says "$T/out.txt" "wall 1: wall line is 19' 10\" long, measured (it was 20' 0\", Assumed: traced)"
+m "$T/w.json" "$W1" "wall line" "20' 1\"" "${JM[@]}"
+says "$T/out.txt" "wall 1: wall line is 20' 1\" on its outside face, measured (it was 20' 3\", Assumed: traced)"
 says "$T/out.txt" "its west end, which no wall meets, moved 2 in; its east end stays on wall 2"
 says "$T/out.txt" "where it stands was not measured"
 says "$T/out.txt" "door 1 stays where it is in the house: 4' 10\" from that end now"
-"$P" price "$T/w.json" > "$T/sheet.txt"; says "$T/sheet.txt" "1,575.67"
+"$P" price "$T/w.json" > "$T/sheet.txt"; says "$T/sheet.txt" "1,603.17"
 BOX="$T/box.json"
 "$P" new "$BOX" "A box (made up)" >/dev/null
 BL="$(made "$("$P" level "$BOX" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
 BT="$(made "$("$P" type "$BOX" wall "ext" --thickness "6 in" "${K[@]}")")"
 WALLS="$("$P" wall "$BOX" "$BL" "$BT" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${A[@]}" | sed -En '1{s/^[^:]*: //; s/,//g; p}')"
 read -r B1 _ _ B4 <<<"$WALLS"
-refused "$BOX" "$B1" "wall line" "23' 10\"" "${JM[@]}"
+refused "$BOX" "$B1" "wall line" "24' 4\"" "${JM[@]}"
 says "$T/out.txt" "wall 4, 2 in east, or wall 2, 2 in west"
 m "$BOX" "$B4" "wall line" same "${JM[@]}"
-m "$BOX" "$B1" "wall line" "23' 10\"" "${JM[@]}"
-says "$T/out.txt" "wall 1: wall line is 23' 10\" long, measured"
+m "$BOX" "$B1" "wall line" "24' 4\"" "${JM[@]}"
+says "$T/out.txt" "wall 1: wall line is 24' 4\" on its outside face, measured"
 says "$T/out.txt" "wall 2 moved 2 in west, the only way it can be so"
 
 echo
@@ -166,7 +166,7 @@ echo "== 6. A reading far from what was drawn is asked about =="
 cp "$T/a.json" "$T/wild.json"
 refused "$T/wild.json" "$G" "level height" "90 ft" "${JM[@]}"
 says "$T/out.txt" "over twice the 9 ft the job has"
-says "$T/out.txt" "the price would go from \$1,917.85 to \$19,559.65"
+says "$T/out.txt" "the price would go from \$1,951.13 to \$19,886.96"
 refused "$T/wild.json" "$WT" "wall thickness" "2 in" "${JM[@]}"
 says "$T/out.txt" "under half the 6 in the job has"
 "$P" export field-sheet "$T/wild.json" "$T/wild.csv" >/dev/null
@@ -178,7 +178,7 @@ for r in rows:
 csv.writer(open(sys.argv[1], "w", newline="", encoding="utf-8")).writerows(rows)
 PY
 "$P" import field-sheet "$T/wild.json" "$T/wild.csv" > "$T/out.txt" 2>&1 || true
-says "$T/out.txt" "the price would go from \$1,917.85 to \$19,559.65"
+says "$T/out.txt" "the price would go from \$1,951.13 to \$19,886.96"
 same_file "$T/wild.json" "$T/a.json" "a wild row changed the job"
 # The wild row is named and the row beside it is taken (call 461 point 4).
 cp "$T/a.json" "$T/wild2.json"
@@ -194,7 +194,7 @@ PY
 says "$T/out.txt" "over twice the 9 ft the job has"
 says "$T/out.txt" "1 row taken, 1 not taken."
 m "$T/wild.json" "$G" "level height" "90 ft" "${JM[@]}" --anyway
-says "$T/out.txt" "the price was \$1,917.85 and is \$19,559.65"
+says "$T/out.txt" "the price was \$1,951.13 and is \$19,886.96"
 
 echo
 echo "== 7. What the price and the clashes did =="
@@ -202,7 +202,7 @@ C="$T/clash.json"
 eval "$(demos/field-job.sh "$C")"
 m "$C" "$PIPE_A" "height above its level" "7 ft" "${JM[@]}"
 says "$T/out.txt" "clash cleared: duct 1 and pipe 1 are no longer in each other's way"
-says "$T/out.txt" "the price is \$615.86, as it was"
+says "$T/out.txt" "the price is \$628.69, as it was"
 m "$C" "$PIPE_A" "height above its level" "8 ft" "${JM[@]}"
 says "$T/out.txt" "a new clash to verify in the field: duct 1 and pipe 1, in each other by 5 in"
 
@@ -224,7 +224,7 @@ says "$T/out.txt" "it is called Duct 16 in x 10 in now"
 echo
 echo "== 9. The sample whole house =="
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-[ "$SUM" = "84659020e179c83e" ] || fail "the sample whole house is $SUM"
+[ "$SUM" = "ea720735ebadb007" ] || fail "the sample whole house is $SUM"
 echo "    buildos sixteen: sha256 $SUM"
 echo
 if [ "$FAILED" -gt 0 ]; then echo "tape: $FAILED steps FAILED"; exit 1; fi

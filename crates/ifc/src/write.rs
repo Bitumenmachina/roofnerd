@@ -38,6 +38,8 @@ pub struct Written {
     pub made: BTreeMap<String, usize>,
     /// What was not written: what, how many, and why.
     pub not_written: Vec<(String, usize, String)>,
+    /// What is to be known of the file by whoever reads it, a line each.
+    pub notes: Vec<String>,
 }
 
 impl Written {
@@ -79,6 +81,8 @@ enum Q {
 /// program does not keep, is not made up here.
 fn base_quantities(kind: Kind) -> Option<(&'static str, &'static [(&'static str, &'static str, Q)])> {
     Some(match kind {
+        // A strip footing's, a wall's and a floor's are its solid's as it is written (call 533), by the names here and the figure of
+        // ours that says how sure each is (`Solid`); the estimate's own go beside them (`own_quantities`).
         Kind::Footing => ("Qto_FootingBaseQuantities", &[("Length", "plan_length", Q::Length), ("Width", "width", Q::Length), ("Height", "depth", Q::Length), ("NetVolume", "volume", Q::Volume)]),
         // A beam and a post: BIMCraft's `member_quantities` (`ifc.rs:707`), from figures the
         // program has already worked out; a pad footing is a footing (call 164).
@@ -86,7 +90,7 @@ fn base_quantities(kind: Kind) -> Option<(&'static str, &'static [(&'static str,
         Kind::Post => ("Qto_ColumnBaseQuantities", &[("Length", "height", Q::Length), ("CrossSectionArea", "section_area", Q::Area), ("GrossVolume", "volume", Q::Volume)]),
         Kind::PadFooting => ("Qto_FootingBaseQuantities", &[("Length", "length", Q::Length), ("Width", "width", Q::Length), ("Height", "thickness", Q::Length), ("NetVolume", "volume", Q::Volume)]),
         Kind::Wall => ("Qto_WallBaseQuantities", &[("Length", "plan_length", Q::Length), ("Width", "thickness", Q::Length), ("Height", "height", Q::Length), ("GrossSideArea", "face_area", Q::Area), ("NetSideArea", "net_area", Q::Area)]),
-        Kind::Floor => ("Qto_SlabBaseQuantities", &[("Width", "thickness", Q::Length), ("Perimeter", "perimeter", Q::Length), ("GrossArea", "plan_area", Q::Area)]),
+        Kind::Floor => ("Qto_SlabBaseQuantities", &[("Width", "thickness", Q::Length), ("Perimeter", "perimeter", Q::Length), ("GrossArea", "plan_area", Q::Area), ("NetArea", "plan_area", Q::Area)]),
         Kind::RoofPlane => ("Qto_SlabBaseQuantities", &[("GrossArea", "surface_area", Q::Area)]),
         Kind::Door => ("Qto_DoorBaseQuantities", &[("Width", "width", Q::Length), ("Height", "height", Q::Length), ("Area", "opening_area", Q::Area)]),
         Kind::Window => ("Qto_WindowBaseQuantities", &[("Width", "width", Q::Length), ("Height", "height", Q::Length), ("Area", "opening_area", Q::Area)]),
@@ -94,6 +98,54 @@ fn base_quantities(kind: Kind) -> Option<(&'static str, &'static [(&'static str,
         Kind::Room => ("Qto_SpaceBaseQuantities", &[("NetFloorArea", "floor_area", Q::Area), ("GrossFloorArea", "gross_area", Q::Area), ("NetPerimeter", "perimeter", Q::Length)]),
         _ => return None,
     })
+}
+
+/// The body a wall, a strip footing or a floor was written as, for the base quantities that stand beside it (call 533). buildingSMART's
+/// IFC4 pages: a wall's `Length` is "along the wall center line (even if different to the wall path)", and `IfcWall`'s profile is
+/// "given with all wall connections already resolved": the body at its corners, not the line the wall was drawn on. The pages are quoted in
+/// `demos/ifcqto.md`.
+enum Solid {
+    /// So long, so thick, so high; what its openings take out of its face; whether a corner made it longer or shorter than its line.
+    Straight { length: f64, thickness: f64, height: f64, cut: f64, at_a_corner: bool },
+    /// The area inside its outer line and the length of that line, and the area of its openings.
+    Flat { gross: f64, round: f64, cut: f64 },
+}
+
+impl Solid {
+    /// A base quantity of it, in feet, and what it is, said. None for one that is the thing's own figure as it stands.
+    fn figure(&self, called: &str) -> Option<(f64, &'static str)> {
+        Some(match (self, called) {
+            (Solid::Straight { length, .. }, "Length") => (*length, "the length of the body as written, its corners made"),
+            (Solid::Straight { length, height, .. }, "GrossSideArea") => (length * height, "the body's length × its height, openings not taken out"),
+            (Solid::Straight { length, height, cut, .. }, "NetSideArea") => (length * height - cut, "the body's length × its height, less its openings"),
+            (Solid::Straight { length, thickness, height, .. }, "NetVolume") => (length * thickness * height, "the body's length × width × depth"),
+            (Solid::Flat { gross, .. }, "GrossArea") => (*gross, "the area inside the outer edge, openings not taken out"),
+            (Solid::Flat { gross, cut, .. }, "NetArea") => (gross - cut, "the area inside the outer edge, less its openings"),
+            (Solid::Flat { round, .. }, "Perimeter") => (*round, "round the outer edge"),
+            _ => return None,
+        })
+    }
+}
+
+/// The area inside a line round, and how long it is.
+fn area_and_round(ring: &[[f64; 2]]) -> (f64, f64) {
+    let sides = || (0..ring.len()).map(|i| (ring[i], ring[(i + 1) % ring.len()]));
+    ((sides().map(|(a, b)| a[0] * b[1] - b[0] * a[1]).sum::<f64>() / 2.0).abs(), sides().map(|(a, b)| (b[0] - a[0]).hypot(b[1] - a[1])).sum())
+}
+
+/// What this program's own set of quantities says of itself and of the base quantities beside it (call 538).
+const WHICH_QUANTITIES: &str = "the base quantities are the body's; these are the estimate's, an outside wall's read at its outside face round the corner";
+
+/// The estimate's own figures of a wall, a strip footing or a floor, by names that say what each is measured on: they go in this
+/// program's own set beside the base quantities, which are the solid's (call 533).
+fn own_quantities(kind: Kind, outside: bool) -> &'static [(&'static str, &'static str, Q)] {
+    match (kind, outside) {
+        (Kind::Wall, true) => &[("Length, outside face", "plan_length", Q::Length), ("Area, outside face", "face_area", Q::Area), ("Net area, outside face", "net_area", Q::Area)],
+        (Kind::Wall, false) => &[("Length, center line", "plan_length", Q::Length), ("Area, one face", "face_area", Q::Area), ("Net area, one face", "net_area", Q::Area)],
+        (Kind::Footing, _) => &[("Length, center line", "plan_length", Q::Length), ("Volume", "volume", Q::Volume)],
+        (Kind::Floor, _) => &[("Area", "plan_area", Q::Area), ("Edge", "perimeter", Q::Length)],
+        _ => &[],
+    }
 }
 
 /// A number as a STEP file writes one: a point always, no exponent, no negative zero.
@@ -371,6 +423,36 @@ fn slabs_on_grade(job: &mut Job, storeys: &[building::StoreyTotals]) -> std::col
         .collect()
 }
 
+/// One quantity, written: its name, how sure it is, its figure and what it was worked from.
+fn quantity(o: &mut Out, called: &str, sort: &Q, how: &str, value: f64, formula: &str) -> String {
+    let entity = match sort {
+        Q::Length => "IFCQUANTITYLENGTH",
+        Q::Area => "IFCQUANTITYAREA",
+        Q::Volume => "IFCQUANTITYVOLUME",
+    };
+    format!("#{}", o.add(format!("{entity}({},{},$,{},{})", text(called), text(how), real(value), text(formula))))
+}
+
+/// A figure of ours as a quantity, where it has a value.
+fn one_quantity(o: &mut Out, called: &str, sort: &Q, d: &buildos_world::value::Derived) -> Option<String> {
+    let value = d.value?;
+    // A volume this program keeps in cubic yards is written in the model's unit, the cubic foot, from the figure as it was
+    // worked (call 133) and to four places, as every figure is written; its formula says so. (Its ÷ 27 to the yard is not
+    // written to be multiplied by 27 again: it is left off. And the figures are named in words, not as the program holds them:
+    // call 179, C8.)
+    let yards = matches!(sort, Q::Volume) && d.unit == "CY";
+    let value = if yards { (d.worked().unwrap_or(value) * 27.0 * 10_000.0).round() / 10_000.0 } else { value };
+    let formula = if yards {
+        match d.formula.strip_suffix(" ÷ 27") {
+            Some(inside) => format!("{}, in cubic feet", buildos_world::view::words(inside.strip_prefix('(').and_then(|x| x.strip_suffix(')')).filter(|x| !x.contains(')')).unwrap_or(inside))),
+            None => format!("({}) × 27, in cubic feet", buildos_world::view::words(&d.formula)),
+        }
+    } else {
+        buildos_world::view::words(&d.formula)
+    };
+    Some(quantity(o, called, sort, &format!("{:?}", d.status), value, &formula))
+}
+
 /// The job's building as an IFC4 file. `when` is the moment it is written, as the file's
 /// own heading says it (`2026-01-31T09:30:00`), and `file` what the file is called.
 pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> {
@@ -383,6 +465,9 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
     }
     let (placed, not_drawn) = building::placements(job);
     let outlines = building::room_outlines(job);
+    // Each door's and window's mark as the architect's page gives it, D1 and W1 on: its `Tag` (call 538).
+    let marks = buildos_world::page::marks(job, &elements);
+    let tag_of = |path: &str| marks.get(path).map_or("$".to_string(), |(_, mark)| text(mark));
     let (planes, planes_out) = roof::solid_planes(job);
 
     let on_grade = slabs_on_grade(job, &storeys);
@@ -442,7 +527,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         // base quantities IFC4 gives a storey, with how sure it is and where it came from.
         if let Some(height) = job.find(&s.path).and_then(|e| job.world.get::<Level>(e)).map(|l| l.height.clone()) {
             if let Some(feet) = height.feet() {
-                let quantity = o.add(format!("IFCQUANTITYLENGTH('GrossHeight',{},$,{},{})", text(&format!("{:?}", height.status)), real(feet), text(&height.source)));
+                let quantity = o.add(format!("IFCQUANTITYLENGTH('GrossHeight',{},$,{},{})", text(&format!("{:?}", height.status)), real(feet), text(&buildos_world::plans::without_folder(&height.source))));
                 let set = o.add(format!("IFCELEMENTQUANTITY({},$,'Qto_BuildingStoreyBaseQuantities',$,$,(#{quantity}))", o.id(&format!("{} quantities", s.path))));
                 o.add(format!("IFCRELDEFINESBYPROPERTIES({},$,$,$,(#{id}),#{set})", o.id(&format!("{} has quantities", s.path))));
             }
@@ -478,6 +563,9 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
     // (J20-6: a 1 ft square missing at each outside corner of a ring of footings).
     // How much longer (or, below nought, shorter) each end of each is written.
     let carried = buildos_world::solids::corner_carry(&placed);
+
+    // The body each wall, strip footing and floor is written as, for its base quantities (call 533).
+    let mut solids: HashMap<String, Solid> = HashMap::new();
 
     // Each door's hinge and swing, where both are said, and how many say one of the two (call 485).
     let mut hung: HashMap<String, (Hinge, Swing)> = HashMap::new();
@@ -518,6 +606,8 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
                 let at = o.placed(Some(within), [a[0], a[1], base - floor], up, way);
                 // From so far before its first end to so far past its last (a corner).
                 let [before, after] = carried.get(&p.path).copied().unwrap_or([0.0, 0.0]);
+                let cut = holes.iter().map(|(_, _, [from, to, sill, head])| (to - from).max(0.0) * (head - sill).max(0.0)).sum();
+                solids.insert(p.path.clone(), Solid::Straight { length: length + before + after, thickness: *thickness, height: *height, cut, at_a_corner: before != 0.0 || after != 0.0 });
                 let body = o.pushed_rect_on_axis([(length + after - before) / 2.0, 0.0], length + before + after, *thickness, *height, 0.0, length);
                 // A strip footing is IFC's footing of that sort; anything else here is a wall.
                 let wall = if p.kind == buildos_world::Kind::Footing {
@@ -573,11 +663,11 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
                                 },
                             };
                             let own = if operation == "USERDEFINED" { opens.get(path).map_or("$".into(), |o| text(o.said())) } else { "$".to_string() };
-                            o.add(format!("IFCDOOR({},$,{called},$,$,#{in_at},#{in_body},$,{},{},.DOOR.,.{operation}.,{own})", o.id(path), real(high), real(wide)))
+                            o.add(format!("IFCDOOR({},$,{called},$,$,#{in_at},#{in_body},{},{},{},.DOOR.,.{operation}.,{own})", o.id(path), tag_of(path), real(high), real(wide)))
                         }
                         _ => {
                             count("windows");
-                            o.add(format!("IFCWINDOW({},$,{called},$,$,#{in_at},#{in_body},$,{},{},.WINDOW.,.NOTDEFINED.,$)", o.id(path), real(high), real(wide)))
+                            o.add(format!("IFCWINDOW({},$,{called},$,$,#{in_at},#{in_body},{},{},{},.WINDOW.,.NOTDEFINED.,$)", o.id(path), tag_of(path), real(high), real(wide)))
                         }
                     };
                     o.add(format!("IFCRELFILLSELEMENT({},$,$,$,#{hole},#{filling})", o.id(&format!("{path} fills"))));
@@ -592,6 +682,9 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
             Shape::Floor { boundary, top, thickness } => {
                 let at = o.placed(Some(within), [0.0, 0.0, top - thickness - floor], up, [1.0, 0.0, 0.0]);
                 let body = o.pushed_floor(boundary, *thickness);
+                let (outer, openings) = building::floor_rings(boundary).unwrap_or_else(|| (boundary.clone(), Vec::new()));
+                let (gross, round) = area_and_round(&outer);
+                solids.insert(p.path.clone(), Solid::Flat { gross, round, cut: openings.iter().map(|h| area_and_round(h).0).sum() });
                 count("floors");
                 o.add(format!("IFCSLAB({},$,{name},$,$,#{at},#{body},$,.{}.)", o.id(&p.path), if on_grade.contains(&p.path) { "BASESLAB" } else { "FLOOR" }))
             }
@@ -828,8 +921,9 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         }
     }
 
-    // ---- Rooms: each as the outline its floor area is the area of, as high as its
-    // level is to the next. With no such height there is no body to give it.
+    // ---- Rooms: each as the outline its floor area is the area of, up to its ceiling (call 538). With no height to its level there
+    // is no body to give it. A design program shows a room by its `Name`, which is its number, and its `LongName`, which is its name; a
+    // room with no number goes by its name in both.
     let mut rooms_no_walls = 0usize;
     let mut rooms_no_height = 0usize;
     for el in elements.iter().filter(|e| e.kind == Kind::Room) {
@@ -846,8 +940,10 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
             continue;
         };
         let at = o.placed(Some(within), [0.0; 3], up, [1.0, 0.0, 0.0]);
-        let body = o.pushed_outline(ring, high);
-        let id = o.add(format!("IFCSPACE({},$,$,$,$,#{at},#{body},{},.ELEMENT.,.INTERNAL.,$)", o.id(&el.path), name_or_none(&el.name)));
+        let floor = storeys.iter().find(|s| level_of.get(&s.path).is_some_and(|l| l.0 == level)).and_then(|s| s.elevation).unwrap_or(0.0);
+        let body = o.pushed_outline(ring, buildos_world::solids::ceiling_over(&placed, ring, floor, high));
+        let number = job.find(&el.path).and_then(|e| job.world.get::<buildos_world::Room>(e)).and_then(|r| r.number.as_ref()?.value.clone()).filter(|n| !n.trim().is_empty());
+        let id = o.add(format!("IFCSPACE({},$,{},$,$,#{at},#{body},{},.ELEMENT.,.INTERNAL.,$)", o.id(&el.path), name_or_none(number.as_deref().unwrap_or(&el.name)), name_or_none(&el.name)));
         rooms_of.entry(level).or_default().push(id);
         written.push((el.path.clone(), id));
         count("rooms");
@@ -897,8 +993,9 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
                     });
                     let rises = o.add(format!("IFCPROPERTYLISTVALUE('EdgeRise','what each edge does, the edge from the first corner to the second first: its rise in 12, or a gable',({}),$)", rises.collect::<Vec<_>>().join(",")));
                     let eave = o.add(format!("IFCPROPERTYSINGLEVALUE('EaveHeight','how high the eaves are above the datum, in feet',IFCLENGTHMEASURE({}),$)", real(height)));
-                    let edges = footprint.edges.iter().enumerate().map(|(i, e)| format!("{}: {:?}, {}", i + 1, e.status, e.source)).collect::<Vec<_>>().join("; ");
-                    let basis = format!("outline ({:?}; {}); edges ({edges}); eave height ({:?}; {})", footprint.points.status, footprint.points.source, footprint.eave_height.status, footprint.eave_height.source);
+                    let said = buildos_world::plans::without_folder;
+                    let edges = footprint.edges.iter().enumerate().map(|(i, e)| format!("{}: {:?}, {}", i + 1, e.status, said(&e.source))).collect::<Vec<_>>().join("; ");
+                    let basis = format!("outline ({:?}; {}); edges ({edges}); eave height ({:?}; {})", footprint.points.status, said(&footprint.points.source), footprint.eave_height.status, said(&footprint.eave_height.source));
                     let basis = o.add(format!("IFCPROPERTYSINGLEVALUE('Basis','how sure each is, and where it came from',IFCTEXT({}),$)", text(&basis)));
                     let set = o.add(format!("IFCPROPERTYSET({},$,{},$,(#{outline},#{rises},#{eave},#{basis}))", o.id(&format!("{roof} makes it again")), text(&format!("{NAME}_Roof"))));
                     o.add(format!("IFCRELDEFINESBYPROPERTIES({},$,$,$,(#{id}),#{set})", o.id(&format!("{roof} has what makes it again"))));
@@ -1015,48 +1112,44 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         }
     }
 
-    // ---- Each thing's base quantities, as IFC4 names them (`Qto_*BaseQuantities`):
-    // the figures this program has already worked out for it, the same ones the
-    // estimate is priced from, and nothing worked out here (call 131). A figure with no
-    // value is left out, not written as zero; each one written says how sure it is and
-    // what it was worked from.
+    // ---- Each thing's base quantities, as IFC4 names and defines them (`Qto_*BaseQuantities`). A wall's, a strip footing's and a
+    // floor's are the figures of its solid as it is written above, and the estimate's own go in this program's own set beside them,
+    // by names that say what each is measured on (call 533); any other thing's are the figures the estimate is priced from
+    // (call 131). A figure with no value is left out, not written as zero; each one written says how sure it is and what it was
+    // worked from.
+    let mut own_written = false;
     for (path, id) in &written {
         let Some(e) = job.find(path) else { continue };
         let Some(kind) = job.world.get::<Kind>(e).copied() else { continue };
         let Some(measure) = job.world.get::<buildos_world::Measure>(e).cloned() else { continue };
         let Some((set, wanted)) = base_quantities(kind) else { continue };
+        let wall = buildos_world::building::wall_read(&job.world, e);
+        // An outside wall's length, face and net are the ones it is read by (call 511).
+        let read = |ours: &str| wall.as_ref().and_then(|w| match ours { "plan_length" => Some(&w.length), "face_area" => Some(&w.face), "net_area" => Some(&w.net), _ => None }).or_else(|| measure.0.get(ours));
+        let solid = solids.get(path);
         let mut items = Vec::new();
         for (ifc_name, ours, sort) in wanted {
-            let Some(d) = measure.0.get(*ours) else { continue };
-            let Some(value) = d.value else { continue };
-            // A volume this program keeps in cubic yards is written in the model's unit,
-            // the cubic foot, from the figure as it was worked (call 133) and to four
-            // places, as every figure is written.
-            let (entity, value) = match *sort {
-                Q::Length => ("IFCQUANTITYLENGTH", value),
-                Q::Area => ("IFCQUANTITYAREA", value),
-                Q::Volume if d.unit == "CY" => ("IFCQUANTITYVOLUME", (d.worked().unwrap_or(value) * 27.0 * 10_000.0).round() / 10_000.0),
-                Q::Volume => ("IFCQUANTITYVOLUME", value),
+            let Some(d) = read(ours).filter(|d| d.value.is_some()) else { continue };
+            let Some((figure, what)) = solid.and_then(|s| s.figure(ifc_name)) else {
+                items.extend(one_quantity(&mut o, ifc_name, sort, d));
+                continue;
             };
-            let how = format!("{:?}", d.status);
-            // A volume kept in CY is written in cubic feet, and its formula says so.
-            // (Its ÷ 27 to the yard is not written to be multiplied by 27 again: it is left off. And the figures are
-            // named in words, not as the program holds them: call 179, C8.)
-            let formula = if matches!(sort, Q::Volume) && d.unit == "CY" {
-                match d.formula.strip_suffix(" ÷ 27") {
-                    Some(inside) => format!("{}, in cubic feet", buildos_world::view::words(inside.strip_prefix('(').and_then(|x| x.strip_suffix(')')).filter(|x| !x.contains(')')).unwrap_or(inside))),
-                    None => format!("({}) × 27, in cubic feet", buildos_world::view::words(&d.formula)),
-                }
-            } else {
-                buildos_world::view::words(&d.formula)
-            };
-            items.push(format!("#{}", o.add(format!("{entity}({},{},$,{},{})", text(ifc_name), text(&how), real(value), text(&formula)))));
+            // As sure as the figure of ours it stands beside, and as the thickness of the walls that made its corners.
+            let mut status = d.status;
+            if let Some(Solid::Straight { at_a_corner: true, .. }) = solid {
+                status = status.max(measure.0.get("thickness").or_else(|| measure.0.get("width")).map_or(status, |t| t.status));
+            }
+            items.push(quantity(&mut o, ifc_name, sort, &format!("{status:?}"), (figure * 10_000.0).round() / 10_000.0, what));
         }
-        if items.is_empty() {
-            continue;
+        let own: Vec<String> = own_quantities(kind, wall.as_ref().is_some_and(|w| w.outside)).iter().filter_map(|(called, ours, sort)| one_quantity(&mut o, called, sort, read(ours)?)).collect();
+        own_written |= !own.is_empty();
+        for (called, key, said, items) in [(set.to_string(), "quantities", "$".to_string(), items), (format!("{NAME}_Quantities"), "estimate quantities", text(WHICH_QUANTITIES), own)] {
+            if items.is_empty() {
+                continue;
+            }
+            let q = o.add(format!("IFCELEMENTQUANTITY({},$,{},{said},$,({}))", o.id(&format!("{path} {key}")), text(&called), items.join(",")));
+            o.add(format!("IFCRELDEFINESBYPROPERTIES({},$,$,$,(#{id}),#{q})", o.id(&format!("{path} has {key}"))));
         }
-        let q = o.add(format!("IFCELEMENTQUANTITY({},$,{},$,$,({}))", o.id(&format!("{path} quantities")), text(set), items.join(",")));
-        o.add(format!("IFCRELDEFINESBYPROPERTIES({},$,$,$,(#{id}),#{q})", o.id(&format!("{path} has quantities"))));
     }
     // ---- What a model has no place for, counted.
     if half_said > 0 {
@@ -1079,7 +1172,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         (Kind::RoomLine, "room line", "it only parts one room from another where no wall stands; each room is written with the figures it came to, and no line is a part of the building"),
         (Kind::Drawing, "drawing", "a plan laid under a level is kept as where its file is, which another program cannot follow"),
         (Kind::Prior, "estimate made before", "it is kept beside the job, and is no part of the building"),
-        (Kind::Bid, "bid", "it is kept beside the estimate, and is no part of the building"),
+        (Kind::Bid, "bid", "it is a price, and is no part of the building"),
         (Kind::Type, "wall, door, window or run type", "each wall, door, window and run is written with its own size, and the name of its type stays among its values"),
     ] {
         let n = elements.iter().filter(|e| e.kind == kind).count();
@@ -1088,6 +1181,20 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         }
     }
 
+    // What a designer looks for in a model and this one has not (call 533 point 4): a line each. (Its type lists are said above.)
+    {
+        let of = |kinds: &[&str]| kinds.iter().filter_map(|k| made.get(*k)).sum::<usize>();
+        for (n, what, why) in [
+            (of(&["walls", "floors", "roofs"]), "wall, floor or roof build-up", "each goes as one solid, and the layers and materials it is built of are not written"),
+            (of(&["walls", "doors", "windows"]), "wall, door or window rating", "whether each is outside, and its fire, sound and heat ratings, are not written; its work mark and a wall's bearing are, where they are said"),
+        ] {
+            if n > 0 {
+                not_written.push((what.to_string(), n, why.to_string()));
+            }
+        }
+    }
+
+    let notes = if own_written { vec![format!("the base quantities on a wall, a footing or a floor are the body's; the estimate's are beside them in {NAME}_Quantities, an outside wall's read at its outside face round the corner")] } else { Vec::new() };
     let mut out = String::new();
     out.push_str("ISO-10303-21;\nHEADER;\n");
     out.push_str("FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');\n");
@@ -1098,5 +1205,5 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         out.push('\n');
     }
     out.push_str("ENDSEC;\nEND-ISO-10303-21;\n");
-    Ok(Written { text: out, made, not_written })
+    Ok(Written { text: out, made, not_written, notes })
 }

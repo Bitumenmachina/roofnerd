@@ -12,40 +12,41 @@ opens in a browser with nothing installed and asks for nothing from anywhere.
 
 Drawn from an empty job at the command line. Overhead 11 %, profit 9 %.
 
-Wall 1 is 20 ft by 9 ft, its line and its height Assumed: 180 SF. Its assembly has three lines:
+Wall 1 is 20 ft on its center line by 9 ft, 20 ft 3 in at its outside face (it turns the corner with wall 2: calls 511 and 515), its
+line and its height Assumed: 182.25 SF. Its assembly has three lines:
 
-    Lap siding    Material      180 SF at $6.13                    1,103.40
-    Hang siding   Labor         180 / 40 SF an hour = 4.5 hr
-                                at $61.10                            274.95
-    Paint         Subcontract   180 SF at $1.37                      246.60
-                                Job cost                           1,624.95
-                                Overhead  1,624.95 x 0.11            178.74
-                                Profit    1,803.69 x 0.09            162.33
-                                Price                              1,966.02
+    Lap siding    Material      182.25 SF at $6.13                    1,117.19
+    Hang siding   Labor         182.25 / 40 SF an hour = 4.56 hr
+                                at $61.10                            278.39
+    Paint         Subcontract   182.25 SF at $1.37                      249.68
+                                Job cost                           1,645.26
+                                Overhead  1,645.26 x 0.11            180.98
+                                Profit    1,826.24 x 0.09            164.36
+                                Price                              1,990.60
 
 Wall 2 is 10 ft by 9 ft, every value Known, and nothing is priced on it.
 
 ## The points
 
-- **p1 the yard's page**: one row, `Lap siding`, `180 SF`, Assumed.
-- **p2 the subcontractor's page, division 9**: one row, `Paint`, `wall 1`, `180 SF`, Assumed;
+- **p1 the yard's page**: one row, `Lap siding`, `182.25 SF`, Assumed.
+- **p2 the subcontractor's page, division 9**: one row, `Paint`, `wall 1`, `182.25 SF`, Assumed;
   the siding (division 7) is not on it.
-- **p3 the PM's page**: Material 1,103.40, Labor 274.95 and 4.5 hr, Subcontract 246.60, Job
-  cost 1,624.95; to verify: wall 1, with 1,624.95 riding on it.
+- **p3 the PM's page**: Material 1,117.19, Labor 278.39 and 4.56 hr, Subcontract 249.68, Job
+  cost 1,645.26; to verify: wall 1, with 1,645.26 riding on it.
 - **p4 the architect's page**: wall 1 Assumed, wall 2 Known; to verify: wall 1,
   no dollars.
 - **p5 the owner's page**: what `buildos proposal` says of the job (call 469 point 3,
-  `demos/proposal.md`): Price $1,966.02, Assumed; that nothing is priced on 1 wall; how many
+  `demos/proposal.md`): Price $1,990.60, Assumed; that nothing is priced on 1 wall; how many
   things are still to be checked and the dollars of the price on them; no row of the
   builder's list to verify.
-- **p6 no figure of the builder's**: none of 6.13, 61.10, 1.37, 1,103.40, 274.95, 246.60,
-  4.5, 1,624.95, 178.74, 162.33, 1,803.69 is in the yard's, the subcontractor's, the
+- **p6 no figure of the builder's**: none of 6.13, 61.10, 1.37, 1,117.19, 278.39, 249.68,
+  4.56, 1,645.26, 180.98, 164.36, 1,826.24 is in the yard's, the subcontractor's, the
   architect's or the owner's file, written with or without the comma or its last zeros;
-  nor 1,966.02 in any but the owner's (the PM's sheet is cost only: it is not there
+  nor 1,990.60 in any but the owner's (the PM's sheet is cost only: it is not there
   either). The whole source is searched, and the 3D file carried in it after it is
   unpacked. A search that finds nothing proves nothing until it finds something: the
-  same search over the PM's page finds the five that are his (1,103.40, 274.95, 246.60,
-  4.5, 1,624.95). The page's own style and viewer, the same letters on every page, are left
+  same search over the PM's page finds the five that are his (1,117.19, 278.39, 249.68,
+  4.56, 1,645.26). The page's own style and viewer, the same letters on every page, are left
   out of the search only where they stand letter for letter as in the repository.
 - **p7 a job's words are words**: a job titled `Shed </script><img src=x onerror=alert(1)> & Co`
   reads so on its page, and opens no tag.
@@ -57,7 +58,7 @@ Wall 2 is 10 ft by 9 ft, every value Known, and nothing is priced on it.
 - **s1** row for row: the yard's 42 rows (36 before call 464 part D: the 17 windows are 6 sizes
   and the 8 interior doors 2, 36 - 2 + 8), the bid request's 190, the PM's 432 lines, his
   budget and his list to verify, each against that party's CSV written from the same job.
-  The owner's price is the estimate's, $468,084.30.
+  The owner's price is the estimate's, $468,909.98.
 - **s2** every unit cost, amount, hour, class and division total, overhead, profit and markup
   of the estimate is looked for in the yard's, the subcontractor's, the architect's and
   the owner's file (source and unpacked 3D file). A figure that is also a quantity on that
@@ -77,6 +78,9 @@ Wall 2 is 10 ft by 9 ft, every value Known, and nothing is priced on it.
 - **b3** a row tapped: the house turns to the thing and its name is said.
 - **b4** a drag turns it, a double tap brings it back.
 - **b5** where the device cannot draw: one line says so and the rows still read.
+- **b6** the siding runs whole past the second floor. Since contract 488F2 that floor ends on the outside face of its
+  walls, and in one plane with the siding its edge showed as a pale band across the house; the page draws it 7/16 in
+  back. Two strips of the front wall, 80 dots high: red stands at least 60 over blue in each (35 and 42 with the band).
 
 The pictures land in `demos/captured/page/`.
 
@@ -146,11 +150,12 @@ name) are division 15's; the ceiling light is division 16's; the duct, unpriced,
   screen does, with its level ("wall 2 on Ground floor"), never by its path. Lines with no cost type are counted,
   not named. What is still to verify on a sub's row ("to verify on site: ...", 482E) stays on it. Every key
   stands for one thing of the job and no two share one. On the PM's page the budget's notes are under a shut fold with a count.
-- **7** a subcontractor's page for 15 or 16 lists, under "Drawn, not in this list:", the things of that
-  trade with nothing priced on them; with none it says nothing of it.
+- **7** a subcontractor's page for 15 or 16 has a row for each thing of that
+  trade with nothing priced on it, "no price of ours" in its note, as the request has it (contract 538F; a list under
+  "Drawn, not in this list:" before it); with none it says nothing of it.
 - **8** the homeowner's page and the printed proposal count the things to check that have dollars, and
   say the rest as what they are ("30 more to check; no cost is tied to them": call 499). Openings, footings, beams, posts, ducts, pipes, conduit,
-  cables and fittings that are not priced stand under "Not priced yet", not under "Yours to decide".
+  cables and fittings that are not priced are said in one line under the Price ("Leaves out: 1 door, not priced": contract 533E), not under "Yours to decide".
   **Not done: the firm's name.** The job holds no such field, so there is none to print.
 - **9** the PM's page of an empty job says "Nothing yet."
 
@@ -202,10 +207,10 @@ the kitchen. Every name and price is made up. (`crates/world/tests/call499o.rs` 
 
 - **o1 what they are buying**, under the price and before the sixteen sums, a line a thing: Outside walls `lap siding,
   white; brick veneer, red; part not chosen yet`; 3 windows `2 casement, white; 1 not chosen yet`; 1 exterior door `panel,
-  mahogany` (the door inside is not one); `Oak flooring, 3/4 in`: Kitchen 109 SF; `Floor not chosen yet`: Pantry 71 SF. No
+  mahogany`; 1 interior door `flush` (contract 533E); `Oak flooring, 3/4 in`: Kitchen 109 SF; `Floor not chosen yet`: Pantry 71 SF. No
   roof is drawn and none is spoken of. The page and `proposal` say the same.
 - **o2 the made-up whole house**: standing seam; cedar lap siding and a stone veneer wainscot; 17 windows, double-hung,
-  divided lites, bronze; one exterior door; hardwood in eight rooms and tile in two baths, each bath with its level.
+  divided lites, bronze; one exterior door and eight inside; hardwood in eight rooms and tile in two baths, each bath with its level.
 - **o3 whose price, and until when**: the job holds no builder's name, so no place is left for one; no date, no "good until".
 - **o4 the PM's lines** stand by division in order, what is in none last, and the kinds of cost with nothing in them are said
   apart from the divisions.

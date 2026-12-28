@@ -159,10 +159,12 @@ fn main() {
         .add_systems(Update, panels::let_go_of_the_undrawn.after(scene::rebuild))
         // A list a button opens on the sheet is brought into view (call 490, point 1), before the panels ease to where they are going.
         .add_systems(Update, (sheet::opened_list_in_view, sheet::priced_line_in_view).before(panels::scroll_panels))
+        // The price stands at the foot of the recap while its own line is below what is seen (contract 498S, point 4).
+        .add_systems(Update, sheet::price_foot_shown.after(sheet::rebuild))
         .add_systems(Update, pointed::name_pointed.after(sheet::rebuild).before(panels::place_labels))
         // The legend's rows are what the scene has just drawn, kept for the panels drawn after it; a mark's word, once the panels stand (contract 495K).
         .add_systems(Update, (legend::keep.after(scene::rebuild).before(panels::rebuild), pointed::mark_said.after(sheet::rebuild).after(scene::place_camera)))
-        .add_systems(Update, (panels::hover_wash, panels::key_tip, panels::message_goes, panels::message_display, clusters::measure_view_cluster).after(panels::rebuild))
+        .add_systems(Update, (panels::hover_wash, panels::key_tip, panels::message_goes, panels::message_display, clusters::measure_view_cluster, panels::measure_tool_panel).after(panels::rebuild))
         .add_systems(Update, (clusters::close_on_outside_click.after(scene::orbit_input), clusters::grow.after(model::refresh)).before(panels::rebuild))
         .run();
 }
@@ -380,7 +382,7 @@ pub fn set_view(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, plan: bool, w
         doc.plan_level = None;
     }
     // Leaving the plan takes back what the plan was carried over by.
-    if !plan && doc.plan {
+    if !plan && doc.plan && !orbit.leave_plan(walk) {
         let back = orbit.plan_delta;
         orbit.target -= back;
         orbit.plan_delta = Vec3::ZERO;
@@ -397,7 +399,11 @@ pub fn set_view(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, plan: bool, w
         };
         if let Some(centre) = centre {
             let near = (orbit.target.x - centre.x).abs() + (orbit.target.z - centre.z).abs() < orbit.home.1 * 0.5;
-            if near {
+            // On a small window the house is fitted to the room the panels leave the plan, both ways (contract 498S, point 1).
+            let fit = near.then(|| scene::small_fit(doc, snap, orbit.pose(), true)).flatten();
+            if let Some(fit) = fit {
+                orbit.set_plan(orbit.pose(), fit);
+            } else if near {
                 scene::plan_back_off(doc, orbit, snap);
                 let off = scene::free_offset(doc, orbit.k, true);
                 let at = scene::shift_pose(nav::Pose { target: Vec3::new(centre.x, orbit.target.y, centre.z), yaw: 0.0, pitch: nav::STRAIGHT_DOWN, distance: orbit.distance }, off, orbit.view_h, true);
@@ -560,7 +566,7 @@ fn closing(mut commands: Commands, mut asked: MessageReader<bevy::window::Window
 fn save(doc: &mut Doc) {
     // Work found beside the job is taken or left first: a save over it would lose it without a word (call 222, point 6).
     if doc.recovered.is_some() {
-        doc.say(Tone::Ask, "Not saved: there is recovered work beside this job. Take the recovered work, or leave it, first.");
+        doc.say(Tone::Ask, "Not saved: there is recovered work beside this job. Recover or Discard it first.");
         doc.touch();
         return;
     }
@@ -1320,7 +1326,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                         doc.job.derive();
                         doc.edit("turned it a quarter");
                         let faces = match now.rem_euclid(360.0).round() as i32 {
-                            0 => "its width runs east and west, as it was set down",
+                            0 => "its width runs east and west, as it was placed",
                             90 | 270 => "its width runs north and south",
                             _ => "its width runs east and west, turned about",
                         };
@@ -1546,7 +1552,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                         0 => String::new(),
                         n => format!(" {n} not priced."),
                     };
-                    doc.say(if money.is_empty() && kept.is_empty() { Tone::Done } else { Tone::Warned }, format!("{called} is now {name:?}: {} added.{roof}{bare}{off}{money}{shared}", lines(added.len())));
+                    doc.say(if money.is_empty() && kept.is_empty() { Tone::Done } else { Tone::Warned }, format!("{}{called} is now {name:?}: {} added.{roof}{bare}{off}{money}{shared}", stops_said(&rewritten).map(|s| format!("{s}\n")).unwrap_or_default(), lines(added.len())));
                 }
                 Err(why) => tools::cant(doc, "give that assembly", why),
             }
@@ -1571,22 +1577,29 @@ fn sister_takes_rate(theirs: &Val<f64>, was: Option<&Val<f64>>) -> Option<bool> 
     (theirs.source != PRICED && was.value == theirs.value && was.unit == theirs.unit && was.source == theirs.source).then_some(false)
 }
 
+/// What a wall's siding does over the wainscot its new assembly has, as a person says it: "Lap siding now stops at a 3 ft wainscot."
+/// (contract 490S point 13). The height is the assembly's own, off the quantity it writes.
+fn stops_said(rewritten: &[buildos_world::Rewritten]) -> Option<String> {
+    let to = |written: &str| written.split_once("wainscot = ").map(|(_, h)| h.split(',').next().unwrap_or(h).trim().to_string());
+    rewritten.iter().filter(|r| to(&r.was_written).is_none()).find_map(|r| to(&r.now_written).map(|h| format!("{} now stops at a {h} wainscot.", theme::capital(&r.line))))
+}
+
 fn shared_lines_said(rewritten: &[buildos_world::Rewritten], left: &[buildos_world::Left]) -> String {
     let mut out = String::new();
     let lines = |n: usize| if n == 1 { "1 line item".to_string() } else { format!("{n} line items") };
     if !rewritten.is_empty() {
         out.push_str(&format!("\n{} it already had {} the new assembly's quantity, and kept its price, its waste and how it is ordered:", lines(rewritten.len()), if rewritten.len() == 1 { "now reads as" } else { "now read as" }));
         for r in rewritten {
-            out.push_str(&format!("\n  {}: {} to {} ({} to {})", r.line, r.was, r.now, r.was_written, r.now_written));
+            out.push_str(&format!("\n  {}: {} to {}", r.line, r.was, r.now));
         }
     }
     if !left.is_empty() {
         out.push_str(&format!("\n{} it already had {} left as {}:", lines(left.len()), if left.len() == 1 { "was" } else { "were" }, if left.len() == 1 { "it is" } else { "they are" }));
         for l in left {
             out.push_str(&match l.why {
-                buildos_world::LeftAsIs::Entered => format!("\n  {}: left as entered, {} ({}); the new assembly writes {}, which comes to {}", l.line, l.has, l.has_written, l.would_written, l.would),
-                buildos_world::LeftAsIs::OldAssemblyGone => format!("\n  {}: left as it was, {} ({}): the assembly it had is not in this job, so what it wrote cannot be compared with this line; the new assembly writes {}, which comes to {}", l.line, l.has, l.has_written, l.would_written, l.would),
-                buildos_world::LeftAsIs::Unit => format!("\n  {}: left as it was, {} ({}): the new assembly's quantity comes out in another unit than this line is priced and ordered in, and a price does not carry from one to the other; the new assembly writes {}, which comes to {}", l.line, l.has, l.has_written, l.would_written, l.would),
+                buildos_world::LeftAsIs::Entered => format!("\n  {}: left as entered, {}; the new assembly's is {}", l.line, l.has, l.would),
+                buildos_world::LeftAsIs::OldAssemblyGone => format!("\n  {}: left as it was, {}: the assembly it had is not in this job to compare it with; the new assembly's is {}", l.line, l.has, l.would),
+                buildos_world::LeftAsIs::Unit => format!("\n  {}: left as it was, {}: the new assembly's is in another unit, {}, and a price does not carry from one to the other", l.line, l.has, l.would),
             });
         }
     }

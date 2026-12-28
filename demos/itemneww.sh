@@ -31,7 +31,7 @@ echo "== The job: a level, and no item in it =="
 cp "$J" "$T/before.json"
 
 echo
-echo "== The session: a new item typed in; its trade; one set down; deleting refused; renamed; another added and taken out =="
+echo "== The session: a new item typed in; its trade; one placed; deleting refused; renamed; another added and taken out =="
 cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
@@ -82,9 +82,10 @@ echo "== What the program said as it went =="
 LOG="$(cat "$T/map.txt.said")"
 says "added" "Added the item \"Wall oven, 27 in\". Its sizes are Assumed, as typed, until they are checked against its spec sheet." "$LOG"
 says "its trade" "Wall oven, 27 in is an item of Division 11 Equipment" "$LOG"
-says "one set down" "Set one down on Ground." "$LOG"
-says "not deleted from under it" "Can't delete the item: one is set down from Wall oven, 27 in: take it out of the job first" "$LOG"
-says "renamed" "The item is now called \"Wall oven, single\". The one set down is called that too." "$LOG"
+says "one placed" "Placed on Ground." "$LOG"
+says "not deleted from under it, in one line" "Can't delete the item: one is placed from Wall oven, 27 in. | " "$LOG"
+says "and under it, what to do" "One is placed from Wall oven, 27 in: take it out of the job first" "$LOG"
+says "renamed" "The item is now called \"Wall oven, single\". The one placed is called that too." "$LOG"
 says "another added" "Added the item \"Range hood\"" "$LOG"
 says "and taken out" "Took the item \"Range hood\" out of the job. Undo brings it back." "$LOG"
 
@@ -118,6 +119,6 @@ for what in ("width", "depth", "height"):
 assert it["maker"]["status"] == "Unknown" and it["model"]["status"] == "Unknown", it
 placed = next(e["attributes"]["pl::placed"] for e in d if "pl::placed" in e["attributes"])
 assert placed["what"]["value"] == "Wall oven, single", placed["what"]
-print("    in the file: one item, its three sizes Assumed and typed in the window, maker and model Unknown; the one set down called what its item is")
+print("    in the file: one item, its three sizes Assumed and typed in the window, maker and model Unknown; the one placed called what its item is")
 PY
-echo "  PASS: an item was typed into the job's library in the window with a comma in its name, given its trade, set down, kept from deletion while one stood, renamed with what stood, and a second was added and taken out"
+echo "  PASS: an item was typed into the job's library in the window with a comma in its name, given its trade, placed, kept from deletion while one stood, renamed with what stood, and a second was added and taken out"

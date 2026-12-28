@@ -126,7 +126,7 @@ fn y1_the_yards_sheet_comes_back_by_import_prices() {
     assert!(b.not_used.iter().any(|(_, why)| why.starts_with("Paint: $0.00")), "{:?}", b.not_used);
     assert!(b.not_used.iter().any(|(_, why)| why.contains("\"Brick ties and flashing\"")), "{:?}", b.not_used);
     assert_eq!(b.not_used.len(), 2, "{:?}", b.not_used);
-    assert!(b.notes.iter().any(|n| n == "8 rows North Yard did not quote: nothing is set for them"), "{:?}", b.notes);
+    assert!(b.notes.iter().any(|n| n == "8 rows North Yard did not quote: nothing is set for them: Stud, 2x6, 9'-0\" wall; Plate, 2x6, 16 ft; Weather barrier; Batt insulation; Joint compound; Joint tape; Board screws; Primer"), "{:?}", b.notes);
     // The sheet's "How sure" is the quantity's: it is said not read.
     assert!(b.columns_not_used.iter().any(|c| c == "How sure"), "{:?}", b.columns_not_used);
     let list = price_list(&mut job);
@@ -165,7 +165,7 @@ fn y2_our_own_price_list_under_a_yards_name_gives_the_yard_only_what_it_changed(
         }
     }
     let b = tables::prices_in(&mut job, &sent, None, Some("North Yard"), false, Some(quote())).unwrap();
-    assert!(b.done.iter().any(|d| d.starts_with("Wall sheathing from North Yard: $19.10/sheet, which North Yard had not quoted")), "{:?}", b.done);
+    assert!(b.done.iter().any(|d| d.starts_with("Wall sheathing from North Yard: $19.10/sheet, a new quote")), "{:?}", b.done);
     assert!(b.done.iter().any(|d| d.starts_with("Batt insulation from North Yard: $0.88/SF") && d.contains("takes North Yard's")), "{:?}", b.done);
     assert_eq!(b.done.iter().filter(|d| d.contains(" from North Yard: ")).count(), 2, "{:?}", b.done);
     assert!(b.notes.iter().any(|n| n == "63 rows are the job's own prices, unchanged: not taken as North Yard's"), "{:?}", b.notes);
@@ -251,7 +251,7 @@ fn y1_the_rows_under_not_in_this_list_are_not_rows_to_quote() {
     sheet.push(vec!["Not in this list: 1 line with no cost type, so the estimate does not say whose it is".into()]);
     sheet.push(vec!["wall 1: Something made up".into()]);
     let b = tables::prices_in(&mut job, &sheet, None, Some("North Yard"), false, Some(quote())).unwrap();
-    assert!(b.notes.iter().any(|n| n == "12 rows North Yard did not quote: nothing is set for them"), "{:?}", b.notes);
+    assert!(b.notes.iter().any(|n| n == "12 rows North Yard did not quote: nothing is set for them: Stud, 2x6, 9'-0\" wall; Plate, 2x6, 16 ft; Weather barrier; Batt insulation; Lap siding; Gypsum board, 4x8, 1/2 in; Joint compound; Joint tape; Board screws; Primer; and 2 more"), "{:?}", b.notes);
     assert!(b.not_used.is_empty(), "{:?}", b.not_used);
     assert_eq!(b.rows, 13);
 }
@@ -422,6 +422,6 @@ fn y9_the_supplier_is_named_as_the_job_holds_the_name() {
     let first = typed_in(to_quote(&mut job), &[("Wall sheathing", "19.10")]);
     tables::prices_in(&mut job, &first, None, Some("North Yard"), false, Some(quote())).unwrap();
     let b = tables::prices_in(&mut job, &first, None, Some("north  yard"), false, Some(quote())).unwrap();
-    assert!(b.notes.iter().any(|n| n == "12 rows North Yard did not quote: nothing is set for them"), "{:?}", b.notes);
+    assert!(b.notes.iter().any(|n| n == "12 rows North Yard did not quote: nothing is set for them: Stud, 2x6, 9'-0\" wall; Plate, 2x6, 16 ft; Weather barrier; Batt insulation; Lap siding; Gypsum board, 4x8, 1/2 in; Joint compound; Joint tape; Board screws; Primer; and 2 more"), "{:?}", b.notes);
     assert!(b.notes.iter().all(|n| !n.contains("north  yard")), "{:?}", b.notes);
 }

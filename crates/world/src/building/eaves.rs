@@ -195,6 +195,74 @@ pub fn eave_line(job: &mut Job, corners: &[P2], overhang: f64) -> Result<EaveLin
     Ok(EaveLine { points, loose: off.len(), off: off.into_iter().map(named).collect(), sure, overhang })
 }
 
+/// Carry the eave line of a roof already drawn to the overhang it holds now, from the one it had (call 511, ruling 2): each side goes
+/// out, or in, by the change, and the eave's edge drops, or rises, by the change times the pitch, so that the roof's plane stays where
+/// it is at the walls. Says what moved, or why nothing did; None where the two are one. Refused where one eave height cannot do it:
+/// sides at more than one pitch.
+pub(crate) fn carry_overhang(roof: &mut Footprint, was: Option<Val<Len>>) -> Result<Option<String>, String> {
+    let Some(now) = roof.overhang.clone() else { return Ok(None) };
+    let Some(to) = now.feet() else { return Ok(None) };
+    let Some(from) = was.and_then(|v| v.feet()) else {
+        return Ok(Some("The eave line stays where it is drawn: no overhang was known for it before".to_string()));
+    };
+    let by = to - from;
+    if by.abs() < 1.0e-9 {
+        return Ok(None);
+    }
+    let Some(ring) = roof.points_ft() else { return Ok(None) };
+    let n = ring.len();
+    if n < 3 {
+        return Ok(None);
+    }
+    let mut pitches: Vec<f64> = Vec::new();
+    let mut sure = now.status;
+    for e in &roof.edges {
+        match e.value {
+            Some(Rise::Pitch(p)) => {
+                sure = sure.max(e.status);
+                if !pitches.iter().any(|q| (q - p).abs() < 1.0e-9) {
+                    pitches.push(p);
+                }
+            }
+            Some(Rise::Gable) => {}
+            None => return Err("the overhang cannot be moved: a side's pitch is not known".to_string()),
+        }
+    }
+    if pitches.len() > 1 {
+        let said: Vec<String> = pitches.iter().map(|p| format!("{}:12", crate::view::num(*p))).collect();
+        return Err(format!("the overhang cannot be moved: the sides rise at {}, and one eave height cannot drop by each. Move each side and set the eave height", crate::view::listed(&said)));
+    }
+    // Out is to the right of a side that runs counter-clockwise.
+    let turned = (0..n).map(|i| cross(ring[i], ring[(i + 1) % n])).sum::<f64>() < 0.0;
+    let out = |u: P2| if turned { [-right(u)[0], -right(u)[1]] } else { right(u) };
+    let sides: Vec<Side> = (0..n).map(|i| (ring[i], way(ring[i], ring[(i + 1) % n]))).map(|(p, u)| (along(p, out(u), by), u)).collect();
+    let kept = |x: f64| (x * 1.0e6).round() / 1.0e6 + 0.0;
+    let moved: Vec<P2> = (0..n)
+        .map(|i| {
+            let ((p, u), (q, v)) = (sides[(i + n - 1) % n], sides[i]);
+            let turn = cross(u, v);
+            let at = if turn.abs() < 1.0e-9 { q } else { along(p, u, cross(less(q, p), v) / turn) };
+            [kept(at[0]), kept(at[1])]
+        })
+        .collect();
+    if (0..n).any(|i| dot(less(moved[(i + 1) % n], moved[i]), sides[i].1) < MIN_FOOTPRINT_EDGE_FT) {
+        return Err("the overhang cannot be moved so far: a side of the eave line would close up".to_string());
+    }
+    let drop = pitches.first().map_or(0.0, |p| by * p / 12.0);
+    // Written in the unit it was drawn in.
+    let per = crate::units::coord_divisor(&roof.points.unit)?;
+    let typed = now.value.as_ref().map(|len| crate::units::show_length(len, &now.unit)).unwrap_or_default();
+    // What the outline's source said of the overhang is said again of the new one.
+    let mut said: Vec<String> = roof.points.source.split("; ").filter(|s| !s.starts_with(OVERHANG_SAID.0) && !s.starts_with("no overhang from ")).map(str::to_string).collect();
+    said.push(if to == 0.0 { "no overhang from the walls' outside face".to_string() } else { format!("{}{typed}{}the walls' outside face, typed", OVERHANG_SAID.0, OVERHANG_SAID.1) });
+    roof.points = Val { value: Some(moved.iter().map(|p| [kept(p[0] * per), kept(p[1] * per)]).collect()), unit: roof.points.unit.clone(), status: roof.points.status.max(now.status), source: said.join("; ") };
+    let went = format!("The eave line moved {} {}", length_said(by.abs()), if by > 0.0 { "out" } else { "in" });
+    let Some(eave) = roof.eave_height.feet().filter(|_| drop != 0.0) else { return Ok(Some(went)) };
+    let height = kept(eave - drop);
+    roof.eave_height = Val { value: Some(Len::One(height)), unit: FT.into(), status: roof.eave_height.status.max(sure), source: format!("{}; moved with the overhang", roof.eave_height.source.trim_end_matches("; moved with the overhang")) };
+    Ok(Some(format!("{went}; eave height {}, was {}", length_said(height), length_said(eave))))
+}
+
 /// Walls a roof does not meet, by one difference.
 #[derive(Clone, Debug, PartialEq)]
 struct Miss {

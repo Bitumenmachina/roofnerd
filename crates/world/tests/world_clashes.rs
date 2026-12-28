@@ -443,7 +443,7 @@ fn a_drawing_gets_its_scale_from_one_dimension_and_what_is_traced_over_it_says_s
     plans::line_up(&mut job, &d, [126.0, 126.0], [0.0, 0.0], read).unwrap();
     assert!(near(drawing(&mut job).to_plan([666.0, 486.0]), [30.0, 20.0]));
     assert_eq!(drawing(&mut job).status(), Status::Assumed);
-    assert_eq!(plans::traced_from(&mut job, &d).unwrap(), "traced from A-1 (plans/made-up-plan.pdf, page 1)");
+    assert_eq!(plans::traced_from(&mut job, &d).unwrap(), "traced from A-1 (made-up-plan.pdf, page 1)");
     // What cannot be a scale is refused and leaves the job as it was.
     let before = save(&mut job);
     assert!(plans::calibrate(&mut job, &d, [126.0, 90.0], [126.0, 90.0], "30 ft", read).unwrap_err().contains("its two points are one point"));

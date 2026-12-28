@@ -113,7 +113,7 @@ impl MakerModel {
                 }
             }
             if !item.has_shape {
-                out.push(format!("  Without all three sizes it has no shape: set down, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {job} {} <width|depth|height> \"34 in\" --source \"<where from>\"", item.path));
+                out.push(format!("  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {job} {} <width|depth|height> \"34 in\" --source \"<where from>\"", item.path));
             }
             if !item.connections.is_empty() {
                 out.push(format!("  where it connects, {} (each Assumed, from the file):", many(item.connections.len(), "connection", "connections")));
@@ -764,7 +764,7 @@ pub fn maker_model(job: &mut Job, bytes: &[u8], name: &str, proxies_as: Option<K
                 format!("{n} {}", if *n == 1 { w } else { more })
             })
             .collect();
-        out.building = Some(format!("the file has a building in it ({}): it is not brought in, and nothing is set down; bring it in as a designer's model", each.join(", ")));
+        out.building = Some(format!("the file has a building in it ({}): it is not brought in, and nothing is placed; bring it in as a designer's model", each.join(", ")));
     }
 
     let done = ed::all_or_nothing(job, |job| {

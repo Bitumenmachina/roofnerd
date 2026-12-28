@@ -286,7 +286,7 @@ pub fn enter(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, item: &str) {
             orbit.distance = l.distance;
             orbit.home = (l.target, l.distance);
             let sizes = said(&mut doc.job, item);
-            doc.say(Tone::Done, format!("On the bench: {name}, {sizes}. Nothing of the house is drawn here. Type a size on its panel and everything set down from it follows. Back to the house, or Esc, goes back to where you were."));
+            doc.say(Tone::Done, format!("On the bench: {name}, {sizes}. Nothing of the house is drawn here. Type a size on its panel and everything placed from it follows. Back to the house, or Esc, goes back to where you were."));
         }
         Err(why) => {
             let (target, distance) = (Vec3::new(0.0, 1.5, 0.0), 10.0);
@@ -358,7 +358,7 @@ mod tests {
         let vanity = ed::item(&mut doc.job, "Vanity, 36 in", item(buildos_world::Kind::Furnishing, "36 in", "21 in", "34 1/2 in")).expect("the vanity");
         let heater = ed::item(&mut doc.job, "Water heater, 50 gal", item(buildos_world::Kind::Equipment, "22 in", "22 in", "60 in")).expect("the heater");
         for at in [[5.0, 5.0], [9.0, 5.0]] {
-            ed::place_item(&mut doc.job, &level, &vanity, at, "0 ft", ed::Entered { status: Status::Assumed, source: "set down by hand in the model" }).expect("set down");
+            ed::place_item(&mut doc.job, &level, &vanity, at, "0 ft", ed::Entered { status: Status::Assumed, source: "placed by hand in the model" }).expect("placed");
         }
         doc.job.derive();
         (doc, vanity, heater)
@@ -607,7 +607,7 @@ mod tests {
         assert_eq!(status(&mut doc), vec![Status::Known, Status::Known]);
         doc.measuring = Some((vanity.clone(), "width".to_string(), true));
         crate::tools::measured(&mut doc, "40 in");
-        assert_eq!(status(&mut doc), vec![Status::Assumed, Status::Assumed], "the ones set down are as sure as the item now is");
+        assert_eq!(status(&mut doc), vec![Status::Assumed, Status::Assumed], "the ones placed are as sure as the item now is");
         let e = doc.job.find(&vanity).expect("there");
         assert_eq!(doc.job.world.get::<Item>(e).expect("an item").width.status, Status::Assumed);
     }
@@ -617,7 +617,7 @@ mod tests {
         let (mut doc, _, heater) = doc_with_items();
         let (snap, mut orbit) = (Snapshot::default(), Orbit::new());
         enter(&mut doc, &mut orbit, &snap, &heater);
-        buildos_world::editing::remove(&mut doc.job, &heater).expect("nothing is set down from it");
+        buildos_world::editing::remove(&mut doc.job, &heater).expect("nothing is placed from it");
         doc.say(Tone::Warned, "Took the item out of the job. Undo brings it back.");
         answer(&mut doc, &mut orbit, &snap);
         assert!(doc.bench.is_none(), "an item that is gone is not on the bench");
@@ -663,7 +663,7 @@ mod tests {
         assert_eq!(said.as_deref(), Some("48 in"));
         assert_eq!(status, Status::Assumed, "{source}");
         assert_eq!(source, buildos_world::editing::ITEM_SIZE_TYPED);
-        assert!(doc.message.contains("48 in") && doc.message.contains("2 things set down from it follow"), "{}", doc.message);
+        assert!(doc.message.contains("48 in") && doc.message.contains("2 things placed from it follow"), "{}", doc.message);
         assert!(doc.message.contains("Assumed") && doc.message.contains("type 48 in again"), "{}", doc.message);
         assert!(doc.message.contains("still reads 36 in") && doc.message.contains("Rename item"), "{}", doc.message);
         // The ones set down follow, and are Assumed.
@@ -699,7 +699,7 @@ mod tests {
         let (mut doc, vanity, heater) = doc_with_items();
         let shape = drawn_shape(&mut doc.job, &vanity).expect("a vanity is drawn as a base cabinet");
         assert_eq!((shape.name.as_str(), shape.own, shape.pieces.len()), ("base cabinet", false, 3));
-        assert_eq!(shape.pieces.iter().map(|p| p.made.word()).collect::<Vec<_>>(), vec!["timber", "timber", "worktop"]);
+        assert_eq!(shape.pieces.iter().map(|p| p.made.word()).collect::<Vec<_>>(), vec!["lumber", "lumber", "countertop"]);
         assert!(shape.worked.iter().all(Option::is_some));
         assert_eq!(shape.size, [3.0, 1.75, 2.875]);
         // A tank is a starter shape too; an item drawn as a box has none.
@@ -751,7 +751,7 @@ mod tests {
         for (what, text) in [(0, "-width / 2 + 2 in"), (1, "width / 2 - 2 in"), (2, "depth - 1 in"), (3, "depth"), (4, "4 in"), (5, "height - 6 in")] {
             doc.shaping = Some((name.clone(), 4, what));
             crate::tools::shape_typed(&mut doc, text);
-            assert!(doc.message.contains("1 item is drawn as it") && doc.message.contains("2 things set down from it follow"), "{}", doc.message);
+            assert!(doc.message.contains("1 item is drawn as it") && doc.message.contains("2 things placed from it follow"), "{}", doc.message);
         }
         let shape = drawn_shape(&mut doc.job, &vanity).expect("the copy");
         assert_eq!(shape.pieces[3].figures(), ["-width / 2 + 2 in", "width / 2 - 2 in", "depth - 1 in", "depth", "4 in", "height - 6 in"]);
@@ -771,7 +771,7 @@ mod tests {
         }
         doc.shaping = Some((name.clone(), 4, 7));
         crate::tools::shape_typed(&mut doc, "brass");
-        assert!(doc.tone == Tone::Refused && doc.message.contains("timber"), "{}", doc.message);
+        assert!(doc.tone == Tone::Refused && doc.message.contains("lumber"), "{}", doc.message);
         // Take block away takes the picked one, and the next is picked.
         crate::tools::shape_take(&mut doc, &name, 4);
         assert_eq!(drawn_shape(&mut doc.job, &vanity).map(|s| s.pieces.len()), Some(3));

@@ -175,7 +175,8 @@ def texts_in(m, box):   # the lettering whose middle is in the box, top down, th
     return [t[3] for t in sorted(m["types"], key=lambda t: (round(t[2][1]), t[2][0])) if holds(box, t[2])]
 lines = []
 def line(name, what, ok, seen): lines.append((name, ok)); print(f"LINE {name} {'PASS' if ok else 'FAIL'}: {what}: {seen}")
-ROWS = ["Import", "Export", "Save", "Save as", "Activity log", "Shortcuts", "Getting started", "Smaller text", "Larger text"]
+# Builder: whose job it is, typed here and printed on its pages (call 505, contract 488F piece 1; call 515).
+ROWS = ["Import", "Export", "Save", "Save as", "Builder", "Activity log", "Shortcuts", "Getting started", "Smaller text", "Larger text"]
 OLD = ["Bring in", "Write out", "Save job", "Save a copy", "Messages", "What was said", "Keys", "Next steps", "The first job", "Help"]
 
 # 1. The menu's rows, in order, by the names on the map; nothing written under a row but Save's key.
@@ -241,8 +242,8 @@ heads = [t[3] for t in md["types"] if t[3] in ("Import: Drawing", "Add drawing")
 line("v4c", "Drawing clicked: the list's heading reads \"Import: Drawing\" and the program says \"Drawing: pick from the list, or drop the file here.\"",
      heads == ["Import: Drawing"] and got("W DRAWING SAID") == "Drawing: pick from the list, or drop the file here.", f"heading {heads}; said {got('W DRAWING SAID')!r}")
 words_d = [t[3] for t in md["types"]] if md else []
-line("v4d", "the list reads \"Pick a drawing (PDF or image), or drop it here.\", \"No drawing here. Look in a folder, or go back.\" and \"Enter imports. Esc cancels.\"",
-     md is not None and all(w in words_d for w in ("Pick a drawing (PDF or image), or drop it here.", "No drawing here. Look in a folder, or go back.", "Enter imports. Esc cancels.")), words_d)
+line("v4d", "the list reads \"Pick a drawing (PDF or image), or drop it here.\", \"No drawing here.\" and \"Enter imports. Esc cancels.\"",
+     md is not None and all(w in words_d for w in ("Pick a drawing (PDF or image), or drop it here.", "No drawing here.", "Enter imports. Esc cancels.")), words_d)
 old_d = sorted(w for w in words_d if any(o in w for o in ("brings it in", "picture", "Pick the plan", "No plan here")))
 line("v4e", "nothing on the map with the list open holds brings it in, picture, Pick the plan or No plan here", md is not None and not old_d, old_d or "none")
 EXPORT = ["Estimate (Excel)", "Supplier report", "Subcontractor report", "IFC",

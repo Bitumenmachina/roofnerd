@@ -46,6 +46,31 @@ and 1.213 D of width. See through is off.
     **0.8 ft**. (Its near corners look bigger than this has them: 0.2 ft is allowed.)
 - Session c checks no figure of where the dive ends.
 
+**Worked again (call 517, 2026-12-27).** The two figures above took the view
+square to the receptacle's wall. It is turned 37.8 degrees there, so the
+receptacle's 3 in of width adds to what is seen of it from above: along the look
+it is 0.25 sin 37.8 + 0.1 cos 37.8 = 0.153 + 0.079 = 0.232 ft deep, not 0.1.
+- a, leaned over to 12.5 degrees: 0.4 cos 12.5 + 0.232 sin 12.5 = 0.391 + 0.050 =
+  0.441 ft; 0.441 / 0.364 = **1.21 ft**;
+- b, at 60 degrees: 0.4 cos 60 + 0.232 sin 60 = 0.200 + 0.201 = 0.401 ft; 0.401 /
+  0.364 = **1.10 ft**.
+And the check measured the eye from what the view looks at, which is still
+closing on the place when the dive ends (0.11 to 0.36 ft off it, by where the
+slide before the dive left it): it read 1.00, 0.96, 1.18 and 1.56 over two runs
+of one program. It now measures from the eye to the receptacle's middle, and
+works the figure from the tilt and the turn the view ends at; 0.2 ft is allowed
+as before. Measured so on 21419259 by a runner: a 1.20 and 1.23, b 1.14 and 1.10.
+
+**The count of clicks is a check (call 519, 2026-12-27).** The line that counts
+the wheel's clicks from the lot to the end passed whatever it read, and asked
+for "about 58 notches" from before the dive stopped at half the window (call
+487). Worked again: a notch closes a tenth, so from 278 ft to 1.2 ft is
+ln(278 / 1.2) / ln(1 / 0.9) = 5.445 / 0.1054 = **52 notches**, and a click of
+the wheel on this display is two: **26 clicks**. The ease carries a little past
+each click, so fewer is read: 24 and 25 on fe244454 by a runner. The line now
+fails under 20 or over 32: a dive that stops in half the clicks or needs half
+as many again is a fault.
+
 As measured (2026-12-25, the whole of `navw`, PASS): a 480 dots high at 1.18 ft; b
 480 dots at **1.00 ft**, at the edge of what is allowed, for the near corners the
 hand figure leaves out; h the wall 3.7 ft (the eye 2.2 ft off the face, the sill

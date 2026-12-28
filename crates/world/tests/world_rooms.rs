@@ -29,15 +29,15 @@ fn a_room_is_the_space_its_walls_enclose_measured_inside_their_faces_and_to_thei
     // The kitchen: 14 by 12 is 168; inside 13.5625 by 11.5625 is 156.8164; 50.25 round.
     let kitchen = room_named(&mut job, "kitchen");
     assert_eq!(figures_of(&mut job, &kitchen), [Some(156.8164), Some(168.0), Some(50.25)]);
-    // The five rooms' areas to centre lines are the whole floor: 640 + 168 + 60 + 60 + 192.
+    // The five rooms' areas to centre lines are the floor to the centre lines of the outside walls: 640 + 168 + 60 + 60 + 192.
     let gross: f64 = ["living room", "kitchen", "bath", "utility", "office"].iter().map(|n| room_named(&mut job, n)).collect::<Vec<_>>().iter().map(|r| measure_of(&mut job, r, "gross_area").value.unwrap()).sum();
     assert_eq!(gross, 1120.0);
     let totals = buildos_world::building::storey_totals(&mut job);
-    assert_eq!(totals[0].floors.value, Some(1120.0));
+    assert_eq!(totals[0].floors.value, Some(1154.25)); // the slab is to the walls' outside face, 40.5 x 28.5 (call 488)
     // And inside their walls they come to 614.7188 + 156.8164 + 53.5391 + 52.9375 + 179.9414
-    // = 1,057.9532 SF: the rest is under the walls. (A total is the sum of the figures
-    // as each is shown, to four decimals, so it is what adding the lines up gives.)
-    assert_eq!((totals[0].rooms.value, totals[0].rooms.members, totals[0].rooms.status), (Some(1057.9532), 5, Status::Known));
+    // = 1,057.9532 SF: the rest is under the walls. A total is the sum of the areas
+    // as each is written, to two decimals (calls 473, 505): 614.72 + 156.82 + 53.54 + 52.94 + 179.94 = 1,057.96.
+    assert_eq!((totals[0].rooms.value, totals[0].rooms.members, totals[0].rooms.status), (Some(1057.96), 5, Status::Known));
     // A room's figure names the walls it is measured to, and is Known when they are.
     let d = measure_of(&mut job, &bath, "floor_area");
     assert_eq!(d.status, Status::Known);
@@ -546,13 +546,13 @@ fn an_openings_area_is_its_size_and_where_it_is_matters_to_the_net() {
     let e = job.find(&window).unwrap();
     let mut o = job.world.get::<Opening>(e).unwrap().clone();
     // A window whose sill nobody has. It is still 5 by 5: the wall's openings still come
-    // to 70.01 SF, Known. Whether it fits cannot be checked, so the wall has no net area,
+    // to 70 SF (the door 3 ft by 6 ft 8 in, 20; 6.67 ft and 70.01 before contract 488F2), Known. Whether it fits cannot be checked, so the wall has no net area,
     // and the reason is the position, not the area.
     o.sill = Val::unknown("ft", "not on the elevation");
     job.put(&window, o.clone()).unwrap();
     job.derive();
     let open = measure_of(&mut job, &south, "opening_area");
-    assert_eq!((open.value, open.status), (Some(70.01), Status::Known));
+    assert_eq!((open.value, open.status), (Some(70.0), Status::Known));
     let net = measure_of(&mut job, &south, "net_area");
     assert_eq!(net.value, None);
     assert_eq!(net.note, format!("where {window} is in the wall is not known, so whether it fits cannot be checked"));
@@ -562,7 +562,7 @@ fn an_openings_area_is_its_size_and_where_it_is_matters_to_the_net() {
     job.derive();
     assert_eq!(measure_of(&mut job, &south, "opening_area").status, Status::Known);
     let net = measure_of(&mut job, &south, "net_area");
-    assert_eq!((net.value, net.status), (Some(329.99), Status::Assumed));
+    assert_eq!((net.value, net.status), (Some(330.0), Status::Assumed));
 }
 
 #[test]

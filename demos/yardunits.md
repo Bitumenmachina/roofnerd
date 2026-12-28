@@ -23,8 +23,8 @@ published lists each word was confirmed against.
 
 6 set, 2 not used. The job cost moves by the quantities worked out (`export
 supplier` gives each) times the change: 86.0346 x 0.60 = 51.62; 48.4248 x 0.40 =
-19.37; 36.75 x 0.50 = 18.38; 1,120 x 0.02 = 22.40; 2,253.49 x 0.05 = 112.67;
-32.2692 x 2.00 = 64.54; in all **$288.98** ($285.64 before the starter's waste, contract 452B2, and $286.49 before call 464),
+19.37; 37.8738 x 0.50 = 18.94; 1,154.25 x 0.02 = 23.09; 2,291.50 x 0.05 = 114.58;
+32.2707 x 2.00 = 64.54; in all **$292.14** ($290.88 before contract 488F2, $288.98 before call 511 put the batts on the outside face, $285.64 before the starter's waste, contract 452B2, and $286.49 before call 464),
 within ten cents for each line's own cents.
 
 ## y2. A workbook of nine rows, priced by another size of the same measure
@@ -34,14 +34,14 @@ within ten cents for each line's own cents.
 | Lap siding | $4.35/SF | SQ, 450 | 450 / 100 = $4.50/SF |
 | Soffit | $3.65/SF | SF, $380/SQ | 380 / 100 = $3.80/SF |
 | Hardwood flooring | $7.80/SF | SY, 72 | 72 / 9 = $8.00/SF |
-| Stud, 2x4 | $4.15/EA | C, 430 | 430 / 100 = $4.30/EA |
+| Stud, 2x4 | $4.15/EA | C, 430, on a row for 8 ft and a row for 9 ft (call 538) | 430 / 100 = $4.30/EA |
 | Anchor bolt | $2.40/EA | M, 2500 | 2,500 / 1,000 = $2.50/EA |
 | Subfloor | $36.50/sheet | sheet, $37.00 / sheet | $37.00/sheet |
 | Gypsum board | $14.20/sheet | sheet, 13.90 per sheet | $13.90/sheet |
 | Door hardware | $145.00/EA | EA, 150 ea | $150.00/EA |
 | Underlayment | $95.00/roll | SQ, 30 | refused: a roll is not an area |
 
-8 set, 1 not used. A price converted says so ("$450.00/SQ taken as $4.50/SF"), once
+9 rows set (8 materials), 1 not used. A price converted says so ("$450.00/SQ taken as $4.50/SF"), once
 for each of the five; `export prices` holds $4.50 by the SF, and its Where from ends
 with the yard's own figure, "($450.00/SQ)". The same workbook again changes nothing.
 
@@ -49,7 +49,7 @@ with the yard's own figure, "($450.00/SQ)". The same workbook again changes noth
 
 `export supplier`, its last column typed: Gypsum board "13.90 per sheet", Roof
 sheathing "$24.00 / sheet", Subfloor "37.00/sht", Stud 2x6 "7.00 ea", Paint
-"$48/gallon", Lap siding "$450/SQ": 6 set, none refused. "call for price" on Header
+"$48/gallon", Lap siding "$450/SQ": 6 materials set, on 8 rows (the studs stand on three; call 538), none refused. "call for price" on Header
 is refused as before.
 
 ## y4. One material at two prices, in two units

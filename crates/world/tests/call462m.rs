@@ -117,8 +117,9 @@ fn house_a() -> (Job, String, String, String) {
 #[test]
 fn a_walls_length_moves_the_end_nothing_meets() {
     let (mut job, w1, w2, door) = house_a();
-    let done = tape(&mut job, &w1, "wall line", "19' 10\"").unwrap();
-    assert!(done.said.contains("19' 10\" long, measured"), "{}", done.said);
+    // Its outside face is 20 ft 3 in, 3 in more than its line at the corner (contract 538A): read 2 in shorter.
+    let done = tape(&mut job, &w1, "wall line", "20' 1\"").unwrap();
+    assert!(done.said.contains("20' 1\" on its outside face, measured"), "{}", done.said);
     let l = got::<Wall>(&mut job, &w1).line_ft().unwrap();
     assert!(near(l[0][0], 2.0 / 12.0) && near(l[1][0], 20.0), "{l:?}");
     // The door is where it was in the house: 5 ft less 2 in from the end that moved, and as sure as it was.
@@ -147,7 +148,7 @@ fn a_walls_length_moves_the_end_nothing_meets() {
 
 #[test]
 fn a_length_that_agrees_leaves_no_less_known_than_one_that_differs() {
-    for (reading, both) in [("20 ft", 180.0), ("19' 10\"", 178.5)] {
+    for (reading, both) in [("20' 3\"", 180.0), ("20' 1\"", 178.5)] {
         for same_first in [true, false] {
             let (mut job, w1, _, _) = house_a();
             let mut in_order = vec![("wall line", "same"), ("wall line", reading)];
@@ -177,22 +178,23 @@ fn a_wall_met_at_both_ends_is_never_guessed_at() {
     };
     let (mut job, w) = made();
     let before = save(&mut job);
-    let why = tape(&mut job, &w[0], "wall line", "23' 10\"").unwrap_err();
+    // Its outside face is 24 ft 6 in, 3 in more than its line at each corner (contract 538A): read 2 in shorter.
+    let why = tape(&mut job, &w[0], "wall line", "24' 4\"").unwrap_err();
     assert!(why.contains("wall 4, 2 in east, or wall 2, 2 in west"), "{why}");
     assert_eq!(save(&mut job), before);
     // Wall 4 seen to stand where it is drawn: only wall 2 can be out, and it goes. Nobody saw where it stands.
     tape(&mut job, &w[3], "wall line", "same").unwrap();
-    tape(&mut job, &w[0], "wall line", "23' 10\"").unwrap();
+    tape(&mut job, &w[0], "wall line", "24' 4\"").unwrap();
     let l = got::<Wall>(&mut job, &w[1]).line_ft().unwrap();
     assert!(near(l[0][0], 23.0 + 10.0 / 12.0) && near(l[1][0], 23.0 + 10.0 / 12.0), "{l:?}");
     assert_eq!(got::<Wall>(&mut job, &w[1]).line.status, Status::Assumed);
-    // The wall across from it, taped at 24 ft: wall 4 is Known, and moving wall 2 back would undo what was measured of wall 1.
+    // The wall across from it, taped at 24 ft 6 in: wall 4 is Known, and moving wall 2 back would undo what was measured of wall 1.
     let before = save(&mut job);
-    let why = tape(&mut job, &w[2], "wall line", "24 ft").unwrap_err();
+    let why = tape(&mut job, &w[2], "wall line", "24' 6\"").unwrap_err();
     assert!(why.contains("does not pick") && why.contains("would undo what was measured of wall 1"), "{why}");
     assert_eq!(save(&mut job), before);
-    // It agrees at 23 ft 10 in.
-    tape(&mut job, &w[2], "wall line", "23' 10\"").unwrap();
+    // It agrees at 24 ft 4 in.
+    tape(&mut job, &w[2], "wall line", "24' 4\"").unwrap();
 }
 
 #[test]

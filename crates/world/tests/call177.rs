@@ -175,10 +175,11 @@ fn the_window_counts_clashes_as_the_model_does_and_each_says_its_room() {
     };
     assert!(rooms.iter().chain(&hole_rooms).all(|r| r == "outside any room" || names.contains(r)), "{rooms:?}");
     // The water service meeting the kitchen sink's waste at (11, 27.5, 0.7) is in the kitchen, whose
-    // outline holds that place; the water closet against the wet wall at (18.5, 21.8) is in the wall,
+    // outline holds that place; the lavatory against the wet wall at (16, 21.8) is in the wall (the water
+    // closet at (18.5, 21.8) was, before contract 488F2 stood it clear of the wall),
     // and so in no room.
     let in_the_kitchen = found.found.iter().position(|c| c.a_name == "water service, piece 4 of 4" && c.b_name == "waste from the kitchen sink, piece 2 of 3").unwrap();
     assert_eq!(rooms[in_the_kitchen], "kitchen");
-    let in_the_wall = found.found.iter().position(|c| c.a_name == "wet wall" && c.b_name.starts_with("Water closet (water closet 1)")).unwrap();
+    let in_the_wall = found.found.iter().position(|c| c.a_name == "wet wall" && c.b_name.starts_with("Lavatory (lavatory 1)")).unwrap();
     assert_eq!(rooms[in_the_wall], "outside any room");
 }

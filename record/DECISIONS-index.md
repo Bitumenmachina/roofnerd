@@ -545,3 +545,32 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 25073 | Call 511: one wall, one length and one area: 488F piece 1 joined (2026-12-27) |
 | 25166 | Call 512: nothing new is issued until what is in is accepted (2026-12-27) |
 | 25201 | Call 513: the window demonstrations go to runners again (2026-12-27) |
+| 25225 | Call 514: the window at a small size, joined; 490S goes back to its builder (2026-12-27) |
+| 25272 | Call 515: the window runs on 9293dad7 ruled; the last drawing piece joined; one mend piece issued (2026-12-27) |
+| 25369 | Call 516: a door nobody has said the hand of has no pull; how call 515's run ended (2026-12-27) |
+| 25413 | Call 517: 490S joined; the ten mended window demonstrations run again; the navigation check measured the wrong thing (2026-12-27) |
+| 25472 | Call 518: a room's size on the drawing is written as a dimension is; how the 490S join's run ended (2026-12-27) |
+| 25509 | Call 519: fifteen window demonstrations on the 490S join; a fold over nothing; a check that could not fail (2026-12-27) |
+| 25548 | Call 520: seventeen of the 490S join's window runs; two waits by the clock that should be waits on frames (2026-12-27) |
+| 25601 | Call 521: piece 2a's three questions; a foundation wall's concrete is by its center line (2026-12-27) |
+| 25634 | Call 522: piece 2a joined: an outside wall's lines read its outside face; what it moved (2026-12-27) |
+| 25697 | Call 523: the sample's framed floor goes to the outside face with its slab (2026-12-27) |
+| 25717 | Call 524: a tool that draws lets go of what was picked; boxesw's last line follows it (2026-12-27) |
+| 25743 | Call 525: the crew demonstration's hand figures follow the outside face (2026-12-27) |
+| 25773 | Call 526: quantityw reads a long refusal as the window now says it (2026-12-27) |
+| 25793 | Call 527: pricew's framing hours follow the outside face (2026-12-28) |
+| 25809 | Call 528: shapebenchw reads a long refusal as the window says it; the line is owed its point (2026-12-28) |
+| 25836 | Call 529: round d of the window read, on 635f00ce (2026-12-28) |
+| 25895 | Call 530: 518W joined: a thing is placed (2026-12-28) |
+| 25933 | Call 531: piece 2 of 488F joined: every floor to the outside of its walls; the sample's drawing mistakes mended (2026-12-28) |
+| 26012 | Call 532: a floor is drawn a sheet back from its edge (488F2b, 2026-12-28) |
+| 26047 | Call 533: the five judges broke b3975d51; it is not accepted; seven mends go out (2026-12-28) |
+| 26108 | Call 534: four of the mends joined: typed lines, the dollars riding, the BIM file (2026-12-28) |
+| 26159 | Call 535: round e of the window read ruled: 72 of 74, and both failures were the checks (2026-12-28) |
+| 26198 | Call 536: the wall past its corner and a yard's prices joined (2026-12-28) |
+| 26269 | Call 537: what each party is sent, and a thing by its name, joined (2026-12-28) |
+| 26342 | Call 538: the second acceptance pass is not an acceptance; the judges' new findings ruled (2026-12-28) |
+| 26434 | Call 539: the homeowner's judgment of the second pass ruled (2026-12-28) |
+| 26483 | Call 540: `moneyw` reads the roof's row by the head it has now (2026-12-28) |
+| 26507 | Call 541: the nine mends of calls 538 and 539 joined, and what each left to rule (2026-12-28) |
+| 26713 | Call 542: the third acceptance pass, at the judges: not accepted; nine mends (2026-12-28) |

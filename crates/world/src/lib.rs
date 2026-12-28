@@ -43,6 +43,7 @@ pub mod gable;
 pub mod geom;
 pub mod hidden;
 pub mod job;
+pub(crate) mod joints;
 pub mod lines;
 pub mod name;
 pub mod marks;

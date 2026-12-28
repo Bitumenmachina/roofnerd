@@ -34,6 +34,7 @@ SMALL = [
     ("Outside walls", "lap siding, white; brick veneer, red; part not chosen yet"),
     ("3 windows", "2 casement, white; 1 not chosen yet"),
     ("1 exterior door", "panel, mahogany"),
+    ("1 interior door", "flush"),
     ("Oak flooring, 3/4 in", "Kitchen 109 SF"),
     ("Floor not chosen yet", "Pantry 71 SF"),
 ]
@@ -45,7 +46,9 @@ at = [text.find(x) for x in ("\nPrice ", "\nWhat you are buying", "\nThe work, b
 check("o1", -1 not in at and at == sorted(at), "it stands under the price and before the work, by part")
 
 rows = bought(of("own-h-owner.html"))
-whole = " ".join("%s %s" % r[:2] for r in rows)
+# Each row with its mark, and the line that says what the mark is, as both have them.
+whole = " ".join(" ".join(x for x in r if x) for r in rows) + (" Assumed: not yet measured" if any(r[2] for r in rows) else "")
+check("o2", ("Assumed: not yet measured" in plain(of("own-h-owner.html"))) == any(r[2] for r in rows), "the page says what its mark is where it has one")
 for want in ("Roofing standing seam", "Outside walls lap siding, cedar; stone veneer wainscot", "17 windows double-hung, divided lites, bronze", "1 exterior door panel, mahogany", "Hardwood flooring living room 615 SF, kitchen 157 SF", "Tile flooring bath (first floor) 54 SF, bath (second floor) 54 SF"):
     check("o2", want in whole, want if want in whole else "it does not say %r: %s" % (want, whole))
 check("o2", bool(whole) and printed(of("own-h-proposal.txt")) == whole, "the page and the proposal say the same")

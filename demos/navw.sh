@@ -420,7 +420,7 @@ for s in ("a", "b"):
     if r:
         pt, P, rows, worst, wi = r
         ns = sum(1 for _ in rows)
-        check(f"2  the dive, {s}: clicks of the wheel (two lines, a notch each, on this display) from the lot to the end", ns + 9, True, "about 58 notches")
+        check(f"2  the dive, {s}: clicks of the wheel (two lines, a notch each, on this display) from the lot to the end", ns + 9, 20 <= ns + 9 <= 32, "about 26: 52 notches of a tenth from 278 ft to 1.2 ft (20 to 32)")
         check(f"2  the receptacle under the pointer at every notch of the second part, worst, dots", f"{worst:.2f} at click {wi} ({[round(x[1],1) for x in rows if x[0]==wi]} ft)", worst <= 3.0, "3 or less")
         print("          (click, ft off, tilt, dots from the pointer): " + "; ".join(f"{i}: {d:.1f}, {t:.1f}, {o:.1f}" for i, d, t, o in rows[::3]))
         sel = mapline(s, f"p{rows[-1][0]}", "selected")
@@ -429,8 +429,15 @@ for s in ("a", "b"):
             check(f"2  at the end the receptacle fills, dots of 960", f"{wd:.0f} wide, {h:.0f} high", 320 <= h <= 480, "a third or more (320), and no more than half (480: call 487, point 3)")
         else:
             check("2  the selected thing is on the map at the end", "no line", False, "a line")
-        want = 1.1 if s == "a" else 0.8      # by hand in demos/navw.md: leaned over it is 0.41 ft of the view high, from 60 degrees 0.29 ft
-        check("2  the eye at the end, ft from what it looks at", round(end["d"], 3), abs(end["d"] - want) <= 0.2, f"about {want} (call 487, point 3; it was 0.667)")
+        # Call 517: from the eye to the receptacle's middle, and no longer to what the view looks at, which is still closing on the
+        # place when the dive ends and stood 0.1 to 0.4 ft off it from run to run. By hand in demos/navw.md: its height as seen is
+        # 0.4 cos tilt + (0.25 |sin turn| + 0.1 |cos turn|) sin tilt, and it is half the window where that is 0.364 of the distance.
+        tilt, turn = math.radians(end["tilt"]), math.radians(end["turn"])
+        seen = 0.4 * math.cos(tilt) + (0.25 * abs(math.sin(turn)) + 0.1 * abs(math.cos(turn))) * math.sin(tilt)
+        want = seen / 0.364
+        mid = (nav.RC[0], nav.RC[1] + 0.2, nav.RC[2])
+        off = dist(end["eye"], mid)
+        check("2  the eye at the end, ft from the receptacle's middle", round(off, 3), abs(off - want) <= 0.2, f"about {want:.2f}: half the window at tilt {end['tilt']:.1f}, turn {end['turn']:.1f} (calls 487 and 517; turned 37.8 degrees that is 1.21 leaned over and 1.10 from 60 degrees)")
     if s == "a":
         # 3 detail
         far = open(f"{td}/m-a-out.txt").read(); near = open(f"{td}/m-a-p%d.txt" % rows[-1][0]).read()
@@ -602,7 +609,7 @@ if "h" in only:
         q = nav.project(x, p); return q is not None and 0 <= q[0] <= nav.W and 0 <= q[1] <= nav.H
     CORNERS = [nav.view_of(e, n, u) for e in (0.0, 40.0) for n in (0.0, 28.0) for u in (0.0, 19.0)]
     # The south wall's face: its ends, its foot and its top, and the sides of its six openings (from east, to east, from up, to up), a point each inch and a half or so.
-    SIDES = [(-0.25, 40.25, 0.0, 19.0), (18.5, 21.5, 0.0, 6.67), (5.0, 10.0, 2.5, 7.5), (30.0, 35.0, 2.5, 7.5), (17.5, 22.5, 12.5, 17.0), (5.0, 10.0, 12.5, 17.5), (30.0, 35.0, 12.5, 17.5)]
+    SIDES = [(-0.25, 40.25, 0.0, 19.0), (18.5, 21.5, 0.0, 6.6667), (5.0, 10.0, 2.5, 7.5), (30.0, 35.0, 2.5, 7.5), (17.5, 22.5, 12.5, 17.0), (5.0, 10.0, 12.5, 17.5), (30.0, 35.0, 12.5, 17.5)]
     EDGES = [nav.view_of(e, -0.25, u) for (w, x, y, z) in SIDES for k in range(301) for (e, u) in ((w + (x - w) * k / 300, y), (w + (x - w) * k / 300, z), (w, y + (z - y) * k / 300), (x, y + (z - y) * k / 300))]
     for name in ("ground", "wall"):
         seg = log[m[f"{name}-0"]:m[f"{name}-end"]]

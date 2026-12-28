@@ -75,9 +75,17 @@ pub struct LoadReport {
     /// whose lines were all priced: carried by their lines, as they were priced (call
     /// 462). Each by its name. Empty once the job has been saved again.
     pub carried_by_lines: Vec<String>,
+    /// The materials of a job saved before prices by size were kept by size (call 533) whose price, or a yard's quote, is
+    /// an average of them. Each by its name. Empty once the job has been saved again.
+    pub averages: Vec<String>,
 }
 
 impl LoadReport {
+    /// What is said of those, once. None where there is none.
+    pub fn averages_said(&self) -> Option<String> {
+        let one = self.averages.len() == 1;
+        (!self.averages.is_empty()).then(|| format!("{}: {} an average over its sizes, as this job was priced before; bring the yard's sheet in again to price each size", crate::view::listed(&self.averages), if one { "its price is" } else { "each price is" }))
+    }
     /// What is said of them, once: "wall 1 is carried by its lines, as this job was priced
     /// before". None where there is none.
     pub fn carried_by_lines_said(&self) -> Option<String> {
@@ -392,6 +400,7 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
     let mut file_priced: BTreeMap<String, Priced> = BTreeMap::new();
     // The things whose allowance does not say what carries it: a job saved before call 462.
     let mut no_choice: BTreeSet<String> = BTreeSet::new();
+    let mut averages: Vec<String> = Vec::new();
     let mut file_solve: BTreeMap<String, SolveState> = BTreeMap::new();
 
     for (i, entry) in root.data.into_iter().enumerate() {
@@ -495,7 +504,20 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
                     ent.insert(c);
                 }
                 K_SUPPLY => {
-                    let c: Supply = parse(&path, &k, v)?;
+                    let mut c: Supply = parse(&path, &k, v)?;
+                    c.tidy();
+                    // An average an earlier version held for prices by size (call 533): it stands as it was, and is said the once.
+                    let mut averaged = false;
+                    for v in std::iter::once(&mut c.price).chain(c.quotes.values_mut()) {
+                        if let Some(at) = v.source.find("; the average of ").filter(|at| v.source[*at..].contains(" sizes, carried by quantity")) {
+                            let rest = v.source[at..].replacen("the average of ", "", 1).replacen("sizes, carried by quantity", crate::tables::WAS_AVERAGED, 1);
+                            v.source.replace_range(at.., &rest);
+                            averaged = true;
+                        }
+                    }
+                    if averaged {
+                        averages.push(path.clone());
+                    }
                     check::supply(&path, kind, &c)?;
                     ent.insert(c);
                 }
@@ -774,6 +796,7 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
         }
     }
     report.stale.sort();
+    report.averages = averages.iter().filter_map(|p| { let e = job.find(p)?; job.world.get::<Node>(e).map(|n| n.name.clone()) }).collect();
     // An allowance saved before the estimator chose what carries it (call 462): where every
     // line of its thing that is on had a figure the lines carried it, and still do.
     for &e in &job.order.clone() {

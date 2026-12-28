@@ -55,11 +55,11 @@ pub enum Made {
 impl Made {
     pub const ALL: [Made; 6] = [Made::Timber, Made::Worktop, Made::Porcelain, Made::Fabric, Made::Steel, Made::Enamel];
 
-    /// The word a shape's table says it by.
+    /// The word a shape's table and every screen say it by. A saved job keeps the words it was first written in.
     pub fn word(self) -> &'static str {
         match self {
-            Made::Timber => "timber",
-            Made::Worktop => "worktop",
+            Made::Timber => "lumber",
+            Made::Worktop => "countertop",
             Made::Porcelain => "porcelain",
             Made::Fabric => "fabric",
             Made::Steel => "steel",
@@ -67,9 +67,14 @@ impl Made {
         }
     }
 
-    /// The material of that word, however it is capitalised.
+    /// The material of that word, however it is capitalised; the words a table was written in before contract 488F2 too.
     pub fn named(word: &str) -> Option<Made> {
-        Made::ALL.into_iter().find(|m| m.word().eq_ignore_ascii_case(word.trim()))
+        let word = match word.trim().to_lowercase().as_str() {
+            "timber" => "lumber".to_string(),
+            "worktop" => "countertop".to_string(),
+            w => w.to_string(),
+        };
+        Made::ALL.into_iter().find(|m| m.word() == word)
     }
 }
 
@@ -918,6 +923,21 @@ pub fn faucet(size: P3, open: Opening) -> Vec<Part> {
     let mut p = Parts::new(size);
     p.faucet([x, seat], [h, h + FAUCET_RISE], (1.0 * INCH).min(0.3 * (d - f1)), seat - f1 + 0.45 * (f1 - f0));
     p.out
+}
+
+/// How far a receptacle or a switch stands out of the wall it is on: the starter items' own depth for one (`library/items.csv`), an
+/// assumption there and here.
+const DEVICE_PROUD: f64 = 0.5 * INCH;
+
+/// The parts of a receptacle or a switch on a wall's face, drawn on that face: no deeper than a device stands out of a wall, from its
+/// back (`back`) or its front, whichever is on the face. The box it is tested for clashes by is deeper, and is left empty there. A
+/// drawing: the thing's own size is what it was.
+pub fn flush(parts: &mut [Part], deep: f64, back: bool) {
+    let by = (DEVICE_PROUD / deep.max(1e-9)).min(1.0);
+    let wall = if back { deep / 2.0 } else { -deep / 2.0 };
+    for y in parts.iter_mut().flat_map(|p| [&mut p.block.lo[1], &mut p.block.hi[1]]) {
+        *y = wall + (*y - wall) * by;
+    }
 }
 
 /// Whether a thing hangs on a wall's face, by what it is drawn as or its name: looked at alone, it is shown against one.

@@ -60,7 +60,8 @@ one_line() { xdotool windowraise "$(win)"; focus; strike F2 3; sleep 10; strip_u
 # Message A: the Cabinets tool in hand and boxes typed before a run is started; the card put away; the map kept with the tool in hand.
 message_a() {
   press "Cabinets"; sleep 3; park
-  typed "B18"; sleep 2
+  typed "B18"; sleep 2; park
+  keep_map "$1-A0"
   card_away; strip_up
   keep_map "$1-A"; shot
   local n=0; while [ -n "$(where model 'Cabinets card')" ] && [ "$n" -lt 3 ]; do esc; n=$((n + 1)); done
@@ -169,6 +170,19 @@ foundation_steps() {
   press "Sample assemblies"; sleep 6; park; keep_map G-added; shot     # 02 the count after
   close_window
 }
+# Contract 490S: a house on a foundation, drawn without a drawing and with no boxes to set (U1 to U5 of demos/saidw.md).
+house_steps() {
+  export BUILDOS_SETTINGS="$T/settings-h.txt"; rm -f "$BUILDOS_SETTINGS"
+  open_window "$JOB"
+  sleep 6; park; keep_map H-open
+  press "Cabinets"; sleep 5; park; keep_map H-cabinets; shot          # 01 one card, and the level is not the foundation's
+  press "Import sample catalog"; sleep 6; park; keep_map H-catalog; shot   # 02 the step pressed: the boxes are listed
+  if card_up; then card_away; fi; strip_up; keep_map H-foot         # the tool still in hand: Esc says its own
+  sheet_at "Message More"; sleep 3; park; keep_map H-foot-open; shot   # 03 the estimate window's strip, opened
+  esc; park; press "Layers"; sleep 3; park; keep_map H-layers; shot               # 04 no drawing, and none asked for
+  esc; park
+  close_window
+}
 roof_steps() {
   export BUILDOS_SETTINGS="$T/settings-r.txt"; rm -f "$BUILDOS_SETTINGS"
   open_window "$JOB"
@@ -188,7 +202,7 @@ export APP="$APP" T="$T" OUT="$OUT/$1" ICD="$ICD" JOB="$4"
 mkdir -p "\$OUT"; rm -f "\$OUT"/*.png "\$OUT"/m-*.txt "\$OUT"/said.txt
 . "$PWD/demos/window.sh"
 . "$T/kit.sh"
-if [ "$1" = r ]; then roof_steps; elif [ "$1" = n ]; then new_steps; elif [ "$1" = k ]; then edge_steps; elif [ "$1" = g ]; then foundation_steps; else session_steps ${1^^} $3; fi
+if [ "$1" = r ]; then roof_steps; elif [ "$1" = n ]; then new_steps; elif [ "$1" = k ]; then edge_steps; elif [ "$1" = g ]; then foundation_steps; elif [ "$1" = h ]; then house_steps; else session_steps ${1^^} $3; fi
 touch "$T/end-$1"
 WRAP
   chmod +x "$T/session-$1.sh"; rm -f "$T/end-$1"
@@ -218,7 +232,12 @@ G="$T/g/foundation.json"; mkdir -p "$T/g"; "$P" new "$G" "A foundation (not a re
 GL="$(made "$("$P" level "$G" foundation --elevation "-4 ft" --height "4 ft" "${K[@]}")")"; GW="$(made "$("$P" type "$G" wall "foundation wall, 8 in" --thickness "8 in" "${K[@]}")")"
 "$P" wall "$G" "$GL" "$GW" --points "0,0 40,0 40,28 0,28" --closed --height "4 ft" "${K[@]}" >/dev/null
 echo "---- session g (2500 by 980: a foundation by itself, call 490)"; session_at g 2500x980 0 "$G" | tee "$T/g.log"
-cat "$T/w.log" "$T/f.log" "$T/t.log" "$T/s.log" "$T/r.log" "$T/n.log" "$T/k.log" "$T/g.log" > "$OUT/sessions.log"
+# U1's job: the same foundation, and over it a level with its own four walls; no drawing under either.
+H="$T/h/house.json"; mkdir -p "$T/h"; cp "$G" "$H"
+HL="$(made "$("$P" level "$H" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"; HW="$(made "$("$P" type "$H" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
+"$P" wall "$H" "$HL" "$HW" --points "0,0 40,0 40,28 0,28" --closed --height "9 ft" "${K[@]}" >/dev/null
+echo "---- session h (2500 by 980: a house drawn without a drawing, contract 490S)"; session_at h 2500x980 0 "$H" | tee "$T/h.log"
+cat "$T/w.log" "$T/f.log" "$T/t.log" "$T/s.log" "$T/r.log" "$T/n.log" "$T/k.log" "$T/g.log" "$T/h.log" > "$OUT/sessions.log"
 
 # What is asserted, line by line of demos/saidw.md (the lines above are the evidence).
 python3 -I - "$OUT" <<'PY'
@@ -364,9 +383,10 @@ line("w-S5m", "Activity log, opened, holds the whole message", held, f"{'held wh
 dots = [l for l in seen_lines if l.endswith("...") or l.endswith("…")]
 line("S6", "no line of the strip ends in dots", not dots, f"{len(seen_lines)} lines read; " + ("; ".join(dots) or "none in dots"))
 
-# S7 (call 296): the whole house, Clashes on: the Clashes tab has eleven rows, by pair 2, 3, 3, 2, 1; every mark that stands reads the pair of
-# its row and nothing else (no comma, no room). Since call 490 marks that fall on one another are one mark with a count, so what is counted is
-# what a person is shown: the marks stand for at least five clashes from far and seven from near, and are three marks from each (demos/saidw.md).
+# S7 (call 296): the whole house, Clashes on: the Clashes tab has five rows, by pair 2, 1, 1, 1 (eleven until call 531 left the sample the
+# clashes it means to show; call 535 brought this table to it); every mark that stands reads the pair of its row and nothing else (no comma,
+# no room). Since call 490 marks that fall on one another are one mark with a count, so what is counted is what a person is shown: the marks
+# stand for all five clashes from far and from near, three marks from far and four from near (demos/saidw.md).
 KINDS = ["duct", "pipe", "conduit", "cable", "equipment", "fixture", "furnishing", "wall", "floor", "door", "window", "footing", "beam", "post", "pad footing", "roof plane", "fitting"]
 PLURAL = ["ducts", "pipes", "conduits", "cables", "pieces of equipment", "fixtures", "furnishings", "walls", "floors", "doors", "windows", "footings", "beams", "posts", "pad footings", "roof planes", "fittings"]
 pair_re = re.compile(r"^(two (" + "|".join(PLURAL) + r")|(" + "|".join(KINDS) + r") and (" + "|".join(KINDS) + r"))$")
@@ -376,21 +396,21 @@ def marks(m):
         if not n.startswith("Tag clash "): continue
         out.append(re.sub(r" #\d+$", "", n[len("Tag clash "):]))
     return out
-WANT = Counter({"duct and pipe": 2, "fixture and pipe": 3, "equipment and pipe": 3, "two pipes": 2, "pipe and cable": 1})
+WANT = Counter({"duct and pipe": 2, "fixture and pipe": 1, "two pipes": 1, "pipe and cable": 1})
 mK = load(os.path.join(out, "w", "m-W-K.txt"))
 ts = (mK or {}).get("texts", [])
 top = min((t[2] for t in ts if t[0] == "Hard clashes"), default=None)
 end = min((t[2] for t in ts if t[0].startswith("Within tolerance") and top is not None and t[2] > top), default=1e9)
 rows = Counter(t[0] for t in ts if top is not None and top < t[2] < end and pair_re.match(t[0]))
-line("w-S7", "the Clashes tab has eleven rows, by pair 2, 3, 3, 2, 1 as the table", rows == WANT, f"{sum(rows.values())} rows: " + "; ".join(f"{k} {v}" for k, v in sorted(rows.items())))
+line("w-S7", "the Clashes tab has five rows, by pair 2, 1, 1, 1 as the table", rows == WANT, f"{sum(rows.values())} rows: " + "; ".join(f"{k} {v}" for k, v in sorted(rows.items())))
 def counts(m): return [int(c.group(1)) for c in (re.match(r"^Tag clashes (\d+)( #\d+)?$", n) for n in (m or {}).get("names", [])) if c]
-for tag, least, stand, where in (("K", 5, 3, "far"), ("Kn", 7, 3, "near")):
+for tag, least, stand, where in (("K", 5, 3, "far"), ("Kn", 5, 4, "near")):
     m = load(os.path.join(out, "w", f"m-W-{tag}.txt"))
     ms, many = marks(m), counts(m)
     shown = len(ms) + sum(many)
     bad = [w for w in ms if not pair_re.match(w) or w not in rows]
     over = [w for w, n in Counter(ms).items() if n > rows.get(w, 0)]
-    line(f"w-S7{where}", f"from {where}: {stand} marks stand, for at least {least} clashes, each mark of one its row's pair and nothing else", shown >= least and len(ms) + len(many) == stand and not bad and not over,
+    line(f"w-S7{where}", f"from {where}: {stand} marks stand, for all {least} clashes, each mark of one its row's pair and nothing else", shown == least and len(ms) + len(many) == stand and not bad and not over,
          f"{len(ms) + len(many)} marks for {shown} clashes: {'; '.join(ms + [str(n) + ' clashes' for n in many]) or 'none'}; not a row's pair: {'; '.join(bad) or 'none'}; more than the rows: {'; '.join(over) or 'none'}")
 # S8: the roof sample, two runs crossing above the ridge where no room is: the mark is the pair alone.
 mR = load(os.path.join(out, "r", "m-R.txt"))
@@ -454,7 +474,37 @@ def next_line(name):
     return next((t[3] for t in (m or {}).get("types", []) if t[3].startswith("Next:")), None)
 g0, g1 = next_line("G-saved"), next_line("G-added")
 line("n-T9", "a foundation by itself is told to draw the walls, and the count stands when assemblies are brought in", g0 == g1 == "Next: Draw the walls \u00b7 2 of 9", f"saved: {g0}; after: {g1}")
-for s in "wftsrnkg":
+# U1 to U6 (contract 490S).
+def cards(m):
+    """The cards standing over the foot: the list of boxes or what is missing, the tool's own, the message's."""
+    lettered = [t[3] for t in (m or {}).get("types", [])]
+    return [w for w, up in (("Cabinets card", "Cabinets card" in names(m)), ("the tool's card", "Countertop" in lettered), ("the message", "Put the message away" in names(m))) if up]
+for S, s in (("W", "w"), ("F", "f"), ("T", "t"), ("S", "s")):
+    m = load(os.path.join(out, s, f"m-{S}-A0.txt"))
+    line(f"{s}-U1", "Cabinets with no boxes in the job: one card, with the step that mends it, and what was said in the strip", cards(m) == ["Cabinets card"] and "Import sample catalog" in names(m) and strip(m)[1] == A, f"{cards(m)}; strip {strip(m)[1] or 'none'}")
+def pressed(name):
+    """The names of what can be pressed in the estimate window (the map's own rows for it)."""
+    path = os.path.join(out, "h", f"m-H-{name}.txt")
+    return {l.split("\t")[1] for l in open(path) if l.startswith("sheet\t")} if os.path.exists(path) else set()
+def H(name): return load(os.path.join(out, "h", f"m-H-{name}.txt"))
+def level(name):
+    try: return next(l.rstrip("\n").split("\t")[2] for l in open(os.path.join(out, "h", f"m-H-{name}.txt")) if l.startswith("state\tLevel\t"))
+    except (OSError, StopIteration): return None
+line("h-U1", "Cabinets taken from All levels: one card, on the ground and not on the foundation", level("open") == "all" and level("cabinets") == "ground" and cards(H("cabinets")) == ["Cabinets card"], f"level {level('open')}, then {level('cabinets')}; {cards(H('cabinets'))}")
+c_ = [t[3] for t in (H("catalog") or {}).get("types", [])]
+line("h-U2", "the step pressed brings the boxes in, and the tool's card is back", "Boxes" in c_ and "Countertop" in c_, f"Boxes {'Boxes' in c_}, Countertop {'Countertop' in c_}")
+said_h = open(os.path.join(out, "h", "said.txt")).read().splitlines() if os.path.exists(os.path.join(out, "h", "said.txt")) else []
+cat = next((t for t in said_h if t.startswith("Imported") and "sample items" in t), "")
+rest_ = cat[len(one_line(cat)):].strip(" |")
+shut, opened = " ".join(sheet_words(H("foot"))), " ".join(sheet_words(H("foot-open")))
+# The rest stands under the line, not beside it: its middle is lower.
+at_ = {t[0]: t[2] for t in (H("foot-open") or {}).get("texts", [])}
+under_ = one_line(cat) in at_ and rest_ in at_ and at_[rest_] >= at_[one_line(cat)] + 12
+line("h-U3", "the estimate window's strip says a message's line and has More beside it; pressed, the rest is there", bool(rest_) and "Message More" in pressed("foot") and one_line(cat) in shut and rest_ not in shut and rest_ in opened and "Message Less" in pressed("foot-open") and under_, f"{one_line(cat) or 'not said'}; More {'Message More' in pressed('foot')}; the rest {'read' if rest_ and rest_ in opened else 'not read'}{' under it' if under_ else ', not under it'}")
+line("h-U4", "every message drawn is on the map: the strip under its own name, its words in what was said", "Last message" in (H("foot") or {}).get("rect", {}) and strip(H("foot"))[1] == broken(one_line(cat)), f"{strip(H('foot'))[1] or 'no strip'}")
+v_ = [t[3] for t in (H("layers") or {}).get("types", [])]
+line("h-U5", "a house built without a drawing is not asked for one", "No drawing under this level." in v_ and not any("Import one" in t for t in v_), "; ".join(t for t in v_ if "rawing" in t) or "nothing of a drawing")
+for s in "wftsrnkgh":
     if f"END: session {s} reached its end" not in log: line(f"{s}-end", f"session {s} reached its end", False, "it did not")
 red = [n for n, ok in lines if not ok]
 print(f"lines: {len(lines)}, red: {', '.join(red) or 'none'}")

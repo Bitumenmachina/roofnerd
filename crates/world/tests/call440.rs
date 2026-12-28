@@ -134,7 +134,7 @@ fn what_he_writes_off_our_rows_is_said() {
     own[8] = "300".into();
     rows.insert(at + 4, own);
     let said = bring(&mut job, &rows, "Ridge Masonry").unwrap().said.join("\n");
-    assert!(said.contains("Scaffold") && said.contains("$300.00") && said.contains("not in his bid by the row"), "{said}");
+    assert!(said.contains("Scaffold") && said.contains("$300.00") && said.contains("not in their bid by the row"), "{said}");
     // The same row twice would be counted twice.
     let twice = rows[at].clone();
     rows.insert(at, twice);
@@ -149,6 +149,7 @@ fn made(change: impl Fn(&mut Bid)) -> Result<(), String> {
         scope: BidScope::Division(Division::Concrete),
         status: BidStatus::Submitted,
         decided: None,
+        carried: false,
         total: Some(Val::assumed(420.0, "$", "made up")),
         rows: vec![BidRow { on: "wall-0001".into(), line: "Forms".into(), quantity: Some(12.0), unit: "EA".into(), unit_price: Some(35.0), amount: Some(420.0), excluded: false, said: None, out: String::new() }],
         own: vec![],
@@ -247,7 +248,7 @@ fn a_bid_holds_every_row_of_the_request_and_his_own() {
     // Two weeks at $150.00.
     assert_eq!(bid.own.iter().map(|o| (o.words.as_str(), o.amount)).collect::<Vec<_>>(), [("Scaffold", 300.0)]);
     let said = bids::listed(&mut job, None);
-    assert!(said.contains("not like for like") && said.contains("3 rows Not priced") && said.contains("$300.00 on 1 row of his own"), "{said}");
+    assert!(said.contains("not like for like") && said.contains("3 rows Not priced") && said.contains("$300.00 on 1 row of their own"), "{said}");
     let text = file::save(&mut job);
     assert_eq!(file::save(&mut file::load(&text).unwrap().0), text);
 }
@@ -357,7 +358,7 @@ fn what_is_not_read_is_kept_in_his_words_in_the_order_of_the_sheet() {
     assert_eq!(bid.unread.len(), ends.len(), "{:?}", bid.unread);
     assert!(bid.unread.iter().zip(ends).all(|(u, e)| u.ends_with(e)), "{:?}", bid.unread);
     // Six named, two more.
-    assert!(said.contains("7 things on his sheet not read: ") && said.contains("; and 1 more") && !said.contains("Alternate 1"), "{said}");
+    assert!(said.contains("7 things on their sheet not read: ") && said.contains("; and 1 more") && !said.contains("Alternate 1"), "{said}");
 }
 
 #[test]
@@ -492,13 +493,13 @@ fn what_is_not_the_requests_own_is_said_with_where_it_stands() {
         let said = bids::listed(&mut job, None);
         let lines = said.lines().map(str::trim);
         let after = |l: &str, head: &str| l.split_once(head).map(|(_, rest)| rest.split("; ").map(str::to_string).collect::<Vec<_>>());
-        lines.filter_map(|l| after(l, "differs from the job now: ").or_else(|| after(l, "on his sheet not read: "))).flatten().collect::<Vec<_>>()
+        lines.filter_map(|l| after(l, "differs from the job now: ").or_else(|| after(l, "on their sheet not read: "))).flatten().collect::<Vec<_>>()
     };
     let foot = clean.len() - 1;
     let row = |words: &[&str]| words.iter().map(|w| w.to_string()).collect::<Vec<_>>();
-    assert_eq!(one(&|r| r[at + 1][1] = "NOT INCLUDED".into()), ["wall 1, Gypsum board, Where: his sheet NOT INCLUDED, the job wall 1"]);
-    assert_eq!(one(&|r| r[at + 2][5] = "by others".into()), ["wall 1, Paint, two coats, How sure: his sheet by others, the job Assumed"]);
-    assert_eq!(one(&|r| r[at + 2][10] = String::new()), ["wall 1, Paint, two coats, Division: his sheet blank, the job 9 Finishes"]);
+    assert_eq!(one(&|r| r[at + 1][1] = "NOT INCLUDED".into()), ["wall 1, Gypsum board, Where: their sheet NOT INCLUDED, the job wall 1"]);
+    assert_eq!(one(&|r| r[at + 2][5] = "by others".into()), ["wall 1, Paint, two coats, How sure: their sheet by others, the job Assumed"]);
+    assert_eq!(one(&|r| r[at + 2][10] = String::new()), ["wall 1, Paint, two coats, Division: their sheet blank, the job 9 Finishes"]);
     assert_eq!(one(&|r| r[foot][0] = "7 other lines, painting excluded, are not in this list".into()), ["7 other lines, painting excluded, are not in this list"]);
     // Call 468 point 7: the count of the other divisions' lines is no part of what is compared.
     assert_eq!(one(&|r| drop(r.pop())), [""; 0]);

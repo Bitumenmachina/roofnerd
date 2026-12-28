@@ -98,7 +98,7 @@ fn the_sheet_is_written_as_csv_and_as_a_workbook_and_says_what_is_not_a_row() {
     let n = field_job(&dir);
     let said = ok(&dir, &["export", "field-sheet", "job.json", "sheet.csv"]);
     assert!(said.contains("a sheet to fill on site") && said.contains("to measure, the most dollars first"), "{said}");
-    assert!(said.contains("2 of the 5 questions on the list to verify are not rows"), "{said}");
+    assert!(said.contains("2 of the 5 questions have nothing to measure; the sheet says why below its rows:"), "{said}");
     let table = read_table(&dir.join("sheet.csv"));
     assert_eq!(table[0][FOUND], "As found");
     assert_eq!(table[0][REFERENCE], "Reference");
@@ -147,7 +147,7 @@ fn the_field_measurements_filled_in_a_workbook_and_brought_back_come_to_what_typ
     ok(&dir, &["measure", "typed.json", &n["DUCT"], "line on the plan", "same", "--source", "JM"]);
     ok(&dir, &["measure", "typed.json", &n["DUCT"], "type", "same", "--source", "JM"]);
     ok(&dir, &["measure", "typed.json", &n["DUCT"], "height above its level", "7'10\"3/4", "--to", "bottom", "--source", "JM"]);
-    assert!(said.contains("the price was $615.86 and is $607.31"), "{said}");
+    assert!(said.contains("the price was $628.69 and is $619.96"), "{said}");
     assert!(said.contains("clash cleared") && said.contains("clash confirmed, now a finding"), "{said}");
     assert!(said.contains("5 values were measured"), "{said}");
     assert!(said.contains("1 question is left to verify in the field, and nothing priced rides on it."), "{said}");
@@ -222,7 +222,8 @@ fn the_made_up_whole_house_has_a_sheet_that_says_what_it_could_not_make_rows_of(
     ok(&dir, &["sixteen", "house.json"]);
     let said = ok(&dir, &["export", "field-sheet", "house.json", "sheet.csv"]);
     // 84 before call 485: the house has nine doors, and nobody has said the hand of one.
-    assert!(said.contains("93 questions"), "{said}");
+    // 93 before contract 488F2: three questions were the water heater standing in the cold lines.
+    assert!(said.contains("90 questions"), "{said}");
     let table = read_table(&dir.join("sheet.csv"));
     // Every row that has a reference names a value; none is Known.
     for row in table.iter().skip(1).filter(|r| r.get(REFERENCE).is_some_and(|x| !x.is_empty())) {

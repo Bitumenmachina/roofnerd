@@ -49,7 +49,7 @@ says "$T/item.txt" "connection 3, Waste: pipe, waste, out; across 0 in, back 0 i
 says "$T/items.txt" "3 connections"
 
 echo
-echo "== 2. Set down with its middle at (10, 20): 3 connections, Assumed, naming the item and the connection; takeoff names all three open =="
+echo "== 2. Placed with its middle at (10, 20): 3 connections, Assumed, naming the item and the connection; takeoff names all three open =="
 echo "      cold (9.6667, 20.75, 1.8333), hot (10.3333, 20.75, 1.8333), waste (10, 20.75, 1.5): the back is 9 in from the middle"
 "$P" place "$J" "$LV" "Test lavatory" --at "10,20" "${K[@]}" > "$T/placed.txt"
 THING=$(sed -n 's/^\([a-z]*-[0-9]*\):.*/\1/p' "$T/placed.txt")
@@ -86,7 +86,7 @@ says "$T/take.txt" "its Hot water connection"
 echo
 echo "== 5. The item's height typed 36 in: the thing follows, its cold connection is 24 in up (2 ft), 2 in above the cold pipe's end; 1 run stands off; typed back to 34 in it is joined again =="
 "$P" set "$J" "Test lavatory" height "36 in" > "$T/h36.txt"
-says "$T/h36.txt" "1 thing set down from it follows"
+says "$T/h36.txt" "1 thing placed from it follows"
 says "$T/h36.txt" "1 run now stands off its connection"
 says "$T/h36.txt" "2 in below Test lavatory's Cold water connection"
 "$P" takeoff "$J" > "$T/take.txt"
@@ -175,10 +175,10 @@ echo
 echo "== 10. The sample whole house is as it was: buildos sixteen byte for byte, and its price and open ends =="
 "$P" sixteen "$T/sixteen.json" >/dev/null
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-echo "84659020e179c83e1f0fdb790387bbeb16bc0d9d0dcfcd5e59d1b27f0d232f46  $T/sixteen.json" | sha256sum -c --quiet || { echo "FAIL: the sample whole house is not the job it was (written before this work)"; exit 1; }
+echo "ea720735ebadb007b4162592f1d21d02afc3e8a600219bdd56508d2f0923f206  $T/sixteen.json" | sha256sum -c --quiet || { echo "FAIL: the sample whole house is not the job it was (written before this work)"; exit 1; }
 echo "    buildos sixteen: the same job, byte for byte (sha256 945f4720...)"
 "$P" takeoff "$T/sixteen.json" > "$T/sixteen-take.txt"
 "$P" estimate "$T/sixteen.json" > "$T/sixteen-est.txt"
-says "$T/sixteen-est.txt" "468,084.30"
+says "$T/sixteen-est.txt" "468,909.98"
 echo
 echo "all ten steps held"

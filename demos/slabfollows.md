@@ -33,14 +33,14 @@ on: the wall type measured 10 in after that leaves it 796.25.
 
 By the words of the type's name and its pricing alone. To the outside face, 796.25 SF and 114 LF:
 "Concrete, 8 in"; "Garage floor, 6 1/2 in concrete"; "Mat foundation, 12 in"; "Garage floor, 4 in"
-and "Concrete, 4 in" over a basement; "Slab, no framing"; "Slab with truss-pattern mesh". To the
-center lines, 32 x 24 = 768 SF and 112 LF, on the lowest level: "Subfloor, 3/4 in T&G"; "Hardwood
+and "Concrete, 4 in" over a basement; "Slab, no framing"; "Slab with truss-pattern mesh". Framed, to
+the same line since call 488 ruling 1 (the center lines, 768 SF and 112 LF, before), on the lowest level: "Subfloor, 3/4 in T&G"; "Hardwood
 over crawlspace"; "Floor, 2x6 at 16 in" (5 1/2 in); "Wood floor" (6 in).
 
 Said by a person it is Known: `--edge center` lays the house slab at 768, and set to the outside
 after, it is 796.25. "Floor, 8 in", with a level under it (on the lowest level a floor that
-says neither is a slab, call 470), is laid at 768; priced as "Slab on grade, 4 in" it goes to
-796.25, and the reply has both. One a person said stays where he said.
+says neither is a slab, call 470), is laid at 796.25, Assumed (768 before call 488); priced as "Slab on grade, 4 in" it is
+Known, and the reply says so. One a person said stays where he said.
 
 ## 3. A closed space with no room in it
 

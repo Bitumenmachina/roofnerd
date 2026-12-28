@@ -121,20 +121,20 @@ fn figures(h: &mut House) -> Figures {
 
 /// The box, one level. By hand (STATUS.md, "Call 179 part B built"): floor 24 x 16 = 384 SF, footings 2 x 24 + 2 x 16 =
 /// 80 LF, walls 80 LF, the room 23.5 x 15.5 = 364.25 SF, the roof's plan 384 SF and its surface 384 x 1.118034 = 429.33 SF;
-/// priced 3,840 + 1,600 + 80 x 9 x 3 (2,160) + 429.325 x 8 (3,434.60) = $11,034.60. The east wall 4 ft east: floor 28 x 16 =
-/// 448, footings 88, walls 88, the room 27.5 x 15.5 = 426.25, plan 448, surface 500.88, and the price 4,480 + 1,760 + 2,376
-/// + 4,007.03 = $12,623.03: the rise is 640 + 160 + 216 + 572.43 = $1,588.43.
+/// priced 3,840 + 1,600 + 82 x 9 x 3 (2,214, the walls' outside faces since call 511; 80 LF and 2,160 before) + 429.325 x 8 (3,434.60) = $11,088.60. The east wall 4 ft east: floor 28 x 16 =
+/// 448, footings 88, walls 88, the room 27.5 x 15.5 = 426.25, plan 448, surface 500.88, and the price 4,480 + 1,760 + 2,430
+/// (90 LF) + 4,007.03 = $12,677.03: the rise is 640 + 160 + 216 + 572.43 = $1,588.43.
 #[test]
 fn the_box_east_wall_four_feet_east_takes_floor_footings_room_and_roof_and_back_restores_every_figure() {
     let mut h = house(1);
     let before = figures(&mut h);
     assert!(near(before.floor, 384.0, 1e-6) && near(before.footings, 80.0, 1e-6) && near(before.walls, 80.0, 1e-6) && near(before.room, 364.25, 1e-6), "{:?}", (before.floor, before.footings, before.walls, before.room));
-    assert!(near(before.plan, 384.0, 1e-6) && near(before.surface, 429.325, 0.01) && near(before.price, 11034.60, 0.02), "{:?}", (before.plan, before.surface, before.price));
+    assert!(near(before.plan, 384.0, 1e-6) && near(before.surface, 429.325, 0.01) && near(before.price, 11088.60, 0.02), "{:?}", (before.plan, before.surface, before.price));
     let east = h.walls[0][1].clone();
     let moved = ed::move_wall(&mut h.job, &east, 4.0, 0.0, known(), false).unwrap();
     let after = figures(&mut h);
     assert!(near(after.floor, 448.0, 1e-6) && near(after.footings, 88.0, 1e-6) && near(after.walls, 88.0, 1e-6) && near(after.room, 426.25, 1e-6), "{:?}", (after.floor, after.footings, after.walls, after.room));
-    assert!(near(after.plan, 448.0, 1e-6) && near(after.surface, 500.879, 0.01) && near(after.price, 12623.03, 0.02), "{:?}", (after.plan, after.surface, after.price));
+    assert!(near(after.plan, 448.0, 1e-6) && near(after.surface, 500.879, 0.01) && near(after.price, 12677.03, 0.02), "{:?}", (after.plan, after.surface, after.price));
     let said = moved.said().join("\n");
     for part in ["wall 1 followed: 4 ft longer", "wall 3 followed: 4 ft longer", "floor 1 followed", "footing", "R followed: its edge over wall 2 went with it"] {
         assert!(said.contains(part), "{part}: {said}");
@@ -201,19 +201,19 @@ fn an_l_house_moved_out_and_back_matches_the_hand_figures() {
 }
 
 /// Two storeys: the ground east wall 4 ft east takes the wall over it, both floors, the footing and the roof. By hand
-/// (the judge's): before 2 x 3,840 + 1,600 + 2 x 2,160 + 429.325 x 8 = $17,034.60; after 2 x 4,480 + 1,760 + 2 x 2,376 +
-/// 500.879 x 8 = 8,960 + 1,760 + 4,752 + 4,007.03 = $19,479.03.
+/// (the judge's): before 2 x 3,840 + 1,600 + 2 x 2,214 + 429.325 x 8 = $17,142.60; after 2 x 4,480 + 1,760 + 2 x 2,430 +
+/// 500.879 x 8 = 8,960 + 1,760 + 4,860 + 4,007.03 = $19,587.03 (the walls at their outside faces, call 511).
 #[test]
 fn a_two_storey_house_moves_its_upper_wall_both_floors_the_footing_and_the_roof_with_the_wall() {
     let mut h = house(2);
     let before = figures(&mut h);
-    assert!(near(before.price, 17034.60, 0.02), "{}", before.price);
+    assert!(near(before.price, 17142.60, 0.02), "{}", before.price);
     let east = h.walls[0][1].clone();
     let moved = ed::move_wall(&mut h.job, &east, 4.0, 0.0, known(), false).unwrap();
     let after = figures(&mut h);
     assert!(near(after.walls, 176.0, 1e-6), "88 LF on each level: {}", after.walls);
     assert!(near(after.floor, 448.0, 1e-6) && near(after.footings, 88.0, 1e-6) && near(after.plan, 448.0, 1e-6) && near(after.surface, 500.879, 0.01), "{:?}", (after.floor, after.footings, after.plan, after.surface));
-    assert!(near(after.price, 19479.03, 0.02), "{}", after.price);
+    assert!(near(after.price, 19587.03, 0.02), "{}", after.price);
     let upper_floor = h.floors[1].clone();
     assert!(near(measure(&mut h.job, &upper_floor, "plan_area").unwrap(), 448.0, 1e-6));
     let said = moved.said().join("\n");
@@ -230,7 +230,7 @@ fn a_two_storey_house_moves_its_upper_wall_both_floors_the_footing_and_the_roof_
     // And back.
     ed::move_wall(&mut h.job, &up, -4.0, 0.0, known(), false).unwrap();
     let b = figures(&mut h);
-    assert!(near(b.price, 17034.60, 0.02), "{}", b.price);
+    assert!(near(b.price, 17142.60, 0.02), "{}", b.price);
 }
 
 /// A partition at x = 12: the east wall moved west is refused where its body would meet the partition's, naming both and how

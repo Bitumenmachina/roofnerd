@@ -57,14 +57,15 @@ fn with_both_entered_the_prices_are_the_hand_figures() {
     markup(&mut b, Some("10"), Some("8"));
     let table = options(&mut [&mut a, &mut b]);
     let row = price(&table);
-    // 5,777.00 + 577.70 + 508.38 and 7,137.00 + 713.70 + 628.06; Assumed, as the job costs are.
-    assert_eq!(row.figures, [OptionFigure::Is(6863.08, Status::Assumed), OptionFigure::Is(8478.76, Status::Assumed)]);
-    assert_eq!(row.figures[0].said(row.unit), "~$6,863.08");
-    assert_eq!(row.figures[1].said(row.unit), "~$8,478.76");
+    // 5,885.00 + 588.50 + 517.88 and 7,245.00 + 724.50 + 637.56; Assumed, as the job costs are.
+    // (The addition's walls are of their outside faces since call 511: 41 and 49 LF by 9 ft at $12, $108.00 more in each job cost.)
+    assert_eq!(row.figures, [OptionFigure::Is(6991.38, Status::Assumed), OptionFigure::Is(8607.06, Status::Assumed)]);
+    assert_eq!(row.figures[0].said(row.unit), "~$6,991.38");
+    assert_eq!(row.figures[1].said(row.unit), "~$8,607.06");
     assert_eq!(row.difference_said(), "+$1,615.68");
     // Each is the estimate's own price: this adds up nothing of its own.
-    assert_eq!(view::estimate(&mut a).price.value, Some(6863.08));
-    assert_eq!(view::estimate(&mut b).price.value, Some(8478.76));
+    assert_eq!(view::estimate(&mut a).price.value, Some(6991.38));
+    assert_eq!(view::estimate(&mut b).price.value, Some(8607.06));
 }
 
 #[test]
@@ -73,7 +74,7 @@ fn entered_on_one_job_only_and_one_percentage_only() {
     markup(&mut a, Some("10"), Some("8"));
     let table = options(&mut [&mut a, &mut b]);
     let row = price(&table);
-    assert_eq!(row.figures, [OptionFigure::Is(6863.08, Status::Assumed), OptionFigure::Needs(PriceNeeds::OverheadAndProfit)]);
+    assert_eq!(row.figures, [OptionFigure::Is(6991.38, Status::Assumed), OptionFigure::Needs(PriceNeeds::OverheadAndProfit)]);
     assert_eq!(row.difference_said(), "not worked");
     // Overhead entered on B and profit not.
     markup(&mut b, Some("10"), None);
@@ -137,9 +138,9 @@ fn no_other_row_of_the_compare_moves_and_no_job_is_changed() {
             "walls, new (with temporary) | ~41 LF | ~49 LF | +8 LF",
             "walls, existing to remain | ~65 LF | ~65 LF | same",
             "walls, to demolish | 16 LF | 16 LF | same",
-            "job cost | ~$5,777.00 | ~$7,137.00 | +$1,360.00",
+            "job cost | ~$5,885.00 | ~$7,245.00 | +$1,360.00",
             "left out of job cost and price | none | none | same",
-            "6 Wood and Plastics | ~$4,320.00 | ~$5,184.00 | +$864.00",
+            "6 Wood and Plastics | ~$4,428.00 | ~$5,292.00 | +$864.00",
             "9 Finishes | ~$1,457.00 | ~$1,953.00 | +$496.00",
         ]
     );
@@ -173,8 +174,8 @@ fn what_a_price_leaves_out_is_counted_right_under_it() {
     let left = &table.rows[at + 1];
     assert_eq!(left.figures.iter().map(|f| f.said(left.unit)).collect::<Vec<_>>(), ["none", "1 line"]);
     assert_eq!(left.difference_said(), "+1 line");
-    // The price is still the estimate's own figure for the lines that are in it: 5,777.00 x 1.10 x 1.08.
+    // The price is still the estimate's own figure for the lines that are in it: 5,885.00 x 1.10 x 1.08.
     let price = price(&table);
-    assert_eq!(price.figures.iter().map(|f| f.said(price.unit)).collect::<Vec<_>>(), ["~$6,863.08", "~$6,863.08"]);
+    assert_eq!(price.figures.iter().map(|f| f.said(price.unit)).collect::<Vec<_>>(), ["~$6,991.38", "~$6,991.38"]);
     assert!(!labels.contains(&"left out of the job cost"));
 }

@@ -218,7 +218,7 @@ pub(crate) struct YardRow<'a> {
 
 /// Whether a line is a window or a door itself, bought by its size: counted by the EA, on a window or a door, in Doors and
 /// Windows or in no division; and not its hardware, which goes on any size.
-fn is_sized(l: &SheetLine) -> bool {
+pub(crate) fn is_sized(l: &SheetLine) -> bool {
     let words = l.description.to_lowercase();
     l.kind.is_opening()
         && l.priced.unit.eq_ignore_ascii_case("EA")
@@ -228,7 +228,7 @@ fn is_sized(l: &SheetLine) -> bool {
 
 /// A window or a door as a yard's row has it: its size as a schedule writes it (`3'-0" x 5'-0"`); then a window's type, by its
 /// name, or a door's hand or how it opens (`hands`: `building::hand::said`), its mark taken into the size's.
-fn sized_as(job: &mut Job, l: &SheetLine, hands: &HashMap<String, String>) -> Option<(String, Status)> {
+pub(crate) fn sized_as(job: &mut Job, l: &SheetLine, hands: &HashMap<String, String>) -> Option<(String, Status)> {
     let (size, status) = opening_size(job, &l.path)?;
     let size = size.replace("' ", "'-").replace('×', "x");
     if l.kind == Kind::Door {

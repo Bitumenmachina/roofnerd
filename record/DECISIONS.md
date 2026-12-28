@@ -25221,3 +25221,1637 @@ CLAUDE.md says is a worker's.
   three pieces: it is to find what five joins left behind in the
   window while those three are still out. Runners are not builders;
   call 512 stands.
+
+## Call 514: the window at a small size, joined; 490S goes back to its builder (2026-12-27)
+
+**Contract 498S** was handed back on its own base and is joined on
+9293dad7. Three places met calls 510 and 511, each kept both ways: a
+job with nothing priced still says "Not priced" and nothing before
+it (495N), and a price's name is never left out, the figure giving
+way to whole dollars first (498S); the legend's and the tool
+panel's measures both run. It takes away no test and no
+expectation.
+
+*Built:* under 1,100 units wide the house is fitted to the room the
+panels leave; a tool's panel over a third of the window's height
+folds to its head and first fields, the rest behind More; "Price"
+always stands by its figure; the Price holds at the foot of the
+recap. The two red lines of `cardw` the runners found (the dock
+moved a dot when a tool was taken; the Door card was two rows) are
+mended: both came with the door's flip buttons.
+
+*Ruled:* at 720 wide `quietw` counts the folded dock's Tools and
+asks two boxes or more, where five tools by name cannot stand (the
+dock has 285 units, one tool by name asks 334); at 1,600 and 1,024
+it asks five as before. A new size, a new line; nothing eased.
+From 1,100 units up the framing is as it was: left. A double-click
+on the ground flies to that place and does not frame the house:
+right as it is. "In thousands" was never needed.
+
+*Run on the join:* the build; the window's own tests (372); the
+name's test. The builder ran thirteen window demonstrations on its
+base; none was run on the join. Checkpoint, not accepted.
+
+**On 9293dad7, before it** (the join copy, one step at a time
+against a list): every command-line demonstration the whole check
+runs, 123, all pass; the four gates, the licences, the window
+lock's check and the port map pass; the sample whole house is
+84659020e179c83e. With call 512's tests that is the whole check's
+content, run in parts and not as one run.
+
+**Contract 490S** (one message, never two that disagree) was handed
+back on 904c4cf6. Read for what it takes away: no test; nine
+expectations, each to shorter words of the same message. It does
+not join: its one card for a tool and 498S's folded panel rebuild
+the same 500 lines of `panels.rs` (eight places, 542 lines). Two
+designs met in one function is not a join for the lead to guess at.
+It goes back to its builder, to be laid on this tip with both
+pieces' tests passing and handed back again. No new piece; call
+512 stands.
+
+## Call 515: the window runs on 9293dad7 ruled; the last drawing piece joined; one mend piece issued (2026-12-27)
+
+**The runs.** Nine runners, 74 window demonstrations, each from a
+clean clone built by the README (`record/research/window-read-1227a.md`,
+the nine reports as sent): 64 pass, 10 fail twice. The README built
+in one pass on all nine. Three runners stumbled on it: its clone
+line names the other branch, `itemsw` needs IfcOpenShell, which it
+gives to one tool only, and it does not name `xdotool` outside the
+checks.
+
+**The ten.** Seven are scripts left behind by a join, one is the
+join's own fault in the program, one was mended already, one is
+not traced.
+
+| Demonstration | What it said | Cause | Mend |
+| --- | --- | --- | --- |
+| `benchw` | fascia 8.44, over 9 wanted | the eave stands at 18 ft 7 1/2 in since call 511; the patch read was above it | the patch moved by hand (`demos/places.md`); passes here |
+| `partitionw` | 8d | the command line counts "sheets" (465W3) | the word; passes here |
+| `fixes209w` | stopped in part a; then no placed list | the takeoff's heading is "Placed on this level"; a wall's row is taller (call 511) and the list is under the fold | the heading; the wheel brings the list up; passes here on its second try |
+| `lightw` | two colors, 0 dots | 495K moved two colors of systems (call 510) | the two colors; not run |
+| `vocab1w` | the menu's rows | the menu has Builder (call 505) | the row; Builder also added to the menu's ways on the map; not run |
+| `shapebenchw` | "set down from them" | "placed from them" (465W3) | the words; not run |
+| `screensw` | the door's hand, three lines | a door's panel says its two hands on two rows (500W piece A) | read as two rows; not run |
+| `cabinetsw` | Bath and Utility lost their names | **the program**: a room's tag gained its size between the walls (call 511) and no longer fitted at larger lettering | below |
+| `cardw` | K5, K7 | the two lines call 514 joined a mend for | joined after this run; not run again |
+| `navw` | the dive ends 1.01 ft off, about 0.8 wanted | **not traced**: it passed on 904c4cf6; the receptacle fills its limit sooner | run again on this join, where piece B draws the receptacle flush, and traced there |
+
+`trimw` and `roomlinew` failed once and passed their second run.
+
+**Ruled and built: a room keeps its name before its size.** Where a
+room's tag has no place whole, it is tried again without the line
+of its size, and stands so; where it has room again the line comes
+back (`nav::settle_giving`, with its test worked by hand;
+`GivesWay` in `panels.rs`). `cabinetsw` passes here and its picture
+was read: five rooms named, two with their sizes.
+
+**Ruled and built: the faces of a type's walls stand under its
+name** on the takeoff, where they wrap, and not beside its length,
+where they were cut ("rtitions one face", partitionw 04).
+
+**Contract 500W piece B joined** on 1807788c: a device on a wall is
+flush and casts no shadow, placed things are lined in their trade's
+color when seen through, a wall stops under a shed roof, a hip
+cap's end is lit as it faces, a plan's smaller copies keep their
+lines dark. It takes away no test and no expectation. One test of
+its own named a roof without call 511's two fields: named. Port map
+row for `forms::flush`. Not met by it, and why, in its notes: B2,
+B3, B4, B7, 8.
+
+**What a person would see wrong, from the pictures, and where each
+goes.** Three are faults against a ruling and are mended before the
+acceptance of call 512, as that call says of what fails:
+
+1. *A wall typed 24 ft reads 23 ft 9 in until the walls close*
+   (draww 04, planw 06). A wall that encloses nothing takes its
+   outside from the direction it was drawn (call 483); drawn the
+   other way round, the inside of the turn is read as out of doors.
+   **Ruled:** out of doors is the side away from the turn its chain
+   makes (join the chain's free ends in thought: what that closes
+   is indoors). One wall, or a run that does not turn, by the
+   direction drawn, as before.
+2. *The message says one length and the drawing another* ("Added
+   wall 4, 25' 6" long" by a tag of 26' 0"). **Ruled:** where a wall
+   is read at its outside face and that is not the length typed,
+   the message says both, the outside first.
+3. *A wall's all-in rate is not its cost over the area its panel is
+   headed by* (onewallw 05: $804.00, 195.00 SF, $4.22). **Ruled:**
+   it divides by the net area the wall is read by, and says so.
+4. *The sample's slab is 1,120 SF, to its walls' center lines*
+   (house 05). Calls 455 and 488; on call 505's list for the
+   contract's second piece.
+
+Points 1 to 3, with what call 511 left, are **contract 488F piece
+2a**, issued now to one builder; point 4 is piece 2, issued when 2a
+is joined, because the sample moves once. This is the one thing
+issued before the acceptance: an acceptance with the slab at the
+center line would fail at the first seat, by a ruling Patrick has
+given twice. Nothing else is issued.
+
+The rest of what the seats wrote is filed and waits: the next step
+that names a step already done (500W piece C), "Where it came from"
+that names a finish, a door that swings out, order quantities with
+four places, room sizes written "17 ft 7 in" beside dimensions
+written 17' 7".
+
+**Run on the join** (the join copy, one step at a time against a
+list): the build; the window's own tests; the command line's tests;
+the tests of the file, BIM, plans and sheets crates; eight
+command-line demonstrations with the samples' checksums (none
+moved); the port map (639). None failed. The model's whole suite
+was still running when this was committed, its first sixty-odd
+files passed; the next call says how it ended. Window
+demonstrations here: `benchw`, `partitionw`, `cabinetsw` pass;
+`fixes209w` on its second try. Not run: the whole check as one run,
+the commit's check, the other window demonstrations. Checkpoint,
+not accepted.
+
+## Call 516: a door nobody has said the hand of has no pull; how call 515's run ended (2026-12-27)
+
+**How the run of call 515 ended.** The model's whole suite passed on
+the join: 1,418 tests in 140 files, its own and its examples. One
+file (`build`) had been left out by the lead's own list, where its
+name met the name of the step that builds; it was run after, and
+passes. With the window's 381 and the other crates' 657, every test
+of the workspace passed on that tree. Then, on the pushed tip
+(fc741e32, the same program): every command-line demonstration the
+whole check runs (123), the four gates, the licences, the
+window-lock check, the port map (639). None failed. That is the
+whole check's content on one tip, in parts and not as one run; the
+commit's check has not been run.
+
+**Ruled and built: a door with no hand said has its leaf and no
+pull.** The finish carpenter's seat (`doorhandw`, group 8 of
+`record/research/window-read-1227a.md`): "door 5 has no hand (red
+"?" on plan) but 3D draws a finished door with knob right; reads
+hinged left". The plan was right and the 3D view said what nobody
+had: a pull on one stile is a statement of which jamb the door
+hangs from. In 3D such a door is now its leaf alone, no pull and no
+hinges; said, it hangs as before (contract 485O). A door that does
+not swing by its type is as it was. Red first
+(`a_door_with_no_hand_said_is_a_leaf_with_no_pull_and_no_hinges`:
+two pulls drawn), then the window's own tests, 382, pass. No
+demonstration read a pull on such a door (searched, call 495's
+rule). Not run in the window.
+
+**Filed, each to where it is mended:**
+- *One thing, two words:* the window and the model's messages say a
+  thing is "set down" where the command line and the takeoff say
+  "placed" (the runner of `shapebenchw`, 2026-12-27). "Placed" is
+  the word (calls 465 and 510). The messages are 490S's files until
+  it is joined; the sweep follows it, against a list.
+- *A total a cent off its rows* (`tracew`: four walls shown 31.00,
+  17.00, 31.00, 17.00 under a total of 95.99 LF). Call 473 point 6
+  made a room's total the sum of the figures shown; a takeoff's
+  total is owed the same rule. Contract 508S.
+- *A room's size is written "17 ft 7 in" on a drawing whose
+  dimensions are written 17' 7"*, and to a hundredth of an inch
+  where it was traced. On the drawing a size is written as a
+  dimension is. `one_wall.rs` is with piece 2a's builder; mended
+  when it is back.
+
+## Call 517: 490S joined; the ten mended window demonstrations run again; the navigation check measured the wrong thing (2026-12-27)
+
+**The ten of call 515, run again** by two runners on clean clones of
+21419259 (their reports as sent are the last two sections of
+`record/research/window-read-1227a.md`): `lightw`, `vocab1w`,
+`screensw`, `shapebenchw`, `cardw`, `cabinetsw`, `fixes209w`,
+`benchw`, `partitionw` pass on their first run, each with the line
+that had failed now green. `navw` fails twice. Here, on b3bf87fe:
+`doorhandw` and `builtw` pass with call 516's door.
+
+**`navw`: the check, not the window.** The runner traced it and the
+lead worked it again by hand (`demos/navw.md`). The dive stops where
+the receptacle fills half the window's height, as call 487 rules,
+and does so on every run (480 dots of 960, four dives of four). The
+check then measured the eye from what the view looks at, which is
+still closing on the place when the dive ends and stood 0.11 to
+0.36 ft from it by where the slide before the dive had left it: it
+read 1.00, 0.96, 1.18 and 1.56 ft over two runs of one program. And
+the figure it wanted was worked with the view square to the wall,
+where it is turned 37.8 degrees. **Ruled:** the check measures from
+the eye to the receptacle's middle and works the figure from the
+tilt and turn the view ends at (1.21 ft leaned over, 1.10 ft from
+60 degrees, where it had 1.1 and 0.8); the 0.2 ft allowed stands.
+This moves an expectation, and this is the decision. Its passing on
+904c4cf6 at 1.00 against a limit of 1.00 was luck. Not run since the
+change.
+
+**Contract 490S joined** on b3bf87fe (its second hand-back, laid by
+its builder on 498S: call 514). One card for a tool and never two
+that disagree; a refusal in one line with its reason under More;
+what an undo left a thing in; a price list's and a markup's
+messages; the recovered work is Recover or Discard. Read for what
+it takes away: no test; nine assertions and thirteen demonstrations
+moved to shorter words, each listed in its notes; the message of a
+changed assembly no longer carries its formulas (they are on the
+line). **Ruled on what it asked:** `cardw` P3 asks for the Cabinets
+lists in the tool's one card and on no card over it (it had asked
+for a second card, which call 490 ends); its limits stand. A tool
+that draws a new thing, taken from All levels, lets go of what was
+picked: so. Left by it and filed: the command line still says a run
+of boxes in decimal feet and an assembly's change with its
+formulas; the manual's pictures of the tool's card.
+
+**Run on the join:** the build; the window's own tests, 397; the
+command line's; the file, BIM, plans and sheets crates'; the
+model's `call490s`, `vif`, `tables`, `call389`; 31 command-line
+demonstrations, every one that holds a checksum among them (no
+sample moved). None failed. Running on as this is written: the rest
+of the model's suite and of the command-line demonstrations. The
+window demonstrations go to a fleet on this commit. Checkpoint, not
+accepted.
+
+**From the second read, filed:** a wall that another wall butts
+from outside reads 6 in shorter after (partitionw 04: 16.00 LF to
+15.50 LF) — to piece 2a's builder, whose rule it is; room tags
+over fixtures and equipment on the plan (three seats) and rooms
+unnamed in a small window with large lettering — contract 500W
+piece C; "set down" where other screens say "placed" (call 516).
+
+## Call 518: a room's size on the drawing is written as a dimension is; how the 490S join's run ended (2026-12-27)
+
+**How call 517's run ended.** On the join's tree (the code of
+fe244454), one run of 279 steps in the side copy, none failed: the
+build; the window's own tests, 397; the command line's and the
+file, BIM, plans and sheets crates'; the model's whole suite, 1,421
+passed and none failed (141 test files, the library's and the
+pages' own); all 123 command-line demonstrations; the four gates;
+licences; the window-lock check; the port map. Not run on it: the
+whole check as one run and the commit's check (owed on the commit
+that is put up for acceptance, call 512).
+
+**Ruled: a room's size on a plan and on its panel is written as a
+dimension.** Two runners, from the builder's seat, on two different
+jobs (`facew` 05, `partitionw`): a room's tag says "15 ft × 25 ft"
+and the wall beside it is dimensioned 26' 0"; one tag read
+"29 ft 5.98 in". Call 226 settled the two ways a length is written:
+in a sentence as a builder says it ("7 ft 6 in"), and on the
+drawing and as a figure the way a tape reads (`25' 6 3/16"`, to the
+sixteenth). A room's tag is on the drawing and "Clear size" on its
+panel is a figure, so both are written the second way:
+`11' 4" × 15' 0"`. To the sixteenth, as every dimension on the
+plan is: a size is never "5.98 in" on a drawing. What does not
+move: the figure itself (`ClearSize`, call 505), its mark, the
+sentence the command line prints ("11 ft 4 in × 15 ft clear": a
+printed line is a sentence, and seven demonstrations hold it).
+**Expectation moved, one test:**
+`a_room_says_its_clear_size_on_its_panel_and_on_a_plan` asks for
+`11' 4" × 15' 0"` where it asked for "11 ft 4 in × 15 ft", in both
+places, the count unchanged.
+
+**Contract 518W written** (the sweep of call 516: "placed" for "set
+down" in every string a person reads; a mechanical piece, held
+until piece 2a of 488F is joined). Counted before writing it: 85
+strings in 30 source and test files, 32 demonstration files, 32
+lines of the pages.
+
+## Call 519: fifteen window demonstrations on the 490S join; a fold over nothing; a check that could not fail (2026-12-27)
+
+Three runners on fe244454 (`record/research/window-read-1227c.md`).
+So far: navw, screensw, cabinetsw, vocab1w, itemneww, moneyw,
+bringw, facew, carryw, allowancew2, fixes197w, scanw, pagesw and
+turnw pass on the first run; trimw fails once and passes; gablew
+fails twice on its runner's machine and passes twice on the
+lead's; quietw is running. No script was left behind by 490S's
+change of words. The new line of navw's check (call 517) is green
+in both sessions: 1.204 ft against 1.21, 1.143 against 1.10.
+gablew and trimw are traced in the next call, when the runners'
+measurements are in.
+
+**Ruled and built: a fold is not shown over nothing.** A room's
+card had "Work" on it with nothing under it (allowancew2 09). The
+Work row is drawn where `actions` has something to put in it (a
+thing that is existing, new or to demolish; a wall, an opening, a
+floor or a footing; a roof plane's pitch and eave) and not
+otherwise. New test
+`a_things_panel_has_a_work_row_only_where_something_is_under_it`,
+red before. No expectation moved.
+
+**Ruled: navw's count of the wheel's clicks is a check.** Its line
+passed whatever it read, and asked for "about 58 notches" from
+before call 487. Worked again in `demos/navw.md`: 52 notches from
+278 ft to 1.2 ft, 26 clicks of two; it fails under 20 or over 32.
+Read 24 and 25 on fe244454. Not run since the change.
+
+**Filed, not built** (call 512 holds new work until acceptance):
+thirteen points to contract 508S (9 to 13) and contract 500W piece
+C (C6 to C11), each with its picture. Already in piece 2a of 488F,
+found again here: a wall's tag and its line read two areas; the
+card of a wall laid says the center-line length. Kept as they are:
+"Orbit" and "Pan" under Keyboard shortcuts and "zoom" in "Tilt on
+zoom" are the words the takeoff and coordination programs put on
+their own screens (call 297; `record/research/survey-words-*.md`).
+"traced by its face over the plan plan" is the demonstration's own
+name for its sheet, "plan".
+
+## Call 520: seventeen of the 490S join's window runs; two waits by the clock that should be waits on frames (2026-12-27)
+
+**The three runners' round ended** (`record/research/window-read-1227c.md`,
+all three reports as sent): of seventeen on fe244454, fifteen pass
+on the first run, trimw on its second, and gablew fails four times
+of four on one runner's machine and passes on the lead's. Filed
+from the third runner: three points to contract 508S (14 to 16),
+five to contract 500W piece C (C12 to C16). Already piece 2a's: a
+wall's panel leads with 148.50 SF and its all-in rate is worked on
+144 (quietw a/01); `demos/quietw.md` M1 still holds the center-line
+figures and moves with that piece.
+
+**gablew: the kit read a place twice with no frame between.** The
+kit's `found` takes a control's place, waits, and takes it again,
+to know the panel under it has stopped moving; the wait was 1.2 s
+by the clock. On a machine whose frame took longer than that, both
+readings were of one frame, of a panel still closing on where the
+wheel sent it. "Work" is the last row of a roof plane's card: the
+click meant for it landed under the card, on the ground, and let
+go of the plane ("Nothing selected."), so the gable was never made.
+Before 490S the card was shorter and Work needed no wheel. Its
+runner, on the same programs: 0 of 4 as it was, 3 of 3 with the
+wait made "two frames drawn and 1.2 s". **Ruled:** the two readings
+have two drawn frames between them. A wait made stricter, in the
+kit every window demonstration uses: all of them run again before
+acceptance.
+
+**trimw: the still was taken before the picture had settled.** "No
+casing at the door head, 03 against 10" read 3.02 and 3.03 against
+3.0 on a first run and 2.84 and 2.93 on a second, on two machines
+in two fleets. The model's camera steadies its picture over
+several frames (`scene.rs`, where the graphics are full). Picture
+10 is of a house just opened, taken six seconds on, which here is
+ten frames; photographed again three frames and eight frames
+later, it read 2.58, then 2.17, then 1.90 off picture 03 at a door
+head, closing on it. Two houses each just opened read 0.5 to 0.9
+off each other there: both equally unsettled. **Ruled:** a still
+that is compared with another is taken when the picture has
+settled, forty frames and six seconds at least (`settle`, in the
+kit); trimw's five compared pictures use it. With it the door
+heads read 1.86 and 1.75 and the other six places 0.76 to 1.29.
+**The limit stands at 3.0**, and "casing is seen" at over 3.0
+(it reads 6.74 to 14.76).
+
+**Two wrong turns, undone, said so they are not taken again.** The
+lead first ruled the limit to 4.5 as the steadied picture's own
+wobble; an enlarged picture of the two door heads showed a
+difference that was not wobble, and the ruling was withdrawn before
+it was pushed or any number moved. Then an opening's inside casing
+was tried as the cause (it is drawn wherever Trim is on, priced or
+not): drawing it only where priced moved the reading from 2.6 to
+2.4, so it is not the cause, and it is as it was.
+
+## Call 521: piece 2a's three questions; a foundation wall's concrete is by its center line (2026-12-27)
+
+Piece 2a of 488F was handed back on an older base (d5c32d80, not
+joined: its builder is laying it on the tip and a second hand-back
+replaces it) with three questions. Searched before ruling.
+
+1. **A line a person typed takes the outside figures where the walls
+   enclose, a face is typed, or the chain turns; not on one wall or a
+   straight run.** As built. A Known line is not made Assumed by a
+   wall added later, and nothing goes to 0 SF without a word. An
+   assembly takes them on any wall read outside.
+2. **A foundation wall's concrete, forms and bars are taken on the
+   wall's center line, not its outside face.** Published practice is
+   plain: a footing or foundation taken by its outside dimensions
+   counts each corner twice and overstates the concrete; the length is
+   the center line's (outside perimeter less one thickness a corner).
+   Forms are both faces, which is twice the center line. Sources: the
+   estimating text at books.byui.edu/construction_estimat
+   (basic_takeoff_detail; chapter_08_concrete) and the center line
+   method as taught (pages.mtu.edu/~amlan/ce4333). This narrows call
+   488's ruling 1 for Division 3 only; the wall's panel still says
+   both lengths.
+3. **Framing and batts by the SF go to the outside face**, where call
+   464 left them on the wall's line. A wall's area is taken from the
+   outside dimensions in the same text, a corner takes more studs than
+   its length says, and one wall has one area on its panel and on its
+   lines. `facefigures` s4 moves with it.
+
+Also asked of the builder: twoplansw's line 14b run on the tip as it
+is, to say whether the piece or the tip fails it.
+
+**As built.** Nothing yet: written before the second hand-back.
+
+## Call 522: piece 2a joined: an outside wall's lines read its outside face; what it moved (2026-12-27)
+
+Contract 488F piece 2a came back a second time, laid on the tip with
+call 521's rulings (`record/handoff/diffs/488F2a.md` as it was handed
+back is in the checkpoint's history at 66ad143a). The lead read its
+difference for what it takes away: no file deleted, no test removed,
+no file with fewer checks than it had (147 lines of checks out, 219
+in); every expectation that moved has its hand working beside it.
+
+**What is so now.**
+1. An open chain of outside walls reads the right face either way
+   round: a U of 16, 24 and 16 ft is 16.25, 24.5 and 16.25 LF.
+2. Where a wall is read at its outside face and that is not the
+   length typed, the message says both, the outside first.
+3. A wall's all-in rate is its cost over the net area its panel is
+   headed by: a 24 ft wall with a 21 SF door, 199.5 SF at $4.00.
+4. A line on an outside wall names the outside figures where the
+   walls enclose, a face is typed or the chain turns (call 521,
+   ruling 1). A 24 ft by 9 ft wall is 220.5 SF, not 216.
+5. A roof carries its overhang when it is measured again.
+6. A sheet's note and the BIM file say "outside length".
+7. A wall another butts from out of doors runs on past it, to its
+   own ends (the lead's point 9, from `partitionw`'s wall 2: 16 LF,
+   144 SF). It counts the siding behind the wall that butts it, 6 in
+   of it there; left, and said here.
+8. Division 3 keeps the center line (call 521, ruling 2): forms on a
+   24 ft wall are 2 x 23.5 x 9 = 423 SF. Drain and dampproofing go by
+   the outside face.
+
+**What moved, once.** `sixteen` 84659020e179c83e to ebf46c007473a1c9;
+its estimate's job cost 394,010.35 to 394,230.75 (framing and batts
+on 38 SF more: 159.60 and 60.80), its price $468,084.30 to
+$468,346.14. `sixteen --assembled` ec572d66a6743861 to
+4787fe8e535c9698, price $421,732.67 to $421,855.50. `house` does not
+move. A saved job does not move: a job from before prints the
+estimate it printed.
+
+**The lead's own, in the same join.**
+- `twoplansw` line 14b failed on the tip without this piece: it
+  wanted the price with its cents on a bar 720 wide, and contract
+  498S (call 514) rules whole dollars under 900. The line reads
+  "$468,346". A script a join left behind, not the program.
+- The four new public items were searched in all of BIMCraft at the
+  pin (the builder's machine had no copy): a wall there has an
+  exterior side and no length, area or rate read at it. The port
+  map's rows say so.
+
+**Not right, left by the piece.** The rate saved with a priced wall
+stays over the center line's net area and every view shows the
+outside one; an allowance still uses the wall's own net area; a
+wall's panel shows the rate without naming the face (500W piece C);
+whether an outside length suits the BIM file's standard quantity set
+was not checked against the standard.
+
+**As built.** Joined in the side copy on 66ad143a. Before the
+checkpoint: the build; the window's tests; the command line's and
+the other crates'; the model's tests for this piece, the VIF list,
+the tables and a wall's faces; the demonstrations that carry a
+checksum (42 steps, none failed). The rest of the model's suite and
+of the command-line demonstrations was running at the commit; the
+window demonstrations are owed (the builder's own were not finished
+at its hand-back).
+
+## Call 523: the sample's framed floor goes to the outside face with its slab (2026-12-27)
+
+Piece 2 of 488F's builder asked: the contract's point 6 names the
+slab, and the program's own pick for a framed floor
+(`building/floors.rs`, `edge_for`) is still the walls' center lines,
+so the sample's second floor would stay 40 by 28 over walls whose
+slab is 40.5 by 28.5, and the sample would move twice.
+
+Call 488 had decided it and was not built for a framed floor:
+ruling 1, a floor laid by its walls goes to the outside face of its
+outside walls, slab or framed, on any level, and center lines is
+never what the program picks. **Answered:** the framed floor moves
+in the same move; `floors.rs` is added to the piece's files; ruling
+3 (a saved job's floor the program itself put at center lines is
+worked again when the job is next changed, and says so) is built if
+small and said plainly if left. A tracing's floors move with the
+pick: each figure old and new, with its working.
+
+**As built.** Nothing yet: written before the hand-back.
+
+## Call 524: a tool that draws lets go of what was picked; boxesw's last line follows it (2026-12-27)
+
+The first runner of the round on 635f00ce: `boxesw` fails both runs
+at B7, "nothing is picked on this screen", B0 to B6 green. Its
+pictures: the south wall is picked, Cabinets is taken, and no wall
+is picked after.
+
+That is the program as 490S built it and call 517 took it in
+(`tools.rs`, where a tool is taken from the view of the whole
+house): a tool that draws a new thing lets go of what was picked,
+because the picked thing's panel stood beside the new thing's card
+(`docs/VISUAL.md` G1). B7 was written before, for a wall that
+stayed picked under the tool (call 472, point 3): no floating thing
+on the picked wall. The script was left behind; it last ran before
+490S.
+
+**Ruled.** The program stands: one card at a time. B7 keeps what it
+was for, the work left in view: after steps 3 and 4 the card of
+what was said lies off the house on the plan, the whole 14 by 10 ft
+of it and not one wall of it, and nothing is picked. B0 still holds
+that the wall was picked before the tool was taken.
+
+**As built.** `demos/boxesw.sh` and `demos/boxesw.md`, B7. Not run
+at the commit: the side copy was mid-run of the join's tests after
+a restart of the machine; run when it ends.
+
+## Call 525: the crew demonstration's hand figures follow the outside face (2026-12-27)
+
+The join's own run of the command-line demonstrations on 635f00ce:
+`demos/crew.sh` fails c2 and c5, and nothing else of 209 steps.
+Its small house is drawn on its center lines, 30 by 20 ft, with
+6 in outside walls. Since call 521 an outside wall's frame,
+sheathing and batts are by the SF to its outside face, so each
+wall is 6 in longer than the page worked it. Piece 2a's builder
+did not search the old figures here (call 495's list); the lead did
+not either.
+
+**Worked again by hand.** South and north 30.5 LF x 8 = 244 SF;
+east and west 20.5 x 8 = 164 SF.
+
+- Frame and sheathe at 15 SF/hr and $55: 16.2667 hr, $894.67 each;
+  10.9333 hr, $601.33 each. The four: $2,992.00 (was $2,933.34).
+- Division 6: 108.2211 hr; $5,594.66 in the recap, $5,952.16 by
+  the carpenters with the window's and the door's $357.50.
+- Batts at 83 SF/hr and $48: south 244 - 15 = 229 SF, $132.43;
+  north 244, $141.11; east and west 164, $94.84 each.
+- Division 7: 34.4958 hr, $1,655.78 (was 34.3030, $1,646.54).
+- Finishes are on the faces indoors and do not move: $3,359.65.
+- All the labor: $10,967.59 (was $10,899.69).
+
+The program gives each of these. The expectations of c2 and c5 and
+the page move to them.
+
+**As built.** `demos/crew.sh` c2, c5; `demos/crew.md` c2's table.
+Run on the join's build before the commit.
+
+## Call 526: quantityw reads a long refusal as the window now says it (2026-12-27)
+
+Round d, group 5: `quantityw` fails both runs at "refused, with the
+figures a wall has". The window says the refusal in one line with
+its reason whole on the line after, behind More (490S point 3, call
+517): "Can't price it by that: wall 1 cost line "Lap siding"." and
+then "Wall 1 cost line "Lap siding": its quantity "roof area"
+uses...". The script looked for both as one run of words, as the
+window said them before 490S. It last passed in round a.
+
+**Ruled.** The program stands; the script reads the line and the
+reason as two. The line itself is poor: it names the cost line and
+not what is wrong with it. That goes to contract 508S (the reason's
+first words to be what is wrong: "roof area" is not a figure of a
+wall), with round a's finding that the list of figures is too long
+to read.
+
+**As built.** `demos/quantityw.sh`, the one check made two. Not run
+at the commit; run with boxesw when the join's run ends.
+
+## Call 527: pricew's framing hours follow the outside face (2026-12-28)
+
+Round d, group 8: `pricew` fails both runs at "the framing labor
+has hours": the script looks for ~5.4 hr and the window says
+~5.5125 hr.
+
+**Worked again by hand.** The south wall is 24 ft on its center
+line in a closed ring of 6 in walls: 24.5 LF at the outside face,
+by 9 ft, 220.5 SF (216 on the center line). At 40 SF/hr: 5.5125 hr
+(5.4 before). Call 521 put an outside wall's frame at its outside
+face; the script was left behind as `crew.sh` was (call 525), and
+for the same reason: the old figure was not searched for.
+
+**As built.** `demos/pricew.sh`, the one line and its comment. Not
+run at the commit; run here after boxesw and quantityw.
+
+## Call 528: shapebenchw reads a long refusal as the window says it; the line is owed its point (2026-12-28)
+
+Round d, group 6: `shapebenchw` fails both runs at step 5, "not on
+screen: above the top". The card reads `Can't change that block:
+shape "vanity with a panel", block 4.` and the reason, with its
+"1 in above the top", is behind More. It is call 526's case again:
+490S point 3, taken in by call 517, and a script that last ran
+before it.
+
+**Looked at before ruling.** Whether `refusal` in the window could
+pick the fault for its one line. It cannot from the words alone:
+the model's reason opens with the thing's name and puts the fault
+in the middle ("...block 4: on Vanity, 36 in (36 in wide, 21 in
+deep and 34 1/2 in high) it would stand 1 in above the top; a shape
+is held inside its item"), and no cut of it both fits a line and
+says the fault.
+
+**Ruled.** The script reads the card's line on screen and the
+reason in what was said, as `quantityw` does. The fault a person
+should see at a glance is not there, here and in call 526: a
+refusal's one line is to say what is wrong, so the model gives a
+refusal its point apart from its detail. That is the first point
+of contract 508S when it is issued, with these two as its checks.
+
+**As built.** `demos/shapebenchw.sh` step 5. Not run at the commit;
+run with the join of 518W.
+
+## Call 529: round d of the window read, on 635f00ce (2026-12-28)
+
+Nine runners on Sonnet, each from the README on a machine of its
+own, all 74 window demonstrations. As sent:
+`record/research/window-read-1227d.md`.
+
+**The README.** Built as written on all nine; the first build took
+12 to 18 minutes on four cores. One runner ran a demonstration
+before the installs under "The checks" and it stopped for want of
+the outside BIM checker: that section now says its first three
+lines come first.
+
+**What ran.** Eight groups have sent their last word: 61 of their 65 pass,
+two of those on a second run, and four fail twice. Group 2 sent six
+of its nine, all passing on the first run, and then went quiet with
+`dressw`, `facew` and `fieldw` running: its session had ended its
+turn and the run died with it. It is woken to finish; those three
+are owed. (`facew` and `fieldw` passed for the builder of piece 2a
+on its laid piece.) So 67 of 71 run pass.
+
+**The four that failed twice are scripts left behind, not the
+program**, each ruled in its own call, mended, and run here on the
+join's code, where the first three pass on their first run: `boxesw` (524),
+`quantityw` (526), `pricew` (527), `shapebenchw` (528; this one is mended and not yet run).
+`crew.sh`, of the command line, the same (525). Three were left by
+490S and two by call 521: the old figure or the old words were not
+searched for over the scripts, which is call 495's list. It is the
+lead's to run that list at every join; it was not run at 517 or
+522.
+
+**Two passed only on a second run, cause not proven**: `gablew`
+(the click for Gable seems not taken) and `screensw` (a job taken
+from the recovery copy was not, byte for byte, the command line's).
+Their first runs' pictures were gone. The runners' brief now asks
+for the first log of any such run. Both are watched in the next
+round and are not called sound.
+
+**Ruled on what the runners put first.**
+- A foundation wall's forms and concrete on its center line beside
+  an outside face: as call 521 has it; the words are 508S 24.
+- The sample's slab at 1,120 SF: piece 2 of 488F, in hand.
+- A BIM file's slab of 600 SF inside 30.5 by 20.5 ft walls: the
+  file's own outline, carried as it came; looked at with piece 2.
+- Board typed on an outside wall taking the outside net area: the
+  typed-line rule stands (call 521); the inside face is offered
+  (508S 25).
+- A partition on center lines dimensioned 40' 0" over a room 39' 6"
+  clear: left, with the dimension strings.
+
+**Filed, nothing issued** (call 512): contract 508S points 17 to
+29; contract 500W B9 to B11 and C17 to C26. What a person at each
+seat said most: the room names over the work, runs with no key, a
+door that is a slab with a red "?", counts and marks at the head of
+the sheet that say nothing ("264 unknown", "drawn, no line", "VIF"),
+quantities to four places, and a refusal that does not say why.
+
+**As built.** The two contracts; `README.md`;
+`record/handoff/cloud-runner-window.md`.
+
+## Call 530: 518W joined: a thing is placed (2026-12-28)
+
+Contract 518W came back (5ff78d2, on 635f00ce): "set down" is
+"placed" on every screen, in every message of the model, the
+command line and the BIM writer, and in the tests, demonstrations
+and pages that quote them. Words only: no figure, no control's
+name, no public item.
+
+**Read for what it takes away.** 66 files; no file deleted, no test
+removed or renamed, none skipped; 205 lines out and 209 in, and
+each line out has its twin in but for the words. **One expectation
+moved**: the sample's takeoff as `demos/structure-takeoff.sh` holds
+it, e89403c6fc395bed to 2b8ae12d21b99c3c, for the one line "Nothing
+is placed on this level."; the job file is as it was
+(ebf46c007473a1c9).
+
+**The lead's, in the same commit.** The source written on a thing
+placed in the window read "set down by hand in the model" and was
+left as written into jobs. It is a word a person reads under "Where
+it came from", so it is "placed by hand in the model" (two places
+in the window, two tests, `demos/itemsw.sh`). A job saved before
+keeps the words it has. And `demos/shapebenchw.sh` step 5 (call
+528).
+
+**Left, and why.** Made-up job titles ("Set down (not a real
+job)"); the checks that the old words are gone; `VOCABULARY.md`'s
+line naming the word not to use; comments.
+
+**As built.** Laid on a2404c13 with no conflict. Before the commit,
+on the joined tree: both programs build; the window's 399 tests,
+the command line's, the files', BIM's, plans' and sheets'; five of
+the model's test files; and every command-line demonstration that
+holds a checksum: 42 steps, none failed. The worker's own: 2,706
+tests pass on its base. The model's other tests, the rest of the
+command line's demonstrations and the gates are running as this is
+written. **Not run:** the eleven window demonstrations that say
+the word, and `shapebenchw`.
+
+## Call 531: piece 2 of 488F joined: every floor to the outside of its walls; the sample's drawing mistakes mended (2026-12-28)
+
+Round d's last group came in first: all nine pass on their first run
+(as sent, in `record/research/window-read-1227d.md`). The round is
+whole: **70 of 74 pass on 635f00ce**; the four are call 529's.
+
+Piece 2 came back as a second checkpoint (4e045a48, on 635f00ce), its
+window runs unfinished. It is joined here as it stands, because the
+slab it mends is Patrick's ruling (call 455) and the sample broke it;
+what its builder still sends comes as a small difference on top.
+
+**What it does** (contract 488F points 1 to 7; calls 488 and 523).
+- A floor laid by its walls goes to the outside face of its outside
+  walls, slab or framed, on any level; the program never picks their
+  center lines. A job saved with a floor the program itself took to
+  the center lines opens as saved, is worked again at the next change
+  of the job, and says both areas once; one a person set is left.
+- The sample's slab and second floor: 40.5 by 28.5, 1,154.25 SF and
+  138 LF each (1,120 SF and 136 LF).
+- The sample's drawing mistakes: no fixture inside the pipe that
+  serves it, no branch along its own main, the ducts under the
+  rafters, the kitchen sink at a counter's height, the service
+  conduit's elbow in division 16, doors of 6 ft 8 in said so. **Hard
+  clashes 11 to 5**, each two trades' drawings in one place, held by
+  name; within tolerance 10 to 8.
+- A header's size taken from the starter's own words is Assumed, not
+  Unknown. "Timber" is "lumber" and "worktop" is "countertop"; a
+  table written in the old words still comes in.
+- The rooms' total is the sum of the rooms as written (508S 18, for
+  rooms).
+
+**The sample moved once.** `sixteen` ebf46c007473a1c9 to
+ea720735ebadb007, price $468,346.14 to $468,909.98 (job cost
++$474.62: slab +285.99, floor +299.69, doors +1.44, 6.25 LF of attic
+duct at $18 gone, -112.50); assembled 4787fe8e535c9698 to
+844ba3d2e602e747, $421,855.50 to $422,152.46; `house`
+c464070a6da5a785 to efebf6f7f9608e04. VIF 93 questions and
+$27,003.44 to 90 and $26,766.89. The working is
+`demos/samplejob.md`, rewritten.
+
+**Read for what it takes away.** 148 files; none deleted; no test
+removed, renamed or skipped. Expectations moved, each with its hand
+figure beside it: the sample's sums, counts and hashes wherever they
+are held; a framed floor by its walls 768 to 796.25 SF, 384 to
+404.25, 448 to 470.25, the drawn cottage 600 to 625.25;
+`slabfollows` and `slabholds` ask for "now Known" where they asked
+for two areas, since a floor whose type comes to say slab no longer
+moves. Three private functions of `editing/floors.rs` are gone with
+the guess they made (`edge_for`, `lowest`). One new public item,
+`floor_there`; one new helper, `demos/branch-back.py`, which draws
+the old branch-in-its-main back so three demonstrations still meet
+the case they were written for. New tests: the model's `call488f2`,
+15 (13 red on the base), and one of the BIM file's.
+
+**The lead's, at the join.** Three files met 518W and call 527 and
+were settled by hand: `pricew.sh` (the tip's), `shapebenchw.sh`
+("lumber" and "placed"), `structure-takeoff.sh`: the sample
+takeoff's sum is neither hand-back's; worked on the joined tree it
+is 052226126c66d58a, and with the one word put back it is the
+builder's 87d8d4a04a4dd10e. The PORTMAP row for `floor_there`:
+BIMCraft searched whole at the pin; `floor_outline`
+(`core/src/commands.rs:2467`) gives a new floor its outline on the
+walls' center lines, and nothing there asks whether a floor already
+lies on one. Call 495's list run over the joined tree for the old
+sums and prices: every one left is in a line that says what it was
+before.
+
+**As built.** Laid on 8cc84436. Before the commit, on the joined
+tree: both programs build; the window's tests, the command line's,
+the files', BIM's, plans' and sheets'; the model's `call488f2`,
+`call488f2a`, `vif`, `tables`, `call389`; every command-line
+demonstration that holds a checksum: 42 steps, none failed. The
+builder's own, on its base: every test program passes; the
+command-line demonstrations pass but `crew` (call 525's, mended
+here); `clashw` and `movew` pass. The rest of the model's tests, the
+other demonstrations, the gates and the map against BIMCraft are
+running as this is written. **Not run on the join:** any window
+demonstration. Call 523's "as built" is this.
+
+## Call 532: a floor is drawn a sheet back from its edge (488F2b, 2026-12-28)
+
+Piece 2's builder found a fault of its own on the tip, reading its
+pictures: since call 531 the sample's second floor ends on the outside
+face of its walls, so its edge and the siding were drawn in one plane
+and showed as a speckled band across the house in the window, and as
+a pale band on the homeowner's page. Every check had passed. It is
+what a person sees first on the sample, so it goes in before anything
+else (call 455), and the runners' round on 6fb19b0b is read knowing
+it.
+
+**Ruled.** A floor is drawn 7/16 in, a sheet of sheathing, inside its
+own outline, in the window and on a party's page. It is drawing only:
+no figure, saved job, checksum or file written out moves, and the BIM
+and 3D files keep the floor's true size. Another program that opens
+the 3D file may show the band; that is said, and left. The floor's
+edge line on the plan stays on its true edge.
+
+**Read for what it takes away.** Six files; nothing removed. One new
+test of the window (the model's outline 40.5 by 28.5, the drawn one
+7/16 in inside it all round, an L either way round); one new point of
+the page's demonstration, b6: two strips of the front wall across the
+second floor read as siding (red over blue 70 and 70 where 60 is
+asked; 42 and 35 with the band). No public item; no expectation
+moved.
+
+**As built.** Laid on a74d491f. Here, on the joined tree: both programs
+build; the window's 400 tests pass; the BIM file's test that holds a
+floor's size to the model's passes; `page` passes every point, b6 at
+70 and 70. The builder's: the
+window's 400 tests; `house`, `clashw`, `pricew`, `quietw` pass on its
+tree. **The round of runners now out is on 6fb19b0b, without this:
+every window demonstration is run again on the commit this makes
+before anything is accepted.**
+
+## Call 533: the five judges broke b3975d51; it is not accepted; seven mends go out (2026-12-28)
+
+The acceptance of call 512 was run on b3975d51: the whole check here,
+nine runners on all 74 window demonstrations, and five fresh judges at
+the command line, one a seat (homeowner, architect, builder, supplier,
+subcontractor; Sonnet, each on a clean clone; their notes as written,
+`record/research/judgment-*-1228.md`). **Every judge broke it. It is
+not accepted.** Deliverable item 12 is not so.
+
+**What held**, by their hand: quantities of a house drawn from an empty
+job; money to the cent through overhead and profit; the workbook
+recalculated in another program to the program's price; CSV out and
+back; no builder's cost or another yard's price in anything a yard is
+sent; what a copy changed, by whom.
+
+**What did not, the lead's reading.** Three were made again here on the
+built program before anything was ruled: a line typed with a price and
+no cost type is in no price and nothing says so where it is typed; a
+44 ft wall that runs 4 ft past its corner reads 48 LF and 432 SF,
+Known (a fault of call 511's own arithmetic, on the tip since
+2026-12-26); a yard's price per thousand is read as each. The others
+are taken as the judges wrote them and are each made again by the
+builder that mends it.
+
+**Ruled and issued**, each a contract in `record/handoff/contracts/`,
+each with its check written and seen to fail first, their files kept
+apart so they join without meeting:
+- **533A** a typed line and a chosen assembly say what they do to the
+  price (a priced line with no cost type; an 8 in slab priced as 4 in;
+  an allowance of 0; a false "counted twice"; a price that falls
+  because a new door has none).
+- **533B** a wall is as long as it is, and a room that loses its size
+  says so (the wall past its corner; a second room in a space; a
+  partition taken out; what a door's offset is measured from).
+- **533C** the dollars riding on a question are true ("no cost impact"
+  on a value that moved the price $621.72).
+- **533D** a yard's prices land as the yard gave them. **A meaning,
+  the lead's:** a price by size is kept by size and a line's amount is
+  the sum over its sizes; an average is shown, worked each time, and
+  never stored. A "Per" column is read. A held price is still that
+  yard's quote.
+- **533E** what each party is sent is true and is theirs. **A meaning,
+  the lead's:** one job has one price; a copy sent with the price
+  states the builder's price as sent and never works out another. A
+  subcontractor's copy carries none of the builder's hours.
+- **533F** the BIM file's base quantities are its solids', by the
+  standard's own definitions, searched; a revised file brought into
+  its own job says what changed and changes nothing until taken.
+- **533G** a thing is taken by the name the program prints.
+
+**Held** (call 512 stands for everything that is not a mend): 533H, a
+wall's inside face and a room's height stop under the floor above (it
+moves every sample figure: with the samples' one move); 533Z,
+twenty-three points that are words, missing things and things said two
+ways, with what piece 2's builder saw and left.
+
+**Why builders now.** Call 512: what fails is mended before anything
+new. These are what failed. No held contract is issued with them.
+
+**As built.** The contracts. Nothing of the program yet.
+
+## Call 534: four of the mends joined: typed lines, the dollars riding, the BIM file (2026-12-28)
+
+533A, 533C and 533F came back and were read for what they take away:
+no test is gone, no check made easier. 533F came back twice, the second
+on a ruling of the lead's. 533B waits for one (below). Joined on the
+tip in one tree, with the lead's port-map rows.
+
+**Ruled by the lead on the hand-backs.**
+- **`--take` never takes a thing out of the job** (533F). The program
+  cannot tell a thing the designer took out of the model from one the
+  estimator put in after the file went out, and taking the second out
+  is the silent loss the architect's judge found. A revised BIM file's
+  reading lists what is in the job and not in the model, and says they
+  stay; `--take` makes the changes of size and place and brings in what
+  is new; `--take-out` with it takes those things out, naming each and
+  the dollars of its lines.
+- **A base quantity of the BIM file is its body's** (533F), by
+  buildingSMART's own words for `Qto_WallBaseQuantities` ("along the
+  wall center line", the profile "with all wall connections already
+  resolved"); the estimate's figures stand beside them under the
+  program's own set, named ("Length, outside face"). A strip footing's
+  length is its body's too.
+- **A quantity below zero is refused** (533A): no line takes a credit;
+  a deduct is a change order's or an alternate's.
+- **The dollars riding on a question are the whole dollars of the lines
+  that move with it** (533C), as the list always meant: not what one
+  inch changes.
+- **At an end that butts another wall's side the outside face stops at
+  that wall's near face** (533B, asked back): half the butted wall's
+  thickness comes off, as before call 533; only the run past a corner
+  was wrong.
+
+**Expectations moved**, each by call 533 and listed by its builder:
+`demos/allowsaid.sh` a1 (the floor's finish by its name);
+`demos/field-sheet.sh` and `call234m` (the sheet's sentence);
+`demos/roofmeets.sh` (the roof's two heads); `demos/foundation.sh` and
+`call488f2a` (the BIM file's base quantities are the bodies'; the old
+figures are held under the program's own names). No sample moved:
+`sixteen` is ea720735ebadb007.
+
+**As built.** The four diffs; `docs/PORTMAP.md`,
+four rows (BIMCraft holds no priced assemblies). Run on the joined
+tree here: the new tests of each (10, 8, 15, 2), `call409`, the
+demonstrations each moved or added, `page`, the four gates, the port
+map, licences; then the tests of the BIM file, files, command line and
+window crates. The model's whole suite and the whole check are owed on
+the full stack. **Not right, by the builders' own word:** neither
+window shows any of it; `apply` does not say an assembly is for
+another size; `--take-out` takes all or none; the window can read a
+revised BIM file and cannot take it.
+
+## Call 535: round e of the window read ruled: 72 of 74, and both failures were the checks (2026-12-28)
+
+Nine runners, each on a clean clone built from the README as written,
+ran all 74 window demonstrations on b572e588 (the program of 6fb19b0b)
+and read every picture from the seats of call 286
+(`record/research/window-read-1228e.md`, each report as sent).
+
+**What is so.** 72 passed on the first run. Two failed twice,
+`roomlinew` and `saidw`, and neither was the program:
+- **`roomlinew` read between the wall's two faces.** A wall that comes
+  down is drawn by its two faces, dashed red, with nothing between
+  them. The check sampled 0.167 ft off the room line, which is between
+  them, and passed or failed on one face's soft edge (20.3 here on
+  b3975d51 against "over 20"; 20 or under for the runner). It now
+  reads at the faces, 0.25 ft off (71), and must read nothing 6 ft
+  west (0). Stricter, and where the thing is. Run here: passes.
+- **`saidw` was left behind by call 531**, which left the sample five
+  clashes of its eleven. Its table is brought to the five, worked by
+  hand from where each is: three marks from far (1 + 2 + 2) and four
+  from near (1 + 2 + 1 + 1), as the runner saw by eye on both
+  pictures. The check now asks for all five from each, not "at
+  least". Not run here since (53 minutes a run): the next round's.
+- **The band across the siding** (call 532) was seen by all nine on
+  b572e588 and is gone on b3975d51 by the eight who looked again.
+- All nine built from the README with no line failing; the first
+  build took 10 to 18 minutes where the README says about 15.
+
+**Not accepted on this**, whatever the count: call 533.
+
+**Filed, nothing issued** (call 512): thirteen points to
+`contract-508S.md` (30 to 43: one quantity one answer, a line's
+division, a rate shown back in its unit, figures to four places, what
+a deleted wall did to the others) and ten to `contract-500W.md` (C27
+to C36: an entry door swings in, a thing stands against the wall's
+face, a door reads as a door, the next step named).
+
+**As built.** `demos/roomlinew.sh`; `demos/saidw.sh`, `demos/saidw.md`;
+the two contracts. No number of the program.
+
+## Call 536: the wall past its corner and a yard's prices joined (2026-12-28)
+
+533B with its second hand-back and 533D came back and were read for
+what they take away: no test is gone or renamed, no check made easier.
+Joined on 3cdbcca5 in one tree. One conflict, in the list to verify's
+reply (533C and 533B each changed how a line with no quantity is
+said): both kept. A room with no size says "no quantity: the room has
+no size"; its lines are counted once, as having no quantity, and
+never also as having no price. The lead's first resolution said "no
+price yet" for such a room and `pastcorner` p8 caught it.
+
+**533B: a wall is as long as it is.** The fault was in
+`building/faces.rs`: a face out of doors ran on to the last corner of
+the wall that butts it. A 44 ft wall with one corner is 44.25 LF and
+398.25 SF at 9 ft, with nothing at its free end. **Ruled by the lead
+on the hand-back:** where a wall's end butts the side of another (a
+T), its outside face stops at that wall's near face: half the butted
+wall's thickness comes off, as before call 533. The builder's first
+hand-back ran such an end to its line's end (28.25 for 28.00); the
+second took that out. `demos/sheetroad-was.txt` is the base's byte
+for byte. A second room in a space is refused, naming the room that
+has it; taking out a wall that closed a room names each room left
+with no size and the dollars out of the job cost; a door's or a
+window's offset says what it is measured from.
+
+**533D: a yard's prices land as the yard gave them.** A price by size
+is kept by size; a line's amount is the sum over its sizes to the
+cent and its unit cost, where it holds more than one, is shown as
+"the average of N sizes" and never stored. A "Per" column (M, C, MSF,
+MBF) is read and said, and one the program does not know refuses its
+row. A far quote is held as that yard's quote. Rows sent and not back
+are named; the counts are of rows and add.
+- **The saved job gains three optional fields** on a material's
+  supply (`price_by_size`, `quotes_by_size`, `held`), each left out
+  when empty: a job without them saves byte for byte as it did, and
+  one saved with an average opens as it was and says so once. The
+  lead's line for them is in `docs/SPEC.md`.
+- **Ruled by its builder, taken as written:** one price on every size
+  is one price for the material; a size a yard skips keeps that
+  party's earlier price, said "as before"; M on a sheet or a roll is
+  refused. No published page was found for a printed Per of M, C or
+  CWT on a yard's sheet: trade usage, said as such.
+- **Expectations moved**, each by call 533 and listed before and
+  after with its hand figure in the hand-back (now in this commit's
+  demonstrations): `demos/yard.sh` (each size's own price in place of
+  7.03, 7.9828, 979.4118 and 9.5676; $355,787.86 to $355,787.84),
+  `call410s` (440.67 to 440.65), `call410y4` v4 and `unitprice` u22c
+  (rows not used 1 to 3), "prices read" to "rows read", "asked 87,
+  quoted on 100 sheet", and a counted thing on a yard's sheet is EA
+  where it read "piece" (`samplejob` s4, `linesure` 2a, `call411`).
+  No sample's checksum moved.
+
+**Proven on the joined tree before this was committed:** the new
+tests (`call533b` 8, `call533d` 19) and `call533a`, `call533c`,
+`call409`; eighteen demonstrations that read a wall, a room, a yard's
+sheet or the list to verify; the four gates; the port map; every test
+of the command line (256), the files (16), the BIM file (168) and the
+window's crate (400). The model's whole suite is in the commit that
+follows. Call 495's list was run over the old figures and words: one
+stale figure in `demos/yard.md`'s history, marked as overtaken.
+
+**As built.** The three diffs; `crates/cli/src/look.rs` as resolved;
+`docs/SPEC.md`; `docs/PORTMAP.md`, two rows (BIMCraft places a second
+room in one space with a warning, as Revit does; here it is refused).
+**Not right, by the builders' own word:** the back of a wing wall that
+stands out of doors is in no outside figure; the window's estimate,
+the field's sheet and the BIM issue file still say "no price yet" for
+a room with no size; the window's Quotes table does not say held; a
+copy's prices by size do not come back. `cabinetsw`, `layoutsw` and
+`roomlinew` were edited and are owed a window run.
+
+## Call 537: what each party is sent, and a thing by its name, joined (2026-12-28)
+
+533E and 533G came back, the last two of call 533's seven. Each was
+read for what it takes away: no test is gone or renamed. Joined on the
+second join's commit.
+
+**533E: what each party is sent is true and is theirs.** A copy states
+the builder's price as it was sent, a figure the copy's own lines do
+not work out again; `--with price` carries the price and each part's
+and no cost, rate, hour or markup; `--with costs` carries those and
+now overhead, profit and the price; a subcontractor's copy carries no
+hours (`--with hours` is the builder's word for them). The homeowner's
+page puts a room under what its floor is made of now, says what is
+over an allowance in the price's own dollars, and says at its head
+what the price leaves out. Work drawn and not priced is a row of a
+bid request and its bid comes back. `--system` makes the plumbing's
+and the HVAC's request.
+- **The saved job:** a copy, and only a copy, gains the optional
+  `copiedFrom.priceSent`. Old jobs and old copies open as before. Its
+  lines are in `docs/SPEC.md`.
+- **Ruled on the hand-back.** A production rate a subcontractor types
+  in his copy waits for the builder's word, as his price does, and the
+  job's own figure stands until then: kept. A wall he copies comes
+  back with its labor line unpriced and said so, since his copy held
+  no rate to copy: kept as true, and filed to 533Z (the line should
+  take the type's own rate in the builder's file).
+- **Two mends met, and the lead's mend between them.** 533A says a
+  priced line with no cost type is in no price; 533E sends the price
+  as a figure. Joined as handed back, a copy sent with the price lost
+  that sentence. `PriceSent` now carries `untyped` (how many items of
+  work, by part), left out when there is none, and the copy's page
+  says it as the builder's does. `crates/cli/tests/call537.rs`, by
+  hand: 180 SF at $10.00 is $1,800.00, $2,178.00 with 10 % and 10 %;
+  a permit at $1,500.00 with no cost type is in neither, on the
+  builder's page and on both copies'.
+- **Expectations moved,** each by call 533 and listed before and after
+  in the hand-back: `copycarries` (a sub's copy has no rate and no
+  hours; a priced copy has no cost), `copyback` and `call499c` (made
+  `--with costs`, which carries what they check), `call499y` (the
+  typed rate waits; the copied wall's labor is unpriced), `proposal`
+  and `owner` ("Leaves out: 2 windows, not priced"), `page` (an
+  interior door is a row of what is bought).
+- **To read:** the homeowner's PDF sets its lines closer to stay on
+  one letter sheet; the lettering is no smaller.
+
+**533G: a thing is taken by the name the program prints.** Every verb
+that takes a thing takes its name; a name of more than one thing is
+refused by listing each with its number and where it is (ten and the
+count); a name of nothing offers the closest and takes none; `find`
+prints each thing's number; `place` says whether what it placed is
+priced. **Expectation moved by the contract:** `cli.rs`
+`a_refusal_says_what_to_give_instead` held that a level typed by its
+name was refused with a hint; it is now taken. `call219m` and
+`tools-feel` read `find`'s rows with their numbers.
+
+**As built.** The two diffs; `owner.rs` and `finish/bought.rs` settled
+as 533E's notes say; `PriceSent::untyped` and its test; `docs/SPEC.md`;
+`docs/PORTMAP.md`, three rows (BIMCraft looks a view or a schedule up
+by name and takes the first of two; here two are refused). **Not
+right, by the builders' own word:** `place` by a placed thing's name
+refuses and gives the `copy` command; two types of one name keep the
+older wording; the estimate's CSV states no price, a copy's too.
+What the builders of the seven left is filed as points 24 to 27 of the
+held contract 533Z.
+
+**Proven before the commits:** on the join of 533E, its ten tests,
+`call537`, `call533a`, `call499y`, `call499c`, `owner`, `call499o`,
+`call409`, eleven demonstrations, the gates and the port map; on the
+full stack, `call533g` 6, `call219m`, `call537`, `call533e`, `call409`,
+eleven demonstrations, the gates, the port map (653 items), the
+licences and every test of the command line. The whole check on the
+full stack is the acceptance pass's, next.
+
+## Call 538: the second acceptance pass is not an acceptance; the judges' new findings ruled (2026-12-28)
+
+The pass was run again on a0682a87, the commit that holds the seven
+mends of call 533. Four of the five seats' judges are back
+(`record/research/judgment-builder-1228b.md`, `-supplier-`,
+`-architect-`, `-subcontractor-`; the homeowner's follows in its own
+call). **Every one broke it again. It is not accepted.**
+
+**What the round shows.** None of the first round's faults came back:
+each judge was given the same seat and the same piece, and the wall
+past its corner, the typed line, the price by size, the price per
+thousand, the copy's price, the hours in a subcontractor's copy and
+the names all held, and were said to. What they found is new, and of
+the same weight: about twenty findings of wrong money, wrong quantity
+or silent loss in four seats. Two rounds have not shown the count
+falling. The bar is not lowered: item 12 of the deliverable is
+Patrick's, and a wrong dollar that is not said blocks it. What
+changes is how a round is mended: each contract below rules the class
+of the fault, not the judge's one case, and each judge's commands
+become a test and a demonstration that stay.
+
+**What held, by the judges' own word.** A hand takeoff of a house
+drawn from nothing, to the figure; the price recap to the cent and
+the workbook recalculated to the same cent; refusals of bad rows of a
+price list; the counts of a yard's sheet adding to the rows sent; no
+builder's cost, hour or markup, and no other party's price, in
+anything a yard or a subcontractor is sent; pipe and cable by size to
+the tenth of a foot; a bid by line, with exclusions and alternates,
+read and set beside the estimate; a copy taken back moving only what
+was changed, each change signed; the sample's slab, walls and rooms
+the same in the takeoff, the estimate, the page and the BIM file's
+own set; a hand-changed BIM file's slab, wall and removal each said.
+
+**Ruled, a contract each** (`record/handoff/contracts/contract-538A`
+to `-538G`; each has its check written and failing first):
+- **538A, a tape reads the face the wall is listed by.** An outside
+  wall is taped on its outside face, and a reading equal to what was
+  drawn moves nothing (it moved the wall 3 in and the price $22.50, or
+  was refused with advice that would make the house 6 in long). An
+  opening's place is asked from the outside corner and says so. A
+  door stops at the face of the wall its wall meets.
+- **538B, a typed quantity keeps its unit.** A plain number is in the
+  line's own unit and the price's change is said ($1,015.74 left
+  without a word). A price list's row keeps its own certainty and
+  source, and the program's list round-trips byte for byte. The job
+  is taken by "the job". A line is typed in any unit the estimate
+  prints: LS, hr, sheet, roll.
+- **538C, a yard's prices as the yard gave them.** A held price is in
+  no total ($1,260.00 of held paint stood in a yard's column and in
+  the workbook's SUM). A row of another size, or of no size where the
+  job asks by size, is not used and says why. A yard's total is what
+  it would bill, on the whole quantities its sheet asked; **the job's
+  own price is not moved by that**.
+- **538D, the BIM file.** A door read from a model is where its body
+  is: placement and profile together. **Nothing written out names a
+  folder of the machine**: a traced value's source is the drawing's
+  file name and page (a home path went out in the BIM file, 21 lines
+  of it). A room has its number, stops at its ceiling; marks are
+  tags. **The base quantities stay the bodies' (call 534)**: the
+  architect's finding 2 is that ruling seen from the other side, and
+  the file is to say in a line which set is which.
+- **538E, corners, rooms and floors.** A corner that did not change
+  keeps its corner boards (a 6 ft stub took all four walls' to
+  Unknown, $530.37). No part of a closed house is in no room without
+  `check` saying so. "A wall is missing" only where one is. A
+  partition is never listed as outside face.
+- **538F, a subcontractor's request carries all his work.** Work drawn
+  with no price is on the plain request as on the one by system; a
+  thing placed in no system is said and listed; the rooms' rule and
+  what is drawn are both said (50 against 2); places with no fitting
+  are on the request; a resized run's elbow follows or is said; a
+  fixture moved off its pipes says so to him and to the builder.
+- **538G, an awarded bid is in the price.** This is what call 440
+  left owed. Published practice has both (the survey of 2026-12-20: a
+  program pushes the awarded figure onto the cost lines, or awards
+  without pushing, and keeps the builder's own figure beside,
+  restorable). **Ruled:** `award` carries the bid's Total in the job
+  cost in place of our figures for the lines its request covered,
+  ours kept beside and put back by `decline`; `--beside` awards
+  without carrying and says the two figures at the price's head; one
+  award to a piece of work. A bid gains one optional key, `carried`;
+  a job saved with an old award opens at the price it had.
+
+**Held, filed, not issued.** The yard's sheet as a yard can fill it
+(the supplier's F4, F7, F9: roll, pail and bag sizes, lengths, whole
+boxes, the stud's own length, MBF on studs, the low price marked) is
+contract 538Y, to write when 538C is back: it is the same files. The
+smaller ones go to 533Z: the builder's 10 to 13, the supplier's F10,
+the architect's 6, 7, 8 and 10, the subcontractor's 9, 10 and 11.
+
+**As built.** The seven contracts. No number of the program.
+
+## Call 539: the homeowner's judgment of the second pass ruled (2026-12-28)
+
+The fifth seat's judge is back on a0682a87
+(`record/research/judgment-homeowner-1228b.md`). It broke it too: the
+second pass failed from all five seats (call 538).
+
+**What held, by its word.** The page's parts add to the price and to
+the job cost with 10 % and 8 % on it; the page and its PDF carry one
+price; the page asks nothing of the network and reads on a phone; no
+supplier, overhead, profit or unit cost of the builder's in what an
+owner is sent; a change made on the owner's copy comes back by thing,
+named and Assumed; the allowance's arithmetic by hand.
+
+**Ruled, two contracts** (`record/handoff/contracts/contract-538H`,
+`-538I`; each with its check written and failing first):
+- **538H, an allowance stands in for what it is for.** This moves
+  what is in the price, so it is ruled here and not by a builder. A
+  rate on a room stood in for every line on the room: $8.00/SF on the
+  kitchen took its cabinets, countertops and appliances out of the
+  price ($35,312.39). **A rate on a room stands in for the lines
+  worked out from the room's own size (floor, base, ceiling, wall
+  faces); a line with a quantity of its own stays in the price.** The
+  trade's allowance is for a named piece of work (the survey of
+  2026-12-20, line 87: "allowance = net purchase price of materials
+  ..." for a stated item), not for a room and all that stands in it.
+  A room with only own-size lines is priced as it is today; the
+  samples carry no allowance on a room and do not move. Over and under
+  are worded the way the money goes.
+- **538I, the owner's page says what is so.** A thing at the price of
+  what it replaced is said on the page, the proposal and when a copy
+  comes back (a bigger window lowered the price, unsaid); "the price
+  covers everything drawn" only when it does; a window is set to a
+  type the job has; a copy sent without the price says that, not "no
+  price yet"; what has no price is named; a date that is past is said.
+  **Kept:** the window keeps the old type's price, Assumed, rather
+  than losing its price: a price that is said to be the old one is
+  nearer the truth than none, and the fixed rule is met by saying it.
+
+**Held, filed to 533Z** (point 29): H1 (the stone wainscot is priced
+and not drawn on the page's house: it goes with the house's dress,
+500W), H2, H3, H5, H6, H12, H14, H16, H21 and the words of H4 and H11.
+
+**Where two mends meet** (the lead's, at the join): 538G carries an
+awarded bid in place of its lines and 538H narrows what an allowance
+stands in for; both are in `view.rs`. A line under an allowance and
+on an awarded request is tried by the lead when both are in.
+
+**As built.** The two contracts. No number of the program.
+
+## Call 540: `moneyw` reads the roof's row by the head it has now (2026-12-28)
+
+Round 28f's fourth runner: `moneyw` failed twice on a0682a87 before
+its first picture, at "the roof is a question, with the plane's
+dollars": it looked for "Main roof [roof] (roof): ~$71.55, 1 line" and
+the list says "Main roof: footprint and pitch [roof] (roof): ~$71.55,
+1 line". The words are contract 533C's point 2, ruled in call 534 (one
+thing listed twice says in its head what each row asks); the
+demonstration was not on that mend's list of what it moved, and call
+495's search of the old words was run over the figure and not over
+the row's head. **The check was stale, not the program.**
+
+**As built.** `demos/moneyw.sh`: the row is looked for by its new
+head, and one check is added, that "eave at the walls" is its own row
+with the board's dollars and the plane's ($441.00 + $71.55 = $512.55,
+2 lines). (Corrected the same day: the check was first written from a
+job without the wall's board, where that row reads "with ... footprint
+and pitch"; the runner's own report showed the demonstration's row.) Nothing is taken away. The later check in
+the same script (the one row left after the roof is measured) reads
+"Main roof [roof]" with no more in its head, which is what the
+program says when one row is left; it is unchanged. Tried from the
+command line on the program as built at a0682a87, before and after the
+measuring; the window's part is owed a run.
+
+## Call 541: the nine mends of calls 538 and 539 joined, and what each left to rule (2026-12-28)
+
+**What was run on a0682a87 since call 539.** The whole check with its
+window part, here, with nothing beside it: **pass** (2,802 tests of the
+nine crates with none failed or ignored, 131 command-line
+demonstrations, the four gates, licences, the port map, the sample
+house `ea720735ebadb007` as it was). The window round f, nine runners
+each on a clean clone built from the README as written: **74 of 74
+pass** (`moneyw` on the check corrected in call 540, run from the
+tip's script on the program of a0682a87; `renow` failed its first run
+on one measure of a picture, "the middle of the wall is paper, lum
+223", and passed its second). Their reports are
+`record/research/window-read-1228f.md`, as sent. None of that makes
+a0682a87 accepted: the five judges broke it (calls 538, 539), and the
+nine mends below are the answer.
+
+**The nine came back** from nine builders, each a diff not applied,
+each red on the base first by its builder's own run: 538A (a tape
+reads the face a wall is listed by), 538B (a typed quantity keeps its
+unit; a price list keeps how sure and where from), 538C (a yard's
+prices are true), 538D (the BIM file in and out), 538E (corners, rooms
+and floors), 538F (a subcontractor's request is whole), 538G (an
+awarded bid is in the price), 538H (what an allowance stands in for),
+538I (the owner's page says what is so). Each diff was read for what
+it takes away before it was applied: no test is dropped, skipped or
+renamed in any of the nine; every assertion that left is replaced by
+one that holds the ruling it was written under, listed below.
+
+**Where they met, and how each meeting was settled.** They were
+applied in the order G, H, A, I, B, D, E, F, C.
+
+- G and H, `view.rs`, five places: settled by call 539's ruling. An
+  awarded bid takes a thing's allowance out of the price only where it
+  carries a line the allowance stands in for (`lines::under_allowance`),
+  and then the allowance's sentence says so; a bid on a line of its own
+  quantity (the kitchen's cabinets) leaves the allowance standing. The
+  lead's test of the meeting is `crates/world/tests/call541.rs`, two
+  tests on the assembled sample with $8.00/SF on the kitchen: a
+  $20,000.00 bid on the cabinets moves the job cost by $5,200.00 and
+  the price by $6,177.60 and the allowance stands; a bid on the dearest
+  line under the allowance takes the $1,254.53 allowance out, the other
+  twelve lines under it are in the price at their own figures, and the
+  sentence says both.
+- H and I, `owner.rs`: both kept (what is over an allowance, and what
+  is past the price or not covered).
+- I and G, H, `view.rs`: one line of names, both kept.
+- F and G, `bids.rs` and `tables_cmd.rs`: an award names a company
+  (F) and is carried in the price or left beside it (G); both.
+- B and F, `demos/linesure/check.py`: B's words for a line of 0 and
+  F's line of receptacles, both.
+- C and I, `cli/src/money.rs`, three places: the side by side has C's
+  row to whole quantities and its column headed "ours", and I's copy
+  with no price of the builder's shows no column of ours.
+- C and G, `view.rs`: the estimate holds the yards' bills and the
+  awards, both.
+- C and I, a word: I's test and demonstration of a copy sent without
+  the price read the column of the builder's own prices by its head
+  "generic"; C's point 6 heads it "ours". `call538i.rs`
+  (`four_a_copy_sent_without_the_price_says_so`) and
+  `demos/ownertrue.sh` read the head's own line now, and hold both
+  ways: the builder's own estimate has the column and the copy does
+  not. (The lead's first writing of it searched a padded word in text
+  the test squeezes first, and failed in the command line's whole
+  suite; the second reads the line.)
+- One place did not build once joined: `view/twice.rs`, H's new
+  sentence of a typed floor on a room called a function G had given
+  one more argument. It is given the bids' cover, as its neighbours
+  are.
+
+**The lead's own, in the join.** `call541.rs`. The sentence of an
+allowance a bid takes out read "and the other are in the price" for
+more than one line left: it says how many ("the other 12 are in the
+price at their own figures"). "his bid, as awarded" is "their bid, as
+awarded" (538F's point 8 reached every other place). `docs/SPEC.md`:
+the bid's `carried`. `docs/PORTMAP.md`: five rows for 538E's new
+public items, each with its search of BIMCraft (`space_at` is its
+`loop_at`; the others are ours, and it lists no space that has no
+room).
+
+**What was run on the nine joined, before the checkpoint** (here, in
+the side copy, on the tree that is committed). It builds. The lead's
+meeting test and the mends' own tests, with every test an expectation
+moved in; sixty demonstrations of the mends and of what they touch
+(thirty-four on the first eight joined, twenty-four again with the
+ninth), each a pass; the four gates; the licences; the port map (658
+public items). Then every test of every crate: the model 1,553, the
+command line 305, the window's crate 400, the plans 241, the BIM file
+185, the files 16, the sheets, roofing and the bodies 218: **2,918,
+none failed, none ignored**. (The command line's suite was run twice:
+the first run stopped at the one failing test above and the programs
+after it did not run; mended, it was run whole with no program
+skipped.) The whole check, the commit's check, the window
+demonstrations and the judges are the third acceptance pass, on the
+checkpoint's commit, and are not run as this is written. The two
+sample jobs save byte for byte as before; the library's tables are
+not touched.
+
+**Expectations that moved, each under a ruling already written.**
+
+- 538A (call 538, ruling 1: a tape reads the face the wall is listed
+  by): `call462m`, `call533c`, `tape`, `ridingtrue`.
+- 538B (ruling 2): `tables.rs` `j15_2_13_20`, the row's own "Known,
+  their flyer" stands where the person's word once overrode it;
+  `linesure` and SPEC, "4 lines of 0" to "4 lines with a quantity of
+  0"; `partwork`, "only a Labor line is switched off".
+- 538C (ruling 3). A yard's total is what it would bill on the whole
+  quantities its sheet asks: `d5` and `world_estimate` 7,861.41 to
+  7,861.36, 8,254.95 to 8,254.90, 6,714.91 to 6,714.89, 8,159.63 to
+  8,159.58; `imports` 8,122.74 to 8,122.69. A row with no size where
+  the job asks sizes is not used: `yard` y38 $2,313.00 to $2,110.00;
+  `unitprice` and `call410y4` held 57 to 54, not used 0 to 3, set 64
+  to 61; `call410s` -8.35 to -105.60. "set" counts rows: `yard` y15,
+  y32, y35, `yardunits` y2a, y3, `unitprice` u10, u16a, u18c, u22b,
+  u29. The checks of one row's total at a typed price moved from the
+  studs, which are no longer one row, to Joist, 2x10 (`unitprice` u2,
+  u5, u8b, u11, u12b, u21b, u23, u24; `call410` in both crates;
+  `call410y4`): the thing checked is the same, the row is another, and
+  `unitprice.md` works the new figures by hand. "generic" is "ours"
+  (`d5`, `recalc`, `vocab4w`). Two printed estimates: `trim-before`
+  priced and `linesure` h2, read line by line by the builder: the head
+  "ours", the yards' totals, the row to whole quantities and one line
+  under it, and nothing else.
+- 538D (ruling 4): `world_clashes.rs`, a traced source says the
+  drawing's name and not its folder; `call533f` point 4 and `ifcqto`,
+  the rooms' numbers are written and the line that said they were not
+  is gone.
+- 538E: none.
+- 538F (ruling 6). The sample's printed estimate, `e36b663604ce8868`
+  to `bd41f4b088fdafc9`: one line more, "Receptacles: 2 drawn and
+  priced; the rooms' rule counts 50", and nothing else (in `call233m`,
+  `devices`, `firm`, `yard`, `crew`, `doorhand`, `structure-takeoff`,
+  `trim-before.sha256`). "his" and "he" are "their" and "they" in the
+  tests and demonstrations of bids. `copyback`: an equal job cost with
+  and without a bid is no longer said. `page/check.py` 482P-7 reads
+  the rows, the list under "Drawn, not in this list:" being gone.
+- 538G (ruling 7): `call499b` and `bids` t9 award with `--beside`,
+  which is what they had tested; `call440`, the saved bid's
+  `carried: false`.
+- 538H (call 539): words only, in `call533e`, `partiestrue`,
+  `proposal`.
+- 538I (call 539): `copycarries` and `call499y`, "kept by the builder"
+  to "The price was not sent with this copy".
+
+The sample job's own sums did not move in any of the nine:
+`ea720735ebadb007`, and the assembled sample's.
+
+**Ruled, of what the builders left for the lead.**
+
+1. *A line an awarded bid carries rides no dollars on the VIF list*
+   (G). So: the bid is one Total for the work, and what its
+   quantities turn out to be is theirs under it (the reading call 499
+   took of a bid that is a lump sum for the whole request). That the
+   list says so in a line is point 30 of 533Z.
+2. *A Total with exclusions written covers every row and is "not like
+   for like"* (G). So. Two awards left beside the price on one piece
+   of work are allowed: neither is in it.
+3. *A price typed over ours with our old words left beside it takes
+   the word given, and is said* (B). So: nothing is shown Known that
+   rests on something else. With two yards on a list, a yard new to it
+   prices a material that had no price of ours (call 108): so.
+4. *Two optional keys in a copy's `priceSent`, `noPrice` and
+   `atOldPrice`* (I). So: each is absent when there is none, and a
+   copy from before reads as it did. Where both types are priced as
+   one assembly, a line a person took off no longer comes back when
+   the type is set: so, it was the fault.
+5. *The folder of a drawing* (D). `buildos drawings` prints the whole
+   path on the machine it is on, which is how the plan is found again
+   there, and writes it to no file: it stands. The contract said the
+   pages, the workbook, the CSV and the field's sheet hold the
+   drawing's name; they print no source of a traced line and hold
+   neither name nor folder: the contract was wrong there, and nothing
+   is owed.
+6. *A row with no size on a material the job asks in one size is still
+   taken; the estimator's own list and a typed price may price every
+   size at once* (C). They stand (call 533D). A sheet from before
+   contract 469Y, all sizes on one row, is refused with both sizes
+   said: so. The row "To the sheet's whole quantities" is cents where
+   the unit is pounds or feet: it is true, and it stays.
+7. *No verb puts a placed thing on a system later* (F): the reply
+   says to remove it and place it again. A verb is new work and waits.
+
+**To 533Z, points 30 to 42** (held with the rest until acceptance):
+30 the VIF list says a carried line's quantity is the subcontractor's;
+31 an outside wall taped still lists its outside length Assumed
+(`figures.rs`); 32 a door's reply on a wall laid on its center line
+names no outside corner; 33 a partition that ends on a wall's side
+does not hold a door off; 34 the owner's point 5 is heavy on a phone;
+35 the window, the workbook and the lenses do not say the old-price
+sentence; 36 the window's export message lacks the BIM file's note; 37
+a copy sent before 538D, coming back, may say its sources changed (try
+it first); 38 where partitions and outside walls are one type an open
+house reads as before, and inside faces are short while a house is
+open (`faces.rs`); 39 a wing of three walls on a house's side has
+corners not known (said, and on the list); 40 the window does not say
+the receptacles line; doors and windows with no price are on no
+request; 41 an hr line cannot be Labor without a production rate, and
+`measure` and the field list know the five measures only. 42 the
+estimate with yards' quotes on the job is slower to work since 538C
+(1.0 s to 1.7 s on the assembled sample with one yard's sheet filled,
+in the unoptimised build; bringing the sheet in 5.5 s to 6.0 s): the
+yards' bills are worked each time.
+
+**538Y** (the yard can fill its own sheet) is no longer held behind
+538C; it is held, with every other new piece, until acceptance (call
+512).
+
+## Call 542: the third acceptance pass, at the judges: not accepted; nine mends (2026-12-28)
+
+The pass was run a third time, on dd061aa7 (the nine mends of calls 538
+and 539, call 541). Its judges came back first and this call rules
+them; the whole check, the commit's check and the nine runners' window
+demonstrations were still running as it was written and are reported in
+STATUS.md and the next call. **Not accepted.** Five fresh judges, one
+from each seat, each tried again what the last five broke and then
+broke it somewhere new (`record/research/judgment-builder-1228c.md`,
+`-subcontractor-`, `-architect-`, `-supplier-`, `-homeowner-`, read
+whole by the lead).
+
+**What held.** Of the second round's findings tried again by their own
+steps: the builder's 1 to 9 all mended (5 at the end wall; a partition
+teeing into a door is 533Z point 33); the subcontractor's 1 to 5 and 7;
+the architect's 1, 4, 5 and 9, and 3 for the separate stub; the
+supplier's F1, F3, F5 and F6; the homeowner's H7, H9, H8, H15, H17,
+H18, H19, H20. None of the first round's came back. What was filed to
+533Z and 538Y was found still so and not counted. The money by hand:
+every recap, workbook, yard's total and page a judge worked came out
+to the cent.
+
+**What broke, and the mend each gets** (one contract a builder, the
+check written and failing first; `record/handoff/contracts/`):
+- **542A.** A second roof over the same walls, the overhang left off
+  or the eave 1 in higher, is taken and priced again (+$4,614.29 on
+  $45,650.00) and the job "checks out" (builder 1, architect 4). A
+  slab's reach past its walls is said from the wall line, 6 ft 3 in
+  for 6 ft, against call 455 (architect 1).
+- **542B.** An outside wall moved 4 ft leaves the partition that ended
+  on it 3 ft 6 in short; two rooms become one, one room's lines go
+  Unknown and out of the cost, and nothing says so (builder 2).
+- **542C.** A wall made longer past its corner takes the corner boards
+  of all four walls to Unknown and tells a wall that ends on another
+  that it "ends free" (architect 2; 538E mended only the stub).
+- **542D.** A count typed bare on a line reads Known on nobody's word
+  and cannot be marked Assumed, where "4 EA" must say how sure it is
+  (builder 3). The takeoff's counts of doors, windows, equipment and
+  fixtures carry no mark when every one is Assumed (architect 3).
+- **542E.** The field says the air handler is another unit: the name
+  changes, the old unit's $4,300.00 stays unsaid and the question
+  leaves the list (builder 6).
+- **542F.** A receptacle raised 3 1/2 in comes off its cable and no
+  verb says so; an unpriced receptacle reads "drawn and priced";
+  added work with no price is counted 2 of 3, and not said for one;
+  a system is refused by the name the takeoff prints (subcontractor
+  1, 2, 5 in part, 6).
+- **542G.** A bidder's own rows are in no figure: "their bid" and the
+  award are $610.00 under what the sheet asks; with a Total, the part
+  "on no row" is $250.00 too many; the sheet's foot has no place for
+  an alternate; a change's "job cost with it" reads backwards on a
+  removal (subcontractor 3, 4, 5).
+- **542S.** The plain sample's own yard sheet, all 42 rows filled,
+  comes back "0 set"; two window sizes quoted alike are refused and
+  quoted apart are taken; a 4x12 board under "Dimensions" is priced
+  as the 4x8; rolls, pails and bags are asked with no size though the
+  job holds it; a workbook behind a cover is "not a price list"
+  (supplier C1, C2, C2a, C3, C6, C9).
+- **542H.** On the owner's page: a window set to another size the job
+  already has keeps the old size's unit price and the price moves the
+  wrong way, unsaid; tile applied to the kitchen takes the cabinets,
+  tops and appliances out ($34,013.34) and the page does not name
+  them; a copy without the price says an allowance has "no rate yet";
+  the allowance and the amount over it are on two footings; a choice
+  shown is not the one priced; 17 changes are counted and none named;
+  "west window" is four windows (homeowner J1 to J6).
+
+**Ruled, where a ruling was needed.**
+1. **A bid is what the bidder asked** (542G). Calls 449 to 451 kept a
+   bidder's own rows out of the sum of our rows so that a bid is not
+   read as a plain "under"; that stands for the comparison. It was
+   wrong for the bid's own figure and for an award. Searched,
+   2026-12-28, bid leveling as the bidding programs' own pages give
+   it (Autodesk's "Construction Bid Leveling Explained", Procore's
+   library page and its "Level Bids for a Bid Form", BuildingConnected's
+   help on plugs): each element is marked in the base bid, excluded,
+   an alternate or unclear; an adjustment sits beside the bid for the
+   comparison and "overrides the calculated total without changing the
+   company's original submission"; where scope differs the bidder is
+   asked to revise. So the bid's figure and what an award carries are
+   the sheet's own sum, own rows in, said with its parts.
+2. **A count typed by hand says how sure it is** (542D). The fixed
+   rule has no exception for a number with no unit. About seventy
+   lines of thirty demonstrations and ten of five tests type one;
+   each gains a status and a source and nothing else of them moves.
+3. **A roof over a roof is refused unless asked for** (542A), on the
+   ground the two share inside their walls, with `--over` for a roof
+   above or below another on purpose.
+4. **A wall that ends on a moved wall follows it** (542B), as the
+   walls at its corners do; where it cannot, the move is refused
+   whole.
+5. **The field's finding of another thing leaves the old price
+   standing and says so until someone prices it** (542E): the program
+   does not guess the found unit's price, and does not let the
+   question go.
+6. **An allowance is shown at cost, with what was chosen and the
+   difference at cost, and the price's change as a fourth figure**
+   (542H; the allowances clause and the three figures an owner is
+   shown are on file in `record/research/survey-practice-1224.md`).
+7. **The size of a roll, a pail, a bag and a piece goes on the yard's
+   row** (542S), out of held contract 538Y, because a price that comes
+   back for another roll is wrong money, not only a sheet hard to
+   fill. The rest of 538Y stays held.
+8. **Soffit stays eave length times overhang** (builder 8: 132 SF
+   where the true area is 128). Searched the same day: the estimating
+   glossaries and calculators the search returned take soffit as
+   "eave run length (lf) times overhang width (ft)"; one adds the
+   overhang squared at each outside corner. The program's figure is
+   the published one and errs toward buying enough. No change.
+
+**To 533Z, points 43 to 58** (not counted against acceptance; each is
+said by the program or is a word): a room named at a point outside
+the house is taken and said only by `takeoff`; a door's hand carries
+the whole door's dollars on the field's list; "24 hr" refused on a
+labor line worked from SF, and a plain 24 taken as SF (said); a
+refused comma quotes "9.05" whatever was typed; "no entered value
+called"; a field's sheet brought in twice says "1 value was measured";
+a cable's gauge cannot be set and reads "size not known" beside "12/2
+NM-B"; a switch placed goes out as "Fixture, amperage not said";
+`place` without the word `fixture`; a thing renumbered when a copy is
+taken; tees written small size first, bends called elbows; a clash's
+place in coordinates on the field's list; ".xlsx ... decimals ... are
+not read"; a copy's `estimate` does not open on the party's own trade;
+pitch written three ways; lengths in hundredths of an inch; the
+sample's roof overhangs 9 in from the face where the verb's 1 ft is
+1 ft (the sample does not move for it: with 410Y5); a returned BIM
+file loses that a floor was laid to the outside face, unsaid; the
+owner's page: "Framing and carpentry 1", "door 1", "99 to check",
+the builder's research note under the owner's name in `compare`.
+**To 538Y** (held): quantities a yard cannot fill (LF of 8 ft stock,
+lb of bar, SF of siding), the plain sample asking a yard for installed
+work, no low price marked, a list row by length, `#`, MSF and MBF.
+
+**The round was widened.** Each round's five judges walk the same five
+roads and find what the last round's mends uncovered beside them. Five
+more judges were sent on dd061aa7 the same hour, on what the five
+seats do not walk: the estimate sheet and everything written out of
+it; the field's loop from Assumed to Known; a drawn house changed wall
+by wall; three parties out on one file at once; every kind of file
+brought in. What they find is ruled in the next call and mended in
+the same round, so that the fourth pass is judged on more ground.
+
+**The bar has not moved** (call 512): nothing new is built; the nine
+mends are joined, proved and committed as one checkpoint, and the pass
+is run a fourth time.

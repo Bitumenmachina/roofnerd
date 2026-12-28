@@ -85,7 +85,7 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
   is $0.00 as entered"). The workbook the same.
 - **y6, nothing else moved.** `buildos kind back.csv` says what it is in a
   builder's words (a price list). `buildos house` is byte for byte
-  (`84659020e179c83e (4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`). `madeof`, `pricelist`, `imports`, `lists`, `export`,
+  (`ea720735ebadb007 (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`). `madeof`, `pricelist`, `imports`, `lists`, `export`,
   `judged-1125` and `database` pass unchanged; `tools/check.sh` passes.
 
 Red first: on the program as it was, y0 fails (the sheet has no Price column)
@@ -168,10 +168,10 @@ the work's words.
   remain": y17.)
 - **y15, the sheet filled in comes back.** On the sample's sheet the yard
   types Stud, 2x6 7.10, Weather barrier 180.00, Paint 48.00. Brought in
-  (`--status Known --source "a yard's prices on our sheet (made up)"`): 3 set,
+  (`--status Known --source "a yard's prices on our sheet (made up)"`): 3 materials set, on 5 rows (the studs' three; call 538),
   none not used, and no note that a price reads like a row's total. The same
   three prices brought in from a list of the yard's own (Material, Bought by,
-  Price) land the same: the two estimates are the same, line for line. The
+  Price, Size, the studs a row a size as the job asks them; call 538) land the same: the two estimates are the same, line for line. The
   studs by hand: 389 x ($7.10 - $6.85) = $97.25 of the move.
 - **y16, a roll row's total typed as its price is said.** On the sample's
   sheet, Weather barrier typed 525.00 (3 rolls x $175.00, the row's total at
@@ -212,7 +212,7 @@ remain"), so y14's Notes move to the words of y17.
 
   | row | Quantity | Note |
   | Stud, 2x6 | 36 EA | `includes 18 EA on work existing to remain` |
-  | Plate, 2x6 | 10 piece | `includes 5 piece on work existing to remain` |
+  | Plate, 2x6 | 10 EA (it was `piece` until call 533: one word for a counted thing) | `includes 5 EA on work existing to remain` |
   | Wall sheathing | 12 sheet | `includes 6 sheet on work existing to remain` |
   | Weather barrier | 1 roll | `includes 0.2 roll on work existing to remain; 0.4 roll worked out` |
   | Batt insulation | 360 SF | `includes 180 SF on work existing to remain` |
@@ -338,7 +338,7 @@ no price cannot be worked, and is counted, not guessed.
   carries no such row.
 - **y21b, the plain house does not move.** `sixteen` without `--assembled` has no
   material sold whole that is not whole and no line with waste: its printed estimate
-  is the same bytes (sha256 begins 1dbf7c35fc5d40ac; 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; a725434ae45676b0 before contract 482E), with no "Bought whole".
+  is the same bytes (sha256 begins bd41f4b088fdafc9; e36b663604ce8868 before contract 538F put the receptacles line on it; 9bb0832b8fe2768c before contract 488F2; 1dbf7c35fc5d40ac before call 511's first ruling; 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; a725434ae45676b0 before contract 482E), with no "Bought whole".
 - **y21c, a row with a line with no price.** y19's job, "Stock" by the roll at 250 SF
   to the roll to the exact amount, two lines of 600 SF and 250 SF: 3.4 roll worked
   out, 4 to buy. With no price on Stock: no "Bought whole" figure can be worked;
@@ -582,7 +582,7 @@ By hand:
   whole number is taken, to the estimate's own lines of it, within half a hundredth a row since y43 (a ten-thousandth before); each scope of a sub's sheet to the estimate's
   within the same half a hundredth a row, or, where it is counted or sold whole, over it by less than one a row and never under
   (contract 501F; to a hundredth in all before). The CSV, the
-  workbook and the page have the same rows, but that the samples' one electrical line under division 15 is off its page (contract 499P).
+  workbook and the page have the same rows, the samples' one electrical line under division 15, off its page since contract 499P, being under Electrical since 488F2.
 - **y31, the money.** The job's own price written on every row of the assembled sample's sheet and brought in: the job cost
   is what it was, to the cent.
 
@@ -603,45 +603,42 @@ which is what holds them: the sums are the same before and after.
 
 ## A yard prices each size, and the job hears it (contract 469Y2; call 495, ruling 7)
 
-Written before it was built. The job keeps one price a material. A yard's sheet with a price on each size comes in as the
-average of them by the job's own quantity of each size, to the cent, and only where every size is quoted; what each size was
-quoted at is in where the price is from. y24's small job has no price in it; the assembled sample has $6.85 on its studs.
+Written before it was built, and changed by call 533 (contract 533D): each size keeps the price the yard gave it, and no
+average is stored. A size left empty is said and takes no other size's price. (Until then the job kept one price a material, the
+average by its own quantities, and only where every size was quoted: the figures it had are in the hand-back of 533D.) y24's
+small job has no price in it; the assembled sample has $6.85 on its studs.
 
 By hand:
 
 - **y32, two stud sizes at two prices.** On the small job, 11 studs at `8'-0" wall` at $6.85 and 18 at `9'-0" wall` at
-  $7.14: 75.35 + 128.52 = **$203.87**; over 29 studs **$7.03**. The reply: `Stud, 2x6: 2 prices by size; $7.03/EA carried`.
-  The estimate's two lines: 11 x 7.03 = $77.33 and 18 x 7.03 = $126.54, **$203.87**, the yard's two rows. Nothing else of
-  the job is priced, so the job cost is $203.87. Assumed, as it was brought in, from `Tinners Yard (made up): 8'-0" wall
-  $6.85, 9'-0" wall $7.14; the average of 2 sizes, carried by quantity`.
+  $7.14: 75.35 + 128.52 = **$203.87**, and those are the estimate's two lines. The reply: `Stud, 2x6: 2 prices by size: 8'-0"
+  wall $6.85, 9'-0" wall $7.14`. Nothing else of the job is priced, so the job cost is $203.87. The price list written out has
+  a row a size, and 7.03 (203.87 / 29) is on none.
 - **y33, three sizes on the assembled sample.** 10 at 8 ft at $6.85, 195 at 9 ft at $7.60, 184 at 10 ft at $8.45: 68.50 +
-  1,482.00 + 1,554.80 = $3,105.30; over 389 it is 7.98278, **$7.9828**: an average is carried to four places, for the yard's rows are the money
-  (the lead's ruling on 469Y2). The ten lines, each to the cent, of 57, 39, 50, 38, 10, 58, 39, 50, 38 and 10 studs: 455.02 + 311.33 +
-  399.14 + 303.35 + 79.83 + 463.00 + 311.33 + 399.14 + 303.35 + 79.83 = $3,105.32, **2 cents over the yard's rows**: 1 is what
-  four places leave on 389 studs, 1 the ten roundings. The job cost moves by 3,105.32 - 2,664.65 = $440.67, $354,993.83 to
-  **$355,434.50**. Brought in under a yard's name, the job's $6.85
-  stands, the job cost is as it was, and the yard's quote is $7.9828.
-- **y34, one size blank.** The small job's 8 ft studs at $6.85 and the 9 ft left empty: `Stud, 2x6: 9'-0" wall not quoted: nothing
-  is set for it`; no stud has a price, the job cost has no figure. Not $6.85 on all 29.
-- **y35, one price on both.** $7.00 on each row: said once, `Stud, 2x6: $7.00/EA`, `set: 1`, nothing `the same`; 29 x 7.00 =
+  1,482.00 + 1,554.80 = **$3,105.30**, to the cent. The job cost moves by 3,105.30 - 2,664.65 = $440.65, $355,347.19 to
+  **$355,787.84**. Brought in under a yard's name, the job's $6.85 stands, the job cost is as it was, and the yard's quote is
+  its three prices.
+- **y34, one size blank.** The small job's 8 ft studs at $6.85 and the 9 ft left empty: `Stud, 2x6: 1 price by size: 8'-0"
+  wall $6.85; no price for 9'-0" wall`; 11 x 6.85 = **$75.35** on the 8 ft wall and no figure on the 9 ft. Not $6.85 on all 29.
+- **y35, one price on both.** $7.00 on each row: said once, `Stud, 2x6: $7.00/EA`, `set: 2` (the rows; `set: 1` before call 538), nothing `the same`; 29 x 7.00 =
   **$203.00**.
-- **y36, a quantity changed on one size.** y32's sheet with 12 typed for the 11 at 8 ft: `Stud, 2x6, 8'-0" wall: the sheet
-  says 12 EA; the job has 11 EA: the quantity is the job's; the price is taken`, once. Still $7.03 and $203.87: by the
-  sheet's 12 it would be (82.20 + 128.52) / 30 = $7.02.
+- **y36, a quantity changed on one size.** y32's sheet with 12 typed for the 11 at 8 ft: `Stud, 2x6, 8'-0" wall: asked 11,
+  quoted on 12 EA: the quantity is the job's; the price is taken`, once. Still $203.87, by the job's 11.
 - **y37, the job changed after the sheet went out.** The second floor's wall measured at 10 ft, then y32's sheet: `Stud, 2x6,
-  8'-0" wall: the job has none of that size`, and the 10 ft studs the sheet never asked for: `Stud, 2x6: 10'-0" wall not
-  quoted: nothing is set for it`. No price set.
+  8'-0" wall: the job has none of that size`, and the 10 ft studs the sheet never asked for: `Stud, 2x6: 1 price by size: 9'-0"
+  wall $7.14; no price for 10'-0" wall`.
 - **y38, a sheet sent before contract 469Y.** One row of 29 studs, its Note `includes 10 % waste`, at $7.00; windows `3' 0" ×
   5' 0"` (3, at $300) and `8' 0" × 4' 0"` (1, at $420); doors `3' 0" × 6' 8"` (1, at $310) and `2' 8" × 6' 8"` (2, at $240: the
-  one with no hand said and the pocket door, two rows now). 203 + 900 + 420 + 310 + 480 = **$2,313.00**, nothing refused, no
-  quantity said to have changed.
+  one with no hand said and the pocket door, two rows now). 900 + 420 + 310 + 480 = **$2,110.00**, no quantity said to have
+  changed. Since call 538 the studs' row is not used: it says no size, and the job asks an 8 ft wall's and a 9 ft wall's (it was
+  taken before, 203 + 2,110 = $2,313.00).
 
 Then what two judges found at the yard's counter (`record/research/judgment-four-1226.md` piece 4,
 `judgment-parties-1226.md` 7, 9 and 13), on the assembled sample's sheet:
 
-- **y39, one size priced.** $9.00 on the ten 8 ft studs alone, brought in as North Yard's: `Stud, 2x6: 9'-0" wall and 10'-0"
-  wall not quoted: nothing is set for it; North Yard's 8'-0" wall $9.00 is kept as its quote`, `set: 0`, no word of an earlier
-  price. The quote it keeps has no one price, Unknown, so nothing rides on it (389 x 9.00 = $3,501.00 did before).
+- **y39, one size priced.** $9.00 on the ten 8 ft studs alone, brought in as North Yard's: `Stud, 2x6 from North Yard: 1 price
+  by size: 8'-0" wall $9.00; no price for 9'-0" wall and 10'-0" wall`, `set: 1`, no word of an earlier price. It is that yard's
+  quote on the 8 ft studs and nothing rides on the others (389 x 9.00 = $3,501.00 did at first).
 - **y40, headers are cuts.** 17 windows and 9 doors, two plies each: **52 cuts**, the longest a 5'-0" window and 1 1/2 in at
   each end, **5'-3"**: `size not said, 8 ft; 52 cuts from 8 ft, the longest 5'-3"`. The feet are the cuts' own: widths 69 +
   23.68 = 92.68, and 26 x 0.25 = 6.5 are 99.18, twice is **198.36 LF**. 52 eight-footers would be 416 LF, and the sheet no
@@ -651,15 +648,15 @@ Then what two judges found at the yard's counter (`record/research/judgment-four
   hardware, the casing at the doors and the two interior doors) read Assumed. `say which way these run`, `less 6.3 ft behind 2
   things`, `a count is whole` and `not in this count` are on no row; the estimate has them as it did.
 - **y42, windows by size beside the builder's price.** The builder has $1,080.00 on each of 17 windows; the yard types $1,200, $1,000,
-  $800, $900, $850 and $1,150 on its six sizes of 4, 4, 4, 2, 2 and 1: 4,800 + 4,000 + 3,200 + 1,800 + 1,700 + 1,150 =
-  16,650, over 17 **$979.4118**, kept as that yard's quote. The job cost is as it was, $354,993.83. One size alone is
+  $800, $900, $850 and $1,150 on its six sizes of 4, 4, 4, 2, 2 and 1: six prices, each at its size, kept as that
+  yard's quote. The job cost is as it was, $354,993.83. One size alone is
   no quote for the rest, and is said as in y39.
 
 - **y43, a counter's quantities.** 2,053.6852 SF of hardwood, 17.4251 lb of screws, 510.352 lb of bar and 2,085.039 SF of siding are
   written 2053.69, 17.43, 510.35 and 2085.04; no row has more than two places. The estimate's own figures are as they were, so
   a row is within half a hundredth of its lines.
-- **y44, a row's total typed on one size.** $68.50 on the ten 8 ft studs, $7.60 and $8.45 on the others: 685.00 + 1,482.00 + 1,554.80 =
-  3,721.80, over 389 **$9.5676**, taken; 68.50 is over 3 times 7.60, so one line asks: `Stud, 2x6, 8'-0" wall at $68.50/EA is over
+- **y44, a row's total typed on one size.** $68.50 on the ten 8 ft studs, $7.60 and $8.45 on the others: taken as typed, each at its size;
+  68.50 is over 3 times 7.60 (22.80), so one line asks: `Stud, 2x6, 8'-0" wall at $68.50/EA is over
   3 times 9'-0" wall at $7.60/EA: was a row's total typed?`
 
 Red: on 3f651a29 y39 to y44 fail, all six.
@@ -672,3 +669,19 @@ hold to half a hundredth a row, where they held to a ten-thousandth (`samplejob`
 
 Red first: on the program as it was (3f651a29) y32 to y38 fail, 8 points: `rows 5 and 6 of this list give it two prices ...;
 neither was used`, $6.85 taken for all 29 with the 9 ft blank, and the old doors' and windows' rows `the job has none of that size`.
+
+## Retaken for contract 488F2 (the sample's mistakes, and the starter's rows say their size)
+
+The house is `demos/samplejob.md`'s as it now is; each figure is the sum of its lines, to four places.
+
+- **Sizes** (y13, y17, y18, y21d, y22a, y22c, y26, y27, y40). `thickness not said` and `size not said`, Unknown, are now the starter's own
+  size, **Assumed**: wall and roof sheathing `4x8, 7/16 in`, subfloor `4x8, 23/32 in`, gypsum board `4x8, 1/2 in`, header and rim joist `2x10`.
+- **Quantities.** Gravel 13.8272 to 1,154.25 / 81 = **14.25 CY**, 15 to buy (14); slab concrete 14.5185 to **14.9625 CY**, 15; vapor barrier
+  0.381 to 1,154.25 / 2,940 = **0.3926 roll**, 1; subfloor 36.75 to **37.8738 sheets**, 38 (37); the joists' longest 28'-0" to **28'-6"**. The
+  doors being 6 ft 8 in and 2 ft 8 in: header 2 x (69 + 23.6667 + 6.5) = **198.33 LF** (198.36); board 221.8487 to **221.8599**, compound
+  13.4815 to **13.4822**, tape 9.5514 to **9.5518**, paint 32.2692 to **32.2707**; siding 2085.04 to **2085.05 SF**. y18: board 195.6322 to
+  195.6434, the south wall's part 11.1715 to 11.1719 (325 x 1.10 / 32), paint 28.4559 to 28.4574, base 342.68 to 342.69.
+- **y21a, y22d, bought whole**, 545.03 to **$484.95** on 17: gravel 0.75 x 38 = 28.50 (6.57); slab concrete 0.0375 x 165 = 6.19 (79.45); vapor
+  barrier 206.51 (210.46); subfloor 0.1262 x 36.50 = 4.61 (9.13); board 1.99 (2.15); compound 11.26 (11.28); primer 17.91 (17.94); paint
+  33.55 (33.62); the other nine as they were. The recap is `samplejob.md`'s.
+- **y33a.** 355,347.19 + 3,105.32 - 2,664.65 = **$355,787.86** ($355,537.89). Since call 533 each size is to the cent at its own price and it is $355,787.84, as worked at y33a above.

@@ -145,11 +145,11 @@ echo "-- a level at a new height is added, and said --"
 says "$T/said.txt" 'the model'"'"'s level "L2" has its floor at 20 ft, which is not the height of any level the job has: it was added as a new level'
 
 echo
-echo "== 4. Setting an item priced as what it already is says so, and how many are set down =="
+echo "== 4. Setting an item priced as what it already is says so, and how many are placed =="
 "$P" place "$J" level-0002 Refrigerator --at "14,5" "${K[@]}" >/dev/null
 "$P" place "$J" level-0002 Refrigerator --at "18,5" "${K[@]}" >/dev/null
 "$P" set "$J" Refrigerator priced_as "Bought and set" > "$T/said.txt"
-says "$T/said.txt" 'Refrigerator is already priced as "Bought and set"; nothing changes, and the 3 set down from it keep it'
+says "$T/said.txt" 'Refrigerator is already priced as "Bought and set"; nothing changes, and the 3 placed from it keep it'
 lacks "$T/said.txt" "none is set down yet"
 
 echo
@@ -159,12 +159,12 @@ printf 'Material,Unit,Price,How sure,Where from\nRefrigerator,EA,900,Assumed,a m
 echo "-- (the item's own price \$1,000.00 and Acme's \$900.00) --"
 "$P" estimate "$J" | tr -s ' ' > "$T/sheet.txt"
 says "$T/sheet.txt" "Refrigerator: Refrigerator ~\$1,000.00 ~\$900.00"
-echo "-- 6. its trade changed in the table: the lines on the 3 set down follow (2 lines on each: its own and Set in place) --"
+echo "-- 6. its trade changed in the table: the lines on the 3 placed follow (2 lines on each: its own and Set in place) --"
 "$P" export items "$J" "$T/chest.csv" >/dev/null
 sed 's/^Refrigerator,11 Equipment,/Refrigerator,12 Furnishings,/' "$T/chest.csv" > "$T/chest2.csv"
 "$P" import items "$J" "$T/chest2.csv" > "$T/said.txt"
 sed 's/^/    | /' "$T/said.txt"
-says "$T/said.txt" "Refrigerator: changed: its trade; 6 lines on 3 set down from it moved to Division 12 Furnishings"
+says "$T/said.txt" "Refrigerator: changed: its trade; 6 lines on 3 placed from it moved to Division 12 Furnishings"
 "$P" estimate "$J" | tr -s ' ' > "$T/sheet.txt"
 says "$T/sheet.txt" "12 Furnishings"
 # call 233: the starter chest grew; call 387: the starter's 54 materials are made before what is set down; call 402: one more starter assembly; contract 410C: nine materials and two assemblies more; contract 410D: two of each more
@@ -307,7 +307,7 @@ fails "$T/said.txt" "spacing is below nothing (-16 in): a length a line enters i
 says "$T/sheet.txt" "Studs"
 
 echo
-echo "== 17. An item renamed renames every thing set down, each keeping its number (call 209 point 2) =="
+echo "== 17. An item renamed renames every thing placed, each keeping its number (call 209 point 2) =="
 # Three vanities set down: "Vanity, 36 in", "Vanity, 36 in 2", "Vanity, 36 in 3". Renamed, the three are "Vanity, 42 in", "... 2", "... 3".
 "$P" new "$T/rn.json" "Renamed (not a real job)" >/dev/null
 "$P" level "$T/rn.json" ground --elevation "0 ft" --height "9 ft" "${K[@]}" >/dev/null
@@ -365,7 +365,11 @@ lacks "$T/export.txt" " x cost line"
 lacks "$T/export.txt" "connection point"
 "$P" new "$T/in20.json" "Empty (not a real job)" >/dev/null
 "$P" import ifc "$T/in20.json" "$T/h16.ifc" "${K[@]}" > "$T/in.txt"
-says "$T/in.txt" "runs straight up and down: there is no length along the plan to cut it at"
+# Every fitting of the house has come in since contract 488F2; the refusal is of the house with the branch back in the main.
+python3 -I demos/branch-back.py "$T/h16.json" "$T/b16.json"; "$P" export ifc "$T/b16.json" "$T/b16.ifc" >/dev/null
+"$P" new "$T/in20b.json" "Empty (not a real job)" >/dev/null
+"$P" import ifc "$T/in20b.json" "$T/b16.ifc" "${K[@]}" > "$T/inb.txt"
+says "$T/inb.txt" "runs straight up and down: there is no length along the plan to cut it at"
 says "$T/in.txt" "not read: the notes the model carries on its things ("
 lacks "$T/in.txt" "would not take it"
 lacks "$T/in.txt" "stands upright"

@@ -189,13 +189,13 @@ fn find_says_what_it_found_and_where_and_says_when_it_found_nothing() {
     let said = ok(&h.dir, &["find", "j.json", "lav"]);
     let lines: Vec<&str> = said.lines().collect();
     assert!(lines[0].starts_with("3 found for \"lav\":"), "{said}");
-    assert_eq!(lines[1], "  Lavatory: fixture, on Ground", "{said}");
-    assert!(lines.iter().any(|l| l.contains("Lavatory: item in the tool chest")), "{said}");
-    assert!(lines.iter().any(|l| l.contains("Lavatory 2: fixture, on Ground")), "{said}");
+    assert_eq!(lines[1], format!("  Lavatory [{first}]: fixture, on Ground"), "{said}");
+    assert!(lines.iter().any(|l| l.contains("Lavatory [type-") && l.contains("]: item in the tool chest")), "{said}");
+    assert!(lines.iter().any(|l| l.contains("Lavatory 2 [fixture-") && l.contains("]: fixture, on Ground")), "{said}");
     let said = ok(&h.dir, &["find", "j.json", "south"]);
     assert!(said.contains("nothing in the job is called \"south\""), "{said}");
     let said = ok(&h.dir, &["find", "j.json", "ground"]);
-    assert!(said.contains("Ground: level"), "{said}");
+    assert!(said.contains("Ground [level-") && said.contains("]: level"), "{said}");
     let _ = refused(&h.dir, &["find", "j.json"]);
 }
 

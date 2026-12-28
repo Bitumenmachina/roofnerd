@@ -14,6 +14,8 @@ mod contract_496d;
 
 #[path = "legend_495k.rs"]
 mod w495k_tests;
+#[path = "drawn_500wb.rs"]
+mod contract_500wb;
 
 /// One piece as it is drawn: what it is of, where its corners are (east, north, up, in the job's feet), its colour, and
 /// whether it casts a shadow.
@@ -379,6 +381,16 @@ fn a_door_hangs_from_its_hinge_jamb_with_its_pull_on_the_other_stile() {
             assert_eq!(middle(k, 1) > leaf, swing == "left", "{hinge}, {swing}: the knuckles are on the side it opens to");
         }
     }
+}
+
+/// Call 516: a door whose hinge and swing nobody has said has its leaf and no pull and no hinges in 3D. A pull on one stile
+/// says which jamb it hangs from, and nobody has said (the finish carpenter's seat, `doorhandw`, 2026-12-27).
+#[test]
+fn a_door_with_no_hand_said_is_a_leaf_with_no_pull_and_no_hinges() {
+    let (s, path) = one_in_the_south_wall(Kind::Door, "0 ft", None, None, false);
+    assert!(s.of(&path).any(|d| d.colour == theme::door_leaf()), "its leaf");
+    let hardware = s.of(&path).filter(|d| d.colour == theme::hardware()).count();
+    assert_eq!(hardware, 0, "a pull or a hinge is drawn on a door nobody has said the hand of");
 }
 
 /// Contract 485O point 2: the leaf stands open at a right angle from its hinge jamb and the arc of its swing runs from the

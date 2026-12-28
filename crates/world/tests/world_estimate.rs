@@ -258,14 +258,15 @@ fn suppliers_stand_side_by_side_and_a_total_names_what_it_leaves_out() {
     assert_eq!((est.at_generic.value, est.at_generic.members), (Some(8024.36), 4));
     let at = |s: &str| est.at_supplier.iter().find(|x| x.0 == s).unwrap().1.clone();
     // Harbor Metals: 461.1890 x 8.80 = 4,058.46; 276.7134 x 8.80 = 2,435.08;
-    // 123.6931 x 8.90 = 1,100.87; 30 x 8.90 = 267.00. Total 7,861.41.
-    assert_eq!((at("Harbor Metals").value, at("Harbor Metals").members), (Some(7861.41), 4));
-    // Ridge Supply: 4,266.00 + 2,559.60 + 1,150.35 + 279.00 = 8,254.95.
-    assert_eq!(at("Ridge Supply").value, Some(8254.95));
-    // Tinners Yard quoted 16 oz only: 461.1890 x 9.10 = 4,196.82; 276.7134 x 9.10 = 2,518.09.
+    // 123.6931 x 8.90 = 1,100.87; 30 x 8.90 = 267.00. The lines 7,861.41; its total on the pounds its sheet
+    // asks, to two places (call 538): 737.90 x 8.80 + 153.69 x 8.90 = 6,493.52 + 1,367.84 = 7,861.36.
+    assert_eq!((at("Harbor Metals").value, at("Harbor Metals").members), (Some(7861.36), 4));
+    // Ridge Supply: 4,266.00 + 2,559.60 + 1,150.35 + 279.00 = 8,254.95; 737.90 x 9.25 + 153.69 x 9.30 = 6,825.58 + 1,429.32 = 8,254.90.
+    assert_eq!(at("Ridge Supply").value, Some(8254.90));
+    // Tinners Yard quoted 16 oz only: 461.1890 x 9.10 = 4,196.82; 276.7134 x 9.10 = 2,518.09; 737.90 x 9.10 = 6,714.89.
     // Its total is over two lines, and it names the two it leaves out.
     let tinners = at("Tinners Yard");
-    assert_eq!((tinners.value, tinners.members, tinners.left_out.len()), (Some(6714.91), 2, 2));
+    assert_eq!((tinners.value, tinners.members, tinners.left_out.len()), (Some(6714.89), 2, 2));
     assert!(tinners.left_out.iter().all(|(_, why)| why.contains("has not quoted \"Copper, 20 oz\"")), "{:?}", tinners.left_out);
     // A quote is entered for the unit the material is bought by, and no other.
     let m20 = job.index().into_iter().map(|(p, _)| p).find(|p| job.find(p).and_then(|e| job.world.get::<Node>(e).map(|n| n.name == "Copper, 20 oz")).unwrap_or(false)).unwrap();
@@ -274,18 +275,18 @@ fn suppliers_stand_side_by_side_and_a_total_names_what_it_leaves_out() {
     assert!(buildos_world::pricelist::set_price(&mut job, &m20, Some("Tinners Yard"), Some("$9.40/SF"), how(Status::Known, "x")).unwrap_err().contains("priced by the SF"));
     assert!(buildos_world::pricelist::set_price(&mut job, "plane-0003", Some("Tinners Yard"), Some("9.40"), how(Status::Known, "x")).unwrap_err().contains("neither a material nor an item"));
     // Entered: 123.6931 x 9.40 = 1,162.71514 -> 1,162.72; 30 x 9.40 = 282.00.
-    // Tinners Yard is now over all four: 6,714.91 + 1,162.72 + 282.00 = 8,159.63.
+    // Tinners Yard is now over all four: 6,714.89 + 153.69 x 9.40 = 6,714.89 + 1,444.69 = 8,159.58.
     buildos_world::pricelist::set_price(&mut job, &m20, Some("Tinners Yard"), Some("$9.40/lb"), how(Status::Assumed, "made-up quote, by telephone")).unwrap();
     job.derive();
     let est = view::estimate(&mut job);
     let tinners = est.at_supplier.iter().find(|x| x.0 == "Tinners Yard").unwrap().1.clone();
-    assert_eq!((tinners.value, tinners.members, tinners.left_out.len()), (Some(8159.63), 4, 0));
+    assert_eq!((tinners.value, tinners.members, tinners.left_out.len()), (Some(8159.58), 4, 0));
     // A quote asked for and not come is a quote with no figure, named: not a price of nothing.
     buildos_world::pricelist::set_price(&mut job, &m20, Some("Tinners Yard"), None, how(Status::Unknown, "asked for, not received")).unwrap();
     job.derive();
     let est = view::estimate(&mut job);
     let tinners = est.at_supplier.iter().find(|x| x.0 == "Tinners Yard").unwrap().1.clone();
-    assert_eq!((tinners.value, tinners.members), (Some(6714.91), 2));
+    assert_eq!((tinners.value, tinners.members), (Some(6714.89), 2));
     assert!(tinners.left_out.iter().all(|(_, why)| why.contains("has no price (asked for, not received)")), "{:?}", tinners.left_out);
 }
 

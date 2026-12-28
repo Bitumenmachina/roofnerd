@@ -167,7 +167,7 @@ fn what_was_entered_on_a_thing_stays_and_is_named() {
     let mut b = file::load(&file::save(&mut a)).unwrap().0;
     let w = database::bring_in(&mut b, &g, false).unwrap();
     let said = &tab(&w, "Assemblies").done[0];
-    assert!(said.contains("Set the tile keeps its own quantity, net_area") && said.contains("Set the tile keeps its own price, $7.00/SF"), "{said}");
+    assert!(said.contains("Set the tile keeps its own quantity, outside_net_area") && said.contains("Set the tile keeps its own price, $7.00/SF"), "{said}");
     near(cost(&mut b), 870.0 + 330.0 + 1400.0);
     // Renamed in the tab: a row taken out and a row added; the typed price is not lost without a word.
     let mut g = clean;

@@ -9,28 +9,18 @@ use buildos_world::{vif, Job, Kind};
 /// the partitions at 14 and 24 east and at 16 north 4 1/2 in, so 0.1875 each side; the wet wall at 22 north 6 in, 0.25 each side. The SW corners:
 /// bath (14.1875, 16.1875), utility and hall closet (14.1875, 22.25), kitchen (0.25, 16.1875). First floor at 0, second at 10 and 9 high.
 ///
-/// The eleven, each its place less its room's corner, to the inch:
+/// Eleven until contract 488F2 (call 488) mended the sample's own mistakes: the water heater (4, 5, 6), both water closets (7, 8) and the hot
+/// branch (10) were things of the sample in each other. The five left are the ones it means to show, two of them Known. Each its place less its room's corner, to the inch:
 /// 1  trunk and stack (18.5, 22, 8.4): 22 is the wet wall's middle, as near bath as utility, and bath is first: 4.3125, 5.8125, 8.4.
-/// 2  riser and vent (18.5, 22, 20): over the second floor's 19: 4.3125, 5.8125, 10 over its floor.
+/// 2  riser and vent (18.5, 22, 18.75; 20 before 488F2, over the roof): the second floor's wet wall, 4.3125, 5.8125, 8.75 over its floor.
 /// 3  return grille and cold main (21.2, 22.4, 0.7): utility, 7.0125, 0.15.
-/// 4  heater and service (15.25, 27.479): utility, 1.0625, 5.229.   5  and cold main (15.5, 26.5): 1.3125, 4.25.
-/// 6  and its cold (15.5, 27.484, 2.85): 1.3125, 5.234.
-/// 7  closet 1 and stack (18.5, 21.8875, 1.2): past bath's 21.75, in the wall, and the closet stands in bath: 4.3125, 5.7.
-/// 8  closet 2 and stack, the same over the second floor's 10: 10.75 is 0.75 up.
 /// 9  service and sink waste (11, 27.529, 0.7): kitchen, 10.75, 11.342.
-/// 10 hot main and hot (16.3, 22.7, 1.5): utility, 2.1125, 0.45.
 /// 11 tub 2's waste and the lights (22.6, 20.5, 9.5): half a foot under the second floor's bath, 8.4125, 4.3125.
-const ELEVEN: [(&str, &str, &str); 11] = [
+const FIVE: [(&str, &str, &str); 5] = [
     ("first floor, in the wall of bath", "4' 4\" E, 5' 10\" N of the SW corner, 8' 5\" up", "16 x 8 supply duct and 3 in waste stack"),
-    ("second floor, above bath", "4' 4\" E, 5' 10\" N of the SW corner, 10' 0\" up", "12 x 8 supply duct and 2 in vent"),
+    ("second floor, in the wall of bath", "4' 4\" E, 5' 10\" N of the SW corner, 8' 9\" up", "12 x 8 supply duct and 2 in vent"),
     ("first floor, utility", "7' 0\" E, 0' 2\" N of the SW corner, 0' 8\" up", "Return grille, 20 × 20 and 3/4 in cold water"),
-    ("first floor, utility", "1' 1\" E, 5' 3\" N of the SW corner, 0' 8\" up", "Water heater, 50 gal and 1 in cold water"),
-    ("first floor, utility", "1' 4\" E, 4' 3\" N of the SW corner, 0' 8\" up", "Water heater, 50 gal and 3/4 in cold water"),
-    ("first floor, utility", "1' 4\" E, 5' 3\" N of the SW corner, 2' 10\" up", "Water heater, 50 gal and 3/4 in cold water"),
-    ("first floor, in the wall of bath", "4' 4\" E, 5' 8\" N of the SW corner, 1' 2\" up", "Water closet and 3 in waste stack"),
-    ("second floor, in the wall of bath", "4' 4\" E, 5' 8\" N of the SW corner, 0' 9\" up", "Water closet and 3 in waste stack"),
     ("first floor, kitchen", "10' 9\" E, 11' 4\" N of the SW corner, 0' 8\" up", "1 in cold water and 2 in waste"),
-    ("first floor, utility", "2' 1\" E, 0' 5\" N of the SW corner, 1' 6\" up", "3/4 in hot water and 1/2 in hot water"),
     ("second floor, under bath", "8' 5\" E, 4' 4\" N of the SW corner, 0' 6\" down", "2 in waste and lighting cable, size not known"),
 ];
 
@@ -42,10 +32,10 @@ fn the_samples_eleven_clashes_each_say_their_level_room_place_and_sizes() {
     let pairs = clash::pairs_said(&mut job, &found);
     assert_eq!((at.len(), holes.len(), pairs.len()), (found.found.len(), found.holes.len(), found.found.len()));
     let same: Vec<usize> = found.in_the_same_space().iter().map(|c| found.found.iter().position(|x| std::ptr::eq(x, *c)).unwrap()).collect();
-    // No clash is added, dropped or counted again: eleven, five of them findings.
-    assert_eq!(same.len(), 11);
-    assert_eq!(same.iter().filter(|i| found.found[**i].status == Status::Known).count(), 5);
-    for (i, (room, place, pair)) in same.iter().zip(ELEVEN) {
+    // No clash is added, dropped or counted again: five, two of them findings (eleven and five before contract 488F2).
+    assert_eq!(same.len(), 5);
+    assert_eq!(same.iter().filter(|i| found.found[**i].status == Status::Known).count(), 2);
+    for (i, (room, place, pair)) in same.iter().zip(FIVE) {
         assert_eq!((at[*i].level_and_room().as_str(), at[*i].place.as_str(), pairs[*i].as_str()), (room, place, pair), "{} and {}", found.found[*i].a_name, found.found[*i].b_name);
         assert_eq!(at[*i].said(), format!("{room}, {place}"));
     }
@@ -75,8 +65,8 @@ fn the_verify_list_says_a_clash_where_the_clash_list_does() {
             met += 1;
         }
     }
-    // The eleven, and what is in a door's way, of which the sample has none.
-    assert_eq!(met, 11 + found.in_a_door_way().len());
+    // The five, and what is in a door's way.
+    assert_eq!(met, 5 + found.in_a_door_way().len());
 }
 
 /// A level with no room drawn: 24 by 16 ft of 6 in walls on their lines, so the building's corner is (-0.25, -0.25). A 6 in duct from (2, 8) to

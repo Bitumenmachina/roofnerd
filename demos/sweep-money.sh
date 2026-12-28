@@ -104,11 +104,11 @@ awk '
         printf "    the price falls by %.2f at $7.50/LF, before overhead and profit\n", (sp - sq) * 7.5
         if (bad || n == 0 || sbr != sq) exit 1 }' "$T/s.txt"
 block "$T/s.txt" "$(grep -E '^    room-[0-9]+  kitchen  \[room\]' "$T/s.txt" | head -1 | awk '{print $1}')" > "$T/kitchen.txt"
-# the kitchen: 45.08 LF (was 50.25), the living room 99.285 (the STATUS.md hand figure 99.28 is this, cut at the hundredth; was 110.125).
-says "$T/kitchen.txt" "quantity: Base and trim 45.08 LF"
+# the kitchen: 45.0833 LF, its three doors 2 ft 8 in (45.08 when they were 2.67 ft) (was 50.25), the living room 99.2917 (99.285 with doors of 2.67 ft; was 110.125).
+says "$T/kitchen.txt" "quantity: Base and trim 45.0833 LF"
 says "$T/kitchen.txt" "perimeter        50.25 LF"
 block "$T/s.txt" "$(grep -E '^    room-[0-9]+  living room  \[room\]' "$T/s.txt" | head -1 | awk '{print $1}')" > "$T/living.txt"
-says "$T/living.txt" "quantity: Base and trim 99.285 LF"
+says "$T/living.txt" "quantity: Base and trim 99.2917 LF"
 says "$T/living.txt" "perimeter        110.125 LF"
 
 echo "   the sample's walls: stone by the length that is not a doorway, siding not bought behind it"
@@ -119,12 +119,12 @@ block "$T/s.txt" "$N" > "$T/north.txt"; block "$T/s.txt" "$SO" > "$T/south.txt"
 # North: no door, 375 SF net on the outside face, 40.5 LF: stone 40.50 LF; siding 375 - 121.5 = 253.5.
 says "$T/north.txt" "quantity: Stone veneer wainscot, 3 ft 40.5 LF"
 says "$T/north.txt" "quantity: Cedar lap siding, installed 253.5 SF"
-# South: the front door, 3 ft: outside net length 37.5, outside net 334.99 (net on the center line 329.99); the stone 37.5 LF. Below
+# South: the front door, 3 ft: outside net length 37.5, outside net 335 (net on the center line 330; the door 6 ft 8 in since contract 488F2, 0.01 SF less than at 6.67 ft); the stone 37.5 LF. Below
 # 3 ft: 121.5 less the door 9 less its two windows with their sills at 2 1/2 ft, 2 x 5 ft x 1/2 ft = 5: 107.5, and the siding is
-# 334.99 - 107.5 = 227.49 (call 179, C2: the 5 SF are not taken off twice).
-says "$T/south.txt" "net area         329.99 SF"
+# 335 - 107.5 = 227.5 (call 179, C2: the 5 SF are not taken off twice).
+says "$T/south.txt" "net area         330 SF"
 says "$T/south.txt" "quantity: Stone veneer wainscot, 3 ft 37.5 LF"
-says "$T/south.txt" "quantity: Cedar lap siding, installed 227.49 SF"
+says "$T/south.txt" "quantity: Cedar lap siding, installed 227.5 SF"
 # The totals. Before: the job cost $394,677.48. By hand the fall is the base (427.20), 3 LF less stone at
 # $95 (285.00) and 399 SF less siding at $9.50 (3,790.50): 4,502.70, less the 9 SF of windows below the stone that call 179 (C2)
 # no longer takes off twice, at $9.50 (85.50): 4,417.20, to the cent of each line's rounding.
@@ -132,9 +132,12 @@ says "$T/south.txt" "quantity: Cedar lap siding, installed 227.49 SF"
 # outside trim"), so the job cost now falls by 4,417.20 - 3,721.40 = 695.80, to the cent of each line's rounding.
 # Call 464: measured on the faces the sample's job cost rose by 28.69 (siding +304.00, wrap +79.80, stone +190.00, board -373.80,
 # paint -171.31): the fall is 695.80 - 28.69 = 667.11, to the same cent of rounding.
+# Call 511, ruling 1 (contract 488F2a): the framing, 38 SF at $4.20 (159.60), and the batts, 38 SF at $1.60 (60.80),
+# on the outside faces: 220.40 more, and the fall is 667.11 - 220.40 = 446.71. The foundation walls stay on their center lines (call 521).
+# Contract 488F2, the house's mistakes mended (demos/samplejob.md): 474.62 more, so it is above the start: 446.71 - 474.62 = -27.91, a rise of 27.91.
 "$P" estimate "$T/sixteen.json" > "$T/est.txt"
 JC="$(grep -E '^  Job cost ' "$T/est.txt" | head -1 | grep -oE '[0-9,]+\.[0-9]+' | head -1 | tr -d ,)"
-awk -v jc="$JC" 'BEGIN { was = 394677.48; fall = was - jc; printf "    job cost was $394,677.48, now $%.2f: it falls by $%.2f (by hand $4,417.20 less the $3,721.40 of outside trim the sample now prices, less the $28.69 the faces add: $667.11)\n", jc, fall; if (fall < 667.06 || fall > 667.16) exit 1 }' || { echo "FAIL: the job cost did not fall by what was worked by hand"; exit 1; }
+awk -v jc="$JC" 'BEGIN { was = 394677.48; fall = was - jc; printf "    job cost was $394,677.48, now $%.2f: it rises by $%.2f (by hand $4,417.20 less the $3,721.40 of outside trim the sample now prices, less the $28.69 the faces add and the $220.40 the outside walls'"'"' framing and batts add on their outside faces, less the $474.62 of contract 488F2: a rise of $27.91)\n", jc, -fall; if (fall < -27.96 || fall > -27.86) exit 1 }' || { echo "FAIL: the job cost did not fall by what was worked by hand"; exit 1; }
 
 echo
 echo

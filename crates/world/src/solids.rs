@@ -180,6 +180,40 @@ pub fn level_height(job: &mut Job, storey: &str) -> Option<f64> {
     job.find(storey).and_then(|e| job.world.get::<Level>(e)).and_then(|l| l.height.feet()).filter(|h| *h > 0.0)
 }
 
+/// A wall lower than this is a half wall, and stops at no ceiling: 6 ft 8 in, the lowest ceiling the International Residential Code
+/// lets a room have (R305.1).
+const LOWEST_CEILING_FT: f64 = 80.0 / 12.0;
+
+/// How high a room's ceiling is over its floor (call 538): the least of its level's height (`high`), the underside of a floor over the
+/// room, and where the partitions round it stop. An outside wall runs up past the ceiling and tells nothing of it, and a half wall
+/// stops short of it: of the walls round the room that stand to a ceiling's height, the lowest is the one that stops at it.
+pub fn ceiling_over(placed: &[Placement], ring: &[P2], floor: f64, high: f64) -> f64 {
+    let least = |all: &mut dyn Iterator<Item = f64>| all.filter(|h| *h >= LOWEST_CEILING_FT && *h < high).fold(high, f64::min);
+    let sides = || (0..ring.len()).map(|i| (ring[i], ring[(i + 1) % ring.len()]));
+    let round_it = |a: P2, b: P2, thickness: f64| {
+        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+        let long = dx.hypot(dy);
+        long > 1.0e-9 && sides().any(|(p, q)| {
+            let mid = [(p[0] + q[0]) / 2.0 - a[0], (p[1] + q[1]) / 2.0 - a[1]];
+            let (along, across) = ((mid[0] * dx + mid[1] * dy) / long, (mid[0] * dy - mid[1] * dx) / long);
+            let one_way = ((q[0] - p[0]) * dy - (q[1] - p[1]) * dx).abs() / long < 0.01;
+            one_way && (across.abs() - thickness / 2.0).abs() < 0.01 && along > 0.0 && along < long
+        })
+    };
+    // A point of the room itself: the middle of the largest of the triangles its outline is cut into.
+    let of = |t: &[usize; 3]| t.map(|i| ring[i]);
+    let size = |[a, b, c]: [P2; 3]| ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])).abs();
+    let Some([a, b, c]) = geom::triangles(ring).0.iter().map(of).max_by(|s, t| size(*s).total_cmp(&size(*t))) else { return high };
+    let middle = [(a[0] + b[0] + c[0]) / 3.0, (a[1] + b[1] + c[1]) / 3.0];
+    let point = |p: P2| crate::skeleton::P2(p[0], p[1]);
+    let within = |line: &[P2]| building::rooms::contains(&line.iter().map(|p| point(*p)).collect::<Vec<_>>(), point(middle));
+    least(&mut placed.iter().filter_map(|p| match &p.shape {
+        Shape::Wall { a, b, base, height, thickness, .. } if p.kind == Kind::Wall && (base - floor).abs() < 0.01 && round_it(*a, *b, *thickness) => Some(*height),
+        Shape::Floor { boundary, top, thickness } if building::floor_rings(boundary).map_or_else(|| within(boundary), |(outer, holes)| within(&outer) && !holes.iter().any(|h| within(h))) => Some(top - thickness - floor),
+        _ => None,
+    }))
+}
+
 /// A place and three ways, right-handed: `x` along, `y` across (`z` crossed with `x`), `z` up from the place.
 struct Frame {
     o: P3,
@@ -365,7 +399,7 @@ pub fn solids(job: &mut Job) -> Result<Solids, String> {
         }
     }
 
-    // Rooms: each as the outline its floor area is the area of, as high as its level is to the next.
+    // Rooms: each as the outline its floor area is the area of, up to its ceiling (`ceiling_over`).
     let (mut no_walls, mut no_height) = (0usize, 0usize);
     for el in elements.iter().filter(|e| e.kind == Kind::Room) {
         let Some(storey) = job.find(&el.path).and_then(|e| job.world.get::<Node>(e)).and_then(|n| n.parent.clone()) else { continue };
@@ -379,7 +413,7 @@ pub fn solids(job: &mut Job) -> Result<Solids, String> {
             continue;
         };
         let frame = Frame::new([0.0, 0.0, elevation], up, [1.0, 0.0, 0.0]);
-        match prism(&frame, ring, 0.0, high) {
+        match prism(&frame, ring, 0.0, ceiling_over(&placed, ring, elevation, high)) {
             Some(m) => out.parts.push(Part { path: el.path.clone(), name: el.name.clone(), kind: Kind::Room, level: Some(storey), roof: None, body: Body::Solid(m), finish: Finish::Bare, tone: None }),
             None => not_carried.push((format!("room {}", el.name), 1, "its outline cannot be cut into faces cleanly".into())),
         }

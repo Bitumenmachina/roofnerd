@@ -161,22 +161,60 @@ pub struct TakenOut {
     pub said: Vec<String>,
     /// Whether a run a fitting had cut was left in two pieces.
     pub left: bool,
+    /// Where the house is open now, where what went was an outside wall that closed it (538E).
+    pub open: Option<String>,
 }
 
 /// `remove_said`, with `before`, the estimate what went is told from, put right for it: a piece joined back into its run took no
 /// money with it, neither its lines nor its allowance, because both are the run's again (call 484, contract 496T).
 pub fn take_out(job: &mut Job, path: &str, before: &mut crate::view::Estimate) -> Result<TakenOut, String> {
     let fitting = job.kind(path) == Some(Kind::Fitting);
-    let (gone, said) = remove_said(job, path)?;
+    let sized = if fitting { Vec::new() } else { super::room_figures(job) };
+    let closing = if job.kind(path) == Some(Kind::Wall) { crate::building::closing(job, path) } else { None };
+    let (gone, mut said) = remove_said(job, path)?;
+    let open = closing.and_then(|c| c.open_said(job));
     if !fitting {
-        return Ok(TakenOut { went: gone.clone(), gone, said, left: false });
+        said.extend(rooms_lost_said(job, &sized, before));
+        return Ok(TakenOut { went: gone.clone(), gone, said, left: false, open });
     }
     let joined = |p: &String| p != path && gone.contains(p);
     before.lines.retain(|l| !joined(&l.path));
     before.allowance_on.retain(|a| !joined(&a.0));
     // Each thing said of a fitting's cut is of a pair that was joined or of one that was not.
     let left = said.len() > gone.len() - 1;
-    Ok(TakenOut { went: vec![path.to_string()], gone, said, left })
+    Ok(TakenOut { went: vec![path.to_string()], gone, said, left, open })
+}
+
+/// Each room of `sized` that had a size and has none now, why, and what its lines and its allowance had in the job cost, a line
+/// each (call 533): what goes on, in `before`, is what went with it.
+fn rooms_lost_said(job: &mut Job, sized: &[super::RoomFigures], before: &crate::view::Estimate) -> Vec<String> {
+    let now = super::room_figures(job);
+    let lost: Vec<&super::RoomFigures> = sized.iter().filter(|r| r.area.is_some() && now.iter().any(|n| n.path == r.path && n.area.is_none())).collect();
+    if lost.is_empty() {
+        return Vec::new();
+    }
+    let (in_another, after) = (crate::building::rooms_in_another(job), crate::view::estimate(job));
+    lost.into_iter()
+        .map(|room| {
+            let why = match in_another.get(&room.path).and_then(|p| now.iter().find(|n| n.path == *p)) {
+                Some(other) => format!("it is one space with {}", other.name),
+                None => "no walls close round it".to_string(),
+            };
+            let still = |what: &str| after.lines.iter().any(|l| l.path == room.path && l.description == what && l.amount.value.is_some());
+            let lines: Vec<f64> = before.lines.iter().filter(|l| l.path == room.path && l.in_the_price() && !still(&l.description)).filter_map(|l| l.amount.value).collect();
+            let stands = after.allowance_on.iter().any(|(p, _, d)| *p == room.path && d.value.is_some());
+            let allowance = before.allowance_on.iter().filter(|(p, _, _)| *p == room.path && !stands).find_map(|(_, _, d)| d.value);
+            let what = match (lines.len(), allowance.is_some()) {
+                (0, false) => return format!("{} has no size now: {why}.", room.name),
+                (0, true) => "Its allowance".to_string(),
+                (n, false) => format!("Its {}", crate::view::so_many(n, "cost line")),
+                (n, true) => format!("Its {} and its allowance", crate::view::so_many(n, "cost line")),
+            };
+            let one = lines.len() + usize::from(allowance.is_some()) == 1;
+            let out = crate::view::money(crate::lines::cents(lines.iter().sum::<f64>() + allowance.unwrap_or(0.0)));
+            format!("{} has no size now: {why}. {what}, {out}, {} out of the job cost.", room.name, if one { "is" } else { "are" })
+        })
+        .collect()
 }
 
 /// `remove`, and what there is to say of it besides what went: the runs a fitting had cut
@@ -223,7 +261,7 @@ pub fn remove_said(job: &mut Job, path: &str) -> Result<(Vec<String>, Vec<String
             let mut by: Vec<String> = q.iter(&job.world).filter(|(_, p)| p.item.as_deref() == Some(path)).map(|(n, _)| n.path.clone()).collect();
             by.sort();
             if !by.is_empty() {
-                return Err(format!("{} set down from {path}: take {} out of the job first", if by.len() == 1 { "one is".to_string() } else { format!("{} are", by.len()) }, if by.len() == 1 { "it" } else { "them" }));
+                return Err(format!("{} placed from {path}: take {} out of the job first", if by.len() == 1 { "one is".to_string() } else { format!("{} are", by.len()) }, if by.len() == 1 { "it" } else { "them" }));
             }
             // Its own row of the mounting heights goes with it (contract 499M).
             job.mounting_follows_item(&name, None)?;
@@ -305,11 +343,13 @@ pub fn prices_that_go(job: &mut Job, path: &str) -> Option<String> {
     let supply = job.world.get::<crate::components::Supply>(e)?;
     let say = |v: &Val<f64>| v.value.map(|x| format!("{}/{}", crate::view::money(x), v.unit.trim_start_matches("$/")));
     let mut each: Vec<String> = Vec::new();
-    if let Some(p) = say(&supply.price) {
+    // One that goes by size is each size's (call 533).
+    let by_size = |whose: Option<&str>| supply.sizes(whose).map(crate::pricelist::sizes_said);
+    if let Some(p) = by_size(None).or_else(|| say(&supply.price)) {
         each.push(format!("the price {p}"));
     }
     for (supplier, v) in &supply.quotes {
-        if let Some(p) = say(v) {
+        if let Some(p) = by_size(Some(supplier)).or_else(|| say(v)) {
             each.push(format!("{supplier}'s {p}"));
         }
     }

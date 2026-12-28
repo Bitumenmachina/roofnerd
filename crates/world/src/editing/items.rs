@@ -66,7 +66,7 @@ impl TradeFollowed {
             return String::new();
         }
         format!(
-            "{} on {} set down from it {} to {}",
+            "{} on {} placed from it {} to {}",
             if self.lines == 1 { "1 line".to_string() } else { format!("{} lines", self.lines) },
             self.things,
             "moved",
@@ -251,7 +251,7 @@ pub(super) fn price_as_its_item(job: &mut Job, thing: &str, item_path: &str) -> 
     let Some(typed) = it.priced_as.clone() else { return Ok(None) };
     let (assembly, recipe) = match assembly_named(job, &typed, it.category) {
         Ok(found) => found,
-        Err(_) => return Ok(Some(format!("{name} is priced as {typed:?}, and this job has no such assembly that goes on it: the {} is set down and not priced", it.category.said()))),
+        Err(_) => return Ok(Some(format!("{name} is priced as {typed:?}, and this job has no such assembly that goes on it: the {} is placed and not priced", it.category.said()))),
     };
     job.apply_as(thing, &assembly, Status::Known, &format!("the item {name}: priced as {assembly}"))?;
     name_item_lines(job, thing, &recipe, &name, it.division)?;
@@ -289,9 +289,9 @@ impl ItemFollowed {
                 None => format!("{} is already priced as nothing", self.item),
             };
             return vec![match self.set_down {
-                0 => format!("{is}; nothing changes, and none is set down yet"),
-                1 => format!("{is}; nothing changes, and the 1 set down from it keeps it"),
-                n => format!("{is}; nothing changes, and the {n} set down from it keep it"),
+                0 => format!("{is}; nothing changes, and none is placed yet"),
+                1 => format!("{is}; nothing changes, and the 1 placed from it keeps it"),
+                n => format!("{is}; nothing changes, and the {n} placed from it keep it"),
             }];
         }
         let by = match &self.now {
@@ -300,10 +300,10 @@ impl ItemFollowed {
         };
         let n = self.followed.len();
         out.push(match (self.set_down, n) {
-            (0, _) => format!("{by}; none is set down yet, and each set down after takes it"),
-            (_, 0) => format!("{by}; none of the {} set down from it changed", self.set_down),
-            (_, 1) => format!("{by}; 1 set down from it follows ({})", self.followed[0]),
-            _ => format!("{by}; {n} set down from it follow"),
+            (0, _) => format!("{by}; none is placed yet, and each placed after takes it"),
+            (_, 0) => format!("{by}; none of the {} placed from it changed", self.set_down),
+            (_, 1) => format!("{by}; 1 placed from it follows ({})", self.followed[0]),
+            _ => format!("{by}; {n} placed from it follow"),
         });
         for (thing, took) in &self.took {
             out.push(format!("  {:?} came off {thing}{}", took.line, took.tail()));
@@ -483,7 +483,7 @@ pub(super) fn item_by_name(job: &mut Job, typed: &str) -> Result<String, String>
     match named.as_slice() {
         [] => Ok(typed.to_string()),
         [(path, _)] => Ok(path.clone()),
-        many => Err(format!("{} items are called {:?}: {}; give the one to set down by its number", many.len(), typed.trim(), many.iter().map(|(path, name)| format!("{name} ({path})")).collect::<Vec<_>>().join(", "))),
+        many => Err(format!("{} items are called {:?}: {}; give the one to place by its number", many.len(), typed.trim(), many.iter().map(|(path, name)| format!("{name} ({path})")).collect::<Vec<_>>().join(", "))),
     }
 }
 
@@ -529,10 +529,10 @@ impl Renamed {
     pub fn said(&self) -> String {
         let mut out = match (self.set_down, self.renamed) {
             (0, _) => return String::new(),
-            (1, 1) => "The one set down is called that too.".to_string(),
-            (n, m) if n == m => format!("The {n} set down are called that too."),
-            (n, 0) => format!("None of the {n} set down is called that."),
-            (n, m) => format!("{m} of the {n} set down are called that too."),
+            (1, 1) => "The one placed is called that too.".to_string(),
+            (n, m) if n == m => format!("The {n} placed are called that too."),
+            (n, 0) => format!("None of the {n} placed is called that."),
+            (n, m) => format!("{m} of the {n} placed are called that too."),
         };
         match self.kept.len() {
             0 => {}
@@ -730,9 +730,9 @@ impl ItemSizeDone {
             (HowSized::Unchanged, _) => format!("{name}: {what} is {now} already: nothing changed. Typing a size again is not a check. {how_to_know}."),
             (HowSized::Changed, asked) => {
                 let follow = match self.followed.len() {
-                    0 => "Nothing is set down from it yet.".to_string(),
-                    1 => "1 thing set down from it follows.".to_string(),
-                    n => format!("{n} things set down from it follow."),
+                    0 => "Nothing is placed from it yet.".to_string(),
+                    1 => "1 thing placed from it follows.".to_string(),
+                    n => format!("{n} things placed from it follow."),
                 };
                 let note = self.old.as_ref().map(|old| format!(" (it was {old})")).unwrap_or_default();
                 let renamed = match (&self.old, self.name_carries_old) {
@@ -967,7 +967,7 @@ pub fn price_item(job: &mut Job, item: &str, price: &str, status: Status, source
             // A line made of its item has no price of its own: the item's is in the price list (call 206 point 7).
             let made_of_item = job.find(&thing).and_then(|e| job.world.get::<Cost>(e)).is_some_and(|c| c.lines.iter().any(|l| l.description == name && l.of_material));
             if made_of_item {
-                return Err(format!("{thing} cost line {name:?} is made of the item itself, so its price is the item's and not the line's: give it in a price list ({WORD} import prices, a row named {name:?}) or in the item table's Unit cost column, and each of it set down takes it"));
+                return Err(format!("{thing} cost line {name:?} is made of the item itself, so its price is the item's and not the line's: give it in a price list ({WORD} import prices, a row named {name:?}) or in the item table's Unit cost column, and each one placed takes it"));
             }
             if has {
                 let made_of = job.line_made_of(&thing, Some(&name));

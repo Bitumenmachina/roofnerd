@@ -57,7 +57,7 @@ No opening: no header, no sill.
 | line | made of | quantity | waste | ordered |
 | Studs, 2x6 at 16 in | Stud, 2x6 | 10 EA | 10 % | 11 EA |
 | Plates, 2x6 | Plate, 2x6 | 36 LF | 10 % | 39.6 / 16 = 2.475: 3 pieces |
-| Headers, two plies | Header | 0 LF | | |
+| Headers, two 2x10 | Header | 0 LF | | |
 | Rough sills, 2x6 | Sill, 2x6 | 0 LF | | |
 | Gypsum board, both sides | Gypsum board | 216 SF | 10 % | 237.6 / 32 = 7.425: 8 sheets |
 | Paint, both sides | Paint | 216 SF | | 216 / 200 = 1.0800 gal |
@@ -77,7 +77,7 @@ to the joists, 40 LF. Subfloor 320 / 32 = 10 sheets.
 | Floor framing | 320 SF | (not there) |
 | Subfloor | 320 SF, 10 sheets | 320 SF, 10 sheets |
 | Floor joists, 2x10 at 16 in | 16 EA | 16 EA |
-| Rim joist | 40 LF | 40 LF |
+| Rim joist, 2x10 | 40 LF | 40 LF |
 | Frame the floor and lay the subfloor | 320 SF | 320 SF |
 
 Five lines before, four after.
@@ -105,7 +105,7 @@ roll** a plane, 2.6833 on the roof.
 - **r6** the slab's vapor barrier 1.2245 roll.
 - **r7** each of the four materials is ordered at its figure, Assumed, from the maker's
   document named above.
-- **r8** `sixteen` is still 84659020e179c83e (4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464) (the sample house without the flag is
+- **r8** `sixteen` is still ea720735ebadb007 (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464) (the sample house without the flag is
   priced line by line and takes nothing of the starter).
 
 Red first: on the starter as it was, r1 reads "set: 42", r2 finds "Floor framing", r3

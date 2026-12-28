@@ -209,7 +209,7 @@ that the sheet does not give is Unknown.
 
 [picture: items | The tool chest at the left and an item's panel at the right; each size is Assumed and says where it came from.]
 [picture: move | A wall moved. The message says what followed it.]
-[picture: bench | An item on the bench. The job: the sample whole house with the sample catalog imported and this vanity set down twice in front of the house, in the window (`demos/benchw.sh`). The two vanities are priced by nothing and their places are Assumed: that is why it reads 2 things not priced and 87 to verify, where the house as made reads 85.]
+[picture: bench | An item on the bench. The job: the sample whole house with the sample catalog imported and this vanity placed twice in front of the house, in the window (`demos/benchw.sh`). The two vanities are priced by nothing and their places are Assumed: that is why it reads 2 things not priced and 87 to verify, where the house as made reads 85.]
 
 Proven by `demos/itemlibw.sh`, `demos/itemneww.sh`, `demos/movew.sh`, `demos/benchw.sh`
 and `demos/shapebenchw.sh`.

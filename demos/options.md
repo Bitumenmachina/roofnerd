@@ -7,7 +7,7 @@ Alternates tab said so (call 313: "the price is not on the compare"). This
 page is written before the row is built.
 
 The jobs are the script's own, made up: **A**, "Addition 12 ft", job cost
-~$5,777.00; **B**, "Addition 16 ft", job cost ~$7,137.00; **C**, "Nothing
+~$5,885.00; **B**, "Addition 16 ft", job cost ~$7,245.00; **C**, "Nothing
 drawn yet", with nothing in it.
 
 ## By hand
@@ -19,20 +19,20 @@ With overhead 10 and profit 8 entered on A and on B:
 
 | | A | B |
 |---|---|---|
-| job cost | 5,777.00 | 7,137.00 |
-| overhead, 10% | 577.70 | 713.70 |
+| job cost | 5,885.00 | 7,245.00 |
+| overhead, 10% | 588.50 | 724.50 |
 | job cost and overhead | 6,354.70 | 7,850.70 |
 | profit, 8% | 508.376 → 508.38 | 628.056 → 628.06 |
-| **price** | **6,863.08** | **8,478.76** |
+| **price** | **6,991.38** | **8,607.06** |
 
-B less A: 8,478.76 − 6,863.08 = **+1,615.68**. The job costs are Assumed,
-so each price is Assumed and is written with its mark: ~$6,863.08.
+B less A: 8,607.06 − 6,991.38 = **+1,615.68**. The job costs are Assumed,
+so each price is Assumed and is written with its mark: ~$6,991.38.
 
 A job like A with its Kitchen's flooring not priced (the script's job D)
-leaves that line out of its job cost: 5,777.00 − 1,457.00 = 4,320.00. With
-overhead 10 and profit 8: 4,320.00 + 432.00 = 4,752.00; profit 380.16;
-price **5,132.16**, the price of the lines in it and not of the job. D less
-A: 5,132.16 − 6,863.08 = **−1,730.92**.
+leaves that line out of its job cost: 5,885.00 − 1,457.00 = 4,428.00. With
+overhead 10 and profit 8: 4,428.00 + 442.80 = 4,752.00; profit 389.66;
+price **5,260.46**, the price of the lines in it and not of the job. D less
+A: 5,260.46 − 6,991.38 = **−1,730.92**.
 
 ## What is shown
 
@@ -45,9 +45,9 @@ cost only; a judge read a price over it as the price of the job).
 1. Overhead and profit entered on neither job (as the script leaves them
    today): the row reads "needs overhead and profit" under each job, and the
    difference "not worked". The price is never $0.00 and never the job cost.
-2. Overhead 10 and profit 8 entered on A and on B: "price ~$6,863.08
-   ~$8,478.76 +$1,615.68".
-3. Entered on A only: "~$6,863.08" under A, "needs overhead and profit"
+2. Overhead 10 and profit 8 entered on A and on B: "price ~$6,991.38
+   ~$8,607.06 +$1,615.68".
+3. Entered on A only: "~$6,991.38" under A, "needs overhead and profit"
    under B, the difference "not worked".
 4. Overhead entered on B and profit not: "needs profit" under B.
 5. Three jobs, C among them: under C the row reads as the job cost's row
@@ -62,14 +62,14 @@ cost only; a judge read a price over it as the price of the job).
    markup" (the trade's word for the two together, `VOCABULARY.md`), with
    two jobs and with three, and no word or figure of the table is cut at
    the side of its cell.
-8. A against D, markup on both: "price ~$6,863.08 ~$5,132.16 -$1,730.92",
+8. A against D, markup on both: "price ~$6,991.38 ~$5,260.46 -$1,730.92",
    and the row under it "left out of job cost and price none 1 line
-   +1 line". `buildos estimate` on D gives the same ~$5,132.16 and says
+   +1 line". `buildos estimate` on D gives the same ~$5,260.46 and says
    under it that it leaves out 1 line.
 9. In the window, with a figure in the row (`layoutsw`, its last step):
    overhead 10 and profit 8 typed on the Estimate tab of A, open in the
    window, and Compare against Addition 16 ft, which has neither: the price
-   row reads ~$6,863.08 under A, "needs markup" under the other, and the
+   row reads ~$6,991.38 under A, "needs markup" under the other, and the
    difference "not worked"; no other row has moved, and A's file is as it
    was (the markup was typed and not saved).
 

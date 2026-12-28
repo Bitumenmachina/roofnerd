@@ -36,8 +36,8 @@ fn a_roofs_panel_shows_its_overhang_and_height_above_plate_and_takes_them() {
     let f = foot(&mut doc);
     let held = |v: &Option<buildos_world::Val<units::Len>>| v.as_ref().map(|v| (v.feet().map(|x| (x * 12.0).round()), v.status));
     assert_eq!((held(&f.height_above_plate), held(&f.overhang)), (Some((Some(2.0), Status::Known)), Some((Some(14.0), Status::Known))));
-    // Neither moved the eave.
-    assert_eq!((f.eave_height.feet(), f.points.value.as_ref().map(|p| p[0])), (Some(9.0), Some([-1.0, -1.0])));
+    // The height above plate moved nothing; the overhang took the eave line 2 in out and its edge 1 in down, at 6:12 (call 511, ruling 2).
+    assert_eq!((f.eave_height.feet(), f.points.value.as_ref().map(|p| p[0])), (Some(8.916667), Some([-1.166667, -1.166667])));
 }
 
 #[test]
@@ -63,9 +63,9 @@ fn a_room_says_its_clear_size_on_its_panel_and_on_a_plan() {
         doc.show.storey = Some("level-0002".to_string());
     });
     let words = shown.panel();
-    assert_eq!(after(&words, "Clear size"), Some("11 ft 4 in × 15 ft"), "{words:?}");
+    assert_eq!(after(&words, "Clear size"), Some("11' 4\" × 15' 0\""), "{words:?}");
     let over = shown.over_the_model();
-    assert_eq!(over.iter().filter(|w| *w == "11 ft 4 in × 15 ft").count(), 2, "{over:?}");
+    assert_eq!(over.iter().filter(|w| *w == "11' 4\" × 15' 0\"").count(), 2, "{over:?}");
     // Each wall's length on the plan is the takeoff's: 24 and 16 ft to the outside corners (23 ft 6 in and 15 ft 6 in on their center lines), the
     // partition its own 15 ft.
     let sizes: Vec<&str> = over.iter().map(String::as_str).filter(|w| w.contains('\'') && w.ends_with('"')).collect();
@@ -89,4 +89,13 @@ fn the_builder_is_typed_on_the_jobs_menu() {
     assert!(!panels_on(shown.0.resource::<Doc>())[1]);
     let words = shown.words(|p, fonts, doc, snap| crate::clusters::menus(p, fonts, doc, snap, &crate::plans::Plans::default(), 0.0));
     assert!(after(&words, "Builder") == Some("Example Homes") && words.iter().any(|w| w == "Builder's name"), "{words:?}");
+}
+
+// Call 519: a fold is not shown over nothing. A room is not existing, new or to demolish and has nothing done to it from its panel.
+#[test]
+fn a_things_panel_has_a_work_row_only_where_something_is_under_it() {
+    let room = with(|doc| doc.selected = Some("room-0012".into())).panel();
+    assert!(!room.iter().any(|w| w == "Work"), "{room:?}");
+    let wall = with(|doc| doc.selected = Some("wall-0005".into())).panel();
+    assert!(wall.iter().any(|w| w == "Work"), "{wall:?}");
 }

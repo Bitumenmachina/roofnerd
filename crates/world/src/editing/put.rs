@@ -252,20 +252,25 @@ pub fn typed_face(face: Face, body_left: bool, how: Entered) -> building::TypedF
 }
 
 /// A wall as it was laid: its path, its name, how long its center line is in feet and, where its points were on a face,
-/// which face and how long the wall is on it.
+/// which face and how long the wall is on it. `outside` is how long it is read at its outside face, where it is read there (call
+/// 515 point 2).
 #[derive(Clone, Debug, PartialEq)]
 pub struct LaidWall {
     pub path: String,
     pub name: String,
     pub center: f64,
     pub on_face: Option<(Face, f64)>,
+    pub outside: Option<f64>,
 }
 
 impl LaidWall {
-    /// "wall 1: 40 ft on its outside face, 39 ft 6 in on its center line".
+    /// "wall 1: 40 ft on its outside face, 39 ft 6 in on its center line". The length it is read by comes first, where that is not
+    /// the length typed.
     pub fn said(&self) -> String {
-        let face = self.on_face.map(|(face, feet)| format!("{} on its {} face, ", units::length_said(feet), face.said())).unwrap_or_default();
-        format!("{}: {face}{} on its center line", self.name, units::length_said(self.center))
+        let typed = units::length_said(self.on_face.map_or(self.center, |f| f.1));
+        let outside = self.outside.map(units::length_said).filter(|o| *o != typed);
+        let face = self.on_face.map(|(face, _)| if outside.is_some() && face == Face::Outside { format!("{typed} as typed, ") } else { format!("{typed} on its {} face, ", face.said()) }).unwrap_or_default();
+        format!("{}: {}{face}{} on its center line", self.name, outside.map(|o| format!("{o} on its outside face, ")).unwrap_or_default(), units::length_said(self.center))
     }
 }
 
@@ -338,8 +343,11 @@ pub fn walls_laid(job: &mut Job, storey: &str, type_path: &str, points: &[P2], c
             job.put(&path, wall)?;
             price_as_drawn(job, &path)?;
             let name = job.find(&path).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| path.clone());
-            made.push(LaidWall { path, name, center: crate::geom::dist(line[0], line[1]), on_face: by.map(|b| (b.face, crate::geom::dist(face[0], face[1]))) });
+            made.push(LaidWall { path, name, center: crate::geom::dist(line[0], line[1]), on_face: by.map(|b| (b.face, crate::geom::dist(face[0], face[1]))), outside: None });
         }
+        // How each is read, once they all stand.
+        let read = building::outside_lengths(job);
+        made.iter_mut().for_each(|w| w.outside = read.get(&w.path).copied());
         Ok(made)
     })
 }

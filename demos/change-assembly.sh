@@ -66,16 +66,16 @@ says "$T/sheet.txt" "Lap siding ~225.50 SF \$4.00/SF ~\$902.00"
 says "$T/sheet.txt" "Corner boards 20.00 LF"
 
 echo
-echo "== 4. A quantity typed by hand stays: net_area * 0.9 = 180.00 SF, bought 180 x 1.10 = 198.00 SF =="
+echo "== 4. A quantity typed by hand stays: net_area * 0.9, of the outside face since call 511: 205 x 0.9 = 184.50 SF, bought 184.5 x 1.10 = 202.95 SF, \$811.80 =="
 "$P" set "$J" wall-0004 quantity "net_area * 0.9" --line "Lap siding" "${K[@]}" >/dev/null
 sheet
-says "$T/sheet.txt" "Lap siding ~198.00 SF \$4.00/SF ~\$792.00"
+says "$T/sheet.txt" "Lap siding ~202.95 SF \$4.00/SF ~\$811.80"
 "$P" apply "$J" wall-0004 "$STONE" --source "made-up plan" --change > "$T/entered.txt"
 sed 's/^/    | /' "$T/entered.txt"
-says "$T/entered.txt" "Lap siding: left as entered, 180.00 SF (net_area * 0.9); the new assembly writes outside_net_area - outside_net_area_below_wainscot + gable_area, wainscot = 3 ft, which comes to 143.50 SF"
+says "$T/entered.txt" "Lap siding: left as entered, 184.50 SF (outside_net_area * 0.9); the new assembly writes outside_net_area - outside_net_area_below_wainscot + gable_area, wainscot = 3 ft, which comes to 143.50 SF"
 says "$T/entered.txt" "Corner boards: 20.00 LF to 14.00 LF"
 sheet
-says "$T/sheet.txt" "Lap siding ~198.00 SF \$4.00/SF ~\$792.00"
+says "$T/sheet.txt" "Lap siding ~202.95 SF \$4.00/SF ~\$811.80"
 says "$T/sheet.txt" "Corner boards ~14.00 LF"
 
 echo

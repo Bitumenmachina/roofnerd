@@ -167,7 +167,7 @@ session a "$J"
 if [ -z "$BEFORE" ]; then
 for n in 01 02 03; do [ "$OUT/a/$n-model.png" -nt "$T/stamp-a" ] && [ "$OUT/a/$n-sheet.png" -nt "$T/stamp-a" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }; done
 echo
-echo "== 1. The sheet's list of what is set down reads the model's count: the stool is counted, and said not to be drawn =="
+echo "== 1. The sheet's list of what is placed reads the model's count: the stool is counted, and said not to be drawn =="
 "$P" takeoff "$T/a/set.json" > "$T/a-takeoff.txt" || true
 python3 -I - "$T/map-a-02.txt" <<'PY'
 import sys
@@ -188,7 +188,7 @@ shown_text a-02 sheet "1 furnishing cannot be drawn: its size is not known."
 shown_text a-02 sheet "Vanity, 36 in, Harbor Stool"
 shown_text a-03 sheet "2 furnishings placed, not priced."
 echo "    (the model's own, takeoff, says:)"
-grep -F -A3 "Set down on this level" "$T/a-takeoff.txt" | sed 's/^/    | /'
+grep -F -A3 "Placed on this level" "$T/a-takeoff.txt" | sed 's/^/    | /'
 fi
 fi
 
@@ -213,7 +213,10 @@ on_at "Show Plumbing"; sleep 6; park
 shot; keep_map 04                           # 04 the plumbing switched off: the pipe with no size goes with it
 on_at "Show Plumbing"; sleep 4
 sheet "Takeoff"; sleep 4; park
-shot; keep_map 05                           # 05 the sheet's Building list for the house
+# What is placed stands under the level's walls, floors and rooms, off the foot of the window since a wall's row says its face (call 511):
+# the wheel brings it up, as a person would.
+n=0; while [ -z "$(awk -F'\t' '$1=="sheet" && $2 ~ /^Placed on/ {print $2; exit}' "$BUILDOS_MAP")" ] && [ "$n" -lt 40 ]; do xdotool mousemove 2000 600; drawn_for 2 0.5; xdotool click 5; drawn_for 2 1.5; n=$((n + 1)); done; park
+shot; keep_map 05                           # 05 the sheet's Building list for the house, at what is placed on it
 sheet "Plumbing"; sleep 4; park
 shot; keep_map 06                           # 06 the sheet's Plumbing tab: the hot water to the kitchen sink, listed
 # (call 268, point 2) A moment when nothing is said: wait until the map has no message row, then take the picture and its map together.
@@ -254,13 +257,13 @@ echo "    quiet ink along it: $d2 dots with Plumbing on, $d4 with Plumbing off: 
 python3 -I -c "import sys; sys.exit(0 if $d2 >= 20 and $d4 * 4 < $d2 else 1)" || { echo "FAIL: the unsized pipe is not drawn in quiet ink, or stays with Plumbing off"; exit 1; }
 shown_text b-06 sheet "size unknown"
 echo
-echo "== 1 (fittings). What is set down on the house's levels counts no fitting =="
+echo "== 1 (fittings). What is placed on the house's levels counts no fitting =="
 python3 -I - "$T/map-b-05.txt" <<'PY'
 import sys
 rows = [l.rstrip("\n").split("\t") for l in open(sys.argv[1])]
 names = [r[1] for r in rows if r[0] == "sheet" and r[1].startswith("Placed on")]
 print("    " + "; ".join(names))
-assert names and not any("fitting" in n for n in names), "a fitting is listed as set down"
+assert names and not any("fitting" in n for n in names), "a fitting is listed as placed"
 PY
 fi
 fi

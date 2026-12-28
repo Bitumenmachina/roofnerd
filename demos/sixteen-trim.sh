@@ -53,22 +53,26 @@ total "Corner boards, 5/4 x 6 cedar" 8 128.00 800.00
 total "Exterior casing, 5/4 x 4 cedar" 17 289.00 1560.60
 total "Fascia, 1x8 cedar" 4 144.00 691.20
 total "Soffit, cedar plywood, vented" 4 108.00 669.60
+# Since call 511's first ruling (contract 488F2a) the outside walls' framing is 38 SF more at $4.20 (159.60, division 6) and their batts 38 SF at
+# $1.60 (60.80, division 7): 220.40 on the job cost. The foundation walls stay on their center lines, 136 LF x 4 ft (call 521, ruling 2).
+# Contract 488F2: the second floor is 40.5 x 28.5 = 1,154.25 SF, 34.25 more, and the doors 6 ft 8 in high: Material +301.13, division 6 +299.87,
+# Subcontract +173.49, division 7 +0.13, division 9 +1.13, the job cost +474.62 (demos/samplejob.md has the lines).
 # Since contract 482E the job cost, Subcontract, overhead, profit and the price carry ~ (none did). No figure and no count moved.
-echo "   the recap: Material without them is \$199,505.22 on 205 lines, job cost \$390,288.95 on 399, division 6 \$51,074.22 on 41; each moves by \$3,721.40 and 33 lines"
-handre "$T/est.txt" "Material" '$203,226.62 238' '^ *Material +\$203,226\.62 +238 lines'
-handre "$T/est.txt" "Job cost" '~$394,010.35 432' '^ *Job cost +~\$394,010\.35 +432 lines'
-handre "$T/est.txt" "Division 6" '$54,795.62 74' '^ *6 Wood and Plastics +\$54,795\.62 +74 lines'
+echo "   the recap: Material without them is \$200,026.75 on 205 lines, job cost \$390,983.97 on 399, division 6 \$51,533.69 on 41; each moves by \$3,721.40 and 33 lines"
+handre "$T/est.txt" "Material" '$203,748.15 238' '^ *Material +\$203,748\.15 +238 lines'
+handre "$T/est.txt" "Job cost" '~$394,705.37 432' '^ *Job cost +~\$394,705\.37 +432 lines'
+handre "$T/est.txt" "Division 6" '$55,255.09 74' '^ *6 Wood and Plastics +\$55,255\.09 +74 lines'
 echo "   nothing else moves"
 handre "$T/est.txt" "Supervision" 'unchanged' '^ *Supervision +\$40,800\.00 +1 line'
-handre "$T/est.txt" "Subcontract" 'unchanged' '^ *Subcontract +~\$142,733\.73 +190 lines'
+handre "$T/est.txt" "Subcontract" 'unchanged' '^ *Subcontract +~\$142,907\.22 +190 lines'
 handre "$T/est.txt" "General conditions" 'unchanged' '^ *General conditions +\$7,250\.00 +3 lines'
-handre "$T/est.txt" "Division 7" 'unchanged' '^ *7 Thermal and Moisture Protection +\$51,871\.99 +54 lines'
+handre "$T/est.txt" "Division 7" 'unchanged' '^ *7 Thermal and Moisture Protection +\$51,932\.92 +54 lines'
 handre "$T/est.txt" "Division 8" 'unchanged' '^ *8 Doors and Windows +\$28,735\.00 +35 lines'
-handre "$T/est.txt" "Division 9" 'unchanged' '^ *9 Finishes +\$48,410\.01 +52 lines'
-echo "   overhead 10 % of 394,010.35 = 39,401.035; profit 8 % of 433,411.39 = 34,672.9112; the price 433,411.39 + 34,672.91"
-handre "$T/est.txt" "Overhead at 10 %" '~$39,401.04' '^ *Overhead at 10% +~\$39,401\.04'
-handre "$T/est.txt" "Profit at 8 %" '~$34,672.91' '^ *Profit at 8% +~\$34,672\.91'
-handre "$T/est.txt" "PRICE" '~$468,084.30' '^ *PRICE +~\$468,084\.30'
+handre "$T/est.txt" "Division 9" 'unchanged' '^ *9 Finishes +\$48,411\.14 +52 lines'
+echo "   overhead 10 % of 394,705.37 = 39,470.54; profit 8 % of 434,175.91 = 34,734.07; the price 434,175.91 + 34,734.07"
+handre "$T/est.txt" "Overhead at 10 %" '~$39,470.54' '^ *Overhead at 10% +~\$39,470\.54'
+handre "$T/est.txt" "Profit at 8 %" '~$34,734.07' '^ *Profit at 8% +~\$34,734\.07'
+handre "$T/est.txt" "PRICE" '~$468,909.98' '^ *PRICE +~\$468,909\.98'
 
 echo
 echo "== 2. A ground-level outside wall's corner boards: 14 LF, two corners each 10 ft less the 3 ft entered as wainscot =="

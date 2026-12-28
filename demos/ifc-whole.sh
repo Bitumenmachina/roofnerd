@@ -7,8 +7,8 @@
 # Run from the repository root:  demos/ifc-whole.sh
 # The job and every figure are made up (no real job data) and live in a temporary folder. Every step fails the script if the program
 # does not say what the step expects. The figures are worked in STATUS.md ("a model brought in whole: a demonstration") and by hand
-# in the comments here. NOT BUILT, held for a ruling (said by this script, not asserted): the first job's 41 written fittings come
-# in as 39 (two refused by the change that puts a fitting where runs meet; since call 204 the two with no size are written and come back
+# in the comments here. NOT BUILT, held for a ruling (said by this script, not asserted): 41 written fittings come
+# in as 39 where a branch is drawn inside its main (as the first job's was until contract 488F2: two refused by the change that puts a fitting where runs meet; since call 204 the two with no size are written and come back
 # with their size Unknown), three of them as tees where the file says bend.
 # What is connected (call 200, contract 200P): each connection of a thing and each end of a run is written as a connection point
 # (IFC's IfcDistributionPort, nested by IfcRelNests), each two the model holds as joined tied (IfcRelConnectsPorts); the reader
@@ -40,12 +40,17 @@ lacks "$T/export.txt" "hot to the kitchen sink, piece"
 echo "-- Point 1: fixtures and equipment come in --"
 says "$T/in.txt" "22 fixtures"
 says "$T/in.txt" "5 pieces of equipment"
-# 2. Fittings: 41 in the first job, 41 written (call 204 point 6: the 2 with no size are written with their place and no body), 39 brought in
-#    (held: two refused where a third end meets), the 2 with no size among them, each with its size Unknown.
-echo "-- Point 2: fittings come in on their runs (HELD for a ruling: 39 of the 41, two refused where a third end meets) --"
-says "$T/in.txt" "39 fittings"
-says "$T/in.txt" "1 pipe fitting: pipe-"
-says "$T/in.txt" "leave (16.3, 22.7) the same way, one over the other"
+# 2. Fittings: 41 in the first job, 41 written (call 204 point 6: the 2 with no size are written with their place and no body), 41 brought in
+#    (39 before contract 488F2, and still where a branch lies in its main: two refused where a third end meets), the 2 with no size among them, each with its size Unknown.
+echo "-- Point 2: fittings come in on their runs (41 of 41; HELD for a ruling: 39 where two are refused, a third end meeting) --"
+says "$T/in.txt" "41 fittings"
+# Until contract 488F2 the house drew its hot branch inside the hot main, and 39 came in; that house, and its two refusals:
+python3 -I demos/branch-back.py "$T/first.json" "$T/back.json"; "$P" export ifc "$T/back.json" "$T/back.ifc" >/dev/null
+"$P" new "$T/second-back.json" "Second, the branch back (not a real job)" >/dev/null
+"$P" import ifc "$T/second-back.json" "$T/back.ifc" --status Known --source "made-up model" > "$T/in-back.txt"
+says "$T/in-back.txt" "39 fittings"
+says "$T/in-back.txt" "1 pipe fitting: pipe-"
+says "$T/in-back.txt" "leave (16.3, 22.7) the same way, one over the other"
 # 46 connections of the 22 fixtures and 5 pieces of equipment (the first job's own), each tied to the end of a run that stands at it.
 says "$T/in.txt" "46 connections on fixtures and equipment were brought in from the file's connection points, each Assumed; 46 were tied to the end of a run and are joined to it, and no other end was joined for being near"
 # Where the file calls a fitting a bend and the runs that meet there make a tee: the place and both words (three of them).
@@ -88,7 +93,7 @@ lacks "$T/show.txt" "door 1"
 # 6. The takeoff of the two jobs differs in no figure (the flags differ: everything brought in is Assumed; and the fittings,
 #    the hot water's 3 pieces of no size which are not in a model, and the two Tees are the differences said above).
 echo "-- Point 6: the two takeoffs, set side by side --"
-for line in "walls 8 212.00 LF" "wall face, gross 2,046.00 SF" "wall face, net 1,813.02 SF" "floors 1 1,120.00 SF" "rooms 5 1,057.95 SF (the floor inside the walls)" "doors 5, windows 8" "doors 4, windows 9" "walls 4 138.67 LF"; do
+for line in "walls 8 212.00 LF" "wall face, gross 2,046.00 SF" "wall face, net 1,813.11 SF" "floors 1 1,154.25 SF" "rooms 5 1,057.96 SF (the floor inside the walls)" "doors 5, windows 8" "doors 4, windows 9" "walls 4 138.67 LF"; do
     grep -qF -- "$line" "$T/f.txt" && grep -qF -- "$line" "$T/s.txt" || { echo "FAIL: a figure differs: $line"; diff "$T/f.txt" "$T/s.txt" | head -20; exit 1; }
     printf '    both say: %s\n' "$line"
 done
@@ -126,7 +131,8 @@ NT="$(grep -oE 'type-[0-9]+' <("$P" type "$N" pipe "3/4 in" --round "3/4 in" "${
 grep -qE "note: 1 run end stands within a foot of a fixture or a piece of equipment that the file gives no connection there, and reads open: pipe [0-9]* 0\.50 ft from Water closet" "$T/near-in.txt" || { echo "FAIL: an end 0.5 ft off a fixture is not said to read open"; cat "$T/near-in.txt"; exit 1; }
 printf '    a run ending 0.5 ft from a fixture, nothing tied: reads open, and says so\n'
 # What is still not brought in: no fixture, footing or roof in the list; and every value is Assumed, none Known on the file's say-so.
-grep -E "^  not brought in" "$T/in.txt" | head -1 | grep -qF "2 things" || { echo "FAIL: not brought in is not just the two fittings"; cat "$T/in.txt"; exit 1; }
+grep -E "^  not brought in" "$T/in.txt" | head -1 | grep -qF ": 0 things" || { echo "FAIL: something of the house is not brought in"; cat "$T/in.txt"; exit 1; }
+grep -E "^  not brought in" "$T/in-back.txt" | head -1 | grep -qF "2 things" || { echo "FAIL: not brought in is not just the two fittings"; cat "$T/in-back.txt"; exit 1; }
 lacks "$T/in.txt" "fixture or outlet"
 lacks "$T/in.txt" "footings:"
 lacks "$T/in.txt" "roof slabs"

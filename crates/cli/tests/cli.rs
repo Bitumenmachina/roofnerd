@@ -117,8 +117,7 @@ fn a_refusal_says_what_to_give_instead() {
     assert!(run(&dir, &[&["level", "j.json", "Ground", "--elevation", "0 ft", "--height", "8 ft"][..], &KNOWN[..]].concat()).0);
     assert!(run(&dir, &[&["type", "j.json", "wall", "w6", "--thickness", "6 in"][..], &KNOWN[..]].concat()).0);
     let (ok, said) = run(&dir, &[&["wall", "j.json", "ground", "type-0003", "--points", "0,0 20,0", "--height", "8 ft"][..], &KNOWN[..]].concat());
-    assert!(!ok && said.contains("\"ground\" is the name of level-0002: type level-0002"), "{said}");
-    assert!(run(&dir, &[&["wall", "j.json", "level-0002", "type-0003", "--points", "0,0 20,0", "--height", "8 ft"][..], &KNOWN[..]].concat()).0);
+    assert!(ok && said.contains("1 wall: wall-0004"), "{said}");
     assert!(run(&dir, &["material", "j.json", "Siding", "SF"]).0);
     assert!(run(&dir, &[&["set", "j.json", "material-0005", "price", "$6.25/SF"][..], &KNOWN[..]].concat()).0);
     assert!(run(&dir, &[&["set", "j.json", "wall-0004", "material", "Siding"][..], &KNOWN[..]].concat()).0);
@@ -150,8 +149,8 @@ fn the_estimate_says_what_has_nothing_priced_on_it() {
     assert!(run(&dir, &["line", "j.json", "wall-0004", "Framing", "face_area", "--cost-type", "material", "--division", "6"]).0);
     assert!(run(&dir, &[&["set", "j.json", "wall-0004", "unit_cost", "$4.20", "--line", "Framing"][..], &KNOWN[..]].concat()).0);
     let said = run(&dir, &["estimate", "j.json"]).1;
-    // 160 SF at $4.20 is $672.00; the second wall has no line at all.
-    assert!(said.contains("$672.00") && said.contains("! nothing is priced on 1 thing that could be (1 wall): it is in no line and no total above"), "{said}");
+    // 20 ft 3 in at its outside face (the two walls turn: calls 511 and 515) x 8 = 162 SF at $4.20 is $680.40 ($672.00 on the center line); the second wall has no line at all.
+    assert!(said.contains("$680.40") && said.contains("! nothing is priced on 1 thing that could be (1 wall): it is in no line and no total above"), "{said}");
     // The priced sample house has something priced on everything that could be.
     assert!(run(&dir, &["sixteen", "s.json"]).0);
     assert!(!run(&dir, &["estimate", "s.json"]).1.contains("nothing is priced on"));
@@ -384,7 +383,7 @@ fn the_estimate_is_read_by_item_and_comes_to_the_same_job_cost() {
     // The made-up whole house: 432 lines of the sheet are 56 items (call 194: 33 lines and 4 items more than 399 and 52, the outside
     // trim: corner boards, exterior casing, fascia and soffit, each one item). Its four strip
     // footings, 2.9630 + 2.0741 + 2.9630 + 2.0741 = 10.0742 CY at a made-up $450.00,
-    // are one row of 4 places at $4,533.40, under Division 3 at $32,485.40, and the
+    // are one row of 4 places at $4,533.40, under Division 3 at $32,708.03 ($32,485.40 before contract 488F2, the slab 34.25 SF more at $6.50), and the
     // foot is the job cost `estimate` gives.
     let dir = std::env::temp_dir().join(format!("buildos-by-item-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -394,20 +393,22 @@ fn the_estimate_is_read_by_item_and_comes_to_the_same_job_cost() {
     let out = Command::new(bin).arg("estimate").arg(&job).arg("by-item").output().unwrap();
     let said = String::from_utf8_lossy(&out.stdout).to_string();
     assert!(out.status.success(), "{said}");
-    assert!(said.contains("THE ESTIMATE, BY ITEM: 56 items from 432 lines"), "{said}");
+    assert!(said.contains("THE ESTIMATE, BY ITEM: 57 items from 432 lines"), "{said}");
     let squeezed = |line: &str| line.split_whitespace().collect::<Vec<_>>().join(" ");
     let rows: Vec<String> = said.lines().map(squeezed).collect();
-    assert!(rows.iter().any(|r| r == "Division 3 Concrete $32,485.40"), "{said}");
+    assert!(rows.iter().any(|r| r == "Division 3 Concrete $32,708.03"), "{said}");
     assert!(rows.iter().any(|r| r == "Concrete footing, in place Subcontract 4 10.0742 CY $450.00/CY $4,533.40"), "{said}");
     let every = String::from_utf8_lossy(&Command::new(bin).arg("estimate").arg(&job).output().unwrap().stdout).to_string();
     let job_cost = every.lines().map(squeezed).find(|l| l.starts_with("Job cost ")).unwrap();
     // Call 179, C2: $85.50 more than it was ($390,174.76): the siding below the 3 ft of the stone is taken off by what
     // lies below it (9 SF of windows with their sills at 2 1/2 ft, at $9.50), and not by the stone's length.
     // Call 194: $3,721.40 more, the outside trim: $390,260.26 + $3,721.40 = $393,981.66.
-    // Contract 464F: $28.69 more, each wall's finish measured on its face: $394,010.35. Contract 482E point 2 marks it, for
+    // Contract 464F: $28.69 more, each wall's finish measured on its face: $394,230.75. Contract 482E point 2 marks it, for
     // lines of it are on things not Known.
-    assert!(job_cost.starts_with("Job cost ~$394,010.35"), "{job_cost}");
-    assert!(rows.last().unwrap().ends_with("$394,010.35"), "{said}");
+    // Contract 488F2: +$474.62, both floors to the outside face (+285.99 and +299.69), the doors 6 ft 8 in (+1.44), the attic ducts
+    // 6.25 LF less (-112.50); the service conduit's elbow is Division 16's, so the fittings are two items, 57.
+    assert!(job_cost.starts_with("Job cost ~$394,705.37"), "{job_cost}");
+    assert!(rows.last().unwrap().ends_with("$394,705.37"), "{said}");
     // A word that is not a way to read it is refused, and says the two that are.
     let no = Command::new(bin).arg("estimate").arg(&job).arg("by-thing").output().unwrap();
     assert_eq!(no.status.code(), Some(1));
@@ -428,7 +429,7 @@ fn an_items_size_typed_is_said_as_the_window_says_it() {
     assert!(run(&dir, &[&["place", "j.json", "level-0002", "Vanity, 36 in", "--at", "5,5", "--offset", "0 ft"][..], &KNOWN[..]].concat()).0);
     let (ok, said) = run(&dir, &["set", "j.json", "Vanity, 36 in", "width", "48 in"]);
     assert!(ok, "{said}");
-    for words in ["width is now 48 in (it was 36 in)", "Assumed: typed at the command line; not yet checked against its maker's sheet", "1 thing set down from it follows", "--status Known --source", "Its name still reads 36 in: Rename item changes it"] {
+    for words in ["width is now 48 in (it was 36 in)", "Assumed: typed at the command line; not yet checked against its maker's sheet", "1 thing placed from it follows", "--status Known --source", "Its name still reads 36 in: Rename item changes it"] {
         assert!(said.contains(words), "{words}: {said}");
     }
     // The same size again at the command line is no check (call 213 points 5 and 6): nothing changes, and it says so.

@@ -54,7 +54,8 @@ fn four_walls(how: Entered) -> (Job, Vec<String>) {
 
 #[test]
 fn the_bar_says_the_whole_price_where_every_dollar_is_in_question() {
-    // Four walls, each a line of $10.00/LF on its length, 24 + 30 + 24 + 30 = 108 LF: $1,080.00, all of it Assumed.
+    // Four walls, each a line of $10.00/LF on its length, 24.5 + 30.5 + 24.5 + 30.5 = 110 LF at their outside faces
+    // (call 511; 108 on their center lines): $1,100.00, all of it Assumed.
     let (mut job, walls) = four_walls(DRAWN);
     for w in &walls {
         price(&mut job, w, "Plate", "plan_length", "$10.00/LF");
@@ -62,7 +63,7 @@ fn the_bar_says_the_whole_price_where_every_dollar_is_in_question() {
     job.derive();
     let list = vif(&mut job);
     let n = list.questions.len();
-    assert_eq!((list.riding, view::estimate(&mut job).job_cost.value), (Some(1080.0), Some(1080.0)));
+    assert_eq!((list.riding, view::estimate(&mut job).job_cost.value), (Some(1100.0), Some(1100.0)));
     assert_eq!(list.bar_said(), format!("{n} VIF, the whole price"));
 }
 
@@ -94,13 +95,13 @@ fn the_bar_says_the_count_alone_where_nothing_is_priced() {
 
 #[test]
 fn the_whole_price_is_of_what_is_priced_so_far() {
-    // A line that waits for a price is in no dollars, of the list or of the job: all $240.00 of the cost there is rides on the list.
+    // A line that waits for a price is in no dollars, of the list or of the job: all $245.00 of the cost there is (24.5 LF) rides on the list.
     let (mut job, walls) = four_walls(DRAWN);
     price(&mut job, &walls[0], "Plate", "plan_length", "$10.00/LF");
     job.add_line(&walls[1], "Studs", "plan_length", Some(Class::Material), false).unwrap();
     job.derive();
     let list = vif(&mut job);
-    assert_eq!((list.riding, list.riding_unpriced), (Some(240.0), 1));
+    assert_eq!((list.riding, list.riding_unpriced), (Some(245.0), 1));
     assert_eq!(list.bar_said(), format!("{} VIF, the whole price", list.questions.len()));
 }
 
@@ -132,20 +133,20 @@ fn two_rows_of_the_same_lines_are_one_figure() {
     price(&mut job, &walls[0], "Plate", "plan_length", "$10.00/LF");
     job.derive();
     let list = vif(&mut job);
-    assert_eq!(list.riding, Some(240.0));
+    assert_eq!(list.riding, Some(245.0));
     let own: f64 = list.questions.iter().filter(|q| q.with.is_none()).filter_map(|q| q.dollars).sum();
-    assert_eq!(own, 240.0, "{:#?}", list.questions.iter().map(|q| (&q.name, q.dollars, &q.with)).collect::<Vec<_>>());
+    assert_eq!(own, 245.0, "{:#?}", list.questions.iter().map(|q| (&q.name, q.dollars, &q.with)).collect::<Vec<_>>());
 }
 
 #[test]
 fn a_part_of_anothers_dollars_is_still_its_own_figure() {
-    // Two walls priced: $240.00 and $300.00 are different lines, and neither is the other's.
+    // Two walls priced: $245.00 and $305.00 are different lines, and neither is the other's.
     let (mut job, walls) = four_walls(DRAWN);
     price(&mut job, &walls[0], "Plate", "plan_length", "$10.00/LF");
     price(&mut job, &walls[1], "Plate", "plan_length", "$10.00/LF");
     job.derive();
     let list = vif(&mut job);
-    for (wall, at) in [(&walls[0], 240.0), (&walls[1], 300.0)] {
+    for (wall, at) in [(&walls[0], 245.0), (&walls[1], 305.0)] {
         let q = list.questions.iter().find(|q| &q.path == wall && q.clash.is_none()).unwrap();
         assert_eq!((q.dollars, q.with.as_deref()), (Some(at), None));
     }
@@ -178,14 +179,14 @@ fn a_price_list_counts_prices_and_says_why_the_counts_differ() {
     // Three rows; two priced, each new to the job; one with no price that can be read.
     let b = tables::prices_in(&mut job, &list, None, None, true, Some(DRAWN)).unwrap();
     assert_eq!(b.done.len(), 4, "the replies are not prices: {:?}", b.done);
-    assert_eq!(b.count_said().unwrap(), "3 prices read, 2 set: 1 not used; 2 materials new to the job");
+    assert_eq!(b.count_said().unwrap(), "3 rows read, 2 set: 1 not used; 2 materials new to the job");
     // The same list again: each as the job has it.
     let b = tables::prices_in(&mut job, &list, None, None, true, Some(DRAWN)).unwrap();
-    assert_eq!(b.count_said().unwrap(), "3 prices read, 0 set: 2 already in the job, 1 not used");
+    assert_eq!(b.count_said().unwrap(), "3 rows read, 0 set: 2 already in the job, 1 not used");
     // Every price set, and nothing else done: two figures that agree need no reason.
     let list = cells(&[&["Material", "Unit", "Price"], &["Felt", "roll", "21.00"], &["Nails", "box", "9.50"]]);
     let b = tables::prices_in(&mut job, &list, None, None, true, Some(DRAWN)).unwrap();
-    assert_eq!(b.count_said().unwrap(), "2 prices read, 2 set");
+    assert_eq!(b.count_said().unwrap(), "2 rows read, 2 set");
 }
 
 #[test]
@@ -198,7 +199,7 @@ fn a_price_that_also_prices_a_line_of_its_name_says_so() {
     let list = cells(&[&["Material", "Unit", "Price"], &["Felt", "SF", "0.20"]]);
     job.add_material("Felt", "SF").unwrap();
     let b = tables::prices_in(&mut job, &list, None, None, true, Some(DRAWN)).unwrap();
-    assert_eq!(b.count_said().unwrap(), "1 price read, 1 set; 2 line items of the same name priced by it", "{b:?}");
+    assert_eq!(b.count_said().unwrap(), "1 row read, 1 set; 2 line items of the same name priced by it", "{b:?}");
 }
 
 #[test]
@@ -225,7 +226,7 @@ fn the_samples_own_price_list_reconciles() {
     let c = b.counts.clone().unwrap();
     assert_eq!(b.rows, c.taken + b.same + b.held.len() + c.no_price + b.not_used.len(), "every row is counted once: {c:?}");
     assert_eq!(b.done.len(), c.taken + c.new + c.named, "and every reply is a price set, a material added or a line priced by its name");
-    assert_eq!(b.count_said().unwrap(), "128 prices read, 109 set: 19 already in the job; 15 materials new to the job");
+    assert_eq!(b.count_said().unwrap(), "128 rows read, 109 set: 19 already in the job; 15 materials new to the job");
 }
 
 // ---- point 7: what is bought whole

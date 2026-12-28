@@ -70,16 +70,16 @@ echo "drawn: wall $WALL, wet wall $WET, framed floor $FLOOR, slab $SLAB, roof $R
 # ---- r2. The framed floor, framed once ----
 echo "== r2"
 FL="$(lines_of "$EST" "$FLOOR")"
-GOT="$(ordered "$EST" "$FLOOR" "Subfloor") / $(ordered "$EST" "$FLOOR" "Floor joists, 2x10 at 16 in") / $(ordered "$EST" "$FLOOR" "Rim joist")"
-check r2 "$([ "$FL" = "Subfloor;Floor joists, 2x10 at 16 in;Rim joist;Frame the floor and lay the subfloor" ] && [ "$GOT" = "10.50 sheets / 16.00 EA / 40.00 LF" ] && echo yes || echo no)" "the floor's lines: $FL (by hand the four, no Floor framing); $GOT (by hand 320 / 32 = 10 sheets, 10.50 with 5 % waste (contract 452B2; 10.00 before it) / 16 EA / 40 LF)"
+GOT="$(ordered "$EST" "$FLOOR" "Subfloor") / $(ordered "$EST" "$FLOOR" "Floor joists, 2x10 at 16 in") / $(ordered "$EST" "$FLOOR" "Rim joist, 2x10")"
+check r2 "$([ "$FL" = "Subfloor;Floor joists, 2x10 at 16 in;Rim joist, 2x10;Frame the floor and lay the subfloor" ] && [ "$GOT" = "10.50 sheets / 16.00 EA / 40.00 LF" ] && echo yes || echo no)" "the floor's lines: $FL (by hand the four, no Floor framing); $GOT (by hand 320 / 32 = 10 sheets, 10.50 with 5 % waste (contract 452B2; 10.00 before it) / 16 EA / 40 LF)"
 
 # ---- r3. The wet wall as a 2x6 partition ----
 echo "== r3"
 WL="$(lines_of "$EST" "$WET")"
-GOT=""; for l in "Studs, 2x6 at 16 in" "Plates, 2x6" "Headers, two plies" "Rough sills, 2x6" "Gypsum board, both sides"; do GOT="$GOT$(ordered "$EST" "$WET" "$l");"; done
+GOT=""; for l in "Studs, 2x6 at 16 in" "Plates, 2x6" "Headers, two 2x10" "Rough sills, 2x6" "Gypsum board, both sides"; do GOT="$GOT$(ordered "$EST" "$WET" "$l");"; done
 GOT="$GOT$(to_order "$WET" "Interior paint, both sides");"
 MADE="$(awk -v t="($WET)" '/^[^ ]/ {on=index($0, t) > 0; next} on' <<<"$EST" | grep -oE 'made of "[^"]+"' | sort -u | paste -sd';')"
-check r3 "$([ $WETRC = 0 ] && [ "$WL" = "Studs, 2x6 at 16 in;Plates, 2x6;Headers, two plies;Rough sills, 2x6;Gypsum board, both sides;Joint compound, both sides;Joint tape, both sides;Board screws, both sides;Primer, both sides, one coat;Interior paint, both sides;Frame the partition;Hang and finish the board;Paint the partition" ] && [ "$GOT" = "11.00 EA;3 pieces;0.00 LF;0.00 LF;7.42 sheets;1.08 gal;" ] && [ "$(has "$MADE" 'made of "Stud, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Plate, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Sill, 2x6"')" = yes ] && echo yes || echo no)" "exit $WETRC, $(one "$WETSAID"); its lines: $WL; ordered $GOT (by hand 11 EA; 3 pieces; 0 LF; 0 LF; 216 x 1.10 / 32 = 7.425 sheets, printed at two places 7.42, its share, contract 411D; 216 / 200 = 1.08 gal, its share, call 408); $MADE"
+check r3 "$([ $WETRC = 0 ] && [ "$WL" = "Studs, 2x6 at 16 in;Plates, 2x6;Headers, two 2x10;Rough sills, 2x6;Gypsum board, both sides;Joint compound, both sides;Joint tape, both sides;Board screws, both sides;Primer, both sides, one coat;Interior paint, both sides;Frame the partition;Hang and finish the board;Paint the partition" ] && [ "$GOT" = "11.00 EA;3 pieces;0.00 LF;0.00 LF;7.42 sheets;1.08 gal;" ] && [ "$(has "$MADE" 'made of "Stud, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Plate, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Sill, 2x6"')" = yes ] && echo yes || echo no)" "exit $WETRC, $(one "$WETSAID"); its lines: $WL; ordered $GOT (by hand 11 EA; 3 pieces; 0 LF; 0 LF; 216 x 1.10 / 32 = 7.425 sheets, printed at two places 7.42, its share, contract 411D; 216 / 200 = 1.08 gal, its share, call 408); $MADE"
 
 # ---- r4. The outside wall's paint in gallons and its weather barrier in rolls ----
 echo "== r4"
@@ -274,7 +274,7 @@ echo "== r8"
 "$P" sixteen "$T/s.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/s.json" | cut -c1-16)"
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-check r8 "$([ "$SUM" = 84659020e179c83e ] && echo yes || echo no)" "(sha256 begins) sixteen $SUM, was 84659020e179c83e"
+check r8 "$([ "$SUM" = ea720735ebadb007 ] && echo yes || echo no)" "(sha256 begins) sixteen $SUM, was ea720735ebadb007"
 
 echo
 if [ $FAILS = 0 ]; then echo "starterrows: every point passes"; else echo "starterrows: $FAILS points fail"; exit 1; fi

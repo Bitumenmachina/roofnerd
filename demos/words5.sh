@@ -62,11 +62,11 @@ run st1 set j.json "$X" height "9 ft" --status Sure --source tape; says st1 '"Su
 run st2 set j.json "$X" height "9 ft"; says st2 "--status: Known, Assumed or Unknown?"; lacks st2 "say whether"
 
 row "Section 5, rows 5, 6 and 7: VIF list; Hard and Overlap; Within tolerance, Penetrations, Embedded"
-says vif "VIF list (verify in field): 102 items, ~\$27,002.13 cost impact on 105 line items, each counted once."; lacks vif "rides on"; lacks vif "questions"
+says vif "VIF list (verify in field): 99 items, ~\$26,765.63 cost impact on 102 line items, each counted once."; lacks vif "rides on"; lacks vif "questions"
 says vif "first-floor trunk, west, piece 2 of 3 [duct-0100] and soil stack [pipe-0246] overlap 3 1/2 in, on first floor"; lacks vif "in the same space"
-says clashes "Hard clashes: 11 (5 Known, 6 to verify)"; lacks clashes "In the same space"
+says clashes "Hard clashes: 5 (2 Known, 3 to verify)"; lacks clashes "In the same space"
 says clashes "first-floor trunk, west, piece 2 of 3 [duct-0100] and soil stack [pipe-0246]: overlap 3 1/2 in"; lacks clashes "in each other"
-says clashes "Within tolerance (2 in or less, not a clash): 10 (8 Known, 2 to verify)"; lacks clashes "et against"
+says clashes "Within tolerance (2 in or less, not a clash): 8 (6 Known, 2 to verify)"; lacks clashes "et against"
 says clashes "Penetrations (a hole to cut): "; lacks clashes "Through a wall or a floor"
 says clashes "Embedded in a floor or a wall (no hole to cut): "; lacks clashes "Laid in"
 lacks clashes "finding"; lacks vif "finding"; lacks vif "Finding"
@@ -110,7 +110,7 @@ row "Section 8: this country's words"
 run usage2 export; for w in metres coloured "plain colour"; do lacks usage2 "$w"; done
 
 row "No figure moved: the job file is the one it was, and the price is"
-says estimate "~\$354,993.83"; says estimate "~\$421,732.67"
+says estimate "~\$355,347.19"; says estimate "~\$422,152.46"
 }
 
 case "$part" in all|w3) w3 ;; *) echo "no part $part: w3"; exit 1 ;; esac

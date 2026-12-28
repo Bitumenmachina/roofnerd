@@ -119,8 +119,8 @@ pub fn page_cut(job: &mut Job, party: Party, division: Option<&str>, system: Opt
     if let Some(of) = cut.trade.or(cut.system.as_deref()) {
         let _ = write!(whose, ", {of}");
     }
-    // Whose price or request it is, where the job says (call 505).
-    if let (Some(b), Party::Owner | Party::Subcontractor | Party::Pm) = (job.builder(), party) {
+    // Whose price or request it is, where the job says, on every page (calls 505 and 511).
+    if let Some(b) = job.builder() {
         let _ = write!(whose, ", {}", crate::owner::from(b));
     }
     // A title too long to stand over the house is cut off up there, and said whole where the list starts.
@@ -226,6 +226,7 @@ fn owner(job: &mut Job, day: &str, good_until: Option<&str>, set: &mut Set) -> R
                 set.row("price", "big", &Cells { what: "Price".into(), figure, sure: proposal.price.map(|_| sure), unmarked: true, ..Cells::default() });
             }
             Row::NotFirm(said) => set.firm(said),
+            Row::Short(said) => set.short(&said),
             Row::Heading(title) => {
                 set.close();
                 set.open(title, "price");
@@ -279,8 +280,18 @@ struct Cut {
     trade: Option<&'static str>,
 }
 
-const PLUMBING: &str = "Plumbing";
-const HVAC: &str = "HVAC";
+pub(crate) const PLUMBING: &str = "Plumbing";
+pub(crate) const HVAC: &str = "HVAC";
+
+/// The trade a name typed is, in any capitals.
+pub(crate) fn a_trade(name: &str) -> Option<&'static str> {
+    [PLUMBING, HVAC].into_iter().find(|t| t.eq_ignore_ascii_case(name.trim()))
+}
+
+/// Whether a thing is one of a trade's, plumbing's or HVAC's, within division 15.
+pub(crate) fn is_of_trade(job: &mut Job, path: &str, trade: &str) -> bool {
+    trade_in(job, path, "15", "") == Some(trade)
+}
 
 impl Cut {
     /// A name is a system's first, as the bid request takes it; then a trade's, in any capitals, whose division is 15.
@@ -291,7 +302,7 @@ impl Cut {
         if let Some((_, name)) = all.iter().find(|(p, n)| n == asked || p == asked) {
             return Ok(Cut { division, system: Some(name.clone()), trade: None });
         }
-        match [PLUMBING, HVAC].into_iter().find(|t| t.eq_ignore_ascii_case(asked.trim())) {
+        match a_trade(asked) {
             Some(trade) if division.is_none_or(|d| d == Division::Mechanical) => Ok(Cut { division: Some(Division::Mechanical), system: None, trade: Some(trade) }),
             Some(trade) => Err(format!("{trade} is division 15, Mechanical: leave --division off, or give 15")),
             None if all.is_empty() => Err(format!("no system called {asked:?}: this job has no systems; Plumbing and HVAC are taken too")),
@@ -310,10 +321,10 @@ impl Cut {
             return None;
         }
         let of = on.iter().filter(|p| match self.trade {
-            Some(trade) => trade_in(job, p, "15", "") == Some(trade),
+            Some(trade) => is_of_trade(job, p, trade),
             None => discipline_of(job, p) != Some(Discipline::Electrical),
         });
-        Some(Trade { of: of.cloned().collect(), others: if self.trade.is_none() { "electrical" } else { "other" } })
+        Some(Trade { of: of.cloned().collect(), others: if self.trade.is_none() { "electrical" } else { "other" }, named: self.trade })
     }
 }
 
@@ -398,9 +409,6 @@ fn subcontractor(job: &mut Job, cut: &Cut, set: &mut Set) -> Result<(), String> 
     sheet.under(set);
     set.close();
     set.listed("lines of scope", sheet.rows.len());
-    if let Some(d) = division {
-        drawn_unlisted(job, d, cut, set);
-    }
     Ok(())
 }
 
@@ -413,15 +421,21 @@ fn system_on_a_row(said: String) -> String {
 fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
     let sheets = lens_out_for(job, Lens::Pm, None, None)?;
     let named = |name: &str| sheets.iter().find(|s| s.name == name).ok_or_else(|| format!("the PM's workbook has no sheet {name}"));
-    let empty = view::estimate(job).lines.is_empty() && !view::elements(job).iter().any(|e| building(e.kind));
+    let est = view::estimate(job);
+    let empty = est.lines.is_empty() && !view::elements(job).iter().any(|e| building(e.kind));
+    // The awarded bids, in the price or beside it, stand open under the budget and not in its fold (call 538).
+    let awards: Vec<String> = est.awards.iter().map(view::Award::said).collect();
     if empty {
         set.open("Budget", "budget");
         set.note("Nothing yet.");
         set.close();
     } else {
-        budget(named("Budget")?, set);
+        budget(named("Budget")?, &awards, set);
     }
     set.open("", "budget");
+    for said in &awards {
+        set.note(said);
+    }
     set.note("Overhead, profit and the price are not on this page.");
     set.close();
 
@@ -493,7 +507,7 @@ fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
 }
 
 /// The Budget sheet as it stands: a row for each cost type and the job cost, then one for each division with work in it.
-fn budget(sheet: &OutSheet, set: &mut Set) {
+fn budget(sheet: &OutSheet, said_open: &[String], set: &mut Set) {
     set.open("Budget", "budget");
     let mut rows = 0;
     // What has nothing in it: the kinds of cost, said under them, and then the divisions, under theirs.
@@ -518,6 +532,7 @@ fn budget(sheet: &OutSheet, set: &mut Set) {
                 seen = true;
             }
             // A sentence under the figures.
+            [Out::Text(said)] if said_open.contains(said) => {}
             [Out::Text(said)] => held.push(said.clone()),
             [_, Out::Text(none), ..] if none == "none" => empty.push(cell(0)),
             _ => {
@@ -670,7 +685,7 @@ fn size_said(kind: Kind, outside: bool, rows: &[view::Row], mark: Option<&String
 /// The mark each window and each door has on this page (contract 499P): W1, W2 and D1, D2, the letter a door and window schedule uses, one
 /// for each opening, level by level and wall by wall as they were drawn, and along each wall from its first end. An opening with
 /// nothing in it has none. The page gives them; the job holds none.
-fn marks(job: &mut Job, elements: &[view::ElementRows]) -> HashMap<String, (usize, String)> {
+pub fn marks(job: &mut Job, elements: &[view::ElementRows]) -> HashMap<String, (usize, String)> {
     let mut walls: Vec<(String, Vec<(f64, String, Kind)>)> = Vec::new();
     for e in elements.iter().filter(|e| matches!(e.kind, Kind::Door | Kind::Window)) {
         let Some(at) = job.find(&e.path) else { continue };
@@ -709,7 +724,7 @@ fn quoted(note: &str, has_quantity: bool) -> String {
         if let Some((n, _)) = p.split_once(" of its lines ") {
             return has_quantity.then(|| format!("{n} {} not in this quantity", if n == "1" { "line" } else { "lines" }));
         }
-        (p == crate::export::request::VERIFY || p.ends_with(" AFF") || p.starts_with("includes ") || p.starts_with("all of it on ") || p.ends_with(" worked out") || by_size::is_of_the_size(p)).then(|| p.to_string())
+        (p == crate::export::request::VERIFY || p == crate::export::request::NO_PRICE || crate::joints::is_of_the_joints(p) || p.ends_with(" AFF") || p.starts_with("includes ") || p.starts_with("all of it on ") || p.ends_with(" worked out") || by_size::is_of_the_size(p)).then(|| p.to_string())
     });
     said.chain(to_verify.map(str::to_string)).collect::<Vec<_>>().join("; ")
 }
@@ -752,37 +767,37 @@ fn trade_in(job: &mut Job, path: &str, division: &str, scope: &str) -> Option<&'
     }
 }
 
-/// What of a sub's trade is drawn and has nothing priced on it (call 482 point 7).
-fn drawn_unlisted(job: &mut Job, division: Division, cut: &Cut, set: &mut Set) {
-    if !matches!(division, Division::Mechanical | Division::Electrical) {
-        return;
-    }
-    let bare: Vec<String> = view::not_priced_things(job).into_iter().filter_map(|(e, _)| job.world.get::<Node>(e).map(|n| n.path.clone())).collect();
-    let of_trade = |job: &mut Job, path: &str| match discipline_of(job, path)? {
+/// The division the work on a thing of the pipes, the ducts or the wiring is in.
+pub(crate) fn division_of(job: &mut Job, path: &str) -> Option<Division> {
+    match discipline_of(job, path)? {
         Discipline::Plumbing | Discipline::Mechanical => Some(Division::Mechanical),
         Discipline::Electrical => Some(Division::Electrical),
         _ => None,
-    };
-    let storeys = crate::building::storeys_of(job);
-    let elements = view::elements(job);
-    let names: HashMap<&str, &str> = elements.iter().map(|e| (e.path.as_str(), e.name.as_str())).collect();
-    let systems = cut.system.as_ref().map(|_| Systems::of(job));
-    let on_it = |job: &mut Job, p: &str| match (&cut.system, &systems, cut.trade) {
-        (Some(s), Some(on), _) => on.on(p, s),
-        (_, _, Some(trade)) => trade_in(job, p, "15", "") == Some(trade),
-        _ => true,
-    };
-    let here: Vec<&String> = bare.iter().filter(|p| of_trade(job, p) == Some(division) && on_it(job, p)).collect();
-    if here.is_empty() {
-        return;
     }
-    set.open("Drawn, not in this list:", "scope");
-    for path in here {
-        let level = storeys.get(path).and_then(|s| names.get(s.as_str())).map(|s| s.to_string()).unwrap_or_default();
-        set.row("unlisted", "", &Cells { what: names.get(path.as_str()).map(|n| n.to_string()).unwrap_or_default(), place: level, at: vec![path.clone()], ..Cells::default() });
-        set.work.push(path.clone());
+}
+
+/// The things of a sub's trade that are drawn and have nothing priced on them, by path (call 482 point 7): a row each of its request and
+/// of its page (contracts 533E and 538F). With no division, no system and no trade, those of the pipes, the ducts and the wiring, and
+/// any on a system.
+pub(crate) fn drawn_no_price(job: &mut Job, division: Option<Division>, system: Option<&str>, trade: Option<&str>) -> Vec<String> {
+    if division.is_some_and(|d| !matches!(d, Division::Mechanical | Division::Electrical)) {
+        return Vec::new();
     }
-    set.close();
+    let bare: Vec<String> = view::not_priced_things(job).into_iter().filter_map(|(e, _)| job.world.get::<Node>(e).map(|n| n.path.clone())).collect();
+    if bare.is_empty() {
+        return bare;
+    }
+    let systems = Systems::of(job);
+    let its = |job: &mut Job, p: &str| {
+        let of = division_of(job, p);
+        match (system, trade, division) {
+            (Some(s), _, asked) => systems.on(p, s) && asked.is_none_or(|d| of == Some(d)),
+            (_, Some(trade), _) => is_of_trade(job, p, trade),
+            (_, _, Some(asked)) => of == Some(asked),
+            _ => of.is_some() || !systems.all_on(p).is_empty(),
+        }
+    };
+    bare.into_iter().filter(|p| its(job, p)).collect()
 }
 
 /// Everything drawn, by level and by kind: its size and how sure it is.
@@ -1216,6 +1231,11 @@ impl Set {
     /// That the price is not firm, as plainly as the price.
     fn firm(&mut self, said: &str) {
         let _ = write!(self.html, "<p class=\"said firm\">{}</p>", safe(said));
+    }
+
+    /// What the price is short of, in the price's size of type (contract 538I point 5).
+    fn short(&mut self, said: &str) {
+        let _ = write!(self.html, "<p class=\"said short\">{}</p>", safe(said));
     }
 
     /// How many of a list are Known, Assumed and Unknown, said once over it: a row then marks only what is not Known.

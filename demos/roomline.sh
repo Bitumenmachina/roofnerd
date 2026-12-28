@@ -33,13 +33,14 @@ read -r SOUTH EAST NORTH WEST <<<"$("$P" wall "$J" "$S" "$WT" --points "0,0 24,0
 "$P" mark "$J" "$EAST" demolish "${K[@]}" >/dev/null
 "$P" wall "$J" "$S" "$WT" --points "24,0 36,0 36,16 24,16" --height "9 ft" "${N[@]}" >/dev/null
 LIVING="$(made "$("$P" room "$J" "$S" "Living" --at "6,8" "${K[@]}")")"
-KITCHEN="$(made "$("$P" room "$J" "$S" "Kitchen" --at "30,8" "${K[@]}")")"
-shown "$LIVING" living; shown "$KITCHEN" kitchen
+# A space takes one room (call 533): it was taken, with no area, before.
+cp "$J" "$T/before.json"
+refused "$P" room "$J" "$S" "Kitchen" --at "30,8" "${K[@]}"
+says "$T/out.txt" "Living is already in this space. Part it with a wall or a room line first"
+cmp -s "$J" "$T/before.json" || { echo "FAIL: the refusal changed the job"; exit 1; }
+shown "$LIVING" living
 # 35.5 by 15.5 inside the faces.
 says "$T/living.txt" "floor area       550.25 SF"
-says "$T/kitchen.txt" "floor area       unknown"
-"$P" show "$J" | grep -F "Kitchen floor area" > "$T/why.txt"
-says "$T/why.txt" "Kitchen has no area yet: its point is in the space Living has. Part the two with a wall or a room line, and each gets its own."
 
 echo
 echo "== 2. A room line from 24,0 to 24,16: two rooms, to the figures worked by hand =="
@@ -48,6 +49,7 @@ refused "$P" room-line "$J" "$WT" --points "24,0 24,16" "${N[@]}"
 says "$T/out.txt" "not a level"
 cmp -s "$J" "$T/before.json" || { echo "FAIL: the refusal changed the job"; exit 1; }
 RL="$(made "$("$P" room-line "$J" "$S" --points "24,0 24,16" "${N[@]}")")"
+KITCHEN="$(made "$("$P" room "$J" "$S" "Kitchen" --at "30,8" "${K[@]}")")"
 shown "$LIVING" living; shown "$KITCHEN" kitchen
 # Living: 23.75 by 15.5; round 2 x (23.75 + 15.5); its walls 23.75 + 15.5 + 23.75 = 63 LF at 9 ft;
 # its floor line is one run of 63 ft: 63 / 12 = 5.25, 6 outlets.
@@ -114,6 +116,8 @@ says "$T/living.txt" "floor area       368.125 SF"
 shown "$LIVING" living; shown "$KITCHEN" kitchen
 says "$T/living.txt" "floor area       550.25 SF"
 says "$T/kitchen.txt" "floor area       unknown"
+"$P" show "$J" | grep -F "Kitchen floor area" > "$T/why.txt"
+says "$T/why.txt" "Kitchen has no area yet: its point is in the space Living has. Part the two with a wall or a room line, and each gets its own."
 echo
 echo "== 5. A room line that reaches nothing is taken, and said (call 157) =="
 # A stub from 12,-5 to 12,5: one end outside the house, the other inside the room, neither at a

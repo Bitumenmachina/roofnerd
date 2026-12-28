@@ -73,7 +73,7 @@ fn with_no_face_said_the_walls_are_what_they_were() {
     ed::walls(&mut a, &level, &six, &PLAN, true, ed::Top::Height("9 ft"), KNOWN).unwrap();
     let laid = lay(&mut b, &level, &six, &PLAN, true, None).unwrap();
     assert_eq!(save(&mut a), save(&mut b));
-    assert_eq!(laid[0].said(), "wall 1: 40 ft on its center line");
+    assert_eq!(laid[0].said(), "wall 1: 40 ft 6 in on its outside face, 40 ft on its center line");
     assert_eq!(wall_of(&mut b, &laid[0].path).line.source, "made-up plan");
 }
 
@@ -87,7 +87,7 @@ fn an_open_run_needs_its_side_and_is_refused_without() {
     assert_eq!(save(&mut job), before);
     let laid = lay(&mut job, &level, &six, &line, false, Some((ed::Face::Inside, Some(ed::Side::Right)))).unwrap();
     near(wall_of(&mut job, &laid[1].path).line.value.unwrap(), [[20.25, -0.25], [20.25, 10.0]]);
-    assert_eq!(laid[1].said(), "wall 2: 10 ft on its inside face, 10 ft 3 in on its center line");
+    assert_eq!(laid[1].said(), "wall 2: 10 ft 6 in on its outside face, 10 ft on its inside face, 10 ft 3 in on its center line");
 }
 
 #[test]

@@ -119,12 +119,47 @@ fn p1_a_furnishing_comes_in_as_a_furnishing_and_a_body_it_cannot_read_leaves_its
     assert!(p.size.source.contains("size not entered") || !p.size.source.is_empty());
 }
 
-/// Point 2. The house's 41 fittings: 2 have no size and are not written; of the 39 written, 37 come in on
+/// The house as it was drawn before contract 488F2: the hot branch to the first floor's lavatory lying in the hot main's own drop,
+/// (16.3, 22.7), where it is 3.6 in off it now. Its two pieces and its elbow are put back there.
+fn written_with_the_branch_in_the_main() -> (Job, String) {
+    let mut job = sample::house_priced();
+    let mut moved = 0;
+    for path in job.order.iter().filter_map(|e| job.world.get::<Node>(*e)).filter(|n| n.name.starts_with("hot to lavatory 1")).map(|n| n.path.clone()).collect::<Vec<_>>() {
+        let e = job.find(&path).unwrap();
+        if let Some(mut s) = job.world.get_mut::<Segment>(e) {
+            for p in s.line.value.as_mut().unwrap() {
+                p[0] -= 0.3;
+            }
+            moved += 1;
+        } else if let Some(mut p) = job.world.get_mut::<Placed>(e) {
+            p.at.value.as_mut().unwrap()[0] -= 0.3;
+            moved += 1;
+        }
+    }
+    assert_eq!(moved, 3, "two pieces and an elbow");
+    job.derive();
+    let w = export(&mut job, "house.ifc", WHEN).unwrap();
+    (job, w.text)
+}
+
+/// Point 2. The house's 41 fittings, all written, all come in on their runs. (Until contract 488F2 two were refused, for a mistake of the
+/// drawing: the next test draws it again and holds what is said.)
+#[test]
+fn p2_every_fitting_of_the_house_comes_in_on_its_runs() {
+    let (mut job, text) = written();
+    let (mut back, b) = brought(&text);
+    assert_eq!(count(&mut job, Kind::Fitting), 41);
+    assert_eq!(count(&mut back, Kind::Fitting), 41, "{:#?}", b.left_out);
+    assert_eq!(b.made.get("fittings"), Some(&41));
+    assert!(b.left_out.iter().all(|(c, _, _)| c != "pipe fitting"), "{:#?}", b.left_out);
+}
+
+/// Point 2, where the drawing has one run in another. Of the 41 written 39 come in on
 /// their runs and 2 are refused by the change that puts a fitting where runs meet, for a reason that is true of
 /// them (HELD for a ruling: the lead's figure was 39).
 #[test]
 fn p2_fittings_come_in_on_their_runs() {
-    let (mut job, text) = written();
+    let (mut job, text) = written_with_the_branch_in_the_main();
     let (mut back, b) = brought(&text);
     assert_eq!(count(&mut job, Kind::Fitting), 41, "the first job holds 41: 2 of them have no size and are written with their place and no body (call 204)");
     assert_eq!(count(&mut back, Kind::Fitting), 39, "{:#?}", b.left_out);
@@ -345,7 +380,10 @@ fn p6_what_is_left_out_says_how_many_runs_will_read_open() {
 /// The list of what is left out no longer has a fixture, a fitting, a footing or this roof in it.
 #[test]
 fn what_is_left_out_of_the_whole_house_is_not_one_of_the_things_brought_in() {
+    // The house as it is now drawn leaves nothing out (contract 488F2).
     let (_, text) = written();
+    assert!(brought(&text).1.left_out.is_empty());
+    let (_, text) = written_with_the_branch_in_the_main();
     let (_, b) = brought(&text);
     // Only the two fittings the change that puts one where runs meet refuses (HELD for a ruling).
     let said: Vec<&str> = b.left_out.iter().map(|(c, _, _)| c.as_str()).collect();
@@ -364,6 +402,6 @@ fn the_same_model_twice_counts_no_footing_and_no_roof_twice() {
     assert_eq!(count(&mut job, Kind::Roof), 1);
     assert_eq!(count(&mut job, Kind::Fixture), 22);
     assert_eq!(count(&mut job, Kind::Equipment), 5);
-    assert_eq!(count(&mut job, Kind::Fitting), 39, "41 written, 2 not brought in: counted once (call 204)");
+    assert_eq!(count(&mut job, Kind::Fitting), 41, "41 written, 41 brought in (39 before contract 488F2): counted once (call 204)");
 }
 

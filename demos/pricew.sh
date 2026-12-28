@@ -114,8 +114,9 @@ says() { grep -qF -- "$2" <<<"$3" || { echo "FAIL: $1: not said: $2"; echo "$3" 
 # (It was 180.00 SF and $4,320.00 on the wall's line.) Typed in the window, so Assumed.
 says "the brick, priced" "Brick veneer [Subcontract] 184.50 SF ~\$24.00/SF ~\$4,428.00" "$OUT_TEXT"
 says "in Division 4" " 4 Masonry ~\$4,428.00 1 line" "$OUT_TEXT"
-# The wall's face is 24 by 9, 216 SF: at 40 SF/hr, 5.4 hr. It has no wage yet, so no dollars.
-says "the framing labor has hours" "Frame and sheathe the wall ~5.4 hr no price" "$OUT_TEXT"
+# The wall is 24 ft on its center line in a ring of 6 in walls: 24.5 LF at its outside face, by 9, 220.5 SF (call 527; 216 on the
+# center line before call 521). At 40 SF/hr, 5.5125 hr. It has no wage yet, so no dollars.
+says "the framing labor has hours" "Frame and sheathe the wall ~5.5125 hr no price" "$OUT_TEXT"
 if grep -qF "Hang the siding" <<<"$OUT_TEXT"; then echo "FAIL: the siding's labor is still on the wall"; exit 1; fi
 if grep -qF "Lap siding" <<<"$OUT_TEXT"; then echo "FAIL: the lap siding line is still on the wall"; exit 1; fi
 echo "    no Lap siding line is left on it"
@@ -134,7 +135,7 @@ ok = assemblies == 47 and is_now["value"] == "Exterior wall, 2x6, brick veneer" 
 # Framing, sheathing, barrier, insulation, gypsum board, what a finisher buys beside the board (compound, tape,
 # screws and primer: contract 410C), paint, the framing labor and the finish trades' labor (contract 410B), which the
 # two assemblies share; then brick and its ties. The siding and its labor are gone.
-ok = ok and lines == ["Studs, 2x6 at 16 in", "Plates, 2x6", "Headers, two plies", "Rough sills, 2x6", "Wall sheathing", "Weather barrier", "Batt insulation", "Gypsum board, inside face", "Joint compound", "Joint tape", "Board screws", "Primer, one coat", "Paint, inside face, two coats", "Frame and sheathe the wall", "Insulate the wall", "Hang and finish the board", "Paint the inside face", "Brick veneer", "Brick ties and flashing"]
+ok = ok and lines == ["Studs, 2x6 at 16 in", "Plates, 2x6", "Headers, two 2x10", "Rough sills, 2x6", "Wall sheathing", "Weather barrier", "Batt insulation", "Gypsum board, inside face", "Joint compound", "Joint tape", "Board screws", "Primer, one coat", "Paint, inside face, two coats", "Frame and sheathe the wall", "Insulate the wall", "Hang and finish the board", "Paint the inside face", "Brick veneer", "Brick ties and flashing"]
 if not ok:
     print("FAIL: wanted 47 starter assemblies and the brick assembly's nineteen lines, the shared ones first:", assemblies, lines); sys.exit(1)
 PY

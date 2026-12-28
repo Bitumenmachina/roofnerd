@@ -40,7 +40,7 @@ says "the panelboard, as the library has it" "~15 in wide, ~4 in deep, ~30 in hi
 cp "$J" "$T/before.json"
 
 echo
-echo "== The session: on plan; a panelboard set down into the east wall; turned; its width changed in the library =="
+echo "== The session: on plan; a panelboard placed into the east wall; turned; its width changed in the library =="
 cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
@@ -105,14 +105,14 @@ says "in hand" "Panelboard, 200 A in hand: click where one stands." "$LOG"
 # near it: the saved job says where). 15 in wide, it reaches 7 1/2 in each way: to
 # 24.125 ft east, past the wall's near face at 23.75 ft by 0.375 ft, 4 1/2 in. That is
 # the least the two would have to part by, so it is how far they are into each other.
-grep -qE 'Set one down on Ground\. It is in the same space as [Ww]all 2 \([0-9 /]+ in into each other\)\.' <<<"$LOG" || { echo "FAIL: setting it down into the wall was not said"; echo "$LOG"; exit 1; }
-SAID_IN="$(grep -oE 'Set one down on Ground\. It is in the same space as [Ww]all 2 \([0-9 /]+ in' <<<"$LOG" | head -1 | sed -E 's/.*\(//; s/ in$//')"
-echo "    set down: in the same space as wall 2, $SAID_IN in into each other"
+grep -qE 'Placed on Ground\. It is in the same space as [Ww]all 2 \([0-9 /]+ in into each other\)\.' <<<"$LOG" || { echo "FAIL: placing it into the wall was not said"; echo "$LOG"; exit 1; }
+SAID_IN="$(grep -oE 'Placed on Ground\. It is in the same space as [Ww]all 2 \([0-9 /]+ in' <<<"$LOG" | head -1 | sed -E 's/.*\(//; s/ in$//')"
+echo "    placed: in the same space as wall 2, $SAID_IN in into each other"
 # A quarter turn: its 4 in is now east and west, 2 in each way of 23.5: to 23.667 ft,
 # an inch short of the wall's face.
 says "the turn" "Turned Panelboard, 200 A a quarter: its width runs north and south. It is clear of everything." "$LOG"
 says "the library written out" "turned items.csv written to job. | The job's tool chest, 57 items under their headings." "$LOG"
-says "the change, and what stands" "Panelboard, 200 A: changed: its width; the one set down is now that size" "$LOG"
+says "the change, and what stands" "Panelboard, 200 A: changed: its width; the one placed is now that size" "$LOG"
 
 echo
 echo "== What the session left in the saved job =="
@@ -131,10 +131,10 @@ assert abs(east - 23.5) < 0.03 and abs(north - 8.0) < 0.03, (east, north)
 deep = round((east + 0.625 - 23.75) * 12 * 16) / 16
 said = float(sum(Fraction(part) for part in sys.argv[2].split()))
 assert abs(said - deep) < 1e-9, (said, deep)
-print(f"    it stands at {east:.3f} ft east, {north:.3f} ft north: {deep} in into the wall as set down, as was said")
+print(f"    it stands at {east:.3f} ft east, {north:.3f} ft north: {deep} in into the wall as placed, as was said")
 # 20 in by 4 in by 30 in, in feet; turned 90 degrees, by hand, so Assumed.
 assert all(abs(a - b) < 1e-9 for a, b in zip(size, [20 / 12, 4 / 12, 2.5])), size
 assert angle["value"] == 90.0 and angle["status"] == "Assumed" and angle["source"] == "turned (turned by hand in the model)", angle
 print("    in the file: 1.6667 by 0.3333 by 2.5 ft, turned 90 degrees, Assumed, turned by hand in the model")
 PY
-echo "  PASS: an item taken in hand on plan was set down on plan, said it was in the wall and by how much, was turned a quarter and cleared it, and took its new width from the library where it stood"
+echo "  PASS: an item taken in hand on plan was placed on plan, said it was in the wall and by how much, was turned a quarter and cleared it, and took its new width from the library where it stood"
