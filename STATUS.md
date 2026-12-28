@@ -22,10 +22,18 @@ failed at the judges again** (call 538): none of the first round's faults came b
 and the five seats' fresh judges found about twenty-five new ones of the same weight
 (call 539 has the homeowner's). Its whole check passed and all 74 window
 demonstrations did. Nine builders mended what was found, one contract each (538A to
-538I); **all nine are joined in one checkpoint, dd061aa7** (call 541), and **the pass
-is being run a third time on that commit** as this is written: the whole check, the
-commit's check, nine runners on the window demonstrations and five fresh judges, who
-also try again what the last five broke. The bar has not moved.
+538I); **all nine are joined in one checkpoint, dd061aa7** (call 541). **The pass
+was run a third time on that commit and failed at the judges a third time** (call
+542): everything the second round broke held when tried again, the money every judge
+worked by hand came out to the cent, and each of the five seats' fresh judges then
+broke it somewhere new (a second roof drawn over the first is priced again; an outside
+wall moved leaves the partition that ended on it short; the plain sample's own yard
+sheet, filled in, prices nothing; a bidder's added rows are in no figure of the bid; a
+receptacle raised comes off its circuit unsaid; a window made bigger lowers the
+price). Nine mends are out, one contract each (542A to 542H and 542S). The round was
+widened: five more judges are on the same commit, on ground the five seats do not
+walk. The whole check and the window demonstrations on dd061aa7 were still running as
+this was written. The bar has not moved.
 
 **Who is working** (calls 459, 471, 476). Builders, runners and judges are cloud sessions
 that hand a difference back to the branch (`record/handoff/diffs/`); the lead reads
@@ -94,9 +102,28 @@ it for what it takes away, joins it with the others, runs it, rules and commits.
   out of the price only where it carries a line the allowance stands in
   for, and says so. The sample's printed estimate gained one line (the
   receptacles drawn beside the rooms' rule); its saved job did not move.
+  **All nine held when judged again** (call 542).
+- **Out, mends only, since 2026-12-28 19:00 UTC** (call 542; what the third
+  round's judges broke on dd061aa7, each with its check written and failing
+  first): **542A** one roof over a house (a second, drawn over the first
+  with the overhang left off, was priced again: +$4,614.29 on $45,650.00);
+  a slab's reach said from the outside face. **542B** a wall that ends on a
+  moved wall follows it (the partition was left 3 ft 6 in short and two
+  rooms became one, unsaid). **542C** corners where a wall runs on past
+  one. **542D** a count typed by hand says how sure it is; a count of
+  things carries the mark of the least sure. **542E** the field finds
+  another thing: the old price is said and the question stays. **542F** a
+  device moved off its circuit says so; what has no price is counted.
+  **542G** a bid is what the bidder asked (two added rows, $610.00, were in
+  no figure of the bid or the award). **542S** the yard's own sheet, filled
+  in, prices every row (the plain sample's 42 rows came back "0 set"); a
+  size is read under the heads a yard gives it (a 4x12 was priced as the
+  4x8); a roll, a pail and a bag say their size. **542H** the owner's page
+  after a change (a bigger window lowered the price $39.18, unsaid; tile in
+  the kitchen took $34,013.34 of cabinets out, unnamed).
 - **Written, held until the acceptance:** a wall's inside face stops at the
   ceiling (533H: the sample boards its outside walls through the floor
-  above); forty-two smaller points of the judges and the builders (533Z); the yard's
+  above); fifty-eight smaller points of the judges and the builders (533Z); the yard's
   sheet as a yard can fill it (538Y); what the
   window says (500W piece C, to C36); the estimate window (508S, 43 points);
   demolition (508D); 488F piece 3; 464W; 465W. **To write:** the tables in
@@ -262,9 +289,15 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   crate, 2,918, none failed** (the model 1,553, the command line 305, the
   window 400, the plans 241, the BIM file 185, the files 16, the sheets,
   roofing and the bodies 218).
-- **The third acceptance pass, on dd061aa7**: started 2026-12-28 18:17 UTC;
-  the whole check, the commit's check, nine runners and five judges. Not
-  finished as this is written; the result goes here.
+- **The third acceptance pass, on dd061aa7** (call 542), from 2026-12-28
+  18:17 UTC. **Five fresh judges: each broke it**
+  (`record/research/judgment-builder-1228c.md`, `-subcontractor-`,
+  `-architect-`, `-supplier-`, `-homeowner-`); of the second round's
+  findings tried again, every one that was mended held. Five more judges
+  (the estimate sheet, the field's loop, a drawn house changed, three
+  parties on one file, every file brought in) are out on the same commit.
+  The whole check with the window's crate and the nine runners' window
+  demonstrations: running, not finished; the commit's check: not run.
 - Earlier runs are in calls 474 to 531.
 
 ## The release candidate: the thirteen
@@ -284,7 +317,7 @@ None is complete with evidence on one commit. The review's finding, then the lea
 | 9 | No software term on any screen | Not judged since 2026-11-16. |
 | 10 | A veteran completes a takeoff cold | Passed once, 2026-11-16. To judge again; B1 to B3 stand in the way. |
 | 11 | The visual judge passes every screen | Not judged since 2026-11-16; five lines of section G fail. |
-| 12 | A fresh judge cannot break the money path | **Not so**: five judges broke it on b3975d51 (call 533). The seven mends are in as checkpoints (calls 534, 536, 537) and held when judged again, but five judges broke a0682a87 on new faults (calls 538, 539): a taped wall, a typed quantity, a held price in a yard's total, a door read from a BIM file, an award that moved no figure, an allowance that took a kitchen's cabinets out of the price. The nine mends are in as checkpoint dd061aa7 (call 541); judged a third time as this is written. |
+| 12 | A fresh judge cannot break the money path | **Not so**: five judges broke it on b3975d51 (call 533). The seven mends are in as checkpoints (calls 534, 536, 537) and held when judged again, but five judges broke a0682a87 on new faults (calls 538, 539): a taped wall, a typed quantity, a held price in a yard's total, a door read from a BIM file, an award that moved no figure, an allowance that took a kitchen's cabinets out of the price. Those nine mends are in as checkpoint dd061aa7 (call 541) and held; five judges broke dd061aa7 on new faults (call 542) and nine mends are out. |
 | 13 | A hand estimate reproduced | Pending: only Patrick can place one. |
 
 ## The order of work (calls 452 and 455)
@@ -292,10 +325,12 @@ None is complete with evidence on one commit. The review's finding, then the lea
 By what a person would see wrong first. Each mend is proved red first, and each
 hand-back is read for what it takes away before it is committed.
 
-1. The acceptance pass a third time, on dd061aa7, which holds the nine
-   mends of calls 538 and 539 (call 541): the whole check, the commit's
+1. Join the nine mends of call 542 (542A to 542H, 542S) and what the five
+   further judges find, prove them on one tree, commit one checkpoint, and
+   run the acceptance pass a fourth time: the whole check, the commit's
    check, all 74 window demonstrations, and fresh judges from the five
-   seats. What a judge breaks is mended before anything else.
+   seats and the five further roads. What a judge breaks is mended before
+   anything else.
 2. **Nothing else is issued** (calls 512, 515) until one commit has passed the
    whole check, the commit's check and every window demonstration, and fresh
    judges have read it from the five seats. What fails is mended first.
