@@ -20,6 +20,40 @@ index a08bf62..6a38657 100644
          // Take block away takes the picked one, and the next is picked.
          crate::tools::shape_take(&mut doc, &name, 4);
          assert_eq!(drawn_shape(&mut doc.job, &vanity).map(|s| s.pieces.len()), Some(3));
+diff --git a/crates/app/src/drawn_500wb.rs b/crates/app/src/drawn_500wb.rs
+index 64337e3..f2d509d 100644
+--- a/crates/app/src/drawn_500wb.rs
++++ b/crates/app/src/drawn_500wb.rs
+@@ -103,16 +103,24 @@ fn a_plans_lines_are_read_when_it_is_seen_small() {
+     assert_eq!(crate::plans::smaller_copies(&photo, 4, 4).0[..4], [120, 120, 120, 255]);
+ }
+ 
+-/// Point 6: nothing on a roof goes without a name. The sample's supply riser turns at 20 ft, 18.4 east and 26.2 north, where the roof is
+-/// 19 + (29 - 26.2) / 2 = 20.4 ft up: the elbow, 8 in high round 20 ft and 12 in square, comes through it on its low side (20.33 against 20.15).
+-/// Pointed at, it says what it is; an elbow inside the house says nothing, as before.
++/// Point 6: nothing on a roof goes without a name. The sample's supply riser turned at 20 ft, 18.4 east and 26.2 north, where the roof is
++/// 19 + (29 - 26.2) / 2 = 20.4 ft up: the elbow, 8 in high round 20 ft and 12 in square, came through it on its low side (20.33 against 20.15).
++/// Contract 488F2 brought the attic's ducts down 15 in, under the roof, and nothing of the house comes through it now. With every fitting
++/// put back up the 15 in, that elbow alone is through, and pointed at it says what it is; one inside the house says nothing, as before.
+ #[test]
+ fn an_elbow_through_the_roof_says_what_it_is() {
+     use buildos_world::building::through_roof::name_on_model;
+     let s = seen(&mut buildos_world::sample::house(), |_| ());
+     let planes: Vec<_> = s.snap().planes.iter().filter_map(|p| p.solid.clone()).collect();
+-    let named: Vec<_> = s.snap().drawn.iter().filter(|p| p.kind == Kind::Fitting).filter_map(|p| name_on_model(p, &planes)).collect();
+-    assert_eq!(named, ["riser to the attic, elbow 1 through roof"]);
++    let mut fittings: Vec<_> = s.snap().drawn.iter().filter(|p| p.kind == Kind::Fitting).cloned().collect();
++    let named = |all: &[buildos_world::building::Placement]| all.iter().filter_map(|p| name_on_model(p, &planes)).collect::<Vec<_>>();
++    assert_eq!(named(&fittings), Vec::<String>::new());
++    for p in &mut fittings {
++        if let Shape::Box { at, .. } = &mut p.shape {
++            at[2] += 1.25;
++        }
++    }
++    assert_eq!(named(&fittings), ["riser to the attic, elbow 1 through roof"]);
+ }
+ 
+ /// Point B5: the closed end of a hip cap is lit as what it is. At the foot of a hip each half's end lies along its own eave and faces out
 diff --git a/crates/app/src/panels.rs b/crates/app/src/panels.rs
 index 622bd18..64c2258 100644
 --- a/crates/app/src/panels.rs
@@ -168,7 +202,7 @@ index 6487142..5892ac1 100644
      // Every row that has a reference names a value; none is Known.
      for row in table.iter().skip(1).filter(|r| r.get(REFERENCE).is_some_and(|x| !x.is_empty())) {
 diff --git a/crates/cli/tests/call410.rs b/crates/cli/tests/call410.rs
-index b6341c1..aa60933 100644
+index b6341c1..38097a1 100644
 --- a/crates/cli/tests/call410.rs
 +++ b/crates/cli/tests/call410.rs
 @@ -86,21 +86,21 @@ fn typed_many(dir: &Path, prices: &[(&str, &str)]) {
@@ -241,7 +275,7 @@ index b6341c1..aa60933 100644
      assert!(said.contains("  set: 1") && !said.contains("  held: "), "{said}");
      assert!(said.contains("  NOTE: Stud, 2x6: $2,933.06/EA was $6.85/EA: twice it or more; check the unit"), "{said}");
 -    assert_eq!(second_last(&said), "  the job cost was $355,148.84 and is now $1,493,444.53", "{said}");
-+    assert_eq!(second_last(&said), "  the job cost was $355,398.81 and is now $1,493,444.53", "{said}");
++    assert_eq!(second_last(&said), "  the job cost was $355,398.81 and is now $1,493,694.50", "{said}");
      let _ = std::fs::remove_dir_all(dir);
  }
 diff --git a/crates/cli/tests/call433.rs b/crates/cli/tests/call433.rs
@@ -1142,7 +1176,7 @@ index ae820b4..562572f 100644
              }
              Kind::Fixture if name.starts_with("register") || name.starts_with("return grille") => kept(&mut job, path, "Set and connected", "1", Class::Subcontract, 15, "$85"),
 diff --git a/crates/world/tests/build.rs b/crates/world/tests/build.rs
-index 2079646..cc29a2e 100644
+index 2079646..1cb8904 100644
 --- a/crates/world/tests/build.rs
 +++ b/crates/world/tests/build.rs
 @@ -358,19 +358,18 @@ fn a_sharp_corner_of_a_slab_is_cut_where_its_walls_end() {
@@ -1177,7 +1211,7 @@ index 2079646..cc29a2e 100644
          let source = job.find(&made.path).and_then(|e| job.world.get::<Floor>(e)).unwrap().boundary.source.clone();
 -        assert_eq!(source.starts_with("the outline of the walls on"), want == 768.0, "{source}");
 +        assert!(!source.starts_with("the outline of the walls on"), "{source}");
-+        job.set(&made.path, "edge", Some("center lines"), Status::Known, "made up").unwrap();
++        ed::floor_edge(&mut job, &made.path, "center lines", KNOWN).unwrap();
 +        job.derive();
 +        assert_eq!(measure(&mut job, &made.path, "plan_area").0, Some(768.0), "{name}, its edge said to the center lines");
      }
@@ -1270,7 +1304,7 @@ index 0f539b6..6c4ad3e 100644
  
  #[test]
 diff --git a/crates/world/tests/call402.rs b/crates/world/tests/call402.rs
-index fd9191a..e662979 100644
+index fd9191a..51bd251 100644
 --- a/crates/world/tests/call402.rs
 +++ b/crates/world/tests/call402.rs
 @@ -33,7 +33,7 @@ fn the_framed_floor_has_no_floor_framing_line() {
@@ -1309,6 +1343,39 @@ index fd9191a..e662979 100644
          assert_eq!(cents(lines[0].amount.value), Some(68.50), "{wet}: 10 studs at $6.85");
          assert_eq!(cents(lines[1].amount.value), Some(40.80), "{wet}: 3 plates at $13.60");
      }
+@@ -150,7 +150,8 @@ fn the_sample_prices_its_wet_walls_as_2x6_and_buys_paint_by_the_gallon_and_three
+     // What each orders over the house, the lines' shares added (call 408; the job's total is not rounded up yet): 25.6778
+     // gal, 2.5039 rolls, 1.4088 rolls (four shares at four places), 0.3810 roll. The paint is 33.0479 gal with the ten
+     // ceilings' 10.5796 (contract 410B, samplejob.md round 7; 22.4683 at round 6). With the 10 % waste of contract 452B2 the
+-    // eight walls' barrier is 2.8006 rolls and the four planes' underlayment 1.5496.
++    // eight walls' barrier is 2.8006 rolls and the four planes' underlayment 1.5496. Contract 488F2: the slab to the outside face, 1,154.25 /
++    // 1,120 of 0.3810 = 0.3926 roll; the doors 6 ft 8 in and 2 ft 8 in, 0.0015 gal of paint beside them.
+     let ordered = |m: &str| -> f64 { (est.lines.iter().filter(|l| l.made_of.as_deref() == Some(m)).filter_map(|l| l.priced.value).sum::<f64>() * 1.0e4).round() / 1.0e4 };
+-    assert_eq!((ordered("Paint"), ordered("Weather barrier"), ordered("Underlayment"), ordered("Vapor barrier")), (32.2692, 2.8006, 1.5496, 0.381));
++    assert_eq!((ordered("Paint"), ordered("Weather barrier"), ordered("Underlayment"), ordered("Vapor barrier")), (32.2707, 2.8006, 1.5496, 0.3926));
+ }
+diff --git a/crates/world/tests/call410.rs b/crates/world/tests/call410.rs
+index 5183ea4..c925a85 100644
+--- a/crates/world/tests/call410.rs
++++ b/crates/world/tests/call410.rs
+@@ -108,7 +108,7 @@ fn u1_the_yards_sheet_heads_its_last_column_unit_price() {
+ fn u2_a_rows_total_typed_as_its_price_is_taken_and_said() {
+     let mut job = sample::house_assembled();
+     let before = material(&mut job);
+-    assert!(near(before, 126_327.38), "{before}");
++    assert!(near(before, 126_499.31), "{before}");
+     let sheet = typed_in(one_row_each(to_quote(&mut job)), &[("Stud, 2x6", "2664.65")]);
+     let b = bring_far(&mut job, &sheet, None, known());
+     assert_eq!(b.done, ["Stud, 2x6: $6.85/EA becomes $2,664.65/EA"]);
+@@ -116,7 +116,7 @@ fn u2_a_rows_total_typed_as_its_price_is_taken_and_said() {
+     assert_eq!(price_notes(&b), [TOTAL]);
+     // Taken, as before: 389 x ($2,664.65 - $6.85) = $1,033,884.20.
+     let after = material(&mut job);
+-    assert!(near(after - before, 1_033_884.20) && near(after, 1_160_211.58), "{before} {after}");
++    assert!(near(after - before, 1_033_884.20) && near(after, 1_160_383.51), "{before} {after}");
+     // As Cedar Flats': the price it replaces is the yard's own earlier quote, and the estimator's stands.
+     let mut job = sample::house_assembled();
+     let b = bring_far(&mut job, &sheet, Some("Cedar Flats Lumber (made up)"), quote());
 diff --git a/crates/world/tests/call410b.rs b/crates/world/tests/call410b.rs
 index 3b1949f..c12ba80 100644
 --- a/crates/world/tests/call410b.rs
@@ -1331,7 +1398,7 @@ index 3b1949f..c12ba80 100644
 +    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(422_152.46));
  }
 diff --git a/crates/world/tests/call410c.rs b/crates/world/tests/call410c.rs
-index 50c2e40..77b2d9b 100644
+index 50c2e40..4268c0e 100644
 --- a/crates/world/tests/call410c.rs
 +++ b/crates/world/tests/call410c.rs
 @@ -171,7 +171,7 @@ fn the_sample_house_prices_the_new_rows_as_worked_by_hand() {
@@ -1343,6 +1410,22 @@ index 50c2e40..77b2d9b 100644
      // What a finisher buys, on the east wall, the partition at 24 and the living room's ceiling. Contract 411D: compound by
      // the pail (SF x 0.002088889, $21.75), tape by the roll (SF x 0.00148, $4.80): 248 SF 0.518 pail $11.27, 0.367 roll
      // $1.76; (contract 464F: the east wall's inside face is
+@@ -203,10 +203,11 @@ fn the_sample_house_prices_the_new_rows_as_worked_by_hand() {
+     // Contract 411D: -332.24 (demos/yard.md y22). Contract 410D: +17.90 (demos/samplejob.md round 9).
+     // Contract 452B2, the starter's waste: +1,034.02.
+     // Contract 488F2a (call 511, ruling 1): Material +36.11, Labor +67.28, job cost +103.39 (demos/samplejob.md round 11).
+-    assert_eq!(row(Class::Material), Some(126_327.38));
+-    assert_eq!(row(Class::Labor), Some(41_948.81));
+-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(355_097.22));
+-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(421_855.50));
++    // Contract 488F2, the house's mistakes mended: Material +171.93, Labor +44.98, job cost +249.97 (demos/samplejob.md).
++    assert_eq!(row(Class::Material), Some(126_499.31));
++    assert_eq!(row(Class::Labor), Some(41_993.79));
++    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(355_347.19));
++    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(422_152.46));
+     // 354 Material lines and 121 more (104 beside the board, 6 beside the tile, 7 of paper, 4 hip rafters; the ridge's one for one).
+     assert_eq!(est.classes.iter().find(|x| x.class == Class::Material).map(|x| x.total.members), Some(475));
+ }
 diff --git a/crates/world/tests/call410d.rs b/crates/world/tests/call410d.rs
 index e4d7b6b..1374d95 100644
 --- a/crates/world/tests/call410d.rs
@@ -1440,7 +1523,7 @@ index c634265..28b7071 100644
  
  #[test]
 diff --git a/crates/world/tests/call411.rs b/crates/world/tests/call411.rs
-index 38b73bf..93b44c8 100644
+index 38b73bf..2d3013b 100644
 --- a/crates/world/tests/call411.rs
 +++ b/crates/world/tests/call411.rs
 @@ -132,12 +132,12 @@ fn y13_a_row_sold_whole_is_the_whole_number_to_buy_and_says_what_it_was_rounded_
@@ -1461,6 +1544,15 @@ index 38b73bf..93b44c8 100644
      // Ready-mix by the whole yard since contract 411D (call 423 point 3).
      assert_eq!(qun(&sheet, "Concrete"), three("25", "CY", "includes 5 % waste; 24.6816 CY worked out"));
      assert_eq!(qun(&sheet, "Stud, 2x6"), three("10", "EA", "8'-0\" wall; includes 10 % waste"));
+@@ -150,7 +150,7 @@ fn y13_a_row_sold_whole_is_the_whole_number_to_buy_and_says_what_it_was_rounded_
+     assert_eq!(rounded, 17);
+     // The estimate is exact, and the sheet did not move it (contract 411D: $125,536.43 - $332.24; contract 410D: +17.90;
+     // contract 452B2, the starter's waste: +1,034.02).
+-    assert!(near(material(&mut job), 126_327.38));
++    assert!(near(material(&mut job), 126_499.31));
+ }
+ 
+ #[test]
 @@ -242,11 +242,11 @@ fn y17_work_not_new_is_said_with_its_quantity() {
      // Sheets worked exact on the line since contract 411D: 180 x 1.05 / 32 = 5.9063 sheet a wall, 11.8126, 12 to buy (5.625 and
      // 11.25 before the 5 % waste of contract 452B2); the board
@@ -1485,12 +1577,14 @@ index 38b73bf..93b44c8 100644
 -    // board is its face, 271.25 x 1.10 / 32 = 9.3242 where it was 8.2242 (+1.1): 195.6322, 196 to buy (contract 464F:
 -    // the inside faces). The south wall 324.99 x 1.10 / 32 = 11.1715.
 -    assert_eq!(qun(&sheet, "Gypsum board"), three("196", "sheet", &format!("4x8, thickness not said; {left}; includes 11.1715 sheet on work existing to remain, 9.3242 sheet on work to demolish; includes 10 % waste; 195.6322 sheet worked out")));
+-    assert_eq!(qun(&sheet, "Paint"), three("29", "gal", &format!("{left}; includes 1.625 gal on work existing to remain, 1.3563 gal on work to demolish; 28.4559 gal worked out")));
 +    // board is its face, 271.25 x 1.10 / 32 = 9.3242 where it was 8.2242 (+1.1): 195.6434, 196 to buy (contract 464F:
 +    // the inside faces). The south wall 325 x 1.10 / 32 = 11.1719.
 +    assert_eq!(qun(&sheet, "Gypsum board"), three("196", "sheet", &format!("4x8, 1/2 in; {left}; includes 11.1719 sheet on work existing to remain, 9.3242 sheet on work to demolish; includes 10 % waste; 195.6434 sheet worked out")));
-     assert_eq!(qun(&sheet, "Paint"), three("29", "gal", &format!("{left}; includes 1.625 gal on work existing to remain, 1.3563 gal on work to demolish; 28.4559 gal worked out")));
++    assert_eq!(qun(&sheet, "Paint"), three("29", "gal", &format!("{left}; includes 1.625 gal on work existing to remain, 1.3563 gal on work to demolish; 28.4574 gal worked out")));
      assert_eq!(qun(&sheet, "Hardwood flooring"), three("1219.29", "SF", &format!("{left}; includes 5 % waste")));
-     assert_eq!(qun(&sheet, "Base and trim"), three("342.68", "LF", left));
+-    assert_eq!(qun(&sheet, "Base and trim"), three("342.68", "LF", left));
++    assert_eq!(qun(&sheet, "Base and trim"), three("342.69", "LF", left));
      // How sure is the counted lines', and never Known where a line is left out (call 419 point 1): the board's and the
 -    // paint's lines are Assumed (the board's row Unknown since contract 469Y, its thickness not said); the floor's and the base's are Known, and their rows read Assumed. The hardwood is the
 +    // paint's lines are Assumed (the board's row was Unknown from contract 469Y to 488F2, its thickness not said; the starter says 1/2 in); the floor's and the base's are Known, and their rows read Assumed. The hardwood is the
@@ -1508,7 +1602,7 @@ index 38b73bf..93b44c8 100644
 +    assert_eq!(quantity("Header"), Out::Number(198.33));
  }
 diff --git a/crates/world/tests/call411b.rs b/crates/world/tests/call411b.rs
-index 1802f6b..4545abd 100644
+index 1802f6b..e6655fc 100644
 --- a/crates/world/tests/call411b.rs
 +++ b/crates/world/tests/call411b.rs
 @@ -41,22 +41,22 @@ fn y21a_the_sample_says_what_buying_whole_adds_material_by_material() {
@@ -1564,6 +1658,15 @@ index 1802f6b..4545abd 100644
  }
  
  #[test]
+@@ -115,7 +117,7 @@ fn y21a_the_workbooks_recap_says_it_under_no_total() {
+     let price = recap.rows.iter().position(|r| r.first().map(Out::said).as_deref() == Some("Price")).unwrap();
+     assert!(at > price + 1 && recap.rows[at - 1].is_empty(), "after the price, a blank row between");
+     let row = &recap.rows[at];
+-    assert!(matches!(row[1], Out::Dollars(x) if near(x, 545.03)), "{:?}", row[1]);
++    assert!(matches!(row[1], Out::Dollars(x) if near(x, 484.95)), "{:?}", row[1]);
+     assert_eq!(row[4].said(), "17 materials sold whole; not in the price; as written: Assumed");
+     // No formula of the workbook takes it up.
+     let r = at + 1;
 @@ -149,8 +151,8 @@ fn y21c_a_material_with_no_price_is_counted_and_not_guessed() {
      job.derive();
      let est = view::estimate(&mut job);
@@ -1592,7 +1695,7 @@ index 1802f6b..4545abd 100644
  
  #[test]
 diff --git a/crates/world/tests/call411d.rs b/crates/world/tests/call411d.rs
-index 10a652f..9ec3e61 100644
+index 10a652f..4cf90ae 100644
 --- a/crates/world/tests/call411d.rs
 +++ b/crates/world/tests/call411d.rs
 @@ -43,17 +43,17 @@ fn d1_a_walls_gypsum_line_is_a_fraction_and_the_yards_row_is_whole() {
@@ -1621,7 +1724,7 @@ index 10a652f..9ec3e61 100644
  }
  
  #[test]
-@@ -61,16 +61,16 @@ fn d2_the_sheet_rows_and_the_recap_against_the_hand_figures() {
+@@ -61,26 +61,27 @@ fn d2_the_sheet_rows_and_the_recap_against_the_hand_figures() {
      let mut job = sample::house_assembled();
      let est = view::estimate(&mut job);
      let dollars = |what: &str| est.lines.iter().filter(|l| !l.off && l.class == Some(Class::Material) && l.material.as_deref() == Some(what)).filter_map(|l| l.amount.value).sum::<f64>();
@@ -1631,7 +1734,7 @@ index 10a652f..9ec3e61 100644
      }
      let adds = export::whole_adds(&est);
 -    for (what, worked, whole, added) in [("Gypsum board", 221.8487, 222.0, 2.15), ("Wall sheathing", 86.0346, 87.0, 20.66), ("Subfloor", 36.75, 37.0, 9.13), ("Roof sheathing", 48.4248, 49.0, 13.57), ("Gravel base, 4 in", 13.8272, 14.0, 6.57), ("Concrete, 4 in slab", 14.5185, 15.0, 79.45), ("Underlayment paper", 3.9117, 4.0, 5.12), ("Concrete", 24.6816, 25.0, 50.31), ("Joint tape", 9.5514, 10.0, 2.15), ("Joint compound", 13.4815, 14.0, 11.28)] {
-+    for (what, worked, whole, added) in [("Gypsum board", 221.8599, 222.0, 1.99), ("Wall sheathing", 86.0346, 87.0, 20.66), ("Subfloor", 37.8738, 38.0, 4.61), ("Roof sheathing", 48.4248, 49.0, 13.57), ("Gravel base, 4 in", 14.25, 15.0, 28.50), ("Concrete, 4 in slab", 14.9625, 15.0, 6.19), ("Underlayment paper", 3.9117, 4.0, 5.12), ("Concrete", 24.6816, 25.0, 50.31), ("Joint tape", 9.5514, 10.0, 2.15), ("Joint compound", 13.4815, 14.0, 11.28)] {
++    for (what, worked, whole, added) in [("Gypsum board", 221.8599, 222.0, 1.99), ("Wall sheathing", 86.0346, 87.0, 20.66), ("Subfloor", 37.8738, 38.0, 4.61), ("Roof sheathing", 48.4248, 49.0, 13.57), ("Gravel base, 4 in", 14.25, 15.0, 28.50), ("Concrete, 4 in slab", 14.9625, 15.0, 6.19), ("Underlayment paper", 3.9117, 4.0, 5.12), ("Concrete", 24.6816, 25.0, 50.31), ("Joint tape", 9.5518, 10.0, 2.15), ("Joint compound", 13.4822, 14.0, 11.26)] {
          let row = adds.rows.iter().find(|r| r.what == what).unwrap_or_else(|| panic!("no row {what}: {:?}", adds.rows));
          assert!((row.worked - worked).abs() < 1e-9 && row.whole == whole, "{what}: {row:?}");
          assert_eq!(row.adds.map(|d| near(d, added)), Some(true), "{what}: {row:?}");
@@ -1641,7 +1744,22 @@ index 10a652f..9ec3e61 100644
      assert_eq!(adds.rows.iter().filter(|r| r.what == "Subfloor").count(), 1);
      // Contract 410D: the gravel and the slab's concrete (y23).
      assert_eq!(adds.materials, 17);
-@@ -110,7 +110,7 @@ fn d3_paper_by_the_roll_and_the_three_by_their_rate() {
+-    assert!(near(adds.dollars.unwrap(), 545.03), "{:?}", adds.dollars);
++    assert!(near(adds.dollars.unwrap(), 484.95), "{:?}", adds.dollars);
+     assert_eq!(adds.said().as_deref(), Some("17 materials sold whole; not in the price"));
+     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).unwrap();
+     // Contract 410D: +17.90 (demos/samplejob.md round 9). Contract 452B2, the starter's waste: +1,034.02.
+-    assert!(near(row(Class::Material), 126_327.38), "{}", row(Class::Material));
+-    assert!(near(est.job_cost.value.unwrap(), 355_097.22));
+-    assert!(near(est.price.value.unwrap(), 421_855.50));
++    // Contract 488F2, the house's mistakes mended: Material +171.93, Labor +44.98, job cost +249.97 (demos/samplejob.md).
++    assert!(near(row(Class::Material), 126_499.31), "{}", row(Class::Material));
++    assert!(near(est.job_cost.value.unwrap(), 355_347.19));
++    assert!(near(est.price.value.unwrap(), 422_152.46));
+ }
+ 
+ #[test]
+@@ -110,7 +111,7 @@ fn d3_paper_by_the_roll_and_the_three_by_their_rate() {
          assert!(export::sold_whole(unit), "{unit}");
      }
      let est = view::estimate(&mut job);
@@ -1650,7 +1768,7 @@ index 10a652f..9ec3e61 100644
      // x 0.002088889 = 0.6789 pail.
      assert_eq!(the_line(&est, "wall-0010", "Joint tape").priced.value, Some(0.481));
      assert_eq!(the_line(&est, "wall-0010", "Joint compound").priced.value, Some(0.6789));
-@@ -132,10 +132,10 @@ fn d4_cy_is_asked_for_whole_and_lf_sf_and_lb_are_not() {
+@@ -132,10 +133,10 @@ fn d4_cy_is_asked_for_whole_and_lf_sf_and_lb_are_not() {
      let mut job = sample::house_assembled();
      let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
      assert_eq!(yard_row(&sheet, "Concrete"), "25|CY|Assumed|includes 5 % waste; 24.6816 CY worked out");
@@ -1665,7 +1783,7 @@ index 10a652f..9ec3e61 100644
      assert_eq!(yard_row(&sheet, "Board screws"), "17.43|lb|Assumed|");
      // The pad's concrete takes the waste the other concrete rows have.
      let rows = buildos_world::building::shape::csv_rows(tables::STARTER_LIBRARY);
-@@ -158,7 +158,7 @@ fn d5_a_note_on_many_lines_is_written_once_with_its_places() {
+@@ -158,7 +159,7 @@ fn d5_a_note_on_many_lines_is_written_once_with_its_places() {
      let note = |name: &str| yard_row(&sheet, name).splitn(4, '|').nth(3).unwrap().to_string();
      assert_eq!(note("Rafter, 2x8"), "8 ft");
      assert_eq!(note("Anchor bolt, 1/2 in, with nut and washer"), "");
@@ -2167,7 +2285,7 @@ index 7534d75..23a95ed 100644
  }
  
 diff --git a/crates/world/tests/slabfollows.rs b/crates/world/tests/slabfollows.rs
-index d556563..043f423 100644
+index d556563..664f028 100644
 --- a/crates/world/tests/slabfollows.rs
 +++ b/crates/world/tests/slabfollows.rs
 @@ -110,12 +110,16 @@ fn a_boundary_measured_no_longer_follows() {
@@ -2183,7 +2301,7 @@ index d556563..043f423 100644
 +    for (called, thick, want) in [("Concrete, 8 in", "8 in", 796.25), ("Mat foundation, 12 in", "12 in", 796.25), ("Slab, no framing", "8 in", 796.25), ("Garage floor", "4 in", 796.25), ("SLAB-ON-GRADE", "4 in", 796.25), ("Wood floor", "4 in", 796.25), ("Laminate over plywood", "1 in", 796.25), ("Subfloor, 3/4 in", "3/4 in", 796.25)] {
          let mut h = house(called, thick, KNOWN);
          assert_eq!(figures(&mut h.job, &h.floor).0, want, "{called}");
-+        h.job.set(&h.floor, "edge", Some("center lines"), Status::Known, "made up").unwrap();
++        ed::floor_edge(&mut h.job, &h.floor, "center lines", KNOWN).unwrap();
 +        h.job.derive();
 +        assert_eq!(figures(&mut h.job, &h.floor).0, 768.0, "{called}, its edge said to the center lines");
      }
@@ -3587,7 +3705,7 @@ index 5537ec3..732bbd2 100644
  est = open(T + "/h-estimate.txt").read() + "\n" + open(T + "/h-pm.csv").read() + "\n" + open(T + "/h-estimate.csv").read()
  money = {float(m.replace(",", "")) for m in re.findall(r"\$(-?[\d,]+\.\d+)", est)}
 diff --git a/demos/pricedas.md b/demos/pricedas.md
-index 32060cc..17c5eeb 100644
+index 32060cc..968b91f 100644
 --- a/demos/pricedas.md
 +++ b/demos/pricedas.md
 @@ -77,7 +77,7 @@ all: 230.5 + 184.5 + 262.5 + 184.5 = 862 SF.
@@ -3599,6 +3717,13 @@ index 32060cc..17c5eeb 100644
    cottage before p1 is the same file from the old program and the new. The cottage
    after p9, read and written again, is the same file.
  
+@@ -86,5 +86,5 @@ all: 230.5 + 184.5 + 262.5 + 184.5 = 862 SF.
+ The starter's siding is bought with 10 % waste, Assumed. The four walls on their outside faces (call 464): 230.50, 184.50, 262.50,
+ 184.50 SF x 1.10 = 253.55, 202.95, 288.75, 202.95 SF; the new wall 87.75 x 1.10 = 96.525, 96.53; p9b 228.25, 168.00, 262.50, 184.50,
+ 87.75 x 1.10 = 251.075 (the program holds 251.07), 184.80, 288.75, 202.95, 96.53. Points moved: p1f, p5a, p5b, p9b; p10b, the drawn
+-cottage's mark, c1b27f844ffcc2a0 > 69b4c6135a71cc16: the two files were read side by side and differ in the starter's wastes, the
++cottage's mark, c1b27f844ffcc2a0 > 69b4c6135a71cc16 (79c250736903b6f9 since contract 488F2: the starter's sizes, and the floor to the outside faces): the two files were read side by side and differ in the starter's wastes, the
+ shingles' bundle and the partitions' two names, and in nothing drawn.
 diff --git a/demos/pricedas.sh b/demos/pricedas.sh
 index 87b93f6..7329e68 100755
 --- a/demos/pricedas.sh
@@ -3616,10 +3741,30 @@ index 87b93f6..7329e68 100755
  # The header's two words that name the program (its id and its author) are another in the program as it was (call 409): set aside.
  unnamed() { grep -vE '^    "(id|author)": ' "$1"; }
 diff --git a/demos/pricedas2.sh b/demos/pricedas2.sh
-index 39f91fa..394df08 100755
+index 39f91fa..cb4f5e2 100755
 --- a/demos/pricedas2.sh
 +++ b/demos/pricedas2.sh
-@@ -216,7 +216,7 @@ check m8b "$([ -n "$CLOSE2" ] && [ "$(has "$CLOSE2" "with nothing entered and no
+@@ -157,6 +157,10 @@ EDGE="$EDGE"'; /\? hand +hand not said$/d; / hand: hand not said /d; s/67 Unknow
+ # Since call 505 a wall's plan length, face area and net area say they are on its center line, and each room says its clear size (17 ft 7 in
+ # by 19 ft 6 in; 11 ft 7 in by 19 ft 6 in). No figure moved; with those words taken back out, the mark is as it was.
+ EDGE="$EDGE"'; s/ \(on its center line\)$//; /^ +clear size: /d'
++# Since contract 488F2 (call 488 ruling 1) this floor is framed, and goes to the outside face as a slab does: 30.5 x 20.5 = 625.25 SF, 102 LF
++# (600 and 100); and the starter's lines name their lumber. With those put back as well, the mark is as it was.
++EDGE="$EDGE"'; /~ edge +outside face$/d; /floor 1 edge: outside face/d; s/Rim joist, 2x10/Rim joist/; s/Headers, two 2x10/Headers, two plies/'
++EDGE="$EDGE"'; s/(~ perimeter +|floor 1 perimeter: )102 LF/\1100 LF/; s/(~ plan area +|floor 1 plan area: )625.25 SF/\1600 SF/; s/(floor 1 boundary: 4 points ft .)the outside face/\1the outline/'
+ "$P" sample "$T/sample.json" >/dev/null 2>&1
+ # Contract 465W3: compared line by line with the program before it (1,130 lines and 266), each figure is as it was but a factor under a
+ # hundredth, said for 1,000 (0.002088889 pail/SF is 2.088889 pails per 1,000 SF), and the job is headed by its name.
+@@ -167,7 +171,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
+ else
+   # The cottage's mark was 7edf8891d0e57c43 (before call 385).
+   SUM0="$(shows "$P" "$T/plain.json" "$EDGE")"
+-  check m5c "$([ "$SUM1" = "5bb38f4c2b307ade" ] && [ "$SUM0" = "ba1376cd83d90259" ] && [ "$SUM2" = "18384b23cb679b36" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is 5bb38f4c2b307ade; d96d6d098f143073 before call 505 said which face a wall's figures are on and each room's clear size, and with those words taken out the mark under them holds; e298318b0949848a, and fb6b4085357f6fc4 with the edge and the hands taken out, before contract 465W3 put the replies in the trade's words; 1b31faf8c3ae2938 before contract 485D (a door says its hand); 5fb87d4630dbd2b6, and 42312f6a29e397ba without the floor's edge value, before contract 452B2; f15f8929d7f70fbb, and c5ab61aa651ebf27 without the floor's edge value, before call 464; 23527ebac607d5cd, and aa9c688a0131bf7b without the floor's edge value, before call 483 point 1; c8af37f19f47054a, and 2a9ce523fe76398f without the floor's edge value, before contract 464L gave the starter's labor rows a rate; bda157e953684d8d before contract 473O counted the job apart from its tables: contract 452C2 made the floor's edge a row of show, and call 409 changed the job's id, its first line; 08b2ee452ad6464d with 452C2 alone; without the value that says what its floor is measured to $SUM0, which was ae0b5460b79f22d5 before contract 473O, call 409's own mark, b469ed6a6abdda80 before it; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was abe1c2cbba0c2bb0 before contract 465W3, ee255ce516be8694 before call 409)"
++  check m5c "$([ "$SUM1" = "a5f0afe941d7146a" ] && [ "$SUM0" = "ba1376cd83d90259" ] && [ "$SUM2" = "18384b23cb679b36" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is a5f0afe941d7146a; 5bb38f4c2b307ade before contract 488F2; d96d6d098f143073 before call 505 said which face a wall's figures are on and each room's clear size, and with those words taken out the mark under them holds; e298318b0949848a, and fb6b4085357f6fc4 with the edge and the hands taken out, before contract 465W3 put the replies in the trade's words; 1b31faf8c3ae2938 before contract 485D (a door says its hand); 5fb87d4630dbd2b6, and 42312f6a29e397ba without the floor's edge value, before contract 452B2; f15f8929d7f70fbb, and c5ab61aa651ebf27 without the floor's edge value, before call 464; 23527ebac607d5cd, and aa9c688a0131bf7b without the floor's edge value, before call 483 point 1; c8af37f19f47054a, and 2a9ce523fe76398f without the floor's edge value, before contract 464L gave the starter's labor rows a rate; bda157e953684d8d before contract 473O counted the job apart from its tables: contract 452C2 made the floor's edge a row of show, and call 409 changed the job's id, its first line; 08b2ee452ad6464d with 452C2 alone; without the value that says what its floor is measured to $SUM0, which was ae0b5460b79f22d5 before contract 473O, call 409's own mark, b469ed6a6abdda80 before it; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was abe1c2cbba0c2bb0 before contract 465W3, ee255ce516be8694 before call 409)"
+ fi
+ 
+ # ---- m6. One thing is said to be priced one way ----
+@@ -216,7 +220,7 @@ check m8b "$([ -n "$CLOSE2" ] && [ "$(has "$CLOSE2" "with nothing entered and no
  echo "== m9"
  "$P" sixteen "$T/h.json" >/dev/null 2>&1
  SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
@@ -3628,11 +3773,35 @@ index 39f91fa..394df08 100755
  # The day a new job is stamped with is set aside (call 372): held whole, this line passed only on the day it was written.
  # The header's two words that name the program (its id and its author) are another in the program as it was (call 409): set aside.
  unnamed() { grep -vE '^    "(id|author)": ' "$1"; }
+@@ -225,9 +229,9 @@ SUM="$(unstamped "$T/plain.json")"
+ # The drawn cottage's mark was 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of).
+ if [ -n "${BUILDOS_OLD:-}" ]; then
+   draw "$BUILDOS_OLD/plumbline" "$T/plain-old.json"
+-  check m9b "$([ "$SUM" = 69b4c6135a71cc16 ] && cmp -s <(unnamed "$T/plain.json") <(unnamed "$T/plain-old.json") && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
++  check m9b "$([ "$SUM" = 79c250736903b6f9 ] && cmp -s <(unnamed "$T/plain.json") <(unnamed "$T/plain-old.json") && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
+ else
+-  check m9b "$([ "$SUM" = 69b4c6135a71cc16 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 69b4c6135a71cc16; c1b27f844ffcc2a0 before contract 452B2 (the starter's waste, the plane's shingles by the bundle, the paint's two names); 223a084d3fe97f9b before call 464; e5f0b39138a5e2f2 before call 483 point 1; 218e449dfdc88e86 before contract 464L; 68879864112db741 before contract 452C4b (the floor laid by its walls is saved as following them: calls 466 point 3 and 476), 0778679709e74910 before call 409 (the header's id and author), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
++  check m9b "$([ "$SUM" = 79c250736903b6f9 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 79c250736903b6f9; 69b4c6135a71cc16 before contract 488F2; c1b27f844ffcc2a0 before contract 452B2 (the starter's waste, the plane's shingles by the bundle, the paint's two names); 223a084d3fe97f9b before call 464; e5f0b39138a5e2f2 before call 483 point 1; 218e449dfdc88e86 before contract 464L; 68879864112db741 before contract 452C4b (the floor laid by its walls is saved as following them: calls 466 point 3 and 476), 0778679709e74910 before call 409 (the header's id and author), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
+ fi
+ 
+ echo
 diff --git a/demos/pricew.sh b/demos/pricew.sh
-index 4fd1919..dc323ae 100755
+index 4fd1919..27a90a8 100755
 --- a/demos/pricew.sh
 +++ b/demos/pricew.sh
-@@ -134,7 +134,7 @@ ok = assemblies == 47 and is_now["value"] == "Exterior wall, 2x6, brick veneer"
+@@ -114,8 +114,9 @@ says() { grep -qF -- "$2" <<<"$3" || { echo "FAIL: $1: not said: $2"; echo "$3"
+ # (It was 180.00 SF and $4,320.00 on the wall's line.) Typed in the window, so Assumed.
+ says "the brick, priced" "Brick veneer [Subcontract] 184.50 SF ~\$24.00/SF ~\$4,428.00" "$OUT_TEXT"
+ says "in Division 4" " 4 Masonry ~\$4,428.00 1 line" "$OUT_TEXT"
+-# The wall's face is 24 by 9, 216 SF: at 40 SF/hr, 5.4 hr. It has no wage yet, so no dollars.
+-says "the framing labor has hours" "Frame and sheathe the wall ~5.4 hr no price" "$OUT_TEXT"
++# The wall's outside face is 24.5 by 9, 220.5 SF: at 40 SF/hr, 5.5125 hr (24 by 9 and 5.4 hr before call 511's first ruling put the framing
++# there; this line was left behind then). It has no wage yet, so no dollars.
++says "the framing labor has hours" "Frame and sheathe the wall ~5.5125 hr no price" "$OUT_TEXT"
+ if grep -qF "Hang the siding" <<<"$OUT_TEXT"; then echo "FAIL: the siding's labor is still on the wall"; exit 1; fi
+ if grep -qF "Lap siding" <<<"$OUT_TEXT"; then echo "FAIL: the lap siding line is still on the wall"; exit 1; fi
+ echo "    no Lap siding line is left on it"
+@@ -134,7 +135,7 @@ ok = assemblies == 47 and is_now["value"] == "Exterior wall, 2x6, brick veneer"
  # Framing, sheathing, barrier, insulation, gypsum board, what a finisher buys beside the board (compound, tape,
  # screws and primer: contract 410C), paint, the framing labor and the finish trades' labor (contract 410B), which the
  # two assemblies share; then brick and its ties. The siding and its labor are gone.
@@ -5036,6 +5205,200 @@ index 70d268b..b16fe90 100755
  
  echo
  echo "== 2. A ground-level outside wall's corner boards: 14 LF, two corners each 10 ft less the 3 ft entered as wainscot =="
+diff --git a/demos/slabedge.md b/demos/slabedge.md
+index 24d7b78..439d8fe 100644
+--- a/demos/slabedge.md
++++ b/demos/slabedge.md
+@@ -14,8 +14,8 @@ or its edge was short.
+ * it says neither slab nor frame and is on the lowest level (call 470), and its line is Assumed.
+ 
+ What says "joists", "beams", "framed" or "wood floor" is a framed floor. A framed floor laid out
+-from walls is measured to the walls' center lines, as before, and its line is Assumed (call 466
+-point 4).
++from walls is measured to the same outside face (call 488 ruling 1; to their center lines before), and its line is Assumed
++(call 466 point 4).
+ 
+ ## The figures, by hand
+ 
+@@ -46,7 +46,7 @@ round it, 2 x (36.5 + 28.5) = 130 LF (128).
+ 
+ **By its corners.** 0,0 32,0 32,24 0,24 is 768 SF and 112 LF, as drawn.
+ 
+-**A framed floor** on the level above, from the same walls: 768 SF, as it was, Assumed: its line is
++**A framed floor** on the level above, from the same walls: 796.25 SF (768 before call 488 ruling 1), Assumed: its line is
+ taken from a word (call 466 point 4).
+ 
+ **The BIM file.** The slab's outline in the file, by its own corners: 796.25 SF.
+diff --git a/demos/slabedge.sh b/demos/slabedge.sh
+index f0a0594..601b035 100755
+--- a/demos/slabedge.sh
++++ b/demos/slabedge.sh
+@@ -111,12 +111,12 @@ cp "$C" "$T/kept.json"
+ OUT="$("$P" floor "$C" "$S" "$FT" --walls "${K[@]}" 2>&1)"; RC=$?
+ is "a second from the walls, over a slab to the center lines, is refused" "$([ $RC != 0 ] && grep -q "counted twice" <<<"$OUT" && cmp -s "$C" "$T/kept.json" && echo yes || echo no)" "yes"
+ 
+-echo "== A framed floor above is as it was =="
++echo "== A framed floor above goes to the same outside face (call 488 ruling 1) =="
+ U="$T/upper.json"; start "$U"; walls "$U" "$S" "0,0 32,0 32,24 0,24"
+ S2="$("$P" level "$U" second --elevation "10 ft" --height "9 ft" "${K[@]}" | made)"; walls "$U" "$S2" "0,0 32,0 32,24 0,24"
+ FF="$("$P" type "$U" floor "Floor, 12 in" --thickness "12 in" "${K[@]}" | made)"
+ F="$("$P" floor "$U" "$S2" "$FF" --walls "${K[@]}" | made)"
+-is "the framed floor, 32 by 24" "$(figure "$U" "$F" plan_area)" "768.0 Assumed"
++is "the framed floor, 32.5 by 24.5" "$(figure "$U" "$F" plan_area)" "796.25 Assumed"
+ 
+ echo
+ if [ "$FAILED" = 0 ]; then echo "PASS: a slab laid out from its walls is measured to their outside face, and what is bought for it and the BIM file follow"; else echo "FAIL: see above"; exit 1; fi
+diff --git a/demos/slabfollows.md b/demos/slabfollows.md
+index 685b95f..bdce671 100644
+--- a/demos/slabfollows.md
++++ b/demos/slabfollows.md
+@@ -33,14 +33,14 @@ on: the wall type measured 10 in after that leaves it 796.25.
+ 
+ By the words of the type's name and its pricing alone. To the outside face, 796.25 SF and 114 LF:
+ "Concrete, 8 in"; "Garage floor, 6 1/2 in concrete"; "Mat foundation, 12 in"; "Garage floor, 4 in"
+-and "Concrete, 4 in" over a basement; "Slab, no framing"; "Slab with truss-pattern mesh". To the
+-center lines, 32 x 24 = 768 SF and 112 LF, on the lowest level: "Subfloor, 3/4 in T&G"; "Hardwood
++and "Concrete, 4 in" over a basement; "Slab, no framing"; "Slab with truss-pattern mesh". Framed, to
++the same line since call 488 ruling 1 (the center lines, 768 SF and 112 LF, before), on the lowest level: "Subfloor, 3/4 in T&G"; "Hardwood
+ over crawlspace"; "Floor, 2x6 at 16 in" (5 1/2 in); "Wood floor" (6 in).
+ 
+ Said by a person it is Known: `--edge center` lays the house slab at 768, and set to the outside
+ after, it is 796.25. "Floor, 8 in", with a level under it (on the lowest level a floor that
+-says neither is a slab, call 470), is laid at 768; priced as "Slab on grade, 4 in" it goes to
+-796.25, and the reply has both. One a person said stays where he said.
++says neither is a slab, call 470), is laid at 796.25, Assumed (768 before call 488); priced as "Slab on grade, 4 in" it is
++Known, and the reply says so. One a person said stays where he said.
+ 
+ ## 3. A closed space with no room in it
+ 
+diff --git a/demos/slabfollows.sh b/demos/slabfollows.sh
+index 625f08d..3fa0360 100755
+--- a/demos/slabfollows.sh
++++ b/demos/slabfollows.sh
+@@ -89,7 +89,8 @@ OUTSIDE="796.25 SF 114.0 LF"; CENTER="768.0 SF 112.0 LF"
+ named "Concrete, 8 in" "8 in" "$OUTSIDE"; named "Garage floor, 6 1/2 in concrete" "6 1/2 in" "$OUTSIDE"; named "Mat foundation, 12 in" "12 in" "$OUTSIDE"
+ named "Garage floor, 4 in" "4 in" "$OUTSIDE" yes; named "Concrete, 4 in" "4 in" "$OUTSIDE" yes
+ named "Slab, no framing" "8 in" "$OUTSIDE"; named "Slab with truss-pattern mesh" "4 in" "$OUTSIDE"
+-named "Subfloor, 3/4 in T&G" "3/4 in" "$CENTER"; named "Hardwood over crawlspace" "3/4 in" "$CENTER"; named "Floor, 2x6 at 16 in" "5 1/2 in" "$CENTER"; named "Wood floor" "6 in" "$CENTER"
++# Framed floors go to the same line since call 488's ruling 1; the center lines are what a person sets.
++named "Subfloor, 3/4 in T&G" "3/4 in" "$OUTSIDE"; named "Hardwood over crawlspace" "3/4 in" "$OUTSIDE"; named "Floor, 2x6 at 16 in" "5 1/2 in" "$OUTSIDE"; named "Wood floor" "6 in" "$OUTSIDE"
+ J="$T/g.json"; house "$J"; lay "$J" --walls --edge center
+ is "laid to the center lines, as said" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Known"
+ says "the reply says the line" "$OUT" "768 SF, 112 LF, to the center lines of the walls"
+@@ -99,10 +100,10 @@ is "set to the outside after" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Known"
+ says "the reply says both" "$OUT" "768 SF" "796.25 SF"
+ J="$T/h.json"; house "$J"; "$P" import assemblies "$J" starter >/dev/null
+ FT="$("$P" type "$J" floor "Floor, 8 in" --thickness "8 in" "${K[@]}" | made)"; lay "$J" --walls
+-is "a plain floor" "$(fig "$J" "$F" | cut -d' ' -f1-4)" "$CENTER"; cp "$J" "$T/h2.json"
++is "a plain floor" "$(fig "$J" "$F")" "$OUTSIDE Assumed"; cp "$J" "$T/h2.json"
+ OUT="$("$P" set "$J" "$FT" priced_as "Slab on grade, 4 in")"
+-is "its type priced as a slab" "$(fig "$J" "$F" | cut -d' ' -f1-4)" "$OUTSIDE"
+-says "the reply says both" "$OUT" "768 SF" "796.25 SF" "outside face"
++is "its type priced as a slab: no guess now" "$(fig "$J" "$F")" "$OUTSIDE Known"
++says "the reply says it" "$OUT" "796.25 SF" "outside face" "now Known"
+ "$P" set "$T/h2.json" "$F" edge center "${K[@]}" >/dev/null; "$P" set "$T/h2.json" "$FT" priced_as "Slab on grade, 4 in" >/dev/null
+ is "one a person said stays" "$(fig "$T/h2.json" "$F" | cut -d' ' -f1-4)" "$CENTER"
+ J="$T/priced.json"; F="$(python3 -I -c 'import json,sys;print(next(x["path"] for x in json.load(open(sys.argv[1]))["data"] if "pl::floor" in x["attributes"]))' "$J")"
+diff --git a/demos/slabholds.md b/demos/slabholds.md
+index 63a59a3..e306004 100644
+--- a/demos/slabholds.md
++++ b/demos/slabholds.md
+@@ -19,23 +19,22 @@ Typed corners whose source says "the outside face of the walls on ground" are ty
+ and they stay when the walls are taped 10 in.
+ 
+ ## 4. A line guessed from a word is Assumed, and asked
+-"Wood floor": 768 SF, Assumed; on a $2.00 line, $1,536.00 rides on the question "edge".
++"Wood floor": 796.25 SF, a framed floor to the outside face as a slab is (call 488 ruling 1; 768 before), Assumed; on a $2.00 line, $1,592.50 rides on the question "edge".
+ `set <floor> edge center` as Known answers it. "SOG, 4 in" is a slab by its name: 796.25, Known.
+ 
+ ## 12. A floor that says neither
+ A floor 6 in thick or less is a slab on the lowest level (call 476): "floor 4 in" and "Floor, 6 in",
+-796.25 SF to the outside face; "floor 4 in" on a level over another, and "Floor, 12 in" on the lowest,
+-768 to the center lines; all Assumed. The type of the first taped 12 in: 796.25 before, 768 after, both
+-said. It goes out to the BIM file as a slab on grade while it is a slab, and not after.
++796.25 SF; "floor 4 in" on a level over another, and "Floor, 12 in" on the lowest, are framed, and
++796.25 too (768 before call 488 ruling 1); all Assumed. The type of the first taped 12 in: 796.25 still, and no change said. It goes out to the BIM file as a slab on grade while it is a slab, and not after.
+ 
+ ## 5. The trade's words
+-To the outside: SOG, S.O.G., Conc., conc., Flatwork, Monolithic, Basement floor, Garage.
+-To the center lines, whatever else they say: joists, I-joist, truss, beams, "Non-slab wood floor". A SOG goes out
++A slab, its line no guess, 796.25 Known: SOG, S.O.G., Conc., conc., Flatwork, Monolithic, Basement floor, Garage.
++Framed, whatever else they say, 796.25 Assumed (768 before call 488 ruling 1): joists, I-joist, truss, beams, "Non-slab wood floor". A SOG goes out
+ to the BIM file as a slab on grade.
+ 
+ ## 6. A slab assembly on the floor itself
+-"Lower level floor" on a level over another: 768. "Slab on grade, by its thickness" applied to the
+-floor: 796.25, said with both figures.
++"Lower level floor" on a level over another: 796.25, Assumed (768 before call 488 ruling 1). "Slab on grade, by its thickness" applied to the
++floor: 796.25, Known, and said.
+ 
+ ## 8. Walls that part in two
+ A house, a link and a second part: 60.5 x 24.5 = 1,482.25 SF, 170 LF. The link taken out: the
+diff --git a/demos/slabholds.sh b/demos/slabholds.sh
+index 88eef1a..6c5315a 100755
+--- a/demos/slabholds.sh
++++ b/demos/slabholds.sh
+@@ -72,11 +72,11 @@ is "a floor by its walls says it in the job" "$(python3 -I -c 'import json,sys;p
+ 
+ echo "== 4. A line guessed from a word is Assumed, and asked =="
+ house; FT="$(ftype 'Wood floor')"; lay "${K[@]}"
+-is "a framed floor to the center lines" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Assumed"
++is "a framed floor to the outside face, as a slab is" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Assumed"
+ says "unpriced, the list asks which line too" "$("$P" vif "$J")" "floor 1" "edge"
+ "$P" line "$J" "$F" "Finish" plan_area --cost-type material >/dev/null; "$P" set "$J" "$F" unit_cost '$2.00/SF' --line Finish "${K[@]}" >/dev/null
+ OUT="$("$P" vif "$J")"
+-says "the list asks which line, with its dollars" "$OUT" "edge" '$1,536.00'
++says "the list asks which line, with its dollars" "$OUT" "edge" '$1,592.50'
+ OUT="$("$P" set "$J" "$F" edge center "${K[@]}")"
+ is "answered Known" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Known"
+ silent "and asked no more" "$("$P" vif "$J")" "edge"
+@@ -89,25 +89,25 @@ is "on the lowest level, a slab" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Assumed"
+ "$P" export ifc "$J" "$T/p.ifc" >/dev/null
+ is "and it goes out as a slab on grade" "$(grep -c 'IFCSLAB(.*\.BASESLAB\.)' "$T/p.ifc")" 1
+ OUT="$("$P" measure "$J" "$FT" "floor thickness" "12 in" --source tape --anyway)"
+-is "its type taped 12 in: framed, to the center lines" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Assumed"
+-says "and said" "$OUT" "796.25 SF" "768 SF"
++is "its type taped 12 in: framed, and where it was" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Assumed"
++silent "and no change of its area is said" "$OUT" "768 SF"
+ "$P" export ifc "$J" "$T/p.ifc" >/dev/null
+ is "and no slab on grade" "$(grep -c 'IFCSLAB(.*\.BASESLAB\.)' "$T/p.ifc")" 0
+ house; FT="$(ftype 'Floor, 6 in' '6 in')"; lay "${K[@]}"
+ is "6 in is still a slab" "$(fig "$J" "$F" | cut -d' ' -f1-2)" "796.25 SF"
+ house; FT="$(ftype 'Floor, 12 in' '12 in')"; lay "${K[@]}"
+-is "12 in is framed" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Assumed"
++is "12 in is framed, to the same line" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Assumed"
+ start "$J"; wall "0,0 32,0 32,24 0,24" --closed >/dev/null
+ ON="$("$P" level "$J" second --elevation "10 ft" --height "9 ft" "${K[@]}" | made)"
+ "$P" wall "$J" "$ON" "$W" --points "0,0 32,0 32,24 0,24" --closed --height "9 ft" "${K[@]}" >/dev/null
+ FT="$(ftype 'floor 4 in')"; lay "${K[@]}"
+-is "on a level with one below, framed" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Assumed"
++is "on a level with one below, framed, to the same line" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Assumed"
+ unset ON
+ 
+ echo "== 5. The words of the trade =="
+-word() { house; FT="$(ftype "$1")"; lay "${K[@]}"; is "$1" "$(fig "$J" "$F" | cut -d' ' -f1-2)" "$2 SF"; }
+-for n in "SOG 4 in" 'S.O.G. 4"' "Conc. 4 in" "4in conc." "Flatwork, 4 in" "Monolithic pour" "Basement floor" "Garage, 4 in" "Garage"; do word "$n" 796.25; done
+-for n in "Lightweight concrete topping on 2x10 joists" "Concrete tile on 2x10 joists" "Plank floor on concrete beams" "Joist floor, walk-off mat" "Non-slab wood floor" "I-joist floor" "Floor truss, 14 in"; do word "$n" 768.0; done
++word() { house; FT="$(ftype "$1")"; lay "${K[@]}"; is "$1" "$(fig "$J" "$F")" "796.25 SF 114.0 LF $2"; }   # a slab by its name is no guess, a framed floor's line is one
++for n in "SOG 4 in" 'S.O.G. 4"' "Conc. 4 in" "4in conc." "Flatwork, 4 in" "Monolithic pour" "Basement floor" "Garage, 4 in" "Garage"; do word "$n" Known; done
++for n in "Lightweight concrete topping on 2x10 joists" "Concrete tile on 2x10 joists" "Plank floor on concrete beams" "Joist floor, walk-off mat" "Non-slab wood floor" "I-joist floor" "Floor truss, 14 in"; do word "$n" Assumed; done
+ house; FT="$(ftype 'SOG 4 in')"; lay "${K[@]}"; "$P" export ifc "$J" "$T/s.ifc" >/dev/null
+ is "a SOG goes out as a slab on grade" "$(grep -c 'IFCSLAB(.*\.BASESLAB\.)' "$T/s.ifc")" 1
+ 
+@@ -115,10 +115,10 @@ echo "== 6. A slab assembly on the floor itself =="
+ start "$J"; "$P" level "$J" basement --elevation "-9 ft" --height "9 ft" "${K[@]}" >/dev/null
+ wall "0,0 32,0 32,24 0,24" --closed >/dev/null; "$P" import assemblies "$J" starter >/dev/null
+ FT="$(ftype 'Lower level floor' '6 in')"; lay "${K[@]}"
+-is "on a level over another, to the center lines" "$(fig "$J" "$F" | cut -d' ' -f1-2)" "768.0 SF"
++is "on a level over another, to the outside face, a guess" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Assumed"
+ OUT="$("$P" apply "$J" "$F" "Slab on grade, by its thickness" --source "made up")"
+-is "the assembly moves it to the outside" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Known"
+-says "and says so" "$OUT" "outside face" "768 SF" "796.25 SF"
++is "the assembly says it is a slab: no guess" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Known"
++says "and says so" "$OUT" "outside face" "796.25 SF" "now Known"
+ 
+ echo "== 8. Walls that part in two =="
+ start "$J"; wall "0,0 32,0 32,24 0,24" --closed >/dev/null; OUT="$(wall "32,0 40,0")"; LINK="$(grep -oE 'wall-[0-9]+' <<<"$OUT" | head -1)"; wall "32,24 40,24" >/dev/null; wall "40,0 60,0 60,24 40,24" --closed >/dev/null; lay "${K[@]}"
 diff --git a/demos/starterrows.md b/demos/starterrows.md
 index dc2382b..65d7b51 100644
 --- a/demos/starterrows.md
@@ -5240,6 +5603,54 @@ index 0733673..cd17b9c 100755
 +[ "$(sha "$T/sixteen.estimate.txt")" = e36b663604ce8868 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
  echo "    the sample whole house's estimate: as it was, to the byte"
  
+ echo
+diff --git a/demos/sweep-money.sh b/demos/sweep-money.sh
+index e561503..af9fd9b 100755
+--- a/demos/sweep-money.sh
++++ b/demos/sweep-money.sh
+@@ -104,11 +104,11 @@ awk '
+         printf "    the price falls by %.2f at $7.50/LF, before overhead and profit\n", (sp - sq) * 7.5
+         if (bad || n == 0 || sbr != sq) exit 1 }' "$T/s.txt"
+ block "$T/s.txt" "$(grep -E '^    room-[0-9]+  kitchen  \[room\]' "$T/s.txt" | head -1 | awk '{print $1}')" > "$T/kitchen.txt"
+-# the kitchen: 45.08 LF (was 50.25), the living room 99.285 (the STATUS.md hand figure 99.28 is this, cut at the hundredth; was 110.125).
+-says "$T/kitchen.txt" "quantity: Base and trim 45.08 LF"
++# the kitchen: 45.0833 LF, its three doors 2 ft 8 in (45.08 when they were 2.67 ft) (was 50.25), the living room 99.2917 (99.285 with doors of 2.67 ft; was 110.125).
++says "$T/kitchen.txt" "quantity: Base and trim 45.0833 LF"
+ says "$T/kitchen.txt" "perimeter        50.25 LF"
+ block "$T/s.txt" "$(grep -E '^    room-[0-9]+  living room  \[room\]' "$T/s.txt" | head -1 | awk '{print $1}')" > "$T/living.txt"
+-says "$T/living.txt" "quantity: Base and trim 99.285 LF"
++says "$T/living.txt" "quantity: Base and trim 99.2917 LF"
+ says "$T/living.txt" "perimeter        110.125 LF"
+ 
+ echo "   the sample's walls: stone by the length that is not a doorway, siding not bought behind it"
+@@ -119,12 +119,12 @@ block "$T/s.txt" "$N" > "$T/north.txt"; block "$T/s.txt" "$SO" > "$T/south.txt"
+ # North: no door, 375 SF net on the outside face, 40.5 LF: stone 40.50 LF; siding 375 - 121.5 = 253.5.
+ says "$T/north.txt" "quantity: Stone veneer wainscot, 3 ft 40.5 LF"
+ says "$T/north.txt" "quantity: Cedar lap siding, installed 253.5 SF"
+-# South: the front door, 3 ft: outside net length 37.5, outside net 334.99 (net on the center line 329.99); the stone 37.5 LF. Below
++# South: the front door, 3 ft: outside net length 37.5, outside net 335 (net on the center line 330; the door 6 ft 8 in since contract 488F2, 0.01 SF less than at 6.67 ft); the stone 37.5 LF. Below
+ # 3 ft: 121.5 less the door 9 less its two windows with their sills at 2 1/2 ft, 2 x 5 ft x 1/2 ft = 5: 107.5, and the siding is
+-# 334.99 - 107.5 = 227.49 (call 179, C2: the 5 SF are not taken off twice).
+-says "$T/south.txt" "net area         329.99 SF"
++# 335 - 107.5 = 227.5 (call 179, C2: the 5 SF are not taken off twice).
++says "$T/south.txt" "net area         330 SF"
+ says "$T/south.txt" "quantity: Stone veneer wainscot, 3 ft 37.5 LF"
+-says "$T/south.txt" "quantity: Cedar lap siding, installed 227.49 SF"
++says "$T/south.txt" "quantity: Cedar lap siding, installed 227.5 SF"
+ # The totals. Before: the job cost $394,677.48. By hand the fall is the base (427.20), 3 LF less stone at
+ # $95 (285.00) and 399 SF less siding at $9.50 (3,790.50): 4,502.70, less the 9 SF of windows below the stone that call 179 (C2)
+ # no longer takes off twice, at $9.50 (85.50): 4,417.20, to the cent of each line's rounding.
+@@ -134,9 +134,10 @@ says "$T/south.txt" "quantity: Cedar lap siding, installed 227.49 SF"
+ # paint -171.31): the fall is 695.80 - 28.69 = 667.11, to the same cent of rounding.
+ # Call 511, ruling 1 (contract 488F2a): the framing, 38 SF at $4.20 (159.60), and the batts, 38 SF at $1.60 (60.80),
+ # on the outside faces: 220.40 more, and the fall is 667.11 - 220.40 = 446.71. The foundation walls stay on their center lines (call 521).
++# Contract 488F2, the house's mistakes mended (demos/samplejob.md): 474.62 more, so it is above the start: 446.71 - 474.62 = -27.91, a rise of 27.91.
+ "$P" estimate "$T/sixteen.json" > "$T/est.txt"
+ JC="$(grep -E '^  Job cost ' "$T/est.txt" | head -1 | grep -oE '[0-9,]+\.[0-9]+' | head -1 | tr -d ,)"
+-awk -v jc="$JC" 'BEGIN { was = 394677.48; fall = was - jc; printf "    job cost was $394,677.48, now $%.2f: it falls by $%.2f (by hand $4,417.20 less the $3,721.40 of outside trim the sample now prices, less the $28.69 the faces add and the $220.40 the outside walls'"'"' framing and batts add on their outside faces: $446.71)\n", jc, fall; if (fall < 446.66 || fall > 446.76) exit 1 }' || { echo "FAIL: the job cost did not fall by what was worked by hand"; exit 1; }
++awk -v jc="$JC" 'BEGIN { was = 394677.48; fall = was - jc; printf "    job cost was $394,677.48, now $%.2f: it rises by $%.2f (by hand $4,417.20 less the $3,721.40 of outside trim the sample now prices, less the $28.69 the faces add and the $220.40 the outside walls'"'"' framing and batts add on their outside faces, less the $474.62 of contract 488F2: a rise of $27.91)\n", jc, -fall; if (fall < -27.96 || fall > -27.86) exit 1 }' || { echo "FAIL: the job cost did not fall by what was worked by hand"; exit 1; }
+ 
+ echo
  echo
 diff --git a/demos/tape.md b/demos/tape.md
 index 79cdfa2..192a71a 100644
@@ -6082,8 +6493,36 @@ index ea4f311..24320e0 100755
  
  echo
  if [ $FAILS = 0 ]; then echo "yard: every point passes"; else echo "yard: $FAILS points fail"; exit 1; fi
+diff --git a/demos/yardunits.md b/demos/yardunits.md
+index fd7ff61..de6c798 100644
+--- a/demos/yardunits.md
++++ b/demos/yardunits.md
+@@ -23,8 +23,8 @@ published lists each word was confirmed against.
+ 
+ 6 set, 2 not used. The job cost moves by the quantities worked out (`export
+ supplier` gives each) times the change: 86.0346 x 0.60 = 51.62; 48.4248 x 0.40 =
+-19.37; 36.75 x 0.50 = 18.38; 1,120 x 0.02 = 22.40; 2,291.49 x 0.05 = 114.57;
+-32.2692 x 2.00 = 64.54; in all **$290.88** ($288.98 before call 511 put the batts on the outside face, $285.64 before the starter's waste, contract 452B2, and $286.49 before call 464),
++19.37; 37.8738 x 0.50 = 18.94; 1,154.25 x 0.02 = 23.09; 2,291.50 x 0.05 = 114.58;
++32.2707 x 2.00 = 64.54; in all **$292.14** ($290.88 before contract 488F2, $288.98 before call 511 put the batts on the outside face, $285.64 before the starter's waste, contract 452B2, and $286.49 before call 464),
+ within ten cents for each line's own cents.
+ 
+ ## y2. A workbook of nine rows, priced by another size of the same measure
+diff --git a/demos/yardunits.sh b/demos/yardunits.sh
+index c4d863f..14dc69c 100755
+--- a/demos/yardunits.sh
++++ b/demos/yardunits.sh
+@@ -39,7 +39,7 @@ MOVED="$(grep -E '^  the job cost was' <<<"$OUT" | python3 -I -c 'import re,sys;
+ # 286.49 before call 464: the sheathing is 81.9376 sheets (80.75) and the paint 32.2692 gal (33.0479), on the faces.
+ # 285.64 before contract 452B2: with 5 % waste the sheathing is 86.0346 sheets and the subfloor 36.75.
+ # 288.98 before call 511: the batts are 2,291.49 SF, on the outside face (2,253.49).
+-check y1c "$(python3 -I -c 'import sys; print("yes" if sys.argv[1]!="none" and abs(float(sys.argv[1])-290.88)<=0.10 else "no")' "$MOVED")" "the job cost moved by $MOVED (by hand 290.88, within ten cents)"
++check y1c "$(python3 -I -c 'import sys; print("yes" if sys.argv[1]!="none" and abs(float(sys.argv[1])-292.14)<=0.10 else "no")' "$MOVED")" "the job cost moved by $MOVED (by hand 292.14, within ten cents)"
+ 
+ echo "== y2"
+ python3 -I - "$T/nine.xlsx" <<'Y'
 diff --git a/docs/PORTMAP.md b/docs/PORTMAP.md
-index a4ef2a2..0d7d52a 100644
+index a4ef2a2..f9d3502 100644
 --- a/docs/PORTMAP.md
 +++ b/docs/PORTMAP.md
 @@ -417,6 +417,7 @@ from BIMCraft at the same commit is listed here by hand, and is checked by its o
@@ -6094,6 +6533,15 @@ index a4ef2a2..0d7d52a 100644
  | `floors_on_their_walls` | ours |  |  | the walls each such floor is worked from, for the verify list (call 460). This program's; BIMCraft keeps no such value. BIMCraft's floor does not follow its walls: `Floor` (`model.rs:567`) keeps a boundary, openings and a sketch and names no wall; the walls are read once, when the floor is made (`floor_outline`, `commands.rs:2467`) or picked into a sketch (`ui-egui/src/sketch.rs`, `walls_outline`). `grep -rniI -e 'by_walls' -e 'floors_followed' -e 'floor_follows_wall' crates/`: nothing |
  | `FloorFollowed` | ours |  |  | what became of a floor when its walls changed (call 460). This program's; BIMCraft keeps no such value. BIMCraft's floor does not follow its walls: `Floor` (`model.rs:567`) keeps a boundary, openings and a sketch and names no wall; the walls are read once, when the floor is made (`floor_outline`, `commands.rs:2467`) or picked into a sketch (`ui-egui/src/sketch.rs`, `walls_outline`). `grep -rniI -e 'by_walls' -e 'floors_followed' -e 'floor_follows_wall' crates/`: nothing |
  | `floors_followed` | ours |  |  | takes what is to be said of them (call 460). This program's; BIMCraft keeps no such value. BIMCraft's floor does not follow its walls: `Floor` (`model.rs:567`) keeps a boundary, openings and a sketch and names no wall; the walls are read once, when the floor is made (`floor_outline`, `commands.rs:2467`) or picked into a sketch (`ui-egui/src/sketch.rs`, `walls_outline`). `grep -rniI -e 'by_walls' -e 'floors_followed' -e 'floor_follows_wall' crates/`: nothing |
+@@ -547,7 +548,7 @@ from BIMCraft at the same commit is listed here by hand, and is checked by its o
+ | `depth_listed` | ours |  |  | how far two things are in each other as the clash list writes it, said by one function for the list and the issue list (call 228); BIMCraft has no clash; `grep -rn -i 'bcf\|viewpoint' crates` over BIMCraft: nothing of the format |
+ | `SHARPEST_CORNER_DEG` | ours |  |  | the corner under which a carried line is cut square; BIMCraft's `MITRE` (`crates/core/src/draw.rs`) is a reach of 50 offsets, about 1 degree, past which its offset refuses: `grep -rn 'SHARPEST' crates/core/src`: nothing; the lead's 15 degrees (call 190) |
+ | `carried_out` | ported | `offset_poly` | `crates/core/src/draw.rs:379` | a line of points moved to its left or right, corners where the moved stretches meet (also `offset` in `crates/core/src/stairs.rs:182`, the bisector form). Searched all of BIMCraft: `grep -rln -i 'offset\|location.line\|justif' crates apps` is 162 files; the ones that offset a line of points are `draw.rs` (`offset`, `offset_poly`), `stairs.rs` (`offset`), `ui-egui/src/draw.rs` (`offset_line`, one line); the walls' location line (`walls.rs`, `tests.rs:3677`) is where a wall stands against its line, not an offset of clicks. Changed: lines of points only (BIMCraft's also moves arcs); a corner under 15 degrees is cut square, where BIMCraft's refuses past a reach of 50 offsets |
+-| `word` | ours |  |  | a block's material said as the word a shape table writes (timber, worktop, porcelain, fabric, steel, enamel); BIMCraft names a form's material by a string parameter (`family.rs`, `"material"`); `grep -rn 'fn made_word' crates/core/src`: nothing |
++| `word` | ours |  |  | a block's material said as the word a shape table writes (lumber, countertop, porcelain, fabric, steel, enamel); BIMCraft names a form's material by a string parameter (`family.rs`, `"material"`); `grep -rn 'fn made_word' crates/core/src`: nothing |
+ | `FIGURES` | ours |  |  | the six figures of a block as the shape table's headings say them; `grep -rn 'const FIGURES' crates/core/src`: nothing. In BIMCraft a form is a profile and two formulas (`Form`, `family.rs:516`); a block of six figures is the box that extrusion makes |
+ | `figures` | ours |  |  | a block's six formulas in the order the headings name them; `grep -rn 'fn block_figures' crates/core/src`: nothing |
+ | `Compiled` | ours |  |  | a block with its six formulas read, ready to be worked for a size; BIMCraft reads a formula each time it works one (`eval`, `family.rs:1003`); `grep -rn 'struct Compiled' crates/core/src`: nothing |
 diff --git a/docs/SPEC.md b/docs/SPEC.md
 index 25401aa..58664a9 100644
 --- a/docs/SPEC.md
