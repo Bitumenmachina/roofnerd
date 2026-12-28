@@ -22,7 +22,7 @@ index 1d443e5..9ecfdb0 100644
              let _ = writeln!(out, "      ! {}", other.said);
          }
 diff --git a/crates/world/src/copyback.rs b/crates/world/src/copyback.rs
-index b74949c..e8168d0 100644
+index b74949c..6e985f8 100644
 --- a/crates/world/src/copyback.rs
 +++ b/crates/world/src/copyback.rs
 @@ -2063,6 +2063,7 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
@@ -41,7 +41,7 @@ index b74949c..e8168d0 100644
      left.extend(made.not);
      left.sort_by_key(|(i, _)| *i);
      let mut taken = made.done;
-@@ -2091,6 +2093,25 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
+@@ -2091,6 +2093,34 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
      Ok(Taken { job_cost: now.cost, price: now.price, added_no_price: now.added_no_price(&p.job), at_old_price: now.at_old_price, clashes, list, taken, left, notes })
  }
  
@@ -59,7 +59,16 @@ index b74949c..e8168d0 100644
 +        let name = if key == "what" { before.value } else { before.value.and_then(|of| was.get(&of)).map(|of| of.name.clone()) };
 +        let Some(name) = name else { continue };
 +        let priced: Vec<String> = sets().filter(|(p, way, v)| *p == path && v.is_some() && way[0] == K_COST && way.get(2).is_some() && way.get(3).is_none_or(|k| k == "unit_cost")).map(|(_, way, _)| line_named(&way[2]).0.to_string()).collect();
-+        said.extend(crate::found_other::found(job, path, &(name, before.source), &priced)?.map(|s| format!("{}: {s}", t.name)));
++        said.extend(crate::found_other::found(job, path, &(name, before.source), &priced)?.into_iter().map(|s| format!("{}: {s}", t.name)));
++    }
++    // A type of door or window the copy has at another size: its units are at the price of the size it was.
++    let types: BTreeSet<&String> = sets().filter(|(_, way, _)| way[0] == crate::building::K_OPENING_TYPE).map(|(path, _, _)| path).collect();
++    for path in types {
++        let Some(t) = was.get(path) else { continue };
++        let side = |k: &str| serde_json::from_value::<Val<crate::Len>>(t.body.get(crate::building::K_OPENING_TYPE)?.get(k)?.clone()).ok();
++        let (Some(width), Some(height)) = (side("width"), side("height")) else { continue };
++        let priced: Vec<(String, String)> = sets().filter(|(_, way, v)| v.is_some() && way[0] == K_COST && way.get(2).is_some() && way.get(3).is_none_or(|k| k == "unit_cost")).map(|(p, way, _)| (p.clone(), line_named(&way[2]).0.to_string())).collect();
++        crate::found_other::resized(job, path, &crate::found_other::Sized { name: t.name.clone(), width, height }, &priced)?;
 +    }
 +    Ok(said)
 +}
@@ -68,28 +77,54 @@ index b74949c..e8168d0 100644
  /// measured it, taken from the copy, the job keeps the copy's day for it. A value the job kept keeps its own day.
  fn days_come(job: &mut Job, p: &Pair, paths: &HashMap<String, String>) -> Result<(), String> {
 diff --git a/crates/world/src/editing/measure.rs b/crates/world/src/editing/measure.rs
-index 78b1f1f..ff46e42 100644
+index 78b1f1f..5c99fb5 100644
 --- a/crates/world/src/editing/measure.rs
 +++ b/crates/world/src/editing/measure.rs
-@@ -190,6 +190,8 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
+@@ -190,6 +190,16 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
          let joined_before = if kind.is_segment() || kind.is_placed() { joined_to(job, path) } else { Vec::new() };
          let by_walls = kind == Kind::Floor && job.world.get::<Floor>(e).is_some_and(|f| f.follows());
          let type_was = taped::type_was(job, path);
 +        // What it was called before, where what it is is what was looked at (contract 542E).
 +        let called = crate::found_other::is_what_it_is(what).then(|| crate::found_other::called(job, path)).flatten();
++        // Words that are no name for what a thing is ("not there", "unknown"): the field's sheet's answer to them (point 5).
++        if let (Do::Length(typed), "what it is") = (&reading, what) {
++            if let Some((said, also)) = crate::found_other::noted(job, path, &name, typed, source)? {
++                return Ok(Measured { said, also });
++            }
++        }
++        // A door's or a window's type before it is measured: another size of it is not what its price is for (point 6).
++        let sized = crate::found_other::Sized::of(job, path);
          let mut also = Vec::new();
          // What a tape reads that is not one length held on its own (call 462 part D).
          let said = match reading {
-@@ -223,6 +225,9 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
+@@ -223,6 +233,12 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
              if let Some(was) = &type_was {
                  taped::type_followed(job, path, was, &mut done.also)?;
              }
++            if let Some(was) = &sized {
++                crate::found_other::resized(job, path, was, &[])?;
++            }
 +            if let Some(was) = &called {
 +                done.also.extend(crate::found_other::found(job, path, was, &[])?);
 +            }
              if !joined_before.is_empty() {
                  let still = joined_to(job, path);
                  let parted: Vec<String> = joined_before.iter().filter(|(p, _)| !still.iter().any(|(q, _)| q == p)).map(|(_, n)| n.clone()).collect();
+diff --git a/crates/world/src/editing/taped.rs b/crates/world/src/editing/taped.rs
+index f20dd09..121e9eb 100644
+--- a/crates/world/src/editing/taped.rs
++++ b/crates/world/src/editing/taped.rs
+@@ -480,7 +480,9 @@ pub(super) fn found_to_be(job: &mut Job, e: Entity, path: &str, kind: Kind, name
+         None => format!("it was not known: {}", v.source),
+     };
+     let known = |value: String| Val { value: Some(value), unit: String::new(), status: Status::Known, source: source.to_string() };
+-    let said = |now: &str, was: String| Ok(Some(format!("{name}: {what} is {now}, found on site ({was})")));
++    // "what it is" says its own "is" (contract 542E point 4).
++    let of = if what == "what it is" { format!("{name} is") } else { format!("{name}: {what} is") };
++    let said = |now: &str, was: String| Ok(Some(format!("{of} {now}, found on site ({was})")));
+     macro_rules! typed_as {
+         ($comp:ty, $always:expr, $check:expr) => {
+             if let Some(mut c) = job.world.get::<$comp>(e).cloned() {
 diff --git a/crates/world/src/export.rs b/crates/world/src/export.rs
 index f4716a9..938574d 100644
 --- a/crates/world/src/export.rs
@@ -114,10 +149,27 @@ index f4716a9..938574d 100644
              note = [note, "this amount is the job's figure, not a formula: it is not this quantity times this price".to_string()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ");
          }
 diff --git a/crates/world/src/fieldsheet.rs b/crates/world/src/fieldsheet.rs
-index b8112a9..1292b61 100644
+index b8112a9..9f3f033 100644
 --- a/crates/world/src/fieldsheet.rs
 +++ b/crates/world/src/fieldsheet.rs
-@@ -430,6 +430,10 @@ pub fn make(job: &mut Job) -> Sheet {
+@@ -23,6 +23,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
+ 
+ use crate::building::clash;
+ use crate::names_out::Names;
++use crate::found_other::{no_name, take_it_out, NoName, NOT_SAID};
+ use crate::editing::{self, measure::AGREE_FT, taped::{OutsideFace, PLACE}, Reading};
+ use crate::value::Status;
+ use crate::{file, units, view, vif, Cost, Job, Justify, P2};
+@@ -386,7 +387,7 @@ fn plain_words(words: &str) -> String {
+ }
+ 
+ /// The source with the field's words put to it, once however often the same words come in.
+-fn with_note(source: &str, words: &str, from: &str) -> String {
++pub(crate) fn with_note(source: &str, words: &str, from: &str) -> String {
+     let begins = format!("{NOTE}\"{}\" (", plain_words(words));
+     if source.contains(&begins) {
+         return source.to_string();
+@@ -430,6 +431,10 @@ pub fn make(job: &mut Job) -> Sheet {
              left.push(Left { where_said, what, why: "what to do about a thing in the way of a wall that comes down (cap it, reroute it or take it out) is decided, not measured".to_string(), whole: true });
              continue;
          }
@@ -128,12 +180,47 @@ index b8112a9..1292b61 100644
          // A roof that does not meet its walls is settled by the eave's height: a line to write it on (call 499).
          if let Some(off) = &q.eave_off {
              let target = Target::Value { path: q.path.clone(), label: EAVE.to_string() };
+@@ -707,7 +712,7 @@ fn words_of(text: &str) -> Vec<String> {
+ }
+ 
+ /// Whether the words say the thing is not as drawn.
+-fn says_not_so(text: &str) -> bool {
++pub(crate) fn says_not_so(text: &str) -> bool {
+     words_of(text).iter().any(|w| matches!(w.as_str(), "not" | "no" | "different" | "wrong" | "changed" | "moved" | "missing" | "gone"))
+ }
+ 
+@@ -745,6 +750,14 @@ fn read_found(text: &str, has: &Has, target: &Target) -> Result<Found, String> {
+     if text.eq_ignore_ascii_case("same") || text.eq_ignore_ascii_case("as drawn") {
+         return Ok(Found::Same);
+     }
++    // What a thing is, is never "unknown" or "not there": typed or on the sheet, the answer is one (contract 542E point 5).
++    if matches!(target, Target::Value { label, .. } if label == "what it is") {
++        match no_name(text) {
++            Some(NoName::NotSaid) => return Err(NOT_SAID.to_string()),
++            Some(NoName::Gone) => return Ok(Found::Note(text.to_string())),
++            None => {}
++        }
++    }
+     if says_not_so(text) {
+         return Ok(Found::Note(text.to_string()));
+     }
+@@ -1122,7 +1135,9 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
+                     // A floor that follows the one below, measured on this same sheet.
+                     Status::Known => format!("it is {}, Known by what else this sheet measured", has.text),
+                 };
+-                noted.push(Noted { number: w.number, reference: w.reference.clone(), said: format!("row {} ({}): noted \"{}\"; {stays}", w.number, w.reference, w.words) });
++                let gone = matches!(&w.target, Target::Value { label, .. } if label == "what it is") && no_name(&w.words) == Some(NoName::Gone);
++                let to_do = if gone { format!("; {}", take_it_out(w.target.path())) } else { String::new() };
++                noted.push(Noted { number: w.number, reference: w.reference.clone(), said: format!("row {} ({}): noted \"{}\"; {stays}{to_do}", w.number, w.reference, w.words) });
+             }
+         }
+         Ok((done, noted))
 diff --git a/crates/world/src/found_other.rs b/crates/world/src/found_other.rs
 new file mode 100644
-index 0000000..5590da9
+index 0000000..92661d8
 --- /dev/null
 +++ b/crates/world/src/found_other.rs
-@@ -0,0 +1,306 @@
+@@ -0,0 +1,492 @@
 +//! What the field finds to be another thing than was drawn is still priced as what it was, and that is said until someone prices it
 +//! (contract 542E, call 542). The program does not guess the found thing's price, and does not let the question go.
 +//!
@@ -143,7 +230,7 @@ index 0000000..5590da9
 +//! has it in (`view::mark_price_kept`, contract 538I): `the price of "Air handler, vertical": made-up price`. Whoever prices the line
 +//! again writes another source, and the mark is gone with the old one. A line priced by a material or by a crew's rate has no price of its
 +//! own to say it on: what the thing was, and the materials its lines were priced by, stand at the end of the source of what it was found
-+//! to be.
++//! to be. A door or a window of a type measured to another size is held the same way, for the one line that buys its unit.
 +
 +use std::collections::{BTreeMap, BTreeSet};
 +
@@ -153,7 +240,7 @@ index 0000000..5590da9
 +use crate::measured::MeasuredOn;
 +use crate::value::{Status, Val};
 +use crate::view::{self, marked_with, Estimate, SheetLine, KNOWN_PRICE_OF, PRICE_OF};
-+use crate::{Job, Placed, Segment};
++use crate::{Job, Len, Opening, OpeningType, Placed, Segment};
 +
 +/// What opens the note on what a thing was found to be, for its lines with no price of their own.
 +const NOTE: &str = " [priced as \"";
@@ -168,15 +255,16 @@ index 0000000..5590da9
 +}
 +
 +/// The value that says what a thing is: what it is, or its type by the type's path. None where the thing is priced by what it is
-+/// placed or made from (an item, the type of a wall, a floor, a door or a window) and so follows it.
++/// placed or made from (an item, the type of a wall or a floor) and so follows it.
 +fn held(job: &mut Job, path: &str) -> Option<Val<String>> {
 +    let e = job.find(path)?;
 +    let w = &job.world;
 +    let placed = w.get::<Placed>(e).filter(|c| c.item.is_none()).map(|c| c.what.clone());
-+    placed.or_else(|| w.get::<Segment>(e).map(|c| c.type_name.clone())).or_else(|| w.get::<Stood>(e).map(|c| c.type_name.clone()))
++    let run = || w.get::<Segment>(e).map(|c| c.type_name.clone());
++    placed.or_else(run).or_else(|| w.get::<Stood>(e).map(|c| c.type_name.clone())).or_else(|| w.get::<Opening>(e).map(|c| c.type_name.clone()))
 +}
 +
-+/// What a thing is called by what it is, and where that is from. None where nobody has said, and for a thing priced by its type.
++/// What a thing is called by what it is, and where that is from. None where nobody has said, and for a thing placed from an item.
 +pub(crate) fn called(job: &mut Job, path: &str) -> Option<(String, String)> {
 +    let v = held(job, path)?;
 +    let of = v.value?;
@@ -197,6 +285,11 @@ index 0000000..5590da9
 +
 +fn plain(name: &str) -> String {
 +    name.replace('"', "'").replace('[', "(").replace(']', ")")
++}
++
++/// A source without the note this file puts at its end.
++pub(crate) fn bare(source: &str) -> String {
++    Note::read(source).0
 +}
 +
 +impl Note {
@@ -257,7 +350,7 @@ index 0000000..5590da9
 +    pub(crate) fn has(&self, line: &str) -> bool {
 +        self.lines.iter().any(|l| l == line)
 +    }
-+    /// "priced as Air handler, vertical; found Air handler, horizontal: price it".
++    /// "priced as Air handler, vertical; found Air handler, horizontal: price it". Of a door or a window, whose size is what changed, "now".
 +    pub fn said(&self) -> String {
 +        format!("{PRICED_AS}{}; {} {}{PRICE_IT}", self.priced_as, if self.found { "found" } else { "now" }, self.is)
 +    }
@@ -297,6 +390,10 @@ index 0000000..5590da9
 +    for path in order {
 +        let Some((now, source)) = called(job, path) else { continue };
 +        let Some(e) = job.find(path) else { continue };
++        if job.world.get::<Opening>(e).is_some() {
++            out.extend(unit_still_priced(job, path, e, &on[path], &now, &source));
++            continue;
++        }
 +        let note = Note::read(&source).1.filter(|n| !same_name(&n.was, &plain(&now)));
 +        // Each price on it: its words, dollars, whether it is by the hour, and what it is the price of where that is not this.
 +        let mut each: Vec<(String, f64, bool, Option<String>)> = Vec::new();
@@ -339,6 +436,177 @@ index 0000000..5590da9
 +    out
 +}
 +
++/// The line that buys a door or a window: the dearest thing on it that is not a crew's hours, where that is bought by the each. One bought
++/// by its size has no such line, for its price followed.
++fn unit_line<'a>(on: &[&'a SheetLine]) -> Option<&'a SheetLine> {
++    let dearest = on.iter().copied().filter(|l| l.priced.unit != HOURS).max_by(|a, b| a.amount.value.unwrap_or(0.0).total_cmp(&b.amount.value.unwrap_or(0.0)))?;
++    (dearest.priced.unit == "EA").then_some(dearest)
++}
++
++/// A door or a window whose unit is at the price of the size or the type it was (contract 542E point 6, and 538I's marks).
++fn unit_still_priced(job: &mut Job, path: &str, e: bevy_ecs::entity::Entity, on: &[&SheetLine], now: &str, source: &str) -> Option<StillPriced> {
++    let line = unit_line(on)?;
++    let was = match priced_by(line, job.world.get::<Cost>(e)?)? {
++        By::Own(source) => price_of(&source, now).map(str::to_string),
++        By::Material(m) => match Note::read(source).1.filter(|n| n.of.contains(&m)) {
++            Some(n) => Some(n.was),
++            None if view::priced_by_its_type(job, e) => None,
++            None => marked_with(view::IN_PLACE_OF, source).map(|(was, _)| was.to_string()),
++        },
++        By::Crew => None,
++    }
++    .filter(|was| !same_name(was, &plain(now)))?;
++    // A type not called by its size is told from what it was by its size.
++    let is = match held(job, path).and_then(|v| v.value).and_then(|t| Sized::of(job, &t)) {
++        Some(size) if was.starts_with(&format!("{}, ", plain(now))) => size.with_its_size(),
++        _ => now.to_string(),
++    };
++    Some(StillPriced {
++        path: path.to_string(),
++        name: job.world.get::<Node>(e).map(|n| n.name.clone()).unwrap_or_default(),
++        priced_as: was,
++        is,
++        found: false,
++        lines: vec![line.description.clone()],
++        dollars: line.amount.value.unwrap_or(0.0),
++    })
++}
++
++/// A door's or a window's type before it is measured: what it is called, and its size.
++#[derive(Clone, Debug, PartialEq)]
++pub(crate) struct Sized {
++    pub name: String,
++    pub width: Val<Len>,
++    pub height: Val<Len>,
++}
++
++impl Sized {
++    pub fn of(job: &mut Job, path: &str) -> Option<Sized> {
++        let e = job.find(path)?;
++        let t = job.world.get::<OpeningType>(e)?;
++        Some(Sized { name: job.world.get::<Node>(e)?.name.clone(), width: t.width.clone(), height: t.height.clone() })
++    }
++    fn as_large_as(&self, other: &Sized) -> bool {
++        let alike = |a: &Val<Len>, b: &Val<Len>| a.feet().zip(b.feet()).map_or(a.value == b.value, |(a, b)| (a - b).abs() < 1.0e-6);
++        alike(&self.width, &other.width) && alike(&self.height, &other.height)
++    }
++    /// "Picture window, 5 ft × 5 ft".
++    fn with_its_size(&self) -> String {
++        let said = |v: &Val<Len>| v.value.as_ref().map_or("size not known".to_string(), |x| crate::units::show_length(x, &v.unit));
++        format!("{}, {} × {}", self.name, said(&self.width), said(&self.height))
++    }
++}
++
++/// A door's or a window's type has another size now: each of it whose unit's line kept its price is at the price of the size it was. No
++/// figure moves. `priced` names the lines given a price with the change, each by its thing.
++pub(crate) fn resized(job: &mut Job, of: &str, was: &Sized, priced: &[(String, String)]) -> Result<(), String> {
++    let Some(now) = Sized::of(job, of).filter(|now| !now.as_large_as(was)) else { return Ok(()) };
++    let (was, now) = if was.name == now.name { (was.with_its_size(), now.with_its_size()) } else { (was.name.clone(), now.name) };
++    let each: Vec<String> = view::elements(job).into_iter().filter(|e| e.kind.is_opening()).map(|e| e.path).collect();
++    job.derive();
++    let est = view::estimate(job);
++    for path in each {
++        let (Some(e), Some(held)) = (job.find(&path), held(job, &path)) else { continue };
++        if held.value.as_deref() != Some(of) {
++            continue;
++        }
++        let on: Vec<&SheetLine> = est.lines.iter().filter(|l| l.path == path && l.counts() && l.amount.value.is_some_and(|x| x != 0.0)).collect();
++        let Some(line) = unit_line(&on).filter(|l| !priced.iter().any(|(p, d)| *p == path && *d == l.description)) else { continue };
++        let Some(mut cost) = job.world.get::<Cost>(e).cloned() else { continue };
++        let (bare, had) = Note::read(&held.source);
++        match priced_by(line, &cost) {
++            Some(By::Own(_)) => {
++                for l in cost.lines.iter_mut().filter(|l| l.description == line.description) {
++                    mark(&mut l.unit_cost, &was, &now, true);
++                }
++                job.put(&path, cost)?;
++            }
++            // Measured twice, it is still the price of the size it was first.
++            Some(By::Material(m)) => {
++                let first = had.filter(|n| n.of.contains(&m)).map_or(plain(&was), |n| n.was);
++                let source = if same_name(&first, &plain(&now)) { bare } else { Note { was: first, of: BTreeSet::from([m]) }.on(&bare) };
++                write_source(job, &path, source)?;
++            }
++            _ => {}
++        }
++    }
++    job.derive();
++    Ok(())
++}
++
++/// What the field wrote where a thing is, that is no name for what it is (contract 542E point 5).
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub(crate) enum NoName {
++    /// It is not there: kept as the field's note, and it is still a question.
++    Gone,
++    /// Nobody could say: nothing changes.
++    NotSaid,
++}
++
++pub(crate) fn no_name(text: &str) -> Option<NoName> {
++    let said = text.trim().trim_end_matches('.').to_lowercase();
++    match said.split_whitespace().collect::<Vec<_>>().join(" ").as_str() {
++        "not there" | "none" | "not installed" | "removed" | "gone" | "missing" => Some(NoName::Gone),
++        "" | "unknown" | "not known" | "n/a" | "na" => Some(NoName::NotSaid),
++        x if x.chars().all(|c| c == '?') => Some(NoName::NotSaid),
++        _ => None,
++    }
++}
++
++/// Why such words are not taken, on the field's sheet and typed alike.
++pub(crate) const NOT_SAID: &str = "it does not say what it is, and nothing is changed";
++
++/// What to do about a thing that is not there.
++pub(crate) fn take_it_out(path: &str) -> String {
++    format!("to take it out of the job: remove {path}")
++}
++
++/// Words typed as what a placed thing is that are the field's note on it, as on the field's sheet: it is not renamed by them. What it is
++/// is a question again where the drawing alone had said it. None where the words are a name.
++pub(crate) fn noted(job: &mut Job, path: &str, name: &str, typed: &str, source: &str) -> Result<Option<(String, Vec<String>)>, String> {
++    let Some(mut c) = job.find(path).and_then(|e| job.world.get::<Placed>(e)).cloned() else { return Ok(None) };
++    let gone = match no_name(typed) {
++        Some(NoName::NotSaid) if typed.trim().is_empty() => return Err(format!("{name}: nothing is written for what it is, and nothing is changed")),
++        Some(NoName::NotSaid) => return Err(format!("{name}: \"{}\": {NOT_SAID}", typed.trim())),
++        Some(NoName::Gone) => true,
++        None if crate::fieldsheet::says_not_so(typed) => false,
++        None => return Ok(None),
++    };
++    c.what.source = crate::fieldsheet::with_note(&c.what.source, typed, source);
++    if c.what.status == Status::Known {
++        c.what.status = Status::Assumed;
++    }
++    let stays = match &c.what.value {
++        Some(what) => format!("it stays {what}, Assumed, still to verify"),
++        None => "it is still not known, still to verify".to_string(),
++    };
++    job.put(path, c)?;
++    Ok(Some((format!("{name}: noted \"{}\"; {stays}", typed.trim()), gone.then(|| take_it_out(path)).into_iter().collect())))
++}
++
++/// A thing placed that is called by what it was ("heat pump", drawn as "Heat pump, outdoor unit") is called what it was found to be, on
++/// every page that names it. A name of its own ("the unit by the stairs") stays.
++fn renamed(job: &mut Job, path: &str, was: &str, now: &str) -> Option<String> {
++    let e = job.find(path)?;
++    job.world.get::<Placed>(e)?;
++    let node = job.world.get::<Node>(e)?.clone();
++    let words = |s: &str| -> Vec<String> { crate::check::plain_name(s).split_whitespace().map(str::to_string).collect() };
++    let called = node.name.rsplit_once(' ').filter(|(_, n)| n.parse::<usize>().is_ok()).map_or(node.name.as_str(), |(first, _)| first);
++    let (called, what) = (words(called), words(was));
++    if called.is_empty() || !called.iter().all(|w| what.contains(w)) {
++        return None;
++    }
++    let parent = node.parent.clone().unwrap_or_default();
++    let taken = job.children().remove(&parent).unwrap_or_default();
++    let free = |name: &String| taken.get(name).is_none_or(|p| p == path);
++    let name = std::iter::once(now.to_string()).chain((2..).map(|n| format!("{now} {n}"))).find(free)?;
++    if name == node.name {
++        return None;
++    }
++    job.world.get_mut::<Node>(e)?.name = name.clone();
++    Some(format!("it is called {name} now"))
++}
++
 +/// A price of its own marked as the price of what the thing was, and Assumed where it was Known; its mark taken off where the thing is
 +/// that after all.
 +fn mark(v: &mut Val<f64>, was: &str, now: &str, another: bool) {
@@ -370,6 +638,9 @@ index 0000000..5590da9
 +    } else if let Some(mut c) = job.world.get::<Stood>(e).cloned() {
 +        c.type_name.source = source.clone();
 +        job.put(path, c)?;
++    } else if let Some(mut c) = job.world.get::<Opening>(e).cloned() {
++        c.type_name.source = source.clone();
++        job.put(path, c)?;
 +    }
 +    if let Some(mut days) = job.world.get::<MeasuredOn>(e).cloned() {
 +        for (label, t) in days.0.iter_mut() {
@@ -384,10 +655,11 @@ index 0000000..5590da9
 +
 +/// A thing that was `was` (what it was called, and where that was from) has been looked at, and is what the job has it as now: what
 +/// prices it is marked as the price of what it was. `priced` names the lines given a price with the finding. No figure moves. What is
-+/// to be said of it comes back: None where it is what it was, or nothing prices it.
-+pub(crate) fn found(job: &mut Job, path: &str, was: &(String, String), priced: &[String]) -> Result<Option<String>, String> {
-+    let (Some((now, source)), Some(e)) = (called(job, path), job.find(path)) else { return Ok(None) };
++/// to be said of it comes back: nothing where it is what it was.
++pub(crate) fn found(job: &mut Job, path: &str, was: &(String, String), priced: &[String]) -> Result<Vec<String>, String> {
++    let (Some((now, source)), Some(e)) = (called(job, path), job.find(path)) else { return Ok(Vec::new()) };
 +    let another = !same_name(&was.0, &now);
++    let renamed = if another { renamed(job, path, &was.0, &now) } else { None };
 +    if let Some(mut cost) = job.world.get::<Cost>(e).cloned() {
 +        let before = cost.clone();
 +        for l in cost.lines.iter_mut().filter(|l| !l.priced_by_material() && !priced.contains(&l.description)) {
@@ -425,7 +697,8 @@ index 0000000..5590da9
 +    }
 +    let source = if any && !same_name(&note.was, &plain(&now)) { note.on(&bare) } else { bare };
 +    write_source(job, path, source)?;
-+    Ok(if another { still_priced(job, &est).into_iter().find(|s| s.path == path).map(|s| s.reply()) } else { None })
++    let still = if another { still_priced(job, &est).into_iter().find(|s| s.path == path).map(|s| s.reply()) } else { None };
++    Ok(renamed.into_iter().chain(still).collect())
 +}
 +
 +/// A line priced by a material, where a person says the material's price stands for what the thing was found to be: it is asked no more.
@@ -469,25 +742,43 @@ index cd1c95e..2301573 100644
  pub mod gable;
  pub mod geom;
  pub mod hidden;
+diff --git a/crates/world/src/measured.rs b/crates/world/src/measured.rs
+index 153326c..cea08d9 100644
+--- a/crates/world/src/measured.rs
++++ b/crates/world/src/measured.rs
+@@ -78,7 +78,9 @@ pub fn on_day<T>(job: &mut Job, on: &str, measure: impl FnOnce(&mut Job) -> Resu
+     let done = measure(job)?;
+     let mut taken: BTreeMap<String, MeasuredOn> = BTreeMap::new();
+     for ((path, label), (value, source)) in known(job) {
+-        if before.get(&(path.clone(), label.clone())) != Some(&(value.clone(), source.clone())) {
++        // The note that a thing is at the price of what it was is no measurement of it (contract 542E).
++        let same = before.get(&(path.clone(), label.clone())).is_some_and(|(v, s)| *v == value && (*s == source || crate::found_other::bare(s) == crate::found_other::bare(&source)));
++        if !same {
+             taken.entry(path).or_default().0.insert(label, Taken { value, source, on: on.clone() });
+         }
+     }
 diff --git a/crates/world/src/view.rs b/crates/world/src/view.rs
-index 9f40ffe..9ef2260 100644
+index 9f40ffe..7a0f1c8 100644
 --- a/crates/world/src/view.rs
 +++ b/crates/world/src/view.rs
 @@ -13,6 +13,7 @@ mod left_out;
  mod twice;
  pub(crate) use awarded::Covered;
  pub use awarded::{price_was_and_is_said, Award};
-+pub(crate) use left_out::{marked_with, KNOWN_PRICE_OF, PRICE_OF};
++pub(crate) use left_out::{marked_with, priced_by_its_type, IN_PLACE_OF, KNOWN_PRICE_OF, PRICE_OF};
  pub use left_out::{at_the_old_price, at_the_old_price_said, mark_price_kept, BeforeCut};
  pub use twice::{newly_twice, twice_said, RoofTwice};
  
 diff --git a/crates/world/src/view/left_out.rs b/crates/world/src/view/left_out.rs
-index c4950c5..8fd2b8c 100644
+index c4950c5..bb659c1 100644
 --- a/crates/world/src/view/left_out.rs
 +++ b/crates/world/src/view/left_out.rs
-@@ -45,11 +45,11 @@ impl Pricing {
+@@ -43,18 +43,18 @@ impl Pricing {
+ }
+ 
  /// How the source of an opening's type begins where it was made another type and kept its price: `in place of "Window 4 ft x 5 ft": tape`.
- const IN_PLACE_OF: &str = "in place of \"";
+-const IN_PLACE_OF: &str = "in place of \"";
++pub(crate) const IN_PLACE_OF: &str = "in place of \"";
  /// And the source of a price of its own that was entered for the type it had, Assumed since: the second where it was Known.
 -const PRICE_OF: &str = "the price of \"";
 -const KNOWN_PRICE_OF: &str = "Known as the price of \"";
@@ -500,6 +791,12 @@ index c4950c5..8fd2b8c 100644
      source.strip_prefix(mark)?.split_once("\": ")
  }
  
+ /// Whether the type an opening has is what prices it: the type is priced as the assembly that is on it.
+-fn priced_by_its_type(job: &mut Job, e: Entity) -> bool {
++pub(crate) fn priced_by_its_type(job: &mut Job, e: Entity) -> bool {
+     let of = job.world.get::<crate::Opening>(e).and_then(|o| o.type_name.value.clone());
+     let rule = of.and_then(|t| job.find(&t)).and_then(|t| job.world.get::<crate::OpeningType>(t)?.priced_as.clone());
+     let on_it = job.world.get::<Condition>(e).and_then(|c| c.0.value.clone());
 diff --git a/crates/world/src/vif.rs b/crates/world/src/vif.rs
 index eb7d559..18df508 100644
 --- a/crates/world/src/vif.rs
@@ -575,10 +872,10 @@ index eb7d559..18df508 100644
              let word = if name.starts_with("edge ") && self.kind == Kind::Roof { "pitch" } else { shown_as(name) };
 diff --git a/crates/world/tests/call542e.rs b/crates/world/tests/call542e.rs
 new file mode 100644
-index 0000000..e3af0e4
+index 0000000..4513b53
 --- /dev/null
 +++ b/crates/world/tests/call542e.rs
-@@ -0,0 +1,217 @@
+@@ -0,0 +1,314 @@
 +//! Contract 542E (call 542; the builder's judge of 2026-12-28, finding 6): what the field finds to be another thing is still priced as
 +//! what it was, and that is said until someone prices it. The figures are worked by hand in `demos/foundother.md`, but for the small
 +//! jobs here, whose figures stand beside them. Every price is made up.
@@ -796,6 +1093,103 @@ index 0000000..e3af0e4
 +    job.change_assembly_said(&path, "Bought and set", Status::Known, "me").unwrap();
 +    assert!(row(&mut job, &path).is_none_or(|q| q.also.is_empty()));
 +}
++
++/// Point 4: called by what it was, it is called what it is; a name of its own stays, and so does its price's mark.
++#[test]
++fn the_thing_is_named_as_found_and_its_price_is_no_surer() {
++    let (mut job, path) = unit();
++    assert!(find(&mut job, &path, IS).contains(&format!("it is called {IS} now")));
++    assert_eq!(view::elements(&mut job).into_iter().find(|e| e.path == path).unwrap().name, IS);
++    assert_eq!(source_of(&mut job, &path, 0).0, Status::Assumed);
++    let (mut job, path) = unit();
++    let e = job.find(&path).unwrap();
++    job.world.get_mut::<Node>(e).unwrap().name = "Unit by the stairs".into();
++    assert!(!find(&mut job, &path, IS).iter().any(|s| s.contains("it is called")));
++    assert_eq!(view::elements(&mut job).into_iter().find(|e| e.path == path).unwrap().name, "Unit by the stairs");
++}
++
++/// Point 5: a thing that is not there keeps what it was drawn as, and is a question even where the plan had said it.
++#[test]
++fn not_there_is_a_note_and_unknown_is_nothing() {
++    for known in [false, true] {
++        for word in ["not there", "None", "not installed", "removed"] {
++            let (mut job, path) = unit();
++            if known {
++                let e = job.find(&path).unwrap();
++                job.world.get_mut::<Placed>(e).unwrap().what.status = Status::Known;
++            }
++            let done = ed::measure(&mut job, &path, "what it is", Reading::Length(word), None, "J. Moss").unwrap();
++            assert_eq!(done.said, format!("{WAS}: noted \"{word}\"; it stays {WAS}, Assumed, still to verify"));
++            assert_eq!(done.also, [format!("to take it out of the job: remove {path}")]);
++            let q = row(&mut job, &path).unwrap();
++            assert!(q.also.contains(&format!("On what it is, the field says \"{word}\" (J. Moss).")), "{:?}", q.also);
++            assert_eq!(q.dollars, Some(4300.0));
++        }
++    }
++    for word in ["unknown", "?", "N/A", "not known", " "] {
++        let (mut job, path) = unit();
++        job.derive();
++        let before = file::save(&mut job);
++        assert!(ed::measure(&mut job, &path, "what it is", Reading::Length(word), None, "J. Moss").unwrap_err().contains("nothing is changed"));
++        assert!(file::save(&mut job) == before, "{word:?}");
++    }
++}
++
++/// A wall with two windows of one type, their units bought by the each: one at its own price, one by the price list.
++fn windows(name: &str) -> (Job, String, [String; 2]) {
++    let mut job = Job::new("The windows (not a real job)", "test", "test");
++    let level = ed::storey(&mut job, "First floor", "0 ft", "9 ft", PLAN).unwrap();
++    let wall = ed::wall_type_for(&mut job, "6 in", PLAN).unwrap();
++    let wall = ed::walls(&mut job, &level, &wall, &[[0.0, 0.0], [30.0, 0.0]], false, ed::Top::Height("9 ft"), PLAN).unwrap().remove(0);
++    let of = ed::opening_type(&mut job, name, Kind::Window, "5 ft", "5 ft", PLAN).unwrap();
++    let both = ["5 ft", "15 ft"].map(|at| ed::opening(&mut job, &wall, Kind::Window, &of, ed::OnWall::Offset(at), "2 ft", PLAN).unwrap());
++    for w in &both {
++        job.add_line(w, "Window unit", "1", Some(Class::Material), false).unwrap();
++        job.set_on_line(w, "unit_cost", Some("Window unit"), Some("$1,080"), Status::Known, MADE_UP).unwrap();
++        job.add_line(w, "Trim", "1", Some(Class::Material), false).unwrap();
++        job.set_on_line(w, "unit_cost", Some("Trim"), Some("$95"), Status::Known, MADE_UP).unwrap();
++    }
++    (job, of, both)
++}
++
++/// Point 6: a type measured to another size, wider or narrower, called by its size or not: each unit is asked its price, and its trim is
++/// not. Measured back, or priced, it is asked no more.
++#[test]
++fn a_window_type_of_another_size_asks_each_units_price() {
++    for (name, was, now) in [("Window 5 ft × 5 ft", "Window 5 ft × 5 ft", "Window 6 ft × 5 ft"), ("Picture window", "Picture window, 5 ft × 5 ft", "Picture window, 6 ft × 5 ft")] {
++        let (mut job, of, both) = windows(name);
++        let size = |job: &mut Job, to: &str| ed::measure(job, &of, "width", Reading::Length(to), None, "tape").unwrap();
++        size(&mut job, "6 ft");
++        for w in &both {
++            let q = row(&mut job, w).unwrap();
++            assert!(q.also.contains(&format!("Priced as {was}; now {now}: price it.")), "{:?}", q.also);
++            let est = view::estimate(&mut job);
++            let still = found_other::still_priced(&mut job, &est).into_iter().find(|s| s.path == *w).unwrap();
++            assert_eq!((still.lines, still.dollars), (vec!["Window unit".to_string()], 1080.0));
++        }
++        job.set_on_line(&both[0], "unit_cost", Some("Window unit"), Some("$1,240"), Status::Known, "a made-up quote").unwrap();
++        let asked = |job: &mut Job, w: &str| row(job, w).is_some_and(|q| q.also.iter().any(|s| s.ends_with("price it.")));
++        assert!(!asked(&mut job, &both[0]) && asked(&mut job, &both[1]));
++        size(&mut job, "5 ft");
++        assert!(!asked(&mut job, &both[1]), "{:?}", source_of(&mut job, &both[1], 0));
++        assert_eq!(source_of(&mut job, &both[1], 0), (Status::Known, MADE_UP.to_string()));
++        assert!(asked(&mut job, &both[0]), "priced at 6 ft wide, and 5 ft again");
++        size(&mut job, "4 ft");
++        assert!(asked(&mut job, &both[1]), "narrower is asked too");
++    }
++}
++
++/// Point 6 on a copy: the type measured there, and taken.
++#[test]
++fn a_window_type_measured_on_a_copy_asks_when_it_is_taken() {
++    let (mut job, of, both) = windows("Window 5 ft × 5 ft");
++    let mut copy = file::load(&copyback::copy_for(&mut job, "Reed Millwork (made up)").unwrap()).unwrap().0;
++    ed::measure(&mut copy, &of, "width", Reading::Length("6 ft"), None, "tape").unwrap();
++    copyback::take(&mut job, &mut copy, &Which::All).unwrap();
++    for w in &both {
++        assert!(row(&mut job, w).unwrap().also.contains(&"Priced as Window 5 ft × 5 ft; now Window 6 ft × 5 ft: price it.".to_string()));
++    }
++}
 diff --git a/demos/README.md b/demos/README.md
 index 6e17da2..38f9fa0 100644
 --- a/demos/README.md
@@ -810,10 +1204,10 @@ index 6e17da2..38f9fa0 100644
  demos/requestwhole.sh    # the bid request asks for all of the work (contract 538F; demos/requestwhole.md): what is drawn with no price of ours a row of the plain request, of one cut to a trade and of the page; a thing in no system said and listed; the rooms' rule beside the receptacles drawn; the places with no fitting by size; a resized run's elbow; a fixture moved off its pipes; what the price leaves out in the workbook and the PM's file; a bid awarded by its company's name
 diff --git a/demos/foundother.md b/demos/foundother.md
 new file mode 100644
-index 0000000..07b65c6
+index 0000000..21a0eb1
 --- /dev/null
 +++ b/demos/foundother.md
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,46 @@
 +# The field says it is another thing (contract 542E)
 +
 +`demos/foundother.sh`. The judge's steps (`record/research/judgment-builder-1228c.md` finding 6) on the
@@ -849,13 +1243,23 @@ index 0000000..07b65c6
 +5. A copy sent to the HVAC sub, the unit found on the copy, the copy taken: the same.
 +6. A size found on the same sheet, and the unit not: as before this contract. The size is taken, nothing is said
 +   of what it is priced as, and the row stays for what it is.
-+7. The two samples save byte for byte as they did.
++7. The field's judge (`record/research/judgment-field-1228d.md` finding 2): the heat pump, one line at $7,800.00, is found to
++   be a gas furnace. The line keeps its `~`, the list its 90 items and $26,766.89, and every page names a gas furnace: a thing
++   called by what it was is called what it is. A name of its own stays.
++8. Finding 3: "not there", "none", "not installed" and "removed" are the field's note. The question stays, and the reply says
++   `remove equipment-0096`. "unknown", "?" and "n/a" change nothing, and the file is the same byte for byte. Typed or on the
++   sheet, the answer is one. The assembled sample's lavatory, Known off the plan, is a question again at its $640.00.
++9. Finding 8: the assembled sample's 5 ft window type measured 6 ft wide. The list was 99 items, $26,765.63 on 102 lines. The
++   wider hole takes wall away and leaves $26,685.81 (as before this contract). The four windows' units add 4 x 1,080.00 =
++   4,320.00: 103 items, $31,005.81, 106 lines. One unit priced at $1,240.00: 102 items, 31,005.81 - 1,080.00 = $29,925.81, 105
++   lines. Measured 5 ft again: 99 items, $26,765.63, 102 lines.
++10. The two samples save byte for byte as they did.
 diff --git a/demos/foundother.sh b/demos/foundother.sh
 new file mode 100755
-index 0000000..92991ac
+index 0000000..f849e0d
 --- /dev/null
 +++ b/demos/foundother.sh
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,149 @@
 +#!/usr/bin/env bash
 +# The field says it is another thing: the old price is said until someone prices it (contract 542E; the figures are worked by hand in
 +# demos/foundother.md). Made up from end to end. Run from the repository root:  demos/foundother.sh
@@ -898,7 +1302,7 @@ index 0000000..92991ac
 +ALL='90 items, ~$26,766.89 cost impact on 80 line items'
 +LESS='89 items, ~$22,466.89 cost impact on 79 line items'
 +settled() { # the file, its price
-+  says "$LESS" "$("$P" vif "$1")"; never "$ASK" "$("$P" vif "$1")"; never "air handler [equipment-0095]" "$("$P" vif "$1")"
++  says "$LESS" "$("$P" vif "$1")"; never "$ASK" "$("$P" vif "$1")"; never "[equipment-0095]" "$("$P" vif "$1")"
 +  OUT="$("$P" estimate "$1")"; says "$2" "$OUT"; never "$ASK" "$OUT"; never "$ASK" "$(sheet "$1")"
 +}
 +
@@ -909,8 +1313,8 @@ index 0000000..92991ac
 +echo "== 1. The field's sheet: another unit =="
 +filled blank.csv found.csv "$UNIT, horizontal" same
 +cp s.json job.json
-+OUT="$("$P" import field-sheet job.json found.csv)"; says "what it is is $UNIT, horizontal, found on site" "$OUT"; says "$STILL" "$OUT"; says 'the price is $468,909.98, as it was' "$OUT"
-+OUT="$("$P" vif job.json)"; says "$ALL" "$OUT"; says 'air handler [equipment-0095] (equipment), on first floor: ~$4,300.00, 1 line' "$OUT"; says "$ASK" "$OUT"
++OUT="$("$P" import field-sheet job.json found.csv)"; says "air handler is $UNIT, horizontal, found on site" "$OUT"; says "it is called $UNIT, horizontal now" "$OUT"; never "what it is is" "$OUT"; says "$STILL" "$OUT"; says 'the price is $468,909.98, as it was' "$OUT"
++OUT="$("$P" vif job.json)"; says "$ALL" "$OUT"; says 'Air handler, horizontal [equipment-0095] (equipment), on first floor: ~$4,300.00, 1 line' "$OUT"; says "$ASK" "$OUT"
 +[ "$(grep -cF "$ASK" <<<"$OUT")" = 1 ] || fail "the list has more than one row for it"
 +OUT="$("$P" estimate job.json)"; says "$ASK" "$OUT"; says 'PRICE ~$468,909.98' "$OUT"
 +says "$ASK" "$(sheet job.json)"
@@ -947,8 +1351,58 @@ index 0000000..92991ac
 +OUT="$("$P" import field-sheet size.json size.csv)"; says "1 value was measured" "$OUT"; never "still priced as" "$OUT"
 +OUT="$("$P" vif size.json)"; says "$ALL" "$OUT"; never "$ASK" "$OUT"
 +
-+echo; echo "== 7. The samples as they were =="
++echo; echo "== 7. A furnace where a heat pump was drawn =="
++HP="riced as Heat pump, outdoor unit; found Gas furnace, 80k BTU: price it"
++cp s.json gas.json
++OUT="$("$P" measure gas.json equipment-0096 "what it is" "Gas furnace, 80k BTU" --source "J. Moss, on site")"
++says "still priced as Heat pump, outdoor unit: 1 line, \$7,800.00; price it as found" "$OUT"; says "it is called Gas furnace, 80k BTU now" "$OUT"
++OUT="$("$P" vif gas.json)"; says "$ALL" "$OUT"; says 'Gas furnace, 80k BTU [equipment-0096] (equipment), on first floor: ~$7,800.00, 1 line' "$OUT"; says "$HP" "$OUT"
++OUT="$("$P" estimate gas.json)"; says '~$7,800.00/EA ~$7,800.00' "$OUT"; says "$HP" "$OUT"
++for who in owner pm architect; do
++  "$P" export page gas.json "$who.html" --for "$who" >/dev/null
++  says "Gas furnace, 80k BTU" "$(cat "$who.html")"; never "; heat pump;" "$(cat "$who.html")"
++done
++
++echo; echo "== 8. Not there, and not known: typed and on the sheet =="
++row96() { python3 -I - "$1" "$2" <<'PY'
++import csv, sys
++rows = list(csv.reader(open("blank.csv", newline="", encoding="utf-8-sig")))
++found, by, ref = (rows[0].index(h) for h in ("As found", "Measured by", "Reference"))
++hit = [r for r in rows[1:] if r[ref] == "96 what it is"]
++assert len(hit) == 1
++hit[0][found], hit[0][by] = sys.argv[1], "J. Moss"
++csv.writer(open(sys.argv[2], "w", newline="", encoding="utf-8")).writerows(rows)
++PY
++}
++for word in "not there" "none" "not installed" "removed"; do
++  NOTED="noted \"$word\"; it stays Heat pump, outdoor unit, Assumed, still to verify"
++  cp s.json out.json; OUT="$("$P" measure out.json equipment-0096 "what it is" "$word" --source "J. Moss")"
++  says "$NOTED" "$OUT"; says "to take it out of the job: remove equipment-0096" "$OUT"
++  row96 "$word" row.csv; cp s.json sheet.json; OUT="$("$P" import field-sheet sheet.json row.csv)"
++  says "$NOTED" "$OUT"; says "to take it out of the job: remove equipment-0096" "$OUT"
++  for f in out.json sheet.json; do OUT="$("$P" vif $f)"; says "$ALL" "$OUT"; says "On what it is, the field says \"$word\"" "$OUT"; done
++done
++for word in "unknown" "?" "n/a"; do
++  WHY="\"$word\": it does not say what it is, and nothing is changed"
++  cp s.json out.json; if OUT="$("$P" measure out.json equipment-0096 "what it is" "$word" --source "J. Moss" 2>&1)"; then fail "taken: $word"; fi; says "$WHY" "$OUT"
++  row96 "$word" row.csv; cp s.json sheet.json; if OUT="$("$P" import field-sheet sheet.json row.csv 2>&1)"; then fail "taken: $word"; fi; says "$WHY" "$OUT"
++  cmp -s s.json out.json && cmp -s s.json sheet.json || fail "the job changed: $word"
++done
 +"$P" sixteen whole.json --assembled >/dev/null
++cp whole.json gone.json; OUT="$("$P" measure gone.json fixture-0153 "what it is" "not there" --source eye)"
++says 'noted "not there"; it stays Lavatory, Assumed, still to verify' "$OUT"; says "remove fixture-0153" "$OUT"
++says 'lavatory 1 [fixture-0153] (fixture), on first floor: ~$640.00, 1 line' "$("$P" vif gone.json)"
++
++echo; echo "== 9. A window type measured 6 ft wide =="
++WIDE="riced as Window 5 ft × 5 ft; now Window 6 ft × 5 ft: price it"
++cp whole.json wide.json; "$P" measure wide.json type-0020 width "6'" --source tape >/dev/null
++OUT="$("$P" vif wide.json)"; says '103 items, ~$31,005.81 cost impact on 106 line items' "$OUT"
++[ "$(grep -cF "$WIDE" <<<"$OUT")" = 4 ] && echo "    four windows, each asked its price" || fail "not four windows asked"
++cp wide.json one.json; "$P" set one.json window-0021 unit_cost '$1,240' --line "Window unit" --status Known --source "a made-up quote at 6 ft" >/dev/null
++OUT="$("$P" vif one.json)"; says '102 items, ~$29,925.81 cost impact on 105 line items' "$OUT"; [ "$(grep -cF "$WIDE" <<<"$OUT")" = 3 ] || fail "not three windows left"
++"$P" measure wide.json type-0020 width "5'" --source "tape, again" >/dev/null; says '99 items, ~$26,765.63 cost impact on 102 line items' "$("$P" vif wide.json)"
++
++echo; echo "== 10. The samples as they were =="
 +[ "$(sha256sum s.json | cut -c1-16)" = "$HOUSE" ] && echo "    sixteen $HOUSE" || fail "sixteen moved"
 +[ "$(sha256sum whole.json | cut -c1-16)" = "844ba3d2e602e747" ] && echo "    sixteen --assembled 844ba3d2e602e747" || fail "sixteen --assembled moved"
 +
