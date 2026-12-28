@@ -1,0 +1,1741 @@
+diff --git a/crates/cli/src/main.rs b/crates/cli/src/main.rs
+index b9fc14a..7c3188c 100644
+--- a/crates/cli/src/main.rs
++++ b/crates/cli/src/main.rs
+@@ -34,7 +34,7 @@ mod marks;
+ 
+ use buildos_world::value::Status;
+ use buildos_world::units::{self, Len};
+-use buildos_world::{file, plans, roof, sample, solve, view, Footprint, Rise, Val};
++use buildos_world::{file, line_changed, plans, roof, sample, solve, view, Footprint, Rise, Val};
+ 
+ /// Print a line. A reader that has stopped listening (`| head -1`) is not an error and
+ /// must not be a panic, which is what `println!` makes of it.
+@@ -815,6 +815,10 @@ fn run(args: &[String]) -> Result<(), String> {
+             job.derive();
+             std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
+             say!("added to {element}: {description:?} = {}{}{}", if typed_measure { format!("{} ({}, {})", typed_said, status.as_deref().unwrap_or_default(), source.as_deref().unwrap_or_default()) } else { quantity.to_string() }, if of_material { ", made of the element's material".to_string() } else { ", with no price yet".to_string() }, division.map(|d| format!("; {}", d.said())).unwrap_or_default());
++            // A figure of the thing put in its outside face's is said (call 543).
++            if let Some(said) = line_changed::outside_said(&mut job, element, Some(description), quantity) {
++                say!("  {said}");
++            }
+             if let Some(said) = wants_a_cost_type_said(&mut job, path, element, Some(description)) {
+                 say!("{said}");
+             }
+@@ -830,7 +834,7 @@ fn run(args: &[String]) -> Result<(), String> {
+             // What the line came to before it goes, as the estimate has it.
+             job.derive();
+             let before = view::estimate(&mut job);
+-            let was = before.lines.iter().find(|l| l.path == *element && l.description == *description).map(|l| (l.quantity.value, l.quantity.unit.clone(), l.amount.value, l.under_allowance || l.under_bid));
++            let was = before.lines.iter().find(|l| l.path == *element && l.description == *description).map(|l| (l.priced.value.map(|x| said::as_shown(x, l.priced_places(4), &l.priced.unit)), l.amount.value, l.under_allowance || l.under_bid));
+             let line = job.remove_line(element, description);
+             // What was entered on it, against its assembly's line (call 206 point 1).
+             let entered = match &line {
+@@ -845,8 +849,9 @@ fn run(args: &[String]) -> Result<(), String> {
+             job.derive();
+             std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
+             let stood = match was {
+-                Some((Some(q), unit, Some(amount), under)) => format!("{} {unit}, {}{}", view::num(q), view::money(amount), if under { ", in no total" } else { "" }),
+-                Some((Some(q), unit, None, _)) => format!("{} {unit}, with no price on it", view::num(q)),
++                // The quantity its dollars are of, as the sheet shows it: with its waste, and as it is bought (call 543).
++                Some((Some(q), Some(amount), under)) => format!("{q}, {}{}", view::money(amount), if under { ", in no total" } else { "" }),
++                Some((Some(q), None, _)) => format!("{q}, with no price on it"),
+                 _ => "quantity Unknown".to_string(),
+             };
+             let entered = buildos_world::Took { line: description.clone(), entered, ..Default::default() }.tail();
+@@ -904,7 +909,7 @@ fn run(args: &[String]) -> Result<(), String> {
+             let (mut job, _) = read(path)?;
+             if cmd != "labor" {
+                 let class = buildos_world::Class::parse(value)?;
+-                job.set_class(element, line, class)?;
++                job.set_class(element, line, class).map_err(|why| why + &said::by_a_subcontractor(&mut job, path, element, line, class))?;
+                 say!("{element}{}: cost type is {}", line.map(|l| format!(" {l:?}")).unwrap_or_default(), class.title());
+             } else {
+                 let off = match value.as_str() {
+@@ -912,7 +917,7 @@ fn run(args: &[String]) -> Result<(), String> {
+                     "on" => false,
+                     other => return Err(format!("{other:?} is not on or off")),
+                 };
+-                job.set_off(element, line, off)?;
++                job.set_off(element, line, off).map_err(|why| if why.ends_with("only a Labor line is switched off") { format!("{why}; to take it out of the price, take it off: {WORD} remove-line {path} {element} {}", line.map_or("\"<line>\"".into(), |l| format!("{l:?}"))) } else { why })?;
+                 say!("{element}{}: labor is {value}", line.map(|l| format!(" {l:?}")).unwrap_or_default());
+             }
+             job.derive();
+@@ -1052,9 +1057,11 @@ fn run(args: &[String]) -> Result<(), String> {
+             let mut line = None;
+             let mut supplier: Option<String> = None;
+             let mut with: Vec<(String, String)> = Vec::new();
++            let mut take_far = false;
+             let mut it = rest.iter();
+             while let Some(a) = it.next() {
+                 match a.as_str() {
++                    "--take-far" if field.eq_ignore_ascii_case("unit_cost") => take_far = true,
+                     "--status" | "--source" | "--line" if (a == "--status" && status.is_some()) || (a == "--source" && source.is_some()) || (a == "--line" && line.is_some()) => return Err(format!("{a} given twice")),
+                     "--line" => line = Some(it.next().cloned().ok_or("--line needs the line item's description")?),
+                     "--supplier" => supplier = Some(it.next().cloned().ok_or("--supplier needs the supplier's name")?),
+@@ -1359,7 +1366,23 @@ fn run(args: &[String]) -> Result<(), String> {
+             });
+             let had: Vec<(String, String)> = if field == "order" && line.is_none() { view::estimate(&mut job).lines.iter().filter(|l| !l.off && l.amount.value.is_some()).map(|l| (l.path.clone(), l.description.clone())).collect() } else { Vec::new() };
+             // A quantity moves the price too, and what it did is said (call 538).
+-            let quantity_before = (field == "quantity").then(|| view::estimate(&mut job).price.value);
++            let before = matches!(field.as_str(), "quantity" | "unit_cost").then(|| view::estimate(&mut job));
++            let line_before = before.as_ref().and_then(|est| est.lines.iter().find(|l| l.path == *element && line.as_ref().is_none_or(|d| l.description == *d)).cloned());
++            let quantity_before = before.as_ref().map(|est| est.price.value);
++            let was_at = before.as_ref().and_then(|est| line_changed::price_on(est, element, line.as_deref()));
++            // A price far from the one it replaces is held and asked, as a price list's row is (call 543).
++            let far = |job: &mut buildos_world::Job| -> Result<(), String> {
++                if field != "unit_cost" || take_far {
++                    return Ok(());
++                }
++                let est = view::estimate(job);
++                let now = line_changed::price_on(&est, element, line.as_deref());
++                let whose = line_before.as_ref().map(|l| l.description.clone()).unwrap_or_default();
++                match line_changed::far_said(&whose, now.as_ref().map(|p| (p.0, p.1.as_str())), was_at.as_ref().map(|p| (p.0, p.1.as_str()))) {
++                    Some(said) => Err(format!("held: {said}; not set: if it is right, set it again with --take-far")),
++                    None => Ok(()),
++                }
++            };
+             let dropped = if field == "quantity" {
+                 let formula = value.ok_or("a quantity is a formula; it cannot be marked unknown")?;
+                 job.set_formula(element, line.as_deref(), formula, &with, status, &source)?
+@@ -1369,6 +1392,8 @@ fn run(args: &[String]) -> Result<(), String> {
+                 // written only where it changed.
+                 if let Some(done) = job.set_on_line_priced(element, field, line.as_deref(), value, status, &source)? {
+                     if done.changed {
++                        job.derive();
++                        far(&mut job)?;
+                         std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
+                     }
+                     for said in &done.said {
+@@ -1382,6 +1407,7 @@ fn run(args: &[String]) -> Result<(), String> {
+                 Vec::new()
+             };
+             let changed = job.derive();
++            far(&mut job)?;
+             if !had.is_empty() {
+                 let now = view::estimate(&mut job);
+                 let lost: Vec<String> = now.lines.iter().filter(|l| l.amount.value.is_none() && had.contains(&(l.path.clone(), l.description.clone()))).map(|l| format!("{:?} on {} ({})", l.description, l.element, l.amount.note)).collect();
+@@ -1398,8 +1424,22 @@ fn run(args: &[String]) -> Result<(), String> {
+             std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
+             // Reported back as the job now holds it, in the unit it was entered in.
+             let shown = job.shown(element, field, line.as_deref()).unwrap_or_else(|| value.unwrap_or("unknown").to_string());
+-            if field == "quantity" {
++            let hours_now = (field == "quantity").then(|| view::estimate(&mut job).lines.into_iter().find(|l| l.path == *element && line.as_ref().is_none_or(|d| l.description == *d))).flatten().and_then(|now| {
++                let hours = now.priced.value.map(|x| buildos_world::units::counted(x, "hr"))?;
++                line_changed::hours_said(line_before.as_ref(), &now).map(|said| (hours, said))
++            });
++            let typed_hours = hours_now.is_some();
++            if let Some((hours, now)) = hours_now {
++                say!("set {element} {said} = {hours} ({status:?})");
++                say!("  {now}");
++                for name in dropped.iter().filter(|name| *name == "waste") {
++                    say!("  {name} is taken off the line: hours typed are the hours");
++                }
++            } else if field == "quantity" {
+                 say!("set {element} {said} = {shown}");
++                if let Some(said) = value.and_then(|typed| line_changed::outside_said(&mut job, element, line.as_deref(), typed)) {
++                    say!("  {said}");
++                }
+                 for (name, _) in &with {
+                     say!("  with {name} = {} ({status:?})", job.shown(element, name, line.as_deref()).unwrap_or_default());
+                 }
+@@ -1448,7 +1488,8 @@ fn run(args: &[String]) -> Result<(), String> {
+             }
+             // A line that now comes out in another unit, or is priced by another, says so.
+             if let (Some((was, was_priced)), Some((now, now_priced))) = (units_before, job.line_units(element, line.as_deref())) {
+-                if was != now {
++                // (Hours typed on a line in hours leave it in hours.)
++                if was != now && !typed_hours {
+                     say!("  the line now comes out in {now}; it came out in {was}");
+                 }
+                 // Said only where both are known and differ (call 386, M4).
+diff --git a/crates/cli/src/money.rs b/crates/cli/src/money.rs
+index 3752bea..736894b 100644
+--- a/crates/cli/src/money.rs
++++ b/crates/cli/src/money.rs
+@@ -244,7 +244,7 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
+             let _ = writeln!(out, "    priced by its {}: {}", view::words(name), d.value.map(|x| format!("{}{} {unit}", d.status.flag().trim_end(), view::figure(x, 2))).unwrap_or_else(|| format!("Unknown ({})", if d.note.is_empty() { "a value it is worked out from is not known" } else { d.note.as_str() })));
+         }
+         let rate = e.rate.as_ref().map(|r| match r.value {
+-            Some(x) => format!(" at {}${} per {}", r.status.flag().trim_end(), view::rate(x), r.unit.trim_start_matches("$/")),
++            Some(x) => format!(" at {}${} per {}{}", r.status.flag().trim_end(), view::rate(x), r.unit.trim_start_matches("$/"), if e.figure.as_ref().is_some_and(|(name, ..)| name == buildos_world::building::wall_figures(true)[2]) { " of its outside net area" } else { "" }),
+             None => format!(" (rate not known: {})", r.source),
+         });
+         let _ = writeln!(out, "    allowance   {}{}", amount(&e.allowance), rate.unwrap_or_default());
+@@ -594,6 +594,22 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
+             let _ = writeln!(out, "      ! its quantity: {}", l.quantity.note);
+         }
+     }
++    // Each thing carried at an allowance, by name: what it is on and its rate (call 543).
++    if !est.allowance_on.is_empty() {
++        let _ = writeln!(out, "carried at an allowance");
++        let elements = view::pricing(job).elements;
++        for (path, name, d) in &est.allowance_on {
++            let e = elements.iter().find(|e| e.path == *path);
++            let on = match e.and_then(|e| e.figure.as_ref()) {
++                Some((_, unit, f)) => f.value.map(|x| format!("{}{}", f.status.flag().trim_end(), said::counted(&view::figure(x, 2), x, unit))).unwrap_or_else(|| "Unknown".into()),
++                None => "1 EA".to_string(),
++            };
++            let at = e.and_then(|e| e.rate.as_ref()).and_then(|r| r.value.map(|x| format!("{}${}/{}", r.status.flag().trim_end(), view::rate(x), r.unit.trim_start_matches("$/")))).unwrap_or_else(|| "no price".into());
++            let gap = 70usize.saturating_sub(on.chars().count().max(14)).max((name.chars().count() + 1).min(56));
++            let comes = if d.value.is_some() { format!("allowance, {}", flagged(d)) } else { format!("allowance: Unknown ({})", d.note) };
++            let _ = writeln!(out, "  {name:<gap$}{on:>14} {at:>16}   {comes}");
++        }
++    }
+     let col = |c: Column| est.columns.iter().find(|x| x.0 == c).map(|x| &x.1);
+     let shown = |t: Option<&view::MoneyTotal>| t.and_then(|t| t.value.map(|x| format!("{}{}", t.status.flag().trim_end(), money(x)))).unwrap_or_else(|| "none".to_string());
+     let _ = writeln!(out, "  {:<56}{:>14} {:>16} {:>13} {:>13} {:>13}", "column totals", "", "", shown(col(Column::Material)), shown(col(Column::Labor)), shown(col(Column::General)));
+diff --git a/crates/cli/src/said.rs b/crates/cli/src/said.rs
+index 23b6939..977ccdb 100644
+--- a/crates/cli/src/said.rs
++++ b/crates/cli/src/said.rs
+@@ -1,6 +1,7 @@
+ //! How a reply writes what the model has worked out (call 465; contract 465W3). Nothing is worked out or rounded here: each takes the
+ //! figure as the model writes it and changes the writing alone.
+ 
++use buildos_world::name::WORD;
+ use buildos_world::value::Status;
+ use buildos_world::units;
+ 
+@@ -188,3 +189,28 @@ mod tests {
+         }
+     }
+ }
++
++/// How a line whose hours a production rate works is made a subcontractor's, after the refusal that it is not one (call 543): taken
++/// off, and put on again with the quantity it had. Nothing for any other refusal.
++pub(crate) fn by_a_subcontractor(job: &mut buildos_world::Job, file: &str, thing: &str, line: Option<&str>, class: buildos_world::Class) -> String {
++    let est = buildos_world::view::estimate(job);
++    let its = est.lines.iter().find(|l| l.path == thing && line.is_none_or(|d| l.description == d));
++    let Some(l) = its.filter(|l| class == buildos_world::Class::Subcontract && l.rate.is_some()).cloned() else { return String::new() };
++    // The quantity it had, by its formula; one that rests on a value entered on the line itself goes with it, so the figure it
++    // came to is given in its place, and typed hours are none of his.
++    let on_the_line = job.find(thing).and_then(|e| job.world.get::<buildos_world::components::Cost>(e)).and_then(|c| c.lines.iter().find(|x| x.description == l.description)).is_some_and(|x| !x.inputs.is_empty() || x.stretch_out.is_some());
++    let figure = |x: String| format!("{x:?} --status {:?} --source \"<where from>\"", if l.quantity.status == Status::Known { Status::Known } else { Status::Assumed });
++    let quantity = match l.quantity.value {
++        _ if l.hours_typed() => figure("1 LS".into()),
++        Some(x) if on_the_line => figure(format!("{} {}", buildos_world::view::num(x), l.quantity.unit)),
++        _ => format!("{:?}", job.shown(thing, "quantity", Some(&l.description)).unwrap_or_default()),
++    };
++    format!(". Take it off and put it on as his: {WORD} remove-line {file} {thing} {:?}, then {WORD} line {file} {thing} {:?} {quantity} --cost-type subcontract, then set its unit cost", l.description, l.description)
++}
++
++/// A quantity as the sheet shows it, said in a sentence: "57 EA", "13.2891 sheets".
++pub(crate) fn as_shown(x: f64, places: usize, unit: &str) -> String {
++    let figure = buildos_world::view::figure(x, places);
++    let figure = if figure.contains('.') { figure.trim_end_matches('0').trim_end_matches('.') } else { figure.as_str() };
++    counted(figure, x, unit)
++}
+diff --git a/crates/cli/src/usage.rs b/crates/cli/src/usage.rs
+index 678958b..ac23e57 100644
+--- a/crates/cli/src/usage.rs
++++ b/crates/cli/src/usage.rs
+@@ -27,7 +27,7 @@ fn verbs() -> String {
+   {WORD} sixteen <file>   (the sample whole house with a made-up price on everything, in all sixteen divisions)
+   {WORD} sixteen <file> --assembled   (the same house priced as a job is: the sample assemblies, and a made-up price list of three made-up yards and the estimator's own)
+   {WORD} show <file> [<thing>]   (a thing alone, with its rows; a wall also says what stands on it and what it stands on)
+-  {WORD} set <file> <path> <field> <value|unknown> --status <Known|Assumed|Unknown> --source \"<where from>\" [--line \"<line item>\"] [--with \"name=value\"]
++  {WORD} set <file> <path> <field> <value|unknown> --status <Known|Assumed|Unknown> --source \"<where from>\" [--line \"<line item>\"] [--with \"name=value\"] [--take-far]
+   {WORD} set <file> <item or material, by its name> price <$/unit|unknown> [--supplier \"<name>\"] --status <Known|Assumed|Unknown> --source \"<where from>\"   (the estimator's price, or a named supplier's with --supplier (a supplier new to the job is added); unknown: no price, never $0.00; it says the lines the price prices, on how many things, and the job cost before and after; the same price again changes nothing; a material by its path goes by the same road)
+   {WORD} set <file> <thing> made_of \"<material>\" --line \"<line>\"   (the line is priced from that material of the price list, its own price and \"ordered at\" dropped; a price or an \"ordered at\" set on the line makes them its own again)
+   {WORD} set <file> <item> priced_as \"<assembly>\"|unknown   (what an item is priced as: an assembly that goes on its kind, which each of it placed takes, those already placed following; unknown: priced as nothing, and what came by it comes off; no --status or --source: it is a name)
+diff --git a/crates/cli/tests/call461w.rs b/crates/cli/tests/call461w.rs
+index 4722874..141c3a5 100644
+--- a/crates/cli/tests/call461w.rs
++++ b/crates/cli/tests/call461w.rs
+@@ -99,7 +99,7 @@ fn every_sheet_of_every_workbook_written_out_prints() {
+             wrong.push("pm, Budget: it is not upright".into());
+         }
+         // Three columns that cut what is in them, each with the characters it needs (demos/printing.md, "Widths").
+-        for (n, sheet, column, least) in [("estimate", 2, 4, 15.0), ("field-sheet", 1, 6, 18.0), ("cabinet-rules", 1, 9, 28.0)] {
++        for (n, sheet, column, least) in [("estimate", 2, 6, 18.0), ("field-sheet", 1, 6, 18.0), ("cabinet-rules", 1, 9, 28.0)] {
+             let had = if n == what { width(&parts[&format!("xl/worksheets/sheet{sheet}.xml")], column) } else { least };
+             if had < least {
+                 wrong.push(format!("{what}, sheet {sheet}: column {column} is {had:.1} wide and needs {least}"));
+diff --git a/crates/cli/tests/call464m2.rs b/crates/cli/tests/call464m2.rs
+index 904e439..1733850 100644
+--- a/crates/cli/tests/call464m2.rs
++++ b/crates/cli/tests/call464m2.rs
+@@ -38,9 +38,11 @@ fn two_allowances_on_the_sample_are_carried_at_once_and_totaled() {
+     // 4.75 + 7.25 + 1.60 = $13.60 over $8,146.72.
+     // Contract 488F2, the doors 6 ft 8 in: the south wall is 330 SF, $9,900.00, its lines $0.11 more; the partition 91.3333 SF, $730.67, its
+     // lines $766.93. Together $10,630.67 and $8,927.36: $1,703.31 under.
++    // Call 543, ruling 3: the south wall's allowance is on its outside net area, 335 SF: $10,050.00, $1,889.57 over its lines. Together
++    // $10,780.67: $1,853.31 under.
+     for line in [
+         "south wall: carried by its lines",
+-        "  south wall is carried by its lines, ~$8,160.43: ~$1,739.57 under its allowance of $9,900.00",
++        "  south wall is carried by its lines, ~$8,160.43: ~$1,889.57 under its allowance of $10,050.00",
+         "partition at 14: carried by its lines",
+         "  partition at 14 is carried by its lines, ~$766.93: ~$36.26 over its allowance of $730.67",
+     ] {
+@@ -52,7 +54,7 @@ fn two_allowances_on_the_sample_are_carried_at_once_and_totaled() {
+     }
+     assert!(std::fs::read(dir.join("j.json")).unwrap() == std::fs::read(dir.join("one.json")).unwrap(), "not the job one wall at a time makes");
+     let estimate = does(&dir, &["estimate", "j.json"]);
+-    assert!(estimate.contains("  ! carried by lines, in all: allowances $10,630.67, in no total; lines ~$8,927.36; ~$1,703.31 under\n"), "{estimate}");
++    assert!(estimate.contains("  ! carried by lines, in all: allowances $10,780.67, in no total; lines ~$8,927.36; ~$1,853.31 under\n"), "{estimate}");
+ }
+ 
+ #[test]
+diff --git a/crates/cli/tests/call538b.rs b/crates/cli/tests/call538b.rs
+index 78e530a..2662084 100644
+--- a/crates/cli/tests/call538b.rs
++++ b/crates/cli/tests/call538b.rs
+@@ -85,10 +85,15 @@ fn a_unit_that_is_typed_is_taken_and_what_it_cost_is_said() {
+ #[test]
+ fn a_count_stays_a_count_and_a_labor_line_its_measure() {
+     let d = house("labor");
+-    // A labor line in SF, by the hour, takes a plain number too (the judge was refused).
++    // A labor line in SF, by the hour, takes so many SF. A plain number was taken as SF too (call 538); since call 543, ruling 4, it is
++    // asked which, and the job stands.
+     does(&d, &["line", "j.json", "wall 1", "Siding, hung", "net_area"]);
+     assumed(&d, &["set", "j.json", "wall 1", "order", "50 SF/hr", "--line", "Siding, hung"]);
+-    let said = quantity(&d, "5000", "Siding, hung");
++    let was = std::fs::read(d.join("j.json")).unwrap();
++    let (taken, said) = run(&d, &["set", "j.json", "wall 1", "quantity", "5000", "--line", "Siding, hung", "--status", "Assumed", "--source", "sketch"]);
++    assert!(!taken && said.contains("5000 SF of work, or 5000 hr"), "{said}");
++    assert!(std::fs::read(d.join("j.json")).unwrap() == was, "a refusal wrote over the job");
++    let said = quantity(&d, "5000 SF", "Siding, hung");
+     assert!(!said.contains("now comes out in"), "{said}");
+     does(&d, &["line", "j.json", "wall 1", "Anchors", "12", "--status", "Known", "--source", "made-up count"]);
+     let said = quantity(&d, "14", "Anchors");
+diff --git a/crates/files/src/said.rs b/crates/files/src/said.rs
+index aaa4c7f..3f0451c 100644
+--- a/crates/files/src/said.rs
++++ b/crates/files/src/said.rs
+@@ -19,6 +19,9 @@ pub fn brought_said(file: &str, sheet: &buildos_sheets::Sheet, b: &buildos_world
+ /// Said once under the held rows of a price list brought in at the command line (contract 410Y4 point 1).
+ pub const HELD_SAID: &str = "a held price is not taken: if it is right, set it, or bring the list again with --take-far";
+ 
++/// Said once under the rows that say no size (call 543): where the list's reader takes it from.
++pub const NO_SIZE_SAID: &str = "say each row's size in a column headed Size, in the words above, and bring the list again";
++
+ /// What bringing a table in did, line by line: the same words for one table brought in alone and for each tab of a database.
+ pub fn brought_body(b: &buildos_world::tables::Brought, lost: &[String]) -> String {
+     let mut out = String::new();
+@@ -44,6 +47,9 @@ pub fn brought_body(b: &buildos_world::tables::Brought, lost: &[String]) -> Stri
+     for (row, why) in &b.not_used {
+         let _ = writeln!(out, "    row {row}: {why}");
+     }
++    if b.not_used.iter().any(|(_, why)| why.contains("its row says no size")) {
++        let _ = writeln!(out, "    {NO_SIZE_SAID}");
++    }
+     for note in &b.notes {
+         let _ = writeln!(out, "  NOTE: {note}");
+     }
+diff --git a/crates/sheets/src/lib.rs b/crates/sheets/src/lib.rs
+index df04275..3ad602f 100644
+--- a/crates/sheets/src/lib.rs
++++ b/crates/sheets/src/lib.rs
+@@ -464,6 +464,8 @@ pub enum Cell {
+     Formula { text: String, value: Option<f64> },
+     /// A formula that counts, with the count as it is written. Shown as a whole number.
+     FormulaCount { text: String, value: usize },
++    /// A formula that comes to a quantity (the hours of a cost type), shown as one; to nothing where there is none.
++    FormulaNumber { text: String, value: Option<f64> },
+     /// A formula that, as written, comes to a word or to nothing ("none" for a cost type
+     /// with no priced line yet; nothing for an amount with no price yet): it turns to a
+     /// figure when what it rests on is filled in.
+@@ -507,7 +509,7 @@ fn figure_width(cell: &Cell) -> Option<u32> {
+     // Room for one more digit than is written, for a figure that grows when a price is typed.
+     let grows = |s: String| Some(wide(&format!("{s}0")));
+     match cell {
+-        Cell::Number(x) => grows(figure(*x, 4)),
++        Cell::Number(x) | Cell::FormulaNumber { value: Some(x), .. } => grows(figure(*x, 4)),
+         Cell::Whole(x) => grows(figure(*x, 0)),
+         Cell::Dollars(x) | Cell::Formula { value: Some(x), .. } => grows(money(*x)),
+         Cell::FormulaCount { value, .. } => grows(value.to_string()),
+@@ -515,7 +517,7 @@ fn figure_width(cell: &Cell) -> Option<u32> {
+             let begins = s.trim_start_matches(['$', '-', '+', '~']).starts_with(|c: char| c.is_ascii_digit());
+             (begins && s.chars().count() <= 40).then(|| wide(s))
+         }
+-        Cell::Empty | Cell::Formula { value: None, .. } => None,
++        Cell::Empty | Cell::Formula { value: None, .. } | Cell::FormulaNumber { value: None, .. } => None,
+     }
+ }
+ 
+@@ -645,6 +647,10 @@ fn written(tabs: &[Tab], wrap: &[Vec<usize>], job: Option<&str>) -> Result<Vec<u
+                     Cell::FormulaCount { text, value } => {
+                         sheet.write_formula_with_format(r, c, Formula::new(text).set_result(value.to_string()), &count).map_err(fault)?;
+                     }
++                    Cell::FormulaNumber { text, value } => {
++                        let worked = value.map(|v| v.to_string()).unwrap_or_default();
++                        sheet.write_formula_with_format(r, c, Formula::new(text).set_result(worked), &figure).map_err(fault)?;
++                    }
+                     Cell::FormulaText { text, shown } => {
+                         sheet.write_formula_with_format(r, c, Formula::new(text).set_result(shown.clone()), &dollars).map_err(fault)?;
+                     }
+@@ -680,6 +686,7 @@ pub fn workbook(job: &str, sheets: &[buildos_world::export::OutSheet]) -> Result
+                             Out::Dollars(x) => Cell::Dollars(*x),
+                             Out::Formula { text, value } => Cell::Formula { text: text.clone(), value: *value },
+                             Out::FormulaCount { text, value } => Cell::FormulaCount { text: text.clone(), value: *value },
++                            Out::FormulaNumber { text, value } => Cell::FormulaNumber { text: text.clone(), value: *value },
+                             Out::FormulaText { text, shown } => Cell::FormulaText { text: text.clone(), shown: shown.clone() },
+                         })
+                         .collect()
+@@ -687,7 +694,7 @@ pub fn workbook(job: &str, sheets: &[buildos_world::export::OutSheet]) -> Result
+                 .collect(),
+         })
+         .collect();
+-    let formulas = sheets.iter().flat_map(|s| s.rows.iter().flatten()).filter(|c| matches!(c, Out::Formula { .. } | Out::FormulaCount { .. } | Out::FormulaText { .. })).count();
++    let formulas = sheets.iter().flat_map(|s| s.rows.iter().flatten()).filter(|c| matches!(c, Out::Formula { .. } | Out::FormulaCount { .. } | Out::FormulaNumber { .. } | Out::FormulaText { .. })).count();
+     let wrap: Vec<Vec<usize>> = sheets.iter().map(|s| s.wrap.clone()).collect();
+     Ok((written(&tabs, &wrap, Some(job))?, formulas))
+ }
+diff --git a/crates/world/src/building/figures.rs b/crates/world/src/building/figures.rs
+index 9c10c89..ce18219 100644
+--- a/crates/world/src/building/figures.rs
++++ b/crates/world/src/building/figures.rs
+@@ -156,6 +156,53 @@ pub(crate) fn wall_section(tree: &Tree, w: &Wall) -> Result<(f64, Vec<(Function,
+     Ok((thickness, layers, status))
+ }
+ 
++/// The figures of a wall's frame that no stud spacing moves: its plates, its headers and its sills.
++pub(crate) const LAID_BY_NO_SPACING: [&str; 3] = ["plate_length", "header_length", "sill_length"];
++
++/// The spacing a thing's framing figures are worked at, and which of them it gives (call 543).
++pub(crate) struct FramedBy {
++    pub spacing: f64,
++    /// All of them; else those no spacing moves alone.
++    whole: bool,
++    free: &'static [&'static str],
++}
++
++impl FramedBy {
++    pub fn gives(&self, figure: &str) -> bool {
++        self.whole || self.free.contains(&figure)
++    }
++}
++
++/// What a thing's framing is worked by: the spacing the first of what is priced on it names, as ever (call 137). Where nothing
++/// on it names one, its framing line was taken off, and the thing itself has not changed (call 543): a line that is worked by
++/// the spacing (`spaced`) has the one its assembly writes, and a line that is not (`free`: the plates, the headers, the sills, a
++/// rim) needs none. None where no line asks for either.
++pub(crate) fn framed_by(cost: Option<&Cost>, made_of: Option<&MadeOf>, condition: Option<&Condition>, members: &[&str], spaced: &[&str], free: &'static [&'static str], recipes: &HashMap<String, Vec<String>>) -> Option<FramedBy> {
++    if let Some((_, spacing)) = crate::finish::members_named(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str), members) {
++        return Some(FramedBy { spacing, whole: true, free });
++    }
++    let named = |figures: &[&str]| figures.iter().any(|f| crate::trim::names(cost, f));
++    if named(spaced) {
++        let its = condition.and_then(|c| c.0.value.as_ref()).and_then(|name| recipes.get(name));
++        if let Some((_, spacing)) = its.and_then(|lines| crate::finish::members_named(lines.iter().map(String::as_str), members)) {
++            return Some(FramedBy { spacing, whole: true, free });
++        }
++    }
++    // Any spacing gives these the same: 16 in is only what the layout is asked with.
++    named(free).then_some(FramedBy { spacing: 16.0 / 12.0, whole: false, free })
++}
++
++/// Each assembly of the job by its name and by its path, with what its lines are called.
++pub(crate) fn assembly_words(world: &mut World) -> HashMap<String, Vec<String>> {
++    let mut q = world.query::<(&Node, &crate::components::Recipe)>();
++    q.iter(world)
++        .flat_map(|(n, r)| {
++            let lines: Vec<String> = r.cost.lines.iter().map(|l| l.description.clone()).collect();
++            [(n.name.clone(), lines.clone()), (n.path.clone(), lines)]
++        })
++        .collect()
++}
++
+ /// The figures of every element this module knows, by path. `derive` adds them to the
+ /// element's measure beside whatever else it carries.
+ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>> {
+@@ -249,6 +296,8 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
+         let wanted: HashSet<String> = gable_named.union(&gable_framed).cloned().collect();
+         if wanted.is_empty() { HashMap::new() } else { crate::gable::gables(world, Some(&wanted)) }
+     };
++    // What each assembly of the job writes, for the framing of a thing whose framing line was taken off it (call 543).
++    let recipes = assembly_words(world);
+     // What each floor's joists bear on, where a floor names it (call 428): found among every wall and beam of the job.
+     let bearings = bearings_of(world);
+     // Where a fitting cut a run (call 484): each piece's length is no surer than where the fitting is. For each piece,
+@@ -612,7 +661,9 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
+                 // by the same rule (`framing::frame`), from the same line (`finish::framing_of`).
+                 // Not given at all where nothing names a framing: a wall framed by nobody is
+                 // not a wall with no studs.
+-                if let Some((_, spacing)) = crate::finish::framing_of(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str)) {
++                // And where no line says the spacing any more (the stud line taken off: call 543): `framed_by`.
++                if let Some(by) = framed_by(cost, made_of, condition, &["framing", "stud"], &["studs"], &LAID_BY_NO_SPACING, &recipes) {
++                    let spacing = by.spacing;
+                     let mut f_inputs = inputs.clone();
+                     f_inputs.push(format!("{me}#{K_COST}"));
+                     let names = [("studs", "EA", "every stud, king, jack and cripple of its frame, one stud each; a corner's and an intersection's extra studs not counted"), ("plate_length", "LF", "its bottom plate and two top plates"), ("header_length", "LF", "a header over each opening, jack to jack"), ("sill_length", "LF", "a rough sill under each window")];
+@@ -642,7 +693,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
+                             let figures = [of(&[Stud, King, Jack, Cripple], true), of(&[BottomPlate, TopPlate], false), of(&[Header], false), of(&[Sill], false)];
+                             let mut statuses: Vec<Status> = mine.iter().map(|h| h.status).collect();
+                             statuses.extend([w.length_status(), heights.status]);
+-                            for ((name, unit, f), v) in names.iter().zip(figures) {
++                            for ((name, unit, f), v) in names.iter().zip(figures).filter(|((name, ..), _)| by.gives(name)) {
+                                 // The count rests on a rule as well as on the wall: studs on
+                                 // the spacing the line names, the corners left to the
+                                 // allowance. Assumed, and its formula says what is not in it.
+@@ -660,7 +711,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
+                         }
+                         (why, _, _) => {
+                             let why = why.unwrap_or_else(|| "the frame cannot be laid out".to_string());
+-                            for (name, unit, f) in names {
++                            for (name, unit, f) in names.into_iter().filter(|(name, ..)| by.gives(name)) {
+                                 m.insert(name.to_string(), Derived::refused(unit, f, &f_inputs, &why));
+                             }
+                         }
+@@ -773,7 +824,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
+                 // Its joists, counted where what is priced on it names the lumber and the
+                 // spacing they are framed with (call 165), by the rule a wall's studs are
+                 // (`finish::members_named`); not given at all where nothing names joists.
+-                if let Some((_, spacing)) = crate::finish::members_named(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str), &["joist"]) {
++                if let Some(by) = framed_by(cost, made_of, condition, &["joist"], &["joists", "joist_length", "joist_longest"], &["rim_length"], &recipes) {
+                     let mut f_inputs = input.to_vec();
+                     f_inputs.push(format!("{me}#{K_COST}"));
+                     if joists_span.is_some() {
+@@ -786,7 +837,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
+                         f_inputs.push(format!("{me}#{K_JOISTS_BEAR}"));
+                         f_inputs.extend(found.inputs.iter().cloned());
+                     }
+-                    m.extend(joist_figures(floor, joists_span, bear, spacing, &f_inputs));
++                    m.extend(joist_figures(floor, joists_span, bear, by.spacing, &f_inputs).into_iter().filter(|(name, _)| by.gives(name)));
+                 }
+             }
+             k if k.is_segment() || *k == Kind::Beam => {
+diff --git a/crates/world/src/building/one_wall.rs b/crates/world/src/building/one_wall.rs
+index 15e02b6..a3e23b9 100644
+--- a/crates/world/src/building/one_wall.rs
++++ b/crates/world/src/building/one_wall.rs
+@@ -9,6 +9,11 @@ use super::*;
+ #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+ pub struct OutsideWall;
+ 
++/// On one of those that only the direction it was drawn says is outside (standing alone, or in a run that does not turn). A line
++/// typed on it keeps the figures typed (`is_outside_typed`), and so does an allowance (call 543).
++#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) struct OutsideByDirection;
++
+ /// A wall as it is read.
+ #[derive(Clone, Debug)]
+ pub struct WallRead {
+@@ -44,15 +49,21 @@ impl WallRead {
+ /// of a side, or on both, is read by its length and one face, as a partition is.
+ pub(super) fn mark(world: &mut World, faced: &HashMap<String, Result<super::faces::Faced, String>>) {
+     let mut q = world.query::<(Entity, &Node, &Kind, Option<&OutsideWall>)>();
+-    let walls: Vec<(Entity, bool, bool)> = q
++    let walls: Vec<(Entity, bool, bool, bool)> = q
+         .iter(world)
+         .filter(|(_, _, k, _)| **k == Kind::Wall)
+         .map(|(e, n, _, was)| {
+             let is = matches!(faced.get(&n.path), Some(Ok(f)) if f.outside_wall());
+-            (e, is, was.is_some())
++            let by_direction = is && matches!(faced.get(&n.path), Some(Ok(f)) if f.taken == Some(super::faces::BY_DIRECTION));
++            (e, is, was.is_some(), by_direction)
+         })
+         .collect();
+-    for (e, is, was) in walls {
++    for (e, is, was, by_direction) in walls {
++        if by_direction {
++            world.entity_mut(e).insert(OutsideByDirection);
++        } else {
++            world.entity_mut(e).remove::<OutsideByDirection>();
++        }
+         match (is, was) {
+             (true, false) => drop(world.entity_mut(e).insert(OutsideWall)),
+             (false, true) => drop(world.entity_mut(e).remove::<OutsideWall>()),
+@@ -66,7 +77,16 @@ pub fn wall_read(world: &World, e: Entity) -> Option<WallRead> {
+     if world.get::<Kind>(e) != Some(&Kind::Wall) {
+         return None;
+     }
+-    let (m, outside) = (world.get::<Measure>(e)?, world.get::<OutsideWall>(e).is_some());
++    read_as(world.get::<Measure>(e)?, world.get::<OutsideWall>(e).is_some())
++}
++
++/// The net area an outside wall's allowance is on, its outside face's (call 543). None where it is on the figure of its kind.
++pub(crate) fn allowance_on(world: &World, e: Entity) -> Option<Derived> {
++    wall_read(world, e).filter(|r| r.outside && world.get::<OutsideByDirection>(e).is_none()).map(|r| r.net)
++}
++
++/// The same from a wall's figures as they are worked, before the wall holds them.
++pub(crate) fn read_as(m: &Measure, outside: bool) -> Option<WallRead> {
+     let [length, face, net] = wall_figures(outside).map(|name| m.0.get(name).cloned());
+     let mut net = net?;
+     // A hole the BIM file gave and nothing cut (contract 461A2) is said on the net the wall is read by too.
+diff --git a/crates/world/src/derive.rs b/crates/world/src/derive.rs
+index 08860c0..4186d38 100644
+--- a/crates/world/src/derive.rs
++++ b/crates/world/src/derive.rs
+@@ -174,11 +174,13 @@ pub fn derive(world: &mut World) -> Vec<String> {
+     let mut roof_figures: HashMap<String, BTreeMap<String, Derived>> = HashMap::new();
+     // Where a priced line names the rafters ("Rafters, 2x8 at 24 in"), on a roof or on one of
+     // its planes: the spacing it names (call 165). Nothing is counted where nothing is named.
++    let recipes = crate::building::assembly_words(world);
+     let rafters_named: HashMap<String, f64> = {
+         let mut nq = world.query::<(&Node, &Kind, Option<&Cost>, Option<&MadeOf>, Option<&Condition>)>();
+         nq.iter(world)
+             .filter(|(_, k, ..)| matches!(k, Kind::Roof | Kind::RoofPlane))
+-            .filter_map(|(n, _, cost, made_of, condition)| crate::finish::members_named(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str), &["rafter"]).map(|(_, spacing)| (n.path.clone(), spacing)))
++            // (Or, the line that named it taken off, the spacing its assembly writes, where another line is worked by it: call 543.)
++            .filter_map(|(n, _, cost, made_of, condition)| crate::building::framed_by(cost, made_of, condition, &["rafter"], &["rafters", "rafter_length", "rafter_longest"], &[], &recipes).map(|by| (n.path.clone(), by.spacing)))
+             .collect()
+     };
+     let mut plane_rafters: HashMap<String, BTreeMap<String, Derived>> = HashMap::new();
+@@ -228,6 +230,11 @@ pub fn derive(world: &mut World) -> Vec<String> {
+     // The rest of the building: walls, floors, ducts, pipes. Worked out in `building.rs`
+     // and added to each element's measure below.
+     let mut building = crate::building::measures(world);
++    // The walls whose allowance is on their outside face, which are marked as the figures are worked (call 505).
++    let outside_walls: std::collections::HashSet<String> = {
++        let mut q = world.query_filtered::<&Node, (With<crate::building::OutsideWall>, Without<crate::building::OutsideByDirection>)>();
++        q.iter(world).map(|n| n.path.clone()).collect()
++    };
+ 
+     // An eave's or a rake's overhang, where a line of it names it (call 185).
+     let overhangs = {
+@@ -404,7 +411,9 @@ pub fn derive(world: &mut World) -> Vec<String> {
+         }
+         let new_lq = LineQuantities(lq);
+         // What it comes to: from its allowance, from its lines, and the two compared.
+-        priced_now.push((ids[&node.path], node.path.clone(), Priced(lines::priced(me, *kind, &new, allowance, cost, &new_lq.0))));
++        // (An allowance on an outside wall is on the net area its lines read: call 543.)
++        let read = outside_walls.contains(me).then(|| crate::building::read_as(&new, true)).flatten().map(|r| r.net);
++        priced_now.push((ids[&node.path], node.path.clone(), Priced(lines::priced(me, *kind, &new, read.as_ref(), allowance, cost, &new_lq.0))));
+         let mut moved = false;
+         let mut insert_m = None;
+         let mut insert_lq = None;
+diff --git a/crates/world/src/export.rs b/crates/world/src/export.rs
+index f4716a9..1b1ac49 100644
+--- a/crates/world/src/export.rs
++++ b/crates/world/src/export.rs
+@@ -51,6 +51,8 @@ pub enum Out {
+     /// A formula that counts (so many lines), and the count in the job: shown as a
+     /// whole number, never as dollars (M21-5: "$1.00" lines).
+     FormulaCount { text: String, value: usize },
++    /// A formula that comes to a quantity (a cost type's hours), and the quantity in the job; to nothing where there is none.
++    FormulaNumber { text: String, value: Option<f64> },
+     /// A formula that, in the job as it stands, comes to a word or to nothing: "none"
+     /// for a cost type with no priced line yet, nothing for an amount with no price
+     /// yet. It turns to a figure when what it rests on is filled in on the sheet.
+@@ -63,9 +65,9 @@ impl Out {
+         match self {
+             Out::None => String::new(),
+             Out::Text(s) => s.clone(),
+-            Out::Number(x) | Out::Whole(x) => format!("{}", x + 0.0),
++            Out::Number(x) | Out::Whole(x) | Out::FormulaNumber { value: Some(x), .. } => format!("{}", x + 0.0),
+             Out::Dollars(x) | Out::Formula { value: Some(x), .. } => format!("{:.2}", x + 0.0),
+-            Out::Formula { value: None, .. } => String::new(),
++            Out::Formula { value: None, .. } | Out::FormulaNumber { value: None, .. } => String::new(),
+             Out::FormulaCount { value, .. } => value.to_string(),
+             Out::FormulaText { shown, .. } => shown.clone(),
+         }
+@@ -483,6 +485,8 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
+         vec![],
+         ["Element", "Line", "Cost type", "Quantity", "Unit", "Unit cost", "Amount", "How sure", "Note", "Division"].iter().map(|h| text(*h)).collect(),
+     ];
++    // Its quantity at its price; with either cell emptied on the sheet it is empty, and never $0.00 (call 543).
++    let times = |n: usize| format!("=IF(OR(D{n}=\"\",F{n}=\"\"),\"\",ROUND(D{n}*F{n},2))");
+     // A division as a row of the sheet names it: "7 Thermal and Moisture Protection".
+     let named = |d: crate::components::Division| format!("{} {}", d.number(), d.title());
+     for (i, l) in est.lines.iter().enumerate() {
+@@ -502,7 +506,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
+             (_, _, _, _) if !formulas && !l.in_the_price() => Out::None,
+             (_, _, _, _) if formulas && lacks => Out::FormulaText { text: waits, shown: String::new() },
+             (_, None, _, _) => Out::None,
+-            (_, Some(a), Some(q), Some(p)) if formulas && (cents(q * p) - a).abs() < 0.005 => Out::Formula { text: format!("=ROUND(D{n}*F{n},2)"), value: Some(a) },
++            (_, Some(a), Some(q), Some(p)) if formulas && (cents(q * p) - a).abs() < 0.005 => Out::Formula { text: times(n), value: Some(a) },
+             (_, Some(a), _, _) => Out::Dollars(a),
+         };
+         let mut note = if formulas { note_of(l) } else { note_of_values(l) };
+@@ -559,7 +563,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
+                 None => Some((1.0, "EA".to_string())),
+             });
+             let amount = match (d.value, &by, rate) {
+-                (Some(a), Some((q, _)), Some(r)) if (cents(q * r) - a).abs() < 0.005 => Out::Formula { text: format!("=ROUND(D{n}*F{n},2)"), value: Some(a) },
++                (Some(a), Some((q, _)), Some(r)) if (cents(q * r) - a).abs() < 0.005 => Out::Formula { text: times(n), value: Some(a) },
+                 (a, _, _) => a.map(Out::Dollars).unwrap_or(Out::None),
+             };
+             rows.push(vec![text(name.clone()), text(ALLOWANCE), Out::None, by.as_ref().map(|b| Out::Number(b.0)).unwrap_or(Out::None), by.map(|b| text(b.1)).unwrap_or(Out::None), rate.map(Out::Number).unwrap_or(Out::None), amount, text(sure(d.status)), text(note), Out::None]);
+@@ -587,8 +591,10 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
+     }
+ 
+     // The recap: each class over the sheet's amounts, then the job cost and what is taken on it.
+-    let mut recap: Vec<Vec<Out>> = vec![vec![text(format!("{title}: the recap"))], vec![], ["", "Amount", "Lines", "Hours, as written", "Note"].iter().map(|h| text(*h)).collect()];
++    let mut recap: Vec<Vec<Out>> = vec![vec![text(format!("{title}: the recap"))], vec![], ["", "Amount", "Lines", "Hours", "Note"].iter().map(|h| text(*h)).collect()];
+     let class_first = recap.len() + 1;
++    // The lines with no price, beside each total: put in once the rows are written.
++    let mut no_price: Vec<(usize, Out)> = Vec::new();
+     for c in &est.classes {
+         // Each cost type is a formula over the sheet's lines of that type, whether or not
+         // it has any yet (J17A-6): "none" while it has no line, "no figure" while it has
+@@ -618,7 +624,19 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
+             (Some(more), false) => format!("{note}; {more}"),
+             (None, _) => note,
+         };
+-        recap.push(vec![text(name), amount, lines, c.hours.filter(|_| c.total.members > 0).map(|h| Out::Number(h.0 + 0.0)).unwrap_or(Out::None), text(note)]);
++        // Its hours, over the lines that have an amount, as the job adds them.
++        let hours = if c.class.in_hours() {
++            let (quantities, units) = (format!("Estimate!$D${first}:$D${last}"), format!("Estimate!$E${first}:$E${last}"));
++            let its = format!("{types},\"{name}\",{units},\"{}\",{amounts},\">=0\"", crate::components::HOURS);
++            Out::FormulaNumber { text: format!("=IF(COUNTIFS({its})=0,\"\",ROUND(SUMIFS({quantities},{its}),4))"), value: c.hours.filter(|_| c.total.members > 0).map(|h| h.0 + 0.0) }
++        } else {
++            Out::None
++        };
++        // Its lines with no amount, because a price or a quantity is not on the sheet. A line of 0 with no price wants none (call 543).
++        let quantities = format!("Estimate!$D${first}:$D${last}");
++        let unpriced = format!("=COUNTIF({types},\"{name}\")-COUNTIFS({types},\"{name}\",{amounts},\">=0\")-COUNTIFS({types},\"{name}\",{quantities},0)+COUNTIFS({types},\"{name}\",{quantities},0,{amounts},\">=0\")");
++        no_price.push((recap.len(), Out::FormulaCount { text: unpriced, value: c.total.left_out.len() }));
++        recap.push(vec![text(name), amount, lines, hours, text(note)]);
+     }
+     // Allowances carried in the price (call 114), on a row of their own: the sum of their rows of the sheet, which
+     // the job cost below adds with the rest.
+@@ -632,6 +650,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
+             Some(v) => Out::Formula { text: rule, value: Some(v) },
+             None => Out::FormulaText { text: rule, shown: "no figure".into() },
+         };
++        no_price.push((recap.len(), Out::FormulaCount { text: format!("=ROWS({its})-COUNT({its})"), value: est.allowance_on.len() - est.allowances.members }));
+         recap.push(vec![text("Allowances"), sum, Out::Number(est.allowances.members as f64), Out::None, text(said)]);
+     }
+     let class_last = recap.len();
+@@ -642,6 +661,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
+         Some(v) => Out::Formula { text: cost_rule, value: Some(v) },
+         None => Out::FormulaText { text: cost_rule, shown: "none".into() },
+     };
++    no_price.push((recap.len(), Out::FormulaCount { text: format!("=SUM(F{class_first}:F{class_last})"), value: no_price.iter().map(|(_, n)| if let Out::FormulaCount { value, .. } = n { *value } else { 0 }).sum() }));
+     recap.push(vec![text("Job cost"), cost, Out::FormulaCount { text: format!("=SUM(C{class_first}:C{class_last})"), value: est.job_cost.members }, Out::None, text(if est.job_cost.status == Status::Known || est.job_cost.value.is_none() { String::new() } else { format!("as written: {}", sure(est.job_cost.status)) })]);
+     let pct = |v: Option<&crate::Val<f64>>| v.and_then(|v| v.value);
+     let (overhead_pct, profit_pct) = (pct(est.markup.as_ref().map(|m| &m.overhead)), pct(est.markup.as_ref().map(|m| &m.profit)));
+@@ -720,6 +740,11 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
+             recap.push(vec![text(who.clone()), Out::None, Out::None, Out::None, text(why.clone())]);
+         }
+     }
++    // Beside each total, in a column of its own after the note so that no column moves: how many of its lines have no price (call 543).
++    recap[2].push(text("Lines with no price"));
++    for (at, count) in no_price {
++        recap[at].push(count);
++    }
+     // The job cost again, division by division: each a formula over the sheet's amounts.
+     let mut by_division: Vec<Vec<Out>> = vec![vec![text(format!("{title}: the job cost by division"))], vec![], ["Division", "Amount", "Lines", "Note"].iter().map(|h| text(*h)).collect()];
+     let division_first = by_division.len() + 1;
+@@ -787,7 +812,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
+     }
+     let mut out = vec![
+         sheet,
+-        OutSheet { name: "Recap".into(), rows: recap, head: 2, widths: vec![46.0, 14.0, 8.0, 10.0, 60.0], wrap: vec![] },
++        OutSheet { name: "Recap".into(), rows: recap, head: 2, widths: vec![46.0, 14.0, 8.0, 10.0, 60.0, 10.0], wrap: vec![] },
+         OutSheet { name: "Divisions".into(), rows: by_division, head: 2, widths: vec![40.0, 14.0, 8.0, 60.0], wrap: vec![] },
+     ];
+ 
+diff --git a/crates/world/src/export/by_size.rs b/crates/world/src/export/by_size.rs
+index 175a179..4b3217c 100644
+--- a/crates/world/src/export/by_size.rs
++++ b/crates/world/src/export/by_size.rs
+@@ -491,6 +491,9 @@ impl Held {
+             if *kind == Kind::Wall {
+                 if let Some((_, s)) = crate::finish::framing_of(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str)) {
+                     spacing.insert(n.path.clone(), s);
++                } else if crate::trim::names(cost, "header_length") {
++                    // The headers are as long with the stud line taken off (call 543): any spacing gives them the same.
++                    spacing.insert(n.path.clone(), 16.0 / 12.0);
+                 }
+             }
+             if let (Kind::RoofPlane, Some(p)) = (kind, &n.parent) {
+diff --git a/crates/world/src/gable.rs b/crates/world/src/gable.rs
+index b69daee..32caff1 100644
+--- a/crates/world/src/gable.rs
++++ b/crates/world/src/gable.rs
+@@ -412,7 +412,9 @@ pub(crate) fn asked_of(world: &mut World) -> (HashSet<String>, HashSet<String>)
+     let mut framed: HashSet<String> = HashSet::new();
+     let mut q = world.query::<(&Node, &Kind, Option<&Cost>, Option<&MadeOf>, Option<&Condition>)>();
+     for (n, k, cost, made_of, condition) in q.iter(world) {
+-        if *k == Kind::Wall && crate::finish::framing_of(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str)).is_some() {
++        // (A plate, header or sill line is worked with no stud line on the wall too, and says so as well: call 543.)
++        let frames = crate::building::LAID_BY_NO_SPACING.iter().chain(&["studs"]).any(|f| trim::names(cost, f));
++        if *k == Kind::Wall && (frames || crate::finish::framing_of(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str)).is_some()) {
+             framed.insert(n.path.clone());
+         }
+     }
+diff --git a/crates/world/src/job.rs b/crates/world/src/job.rs
+index 93db2ea..6a814b4 100644
+--- a/crates/world/src/job.rs
++++ b/crates/world/src/job.rs
+@@ -655,7 +655,10 @@ impl Job {
+                     return Ok(None);
+                 }
+                 let per = format!("$/{unit}");
+-                let rate = value.map(|text| units::parse_price(text, &per)).transpose().map_err(|why| format!("{why}; an allowance is taken off with: off"))?;
++                let rate = value.map(|text| units::parse_price(text, &per)).transpose().map_err(|why| {
++                    // By the foot of a wall: the rate by the SF that comes to the same dollars (call 543).
++                    value.filter(|_| kind == Kind::Wall).and_then(|text| crate::line_changed::allowance_by_the_foot(&self.world, e, text)).unwrap_or_else(|| format!("{why}; an allowance is taken off with: off"))
++                })?;
+                 // One put on carries from then, whatever lines the thing has; one changed is carried as it was (point 4).
+                 let carry = self.world.get::<Allowance>(e).map(|a| a.carry).unwrap_or_default();
+                 let new = Allowance { rate: Val { value: rate, unit: per, status, source: source.into() }, carry };
+@@ -1074,6 +1077,20 @@ impl Job {
+                 lines::quantity_typed(text)?;
+                 // A plain number is in the unit the line comes out in (call 538): 500 on a line in SF is 500 SF.
+                 let own = lines::read(&lines::On { kind, measure: None, height: None }, l).ok().map(|r| r.unit);
++                // On a line shown in hours, hours typed are its hours, and a plain number is asked which it is (call 543).
++                if let Some(hours) = crate::line_changed::hours_in(l, own, text).map_err(|why| format!("{what}: {why}"))? {
++                    if let Some((name, _)) = with.first() {
++                        return Err(format!("{what}: a value is given for {name:?}, which hours typed do not use"));
++                    }
++                    if status == Status::Unknown {
++                        return Err(format!("{what}: hours that were typed are Known or Assumed"));
++                    }
++                    let off = crate::line_changed::hold_hours(l, hours, status, source);
++                    check::cost(path, kind, &new)?;
++                    self.world.entity_mut(e).insert(new);
++                    return Ok(off);
++                }
++                let had_hours = crate::line_changed::hours_typed(l);
+                 let text = &crate::formula::in_its_own_unit(text, own);
+                 // (Typed as it is held, it is no change.)
+                 if text.trim() != l.quantity {
+@@ -1090,6 +1107,9 @@ impl Job {
+                         l.inputs.insert(name.clone(), v);
+                     }
+                 }
++                if let Some(unit) = lines::read(&lines::On { kind, measure: None, height: None }, l).ok().map(|r| r.unit).filter(|_| had_hours) {
++                    crate::line_changed::hours_let_go(l, unit);
++                }
+                 // What the new formula no longer names comes off the line, and is reported.
+                 if let Ok(expr) = crate::formula::parse(&l.quantity) {
+                     let used = crate::formula::names(&expr);
+diff --git a/crates/world/src/lib.rs b/crates/world/src/lib.rs
+index cd1c95e..a99d8d2 100644
+--- a/crates/world/src/lib.rs
++++ b/crates/world/src/lib.rs
+@@ -44,6 +44,7 @@ pub mod geom;
+ pub mod hidden;
+ pub mod job;
+ pub(crate) mod joints;
++pub mod line_changed;
+ pub mod lines;
+ pub mod name;
+ pub mod marks;
+diff --git a/crates/world/src/line_changed.rs b/crates/world/src/line_changed.rs
+new file mode 100644
+index 0000000..315f258
+--- /dev/null
++++ b/crates/world/src/line_changed.rs
+@@ -0,0 +1,142 @@
++//! What a change typed on a cost line did, and what is asked of one that reads two ways (call 543, contract 543L): hours typed on
++//! a line shown in hours, a formula put in an outside wall's own figures, a price far from the one it replaces, and an allowance
++//! typed by the foot of a wall.
++
++use crate::components::{CostLine, Order, HOURS};
++use crate::formula;
++use crate::units::{self, Len};
++use crate::value::{Status, Val};
++use crate::{building, view, Job};
++use bevy_ecs::prelude::{Entity, World};
++
++/// The value a line holds its hours in where they were typed on it: `hours`, a plain number, one hour to each.
++pub(crate) const HOURS_TYPED: &str = "hours";
++const ONE_EACH: &str = "hr/EA";
++/// The source of the one hour to each such a line is held at, by which a sheet tells it from a production rate.
++pub(crate) const TYPED_SAID: &str = "the hours were typed on the line";
++
++/// Whether a line's hours are a figure typed on it, and no production rate works them. (It is held as any line in hours is: so
++/// many, at 1 hr each, as a superintendent's 60 days are at 8.)
++pub fn hours_typed(line: &CostLine) -> bool {
++    line.quantity.trim() == HOURS_TYPED && line.inputs.contains_key(HOURS_TYPED) && line.order.as_ref().is_some_and(|o| o.unit == HOURS && o.factor.unit == ONE_EACH && o.factor.value == Some(1.0))
++}
++
++/// What a quantity typed on a line in hours is: Some(hours) where hours were typed. A plain number is refused with both things it
++/// can be on a line a production rate works, and is hours on one whose hours were typed.
++pub(crate) fn hours_in(line: &CostLine, own: Option<&str>, typed: &str) -> Result<Option<f64>, String> {
++    if !line.in_hours() {
++        return Ok(None);
++    }
++    if let Some(read) = units::read_measure(typed, true) {
++        return Ok(match read? {
++            (x, HOURS) => Some(x),
++            _ => None,
++        });
++    }
++    let plain = if units::commas_part_thousands(typed.trim()) { typed.trim().replace(',', "") } else { typed.trim().to_string() };
++    let Ok(expr) = formula::parse(&plain) else { return Ok(None) };
++    if !formula::names(&expr).is_empty() {
++        return Ok(None);
++    }
++    let Ok(formula::Worked { value: Some(x), dim: 0, .. }) = formula::work(&expr, &|_: &str| Err(String::new())) else { return Ok(None) };
++    if hours_typed(line) {
++        return Ok(Some(x));
++    }
++    let n = view::num(x);
++    let rate = line.order.as_ref().and_then(|o| o.factor.value.map(|v| format!(", worked at {} {}", view::num(v), o.factor.unit))).unwrap_or_default();
++    Err(format!("{n} is {n} {} of work, or {n} {HOURS}? The line is in hours{rate}: type {n} with its unit", own.unwrap_or("EA")))
++}
++
++/// Put typed hours on a line in place of what worked them. What came off with it is named.
++pub(crate) fn hold_hours(line: &mut CostLine, x: f64, status: Status, source: &str) -> Vec<String> {
++    let mut off: Vec<String> = line.inputs.keys().filter(|k| *k != HOURS_TYPED).cloned().collect();
++    if line.stretch_out.take().is_some() {
++        off.push(crate::lines::STRETCH_OUT.to_string());
++    }
++    // Hours typed are the hours: nothing is added to them.
++    if line.waste.take().is_some_and(|w| w.value != Some(0.0)) {
++        off.push("waste".to_string());
++    }
++    line.quantity = HOURS_TYPED.to_string();
++    line.inputs = [(HOURS_TYPED.to_string(), Val { value: Some(Len::One(x)), unit: String::new(), status, source: source.to_string() })].into();
++    line.order = Some(Order { unit: HOURS.to_string(), factor: Val { value: Some(1.0), unit: ONE_EACH.to_string(), status: Status::Known, source: TYPED_SAID.to_string() }, round_up: false });
++    off
++}
++
++/// A line whose hours were typed is given a quantity of work again: it waits for the rate that works it.
++pub(crate) fn hours_let_go(line: &mut CostLine, unit: &str) {
++    if let Some(o) = line.order.as_mut().filter(|_| unit != "EA") {
++        o.factor = Val::unknown(&format!("{unit}/{HOURS}"), "no production rate entered");
++    }
++}
++
++/// "335 SF", "97.5 SF": a figure as it is said in a sentence.
++fn figure_said(x: f64, unit: &str) -> String {
++    let two = view::figure(x, 2);
++    format!("{} {unit}", if two.contains('.') { two.trim_end_matches('0').trim_end_matches('.') } else { &two })
++}
++
++/// What is said of a formula typed on an outside wall that was put in its outside face's figures (call 511): "net_area on an
++/// outside wall is its outside face: outside_net_area, 335 SF". None where it is as it was typed.
++pub fn outside_said(job: &mut Job, path: &str, line: Option<&str>, typed: &str) -> Option<String> {
++    let held = job.shown(path, "quantity", line)?;
++    if building::on_the_outside(typed)?.trim() != held.trim() {
++        return None;
++    }
++    let was = formula::names(&formula::parse(typed).ok()?);
++    let now = formula::names(&formula::parse(&held).ok()?);
++    let mut changed: Vec<String> = was.into_iter().filter(|n| !now.contains(n)).collect();
++    changed.dedup();
++    let e = job.find(path)?;
++    let held = held.trim();
++    let of = match line {
++        Some(l) => l.to_string(),
++        None => job.world.get::<crate::components::Cost>(e)?.lines.first()?.description.clone(),
++    };
++    let comes_to = job.world.get::<crate::components::LineQuantities>(e).and_then(|q| q.0.get(&of)).and_then(|f| f.quantity.value.map(|x| figure_said(x, &f.quantity.unit))).unwrap_or_else(|| "Unknown".into());
++    let (verb, its) = if changed.len() == 1 { ("is", "its outside face") } else { ("are", "its outside face's") };
++    Some(format!("{} on an outside wall {verb} {its}: {held}, {comes_to}", view::listed(&changed)))
++}
++
++/// Why a price typed on a line is held (contract 410Y4's test and its words, as a price list's row gets them): twice the one it
++/// replaces or more, or half of it or less. None where it is not far, or there is none to set it against.
++pub fn far_said(line: &str, price: Option<(f64, &str)>, was: Option<(f64, &str)>) -> Option<String> {
++    let ((x, unit), (c, by)) = (price?, was?);
++    if unit != by {
++        return None;
++    }
++    let by = by.trim_start_matches("$/");
++    crate::tables::how_far(x, c, "the job's", by).map(|how| format!("{line}: ${}/{by} is {how}", view::rate(x)))
++}
++
++/// What a line's hours were and how they were worked, where typed ones now stand for them; None where the line's hours are not
++/// typed. `was`: the line before.
++pub fn hours_said(was: Option<&view::SheetLine>, now: &view::SheetLine) -> Option<String> {
++    let x = now.priced.value.filter(|_| now.hours_typed())?;
++    let hours = |x: f64| units::counted(x, HOURS);
++    let mut said = format!("the line's hours are {}, as typed", hours(x));
++    let Some(was) = was else { return Some(said) };
++    said.push_str(&was.priced.value.map(|w| format!("; they were {}", hours(w))).unwrap_or_else(|| "; they were Unknown".into()));
++    if let Some(rate) = was.rate_said() {
++        said.push_str(&format!(", worked at {rate}, and that production rate no longer works them"));
++    } else if !was.hours_typed() {
++        said.push_str(", with no production rate entered; none is needed now");
++    }
++    Some(said)
++}
++
++/// A line's unit price as the estimate has it, with its unit, whoever's it is (its own, its material's, its crew's).
++pub fn price_on(est: &view::Estimate, path: &str, line: Option<&str>) -> Option<(f64, String)> {
++    let l = est.lines.iter().find(|l| l.path == path && line.is_none_or(|d| l.description == d))?;
++    let v = l.unit_cost.as_ref()?;
++    v.value.map(|x| (x, v.unit.clone()))
++}
++
++/// A wall's allowance typed by the foot (`$100/LF`) said by the SF it is carried on. None for anything else.
++pub(crate) fn allowance_by_the_foot(world: &World, e: Entity, typed: &str) -> Option<String> {
++    let rate = units::parse_price(typed, "$/LF").ok().filter(|_| typed.contains('/'))?;
++    let read = building::wall_read(world, e)?;
++    let (long, net) = (read.length.value?, read.net.value.filter(|n| *n > 0.0)?);
++    let dollars = crate::lines::cents(rate * long);
++    Some(format!("an allowance on a wall is by the SF: ${}/LF on {} is {}, and on its {} that is ${:.2}/SF: type that", view::rate(rate), figure_said(long, "LF"), view::money(dollars), figure_said(net, "SF"), dollars / net))
++}
+diff --git a/crates/world/src/lines.rs b/crates/world/src/lines.rs
+index 746cdc5..b321fe2 100644
+--- a/crates/world/src/lines.rs
++++ b/crates/world/src/lines.rs
+@@ -529,7 +529,11 @@ pub fn under_allowance(kind: Kind, line: &CostLine) -> bool {
+ /// lines, and the two set against each other. `figure` is the one figure a thing of its
+ /// kind is bought by. Empty when the element has neither an allowance nor a cost line. Where some of its lines are not under its
+ /// allowance (`under_allowance`), what those that are come to is `under_allowance`, and the difference is taken from that.
+-pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowance>, cost: Option<&Cost>, line_quantities: &BTreeMap<String, LineFigures>) -> BTreeMap<String, Derived> {
++///
++/// `read`: the net area an outside wall is read by, its outside face's (call 543): what an allowance on it is a rate on, as its
++/// lines are. None for anything else. (`detail_rate` is held over the figure of its kind, as jobs have it saved, and is said over
++/// the wall's outside net area: `building::outside_rate`, call 515.)
++pub fn priced(me: &str, kind: Kind, measure: &Measure, read: Option<&Derived>, allowance: Option<&Allowance>, cost: Option<&Cost>, line_quantities: &BTreeMap<String, LineFigures>) -> BTreeMap<String, Derived> {
+     use std::collections::BTreeMap as Map;
+     let mut out: Map<String, Derived> = Map::new();
+     // A line switched off is on the sheet and out of the detail.
+@@ -550,6 +554,7 @@ pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowa
+             },
+             None => Derived::refused("$", "", &inputs, &format!("a {kind:?} has no figure an allowance is a rate on")),
+             Some((name, _, figure)) => {
++                let (name, figure) = if read.is_some() { (&crate::building::wall_figures(true)[2], &read) } else { (name, figure) };
+                 let f = format!("{name} × allowance rate");
+                 match (figure.and_then(|d| d.value), a.rate.value) {
+                     (_, None) => Derived::refused("$", &f, &inputs, &format!("the allowance has no rate ({})", a.rate.source)),
+diff --git a/crates/world/src/view.rs b/crates/world/src/view.rs
+index 9f40ffe..7b0c18c 100644
+--- a/crates/world/src/view.rs
++++ b/crates/world/src/view.rs
+@@ -2004,10 +2004,17 @@ fn priced_elements(job: &Job) -> Vec<PricedElement> {
+         if nothing_priced_on(w, e) || (rate.is_none() && !has_lines) {
+             continue;
+         }
++        // (An outside wall by its outside net area, as its lines are and its allowance is: call 543.)
++        let outside = crate::building::allowance_on(w, e);
+         let figure = kind.priced_by().map(|(name, unit)| {
++            if let Some(net) = &outside {
++                return (crate::building::wall_figures(true)[2].to_string(), unit.to_string(), net.clone());
++            }
+             let d = w.get::<Measure>(e).and_then(|m| m.0.get(name)).cloned().unwrap_or_else(|| Derived::refused(unit, "", &[], &format!("it has no {name}")));
+             (name.to_string(), unit.to_string(), d)
+         });
++        // The rate its lines come to is on the area its allowance is on, where it has one.
++        let on_one_area = outside.is_some() || w.get::<Allowance>(e).is_none();
+         let get = |name: &str| priced.and_then(|p| p.0.get(name)).cloned();
+         let allowance = get("allowance").map(|d| allowance_in_words(d, figure.as_ref()));
+         // Its lines that are on: those its allowance does not stand in for apart, where it has one (call 539).
+@@ -2045,7 +2052,7 @@ fn priced_elements(job: &Job) -> Vec<PricedElement> {
+         let against = if split { get("under_allowance") } else { get("detail") };
+         // A bid that carries a line the allowance stands in for (call 539: of the lines under it, not of those of their own quantity).
+         let by_bid = on.iter().filter(|l| covered.holds(&node.path, &l.description)).count();
+-        elements.push(PricedElement { path: node.path.clone(), name: node.name.clone(), kind, figure, rate, allowance, detail: get("detail"), detail_rate: get("detail_rate").map(|d| crate::building::outside_rate(w, e, &d).unwrap_or(d)), difference: get("difference"), difference_percent: get("difference_percent"), all_off, against, beside, to_price, no_quantity, so_far, live: lines.len(), no_type, typed, carry, lines_status, off, not_new: not_new(job, e), by_bid });
++        elements.push(PricedElement { path: node.path.clone(), name: node.name.clone(), kind, figure, rate, allowance, detail: get("detail"), detail_rate: get("detail_rate").map(|d| crate::building::outside_rate(w, e, &d).filter(|_| on_one_area).unwrap_or(d)), difference: get("difference"), difference_percent: get("difference_percent"), all_off, against, beside, to_price, no_quantity, so_far, live: lines.len(), no_type, typed, carry, lines_status, off, not_new: not_new(job, e), by_bid });
+     }
+     elements
+ }
+@@ -2282,10 +2289,16 @@ impl SheetLine {
+     /// The production rate as it is said and typed: "40 SF/hr". None when the line is
+     /// not in hours, or its rate has not been entered.
+     pub fn rate_said(&self) -> Option<String> {
+-        let rate = self.rate.as_ref()?;
++        // Hours that were typed are worked by none (call 543).
++        let rate = self.rate.as_ref().filter(|_| !self.hours_typed())?;
+         rate.value.map(|x| format!("{} {}", num(x), rate.unit))
+     }
+ 
++    /// Whether its hours are a figure typed on it, and no production rate works them (call 543).
++    pub fn hours_typed(&self) -> bool {
++        self.rate.as_ref().is_some_and(|r| r.source == crate::line_changed::TYPED_SAID)
++    }
++
+     /// How sure the line is.
+     pub fn sure(&self) -> Status {
+         crate::sure::line_sure(self.priced.status, Some(self.amount.status), self.thing)
+diff --git a/crates/world/tests/call543l.rs b/crates/world/tests/call543l.rs
+new file mode 100644
+index 0000000..e2381cd
+--- /dev/null
++++ b/crates/world/tests/call543l.rs
+@@ -0,0 +1,280 @@
++//! Call 543, contract 543L: a line changed on the sheet. Worked by hand in demos/linechanged.md. Every name and dollar is made up.
++
++use buildos_world::components::{Condition, Cost};
++use buildos_world::editing::{self as ed, Entered, Top};
++use buildos_world::export::{estimate_out, Out};
++use buildos_world::{file, line_changed, sample, solve, view, Job, Kind, Node, Rise, Status};
++use std::collections::BTreeMap;
++
++mod common;
++
++const HOW: &str = "a made-up plan";
++const STUDS: &str = "Studs, 2x6 at 16 in";
++
++fn how() -> Entered<'static> {
++    Entered { status: Status::Known, source: HOW }
++}
++
++type Rows = BTreeMap<(String, String), (Option<f64>, Option<f64>)>;
++
++/// Every line of the job: its thing and name, what is priced and what it comes to.
++fn rows(job: &mut Job) -> Rows {
++    view::estimate(job).lines.iter().map(|l| ((l.path.clone(), l.description.clone()), (l.priced.value, l.amount.value))).collect()
++}
++
++fn cost(job: &mut Job) -> f64 {
++    view::estimate(job).job_cost.value.unwrap()
++}
++
++fn is(x: f64, by_hand: f64, what: &str) {
++    assert!((x - by_hand).abs() < 0.005, "{what}: {x}, by hand {by_hand}");
++}
++
++/// The assembled sample with each assembly of the starter library on something: those the house does not use go on the first
++/// thing of their kind, with a beam, a post, a pad, a low-slope area and a gable roof drawn for those it has none of.
++fn every_assembly() -> Job {
++    let mut job = sample::house_assembled();
++    let level = job.world.query::<(&Node, &Kind)>().iter(&job.world).find(|(n, k)| **k == Kind::Storey && n.name == "first floor").unwrap().0.path.clone();
++    let of = |job: &mut Job, name: &str, kind: Kind| ed::framing_type(job, name, kind, "12 in", Some("12 in"), None, how()).unwrap();
++    let beam = of(&mut job, "A made-up beam", Kind::Beam);
++    ed::beams(&mut job, &level, &beam, &[[100.0, 0.0], [116.0, 0.0]], "9 ft", how()).unwrap();
++    let post = of(&mut job, "A made-up post", Kind::Post);
++    ed::post(&mut job, &level, &post, [100.0, 0.0], Some("8 ft"), Some("0 ft"), how()).unwrap();
++    let pad = of(&mut job, "A made-up pad", Kind::PadFooting);
++    ed::pad(&mut job, &level, &pad, [100.0, 0.0], "12 in", "-1 ft", how()).unwrap();
++    ed::low_slope(&mut job, "A made-up porch", &[[100.0, 20.0], [120.0, 20.0], [120.0, 30.0], [100.0, 30.0]], "1/4:12", "11 ft", how()).unwrap();
++    let rises = [Rise::Pitch(6.0), Rise::Gable, Rise::Pitch(6.0), Rise::Gable];
++    let shed = common::footprint(vec![[100.0, 40.0], [120.0, 40.0], [120.0, 52.0], [100.0, 52.0]], &rises, 10.0);
++    solve::new_roof(&mut job, "A made-up shed roof", shed).unwrap();
++    let of: Vec<(String, Kind, Option<String>)> = job.world.query::<(&Node, &Kind, Option<&Condition>)>().iter(&job.world).map(|(n, k, c)| (n.path.clone(), *k, c.and_then(|c| c.0.value.clone()))).collect();
++    let table = buildos_world::tables::assemblies_out(&mut job);
++    let mut on: BTreeMap<String, String> = BTreeMap::new();
++    for row in table.iter().skip(1) {
++        on.insert(row[0].clone(), row[1].clone());
++    }
++    let mut taken: Vec<String> = Vec::new();
++    let mut none: Vec<String> = Vec::new();
++    for (assembly, goes_on) in on {
++        if of.iter().any(|(_, _, c)| c.as_deref() == Some(assembly.as_str())) {
++            continue;
++        }
++        let kinds: Vec<&str> = goes_on.split(", ").collect();
++        // One more thing of the kind, on which nothing else was put here.
++        let Some((path, ..)) = of.iter().find(|(p, k, _)| kinds.contains(&format!("{k:?}").as_str()) && !taken.contains(p)) else {
++            none.push(format!("{assembly:?} goes on {goes_on}"));
++            continue;
++        };
++        taken.push(path.clone());
++        job.change_assembly(path, &assembly, Status::Known, HOW).unwrap_or_else(|why| panic!("{assembly} on {path}: {why}"));
++    }
++    assert!(none.is_empty(), "the house has nothing for: {none:#?}");
++    job.derive();
++    job
++}
++
++/// Ruling 1: the first line of every thing is taken off, then the second of every thing, and so on: every pair of lines of every
++/// assembly, and each time the lines that stay are what they were.
++#[test]
++fn a_line_taken_off_changes_no_other_line() {
++    let mut job = every_assembly();
++    let before = rows(&mut job);
++    let things: Vec<(String, Cost)> = job.world.query::<(&Node, &Cost)>().iter(&job.world).filter(|(_, c)| !c.lines.is_empty()).map(|(n, c)| (n.path.clone(), c.clone())).collect();
++    let most = things.iter().map(|(_, c)| c.lines.len()).max().unwrap();
++    let mut tried = 0;
++    let mut moved: Vec<String> = Vec::new();
++    for at in 0..most {
++        let mut off: Vec<(String, String)> = Vec::new();
++        for (path, c) in &things {
++            if let Some(l) = c.lines.get(at) {
++                job.remove_line(path, &l.description).unwrap();
++                off.push((path.clone(), l.description.clone()));
++            }
++        }
++        tried += off.len();
++        job.derive();
++        let now = rows(&mut job);
++        assert_eq!(now.len() + off.len(), before.len());
++        for (line, is) in &now {
++            if *is != before[line] {
++                moved.push(format!("{line:?} was {:?} and is {is:?} with {:?} off", before[line], things.iter().find(|t| t.0 == line.0).and_then(|t| t.1.lines.get(at)).map(|l| l.description.as_str())));
++            }
++        }
++        for (path, c) in &things {
++            let e = job.find(path).unwrap();
++            job.world.entity_mut(e).insert(c.clone());
++        }
++    }
++    assert!(moved.is_empty(), "{} moved: {:#?}", moved.len(), &moved[..moved.len().min(20)]);
++    assert_eq!(tried, before.len(), "every line was taken off once");
++    job.derive();
++    assert!(rows(&mut job) == before, "put back, every line is as it was");
++}
++
++/// 57 studs at $6.85 are $390.45, and the wall's plates, headers and sills are the wall's; the line put back comes to the cent.
++#[test]
++fn studs_off_the_south_wall() {
++    let mut job = sample::house_assembled();
++    let was = cost(&mut job);
++    let before = rows(&mut job);
++    let e = job.find("wall-0010").unwrap();
++    let held = job.world.get::<Cost>(e).unwrap().clone();
++    job.remove_line("wall-0010", STUDS).unwrap();
++    job.derive();
++    is(was - cost(&mut job), 390.45, "the job cost fell");
++    // Through the file: what is saved without the line reads back the same.
++    let text = file::save(&mut job);
++    let (mut again, _) = file::load(&text).unwrap();
++    is(was - cost(&mut again), 390.45, "from its file, the job cost fell");
++    job.world.entity_mut(e).insert(held);
++    job.derive();
++    is(cost(&mut job), was, "put back");
++    assert!(rows(&mut job) == before);
++}
++
++/// Four walls about a room 20 ft by 10 ft, 8 ft high, 6 in thick, with nothing on them; and a partition. The drawn line is the
++/// outside face's: the short wall is 10 ft on it.
++fn walls() -> (Job, String, String) {
++    let mut job = Job::new("A made-up shed", "test", "test");
++    let level = ed::storey(&mut job, "Main", "0 ft", "8 ft", how()).unwrap();
++    let six = ed::wall_type(&mut job, "Outside, 6 in", "6 in", how()).unwrap();
++    let four = ed::wall_type(&mut job, "Partition, 4 in", "4 in", how()).unwrap();
++    ed::walls(&mut job, &level, &six, &[[0.25, 0.25], [19.75, 0.25], [19.75, 9.75], [0.25, 9.75]], true, Top::Height("8 ft"), how()).unwrap();
++    let inner = ed::walls(&mut job, &level, &four, &[[8.0, 0.25], [8.0, 9.75]], false, Top::Height("8 ft"), how()).unwrap();
++    job.derive();
++    // The short wall on the east.
++    let q: Vec<String> = job.world.query::<(&Node, &Kind)>().iter(&job.world).filter(|(_, k)| **k == Kind::Wall).map(|(n, _)| n.path.clone()).collect();
++    let mut q = q;
++    q.sort();
++    (job, q[1].clone(), inner[0].clone())
++}
++
++fn element(job: &mut Job, path: &str) -> view::PricedElement {
++    view::pricing(job).elements.into_iter().find(|e| e.path == path).unwrap()
++}
++
++/// Ruling 3: 10 ft by 8 ft outside is 80 SF, and at $50.00 $4,000.00; a line of $400.00 on it is $5.00 a SF of the same 80. The
++/// partition is on the figure its lines read, `net_area`.
++#[test]
++fn a_walls_allowance_is_on_the_area_its_lines_read() {
++    let (mut job, short, inner) = walls();
++    job.set_on_line(&short, "allowance", None, Some("50"), Status::Known, HOW).unwrap();
++    job.add_line(&short, "Panels", "net_area", None, false).unwrap();
++    job.set_on_line(&short, "unit_cost", Some("Panels"), Some("5"), Status::Known, HOW).unwrap();
++    job.set_on_line(&inner, "allowance", None, Some("50"), Status::Known, HOW).unwrap();
++    job.derive();
++    let e = element(&mut job, &short);
++    let (name, unit, area) = e.figure.clone().unwrap();
++    assert_eq!((name.as_str(), unit.as_str()), ("outside_net_area", "SF"));
++    is(area.value.unwrap(), 80.0, "the outside wall's area");
++    is(e.allowance.unwrap().value.unwrap(), 4000.0, "its allowance");
++    is(e.detail_rate.unwrap().value.unwrap(), 5.0, "its line's rate");
++    let e = element(&mut job, &inner);
++    let (name, _, area) = e.figure.clone().unwrap();
++    assert_eq!(name, "net_area");
++    is(e.allowance.unwrap().value.unwrap(), area.value.unwrap() * 50.0, "the partition's");
++}
++
++/// Ruling 4: siding hung at 30 SF an hour. A plain 24 is asked which; 24 hr are 24 hr at the crew's $54.00: $1,296.00, saved and
++/// read back; 30 after it is hours; a formula in SF put on again waits for a production rate.
++#[test]
++fn hours_typed_on_a_line_in_hours() {
++    let mut job = sample::house_assembled();
++    let hang = "Hang the siding";
++    let on = |job: &mut Job| view::estimate(job).lines.into_iter().find(|l| l.path == "wall-0010" && l.description == hang).unwrap();
++    let was = on(&mut job);
++    let why = job.set_formula("wall-0010", Some(hang), "24", &[], Status::Known, "a tape").unwrap_err();
++    assert!(why.contains("24 SF of work, or 24 hr") && why.contains("30 SF/hr") && !why.contains('\n'), "{why}");
++    let text = file::save(&mut job);
++    job.set_formula("wall-0010", Some(hang), "24 SF", &[], Status::Known, "a tape").unwrap();
++    job.derive();
++    is(on(&mut job).amount.value.unwrap(), 43.20, "24 SF at 30 SF/hr are 0.8 hr, at $54.00");
++    let (mut job, _) = file::load(&text).unwrap();
++    job.set_formula("wall-0010", Some(hang), "24 hr", &[], Status::Known, "a tape").unwrap();
++    job.derive();
++    let text = file::save(&mut job);
++    let (mut job, report) = file::load(&text).unwrap();
++    assert!(report.stale.is_empty());
++    let now = on(&mut job);
++    assert_eq!((now.priced.value, now.priced.unit.as_str(), now.rate_said()), (Some(24.0), "hr", None));
++    is(now.amount.value.unwrap(), 1296.0, "24 hr at $54.00");
++    let said = line_changed::hours_said(Some(&was), &now).unwrap();
++    assert_eq!(said, "the line's hours are 24 hr, as typed; they were 7.5833 hr, worked at 30 SF/hr, and that production rate no longer works them");
++    job.set_formula("wall-0010", Some(hang), "30", &[], Status::Assumed, "a guess").unwrap();
++    job.derive();
++    is(on(&mut job).amount.value.unwrap(), 1620.0, "30 hr at $54.00");
++    job.set_formula("wall-0010", Some(hang), "net_area", &[], Status::Known, "a tape").unwrap();
++    job.derive();
++    let now = on(&mut job);
++    assert!(now.priced.value.is_none() && now.amount.note.contains("no production rate"), "{:?}", now.amount);
++    job.set_on_line("wall-0010", "order", Some(hang), Some("40 SF/hr"), Status::Known, "a tape").unwrap();
++    job.derive();
++    is(on(&mut job).amount.value.unwrap(), 452.25, "335 SF at 40 SF/hr are 8.375 hr, at $54.00");
++}
++
++/// Ruling 5: the south wall's net area is 330 SF on its center line and 335 SF outside.
++#[test]
++fn a_formula_put_in_the_outside_faces_figures_is_said() {
++    let mut job = sample::house_assembled();
++    let line = Some("Batt insulation");
++    job.set_formula("wall-0010", line, "net_area", &[], Status::Known, HOW).unwrap();
++    job.derive();
++    assert_eq!(line_changed::outside_said(&mut job, "wall-0010", line, "net_area").as_deref(), Some("net_area on an outside wall is its outside face: outside_net_area, 335 SF"));
++    assert_eq!(line_changed::outside_said(&mut job, "wall-0010", line, "outside_net_area"), None);
++}
++
++/// Ruling 6, by a price list's own test: 9,500 is 1,000 times 9.50; twice is far and just under it is not; half is, and nothing is
++/// far from no price.
++#[test]
++fn a_price_far_from_the_one_it_replaces() {
++    let far = |x: f64, was: f64| line_changed::far_said("Pipe", Some((x, "$/LF")), Some((was, "$/LF")));
++    assert_eq!(far(9500.0, 9.5).as_deref(), Some("Pipe: $9,500.00/LF is 1,000 times the job's $9.50/LF"));
++    assert_eq!(far(4.75, 9.5).as_deref(), Some("Pipe: $4.75/LF is half of the job's $9.50/LF"));
++    assert!(far(19.0, 9.5).is_some() && far(18.99, 9.5).is_none() && far(9.75, 9.5).is_none() && far(0.0, 9.5).is_none());
++    assert!(line_changed::far_said("Pipe", Some((5.0, "$/LF")), None).is_none());
++}
++
++/// Ruling 7: $100.00 a foot on 10 ft is $1,000.00, and on 80 SF that is $12.50 a SF.
++#[test]
++fn an_allowance_typed_by_the_foot_of_a_wall() {
++    let (mut job, short, _) = walls();
++    let why = job.set_on_line(&short, "allowance", None, Some("$100/LF"), Status::Known, HOW).unwrap_err();
++    assert_eq!(why, "an allowance on a wall is by the SF: $100.00/LF on 10 LF is $1,000.00, and on its 80 SF that is $12.50/SF: type that");
++}
++
++/// Ruling 9: the recap's counts of lines with no price, and its hours, are formulas and come to the job's own.
++#[test]
++fn the_recap_counts_its_lines_with_no_price() {
++    let mut job = sample::house_assembled();
++    let studs = |job: &mut Job| {
++        let e = job.find("wall-0010").unwrap();
++        let at = job.world.get::<Cost>(e).unwrap().lines.iter().position(|l| l.description == "Lap siding").unwrap();
++        let mut c = job.world.get::<Cost>(e).unwrap().clone();
++        c.lines[at].made_of = None;
++        c.lines[at].unit_cost.value = None;
++        c.lines[at].unit_cost.unit = "$/SF".into();
++        c.lines[at].unit_cost.status = Status::Unknown;
++        c.lines[at].unit_cost.source = "no price entered".into();
++        c.lines[at].order = None;
++        job.world.entity_mut(e).insert(c);
++        job.derive();
++    };
++    let count = |job: &mut Job, row: &str| {
++        let sheets = estimate_out(job, true);
++        let recap = &sheets[1];
++        assert_eq!(recap.rows[2][5], Out::Text("Lines with no price".into()));
++        match &recap.rows.iter().find(|r| r.first() == Some(&Out::Text(row.into()))).unwrap()[5] {
++            Out::FormulaCount { text, value } => {
++                assert!(text.starts_with('='));
++                *value
++            }
++            other => panic!("{other:?}"),
++        }
++    };
++    assert_eq!((count(&mut job, "Material"), count(&mut job, "Job cost")), (0, 0));
++    studs(&mut job);
++    assert_eq!((count(&mut job, "Material"), count(&mut job, "Job cost")), (1, 1));
++    let sheets = estimate_out(&mut job, true);
++    let labor = sheets[1].rows.iter().find(|r| r.first() == Some(&Out::Text("Labor".into()))).unwrap();
++    let hours = view::estimate(&mut job).classes.iter().find(|c| c.class.title() == "Labor").unwrap().hours.unwrap().0;
++    assert!(matches!(&labor[3], Out::FormulaNumber { text, value: Some(x) } if text.contains("SUMIFS(Estimate!$D$") && (x - hours).abs() < 1e-9), "{:?}", labor[3]);
++}
+diff --git a/crates/world/tests/export.rs b/crates/world/tests/export.rs
+index a86f16f..c3ac29f 100644
+--- a/crates/world/tests/export.rs
++++ b/crates/world/tests/export.rs
+@@ -40,7 +40,8 @@ fn each_amount_is_a_formula_that_comes_to_the_jobs_figure_and_the_recap_is_formu
+         let n = est.head + 2 + i;
+         match &row[6] {
+             Out::Formula { text, value: Some(v) } => {
+-                assert_eq!(*text, format!("=ROUND(D{n}*F{n},2)"));
++                // (Empty where its quantity or its price is emptied on the sheet, never $0.00: call 543, ruling 9.)
++                assert_eq!(*text, format!("=IF(OR(D{n}=\"\",F{n}=\"\"),\"\",ROUND(D{n}*F{n},2))"));
+                 let worked = (number(&row[3]) * number(&row[5]) * 100.0).round() / 100.0;
+                 assert!((worked - v).abs() < 0.005, "row {n}: {} x {} is {worked}, the job has {v}", number(&row[3]), number(&row[5]));
+                 sum += v;
+diff --git a/demos/README.md b/demos/README.md
+index d741652..04a227b 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -19,6 +19,7 @@ demos/allowsaid.sh         # an allowance never puts a wrong figure in a price u
+ demos/typedline.sh          # a line typed with a price and no cost type (call 533; demos/typedline.md): said where it is typed and priced, under the job cost and the price, on the proposal and in the workbook; given its type, the price moves by its dollars, overhead and profit on them
+ demos/typedunit.sh         # a typed quantity keeps its unit, and a price list its own word (call 538; demos/typedunit.md): 500 typed on a siding line is 500 SF and the price it moves is said; the price list out, in and out again byte for byte; "the job" by name; a permit at 1 LS, 8 hr, 2 sheets; what is not switched off
+ demos/countsure.sh        # a count says how sure it is (call 542; demos/countsure.md): 4 typed on a line is refused until it is said Known or Assumed, as 4 EA is, and a guessed 4 at $100.00 is on the list to verify; the takeoff's doors, windows, equipment and fixtures each marked as the least sure of them
++demos/linechanged.sh       # a line changed on the sheet (call 543; demos/linechanged.md): a line taken off moves no other; an outside wall's allowance on its outside area; hours typed on a labor line; a formula put in the outside face's figures said; a far price held; refusals that say what to do; an emptied price in the workbook is empty and counted
+ demos/carry.sh             # an allowance is carried by the estimator's choice (call 462; demos/carry.md): lines added, priced, switched and taken off under it; carried by its lines, back, and off; a job saved before; the CSV and a prior estimate; a thing removed; the PM's sheets
+ demos/facefigures.sh          # a wall's finish on its face (call 464; demos/facefigures.md): siding, sheathing and wrap on the outside face to the outside corners, board and paint on each inside face; a wall alone, a corner, a tee and a partition
+ demos/roofwhole.sh         # a roof priced whole is not asked for again (call 452; demos/roofwhole.md): its planes, eaves, hips and ridge not counted as unpriced; a hip cap put on a hip as well is said, a hip rafter is not
+diff --git a/demos/export.sh b/demos/export.sh
+index 2953b5d..6f8e217 100755
+--- a/demos/export.sh
++++ b/demos/export.sh
+@@ -44,7 +44,9 @@ python3 tools/workbook.py "$T/estimate.xlsx" > "$T/worked.txt"
+ # beside it; tools/workbook.py fails if any does not.
+ # Thirteen amounts, five cost types, the job cost, overhead, profit, the price, the sum of
+ # the divisions (this job's lines carry none: the sheet says so), and five supplier totals.
+-says "$T/worked.txt" "69 formulas worked out; each comes to what is written with it"
++# (69 before call 543, contract 543L: the hours of the three cost types in hours, and the lines with no price of the six cost types and of
++# the job cost, are ten formulas more.)
++says "$T/worked.txt" "79 formulas worked out; each comes to what is written with it"
+ says "$T/worked.txt" "Divisions!In no division"
+ says "$T/worked.txt" "Recap!Material = 8628.10"
+ says "$T/worked.txt" "Recap!Labor = 2147.97"
+diff --git a/demos/linechanged.md b/demos/linechanged.md
+new file mode 100644
+index 0000000..53db820
+--- /dev/null
++++ b/demos/linechanged.md
+@@ -0,0 +1,84 @@
++# A line changed on the sheet (call 543, contract 543L)
++
++Worked by hand. Every name, quantity and price is made up. The house is the
++sample priced from its assemblies (`buildos sixteen a.json --assembled`); its
++south wall is `wall-0010`. The second job is a shed drawn from empty.
++
++## l1. A line taken off is that line and no other
++
++The south wall's studs are 57 EA at $6.85: $390.45, made of 51.8 and 10 % waste
++bought whole. Its plates are $122.40, its headers $108.63, its sills $8.60:
++$239.63 together, which with the studs is $630.08, what the job cost fell before.
++
++- `remove-line` says **57 EA, $390.45**, and the job cost falls **$390.45**.
++- Plates, headers and sills are as they were.
++- Each other line of the wall, taken off alone: the job cost falls by that
++  line's own amount and by nothing else, and every other line of the estimate
++  is as it was.
++- The line put back as it was (made of the same material, the same waste and
++  "ordered at"): the job cost is to the cent what it was.
++
++## l2. A wall's allowance and its lines, on one area
++
++A shed 20 ft by 10 ft to the outside, walls 6 in thick and 8 ft high. The short
++wall is 10 ft on its outside face and 9 ft 6 in on its center line: 80 SF, and
++76 SF.
++
++- An allowance of $50 a SF is **80 x 50 = $4,000.00**, not $3,800.00.
++- One line on it of $400.00 is **400 / 80 = $5.00** a SF. Both rates say "of its
++  outside net area".
++- The owner's page has 80 SF for it.
++- A porch 12 ft by 8 ft, 96 SF, on an allowance of $30: $2,880.00. The two are
++  $6,880.00, and `estimate` has a row for each by name with its area and rate.
++
++## l3. Hours
++
++"Hang the siding" on the south wall is 227.5 SF at 30 SF an hour: 7.5833 hr, at
++the crew's $54.00.
++
++- `quantity 24` is refused in one line: "24 SF of work, or 24 hr".
++- `quantity "24 hr"` is **24 x 54 = $1,296.00**. The reply says the 7.5833 hr
++  and the 30 SF/hr it was, and that the production rate no longer works them.
++- `quantity "24 SF"` is 24 / 30 = 0.8 hr, **$43.20**.
++
++## l4. A formula the program changes
++
++The south wall is 335 SF at its outside face. `net_area` typed on it, by `set`
++and by `line`: "net_area on an outside wall is its outside face:
++outside_net_area, 335 SF". `outside_net_area` typed is not remarked on.
++
++## l5. A price typed on a line
++
++A pipe's line of 10 LF at $9.50 is $95.00 on the shed, with no overhead or
++profit: with the allowances above, $6,975.00 (the panels are under theirs).
++
++- `unit_cost "9,500"` is 1,000 times $9.50: held, the job as it was, and the
++  way to take it is said.
++- `unit_cost "9.75"`: 10 x 0.25 = $2.50 more, $6,975.00 to **$6,977.50**.
++- `"9,500" --take-far` is taken: 10 x 9,500 = 95,000, and 6,880: $101,880.00.
++
++## l6. Refusals that say what to do
++
++- `cost-type ... subcontract` on a labor line with a production rate: take it off
++  and put it on as his. The two commands it gives are run as printed, and taken.
++- `labor off` on a material line: `remove-line`, as printed.
++- `$100/LF` as the short wall's allowance: 10 ft is $1,000.00, on 80 SF $12.50.
++- A price list whose rows say no size: the column headed Size.
++
++## l7. The workbook
++
++The formulas that changed: each line's Amount and each allowance's (empty where
++its quantity or its price is), the recap's Hours (a formula now), and a new last
++column of the recap, "Lines with no price".
++
++The south wall's plates are $122.40. With their price emptied on the sheet and
++the workbook worked again (by LibreOffice, and by `tools/workbook.py`'s reader):
++their Amount is empty, Material falls by $122.40, and the recap has 1 beside
++Material and beside Job cost, where it had 0. With "Hang the siding" set to
++8.5833 hr, Labor's hours are 1 more.
++
++## l8. The samples
++
++`sixteen` and `sixteen --assembled` save the bytes they did (sha256 begins
++ea720735ebadb007 and 844ba3d2e602e747); their job costs are $394,705.37 and
++$355,347.19.
+diff --git a/demos/linechanged.sh b/demos/linechanged.sh
+new file mode 100755
+index 0000000..c1ade0d
+--- /dev/null
++++ b/demos/linechanged.sh
+@@ -0,0 +1,178 @@
++#!/usr/bin/env bash
++# A line changed on the sheet (DECISIONS.md call 543, contract 543L): the figures by hand are in demos/linechanged.md. At the command
++# line, on the sample house and on a shed drawn from empty; every name and price is made up.
++# Run from the root:  demos/linechanged.sh     BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
++# It needs Python 3 with openpyxl; the workbook is worked again by LibreOffice where it is on the machine, and said where it is not.
++# Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL.
++set -uo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
++P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
++T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
++FAILS=0
++check() { if [ "$2" = yes ]; then echo "PASS $1: $3"; else echo "FAIL $1: $3"; FAILS=$((FAILS + 1)); fi; }
++is() { [ "$2" = "$3" ] && check "$1" yes "$4: $2" || check "$1" no "$4: $2, by hand $3"; }
++has() { if grep -qF -- "$3" <<<"$2"; then check "$1" yes "$3"; else check "$1" no "it does not say: $3 (it says: $(tr '\n' '|' <<<"$2" | cut -c1-300))"; fi; }
++hasnt() { if grep -qF -- "$3" <<<"$2"; then check "$1" no "it says: $3"; else check "$1" yes "it does not say: $3"; fi; }
++# Refused, in one line, and the job as it was: `refused <point> <the arguments, the job second>`; what it said is in SAID.
++refused() {
++  local point="$1" was rc; shift; was="$(sha256sum < "$2")"
++  SAID="$("$P" "$@" 2>&1)"; rc=$?
++  check "$point" "$([ $rc != 0 ] && [ "$(sha256sum < "$2")" = "$was" ] && [ "$(grep -c . <<<"$SAID")" = 1 ] && echo yes || echo no)" "refused in one line, the job as it was: ${SAID//$T\//}"
++}
++jobcost() { "$P" estimate "$1" 2>&1 | sed -nE 's/^  Job cost +[~?]?\$([0-9,.]+).*/\1/p' | tr -d ,; }
++less() { python3 -c 'import sys; print(f"{float(sys.argv[1]) - float(sys.argv[2]):.2f}")' "$1" "$2"; }
++# Every line of the estimate, a row each: `lines <job> <out.csv>`.
++lines() { "$P" export estimate "$1" "$2" >/dev/null 2>&1; }
++K=(--status Known --source "made-up plan")
++A="$T/a.json"; "$P" sixteen "$A" --assembled >/dev/null
++W=wall-0010; STUDS="Studs, 2x6 at 16 in"
++WAS="$(jobcost "$A")"; lines "$A" "$T/a.csv"
++
++echo "== l1. A line taken off is that line and no other"
++S="$T/s.json"; cp "$A" "$S"
++has l1 "$("$P" remove-line "$S" $W "$STUDS" 2>&1)" ': 57 EA, $390.45'
++is l1 "$(less "$WAS" "$(jobcost "$S")")" 390.45 "the job cost falls"
++"$P" line "$S" $W "$STUDS" studs --cost-type material >/dev/null 2>&1
++"$P" set "$S" $W made_of "Stud, 2x6" --line "$STUDS" >/dev/null 2>&1
++"$P" set "$S" $W waste 10 --line "$STUDS" --status Assumed --source "a guess" >/dev/null 2>&1
++is l1 "$(jobcost "$S")" "$WAS" "put back, the job cost"
++# Each line of the wall, taken off alone, four at a time.
++alone() {
++  local n="$1" line="$2"
++  cp "$A" "$T/w$n.json"; "$P" remove-line "$T/w$n.json" $W "$line" >"$T/w$n.said" 2>&1; lines "$T/w$n.json" "$T/w$n.csv"
++}
++NAMES="$T/names"; python3 -I - "$T/a.csv" "$NAMES" <<'PY'
++import csv, sys
++# (The house has a south wall on each floor: the first floor's, wall-0010, is the first.)
++names = []
++for r in csv.reader(open(sys.argv[1])):
++    if r and r[0] == "south wall" and r[1] not in names:
++        names.append(r[1])
++    elif names:
++        break
++open(sys.argv[2], "w").write("".join(n + "\n" for n in names))
++PY
++n=0
++while IFS= read -r line; do alone $n "$line" & n=$((n + 1)); [ $((n % 4)) = 0 ] && wait; done < "$NAMES"; wait
++ALONE="$(python3 -I - "$T" "$NAMES" <<'PY'
++import csv, sys
++T, names = sys.argv[1], open(sys.argv[2]).read().splitlines()
++def rows(f):
++    return [r for r in csv.reader(open(f)) if len(r) > 6 and r[1]]
++was, bad = rows(f"{T}/a.csv"), []
++for n, line in enumerate(names):
++    now, want = rows(f"{T}/w{n}.csv"), list(was)
++    del want[next(i for i, r in enumerate(want) if r[:2] == ["south wall", line])]
++    if now != want:
++        bad.append(f"{line} moved " + ", ".join(f"{w[0]}: {w[1]}" for w, x in zip(want, now) if w != x))
++print("; ".join(bad) if bad else f"{len(names)} lines, each alone: no other line moves")
++PY
++)"
++is l1 "$ALONE" "$(grep -c . "$NAMES") lines, each alone: no other line moves" "the wall's lines"
++
++echo "== l2. A wall's allowance and its lines, on one area"
++J="$T/j.json"; "$P" new "$J" "A made-up shed" >/dev/null
++"$P" level "$J" Main --elevation "0 ft" --height "8 ft" "${K[@]}" >/dev/null
++"$P" type "$J" wall "Outside, 6 in" --thickness "6 in" "${K[@]}" >/dev/null
++"$P" wall "$J" Main "Outside, 6 in" --points "0,0 20,0 20,10 0,10" --closed --face outside --height "8 ft" "${K[@]}" >/dev/null
++"$P" type "$J" floor "Porch slab" --thickness "4 in" "${K[@]}" >/dev/null
++"$P" floor "$J" Main "Porch slab" --points "30,0 42,0 42,8 30,8" "${K[@]}" >/dev/null
++"$P" set "$J" "wall 2" allowance 50 "${K[@]}" >/dev/null 2>&1
++"$P" set "$J" "floor 1" allowance 30 "${K[@]}" >/dev/null 2>&1
++E="$("$P" estimate "$J" 2>&1)"
++row() { grep -E "^  $2 .* allowance" <<<"$1" | tr -s ' '; }
++has l2 "$(row "$E" "wall 2")" '80.00 SF $50.00/SF allowance, $4,000.00'
++has l2 "$(row "$E" "floor 1")" '96.00 SF $30.00/SF allowance, $2,880.00'
++is l2 "$(jobcost "$J")" 6880.00 "the two"
++"$P" line "$J" "wall 2" Panels net_area --cost-type material >/dev/null 2>&1
++"$P" set "$J" "wall 2" unit_cost 5 --line Panels "${K[@]}" >/dev/null 2>&1
++PR="$("$P" price "$J" 2>&1 | grep -A6 '^wall 2 ')"
++has l2 "$PR" 'priced by its outside net area: 80.00 SF'
++has l2 "$PR" 'allowance   $4,000.00 at $50.00 per SF of its outside net area'
++has l2 "$PR" 'detail      $400.00, which is $5.00 per SF of its outside net area'
++"$P" export page "$J" "$T/o.html" --for owner >/dev/null 2>&1
++OWN="$(sed -e 's/<[^>]*>/ /g' "$T/o.html" | tr -s ' \n' ' ' | grep -oE '.{0,60}\$4,000\.00.{0,60}' | head -3)"
++has l2 "$OWN" "80"; hasnt l2 "$OWN" "76"
++
++echo "== l3. Hours"
++H="$T/h.json"; cp "$A" "$H"; HANG="Hang the siding"
++on() { "$P" estimate "$H" 2>&1 | grep -A60 "($W)" | grep -m1 "^  $HANG " | tr -s ' ' | tr -d '~'; }
++refused l3 set "$H" $W quantity 24 --line "$HANG" "${K[@]}"
++has l3 "$SAID" "24 SF of work, or 24 hr"
++S="$("$P" set "$H" $W quantity "24 hr" --line "$HANG" "${K[@]}" 2>&1)"
++has l3 "$S" "the line's hours are 24 hr, as typed; they were 7.5833 hr, worked at 30 SF/hr, and that production rate no longer works them"
++has l3 "$(on)" ' 24 hr $54.00/hr $1,296.00'
++cp "$A" "$H"; "$P" set "$H" $W quantity "24 SF" --line "$HANG" "${K[@]}" >/dev/null 2>&1
++has l3 "$(on)" ' 0.8 hr $54.00/hr $43.20'
++
++echo "== l4. A formula the program changes"
++N="net_area on an outside wall is its outside face: outside_net_area, 335 SF"
++cp "$A" "$H"; has l4 "$("$P" set "$H" $W quantity net_area --line "Batt insulation" "${K[@]}" 2>&1)" "$N"
++has l4 "$("$P" line "$H" $W "A made-up coat" net_area --cost-type material 2>&1)" "$N"
++hasnt l4 "$("$P" line "$H" $W "A second coat" outside_net_area --cost-type material 2>&1)" "is its outside face"
++
++echo "== l5. A price typed on a line"
++"$P" line "$J" job "A made-up pipe" "10 LF" --cost-type material "${K[@]}" >/dev/null 2>&1
++"$P" set "$J" job overhead 0 "${K[@]}" >/dev/null 2>&1; "$P" set "$J" job profit 0 "${K[@]}" >/dev/null 2>&1
++"$P" set "$J" job unit_cost 9.50 --line "A made-up pipe" "${K[@]}" >/dev/null 2>&1
++refused l5 set "$J" job unit_cost "9,500" --line "A made-up pipe" "${K[@]}"
++has l5 "$SAID" 'A made-up pipe: $9,500.00/LF is 1,000 times the job'"'"'s $9.50/LF'
++has l5 "$SAID" "if it is right, set it again with --take-far"
++has l5 "$("$P" set "$J" job unit_cost 9.75 --line "A made-up pipe" "${K[@]}" 2>&1)" 'the price was $6,975.00 and is $6,977.50'
++has l5 "$("$P" set "$J" job unit_cost "9,500" --line "A made-up pipe" "${K[@]}" --take-far 2>&1)" 'and is $101,880.00'
++
++echo "== l6. Refusals that say what to do"
++cp "$A" "$H"
++# What a reply gives to type after `buildos`, run as it is printed: `as_printed <the reply> <verb>`.
++as_printed() { local c; c="$(grep -oE "buildos $2 .*" <<<"$1" | head -1 | sed -E 's/, then .*//; s/^buildos //')"; eval "\"\$P\" $c" 2>&1; }
++refused l6 cost-type "$H" $W subcontract --line "$HANG"
++as_printed "$SAID" remove-line >/dev/null; as_printed "$SAID" line >/dev/null
++has l6 "$("$P" estimate "$H" 2>&1 | grep -A60 "($W)" | grep -m1 "^  $HANG" | tr -s ' ')" "$HANG [Subcontract]"
++refused l6 labor "$H" $W off --line "Lap siding"
++has l6 "$(as_printed "$SAID" remove-line)" 'took "Lap siding" off wall-0010'
++refused l6 set "$J" "wall 2" allowance '$100/LF' "${K[@]}"
++has l6 "$SAID" '$100.00/LF on 10 LF is $1,000.00, and on its 80 SF that is $12.50/SF'
++printf 'Material,Unit,Price\n"Stud, 2x6",EA,6.90\n' > "$T/y.csv"
++Y="$("$P" import prices "$H" "$T/y.csv" --supplier "A made-up yard" "${K[@]}" 2>&1)"
++has l6 "$Y" "its row says no size"; has l6 "$Y" "say each row's size in a column headed Size"
++
++echo "== l7. The workbook"
++X="$T/e.xlsx"; "$P" export estimate "$A" "$X" >/dev/null 2>&1
++OUT="$(python3 tools/workbook.py "$X" 2>&1)"; has l7 "$OUT" "each comes to what is written with it"
++cat > "$T/blank.py" <<'PY'
++import openpyxl, sys
++book = openpyxl.load_workbook(sys.argv[1]); s = book["Estimate"]
++def of(line):
++    return next(r for r in s.iter_rows(min_row=5) if r[0].value == "south wall" and r[1].value == line)
++of("Plates, 2x6")[5].value = None
++of("Hang the siding")[3].value += 1
++book.save(sys.argv[2])
++PY
++python3 -I "$T/blank.py" "$X" "$T/blank.xlsx"
++# What a workbook's figures are, as last worked out: `figures <workbook>`.
++cat > "$T/read.py" <<'PY'
++import openpyxl, sys
++def figures(f):
++    b = openpyxl.load_workbook(f, data_only=True)
++    r = {x[0].value: [c.value for c in x] for x in b["Recap"].iter_rows(min_row=4) if x[0].value}
++    a = [x[6].value for x in b["Estimate"].iter_rows(min_row=5) if x[0].value == "south wall" and x[1].value == "Plates, 2x6"][0]
++    return a, r
++(a, was), (b, now) = figures(sys.argv[1]), figures(sys.argv[2])
++print(f"plates {a:.2f} then {b or 'empty'}; Material {now['Material'][1] - was['Material'][1]:+.2f}; no price {was['Material'][5]:g} then {now['Material'][5]:g}, Job cost {was['Job cost'][5]:g} then {now['Job cost'][5]:g}; Labor hours {now['Labor'][3] - was['Labor'][3]:+.4f}")
++PY
++if command -v soffice >/dev/null; then
++  mkdir "$T/again"
++  soffice "-env:UserInstallation=file://$T/office" --headless --convert-to xlsx --outdir "$T/again" "$X" "$T/blank.xlsx" >/dev/null 2>&1
++  is l7 "$(python3 -I "$T/read.py" "$T/again/e.xlsx" "$T/again/blank.xlsx" 2>&1 | tail -1)" "plates 122.40 then empty; Material -122.40; no price 0 then 1, Job cost 0 then 1; Labor hours +1.0000" "worked again by LibreOffice"
++else
++  echo "LEFT OUT l7: LibreOffice (soffice) is not on this machine; the emptied price was not worked again by it"
++fi
++
++echo "== l8. The samples"
++"$P" sixteen "$T/p.json" >/dev/null
++is l8 "$(sha256sum < "$T/p.json" | cut -c1-16)" ea720735ebadb007 "the plain sample's file"
++is l8 "$(sha256sum < "$A" | cut -c1-16)" 844ba3d2e602e747 "the assembled sample's file"
++is l8 "$(jobcost "$T/p.json") and $WAS" "394705.37 and 355347.19" "their job costs"
++
++[ "$FAILS" = 0 ] && echo "all pass" || { echo "$FAILS FAIL"; exit 1; }
+diff --git a/demos/printing.md b/demos/printing.md
+index 612798d..9ce8e84 100644
+--- a/demos/printing.md
++++ b/demos/printing.md
+@@ -42,9 +42,11 @@ A column is as wide as its writer has it, and wider where its heading or a figur
+ it would be cut. A digit is 7 pixels, a comma or a point 4, a space 3, and a cell has
+ 7 of margin; a heading is in bold, a tenth more.
+ 
+-- Recap, "Hours, as written": H 9, o 8, u 8, r 5, s 6, comma 4, space 3, a 7, s 6,
+-  space 3, w 11, r 5, i 4, t 5, t 5, e 8, n 8 = 105; and 7 is 112; a tenth more and
+-  1 is 124 pixels, (124 - 5) / 7 = 17 characters. It was 10.
++- Recap, "Lines with no price": L 6, i 4, n 8, e 8, s 6, space 3, w 11, i 4, t 5, h 8,
++  space 3, n 8, o 8, space 3, p 8, r 5, i 4, c 6, e 8 = 116; and 7 is 123; a tenth more
++  and 1 is 136 pixels, (136 - 5) / 7 = 18.7 characters. Its writer has it 10. (It was
++  "Hours, as written", 17 characters, until call 543 made the hours a formula and the
++  heading "Hours".)
+ - Field sheet, "Riding on its question": 22 letters, at least 18 characters. It was 14.
+ - Cabinet codes, "12, 15, 18, 21, 24, 27, 30, 33, 36 in": 18 digits 126, eight
+   commas 32, nine spaces 27, "in" 12 = 197; and 7 is 204 pixels, 28.4 characters.
+diff --git a/demos/riding.md b/demos/riding.md
+index 50f027d..a74ebd9 100644
+--- a/demos/riding.md
++++ b/demos/riding.md
+@@ -20,15 +20,16 @@ drawn from an empty one at the command line; every name and price is made up.
+   (30 + 10) / 2 x 10 = 200 SF on plan: 223.6068 SF, $447.21 each. Two of
+   20 x 10 / 2 = 100 SF: 111.8034 SF, $223.61 each. In all $1,341.64, 4 lines, on the roof.
+ * **Beside lines.** House A (below), with an allowance of $20.00/SF on wall 2 and a line
+-  on it with no price: 10 x 9 x 20 = $1,800.00. On the ground level: wall 1's siding
+-  967.50 + 1,800.00 = $2,767.50, and it is the first question of the list.
++  on it with no price: 10.25 x 9 x 20 = $1,845.00 (on its outside net
++  area since call 543; on its center line, 10 x 9, it was $1,800.00). On the ground level: wall 1's siding
++  967.50 + 1,845.00 = $2,812.50, and it is the first question of the list.
+ 
+ ## r2. No dollars on a value that can move none (finding 11)
+ 
+ House A, everything drawn Assumed, prices Known. Wall 1 is 20 ft by 9 ft with a 3 ft by
+ 7 ft door in it; wall 2 is 10 ft by 9 ft. They turn at a corner, so out of doors is the side
+ away from it (call 515) and a line typed on them is of the outside face (call 511), 3 in
+-longer each: 20.25 and 10.25 ft. (An allowance stays on the wall's own net area.)
++longer each: 20.25 and 10.25 ft. (So is an allowance, since call 543.)
+ 
+     wall 1   Siding, its net area   182.25 - 21 = 161.25 SF at $6.00   967.50
+              Plate, its length                  20.25 LF at $2.00    40.50
+diff --git a/demos/riding.sh b/demos/riding.sh
+index 791c718..444dd9e 100755
+--- a/demos/riding.sh
++++ b/demos/riding.sh
+@@ -71,7 +71,8 @@ is r1 "$(row "$J" "$(grep -oE 'roof-[0-9]+' "$J" | head -1)")" '~$1,341.64, 4 li
+ J="$T/b.json"; house_a "$J"
+ line "$J" wall-0007 "Paint sub" net_area
+ p set "$J" wall-0007 allowance 20 "${K[@]}"
+-is r1 "$(row "$J" level-0002 | cut -d, -f1,2)" '~$2,767.50' "beside lines, on the ground level:"
++# (An allowance is on the outside face its lines read, 10.25 x 9 = 92.25 SF at $20: call 543. It was 2,767.50, on 90 SF.)
++is r1 "$(row "$J" level-0002 | cut -d, -f1,2)" '~$2,812.50' "beside lines, on the ground level:"
+ is r1 "$("$P" vif "$J" | grep -E '^  [^ ].*\[' | head -1 | grep -oE 'level-[0-9]+')" level-0002 "the first question is on"
+ 
+ echo "== r2. No dollars on a value that can move none"
+diff --git a/demos/unitprice.sh b/demos/unitprice.sh
+index 10561cb..fa4f678 100755
+--- a/demos/unitprice.sh
++++ b/demos/unitprice.sh
+@@ -484,7 +484,8 @@ lines_in lf x "Door hardware=195"
+ check u25b "$([ $RC = 0 ] && [ "$(all "$OUT" "Door hardware: no material of that name; set on its 9 lines" "  the job cost was \$394,705.37 and is now \$394,795.37" "  moved most: Door hardware +\$90.00")" = yes ] && echo yes || echo no)" "exit $RC; $(grep -E 'Door hardware:' <<<"$OUT" | tr -s ' '); $(costline "$OUT"); $(moved2 "$OUT")"
+ cp "$L" "$T/two.json"
+ WALL="$(grep -oE 'wall-[0-9]{4}' <<<"$("$P" show "$T/two.json" 2>&1)" | sed -n 1p)"
+-"$P" set "$T/two.json" "$WALL" "unit cost" 2.75 --line "Paint, two coats" --status Known --source "made up: premium paint" >/dev/null 2>&1
++# (2.5 times the line's $1.10: a far price is taken with --take-far since call 543.)
++"$P" set "$T/two.json" "$WALL" "unit cost" 2.75 --line "Paint, two coats" --status Known --source "made up: premium paint" --take-far >/dev/null 2>&1
+ TWO0="$(COST "$T/two.json")"
+ typed "$T/lq.csv" "$T/lp.csv" "Paint, two coats=1.15"
+ OUT="$("$P" import prices "$T/two.json" "$T/lp.csv" "${K[@]}" 2>&1)"; RC=$?
+diff --git a/tools/workbook.py b/tools/workbook.py
+index c36d2a8..e1cb601 100755
+--- a/tools/workbook.py
++++ b/tools/workbook.py
+@@ -6,7 +6,7 @@
+ 
+ Reads the workbook this program writes (`buildos export estimate job out.xlsx`) and
+ works every formula in it out again from the cells the formula names, knowing only
+-ROUND, SUM, SUMIF, COUNT, COUNTIF, COUNTIFS, IF, OR, comparisons, the four operations, brackets and
++ROUND, SUM, SUMIF, SUMIFS, COUNT, COUNTIF, COUNTIFS, ROWS, IF, OR, comparisons, the four operations, brackets and
+ cell references. It knows nothing
+ of this program. Each formula has to come to the figure written beside it (the figure a
+ reader that does not work formulas out would show); the script fails on the first that
+@@ -180,15 +180,21 @@ class Formula:
+         if name == "COUNT":
+             # How many of the cells hold a figure: a word ("none") and an empty cell do not count.
+             return float(sum(1 for a in args for v in spread(a) if isinstance(v, (int, float)) and not isinstance(v, bool)))
+-        if name in ("COUNTIFS", "COUNTIF"):
++        if name == "ROWS":
++            return float(len(spread(args[0])))
++        if name in ("COUNTIFS", "COUNTIF", "SUMIFS"):
+             # Each pair is a range and what a cell of it has to be: a text it equals, or
+             # ">=0" for a figure that is zero or more.
+             def meets(v, wanted):
+                 if isinstance(wanted, str) and wanted.startswith(">="):
+                     return isinstance(v, (int, float)) and not isinstance(v, bool) and v >= float(wanted[2:])
+                 return v == wanted
++            values = spread(args.pop(0)) if name == "SUMIFS" else None  # SUMIFS has first what it adds
+             columns = [(spread(args[i]), args[i + 1]) for i in range(0, len(args), 2)]
+-            return float(sum(1 for row in zip(*[c for c, _ in columns]) if all(meets(v, w) for v, (_, w) in zip(row, columns))))
++            met = [all(meets(v, w) for v, (_, w) in zip(row, columns)) for row in zip(*[c for c, _ in columns])]
++            if values is not None:
++                return sum(v for v, m in zip(values, met) if m and isinstance(v, (int, float)))
++            return float(sum(met))
+         if name == "SUM":
+             return sum(v for a in args for v in spread(a) if isinstance(v, (int, float)))
+         if name == "SUMIF":
