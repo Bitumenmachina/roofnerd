@@ -383,9 +383,10 @@ line("w-S5m", "Activity log, opened, holds the whole message", held, f"{'held wh
 dots = [l for l in seen_lines if l.endswith("...") or l.endswith("…")]
 line("S6", "no line of the strip ends in dots", not dots, f"{len(seen_lines)} lines read; " + ("; ".join(dots) or "none in dots"))
 
-# S7 (call 296): the whole house, Clashes on: the Clashes tab has eleven rows, by pair 2, 3, 3, 2, 1; every mark that stands reads the pair of
-# its row and nothing else (no comma, no room). Since call 490 marks that fall on one another are one mark with a count, so what is counted is
-# what a person is shown: the marks stand for at least five clashes from far and seven from near, and are three marks from each (demos/saidw.md).
+# S7 (call 296): the whole house, Clashes on: the Clashes tab has five rows, by pair 2, 1, 1, 1 (eleven until call 531 left the sample the
+# clashes it means to show; call 535 brought this table to it); every mark that stands reads the pair of its row and nothing else (no comma,
+# no room). Since call 490 marks that fall on one another are one mark with a count, so what is counted is what a person is shown: the marks
+# stand for all five clashes from far and from near, three marks from far and four from near (demos/saidw.md).
 KINDS = ["duct", "pipe", "conduit", "cable", "equipment", "fixture", "furnishing", "wall", "floor", "door", "window", "footing", "beam", "post", "pad footing", "roof plane", "fitting"]
 PLURAL = ["ducts", "pipes", "conduits", "cables", "pieces of equipment", "fixtures", "furnishings", "walls", "floors", "doors", "windows", "footings", "beams", "posts", "pad footings", "roof planes", "fittings"]
 pair_re = re.compile(r"^(two (" + "|".join(PLURAL) + r")|(" + "|".join(KINDS) + r") and (" + "|".join(KINDS) + r"))$")
@@ -395,21 +396,21 @@ def marks(m):
         if not n.startswith("Tag clash "): continue
         out.append(re.sub(r" #\d+$", "", n[len("Tag clash "):]))
     return out
-WANT = Counter({"duct and pipe": 2, "fixture and pipe": 3, "equipment and pipe": 3, "two pipes": 2, "pipe and cable": 1})
+WANT = Counter({"duct and pipe": 2, "fixture and pipe": 1, "two pipes": 1, "pipe and cable": 1})
 mK = load(os.path.join(out, "w", "m-W-K.txt"))
 ts = (mK or {}).get("texts", [])
 top = min((t[2] for t in ts if t[0] == "Hard clashes"), default=None)
 end = min((t[2] for t in ts if t[0].startswith("Within tolerance") and top is not None and t[2] > top), default=1e9)
 rows = Counter(t[0] for t in ts if top is not None and top < t[2] < end and pair_re.match(t[0]))
-line("w-S7", "the Clashes tab has eleven rows, by pair 2, 3, 3, 2, 1 as the table", rows == WANT, f"{sum(rows.values())} rows: " + "; ".join(f"{k} {v}" for k, v in sorted(rows.items())))
+line("w-S7", "the Clashes tab has five rows, by pair 2, 1, 1, 1 as the table", rows == WANT, f"{sum(rows.values())} rows: " + "; ".join(f"{k} {v}" for k, v in sorted(rows.items())))
 def counts(m): return [int(c.group(1)) for c in (re.match(r"^Tag clashes (\d+)( #\d+)?$", n) for n in (m or {}).get("names", [])) if c]
-for tag, least, stand, where in (("K", 5, 3, "far"), ("Kn", 7, 3, "near")):
+for tag, least, stand, where in (("K", 5, 3, "far"), ("Kn", 5, 4, "near")):
     m = load(os.path.join(out, "w", f"m-W-{tag}.txt"))
     ms, many = marks(m), counts(m)
     shown = len(ms) + sum(many)
     bad = [w for w in ms if not pair_re.match(w) or w not in rows]
     over = [w for w, n in Counter(ms).items() if n > rows.get(w, 0)]
-    line(f"w-S7{where}", f"from {where}: {stand} marks stand, for at least {least} clashes, each mark of one its row's pair and nothing else", shown >= least and len(ms) + len(many) == stand and not bad and not over,
+    line(f"w-S7{where}", f"from {where}: {stand} marks stand, for all {least} clashes, each mark of one its row's pair and nothing else", shown == least and len(ms) + len(many) == stand and not bad and not over,
          f"{len(ms) + len(many)} marks for {shown} clashes: {'; '.join(ms + [str(n) + ' clashes' for n in many]) or 'none'}; not a row's pair: {'; '.join(bad) or 'none'}; more than the rows: {'; '.join(over) or 'none'}")
 # S8: the roof sample, two runs crossing above the ridge where no room is: the mark is the pair alone.
 mR = load(os.path.join(out, "r", "m-R.txt"))
