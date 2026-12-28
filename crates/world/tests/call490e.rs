@@ -179,14 +179,14 @@ fn a_price_list_counts_prices_and_says_why_the_counts_differ() {
     // Three rows; two priced, each new to the job; one with no price that can be read.
     let b = tables::prices_in(&mut job, &list, None, None, true, Some(DRAWN)).unwrap();
     assert_eq!(b.done.len(), 4, "the replies are not prices: {:?}", b.done);
-    assert_eq!(b.count_said().unwrap(), "3 prices read, 2 set: 1 not used; 2 materials new to the job");
+    assert_eq!(b.count_said().unwrap(), "3 rows read, 2 set: 1 not used; 2 materials new to the job");
     // The same list again: each as the job has it.
     let b = tables::prices_in(&mut job, &list, None, None, true, Some(DRAWN)).unwrap();
-    assert_eq!(b.count_said().unwrap(), "3 prices read, 0 set: 2 already in the job, 1 not used");
+    assert_eq!(b.count_said().unwrap(), "3 rows read, 0 set: 2 already in the job, 1 not used");
     // Every price set, and nothing else done: two figures that agree need no reason.
     let list = cells(&[&["Material", "Unit", "Price"], &["Felt", "roll", "21.00"], &["Nails", "box", "9.50"]]);
     let b = tables::prices_in(&mut job, &list, None, None, true, Some(DRAWN)).unwrap();
-    assert_eq!(b.count_said().unwrap(), "2 prices read, 2 set");
+    assert_eq!(b.count_said().unwrap(), "2 rows read, 2 set");
 }
 
 #[test]
@@ -199,7 +199,7 @@ fn a_price_that_also_prices_a_line_of_its_name_says_so() {
     let list = cells(&[&["Material", "Unit", "Price"], &["Felt", "SF", "0.20"]]);
     job.add_material("Felt", "SF").unwrap();
     let b = tables::prices_in(&mut job, &list, None, None, true, Some(DRAWN)).unwrap();
-    assert_eq!(b.count_said().unwrap(), "1 price read, 1 set; 2 line items of the same name priced by it", "{b:?}");
+    assert_eq!(b.count_said().unwrap(), "1 row read, 1 set; 2 line items of the same name priced by it", "{b:?}");
 }
 
 #[test]
@@ -226,7 +226,7 @@ fn the_samples_own_price_list_reconciles() {
     let c = b.counts.clone().unwrap();
     assert_eq!(b.rows, c.taken + b.same + b.held.len() + c.no_price + b.not_used.len(), "every row is counted once: {c:?}");
     assert_eq!(b.done.len(), c.taken + c.new + c.named, "and every reply is a price set, a material added or a line priced by its name");
-    assert_eq!(b.count_said().unwrap(), "128 prices read, 109 set: 19 already in the job; 15 materials new to the job");
+    assert_eq!(b.count_said().unwrap(), "128 rows read, 109 set: 19 already in the job; 15 materials new to the job");
 }
 
 // ---- point 7: what is bought whole

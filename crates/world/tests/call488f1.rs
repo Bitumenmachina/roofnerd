@@ -138,7 +138,7 @@ fn a_room_has_a_clear_width_and_depth() {
     job.derive();
     let sizes = clear_sizes(&mut job);
     assert_eq!(sizes["room-0012"].map(|s| s.said()), Ok("23 ft × 15 ft".to_string()));
-    assert_eq!(sizes["room-0013"], Err("no walls close round it"));
+    assert_eq!(sizes["room-0013"], Err("another room has its space"));
 }
 
 #[test]

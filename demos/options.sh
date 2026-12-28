@@ -34,9 +34,9 @@ layout() {
   "$P" mark "$J" "$SOUTH" "$NORTH" "$WEST" existing --keep "${K[@]}" >/dev/null
   "$P" mark "$J" "$EAST" demolish "${K[@]}" >/dev/null
   NEW="$("$P" wall "$J" "$S" "$WT" --points "24,0 $x,0 $x,16 24,16" --height "9 ft" "${N[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
+  "$P" room-line "$J" "$S" --points "24,0 24,16" "${N[@]}" >/dev/null
   "$P" room "$J" "$S" "Living" --at "6,8" "${K[@]}" >/dev/null
   KITCHEN="$(made "$("$P" room "$J" "$S" "Kitchen" --at "$((x - 6)),8" "${K[@]}")")"
-  "$P" room-line "$J" "$S" --points "24,0 24,16" "${N[@]}" >/dev/null
   for w in $NEW; do
     "$P" line "$J" "$w" "Wall, framed and finished" face_area --cost-type material --division 6 >/dev/null
     "$P" set "$J" "$w" unit_cost '$12.00/SF' --line "Wall, framed and finished" --status Known --source "made-up price" >/dev/null

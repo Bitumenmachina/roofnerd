@@ -285,13 +285,13 @@ fn u11_a_price_that_is_a_formula_with_no_figure_saved_is_named() {
     assert_eq!(b.done, ["Wall sheathing: $21.40/sheet becomes $22.00/sheet"]);
     assert_eq!(b.not_used, [(9, NO_FIGURE.to_string())]);
     // The sheet has 65 rows since call 464 part D (windows and doors by size): 65 less the studs and the sheathing.
-    assert!(b.notes.contains(&"63 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
+    assert!(b.notes.iter().any(|n| n.starts_with("63 rows have no price: nothing is set for them: ")), "{:?}", b.notes);
     assert!(near(material(&mut job) - before, 51.62));
     // Where none is said to be a formula with no figure, the same rows go as they always have.
     let mut job = sample::house_assembled();
     let b = tables::prices_in_book(&mut job, &rows, Some(&numbers), &[], None, false, Some(known())).unwrap();
     assert!(b.not_used.is_empty(), "{:?}", b.not_used);
-    assert!(b.notes.contains(&"64 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
+    assert!(b.notes.iter().any(|n| n.starts_with("64 rows have no price: nothing is set for them: ")), "{:?}", b.notes);
 }
 
 // ---------------------------------------------------------------- contract 410Y3: headings by rule, and what a price had
@@ -364,7 +364,7 @@ fn u15_a_figure_under_the_column_not_read_is_said_once() {
     let said: Vec<&String> = b.notes.iter().filter(|n| n.contains("a unit price was wanted")).collect();
     assert_eq!(said, ["3 rows have a figure under \"Price\" and none under \"Unit price\": not read; a unit price was wanted"]);
     // 65 rows since call 464 part D, the interior doors on two of them: 65 - 3.
-    assert!(b.notes.contains(&"62 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
+    assert!(b.notes.iter().any(|n| n.starts_with("62 rows have no price: nothing is set for them: ")), "{:?}", b.notes);
 }
 
 #[test]
@@ -393,7 +393,7 @@ fn u18_a_quantity_the_yard_changed_is_said_and_the_price_taken() {
     }
     let b = bring(&mut job, &sheet, None, known());
     assert_eq!(b.done, ["Wall sheathing: $21.40/sheet becomes $22.00/sheet"]);
-    assert_eq!(price_notes(&b), ["Wall sheathing: the sheet says 100 sheet; the job has 87 sheet: the quantity is the job's; the price is taken"]);
+    assert_eq!(price_notes(&b), ["Wall sheathing: asked 87, quoted on 100 sheet: the quantity is the job's; the price is taken"]);
     // 86.0346 sheets x $0.60 = $51.62, not 100 x $0.60; the yard's sheet written again says 87.
     assert!(near(material(&mut job) - before, 51.62), "{}", material(&mut job));
     let again = to_quote(&mut job);
@@ -412,7 +412,7 @@ fn u18_a_quantity_the_yard_changed_on_a_size_is_said_and_the_price_taken() {
     row[q] = "12".into();
     let b = bring(&mut job, &sheet, None, known());
     assert_eq!(b.done, ["Stud, 2x6: $6.85/EA becomes $7.00/EA"]);
-    assert_eq!(price_notes(&b), ["Stud, 2x6, 8'-0\" wall: the sheet says 12 EA; the job has 10 EA: the quantity is the job's; the price is taken"]);
+    assert_eq!(price_notes(&b), ["Stud, 2x6, 8'-0\" wall: asked 10, quoted on 12 EA: the quantity is the job's; the price is taken"]);
     // 389 x $0.15 = $58.35, and no part of the 2 more; the yard's sheet written again says 10.
     assert!(near(material(&mut job) - before, 58.35), "{}", material(&mut job));
     assert!(to_quote(&mut job).iter().any(|r| r.len() > 4 && r[0] == "Stud, 2x6" && r[1] == "10" && r[4].starts_with("8'-0\" wall")));

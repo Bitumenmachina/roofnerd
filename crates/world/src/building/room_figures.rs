@@ -376,8 +376,8 @@ pub(super) fn room_base_run(outline: &[crate::skeleton::P2], islands: &[Vec<crat
 /// surer than the walls it is measured to. And where a wall's base or top rests on
 /// something Assumed, each room is measured again with that wall taken away and with it
 /// standing full height: a room that comes out differently either way is no surer than
-/// that wall's heights, and says so.
-pub(super) fn room_measures(world: &mut World, tree: &Tree, out: &mut HashMap<String, BTreeMap<String, Derived>>, outlines: &mut HashMap<String, Vec<P2>>) {
+/// that wall's heights, and says so. `had` is given each room with no space of its own, with the room that has it.
+pub(super) fn room_measures(world: &mut World, tree: &Tree, out: &mut HashMap<String, BTreeMap<String, Derived>>, outlines: &mut HashMap<String, Vec<P2>>, had: &mut HashMap<String, String>) {
     use crate::skeleton::P2 as V;
     use rooms::Unbound;
     let tol = crate::check::FIT_TOLERANCE_FT;
@@ -539,6 +539,9 @@ pub(super) fn room_measures(world: &mut World, tree: &Tree, out: &mut HashMap<St
         for (i, (path, _)) in list.iter().enumerate() {
             if as_entered[i].outline.len() >= 3 {
                 outlines.insert(path.clone(), as_entered[i].outline.iter().map(|p| [p.0, p.1]).collect());
+            }
+            if let (Err(Unbound::Shared(before)), false) = (&as_entered[i].finish, as_entered[i].in_wall) {
+                had.insert(path.clone(), list[*before].0.clone());
             }
         }
         // Each wall whose base or top rests on something less than Known, tried both other

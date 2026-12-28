@@ -227,7 +227,7 @@ fn v4_a_heading_that_prices_by_more_than_one_is_not_a_price_for_one() {
     let sheet = sheet_with(&mut job, "Price/LF", None, &[("Stud, 2x6", "7.00", ""), ("Header", "4.00", "")]);
     let b = bring(&mut job, &sheet, false).unwrap();
     assert_eq!(b.done, ["Header: $3.95/LF becomes $4.00/LF"]);
-    assert_eq!(b.not_used.iter().map(|(_, w)| w.as_str()).collect::<Vec<_>>(), ["Stud, 2x6: it is bought by the EA and priced by the LF"]);
+    assert_eq!(b.not_used.iter().map(|(_, w)| w.as_str()).collect::<Vec<_>>(), ["Stud, 2x6: it is bought by the EA and priced by the LF"; 3]);
 }
 
 #[test]

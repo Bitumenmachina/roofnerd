@@ -1005,7 +1005,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
             out.entry(me.clone()).or_default().extend(m);
         }
     }
-    room_measures(world, &tree, &mut out, &mut HashMap::new());
+    room_measures(world, &tree, &mut out, &mut HashMap::new(), &mut HashMap::new());
     out
 }
 

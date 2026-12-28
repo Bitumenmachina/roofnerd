@@ -56,9 +56,9 @@ fn a_rooms_run_of_wall_is_its_floor_line_along_walls_less_its_doorways() {
     let (mut job, level, w6, outer) = house();
     ed::mark(&mut job, &[outer[1].clone()], WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
     ed::walls(&mut job, &level, &w6, &[[24.0, 0.0], [36.0, 0.0], [36.0, 16.0], [24.0, 16.0]], false, ed::Top::Height("9 ft"), assumed()).unwrap();
+    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
     let living = ed::room(&mut job, &level, "Living", [6.0, 8.0], known()).unwrap();
     let kitchen = ed::room(&mut job, &level, "Kitchen", [30.0, 8.0], known()).unwrap();
-    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
     job.derive();
     for (room, round, run) in [(&living, 78.5, 63.0), (&kitchen, 54.5, 39.0)] {
         assert_eq!(measure(&mut job, room, "perimeter").value, Some(round), "{room}");
@@ -112,9 +112,9 @@ fn base_from_the_starter_library_is_priced_by_the_run_of_wall() {
     assert!(base.iter().all(|l| l.contains(",base_run,") && !l.contains(",wall_run,") && !l.contains(",perimeter,")), "{base:?}");
 
     let (mut job, level, _, _) = house();
+    ed::room_lines(&mut job, &level, &[[8.0, 0.0], [8.0, 16.0]], known()).unwrap();
     let a = ed::room(&mut job, &level, "A", [4.0, 8.0], known()).unwrap();
     ed::room(&mut job, &level, "B", [16.0, 8.0], known()).unwrap();
-    ed::room_lines(&mut job, &level, &[[8.0, 0.0], [8.0, 16.0]], known()).unwrap();
     tables::assemblies_in(&mut job, &starter_rows(lib), None).unwrap();
     job.apply(&a, "Room, hardwood floor", "made-up").unwrap();
     job.set_on_line(&a, "unit_cost", Some("Base and trim"), Some("$2.00/LF"), Status::Assumed, "made-up price").unwrap();
@@ -135,9 +135,9 @@ fn kitchen() -> (Job, String, String, [String; 3]) {
     let (mut job, level, w6, outer) = house();
     ed::mark(&mut job, &[outer[1].clone()], WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
     let new = ed::walls(&mut job, &level, &w6, &[[24.0, 0.0], [36.0, 0.0], [36.0, 16.0], [24.0, 16.0]], false, ed::Top::Height("9 ft"), assumed()).unwrap();
+    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
     ed::room(&mut job, &level, "Living", [6.0, 8.0], known()).unwrap();
     let kitchen = ed::room(&mut job, &level, "Kitchen", [30.0, 8.0], known()).unwrap();
-    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
     tables::items_in(&mut job, &starter_rows(tables::STARTER_ITEMS), None).unwrap();
     (job, level, kitchen, [new[0].clone(), new[1].clone(), new[2].clone()])
 }

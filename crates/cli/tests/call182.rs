@@ -82,7 +82,8 @@ fn an_ampersand_and_an_accent_are_lettered_and_what_is_not_is_counted() {
     ok(&d, &[&["room", j, &s, "Café & Bar", "--at", "12,8"], &K[..]].concat());
     let said = ok(&d, &["plan-set", j, &s, "a.pdf", "--date", "2026-11-22", "--list"]);
     assert!(said.contains("unlettered: 0 letters"), "{said}");
-    // A letter no glyph is made for is said.
+    // A letter no glyph is made for is said. The second room is parted from the first: a space takes one (call 533).
+    ok(&d, &[&["room-line", j, &s, "--points", "8,0 8,16"], &K[..]].concat());
     ok(&d, &[&["room", j, &s, "Ωmega", "--at", "4,4"], &K[..]].concat());
     let said = ok(&d, &["plan-set", j, &s, "c.pdf", "--date", "2026-11-22"]);
     assert!(said.contains("could not be lettered as written") && said.contains("Ω as ?"), "{said}");

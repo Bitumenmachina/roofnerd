@@ -46,6 +46,10 @@ fn cottage() -> Cottage {
     let level = ed::storey(&mut job, "Main", "0 ft", "9 ft", assumed()).unwrap();
     let outside = ed::wall_type(&mut job, "Outside, 6 in", "6 in", assumed()).unwrap();
     let walls = ed::walls(&mut job, &level, &outside, &[[0.0, 0.0], [30.0, 0.0], [30.0, 20.0], [0.0, 20.0]], true, ed::Top::Height("9 ft"), assumed()).unwrap();
+    // The rooms are parted by room dividers: a space takes one room (call 533).
+    for x in [12.0, 18.0] {
+        ed::room_lines(&mut job, &level, &[[x, 0.0], [x, 20.0]], assumed()).unwrap();
+    }
     let living = ed::room(&mut job, &level, "Living", [8.0, 10.0], assumed()).unwrap();
     let bath = ed::room(&mut job, &level, "Bath", [24.0, 10.0], assumed()).unwrap();
     job.derive();

@@ -91,7 +91,7 @@ check("y25", got == want, "the doors: %s" % got)
 FOOT = "by the foot: the job has its length, not its pieces"
 for what, want in {
     "Stud, 2x6": [("11", "EA", "8'-0\" wall", "Assumed"), ("18", "EA", "9'-0\" wall", "Assumed")],
-    "Plate, 2x6": [("8", "piece", "16 ft", "Assumed")],
+    "Plate, 2x6": [("8", "EA", "16 ft", "Assumed")],
     "Headers, two 2x10": [("37.67", "LF", "8 ft", "Assumed"), ("16.5", "LF", "10 ft", "Assumed")],
     "Joist, 2x10": [("1", "EA", "8 ft", "Assumed"), ("9", "EA", "12 ft", "Assumed"), ("7", "EA", "18 ft", "Assumed"), ("24", "EA", "over 20 ft: ask the yard", "Assumed")],
     "Rafter, 2x8": [("24", "EA", "8 ft", "Known"), ("12", "EA", "10 ft", "Known")],
@@ -150,7 +150,8 @@ for job in ("small", "sample", "assembled"):
         if r.get("Cost type") != "Material" or "switched off" in r["Note"] or num(r["Quantity"]) is None:
             continue
         made = re.search(r'made of "((?:[^"\\]|\\.)*)"', r["Note"])
-        key = (made[1].replace('\\"', '"') if made else r["Line"], r["Unit"])
+        # A counted thing has one word on the yard's sheet, the EA (call 533); the estimate has the job's own.
+        key = (made[1].replace('\\"', '"') if made else r["Line"], "EA" if r["Unit"] == "piece" else r["Unit"])
         lines[key] = lines.get(key, 0) + num(r["Quantity"])
     sums, many = {}, {}
     for r in yard:

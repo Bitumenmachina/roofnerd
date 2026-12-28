@@ -550,7 +550,8 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         // A quantity that holds waste says how much, where "made of" is said (call 421 point 4).
         let waste = l.waste_said().map(said::waste);
         if let Some(material) = &l.material {
-            let _ = writeln!(out, "      made of {}{}", if material.is_empty() { "the element's material, Unknown".to_string() } else { format!("{material:?}") }, waste.as_ref().map(|w| format!(", {w}")).unwrap_or_default());
+            let average = l.average_said().map(|a| format!(", unit cost {a}")).unwrap_or_default();
+            let _ = writeln!(out, "      made of {}{average}{}", if material.is_empty() { "the element's material, Unknown".to_string() } else { format!("{material:?}") }, waste.as_ref().map(|w| format!(", {w}")).unwrap_or_default());
         } else if let Some(w) = &waste {
             let _ = writeln!(out, "      {w}");
         }
@@ -792,7 +793,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         for l in &made {
             let mut row = format!("  {:<42}{:>14}", format!("{}: {}", l.element, l.description), flagged(&l.amount));
             for s in &est.suppliers {
-                let _ = write!(row, " {:>14}", l.quotes.get(s).map(&flagged).unwrap_or_else(|| "no quote".to_string()));
+                let _ = write!(row, " {:>14}", l.quotes.get(s).map(|d| if d.note.starts_with("held: ") { format!("{} held", flagged(d)) } else { flagged(d) }).unwrap_or_else(|| "no quote".to_string()));
             }
             let _ = writeln!(out, "{row}");
         }
@@ -811,6 +812,9 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
             for (who, why) in &t.left_out {
                 let _ = writeln!(out, "    ? {s} leaves out {who}: {why}");
             }
+        }
+        for held in buildos_world::pricelist::held_on(&est) {
+            let _ = writeln!(out, "    {held}");
         }
         if est.suppliers.is_empty() {
             let _ = writeln!(out, "  no supplier has quoted a material of this job");

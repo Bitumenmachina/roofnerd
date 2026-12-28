@@ -286,10 +286,37 @@ impl Job {
         Ok(())
     }
 
+    /// `derive` where a price goes by size (call 533): the quantities first, then how much of each line is of each size, then
+    /// the money again where that moved. What changed is told from what stood before both.
+    fn derive_by_size(&mut self) -> Vec<String> {
+        use crate::components::{LineQuantities, Measure, Priced};
+        type Figures = (Option<Measure>, Option<LineQuantities>, Option<Priced>);
+        let figures = |world: &mut World| -> HashMap<String, Figures> {
+            let mut q = world.query::<(&Node, Option<&Measure>, Option<&LineQuantities>, Option<&Priced>)>();
+            q.iter(world).map(|(n, m, l, p)| (n.path.clone(), (m.cloned(), l.cloned(), p.cloned()))).collect()
+        };
+        let before = figures(&mut self.world);
+        let changed = derive::derive(&mut self.world);
+        let parts = crate::export::by_size::line_parts(self);
+        if self.world.get_resource::<crate::pricelist::SizeParts>() == Some(&parts) {
+            return changed;
+        }
+        self.world.insert_resource(parts);
+        derive::derive(&mut self.world);
+        figures(&mut self.world).into_iter().filter(|(path, now)| before.get(path) != Some(now)).map(|(path, _)| path).collect()
+    }
+
     /// Recompute what follows from the geometry. Returns the paths whose measures
     /// changed, in job order.
     pub fn derive(&mut self) -> Vec<String> {
-        let changed = derive::derive(&mut self.world);
+        let by_size = {
+            let mut q = self.world.query::<&crate::components::Supply>();
+            q.iter(&self.world).any(|s| s.is_by_size())
+        };
+        let changed = if by_size { self.derive_by_size() } else {
+            self.world.remove_resource::<crate::pricelist::SizeParts>();
+            derive::derive(&mut self.world)
+        };
         let mut q = self.world.query::<&Node>();
         self.order.iter().filter_map(|e| q.get(&self.world, *e).ok()).map(|n| n.path.clone()).filter(|p| changed.contains(p)).collect()
     }
@@ -580,7 +607,8 @@ impl Job {
             "price" => {
                 let mut new = self.world.get::<Supply>(e).cloned().ok_or_else(|| format!("{path} is {kind:#}, not a material; a price is set on a material, and a cost line's is its unit_cost"))?;
                 let per = new.price.unit.clone();
-                new.price = Val { value: value.map(|t| units::parse_price(t, &per)).transpose()?, unit: per, status, source: source.into() };
+                new.set_price(Val { value: value.map(|t| units::parse_price(t, &per)).transpose()?, unit: per, status, source: source.into() });
+                new.tidy();
                 check::supply(path, kind, &new)?;
                 self.world.entity_mut(e).insert(new);
             }
@@ -675,7 +703,7 @@ impl Job {
     /// this name (a price list keeps every name it has seen, and asks once a row).
     pub(crate) fn add_material_not_there(&mut self, name: &str, unit: &str) -> Result<String, String> {
         let root = self.world.get::<Node>(self.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
-        let supply = Supply { order: None, price: Val::unknown(&format!("$/{unit}"), "no price entered"), quotes: BTreeMap::new() };
+        let supply = Supply::new(None, Val::unknown(&format!("$/{unit}"), "no price entered"));
         check::supply("the new material", Kind::Material, &supply)?;
         let path = self.add(&root, Kind::Material, name)?;
         self.put(&path, supply)?;
@@ -850,11 +878,17 @@ impl Job {
         let name = l.made_of.clone()?;
         let material = self.material_path_named(&name)?;
         let m = self.find(&material)?;
-        let supply = self.world.get::<crate::components::Supply>(m);
+        let by_size = self.world.get::<crate::components::Supply>(m).is_some_and(|s| s.sizes(None).is_some());
+        // One priced by size: what this line comes to at its own (call 533).
+        let supply = self.world.get::<crate::components::Supply>(m).map(|s| crate::pricelist::SizeParts::of_line(&self.world, s, path, &description));
+        let supply = supply.as_ref();
         let order = supply.and_then(|s| s.order.clone());
         let held = supply.map(|s| s.price.clone());
         let held_name = self.world.get::<Node>(m).map(|n| n.name.clone()).unwrap_or(name);
         let price = held.as_ref().and_then(|p| p.value);
+        if by_size && price.is_none() {
+            return None;
+        }
         let Some(typed) = value.map(str::trim) else {
             return price.is_none().then_some(OnMaterial::Clear { material });
         };
@@ -962,7 +996,8 @@ impl Job {
         if matches!(field, "unit_cost" | "order") && l.made_of.take().is_some() {
             match &found {
                 Some((_, supply)) => {
-                    l.unit_cost = supply.price.clone();
+                    // One that goes by size: what this line comes to at its own (call 533).
+                    l.unit_cost = crate::pricelist::SizeParts::of_line(&self.world, supply, path, &l.description).price;
                     l.order = supply.order.clone();
                 }
                 None => {

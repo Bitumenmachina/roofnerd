@@ -324,7 +324,7 @@ check u17 "$([ $RC = 0 ] && [ "$(has "$OUT" "Interior door, prehung: \$312.00/EA
 # ---- u18. The quantity the yard changed ----
 echo "== u18"
 # On a material of one row; then on the studs, on one of their three rows, by its size (contract 469Y2).
-QNOTE="Wall sheathing: the sheet says 100 sheet; the job has 87 sheet: the quantity is the job's; the price is taken"
+QNOTE="Wall sheathing: asked 87, quoted on 100 sheet: the quantity is the job's; the price is taken"
 made "$T/qty.csv" "Wall sheathing=22.00||100"
 bring qty "$T/qty.csv" "${K[@]}"
 "$P" export supplier "$T/qty.json" "$T/qty-again.csv" >/dev/null 2>&1
@@ -338,9 +338,9 @@ next(r for r in rows if r and r[0] == "Stud, 2x6" and r[4].startswith("8'-0\" wa
 csv.writer(open(sys.argv[1], "w", newline=""), lineterminator="\n").writerows(rows)
 PY
 bring qty8 "$T/qty8.csv" "${K[@]}"
-QNOTE8="Stud, 2x6, 8'-0\" wall: the sheet says 12 EA; the job has 10 EA: the quantity is the job's; the price is taken"
+QNOTE8="Stud, 2x6, 8'-0\" wall: asked 10, quoted on 12 EA: the quantity is the job's; the price is taken"
 check u18c "$([ $RC = 0 ] && [ "$(grep -cxF "  NOTE: $QNOTE8" <<<"$OUT")" = 1 ] && [ "$(all "$OUT" "    Stud, 2x6: \$6.85/EA becomes \$7.00/EA" "  set: 1")" = yes ] && [ "$(costline "$OUT")" = "  the job cost was \$355,347.19 and is now \$355,405.54" ] && echo yes || echo no)" "exit $RC; $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT") (by hand 389 x 0.15 = 58.35, to 355,405.54)"
-check u18b "$([ "$(grep -c 'the sheet says' "$T/true.txt" "$T/four.txt" | grep -vc ':0$')" = 0 ] && echo yes || echo no)" "the sheets as the program wrote them, typed only in their price: no quantity note (u4, u16)"
+check u18b "$([ "$(grep -c 'quoted on' "$T/true.txt" "$T/four.txt" | grep -vc ':0$')" = 0 ] && echo yes || echo no)" "the sheets as the program wrote them, typed only in their price: no quantity note (u4, u16)"
 
 # ---- u19. A row made of no material ----
 echo "== u19"
@@ -437,7 +437,8 @@ bring pm2 "$T/pm2.csv" "${K[@]}"
 check u22b "$([ $RC = 0 ] && [ "$(all "$OUT" "Stud, 2x6: \$6.85/EA becomes \$7.00/EA" "  set: 1" "  not read: the column \"Price/M\": priced by more than one")" = yes ] && [ "$(moved "$JOB0" "$(dollars "$(costline "$OUT" | sed 's/.*is now//')")")" = 58.35 ] && echo yes || echo no)" "exit $RC; $(grep -E 'Stud, 2x6:|Price/M' <<<"$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT") (by hand +58.35)"
 made "$T/plf.csv" 'last=Price/LF' "Stud, 2x6=7.00" "Header=4.00"
 bring plf "$T/plf.csv" "${K[@]}"
-check u22c "$([ $RC = 0 ] && [ "$(all "$OUT" "Header: \$3.95/LF becomes \$4.00/LF" "Stud, 2x6: it is bought by the EA and priced by the LF" "  set: 1" "  not used: 1")" = yes ] && echo yes || echo no)" "exit $RC; $(grep -E 'Header:|Stud, 2x6:' <<<"$OUT" | tr -s ' ' | tr '\n' ';')"
+# Its three stud rows are each not used, and each counted (call 533: the counts are of rows).
+check u22c "$([ $RC = 0 ] && [ "$(all "$OUT" "Header: \$3.95/LF becomes \$4.00/LF" "Stud, 2x6: it is bought by the EA and priced by the LF" "  set: 1" "  not used: 3")" = yes ] && echo yes || echo no)" "exit $RC; $(grep -E 'Header:|Stud, 2x6:' <<<"$OUT" | tr -s ' ' | tr '\n' ';')"
 
 # ---- u23. --take-far ----
 echo "== u23"

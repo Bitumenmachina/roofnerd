@@ -159,7 +159,7 @@ by its own words (the lead to rule: call 416 names materials only, and point 7 p
   `  the job cost was $356,072.98 (8 lines left out of it) and is now $358,568.98` ($356,072.98 + 8 x $312.00 =
   $358,568.98) and `  most of it: Interior door, prehung +$2,496.00`.
 - **u18, the quantity the yard changed.** The studs' row typed 400 in its Quantity and 7.00 in its price: one note,
-  `Stud, 2x6: the sheet says 400 EA; the job has 389 EA: the quantity is the job's; the price is taken`; the price
+  `Stud, 2x6: asked 389, quoted on 400 EA: the quantity is the job's; the price is taken`; the price
   lands, `Stud, 2x6: $6.85/EA becomes $7.00/EA`, and the job cost moves by 389 x $0.15 = **+$58.35**, to $358,611.33
   (not 400 x $0.15). The yard's sheet written again says 389 EA. The sheet as the program wrote it gives no such note.
 - **u19, a row made of no material (N3).** A small job: a new job, the starter's assemblies, one level, four outside
@@ -375,7 +375,7 @@ u22c, u27, u29. The points that ask of a row's total (389 x a price) or count th
 (`before.csv`): u2, u5, u8a, u11, u15, u21, u23, u24, u28.
 
 - **u18c, the quantity changed on one of the three.** 12 typed for the 10 at 8 ft, $7.00 on all three: one note, `Stud, 2x6,
-  8'-0" wall: the sheet says 12 EA; the job has 10 EA: the quantity is the job's; the price is taken`; the price said once,
+  8'-0" wall: asked 10, quoted on 12 EA: the quantity is the job's; the price is taken`; the price said once,
   `Stud, 2x6: $6.85/EA becomes $7.00/EA`; the job cost moves by 389 x $0.15 = +$58.35, to **$355,052.18**.
 - One price on sizes of different quantities is no row's total: $67.82 on all three (u9) is `twice it or more`, though 10 x
   $6.85 is within a dollar of it.

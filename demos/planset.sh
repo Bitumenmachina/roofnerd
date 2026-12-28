@@ -497,7 +497,10 @@ echo "== 12. A room with no area says AREA NOT KNOWN and why; room lines are dra
 # between): by hand, Living has no area of its own, and the model says so in its own words.
 SJ="$T/shared.json"
 cp "$LJ" "$SJ"
+# A second room is refused in a space that has one (contract 533B), so the two are parted by a room line, and the line is taken out.
+SRL="$(made "$("$P" room-line "$SJ" "$LS2" --points "20,0 20,16" "${K[@]}")")"
 "$P" room "$SJ" "$LS2" "Living" --at "30,8" "${K[@]}" >/dev/null
+"$P" remove "$SJ" "$SRL" >/dev/null
 "$P" plan-set "$SJ" "$LS2" "$T/shared.pdf" --date 2026-11-22 --list > "$T/shared.txt"
 page "$T/shared.txt" 1
 says "$T/page1.txt" "LIVING AREA NOT KNOWN"

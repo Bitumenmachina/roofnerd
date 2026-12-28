@@ -59,6 +59,10 @@ pub(crate) fn as_scheduled(feet: f64) -> String {
 pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
     let hands = crate::building::hand::said(job);
     let mut out = sized_rows(job, est);
+    // One word for a counted thing: what the job buys by the piece is asked for by the EA, as the rows beside it are (call 533).
+    for r in out.iter_mut().filter(|r| units::unit_word(&r.unit) == Some("piece")) {
+        r.unit = "EA".to_string();
+    }
     for l in out.iter_mut().flat_map(|r| &mut r.lines) {
         l.quantity.note.clear();
         if super::hand_of(l, &hands).is_some_and(|h| h.starts_with(crate::building::hand::NOT_SAID)) {
@@ -156,6 +160,7 @@ pub(crate) fn as_sent(theirs: f64, ours: f64) -> bool {
 }
 
 /// A row of the yard's sheet as the job has it now, for reading one back (contract 469Y2).
+#[derive(Clone)]
 pub(crate) struct Asked {
     pub what: String,
     pub unit: String,
@@ -184,10 +189,58 @@ pub(crate) fn asked(job: &mut Job) -> Vec<Asked> {
         .collect()
 }
 
+/// What of each line made of a material whose price goes by size is of each size: by the rows the yard's sheet writes, and for
+/// a line the sheet leaves out (switched off, or of another cost type) by the same rule. Nothing in it is a price (call 533).
+pub(crate) fn line_parts(job: &mut Job) -> crate::pricelist::SizeParts {
+    use crate::check::plain_name;
+    let by_size: std::collections::HashSet<String> = {
+        let mut q = job.world.query::<(&Node, Option<&crate::Item>, &Supply)>();
+        q.iter(&job.world).filter(|(_, _, s)| s.is_by_size()).map(|(n, item, _)| plain_name(&if item.is_some() { crate::editing::item_material_name(&n.name) } else { n.name.clone() })).collect()
+    };
+    let mut out = crate::pricelist::SizeParts::default();
+    if by_size.is_empty() {
+        return out;
+    }
+    let est = view::estimate(job);
+    let held = Held::of(job, &est);
+    let hands = crate::building::hand::said(job);
+    let its = |l: &SheetLine| by_size.contains(&plain_name(l.material.as_deref().unwrap_or(&l.description)));
+    let mut groups: Vec<(String, String, Vec<&SheetLine>, usize)> = super::yard_rows(&est).into_iter().filter(|g| its(g.2[0])).map(|(what, unit, lines)| { let n = lines.len(); (what, unit, lines, n) }).collect();
+    for l in est.lines.iter().filter(|l| its(l) && (l.off || l.class != Some(crate::Class::Material))) {
+        let what = l.material.clone().unwrap_or_else(|| l.description.clone());
+        match groups.iter_mut().find(|g| g.0 == what && g.1 == l.priced.unit) {
+            Some(g) => g.2.push(l),
+            None => groups.push((what, l.priced.unit.clone(), vec![l], 1)),
+        }
+    }
+    for (what, unit, lines, on_sheet) in groups {
+        let member = Member::of(&what, &lines[..on_sheet]).filter(|_| ["EA", "LF", "piece"].iter().any(|u| one_unit(&unit, u)));
+        let sheet = one_unit(&unit, "sheet") && lines[..on_sheet].iter().all(|l| l.division.is_none_or(|d| matches!(d.number(), 6 | 7 | 9)));
+        for l in lines {
+            let Some(x) = l.priced.value.filter(|x| !super::comes_to_nothing(*x)) else { continue };
+            let parts: Vec<(String, f64)> = match (member, sheet) {
+                _ if crate::names_out::is_sized(l) => vec![(crate::names_out::sized_as(job, l, &hands).map(|s| s.0).unwrap_or_default(), x)],
+                (Some(m), _) => held.lumber(m, &what, &unit, l, x).into_iter().map(|p| (p.size, p.lines.iter().filter_map(|l| l.priced.value).sum())).collect(),
+                (None, true) => vec![(held.sheet(&what, l).size, x)],
+                (None, false) => vec![(String::new(), x)],
+            };
+            out.0.insert((l.path.clone(), l.description.clone()), parts);
+        }
+    }
+    out
+}
+
 /// A size as two are compared, however its marks were typed: `8' 0" wall` is `8'-0" wall`.
 pub(crate) fn plain_size(size: &str) -> String {
     let spaced: String = size.to_lowercase().chars().map(|c| if c.is_alphanumeric() || matches!(c, '/' | '.') { c } else { ' ' }).collect();
     spaced.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// A piece's section in inches ("2x10") as its name or its size has it, and the feet it is bought in where its size says.
+pub(crate) fn section_and_feet(name: &str, size: &str) -> Option<((u32, u32), Option<f64>)> {
+    let its = section(name).or_else(|| section(size)).and_then(|s| by(&s))?;
+    let feet = size.split(", ").find_map(|p| p.strip_suffix(" ft")).and_then(|f| f.trim().parse().ok());
+    Some((its, feet))
 }
 
 /// The size a row of the yard's sheet says it is of, first in its Note, in the words `lumber` and `sheet` write; None where

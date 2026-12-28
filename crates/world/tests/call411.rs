@@ -238,7 +238,7 @@ fn y17_work_not_new_is_said_with_its_quantity() {
     ed::mark(&mut job, std::slice::from_ref(&two), WorkStatus::Existing, ed::ItsLines::Keep, k()).unwrap();
     let sheet = to_quote(&mut job);
     assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "9'-0\" wall; includes 18 EA on work existing to remain; includes 10 % waste"));
-    assert_eq!(qun(&sheet, "Plate, 2x6"), three("10", "piece", "16 ft; includes 5 piece on work existing to remain; includes 10 % waste"));
+    assert_eq!(qun(&sheet, "Plate, 2x6"), three("10", "EA", "16 ft; includes 5 EA on work existing to remain; includes 10 % waste"));
     // Sheets worked exact on the line since contract 411D: 180 x 1.05 / 32 = 5.9063 sheet a wall, 11.8126, 12 to buy (5.625 and
     // 11.25 before the 5 % waste of contract 452B2); the board
     // 180 x 1.10 / 32 = 6.1875 a wall, 12.375, 13 to buy.

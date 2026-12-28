@@ -250,6 +250,8 @@ pub fn derive(world: &mut World) -> Vec<String> {
             materials.push((node.name.clone(), node.path.clone(), supply.clone()));
         }
     }
+    // What of each line is of each size, where a price goes by size: worked in `Job::derive`.
+    let size_parts = world.get_resource::<crate::pricelist::SizeParts>().cloned().unwrap_or_default();
     // What each item's price list entry is called, by the item's path: a line made of the element's material, on a
     // thing set down from an item, is made of its item (call 196).
     let mut item_material: HashMap<String, String> = HashMap::new();
@@ -368,7 +370,25 @@ pub fn derive(world: &mut World) -> Vec<String> {
                         many => lines::Stock::Missing(format!("the line is made of {name:?}, and the job has {} materials of that name ({})", many.len(), many.iter().map(|f| f.1.clone()).collect::<Vec<_>>().join(", "))),
                     }
                 });
-                let mut worked = lines::figures(me, &on, line, named.as_ref().unwrap_or(&stock), condition.map(|c| &c.0));
+                let stock = named.as_ref().unwrap_or(&stock);
+                // A price that goes by size prices this line at the sizes it is of (call 533).
+                let at_its_sizes = match stock {
+                    lines::Stock::Found { supply, .. } if supply.is_by_size() => Some(crate::pricelist::at_sizes(supply, size_parts.0.get(&(me.clone(), line.description.clone())).map(Vec::as_slice).unwrap_or_default())),
+                    _ => None,
+                };
+                let sized = match (stock, &at_its_sizes) {
+                    (lines::Stock::Found { path, name, status, .. }, Some(supply)) => Some(lines::Stock::Found { path, name, status: *status, supply }),
+                    _ => None,
+                };
+                let mut worked = lines::figures(me, &on, line, sized.as_ref().unwrap_or(stock), condition.map(|c| &c.0));
+                // A held quote's figure says that it is held, and why.
+                if let lines::Stock::Found { supply, .. } = sized.as_ref().unwrap_or(stock) {
+                    for who in supply.held.keys() {
+                        if let (Some(d), Some(said)) = (worked.quotes.get_mut(who).filter(|d| d.value.is_some()), crate::pricelist::held_said(supply, who)) {
+                            d.note = if d.note.is_empty() { said } else { format!("{said}; {}", d.note) };
+                        }
+                    }
+                }
                 if let Some(amount) = &mut worked.extension {
                     let stands = crews.stands_over(written);
                     if at_crews.is_some() || stands.is_some() {

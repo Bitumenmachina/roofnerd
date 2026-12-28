@@ -7,10 +7,20 @@ use super::*;
 /// counter-clockwise: the same outline its floor area is the area of. A room no walls
 /// close round has none and is not in the map.
 pub fn room_outlines(job: &mut Job) -> HashMap<String, Vec<P2>> {
+    room_spaces(job).0
+}
+
+/// Each room that has no space of its own because one placed before it has it, by path, with that one's path (call 533).
+pub(crate) fn rooms_in_another(job: &mut Job) -> HashMap<String, String> {
+    room_spaces(job).1
+}
+
+/// The two together, the rooms worked out once.
+pub(crate) fn room_spaces(job: &mut Job) -> (HashMap<String, Vec<P2>>, HashMap<String, String>) {
     let tree = Tree::of(&mut job.world);
-    let mut outlines = HashMap::new();
-    room_measures(&mut job.world, &tree, &mut HashMap::new(), &mut outlines);
-    outlines
+    let (mut outlines, mut had) = (HashMap::new(), HashMap::new());
+    room_measures(&mut job.world, &tree, &mut HashMap::new(), &mut outlines, &mut had);
+    (outlines, had)
 }
 
 /// A wall's face on one room's side: where it is, which way the room lies from it, and

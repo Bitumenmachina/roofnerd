@@ -117,7 +117,7 @@ ZEROS="$(awk -F'|' '$2 == "0" || $2 == "0.00" || $2 == "" {print $1}' <<<"$BODY"
 UNITS="$(cut -d'|' -f3 <<<"$BODY" | sort -u | tr '\n' ' ')"
 ODD="$(cut -d'|' -f3 <<<"$BODY" | grep -vxE 'sheet|piece|EA|LF|SF|CY|lb|SQ|roll|bundle|gal|bag|pail' | sort -u | tr '\n' ' ')"
 row() { grep -E "^$1\|" <<<"$BODY" | cut -d'|' -f1-3; }
-check s4 "$([ "$N" -gt 20 ] && [ -z "$ZEROS" ] && [ -z "$ODD" ] && [ "$(row "Wall sheathing")" = "Wall sheathing|87|sheet" ] && [ "$(row "Plate, 2x6")" = "Plate, 2x6|66|piece" ] && echo yes || echo no)" "$N rows; units $UNITS; rows of 0: \"$ZEROS\" (by hand none); $(row "Wall sheathing") (by hand 2,622 SF x 1.05 / 32 = 86.0346, 87 sheets; 81.9376 and 82 before contract 452B2); $(row "Plate, 2x6") (by hand 66 pieces: the wet walls are 2x6, call 402)"
+check s4 "$([ "$N" -gt 20 ] && [ -z "$ZEROS" ] && [ -z "$ODD" ] && [ "$(row "Wall sheathing")" = "Wall sheathing|87|sheet" ] && [ "$(row "Plate, 2x6")" = "Plate, 2x6|66|EA" ] && echo yes || echo no)" "$N rows; units $UNITS; rows of 0: \"$ZEROS\" (by hand none); $(row "Wall sheathing") (by hand 2,622 SF x 1.05 / 32 = 86.0346, 87 sheets; 81.9376 and 82 before contract 452B2); $(row "Plate, 2x6") (by hand 66 pieces: the wet walls are 2x6, call 402)"
 
 # ---- s5. Five prices typed on that sheet come back and price the job ----
 echo "== s5"

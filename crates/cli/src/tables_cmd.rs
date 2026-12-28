@@ -265,7 +265,8 @@ pub(super) fn price_list_said(job: &mut buildos_world::Job) -> String {
         for (who, c) in list.suppliers.iter().zip(&r.suppliers) {
             match c {
                 Some(c) => {
-                    let _ = writeln!(out, "    {who:<11} {}{}", price_said(c, &r.unit), riding(c));
+                    let held = c.held.as_ref().map(|h| format!("; {h}")).unwrap_or_default();
+                    let _ = writeln!(out, "    {who:<11} {}{held}{}", price_said(c, &r.unit), riding(c));
                 }
                 None => {
                     let _ = writeln!(out, "    {who:<11} has not quoted it");

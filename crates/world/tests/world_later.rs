@@ -525,8 +525,9 @@ fn a_room_line_parts_two_rooms_where_no_wall_stands() {
     let outer = ed::walls(&mut job, &level, &w6, &[[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], true, ed::Top::Height("9 ft"), known()).unwrap();
     ed::mark(&mut job, &[outer[1].clone()], WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
     ed::walls(&mut job, &level, &w6, &[[24.0, 0.0], [36.0, 0.0], [36.0, 16.0], [24.0, 16.0]], false, ed::Top::Height("9 ft"), known()).unwrap();
+    // As a job holds a second room in a space since the wall between was taken out: it is not placed so (call 533).
     let living = ed::room(&mut job, &level, "Living", [6.0, 8.0], known()).unwrap();
-    let kitchen = ed::room(&mut job, &level, "Kitchen", [30.0, 8.0], known()).unwrap();
+    let kitchen = common::room(&mut job, &level, "Kitchen", [30.0, 8.0]);
     job.derive();
     // One room is the whole inside; the second has no figures: the first has the space.
     assert_eq!(measure(&mut job, &living, "floor_area").value, Some(550.25));
@@ -661,9 +662,9 @@ fn a_run_of_cabinet_boxes_stands_along_a_wall_to_the_figures_worked_by_hand() {
     ed::mark(&mut job, &[outer[1].clone()], WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
     let new = ed::walls(&mut job, &level, &w6, &[[24.0, 0.0], [36.0, 0.0], [36.0, 16.0], [24.0, 16.0]], false, ed::Top::Height("9 ft"), assumed()).unwrap();
     let east = new[1].clone();
+    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
     ed::room(&mut job, &level, "Living", [6.0, 8.0], known()).unwrap();
     let kitchen = ed::room(&mut job, &level, "Kitchen", [30.0, 8.0], known()).unwrap();
-    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
     // The tool chest: 27 boxes in Division 12, by their codes.
     let rows: Vec<Vec<String>> = buildos_world::tables::STARTER_ITEMS
         .lines()

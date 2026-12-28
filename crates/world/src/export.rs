@@ -403,6 +403,9 @@ fn note_of(l: &SheetLine) -> String {
     if let Some(m) = &l.material {
         said.push(format!("made of {m:?}"));
     }
+    if let Some(average) = l.average_said() {
+        said.push(format!("unit cost is {average}"));
+    }
     // Whose crew does it, where the line names another trade than its division's, and that a rate on the line stands over its
     // crew's (call 464 part B).
     if let (true, Some(trade)) = (l.names_trade, &l.trade) {
@@ -798,6 +801,12 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
                 total.extend(each.iter().enumerate().map(|(i, (_, t))| sum(col(i + 2), t.value, "no quote")));
                 rows.push(total);
             }
+        }
+        // A quote that is held is in its column, and is said (call 533).
+        let held = crate::pricelist::held_on(&est);
+        if !held.is_empty() {
+            rows.push(vec![]);
+            rows.extend(held.into_iter().map(|h| vec![text(h)]));
         }
         let mut widths = vec![52.0, 14.0];
         widths.extend(est.suppliers.iter().map(|_| 16.0));

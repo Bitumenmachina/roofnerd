@@ -6,6 +6,9 @@
 //! that encloses nothing has out of doors the side its typed face says (call 476: outside or inside face, left or right), else
 //! the side away from the turn its chain of walls makes (call 515 point 1), else, where that does not turn, its exterior side by
 //! the direction it was drawn; each way that is Assumed, and said (call 483 point 4).
+//! An outside wall is as long as its own line, and to the corner at each end where it makes one with another wall's end; a wall
+//! that meets it along its length, or that it runs on past, adds nothing and takes nothing. An end that butts another wall's side
+//! stops at that wall's near face (call 533).
 
 use super::wall_faces::enclosed_of;
 use super::*;
@@ -33,6 +36,8 @@ pub(crate) struct Faced {
     pub(crate) ends: Option<(V, V)>,
     /// Each side's own two ends along the line, whatever stands against it.
     own: [(f64, f64); 2],
+    /// Where an outside wall runs on past the house: the back of that part, by side. It is out of doors and is no more of the wall.
+    past: Vec<Stretch>,
 }
 
 impl Faced {
@@ -41,7 +46,11 @@ impl Faced {
     }
 
     /// Is a place along the line, on one side, out of doors? The run that holds it, or the nearest where it lies past them.
+    /// None on the back of a part that runs on past the house.
     pub(crate) fn at(&self, side: usize, along: f64) -> Option<bool> {
+        if self.past.iter().any(|s| s.side == side && (s.from..=s.to).contains(&along)) {
+            return None;
+        }
         let gap = |s: &Stretch| (s.from - along).max(along - s.to).max(0.0);
         self.stretches.iter().filter(|s| s.side == side).min_by(|a, b| gap(a).total_cmp(&gap(b))).map(|s| s.outside)
     }
@@ -65,6 +74,18 @@ impl Faced {
             }
         }
         self.stretches = out;
+    }
+
+    /// An outside wall read by its one face out of doors (call 533): the back of what runs on past the house is no second length of it.
+    fn by_its_own_line(&mut self) {
+        let out = |side: usize| self.stretches.iter().any(|s| s.side == side) && self.stretches.iter().all(|s| s.side != side || s.outside);
+        let side = match (out(0), out(1)) {
+            (true, false) => 0,
+            (false, true) => 1,
+            _ => return,
+        };
+        let (past, kept) = std::mem::take(&mut self.stretches).into_iter().partition(|s: &Stretch| s.side != side && s.outside);
+        (self.past, self.stretches) = (past, kept);
     }
 
     fn set_ends(&mut self, w: &walls::PlanWall) {
@@ -161,6 +182,7 @@ pub(crate) fn among(world: &mut World, tree: &Tree, stands: &dyn Fn(&str) -> boo
         for (me, mut faced) in here.iter().zip(faced) {
             if let Ok(f) = &mut faced {
                 f.run_past_what_butts();
+                f.by_its_own_line();
                 f.set_ends(&me.wall);
             }
             out.insert(me.path.clone(), faced);
@@ -179,6 +201,29 @@ fn ends_on(w: &walls::PlanWall, o: &walls::PlanWall, at_end: bool, tol: f64) -> 
     let node = if at_end { o.end } else { o.start };
     let (s, across) = ((node - w.start).dot(t), (node - w.start).dot(t.perp()));
     s > tol && s < length - tol && (w.int - tol..=w.ext + tol).contains(&across)
+}
+
+/// Where a wall that crosses `w` between the ends of both stands on `w`'s face `off` from its line: from and to along the line.
+fn crosses(w: &walls::PlanWall, o: &walls::PlanWall, off: f64, tol: f64) -> Option<(f64, f64)> {
+    let (long, other) = (w.start.dist(w.end), o.start.dist(o.end));
+    if long <= tol || other <= tol || !(w.join && o.join && walls::stacked(w, o)) {
+        return None;
+    }
+    let (t, u) = ((w.end - w.start) * (1.0 / long), (o.end - o.start) * (1.0 / other));
+    let lean = t.dot(u.perp());
+    // Two walls nearly in line cross nowhere a face could be cut at.
+    if lean.abs() < 0.05 {
+        return None;
+    }
+    let s = (o.start - w.start).dot(u.perp()) / lean;
+    let on_other = (w.start + t * s - o.start).dot(u);
+    if s <= tol || s >= long - tol || on_other <= tol || on_other >= other - tol {
+        return None;
+    }
+    let from = w.start + t.perp() * off - o.start;
+    let at = |face: f64| (face - from.dot(u.perp())) / lean;
+    let (a, b) = (at(o.ext), at(o.int));
+    Some((a.min(b), a.max(b)))
 }
 
 fn faces_of(tree: &Tree, set: &[&One], list: &[walls::PlanWall], i: usize, enclosed: &Enclosed, tol: f64) -> Result<Faced, String> {
@@ -243,12 +288,37 @@ fn faces_of(tree: &Tree, set: &[&One], list: &[walls::PlanWall], i: usize, enclo
             runs.push((at, to));
         }
         let away = if side == 0 { 0.05 } else { -0.05 };
-        for (a, b) in runs {
+        let outside = |a: f64, b: f64| {
             let p = w.start + t * ((a + b) / 2.0) + t.perp() * (off + away);
-            stretches.push(Stretch { side, from: a, to: b, outside: !enclosed.indoors([p.0, p.1]) });
+            !enclosed.indoors([p.0, p.1])
+        };
+        let mut crossing: Vec<(f64, f64)> = (0..list.len()).filter(|&j| j != i && !meets.contains(&j) && set[j].unplaced.is_none()).filter_map(|j| crosses(w, &list[j], off, tol)).collect();
+        crossing.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (a, b) in runs {
+            // A wall that crosses it parts what is out of doors from what is in; between two rooms, or two yards, it parts nothing.
+            let (mut at, mut parts) = (a, Vec::<Stretch>::new());
+            for (from, to) in crossing.iter().copied().filter(|c| c.0 > a && c.1 < b).chain([(b, b)]) {
+                if from - at > tol {
+                    let outside = outside(at, from);
+                    match parts.last_mut() {
+                        Some(before) if before.outside == outside => before.to = from,
+                        _ => parts.push(Stretch { side, from: at, to: from, outside }),
+                    }
+                }
+                at = at.max(to);
+            }
+            // Nothing parted: the run is what it was, taken at its middle.
+            match parts.len() {
+                0 | 1 => stretches.push(Stretch { side, from: a, to: b, outside: outside(a, b) }),
+                _ => {
+                    // Where the parts end is no surer than the walls that part them.
+                    status = (0..list.len()).filter(|&j| j != i && !meets.contains(&j) && set[j].unplaced.is_none() && crosses(w, &list[j], off, tol).is_some()).map(|j| set[j].status).fold(status, Status::max);
+                    stretches.extend(parts);
+                }
+            }
         }
     }
-    Ok(Faced { stretches, status, taken: None, ends: None, own })
+    Ok(Faced { stretches, status, taken: None, ends: None, own, past: Vec::new() })
 }
 
 /// The side of an open wall away from the turn its chain makes (call 515 point 1): its chain is the walls end to end from it, and

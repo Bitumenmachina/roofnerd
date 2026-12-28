@@ -3515,7 +3515,7 @@ mod tests {
             doc.second.mode = crate::second::Mode::Plan;
             doc.not_priced_list = true;
             crate::bring::bring(&mut doc, crate::model::Bring::Prices, list.to_str().unwrap());
-            assert!(doc.message.contains("1 price read, 1 set"), "{}", doc.message);
+            assert!(doc.message.contains("1 row read, 1 set"), "{}", doc.message);
             assert!(doc.second.mode == crate::second::Mode::Estimate && doc.tab == Tab::Estimate && !doc.not_priced_list);
             assert_eq!(doc.show_line, Some((walls[2].clone(), "Felt".to_string())));
         }

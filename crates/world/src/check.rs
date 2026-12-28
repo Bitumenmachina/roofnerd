@@ -598,6 +598,17 @@ pub fn supply(path: &str, kind: Kind, s: &Supply) -> Result<(), String> {
         }
         price(&format!("{path} quote from {supplier:?}"), quote, &mut per)?;
     }
+    for (size, v) in &s.price_by_size {
+        price(&format!("{path} price, {}", crate::pricelist::size_said(size)), v, &mut per)?;
+    }
+    for (supplier, sizes) in &s.quotes_by_size {
+        for (size, v) in sizes {
+            price(&format!("{path} quote from {supplier:?}, {}", crate::pricelist::size_said(size)), v, &mut per)?;
+        }
+    }
+    if let Some((supplier, against)) = s.held.iter().find(|(_, a)| ![crate::components::HELD_JOBS, crate::components::HELD_YARDS].contains(&a.as_str())) {
+        return Err(format!("{path}: the quote from {supplier:?} is held against {against:?}, which is neither the job's price nor the yards'"));
+    }
     Ok(())
 }
 

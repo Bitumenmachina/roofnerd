@@ -35,7 +35,10 @@ pub fn brought_body(b: &buildos_world::tables::Brought, lost: &[String]) -> Stri
         }
         let _ = writeln!(out, "    {HELD_SAID}");
     }
-    let _ = writeln!(out, "  the same as the job already has: {}", b.same);
+    // Each of them by its name, the first ten (call 533).
+    let same: Vec<&str> = b.same_named.iter().take(10).map(String::as_str).collect();
+    let more = if b.same_named.len() > 10 { format!("; and {} more", b.same_named.len() - 10) } else { String::new() };
+    let _ = writeln!(out, "  the same as the job already has: {}{}{more}", b.same, if same.is_empty() { String::new() } else { format!(": {}", same.join("; ")) });
     let _ = writeln!(out, "  not used: {}", b.not_used.len());
     for (row, why) in &b.not_used {
         let _ = writeln!(out, "    row {row}: {why}");

@@ -256,7 +256,7 @@ pub(super) fn line_in(cells: &[String], written: Written) -> Result<(crate::comp
     if CostLine::is_no_price_of_its_own(&unit_cost) {
         return Err(format!("it is made of {name:?}, and does not say what {name:?} is bought by: give its unit cost, like $?/sheet where there is no price yet"));
     }
-    let supply = Supply { order, price: unit_cost, quotes: BTreeMap::new() };
+    let supply = Supply::new(order, unit_cost);
     let line = CostLine { description, quantity: cell(2).to_string(), stretch_out, inputs, waste, order: None, unit_cost: CostLine::no_price_of_its_own(), class, division, off: is_yes(cell(18)), of_material, made_of: Some(name.clone()), crew };
     Ok((line, Some((name, supply))))
 }
@@ -270,13 +270,19 @@ pub(super) fn kind_read(text: &str) -> Option<Kind> {
 }
 
 /// The job's materials and items that have a price, by their name as two names are compared: what a line made of one
-/// (call 384) is written out with. A name two of them answer to is left out: such a line is priced by neither.
+/// (call 384) is written out with. One priced by size has no one price to write, and its row says so (call 533). A name two of them answer to is left out: such a line is priced by neither.
 fn materials_by_name(job: &mut Job) -> std::collections::HashMap<String, Option<Supply>> {
     let mut found: std::collections::HashMap<String, Option<Supply>> = std::collections::HashMap::new();
     let mut q = job.world.query::<(&Node, &Kind, &Supply)>();
     for (n, k, supply) in q.iter(&job.world) {
         if matches!(*k, Kind::Material | Kind::Type) {
-            found.entry(check::plain_name(&n.name)).and_modify(|s| *s = None).or_insert_with(|| Some(supply.clone()));
+            found.entry(check::plain_name(&n.name)).and_modify(|s| *s = None).or_insert_with(|| {
+                let mut s = supply.clone();
+                if s.sizes(None).is_some() {
+                    s.set_price(Val::unknown(&supply.price.unit, "priced by size, on the price list"));
+                }
+                Some(s)
+            });
         }
     }
     found

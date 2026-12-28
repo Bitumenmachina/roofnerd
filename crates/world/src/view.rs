@@ -285,9 +285,15 @@ pub(crate) fn elements_at(job: &mut Job, only: Option<&std::collections::HashSet
             if let Some(o) = &supply.order {
                 rows.push(entered(p, "order factor", &o.factor, |x| factor(*x)));
             }
-            rows.push(entered(p, "price", &supply.price, |x| rate(*x)));
+            match supply.sizes(None) {
+                None => rows.push(entered(p, "price", &supply.price, |x| rate(*x))),
+                Some(sizes) => rows.extend(crate::pricelist::in_order(sizes).into_iter().map(|(size, v)| entered(p, &format!("price, {}", crate::pricelist::size_said(size)), v, |x| rate(*x)))),
+            }
             for (supplier, quote) in &supply.quotes {
-                rows.push(entered(p, &format!("quote: {supplier}"), quote, |x| rate(*x)));
+                match supply.sizes(Some(supplier)) {
+                    None => rows.push(entered(p, &format!("quote: {supplier}"), quote, |x| rate(*x))),
+                    Some(sizes) => rows.extend(crate::pricelist::in_order(sizes).into_iter().map(|(size, v)| entered(p, &format!("quote: {supplier}, {}", crate::pricelist::size_said(size)), v, |x| rate(*x)))),
+                }
             }
         }
         if let Some(m) = w.get::<Markup>(e) {
@@ -2136,6 +2142,12 @@ pub struct SheetLine {
 }
 
 impl SheetLine {
+    /// "the average of 2 sizes", where that is what its unit cost is: the material is priced by size and the line is of more
+    /// than one (call 533).
+    pub fn average_said(&self) -> Option<&str> {
+        self.unit_cost.as_ref().and_then(crate::pricelist::average_said)
+    }
+
     /// The production rate as it is said and typed: "40 SF/hr". None when the line is
     /// not in hours, or its rate has not been entered.
     pub fn rate_said(&self) -> Option<String> {
@@ -2592,8 +2604,8 @@ pub fn estimate(job: &mut Job) -> Estimate {
                 },
                 priced,
                 unit_cost: match &named {
-                    Some((_, found)) => found.as_ref().map(|s| s.price.clone()),
-                    None if line.of_material => supply.as_ref().map(|s| s.price.clone()),
+                    Some((_, found)) => found.as_ref().map(|s| crate::pricelist::SizeParts::of_line(w, s, &node.path, &line.description).price),
+                    None if line.of_material => supply.as_ref().map(|s| crate::pricelist::SizeParts::of_line(w, s, &node.path, &line.description).price),
                     None => Some(crews.price_for(line).unwrap_or_else(|| line.unit_cost.clone())),
                 },
                 trade: crate::crews::trade_of(line),

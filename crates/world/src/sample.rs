@@ -623,6 +623,9 @@ pub fn priced() -> Job {
             order: Some(Order { unit: "lb".into(), factor: Val::known(lb_per_sf, "lb/SF", "its weight is its name"), round_up: false }),
             price: Val::known(price, "$/lb", MADE_UP),
             quotes: quotes.iter().map(|(who, p)| (who.to_string(), Val::known(*p, "$/lb", "made-up quote"))).collect::<BTreeMap<_, _>>(),
+            price_by_size: BTreeMap::new(),
+            quotes_by_size: BTreeMap::new(),
+            held: BTreeMap::new(),
         };
         job.put(&m, supply).expect(OK);
     };

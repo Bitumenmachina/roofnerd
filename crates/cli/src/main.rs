@@ -157,7 +157,7 @@ fn replied(path: &str, before: &str, verb: Option<&str>) -> Vec<String> {
 /// nothing, what is typed next. A job saved before the choice was kept says once which of
 /// its things are carried by their lines (point 5).
 fn carried_said(path: &str, was: &mut buildos_world::Job, report: &file::LoadReport, is: &mut buildos_world::Job, verb: Option<&str>) -> Vec<String> {
-    let mut out: Vec<String> = report.carried_by_lines_said().into_iter().collect();
+    let mut out: Vec<String> = report.carried_by_lines_said().into_iter().chain(report.averages_said()).collect();
     let before = view::carry_states(was);
     let changed = if verb == Some(CARRY_A_KIND) { Vec::new() } else { view::carry_changed(&before, view::carry_states(is)) };
     const MOST: usize = 3;

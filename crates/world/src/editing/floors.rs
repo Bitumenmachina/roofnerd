@@ -735,6 +735,11 @@ pub fn room(job: &mut Job, storey: &str, name: &str, at: P2, how: Entered) -> Re
         let path = job.add(storey, Kind::Room, name)?;
         building::check_room(&path, Kind::Room, &room)?;
         job.put(&path, room)?;
+        // A space has one room (call 533): a second would have no size, and its walls do close round it.
+        if let Some(there) = building::rooms_in_another(job).remove(&path) {
+            let name = job.find(&there).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or(there);
+            return Err(format!("{name} is already in this space. Part it with a wall or a room line first"));
+        }
         price_as_drawn(job, &path)?;
         Ok(path)
     })

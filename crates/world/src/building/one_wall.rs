@@ -171,6 +171,26 @@ impl ClearSize {
 /// Why a room has no clear size.
 pub const NOT_A_RECTANGLE: &str = "not a rectangle";
 
+/// Why a room has no clear size: its walls close round it, and a room placed before it has the space they close (call 533).
+pub const ANOTHER_HAS_IT: &str = "another room has its space";
+
+/// How far a place on a wall is from the outside corner its line starts in from, in feet: `along` is from the line's first point.
+/// None where the wall was not laid by its outside face, or its outside face makes no such corner there (call 533).
+pub fn from_outside_corner(job: &mut Job, wall: &str, along: f64) -> Option<f64> {
+    let e = job.find(wall)?;
+    let w = job.world.get::<Wall>(e)?;
+    if w.face.as_ref()?.face.value.as_deref() != Some(OUTSIDE_FACE) {
+        return None;
+    }
+    let [a, _] = w.line_ft()?;
+    let tree = Tree::of(&mut job.world);
+    let faced = super::faces::all(&mut job.world, &tree).remove(wall)?.ok().filter(|f| f.outside_wall())?;
+    let (corner, far) = faced.ends?;
+    let start = crate::skeleton::P2(a[0], a[1]);
+    let past = (start - corner).dot((far - corner).unit());
+    (past > crate::check::FIT_TOLERANCE_FT).then_some(along + past)
+}
+
 /// Each room's clear size by path, or why it has none (call 505): a room that is a rectangle to a tape's quarter inch has one.
 pub fn clear_sizes(job: &mut Job) -> BTreeMap<String, Result<ClearSize, &'static str>> {
     let mut q = job.world.query::<(&Node, &Kind, Option<&Measure>)>();
@@ -179,12 +199,13 @@ pub fn clear_sizes(job: &mut Job) -> BTreeMap<String, Result<ClearSize, &'static
     if rooms.is_empty() {
         return BTreeMap::new();
     }
-    let outlines = room_outlines(job);
+    let (outlines, in_another) = room_spaces(job);
     rooms
         .into_iter()
         .map(|(path, floor)| {
             let size = match (outlines.get(&path), floor) {
                 (Some(ring), Some((area, status))) => rectangle(ring, area).map(|[width, depth]| ClearSize { width, depth, status }).ok_or(NOT_A_RECTANGLE),
+                _ if in_another.contains_key(&path) => Err(ANOTHER_HAS_IT),
                 _ => Err("no walls close round it"),
             };
             (path, size)

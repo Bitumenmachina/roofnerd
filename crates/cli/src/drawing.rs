@@ -433,7 +433,14 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                     job.set(&made, field, Some(word), status, &source)?;
                 }
             }
-            format!("{made}: {} {cmd} in {wall}{}", if cmd == "opening" { "an" } else { "a" }, priced_said(&mut job, std::slice::from_ref(&made)))
+            let along = job.find(&made).and_then(|e| job.world.get::<buildos_world::Opening>(e)).and_then(|o| o.offset.feet());
+            // What its offset is measured from, and from the corner a tape is hooked on where that is another (call 533).
+            let whence = along.map(|ft| {
+                let corner = buildos_world::building::from_outside_corner(&mut job, wall, ft).map(|c| format!("; {} from the outside corner", units::length_said(c)));
+                format!(", its center {} along the wall from its first point{}", units::length_said(ft), corner.unwrap_or_default())
+            });
+            let whence = whence.unwrap_or_default();
+            format!("{made}: {} {cmd} in {wall}{whence}{}", if cmd == "opening" { "an" } else { "a" }, priced_said(&mut job, std::slice::from_ref(&made)))
         }
         ("floor", [storey, type_path]) => {
             let (status, source) = how(&status, &source)?;

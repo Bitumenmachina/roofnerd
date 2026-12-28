@@ -53,9 +53,9 @@ WT="$(made "$("$P" type "$J" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
 read -r SOUTH EAST NORTH WEST <<<"$("$P" wall "$J" "$S" "$WT" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
 "$P" mark "$J" "$EAST" demolish "${K[@]}" >/dev/null
 read -r ADD1 KEAST ADD3 <<<"$("$P" wall "$J" "$S" "$WT" --points "24,0 36,0 36,16 24,16" --height "9 ft" "${N[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
+"$P" room-line "$J" "$S" --points "24,0 24,16" "${N[@]}" >/dev/null
 "$P" room "$J" "$S" "Living" --at "6,8" "${K[@]}" >/dev/null
 KITCHEN="$(made "$("$P" room "$J" "$S" "Kitchen" --at "30,8" "${K[@]}")")"
-"$P" room-line "$J" "$S" --points "24,0 24,16" "${N[@]}" >/dev/null
 IN="$("$P" import items "$J" starter)"
 # call 235, point 6: the chest is 57 since call 233 (it was 48)
 grep -qF "set: 57" <<<"$IN" || { echo "FAIL: the starter items are not 57"; echo "$IN"; exit 1; }

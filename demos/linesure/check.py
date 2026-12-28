@@ -113,7 +113,8 @@ for h in ("h", "h2"):
     for p, r in zip(on, pm):
         if r["Cost type"] != "Material" or not r["Quantity"] or float(r["Quantity"]) == 0: continue
         m = re.search(r'made of "((?:[^"\\]|\\.)*)"', r["Note"])
-        key = (m.group(1).replace('\\"', '"') if m else r["Line"], r["Unit"])
+        # A counted thing has one word on the yard's sheet, the EA (call 533).
+        key = (m.group(1).replace('\\"', '"') if m else r["Line"], "EA" if r["Unit"] == "piece" else r["Unit"])
         met.add(key in yard)
         if p in things and yard.get(key) == "Known": bare.add(key)
     check("2a", met == {True} and not bare, f"{h}: the yard's list, {len(yard)} rows; {len(bare)} unmarked over a line on such a thing {sorted(bare)[:2]}")

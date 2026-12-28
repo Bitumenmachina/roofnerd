@@ -119,7 +119,7 @@ branch lying in the hot main: these were the sample's own mistakes, and are gone
   7.125 hr, siding 169.5 / 30 = 5.65 hr. The partition: 10 studs, 11 bought, $45.65; 3
   plates, $26.70; board 203.625 x 1.10 / 32, $99.39; paint $46.83; 1.8 hr, $104.40.
 - **s4** the yard's sheet: each row in the unit it is sold by, no row of 0; Wall
-  sheathing 87 sheets (2,622 x 1.05 / 32 = 86.0346), Plate, 2x6 66 pieces.
+  sheathing 87 sheets (2,622 x 1.05 / 32 = 86.0346), Plate, 2x6 66 EA.
 - **s5** five prices typed on that sheet, brought back as CSV and as a workbook: Material
   moves by -43.02 (sheathing, -$0.50) - 33.00 (66 plates) + 24.00 (4 downspouts) - 54.00
   (9 doors' hardware) - 510.00 (17 windows) = -$616.02.

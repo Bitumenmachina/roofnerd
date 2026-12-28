@@ -7,7 +7,7 @@
 
 use std::collections::HashSet;
 
-use super::prices::{dollars, far_from, far_note, held_said, list_figure, price_cell, row_number, same_unit};
+use super::prices::{dollars, far_from, far_note, held_said, list_figure, price_cell, quantity_said, row_number, same_unit, Fate, PRICE_TAKEN};
 use super::*;
 use crate::names_out::{yard_rows_by_size, YardRow};
 
@@ -22,12 +22,12 @@ pub(super) struct Sheet<'a> {
 }
 
 /// What was read by size: the rows (by their place in the table) that are dealt with, and how many prices had none before.
-/// `set` is how many of the rows set a price.
+/// `came_to` is what became of each of the rows.
 #[derive(Default)]
 pub(super) struct Read {
     pub rows: HashSet<usize>,
     pub had_none: usize,
-    pub set: usize,
+    pub came_to: Vec<(usize, Fate)>,
 }
 
 /// A size as two are compared, however its marks were typed: `3' 0" × 4' 0"` is 3 0 x 4 0.
@@ -106,18 +106,24 @@ pub(super) fn by_size(job: &mut Job, sheet: &Sheet, out: &mut Brought) -> Read {
             let called = format!("{}, {written}", cols.cell(row, "material"));
             let Some(ours) = ours.iter().find(|s| s.size == *size) else {
                 out.not_used.push((number, format!("{called}: the job has none of that size")));
+                read.came_to.push((*i, Fate::NotUsed));
                 continue;
             };
             if priced.iter().any(|p| p.2 == *size && (p.1 - price).abs() > 1e-9) {
                 out.not_used.push((number, format!("{called}: this list gives that size two prices; neither was used")));
+                read.came_to.push((*i, Fate::NotUsed));
                 continue;
             }
+            let (held, same) = (out.held.len(), out.same);
             match set(job, ours, *price, &called, row, sheet, out) {
                 Ok(none_before) => {
                     read.had_none += usize::from(none_before);
-                    read.set += 1;
+                    read.came_to.push((*i, if out.held.len() > held { Fate::Held } else if out.same > same { Fate::Same } else { Fate::Set }));
                 }
-                Err(why) => out.not_used.push((number, why)),
+                Err(why) => {
+                    out.not_used.push((number, why));
+                    read.came_to.push((*i, Fate::NotUsed));
+                }
             }
         }
     }
@@ -180,7 +186,7 @@ fn set(job: &mut Job, size: &Size, price: f64, called: &str, row: &[String], she
     // The quantity the yard changed: the job's stands, and the price is taken (call 417).
     let theirs = sheet.rows[sheet.cols.row].iter().position(|c| heading(c) == "quantity").and_then(|at| row.get(at)).and_then(|c| list_figure(c).ok());
     if let Some(theirs) = theirs.filter(|q| (q - size.quantity).abs() > 1e-9) {
-        out.notes.push(format!("{called}: the sheet says {} {u}; the job has {} {u}: the quantity is the job's; the price is taken", crate::view::num(theirs), crate::view::num(size.quantity), u = size.unit));
+        out.notes.push(quantity_said(called, &crate::view::num(theirs), &size.unit, &crate::view::num(size.quantity), &size.unit) + PRICE_TAKEN);
     }
     Ok(held.is_empty())
 }

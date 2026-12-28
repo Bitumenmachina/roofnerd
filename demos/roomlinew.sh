@@ -73,7 +73,7 @@ shot                                     # 04 two rooms, each with its floor are
 on "Room"; sleep 2                       # a third room, in the space Living has (call 169)
 at 6 12; sleep 2; typed "Den"
 park
-shot                                     # 05 it has no area yet, and the card says what to do
+shot                                     # 05 it is refused, and the card says what to do (call 533)
 esc
 on "Room"; sleep 2                       # (call 266) Room first: Room line is in its fields
 on "Room line"; sleep 3
@@ -100,9 +100,9 @@ cp "$T/map.txt.said" "$T/said.txt"
 says "$T/said.txt" "Room line: from here. Click the other end."
 says "$T/said.txt" "It parts two rooms where no wall stands."
 says "$T/said.txt" "Added room \"Kitchen\": "
-# A room placed in the space another has says what to do (the model's own sentence, call 169); a
+# A room placed in the space another has is refused and says what to do (call 533; call 169 took it with no area); a
 # room line that runs from no wall to no wall says it parts nothing yet.
-says "$T/said.txt" "Den has no area yet: its point is in the space Living has. Part the two with a wall or a room line, and each gets its own."
+says "$T/said.txt" "Living is already in this space. Part it with a wall or a room line first"
 says "$T/said.txt" "It does not run from wall to wall, so it parts nothing yet."
 if grep -q "was placed first" "$T/said.txt"; then echo "FAIL: the window said the program's order, not what to do"; exit 1; fi
 says "$T/said.txt" "Undone: "

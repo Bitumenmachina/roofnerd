@@ -25,13 +25,23 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
         (_, None) if list.riding_unpriced > 0 => writeln!(out, "VIF list (verify in field): {}, cost impact not worked out: nothing on it comes to a figure yet.", buildos_world::view::so_many(n, "item")),
         (_, None) => writeln!(out, "VIF list (verify in field): {}, no cost impact yet: nothing on it is priced.", buildos_world::view::so_many(n, "item")),
     };
+    // A room with no size: its lines have no quantity, whatever their prices are (call 533).
+    let no_size: std::collections::HashMap<&str, usize> = list.questions.iter().filter(|q| q.kind == buildos_world::Kind::Room).filter_map(|q| Some((q.path.as_str(), lines_of_no_size(job, &q.path)?.min(q.unpriced)))).filter(|(_, n)| *n > 0).collect();
+    // Those of them the list has not itself counted as having no quantity (contract 533C counts a line whose quantity cannot be worked out
+    // for another reason; one line is never counted twice).
+    let more_no_quantity: usize = list.questions.iter().map(|q| no_size.get(q.path.as_str()).copied().unwrap_or(0).saturating_sub(q.no_quantity)).sum();
+    let all_no_quantity = (list.riding_no_quantity + more_no_quantity).min(list.riding_unpriced);
+    let no_quantity = no_size.values().sum::<usize>().min(list.riding_unpriced);
     // What rides on a question and has no price yet is in no figure above, and is said.
-    let no_price = list.riding_unpriced - list.riding_no_quantity;
+    let no_price = list.riding_unpriced - all_no_quantity;
     if no_price > 0 {
         let _ = writeln!(out, "  Not in that: {} with no price yet.", buildos_world::view::so_many(no_price, "line item"));
     }
-    if list.riding_no_quantity > 0 {
-        let _ = writeln!(out, "  Not in that: {} with no quantity yet.", buildos_world::view::so_many(list.riding_no_quantity, "line item"));
+    if all_no_quantity > 0 && no_quantity == all_no_quantity {
+        // Every one of them is a room's with no size (call 533, contract 533B): say why.
+        let _ = writeln!(out, "  Not in that: {} with no quantity, on {}.", buildos_world::view::so_many(no_quantity, "line item"), if no_size.len() == 1 { "a room with no size" } else { "rooms with no size" });
+    } else if all_no_quantity > 0 {
+        let _ = writeln!(out, "  Not in that: {} with no quantity yet.", buildos_world::view::so_many(all_no_quantity, "line item"));
     }
     if let Some(why) = &list.clashes_not_tested {
         let _ = writeln!(out, "  The clashes are not on this list: they could not be worked out ({why}).");
@@ -40,9 +50,13 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
         let on = if q.storey.is_empty() || q.kind == buildos_world::Kind::Storey { String::new() } else { format!(", on {}", q.storey) };
         // A thing with two rows says on each which of its values it asks (call 533).
         let name = q.asks.as_ref().map_or_else(|| q.name.clone(), |asks| format!("{}: {asks}", q.name));
-        let riding = match (q.dollars, buildos_world::vif::waits_said(q.unpriced, q.no_quantity, "line")) {
+        // A room with no size: its lines have no quantity, and the row says why (contract 533B).
+        let gone = no_size.get(q.path.as_str()).copied().unwrap_or(0);
+        let why = |said: String| if gone > 0 { said.replace("no quantity yet", "no quantity: the room has no size") } else { said };
+        let riding = match (q.dollars, buildos_world::vif::waits_said(q.unpriced, q.no_quantity.max(gone).min(q.unpriced), "line")) {
             (Some(_), None) => format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)),
-            (Some(_), Some(more)) => format!("{}, {}; {more}", money(q.dollars, q.dollars_status), lines(q.lines)),
+            (Some(_), Some(more)) => format!("{}, {}; {}", money(q.dollars, q.dollars_status), lines(q.lines), why(more)),
+            (None, Some(more)) if gone > 0 => format!("not worked out: {}", why(more)),
             (None, _) => q.no_dollars_said(),
         };
         // Dollars already on a row above are said as that row's (contract 490E, point 5).
@@ -106,6 +120,16 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
         }
     }
     out
+}
+
+/// How many of a room's lines have no quantity because the room has no size. None where it has one.
+fn lines_of_no_size(job: &mut buildos_world::Job, room: &str) -> Option<usize> {
+    let e = job.find(room)?;
+    if job.world.get::<buildos_world::Measure>(e)?.0.get("floor_area")?.value.is_some() {
+        return None;
+    }
+    let off = |name: &str| job.world.get::<buildos_world::Cost>(e).is_some_and(|c| c.lines.iter().any(|l| l.off && l.description == name));
+    Some(job.world.get::<buildos_world::LineQuantities>(e)?.0.iter().filter(|(name, q)| q.quantity.value.is_none() && !off(name)).count())
 }
 
 pub(super) fn clashes(job: &mut buildos_world::Job, clearance: Option<f64>) -> Result<String, String> {
