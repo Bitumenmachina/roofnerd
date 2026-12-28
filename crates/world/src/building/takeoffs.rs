@@ -478,6 +478,8 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
     let order = job.order.clone();
     // What is drawn, and how sure each is: a thing set down with no shape is not in this list.
     let drawn_status: HashMap<String, Status> = placements(job).0.into_iter().map(|p| (p.path, p.status)).collect();
+    // The partitions of a house left open read as outside walls: here they are by one face, as they are with the house closed (538E).
+    let partitions = super::partitions_of_an_open_house(job);
     let w = &job.world;
     let parents: HashMap<String, Option<String>> = order.iter().filter_map(|e| w.get::<Node>(*e)).map(|n| (n.path.clone(), n.parent.clone())).collect();
     let storeys: Vec<String> = order.iter().filter(|e| w.get::<Kind>(**e) == Some(&Kind::Storey)).filter_map(|e| w.get::<Node>(*e)).map(|n| n.path.clone()).collect();
@@ -525,7 +527,8 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                     }
                     // The wall as every screen reads it (call 505): an outside wall at its outside face, a partition by one.
                     let read = super::wall_read(w, e);
-                    let outside = read.as_ref().is_some_and(|r| r.outside);
+                    let partition = partitions.contains(&n.path);
+                    let outside = read.as_ref().is_some_and(|r| r.outside) && !partition;
                     let three = match read {
                         Some(r) => [r.length, r.face, r.net].map(|d| (n.path.clone(), d.value, d.status)),
                         None => super::wall_figures(false).map(figure),
@@ -535,7 +538,14 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                     }
                     for (at, name) in [(9, "outside_net_area"), (10, "inside_net_area")] {
                         places[at].push(place);
-                        figures[at].push(figure(name));
+                        let (path, area, sure) = figure(name);
+                        // Its face that reads as out of doors is one of the inside faces.
+                        let area = match (partition, at) {
+                            (false, _) => area,
+                            (true, 9) => area.map(|_| 0.0),
+                            (true, _) => area.zip(figure("outside_net_area").1).map(|(inside, out)| inside + out),
+                        };
+                        figures[at].push((path, area, sure));
                     }
                     let its_type = w.get::<Wall>(e).and_then(|wall| wall.type_name.value.clone()).unwrap_or_default();
                     let at = match of_type.iter().position(|(t, ..)| *t == its_type) {

@@ -122,7 +122,7 @@ is p5 "$(row "$PAGE" "$WORK" Electrical)" '$519.45' "Electrical is"
 is p5 "$(added "$PAGE")" 4383.42 "the rows add up to"
 has p5 "$PAGE" "The price covers everything drawn"
 has p5 "$PAGE" "Floor 1: the allowance was \$1,500.00"
-is p5 "$(grep -oE '^ +Over the allowance, in this price +\$[0-9.,]+' <<<"$PAGE" | grep -oE '\$.*')" '$1.19' "over the allowance by"
+is p5 "$(grep -oE '^ +What is chosen is in the price; it is \$[0-9.,]+ over its allowance$' <<<"$PAGE" | grep -oE '\$[0-9.,]+')" '$1.19' "over the allowance by"
 for x in Allowances "Yours to decide" "Still to be checked" "Not firm" "leaves out"; do hasnt p5 "$PAGE" "$x"; done
 
 echo "== p6. The PDF"

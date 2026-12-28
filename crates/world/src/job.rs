@@ -777,7 +777,7 @@ impl Job {
     }
 
     /// A new cost line whose quantity is a measure typed outright ("60 SF": call 159): a
-    /// number and one of LF, SF, SQ, CY or EA. It is held as a value entered on the line,
+    /// number and one of `units::LINE_UNITS`. It is held as a value entered on the line,
     /// named `measured`, with how sure it is and where it came from, as every entered
     /// value is; the line's quantity is that value.
     #[allow(clippy::too_many_arguments)]
@@ -843,6 +843,16 @@ impl Job {
 
     /// Switch a Labor line off or on. Off, it stays on the sheet and is out of every total.
     pub fn set_off(&mut self, path: &str, line: Option<&str>, off: bool) -> Result<(), String> {
+        // One that is no Labor line is said for what it is (call 538).
+        if off {
+            let l = self.find(path).and_then(|e| self.world.get::<Cost>(e)).and_then(|c| Self::line_at(c, path, line, "switch").ok().map(|at| c.lines[at].clone()));
+            if let Some(l) = l.filter(|l| l.class != Some(Class::Labor)) {
+                return Err(match l.class {
+                    Some(c) => format!("{} is {}: only a Labor line is switched off", l.description, c.title()),
+                    None => format!("{} has no cost type: only a Labor line is switched off", l.description),
+                });
+            }
+        }
         self.edit_line(path, line, "switch", |l| l.off = off)
     }
 
@@ -1025,13 +1035,13 @@ impl Job {
                 // the one a line is typed with), a length in feet is LF, and what is typed
                 // that is not a measure is refused with the units a measure takes.
                 (Some(text), was) => {
-                    let measure_held = name == "measured" || was.is_some_and(|w| units::is_measure_unit(&w.unit));
+                    let measure_held = name == "measured" || was.is_some_and(|w| units::is_line_unit(&w.unit));
                     match units::read_measure(text, measure_held) {
                         Some(read) => {
                             let (x, unit) = read?;
                             Ok(Val { value: Some(Len::One(x)), unit: unit.into(), status, source: source.into() })
                         }
-                        None if measure_held => Err(format!("{what}: {}", units::parse_measure(text).unwrap_err())),
+                        None if measure_held => Err(format!("{what}: {}", units::parse_measure_on_line(text).unwrap_err())),
                         None => typed_length(Some(text), was, status, source),
                     }
                 }
@@ -1046,7 +1056,7 @@ impl Job {
             let heights: Vec<String> = crate::formula::parse(quantity).map(|e| crate::formula::names(&e).iter().filter_map(|n| crate::formula::height_entry(n).map(str::to_string)).collect()).unwrap_or_default();
             let is_height = name.contains("height") || name == "wainscot" || heights.iter().any(|h| h == name);
             let feet = v.value.as_ref().and_then(|len| len.feet(&v.unit).ok());
-            if !v.unit.is_empty() && !units::is_measure_unit(&v.unit) && feet.is_some_and(|f| f < 0.0) {
+            if !v.unit.is_empty() && !units::is_line_unit(&v.unit) && feet.is_some_and(|f| f < 0.0) {
                 return Err(format!("{what}: {} is below nothing ({}): a {} a line enters is nothing or more", name.replace('_', " "), units::show_length(v.value.as_ref().unwrap_or(&Len::One(0.0)), &v.unit), if is_height { "height" } else { "length" }));
             }
             Ok(())
@@ -1062,6 +1072,9 @@ impl Job {
                     return Err(format!("{what}: a quantity is a formula, not a value; it cannot be marked unknown. Mark what it uses unknown instead"));
                 };
                 lines::quantity_typed(text)?;
+                // A plain number is in the unit the line comes out in (call 538): 500 on a line in SF is 500 SF.
+                let own = lines::read(&lines::On { kind, measure: None, height: None }, l).ok().map(|r| r.unit);
+                let text = &crate::formula::in_its_own_unit(text, own);
                 // (Typed as it is held, it is no change.)
                 if text.trim() != l.quantity {
                     l.quantity = outside.as_deref().unwrap_or(text).trim().to_string();

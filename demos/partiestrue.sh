@@ -79,11 +79,11 @@ cp h.json over.json
 "$P" set over.json room-0039 allowance 8 "${K[@]}" >/dev/null
 "$P" set over.json room-0039 unit_cost 20 --line "Hardwood flooring" "${K[@]}" >/dev/null
 OUT="$(page over.json)"
-for W in '$462,621.18' 'Allowance: Living room $4,917.75' 'Living room: for its floor, base and ceiling, $8.00/SF on 614.72 SF' 'Chosen: Hardwood flooring' 'Over the allowance, not in this price yet $12,131.10'; do says "$W" "$OUT"; done
+for W in '$462,621.18' 'Allowance: Living room $4,917.75' 'Living room: for its floor, base and ceiling, $8.00/SF on 614.72 SF' 'Chosen: Hardwood flooring' 'Over the allowance: $12,131.10 more than the price, if what is chosen stays'; do says "$W" "$OUT"; done
 never '$10,211.36' "$OUT"; never '$15,129.11' "$OUT"
 "$P" set over.json room-0039 carry lines >/dev/null
 OUT="$(page over.json)"
-for W in '$474,752.26' 'Living room: the allowance was $4,917.75' 'In its place: Hardwood flooring' 'Over the allowance, in this price $12,131.10'; do says "$W" "$OUT"; done
+for W in '$474,752.26' 'Living room: the allowance was $4,917.75' 'In its place: Hardwood flooring' 'What is chosen is in the price; it is $12,131.10 over its allowance'; do says "$W" "$OUT"; done
 
 echo; echo "== 5. What the price leaves out =="
 cp h.json door.json
@@ -116,7 +116,7 @@ says "1 drawn with no price of ours" "$OUT"
 says "67.12 LF in all" "$(cat one.csv)"; says "73.12 LF in all" "$(cat two.csv)"
 says 'pipe 1,"Piping, installed",6,LF,Known,no price of ours' "$(cat two.csv)"
 sed 's/no price of ours,,,/no price of ours,30,180,/' two.csv > his.csv
-if OUT="$("$P" import bid pipe.json his.csv --from "Drip Plumbing" 2>&1)"; then says 'his bid: $180.00' "$OUT"; else fail "$OUT"; fi
+if OUT="$("$P" import bid pipe.json his.csv --from "Drip Plumbing" 2>&1)"; then says 'their bid: $180.00' "$OUT"; else fail "$OUT"; fi
 "$P" copy h.json added.json --for "Drip Plumbing" >/dev/null
 "$P" run added.json "${PIPE[@]}" "${K[@]}" >/dev/null
 says "added work with no price: 1 thing" "$("$P" compare h.json added.json)"
@@ -136,7 +136,7 @@ PY
   says "51 other lines under 15 Mechanical are not in this list" "$(cat plumbing.csv)"
   sed 's/^Total,.*/Total,14500/' plumbing.csv > lump.csv
   OUT="$("$P" import bid h.json lump.csv --from "Drip Plumbing")"
-  says 'his bid: $14,500.00' "$OUT"; says "96 lines" "$OUT"
+  says 'their bid: $14,500.00' "$OUT"; says "96 lines" "$OUT"
 else
   fail "$OUT"
 fi

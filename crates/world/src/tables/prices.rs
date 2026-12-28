@@ -1,6 +1,7 @@
 use super::*;
 use crate::components::BySize;
 use crate::export::by_size::{self, Asked};
+use crate::export::yard_size::{self, Of};
 use crate::pricelist::{at_size, Parts};
 
 /// The number a row has in its file: what the reader of the file gave, or its place in
@@ -158,11 +159,33 @@ pub(super) fn dollars(x: f64, by: &str) -> String {
     format!("${}/{by}", crate::view::figure(x, places as usize))
 }
 
+/// How sure a row's price is and where it came from, by the row's own "How sure" and "Where from" (call 538): its own where it
+/// has them. `how`, whoever brings the list in saying so, is for a row that has none. A row that says one of the two and not
+/// the other takes the other from `how`, and is no surer than either. One that says Unknown, or a word that is none of the
+/// three (a yard's "In stock"), says nothing of a price. The last is whether both are the row's own.
+fn own_word(cols: &Columns, row: &[String], how: &Entered) -> (Status, String, bool) {
+    let source = cols.cell(row, "source");
+    match status_read(cols.cell(row, "status")) {
+        Some(s) if s != Status::Unknown && cols.has("source") => match source {
+            "" => (s.max(how.status), how.source.to_string(), false),
+            source => (s, source.to_string(), true),
+        },
+        None if cols.cell(row, "status").is_empty() && cols.has("status") && !source.is_empty() => (how.status, source.to_string(), false),
+        _ => (how.status, how.source.to_string(), false),
+    }
+}
+
+/// Whether a row's price is typed over one the job holds with the job's own words left beside it (call 538): the words are the
+/// old price's, and not the new one's.
+fn over_our_words(held: Option<&Val<f64>>, price: Option<f64>, status: Status, source: &str) -> bool {
+    held.is_some_and(|v| v.status == status && v.source == source && v.value.zip(price).is_some_and(|(a, b)| (a - b).abs() > 1e-9))
+}
+
 /// Bring a price list in. `supplier` says whose prices these are when the table has no
 /// column for it (none: the job's own). `how` is whoever brings the list in saying how
-/// sure its prices are and where they came from: it stands over the list's own columns
-/// for that, and the result says so. With no `how`, the list's own columns are read; a
-/// list that has neither is refused. With `add`, a row for a material the job does not
+/// sure its prices are and where they came from: it is for the rows that do not say so
+/// themselves (`own_word`, call 538), and the result says how many do. With no `how`, the
+/// list's own columns are read; a list that has neither is refused. With `add`, a row for a material the job does not
 /// have adds the material. `numbers` gives each row's number in its file.
 pub fn prices_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, supplier: Option<&str>, add: bool, how: Option<Entered>) -> Result<Brought, String> {
     prices_in_as(job, rows, numbers, supplier, add, how, false)
@@ -270,9 +293,6 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
     if !cols.has("unit") {
         return Err("the price list has no column for what each thing is bought by (Unit, UOM or Bought by): a price is for a unit, and this cannot tell a pound from a sheet".into());
     }
-    // What the person bringing the list in says of it stands over what the list says of
-    // itself: a supplier's flyer that calls its own prices Known does not make them so.
-    let overruled = how.is_some() && cols.has("status") && cols.has("source");
     let own_words = how.is_none() && cols.has("status") && cols.has("source");
     if !own_words && how.is_none() {
         return Err("say how sure these prices are and where they came from (--status, --source): the list has no columns for it".into());
@@ -365,8 +385,13 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             Some(s) => by_plain.iter().filter_map(|(name, path)| Some((name.clone(), job.find(path).and_then(|e| job.world.get::<Supply>(e)).filter(|sup| sup.quoted(s))?.clone()))).collect(),
             None => Default::default(),
         };
-        // The rows in the yard's own words, put in the job's (call 533).
+        // The rows in the yard's own words, put in the job's (call 533): each row's size first (call 538).
         let mut in_words = rows.to_vec();
+        let sizes = if by_hand { Default::default() } else { sizes_in_our_words(job, &mut in_words, &cols, &sent, quote_sheet, how.is_none() && supplier.is_none(), &by_plain) };
+        out.columns_not_used.retain(|c| !sizes.read.contains(c));
+        if !sizes.unchecked.is_empty() {
+            out.notes.push(format!("the job has no size to set these against, and theirs is not checked: {}", first_ten(&sizes.unchecked)));
+        }
         let (in_theirs, per_refused) = if by_hand { Default::default() } else { in_our_words(job, &mut in_words, &cols, per_at, quote_sheet, &by_plain) };
         let rows = &in_words[..];
         if !sent.is_empty() {
@@ -378,10 +403,24 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
         let mut changed_quotes = 0usize;
         // Materials not quoted, on however many rows, that already hold that supplier's price (call 390, Y3).
         let mut earlier_stands: std::collections::HashSet<String> = std::collections::HashSet::new();
-        if overruled {
-            let how = how.as_ref().expect("overruled only with a how");
-            out.notes.push(format!("the list's own columns for how sure each price is and where it came from were not read: every price is {}, {}, as you said", status_said(how.status), how.source));
-        }
+        // The rows typed over with the job's old words left beside them (call 538).
+        let mut old_words: std::collections::HashSet<usize> = std::collections::HashSet::new();
+        // The materials the list itself says the job has no price of its own for: a quote beside one stays a quote (call 538),
+        // but for one new to a material the job holds with no price, which prices it as a supplier's own list does (call 108).
+        let mut new_to_it = |r: &Vec<String>| {
+            let (who, name) = (cols.cell(r, "supplier"), cols.cell(r, "material"));
+            let Ok((x, _)) = price_cell(cols.cell(r, "price")) else { return false };
+            let Some(s) = by_plain.get(&check::plain_name(name)).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)) else { return false };
+            let held = s.quotes.iter().find(|(k, _)| check::same_name(k, who));
+            let is = |v: &Val<f64>| v.value.is_some_and(|v| (v - x).abs() < 1e-9);
+            !who.is_empty() && s.price.value.is_none() && !held.is_some_and(|(k, v)| is(v) || s.sizes(Some(k)).is_some_and(|m| m.values().any(is)))
+        };
+        let says_none: std::collections::HashSet<String> = if supplier.is_none() && cols.has("status") && cols.has("source") {
+            rows.iter().skip(cols.row + 1).filter(|r| cols.cell(r, "supplier").is_empty() && cols.cell(r, "price").is_empty() && status_read(cols.cell(r, "status")) == Some(Status::Unknown)).map(|r| check::plain_name(cols.cell(r, "material"))).collect()
+        } else {
+            Default::default()
+        };
+        let new_quotes: std::collections::HashSet<usize> = if says_none.is_empty() { Default::default() } else { (cols.row + 1..rows.len()).filter(|i| new_to_it(&rows[*i])).collect() };
         // What each row of this list has priced so far: a thing priced twice at two
         // prices is not taken a second time.
         let mut priced: Vec<(String, Option<String>, usize, Option<f64>)> = Vec::new();
@@ -406,7 +445,13 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
         };
         had_none += sized.had_none;
         let mut rows = rows.to_vec();
-        let by_size = if quote_sheet { materials_by_size(job, &sent, &mut rows, &list, &by_plain, &sized.rows, &as_quotes, how.as_ref(), &mut out) } else { sizes_listed(job, &mut rows, &list, how.as_ref(), &by_plain, &mut out) };
+        let by_size = if quote_sheet {
+            materials_by_size(job, &sent, &mut rows, &list, &by_plain, &sized.rows, &as_quotes, how.as_ref(), &sizes.refused, &mut out)
+        } else if let (false, Some(asked)) = (cols.has("size priced"), &sizes.asked) {
+            materials_by_size(job, asked, &mut rows, &list, &by_plain, &Default::default(), &sizes.openings, how.as_ref(), &sizes.refused, &mut out)
+        } else {
+            sizes_listed(job, &mut rows, &list, how.as_ref(), &by_plain, &mut out)
+        };
         let rows = &rows[..];
         let read_apart = |i: usize| sized.rows.contains(&i) || by_size.taken.contains(&i);
         // Rows of the sheet to quote that the yard left empty: not quoted, and nothing is set for them (call 389 point 2).
@@ -415,7 +460,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
         // Rows that are the job's own price come back under a supplier's name, unchanged (call 389 point 3).
         let mut ours = by_size.ours.len();
         // What a row is called: its name, and its size where the sheet to quote says one.
-        let note_at = rows[cols.row].iter().position(|c| heading(c) == "note").filter(|_| quote_sheet);
+        let note_at = rows[cols.row].iter().position(|c| heading(c) == "note");
         let row_called = |i: usize| -> String {
             let name = cols.cell(&rows[i], "material");
             let size = match cols.cell(&rows[i], "size priced") {
@@ -512,7 +557,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             if cols.cell(row, "material").is_empty() || (quote_sheet && typed.is_empty()) || read_apart(i) {
                 continue;
             }
-            if !typed.is_empty() && keyed[i].1.is_none() || by_size.refused.contains(&i) || per_refused.contains_key(&i) {
+            if !typed.is_empty() && keyed[i].1.is_none() || by_size.refused.contains(&i) || per_refused.contains_key(&i) || sizes.refused.contains_key(&i) {
                 continue;
             }
             two_prices.entry(keyed[i].0.clone()).or_default().push((row_number(numbers, i), keyed[i].1));
@@ -585,6 +630,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                 continue;
             }
             // How sure, and where from: the row's own words, or whoever brought the list.
+            let mut row_says = own_words && !retyped;
             let (status, mut source) = if retyped {
                 match how.as_ref() {
                     Some(how) => (how.status, how.source.to_string()),
@@ -604,7 +650,22 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                 }
             } else {
                 let how = how.as_ref().expect("checked above");
-                (how.status, how.source.to_string())
+                let (s, from, own) = own_word(&cols, row, how);
+                // The job's own row under a supplier's name says what our price is, and not what theirs is.
+                let ours = matches!(as_ours[i], AsOurs::TypedOver | AsOurs::FilledIn);
+                let held = by_plain.get(&check::plain_name(name)).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).and_then(|s| match cols.cell(row, "supplier") {
+                    "" => supplier.map_or(Some(&s.price), |w| s.quotes.get(w)),
+                    named => s.quotes.iter().find(|(k, _)| check::same_name(k, named)).map(|(_, v)| v),
+                });
+                let now = price_cell_by(cols.cell(row, "price"), &unit_as_written(cols.cell(row, "unit")), !by_hand).ok().map(|(x, _)| x);
+                let over = !by_size.carried.contains_key(&i) && (ours || over_our_words(held, now, s, &from));
+                if own && over {
+                    old_words.insert(i);
+                    (how.status, how.source.to_string())
+                } else {
+                    row_says = own;
+                    (s, from)
+                }
             };
             let typed = cols.cell(row, "price");
             let (mut price, unit_in_price) = if typed.is_empty() {
@@ -624,7 +685,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             };
             // A zero nobody stood behind is not a price (call 389 point 4): it is one only where the row itself says how
             // sure it is and where it came from, or a person typed it.
-            if price == Some(0.0) && (!own_words || retyped) && !by_hand {
+            if price == Some(0.0) && !row_says && !by_hand {
                 skip(format!("{name}: $0.00 is not taken from a list as a price; a price of nothing is set by its name, on purpose"));
                 continue;
             }
@@ -864,6 +925,11 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                 skip(format!("{name}: priced by the {unit}; the job buys {known} by the {by}{}", units::takes_by_the_square(&by, supply.order.as_ref())));
                 continue;
             }
+            // Of another size than the job's, or of none where the job asks by size (call 538).
+            if let Some(why) = sizes.refused.get(&i) {
+                skip(why.clone());
+                continue;
+            }
             // Two rows at two prices: which is right is not the program's to guess, and neither is taken (call 389 point 5).
             if let Some(all) = two_prices.get(&keyed[i].0) {
                 let said = |x: &Option<f64>| x.map(|x| dollars(x, &by)).unwrap_or_else(|| "no price".to_string());
@@ -1050,7 +1116,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                     // nothing, since only a list with no supplier's name set the price
                     // a line is priced by). A price the job has is not written over;
                     // the quote stands beside it.
-                    if new.value.is_some() && !no_price.contains(&check::plain_name(name)) {
+                    if new.value.is_some() && !no_price.contains(&check::plain_name(name)) && (new_quotes.contains(&i) || !says_none.contains(&check::plain_name(name))) {
                         let from = |v: &Val<f64>| Val { source: format!("{s}'s price list: {}", v.source), ..v.clone() };
                         if supply.price.value.is_none() {
                             let theirs = carried.map(|c| Carried { sizes: c.sizes.iter().map(|(k, v)| (k.clone(), from(v))).collect(), ..c.clone() });
@@ -1168,6 +1234,16 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
         let rows_that = |f: Fate| -> Vec<String> { came_to.iter().filter(|c| c.1 == f).map(|c| row_called(c.0)).collect() };
         out.same_named = rows_that(Fate::Same);
         out.same = out.same_named.len();
+        let read: Vec<usize> = came_to.iter().filter(|c| matches!(c.1, Fate::Set | Fate::Same | Fate::Held)).map(|c| c.0).collect();
+        let own_kept = how.as_ref().map_or(0, |how| read.iter().filter(|i| !old_words.contains(i) && own_word(&cols, &rows[**i], how).2).count());
+        let old_words = read.iter().filter(|i| old_words.contains(i)).count();
+        if own_kept > 0 {
+            out.notes.push(if own_kept == 1 { "1 row keeps its own how sure and where from".to_string() } else { format!("{own_kept} rows keep their own how sure and where from") });
+        }
+        if let (Some(how), 1..) = (how.as_ref(), old_words) {
+            let rows = if old_words == 1 { "1 row has a new price beside our old words: it is".to_string() } else { format!("{old_words} rows have a new price beside our old words: they are") };
+            out.notes.push(format!("{rows} {}, {}", status_said(how.status), how.source));
+        }
         if changed_quotes >= 2 {
             out.notes.push(format!("{changed_quotes} of {}'s {held_before} prices changed", supplier.unwrap_or_default()));
         }
@@ -1886,6 +1962,178 @@ fn in_our_words(job: &mut Job, rows: &mut [Vec<String>], cols: &Columns, per: Op
     (read, refused)
 }
 
+/// The sizes of a list's rows, put in the job's words (call 538).
+#[derive(Default)]
+struct SizesRead {
+    /// What the job's sheet asks, where it was looked at for a list that is not that sheet and has a size of the job's on it.
+    asked: Option<Vec<Asked>>,
+    /// The columns read for a size, by their headings.
+    read: Vec<String>,
+    /// The rows whose price is not used for their size, or for having none, each with why.
+    refused: std::collections::HashMap<usize, String>,
+    /// The rows that say a size where the job has none to set it against, each by its name and its size.
+    unchecked: Vec<String>,
+    /// The windows and doors read by size on a list that is not the sheet to quote, by plain name.
+    openings: std::collections::HashSet<String>,
+}
+
+/// Each row's size, from its column headed Size or Length or from its Note, set against what the job's sheet asks: where it is
+/// one of the job's, however it is written, the row's Note is given the job's own words for it, by which it is read below.
+/// `own`: the job's own price list, in its own words, whose one price is for every size.
+fn sizes_in_our_words(job: &mut Job, rows: &mut [Vec<String>], cols: &Columns, sent: &[Asked], quote_sheet: bool, own: bool, by_plain: &std::collections::HashMap<String, String>) -> SizesRead {
+    let mut out = SizesRead::default();
+    let head = rows[cols.row].clone();
+    let at = |words: &[&str]| head.iter().position(|c| words.contains(&heading(c).as_str()));
+    let (size_at, length_at, note_at) = (at(&["size", "nominal size"]), at(&["length", "len"]), at(&["note", "notes"]));
+    if own && size_at.is_none() && length_at.is_none() {
+        return out;
+    }
+    let asked = if quote_sheet { sent.to_vec() } else { by_size::asked(job) };
+    // Where the job's words for a size are put: the Note, or a column of its own after the last.
+    let note_to = head.iter().position(|c| heading(c) == "note").unwrap_or(head.len());
+    let mut in_ours: Vec<(usize, String)> = Vec::new();
+    let mut note_read = false;
+    for (i, row) in rows.iter().enumerate().skip(cols.row + 1) {
+        let what = cols.cell(row, "material");
+        let name = check::plain_name(what);
+        let known = by_plain.get(&name);
+        if known.is_none() || cols.cell(row, "price").is_empty() || !cols.cell(row, "size priced").is_empty() {
+            continue;
+        }
+        let by = known.and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).map(|s| s.price.unit.trim_start_matches("$/").to_string());
+        let alike = |a: &Asked| by.as_ref().is_none_or(|by| same_unit(&a.unit, by) || units::counted_by(&a.unit) && units::counted_by(by));
+        let ours: Vec<&Asked> = asked.iter().filter(|a| check::plain_name(&a.what) == name && alike(a)).collect();
+        let cell = |at: Option<usize>| at.and_then(|at| row.get(at)).map(|c| c.trim()).unwrap_or_default();
+        let (size, length) = (cell(size_at), cell(length_at));
+        let note = cell(note_at).split(';').next().unwrap_or_default().trim();
+        for (at, text) in [(size_at, size), (length_at, length)] {
+            if let (Some(at), false) = (at, text.is_empty()) {
+                let named = head[at].trim().to_string();
+                if !out.read.contains(&named) {
+                    out.read.push(named);
+                }
+            }
+        }
+        let their_words = [size, length].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(", ");
+        // Windows and doors are by the sheet to quote's own rows (call 464 part D); on a list of a yard's own, by their width and height.
+        if ours.iter().any(|a| a.opening) {
+            note_read |= quote_sheet;
+            if quote_sheet || own {
+                continue;
+            }
+            let first = |a: &Asked| a.size.split(", ").next().unwrap_or_default().to_string();
+            let mut asks: Vec<String> = Vec::new();
+            for a in ours.iter().filter(|a| !a.size.is_empty()) {
+                if !asks.contains(&first(a)) {
+                    asks.push(first(a));
+                }
+            }
+            let on_note = yard_size::width_and_height(note);
+            note_read |= on_note.is_some();
+            let theirs = yard_size::width_and_height(&format!("{size} {length}")).map(|s| (s, their_words.clone())).or(on_note.map(|s| (s, note.to_string())));
+            match theirs {
+                Some(((w, h), words)) => {
+                    let is = |size: &String| yard_size::width_and_height(size).is_some_and(|(x, y)| (x - w).abs() < 0.01 && (y - h).abs() < 0.01);
+                    match asks.iter().find(|s| is(s)) {
+                        // In the words that stand for a size whichever hand it is (`old_size`).
+                        Some(its) if ours.len() > 1 => {
+                            in_ours.push((i, its.replace(" x ", " × ")));
+                            out.openings.insert(name.clone());
+                        }
+                        Some(_) => {}
+                        None if asks.is_empty() => out.unchecked.push(format!("{what}, {words}")),
+                        None => drop(out.refused.insert(i, format!("{what}, {words}: the job has none of that size; it asks {}", crate::view::listed(&asks)))),
+                    }
+                }
+                None if !their_words.is_empty() => drop(out.refused.insert(i, format!("{what}, {their_words}: its size is not read; the job asks {}", crate::view::listed(&asks)))),
+                None if asks.len() > 1 => drop(out.refused.insert(i, format!("{what}: its row says no size; the job asks {}", crate::view::listed(&asks)))),
+                None => {}
+            }
+            continue;
+        }
+        let is_ours = |text: &str| ours.iter().any(|a| !a.size.is_empty() && by_size::plain_size(&a.size) == by_size::plain_size(text));
+        let exact = by_size::size_on(note).is_some() && is_ours(note);
+        note_read |= by_size::size_on(note).is_some();
+        if exact && their_words.is_empty() {
+            continue;
+        }
+        let Some(of) = ours.iter().find_map(|a| a.sized.as_ref()).map(|s| s.0) else {
+            if !their_words.is_empty() {
+                out.unchecked.push(format!("{what}, {their_words}"));
+            }
+            continue;
+        };
+        let length_said = if of != Of::Lumber && list_figure(length).is_ok() { format!("{length} ft") } else { length.to_string() };
+        let mut says = yard_size::read(size, of).or(yard_size::read(&length_said, of));
+        let mut their_words = their_words;
+        let on_note = yard_size::read(note, of);
+        if on_note.any(of) && !on_note.other_words {
+            note_read = true;
+            if !says.any(of) {
+                their_words = if their_words.is_empty() { note.to_string() } else { format!("{their_words}, {note}") };
+            }
+            says = says.or(on_note);
+        }
+        let mut asks: Vec<String> = Vec::new();
+        for a in ours.iter().filter(|a| a.sized.is_some() || a.says_a_size()) {
+            let said = a.sized.as_ref().map(|s| s.2.clone()).unwrap_or_else(|| a.size.clone());
+            if !asks.contains(&said) {
+                asks.push(said);
+            }
+        }
+        let could: Vec<&&Asked> = ours.iter().filter(|a| a.sized.as_ref().is_some_and(|s| says.can_be(&s.1))).collect();
+        let to_set = ours.iter().any(|a| a.sized.as_ref().is_some_and(|s| says.against(&s.1)));
+        if to_set && could.is_empty() {
+            out.refused.insert(i, format!("{what}, {their_words}: the job has none of that size; it asks {}", crate::view::listed(&asks)));
+        } else if says.any(of) && to_set {
+            match could.as_slice() {
+                [one] if ours.len() > 1 || quote_sheet => in_ours.push((i, one.size.clone())),
+                [_] | [] => {}
+                many => {
+                    let said: Vec<String> = many.iter().filter_map(|a| a.sized.as_ref()).map(|s| s.2.clone()).collect();
+                    if said.iter().any(|s| *s != said[0]) {
+                        out.refused.insert(i, format!("{what}, {their_words}: the job asks {}: its row does not say which", crate::view::listed(&said)));
+                    }
+                }
+            }
+        } else if !their_words.is_empty() && !to_set {
+            out.unchecked.push(format!("{what}, {their_words}"));
+        }
+        // No size said, where the job asks more than one.
+        let on_a_plain_row = quote_sheet && ours.iter().any(|a| a.size.is_empty());
+        if !says.any(of) && asks.len() > 1 && !own && !on_a_plain_row && !out.refused.contains_key(&i) {
+            out.refused.insert(i, format!("{what}: its row says no size; the job asks {}", crate::view::listed(&asks)));
+        }
+    }
+    if note_read {
+        if let Some(at) = note_at {
+            out.read.push(head[at].trim().to_string());
+        }
+    }
+    if !quote_sheet && !in_ours.is_empty() {
+        if note_to == head.len() {
+            for r in rows.iter_mut().skip(cols.row) {
+                r.resize(note_to.max(r.len()), String::new());
+                r.insert(note_to, String::new());
+            }
+            rows[cols.row][note_to] = "Note".to_string();
+        }
+        out.asked = Some(asked);
+    }
+    for (i, size) in in_ours {
+        let row = &mut rows[i];
+        if row.len() <= note_to {
+            row.resize(note_to + 1, String::new());
+        }
+        // The size takes the place of the yard's own words for it, and stands before any other note.
+        let (first, rest) = row[note_to].split_once(';').map(|(a, b)| (a.trim().to_string(), b.trim().to_string())).unwrap_or((row[note_to].trim().to_string(), String::new()));
+        let was_a_size = by_size::size_on(&first).is_some() || !yard_size::read(&first, Of::Lumber).other_words;
+        let kept = [if was_a_size { String::new() } else { first }, rest].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("; ");
+        row[note_to] = if kept.is_empty() { size } else { format!("{size}; {kept}") };
+    }
+    out
+}
+
 /// What a row of a list came to, by the counts before it and after it: rows not used, held, set, the same, with no price.
 fn fate(then: [usize; 5], now: [usize; 5]) -> Option<Fate> {
     [Fate::NotUsed, Fate::Held, Fate::Set, Fate::Same, Fate::NoPrice].into_iter().zip(then.iter().zip(now)).find(|(_, (then, now))| now > *then).map(|x| x.0)
@@ -2075,7 +2323,12 @@ fn sizes_listed(job: &mut Job, rows: &mut [Vec<String>], list: &List, how: Optio
             let priced_by = on_it.map(|u| unit_as_written(&u)).unwrap_or_else(|| unit.clone());
             let x = if same_unit(&priced_by, &by) { x } else { units::price_by(x, &priced_by, &by).ok_or_else(|| format!("{called}: priced by the {priced_by}; the job buys it by the {by}"))? };
             let (status, source) = match how {
-                Some(how) => (how.status, how.source.to_string()),
+                Some(how) => {
+                    let (s, from, _) = own_word(cols, row, how);
+                    let whose = cols.cell(row, "supplier");
+                    let held = supply.and_then(|s| s.sizes(Some(whose).filter(|w| !w.is_empty()).and_then(|w| s.quotes.keys().find(|k| check::same_name(k, w))).map(String::as_str).or(list.supplier))).and_then(|m| at_size(m, &size));
+                    if over_our_words(held, Some(x), s, &from) { (how.status, how.source.to_string()) } else { (s, from) }
+                }
                 None => match (status_read(cols.cell(row, "status")), cols.cell(row, "source")) {
                     (Some(s), from) if !from.is_empty() && s != Status::Unknown => (s, from.to_string()),
                     _ => return Err(format!("{called}: it does not say how sure its price is, or where it came from")),
@@ -2098,9 +2351,10 @@ fn sizes_listed(job: &mut Job, rows: &mut [Vec<String>], list: &List, how: Optio
                     read.ours.insert(i);
                     continue;
                 }
-                if how.is_none() {
-                    (v.status, v.source) = (Status::Assumed, format!("{yard}, typed on our price list"));
-                }
+                (v.status, v.source) = match how {
+                    Some(how) => (how.status, how.source.to_string()),
+                    None => (Status::Assumed, format!("{yard}, typed on our price list")),
+                };
             }
         }
         let key = (name, check::plain_name(cols.cell(row, "supplier")));
@@ -2137,26 +2391,28 @@ fn sizes_listed(job: &mut Job, rows: &mut [Vec<String>], list: &List, how: Optio
 /// Framing lumber and sheets on a row for each size, as the job holds them (call 533): one price on every size is one price of
 /// the material; more than one, or not all of them, are each its own size's, and nothing is filled in. A material whose rows say
 /// no size, as on a sheet written before they did, is left to the list's reader, by its name.
-fn materials_by_size(job: &mut Job, asked: &[Asked], rows: &mut [Vec<String>], list: &List, by_plain: &std::collections::HashMap<String, String>, dealt_with: &std::collections::HashSet<usize>, as_quotes: &std::collections::HashSet<String>, how: Option<&Entered>, out: &mut Brought) -> BySizeRead {
+fn materials_by_size(job: &mut Job, asked: &[Asked], rows: &mut [Vec<String>], list: &List, by_plain: &std::collections::HashMap<String, String>, dealt_with: &std::collections::HashSet<usize>, as_quotes: &std::collections::HashSet<String>, how: Option<&Entered>, off: &std::collections::HashMap<usize, String>, out: &mut Brought) -> BySizeRead {
     let cols = list.cols;
     let mut read = BySizeRead::default();
+    // The quantities are the job's on the sheet to quote alone.
+    let quote_sheet = is_quote_sheet(rows, cols);
     let head = &rows[cols.row];
     let (Some(note), Some(&price_at)) = (head.iter().position(|c| heading(c) == "note"), cols.at.get("price")) else { return read };
     let quantity_at = head.iter().position(|c| heading(c) == "quantity");
-    // The materials with a price on a row, in the list's order.
-    let mut names: Vec<(String, Vec<usize>)> = Vec::new();
+    // The materials with a price on a row, in the list's order; of a list that names its suppliers, each one's apart.
+    let mut names: Vec<((String, String), Vec<usize>)> = Vec::new();
     for (i, row) in rows.iter().enumerate().skip(cols.row + 1).filter(|(_, r)| !cols.cell(r, "material").is_empty()) {
-        let name = check::plain_name(cols.cell(row, "material"));
+        let name = (check::plain_name(cols.cell(row, "material")), check::plain_name(cols.cell(row, "supplier")));
         match names.iter_mut().find(|n| n.0 == name) {
             Some(n) => n.1.push(i),
             None => names.push((name, vec![i])),
         }
     }
-    names.retain(|(_, its)| its.iter().any(|i| !cols.cell(&rows[*i], "price").is_empty()) && its.iter().all(|i| cols.cell(&rows[*i], "supplier").is_empty()));
+    names.retain(|(_, its)| its.iter().any(|i| !cols.cell(&rows[*i], "price").is_empty() && !off.contains_key(i)));
     if names.is_empty() {
         return read;
     }
-    for (name, its) in names {
+    for ((name, _), its) in names {
         let ours: Vec<&Asked> = asked.iter().filter(|a| check::plain_name(&a.what) == name).collect();
         let opening = ours.iter().any(|a| a.opening);
         let size_of = |i: usize| -> Option<String> {
@@ -2180,13 +2436,13 @@ fn materials_by_size(job: &mut Job, asked: &[Asked], rows: &mut [Vec<String>], l
             };
             (0..ours.len()).filter(|k| is(ours[*k])).collect()
         };
-        let quoted = |i: usize| !cols.cell(&rows[i], "price").is_empty();
+        let quoted = |i: usize| !cols.cell(&rows[i], "price").is_empty() && !off.contains_key(&i);
         let what = cols.cell(&rows[its[0]], "material").to_string();
         let number = |i: usize| row_number(list.numbers, i);
         // What the yard changed of the quantities, each on its own row.
         let changed = |its: &[usize]| -> Vec<String> {
             let of = |i: usize| {
-                let (its, theirs) = (ours_of(i), rows[i].get(quantity_at?)?.trim());
+                let (its, theirs) = (ours_of(i), rows[i].get(quantity_at.filter(|_| quote_sheet)?)?.trim());
                 let a = ours[*its.first()?];
                 let written = if its.len() == 1 { a.as_written() } else { crate::view::num(its.iter().map(|k| ours[*k].quantity).sum()) };
                 let differs = !by_size::as_sent(list_figure(theirs).ok()?, list_figure(&written).ok()?);
@@ -2279,8 +2535,9 @@ fn materials_by_size(job: &mut Job, asked: &[Asked], rows: &mut [Vec<String>], l
             out.notes.push(format!("{} is over 3 times {}: was a row's total typed?", at.join("; "), of(&low)));
         }
         // Each size's own, kept as it is; what they come to together is for setting against what the job has, and is not kept.
-        let (status, source) = how.map(|h| (h.status, h.source)).unwrap_or((Status::Assumed, "the sheet to quote"));
-        let mut status = status;
+        // On a list in its own words, the first row's.
+        let own = |what: &str| cols.cell(&rows[first], what).to_string();
+        let (mut status, source) = how.map(|h| (h.status, h.source.to_string())).unwrap_or_else(|| (status_read(&own("status")).unwrap_or(Status::Assumed), if own("source").is_empty() { "the sheet to quote".to_string() } else { own("source") }));
         for w in prices.iter().filter_map(|p| list.theirs.get(&p.2)) {
             status = status.max(w.status);
         }

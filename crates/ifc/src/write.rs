@@ -38,6 +38,8 @@ pub struct Written {
     pub made: BTreeMap<String, usize>,
     /// What was not written: what, how many, and why.
     pub not_written: Vec<(String, usize, String)>,
+    /// What is to be known of the file by whoever reads it, a line each.
+    pub notes: Vec<String>,
 }
 
 impl Written {
@@ -130,6 +132,9 @@ fn area_and_round(ring: &[[f64; 2]]) -> (f64, f64) {
     let sides = || (0..ring.len()).map(|i| (ring[i], ring[(i + 1) % ring.len()]));
     ((sides().map(|(a, b)| a[0] * b[1] - b[0] * a[1]).sum::<f64>() / 2.0).abs(), sides().map(|(a, b)| (b[0] - a[0]).hypot(b[1] - a[1])).sum())
 }
+
+/// What this program's own set of quantities says of itself and of the base quantities beside it (call 538).
+const WHICH_QUANTITIES: &str = "the base quantities are the body's; these are the estimate's, an outside wall's read at its outside face round the corner";
 
 /// The estimate's own figures of a wall, a strip footing or a floor, by names that say what each is measured on: they go in this
 /// program's own set beside the base quantities, which are the solid's (call 533).
@@ -460,6 +465,9 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
     }
     let (placed, not_drawn) = building::placements(job);
     let outlines = building::room_outlines(job);
+    // Each door's and window's mark as the architect's page gives it, D1 and W1 on: its `Tag` (call 538).
+    let marks = buildos_world::page::marks(job, &elements);
+    let tag_of = |path: &str| marks.get(path).map_or("$".to_string(), |(_, mark)| text(mark));
     let (planes, planes_out) = roof::solid_planes(job);
 
     let on_grade = slabs_on_grade(job, &storeys);
@@ -519,7 +527,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         // base quantities IFC4 gives a storey, with how sure it is and where it came from.
         if let Some(height) = job.find(&s.path).and_then(|e| job.world.get::<Level>(e)).map(|l| l.height.clone()) {
             if let Some(feet) = height.feet() {
-                let quantity = o.add(format!("IFCQUANTITYLENGTH('GrossHeight',{},$,{},{})", text(&format!("{:?}", height.status)), real(feet), text(&height.source)));
+                let quantity = o.add(format!("IFCQUANTITYLENGTH('GrossHeight',{},$,{},{})", text(&format!("{:?}", height.status)), real(feet), text(&buildos_world::plans::without_folder(&height.source))));
                 let set = o.add(format!("IFCELEMENTQUANTITY({},$,'Qto_BuildingStoreyBaseQuantities',$,$,(#{quantity}))", o.id(&format!("{} quantities", s.path))));
                 o.add(format!("IFCRELDEFINESBYPROPERTIES({},$,$,$,(#{id}),#{set})", o.id(&format!("{} has quantities", s.path))));
             }
@@ -655,11 +663,11 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
                                 },
                             };
                             let own = if operation == "USERDEFINED" { opens.get(path).map_or("$".into(), |o| text(o.said())) } else { "$".to_string() };
-                            o.add(format!("IFCDOOR({},$,{called},$,$,#{in_at},#{in_body},$,{},{},.DOOR.,.{operation}.,{own})", o.id(path), real(high), real(wide)))
+                            o.add(format!("IFCDOOR({},$,{called},$,$,#{in_at},#{in_body},{},{},{},.DOOR.,.{operation}.,{own})", o.id(path), tag_of(path), real(high), real(wide)))
                         }
                         _ => {
                             count("windows");
-                            o.add(format!("IFCWINDOW({},$,{called},$,$,#{in_at},#{in_body},$,{},{},.WINDOW.,.NOTDEFINED.,$)", o.id(path), real(high), real(wide)))
+                            o.add(format!("IFCWINDOW({},$,{called},$,$,#{in_at},#{in_body},{},{},{},.WINDOW.,.NOTDEFINED.,$)", o.id(path), tag_of(path), real(high), real(wide)))
                         }
                     };
                     o.add(format!("IFCRELFILLSELEMENT({},$,$,$,#{hole},#{filling})", o.id(&format!("{path} fills"))));
@@ -913,8 +921,9 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         }
     }
 
-    // ---- Rooms: each as the outline its floor area is the area of, as high as its
-    // level is to the next. With no such height there is no body to give it.
+    // ---- Rooms: each as the outline its floor area is the area of, up to its ceiling (call 538). With no height to its level there
+    // is no body to give it. A design program shows a room by its `Name`, which is its number, and its `LongName`, which is its name; a
+    // room with no number goes by its name in both.
     let mut rooms_no_walls = 0usize;
     let mut rooms_no_height = 0usize;
     for el in elements.iter().filter(|e| e.kind == Kind::Room) {
@@ -931,8 +940,10 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
             continue;
         };
         let at = o.placed(Some(within), [0.0; 3], up, [1.0, 0.0, 0.0]);
-        let body = o.pushed_outline(ring, high);
-        let id = o.add(format!("IFCSPACE({},$,$,$,$,#{at},#{body},{},.ELEMENT.,.INTERNAL.,$)", o.id(&el.path), name_or_none(&el.name)));
+        let floor = storeys.iter().find(|s| level_of.get(&s.path).is_some_and(|l| l.0 == level)).and_then(|s| s.elevation).unwrap_or(0.0);
+        let body = o.pushed_outline(ring, buildos_world::solids::ceiling_over(&placed, ring, floor, high));
+        let number = job.find(&el.path).and_then(|e| job.world.get::<buildos_world::Room>(e)).and_then(|r| r.number.as_ref()?.value.clone()).filter(|n| !n.trim().is_empty());
+        let id = o.add(format!("IFCSPACE({},$,{},$,$,#{at},#{body},{},.ELEMENT.,.INTERNAL.,$)", o.id(&el.path), name_or_none(number.as_deref().unwrap_or(&el.name)), name_or_none(&el.name)));
         rooms_of.entry(level).or_default().push(id);
         written.push((el.path.clone(), id));
         count("rooms");
@@ -982,8 +993,9 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
                     });
                     let rises = o.add(format!("IFCPROPERTYLISTVALUE('EdgeRise','what each edge does, the edge from the first corner to the second first: its rise in 12, or a gable',({}),$)", rises.collect::<Vec<_>>().join(",")));
                     let eave = o.add(format!("IFCPROPERTYSINGLEVALUE('EaveHeight','how high the eaves are above the datum, in feet',IFCLENGTHMEASURE({}),$)", real(height)));
-                    let edges = footprint.edges.iter().enumerate().map(|(i, e)| format!("{}: {:?}, {}", i + 1, e.status, e.source)).collect::<Vec<_>>().join("; ");
-                    let basis = format!("outline ({:?}; {}); edges ({edges}); eave height ({:?}; {})", footprint.points.status, footprint.points.source, footprint.eave_height.status, footprint.eave_height.source);
+                    let said = buildos_world::plans::without_folder;
+                    let edges = footprint.edges.iter().enumerate().map(|(i, e)| format!("{}: {:?}, {}", i + 1, e.status, said(&e.source))).collect::<Vec<_>>().join("; ");
+                    let basis = format!("outline ({:?}; {}); edges ({edges}); eave height ({:?}; {})", footprint.points.status, said(&footprint.points.source), footprint.eave_height.status, said(&footprint.eave_height.source));
                     let basis = o.add(format!("IFCPROPERTYSINGLEVALUE('Basis','how sure each is, and where it came from',IFCTEXT({}),$)", text(&basis)));
                     let set = o.add(format!("IFCPROPERTYSET({},$,{},$,(#{outline},#{rises},#{eave},#{basis}))", o.id(&format!("{roof} makes it again")), text(&format!("{NAME}_Roof"))));
                     o.add(format!("IFCRELDEFINESBYPROPERTIES({},$,$,$,(#{id}),#{set})", o.id(&format!("{roof} has what makes it again"))));
@@ -1105,6 +1117,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
     // by names that say what each is measured on (call 533); any other thing's are the figures the estimate is priced from
     // (call 131). A figure with no value is left out, not written as zero; each one written says how sure it is and what it was
     // worked from.
+    let mut own_written = false;
     for (path, id) in &written {
         let Some(e) = job.find(path) else { continue };
         let Some(kind) = job.world.get::<Kind>(e).copied() else { continue };
@@ -1129,7 +1142,8 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
             items.push(quantity(&mut o, ifc_name, sort, &format!("{status:?}"), (figure * 10_000.0).round() / 10_000.0, what));
         }
         let own: Vec<String> = own_quantities(kind, wall.as_ref().is_some_and(|w| w.outside)).iter().filter_map(|(called, ours, sort)| one_quantity(&mut o, called, sort, read(ours)?)).collect();
-        for (called, key, said, items) in [(set.to_string(), "quantities", "$".to_string(), items), (format!("{NAME}_Quantities"), "estimate quantities", text("what the estimate is worked from"), own)] {
+        own_written |= !own.is_empty();
+        for (called, key, said, items) in [(set.to_string(), "quantities", "$".to_string(), items), (format!("{NAME}_Quantities"), "estimate quantities", text(WHICH_QUANTITIES), own)] {
             if items.is_empty() {
                 continue;
             }
@@ -1158,7 +1172,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         (Kind::RoomLine, "room line", "it only parts one room from another where no wall stands; each room is written with the figures it came to, and no line is a part of the building"),
         (Kind::Drawing, "drawing", "a plan laid under a level is kept as where its file is, which another program cannot follow"),
         (Kind::Prior, "estimate made before", "it is kept beside the job, and is no part of the building"),
-        (Kind::Bid, "bid", "it is kept beside the estimate, and is no part of the building"),
+        (Kind::Bid, "bid", "it is a price, and is no part of the building"),
         (Kind::Type, "wall, door, window or run type", "each wall, door, window and run is written with its own size, and the name of its type stays among its values"),
     ] {
         let n = elements.iter().filter(|e| e.kind == kind).count();
@@ -1169,16 +1183,10 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
 
     // What a designer looks for in a model and this one has not (call 533 point 4): a line each. (Its type lists are said above.)
     {
-        let numbered = {
-            let there: std::collections::HashSet<&str> = written.iter().map(|w| w.0.as_str()).collect();
-            let mut q = job.world.query::<(&Node, &buildos_world::Room)>();
-            q.iter(&job.world).filter(|(n, r)| there.contains(n.path.as_str()) && r.number.as_ref().is_some_and(|v| v.value.is_some())).count()
-        };
         let of = |kinds: &[&str]| kinds.iter().filter_map(|k| made.get(*k)).sum::<usize>();
         for (n, what, why) in [
             (of(&["walls", "floors", "roofs"]), "wall, floor or roof build-up", "each goes as one solid, and the layers and materials it is built of are not written"),
             (of(&["walls", "doors", "windows"]), "wall, door or window rating", "whether each is outside, and its fire, sound and heat ratings, are not written; its work mark and a wall's bearing are, where they are said"),
-            (numbered, "room number", "each room goes by its name, and its number stays among its values"),
         ] {
             if n > 0 {
                 not_written.push((what.to_string(), n, why.to_string()));
@@ -1186,6 +1194,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         }
     }
 
+    let notes = if own_written { vec![format!("the base quantities on a wall, a footing or a floor are the body's; the estimate's are beside them in {NAME}_Quantities, an outside wall's read at its outside face round the corner")] } else { Vec::new() };
     let mut out = String::new();
     out.push_str("ISO-10303-21;\nHEADER;\n");
     out.push_str("FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');\n");
@@ -1196,5 +1205,5 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         out.push('\n');
     }
     out.push_str("ENDSEC;\nEND-ISO-10303-21;\n");
-    Ok(Written { text: out, made, not_written })
+    Ok(Written { text: out, made, not_written, notes })
 }

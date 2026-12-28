@@ -22,14 +22,15 @@ pub const HELD_SAID: &str = "a held price is not taken: if it is right, set it, 
 /// What bringing a table in did, line by line: the same words for one table brought in alone and for each tab of a database.
 pub fn brought_body(b: &buildos_world::tables::Brought, lost: &[String]) -> String {
     let mut out = String::new();
-    let _ = writeln!(out, "  set: {}", b.done.len());
+    // The rows of a list counted as `count_said` counts them, where it does (call 538).
+    let _ = writeln!(out, "  set: {}", b.counts.as_ref().map_or(b.done.len(), |c| c.taken));
     for d in &b.done {
         let _ = writeln!(out, "    {d}");
     }
     // Prices far from what they are compared with, not set (contract 410Y4 point 1): counted beside what was set, each
     // row said, and once under them what to do.
     if !b.held.is_empty() {
-        let _ = writeln!(out, "  held: {}", b.held.len());
+        let _ = writeln!(out, "  held: {}", b.counts.as_ref().map_or(b.held.len(), |c| c.held));
         for h in &b.held {
             let _ = writeln!(out, "    {h}");
         }

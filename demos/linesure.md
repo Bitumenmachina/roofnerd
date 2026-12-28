@@ -33,7 +33,7 @@ The estimate as it was printed before this was built, with every `~` and `?` tak
 held by its checksum: letter for letter what it is now, but for one line the recap of `sixteen` gains under Subcontract,
 "$20,146.70 of it Assumed". By hand from the program as it was: the 86 lines on the things the
 architect's page marks come to $20,146.70. So no price, quantity, total or count of lines moved. The recap of
-`--assembled` gains one line too, **4 lines of 0** (point 6): four of its lines say their quantity is 0.
+`--assembled` gains one line too, **4 lines with a quantity of 0** (point 6): four of its lines say their quantity is 0.
 
 ## 3. What a head says
 
@@ -61,7 +61,7 @@ on the screen's list, the sheet written out and the project manager's; "its turn
 
 One wall, four lines (material): Primer, 4 EA at $1.00; Touch up, 0 EA at $1.00; Corner bead, 0 EA, no price; Paint,
 3 EA, no price. 4 x 1 = **$4.00** is the job cost, marked Assumed as any that leaves a line out. A line of 0 comes to nothing at any price, so what is left out for no
-price is Paint alone: **1 line**, and not 2. The recap says **2 lines of 0**, once. The yard's list asks for Primer and
+price is Paint alone: **1 line**, and not 2. The recap says **2 lines with a quantity of 0**, once. The yard's list asks for Primer and
 Paint, and not for the other two.
 
 ## 7. A bid priced before the program changed what it writes
@@ -78,6 +78,6 @@ and the last at $4,500.00: 4 + 6 + 0 + 4,500 = $4,510.00. The program before rea
 - **7b** His own words are never lost. "by others" in the Note of the old request's Paint; "Cutting by others." after our
   words in the Note of today's: each is not like for like, and his words are said.
 - **7c** His sheet has the pad Known and the job has it Assumed: like for like, +$305.00, and under the bid **1 row is
-  marked less sure now than on his sheet**.
+  marked less sure now than on their sheet**.
 - **7d** Today's request, priced (no Corner bead: $4,510.00 still); then the heat pump is measured, so its row is Known
   and its Note has nothing to verify. Like for like, +$305.00, and no row is less sure.

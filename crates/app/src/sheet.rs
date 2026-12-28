@@ -2123,6 +2123,10 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 if let Some(said) = snap.pricing.as_ref().and_then(|p| p.allowances_alone_said()) {
                     t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, ..default() }).with_child(text(fonts, format!("{said}."), 11.5, Weight::Medium, theme::ink_soft()));
                 }
+                // Each awarded bid, in the price or beside it (call 538).
+                for said in est.awards.iter().map(|a| format!("{}.", a.said())) {
+                    t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, ..default() }).with_child(text(fonts, said, 11.5, Weight::Medium, theme::ink_soft()));
+                }
                 // Each allowance that stands over line items not all priced yet, by name: the
                 // first three, then how many more (call 452, W1).
                 let standing = &est.allowances_standing;
@@ -2298,6 +2302,8 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     });
                 });
             }
+            // An awarded bid's amount is the bid's: nothing of it is typed here (call 538).
+            let bid = l.kind == buildos_world::Kind::Bid;
             let priced_row = row_of(t, selected, Some(l.path.clone()), |r| {
                 no_mark(r);
                 let tag = match (l.class, &l.material) {
@@ -2323,7 +2329,9 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                             });
                         }
                         // Its division, said and changed here. A line with none says so.
-                        {
+                        if bid {
+                            words(under, fonts, l.division.map(|d| format!("Div {}", d.number())).unwrap_or_default(), 11.0, Weight::Regular, theme::ink_faint());
+                        } else {
                             let (path, line) = (path.clone(), line.clone());
                             // Not entered, it names what is not (call 332, point 3).
                             let said = l.division.map(|d| format!("Div {}", d.number())).unwrap_or_else(|| "Division not entered".to_string());
@@ -2381,6 +2389,10 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     // now, in words.
                     let (path, line) = (l.path.clone(), l.description.clone());
                     theme::sure_mark(c, l.priced.status);
+                    if bid {
+                        words(c, fonts, quantity_said(l), 12.5, Weight::Regular, theme::ink());
+                        return;
+                    }
                     editable(c, fonts, format!("Quantity of {} on {}", l.description, l.element), quantity_said(l), theme::ink(), typing(Entry::Quantity), move |doc| {
                         doc.select(&path);
                         let now = doc.job.find(&path).and_then(|e| doc.job.world.get::<buildos_world::Cost>(e)).and_then(|c| c.lines.iter().find(|x| x.description == line).map(|x| x.quantity.replace('_', " "))).unwrap_or_default();
@@ -2399,7 +2411,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     // material takes its material's price, which is the price list's. One made
                     // of a named material is priced here too: a price typed on it is the line's
                     // own (call 385).
-                    if l.material.is_none() || l.made_of.is_some() {
+                    if !bid && (l.material.is_none() || l.made_of.is_some()) {
                         let (path, line) = (l.path.clone(), l.description.clone());
                         editable(c, fonts, format!("Unit cost of {} on {}", l.description, l.element), said, ink, typing(Entry::UnitCost), move |doc| {
                             doc.select(&path);
@@ -2413,7 +2425,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 let (said, ink, how) = match (l.off, l.amount.value) {
                     (true, _) => (format!("Off ({})", money(&l.amount).0), theme::ink_faint(), Status::Known),
                     // Under an allowance that stands: what it comes to, in no total.
-                    (false, Some(_)) if l.under_allowance => (format!("({})", money(&l.amount).0), theme::ink_faint(), Status::Known),
+                    (false, Some(_)) if l.under_allowance || l.under_bid => (format!("({})", money(&l.amount).0), theme::ink_faint(), Status::Known),
                     (false, Some(_)) => (money(&l.amount).0, theme::ink(), l.amount.status),
                     (false, None) => ("Unknown".to_string(), theme::ink(), Status::Unknown),
                 };
@@ -2485,10 +2497,10 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
         });
     });
     let made: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.material.is_some() && l.counts()).collect();
-    if !made.is_empty() {
+    if !made.is_empty() && !est.suppliers.is_empty() {
         table(p, fonts, "Quotes", format!("{} with material", view::so_many(made.len(), "line item")), |t| {
             let width = if est.suppliers.len() > 3 { 96.0 } else { 118.0 };
-            let mut columns: Vec<(&str, f32, bool)> = vec![("", MARK_W, false), ("Item", 0.0, false), ("Generic", width, true)];
+            let mut columns: Vec<(&str, f32, bool)> = vec![("", MARK_W, false), ("Item", 0.0, false), ("Ours", width, true)];
             columns.extend(est.suppliers.iter().map(|s| (s.as_str(), width, true)));
             header_row(t, fonts, &columns);
             for l in &made {
@@ -2499,6 +2511,8 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     cell(r, width, true, |c| figure(c, fonts, said, 12.5, Weight::Medium, status));
                     for s in &est.suppliers {
                         cell(r, width, true, |c| match l.quotes.get(s) {
+                            // In no total (call 538).
+                            Some(d) if view::held(d) => figure(c, fonts, "Held", 12.5, Weight::Regular, Status::Unknown),
                             Some(d) => {
                                 let (said, status) = money(d);
                                 figure(c, fonts, said, 12.5, Weight::Regular, status)
@@ -2509,13 +2523,25 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 });
             }
             let totals: Vec<&view::MoneyTotal> = std::iter::once(&est.at_generic).chain(est.at_supplier.iter().map(|x| &x.1)).collect();
+            // What takes each yard's lines to the whole sheets and rolls it bills (call 538).
+            if est.suppliers.iter().any(|s| view::to_whole(est, s, false).is_some()) {
+                row(t, false, None, |r| {
+                    no_mark(r);
+                    cell(r, 0.0, false, |c| words(c, fonts, buildos_world::export::TO_WHOLE, 11.5, Weight::Regular, theme::ink_soft()));
+                    cell(r, width, true, |_| {});
+                    for s in &est.suppliers {
+                        let to = view::to_whole(est, s, false).map(view::money).unwrap_or_default();
+                        cell(r, width, true, |c| words(c, fonts, to, 11.5, Weight::Regular, theme::ink_soft()));
+                    }
+                });
+            }
             row(t, false, None, |r| {
                 no_mark(r);
                 cell(r, 0.0, false, |c| words(c, fonts, "Total", 12.5, Weight::Semibold, theme::ink()));
                 for (i, total) in totals.iter().enumerate() {
                     // A supplier who has quoted none of these reads "No quote"; one who quoted and whose total cannot be worked, "Unknown"
-                    // (call 332, point 10); the generic column, as every column of money (call 290).
-                    let quoted = i > 0 && est.suppliers.get(i - 1).is_some_and(|s| made.iter().any(|l| l.quotes.contains_key(s)));
+                    // (call 332, point 10); our own column, as every column of money (call 290).
+                    let quoted = i > 0 && est.suppliers.get(i - 1).is_some_and(|s| made.iter().any(|l| l.quotes.get(s).is_some_and(|d| !view::held(d))));
                     let none = if i > 0 { if quoted { "Unknown" } else { "No quote" } } else if total.left_out.is_empty() { "None" } else { "Unknown" };
                     cell(r, width, true, |c| match total.value {
                         Some(x) => figure(c, fonts, view::money(x), 12.5, Weight::Semibold, total.status),
@@ -2533,7 +2559,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 }
             });
             // What a column's total does not hold, said as the Recap says it, with the total's name (call 345: it read "{supplier} excludes").
-            for (s, total) in std::iter::once(("Generic", &est.at_generic)).chain(est.at_supplier.iter().map(|(s, t)| (s.as_str(), t))) {
+            for (s, total) in std::iter::once(("Ours", &est.at_generic)).chain(est.at_supplier.iter().map(|(s, t)| (s.as_str(), t))) {
                 for (who, why) in &total.left_out {
                     t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(2.0), bottom: px(4.0) }, ..default() }).with_child(text(fonts, format!("Not in {s} total: {who}: {why}"), 11.5, Weight::Regular, theme::ink_soft()));
                 }
@@ -2706,6 +2732,10 @@ fn money(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
                     _ => words(c, fonts, "", 12.5, Weight::Regular, theme::ink_faint()),
                 });
             });
+            // A room's lines that its allowance does not stand in for are in its detail and not in its difference (call 539).
+            if let Some(said) = e.beside_said() {
+                t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(7.0) }, ..default() }).with_child(text(fonts, theme::capital(&said), 11.5, Weight::Regular, theme::ink_soft()));
+            }
             // Why a figure is missing is said under the element, not left for a tooltip.
             for d in [&e.allowance, &e.detail].iter().filter_map(|d| d.as_ref()).filter(|d| d.value.is_none()) {
                 t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(7.0) }, ..default() }).with_child(text(fonts, d.note.clone(), 11.5, Weight::Regular, theme::ink_soft()));

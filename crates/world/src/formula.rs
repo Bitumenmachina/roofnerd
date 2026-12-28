@@ -5,7 +5,7 @@
 //! element's measures, the element's own entered dimensions, and the values entered on
 //! the line. The four operations and brackets, the lesser or the greater of two or more
 //! (`min(net_area, 100 SF)`, `max(a, b)`: call 198), and a fixed size written with its
-//! unit (`4 in`, `100 mm`, `3 ft`, `20 LF`, `100 SF`).
+//! unit (`4 in`, `100 mm`, `3 ft`, `20 LF`, `100 SF`; `5 SQ`, `3 CY`, `1 LS`, `8 hr`, `2 sheets`: call 538).
 //!
 //! Three things a spreadsheet cell does not do, which is why this is ours:
 //!
@@ -16,6 +16,7 @@
 //! * **Status.** The result is as good as its worst operand.
 //! * **No number from nothing.** An Unknown operand leaves no result. It is never zero.
 
+use crate::units;
 use crate::value::Status;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -50,9 +51,53 @@ impl Pick {
 /// an area, a square foot), and the dimension of what it measures (1 a length, 2 an area).
 const UNITS: [(&str, f64, i32); 7] = [("in", 12.0, 1), ("ft", 1.0, 1), ("mm", 304.8, 1), ("cm", 30.48, 1), ("m", 0.3048, 1), ("lf", 1.0, 1), ("sf", 1.0, 2)];
 
+/// How a formula writes the M: an m is a meter in it, in any capitals.
+const THOUSAND: &str = "thousand";
+
 fn unit_named(word: &str) -> Option<(&'static str, f64, i32)> {
     let lower = word.to_ascii_lowercase();
-    UNITS.iter().find(|(u, _, _)| *u == lower).copied()
+    UNITS.iter().find(|(u, _, _)| *u == lower).copied().or_else(|| {
+        // The other units a line is typed in (call 538): 5 SQ, 3 CY, 1 LS, 8 hr, 2 sheets. An m is a meter here in any
+        // capitals, as it always was: a quantity by the thousand is written out (`THOUSAND`; `in_its_own_unit`).
+        let unit = units::unit_word(word).and_then(|u| units::LINE_UNITS.into_iter().find(|m| *m == u && !matches!(*m, "SF" | "LF" | "EA")))?;
+        Some((if unit == "M" { THOUSAND } else { unit }, 1.0, units::counted_in(unit)?))
+    })
+}
+
+/// What is typed as a line's whole quantity, with its unit (call 538): a plain number, or numbers worked together, is in the
+/// unit the line comes out in already (`own`), and never turns 500 SF into 500 EA. A measure typed outright is in the unit
+/// typed, as a formula reads it; by the square on a line in SF, it is so many SF. Anything else is as it was typed.
+pub(crate) fn in_its_own_unit(typed: &str, own: Option<&str>) -> String {
+    let text = typed.trim();
+    let written = |x: f64, unit: &str| match unit {
+        "EA" => num_text(x),
+        "M" => format!("{} {THOUSAND}", num_text(x)),
+        unit => format!("{} {unit}", num_text(x)),
+    };
+    if let Some(Ok((x, unit))) = units::read_measure(text, true) {
+        return match (unit, own) {
+            ("SQ", Some("SF")) => written(x * 100.0, "SF"),
+            ("M", _) => written(x, "M"),
+            _ if parse(text).is_err() => written(x, unit),
+            _ => text.to_string(),
+        };
+    }
+    let own = own.filter(|u| units::is_line_unit(u));
+    let plain = if units::commas_part_thousands(text) { text.replace(',', "") } else { text.to_string() };
+    if let Ok(x) = units::parse_number(&plain) {
+        return match own {
+            Some(unit) if unit != "EA" => written(x, unit),
+            _ => plain,
+        };
+    }
+    // "each" is a unit typed.
+    let each = text.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| matches!(w.to_ascii_lowercase().as_str(), "each" | "ea"));
+    let nothing = |_: &str| Err(String::new());
+    let is_number = !each && parse(text).ok().filter(|e| names(e).is_empty()).and_then(|e| work(&e, &nothing).ok()).is_some_and(|w| w.dim == 0);
+    match own {
+        Some(unit) if unit != "EA" && is_number => format!("({text}) * {}", written(1.0, unit)),
+        _ => text.to_string(),
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -548,6 +593,9 @@ pub fn work(expr: &Expr, lookup: &dyn Fn(&str) -> Result<Operand, String>) -> Re
                 let (_, per, dim) = unit_named(unit).unwrap_or((unit, 1.0, 1));
                 // Lengths come in as feet and the worked formula says where (`4 ÷ 12`).
                 if per == 1.0 {
+                    if let Some(unit) = units::unit_counted(dim) {
+                        return Ok(Part { value: Some(*x), dim, status: Status::Known, text: units::counted(*x, unit), tight: true, atom: true });
+                    }
                     let shown = if dim == 2 { unit.to_ascii_uppercase() } else if *unit == "lf" { "LF".to_string() } else { unit.to_string() };
                     Ok(Part { value: Some(*x), dim, status: Status::Known, text: format!("{} {shown}", num_text(*x)), tight: true, atom: true })
                 } else {
@@ -555,7 +603,10 @@ pub fn work(expr: &Expr, lookup: &dyn Fn(&str) -> Result<Operand, String>) -> Re
                 }
             }
             Expr::Pick(pick, args) => {
-                let parts = args.iter().map(|a| go(a, lookup)).collect::<Result<Vec<_>, _>>()?;
+                let mut parts = args.iter().map(|a| go(a, lookup)).collect::<Result<Vec<_>, _>>()?;
+                if parts.iter().any(|p| p.dim != parts[0].dim) {
+                    parts = parts.into_iter().map(measured).collect();
+                }
                 let first = &parts[0];
                 if let Some(at) = parts.iter().position(|p| p.dim != first.dim) {
                     let odd = &parts[at];
@@ -573,7 +624,14 @@ pub fn work(expr: &Expr, lookup: &dyn Fn(&str) -> Result<Operand, String>) -> Re
                 Ok(Part { value: a.value.map(|x| -x), dim: a.dim, status: a.status, text, tight: true, atom: false })
             }
             Expr::Bin(ea, op, eb) => {
-                let (a, b) = (go(ea, lookup)?, go(eb, lookup)?);
+                let (mut a, mut b) = (go(ea, lookup)?, go(eb, lookup)?);
+                let alone = if matches!(op, '+' | '-') { a.dim == b.dim } else { b.dim == 0 || (*op == '*' && a.dim == 0) || (*op == '/' && a.dim == b.dim) };
+                if !alone {
+                    (a, b) = (measured(a), measured(b));
+                    if matches!(op, '*' | '/') && (a.dim >= units::COUNTED || b.dim >= units::COUNTED) {
+                        return Err(format!("{} {} by {}: {} is {} and {} is {}", if *op == '*' { "multiplies" } else { "divides" }, typed(ea), typed(eb), typed(ea), dim_word(a.dim), typed(eb), dim_word(b.dim)));
+                    }
+                }
                 let status = a.status.max(b.status);
                 let both = a.value.zip(b.value);
                 match op {
@@ -602,6 +660,17 @@ pub fn work(expr: &Expr, lookup: &dyn Fn(&str) -> Result<Operand, String>) -> Re
             }
         }
     }
+    // Squares and yards among areas and volumes are SF and CF (call 538): `net_area + 2 SQ`, `3 CY / 4 in`. By themselves they
+    // are what they were typed in.
+    fn measured(p: Part) -> Part {
+        let (dim, per) = match units::unit_counted(p.dim) {
+            Some("SQ") => (2, 100.0),
+            Some("CY") => (3, CF_PER_CY),
+            _ => return p,
+        };
+        let text = if p.tight { format!("{} \u{00D7} {}", p.text, num_text(per)) } else { format!("({}) \u{00D7} {}", p.text, num_text(per)) };
+        Part { value: p.value.map(|x| x * per), dim, text, tight: true, atom: false, ..p }
+    }
     let p = go(expr, lookup)?;
     Ok(Worked { value: p.value, dim: p.dim, status: p.status, text: p.text })
 }
@@ -612,6 +681,7 @@ fn dim_word(dim: i32) -> &'static str {
         1 => "a length",
         2 => "an area",
         3 => "a volume",
+        d if units::unit_counted(d).is_some() => "a count of its own unit",
         _ => "neither a number, a length, an area nor a volume",
     }
 }
@@ -625,6 +695,7 @@ pub fn unit_of(dim: i32) -> Result<&'static str, String> {
         1 => Ok("LF"),
         2 => Ok("SF"),
         3 => Ok("CY"),
+        d if units::unit_counted(d).is_some() => Ok(units::unit_counted(d).unwrap_or_default()),
         d if d < 0 => Err("comes out as one over a length; a line is a count, a length, an area or a volume".into()),
         _ => Err("comes out as more than a volume; a line is a count, a length, an area or a volume".into()),
     }

@@ -198,7 +198,8 @@ fn y15_the_sheet_filled_in_lands_the_same_prices_as_a_yards_own_list() {
     assert!(b.not_used.is_empty(), "{:?}", b.not_used);
     assert!(!b.notes.iter().any(|n| n.contains("row's total")), "{:?}", b.notes);
     let mut own = sample::house_assembled();
-    let list = rows("Material,Bought by,Price\n\"Stud, 2x6\",EA,7.10\nWeather barrier,roll,180.00\nPaint,gal,48.00\n");
+    // The studs a row a size, as the job asks them (call 538).
+    let list = rows("Material,Bought by,Price,Size\n\"Stud, 2x6\",EA,7.10,8 ft\n\"Stud, 2x6\",EA,7.10,9 ft\n\"Stud, 2x6\",EA,7.10,10 ft\nWeather barrier,roll,180.00,\nPaint,gal,48.00,\n");
     tables::prices_in(&mut own, &list, None, None, false, Some(known())).unwrap();
     let (ea, eb) = (view::estimate(&mut a), view::estimate(&mut own));
     assert_eq!(ea.lines.len(), eb.lines.len());

@@ -96,16 +96,16 @@ fn said(x: Sum) -> String {
 
 /// What a thing is in the price at: its allowance where that is what is carried, and otherwise its lines that are on, have
 /// a figure and have a cost type. None where nothing of it is in the price.
-fn in_the_price(w: &World, e: Entity, el: &PricedElement) -> Option<Sum> {
+fn in_the_price(w: &World, by_bid: &Covered, e: Entity, el: &PricedElement) -> Option<Sum> {
     if el.allowance_stands() {
         return summed(el.allowance.iter().filter(|_| el.allowance_in_the_price()).filter_map(|d| d.value.map(|x| (x, d.status))));
     }
-    summed(w.get::<Cost>(e)?.lines.iter().filter_map(|l| line_in_the_price(w, e, l)))
+    summed(w.get::<Cost>(e)?.lines.iter().filter_map(|l| line_in_the_price(w, by_bid, e, l)))
 }
 
 /// What a line is in the price at. None where it is not, or is there at nothing.
-fn line_in_the_price(w: &World, e: Entity, line: &CostLine) -> Option<Sum> {
-    line.class.filter(|_| !line.off)?;
+fn line_in_the_price(w: &World, by_bid: &Covered, e: Entity, line: &CostLine) -> Option<Sum> {
+    line.class.filter(|_| !line.off && !w.get::<Node>(e).is_some_and(|n| by_bid.holds(&n.path, &line.description)))?;
     let d = w.get::<LineQuantities>(e)?.0.get(&line.description)?.extension.as_ref()?;
     d.value.filter(|x| *x > 0.0).map(|x| (x, d.status))
 }
@@ -132,7 +132,7 @@ pub(super) struct OnRoofs {
 }
 
 pub(super) fn on_the_roofs(job: &Job, elements: &[PricedElement]) -> OnRoofs {
-    let w = &job.world;
+    let (w, by_bid) = (&job.world, &awarded::covered(job));
     let of: std::collections::HashMap<&str, &PricedElement> = elements.iter().map(|el| (el.path.as_str(), el)).collect();
     let mut out = OnRoofs::default();
     for &e in &job.order {
@@ -149,20 +149,20 @@ pub(super) fn on_the_roofs(job: &Job, elements: &[PricedElement]) -> OnRoofs {
         let who = |list: &[(&PricedElement, Sum)]| (named(&list.iter().map(|x| x.0.name.clone()).collect::<Vec<_>>()), summed(list.iter().map(|x| x.1)).map(said).unwrap_or_default(), list.len() == 1);
         // The roof at its allowance: it stands for the whole roof, its planes and its edges.
         if roof.allowance_stands() {
-            let priced: Vec<(&PricedElement, Sum)> = on.iter().filter_map(|&(c, el)| in_the_price(w, c, el).map(|x| (el, x))).collect();
-            if let (Some(whole), false) = (in_the_price(w, e, roof), priced.is_empty()) {
+            let priced: Vec<(&PricedElement, Sum)> = on.iter().filter_map(|&(c, el)| in_the_price(w, by_bid, c, el).map(|x| (el, x))).collect();
+            if let (Some(whole), false) = (in_the_price(w, by_bid, e, roof), priced.is_empty()) {
                 let (names, sum, one) = who(&priced);
                 out.allowances.push(format!("counted twice: {} is at an allowance ({}), and {names} {} priced on {} own as well ({sum}): {BOTH}", roof.name, said(whole), if one { "is" } else { "are" }, if one { "its" } else { "their" }));
             }
             continue;
         }
-        let lines = |e: Entity| w.get::<Cost>(e).map(|c| c.lines.as_slice()).unwrap_or_default().iter().filter(|l| !l.off);
+        let lines = |e: Entity| w.get::<Cost>(e).map(|c| c.lines.as_slice()).unwrap_or_default().iter().filter(move |l| !l.off && !w.get::<Node>(e).is_some_and(|n| by_bid.holds(&n.path, &l.description)));
         // Its lines, over a plane or an edge at an allowance.
         let mut by: Vec<String> = Vec::new();
         let mut at_allowance: Vec<(&PricedElement, Sum)> = Vec::new();
         for &(c, el) in on.iter().filter(|(_, el)| el.allowance_stands()) {
-            let over: Vec<&CostLine> = lines(e).filter(|l| covers(l, el.kind) && line_in_the_price(w, e, l).is_some()).collect();
-            let Some(x) = in_the_price(w, c, el).filter(|_| !over.is_empty()) else { continue };
+            let over: Vec<&CostLine> = lines(e).filter(|l| covers(l, el.kind) && line_in_the_price(w, by_bid, e, l).is_some()).collect();
+            let Some(x) = in_the_price(w, by_bid, c, el).filter(|_| !over.is_empty()) else { continue };
             at_allowance.push((el, x));
             for l in over {
                 if !by.contains(&l.description) {
@@ -177,8 +177,8 @@ pub(super) fn on_the_roofs(job: &Job, elements: &[PricedElement]) -> OnRoofs {
         }
         // Any other line of it, whatever it is measured by, beside a plane at an allowance (call 480 point 5: a roofer's
         // line by the square, typed as a number).
-        let others: Vec<(&CostLine, Sum)> = lines(e).filter(|l| !covers(l, Kind::RoofPlane)).filter_map(|l| line_in_the_price(w, e, l).map(|x| (l, x))).collect();
-        let planes: Vec<(&PricedElement, Sum)> = on.iter().filter(|(_, el)| el.kind.is_area() && el.allowance_stands()).filter_map(|&(c, el)| in_the_price(w, c, el).map(|x| (el, x))).collect();
+        let others: Vec<(&CostLine, Sum)> = lines(e).filter(|l| !covers(l, Kind::RoofPlane)).filter_map(|l| line_in_the_price(w, by_bid, e, l).map(|x| (l, x))).collect();
+        let planes: Vec<(&PricedElement, Sum)> = on.iter().filter(|(_, el)| el.kind.is_area() && el.allowance_stands()).filter_map(|&(c, el)| in_the_price(w, by_bid, c, el).map(|x| (el, x))).collect();
         if let (Some(theirs), false) = (summed(others.iter().map(|x| x.1)), planes.is_empty()) {
             let (names, sum, one) = who(&planes);
             let at = if one { format!("{names}'s allowance") } else { format!("the allowances of {names}") };
@@ -226,6 +226,22 @@ fn is_a_floor_finish(l: &CostLine) -> bool {
     l.division.is_none_or(|d| d == Division::Finishes) && crate::finish::bought::is_flooring(&l.description, names_any(l, &["plan_area", "floor_area"]))
 }
 
+/// A room's allowance beside a floor's finish on the room itself at a quantity of its own (a typed area): that line is not under the
+/// allowance (call 539), both are in the price, and only the estimator knows whether they are one floor.
+pub(super) fn floors_typed_on_rooms(job: &Job, elements: &[PricedElement]) -> Vec<String> {
+    // A line an awarded bid carries is not in the price beside the allowance (call 538).
+    let (w, by_bid) = (&job.world, &awarded::covered(job));
+    let at: std::collections::HashMap<&str, Entity> = job.order.iter().filter_map(|&e| w.get::<Node>(e).map(|n| (n.path.as_str(), e))).collect();
+    let of_room = |room: &PricedElement| -> Option<String> {
+        let e = *at.get(room.path.as_str())?;
+        let its = summed(room.allowance.iter().filter_map(|d| d.value.map(|x| (x, d.status))))?;
+        let typed: Vec<(&CostLine, Sum)> = w.get::<Cost>(e)?.lines.iter().filter(|l| !crate::lines::under_allowance(Kind::Room, l) && is_a_floor_finish(l)).filter_map(|l| line_in_the_price(w, by_bid, e, l).map(|x| (l, x))).collect();
+        let sum = summed(typed.iter().map(|t| t.1))?;
+        Some(format!("may be counted twice: {}'s allowance ({}) and {} ({}), at a quantity of its own on the same room: {IF_THE_SAME}", room.name, said(its), named(&typed.iter().map(|t| t.0.description.clone()).collect::<Vec<_>>()), said(sum)))
+    };
+    elements.iter().filter(|el| el.kind == Kind::Room && el.allowance_in_the_price()).filter_map(of_room).collect()
+}
+
 /// What is found of a floor and the rooms over it, each in its sentence.
 #[derive(Default)]
 pub(super) struct OnFloors {
@@ -245,16 +261,16 @@ pub(super) fn rooms_over_floors(job: &mut Job, elements: &[PricedElement]) -> On
         return out;
     }
     let outlines = crate::building::room_outlines(job);
-    let w = &job.world;
+    let (w, by_bid) = (&job.world, &awarded::covered(job));
     let nodes: std::collections::HashMap<&str, (Entity, Option<&str>)> = job.order.iter().filter_map(|&e| w.get::<Node>(e).map(|n| (n.path.as_str(), (e, n.parent.as_deref())))).collect();
     let at = |el: &PricedElement| nodes.get(el.path.as_str()).copied();
-    let lines = |e: Entity| w.get::<Cost>(e).map(|c| c.lines.as_slice()).unwrap_or_default().iter().filter_map(move |l| line_in_the_price(w, e, l).map(|x| (l, x)));
+    let lines = |e: Entity| w.get::<Cost>(e).map(|c| c.lines.as_slice()).unwrap_or_default().iter().filter_map(move |l| line_in_the_price(w, by_bid, e, l).map(|x| (l, x)));
     for floor in floors {
         let Some((fe, level)) = at(floor) else { continue };
-        let (Some(ring), Some(x)) = (w.get::<crate::Floor>(fe).and_then(|f| f.boundary_ft()), in_the_price(w, fe, floor)) else { continue };
+        let (Some(ring), Some(x)) = (w.get::<crate::Floor>(fe).and_then(|f| f.boundary_ft()), in_the_price(w, by_bid, fe, floor)) else { continue };
         let over: Vec<(&PricedElement, Entity, Sum)> = rooms
             .iter()
-            .filter_map(|&room| at(room).filter(|r| r.1 == level).and_then(|r| in_the_price(w, r.0, room).map(|x| (room, r.0, x))))
+            .filter_map(|&room| at(room).filter(|r| r.1 == level).and_then(|r| in_the_price(w, by_bid, r.0, room).map(|x| (room, r.0, x))))
             .filter(|(room, _, _)| outlines.get(&room.path).is_some_and(|its| crate::building::rings_overlap(&ring, its)))
             .collect();
         let (at_theirs, by_lines): (Vec<_>, Vec<_>) = over.into_iter().partition(|r| r.0.allowance_stands());
@@ -270,7 +286,7 @@ pub(super) fn rooms_over_floors(job: &mut Job, elements: &[PricedElement]) -> On
             // its framing is not (call 533, contract 533A point 4).
             let finish: Vec<(&CostLine, Sum)> = lines(fe).filter(|(l, _)| is_a_floor_finish(l)).collect();
             let of_the_finish = |r: &(&PricedElement, Entity, Sum)| {
-                let mut its = w.get::<Cost>(r.1).into_iter().flat_map(|c| &c.lines).filter(|l| !l.off).peekable();
+                let mut its = w.get::<Cost>(r.1).into_iter().flat_map(|c| &c.lines).filter(|l| !l.off && crate::lines::under_allowance(Kind::Room, l)).peekable();
                 its.peek().is_none() || its.any(is_a_floor_finish)
             };
             let theirs: Vec<(&PricedElement, Entity, Sum)> = at_theirs.iter().filter(|r| of_the_finish(r)).copied().collect();

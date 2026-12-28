@@ -110,6 +110,18 @@ pub struct Question {
     /// sentence, with what it is worked from. And what the field said of a value that is
     /// not as drawn (call 461 point 4), with who, the day and the sheet.
     pub also: Vec<String>,
+    /// The lines its dollars are, each once, in the order of the estimate (538E).
+    pub on_lines: Vec<RowLine>,
+}
+
+/// One line of the estimate under a row of the list: the thing it is on, by its path, the line, and what it comes to, or why nothing.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RowLine {
+    pub path: String,
+    pub line: String,
+    pub amount: Option<f64>,
+    pub status: Status,
+    pub why: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -147,6 +159,9 @@ impl Default for Vif {
     }
 }
 
+/// A wall's outside corners, as the list asks for them where they cannot be worked (538E).
+const OUTSIDE_CORNERS: &str = "outside corners";
+
 /// One line of the estimate as this list needs it: its place, what it comes to, and
 /// the things its quantity is worked from.
 struct Line {
@@ -158,6 +173,10 @@ struct Line {
     nothing: bool,
     /// It has a price, and no quantity to put it on.
     no_quantity: bool,
+    /// Why it has no figure, as the estimate says it.
+    why: String,
+    /// Its wall's outside corners are not worked, and how to give them (538E).
+    corners: Option<String>,
     /// How sure its dollars are (its price and its quantity together).
     status: Status,
     /// How sure its quantity is: what a measurement can make surer.
@@ -339,6 +358,7 @@ pub fn vif(job: &mut Job) -> Vif {
         let line = job.world.get::<Cost>(e).and_then(|c| c.lines.iter().find(|l| l.description == sheet.description));
         let typed = line.is_some_and(|l| typed_unsure(l).is_some());
         let names = line.and_then(|l| formula::parse(&l.quantity).ok()).map(|expr| formula::names(&expr)).unwrap_or_default();
+        let corners = line.and_then(|l| crate::trim::corners_not_known(job, e, l));
         let (mut rests, _) = rests_on(job, &sheet.path, &names, &on_walls);
         and_their_types(&mut rests);
         let by_count = by_count(job, &sheet.path, &names);
@@ -355,7 +375,7 @@ pub fn vif(job: &mut Job) -> Vif {
         for drawing in rests.iter().filter_map(|p| traced_over.get(p)).cloned().collect::<Vec<_>>() {
             rests.insert(drawing);
         }
-        lines.push(Line { key: (sheet.path.clone(), sheet.description.clone()), on: sheet.path.clone(), amount, status: if amount.is_some() { crate::sure::sum_sure(sheet.sure()) } else { sheet.priced.status }, quantity: sheet.quantity.status, rests, typed, nothing: crate::lines::waits_for_none(&sheet.amount), no_quantity: amount.is_none() && sheet.quantity.value.is_none() && sheet.priced.value.is_some(), figure: Figure::Line(sheet.description.clone()), by_count });
+        lines.push(Line { key: (sheet.path.clone(), sheet.description.clone()), on: sheet.path.clone(), amount, status: if amount.is_some() { crate::sure::sum_sure(sheet.sure()) } else { sheet.priced.status }, quantity: sheet.quantity.status, rests, typed, nothing: crate::lines::waits_for_none(&sheet.amount), no_quantity: amount.is_none() && sheet.quantity.value.is_none() && (sheet.priced.value.is_some() || (corners.is_some() && sheet.unit_cost.as_ref().is_some_and(|c| c.value.is_some()))), why: sheet.amount.note.clone(), corners, figure: Figure::Line(sheet.description.clone()), by_count });
     }
     // What is carried as an allowance (a thing priced by an allowance until its every
     // line is priced) rides as a line does: it is an area or a length times a rate, and where
@@ -375,11 +395,12 @@ pub fn vif(job: &mut Job) -> Vif {
         for drawing in rests.iter().filter_map(|p| traced_over.get(p)).cloned().collect::<Vec<_>>() {
             rests.insert(drawing);
         }
-        lines.push(Line { key: (path.clone(), "its allowance".to_string()), on: path.clone(), amount: d.value, status: if d.value.is_some() { crate::sure::sum_sure(d.status) } else { d.status }, quantity, rests, typed: false, nothing: false, no_quantity: d.value.is_none(), figure: Figure::Allowance(name), by_count: name.is_empty() && by_count(job, path, &names) });
+        lines.push(Line { key: (path.clone(), "its allowance".to_string()), on: path.clone(), amount: d.value, status: if d.value.is_some() { crate::sure::sum_sure(d.status) } else { d.status }, quantity, rests, typed: false, nothing: false, no_quantity: d.value.is_none(), why: d.note.clone(), corners: None, figure: Figure::Allowance(name), by_count: name.is_empty() && by_count(job, path, &names) });
     }
     let cents = crate::lines::cents;
     // Of the lines with no figure yet, those that have a price and no quantity.
     let without_quantity = |picked: &[&Line]| picked.iter().filter(|l| l.amount.is_none() && !l.nothing && l.no_quantity).count();
+    let on_lines = |picked: &[&Line]| -> Vec<RowLine> { picked.iter().map(|l| RowLine { path: l.key.0.clone(), line: l.key.1.clone(), amount: l.amount.map(cents), status: l.status, why: l.why.clone() }).collect() };
     let sum = |picked: &[&Line]| -> (Option<f64>, Status, usize, usize) {
         let unpriced = picked.iter().filter(|l| l.amount.is_none() && !l.nothing).count();
         let priced: Vec<&&Line> = picked.iter().filter(|l| l.amount.is_some()).collect();
@@ -446,6 +467,7 @@ pub fn vif(job: &mut Job) -> Vif {
                     unpriced,
                     no_quantity: without_quantity(&picked),
                     also: Vec::new(),
+                    on_lines: on_lines(&picked),
                 }
             };
             // A hole to cut that is still in question is a question too (J17C-2): it is
@@ -529,7 +551,9 @@ pub fn vif(job: &mut Job) -> Vif {
             None => Vec::new(),
         };
         let also: Vec<String> = carried.get(&el.path).cloned().unwrap_or_default();
-        if labels.is_empty() && asked_hidden.is_empty() && typed.is_empty() && also.is_empty() {
+        // A wall whose outside corners are not worked is asked for them, for the lines priced by them alone (538E).
+        let cornered: BTreeSet<usize> = (0..lines.len()).filter(|&i| lines[i].on == el.path && lines[i].corners.is_some()).collect();
+        if labels.is_empty() && asked_hidden.is_empty() && typed.is_empty() && also.is_empty() && cornered.is_empty() {
             continue;
         }
         let taken = crate::editing::takes_among(job, &el.path, &labels);
@@ -563,6 +587,10 @@ pub fn vif(job: &mut Job) -> Vif {
         let hidden_from = values.len();
         // Everything priced on the wall rides on what it is, as on what any thing is.
         values.extend(asked_hidden.iter().map(|label| (label.clone(), sure(label), false)));
+        let corners_from = values.len();
+        if !cornered.is_empty() {
+            values.push((OUTSIDE_CORNERS.to_string(), Status::Unknown, false));
+        }
 
         // What each can move. What rides on a measurement is a line whose quantity is itself in
         // question: a line of a Known length at an Assumed price is not made surer by a tape, and
@@ -577,7 +605,9 @@ pub fn vif(job: &mut Job) -> Vif {
         let and_openings: BTreeSet<usize> = all.union(&on_openings).copied().collect();
         let mut picks: Vec<BTreeSet<usize>> = Vec::new();
         for (i, (label, _, length)) in values.iter().enumerate() {
-            picks.push(if (measured_on..hidden_from).contains(&i) {
+            picks.push(if i == corners_from {
+                cornered.clone()
+            } else if (measured_on..hidden_from).contains(&i) {
                 on_it.iter().copied().filter(|&l| lines[l].typed && label.starts_with(&format!("\"{}\" (", lines[l].key.1))).collect()
             } else {
                 match how_it_moves(job, &el.path, label, *length) {
@@ -644,6 +674,9 @@ pub fn vif(job: &mut Job) -> Vif {
         for (label, _, _) in &values {
             also.extend(el.rows.iter().filter(|r| !r.derived && r.label == *label).flat_map(|r| crate::fieldsheet::notes_said(label, &r.basis)));
         }
+        if values.iter().any(|v| v.0 == OUTSIDE_CORNERS) {
+            also.extend(lines.iter().find(|l| l.on == el.path && l.corners.is_some()).and_then(|l| l.corners.clone()).map(|said| format!("{}{}", said[..1].to_uppercase(), &said[1..])));
+        }
         if let Some(cost) = job.find(&el.path).and_then(|e| job.world.get::<Cost>(e)) {
             for l in &cost.lines {
                 if let Some((name, label, _)) = typed_unsure_named(l) {
@@ -653,7 +686,7 @@ pub fn vif(job: &mut Job) -> Vif {
         }
         counted.extend(picked.iter().map(|l| l.key.clone()));
         let (dollars, dollars_status, n, unpriced) = sum(&picked);
-        place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, clash: None, in_the_way: None, eave_off: None, values, on_values, not_worked, asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also }, riding, &mut with, &mut without);
+        place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, clash: None, in_the_way: None, eave_off: None, values, on_values, not_worked, asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also, on_lines: on_lines(&picked) }, riding, &mut with, &mut without);
     }
 
     // A roof that does not meet its walls (contract 487R2, call 505): one sentence, and what is priced on the roof and on those walls
@@ -665,7 +698,7 @@ pub fn vif(job: &mut Job) -> Vif {
         let (dollars, dollars_status, n, unpriced) = sum(&picked);
         let (path, name) = (off.roof.clone(), names.get(off.roof.as_str()).copied().unwrap_or("").to_string());
         let values = vec![(off.said(), off.status, false)];
-        place(Question { path, name, kind: Kind::Roof, storey: String::new(), room: None, clash: None, in_the_way: None, eave_off: Some(off), values, on_values: vec![dollars], not_worked: vec![waits_said(unpriced, without_quantity(&picked), "line").filter(|_| dollars.is_none())], asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also: Vec::new() }, rides, &mut with, &mut without);
+        place(Question { path, name, kind: Kind::Roof, storey: String::new(), room: None, clash: None, in_the_way: None, eave_off: Some(off), values, on_values: vec![dollars], not_worked: vec![waits_said(unpriced, without_quantity(&picked), "line").filter(|_| dollars.is_none())], asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also: Vec::new(), on_lines: on_lines(&picked) }, rides, &mut with, &mut without);
     }
 
     // What is in the way of a wall that comes down: cap it, reroute it or take it out.
@@ -679,7 +712,7 @@ pub fn vif(job: &mut Job) -> Vif {
                 let (dollars, dollars_status, n, unpriced) = sum(&picked);
                 let rides = (0..lines.len()).filter(|&i| lines[i].on == w.thing).collect();
                 place(
-                    Question { path: w.thing.clone(), name: w.thing_name.clone(), kind: w.thing_kind, storey: storey_name(&w.thing, w.thing_kind), room: None, clash: None, in_the_way: Some(w), eave_off: None, values: Vec::new(), on_values: Vec::new(), not_worked: Vec::new(), asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also: Vec::new() },
+                    Question { path: w.thing.clone(), name: w.thing_name.clone(), kind: w.thing_kind, storey: storey_name(&w.thing, w.thing_kind), room: None, clash: None, in_the_way: Some(w), eave_off: None, values: Vec::new(), on_values: Vec::new(), not_worked: Vec::new(), asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also: Vec::new(), on_lines: on_lines(&picked) },
                     rides,
                     &mut with,
                     &mut without,

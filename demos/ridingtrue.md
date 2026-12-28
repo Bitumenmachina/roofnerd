@@ -66,8 +66,8 @@ The eaves are drawn a foot under the walls' top for this, at 8 ft.
 
 ## t6. The field's sheet in a carpenter's words
 
-* Wall 1: its line is 3 in in from each face: "south wall, 31 ft 6 in, 23 ft 6 in on center
-  from the north wall", not two points.
+* Wall 1: its line is 3 in in from each face, and it is read at its outside face (contract 538A):
+  "south wall, 32 ft on its outside face, 23 ft 6 in on center from the north wall", not two points.
 * The roof's footprint is "34 ft by 26 ft"; its pitch is "6:12".
 * Every question has a row but the doors' hands, which are looked at. The sentence "0 of the
   28 questions on the list to verify are not rows" is not said: "To look at, not measured:".

@@ -101,6 +101,9 @@ echo "== What the file does not hold is said =="
 says "$T/h.txt" "wall, door, window or run types:"
 says "$T/h.txt" "wall, floor or roof build-ups: each goes as one solid"
 says "$T/h.txt" "wall, door or window ratings:"
-says "$T/h.txt" "10 room numbers:"
+# A room's number goes since call 538, as its Name: ten rooms, 101 to 105 and 201 to 205 (demos/ifcplace.sh has the rest).
+if grep -q "room number" "$T/h.txt"; then echo "FAIL: a room's number is said to be left out"; exit 1; fi
+[ "$(grep -cE "=IFCSPACE\('[^']*',\\$,'[12]0[1-5]'," "$T/h.ifc")" = 10 ] || { echo "FAIL: the ten rooms are not written by their numbers"; exit 1; }
+echo "    10 rooms by their numbers"
 echo
 echo "demos/ifcqto.sh: done"

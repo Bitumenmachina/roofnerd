@@ -27,11 +27,12 @@ them is of the outside face (call 511): 20.25 ft and 10.25 ft, 3 in more each at
 3. **Ten doors of one type** (7). Casing on each, 17 LF at $3: $510.00. One width taped at
    2 ft 8 in: 10 x 16.667 x 3 = $500.00. The reply says ten doors, and so does the
    sheet's row.
-4. **A wall's length** (8). Wall 1 reads 19 ft 10 in. Wall 2 meets its east end, nothing
+4. **A wall's length** (8). Wall 1 is taped on its outside face (contract 538A): 20 ft and 3 in
+   at the corner, 20 ft 3 in as drawn, and it reads 20 ft 1 in. Wall 2 meets its east end, nothing
    its west end: the west end moves 2 in. The door stays where it is in the house, 4 ft
    10 in along. (20.0833 x 9 - 21) x 6 = 958.50; plate 40.17; job cost 958.50 + 40.17 +
    553.50 + 51 = $1,603.17. How long it is is Known; where it stands was not measured.
-   A box 24 ft by 16 ft: wall 1 is met at both ends. Read at 23 ft 10 in, wall 2 is out
+   A box 24 ft by 16 ft, 24 ft 6 in outside: wall 1 is met at both ends. Read at 24 ft 4 in, wall 2 is out
    2 in west or wall 4 is out 2 in east: both are named and neither is moved. With wall 4
    found where it is drawn, only wall 2 can move, and it does.
 5. **A thing's size** (8). A vanity drawn 3 ft wide reads 2 ft 6 in: taken. A boiler

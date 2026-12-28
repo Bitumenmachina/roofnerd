@@ -129,7 +129,7 @@ pub(super) fn bids_verb(args: &[String]) -> Result<(), String> {
 }
 
 /// `award <file> <bid> --status <Known|Assumed> --source "<where from>"` and `decline`, the words of the bidding programs
-/// (`record/research/survey-subbid-1220.md`): what was decided of a bid, with how sure and where from (call 499).
+/// (`record/research/survey-subbid-1220.md`): what was decided of a bid, with how sure and where from (call 499). An award is carried in the price, or left `--beside` it (call 538).
 pub(super) fn award_verb(args: &[String]) -> Result<(), String> {
     use buildos_world::components::BidStatus;
     let verb = args[0].as_str();
@@ -137,11 +137,19 @@ pub(super) fn award_verb(args: &[String]) -> Result<(), String> {
         return Err(format!("{verb} takes the job's file and the bid: {WORD} {verb} job.json bid-0006 --status Known --source \"<where from>\""));
     };
     let (mut status, mut source): (Option<&str>, Option<&str>) = (None, None);
+    let mut beside = false;
     let mut rest = rest.iter();
     while let Some(flag) = rest.next() {
         let slot = match flag.as_str() {
             "--status" => &mut status,
             "--source" => &mut source,
+            "--beside" if verb == "award" => {
+                if beside {
+                    return Err("--beside given twice".into());
+                }
+                beside = true;
+                continue;
+            }
             other => return Err(format!("{verb} takes a bid, --status and --source, not {other}")),
         };
         if slot.is_some() {
@@ -153,8 +161,11 @@ pub(super) fn award_verb(args: &[String]) -> Result<(), String> {
     let source = source.filter(|s| !s.trim().is_empty()).ok_or("--source is required: say where that is from, like \"signed letter\"")?;
     let (mut job, _) = read(path)?;
     let what = if verb == "award" { BidStatus::Awarded } else { BidStatus::Declined };
-    let bid = &buildos_world::editing::thing_named(&mut job, bid, buildos_world::editing::Wanted::Of(&[buildos_world::Kind::Bid]))?;
-    let said = buildos_world::bids::decide(&mut job, bid, what, status, source)?;
+    let bid = &match buildos_world::bids::from_company(&mut job, bid)? {
+        Some(path) => path,
+        None => buildos_world::editing::thing_named(&mut job, bid, buildos_world::editing::Wanted::Of(&[buildos_world::Kind::Bid]))?,
+    };
+    let said = buildos_world::bids::decide_carried(&mut job, bid, what, status, source, !beside)?;
     std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
     say!("{}", said.join("\n"));
     Ok(())

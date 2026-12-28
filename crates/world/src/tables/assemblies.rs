@@ -73,7 +73,9 @@ pub(super) fn length_in(cell: &str, status: Status, source: &str) -> Result<Val<
         return Ok(Val { value: Some(units::Len::One(x)), unit: String::new(), status, source: source.to_string() });
     }
     // 60 SF, 2 CY, 24 LF, 3 SQ, 4 EA: a measure typed on a line (call 159).
-    if let Some(read) = units::read_measure(t, false) {
+    // Beside those, any other unit a line is typed in (1 LS, 8 hr: call 538); 24 ft is a length, as it was.
+    let other = || units::parse_length(t).is_err().then(|| units::read_measure(t, true)).flatten();
+    if let Some(read) = units::read_measure(t, false).or_else(other) {
         let (x, unit) = read?;
         return Ok(Val { value: Some(units::Len::One(x)), unit: unit.to_string(), status, source: source.to_string() });
     }

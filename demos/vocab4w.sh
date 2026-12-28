@@ -408,7 +408,7 @@ def first_heads(after, ms=None):
                 row = sorted((x2, w2) for w2, x2, y2 in sheet_text if abs(y2 - y) < 6)
                 heads.append(row[0][1] if row else None)
     return heads
-li, qu = first_heads("QUANTITY"), first_heads("GENERIC")
+li, qu = first_heads("QUANTITY"), first_heads("OURS")
 line("d2", "the first column of Line items and of Quotes (where it stands) is headed \"Item\"", bool(li) and ("Quotes" not in titles or bool(qu)) and all(h == "ITEM" for h in li + qu), f"Line items {sorted(set(li))}; Quotes {sorted(set(qu)) if qu else 'not on this job'}")
 # d3: the counts beside Line items and By item.
 lic, bic = counts.get("Line items", ""), counts.get("By item", "")
@@ -446,7 +446,7 @@ line("d9", "no line item in the job (job u, its line item undone): the Estimate 
 # (mixed) and at the smallest (small).
 mixed, smalls = series("u", "mixed"), [raw("u", "small")] + series("u", "small")
 qt = sorted({n for m in mixed if m for win, n, x, y in m["named"] if win == "sheet" and n.startswith("Count of Quotes: ")})
-qh = first_heads("GENERIC", [m for m in mixed if m])
+qh = first_heads("OURS", [m for m in mixed if m])
 line("d10", "Quotes stands on job u (a line item made of a material): its title reads \"Quotes\" and its first column \"Item\"", bool(qt) and bool(qh) and all(h == "ITEM" for h in qh), f"title {qt[:1] or 'not seen'}; first column {sorted(set(qh)) or 'not seen'}; over {len(mixed)} maps")
 def div_rows(ms, words):
     seen = set()
@@ -524,11 +524,11 @@ for session in ("h", "u", "f", "r", "q"):
 line("f9", "under the Recap the line begins \"Not in job cost: \" and no map of either window, in any session, holds \"exclude\" in any letter case (call 345: it looked for \"excluded\")", bool(exl) and not ex, f"{exl[:1]}; exclude: {ex[:3] or 'none'}")
 mq = raw("q", "quotes")
 qrows = rows_at(mq)
-hq = next((r for y, r in qrows if "GENERIC" in r), [])
-sup = hq[hq.index("GENERIC") + 1:] if "GENERIC" in hq else []
-# The cells under the four columns of money (generic and the three suppliers), between the heads and "Line items in total", a row a height.
+hq = next((r for y, r in qrows if "OURS" in r), [])
+sup = hq[hq.index("OURS") + 1:] if "OURS" in hq else []
+# The cells under the four columns of money (ours and the three suppliers), between the heads and "Line items in total", a row a height.
 qt = [(w, x, y) for win, w, x, y in (mq["text"] if mq else []) if win == "sheet"]
-gx = next((x for w, x, y in qt if w == "GENERIC"), None); gy = next((y for w, x, y in qt if w == "GENERIC"), None)
+gx = next((x for w, x, y in qt if w == "OURS"), None); gy = next((y for w, x, y in qt if w == "OURS"), None)
 ey = next((y for w, x, y in qt if w == "Line items in total"), None)
 band = sorted((y, x, w) for w, x, y in qt if None not in (gx, gy, ey) and gy + 6 < y < ey - 6 and x > gx - 60)
 cells, last = [], None

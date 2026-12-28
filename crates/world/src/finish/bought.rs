@@ -176,7 +176,7 @@ fn in_the_parts(est: &view::Estimate, places: &[Vec<String>]) -> Vec<Bought> {
         // Each name, whether it is a thing set down, and which things go by it.
         let mut named: Vec<(String, bool, Vec<&str>)> = Vec::new();
         let mut status = Status::Known;
-        for l in est.lines.iter().filter(|l| l.division.is_some_and(|d| parts.contains(&d)) && l.counts() && matches!(l.class, Some(Class::Material | Class::Subcontract)) && paid(l)) {
+        for l in est.lines.iter().filter(|l| l.division.is_some_and(|d| parts.contains(&d)) && (l.counts() || l.under_bid) && matches!(l.class, Some(Class::Material | Class::Subcontract)) && paid(l)) {
             let set_down = matches!(l.kind, Kind::Fixture | Kind::Equipment | Kind::Furnishing);
             let name = if set_down {
                 its_name(&l.element, places)

@@ -235,14 +235,14 @@ fn j15_1_a_comma_is_a_thousands_mark_or_the_figure_is_not_read() {
 #[test]
 fn j15_2_13_20_whose_word_stands_and_what_a_row_cannot_say() {
     let how = Entered { status: Status::Assumed, source: "their flyer, as I read it" };
-    // The list calls its own price Known. Whoever brings it in says Assumed: that stands,
-    // and the result says the list's columns were not read.
+    // The list calls its own price Known and says where it is from. Whoever brings it in says Assumed: the row keeps its own
+    // word, and the result says so (call 538: before it, the word of who brought it stood over the row's).
     let mut job = sample::priced();
     let list = rows(&[&["Material", "Bought by", "Price", "How sure", "Where from"], &["Copper, 16 oz", "lb", "7.77", "Known", "their flyer"]]);
     let b = tables::prices_in(&mut job, &list, None, None, false, Some(how)).unwrap();
-    assert!(b.notes.iter().any(|n| n.contains("were not read") && n.contains("Assumed, their flyer, as I read it")), "{:?}", b.notes);
+    assert_eq!(b.notes, ["1 row keeps its own how sure and where from"]);
     let copper = supplies(&mut job).into_iter().find(|(n, _)| n == "Copper, 16 oz").unwrap().1;
-    assert_eq!((copper.price.value, copper.price.status, copper.price.source.as_str()), (Some(7.77), Status::Assumed, "their flyer, as I read it"));
+    assert_eq!((copper.price.value, copper.price.status, copper.price.source.as_str()), (Some(7.77), Status::Known, "their flyer"));
     // With nobody saying, the list's own words are read, as before.
     let mut job = sample::priced();
     tables::prices_in(&mut job, &list, None, None, false, None).unwrap();

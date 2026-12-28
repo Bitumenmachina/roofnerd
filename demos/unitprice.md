@@ -398,3 +398,22 @@ u22c, u27, u29. The points that ask of a row's total (389 x a price) or count th
   $126,414.78 and u16a's $126,438.52. The profit: (355,347.19 + 35,534.72) x 8 % = **$31,270.55**.
 - u21c: **+$3,328.33** (+$3,327.93), and u23: **+$68,075,301.44** (+$68,043,471.93): both material by material in
   `crates/world/tests/call410y4.rs`.
+
+## Contract 538C (call 538): a row with no size is not used where the job asks by size
+
+The studs and the rafters of the sheet a yard had before (`before.csv`) are on one row each that says no size, and the job asks the
+2x6 at three, the 2x4 at two and the 2x8 rafters at six. Those rows are not used now, and the reply says the sizes. The points that
+asked of a row's total on the studs ask it of the floor joists, one row still: `Joist, 2x10`, 32 EA at $24.80. `set:` counts rows, as
+the line above it does.
+
+- u2: 32 x $24.80 = $793.60 typed for one: `$793.60/EA is 32 times $24.80`; 32 x (793.60 - 24.80) = 32 x 768.80 = **+$24,601.60**, to
+  **$151,100.91**. u8b: typed 793.00, `about 32 times`; 32 x 768.20 = **+$24,582.40**, to **$151,081.71**. u5: the joists for the studs.
+- u11: the joists' price the formula `=24.5*1`, on row 54; saved, 32 x (24.50 - 24.80) + 51.62 = -9.60 + 51.62 = **+$42.02**.
+- u21, u28: held 57 less the three rows = **54**, not used **3**. The joists' total at a tenth over: 24.80 x 1.1 = 27.28, x 32 = 872.96,
+  / 24.80 = 35.2: `35 times the job's $24.80/EA; it reads like the row's total (32 x $27.28)`.
+- u23: set 64 - 3 = **61**, far notes 56 - 3 = **53**; the three rows taken whole were 389 x (2,933.06 - 6.85) + 136 x (621.52 - 4.15)
+  + 68 x (1,376.32 - 18.40) = 1,138,295.69 + 83,962.32 + 92,338.56 = 1,314,596.57, and 68,075,301.44 less it is **+$66,760,704.87**.
+- u24: the joists and the sheathing cleared: 793.60 + 1,841.14 = **2,634.74** left out, on 1 + 8 = 9 lines; the yards' middle for the
+  joists is $25.60 (24.80, 25.60, 26.10): 872.96 / 25.60 = 34.1, `34 times the yards' $25.60/EA`; 1 line is left out after.
+- `set:` and `held:` by rows, the studs' three where it said one material: u10 2 to **4**, u16a 4 to **6**, u18c and u22b 1 to **3**,
+  u29 held 4 to **6**.

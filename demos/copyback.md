@@ -34,7 +34,7 @@ In the job meanwhile: wall 5 is moved 1 ft north, and the same water heater is m
 | | in four words | job cost with it taken | without |
 |---|---|---|---|
 | Lavatory | added | 1,801 + 620 = $2,421.00 | $1,801.00 |
-| the pipe run | changed | $1,801.00 | $1,801.00 |
+| the pipe run | changed | as it was, $1,801.00, and not said (contract 538F: it was, both the same) | |
 | the water heater's width | both changed: 24 in and 20 in | not taken | |
 | wall 5 | the job's own: not listed | | |
 

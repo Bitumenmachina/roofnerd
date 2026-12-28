@@ -538,7 +538,12 @@ fn run(args: &[String]) -> Result<(), String> {
         "vif" => {
             let path = args.get(1).ok_or_else(usage)?;
             let (mut job, _) = read(path)?;
-            let _ = std::io::stdout().write_all(vif(&mut job).as_bytes());
+            let said = match args.get(2).map(String::as_str) {
+                None => vif(&mut job),
+                Some("--row") if args.len() == 4 => vif_row(&mut job, &args[3])?,
+                Some(_) => return Err(format!("vif takes a file, and --row with a row's place on the list or its name\n{}", usage())),
+            };
+            let _ = std::io::stdout().write_all(said.as_bytes());
             Ok(())
         }
         // The job's items: the things that can be placed, trade by trade, each with
@@ -786,7 +791,7 @@ fn run(args: &[String]) -> Result<(), String> {
             // "60 SF": a measure typed outright, a value entered on the line (call 159). It
             // says how sure it is and where it came from, as every entered value does.
             // What is typed as a number and a word is read as a measure, as estimators write
-            // one (1,200 SF, 60 sq ft, 24 ft); one that is not right is refused for what is
+            // one (1,200 SF, 60 sq ft, 24 ft, 1 LS, 8 hr); one that is not right is refused for what is
             // wrong, with the units a measure takes (call 167).
             let typed_measure = buildos_world::units::looks_like_measure(quantity);
             let mut typed_said = quantity.trim().to_string();
@@ -822,7 +827,7 @@ fn run(args: &[String]) -> Result<(), String> {
             // What the line came to before it goes, as the estimate has it.
             job.derive();
             let before = view::estimate(&mut job);
-            let was = before.lines.iter().find(|l| l.path == *element && l.description == *description).map(|l| (l.quantity.value, l.quantity.unit.clone(), l.amount.value, l.under_allowance));
+            let was = before.lines.iter().find(|l| l.path == *element && l.description == *description).map(|l| (l.quantity.value, l.quantity.unit.clone(), l.amount.value, l.under_allowance || l.under_bid));
             let line = job.remove_line(element, description);
             // What was entered on it, against its assembly's line (call 206 point 1).
             let entered = match &line {
@@ -1034,7 +1039,7 @@ fn run(args: &[String]) -> Result<(), String> {
             let element = &set_thing(path, element, &field.trim().replace(' ', "_").to_lowercase(), rest.iter().any(|a| a == "--line"))?;
             // Nothing of a bid is typed over: it is his (call 499).
             if element.starts_with("bid-") && read(path)?.0.find(element).is_some() {
-                return Err(format!("a bid is awarded or declined: {WORD} award {path} {element} --status Known --source \"<where from>\", or {WORD} decline; what he wrote is his, and a new sheet from him takes its place"));
+                return Err(format!("a bid is awarded or declined: {WORD} award {path} {element} --status Known --source \"<where from>\", or {WORD} decline; what they wrote is theirs, and a new sheet from them takes its place"));
             }
             // A field is named by its words, joined or not: "unit cost" is unit_cost.
             let field = &field.trim().replace(' ', "_");
@@ -1159,6 +1164,13 @@ fn run(args: &[String]) -> Result<(), String> {
                     // What of the wall it took out of the price unsaid (contract 533A point 5).
                     if let Some(cut) = before.cut_out_said(&mut job) {
                         say!("  ! {cut}");
+                    }
+                    // And that it is at the price of what it replaced, as the page says it (contract 538I point 1).
+                    let est = view::estimate(&mut job);
+                    let its = job.find(element).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone());
+                    let old: Vec<String> = view::at_the_old_price(&mut job, &est).into_iter().filter(|name| Some(name) == its.as_ref()).take(1).collect();
+                    if let Some(said) = view::at_the_old_price_said(&old) {
+                        say!("  ! {said}");
                     }
                     return Ok(());
                 }
@@ -1343,6 +1355,8 @@ fn run(args: &[String]) -> Result<(), String> {
                 (markup_said(&est, field), est.price.value)
             });
             let had: Vec<(String, String)> = if field == "order" && line.is_none() { view::estimate(&mut job).lines.iter().filter(|l| !l.off && l.amount.value.is_some()).map(|l| (l.path.clone(), l.description.clone())).collect() } else { Vec::new() };
+            // A quantity moves the price too, and what it did is said (call 538).
+            let quantity_before = (field == "quantity").then(|| view::estimate(&mut job).price.value);
             let dropped = if field == "quantity" {
                 let formula = value.ok_or("a quantity is a formula; it cannot be marked unknown")?;
                 job.set_formula(element, line.as_deref(), formula, &with, status, &source)?
@@ -1414,6 +1428,9 @@ fn run(args: &[String]) -> Result<(), String> {
                 if before != after && field == "order" {
                     say!("  its price is as it was: check it is the price of what is now bought");
                 }
+            }
+            if let Some(before) = quantity_before {
+                say!("  {}", buildos_world::fieldsheet::price_said((before, view::estimate(&mut job).price.value)));
             }
             if let Some((was, price)) = &price_before {
                 let money = |p: &Option<f64>| p.map(view::money).unwrap_or_else(|| "Unknown".into());

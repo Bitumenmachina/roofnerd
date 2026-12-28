@@ -293,7 +293,8 @@ SJ1="$T/s15a.json"; SJ2="$T/s15b.json"; cp "$SJ" "$SJ1"; cp "$SJ" "$SJ2"
 typed "$T/sq.csv" "$T/sq-back.csv" "Unit price" "Stud, 2x6=7.10" "Weather barrier=180.00" "Paint=48.00"
 K411=(--status Known --source "a yard's prices on our sheet (made up)")
 OUT="$("$P" import prices "$SJ1" "$T/sq-back.csv" "${K411[@]}" 2>&1)"; RC=$?
-printf 'Material,Bought by,Price\n"Stud, 2x6",EA,7.10\nWeather barrier,roll,180.00\nPaint,gal,48.00\n' > "$T/own3.csv"
+# The studs a row a size, as the job asks them (call 538).
+printf 'Material,Bought by,Price,Size\n"Stud, 2x6",EA,7.10,8 ft\n"Stud, 2x6",EA,7.10,9 ft\n"Stud, 2x6",EA,7.10,10 ft\nWeather barrier,roll,180.00,\nPaint,gal,48.00,\n' > "$T/own3.csv"
 OUT2="$("$P" import prices "$SJ2" "$T/own3.csv" "${K411[@]}" 2>&1)"; RC2=$?
 E1="$("$P" estimate "$SJ1" 2>&1)"; E2="$("$P" estimate "$SJ2" 2>&1)"
 # The studs alone, by hand: 389 x ($7.10 - $6.85) = $97.25 of the Material row.
@@ -302,7 +303,7 @@ SJ4="$T/s15c.json"; cp "$SJ" "$SJ4"
 typed "$T/sq.csv" "$T/sq-stud.csv" "Unit price" "Stud, 2x6=7.10"
 "$P" import prices "$SJ4" "$T/sq-stud.csv" "${K411[@]}" >/dev/null 2>&1
 STUDMOVE="$(python3 -I -c "import sys; print('%.2f' % (float(sys.argv[2]) - float(sys.argv[1])))" "$(material411 "$SJ")" "$(material411 "$SJ4")")"
-check y15 "$([ $RC = 0 ] && [ $RC2 = 0 ] && [ "$(all "$OUT" "  set: 3" "  not used: 0")" = yes ] && [ "$(has "$OUT" "row's total")" = no ] && [ "$(has "$OUT2" "  set: 3")" = yes ] && [ "$E1" = "$E2" ] && [ "$STUDMOVE" = 97.25 ] && echo yes || echo no)" "the sheet: exit $RC; $(grep -E '^  (set|not used):' <<<"$OUT" | tr -s ' ' | tr '\n' ';'); the yard's own list: exit $RC2, $(grep -E '^  set:' <<<"$OUT2" | tr -s ' '); the two estimates $([ "$E1" = "$E2" ] && echo "the same" || echo "differ"); the studs alone moved Material $STUDMOVE (by hand 389 x 0.25 = 97.25)"
+check y15 "$([ $RC = 0 ] && [ $RC2 = 0 ] && [ "$(all "$OUT" "  set: 5" "  not used: 0")" = yes ] && [ "$(has "$OUT" "row's total")" = no ] && [ "$(has "$OUT2" "  set: 5")" = yes ] && [ "$E1" = "$E2" ] && [ "$STUDMOVE" = 97.25 ] && echo yes || echo no)" "the sheet: exit $RC; $(grep -E '^  (set|not used):' <<<"$OUT" | tr -s ' ' | tr '\n' ';'); the yard's own list: exit $RC2, $(grep -E '^  set:' <<<"$OUT2" | tr -s ' '); the two estimates $([ "$E1" = "$E2" ] && echo "the same" || echo "differ"); the studs alone moved Material $STUDMOVE (by hand 389 x 0.25 = 97.25)"
 echo "== y16"
 SJ3="$T/s16.json"; cp "$SJ" "$SJ3"
 typed "$T/sq.csv" "$T/sq-total.csv" "Unit price" "Weather barrier=525.00"
@@ -428,7 +429,7 @@ check y21a "$([ "$BOOK21" = '484.95|17 materials sold whole; not in the price; a
 "$P" sixteen "$T/plain.json" >/dev/null 2>&1
 PLAIN="$("$P" estimate "$T/plain.json" 2>&1)"
 # The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
-check y21b "$([ "$(sha256sum <<<"$PLAIN" | cut -c1-16)" = e36b663604ce8868 ] && [ "$(has "$PLAIN" "Bought whole")" = no ] && echo yes || echo no)" "the plain house's printed estimate (sha256 begins) $(sha256sum <<<"$PLAIN" | cut -c1-16), was 9cad1d90dcab7a82"
+check y21b "$([ "$(sha256sum <<<"$PLAIN" | cut -c1-16)" = bd41f4b088fdafc9 ] && [ "$(has "$PLAIN" "Bought whole")" = no ] && echo yes || echo no)" "the plain house's printed estimate (sha256 begins) $(sha256sum <<<"$PLAIN" | cut -c1-16), was 9cad1d90dcab7a82"
 # y19's Stock, by the roll at 250 SF to it to the exact amount, lines of 600 and 250 SF: `stock21 <job>`.
 stock21() {
   "$P" new "$1" "One made-up material (not a real job)" >/dev/null
@@ -613,7 +614,7 @@ sizes_in "$JB" "$B/two.csv" "${YH[@]}"
 LINES="$(stud_dollars "$JN")"; COST="$(job_cost "$("$P" estimate "$JN" 2>&1)")"
 "$P" export prices "$JN" "$B/list.csv" >/dev/null 2>&1; HELD="$(rows "$B/list.csv" | grep -F 'Stud, 2x6|' || true)"
 # Each size at its own price, and no average stored (call 533).
-check y32 "$([ $RC = 0 ] && [ "$(once "$OUT" "    Stud, 2x6: 2 prices by size: 8'-0\" wall \$6.85, 9'-0\" wall \$7.14")" = yes ] && [ "$(all "$OUT" "  set: 1" "  not used: 0")" = yes ] && [ "$LINES" = "75.35+128.52" ] && [ "$COST" = '$203.87' ] && [ "$(all "$HELD" "Stud, 2x6|EA|6.85|" "Stud, 2x6|EA|7.14|" "|8'-0\" wall" "|9'-0\" wall")" = yes ] && [ "$(has "$HELD" "7.03")" = no ] && echo yes || echo no)" "exit $RC; $(grep -F 'Stud, 2x6' <<<"$OUT" | tr -s ' ' | tr '\n' ';') the lines $LINES, job cost $COST (by hand 11 x 6.85 = 75.35 and 18 x 7.14 = 128.52, 203.87); held: $HELD"
+check y32 "$([ $RC = 0 ] && [ "$(once "$OUT" "    Stud, 2x6: 2 prices by size: 8'-0\" wall \$6.85, 9'-0\" wall \$7.14")" = yes ] && [ "$(all "$OUT" "  set: 2" "  not used: 0")" = yes ] && [ "$LINES" = "75.35+128.52" ] && [ "$COST" = '$203.87' ] && [ "$(all "$HELD" "Stud, 2x6|EA|6.85|" "Stud, 2x6|EA|7.14|" "|8'-0\" wall" "|9'-0\" wall")" = yes ] && [ "$(has "$HELD" "7.03")" = no ] && echo yes || echo no)" "exit $RC; $(grep -F 'Stud, 2x6' <<<"$OUT" | tr -s ' ' | tr '\n' ';') the lines $LINES, job cost $COST (by hand 11 x 6.85 = 75.35 and 18 x 7.14 = 128.52, 203.87); held: $HELD"
 
 at_size "$B/assembled-yard.csv" "$B/three.csv" "$S8|Unit price=6.85" "$S9|Unit price=7.60" "$S10|Unit price=8.45"
 sizes_in "$B/assembled.json" "$B/three.csv" "${YH[@]}"; COST="$(job_cost "$("$P" estimate "$JN" 2>&1)")"
@@ -628,7 +629,7 @@ check y34 "$([ $RC = 0 ] && [ "$(once "$OUT" "    Stud, 2x6: 1 price by size: 8'
 
 at_size "$B/small-yard.csv" "$B/one.csv" "$S8|Unit price=7.00" "$S9|Unit price=7.00"
 sizes_in "$JB" "$B/one.csv" "${YH[@]}"; COST="$(job_cost "$("$P" estimate "$JN" 2>&1)")"
-check y35 "$([ $RC = 0 ] && [ "$(once "$OUT" "    Stud, 2x6:")" = yes ] && [ "$(all "$OUT" "    Stud, 2x6: \$7.00/EA" "  set: 1" "  the same as the job already has: 0" "  not used: 0")" = yes ] && [ "$COST" = '$203.00' ] && echo yes || echo no)" "exit $RC; $(grep -E 'Stud, 2x6|set: |the same' <<<"$OUT" | tr -s ' ' | tr '\n' ';') job cost $COST (by hand 29 x 7.00 = 203.00)"
+check y35 "$([ $RC = 0 ] && [ "$(once "$OUT" "    Stud, 2x6:")" = yes ] && [ "$(all "$OUT" "    Stud, 2x6: \$7.00/EA" "  set: 2" "  the same as the job already has: 0" "  not used: 0")" = yes ] && [ "$COST" = '$203.00' ] && echo yes || echo no)" "exit $RC; $(grep -E 'Stud, 2x6|set: |the same' <<<"$OUT" | tr -s ' ' | tr '\n' ';') job cost $COST (by hand 29 x 7.00 = 203.00)"
 
 at_size "$B/two.csv" "$B/twelve.csv" "$S8|Quantity=12"
 sizes_in "$JB" "$B/twelve.csv" "${YH[@]}"; COST="$(job_cost "$("$P" estimate "$JN" 2>&1)")"
@@ -656,7 +657,7 @@ csv.writer(open(sys.argv[2], "w", newline=""), lineterminator="\n").writerows(ou
 PY
 SENT="$(rows "$B/before.csv" | grep -E '^(Stud, 2x6|Window unit|Interior door, prehung)\|' | cut -d'|' -f2 | tr '\n' ' ')"
 sizes_in "$JB" "$B/before.csv" "${YH[@]}"; COST="$(job_cost "$("$P" estimate "$JN" 2>&1)")"
-check y38 "$([ $RC = 0 ] && [ "$SENT" = "29 3 1 1 2 " ] && [ "$(all "$OUT" "    Stud, 2x6: \$7.00/EA" "  not used: 0")" = yes ] && [ "$(has "$OUT" "quoted on")" = no ] && [ "$COST" = '$2,313.00' ] && echo yes || echo no)" "rows of $SENT; exit $RC; $(grep -E 'set: |not used: |none of that size' <<<"$OUT" | tr -s ' ' | tr '\n' ';') job cost $COST (by hand 203 + 900 + 420 + 310 + 480 = 2,313.00)"
+check y38 "$([ $RC = 0 ] && [ "$SENT" = "29 3 1 1 2 " ] && [ "$(all "$OUT" "Stud, 2x6: its row says no size; the job asks 8'-0\" wall and 9'-0\" wall" "  set: 4" "  not used: 1")" = yes ] && [ "$(has "$OUT" "quoted on")" = no ] && [ "$COST" = '$2,110.00' ] && echo yes || echo no)" "rows of $SENT; exit $RC; $(grep -E 'set: |not used: |none of that size' <<<"$OUT" | tr -s ' ' | tr '\n' ';') job cost $COST (by hand 900 + 420 + 310 + 480 = 2,110.00, and the studs not used: no size)"
 
 # ---- y39 to y44. What two judges found at the yard's counter (contract 469Y2, added) ----
 echo "== y39 to y44"

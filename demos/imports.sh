@@ -71,13 +71,15 @@ sed -n '/SUPPLIERS, SIDE BY SIDE/,$p' "$T/after.txt" | sed 's/^/    /'
 # 276.7133; 1,113.24 / 9 = 123.6933; 270.00 / 9 = 30.
 #   south   461.1889 x 9.05 = 4,173.76      east     276.7133 x 9.05 = 2,504.26
 #   shed    123.6933 x 9.40 = 1,162.72      headwall  30      x 9.40 =   282.00
-#   total   4,173.76 + 2,504.26 + 1,162.72 + 282.00 = 8,122.74, and no line left out
+#   the lines  4,173.76 + 2,504.26 + 1,162.72 + 282.00 = 8,122.74, and no line left out
+# Its total is what it would bill on the pounds its sheet asks, to two places (call 538): 461.1889 + 276.7133 = 737.90 at
+# 9.05 = 6,678.00, and 123.6933 + 30 = 153.69 at 9.40 = 1,444.69: 8,122.69, five cents under the lines.
 is() { [ "$2" = "$3" ] || { echo "FAIL: $1: got $2, wanted $3"; exit 1; }; printf '    %-44s %s\n' "$1" "$2"; }
 is "south at Tinners Yard" "$(amount "south: Standing seam panels" "$T/after.txt")" "\$4,173.76"
 is "east at Tinners Yard" "$(amount "east: Standing seam panels" "$T/after.txt")" "\$2,504.26"
 is "shed at Tinners Yard" "$(amount "shed: Standing seam panels" "$T/after.txt")" "~\$1,162.72"
 is "headwall at Tinners Yard" "$(amount "headwall: Headwall flashing" "$T/after.txt")" "~\$282.00"
-is "all of them" "$(awk '$1 == "total" { print $NF }' "$T/after.txt")" "~\$8,122.74"
+is "all of them" "$(awk '$1 == "total" { print $NF }' "$T/after.txt")" "~\$8,122.69"
 says "none left out" "4 of 4         4 of 4         4 of 4         4 of 4" "$(cat "$T/after.txt")"
 
 echo

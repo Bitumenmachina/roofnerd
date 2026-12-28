@@ -117,6 +117,8 @@ pub struct Moved {
     pub left_where_it_was: Vec<String>,
     /// Moved alone: each corner it opened (call 180, B3): the wall that met it, how far its end is from it now.
     pub opened: Vec<(String, f64)>,
+    /// A fixture or a piece of equipment: its connections that met a pipe, a duct or a wire and do not now (contract 538F point 6).
+    pub left_behind: Option<String>,
 }
 
 pub(crate) fn feet_said(x: f64) -> String {
@@ -284,7 +286,9 @@ impl Moved {
         // Said when asked for alone; and when nothing met it, so a person is told that
         // the walls round it were looked at.
         let nothing = self.followed.is_empty() && self.went_with.is_empty() && self.floors.is_empty() && self.by_walls.iter().all(|f| f.left.is_some()) && self.footings.is_empty() && self.roofs.is_empty() && self.room_lines.is_empty();
-        if nothing && (self.alone || self.held_on.is_empty()) {
+        if let Some(left) = &self.left_behind {
+            out.push(left.clone());
+        } else if nothing && (self.alone || self.held_on.is_empty()) {
             out.push(if self.alone { "moved alone: nothing followed it".to_string() } else { "no wall meets it: nothing followed it".to_string() });
         }
         for (w, apart) in &self.opened {
@@ -1066,7 +1070,10 @@ pub fn move_wall(job: &mut Job, path: &str, east: f64, north: f64, how: Entered,
         let called = |p: &str| names.get(p).cloned().unwrap_or_else(|| p.to_string());
         let mut report = Moved { alone, wall: path.to_string(), names: names.iter().map(|(k, v)| (k.clone(), v.clone())).collect(), ..Moved::default() };
         if kind != Kind::Wall || job.world.get::<Wall>(e).is_none() {
+            let met = |job: &mut Job| matches!(kind, Kind::Fixture | Kind::Equipment).then(|| crate::joints::Joined::of(job));
+            let before = met(job);
             shift_one(job, path, east, north, how)?;
+            report.left_behind = before.zip(met(job)).and_then(|(was, now)| was.left_behind(&now, path));
             return Ok(report);
         }
         // The same refusals as ever, before anything is looked for.

@@ -212,7 +212,7 @@ fn is_a_number(typed: &str) -> bool {
 }
 
 /// The one lookup of a thing by what was typed for it (contract 533G): its number, else its name, among the kinds
-/// `wanted` where any of them has it. A name of more than one is refused with each and where it is. A name of one thing
+/// `wanted` where any of them has it. "The job", "job" and its title are the job (call 538). A name of more than one is refused with each and where it is. A name of one thing
 /// of another kind comes back as that thing, for the model to refuse as what it is. A name of nothing is refused with
 /// what is closest; where nothing is close it comes back as typed, and the model says it has no such thing.
 pub fn thing_named(job: &mut Job, typed: &str, wanted: Wanted) -> Result<String, String> {
@@ -226,6 +226,14 @@ pub fn thing_named(job: &mut Job, typed: &str, wanted: Wanted) -> Result<String,
     let mut hits: Vec<&(bevy_ecs::entity::Entity, Node, Kind)> = called.iter().copied().filter(|a| is_wanted(job, a.0, a.2, wanted)).collect();
     if hits.is_empty() {
         hits = called;
+    }
+    // The job itself, by what the program calls it and by its title (call 538), where nothing in it has the name.
+    if hits.is_empty() {
+        let root = job.root();
+        let titled = job.world.get::<JobInfo>(root).is_some_and(|j| said_as(&j.title) == t);
+        if let Some(n) = job.world.get::<Node>(root).filter(|_| titled || t == "job" || t == "the job") {
+            return Ok(n.path.clone());
+        }
     }
     let shown = typed.trim().trim_matches(['"', '\'']);
     match hits.as_slice() {

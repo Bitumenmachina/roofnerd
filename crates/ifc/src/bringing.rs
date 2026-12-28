@@ -34,6 +34,8 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         carries: Option<bool>,
         type_name: Option<String>,
         what: Option<String>,
+        /// It has the values this program writes on a thing.
+        ours: bool,
     }
     let mut said_of: HashMap<u64, OfIt> = HashMap::new();
     for (_, rel) in of(&["IFCRELDEFINESBYPROPERTIES"]) {
@@ -42,7 +44,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             continue;
         }
         let set_name = Reader::text(r.arg(set, 2)).unwrap_or("");
-        let mut it = OfIt::default();
+        let mut it = OfIt { ours: is_our_set(set_name, "Values", VALUES_SETS), ..OfIt::default() };
         for prop in Reader::list(r.arg(set, 4)) {
             let Some((_, p)) = r.get(prop) else { continue };
             if p.name != "IFCPROPERTYSINGLEVALUE" {
@@ -72,6 +74,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 at.carries = at.carries.or(it.carries);
                 at.type_name = at.type_name.take().or(it.type_name.clone());
                 at.what = at.what.take().or(it.what.clone());
+                at.ours |= it.ours;
             }
         }
     }
@@ -399,22 +402,23 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             *na.entry(if kind == Kind::Door { "doors" } else { "windows" }).or_insert(0) += 1;
             continue;
         }
-        let Some((wall, start, way, _)) = fills.get(&id).and_then(|hole| hole_in.get(hole)).and_then(|w| wall_of.get(w)) else {
+        let hole = fills.get(&id);
+        let Some(((wall, _, way, _), body)) = hole.and_then(|hole| hole_in.get(hole)).and_then(|w| wall_of.get(w).zip(wall_bodies.get(w))) else {
             leave(&e.name, "it fills no hole in a wall that was brought in");
             continue;
         };
-        let (Some(height), Some(width)) = (Reader::number(r.arg(e, 8)), Reader::number(r.arg(e, 9))) else {
+        // Where its body is: its placement and its profile's own position together (call 538).
+        let Some(Stands { along, foot: sill, wide: width, high: height, .. }) = r.stands(e, hole.and_then(|hole| r.file.entities.get(hole)), body, k) else {
             leave(&e.name, "the model does not give its width and its height");
             continue;
         };
-        // It is placed by a lower corner, its own x along its width.
         let frame = r.placed(r.arg(e, 5));
-        let along = dot([frame.o[0] - start[0], frame.o[1] - start[1], 0.0], *way) + dot(frame.x, *way) * width / 2.0;
-        let sill = frame.o[2] - start[2];
         let source = from(e, id);
         let entered = Entered { status: how.status, source: &source };
         let size = |x: f64| format!("{} in", tidy(x * k * 12.0));
-        let type_for = match said_of.get(&id).and_then(|it| it.type_name.as_deref()) {
+        // A type's name is not kept for a size that is not the one the thing is said to be: "Door 2 ft 8 in" is no name for 3 ft (call 538).
+        let as_said = Reader::number(r.arg(e, 8)) == Some(height) && Reader::number(r.arg(e, 9)) == Some(width);
+        let type_for = match said_of.get(&id).and_then(|it| it.type_name.as_deref()).filter(|_| as_said) {
             Some(called) => ed::opening_type_named(job, kind, called, &size(width), &size(height), entered),
             None => ed::opening_type_for(job, kind, &size(width), &size(height), entered),
         };
@@ -890,7 +894,11 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         let (storey, _) = storey_of(id, at[2] * k);
         let source = from(e, id);
         let (number, long) = (r.name(e), Reader::text(r.arg(e, 7)).unwrap_or("").trim().to_string());
+        // This program's own file: its name is the one and its number the other (call 538). A room with no number has its name in both.
+        let ours = said_of.get(&id).is_some_and(|it| it.ours) && !long.is_empty();
+        let its_number = (ours && !number.is_empty() && number != long).then(|| Val { value: Some(number.clone()), unit: String::new(), status: how.status, source: source.clone() });
         let called = match (long.is_empty(), number.is_empty()) {
+            (false, _) if ours || number == long => long,
             (false, false) => format!("{long} {number}"),
             (false, true) => long,
             (true, false) => format!("room {number}"),
@@ -898,7 +906,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         };
         let done = (|| -> Result<(), String> {
             let path = job.add(&storey, Kind::Room, &called)?;
-            let room = Room { point: Val { value: Some([tidy(at[0] * k), tidy(at[1] * k)]), unit: "ft".into(), status: how.status, source: source.clone() }, number: None };
+            let room = Room { point: Val { value: Some([tidy(at[0] * k), tidy(at[1] * k)]), unit: "ft".into(), status: how.status, source: source.clone() }, number: its_number };
             building::check_room(&path, Kind::Room, &room)?;
             job.put(&path, room)
         })();

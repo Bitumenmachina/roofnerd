@@ -51,7 +51,7 @@ $16,121.00.
   priced, named: wall 1's paint, wall 2's board and hanging.
 - **b5, a Total and rows that fall short of it.** Dell Finishes prices the
   rows as Bay did ($1,257.00) and writes a Total of 1,507.00: the Total
-  stands, `$250.00 of his Total is on no row`; his six rows are $204.00 over.
+  stands, `$250.00 of their Total is on no row`; his six rows are $204.00 over.
 - **b6, refused, the job as it was byte for byte:** no `--from`; a sheet with
   no `Ref` (the yard's); nothing filled in; words
   for a figure (`by hand`; `tbd` until call 499); `-5`; the
@@ -59,7 +59,7 @@ $16,121.00.
 - **b7, the job edited in between.** The request is out; wall 1's paint is
   taken off, the tile goes from 12 to 14, and a skim coat with no price goes
   on wall 1. Bay's sheet of b2 comes back: $1,257.00 still; the paint row's
-  line is gone and is said with its $225.00; `the job has 14 EA; his
+  line is gone and is said with its $225.00; `the job has 14 EA; their
   sheet says 12 EA`; one line of the job is not on his sheet. The Estimate is
   now 1,053 - 198 + 2 x 30 = $915.00, six lines, the skim coat not in that
   figure; his bid
@@ -102,7 +102,7 @@ small job with no bid, or the assembled sample with none.
   29.72 + 74.75 + 606.66 + 169.00 + 116.78 + 10.87 = $1,188.77. His ten rows
   are 1,500.00 - 1,188.77 = $311.23 over; no figure stands for the whole.
 - **m5, every quantity made 1**, $100.00 a row: $600.00, six rows not at the
-  job's quantity: `the job has 180 SF; his sheet says 1 SF`.
+  job's quantity: `the job has 180 SF; their sheet says 1 SF`.
 - **m6, a row of his own.** Bay's rows ($1,257.00) and `Scaffold` at $300.00:
   the bid is $1,257.00, $300.00 on 1 row of his own, both kept. His six rows
   stay $204.00 over.
@@ -229,7 +229,7 @@ with openpyxl; a text box is written into its drawing part.
 
 - **a1.** The wall is marked to come down, existing or temporary, before the
   sheet comes in and after it: the same list both ways, not like for like,
-  `Work: his sheet new work, the job ...`. **a1q**: the paint typed in at 250 SF,
+  `Work: their sheet new work, the job ...`. **a1q**: the paint typed in at 250 SF,
   Known: the job has 250 SF and his sheet 216; a lump sum is
   not every row Not priced. **a1o**: a line added, a line removed, a quantity
   changed and the job renamed, each before and after, by the row and by one
@@ -251,7 +251,7 @@ with openpyxl; a text box is written into its drawing part.
   and wall 1 measured after: the same sheet, 1,332.30 - 1,234.46 = +$97.84,
   like for like. How sure a row is, and what is to verify on it, are the
   program's words and not his scope (contract 482E, as ruled); before it each of
-  wall 1's three rows was said to differ, `How sure: his sheet Assumed, the job
+  wall 1's three rows was said to differ, `How sure: their sheet Assumed, the job
   Known`, as a row is as sure as the worse of its quantity and its thing (call
   469 point 1). **a1q** is measured the same way, and says the quantity alone.
   **h3.** `30
@@ -345,7 +345,8 @@ Same job; honest unit prices come to 151.20 + 378.00 + 259.20 + 81.90 + 462.00 =
 - t8, "Total Bid Price", "Total (materials and labor)", "Quote", "Our bid", "Contract price" with 1100: 1,100.00 -
   1,234.46 = -$134.46. A Unit emptied: said as no unit. A Total of 1332: said once. `216 SF` for a quantity: 216. Five
   rows at a cent: five lines. Curled quotes in a Ref: whole. No rows above the headings: Division 9 by its rows.
-- t9, `award` and `decline`, with how sure and where from; `bids` and `show` say it, and no figure of the estimate moves.
+- t9, `award --beside` and `decline`, with how sure and where from; `bids` and `show` say it, and no figure of the estimate
+  moves: one line at its head says the award is not in the price. An award without `--beside` is in the price since call 538 (`demos/awardcarried.md`).
 
 Moved by call 499: b6d's word was `tbd` (stopped; now Not priced); r5a's five forms stood on the first row, which has
 nothing above it (now on the paint, under a priced row); g7s stopped `(33)`, `TBD` and `33/SY` (now read, t6); s1 had

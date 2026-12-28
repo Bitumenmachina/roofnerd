@@ -194,6 +194,7 @@ pub fn pretty(label: &str) -> String {
         "comes to, allowance" => "allowance comes to".to_string(),
         "comes to, detail" => "detail comes to".to_string(),
         "comes to, detail rate" => "detail, all in".to_string(),
+        "comes to, under allowance" => "lines under the allowance".to_string(),
         "comes to, difference" => "detail over allowance".to_string(),
         "comes to, difference percent" => "detail over allowance, %".to_string(),
         _ => label.replace('_', " "),
@@ -5287,7 +5288,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
         }
         // Which carries it, what each comes to and the difference, in the estimate's sentence, and the one control that
         // switches it (calls 462 and 480 point 9). An allowance alone is said by its figure above; one in no total says why.
-        let over_lines = priced.live + priced.off > 0 || !priced.allowance_stands();
+        let over_lines = priced.live + priced.off > 0 || priced.beside.is_some() || !priced.allowance_stands();
         if let Some(said) = priced.carry_said().filter(|_| over_lines || priced.not_new.is_some()) {
             p.spawn(Node { margin: UiRect::top(px(6.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, format!("{}.", theme::capital(&said)), 12.0, Weight::Regular, theme::ink_soft()));
             if over_lines {

@@ -238,14 +238,14 @@ fn a_thing_listed_twice_says_what_tells_the_two_apart() {
     assert_eq!(once.len(), heads.len(), "{heads:?}");
 }
 
-/// The outside walls' lines are 6 in inside the 32 by 24 ft: 31 ft 6 in and 23 ft 6 in. The partition runs 0.5 to 23.5 ft, 23 ft.
+/// The outside walls' lines are 6 in inside the 32 by 24 ft: 31 ft 6 in and 23 ft 6 in. Each is said by its outside face (contract 538A). The partition runs 0.5 to 23.5 ft, 23 ft.
 #[test]
 fn the_fields_sheet_asks_in_a_carpenters_words() {
     let mut c = cottage(9.0);
     let has = |job: &mut Job, path: &str, label: &str| cell(job, path, label, "The job has");
     let walls: Vec<String> = view::elements(&mut c.job).into_iter().filter(|e| e.path.starts_with("wall-")).map(|e| e.path).collect();
-    assert_eq!(has(&mut c.job, &walls[0], "wall line"), "south wall, 31 ft 6 in, 23 ft 6 in on center from the north wall");
-    assert_eq!(has(&mut c.job, &walls[1], "wall line"), "east wall, 23 ft 6 in, 31 ft 6 in on center from the west wall");
+    assert_eq!(has(&mut c.job, &walls[0], "wall line"), "south wall, 32 ft on its outside face, 23 ft 6 in on center from the north wall");
+    assert_eq!(has(&mut c.job, &walls[1], "wall line"), "east wall, 24 ft on its outside face, 31 ft 6 in on center from the west wall");
     let partition = has(&mut c.job, &walls[4], "wall line");
     assert_eq!(partition, "runs north and south, 23 ft, its south end 16 ft east and 6 in north of the outside southwest corner");
     assert_eq!(has(&mut c.job, &c.roof, "footprint"), "34 ft by 26 ft");

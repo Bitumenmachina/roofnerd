@@ -73,6 +73,18 @@ pub(super) struct Kept {
     rates: CrewRates,
 }
 
+/// Every source in a value said without the folder of a drawing's file.
+fn no_folder(v: &mut Value) {
+    match v {
+        Value::Object(m) => m.iter_mut().for_each(|(k, x)| match x {
+            Value::String(s) if k == "source" => *s = crate::plans::without_folder(s),
+            x => no_folder(x),
+        }),
+        Value::Array(a) => a.iter_mut().for_each(no_folder),
+        _ => {}
+    }
+}
+
 /// A figure as a copy that does not carry it has it.
 fn kept(v: &Value) -> Value {
     let mut v = v.clone();
@@ -140,6 +152,13 @@ impl Kept {
     }
     /// A thing's values as the copy has them.
     pub(super) fn from_body(&self, body: &mut Map<String, Value>) {
+        // The folders of the builder's machine are the builder's (call 538): a drawing goes by its file's name, and so does each source.
+        if let Some(file) = body.get_mut(crate::plans::K_DRAWING).and_then(|d| d.get_mut("file")).and_then(|f| f.get_mut("value")) {
+            if let Some(name) = file.as_str().map(|f| crate::plans::file_name(f).to_string()) {
+                *file = json!(name);
+            }
+        }
+        body.values_mut().for_each(no_folder);
         if let Some(c) = body.get_mut(K_COST) {
             self.lines(c);
         }
@@ -253,6 +272,14 @@ pub fn copy_sent(job: &mut Job, party: &str, sent: Sent) -> Result<Copied, Strin
     copy.header.extra.insert(COPIED_FROM.into(), serde_json::to_value(from).map_err(|e| e.to_string())?);
     let text = file::save(&mut copy);
     Ok(Copied { text, said: said_of(&things, &party, sent, price) })
+}
+
+/// Whether this job is a copy that was sent without the builder's price: it is his, and is not missing (contract 538I point 4). Not where the
+/// price was to go and the job had none yet.
+pub fn price_not_sent(job: &Job) -> bool {
+    let Ok(Some(from)) = copied_from(job) else { return false };
+    let Some(root) = job.world.get::<Node>(job.root()).map(|n| n.path.clone()) else { return false };
+    from.price.is_none() && Base::read(&from).is_ok_and(|b| matches!(b.sent(&root), Some(Sent::Unpriced | Sent::Hours | Sent::CostsAlone)))
 }
 
 /// The job itself, among its things.

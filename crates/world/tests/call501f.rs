@@ -134,7 +134,7 @@ fn a_fixture_priced_where_it_is_not_asked_is_said() {
     old.insert(first + n, sink);
     old[first + n][PRICE] = "10".into();
     let (said, _) = bring(&mut job, &old, "Made-up Plumbing").unwrap();
-    assert!(said.contains("not like for like") && said.contains("kitchen sink: Set and connected: priced on the request for Cold water; $10.00 of his bid is on it"), "{said}");
+    assert!(said.contains("not like for like") && said.contains("kitchen sink: Set and connected: priced on the request for Cold water; $10.00 of their bid is on it"), "{said}");
 }
 
 // ---- 2: none of our working notes
@@ -392,5 +392,5 @@ fn a_question_mark_for_an_ordinary_letter_is_his_change() {
     let first = head(&rows) + 1;
     rows[first + 1][SCOPE] = "Gypsum board?".into();
     let (said, _) = bring(&mut board(), &rows, "Birch").unwrap();
-    assert!(said.contains("Scope: his sheet Gypsum board?, the job Gypsum board") && !said.contains("in transit"), "{said}");
+    assert!(said.contains("Scope: their sheet Gypsum board?, the job Gypsum board") && !said.contains("in transit"), "{said}");
 }

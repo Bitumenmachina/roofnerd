@@ -197,17 +197,17 @@ def own(P):
     tags = [p for p in paths["s"] if re.search(re.escape(p) + r"(?!\d)", read)]
     check("482P-6", not tags and 'wall 2 on Ground floor' in read, "the PM reads no tag of the program, a thing by its name and level: %s" % tags[:4])
 
-    # 7. A sub's page for 15 or 16 says what of its trade is drawn and not priced.
-    said = lambda name: re.search(r"Drawn, not in this list:(.*?)(?:</section>|$)", page(name), re.S)
-    got = said("s-15")
-    # Its name is what is read: a row under a list's scope (class "placed") hides what it is, and these have no scope.
+    # 7. A sub's page for 15 or 16 says what of its trade is drawn and not priced: a row each since contract 538F, as the request has it.
+    def unpriced(text):
+        rows_ = re.findall(r'<div class="row.*?(?=<div class="row|</section>|<h[1-6]|$)', text, re.S)
+        return " | ".join(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", r)).strip() for r in rows_ if "no price of ours" in r)
+    words = unpriced(page("s-15"))
+    # Its name is what is read: a row under a list's scope (class "placed") hides what it is, and these name themselves.
     check("482P-7", not re.search(r'class="row [^"]*placed[^"]*" data-row="unlisted"', page("s-15")), "the unlisted rows show their names")
-    words = re.sub(r"<[^>]+>", " ", got.group(1)) if got else ""
-    check("482P-7", "Kitchen sink" in words and "Water heater" in words and "Ceiling light" not in words, "the studio's division 15: %s" % (re.sub(r"\s+", " ", words).strip()[:160] or "says nothing"))
-    check("482P-7", bool(page("h-15")) and "Drawn, not in this list:" not in page("h-15"), "the sample, all of it priced, does not say it")
-    bare = re.search(r"Drawn, not in this list:(.*?)(?:</section>|$)", source("b-15"), re.S)
-    words = re.sub(r"<[^>]+>", " ", bare.group(1)) if bare else ""
-    check("482P-7", "duct 1" in words and "Kitchen sink" not in words and "Water heater" not in words, "with no fixture drawn it names the duct alone")
+    check("482P-7", "Kitchen sink" in words and "Water heater" in words and "Ceiling light" not in words, "the studio's division 15: %s" % (words[:260] or "says nothing"))
+    check("482P-7", bool(page("h-15")) and "no price of ours" not in page("h-15"), "the sample, all of it priced, does not say it")
+    words = unpriced(source("b-15"))
+    check("482P-7", "duct 1" in words and "Kitchen sink" not in words and "Water heater" not in words, "with no fixture drawn it names the duct alone: %s" % words[:160])
 
     # 8. The homeowner's count is of things with dollars.
     for n in jobs:

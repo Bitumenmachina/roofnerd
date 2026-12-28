@@ -51,7 +51,7 @@ fn a_row_is_named_with_its_level_where_two_would_have_one_name() {
     write(&dir, "one.csv", &less);
     let said = ok(&dir, &["import", "bid", "j.json", "one.csv", "--from", "Birch"]);
     assert!(said.contains("Not priced: 1 (south wall, second floor: Lap siding)"), "{said}");
-    assert!(said.contains("1 line of the job is not on his sheet: south wall, second floor: Lap siding"), "{said}");
+    assert!(said.contains("1 line of the job is not on their sheet: south wall, second floor: Lap siding"), "{said}");
     let less: Vec<Vec<String>> = less.into_iter().filter(|r| !siding(r, "first floor")).collect();
     write(&dir, "two.csv", &less);
     let said = ok(&dir, &["import", "bid", "j.json", "two.csv", "--from", "Birch"]);
@@ -79,7 +79,7 @@ fn a_row_is_named_with_its_level_where_two_would_have_one_name() {
     changed.iter_mut().find(|r| siding(r, "second floor")).unwrap()[9] = "patching".into();
     write(&dir, "changed.csv", &changed);
     let said = ok(&dir, &["import", "bid", "j.json", "changed.csv", "--from", "Birch"]);
-    assert!(said.contains("south wall, second floor, Lap siding, Work: his sheet patching"), "{said}");
+    assert!(said.contains("south wall, second floor, Lap siding, Work: their sheet patching"), "{said}");
 }
 
 #[test]
@@ -107,18 +107,20 @@ fn a_bid_is_awarded_or_declined_with_how_sure_and_where_from() {
         assert!(!good && said.contains(want) && !said.contains("field"), "{args:?}\n{said}");
         assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before, "{args:?}");
     }
-    let said = ok(&dir, &["award", "j.json", &first, "--status", "Known", "--source", "signed letter, made up"]);
+    let said = ok(&dir, &["award", "j.json", &first, "--status", "Known", "--source", "signed letter, made up", "--beside"]);
     assert!(said.contains(&format!("{first}: Birch, on Division 7, Thermal and Moisture Protection: Awarded (signed letter, made up)")), "{said}");
     let said = ok(&dir, &["decline", "j.json", &second, "--status", "Assumed", "--source", "by phone"]);
     assert!(said.contains(": ~Declined (by phone)"), "{said}");
     let list = ok(&dir, &["bids", "j.json"]);
     assert!(list.contains("; Awarded (signed letter, made up)") && list.contains("; ~Declined (by phone)") && !list.contains("Submitted"), "{list}");
     assert!(ok(&dir, &["show", "j.json", &first]).contains("Awarded (signed letter, made up)"));
-    // It moves no figure, and the job saves back to itself.
-    assert_eq!(ok(&dir, &["estimate", "j.json"]), estimate);
+    // Awarded beside the price (call 538), it moves no figure, and the job saves back to itself.
+    let is = ok(&dir, &["estimate", "j.json"]);
+    let (award, rest): (Vec<&str>, Vec<&str>) = is.lines().partition(|l| l.contains("awarded, not in the price: "));
+    assert_eq!((award.len(), rest), (1, estimate.lines().collect::<Vec<_>>()));
     assert!(ok(&dir, &["check", "j.json"]).contains("job checks out"));
     // A second award on one scope is said, and so is a bid that takes the place of one decided.
-    let said = ok(&dir, &["award", "j.json", &second, "--status", "Known", "--source", "letter"]);
+    let said = ok(&dir, &["award", "j.json", &second, "--status", "Known", "--source", "letter", "--beside"]);
     assert!(said.contains("it was ~Declined (by phone)") && said.contains(&format!("also awarded on Division 7, Thermal and Moisture Protection: Birch ({first})")), "{said}");
     let said = ok(&dir, &["import", "bid", "j.json", "a.csv", "--from", "Birch"]);
     assert!(said.contains("the bid it takes the place of was Awarded (signed letter, made up): this one is Submitted"), "{said}");

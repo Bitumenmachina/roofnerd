@@ -456,7 +456,9 @@ fn point_3_another_programs_slab_on_grade_comes_in_as_one() {
 #[test]
 fn point_4_the_file_says_what_it_does_not_write() {
     let said = export(&mut sample::house(), "house.ifc", WHEN).unwrap().not_written_said().join("\n");
-    for line in ["build-ups: ", "wall, door or window ratings: ", "wall, door, window or run types: ", "room numbers: "] {
+    for line in ["build-ups: ", "wall, door or window ratings: ", "wall, door, window or run types: "] {
         assert!(said.contains(line), "{line}:\n{said}");
     }
+    // A room's number is written since call 538: it is its `Name` (`call538d.rs`), and is not said to be left out.
+    assert!(!said.contains("room number"), "{said}");
 }

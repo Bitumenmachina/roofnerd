@@ -192,12 +192,12 @@ fn four_over_an_allowance_is_said_to_the_homeowner() {
         "Allowance: Living room $4,917.75",
         "Living room: for its floor, base and ceiling, $8.00/SF on 614.72 SF",
         "Chosen: Hardwood flooring",
-        "Over the allowance, not in this price yet $12,131.10",
+        "Over the allowance: $12,131.10 more than the price, if what is chosen stays",
     ]);
     never(&page, &["$10,211.36", "$15,129.11"]);
     does(&d, &["set", "j.json", "room-0039", "carry", "lines"]);
     let page = one_space(&does(&d, &["proposal", "j.json"]));
-    has(&page, &["$474,752.26", "Settled", "Living room: the allowance was $4,917.75", "In its place: Hardwood flooring", "Over the allowance, in this price $12,131.10"]);
+    has(&page, &["$474,752.26", "Settled", "Living room: the allowance was $4,917.75", "In its place: Hardwood flooring", "What is chosen is in the price; it is $12,131.10 over its allowance"]);
     never(&page, &["Allowance: Living room", "$10,211.36", "$15,129.11"]);
 }
 
@@ -246,7 +246,7 @@ fn seven_what_a_trade_has_drawn_and_nobody_priced_is_a_row_to_price() {
     std::fs::write(d.join("his.csv"), filled).unwrap();
     let said = does(&d, &["import", "bid", "j.json", "his.csv", "--from", "Drip Plumbing"]);
     has(&said, &["$180.00"]);
-    never(&said, &["not in his bid by the row"]);
+    never(&said, &["not in their bid by the row"]);
 }
 
 #[test]

@@ -150,8 +150,9 @@ name) are division 15's; the ceiling light is division 16's; the duct, unpriced,
   screen does, with its level ("wall 2 on Ground floor"), never by its path. Lines with no cost type are counted,
   not named. What is still to verify on a sub's row ("to verify on site: ...", 482E) stays on it. Every key
   stands for one thing of the job and no two share one. On the PM's page the budget's notes are under a shut fold with a count.
-- **7** a subcontractor's page for 15 or 16 lists, under "Drawn, not in this list:", the things of that
-  trade with nothing priced on them; with none it says nothing of it.
+- **7** a subcontractor's page for 15 or 16 has a row for each thing of that
+  trade with nothing priced on it, "no price of ours" in its note, as the request has it (contract 538F; a list under
+  "Drawn, not in this list:" before it); with none it says nothing of it.
 - **8** the homeowner's page and the printed proposal count the things to check that have dollars, and
   say the rest as what they are ("30 more to check; no cost is tied to them": call 499). Openings, footings, beams, posts, ducts, pipes, conduit,
   cables and fittings that are not priced are said in one line under the Price ("Leaves out: 1 door, not priced": contract 533E), not under "Yours to decide".

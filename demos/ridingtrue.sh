@@ -90,7 +90,7 @@ H="$(heads "$E" "$ROOF")"
 is t5 "$(sort <<<"$H" | paste -sd'|')" "Main: eave at the walls|Main: footprint, overhang and pitch" "its two rows are"
 
 echo "== t6. The field's sheet in a carpenter's words"
-is t6 "$(cell "$T/sheet.csv" "7 wall line" "The job has")" "south wall, 31 ft 6 in, 23 ft 6 in on center from the north wall" "wall 1 is"
+is t6 "$(cell "$T/sheet.csv" "7 wall line" "The job has")" "south wall, 32 ft on its outside face, 23 ft 6 in on center from the north wall" "wall 1 is"
 is t6 "$(cell "$T/sheet.csv" "$R footprint" "The job has")" "34 ft by 26 ft" "the roof is"
 is t6 "$(cell "$T/sheet.csv" "$R edge 1" "The job has")" "6:12" "its pitch is"
 hasnt t6 "$SHEET" "0 of the"

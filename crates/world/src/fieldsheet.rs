@@ -19,11 +19,11 @@
 //! Ours. BIMCraft has no field sheet and no certainty on a value to bring back (a survey of
 //! its crates for a field sheet, a punch list or a measured value finds nothing to port).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::building::clash;
 use crate::names_out::Names;
-use crate::editing::{self, measure::AGREE_FT, Reading};
+use crate::editing::{self, measure::AGREE_FT, taped::{OutsideFace, PLACE}, Reading};
 use crate::value::Status;
 use crate::{file, units, view, vif, Cost, Job, Justify, P2};
 
@@ -140,6 +140,11 @@ impl Target {
             Target::Value { path, .. } | Target::Line { path, .. } => path,
         }
     }
+
+    /// Whether it is where an opening is in its wall.
+    fn is_place(&self) -> bool {
+        matches!(self, Target::Value { label, .. } if label == PLACE)
+    }
 }
 
 fn reference_of(t: &Target, names: &Names) -> String {
@@ -176,6 +181,8 @@ struct Has {
     text: String,
     /// The same as a man with a tape reads it, where the screen's words are points on the plan (`told`).
     told: String,
+    /// The same as sheets before contract 538A had it, where it was other: a wall's line, a door's place along it.
+    before: String,
     status: Status,
     source: String,
     /// The figure, in feet for a length and in its own unit for a quantity typed on a line.
@@ -184,7 +191,8 @@ struct Has {
 }
 
 /// The values of every element as the screen has them, by thing and name, and where each lies in the job's own order.
-struct Values(BTreeMap<(String, String), view::Row>, BTreeMap<String, usize>, BTreeMap<(String, String), usize>);
+/// Last, the walls read at their outside face.
+struct Values(BTreeMap<(String, String), view::Row>, BTreeMap<String, usize>, BTreeMap<(String, String), usize>, HashMap<String, OutsideFace>);
 
 impl Values {
     fn of(job: &mut Job) -> Values {
@@ -197,7 +205,7 @@ impl Values {
                 m.insert((el.path.clone(), r.label.clone()), r);
             }
         }
-        Values(m, things, places)
+        Values(m, things, places, editing::taped::outside_faces(job))
     }
 
     /// Where a value lies in the job's own order: the things in the order the job lists them (the levels from the bottom up, then what
@@ -220,10 +228,15 @@ impl Values {
                 let r = self.0.get(&(path.clone(), label.clone()))?;
                 let mut figure = units::parse_length(&r.text).ok().and_then(|(len, unit)| len.feet(unit).ok());
                 if label == "wall line" {
-                    // What a tape reads of a wall's line is its length.
-                    figure = job.find(path).and_then(|e| job.world.get::<crate::Wall>(e)).and_then(|w| w.line_ft()).map(|[a, b]| crate::geom::dist(a, b));
+                    // What a tape reads of a wall's line is its length, on the face it is listed by.
+                    let line = job.find(path).and_then(|e| job.world.get::<crate::Wall>(e)).and_then(|w| w.line_ft());
+                    figure = self.3.get(path).map(|f| f.length).or(line.map(|[a, b]| crate::geom::dist(a, b)));
                 }
-                Some(Has { text: r.text.clone(), told: told(job, path, label, &r.text), status: r.status, source: r.basis.clone(), figure, unit: String::new() })
+                if label == PLACE {
+                    figure = figure.zip(editing::taped::place_from(job, path, &self.3)).map(|(along, from)| along + from.0);
+                }
+                let as_before = told(job, path, label, &r.text, &HashMap::new());
+                Some(Has { text: r.text.clone(), told: told(job, path, label, &r.text, &self.3), before: as_before, status: r.status, source: r.basis.clone(), figure, unit: String::new() })
             }
             Target::Line { path, line, name } => {
                 let e = job.find(path)?;
@@ -233,17 +246,17 @@ impl Values {
                     Some(len) => (units::show_length(len, &v.unit), if let units::Len::One(x) = len { Some(*x) } else { None }),
                     None => ("no figure yet".to_string(), None),
                 };
-                Some(Has { told: text.clone(), text, status: v.status, source: v.source.clone(), figure, unit: v.unit.clone() })
+                Some(Has { told: text.clone(), before: text.clone(), text, status: v.status, source: v.source.clone(), figure, unit: v.unit.clone() })
             }
         }
     }
 }
 
 impl Has {
-    /// Whether this is what a sheet had for the value: in a carpenter's words, or as sheets before call 533 wrote it.
+    /// Whether this is what a sheet had for the value: in a carpenter's words, or as sheets before contract 538A or call 533 wrote it.
     fn is(&self, had: &str, names: &Names) -> bool {
         let same = |a: &str| names.said(had).split_whitespace().eq(names.said(a).split_whitespace());
-        same(&self.told) || same(&self.text)
+        same(&self.told) || same(&self.before) || same(&self.text)
     }
 }
 
@@ -291,9 +304,10 @@ fn off(at: P2, from: P2) -> String {
 }
 
 /// A line on the plan by its length and where it is (call 533). One along an outside edge of its level is that side's: "south wall,
-/// 31 ft 6 in, 23 ft 6 in on center from the north wall". Any other, by the end nearer the southwest corner.
-fn line_told(line: [P2; 2], plan: Option<LevelPlan>, wall: bool) -> String {
-    let long = units::length_said(crate::geom::dist(line[0], line[1]));
+/// 32 ft on its outside face, 23 ft 6 in on center from the north wall". Any other, by the end nearer the southwest corner.
+/// `outside` is how long its outside face is, where a wall is read by it.
+fn line_told(line: [P2; 2], plan: Option<LevelPlan>, wall: bool, outside: Option<f64>) -> String {
+    let long = outside.map_or_else(|| units::length_said(crate::geom::dist(line[0], line[1])), |x| format!("{} on its outside face", units::length_said(x)));
     let across = |i: usize| (line[0][i] - line[1][i]).abs() <= NEAR;
     let (way, run) = match (across(1), across(0)) {
         (true, _) => ("east and west", 0),
@@ -329,7 +343,7 @@ fn outline_told(ring: &[P2]) -> Option<String> {
 
 /// What the job has for a value, as a man with a tape reads it (call 533): a line by its length and where it is, an outline by its size,
 /// a pitch as 6:12, a place from the outside southwest corner of its level's walls. Any other is as the screen has it.
-fn told(job: &mut Job, path: &str, label: &str, text: &str) -> String {
+fn told(job: &mut Job, path: &str, label: &str, text: &str, outside: &HashMap<String, OutsideFace>) -> String {
     let as_it_is = || text.to_string();
     if let Some(rise) = text.strip_suffix(" in/12") {
         return format!("{rise}:12");
@@ -342,8 +356,12 @@ fn told(job: &mut Job, path: &str, label: &str, text: &str) -> String {
             let line = w.get::<crate::Wall>(e).and_then(|w| w.line_ft()).or_else(|| w.get::<crate::RoomLine>(e).and_then(|l| l.line_ft())).or_else(|| w.get::<crate::Segment>(e).and_then(|s| s.line_ft()));
             let Some(line) = line else { return as_it_is() };
             let plan = plan_of(job, &level);
-            line_told(line, plan, label == "wall line")
+            line_told(line, plan, label == "wall line", outside.get(path).filter(|_| label == "wall line").map(|f| f.length))
         }
+        PLACE if outside.contains_key(&level) => match (job.world.get::<crate::Opening>(e).and_then(|o| o.offset.feet()), editing::taped::place_from(job, path, outside)) {
+            (Some(along), Some((before, _))) => units::length_said(along + before),
+            _ => as_it_is(),
+        },
         "footprint" => job.world.get::<crate::components::Footprint>(e).and_then(|f| f.points_ft()).and_then(|r| outline_told(&r)).unwrap_or_else(as_it_is),
         "boundary" => job.world.get::<crate::Floor>(e).and_then(|f| f.boundary_ft()).and_then(|r| outline_told(&r)).unwrap_or_else(as_it_is),
         "a point inside it" | "position" => {
@@ -462,7 +480,8 @@ pub fn make(job: &mut Job) -> Sheet {
                 Target::Line { line, name, .. } => format!("Measure the quantity of the line \"{line}\" ({}), with its unit, like 72 SF. {NOT_AS_DRAWN}", name.replace('_', " ")),
                 Target::Value { label, .. } if is_edge(q.kind, label) => "Check the line of the walls its edge is on. Write same, or outside face or centerline.".to_string(),
                 Target::Value { label, .. } if *length => {
-                    let mut said = format!("Measure {}, with its unit.", vif::to_do_word(label));
+                    let from = if label == PLACE { editing::taped::place_from(job, &q.path, &values.3) } else { None };
+                    let mut said = format!("Measure {}, with its unit.", from.map_or_else(|| vif::to_do_word(label), |(_, from)| format!("its center, {from}")));
                     if label.starts_with("height above its level") && q.kind.is_segment() {
                         said.push_str(" Put bottom, center or top before the reading to say where it was shot to.");
                     }
@@ -474,7 +493,7 @@ pub fn make(job: &mut Job) -> Sheet {
                     let item = job.find(&q.path).and_then(|e| job.world.get::<crate::Placed>(e)).is_some_and(|p| p.item.is_some());
                     // A wall whose length was taped is asked only where it stands.
                     let taped = label == "wall line" && job.find(&q.path).and_then(|e| job.world.get::<crate::Wall>(e)).is_some_and(|w| w.length_status() == Status::Known);
-                    format!("Check {}.{} {}", vif::to_do_word(label), if taped { " Its length is measured." } else { "" }, editing::taped::what_to_write(q.kind, label, has.status, item))
+                    format!("Check {}.{} {}", vif::to_do_word(label), if taped { " Its length is measured." } else { "" }, editing::taped::what_to_write(q.kind, label, has.status, item, values.3.contains_key(&q.path)))
                 }
             };
             // One reading of a type is a reading of every thing of it (call 462 part D).
@@ -535,8 +554,8 @@ impl Done {
     }
 }
 
-/// What a measurement did to the price.
-fn price_said(price: (Option<f64>, Option<f64>)) -> String {
+/// What a measurement, or a quantity typed (call 538), did to the price.
+pub fn price_said(price: (Option<f64>, Option<f64>)) -> String {
     match price {
         (Some(a), Some(b)) if (a - b).abs() < 0.005 => format!("the price is {}, as it was", view::money(b)),
         (Some(a), Some(b)) => format!("the price was {} and is {}", view::money(a), view::money(b)),
@@ -1099,7 +1118,7 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
                 let has = values.has(job, &w.target).ok_or_else(|| format!("row {} ({}): it is no longer in the job", w.number, w.reference))?;
                 let stays = match has.status {
                     Status::Unknown => "it is still not known, still to verify".to_string(),
-                    Status::Assumed => format!("it stays {}, Assumed, still to verify", has.text),
+                    Status::Assumed => format!("it stays {}, Assumed, still to verify", if w.target.is_place() { &has.told } else { &has.text }),
                     // A floor that follows the one below, measured on this same sheet.
                     Status::Known => format!("it is {}, Known by what else this sheet measured", has.text),
                 };

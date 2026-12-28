@@ -389,14 +389,26 @@ pub fn house_assembled() -> Job {
     kept(&mut job, &root, "Residential elevator, two stops", "1", Class::Subcontract, 14, "$38,000");
 
     // ---- import prices <job> <yard's list> --supplier "<yard>": Known, the yard's own list ----
+    job.derive();
+    let asked = crate::export::by_size::asked(&mut job);
     for (i, yard) in YARDS.iter().enumerate() {
-        let mut rows: Vec<Vec<String>> = vec![vec!["Material".into(), "Bought by".into(), "Price".into()]];
+        let mut rows: Vec<Vec<String>> = vec![vec!["Material".into(), "Bought by".into(), "Price".into(), "Note".into()]];
+        // A row for each size the job asks, where it asks more than one (call 538): the one price on each.
+        let mut quote = |material: &str, by: &str, price: f64| {
+            let sizes: Vec<&String> = asked.iter().filter(|a| a.what == material && a.says_a_size() && !a.opening).map(|a| &a.size).collect();
+            let row = |size: &str| vec![material.to_string(), by.to_string(), format!("{price:.2}"), size.to_string()];
+            if sizes.len() > 1 {
+                rows.extend(sizes.into_iter().map(|size| row(size)));
+            } else {
+                rows.push(row(""));
+            }
+        };
         for (material, by, prices) in QUOTED_BY_ALL {
-            rows.push(vec![material.into(), by.into(), format!("{:.2}", prices[i])]);
+            quote(material, by, prices[i]);
         }
         if i == 2 {
             for (material, by, price) in QUOTED_BY_MILLWORK {
-                rows.push(vec![material.into(), by.into(), format!("{price:.2}")]);
+                quote(material, by, price);
             }
         }
         let source = "made-up price list";

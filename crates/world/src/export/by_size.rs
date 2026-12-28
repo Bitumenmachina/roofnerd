@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use crate::building::{framing, frames, placements, Opening, Placed, Segment, SegmentType, Shape};
 use crate::components::{Condition, Cost, MadeOf, Node, Order, Supply};
 use crate::export::trade_words;
+use crate::export::yard_size::{self, Of, Says};
 use crate::names_out::{yard_rows_by_size, YardRow};
 use crate::units::{self, feet_as_ft_in};
 use crate::value::Status;
@@ -22,6 +23,7 @@ const LENGTH_NOT_SAID: &str = "length not said";
 const WASTE_LENGTH: &str = "length not said: the waste";
 const THICKNESS_NOT_SAID: &str = "thickness not said";
 const SHEET_NOT_SAID: &str = "sheet size not said";
+const NOT_SAID: &str = "not said";
 const OVER_LONGEST: &str = "over 20 ft: ask the yard";
 const BY_THE_FOOT: &str = "by the foot: the job has its length, not its pieces";
 const TO_VERIFY: &str = " to verify on site";
@@ -58,7 +60,7 @@ pub(crate) fn as_scheduled(feet: f64) -> String {
 /// question still, and its row does not read Known.
 pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
     let hands = crate::building::hand::said(job);
-    let mut out = sized_rows(job, est);
+    let mut out = sized_rows(job, est, true);
     // One word for a counted thing: what the job buys by the piece is asked for by the EA, as the rows beside it are (call 533).
     for r in out.iter_mut().filter(|r| units::unit_word(&r.unit) == Some("piece")) {
         r.unit = "EA".to_string();
@@ -72,9 +74,11 @@ pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
     out
 }
 
-fn sized_rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
+/// `verify`: with what is still to verify on site said of each window and door. What a yard bills needs none of it, and the list
+/// to verify reads the estimate that asks.
+fn sized_rows(job: &mut Job, est: &Estimate, verify: bool) -> Vec<Row> {
     let groups = yard_rows_by_size(job, est);
-    let list = groups.iter().any(|g| g.size.is_some()).then(|| crate::vif::vif(job));
+    let list = groups.iter().any(|g| verify && g.size.is_some()).then(|| crate::vif::vif(job));
     let held = Held::of(job, est);
     let mut out = Vec::new();
     for YardRow { what, unit, size, lines } in groups {
@@ -169,9 +173,17 @@ pub(crate) struct Asked {
     /// What the row's lines come to, before a whole number is taken: what a price is multiplied by.
     pub quantity: f64,
     pub opening: bool,
+    /// What a yard's size for it is set against (call 538): what sort of size it is, what the job's says, and how that is said.
+    /// None where the job has none for it.
+    pub sized: Option<(Of, Says, String)>,
 }
 
 impl Asked {
+    /// Whether the row says how large the thing is: not the row of what waste adds, or of what is not said.
+    pub fn says_a_size(&self) -> bool {
+        !self.size.is_empty() && !self.size.split(", ").any(|p| [SIZE_NOT_SAID, LENGTH_NOT_SAID, WASTE_LENGTH, SHEET_NOT_SAID].contains(&p))
+    }
+
     /// The quantity the sheet writes for it.
     pub fn as_written(&self) -> String {
         view::num(at_the_counter(self.quantity, &self.unit).0)
@@ -180,13 +192,117 @@ impl Asked {
 
 /// The rows the yard's sheet of the job asks a price on: those with a quantity.
 pub(crate) fn asked(job: &mut Job) -> Vec<Asked> {
-    let est = view::estimate(job);
+    let est = view::estimate_of_lines(job);
     let quantity = |r: &Row| r.lines.iter().filter_map(|l| l.priced.value).sum::<f64>();
-    rows(job, &est)
-        .into_iter()
-        .map(|r| Asked { quantity: quantity(&r), what: r.what, unit: r.unit, size: r.size.map(|s| s.0).unwrap_or_default(), opening: r.opening })
+    let rows = rows(job, &est);
+    let orders = orders(job);
+    rows.into_iter()
+        .map(|r| {
+            let quantity = quantity(&r);
+            let size = r.size.map(|s| s.0).unwrap_or_default();
+            let sized = if r.opening { None } else { sized(&r.what, &r.unit, &size, &r.lines, &orders) };
+            Asked { quantity, what: r.what, unit: r.unit, size, opening: r.opening, sized }
+        })
         .filter(|a| super::bought_whole(a.quantity, &a.unit).0 != 0.0)
         .collect()
+}
+
+/// What a yard would bill for a row of its sheet (call 538): its price on the quantity the sheet asks.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Bill {
+    pub supplier: String,
+    pub what: String,
+    /// The row's part that is on lines in the totals, and the part on lines under an allowance: together, the sheet's quantity
+    /// at its price, to the cent.
+    pub on: f64,
+    pub under: f64,
+    pub status: Status,
+    /// The lines it is of, each by its thing and its words.
+    pub lines: Vec<(String, String)>,
+}
+
+/// What each yard would bill, row by row of the sheet it is asked on: its prices, less any that is held, on the quantities as
+/// the sheet writes them, whole where a thing is sold whole. The one arithmetic for a yard's total (call 538).
+pub(crate) fn bills(job: &mut Job, est: &Estimate) -> Vec<Bill> {
+    use crate::check::plain_name;
+    let supplies: HashMap<String, Supply> = {
+        let mut q = job.world.query::<(&Node, Option<&crate::Item>, &Supply)>();
+        let mut all = HashMap::new();
+        for (n, item, s) in q.iter(&job.world).filter(|(_, _, s)| !s.quotes.is_empty()) {
+            all.entry(plain_name(&if item.is_some() { crate::editing::item_material_name(&n.name) } else { n.name.clone() })).or_insert_with(|| s.clone());
+        }
+        all
+    };
+    if supplies.is_empty() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for r in sized_rows(job, est, false) {
+        // The lines priced as a material: a line only named as one is not in the side by side.
+        let lines: Vec<&SheetLine> = r.lines.iter().filter(|l| l.material.is_some() && l.priced.value.is_some()).collect();
+        let Some(supply) = lines.first().and_then(|l| supplies.get(&plain_name(l.material.as_ref()?))) else { continue };
+        let of = |under: bool| lines.iter().filter(|l| l.under_allowance == under).filter_map(|l| l.priced.value).sum::<f64>();
+        let (on, under) = (of(false), of(true));
+        let asked = at_the_counter(on + under, &r.unit).0;
+        if on + under <= 0.0 || asked == 0.0 {
+            continue;
+        }
+        let size = r.size.as_ref().map(|s| s.0.as_str()).unwrap_or_default();
+        for (who, quote) in supply.quotes.iter().filter(|(who, _)| !supply.held.contains_key(*who)) {
+            let price = match supply.sizes(Some(who)) {
+                Some(sizes) => crate::pricelist::at_size(sizes, size),
+                None => Some(quote),
+            };
+            let Some((x, v)) = price.and_then(|v| Some((v.value?, v))) else { continue };
+            let all = crate::lines::cents(asked * x);
+            let of_on = if under == 0.0 { all } else { crate::lines::cents(all * on / (on + under)) };
+            let status = lines.iter().map(|l| l.priced.status).max().unwrap_or(v.status).max(v.status);
+            out.push(Bill { supplier: who.clone(), what: r.what.clone(), on: of_on, under: crate::lines::cents(all - of_on), status, lines: lines.iter().map(|l| (l.path.clone(), l.description.clone())).collect() });
+        }
+    }
+    out
+}
+
+/// What each line is ordered by, by the thing and its words; and each material, by its name.
+type Orders = (HashMap<(String, String), Order>, HashMap<String, Order>);
+
+fn orders(job: &mut Job) -> Orders {
+    let mut q = job.world.query::<(&Node, Option<&Cost>, Option<&Supply>)>();
+    let (mut of_line, mut of_material) = (HashMap::new(), HashMap::new());
+    for (n, cost, supply) in q.iter(&job.world) {
+        if let Some(o) = supply.and_then(|s| s.order.as_ref()) {
+            of_material.insert(n.name.clone(), o.clone());
+        }
+        for l in cost.iter().flat_map(|c| &c.lines) {
+            if let Some(o) = &l.order {
+                of_line.insert((n.path.clone(), l.description.clone()), o.clone());
+            }
+        }
+    }
+    (of_line, of_material)
+}
+
+/// What the size of a row of the yard's sheet is, to set a yard's own against (call 538).
+fn sized(what: &str, unit: &str, size: &str, lines: &[SheetLine], orders: &Orders) -> Option<(Of, Says, String)> {
+    let order = || lines.iter().find_map(|l| orders.0.get(&(l.path.clone(), l.description.clone())).or_else(|| orders.1.get(l.material.as_ref()?)));
+    let pack = || yard_size::package(unit, order()?);
+    if one_unit(unit, "sheet") {
+        let says = yard_size::read(size, Of::Sheet).or(yard_size::read(what, Of::Sheet));
+        if says.any(Of::Sheet) {
+            // The words of the row, less what of its size is not said.
+            let known: Vec<&str> = size.split(", ").filter(|p| !p.is_empty() && !p.ends_with(NOT_SAID)).collect();
+            if !known.is_empty() {
+                return Some((Of::Sheet, says, known.join(", ")));
+            }
+        }
+        return pack().map(|(p, said)| (Of::Sheet, says.or(p), format!("a {said}")));
+    }
+    if size.is_empty() {
+        return pack().map(|(says, said)| (Of::Package, says, format!("a {said}")));
+    }
+    let long = !size.split(", ").any(|p| [OVER_LONGEST, LENGTH_NOT_SAID, WASTE_LENGTH].contains(&p));
+    let says = yard_size::read(size, Of::Lumber).or(yard_size::read(what, Of::Lumber));
+    (long && says.any(Of::Lumber)).then(|| (Of::Lumber, says, size.to_string()))
 }
 
 /// What of each line made of a material whose price goes by size is of each size: by the rows the yard's sheet writes, and for
@@ -201,7 +317,7 @@ pub(crate) fn line_parts(job: &mut Job) -> crate::pricelist::SizeParts {
     if by_size.is_empty() {
         return out;
     }
-    let est = view::estimate(job);
+    let est = view::estimate_of_lines(job);
     let held = Held::of(job, &est);
     let hands = crate::building::hand::said(job);
     let its = |l: &SheetLine| by_size.contains(&plain_name(l.material.as_deref().unwrap_or(&l.description)));
@@ -674,11 +790,13 @@ pub(super) fn run_size(t: &SegmentType) -> Option<String> {
     }
 }
 
-/// The feet of one size of one scope, level by level.
+/// The feet of one size of one scope, level by level; and how many fittings of one size (contract 538F).
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Feet {
     pub scope: String,
     pub size: String,
+    /// LF, or EA for a fitting.
+    pub unit: &'static str,
     pub levels: Vec<(String, f64)>,
     /// Runs of it with no length yet.
     pub without: usize,
@@ -687,14 +805,14 @@ pub(crate) struct Feet {
 impl Feet {
     /// Under the rows: "By size: Piping, installed: 3/4" pipe, copper, type L: First floor 18 LF, Second floor 12 LF; 30 LF in all".
     pub(super) fn said(&self) -> String {
-        let each: Vec<String> = self.levels.iter().map(|(level, x)| format!("{} {} LF", if level.is_empty() { "on no level" } else { level }, feet(*x))).collect();
+        let each: Vec<String> = self.levels.iter().map(|(level, x)| format!("{} {} {}", if level.is_empty() { "on no level" } else { level }, feet(*x), self.unit)).collect();
         let without = if self.without > 0 { format!("; {} more with no length yet", self.without) } else { String::new() };
-        format!("By size: {}: {}: {}; {} LF in all{without}", self.scope, self.size, if each.is_empty() { "no length yet".to_string() } else { each.join(", ") }, feet(self.levels.iter().map(|l| l.1).sum()))
+        format!("By size: {}: {}: {}; {} {} in all{without}", self.scope, self.size, if each.is_empty() { "no length yet".to_string() } else { each.join(", ") }, feet(self.levels.iter().map(|l| l.1).sum()), self.unit)
     }
 
-    pub(super) fn add(all: &mut Vec<Feet>, scope: &str, size: &str, level: &str, quantity: Option<f64>) {
-        let at = all.iter().position(|f| f.scope == scope && f.size == size).unwrap_or_else(|| {
-            all.push(Feet { scope: scope.into(), size: size.into(), levels: Vec::new(), without: 0 });
+    pub(super) fn add(all: &mut Vec<Feet>, scope: &str, size: &str, unit: &'static str, level: &str, quantity: Option<f64>) {
+        let at = all.iter().position(|f| f.scope == scope && f.size == size && f.unit == unit).unwrap_or_else(|| {
+            all.push(Feet { scope: scope.into(), size: size.into(), unit, levels: Vec::new(), without: 0 });
             all.len() - 1
         });
         let f = &mut all[at];

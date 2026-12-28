@@ -494,14 +494,37 @@ pub fn parse_length(text: &str) -> Result<(Len, &'static str), String> {
 /// model's own) is given in: a length, an area, a roofer's square, a volume, a count.
 pub const MEASURE_UNITS: [&str; 5] = ["LF", "SF", "SQ", "CY", "EA"];
 
+/// The units a cost line's quantity is typed in (call 538): the five a figure of the house is measured in, and what a lump
+/// sum, an hour, a rental and a package are counted in. Every one of them is a unit the estimate prints.
+pub const LINE_UNITS: [&str; 19] = ["LF", "SF", "SQ", "CY", "EA", "LS", "hr", "day", "wk", "mo", "sheet", "roll", "box", "bag", "pail", "gal", "lb", "bundle", "M"];
+
 /// Is this one of the units of a typed measure?
 pub fn is_measure_unit(unit: &str) -> bool {
     MEASURE_UNITS.contains(&unit)
 }
 
+/// Is this one of the units a line's quantity is typed in?
+pub fn is_line_unit(unit: &str) -> bool {
+    LINE_UNITS.contains(&unit)
+}
+
+/// Where the kinds of a quantity that are no length, area or volume start (call 538): each unit of `LINE_UNITS` counted by
+/// itself is its own kind, so that hours are never added to sheets, nor either to feet.
+pub(crate) const COUNTED: i32 = 1000;
+
+/// The kind of a quantity counted in this unit, by its place in `LINE_UNITS`.
+pub(crate) fn counted_in(unit: &str) -> Option<i32> {
+    LINE_UNITS.iter().position(|u| *u == unit).map(|at| COUNTED + at as i32)
+}
+
+/// The unit of a quantity of such a kind.
+pub(crate) fn unit_counted(dim: i32) -> Option<&'static str> {
+    usize::try_from(dim - COUNTED).ok().and_then(|at| LINE_UNITS.get(at).copied())
+}
+
 /// What a typed measure counts in, as a formula works it: its dimension (a count 0, a
 /// length 1, an area 2, a volume 3) and what one of its unit is in feet to that power (a
-/// square is 100 SF, a cubic yard 27 CF).
+/// square is 100 SF, a cubic yard 27 CF). A unit of `LINE_UNITS` beside those five is a kind of its own (`counted_in`).
 pub fn measure_dimension(unit: &str) -> Option<(i32, f64)> {
     match unit {
         "EA" => Some((0, 1.0)),
@@ -509,7 +532,7 @@ pub fn measure_dimension(unit: &str) -> Option<(i32, f64)> {
         "SF" => Some((2, 1.0)),
         "SQ" => Some((2, 100.0)),
         "CY" => Some((3, 27.0)),
-        _ => None,
+        _ => counted_in(unit).map(|kind| (kind, 1.0)),
     }
 }
 
@@ -529,8 +552,10 @@ pub fn measure_dimension(unit: &str) -> Option<(i32, f64)> {
 /// - <https://doa.la.gov/media/r4roqhpi/unitofmeasurecodes.pdf>: YD3, FT2; and WPI's STARS Units of Measure: SFT, SYD;
 /// - a supplier's listing, <https://www.proconsupplies.com/products/dakota-3-tab-slate-grey-32-3-sf-bndl>: BNDL.
 ///
+/// Call 538: LS, Mo, Wk and lump sum are in the first of them (read again 2026-12-28); day and pail are the words themselves.
+///
 /// LNFT is in none of them: the comparison with a prior estimate read it before this table was made, and it is kept.
-const UNIT_WORDS: [(&str, &[&str]); 23] = [
+const UNIT_WORDS: [(&str, &[&str]); 28] = [
     ("SF", &["sf", "sqft", "squarefeet", "squarefoot", "sft", "ft2"]),
     ("LF", &["lf", "linft", "linearfeet", "linearfoot", "linealfeet", "linealfoot", "lft", "lnft"]),
     ("EA", &["ea", "each"]),
@@ -555,11 +580,16 @@ const UNIT_WORDS: [(&str, &[&str]); 23] = [
     ("CSF", &["csf"]),
     ("CLF", &["clf"]),
     ("hr", &["hr", "hrs", "hour", "hours"]),
+    ("LS", &["ls", "lumpsum"]),
+    ("day", &["day", "days"]),
+    ("wk", &["wk", "wks", "week", "weeks"]),
+    ("mo", &["mo", "mos", "month", "months"]),
+    ("pail", &["pail", "pails"]),
 ];
 
 /// The units a count over one is written in the plural of: what is counted by the package or the piece. The one table of them
 /// (contract 490E, call 490 point 7). An abbreviation (SF, CY, EA, SQ, gal, lb) is written one way whatever the count.
-const UNIT_PLURALS: [(&str, &str); 10] = [
+const UNIT_PLURALS: [(&str, &str); 11] = [
     ("piece", "pieces"),
     ("sheet", "sheets"),
     ("roll", "rolls"),
@@ -570,6 +600,7 @@ const UNIT_PLURALS: [(&str, &str); 10] = [
     ("pail", "pails"),
     ("tube", "tubes"),
     ("case", "cases"),
+    ("day", "days"),
 ];
 
 /// So many of a unit, as a trade writes it: "31 sheets", "1 sheet", "2 boxes", "14 CY".
@@ -674,35 +705,42 @@ pub fn parse_price_of_the_square(text: &str, bought: &str, ordered: Option<&crat
     Some((x, price_of_the_square(x, typed, bought, ordered)?))
 }
 
-/// The unit a measure's last word is, by `UNIT_WORDS`: one of `MEASURE_UNITS`, a piece being a count; and, where a length
-/// typed on a line is a length of the line (`ft_is_lf`), ft. In any capitals, with or without stops.
-fn measure_unit_word(word: &str, ft_is_lf: bool) -> Option<&'static str> {
-    if ft_is_lf && word.trim().trim_end_matches('.').eq_ignore_ascii_case("ft") {
+/// The unit a measure's last word is, by `UNIT_WORDS`: one of `MEASURE_UNITS`, a piece being a count; and, where it is typed
+/// on a line (`on_line`), one of `LINE_UNITS` (call 538), and ft, a length of the line. In any capitals, with or without
+/// stops, but for the M: a small m is a meter, which is not taken, and never a thousand.
+fn measure_unit_word(word: &str, on_line: bool) -> Option<&'static str> {
+    let written = word.trim().trim_end_matches('.');
+    if on_line && written.eq_ignore_ascii_case("ft") {
         return Some("LF");
     }
     match unit_word(word)? {
         "piece" => Some("EA"),
+        "M" if written == "m" => None,
+        unit if on_line => LINE_UNITS.into_iter().find(|m| *m == unit),
         unit => MEASURE_UNITS.into_iter().find(|m| *m == unit),
     }
 }
 
 /// What a typed measure is refused with when it is not one: the units it takes.
-fn not_a_measure(typed: &str) -> String {
+fn not_a_measure(typed: &str, on_line: bool) -> String {
+    if on_line {
+        return format!("{typed:?} is not a measure; a measure is a number and one of {}, like 60 SF, 1 LS, 8 hr or 2 sheets", LINE_UNITS.join(", "));
+    }
     format!("{typed:?} is not a measure; a measure is a number and one of {}, like 60 SF, 24 LF, 2 CY, 3 SQ or 4 EA", MEASURE_UNITS.join(", "))
 }
 
 /// Read what is typed as a measure, where it is one: a number (with a comma for the
 /// thousands, `1,200`) and a unit as estimators write it. None when it is not a number
 /// and a unit at all; Some(Err) when it is one and is not right (below zero, a comma
-/// that is no thousands mark); `ft_is_lf` reads "ft" as LF, for a length typed on a line.
-pub fn read_measure(text: &str, ft_is_lf: bool) -> Option<Result<(f64, &'static str), String>> {
+/// that is no thousands mark); `on_line` takes every unit a line is typed in (`LINE_UNITS`), and "ft" as LF.
+pub fn read_measure(text: &str, on_line: bool) -> Option<Result<(f64, &'static str), String>> {
     let typed = text.trim();
     // The figure of "yd3" and "ft2" is the unit's own, and not the measure's.
     let lower = typed.to_ascii_lowercase();
     let body = ["yd3", "ft2"].iter().find_map(|w| lower.strip_suffix(w)).map_or(typed.len(), str::len);
     let split = typed[..body].rfind(|c: char| c.is_ascii_digit())? + 1;
     let (number, unit) = (typed[..split].trim(), typed[split..].trim());
-    let unit = measure_unit_word(unit, ft_is_lf)?;
+    let unit = measure_unit_word(unit, on_line)?;
     let plain = if number.contains(',') {
         if !commas_part_thousands(number) {
             return Some(Err(format!("{typed:?} has a comma that is not a thousands mark; write 1,200 or 1200, and a part of a unit with a point")));
@@ -713,7 +751,7 @@ pub fn read_measure(text: &str, ft_is_lf: bool) -> Option<Result<(f64, &'static 
     };
     let x = match parse_number(&plain) {
         Ok(x) => x,
-        Err(_) => return Some(Err(not_a_measure(typed))),
+        Err(_) => return Some(Err(not_a_measure(typed, on_line))),
     };
     if x < 0.0 {
         return Some(Err(format!("{typed:?} is below zero; a measure is zero or more")));
@@ -725,12 +763,12 @@ pub fn read_measure(text: &str, ft_is_lf: bool) -> Option<Result<(f64, &'static 
 /// `24 LF`, `1,200 SF`, `60 sq ft`), in any capitals. A number alone is a count and is not
 /// read here; a length in feet or inches is `parse_length`'s.
 pub fn parse_measure(text: &str) -> Result<(f64, &'static str), String> {
-    read_measure(text, false).unwrap_or_else(|| Err(not_a_measure(text.trim())))
+    read_measure(text, false).unwrap_or_else(|| Err(not_a_measure(text.trim(), false)))
 }
 
-/// As `parse_measure`, for a figure typed on a line to be bought by (a length is LF).
+/// As `parse_measure`, for a figure typed on a line to be bought by: any of `LINE_UNITS`, and a length is LF.
 pub fn parse_measure_on_line(text: &str) -> Result<(f64, &'static str), String> {
-    read_measure(text, true).unwrap_or_else(|| Err(not_a_measure(text.trim())))
+    read_measure(text, true).unwrap_or_else(|| Err(not_a_measure(text.trim(), true)))
 }
 
 /// Does what is typed as a quantity look like a measure someone meant to write, a number

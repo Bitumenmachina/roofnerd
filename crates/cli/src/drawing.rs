@@ -489,7 +489,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let pts = points(&need(flag("--points"), "--points", "\"24,0 24,16\" (feet)")?)?;
             let made = ed::room_lines(&mut job, storey, &pts, ed::Entered { status, source: &source })?;
             let mut said = format!("{} room divider{}: {}", made.len(), if made.len() == 1 { "" } else { "s" }, made.join(", "));
-            for note in ed::room_lines_unreached_said(&mut job, &made) {
+            for note in ed::room_lines_unreached_said(&mut job, &made).into_iter().chain(ed::room_lines_part_said(&mut job, &made)) {
                 said.push_str(&format!("\n  {note}"));
             }
             said
@@ -527,6 +527,13 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 }
             }
             let (made, notes) = ed::place_item_said(&mut job, storey, item, *at, &flag("--offset").unwrap_or_default(), ed::Entered { status, source: &source })?;
+            if let Some(system) = flag("--system") {
+                let on = Val { value: Some(system), unit: String::new(), status, source: source.clone() };
+                let kind = job.kind(&made).unwrap_or(Kind::Fixture);
+                let on = buildos_world::building::InSystem(on);
+                buildos_world::building::check_in_system(&made, kind, &on)?;
+                job.put(&made, on)?;
+            }
             let size = job.find(&made).and_then(|e| job.world.get::<buildos_world::Placed>(e)).map(|p| match p.size_ft() {
                 Some([w, d, h]) => format!("{} wide, {} deep, {} high{}", units::feet_as_ft_in(w, 16), units::feet_as_ft_in(d, 16), units::feet_as_ft_in(h, 16), if p.size.status == Status::Known { "" } else { " (as its sheet says; not yet checked)" }),
                 None => format!("no size yet, so it has no shape and is not tested for clashes: {}", p.size.source),
@@ -535,7 +542,8 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let priced = job.find(&made).and_then(|e| job.world.get::<buildos_world::components::Condition>(e)).and_then(|c| c.0.value.clone()).map(|a| format!("; priced as {a:?}")).unwrap_or_default();
             let notes: String = notes.iter().map(|n| format!("; {n}")).collect();
             let money = placed_price_said(&mut job, &made);
-            format!("{made}: one of {item}{}{priced}{money}{notes}", size.map(|s| format!(", {s}")).unwrap_or_default())
+            let no_system = no_system_said(&mut job, &made);
+            format!("{made}: one of {item}{}{priced}{money}{notes}{no_system}", size.map(|s| format!(", {s}")).unwrap_or_default())
         }
         // A run of cabinet boxes along the face a wall has on a room's side, by their codes (call 155).
         ("cabinets", [storey, wall]) => {
@@ -598,7 +606,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 },
             };
             let made = ed::place(&mut job, storey, kind_of(what)?, name, *at, &need(flag("--offset"), "--offset", "\"0 ft\" above the level's floor")?, size, flag("--system").as_deref(), ed::Entered { status, source: &source })?;
-            format!("{made}: {name:?}{}", placed_price_said(&mut job, &made))
+            format!("{made}: {name:?}{}{}", placed_price_said(&mut job, &made), no_system_said(&mut job, &made))
         }
         // A thing turned (call 211 needed it at the command line; the window turns one with a key): so many degrees further,
         // counter-clockwise from east. What is joined to its connections is not moved: the reply is what the model says.
@@ -663,7 +671,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             // What is set against a wall's faces still stands when the wall goes (call 157).
             let against = ed::set_against_said(&mut job, element);
             let priced = ed::prices_that_go(&mut job, element);
-            let ed::TakenOut { gone, said: more, .. } = ed::take_out(&mut job, element, &mut before)?;
+            let ed::TakenOut { gone, said: more, open, .. } = ed::take_out(&mut job, element, &mut before)?;
             let mut said = match view::went_with_said(&before, &mut job) {
                 Some(went) => format!("removed {}\n  {went}", gone.join(", ")),
                 None => format!("removed {}", gone.join(", ")),
@@ -671,7 +679,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             if let Some(moved) = view::went_and_moved_said(&before, &mut job) {
                 said.push_str(&format!("\n  {moved}"));
             }
-            for line in more {
+            for line in open.into_iter().chain(more) {
                 said.push_str(&format!("\n  {line}"));
             }
             if let Some(against) = against {
@@ -836,6 +844,20 @@ fn placed_price_said(job: &mut buildos_world::Job, made: &str) -> String {
         return format!("; {} of its {} with no price yet", none, view::so_many(lines.len(), "line item"));
     }
     format!("; {} in the estimate from its {}", view::money(lines.iter().flatten().sum()), view::so_many(lines.len(), "line item"))
+}
+
+/// Whose request a fixture or a device just set down with no system is on, and how to give it one (contract 538F point 2).
+fn no_system_said(job: &mut buildos_world::Job, made: &str) -> String {
+    use buildos_world::Kind;
+    let on_one = job.find(made).is_some_and(|e| job.world.get::<buildos_world::building::InSystem>(e).is_some());
+    if on_one || !matches!(job.kind(made), Some(Kind::Fixture | Kind::Equipment)) {
+        return String::new();
+    }
+    let give = "`remove` it and `place` it with --system \"<the system's name>\"";
+    match buildos_world::export::division_asked(job, made) {
+        Some(d) => format!("; in no system: on the request for division {} alone. To give it one, {give}", d.number()),
+        None => format!("; in no system, so on no trade's request: {give}"),
+    }
 }
 
 /// What the things just drawn are priced as by their type or their kind, a line for each rule (call 363 point 5); nothing

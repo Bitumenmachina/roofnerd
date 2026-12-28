@@ -204,29 +204,29 @@ fn u20_a_unit_with_a_full_stop_comes_back_in_the_programs_own_price_list() {
 
 #[test]
 fn y4_a_far_price_is_held_and_said_and_taken_only_with_take_far() {
-    // Studs at their row's total, 389 x $7.54 = $2,933.06 (demos/unitprice.md u21), and wall sheathing at $22.00.
+    // Joists at their row's total, 32 x $27.28 = $872.96 (demos/unitprice.md u21), and wall sheathing at $22.00.
     let dir = sample("held");
     one_row_each(&dir);
-    typed_many(&dir, &[("Stud, 2x6", "2933.06"), ("Wall sheathing", "22.00")]);
+    typed_many(&dir, &[("Joist, 2x10", "872.96"), ("Wall sheathing", "22.00")]);
     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
     let lines: Vec<&str> = said.lines().collect();
     let at = lines.iter().position(|l| *l == "  held: 1").unwrap_or_else(|| panic!("{said}"));
     // Beside what was set, after its rows: the held row, and once under it what to do.
     assert_eq!(lines[at - 2..at], ["  set: 1", "    Wall sheathing: $21.40/sheet becomes $22.00/sheet"], "{said}");
-    assert_eq!(lines[at + 1], "    Stud, 2x6: $2,933.06/EA is 428 times the job's $6.85/EA; it reads like the row's total (389 x $7.54)", "{said}");
+    assert_eq!(lines[at + 1], "    Joist, 2x10: $872.96/EA is 35 times the job's $24.80/EA; it reads like the row's total (32 x $27.28)", "{said}");
     assert_eq!(lines[at + 2], "    a held price is not taken: if it is right, set it, or bring the list again with --take-far", "{said}");
     assert!(!said.contains("twice it or more"), "{said}");
     // The job cost moved by the sheathing alone: its 8 lines, 86.0346 sheets, $1,841.14 to $1,892.76 (contract 452B2).
     assert_eq!(second_last(&said), "  the job cost was $355,347.19 and is now $355,398.81", "{said}");
     assert_eq!(last_line(&said), "  moved most: Wall sheathing +$51.62", "{said}");
-    // The same sheet again: the studs are held again, and the job cost line is written though nothing was set.
+    // The same sheet again: the joists are held again, and the job cost line is written though nothing was set.
     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
     assert!(said.contains("  set: 0") && said.contains("  held: 1"), "{said}");
     assert_eq!(last_line(&said), "  the job cost is as it was: $355,398.81", "{said}");
-    // With --take-far the studs are taken, with the note a far price had: 389 x ($2,933.06 - $6.85) = +$1,138,295.69.
+    // With --take-far the joists are taken, with the note a far price had: 32 x ($872.96 - $24.80) = +$27,141.12.
     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv", "--take-far"][..], &K[..]].concat());
     assert!(said.contains("  set: 1") && !said.contains("  held: "), "{said}");
-    assert!(said.contains("  NOTE: Stud, 2x6: $2,933.06/EA was $6.85/EA: twice it or more; check the unit"), "{said}");
-    assert_eq!(second_last(&said), "  the job cost was $355,398.81 and is now $1,493,694.50", "{said}");
+    assert!(said.contains("  NOTE: Joist, 2x10: $872.96/EA was $24.80/EA: twice it or more; check the unit"), "{said}");
+    assert_eq!(second_last(&said), "  the job cost was $355,398.81 and is now $382,539.93", "{said}");
     let _ = std::fs::remove_dir_all(dir);
 }

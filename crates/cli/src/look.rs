@@ -122,6 +122,45 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
     out
 }
 
+/// One row of the list opened (contract 538E): the line items its dollars are, each once, and what they add to. `asked` is its place on
+/// the list, from the top, or its name or tag as the list has them.
+pub(super) fn vif_row(job: &mut buildos_world::Job, asked: &str) -> Result<String, String> {
+    let list = buildos_world::vif::vif(job);
+    let n = list.questions.len();
+    let is = |q: &buildos_world::vif::Question| [&q.path, &q.name].into_iter().any(|x| x.eq_ignore_ascii_case(asked.trim())) || q.what().eq_ignore_ascii_case(asked.trim());
+    let found: Vec<usize> = match asked.trim().parse::<usize>() {
+        Ok(at) if (1..=n).contains(&at) => vec![at - 1],
+        Ok(_) => Vec::new(),
+        Err(_) => (0..n).filter(|&i| is(&list.questions[i])).collect(),
+    };
+    let [at] = found.as_slice() else {
+        let which: Vec<String> = found.iter().map(|i| format!("{} ({}, {})", i + 1, list.questions[*i].what(), if list.questions[*i].storey.is_empty() { "no level" } else { &list.questions[*i].storey })).collect();
+        return Err(if which.is_empty() { format!("no row {asked:?}: the list has {}", view::so_many(n, "row")) } else { format!("{asked:?} is {} rows: say which by its place on the list, {}", which.len(), view::listed(&which)) });
+    };
+    let q = &list.questions[*at];
+    let on = if q.storey.is_empty() || q.kind == buildos_world::Kind::Storey { String::new() } else { format!(", on {}", q.storey) };
+    let mut out = format!("Row {} of {n}: {} [{}]{on}\n", at + 1, q.what(), q.path);
+    let sum = match q.dollars {
+        Some(x) => format!("{}${}, {}", q.dollars_status.flag().trim(), view::figure(x, 2), view::so_many(q.lines, "line")),
+        None => q.no_dollars_said(),
+    };
+    let _ = writeln!(out, "  {sum}{}", buildos_world::vif::waits_said(q.unpriced, q.no_quantity, "line").filter(|_| q.dollars.is_some()).map(|more| format!("; {more}")).unwrap_or_default());
+    if let Some(with) = q.with_said() {
+        let _ = writeln!(out, "  {with}: the same lines, counted once");
+    }
+    let names: std::collections::HashMap<String, String> = view::elements(job).into_iter().map(|e| (e.path, e.name)).collect();
+    let whole = |l: &buildos_world::vif::RowLine| format!("{}: {}", names.get(&l.path).map(|n| if *n == l.path { n.clone() } else { format!("{n} [{}]", l.path) }).unwrap_or_else(|| l.path.clone()), l.line);
+    let wide = q.on_lines.iter().map(|l| whole(l).chars().count()).max().unwrap_or(0).min(80);
+    for l in &q.on_lines {
+        let amount = l.amount.map_or_else(|| if l.why.is_empty() { "not priced".to_string() } else { l.why.clone() }, |x| format!("{}${}", l.status.flag().trim(), view::figure(x, 2)));
+        let _ = writeln!(out, "    {:<wide$}  {amount}", whole(l));
+    }
+    if q.on_lines.is_empty() {
+        let _ = writeln!(out, "    no line item rides on it");
+    }
+    Ok(out)
+}
+
 /// How many of a room's lines have no quantity because the room has no size. None where it has one.
 fn lines_of_no_size(job: &mut buildos_world::Job, room: &str) -> Option<usize> {
     let e = job.find(room)?;

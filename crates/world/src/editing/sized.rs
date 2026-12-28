@@ -3,9 +3,10 @@
 //! Ours.
 
 use super::slide::node_of;
+use super::stretch::tidy;
 use super::taped::fittings_keep_said;
 use super::*;
-use crate::building::{network, Connectors};
+use crate::building::{network, Connectors, Fitting, FittingKind};
 
 /// Whether a run is one a size is given to: a duct, a pipe or a conduit.
 pub fn takes_size(kind: Kind) -> bool {
@@ -81,45 +82,106 @@ fn type_of_size(job: &mut Job, kind: Kind, across: &str, deep: Option<&str>, own
     segment_type(job, &name, kind, across, deep, how)
 }
 
-/// The fittings at a run's ends that no longer fit it, by name.
-fn fittings_off(job: &mut Job, path: &str) -> Vec<String> {
-    let Ok(net) = network::network(job, None, None, network::TOLERANCE_FT) else { return Vec::new() };
-    let mut off = Vec::new();
-    for node in net.nodes.iter().filter(|n| n.joints.iter().any(|j| matches!(j, network::Joint::RunEnd { run, .. } if run == path))) {
-        let sections: Vec<(String, Option<SegmentType>)> = node.joints.iter().filter_map(|j| match j {
-            network::Joint::RunEnd { run, .. } => super::join::run_info(job, run).ok().map(|r| (run.clone(), r.section)),
-            _ => None,
-        }).collect();
-        let mut there: Vec<&str> = node.joints.iter().filter(|j| matches!(j, network::Joint::Connector { .. })).map(|j| j.element()).collect();
+/// The runs that end at a joint, each with its section.
+type Ends = Vec<(String, Option<SegmentType>)>;
+
+/// Every joint of the job with a fitting on it: the fitting, and the runs that end there.
+fn fitted(job: &mut Job, net: &network::Network) -> Vec<(String, Ends)> {
+    let mut out: Vec<(String, Ends)> = Vec::new();
+    for node in &net.nodes {
+        let mut there: Vec<&str> = node.joints.iter().filter(|j| matches!(j, network::Joint::Connector { .. })).map(|j| j.element()).filter(|p| job.kind(p) == Some(Kind::Fitting)).collect();
         there.sort_unstable();
         there.dedup();
-        for fitting in there {
-            if job.kind(fitting) != Some(Kind::Fitting) {
-                continue;
+        if there.is_empty() {
+            continue;
+        }
+        let ends: Ends = node.joints.iter().filter_map(|j| match j {
+            network::Joint::RunEnd { run, .. } => {
+                let of = job.find(run).and_then(|e| job.world.get::<Segment>(e)?.type_name.value.clone());
+                Some((run.clone(), of.and_then(|t| job.find(&t)).and_then(|t| job.world.get::<SegmentType>(t).cloned())))
             }
-            let Some(e) = job.find(fitting) else { continue };
-            let sorted = |mut all: Vec<Option<f64>>| { all.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal)); all };
-            let near = |a: &Option<f64>, b: &Option<f64>| match (a, b) { (Some(a), Some(b)) => (a - b).abs() < 1.0e-6, (a, b) => a.is_some() == b.is_some() };
-            let made = sorted(job.world.get::<Connectors>(e).map(|c| c.0.iter().map(|c| c.size.as_ref().and_then(|s| s.feet())).collect()).unwrap_or_default());
-            let now = sorted(sections.iter().map(|s| s.1.as_ref().and_then(|t| t.width.feet())).collect());
-            let its = sections.iter().find(|s| s.0 == path).and_then(|s| s.1.clone());
-            let its_width = its.as_ref().and_then(|t| t.width.feet());
-            // Every run it was made for still meets there: they are held one against another. Where one does not, only this run is.
-            let mut fits = if made.len() == now.len() { made.iter().zip(&now).all(|(a, b)| near(a, b)) } else { made.iter().any(|m| near(m, &its_width)) };
-            // A connection holds one figure, a duct's width: how high a rectangular one is, is in what the fitting is called.
-            if let (Some(t), Some(what)) = (&its, job.world.get::<Placed>(e).and_then(|p| p.what.value.as_deref())) {
-                if !t.round || what.contains('×') {
-                    fits &= what.contains(&t.said());
-                }
-            }
-            if !fits {
-                off.extend(node_of(job, fitting).map(|n| n.name));
-            }
+            _ => None,
+        }).collect();
+        out.extend(there.into_iter().map(|f| (f.to_string(), ends.clone())));
+    }
+    out
+}
+
+/// Whether a fitting is of the size of a run that ends on it, `path`.
+fn fits(job: &mut Job, fitting: &str, sections: &Ends, path: &str) -> bool {
+    let Some(e) = job.find(fitting) else { return true };
+    let sorted = |mut all: Vec<Option<f64>>| { all.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal)); all };
+    let near = |a: &Option<f64>, b: &Option<f64>| match (a, b) { (Some(a), Some(b)) => (a - b).abs() < 1.0e-6, (a, b) => a.is_some() == b.is_some() };
+    let made = sorted(job.world.get::<Connectors>(e).map(|c| c.0.iter().map(|c| c.size.as_ref().and_then(|s| s.feet())).collect()).unwrap_or_default());
+    let now = sorted(sections.iter().map(|s| s.1.as_ref().and_then(|t| t.width.feet())).collect());
+    let its = sections.iter().find(|s| s.0 == path).and_then(|s| s.1.clone());
+    let its_width = its.as_ref().and_then(|t| t.width.feet());
+    // Every run it was made for still meets there: they are held one against another. Where one does not, only this run is.
+    let mut fits = if made.len() == now.len() { made.iter().zip(&now).all(|(a, b)| near(a, b)) } else { made.iter().any(|m| near(m, &its_width)) };
+    // A connection holds one figure, a duct's width: how high a rectangular one is, is in what the fitting is called.
+    if let (Some(t), Some(what)) = (&its, job.world.get::<Placed>(e).and_then(|p| p.what.value.as_deref())) {
+        if !t.round || what.contains('×') {
+            fits &= what.contains(&t.said());
         }
     }
-    off.sort();
-    off.dedup();
+    fits
+}
+
+/// Every fitting of the job made for other sizes than the runs that end on it are, by path: its name, and those runs (contract 538F). A
+/// run more than it was made for, or one fewer, is not its size: the sizes both have are what is held.
+pub(crate) fn fittings_that_do_not_fit(job: &mut Job, net: &network::Network) -> std::collections::BTreeMap<String, (String, std::collections::HashSet<String>)> {
+    let mut off = std::collections::BTreeMap::new();
+    for (fitting, ends) in fitted(job, net) {
+        let Some(e) = job.find(&fitting) else { continue };
+        let of = |v: Option<f64>| v.map(|x| (x * 1.0e6).round() as i64);
+        let made: Vec<Option<i64>> = job.world.get::<Connectors>(e).map(|c| c.0.iter().map(|c| of(c.size.as_ref().and_then(|s| s.feet()))).collect()).unwrap_or_default();
+        let now: Vec<Option<i64>> = ends.iter().map(|s| of(s.1.as_ref().and_then(|t| t.width.feet()))).collect();
+        let (few, mut many) = if made.len() <= now.len() { (&made, now.clone()) } else { (&now, made.clone()) };
+        let widths = few.iter().all(|x| many.iter().position(|y| y == x).map(|at| many.swap_remove(at)).is_some());
+        // How high a rectangular duct is, is in what the fitting is called.
+        let heights = made.len() != now.len() || ends.iter().all(|r| r.1.as_ref().is_none_or(|t| t.round) || fits(job, &fitting, &ends, &r.0));
+        if !(widths && heights) {
+            let name = node_of(job, &fitting).map(|n| n.name).unwrap_or_default();
+            off.insert(fitting, (name, ends.into_iter().map(|r| r.0).collect()));
+        }
+    }
     off
+}
+
+/// Whether what a fitting is called is an elbow of a size and nothing more: "3/4 in elbow", "16 in × 8 in elbow".
+fn names_only_its_size(what: &str) -> bool {
+    what.strip_suffix(" elbow").is_some_and(|size| size.split_whitespace().all(|w| w.starts_with(|c: char| c.is_ascii_digit()) || matches!(w, "in" | "ft" | "×" | "x" | "round")))
+}
+
+/// An elbow whose every run has one new size is made that size, as the elbow a run is drawn with is; its size in words comes back.
+/// None, and nothing done, where its runs are of two sizes, where it is an item or was checked, or where it is called more than its size.
+fn elbow_resized(job: &mut Job, fitting: &str, ends: &Ends, how: Entered) -> Result<Option<String>, String> {
+    let Some((first, Some(t))) = ends.first().cloned() else { return Ok(None) };
+    let one = |s: &(String, Option<SegmentType>)| s.1.as_ref().is_some_and(|x| (x.round_ft(), x.rect_ft()) == (t.round_ft(), t.rect_ft()));
+    let Some(e) = job.find(fitting) else { return Ok(None) };
+    let bend = job.world.get::<Fitting>(e).is_some_and(|f| f.kind == FittingKind::Bend);
+    let (Some(mut p), Some(mut c), Some(kind)) = (job.world.get::<Placed>(e).cloned(), job.world.get::<Connectors>(e).cloned(), job.kind(&first)) else { return Ok(None) };
+    if !bend || !ends.iter().all(one) || c.0.len() != ends.len() || p.item.is_some() || p.size.status == Status::Known || !p.what.value.as_deref().is_none_or(names_only_its_size) {
+        return Ok(None);
+    }
+    let Some((across, deep)) = t.round_ft().map(|d| (d, d)).or(t.rect_ft()) else { return Ok(None) };
+    let (across, deep) = (across * 12.0, deep * 12.0);
+    let was = p.size.value.map_or(0.0, |s| s[2]);
+    let Some(offset) = p.offset.feet() else { return Ok(None) };
+    let size = size_said(kind, &t);
+    p.what = Val { value: Some(format!("{size} elbow")), unit: String::new(), status: t.status().max(how.status), source: how.source.to_string() };
+    p.size = Val { value: Some([tidy(across), tidy(across), tidy(deep)]), unit: units::IN.into(), status: Status::Assumed, source: "drawn at its run's size; the fitting is not specified".into() };
+    // Its middle stays on the joint.
+    p.offset = Val { value: Some(Len::One(tidy(offset + (was - deep) / 24.0))), unit: units::FT.into(), ..p.offset };
+    for c in &mut c.0 {
+        c.size = Some(t.width.clone());
+        c.at = Val { value: Some([0.0, 0.0, tidy(deep / 2.0)]), unit: units::IN.into(), ..c.at.clone() };
+    }
+    building::check_placed(fitting, Kind::Fitting, &p)?;
+    building::check_connectors(fitting, Kind::Fitting, &c)?;
+    job.put(fitting, p)?;
+    job.put(fitting, c)?;
+    Ok(Some(size))
 }
 
 /// What giving a run a size did: what is said, a line each, and whether a fitting on it no longer fits.
@@ -151,7 +213,23 @@ pub fn run_size(job: &mut Job, path: &str, typed: &str, how: Entered) -> Result<
         let (now, status, _) = run_size_now(job, path).ok_or_else(|| format!("{path} has no line"))?;
         let from = if was_source.is_empty() { String::new() } else { format!(": {was_source}") };
         let mut said = vec![format!("{name}: size is {now}, {status:?} (it was {was}, {was_status:?}{from})")];
-        let kept = fittings_keep_said(&fittings_off(job, path));
+        // An elbow between pieces of the new size is that size; a fitting that cannot be is said (contract 538F point 5).
+        let mut kept: Vec<String> = Vec::new();
+        if let Ok(net) = network::network(job, None, None, network::TOLERANCE_FT) {
+            for (fitting, ends) in fitted(job, &net) {
+                if !ends.iter().any(|r| r.0 == path) || fits(job, &fitting, &ends, path) {
+                    continue;
+                }
+                let name = node_of(job, &fitting).map(|n| n.name).unwrap_or_default();
+                match elbow_resized(job, &fitting, &ends, how)? {
+                    Some(size) => said.push(format!("{name} is on it, and is {size} now")),
+                    None => kept.push(name),
+                }
+            }
+        }
+        kept.sort();
+        kept.dedup();
+        let kept = fittings_keep_said(&kept);
         let misfit = kept.is_some();
         said.extend(kept);
         Ok(RunSized { said, misfit })

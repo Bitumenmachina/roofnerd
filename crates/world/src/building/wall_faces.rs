@@ -19,7 +19,7 @@ pub(crate) fn rooms_in_another(job: &mut Job) -> HashMap<String, String> {
 pub(crate) fn room_spaces(job: &mut Job) -> (HashMap<String, Vec<P2>>, HashMap<String, String>) {
     let tree = Tree::of(&mut job.world);
     let (mut outlines, mut had) = (HashMap::new(), HashMap::new());
-    room_measures(&mut job.world, &tree, &mut HashMap::new(), &mut outlines, &mut had);
+    room_measures(&mut job.world, &tree, &mut HashMap::new(), &mut outlines, &mut had, None);
     (outlines, had)
 }
 
@@ -446,12 +446,15 @@ pub fn nearest_gap(job: &mut Job, storey: &str) -> Option<(String, String, f64)>
 }
 
 /// The walls of a storey that run on past an outline by more than their own thickness, each with how
-/// far: from its last crossing with the outline to its end, along the line it was drawn on.
-pub fn walls_past(job: &mut Job, storey: &str, boundary: &[P2]) -> Vec<(String, f64)> {
+/// far: from its last crossing with the outline to its end, along the line it was drawn on; and whether a wall is missing there: another
+/// wall runs on the same way with nothing to close the two, or it ends at a wall that is in no outline. `outside` is the outline at the
+/// walls' outside faces: a wall that ends within it, or at it, does not run past (538E).
+pub fn walls_past(job: &mut Job, storey: &str, boundary: &[P2], outside: &[P2]) -> Vec<(String, f64, bool)> {
     let tol = crate::check::FIT_TOLERANCE_FT;
     let bodies = crate::carries::bodies(job);
     let tree = Tree::of(&mut job.world);
-    let mut out = Vec::new();
+    // Each with how far, where it ends and which way it goes.
+    let mut out: Vec<(String, f64, P2, P2)> = Vec::new();
     for b in bodies.iter().filter(|b| b.storey == storey) {
         // Only a wall that meets the outline runs on past it. (It may be drawn on its face: the outline is along its center.)
         let near = b.thick / 2.0 + tol;
@@ -459,18 +462,22 @@ pub fn walls_past(job: &mut Job, storey: &str, boundary: &[P2]) -> Vec<(String, 
         let past = b
             .line
             .iter()
-            .filter(|p| off(**p) > near)
+            .filter(|p| off(**p) > near && !in_ring(outside, **p) && geom::point_to_outline(**p, outside) > tol)
             .map(|p| {
                 let corners = boundary.iter().filter(|c| geom::point_to_segment(**c, b.line[0], b.line[1]) <= near);
-                corners.chain(b.line.iter().filter(|q| off(**q) <= near)).map(|c| geom::dist(*c, *p)).fold(f64::MAX, f64::min)
+                corners.chain(b.line.iter().filter(|q| off(**q) <= near)).map(|c| (geom::dist(*c, *p), *p, *c)).min_by(|x, y| x.0.total_cmp(&y.0))
             })
-            .filter(|far| *far < f64::MAX)
-            .fold(0.0, f64::max);
-        if past > b.thick + tol {
-            out.push((tree.names.get(&b.path).cloned().unwrap_or_else(|| b.path.clone()), past));
+            .flatten()
+            .max_by(|x, y| x.0.total_cmp(&y.0));
+        if let Some((far, end, from)) = past.filter(|p| p.0 > b.thick + tol) {
+            out.push((b.path.clone(), far, end, [(end[0] - from[0]) / far, (end[1] - from[1]) / far]));
         }
     }
-    out
+    let missing = |(path, _, end, way): &(String, f64, P2, P2)| {
+        out.iter().any(|(other, _, _, its)| other != path && way[0] * its[0] + way[1] * its[1] > 0.7)
+            || bodies.iter().any(|b| b.storey == storey && b.path != *path && geom::point_to_segment(*end, b.line[0], b.line[1]) <= b.thick + tol)
+    };
+    out.iter().map(|p| (tree.names.get(&p.0).cloned().unwrap_or_else(|| p.0.clone()), p.1, missing(p))).collect()
 }
 
 /// A floor's outline with each hole cut in it, kept as one line round: out along a cut to the hole, round it the

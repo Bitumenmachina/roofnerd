@@ -150,7 +150,7 @@ says "$T/est.txt" "Patch the walls it met [Subcontract] ~2.00 EA no price"
 says "$T/est.txt" "Shore the floor above Unknown no price off (Unknown)"
 says "$T/est.txt" "switched off, on the sheet and out of every total: $PART: \"Shore the floor above\""
 refused "$P" labor "$J" "$PART" off --line "Take down the partition"
-says "$T/out.txt" "only a Labor line can be"
+says "$T/out.txt" "only a Labor line is switched off"
 
 echo
 echo "== 5. The estimate's job cost: the four priced lines, the rest left out and said =="

@@ -152,11 +152,14 @@ echo "== 9. Three suppliers, side by side =="
 # Harbor Metals: 461.1890 x 8.80 = 4,058.46; 276.7134 x 8.80 = 2,435.08; 123.6931 x 8.90 =
 # 1,100.87; 30 x 8.90 = 267.00: 7,861.41.   Ridge Supply: 4,266.00 + 2,559.60 + 1,150.35 +
 # 279.00 = 8,254.95.   Tinners Yard quoted the 16 oz only: 4,196.82 + 2,518.09 = 6,714.91.
-says "the columns" "generic Harbor Metals Ridge Supply Tinners Yard"
+says "the columns" "ours Harbor Metals Ridge Supply Tinners Yard"
 says "a line at all four" "south: Standing seam panels \$4,150.70 \$4,058.46 \$4,266.00 \$4,196.82"
 says "a line one supplier has not quoted" "shed: Standing seam panels ~\$1,113.24 ~\$1,100.87 ~\$1,150.35 no quote"
 # A total that leaves lines out is flagged for that alone: Tinners Yard's is over two of four.
-says "the totals" "total ~\$8,024.36 ~\$7,861.41 ~\$8,254.95 ~\$6,714.91"
+# Each yard's total is what it would bill on the pounds its sheet asks, to two places (call 538): 737.90 lb of the 16 oz and
+# 153.69 of the 20 oz. Harbor 6,493.52 + 1,367.84 = 7,861.36; Ridge 6,825.58 + 1,429.32 = 8,254.90; Tinners 737.90 x 9.10 = 6,714.89.
+says "what takes the lines there" "to the sheet's whole quantities -\$0.05 -\$0.05 -\$0.02"
+says "the totals" "total ~\$8,024.36 ~\$7,861.36 ~\$8,254.90 ~\$6,714.89"
 says "how many lines each total is over" "lines in the total 4 of 4 4 of 4 4 of 4 2 of 4"
 says "and what the short one leaves out" '? Tinners Yard leaves out plane-0017: "Standing seam panels": Tinners Yard has not quoted "Copper, 20 oz"'
 

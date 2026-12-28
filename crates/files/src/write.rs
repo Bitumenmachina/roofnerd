@@ -232,6 +232,9 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
             let one = |what: &str| what.strip_prefix("pieces ").map(|rest| format!("piece {rest}")).unwrap_or_else(|| what.strip_suffix('s').unwrap_or(what).to_string());
             say!(told, "  written: {}", written.made.iter().map(|(what, n)| format!("{n} {}", if *n == 1 { one(what) } else { what.clone() })).collect::<Vec<_>>().join(", "));
             say!(told, "  every value entered on each goes with it, with how sure it is and where it came from");
+            for note in &written.notes {
+                say!(told, "  {note}");
+            }
             if !written.not_written.is_empty() {
                 say!(told, "  not written (a building model has no place for it, or it has no shape):");
                 // The model says each in a builder's words; here, at the command line, the command that writes the estimate out is

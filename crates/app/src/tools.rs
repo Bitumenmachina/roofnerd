@@ -1448,7 +1448,8 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
                 if loose {
                     format!("Added {}. It does not run from wall to wall, so it parts nothing yet.", made.join(", "))
                 } else {
-                    format!("Added {}. It parts two rooms where no wall stands.", made.join(", "))
+                    let more: String = ed::room_lines_part_said(&mut doc.job, &made).iter().map(|s| format!(" {s}.")).collect();
+                    format!("Added {}. It parts two rooms where no wall stands.{more}", made.join(", "))
                 }
             }))
         }
@@ -2902,7 +2903,7 @@ pub fn delete(doc: &mut Doc) {
             match ed::take_out(&mut doc.job, &path, &mut before) {
                 Ok(out) => {
                     gone.extend(out.went);
-                    more.extend(out.said);
+                    more.extend(out.open.into_iter().chain(out.said));
                     left |= out.left;
                 }
                 Err(why) => {
@@ -2938,7 +2939,8 @@ pub fn delete(doc: &mut Doc) {
             // What is priced on it, and on what goes with it, is said as it goes.
             let mut before = buildos_world::view::estimate(&mut doc.job);
             match ed::take_out(&mut doc.job, &sel, &mut before) {
-            Ok(ed::TakenOut { went: gone, said: more, left, .. }) => {
+            Ok(ed::TakenOut { went: gone, said, left, open, .. }) => {
+                let more: Vec<String> = open.into_iter().chain(said).collect();
                 let went = buildos_world::view::went_with_said(&before, &mut doc.job);
                 doc.selected = None;
                 doc.hover = None;

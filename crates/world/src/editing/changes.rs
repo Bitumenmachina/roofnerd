@@ -161,6 +161,8 @@ pub struct TakenOut {
     pub said: Vec<String>,
     /// Whether a run a fitting had cut was left in two pieces.
     pub left: bool,
+    /// Where the house is open now, where what went was an outside wall that closed it (538E).
+    pub open: Option<String>,
 }
 
 /// `remove_said`, with `before`, the estimate what went is told from, put right for it: a piece joined back into its run took no
@@ -168,17 +170,19 @@ pub struct TakenOut {
 pub fn take_out(job: &mut Job, path: &str, before: &mut crate::view::Estimate) -> Result<TakenOut, String> {
     let fitting = job.kind(path) == Some(Kind::Fitting);
     let sized = if fitting { Vec::new() } else { super::room_figures(job) };
+    let closing = if job.kind(path) == Some(Kind::Wall) { crate::building::closing(job, path) } else { None };
     let (gone, mut said) = remove_said(job, path)?;
+    let open = closing.and_then(|c| c.open_said(job));
     if !fitting {
         said.extend(rooms_lost_said(job, &sized, before));
-        return Ok(TakenOut { went: gone.clone(), gone, said, left: false });
+        return Ok(TakenOut { went: gone.clone(), gone, said, left: false, open });
     }
     let joined = |p: &String| p != path && gone.contains(p);
     before.lines.retain(|l| !joined(&l.path));
     before.allowance_on.retain(|a| !joined(&a.0));
     // Each thing said of a fitting's cut is of a pair that was joined or of one that was not.
     let left = said.len() > gone.len() - 1;
-    Ok(TakenOut { went: vec![path.to_string()], gone, said, left })
+    Ok(TakenOut { went: vec![path.to_string()], gone, said, left, open })
 }
 
 /// Each room of `sized` that had a size and has none now, why, and what its lines and its allowance had in the job cost, a line

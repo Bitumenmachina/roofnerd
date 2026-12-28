@@ -175,16 +175,22 @@ fn space_at(found: &FloorOutline, p: P2) -> Option<&ClosedSpace> {
 }
 
 /// What to say of the walls that run on past a floor (call 460 point 6): "wall 1 and wall 3 run on 12 ft past the floor".
-fn run_on_said(job: &mut Job, storey: &str, boundary: &[P2]) -> Vec<String> {
-    let mut by: Vec<(String, Vec<String>)> = Vec::new();
-    for (name, far) in building::walls_past(job, storey, boundary) {
+fn run_on_said(job: &mut Job, storey: &str, boundary: &[P2], outside: &[P2]) -> Vec<String> {
+    let mut by: Vec<(String, bool, Vec<String>)> = Vec::new();
+    for (name, far, missing) in building::walls_past(job, storey, boundary, outside) {
         let far = building::ft_in_said(far);
-        match by.iter_mut().find(|(f, _)| *f == far) {
-            Some((_, names)) => names.push(name),
-            None => by.push((far, vec![name])),
+        match by.iter_mut().find(|(f, m, _)| *f == far && *m == missing) {
+            Some((_, _, names)) => names.push(name),
+            None => by.push((far, missing, vec![name])),
         }
     }
-    by.into_iter().map(|(far, names)| format!("{} {} on {far} past the floor: if the floor should reach the end of {}, a wall is missing there", list(&names), if names.len() == 1 { "runs" } else { "run" }, if names.len() == 1 { "it" } else { "them" })).collect()
+    by.into_iter()
+        .map(|(far, missing, names)| {
+            let one = names.len() == 1;
+            let closes = if missing { format!(": if the floor should reach the end of {}, a wall is missing there", if one { "it" } else { "them" }) } else { String::new() };
+            format!("{} {} on {far} past the floor{closes}", list(&names), if one { "runs" } else { "run" })
+        })
+        .collect()
 }
 
 /// What to say of the closed spaces of a floor with no room in them. On a level with no room drawn yet, only of those
@@ -216,6 +222,7 @@ pub fn floor(job: &mut Job, storey: &str, type_path: &str, by: FloorBy, how: Ent
             return Err(format!("{type_path} is not a floor type"));
         }
         let (mut notes, mut others, mut edge_set, mut follows) = (Vec::new(), Vec::new(), None, None);
+        let mut settle = false;
         let asked = match by {
             FloorBy::Points(_) => None,
             FloorBy::Walls => Some(ByWalls::default()),
@@ -272,7 +279,7 @@ pub fn floor(job: &mut Job, storey: &str, type_path: &str, by: FloorBy, how: Ent
                     q.iter(&job.world).any(|(n, _)| n.parent.as_deref() == Some(storey))
                 };
                 notes.extend(roomless_said(job, found, &open, rooms));
-                notes.extend(run_on_said(job, storey, &found.boundary));
+                notes.extend(run_on_said(job, storey, &found.boundary, &found.outside));
                 if asked.at.is_none() {
                     let floors: Vec<Vec<P2>> = floors_on(job, storey).into_iter().map(|(_, ring, _)| ring).collect();
                     others = all.iter().skip(1).filter_map(|o| inside_point(&o.boundary)).filter(|p| !floors.iter().any(|f| in_ring(f, *p))).collect();
@@ -284,7 +291,7 @@ pub fn floor(job: &mut Job, storey: &str, type_path: &str, by: FloorBy, how: Ent
                 let mut sure = open.iter().map(|s| s.status).fold(how.status.max(found.status), Status::max);
                 if guessed {
                     sure = sure.max(Status::Assumed);
-                    notes.push("Assumed: the line of the walls is taken from what it is called or its level; say it with set <floor> edge outside".to_string());
+                    settle = true;
                 }
                 follows = Some(FloorFollows { line: line_of(edge, guessed), laid: how.status, at: asked.at, open: asked.open.to_vec() });
                 Val { value: Some(outline), unit: "ft".into(), status: sure, source: format!("{} {level} ({})", if edge == OUTSIDE_FACE { TO_THE_OUTSIDE } else { TO_THE_CENTERS }, how.source) }
@@ -313,6 +320,10 @@ pub fn floor(job: &mut Job, storey: &str, type_path: &str, by: FloorBy, how: Ent
             job.put(&path, edge)?;
         }
         price_as_drawn(job, &path)?;
+        if settle {
+            let name = called(job, &path);
+            notes.push(format!("Assumed: the line of the walls it is measured to, their outside face. To settle it: set <file> \"{name}\" edge outside --status Known, or edge center for their center lines"));
+        }
         Ok(Floored { path, notes, said, others })
     })
 }
@@ -366,6 +377,8 @@ struct Stands {
     filled: usize,
     /// The walls' center lines round it.
     boundary: Vec<P2>,
+    /// The outside faces of them round it.
+    outside: Vec<P2>,
     /// A point in each space it is left open over, those filled in since kept too.
     open_at: Vec<P2>,
     /// How sure its walls alone are.
@@ -441,7 +454,7 @@ fn stands_by(job: &mut Job, storey: &str, floor: &crate::Floor, edge: &str, sure
     if crate::geom::outline_fault(&ring).is_some() && floor_rings(&ring).is_none() {
         return None;
     }
-    Some(Stands { ring, status, walls: found.walls.clone(), open: open.iter().map(|s| s.walls.clone()).collect(), filled, boundary: found.boundary.clone(), open_at, walls_status, others })
+    Some(Stands { ring, status, walls: found.walls.clone(), open: open.iter().map(|s| s.walls.clone()).collect(), filled, boundary: found.boundary.clone(), outside: found.outside.clone(), open_at, walls_status, others })
 }
 
 fn geom_area(ring: &[P2]) -> f64 {
@@ -651,7 +664,7 @@ pub(super) fn follow_their_walls(job: &mut Job, before: Vec<ByItsWalls>) -> Resu
                 }
                 let status = s.status;
                 if crate::geom::plan_area(&s.ring) < crate::geom::plan_area(&old) - 0.004 {
-                    notes.extend(run_on_said(job, &was.storey, &s.boundary));
+                    notes.extend(run_on_said(job, &was.storey, &s.boundary, &s.outside));
                 }
                 new.boundary = Val { value: Some(s.ring), unit: "ft".into(), status, source };
                 if let Some(f) = new.by_walls.as_mut() {
@@ -755,6 +768,7 @@ pub fn room_lines(job: &mut Job, storey: &str, points: &[P2], how: Entered) -> R
         if points.len() < 2 {
             return Err("a room line needs at least 2 points".into());
         }
+        let had = building::room_outlines(job);
         let mut made = Vec::new();
         for pair in points.windows(2) {
             let line = crate::RoomLine { line: how.val([pair[0], pair[1]], "ft") };
@@ -763,8 +777,40 @@ pub fn room_lines(job: &mut Job, storey: &str, points: &[P2], how: Entered) -> R
             job.put(&path, line)?;
             made.push(path);
         }
+        // Drawn through a room's own point, it leaves the room one side of it. Where the point falls in neither, the line is not taken.
+        let after = building::room_outlines(job);
+        if let Some(lost) = had.iter().filter(|(path, _)| !after.contains_key(*path)).map(|(path, _)| path.clone()).min_by_key(|p| crate::trim::path_number(p)) {
+            return Err(format!("it goes through {}'s own point and leaves the room no side: draw it to one side of the point", called_by(job, &lost)));
+        }
         Ok(made)
     })
+}
+
+/// What a person calls a thing: its name, else its path.
+fn called_by(job: &mut Job, path: &str) -> String {
+    job.find(path).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| path.to_string())
+}
+
+/// What room lines just drawn did to the rooms (538E): a room whose own point one goes through keeps the side its point is on, and each
+/// side of one that is in no room is asked for, with its area and a place in it.
+pub fn room_lines_part_said(job: &mut Job, made: &[String]) -> Vec<String> {
+    let lines: Vec<(String, [P2; 2])> = made.iter().filter_map(|path| Some((path.clone(), job.find(path).and_then(|e| job.world.get::<crate::RoomLine>(e))?.line_ft()?))).collect();
+    let mut q = job.world.query::<(&Node, &crate::Room)>();
+    let rooms: Vec<(String, String, Option<String>, P2)> = q.iter(&job.world).filter_map(|(n, r)| Some((n.path.clone(), n.name.clone(), n.parent.clone(), r.point_ft()?))).collect();
+    let areas: std::collections::HashMap<String, f64> = room_figures(job).into_iter().filter_map(|r| Some((r.path, r.area?))).collect();
+    let mut out = Vec::new();
+    for (path, [a, b]) in &lines {
+        let level = job.find(path).and_then(|e| job.world.get::<Node>(e)).and_then(|n| n.parent.clone());
+        for (room, name, _, at) in rooms.iter().filter(|r| r.2 == level) {
+            if crate::geom::point_to_segment(*at, *a, *b) <= crate::check::FIT_TOLERANCE_FT {
+                out.extend(areas.get(room).map(|sf| format!("{} goes through {name}'s own point: {name} is now the {} SF on one side of it", called_by(job, path), crate::view::figure(*sf, 2))));
+            }
+        }
+    }
+    for space in building::in_no_room(job).into_iter().filter(|s| s.round.iter().any(|p| made.contains(p))) {
+        out.push(building::in_no_room_said(job, &space));
+    }
+    out
 }
 
 /// What to say of room lines just drawn, each end that meets no wall and no other room

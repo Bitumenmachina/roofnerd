@@ -133,7 +133,7 @@ pub enum Kind {
     Drawing,
     /// An estimate made before, brought in to be set against this one. Under the job.
     Prior,
-    /// A subcontractor's bid, kept beside the estimate (call 440). Under the job.
+    /// A subcontractor's bid: beside the estimate (call 440), and in the price once it is awarded and carried (call 538). Under the job.
     Bid,
 }
 
@@ -1224,8 +1224,8 @@ pub struct BidSum {
     pub rows: f64,
 }
 
-/// `pl::bid`: on a Bid under the job, what a subcontractor bid on a scope (call 440). It is no part of the job's price:
-/// nothing adds it to anything. The dates are the sheet's own words.
+/// `pl::bid`: on a Bid under the job, what a subcontractor bid on a scope (call 440). It is no part of the job's price
+/// until it is awarded and `carried`. The dates are the sheet's own words.
 #[derive(Component, Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bid {
@@ -1235,6 +1235,10 @@ pub struct Bid {
     /// Named once the bid is awarded or declined, and not before (call 499).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decided: Option<BidDecided>,
+    /// Awarded, and its Total stands in the price for our figures for the rows it prices (call 538). Absent for an award beside the
+    /// price, and on every job saved before.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub carried: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub total: Option<Val<f64>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

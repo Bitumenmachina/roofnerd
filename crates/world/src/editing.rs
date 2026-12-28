@@ -50,6 +50,8 @@ pub use stretch::{move_wall, read_move, way_said, Followed, Moved, Resized, Roof
 pub use join::{connect, connect_at, connect_port, fit_all, fitting, split, Fitted, PassedOver, PortSaid};
 pub(crate) use measure::takes_among;
 pub use taped::far_off;
+pub(crate) use sized::fittings_that_do_not_fit;
+pub(crate) use taped::fittings_keep_said;
 pub use measure::{measure, measure_on_line, takes, Measured, Reading};
 
 mod boxes;

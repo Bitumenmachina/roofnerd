@@ -197,6 +197,7 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
                 let names = super::stretch::names_of(job);
                 Some(taped::wall_length(job, path, &name, typed, source, &mut also).map_err(|why| super::slide::by_name(&names, &why))?)
             }
+            Do::Length(_) | Do::Same if what == taped::PLACE && kind.is_opening() => taped::opening_place(job, e, path, kind, &name, what, reading, source)?,
             _ => match taped::thing_size(job, e, path, kind, &name, what, reading, source, &mut also)? {
                 None => match reading {
                     Do::Length(typed) => taped::found_to_be(job, e, path, kind, &name, what, typed, source)?,

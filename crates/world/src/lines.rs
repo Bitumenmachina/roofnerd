@@ -515,9 +515,20 @@ fn worked(me: &str, on: &On, line: &CostLine, order_by: Option<&Order>, price: &
     LineFigures { quantity, with_waste, order, extension, quotes: BTreeMap::new() }
 }
 
+/// What a room's own size is said by: its floor, its edge, its walls' faces and its base. (`receptacles` is a count of things.)
+const ROOM_SIZES: [&str; 6] = ["floor_area", "gross_area", "perimeter", "wall_area", "wall_run", "base_run"];
+
+/// Whether an allowance on a thing of this kind stands in for this line of it (call 539): on a room, a rate stands in for what is worked
+/// out from the room's own size, and a line with a quantity of its own (one set of cabinets, a count, a typed length) is not under it; on
+/// any other thing it stands in for every line. The ONE rule for it: what is under an allowance is told here and nowhere else.
+pub fn under_allowance(kind: Kind, line: &CostLine) -> bool {
+    kind != Kind::Room || formula::parse(&line.quantity).is_ok_and(|by| formula::names(&by).iter().any(|name| ROOM_SIZES.contains(&name.as_str())))
+}
+
 /// What an element comes to, both ways (`pl::priced`): from its allowance, from its cost
 /// lines, and the two set against each other. `figure` is the one figure a thing of its
-/// kind is bought by. Empty when the element has neither an allowance nor a cost line.
+/// kind is bought by. Empty when the element has neither an allowance nor a cost line. Where some of its lines are not under its
+/// allowance (`under_allowance`), what those that are come to is `under_allowance`, and the difference is taken from that.
 pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowance>, cost: Option<&Cost>, line_quantities: &BTreeMap<String, LineFigures>) -> BTreeMap<String, Derived> {
     use std::collections::BTreeMap as Map;
     let mut out: Map<String, Derived> = Map::new();
@@ -550,14 +561,14 @@ pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowa
         out.insert("allowance".into(), d);
     }
     // From the lines: whole, or not at all.
-    if !lines.is_empty() {
+    let whole = |lines: &[&CostLine]| -> Derived {
         let inputs = [format!("{me}#{K_LINE_QUANTITIES}")];
         let f = if lines.len() == 1 { "its cost line's extension".to_string() } else { format!("its {} cost lines' extensions, added up", lines.len()) };
         let each: Vec<(&str, Option<&Derived>)> = lines.iter().map(|l| (l.description.as_str(), line_quantities.get(&l.description).and_then(|q| q.extension.as_ref()))).collect();
         // A line of 0 with no price takes nothing from the whole, where the others have their figures.
         let any = each.iter().any(|(_, d)| d.is_some_and(|d| d.value.is_some()));
         let missing: Vec<&(&str, Option<&Derived>)> = each.iter().filter(|(_, d)| d.and_then(|d| d.value).is_none() && !(any && d.is_some_and(waits_for_none))).collect();
-        let detail = match missing.first() {
+        match missing.first() {
             Some((description, d)) => {
                 let why = d.map(|d| d.note.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| "it has no extension".into());
                 let more = if missing.len() > 1 { format!(", and {} more", missing.len() - 1) } else { String::new() };
@@ -576,10 +587,13 @@ pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowa
                 }
                 d
             }
-        };
+        }
+    };
+    if !lines.is_empty() {
+        let detail = whole(&lines);
         // Rolled back up: over the same figure the allowance is priced on.
         if let Some((name, unit, figure)) = &basis {
-            let inputs = [in_measure.clone(), inputs[0].clone()];
+            let inputs = [in_measure.clone(), format!("{me}#{K_LINE_QUANTITIES}")];
             let f = format!("detail ÷ {name}");
             let rate_unit = format!("$/{unit}");
             let rate = match (detail.value, figure.and_then(|d| d.value)) {
@@ -592,19 +606,26 @@ pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowa
         }
         out.insert("detail".into(), detail);
     }
+    // What the allowance stands in for, where that is not all that is on it (call 539).
+    let under: Vec<&CostLine> = lines.iter().copied().filter(|l| under_allowance(kind, l)).collect();
+    let split = allowance.is_some() && under.len() < lines.len();
+    if split && !under.is_empty() {
+        out.insert("under_allowance".into(), whole(&under));
+    }
+    let (against, less) = if split { ("under_allowance", "lines under the allowance − allowance") } else { ("detail", "detail − allowance") };
     // Set against each other, when both are there.
-    if let (Some(a), Some(d)) = (out.get("allowance").cloned(), out.get("detail").cloned()) {
+    if let (Some(a), Some(d)) = (out.get("allowance").cloned(), out.get(against).cloned()) {
         let inputs = [format!("{me}#{K_PRICED}")];
         let (difference, percent) = match (a.value, d.value) {
             (Some(a_v), Some(d_v)) => {
                 let statuses = [a.status, d.status];
-                let diff = Derived::new(Some(cents(d_v - a_v)), "$", &statuses, "detail − allowance", &inputs);
+                let diff = Derived::new(Some(cents(d_v - a_v)), "$", &statuses, less, &inputs);
                 let pct = if a_v == 0.0 { Derived::refused("%", "difference ÷ allowance × 100", &inputs, "the allowance is $0.00, and a difference is not a share of nothing") } else { Derived::new(Some((d_v - a_v) / a_v * 100.0), "%", &statuses, "difference ÷ allowance × 100", &inputs) };
                 (diff, pct)
             }
             _ => {
                 let why = if a.value.is_none() { format!("the allowance has no figure: {}", a.note) } else { d.note.clone() };
-                (Derived::refused("$", "detail − allowance", &inputs, &why), Derived::refused("%", "difference ÷ allowance × 100", &inputs, &why))
+                (Derived::refused("$", less, &inputs, &why), Derived::refused("%", "difference ÷ allowance × 100", &inputs, &why))
             }
         };
         out.insert("difference".into(), difference);

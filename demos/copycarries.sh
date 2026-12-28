@@ -81,7 +81,7 @@ not_in_it yard.json Ridgeback 1.29 "Bay Interiors" 913.25 1.37 0.87 4.17 61.5 "t
 is "overhead and profit" "$(markup yard.json)" "overhead None Unknown, kept by the builder; profit None Unknown, kept by the builder"
 "$P" check yard.json >/dev/null || fail "the copy does not open as a job"
 OUT="$("$P" estimate yard.json)"
-says "kept by the builder" "$OUT"
+says "The price was not sent with this copy" "$OUT"; never "kept by the builder" "$OUT"
 says "88.00 SF" "$OUT"
 OUT="$("$P" compare job.json yard.json)"
 says "things: 0 added, 0 removed, 0 changed, 0 both changed" "$OUT"

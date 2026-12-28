@@ -168,10 +168,10 @@ the work's words.
   remain": y17.)
 - **y15, the sheet filled in comes back.** On the sample's sheet the yard
   types Stud, 2x6 7.10, Weather barrier 180.00, Paint 48.00. Brought in
-  (`--status Known --source "a yard's prices on our sheet (made up)"`): 3 set,
+  (`--status Known --source "a yard's prices on our sheet (made up)"`): 3 materials set, on 5 rows (the studs' three; call 538),
   none not used, and no note that a price reads like a row's total. The same
   three prices brought in from a list of the yard's own (Material, Bought by,
-  Price) land the same: the two estimates are the same, line for line. The
+  Price, Size, the studs a row a size as the job asks them; call 538) land the same: the two estimates are the same, line for line. The
   studs by hand: 389 x ($7.10 - $6.85) = $97.25 of the move.
 - **y16, a roll row's total typed as its price is said.** On the sample's
   sheet, Weather barrier typed 525.00 (3 rolls x $175.00, the row's total at
@@ -338,7 +338,7 @@ no price cannot be worked, and is counted, not guessed.
   carries no such row.
 - **y21b, the plain house does not move.** `sixteen` without `--assembled` has no
   material sold whole that is not whole and no line with waste: its printed estimate
-  is the same bytes (sha256 begins e36b663604ce8868; 9bb0832b8fe2768c before contract 488F2; 1dbf7c35fc5d40ac before call 511's first ruling; 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; a725434ae45676b0 before contract 482E), with no "Bought whole".
+  is the same bytes (sha256 begins bd41f4b088fdafc9; e36b663604ce8868 before contract 538F put the receptacles line on it; 9bb0832b8fe2768c before contract 488F2; 1dbf7c35fc5d40ac before call 511's first ruling; 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; a725434ae45676b0 before contract 482E), with no "Bought whole".
 - **y21c, a row with a line with no price.** y19's job, "Stock" by the roll at 250 SF
   to the roll to the exact amount, two lines of 600 SF and 250 SF: 3.4 roll worked
   out, 4 to buy. With no price on Stock: no "Bought whole" figure can be worked;
@@ -620,7 +620,7 @@ By hand:
   its three prices.
 - **y34, one size blank.** The small job's 8 ft studs at $6.85 and the 9 ft left empty: `Stud, 2x6: 1 price by size: 8'-0"
   wall $6.85; no price for 9'-0" wall`; 11 x 6.85 = **$75.35** on the 8 ft wall and no figure on the 9 ft. Not $6.85 on all 29.
-- **y35, one price on both.** $7.00 on each row: said once, `Stud, 2x6: $7.00/EA`, `set: 1`, nothing `the same`; 29 x 7.00 =
+- **y35, one price on both.** $7.00 on each row: said once, `Stud, 2x6: $7.00/EA`, `set: 2` (the rows; `set: 1` before call 538), nothing `the same`; 29 x 7.00 =
   **$203.00**.
 - **y36, a quantity changed on one size.** y32's sheet with 12 typed for the 11 at 8 ft: `Stud, 2x6, 8'-0" wall: asked 11,
   quoted on 12 EA: the quantity is the job's; the price is taken`, once. Still $203.87, by the job's 11.
@@ -629,8 +629,9 @@ By hand:
   wall $7.14; no price for 10'-0" wall`.
 - **y38, a sheet sent before contract 469Y.** One row of 29 studs, its Note `includes 10 % waste`, at $7.00; windows `3' 0" ×
   5' 0"` (3, at $300) and `8' 0" × 4' 0"` (1, at $420); doors `3' 0" × 6' 8"` (1, at $310) and `2' 8" × 6' 8"` (2, at $240: the
-  one with no hand said and the pocket door, two rows now). 203 + 900 + 420 + 310 + 480 = **$2,313.00**, nothing refused, no
-  quantity said to have changed.
+  one with no hand said and the pocket door, two rows now). 900 + 420 + 310 + 480 = **$2,110.00**, no quantity said to have
+  changed. Since call 538 the studs' row is not used: it says no size, and the job asks an 8 ft wall's and a 9 ft wall's (it was
+  taken before, 203 + 2,110 = $2,313.00).
 
 Then what two judges found at the yard's counter (`record/research/judgment-four-1226.md` piece 4,
 `judgment-parties-1226.md` 7, 9 and 13), on the assembled sample's sheet:

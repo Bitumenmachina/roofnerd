@@ -70,7 +70,7 @@ price "$J" Board '$0.50/SF'; quote "$J" Board '$0.55/SF' "North Yard"; quote "$J
 price "$J" Lath '$0.20/SF'; quote "$J" Lath '$0.25/SF' "West Yard"
 made "$J" Wallboard net_area Board
 both r1 "$J"
-is r1 "$(total r1 Generic)" 90.00 "Generic"
+is r1 "$(total r1 Ours)" 90.00 "Ours"
 is r1 "$(total r1 'East Yard')" 81.00 "East Yard"
 is r1 "$(total r1 'North Yard')" 99.00 "North Yard"
 is r1 "$(total r1 'West Yard')" "no quote" "West Yard"
@@ -91,18 +91,18 @@ J="$T/r2.json"; cp "$T/r1.json" "$J"
 price "$J" Casing '$2.00/LF'; quote "$J" Casing '$1.50/LF' "West Yard"
 "$P" line "$J" "$W" Trim "40 LF" --cost-type material "${K[@]}" >/dev/null; "$P" set "$J" "$W" made_of Casing --line Trim >/dev/null
 both r2 "$J"
-is r2 "$(total r2 Generic)" 170.00 "Generic"
+is r2 "$(total r2 Ours)" 170.00 "Ours"
 is r2 "$(total r2 'East Yard')" 81.00 "East Yard"
 is r2 "$(total r2 'North Yard')" 99.00 "North Yard"
 is r2 "$(total r2 'West Yard')" 60.00 "West Yard"
 
-echo "== r3: no line has a generic price =="
+echo "== r3: no line has a price of ours =="
 J="$T/r3.json"; wall "$J"
 "$P" material "$J" Board SF >/dev/null; quote "$J" Board '$0.55/SF' "North Yard"
 "$P" set "$J" Board price unknown --status Unknown --source made-up >/dev/null
 made "$J" Wallboard net_area Board
 both r3 "$J"
-is r3 "$(total r3 Generic)" "no figure" "Generic"
+is r3 "$(total r3 Ours)" "no figure" "Ours"
 is r3 "$(total r3 'North Yard')" 99.00 "North Yard"
 
 # r4 and r5: a labor line priced and switched off.

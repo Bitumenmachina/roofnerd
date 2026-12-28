@@ -638,8 +638,7 @@ pub fn lay(job: &mut Job) -> Laid {
                 let mut mine = Vec::new();
                 for e in 0..2 {
                     match end_of(&ends[&w.storey], level, at, e) {
-                        Ok((true, _)) => {
-                            let (j, ej) = ends[&w.storey].meets[at][e][0];
+                        Ok((Some((j, ej)), _)) => {
                             let other = level[j];
                             let u = direction_out(w, e);
                             let v = direction_out(other, ej);

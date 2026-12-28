@@ -238,7 +238,7 @@ fn a_size_the_job_no_longer_has_says_so_by_its_size() {
     gone[5] = "11.00".into();
     s.insert(9, gone);
     let b = bring(&mut job, &s, None);
-    assert_eq!(refused(&b), ["Stud, 2x6, 12'-0\" wall: the job has none of that size"]);
+    assert_eq!(refused(&b), ["Stud, 2x6, 12'-0\" wall: the job has none of that size; it asks 8'-0\" wall, 9'-0\" wall and 10'-0\" wall"]);
     assert_eq!(b.done, ["Stud, 2x6: 3 prices by size: 8'-0\" wall $6.85, 9'-0\" wall $7.60, 10'-0\" wall $8.45"]);
     // Of a material of one size, too.
     let mut job = house();
@@ -247,7 +247,7 @@ fn a_size_the_job_no_longer_has_says_so_by_its_size() {
     s[at][4] = "12 ft; includes 10 % waste".into();
     s[at][5] = "9.00".into();
     let b = bring(&mut job, &s, None);
-    assert_eq!(refused(&b), ["Plate, 2x6, 12 ft: the job has none of that size"]);
+    assert_eq!(refused(&b), ["Plate, 2x6, 12 ft: the job has none of that size; it asks 16 ft"]);
     assert!(b.done.is_empty(), "{b:?}");
 }
 
@@ -311,16 +311,19 @@ fn a_sheet_written_before_the_sizes_comes_back_as_it_did() {
     typed(&mut s, STUD, "", 5, "7.10");
     typed(&mut s, "Plate, 2x6", "", 5, "12.00");
     let b = bring(&mut job, &s, None);
-    assert!(b.done.contains(&"Stud, 2x6: $6.85/EA becomes $7.10/EA".to_string()) && b.done.len() == 2 && b.not_used.is_empty(), "{b:?}");
+    assert!(b.done == ["Plate, 2x6: $13.60/piece becomes $12.00/piece"], "{b:?}");
+    // The studs' one row says no size, and the job asks three: not used (call 538; it was taken on all 389 before).
+    assert_eq!(refused(&b), ["Stud, 2x6: its row says no size; the job asks 8'-0\" wall, 9'-0\" wall and 10'-0\" wall"]);
     assert!(of_quantity(&b).is_empty(), "{:?}", b.notes);
-    // 389 studs x $0.25 = $97.25, and 66 plates x ($12.00 - $13.60) = -$105.60.
-    assert_eq!(supply(&mut job, STUD).price.value, Some(7.10));
-    assert!(near(material(&mut job) - before, -8.35), "{}", material(&mut job) - before);
+    // 66 plates x ($12.00 - $13.60) = -$105.60.
+    assert_eq!(supply(&mut job, STUD).price.value, Some(6.85));
+    assert!(near(material(&mut job) - before, -105.60), "{}", material(&mut job) - before);
     // A quantity changed on the one row is set against the whole.
     let mut job = house();
-    typed(&mut s, STUD, "", 1, "400");
+    typed(&mut s, "Joist, 2x10", "", 1, "40");
+    typed(&mut s, "Joist, 2x10", "", 5, "25.00");
     let b = bring(&mut job, &s, None);
-    assert_eq!(of_quantity(&b), ["Stud, 2x6: asked 389, quoted on 400 EA: the quantity is the job's; the price is taken"]);
+    assert_eq!(of_quantity(&b), ["Joist, 2x10: asked 32, quoted on 40 EA: the quantity is the job's; the price is taken"]);
 }
 
 /// A door's size now says its hand ("2'-8" x 6'-8", hand not said"); the old words had none.

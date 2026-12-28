@@ -17,7 +17,7 @@
 mod said;
 mod sent;
 pub use said::{ClashMove, Differs};
-pub use sent::{copy_sent, Copied, Sent, KEPT};
+pub use sent::{copy_sent, price_not_sent, Copied, Sent, KEPT};
 use sent::{figure_on_line, is_kept, is_own_price, job_stands, own_price, top_of, Kept};
 use said::{line_differs, line_named, line_since, met, on_two_levels, Reading};
 
@@ -426,6 +426,8 @@ pub struct Comparison {
     pub price_all: Option<f64>,
     /// How many things would come with nothing priced on them: the two figures above say nothing of them.
     pub added_no_price: usize,
+    /// What would be in the price at the price of what it replaced, by name (contract 538I point 1).
+    pub at_old_price: Vec<String>,
     /// The clashes that go and come with every change taken that can be; why, where the list could not be worked.
     pub clashes: Result<ClashMove, String>,
     pub notes: Vec<String>,
@@ -1124,6 +1126,7 @@ fn compared(job: &mut Job, copy: &mut Job, clashes: bool) -> Result<Comparison, 
     let twice = on_two_levels([&p.job, &p.copy]);
     let plain = base.is_none();
     let nobody = HashSet::new();
+    let joined = crate::joints::Joined::of(job);
     for i in 0..changes.len() {
         said_whole(&mut changes[i], &p, &here, &there, &twice);
         if changes[i].cannot.is_some() || matches!(changes[i].how, Do::Gone) {
@@ -1144,6 +1147,10 @@ fn compared(job: &mut Job, copy: &mut Job, clashes: bool) -> Result<Comparison, 
             None => priced_with(ch, &mut trial, &made.paths, &p),
         }
         ch.notes.extend(made.said);
+        // One that waits is in no list of what is taken: what it would leave open is read with it alone.
+        if ch.waits() && ch.moves_or_sizes() {
+            ch.notes.extend(joined.since(&crate::joints::Joined::of(&mut trial), &ch.path));
+        }
     }
     let mut trial = file::load(&text)?.0;
     let all: Vec<usize> = (0..changes.len()).filter(|i| to_take(&changes[*i], plain)).collect();
@@ -1169,6 +1176,10 @@ fn compared(job: &mut Job, copy: &mut Job, clashes: bool) -> Result<Comparison, 
         changes[*i].notes.push(said.unwrap_or_else(|| format!("goes only when all are taken; alone it is refused: {why}")));
     }
     let after = Reading::of_money(&mut trial);
+    // What the copy's changes together leave off its pipes, or with a fitting made for another size (contract 538F points 5 and 6).
+    for (i, said) in joints_since(&joined, &mut trial, &changes, &made.done) {
+        changes[i].notes.extend(said);
+    }
     let clashes = if !clashes || made.done.is_empty() { Ok(ClashMove::default()) } else { met(job).and_then(|before| Ok(ClashMove::between(&before, &met(&mut trial)?))) };
     // The party's own work first: the trade its name says, or the trade of whoever signed what it changed.
     let own = base.as_ref().and_then(|(f, _)| division_of_words(&f.party)).or_else(|| changes.iter().find_map(|c| signer(&c.copy_source).and_then(|w| division_of_words(&w.trade))));
@@ -1180,7 +1191,20 @@ fn compared(job: &mut Job, copy: &mut Job, clashes: bool) -> Result<Comparison, 
     if job.extra != copy.extra || job.imports != copy.imports {
         notes.push("it carries parts of another program's that differ from the job's: they are left".to_string());
     }
-    Ok(Comparison { from: base.map(|(f, _)| f), title: title_of(copy), changes, unchanged, job_cost: here.cost, price: here.price, job_cost_all: after.cost, price_all: after.price, added_no_price: after.added_no_price(&p.job), clashes, notes })
+    Ok(Comparison { from: base.map(|(f, _)| f), title: title_of(copy), changes, unchanged, job_cost: here.cost, price: here.price, job_cost_all: after.cost, price_all: after.price, added_no_price: after.added_no_price(&p.job), at_old_price: after.at_old_price, clashes, notes })
+}
+
+/// What the changes made did to what their things are joined to, each once, under the first of its thing's rows.
+fn joints_since(was: &crate::joints::Joined, job: &mut Job, changes: &[Change], done: &[usize]) -> Vec<(usize, Vec<String>)> {
+    let mut seen = HashSet::new();
+    let mut of: Vec<usize> = done.iter().copied().filter(|i| !changes[*i].waits() && changes[*i].moves_or_sizes()).collect();
+    of.sort_unstable();
+    of.retain(|i| seen.insert(changes[*i].path.as_str()));
+    if of.is_empty() {
+        return Vec::new();
+    }
+    let now = crate::joints::Joined::of(job);
+    of.into_iter().map(|i| (i, was.since(&now, &changes[i].path))).filter(|x| !x.1.is_empty()).collect()
 }
 
 /// How many of the copy's other changes are tried beside one that does not go alone, the likeliest first.
@@ -1848,10 +1872,25 @@ fn make(job: &mut Job, was: &Things, p: &Pair, changes: &[Change], chosen: &[usi
     if made.done.len() > 1 || made.done.iter().any(moves) {
         settle(job, was, &mut hand, changes, &mut made)?;
     }
+    kept_prices(job, was, changes, &made.done);
     made.said = hand.said;
     made.said.dedup();
     made.paths = hand.map;
     Ok(made)
+}
+
+/// A door or a window made another type by what was taken, and given no price with it: it is at the price of what it was, and is marked so
+/// as it is where the job's own is changed (contract 538I point 1).
+fn kept_prices(job: &mut Job, was: &Things, changes: &[Change], done: &[usize]) {
+    let done: Vec<&Change> = done.iter().map(|i| &changes[*i]).collect();
+    let sets = || done.iter().flat_map(|c| c.how.sets());
+    let retyped: BTreeSet<&String> = sets().filter(|(_, way, _)| way[0] == K_OPENING && way.get(1).is_none_or(|k| k == "type")).map(|(path, _, _)| path).collect();
+    for path in retyped {
+        let Some(before) = was.get(path).and_then(|t| serde_json::from_value::<Val<String>>(t.body.get(K_OPENING)?.get("type")?.clone()).ok()) else { continue };
+        let Some(name) = before.value.as_deref().and_then(|t| was.get(t)).map(|t| t.name.clone()) else { continue };
+        let priced: Vec<String> = sets().filter(|(p, way, v)| *p == path && v.is_some() && way[0] == K_COST && way.get(2).is_some() && way.get(3).is_none_or(|k| k == "unit_cost")).map(|(_, way, _)| line_named(&way[2]).0.to_string()).collect();
+        view::mark_price_kept(job, path, &name, &before.source, &priced);
+    }
 }
 
 /// One change can move what another set, as a wall moved draws the walls that meet it. What was taken is put as the copy has
@@ -1948,6 +1987,8 @@ pub struct Taken {
     pub price: Option<f64>,
     /// How many things came with nothing priced on them.
     pub added_no_price: usize,
+    /// What the price now has at the price of what it replaced, by name (contract 538I point 1).
+    pub at_old_price: Vec<String>,
     /// The clashes that went and came with what was taken.
     pub clashes: Result<ClashMove, String>,
 }
@@ -2012,6 +2053,7 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
     let said_left: HashSet<String> = if only { HashSet::new() } else { named.iter().filter_map(|i| match &list.changes[*i].how { Do::Add(p) => Some(p.clone()), _ => None }).collect() };
     let (p, _) = pair(job, copy)?;
     let before = file::save(job);
+    let joined = crate::joints::Joined::of(job);
     let met_before = if chosen.is_empty() { Ok(Default::default()) } else { met(job) };
     let made = match make(job, &p.job, &p, &list.changes, &chosen, &said_left) {
         Ok(m) => m,
@@ -2036,13 +2078,17 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
         }
         !came
     });
+    for (i, said) in joints_since(&joined, job, &list.changes, &made.done) {
+        let c = &list.changes[i];
+        notes.extend(said.into_iter().map(|s| if s.starts_with("its ") { format!("{}: {s}", c.name) } else { s }));
+    }
     left.extend(made.not);
     left.sort_by_key(|(i, _)| *i);
     let mut taken = made.done;
     taken.sort_unstable();
     let clashes = if taken.is_empty() { Ok(ClashMove::default()) } else { met_before.and_then(|before| Ok(ClashMove::between(&before, &met(job)?))) };
     let now = Reading::of_money(job);
-    Ok(Taken { job_cost: now.cost, price: now.price, added_no_price: now.added_no_price(&p.job), clashes, list, taken, left, notes })
+    Ok(Taken { job_cost: now.cost, price: now.price, added_no_price: now.added_no_price(&p.job), at_old_price: now.at_old_price, clashes, list, taken, left, notes })
 }
 
 /// The day a value was measured comes with the value (call 474): where the job now holds a value as this copy
@@ -2085,6 +2131,10 @@ impl Change {
     /// Whether it is left for the builder: both changed it, or the party's price would stand in place of the job's.
     fn waits(&self) -> bool {
         self.word == Word::BothChanged || self.over
+    }
+    /// Whether it is a value of where a thing is or what size a run is: what it is joined to can change with it.
+    fn moves_or_sizes(&self) -> bool {
+        matches!(&self.how, Do::Set(_, way, _) if matches!(way.first().map(String::as_str), Some("pl::placed" | "pl::segment")))
     }
     /// What is said where the party priced what the job has a price for.
     fn stands(&self) -> &'static str {
@@ -2244,13 +2294,15 @@ impl Comparison {
                     format!("{pad}{lead}job cost with it {}, without {}", money_said(m), money_said(self.job_cost))
                 }
             };
+            // A change that moves no price has no job cost with it and without (contract 538F point 8).
+            let moves = c.job_cost.filter(|m| *m != self.job_cost || matches!(&c.how, Do::Set(_, way, _) if way[0] == K_MARKUP));
             if c.waits() {
                 out.push(format!("{pad}{}", if c.over { c.stands() } else { "left for you to settle" }));
                 out.extend(c.cannot.iter().map(|why| format!("{pad}! the copy's cannot be taken: {why}")));
-                out.extend(c.job_cost.map(|m| without("the copy's: ", m)));
+                out.extend(moves.map(|m| without("the copy's: ", m)));
             } else if let Some(why) = &c.cannot {
                 out.push(format!("{pad}! it cannot be taken: {why}"));
-            } else if let Some(m) = c.job_cost {
+            } else if let Some(m) = moves {
                 out.push(without("", m));
             }
         }
@@ -2262,6 +2314,7 @@ impl Comparison {
         if self.added_no_price > 0 {
             out.push(format!("  added work with no price: {}", view::so_many(self.added_no_price, "thing")));
         }
+        out.extend(view::at_the_old_price_said(&self.at_old_price).map(|said| format!("  ! {said}")));
         out.extend(clash_lines(&self.clashes, "clashes with all taken"));
         out
     }
@@ -2302,6 +2355,7 @@ impl Taken {
         if self.list.job_cost == self.job_cost && self.list.price != self.price {
             out.push(format!("  the price was {} and is now {}", price_or_none(self.list.price), price_or_none(self.price)));
         }
+        out.extend(view::at_the_old_price_said(&self.at_old_price).map(|said| format!("  ! {said}")));
         out.extend(clash_lines(&self.clashes, "clashes"));
         out
     }

@@ -27,6 +27,9 @@ pub fn twice_said(job: &mut Job) -> Vec<String> {
 /// What is said to the builder, and is not on the homeowner's page: why the page has no price.
 pub fn no_price_said(job: &mut Job) -> Option<String> {
     let est = view::estimate(job);
+    if est.price.value.is_none() && copyback::price_not_sent(job) {
+        return Some(buildos_world::owner::NOT_SENT.to_string());
+    }
     est.price.value.is_none().then(|| match view::price_needs(&est) {
         Some(needs) => format!("the page has no Contract price yet: it {}", needs.said(false)),
         None => format!("the page has no Contract price yet: {}", est.price.note),
@@ -79,6 +82,9 @@ pub fn owner(job: &mut Job, out: &str, date: Option<&str>, over: bool) -> Result
     if date.is_none() {
         say!(told, "  {NO_DATE}");
     }
+    if let Some(said) = page.past_said() {
+        say!(told, "  {said}");
+    }
     if !drawn.unlettered.is_empty() {
         let mut letters: Vec<String> = drawn.unlettered.iter().map(|(c, p)| format!("{c} as {}", p.unwrap_or('?'))).collect();
         letters.sort();
@@ -118,6 +124,9 @@ pub fn page_on(job: &mut Job, path: &str, out: &str, party: Party, division: Opt
         }
         if date.is_none() {
             say!(told, "  {NO_DATE}");
+        }
+        if let Some(said) = date.map(|d| proposed(job, Some(d))).transpose()?.and_then(|p| p.past_said()) {
+            say!(told, "  {said}");
         }
     }
     say!(told, "  {}", written.lists.iter().map(|(what, n)| format!("{what}: {n}")).collect::<Vec<_>>().join(", "));

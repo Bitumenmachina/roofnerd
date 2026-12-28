@@ -241,8 +241,11 @@ impl<'a> Side<'a> {
             }
             let mut name = r.name(e);
             if kind == "room" {
+                // Its name is its long one: the other is its number (call 538).
                 let long = Reader::text(r.arg(e, 7)).unwrap_or("").trim();
-                name = [long, name.as_str()].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(" ");
+                if !long.is_empty() {
+                    name = long.to_string();
+                }
             }
             let its = if kind == "level" { level(*id) } else { stands.or(host).and_then(level) };
             things.push(Thing { id: *id, guid: Reader::text(r.arg(e, 0)).unwrap_or("").to_string(), kind, class: e.name.clone(), name, level: its });
@@ -267,14 +270,8 @@ impl<'a> Side<'a> {
     fn corners(&self, id: u64) -> Option<Vec<P3>> {
         let (r, e) = (&self.r, self.e(id));
         let placed = r.placed(r.arg(e, 5));
-        let points: Vec<P3> = if let Some(body) = r.pushed(e) {
-            let frame = placed.then(&body.frame);
-            let round: Vec<[f64; 2]> = match &body.profile {
-                Profile::Rect { x, y, at, along } => rect_corners(*x, *y, *at, *along),
-                Profile::Circle { radius, at } => [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().map(|(u, v)| [at[0] + radius * u, at[1] + radius * v]).collect(),
-                Profile::Outline(points) => points.clone(),
-            };
-            round.iter().flat_map(|p| [0.0, body.depth].map(|d| frame.place([p[0] + body.way[0] * d, p[1] + body.way[1] * d, body.way[2] * d]))).collect()
+        let points: Vec<P3> = if let Some(corners) = r.body_corners(e) {
+            corners
         } else if let Some((a, b)) = r.line_only(e) {
             vec![a, b]
         } else {
@@ -347,12 +344,13 @@ impl<'a> Side<'a> {
             let mid = (from + to) / 2.0;
             return Some(([(wall.a[0] + wall.way[0] * mid) * k, (wall.a[1] + wall.way[1] * mid) * k], (to - from) * k, (head - foot) * k, foot * k));
         }
-        let (high, wide) = (Reader::number(r.arg(e, 8))?, Reader::number(r.arg(e, 9))?);
-        let frame = r.placed(r.arg(e, 5));
-        // On its wall's line, which its own corner may stand off.
-        let from = [frame.o[0] + frame.x[0] * wide / 2.0 - wall.a[0], frame.o[1] + frame.x[1] * wide / 2.0 - wall.a[1], 0.0];
-        let along = dot(from, wall.way);
-        Some(([(wall.a[0] + wall.way[0] * along) * k, (wall.a[1] + wall.way[1] * along) * k], wide * k, high * k, (frame.o[2] - wall.base) * k))
+        let at = self.stands(id)?;
+        Some(([(wall.a[0] + wall.way[0] * at.along) * k, (wall.a[1] + wall.way[1] * at.along) * k], at.wide * k, at.high * k, at.foot * k))
+    }
+    /// Where a door or a window stands in its wall, by its body.
+    fn stands(&self, id: u64) -> Option<Stands> {
+        let wall = self.lines.get(&self.wall_of(id)?)?.as_ref().ok()?;
+        self.r.stands(self.e(id), self.fills.get(&id).map(|hole| self.e(*hole)), wall, self.k)
     }
 }
 
@@ -465,11 +463,20 @@ fn compare(mine: &Side, a: &Thing, file: &Side, b: &Thing, by_id: bool) -> Resul
             if (ours.1 - theirs.1).abs() > SAME_FT || (ours.2 - theirs.2).abs() > SAME_FT {
                 d.add(format!("{} by {} where the job has {} by {}", ft(theirs.1), ft(theirs.2), ft(ours.1), ft(ours.2)), Act::Size(theirs.1, theirs.2));
             }
-            // Moved where it is neither at the same place nor as far along its wall: a wall that moved took it along.
-            let along = |s: &Side, id: u64, p: [f64; 2]| s.wall_of(id).and_then(|w| s.line(w)).map(|l| [apart(l[0], p), apart(l[1], p)]);
-            let shift = apart(ours.0, theirs.0);
-            let kept = match (along(mine, a.id, ours.0), along(file, b.id, theirs.0)) {
-                (Some(x), Some(y)) => x.iter().any(|p| y.iter().any(|q| (p - q).abs() <= SAME_FT)),
+            // A body of one size, and another said of it and cut for it (its width said twice, as a wall's length is above).
+            if let Some([wide, high]) = file.stands(b.id).filter(|_| by_id && b.kind != "opening").and_then(|s| s.body) {
+                d.add(format!("its body is {} by {}, and it is said to be {} by {}", ft(wide * file.k), ft(high * file.k), ft(theirs.1), ft(theirs.2)), Act::Not("the model gives it two sizes: ask which is meant"));
+            }
+            // Moved where it is neither at the same place nor as far from the same end of its wall: a wall that moved took it along.
+            // (Which end of the file's line is which of the job's is told by where they are: a line may be drawn either way.)
+            let (shift, line) = (apart(ours.0, theirs.0), |s: &Side, id: u64| s.wall_of(id).and_then(|w| s.line(w)));
+            let kept = match (line(mine, a.id), line(file, b.id)) {
+                (Some([a0, a1]), Some([mut b0, mut b1])) => {
+                    if apart(a0, b1) + apart(a1, b0) < apart(a0, b0) + apart(a1, b1) {
+                        std::mem::swap(&mut b0, &mut b1);
+                    }
+                    [(a0, b0), (a1, b1)].iter().any(|(x, y)| (apart(*x, ours.0) - apart(*y, theirs.0)).abs() <= SAME_FT)
+                }
                 _ => false,
             };
             if shift > SAME_FT && !kept {
@@ -493,6 +500,16 @@ fn compare(mine: &Side, a: &Thing, file: &Side, b: &Thing, by_id: bool) -> Resul
                 }
                 let act = if a.kind == "room" { Act::Not(BY_WALLS) } else if rb.len() > 1 { Act::Not("a floor with an opening in it is drawn by hand") } else { Act::Outline(rb[0].clone()) };
                 d.add(words.join("; "), act);
+            }
+            // Its number, which a file sent before call 538 has not.
+            if a.kind == "room" && by_id {
+                let number = |s: &Side, t: &Thing| Some(s.r.name(s.e(t.id))).filter(|n| !n.is_empty() && *n != t.name);
+                if let Some(theirs) = number(file, b) {
+                    let ours = number(mine, a);
+                    if ours.as_ref() != Some(&theirs) {
+                        d.add(format!("numbered {theirs} where the job has {}", ours.as_deref().unwrap_or("no number")), Act::Not("a room's number is changed by hand"));
+                    }
+                }
             }
             // (A room's height is its level's, said there.)
             if a.kind == "floor" {

@@ -292,9 +292,35 @@ impl Plan {
             return Err(Unbound::NotEnclosed);
         }
         let g = region_in(&self.faces, p, tol).ok_or(Unbound::NotEnclosed)?;
-        match points[..me].iter().position(|q| region_holds(&g, *q)) {
+        // A point on a line two spaces share is in one of them: the one it is measured to (538E).
+        match points[..me].iter().position(|q| region_holds(&g, *q) && region_in(&self.faces, *q, tol).is_some_and(|its| its.outer == g.outer)) {
             Some(before) => Err(Unbound::Shared(before)),
             None => Ok(g),
         }
+    }
+
+    /// The space a point is in: None in a wall, or where nothing closes round it.
+    pub fn space_at(&self, p: V, tol: f64) -> Option<Region> {
+        if self.walls.iter().any(|ring| contains(ring, p)) { None } else { region_in(&self.faces, p, tol) }
+    }
+
+    /// Every space closed all round that is not a wall, each once, with a place well inside it (538E).
+    pub fn spaces(&self, tol: f64) -> Vec<(Region, V)> {
+        let mut out: Vec<(Region, V)> = Vec::new();
+        for face in self.faces.iter().filter(|f| area(f) > tol * tol) {
+            // A place just inside one of its sides, the longest first: in it, and in nothing that stands inside it.
+            let mut sides: Vec<(V, V)> = ring_edges(face).collect();
+            sides.sort_by(|a, b| b.0.dist(b.1).total_cmp(&a.0.dist(a.1)));
+            let found = sides.iter().find_map(|&(a, b)| {
+                let (d, long) = (b - a, a.dist(b).max(1e-9));
+                let p = (a + b) * 0.5 + V(-d.1, d.0) * (tol / long);
+                self.space_at(p, tol).filter(|g| g.outer == *face).map(|g| (g, p))
+            });
+            let Some((g, p)) = found else { continue };
+            let flat = |ring: &[V]| ring.iter().map(|q| [q.0, q.1]).collect::<Vec<_>>();
+            let well_in = super::with_holes(&flat(&g.outer), &g.holes.iter().map(|h| flat(h)).collect::<Vec<_>>()).and_then(|ring| super::inside_point(&ring)).map(|q| V(q[0], q[1])).filter(|q| region_holds(&g, *q));
+            out.push((g, well_in.unwrap_or(p)));
+        }
+        out
     }
 }
