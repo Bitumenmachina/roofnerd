@@ -52,6 +52,7 @@ pub fn layers(args: &[String]) -> Result<(), String> {
         (Some(p), Some(d)) => (p, d),
         _ => return Err(if cmd == "layers" { format!("layers takes the job's file and the drawing: {WORD} layers <job> <drawing>") } else { format!("layer takes the job's file, the drawing, the layer and on or off: {WORD} layer <job> <drawing> \"WALLS\" off") }),
     };
+    let drawing = &crate::thing_of(path, drawing)?;
     let (mut job, d, cad) = load(path, drawing)?;
     if cmd == "layers" {
         if args.len() > 3 {

@@ -117,8 +117,7 @@ fn a_refusal_says_what_to_give_instead() {
     assert!(run(&dir, &[&["level", "j.json", "Ground", "--elevation", "0 ft", "--height", "8 ft"][..], &KNOWN[..]].concat()).0);
     assert!(run(&dir, &[&["type", "j.json", "wall", "w6", "--thickness", "6 in"][..], &KNOWN[..]].concat()).0);
     let (ok, said) = run(&dir, &[&["wall", "j.json", "ground", "type-0003", "--points", "0,0 20,0", "--height", "8 ft"][..], &KNOWN[..]].concat());
-    assert!(!ok && said.contains("\"ground\" is the name of level-0002: type level-0002"), "{said}");
-    assert!(run(&dir, &[&["wall", "j.json", "level-0002", "type-0003", "--points", "0,0 20,0", "--height", "8 ft"][..], &KNOWN[..]].concat()).0);
+    assert!(ok && said.contains("1 wall: wall-0004"), "{said}");
     assert!(run(&dir, &["material", "j.json", "Siding", "SF"]).0);
     assert!(run(&dir, &[&["set", "j.json", "material-0005", "price", "$6.25/SF"][..], &KNOWN[..]].concat()).0);
     assert!(run(&dir, &[&["set", "j.json", "wall-0004", "material", "Siding"][..], &KNOWN[..]].concat()).0);

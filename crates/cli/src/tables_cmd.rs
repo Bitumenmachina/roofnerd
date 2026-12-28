@@ -12,6 +12,8 @@ pub(super) use buildos_files::said::count;
 /// [--add] [--take-far] [--status <Known|Assumed> --source "<where from>"]`.
 pub(super) fn tables(args: &[String]) -> Result<(), String> {
     let cmd = args[0].as_str();
+    // A scan's level by its name (contract 533G).
+    let args = &crate::drawing::scan_level_by_name(args)?;
     let (mut plain, mut flags): (Vec<&str>, Flags) = (Vec::new(), Flags::new(cmd, ""));
     let mut i = 1;
     while i < args.len() {
@@ -151,6 +153,7 @@ pub(super) fn award_verb(args: &[String]) -> Result<(), String> {
     let source = source.filter(|s| !s.trim().is_empty()).ok_or("--source is required: say where that is from, like \"signed letter\"")?;
     let (mut job, _) = read(path)?;
     let what = if verb == "award" { BidStatus::Awarded } else { BidStatus::Declined };
+    let bid = &buildos_world::editing::thing_named(&mut job, bid, buildos_world::editing::Wanted::Of(&[buildos_world::Kind::Bid]))?;
     let said = buildos_world::bids::decide(&mut job, bid, what, status, source)?;
     std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
     say!("{}", said.join("\n"));

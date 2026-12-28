@@ -111,10 +111,10 @@ fn clear_said(size: &Result<buildos_world::building::ClearSize, &str>) -> String
 /// One thing as `show` lists it, with its rows; a wall also says what stands on it and what
 /// it stands on (call 176).
 pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<String, String> {
+    // Any thing of the job by its number or its name (contract 533G), before the figures are read.
+    let thing = buildos_world::editing::thing_named(job, thing, buildos_world::editing::Wanted::Any)?;
+    let thing = thing.as_str();
     let elements = view::elements(job);
-    // A type is asked for by its name as well as its path (call 367 point 4).
-    let named = if elements.iter().any(|e| e.path == thing) { None } else { buildos_world::editing::type_named(job, thing)?.map(|t| t.0) };
-    let thing = named.as_deref().unwrap_or(thing);
     let measurable = buildos_world::editing::takes(job, thing);
     let el = elements.iter().find(|e| e.path == thing).ok_or_else(|| format!("no element {thing}"))?;
     let mut out = String::new();
@@ -182,7 +182,11 @@ pub(super) fn carries_verb(args: &[String]) -> Result<(), String> {
     let (mut job, _) = read(path)?;
     let mut all = buildos_world::carries::all(&mut job);
     let mut out = String::new();
-    let only = args.get(2);
+    let only = match args.get(2) {
+        Some(typed) => Some(buildos_world::editing::thing_named(&mut job, typed, buildos_world::editing::Wanted::Of(&[buildos_world::Kind::Storey, buildos_world::Kind::Wall]))?),
+        None => None,
+    };
+    let only = only.as_ref();
     if let Some(only) = only {
         let by_path = all.iter().any(|c| &c.path == only);
         let by_level = all.iter().any(|c| &c.storey == only || c.storey_name.eq_ignore_ascii_case(only));

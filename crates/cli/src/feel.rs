@@ -147,6 +147,8 @@ fn along_the_wall(job: &mut Job, door: &str, to: OpeningTo) -> Result<OpeningTo,
 
 /// A change from what was typed for the verb it is of.
 fn change_of(job: &mut Job, cmd: &str, t: &mut Typed) -> Result<(Change, Entered<'static>, String), String> {
+    // Each thing by its number or its name (contract 533G).
+    crate::drawing::by_names(job, cmd, &mut t.plain, &mut t.flags)?;
     let (change, status, source) = match (cmd, t.plain.clone().as_slice()) {
         ("wall", [storey, type_path]) => {
             let (status, source) = how_of(t)?;
@@ -251,7 +253,13 @@ pub fn run(args: &[String]) -> Result<(), String> {
             } else {
                 say!("{} found for {:?}:", found.len(), words.trim());
                 for f in &found {
-                    say!("  {}", f.said());
+                    // Its number beside its name (contract 533G); a line of the estimate is said as it is.
+                    let said = f.said();
+                    let said = match said.strip_prefix(&format!("{}: ", f.name)).filter(|_| f.line.is_none()) {
+                        Some(rest) => format!("{} [{}]: {rest}", f.name, f.path),
+                        None => said,
+                    };
+                    say!("  {said}");
                 }
             }
             Ok(())
@@ -369,5 +377,6 @@ pub fn is_opening_move(args: &[String]) -> bool {
     let (Some(path), Some(thing)) = (args.get(1), args.get(2)) else { return false };
     let Ok(text) = std::fs::read_to_string(path) else { return false };
     let Ok((mut job, _)) = file::load(&text) else { return false };
-    !thing.starts_with("--") && job.kind(thing).is_some_and(|k| k.is_opening())
+    let thing = ed::thing_named(&mut job, thing, ed::Wanted::Any).unwrap_or_else(|_| thing.clone());
+    !thing.starts_with("--") && job.kind(&thing).is_some_and(|k| k.is_opening())
 }

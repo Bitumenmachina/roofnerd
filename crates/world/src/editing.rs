@@ -41,7 +41,7 @@ pub mod trying;
 
 pub use connections::{connection_add, connection_row, connection_row_facing, connection_set, connection_set_how, connection_take, connections_outside_their_boxes, connections_standing, item_connections_worked, item_rows, ConnectionDone, ConnectionsFollowed, Near, Standing, StandsHow, StandsOff, WorkedConnection};
 pub use copies::{copy_by, copy_row, row_said, Copied};
-pub use find::{find_in_job, find_lines, find_names, nothing_said, NameFound};
+pub use find::{find_in_job, find_lines, find_names, is_called, nothing_said, thing_named, NameFound, Wanted};
 pub use history::{History, UNDO_LIMIT};
 pub use slide::{move_opening, wall_ends, FaceChange, OpeningMoved, OpeningTo};
 pub use trying::{apply, try_change, ChangeDone, AtOpening, Change, HowTall, Tried, Trouble, WouldMake};

@@ -291,7 +291,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     };
     let (mut job, _) = super::read(path)?;
     // A level is given by its name as well as by its mark.
-    let level = if job.kind(&level).is_none() { by_name(&mut job, &level, Kind::Storey).unwrap_or(level) } else { level };
+    let level = buildos_world::editing::thing_named(&mut job, &level, buildos_world::editing::Wanted::Of(&[Kind::Storey]))?;
     match job.kind(&level) {
         Some(Kind::Storey) => {}
         Some(other) => return Err(format!("{level} is a {other:?}, not a level")),
@@ -351,7 +351,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     }
     let outside = match flag("--outside") {
         Some(t) => {
-            let t = if job.find(t).is_none() { by_name(&mut job, t, Kind::Type).unwrap_or_else(|| t.to_string()) } else { t.to_string() };
+            let t = buildos_world::editing::thing_named(&mut job, t, buildos_world::editing::Wanted::TypeOf(&[Kind::Wall]))?;
             let feet = plans::wall_type_feet(&mut job, &t)?;
             Some((t, feet))
         }

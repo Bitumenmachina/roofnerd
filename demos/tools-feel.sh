@@ -97,7 +97,7 @@ says "its place is flagged Assumed" "~ position" "$SHOWN"
 says "and so is its size" "~ size" "$SHOWN"
 not_said "the original stays Known: unflagged" "~ position" "$("$P" show "$J" "$LAV")"
 FOUND="$("$P" find "$J" lavatory)"
-says "two lavatories" "Lavatory 2: fixture, on Ground" "$FOUND"
+says "two lavatories" "Lavatory 2 [$COPY]: fixture, on Ground" "$FOUND"
 refused "a copy is Assumed" "$P" copy "$J" "$LAV" --status Known --by "3 ft east"
 
 echo "== 7. A row of copies =="
@@ -109,7 +109,7 @@ echo "$OUT" | sed 's/^/    | /'
 says "four copies" "4 copies, each 3 ft east farther than the last" "$OUT"
 FOUND="$("$P" find "$J" lavatory)"
 is "five lavatories placed" "$(grep -c 'fixture, on Ground' <<<"$FOUND")" "5"
-for n in 2 3 4 5; do says "Lavatory $n" "Lavatory $n: fixture, on Ground" "$FOUND"; done
+for n in 2 3 4 5; do is "Lavatory $n, with its number" "$(grep -cE "Lavatory $n \[fixture-[0-9]+\]: fixture, on Ground" <<<"$FOUND")" "1"; done
 for n in 2 3 4 5; do P5="$("$P" show "$J" "$(grep -oE 'fixture-[0-9]+' <<<"$OUT" | sed -n "$((n-1))p")")"; says "Lavatory $n is at x = $((5 + 3 * (n - 1)))" "($((5 + 3 * (n - 1))), 5) ft" "$P5"; done
 # Six, tried from the one lavatory: the sixth stands at (23, 5), outside the house, and is made; the fifth, at (20, 5), is on the east wall's line.
 ONE="$(sha256sum <"$T/one.json" | cut -d' ' -f1)"
@@ -130,11 +130,11 @@ says "the wall and its door" "with its 1 door or window" "$OUT"
 echo "== 9. Find =="
 FOUND="$("$P" find "$J" lav)"
 echo "$FOUND" | sed 's/^/    | /'
-says "the item and the things placed" "Lavatory: item in the tool chest" "$FOUND"
+is "the item and the things placed" "$(grep -cE "Lavatory \[type-[0-9]+\]: item in the tool chest" <<<"$FOUND")" "1"
 OUT="$("$P" find "$J" south)"
 says "nothing, and says so" "nothing in the job is called \"south\"" "$OUT"
 OUT="$("$P" find "$J" ground)"
-says "a level" "Ground: level" "$OUT"
+is "a level" "$(grep -cE "Ground \[level-[0-9]+\]: level" <<<"$OUT")" "1"
 
 echo "== 10. Nothing of the sample whole house moves =="
 "$P" sixteen "$T/a.json" >/dev/null
