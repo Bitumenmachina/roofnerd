@@ -163,3 +163,83 @@ Seen, not mended, for you to judge:
 2. Architect: sample first floor, the long partition is dimensioned 40' 0" while the living room under it is 39' 6" clear. A partition drawn on center lines reads center to center; one drawn by Face reads clear (partitionw 15' 6").  I did not check whether that predates the piece.
 3. Framer: movew, the blue outline of a picked outside wall stops at the center line at the corner while its label says the outside length.
 4. HVAC, plumber: sample plan, the room labels of Utility and Bath cover the ducts, pipes and fixtures. fieldw: the message card covers the bottom 24' 6" dimension.
+
+## Group 3: firstw, fixes209w, foundw, gablew, glassw, house, itemlibw, itemneww, drawnw
+
+COMMIT 635f00ce. Nothing pushed, committed or changed.
+
+README on a clean clone: no stumble. Steps 1, 2 and the clone line of step 3 worked as written (the clone gives 635f00ce; I built in the handed checkout). First cargo build 18 min on 4 cores (README: about 15). First `cargo run -p buildos -- sixteen` built 201 s more. estimate, vif, clashes, the bare verb list and the window under xvfb ran. The Checks apt line, fetch-plans and pip install ifcopenshell ran clean. Not run: cargo test, check.sh.
+
+RESULTS (tools/window-run.sh)
+firstw PASS | fixes209w PASS | foundw PASS | gablew FAIL run 1, PASS run 2 | glassw PASS | house PASS | itemlibw PASS | itemneww PASS | drawnw PASS
+
+FAILURE, gablew run 1: "FAIL: what went with the plane: not said: 5 cost lines went with it: $82.28 is out of the job cost (4 of them had no price yet)." Run 1's messages hold the wall-assembly one only, no gable one. My guess is a click not taken; not proven. Run 1's pictures were overwritten by run 2, so I cannot say what the last one showed. Log: target/window-run/gablew.1.log (in my container).
+
+HOW PICTURES WERE READ: Sonnet helpers read every picture from the seats; I spot-checked only itemlib/03-model and foundw/07-model. Findings below are theirs, condensed.
+
+WORTH THE LEAD'S EYE FIRST
+a) foundw 07-model (I saw it): wall 1 shows Outside face 162.67 SF, Length 40.67 LF, but "Wall forms, both faces 320.00 SF: 2 × face area (face area is on its centerline)", and concrete also "on its centerline". Footing reads 40.00 LF. Check against call 522.
+b) house 05-sheet, 07-model: "Slab on grade, 4 in 1,120.00 SF" = 40 x 28, while walls read 40' 6" x 28' 6" outside (would be 1,154.25). The sample house from `buildos sixteen` also prints 1,120.00 SF. Against call 455.
+c) fixes209w c/01-model: Water heater shows "Price $1,850.00/EA" and under it "Not priced: what is set down from it is in no line and no total...".
+d) Every script with a roof or wall change: foundw model pictures keep "Next: Draw the walls · 2 of 9 / Add level" with four walls and footings drawn (I saw it on 07).
+
+== firstw (model quiet with room; estimate window busy and cramped from 03. Software words: "values", "Layers")
+Estimator: 02-06 sheet "Estimate" lit but page is takeoff, beside tab "Estimate 130"; 03-06 sheet "Open items 185" mostly "order factor: 0.002088889 pail/SF" conversions; 06-sheet "136 values known · 574 assumed · 236 unknown" reconciles with no other count; 04/05-sheet "House: 19 figures are not worked out ... outline counts on wall 1, wall 2..." unreadable; 03-06 sheet Open items card cut off, lines end "..." or sliced.
+Builder: 03-model "The walls just laid by Face [Other side]" unreadable; 03/04-sheet "wall 1..4", no side named; 02/03/05-model messages, "Plan E 55' 8" N 20' 1" H 0' 0"" and tool bar sit on the foundation plan; 03-06 model "Layers: 1 off" not which.
+Framer: assumed mark on lengths, not on "2×6, lap siding", so build-up reads as off the drawing; no stud/plate/header counts, only "Plate, 2×6, order factor: 16 LF/piece".
+Roofer: 05/06 sheet no roof SF, squares, ridge, hip, eave; only "Roof: 4 figures are not worked out"; 05-model no pitch/overhang/ridge figure, dashed lines through room names; 06-model eave a flat blue-gray band.
+Concrete: 04-06 sheet slab SF only, no CY/edge LF/mesh/gravel though the plan's note calls for them; 05-model "Added roof" message covers the plan's slab note.
+Electrician: 04-06 sheet "Receptacles of House: 11 EA" with nothing showing where or how.
+Finish carpenter: 06-model door flat brown slab, no casing or hardware.
+Homeowner: "124 lines, no price" and "21 VIF" mean nothing; 05/06 sheet no overall size or cost to be found.
+
+== fixes209w (a, b quiet with room but tags/ducts/pipes pile mid-plan; c busy. Software: "Pin" b/03-07, "house.ifc written to b." b/01)
+Plumber: c/01 price contradiction (c above); b/06,07-sheet "not said | Bend | 2 EA", no pipe material; b/06-sheet fixtures "2 EA" with no floor; b/05-model water heater, closet, lines under "Utility"/"Bath" tags and ducts; b/05-model dashed line never says size unknown.
+HVAC: b/02,05-model no duct sizes, "Utility" tag covers air handler; b/05-sheet registers buried in one "13 fixtures" list.
+Electrician: same list, no counts by type; b/02-model two purples, legend shut, nothing named.
+Finish carpenter: a/01-sheet vanity counted as "2 furnishings" with a stool, "not priced".
+Builder: a/01-03 model "2 drawn, no line", only vanity visible; b/03,05-07 "Layers: 1 off" with Framing and Roof both off; b/01 "house.ifc written to b." says not where; b/02 five red "?" on doors, no words; b/03 certainty colors on, cannot pick out the "3 drawn from what is unknown".
+Estimator: c/01 as above; b/01-sheet "Labor None", "Fabrication None" on a $468,346.14 house; a/01-sheet "8 known, 11 assumed, 11 unknown" for two objects, reason cut off; c/01 "Not typed here: it is what the price list says..." a paragraph.
+Homeowner: a/01 tiny vanity on endless grid, "3 VIF"; a/01-sheet "position: W 38' 0 1/8", S 26' 8""; c/01 "An item, placed as ... a piece of equipment" reads like a machine.
+
+== foundw (quiet 01-05; 06-08 dense panel, recap on 06/08-sheet crowded with sentences. Software: "Pin" 03-model)
+Concrete/mason: 04,06-model footing "Length 40.00 LF" vs wall 40.67; 07-model forms 320.00 vs outside face 162.67; 07/08-sheet "Concrete 7 CY, 6.3086 worked out" is one footing and one wall, while 01-sheet shows 7.00 CY for four footings alone, easy to order short; 01-sheet "4 footings, 136.00 LF, 7.00 CY" one row, no width/depth; 07-model sides not named.
+Builder: 01,02-model foundation a faint white outline, reads as nothing; "Next: Draw the walls" stale; 06,07-model "Cost Unknown, 5 lines, no price", no place to type a price in view.
+Estimator: 06/08-sheet "Labor 0.82 hr more on 1 line with no price"; "Unknown" column with repeated reasons, "Bought whole 1 material sold whole has a line with no price".
+Homeowner: 01-model no foundation visible to speak of.
+
+== gablew (model quiet at rest; long panel with line items, estimate window busy. Software: "values")
+Estimator: 04-model no job price anywhere, toast only "Made a gable on edge 2 of Main roof." + "More", cost change hidden; 02-model wall "Cost: Unknown" where it was $970.20, toast a dense paragraph; "12 drawn, no line", "6 VIF, the whole price"; 01-model $970.20 beside "17 lines, no price" of 20; sheets "4.9374 bundle", "0.08 roll", "2.46 sheet" with no order count in view.
+Roofer: 03-model selected plane 2 has no tag or fill; colored edges, legend shut, no LF; 03/04-sheet no hip/ridge cap, starter or drip edge; no cap shingles drawn.
+Framer: "Order factor 16 LF/piece", "To order 2.4597 sheet". Mason: 02 after "brick veneer" no brick drawn, counted or in the masonry division in view. Homeowner: no price; gable change on far end, hardly visible.
+
+== glassw (quiet with room. Software: "Pin" 05-model, "values")
+Roofer: 01-sheet "SQUARES 5.62", no waste or order quantity; edges unnamed, only planes 1 and 4 tagged.
+Finish carpenter: 08-model "hand not said... hinge is not said... swing is not said" (thrice); "Where it came from: A frame and a plain leaf" gives no source; door flat slab, window a flat pane.
+Estimator: "1 unknown" with nothing saying which; "19 drawn, no line"; 01-sheet tab "Estimate 0".
+Homeowner: 05,07-model Layers panel covers the window end of house; roof reads unfinished. Builder: 02-model "Systems" heading empty, "Architectural 4" of what.
+
+== house (quiet at rest; 03,04 cramped with two panels stacked; plan 06,07 busy. Software: "Key X" tip and "Pin" 02-model, "values")
+Concrete: slab (b above); no CY/edge LF/footing in view.
+HVAC: 03-model Layers over Supply air panel, sizes hidden; 06-model no duct sizes, room tags cover ducts; 08-model bare round duct hangs below ceiling and stops; 03-sheet "SIZE" column holds "Bend", "Equipment", "Fixture"; "Open items 21" cut off.
+Plumber: 04-model Layers covers Hot water panel; tags cover heater and fixtures; "not said ... Bend ... 2 EA"; "size unknown 9.40 LF" not marked which run; 05-model heater and red pipe draw through the outside wall.
+Electrician: 06,07-model purple lines, no device symbols or circuits; two near-equal purples; 05-08 sheet no electrical list.
+Framer: walls LF/SF only, no studs/plates/headers in view.
+Builder: red "?" in doors, no swing; "Clashes 11" on sheet but none shown in 02-04 (switch off); "1 joined length", "3 joins with no fitting"; second window stays on first floor takeoff whatever is picked.
+Estimator: "239 drawn, no line", "92 VIF", every wall row "Not priced". Homeowner: 08-model washed-out rooms, no floor or base; 01-model flat windows and bare roof.
+
+== itemlibw (01,02 quiet; 03,04 busy with two tall panels, "more below" each. Software: "bench items.csv written to job." 05-model, "Click one." 03-05)
+Estimator: 03-05 model the item's own panel shows no size, trade or price figure (the list at left does show sizes and "furnishing"; I saw 03); 01-model after "Imported 57 sample items" no list on screen; 05 message names no folder; 02-05 sheet "Estimate" lit while "More: Takeoff" lit under it, "Estimate 0".
+Finish carpenter: cabinets, sofa, bed all "furnishing", no trade heading in view; "36 × 21 × 34 1/2 in" with no W D H; "Drawn as" has no vanity.
+Plumber: 02-model vanity a speck, no bowl or front. Builder: 02 after setting down, "Nothing selected."; ~20 "Change" buttons and 20 shape names. Homeowner: "B36", "LS36", "T1884"; "1 VIF"; 02-sheet "and 1 more for the same reason".
+
+== itemneww (quiet 01; 02-05 the right panel a full-height column of shape names. Software: "Tab or Enter... Esc cancels." 01, "Click one.")
+Estimator: 04/05-sheet after rename "Open items" lists the size twice with old name, "7 assumed" to "8 assumed"; 02-model says Added but tool chest "Not in the job: 1 assumed, 2 unknown"; 02/03 "No trade said", no control in view to set it; panel shows no typed sizes or Assumed; 03-05 oven drawn as an oven front, the script expects "drawn as a box".
+Builder: 03 "Can't delete the item: one is set down from Wall oven, 27 in."; 01 no Add/Cancel button; "No items yet..." stays under the open form; "Kind" blank box, no choices, no trade field.
+Electrician: no volts, amps or circuit on the oven. Finish carpenter: oven on bare floor, no mount height or opening. Homeowner: "1 VIF"; 04-sheet "W 2' 5 1/16", N 12' 5"" from what.
+
+== drawnw (model quiet with room; estimate window busy, wordy. Software: "values")
+Roofer: garage 01-03 sheet "7 Thermal and Moisture Protection: No line items" while two shingle lines sit under "no division" (house: "7 line items have no division", row 7 cut off); house/02 vs garage/02 "Three-tab" draws the same random tabs as laminated; no hip/ridge cap; no squares on first screen, "plane 1", "plane 2" not told apart, copper line under "and 4 more".
+Estimator: every division "No line items / None" while Recap says lines unpriced; long "There is no job cost..." sentences; house sheets list sliced mid-row; "Priced as" says nothing.
+Builder: house/05,06 door is a gap with a large red "?", no leaf or words; house/06 pale strips stick past the inner wall face at window and door; nothing locates window or door.
+Plumber: house/07 water closet a box on a can; wall and floor one tone, no rough-in size. Finish carpenter: door flat slab, window one pane. Homeowner: "16 drawn, no line"; '"Self-adhered membrane": the line has no price' on which part of roof; blue-gray eave band unexplained.
