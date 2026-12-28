@@ -1,0 +1,54 @@
+diff --git a/crates/app/src/tools.rs b/crates/app/src/tools.rs
+index ad236dea..888bcfda 100644
+--- a/crates/app/src/tools.rs
++++ b/crates/app/src/tools.rs
+@@ -2686,7 +2686,12 @@ fn roof_over(doc: &mut Doc, corners: &[[f64; 2]], figures: [&str; 3], source: &s
+         q.iter(&doc.job.world).filter(|(n, k)| **k == Kind::Roof || n.parent == root).map(|(n, _)| n.name.clone()).collect()
+     };
+     let name = if taken.iter().any(|n| n == "roof") { (2..).map(|n| format!("roof {n}")).find(|n| !taken.contains(n)).unwrap_or_else(|| "roof".to_string()) } else { "roof".to_string() };
+-    let (path, report) = solve::new_roof(&mut doc.job, &name, footprint)?;
++    // A roof drawn over ground another roof is over is taken here, a dormer or a porch under an eave being drawn this way, and
++    // said: the command line refuses it until `--over` is given, and the window has no word for that yet (call 546).
++    let (path, report) = solve::new_roof_over(&mut doc.job, &name, footprint)?;
++    for twice in report.notes.iter().filter(|n| n.ends_with("is roofed twice")) {
++        note.push_str(&format!("\n{twice}."));
++    }
+     doc.roof = Some(path.clone());
+     doc.job.derive();
+     let made: Vec<String> = std::iter::once(path.clone()).chain(report.added.iter().cloned()).collect();
+diff --git a/crates/world/tests/call533c.rs b/crates/world/tests/call533c.rs
+index 20bc44a0..a8674c06 100644
+--- a/crates/world/tests/call533c.rs
++++ b/crates/world/tests/call533c.rs
+@@ -175,8 +175,10 @@ fn a_type_held_at_the_outside_face_carries_the_rooms_and_not_the_slab() {
+     let mut c = cottage(9.0);
+     let (lines, before, _) = an_inch(&mut c.job, &c.outside, "wall thickness").unwrap();
+     assert!(lines.iter().all(|l| l.0 != c.slab), "{lines:?}");
+-    near(before, 5589.06, "what an inch moves");
+-    near(rides_on(&mut c.job, &c.outside, "wall thickness"), 5589.06, "the list");
++    // The two partitions that end on the outside walls follow the face (call 542, contract 542B point 3), so their framing rides
++    // on the thickness too: 187 SF and 119.5 SF at $4.00, $748.00 + $478.00 = $1,226.00 over the $5,589.06 of before (call 546).
++    near(before, 6815.06, "what an inch moves");
++    near(rides_on(&mut c.job, &c.outside, "wall thickness"), 6815.06, "the list");
+ }
+ 
+ /// Every length the list asks on the cottage, an inch off: the row's dollars are those of the lines that moved, and where the row
+diff --git a/docs/PORTMAP.md b/docs/PORTMAP.md
+index d2c6889e..51094247 100644
+--- a/docs/PORTMAP.md
++++ b/docs/PORTMAP.md
+@@ -321,6 +321,14 @@ BIMCraft: https://github.com/IPedrax/bimcraft at
+ | `riser` | ours |  |  | one upright piece of a run, from one height to another (call 175, for the demonstration of a hole counted once); BIMCraft's `runs_of` (`commands.rs:8776`) takes points on the plan only, and `grep -rn 'fn riser' crates` finds nothing |
+ | `wall_type_named` | ours |  |  | the wall type of a given name and thickness, or a new one of that name: what a model this program wrote says each wall's type was called (call 175); `grep -rn 'type_named' crates` in BIMCraft: one closure parameter, `crates/rvt/src/roofs.rs:123`, which names a roof's type on a Revit import and finds none; the rule it falls back to is `wall_type_for` above |
+ | `opening_type_named` | ours |  |  | as `wall_type_named`, for a door or window type (call 175); `grep -rn 'type_named' crates` in BIMCraft finds only that closure parameter (`crates/rvt/src/roofs.rs:123`) |
++| `RoofThere` | ours |  |  | a roof already over the ground another is drawn on, with the SF under both (call 542). HAS IT differently: `roof` (`crates/core/src/commands.rs:8950`) adds a roof without asking what roof is already over that ground, and `roof_at` (`crates/core/src/model.rs:4578`), where two are over one point, shows the higher; neither says which roof or how many SF are under both. `grep -rniI -e 'roofs_there' -e 'roofed_twice' -e 'roofed twice' -e 'double.roof' -e 'roofs.*overlap' -e 'overlap.*roofs' -e 'roof_overlap' -e 'roofs_over(' -e 'existing_roof' -e 'already a roof' -e 'already roofed' -e 'roof already' crates/`: nothing; `grep -rnI -e 'RoofThere' -e 'RoofedTwice' -e 'shared_area' -e 'overlap_area' -e 'intersection_area' -e 'area_in_common' crates/`: nothing |
++| `roofs_there` | ours |  |  | the roofs already over the ground an outline would roof, the most of it first (call 542). HAS IT differently: `roof` (`crates/core/src/commands.rs:8950`) adds a roof without asking what roof is already over that ground, and `roof_at` (`crates/core/src/model.rs:4578`), where two are over one point, shows the higher; neither says which roof or how many SF are under both. `grep -rniI -e 'roofs_there' -e 'roofed_twice' -e 'roofed twice' -e 'double.roof' -e 'roofs.*overlap' -e 'overlap.*roofs' -e 'roof_overlap' -e 'roofs_over(' -e 'existing_roof' -e 'already a roof' -e 'already roofed' -e 'roof already' crates/`: nothing; `grep -rnI -e 'RoofThere' -e 'RoofedTwice' -e 'shared_area' -e 'overlap_area' -e 'intersection_area' -e 'area_in_common' crates/`: nothing |
++| `roofs_there_said` | ours |  |  | the sentence that says a second roof there would be counted twice (call 542). HAS IT differently: `roof` (`crates/core/src/commands.rs:8950`) adds a roof without asking what roof is already over that ground, and `roof_at` (`crates/core/src/model.rs:4578`), where two are over one point, shows the higher; neither says which roof or how many SF are under both. `grep -rniI -e 'roofs_there' -e 'roofed_twice' -e 'roofed twice' -e 'double.roof' -e 'roofs.*overlap' -e 'overlap.*roofs' -e 'roof_overlap' -e 'roofs_over(' -e 'existing_roof' -e 'already a roof' -e 'already roofed' -e 'roof already' crates/`: nothing |
++| `RoofedTwice` | ours |  |  | two roofs of the job over the same ground, and whether both are priced (call 542). HAS IT differently: `roof` (`crates/core/src/commands.rs:8950`) adds a roof without asking what roof is already over that ground, and `roof_at` (`crates/core/src/model.rs:4578`), where two are over one point, shows the higher; neither says which roof or how many SF are under both. `grep -rniI -e 'roofs_there' -e 'roofed_twice' -e 'roofed twice' -e 'double.roof' -e 'roofs.*overlap' -e 'overlap.*roofs' -e 'roof_overlap' -e 'roofs_over(' -e 'existing_roof' -e 'already a roof' -e 'already roofed' -e 'roof already' crates/`: nothing; `grep -rnI -e 'RoofThere' -e 'RoofedTwice' -e 'shared_area' -e 'overlap_area' -e 'intersection_area' -e 'area_in_common' crates/`: nothing |
++| `roofed_twice_in` | ours |  |  | every two roofs of the job over the same ground (call 542). HAS IT differently: `roof` (`crates/core/src/commands.rs:8950`) adds a roof without asking what roof is already over that ground, and `roof_at` (`crates/core/src/model.rs:4578`), where two are over one point, shows the higher; neither says which roof or how many SF are under both. `grep -rniI -e 'roofs_there' -e 'roofed_twice' -e 'roofed twice' -e 'double.roof' -e 'roofs.*overlap' -e 'overlap.*roofs' -e 'roof_overlap' -e 'roofs_over(' -e 'existing_roof' -e 'already a roof' -e 'already roofed' -e 'roof already' crates/`: nothing; `grep -rnI -e 'RoofThere' -e 'RoofedTwice' -e 'shared_area' -e 'overlap_area' -e 'intersection_area' -e 'area_in_common' crates/`: nothing |
++| `CountsSure` | ours |  |  | how sure a level's counts of doors, windows, openings, posts and pads are (call 542, contract 542D). HAS IT differently: a schedule counts elements (`const COUNT`, `crates/core/src/schedule.rs:206`) and gives a number with no word of how sure it is. `grep -rnI -e 'CountsSure' -e 'count_status' -e 'count_confidence' -e 'how_sure' -e 'certainty' -e 'confidence' crates/`: nothing |
++| `turn_said` | ours |  |  | a thing turned, saying what its connections met before and do not now (contract 542F). HAS IT differently: `rotate` (`crates/core/src/commands.rs:12444`) turns elements and answers with the ids turned; `network` (`crates/core/src/network.rs:163`) lists the ends and connectors that meet nothing as the model stands, not what a turn pulled apart. `grep -rnI -e 'turn_said' -e 'left_behind' -e 'no longer meets' -e 'no longer joined' -e 'fn disconnect' -e 'broke_joins' crates/`: nothing |
++| `bought_said` | ours |  |  | the sentence naming the things set down that had no line that buys them and were given one (contract 543P); BIMCraft keeps no prices and no cost lines. `grep -rnI -e 'bought_said' -e 'buy_placed' -e 'fn buy' -e 'cost_line' -e 'CostLine' -e 'unit_cost' -e 'unit_price' -e 'price_item' crates/`: nothing |
+ 
+ ## Ported outside the building model
+ 

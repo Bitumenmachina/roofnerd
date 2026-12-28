@@ -27104,3 +27104,61 @@ is wrong or missing, 31 words, 35 the look.
    pushed is not joined until its whole difference is in** (542E:
    points 4 to 6 reached it after its push; it asked that the first
    be held).
+
+## Call 546: stopped at Patrick's word; join A staged and not committed; the rulings the hand-backs asked for (2026-12-28)
+
+Patrick, 2026-12-28, late: **"Get to a stoping point"**. The builders
+still out were each told once to hand back what was whole and stop;
+the one window runner still going was told to send what had ended.
+Nothing new was issued. `STATUS.md` is the state, with a row for each
+of the nineteen mends.
+
+**Join A** (542A, 542B, 542C, 542D, 542F, 542H, 542S, 543P) was
+staged on the branch's tip, by call 544's rule. Each of the eight was
+read for what it takes away: no test is dropped; every expectation
+moved is under a ruling of its contract and listed in its notes. It
+builds; the port map passes with eight new rows. Its tests were not
+at their end when the work stopped, so it is **not committed**:
+`record/handoff/diffs/joinA-lead.md` and `.diff` hold the lead's part
+and how to make it again. 543A was read the same way and is clean.
+542G and 543R came back whole after the stop and are not read.
+
+**Rulings the hand-backs asked for**, so that they are not worked out
+twice:
+1. **542A, the window's Roof tool.** The command line refuses a roof
+   over ground another roof is over until `--over` is given. The
+   window has no word for `--over`, and a dormer or a porch roof
+   under an eave is drawn there: the window takes it and says "is
+   roofed twice" in its message (in join A). A word for it in the
+   window joins 500W piece C. Changing a roof until it lies over
+   another is not refused; `check` names it: left.
+2. **542B, `call533c`.** $5,589.06 riding on the outside walls'
+   thickness becomes $6,815.06: the two partitions that end on those
+   walls follow the face now, and their framing, $1,226.00, rides
+   too. Moved (in join A). A slanted wall that ended on a moved
+   wall's line used to follow and turn, and is refused now: stands.
+3. **542S.** A yard's quote on a row of our own sheet that is twice
+   ours or half is taken and said in one note; it is held only
+   against that yard's own earlier quote. A line with no price takes
+   the first yard's, as a material did. Both stand.
+4. **543P, `call196`.** A price list row for an item with two placed
+   and no line said "prices nothing on the job yet" at $0; by 543P's
+   point 7 it buys them, 2 x $1,850.00 = $3,700.00. The test is
+   renamed and its line moved (in join A). A first line that says
+   its own kind with a figure stays the item's name on a one-model
+   sheet; a first line that is only a brand is the maker, Assumed.
+5. **543A, `demos/slabholds.sh`.** Where a wall comes out and a whole
+   house of outside walls is left, the floor is that house and the
+   reply says so (the script's line stands); otherwise the floor
+   keeps its last outline and says so. The builder's rule stands.
+6. **542H.** The three figures at cost and the fourth with overhead
+   and profit are on the job's own page and on a copy sent with
+   costs; a copy sent with the price alone says the cost of what is
+   chosen was not sent. As built stands.
+7. **542E** is held as the builder asked: points 4 to 6 reached it
+   after its first push (call 545, ruling 5).
+
+**Not ruled:** the four figures of call 545's ruling 3. Two searches
+of published practice found both faces of a partition counted and
+openings deducted by rule, and nothing on whether a partition's
+length runs to the centre line or the face of the wall it meets.
