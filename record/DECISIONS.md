@@ -26430,3 +26430,52 @@ smaller ones go to 533Z: the builder's 10 to 13, the supplier's F10,
 the architect's 6, 7, 8 and 10, the subcontractor's 9, 10 and 11.
 
 **As built.** The seven contracts. No number of the program.
+
+## Call 539: the homeowner's judgment of the second pass ruled (2026-12-28)
+
+The fifth seat's judge is back on a0682a87
+(`record/research/judgment-homeowner-1228b.md`). It broke it too: the
+second pass failed from all five seats (call 538).
+
+**What held, by its word.** The page's parts add to the price and to
+the job cost with 10 % and 8 % on it; the page and its PDF carry one
+price; the page asks nothing of the network and reads on a phone; no
+supplier, overhead, profit or unit cost of the builder's in what an
+owner is sent; a change made on the owner's copy comes back by thing,
+named and Assumed; the allowance's arithmetic by hand.
+
+**Ruled, two contracts** (`record/handoff/contracts/contract-538H`,
+`-538I`; each with its check written and failing first):
+- **538H, an allowance stands in for what it is for.** This moves
+  what is in the price, so it is ruled here and not by a builder. A
+  rate on a room stood in for every line on the room: $8.00/SF on the
+  kitchen took its cabinets, countertops and appliances out of the
+  price ($35,312.39). **A rate on a room stands in for the lines
+  worked out from the room's own size (floor, base, ceiling, wall
+  faces); a line with a quantity of its own stays in the price.** The
+  trade's allowance is for a named piece of work (the survey of
+  2026-12-20, line 87: "allowance = net purchase price of materials
+  ..." for a stated item), not for a room and all that stands in it.
+  A room with only own-size lines is priced as it is today; the
+  samples carry no allowance on a room and do not move. Over and under
+  are worded the way the money goes.
+- **538I, the owner's page says what is so.** A thing at the price of
+  what it replaced is said on the page, the proposal and when a copy
+  comes back (a bigger window lowered the price, unsaid); "the price
+  covers everything drawn" only when it does; a window is set to a
+  type the job has; a copy sent without the price says that, not "no
+  price yet"; what has no price is named; a date that is past is said.
+  **Kept:** the window keeps the old type's price, Assumed, rather
+  than losing its price: a price that is said to be the old one is
+  nearer the truth than none, and the fixed rule is met by saying it.
+
+**Held, filed to 533Z** (point 29): H1 (the stone wainscot is priced
+and not drawn on the page's house: it goes with the house's dress,
+500W), H2, H3, H5, H6, H12, H14, H16, H21 and the words of H4 and H11.
+
+**Where two mends meet** (the lead's, at the join): 538G carries an
+awarded bid in place of its lines and 538H narrows what an allowance
+stands in for; both are in `view.rs`. A line under an allowance and
+on an awarded request is tried by the lead when both are in.
+
+**As built.** The two contracts. No number of the program.

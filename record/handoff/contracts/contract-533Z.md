@@ -95,3 +95,14 @@ thing said two ways; none makes a figure wrong.
     and 10 (four decimals of a SF); the subcontractor's 9 (a proposed
     mounting height can only go in as measured), 10 (he cannot say
     what a pipe is made of) and 11 (the request's columns and scope).
+29. From the homeowner's second judgment (call 539;
+    `record/research/judgment-homeowner-1228b.md`): H1 (the stone
+    wainscot is priced and not drawn on the page's house), H2 (a
+    thing picked on the page's house says only its name), H3 (the
+    things to be checked are not named), H5 (nothing asks for a
+    choice by a date; what is in the price for windows not chosen),
+    H6 (which parts read Assumed), H12 (a dollar allowance on a door
+    or on hardware), H14 (a moved wall: what changed is not said on
+    the page, and its clash is not), H16 (no plain tile floor for a
+    room), H21 (alternates for the owner), H4 and H11 (words with no
+    way to learn them: "water closet", "lavatory", "Running the job").

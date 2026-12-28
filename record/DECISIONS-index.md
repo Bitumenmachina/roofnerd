@@ -570,3 +570,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 26198 | Call 536: the wall past its corner and a yard's prices joined (2026-12-28) |
 | 26269 | Call 537: what each party is sent, and a thing by its name, joined (2026-12-28) |
 | 26342 | Call 538: the second acceptance pass is not an acceptance; the judges' new findings ruled (2026-12-28) |
+| 26434 | Call 539: the homeowner's judgment of the second pass ruled (2026-12-28) |
