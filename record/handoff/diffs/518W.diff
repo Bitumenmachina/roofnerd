@@ -1,0 +1,1737 @@
+diff --git a/crates/app/src/bench.rs b/crates/app/src/bench.rs
+index a08bf62..d83f3fd 100644
+--- a/crates/app/src/bench.rs
++++ b/crates/app/src/bench.rs
+@@ -286,7 +286,7 @@ pub fn enter(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, item: &str) {
+             orbit.distance = l.distance;
+             orbit.home = (l.target, l.distance);
+             let sizes = said(&mut doc.job, item);
+-            doc.say(Tone::Done, format!("On the bench: {name}, {sizes}. Nothing of the house is drawn here. Type a size on its panel and everything set down from it follows. Back to the house, or Esc, goes back to where you were."));
++            doc.say(Tone::Done, format!("On the bench: {name}, {sizes}. Nothing of the house is drawn here. Type a size on its panel and everything placed from it follows. Back to the house, or Esc, goes back to where you were."));
+         }
+         Err(why) => {
+             let (target, distance) = (Vec3::new(0.0, 1.5, 0.0), 10.0);
+@@ -358,7 +358,7 @@ mod tests {
+         let vanity = ed::item(&mut doc.job, "Vanity, 36 in", item(buildos_world::Kind::Furnishing, "36 in", "21 in", "34 1/2 in")).expect("the vanity");
+         let heater = ed::item(&mut doc.job, "Water heater, 50 gal", item(buildos_world::Kind::Equipment, "22 in", "22 in", "60 in")).expect("the heater");
+         for at in [[5.0, 5.0], [9.0, 5.0]] {
+-            ed::place_item(&mut doc.job, &level, &vanity, at, "0 ft", ed::Entered { status: Status::Assumed, source: "set down by hand in the model" }).expect("set down");
++            ed::place_item(&mut doc.job, &level, &vanity, at, "0 ft", ed::Entered { status: Status::Assumed, source: "set down by hand in the model" }).expect("placed");
+         }
+         doc.job.derive();
+         (doc, vanity, heater)
+@@ -607,7 +607,7 @@ mod tests {
+         assert_eq!(status(&mut doc), vec![Status::Known, Status::Known]);
+         doc.measuring = Some((vanity.clone(), "width".to_string(), true));
+         crate::tools::measured(&mut doc, "40 in");
+-        assert_eq!(status(&mut doc), vec![Status::Assumed, Status::Assumed], "the ones set down are as sure as the item now is");
++        assert_eq!(status(&mut doc), vec![Status::Assumed, Status::Assumed], "the ones placed are as sure as the item now is");
+         let e = doc.job.find(&vanity).expect("there");
+         assert_eq!(doc.job.world.get::<Item>(e).expect("an item").width.status, Status::Assumed);
+     }
+@@ -617,7 +617,7 @@ mod tests {
+         let (mut doc, _, heater) = doc_with_items();
+         let (snap, mut orbit) = (Snapshot::default(), Orbit::new());
+         enter(&mut doc, &mut orbit, &snap, &heater);
+-        buildos_world::editing::remove(&mut doc.job, &heater).expect("nothing is set down from it");
++        buildos_world::editing::remove(&mut doc.job, &heater).expect("nothing is placed from it");
+         doc.say(Tone::Warned, "Took the item out of the job. Undo brings it back.");
+         answer(&mut doc, &mut orbit, &snap);
+         assert!(doc.bench.is_none(), "an item that is gone is not on the bench");
+@@ -663,7 +663,7 @@ mod tests {
+         assert_eq!(said.as_deref(), Some("48 in"));
+         assert_eq!(status, Status::Assumed, "{source}");
+         assert_eq!(source, buildos_world::editing::ITEM_SIZE_TYPED);
+-        assert!(doc.message.contains("48 in") && doc.message.contains("2 things set down from it follow"), "{}", doc.message);
++        assert!(doc.message.contains("48 in") && doc.message.contains("2 things placed from it follow"), "{}", doc.message);
+         assert!(doc.message.contains("Assumed") && doc.message.contains("type 48 in again"), "{}", doc.message);
+         assert!(doc.message.contains("still reads 36 in") && doc.message.contains("Rename item"), "{}", doc.message);
+         // The ones set down follow, and are Assumed.
+@@ -751,7 +751,7 @@ mod tests {
+         for (what, text) in [(0, "-width / 2 + 2 in"), (1, "width / 2 - 2 in"), (2, "depth - 1 in"), (3, "depth"), (4, "4 in"), (5, "height - 6 in")] {
+             doc.shaping = Some((name.clone(), 4, what));
+             crate::tools::shape_typed(&mut doc, text);
+-            assert!(doc.message.contains("1 item is drawn as it") && doc.message.contains("2 things set down from it follow"), "{}", doc.message);
++            assert!(doc.message.contains("1 item is drawn as it") && doc.message.contains("2 things placed from it follow"), "{}", doc.message);
+         }
+         let shape = drawn_shape(&mut doc.job, &vanity).expect("the copy");
+         assert_eq!(shape.pieces[3].figures(), ["-width / 2 + 2 in", "width / 2 - 2 in", "depth - 1 in", "depth", "4 in", "height - 6 in"]);
+diff --git a/crates/app/src/drawn_500wb.rs b/crates/app/src/drawn_500wb.rs
+index 64337e3..b5f4921 100644
+--- a/crates/app/src/drawn_500wb.rs
++++ b/crates/app/src/drawn_500wb.rs
+@@ -38,7 +38,7 @@ fn no_wall_comes_through_a_shed_roof() {
+ fn device(what: &str, deep: f64) -> (Seen, String) {
+     let mut job = Job::new("Drawn", "made-up", "test");
+     let (level, _) = four_walls(&mut job);
+-    let path = ed::place(&mut job, &level, Kind::Fixture, what, [12.0, 0.25 + deep / 2.0], "1 ft", Some([0.25, deep, 0.4]), None, how()).expect("set down");
++    let path = ed::place(&mut job, &level, Kind::Fixture, what, [12.0, 0.25 + deep / 2.0], "1 ft", Some([0.25, deep, 0.4]), None, how()).expect("placed");
+     (seen(&mut job, |_| ()), path)
+ }
+ 
+@@ -57,7 +57,7 @@ fn a_receptacle_on_a_wall_is_flush() {
+ 
+     let mut job = Job::new("Drawn", "made-up", "test");
+     let (level, _) = four_walls(&mut job);
+-    let off = ed::place(&mut job, &level, Kind::Fixture, "Duplex receptacle", [12.0, 5.0], "1 ft", Some([0.25, 0.1, 0.4]), None, how()).expect("set down");
++    let off = ed::place(&mut job, &level, Kind::Fixture, "Duplex receptacle", [12.0, 5.0], "1 ft", Some([0.25, 0.1, 0.4]), None, how()).expect("placed");
+     let s = seen(&mut job, |_| ());
+     let (near, far) = (s.of(&off).map(|d| d.lo(1)).fold(f64::MAX, f64::min), s.of(&off).map(|d| d.hi(1)).fold(f64::MIN, f64::max));
+     assert!((far - near - 0.1).abs() < 1e-4, "{}", far - near);
+diff --git a/crates/app/src/main.rs b/crates/app/src/main.rs
+index 0cdcc82..c26a6a9 100644
+--- a/crates/app/src/main.rs
++++ b/crates/app/src/main.rs
+@@ -1326,7 +1326,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
+                         doc.job.derive();
+                         doc.edit("turned it a quarter");
+                         let faces = match now.rem_euclid(360.0).round() as i32 {
+-                            0 => "its width runs east and west, as it was set down",
++                            0 => "its width runs east and west, as it was placed",
+                             90 | 270 => "its width runs north and south",
+                             _ => "its width runs east and west, turned about",
+                         };
+diff --git a/crates/app/src/panels.rs b/crates/app/src/panels.rs
+index 622bd18..6427b4e 100644
+--- a/crates/app/src/panels.rs
++++ b/crates/app/src/panels.rs
+@@ -1974,7 +1974,7 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
+                 let in_hand = doc.placing.as_deref() == Some(path.as_str());
+                 row(c, in_hand, format!("Item {name}"), move |doc| {
+                     if doc.bench.is_some() {
+-                        crate::tools::cant(doc, "take it in hand", "this is the bench, where nothing is set down. Back to the house (Esc) first. Change, on the right of its row, puts another item on the bench");
++                        crate::tools::cant(doc, "take it in hand", "this is the bench, where nothing is placed. Back to the house (Esc) first. Change, on the right of its row, puts another item on the bench");
+                         doc.touch();
+                         return;
+                     }
+@@ -4544,8 +4544,8 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+     let kind = snap.items.iter().find(|i| i.0 == el.path).map(|i| i.2);
+     p.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect::bottom(px(4.0)), margin: UiRect::top(px(12.0)), flex_shrink: 0.0, ..default() }, Named { name: "Priced as row".to_string(), scrolls: true })).with_children(|c| {
+         match &priced {
+-            Some(a) => c.spawn(text(fonts, format!("Each of it set down takes the lines of {a:?}."), 12.0, Weight::Medium, theme::ink())),
+-            None => c.spawn(text(fonts, "Not priced: what is set down from it is in no line and no total until it is priced as an assembly.", 12.0, Weight::Medium, theme::ink_soft())),
++            Some(a) => c.spawn(text(fonts, format!("Each one placed takes the lines of {a:?}."), 12.0, Weight::Medium, theme::ink())),
++            None => c.spawn(text(fonts, "Not priced: what is placed from it is in no line and no total until it is priced as an assembly.", 12.0, Weight::Medium, theme::ink_soft())),
+         };
+     });
+     let open = doc.pricing_item.as_deref() == Some(el.path.as_str());
+@@ -4562,7 +4562,7 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+         if goes.is_empty() {
+             hint(p, "This job has no assembly that goes on this kind of thing. In the job's menu, under Import, Sample assemblies imports a set.");
+         } else {
+-            hint(p, "Click one: each of this item set down takes its lines.");
++            hint(p, "Click one: each one placed takes its lines.");
+         }
+         let mut choices: Vec<(String, Option<String>)> = goes.into_iter().map(|a| (a.clone(), Some(a.clone()))).collect();
+         if priced.is_some() {
+@@ -6760,7 +6760,7 @@ mod picked_thing_tests {
+     fn a_placed_things_label_is_its_name_and_its_size() {
+         let mut job = sample::house_priced();
+         let placed: Vec<_> = opened(&mut job, |_| {}).snap().drawn.iter().filter(|p| matches!(p.kind, Kind::Equipment | Kind::Fixture | Kind::Furnishing)).map(|p| (p.path.clone(), p.name.clone(), p.shape.clone())).collect();
+-        assert!(placed.len() > 5, "the house has things set down: {}", placed.len());
++        assert!(placed.len() > 5, "the house has things placed: {}", placed.len());
+         for (path, name, shape) in placed.into_iter().step_by(4) {
+             let Shape::Box { size, .. } = shape else { continue };
+             let words = opened(&mut job, |doc| doc.selected = Some(path)).over_the_model();
+diff --git a/crates/app/src/pointed.rs b/crates/app/src/pointed.rs
+index cef1f12..a2cdc47 100644
+--- a/crates/app/src/pointed.rs
++++ b/crates/app/src/pointed.rs
+@@ -184,7 +184,7 @@ mod tests {
+         let how = || ed::Entered { status: Status::Known, source: "made-up plan" };
+         let level = ed::storey(&mut doc.job, "Ground", "0 ft", "9 ft", how()).expect("a level");
+         for (kind, name, at, up, size) in things {
+-            ed::place(&mut doc.job, &level, *kind, name, *at, up, Some(*size), None, how()).expect("set down");
++            ed::place(&mut doc.job, &level, *kind, name, *at, up, Some(*size), None, how()).expect("placed");
+         }
+         doc.origin = [0.0; 3];
+         let snap = Snapshot { drawn: buildos_world::building::placements(&mut doc.job).0, ..Default::default() };
+diff --git a/crates/app/src/scene.rs b/crates/app/src/scene.rs
+index dcfb77d..fb19f67 100644
+--- a/crates/app/src/scene.rs
++++ b/crates/app/src/scene.rs
+@@ -3236,23 +3236,23 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
+         };
+         match made {
+             Ok(path) => {
+-                doc.edit("set a thing down");
++                doc.edit("placed a thing");
+                 doc.placing = None;
+                 doc.selected = Some(path.clone());
+                 // One with a size that is not all known has no shape: that is said at
+                 // the moment it is set down, not left to be found (J19-25, J19-26).
+                 let shapeless = doc.job.find(&path).and_then(|e| doc.job.world.get::<buildos_world::Placed>(e)).filter(|p| p.size_ft().is_none()).map(|p| p.size.source.clone());
+                 match shapeless {
+-                    Some(why) => doc.say(Tone::Warned, format!("Set one down, but it cannot be drawn or tested for clashes yet: {why}. Select it under Items and measure what is missing; this one will follow.")),
++                    Some(why) => doc.say(Tone::Warned, format!("Placed, but it cannot be drawn or tested for clashes yet: {why}. Select it under Items and measure what is missing; this one will follow.")),
+                     // Set down into a wall or another thing, it says so, as a move does
+                     // (J25A-4: only a move did).
+                     None => match in_what_now(&mut doc, &path) {
+-                        Some(what) => doc.say(Tone::Warned, format!("Set one down on {level_name}. It is in the same space as {what}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
+-                        None => doc.say(Tone::Done, format!("Set one down on {level_name}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
++                        Some(what) => doc.say(Tone::Warned, format!("Placed on {level_name}. It is in the same space as {what}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
++                        None => doc.say(Tone::Done, format!("Placed on {level_name}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
+                     },
+                 }
+             }
+-            Err(why) => crate::tools::cant(&mut doc, "set it down", why),
++            Err(why) => crate::tools::cant(&mut doc, "place it", why),
+         }
+         // This press was the setting down: it selects nothing else and lets go of nothing.
+         DRAGGED.store(true, Relaxed);
+diff --git a/crates/app/src/tools.rs b/crates/app/src/tools.rs
+index 0940c0a..3e799a7 100644
+--- a/crates/app/src/tools.rs
++++ b/crates/app/src/tools.rs
+@@ -1042,8 +1042,8 @@ pub fn rename_item(doc: &mut Doc, typed: &str) {
+             doc.edit("renamed an item");
+             let also = match placed {
+                 0 => String::new(),
+-                1 => " The one set down is called that too.".to_string(),
+-                n => format!(" The {n} set down are called that too."),
++                1 => " The one placed is called that too.".to_string(),
++                n => format!(" The {n} placed are called that too."),
+             };
+             doc.say(Tone::Done, format!("The item is now called {:?}.{also}", typed.trim()));
+         }
+diff --git a/crates/cli/tests/call229m.rs b/crates/cli/tests/call229m.rs
+index 8ae1b01..e971d25 100644
+--- a/crates/cli/tests/call229m.rs
++++ b/crates/cli/tests/call229m.rs
+@@ -40,7 +40,7 @@ fn the_house_is_written_as_one_glb_and_the_reply_says_what_it_made_and_what_it_l
+     assert!(said.contains("as 236 parts in one glTF file, in metres"), "{said}");
+     assert!(said.contains("written: 16 cables, 2 conduits, 9 doors, 23 ducts, 39 fittings, 22 fixtures, 2 floors, 4 footings, 5 pieces of equipment, 63 pipes, 4 roof planes, 1 roof, 10 rooms, 20 walls, 17 windows"), "{said}");
+     assert!(said.contains("not carried:"));
+-    for needed in ["prices, and how sure each value is", "the patterns the window draws (lap siding, brick, shingles)", "what a thing set down is drawn as in the window", "hot to the kitchen sink, elbow 1: it has no shape", "a roof plane has no thickness"] {
++    for needed in ["prices, and how sure each value is", "the patterns the window draws (lap siding, brick, shingles)", "what a placed thing is drawn as in the window", "hot to the kitchen sink, elbow 1: it has no shape", "a roof plane has no thickness"] {
+         assert!(said.contains(needed), "{needed}: {said}");
+     }
+     // A builder's words: the BIM file, not a software term.
+diff --git a/crates/cli/tests/cli.rs b/crates/cli/tests/cli.rs
+index 3b39142..f6c62d0 100644
+--- a/crates/cli/tests/cli.rs
++++ b/crates/cli/tests/cli.rs
+@@ -428,7 +428,7 @@ fn an_items_size_typed_is_said_as_the_window_says_it() {
+     assert!(run(&dir, &[&["place", "j.json", "level-0002", "Vanity, 36 in", "--at", "5,5", "--offset", "0 ft"][..], &KNOWN[..]].concat()).0);
+     let (ok, said) = run(&dir, &["set", "j.json", "Vanity, 36 in", "width", "48 in"]);
+     assert!(ok, "{said}");
+-    for words in ["width is now 48 in (it was 36 in)", "Assumed: typed at the command line; not yet checked against its maker's sheet", "1 thing set down from it follows", "--status Known --source", "Its name still reads 36 in: Rename item changes it"] {
++    for words in ["width is now 48 in (it was 36 in)", "Assumed: typed at the command line; not yet checked against its maker's sheet", "1 thing placed from it follows", "--status Known --source", "Its name still reads 36 in: Rename item changes it"] {
+         assert!(said.contains(words), "{words}: {said}");
+     }
+     // The same size again at the command line is no check (call 213 points 5 and 6): nothing changes, and it says so.
+diff --git a/crates/ifc/src/gltf.rs b/crates/ifc/src/gltf.rs
+index 5133fc6..7d4538a 100644
+--- a/crates/ifc/src/gltf.rs
++++ b/crates/ifc/src/gltf.rs
+@@ -214,7 +214,7 @@ fn left_out(not_carried: &[(String, usize, String)]) -> Vec<String> {
+     let mut out = vec![
+         "prices, and how sure each value is (Known, Assumed or Unknown): it is a model to look at, and the estimate workbook and the BIM file carry them".to_string(),
+         "the patterns the window draws (lap siding, brick, shingles): each part is one plain colour from what the estimate prices on it".to_string(),
+-        "what a thing set down is drawn as in the window (a tub, a sink): each is its box, as the BIM file has it".to_string(),
++        "what a placed thing is drawn as in the window (a tub, a sink): each is its box, as the BIM file has it".to_string(),
+         "the inside face of a wall, its frame and its layers, and the frames, sashes and glass of a window: a window is one pane of glass the size of its opening".to_string(),
+         "systems and what is connected to what".to_string(),
+         "a roof plane has no thickness: it is the face the BIM file writes".to_string(),
+diff --git a/crates/ifc/src/maker.rs b/crates/ifc/src/maker.rs
+index 23feea4..238b333 100644
+--- a/crates/ifc/src/maker.rs
++++ b/crates/ifc/src/maker.rs
+@@ -113,7 +113,7 @@ impl MakerModel {
+                 }
+             }
+             if !item.has_shape {
+-                out.push(format!("  Without all three sizes it has no shape: set down, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {job} {} <width|depth|height> \"34 in\" --source \"<where from>\"", item.path));
++                out.push(format!("  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {job} {} <width|depth|height> \"34 in\" --source \"<where from>\"", item.path));
+             }
+             if !item.connections.is_empty() {
+                 out.push(format!("  where it connects, {} (each Assumed, from the file):", many(item.connections.len(), "connection", "connections")));
+@@ -764,7 +764,7 @@ pub fn maker_model(job: &mut Job, bytes: &[u8], name: &str, proxies_as: Option<K
+                 format!("{n} {}", if *n == 1 { w } else { more })
+             })
+             .collect();
+-        out.building = Some(format!("the file has a building in it ({}): it is not brought in, and nothing is set down; bring it in as a designer's model", each.join(", ")));
++        out.building = Some(format!("the file has a building in it ({}): it is not brought in, and nothing is placed; bring it in as a designer's model", each.join(", ")));
+     }
+ 
+     let done = ed::all_or_nothing(job, |job| {
+diff --git a/crates/ifc/tests/call214m.rs b/crates/ifc/tests/call214m.rs
+index cc13d9d..1b8fae9 100644
+--- a/crates/ifc/tests/call214m.rs
++++ b/crates/ifc/tests/call214m.rs
+@@ -776,7 +776,7 @@ fn a_file_with_a_building_in_it_makes_items_and_sets_nothing_down() {
+     let m = bring(&mut job, &b, None).unwrap();
+     assert_eq!(m.made.len(), 1);
+     let building = m.building.clone().expect("it says what the building is");
+-    assert!(building.contains("1 level") && building.contains("1 wall") && building.contains("not brought in") && building.contains("nothing is set down"), "{building}");
++    assert!(building.contains("1 level") && building.contains("1 wall") && building.contains("not brought in") && building.contains("nothing is placed"), "{building}");
+     assert!(building.contains("designer's model"), "{building}");
+     assert!(job.world.query::<&Level>().iter(&job.world).next().is_none());
+     assert!(job.world.query::<&Wall>().iter(&job.world).next().is_none());
+diff --git a/crates/world/src/building/takeoffs.rs b/crates/world/src/building/takeoffs.rs
+index 3e143f9..f9449fe 100644
+--- a/crates/world/src/building/takeoffs.rs
++++ b/crates/world/src/building/takeoffs.rs
+@@ -402,7 +402,7 @@ impl SetDown {
+     /// not priced, then what cannot be drawn. A level with nothing set down says so.
+     pub fn said(&self) -> Vec<String> {
+         if self.kinds.is_empty() {
+-            return vec!["Nothing is set down on this level.".to_string()];
++            return vec!["Nothing is placed on this level.".to_string()];
+         }
+         let mut out: Vec<String> = self.kinds.iter().map(|k| format!("{}: {}", k.kind.so_many(k.count), k.names.join(", "))).collect();
+         let bare: Vec<&SetDownKind> = self.kinds.iter().filter(|k| k.not_priced > 0).collect();
+diff --git a/crates/world/src/building/to_draw.rs b/crates/world/src/building/to_draw.rs
+index 52187cc..be817e6 100644
+--- a/crates/world/src/building/to_draw.rs
++++ b/crates/world/src/building/to_draw.rs
+@@ -55,7 +55,7 @@ pub fn rows(w: &World, e: Entity, path: &str, names: &HashMap<String, String>, h
+         };
+         rows.push(plain("drawn as", drawn, "what one of it is drawn as, inside the box of its sizes"));
+         if let Some(a) = &c.priced_as {
+-            rows.push(plain("priced as", a.clone(), "the assembly each of it set down takes"));
++            rows.push(plain("priced as", a.clone(), "the assembly each one placed takes"));
+         }
+         rows.push(view::entered(path, "maker", &c.maker, |s| s.clone()));
+         rows.push(view::entered(path, "model", &c.model, |s| s.clone()));
+diff --git a/crates/world/src/editing/changes.rs b/crates/world/src/editing/changes.rs
+index 43b12ec..f1c57ec 100644
+--- a/crates/world/src/editing/changes.rs
++++ b/crates/world/src/editing/changes.rs
+@@ -223,7 +223,7 @@ pub fn remove_said(job: &mut Job, path: &str) -> Result<(Vec<String>, Vec<String
+             let mut by: Vec<String> = q.iter(&job.world).filter(|(_, p)| p.item.as_deref() == Some(path)).map(|(n, _)| n.path.clone()).collect();
+             by.sort();
+             if !by.is_empty() {
+-                return Err(format!("{} set down from {path}: take {} out of the job first", if by.len() == 1 { "one is".to_string() } else { format!("{} are", by.len()) }, if by.len() == 1 { "it" } else { "them" }));
++                return Err(format!("{} placed from {path}: take {} out of the job first", if by.len() == 1 { "one is".to_string() } else { format!("{} are", by.len()) }, if by.len() == 1 { "it" } else { "them" }));
+             }
+             // Its own row of the mounting heights goes with it (contract 499M).
+             job.mounting_follows_item(&name, None)?;
+diff --git a/crates/world/src/editing/connections.rs b/crates/world/src/editing/connections.rs
+index c9d0f40..9ad7d90 100644
+--- a/crates/world/src/editing/connections.rs
++++ b/crates/world/src/editing/connections.rs
+@@ -668,10 +668,10 @@ impl ConnectionDone {
+         }
+         said.push('\n');
+         said.push_str(&match (self.set_down, self.followed.len()) {
+-            (0, _) => "Nothing is set down from it.".to_string(),
+-            (_, 0) => format!("{} set down from it {} as {} {}.", crate::view::so_many(self.set_down, "thing"), if self.set_down == 1 { "stands" } else { "stand" }, if self.set_down == 1 { "it" } else { "they" }, "should"),
+-            (_, 1) => "1 thing set down from it follows.".to_string(),
+-            (_, n) => format!("{n} things set down from it follow."),
++            (0, _) => "Nothing is placed from it.".to_string(),
++            (_, 0) => format!("{} placed from it {} as {} {}.", crate::view::so_many(self.set_down, "thing"), if self.set_down == 1 { "stands" } else { "stand" }, if self.set_down == 1 { "it" } else { "they" }, "should"),
++            (_, 1) => "1 thing placed from it follows.".to_string(),
++            (_, n) => format!("{n} things placed from it follow."),
+         });
+         let tail = ConnectionsFollowed { set_down: self.set_down, things: Vec::new(), left_alone: self.left_alone.clone(), off: self.off.clone() };
+         for line in tail.lines() {
+diff --git a/crates/world/src/editing/copies.rs b/crates/world/src/editing/copies.rs
+index ed2cf4e..b8932df 100644
+--- a/crates/world/src/editing/copies.rs
++++ b/crates/world/src/editing/copies.rs
+@@ -165,7 +165,7 @@ fn copy_in(job: &mut Job, path: &str, east: f64, north: f64, how: Entered) -> Re
+         return Err("how far to copy it is not a figure".into());
+     }
+     if east == 0.0 && north == 0.0 {
+-        return Err("a copy is set down where the thing is: say how far to copy it".into());
++        return Err("a copy is placed where the thing is: say how far to copy it".into());
+     }
+     let e = job.find(path).ok_or_else(|| format!("no element {path}"))?;
+     let kind = job.kind(path).ok_or_else(|| format!("{path} has no kind"))?;
+diff --git a/crates/world/src/editing/items.rs b/crates/world/src/editing/items.rs
+index e852988..a2cb861 100644
+--- a/crates/world/src/editing/items.rs
++++ b/crates/world/src/editing/items.rs
+@@ -66,7 +66,7 @@ impl TradeFollowed {
+             return String::new();
+         }
+         format!(
+-            "{} on {} set down from it {} to {}",
++            "{} on {} placed from it {} to {}",
+             if self.lines == 1 { "1 line".to_string() } else { format!("{} lines", self.lines) },
+             self.things,
+             "moved",
+@@ -251,7 +251,7 @@ pub(super) fn price_as_its_item(job: &mut Job, thing: &str, item_path: &str) ->
+     let Some(typed) = it.priced_as.clone() else { return Ok(None) };
+     let (assembly, recipe) = match assembly_named(job, &typed, it.category) {
+         Ok(found) => found,
+-        Err(_) => return Ok(Some(format!("{name} is priced as {typed:?}, and this job has no such assembly that goes on it: the {} is set down and not priced", it.category.said()))),
++        Err(_) => return Ok(Some(format!("{name} is priced as {typed:?}, and this job has no such assembly that goes on it: the {} is placed and not priced", it.category.said()))),
+     };
+     job.apply_as(thing, &assembly, Status::Known, &format!("the item {name}: priced as {assembly}"))?;
+     name_item_lines(job, thing, &recipe, &name, it.division)?;
+@@ -289,9 +289,9 @@ impl ItemFollowed {
+                 None => format!("{} is already priced as nothing", self.item),
+             };
+             return vec![match self.set_down {
+-                0 => format!("{is}; nothing changes, and none is set down yet"),
+-                1 => format!("{is}; nothing changes, and the 1 set down from it keeps it"),
+-                n => format!("{is}; nothing changes, and the {n} set down from it keep it"),
++                0 => format!("{is}; nothing changes, and none is placed yet"),
++                1 => format!("{is}; nothing changes, and the 1 placed from it keeps it"),
++                n => format!("{is}; nothing changes, and the {n} placed from it keep it"),
+             }];
+         }
+         let by = match &self.now {
+@@ -300,10 +300,10 @@ impl ItemFollowed {
+         };
+         let n = self.followed.len();
+         out.push(match (self.set_down, n) {
+-            (0, _) => format!("{by}; none is set down yet, and each set down after takes it"),
+-            (_, 0) => format!("{by}; none of the {} set down from it changed", self.set_down),
+-            (_, 1) => format!("{by}; 1 set down from it follows ({})", self.followed[0]),
+-            _ => format!("{by}; {n} set down from it follow"),
++            (0, _) => format!("{by}; none is placed yet, and each placed after takes it"),
++            (_, 0) => format!("{by}; none of the {} placed from it changed", self.set_down),
++            (_, 1) => format!("{by}; 1 placed from it follows ({})", self.followed[0]),
++            _ => format!("{by}; {n} placed from it follow"),
+         });
+         for (thing, took) in &self.took {
+             out.push(format!("  {:?} came off {thing}{}", took.line, took.tail()));
+@@ -483,7 +483,7 @@ pub(super) fn item_by_name(job: &mut Job, typed: &str) -> Result<String, String>
+     match named.as_slice() {
+         [] => Ok(typed.to_string()),
+         [(path, _)] => Ok(path.clone()),
+-        many => Err(format!("{} items are called {:?}: {}; give the one to set down by its number", many.len(), typed.trim(), many.iter().map(|(path, name)| format!("{name} ({path})")).collect::<Vec<_>>().join(", "))),
++        many => Err(format!("{} items are called {:?}: {}; give the one to place by its number", many.len(), typed.trim(), many.iter().map(|(path, name)| format!("{name} ({path})")).collect::<Vec<_>>().join(", "))),
+     }
+ }
+ 
+@@ -529,10 +529,10 @@ impl Renamed {
+     pub fn said(&self) -> String {
+         let mut out = match (self.set_down, self.renamed) {
+             (0, _) => return String::new(),
+-            (1, 1) => "The one set down is called that too.".to_string(),
+-            (n, m) if n == m => format!("The {n} set down are called that too."),
+-            (n, 0) => format!("None of the {n} set down is called that."),
+-            (n, m) => format!("{m} of the {n} set down are called that too."),
++            (1, 1) => "The one placed is called that too.".to_string(),
++            (n, m) if n == m => format!("The {n} placed are called that too."),
++            (n, 0) => format!("None of the {n} placed is called that."),
++            (n, m) => format!("{m} of the {n} placed are called that too."),
+         };
+         match self.kept.len() {
+             0 => {}
+@@ -730,9 +730,9 @@ impl ItemSizeDone {
+             (HowSized::Unchanged, _) => format!("{name}: {what} is {now} already: nothing changed. Typing a size again is not a check. {how_to_know}."),
+             (HowSized::Changed, asked) => {
+                 let follow = match self.followed.len() {
+-                    0 => "Nothing is set down from it yet.".to_string(),
+-                    1 => "1 thing set down from it follows.".to_string(),
+-                    n => format!("{n} things set down from it follow."),
++                    0 => "Nothing is placed from it yet.".to_string(),
++                    1 => "1 thing placed from it follows.".to_string(),
++                    n => format!("{n} things placed from it follow."),
+                 };
+                 let note = self.old.as_ref().map(|old| format!(" (it was {old})")).unwrap_or_default();
+                 let renamed = match (&self.old, self.name_carries_old) {
+@@ -967,7 +967,7 @@ pub fn price_item(job: &mut Job, item: &str, price: &str, status: Status, source
+             // A line made of its item has no price of its own: the item's is in the price list (call 206 point 7).
+             let made_of_item = job.find(&thing).and_then(|e| job.world.get::<Cost>(e)).is_some_and(|c| c.lines.iter().any(|l| l.description == name && l.of_material));
+             if made_of_item {
+-                return Err(format!("{thing} cost line {name:?} is made of the item itself, so its price is the item's and not the line's: give it in a price list ({WORD} import prices, a row named {name:?}) or in the item table's Unit cost column, and each of it set down takes it"));
++                return Err(format!("{thing} cost line {name:?} is made of the item itself, so its price is the item's and not the line's: give it in a price list ({WORD} import prices, a row named {name:?}) or in the item table's Unit cost column, and each one placed takes it"));
+             }
+             if has {
+                 let made_of = job.line_made_of(&thing, Some(&name));
+diff --git a/crates/world/src/editing/shapes.rs b/crates/world/src/editing/shapes.rs
+index 8fa2372..b8383b2 100644
+--- a/crates/world/src/editing/shapes.rs
++++ b/crates/world/src/editing/shapes.rs
+@@ -65,15 +65,15 @@ impl ShapeChanged {
+     /// What follows, in the words a window and the command line both use.
+     pub fn follows(&self) -> String {
+         let items = match self.items.len() {
+-            0 => return "No item is drawn as it, so nothing set down follows.".to_string(),
++            0 => return "No item is drawn as it, so nothing placed follows.".to_string(),
+             1 => "1 item is drawn as it".to_string(),
+             n => format!("{n} items are drawn as it"),
+         };
+         let them = if self.items.len() == 1 { "it" } else { "them" };
+         let things = match self.set_down.len() {
+-            0 => format!("nothing is set down from {them}"),
+-            1 => format!("1 thing set down from {them} follows"),
+-            n => format!("{n} things set down from {them} follow"),
++            0 => format!("nothing is placed from {them}"),
++            1 => format!("1 thing placed from {them} follows"),
++            n => format!("{n} things placed from {them} follow"),
+         };
+         format!("{items}, and {things}.")
+     }
+diff --git a/crates/world/src/editing/taped.rs b/crates/world/src/editing/taped.rs
+index b97244f..2697f88 100644
+--- a/crates/world/src/editing/taped.rs
++++ b/crates/world/src/editing/taped.rs
+@@ -300,7 +300,7 @@ pub(super) fn thing_size(job: &mut Job, e: Entity, path: &str, kind: Kind, name:
+             also.extend(done.also);
+         }
+         also.dedup();
+-        also.insert(0, format!("it is one of the item {item_name}, and the item is what was measured: every one set down is that size"));
++        also.insert(0, format!("it is one of the item {item_name}, and the item is what was measured: every one placed is that size"));
+         return Ok(Some(format!("{name}: {}", said.join("; "))));
+     }
+     let three = |s: &[f64; 3]| s.iter().map(|x| long(*x)).collect::<Vec<_>>().join(" x ");
+diff --git a/crates/world/src/tables/connections.rs b/crates/world/src/tables/connections.rs
+index df70293..874bc95 100644
+--- a/crates/world/src/tables/connections.rs
++++ b/crates/world/src/tables/connections.rs
+@@ -203,8 +203,8 @@ pub fn connections_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usi
+                     let what = if was.is_empty() { "added" } else { "changed" };
+                     let follows = match done.followed.len() {
+                         0 => String::new(),
+-                        1 => "; 1 thing set down from it follows".to_string(),
+-                        n => format!("; {n} things set down from it follow"),
++                        1 => "; 1 thing placed from it follows".to_string(),
++                        n => format!("; {n} things placed from it follow"),
+                     };
+                     out.done.push(format!("{}: {what}: {}{follows}", done.item, crate::view::so_many(wanted.len(), "connection")));
+                     let tail = crate::editing::ConnectionsFollowed { set_down: done.set_down, things: Vec::new(), left_alone: done.left_alone.clone(), off: done.off.clone() };
+diff --git a/crates/world/src/tables/items.rs b/crates/world/src/tables/items.rs
+index 1d23374..5a1e675 100644
+--- a/crates/world/src/tables/items.rs
++++ b/crates/world/src/tables/items.rs
+@@ -298,8 +298,8 @@ pub fn items_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>)
+                     let followed = crate::editing::placed_follow(job, &path, name, &item)?;
+                     let mut also = match followed.len() {
+                         0 => String::new(),
+-                        1 => "; the one set down is now that size".to_string(),
+-                        n => format!("; the {n} set down are now that size"),
++                        1 => "; the one placed is now that size".to_string(),
++                        n => format!("; the {n} placed are now that size"),
+                     };
+                     if !trade_said.is_empty() {
+                         also.push_str(&format!("; {trade_said}"));
+@@ -309,7 +309,7 @@ pub fn items_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>)
+                         let said = crate::editing::item_priced_as(job, &path, priced_as.as_deref())?;
+                         let n = said.followed.len();
+                         if said.set_down > 0 {
+-                            also.push_str(&format!("; {} set down {} priced as {}", n, if n == 1 { "is now" } else { "are now" }, priced_as.as_deref().map(|a| format!("{a:?}")).unwrap_or_else(|| "nothing".to_string())));
++                            also.push_str(&format!("; {} placed {} priced as {}", n, if n == 1 { "is now" } else { "are now" }, priced_as.as_deref().map(|a| format!("{a:?}")).unwrap_or_else(|| "nothing".to_string())));
+                         }
+                         for line in said.said().into_iter().skip(1) {
+                             out.notes.push(format!("{name}: {}", line.trim()));
+diff --git a/crates/world/tests/build.rs b/crates/world/tests/build.rs
+index 2079646..72af19e 100644
+--- a/crates/world/tests/build.rs
++++ b/crates/world/tests/build.rs
+@@ -283,7 +283,7 @@ fn an_item_is_renamed_with_what_stands_and_is_not_deleted_from_under_it() {
+     // Not deleted from under what stands; with that gone, it goes. One nothing is set
+     // down from goes at once.
+     let why = ed::remove(&mut job, &oven).unwrap_err();
+-    assert!(why.starts_with("one is set down from") && why.ends_with("take it out of the job first"), "{why}");
++    assert!(why.starts_with("one is placed from") && why.ends_with("take it out of the job first"), "{why}");
+     ed::remove(&mut job, &hood).unwrap();
+     ed::remove(&mut job, &placed).unwrap();
+     ed::remove(&mut job, &oven).unwrap();
+diff --git a/crates/world/tests/call196.rs b/crates/world/tests/call196.rs
+index 527b054..c34dbf7 100644
+--- a/crates/world/tests/call196.rs
++++ b/crates/world/tests/call196.rs
+@@ -101,7 +101,7 @@ fn step_1_a_thing_set_down_from_an_item_with_no_priced_as_has_no_line_and_is_sai
+     let (mut job, _, [a, b]) = two();
+     assert!(lines_of(&mut job, &a).is_empty() && lines_of(&mut job, &b).is_empty());
+     let p = pricing(&mut job);
+-    assert_eq!(p.not_priced, vec![(Kind::Equipment, 2)], "two pieces of equipment are set down and not priced");
++    assert_eq!(p.not_priced, vec![(Kind::Equipment, 2)], "two pieces of equipment are placed and not priced");
+     let est = estimate(&mut job);
+     assert!(est.job_cost.value.is_none(), "nothing is priced at nothing: no figure, not $0.00");
+ }
+@@ -111,7 +111,7 @@ fn step_2_priced_as_is_followed_by_the_things_already_set_down() {
+     let (mut job, _, [a, b]) = two();
+     let followed = ed::item_priced_as(&mut job, HEATER, Some(BOUGHT)).unwrap();
+     assert_eq!(followed.followed.len(), 2, "{followed:?}");
+-    assert!(followed.said().iter().any(|s| s.contains("2 set down from it follow")), "{:?}", followed.said());
++    assert!(followed.said().iter().any(|s| s.contains("2 placed from it follow")), "{:?}", followed.said());
+     for t in [&a, &b] {
+         assert_eq!(lines_of(&mut job, t), vec![HEATER.to_string(), "Set in place".to_string()]);
+     }
+diff --git a/crates/world/tests/call205.rs b/crates/world/tests/call205.rs
+index f5b371f..95008a5 100644
+--- a/crates/world/tests/call205.rs
++++ b/crates/world/tests/call205.rs
+@@ -69,7 +69,7 @@ fn step_1_a_shape_kept_as_a_new_one_is_the_starters_word_for_word_and_the_item_i
+     assert_eq!(form_of(&mut j, &cabinet).as_deref(), Some("base cabinet"));
+     assert_eq!((said.items.len(), said.set_down.len(), said.blocks), (1, 2, 3));
+     let text = said.said();
+-    assert!(text.contains("1 item is drawn as it") && text.contains("2 things set down from it follow"), "{text}");
++    assert!(text.contains("1 item is drawn as it") && text.contains("2 things placed from it follow"), "{text}");
+     // The plinth, case and top at the vanity's sizes (STATUS.md step 1 of call 198): 3.937, 32.925, 34.5 in.
+     let b = blocks(&j, KEPT, VANITY);
+     near(b[0], [-18.0, 18.0, 0.0, 18.638, 0.0, 3.937]);
+diff --git a/crates/world/tests/call205b.rs b/crates/world/tests/call205b.rs
+index 6839e77..b3a0e71 100644
+--- a/crates/world/tests/call205b.rs
++++ b/crates/world/tests/call205b.rs
+@@ -81,7 +81,7 @@ fn a_level_with_nothing_set_down_says_none() {
+     let t = the_level(&mut job);
+     assert!(t.set_down.kinds.is_empty());
+     assert_eq!((t.set_down.count(), t.set_down.not_priced(), t.set_down.not_drawn()), (0, 0, 0));
+-    assert_eq!(t.set_down.said(), vec!["Nothing is set down on this level.".to_string()]);
++    assert_eq!(t.set_down.said(), vec!["Nothing is placed on this level.".to_string()]);
+ }
+ 
+ #[test]
+@@ -124,7 +124,7 @@ fn nothing_priced_on_is_one_rule_asked_of_a_thing() {
+     let things: Vec<_> = job.order.clone().into_iter().filter(|&e| matches!(job.world.get::<Kind>(e), Some(Kind::Equipment))).collect();
+     assert_eq!(things.len(), 1);
+     let e = things[0];
+-    assert!(nothing_priced_on(&job.world, e), "set down, no line, no allowance");
++    assert!(nothing_priced_on(&job.world, e), "placed, no line, no allowance");
+     ed::item_priced_as(&mut job, HEATER, Some("Bought and set")).unwrap();
+     assert!(!nothing_priced_on(&job.world, e), "a line is something priced on it");
+ }
+diff --git a/crates/world/tests/call206c.rs b/crates/world/tests/call206c.rs
+index 6dc3d68..88ce95a 100644
+--- a/crates/world/tests/call206c.rs
++++ b/crates/world/tests/call206c.rs
+@@ -54,10 +54,10 @@ fn fridges(n: usize) -> (Job, String, Vec<String>) {
+ fn point_4_an_item_priced_as_what_it_already_is_says_so_and_how_many_are_set_down() {
+     let (mut job, _, _) = fridges(3);
+     let said = ed::item_priced_as(&mut job, FRIDGE, Some(BOUGHT)).unwrap().said().join("\n");
+-    assert_eq!(said, "Refrigerator is already priced as \"Bought and set\"; nothing changes, and the 3 set down from it keep it");
++    assert_eq!(said, "Refrigerator is already priced as \"Bought and set\"; nothing changes, and the 3 placed from it keep it");
+     let (mut none, _, _) = fridges(0);
+     let said = ed::item_priced_as(&mut none, FRIDGE, Some(BOUGHT)).unwrap().said().join("\n");
+-    assert_eq!(said, "Refrigerator is already priced as \"Bought and set\"; nothing changes, and none is set down yet");
++    assert_eq!(said, "Refrigerator is already priced as \"Bought and set\"; nothing changes, and none is placed yet");
+ }
+ 
+ #[test]
+@@ -88,7 +88,7 @@ fn point_6_an_items_trade_changed_moves_the_lines_on_what_is_set_down_from_it_an
+     let followed = ed::item_trade_followed(&mut job, &path, Some(Division::Furnishings)).unwrap();
+     // Each thing has the item's line and "Set in place": 2 lines on each of 3.
+     assert_eq!((followed.lines, followed.things, followed.set_down), (6, 3, 3));
+-    assert_eq!(followed.said(Some(Division::Furnishings)), "6 lines on 3 set down from it moved to Division 12 Furnishings");
++    assert_eq!(followed.said(Some(Division::Furnishings)), "6 lines on 3 placed from it moved to Division 12 Furnishings");
+     let after = estimate(&mut job).lines.iter().filter(|l| l.path == things[0]).map(|l| l.division).collect::<Vec<_>>();
+     assert!(after.iter().all(|d| *d == Some(Division::Furnishings)), "{after:?}");
+     // The money is the same: only where it lands moved.
+diff --git a/crates/world/tests/call209m.rs b/crates/world/tests/call209m.rs
+index 6351534..e48bf87 100644
+--- a/crates/world/tests/call209m.rs
++++ b/crates/world/tests/call209m.rs
+@@ -39,7 +39,7 @@ fn point_2_every_thing_set_down_is_renamed_and_keeps_its_number() {
+         assert_eq!(count, n, "the count renamed");
+         let mut want: Vec<String> = (1..=n).map(|i| if i == 1 { "Vanity, 42 in".to_string() } else { format!("Vanity, 42 in {i}") }).collect();
+         want.sort();
+-        assert_eq!(names(&mut job), want, "{n} set down");
++        assert_eq!(names(&mut job), want, "{n} placed");
+     }
+ }
+ 
+@@ -60,7 +60,7 @@ fn point_2_a_name_a_person_gave_is_left_and_counted() {
+     assert_eq!(names(&mut job), ["Guest bath vanity", "Vanity, 42 in", "Vanity, 42 in 3"]);
+     // Said by the model, with the count of the ones left.
+     let said = done.said();
+-    assert!(said.contains("2 of the 3 set down are called that too"), "{said}");
++    assert!(said.contains("2 of the 3 placed are called that too"), "{said}");
+     assert!(said.contains("1 has a name a person gave it and keeps it: Guest bath vanity"), "{said}");
+     // The item's own sentence does not name a command, and says nothing of a thing left when none is.
+     let mut job2 = Job::new("Renamed (not a real job)", "test", "test");
+@@ -68,7 +68,7 @@ fn point_2_a_name_a_person_gave_is_left_and_counted() {
+     let v2 = item(&mut job2, "Vanity, 36 in");
+     set_down(&mut job2, &l2, &v2, 2);
+     let all = ed::rename_item_counted(&mut job2, &v2, "Vanity, 42 in").unwrap();
+-    assert_eq!(all.said(), "The 2 set down are called that too.");
++    assert_eq!(all.said(), "The 2 placed are called that too.");
+     assert!(all.kept.is_empty());
+     let none = {
+         let mut j = Job::new("Renamed (not a real job)", "test", "test");
+diff --git a/crates/world/tests/call211m.rs b/crates/world/tests/call211m.rs
+index a1b81ee..9a5e194 100644
+--- a/crates/world/tests/call211m.rs
++++ b/crates/world/tests/call211m.rs
+@@ -222,7 +222,7 @@ fn point_4_a_thing_set_down_has_its_connections_from_that_moment() {
+     let c = connectors(&mut job, &thing);
+     assert_eq!(c.len(), 3);
+     for k in &c {
+-        assert_eq!(k.at.status, Status::Assumed, "never surer than Assumed, though the thing is set down Known");
++        assert_eq!(k.at.status, Status::Assumed, "never surer than Assumed, though the thing is placed Known");
+         assert!(k.at.source.contains("Test lavatory") && k.at.source.contains(&k.name) && k.at.source.contains("a typical rough-in"), "{}", k.at.source);
+         assert_eq!(k.facing, Some(Facing::Back));
+     }
+@@ -355,7 +355,7 @@ fn point_5_a_thing_follows_its_item_and_a_run_that_is_left_is_counted() {
+     assert_eq!(open_names(&mut job, &thing), ["Hot water", "Waste"]);
+     let done = ed::item_size(&mut job, &item, "height", "36 in", "").unwrap();
+     let said = done.said();
+-    assert!(said.contains("1 thing set down from it follows"), "{said}");
++    assert!(said.contains("1 thing placed from it follows"), "{said}");
+     assert!(said.contains("1 run now stands off its connection"), "{said}");
+     assert!(said.contains(&cold) || said.contains("Cold water"), "{said}");
+     // The hot pipe was never joined: it stood 3 in off its connection, and the connection went up 2 in, so it still stands off, by another amount.
+@@ -402,7 +402,7 @@ fn point_5_when_a_row_changes_what_came_from_it_follows_and_what_did_not_is_left
+     // Cold water row moved to 8 in up.
+     let done = ed::connection_set(&mut job, &item, "Cold water", "up", "8 in").unwrap();
+     assert_eq!(done.followed.len(), 1);
+-    assert!(done.said().contains("1 thing set down from it follows"), "{}", done.said());
++    assert!(done.said().contains("1 thing placed from it follows"), "{}", done.said());
+     let c = connectors(&mut job, &thing);
+     assert_eq!(c.len(), 4);
+     assert_eq!(c[0].at.value.unwrap()[2], 8.0, "cold water is now 8 in up");
+@@ -413,7 +413,7 @@ fn point_5_when_a_row_changes_what_came_from_it_follows_and_what_did_not_is_left
+     ed::connection_add(&mut job, &item, row).unwrap();
+     assert_eq!(connectors(&mut job, &thing).len(), 5);
+     let took = ed::connection_take(&mut job, &item, "Hot water").unwrap();
+-    assert!(took.said().contains("1 thing set down from it follows"), "{}", took.said());
++    assert!(took.said().contains("1 thing placed from it follows"), "{}", took.said());
+     let names: Vec<String> = connectors(&mut job, &thing).into_iter().map(|k| k.name).collect();
+     assert_eq!(names, ["Cold water", "Waste", "", "Vent"], "the order of the others is kept, the new one is last");
+     // One a person measured stays where it was measured, and is said.
+@@ -551,7 +551,7 @@ fn the_verbs_say_what_they_did_in_inches_and_a_refusal_changes_nothing() {
+     let done = ed::connection_set(&mut job, &item, "waste", "up", "height - 20 in").unwrap();
+     let said = done.said();
+     assert!(said.contains("Waste") && said.contains("up 14 in"), "{said}");
+-    assert!(said.contains("Nothing is set down from it"), "{said}");
++    assert!(said.contains("Nothing is placed from it"), "{said}");
+     let before = file::save(&mut job);
+     let why = ed::connection_set(&mut job, &item, "Waste", "up", "height + 1 in").expect_err("outside");
+     assert!(why.contains("Waste") && why.contains("above"), "{why}");
+@@ -653,7 +653,7 @@ fn round_2_an_item_renamed_keeps_its_connections_and_they_follow_after() {
+     }
+     // The rows are the item's still, and a change of size after the rename moves the thing's connections.
+     let done = ed::item_size(&mut job, &item, "height", "36 in", "").unwrap();
+-    assert!(done.said().contains("1 thing set down from it follows"), "{}", done.said());
++    assert!(done.said().contains("1 thing placed from it follows"), "{}", done.said());
+     let stood = ed::connections_standing(&mut job, &thing).unwrap();
+     assert!(near(stood[0].at, [9.0 + 2.0 / 3.0, 20.75, 2.0]), "{:?}", stood[0].at);
+     let c = connectors(&mut job, &thing);
+@@ -670,8 +670,8 @@ fn round_2_an_item_with_things_set_down_is_not_deleted_and_nothing_is_left_dangl
+     let (mut job, level, item) = with_rows();
+     let thing = ed::place_item(&mut job, &level, &item, [10.0, 20.0], "0 ft", KNOWN).unwrap();
+     let before = file::save(&mut job);
+-    let why = ed::remove(&mut job, &item).expect_err("refused while a thing is set down from it");
+-    assert!(why.contains("set down from") && why.contains(&item), "{why}");
++    let why = ed::remove(&mut job, &item).expect_err("refused while a thing is placed from it");
++    assert!(why.contains("placed from") && why.contains(&item), "{why}");
+     assert_eq!(file::save(&mut job), before, "the job is as it was");
+     // Take the thing out, then the item: nothing carries a connection of an item that is not there.
+     ed::remove(&mut job, &thing).unwrap();
+diff --git a/crates/world/tests/call219m.rs b/crates/world/tests/call219m.rs
+index e31d3b0..e34d0ce 100644
+--- a/crates/world/tests/call219m.rs
++++ b/crates/world/tests/call219m.rs
+@@ -384,7 +384,7 @@ fn step_9_find_by_name() {
+         ("Lavatory".to_string(), "fixture".to_string(), Some("Ground".to_string())),
+         ("Lavatory 2".to_string(), "fixture".to_string(), Some("Ground".to_string())),
+         ("Lavatory".to_string(), "item in the tool chest".to_string(), None),
+-    ], "names that begin with it: a thing set down before an item, in the job's order");
++    ], "names that begin with it: a thing placed before an item, in the job's order");
+     assert!(found.iter().any(|f| f.line.as_deref() == Some("Set lavatory")), "the estimate line");
+     assert!(found.iter().all(|f| !f.exact), "`lav` is no whole name");
+     // The whole name first: both of the name Lavatory (the thing, then the item), then the one that only begins with it.
+diff --git a/crates/world/tests/call490d1b.rs b/crates/world/tests/call490d1b.rs
+index 595034c..1c89458 100644
+--- a/crates/world/tests/call490d1b.rs
++++ b/crates/world/tests/call490d1b.rs
+@@ -32,7 +32,7 @@ fn item(job: &mut Job, name: &str, form: Option<&str>, high: &str) -> String {
+ }
+ 
+ fn up(job: &mut Job, path: &str) -> (f64, Status, String) {
+-    let e = job.find(path).expect("set down");
++    let e = job.find(path).expect("placed");
+     let p = job.world.get::<Placed>(e).expect("placed").clone();
+     (p.offset.feet().expect("a height"), p.offset.status, p.offset.source)
+ }
+@@ -55,7 +55,7 @@ fn a_height_that_is_said_wins() {
+     let (mut job, level) = job();
+     let it = item(&mut job, "Panelboard, 200 A", Some("panelboard"), "30 in");
+     for (typed, feet) in [("4 ft", 4.0), ("0 ft", 0.0)] {
+-        let set = ed::place_item(&mut job, &level, &it, [5.0, 5.0], typed, how()).expect("set down");
++        let set = ed::place_item(&mut job, &level, &it, [5.0, 5.0], typed, how()).expect("placed");
+         assert_eq!(up(&mut job, &set), (feet, Status::Known, "made-up plan".to_string()));
+     }
+ }
+@@ -91,7 +91,7 @@ const COOKTOP: (Kind, &str, [f64; 2], f64, [f64; 3]) = (Kind::Equipment, "Cookto
+ #[test]
+ fn an_appliance_in_the_cabinet_that_houses_it_is_no_clash() {
+     assert_eq!(hard(&[OVEN_CABINET, OVEN]), 0, "an oven in its cabinet");
+-    assert_eq!(hard(&[OVEN, OVEN_CABINET]), 0, "the oven set down first");
++    assert_eq!(hard(&[OVEN, OVEN_CABINET]), 0, "the oven placed first");
+     assert_eq!(hard(&[SINK_BASE, SINK]), 0, "a sink in a sink base");
+     assert_eq!(hard(&[(Kind::Furnishing, "Cabinet, base, 36 in", SINK_BASE.2, 0.0, SINK_BASE.4), COOKTOP]), 0, "a cooktop in a base cabinet");
+ }
+diff --git a/crates/world/tests/item_size.rs b/crates/world/tests/item_size.rs
+index 6a171d9..b4a9ed5 100644
+--- a/crates/world/tests/item_size.rs
++++ b/crates/world/tests/item_size.rs
+@@ -25,7 +25,7 @@ fn job_with_items() -> (Job, String, String) {
+     let vanity = ed::item(&mut job, "Vanity, 36 in", item(Kind::Furnishing, "36 in", "21 in", "34 1/2 in")).expect("the vanity");
+     let heater = ed::item(&mut job, "Water heater, 50 gal", item(Kind::Equipment, "22 in", "22 in", "60 in")).expect("the heater");
+     for at in [[5.0, 5.0], [9.0, 5.0]] {
+-        ed::place_item(&mut job, &level, &vanity, at, "0 ft", ed::Entered { status: Status::Assumed, source: "set down by hand in the model" }).expect("set down");
++        ed::place_item(&mut job, &level, &vanity, at, "0 ft", ed::Entered { status: Status::Assumed, source: "set down by hand in the model" }).expect("placed");
+     }
+     job.derive();
+     (job, vanity, heater)
+diff --git a/crates/world/tests/tables.rs b/crates/world/tests/tables.rs
+index 2c22022..b6486e3 100644
+--- a/crates/world/tests/tables.rs
++++ b/crates/world/tests/tables.rs
+@@ -511,7 +511,7 @@ fn a_size_changed_in_the_library_reaches_what_is_already_set_down_and_says_so()
+     let row = edited.iter().position(|r| r[0] == "Range, 30 in").unwrap();
+     edited[row][4] = "32 in".into();
+     let brought = tables::items_in(&mut job, &edited, None).unwrap();
+-    assert_eq!(brought.done, ["Range, 30 in: changed: its width; the 2 set down are now that size"]);
++    assert_eq!(brought.done, ["Range, 30 in: changed: its width; the 2 placed are now that size"]);
+     assert!((width(&mut job, &one).unwrap() - 32.0 / 12.0).abs() < 1e-9 && (width(&mut job, &two).unwrap() - 32.0 / 12.0).abs() < 1e-9);
+     // A trade changed changes no size: nothing set down is said to follow.
+     let mut edited = tables::items_out(&mut job);
+diff --git a/demos/README.md b/demos/README.md
+index ce9a3dc..2205179 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -34,7 +34,7 @@ demos/fittingkeeps.sh      # a fitting set on a run changes nothing known of its
+ demos/teeoff.sh           # a tee taken off at the command line, its run priced by a line and by an allowance (call 484, contract 496T; demos/teeoff.md): the run is one piece again and nothing is said to have left the job cost; and a duct or a pipe given another size, its lines and price with it, what it was and how sure said, and a tee it no longer fits
+ demos/clash.sh             # what is in the same space as what, what passes through a wall, and what is only close
+ demos/clashw.sh            # fittings, a connection and the clashes in the window, and each clash seen where it is (call 490; demos/clashw.md): the house seen through, marks that say level and room, marks on one another one with a count; pictures in demos/captured/clash
+-demos/fixes197w.sh         # the six window points of call 197 and what came with them (set down listed, the Cabinets card, a refused corner, a mark left, the swing, an assembly changed, Priced as), a session at a time (ONLY="a b c d d2 e"); pictures in demos/captured/fixes197w
++demos/fixes197w.sh         # the six window points of call 197 and what came with them (placed listed, the Cabinets card, a refused corner, a mark left, the swing, an assembly changed, Priced as), a session at a time (ONLY="a b c d d2 e"); pictures in demos/captured/fixes197w
+ demos/casedopening.sh       # an opening with no door or window in it (contract 461A2): cut and framed as the door wall beside it, counted apart from doors, "cased opening" where its casing is priced, out to IFC and back
+ demos/dxf.sh               # a CAD drawing (DXF) in and out: a made-up room in inches at true size with its layers switched, the walls finder on it, DWG, Revit and SketchUp refused by name, the plan of a level written out and read back, what cannot be carried counted
+ demos/marks.sh             # the marks on a marked-up PDF read as quantities (call 227): listed in the page's order, brought into the estimate as lines (Assumed, naming the mark, not priced, no division), brought again (same, moved, gone), what cannot be read named; a TIFF taken in as a plan (pages, packings)
+@@ -76,12 +76,12 @@ demos/roofw.sh             # a roof priced once in the window: an assembly given
+ demos/pagew.sh             # a plan and its page picked from a list in the window, with two clicks and nothing typed
+ demos/pagesw.sh            # a plan set's pages each with a small picture and the title read from it, and the card that offers work not saved says how long ago and what is in it (contract 464W, piece W2; demos/pagesw.md); a window demo
+ demos/gablew.sh            # priced work taken off in the window: a wall's assembly changed, a hip made a gable; what went, and the job cost before and after
+-demos/itemlibw.sh          # the item library in the window: sample items by trade, one set down, an item opened and changed, the library written out and read back
+-demos/turnw.sh             # a panelboard set down into a wall on plan, turned a quarter to clear it, and widened in the library where it stands
++demos/itemlibw.sh          # the item library in the window: sample items by trade, one placed, an item opened and changed, the library written out and read back
++demos/turnw.sh             # a panelboard placed into a wall on plan, turned a quarter to clear it, and widened in the library where it stands
+ demos/itemneww.sh          # an item typed into the job's library in the window, given its trade, renamed with what stands, kept from deletion while one stands, and another taken out
+-demos/benchw.sh            # the bench (call 195, step A): an item opened and put on a floor of its own, alone, drawn as it is set down, with its width, depth and height dimensioned; no tool offered; a size typed on its panel is Assumed and says how many set down from it follow; back to the house by the button and by Esc to the view that was left; the water heater, never set down, the same way; the saved job the same to the byte as without the bench
+-demos/shapebenchw.sh       # a shape seen and changed on the bench (call 205 point 6): an item's blocks listed, a starter shape shown and not changed, kept as a new shape, a block added and its figures typed, a figure above the box refused, a block taken away and Undo, the things set down drawn from the job's own shape, the same file to the byte as the command line's shape verb, and an assembly changed naming what was typed on a line that came off (call 206 point 1); sessions a b c d e (ONLY="a b c d e", STATE=<folder>); pictures in demos/captured/shapebenchw
+-demos/fixes209w.sh         # the third window judge's points that are the window's (call 209): what is set down read from the model's count, where the estimate is written out, a pipe with no size drawn quietly, the lone square, Priced as once, the Price row said; BEFORE=1 shows each on the frozen program first; sessions a b c; pictures in demos/captured/fixes209w
++demos/benchw.sh            # the bench (call 195, step A): an item opened and put on a floor of its own, alone, drawn as it is placed, with its width, depth and height dimensioned; no tool offered; a size typed on its panel is Assumed and says how many placed from it follow; back to the house by the button and by Esc to the view that was left; the water heater, never placed, the same way; the saved job the same to the byte as without the bench
++demos/shapebenchw.sh       # a shape seen and changed on the bench (call 205 point 6): an item's blocks listed, a starter shape shown and not changed, kept as a new shape, a block added and its figures typed, a figure above the box refused, a block taken away and Undo, the things placed drawn from the job's own shape, the same file to the byte as the command line's shape verb, and an assembly changed naming what was typed on a line that came off (call 206 point 1); sessions a b c d e (ONLY="a b c d e", STATE=<folder>); pictures in demos/captured/shapebenchw
++demos/fixes209w.sh         # the third window judge's points that are the window's (call 209): what is placed read from the model's count, where the estimate is written out, a pipe with no size drawn quietly, the lone square, Priced as once, the Price row said; BEFORE=1 shows each on the frozen program first; sessions a b c; pictures in demos/captured/fixes209w
+ demos/quantityw.sh         # what a cost line is priced by, changed on the line in the window ("face area x 1.10"), and a figure the thing does not have refused
+ demos/scan.sh              # a scan of a room (a PLY point cloud) brought in as a sheet to trace: to scale, in its own place, Assumed; traced walls to the foot; text and bytes alike; refusals
+ demos/scan-files.sh        # a scanner's own files (call 230): a made-up room 12 ft by 10 ft as a PLY, a LAS, a LAZ and an E57 makes the same sheet to trace, Assumed; the file's own unit offered and said; a map-grid place taken to the zero and said; a kind not read refused by name; the files are made by demos/scan-files/make.py
+@@ -137,7 +137,7 @@ demos/boxesw.sh            # cabinet boxes typed by hand before a run is started
+ demos/twoplansw.sh         # a plan in the second window (call 222, part C; call 224): Estimate and Plan, one plan or two, each with its own wheel, drag, level and layers; what is selected in one marked in the other; looking, never drawing; kept between runs; the estimate's tabs on two lines; six sessions (ONLY="a b c g d e"); pictures in demos/captured/twoplansw
+ demos/allowancew2.sh       # an allowance in the window (call 480, contract 464M; demos/allowancew2.md): each on a fixture, a light, an appliance and a cabinet; which carries a wall, its allowance or its lines, and the control that switches it; one in no total listed; a roof plane that takes its allowance with it; what is counted twice; pictures in demos/captured/allowancew2 (ONLY=house or ONLY=roof runs one session)
+ demos/carryw.sh            # a vanity picked up in the model and carried clear of a clash, red while it is in it; pictures in demos/captured/carry
+-demos/itemsw.sh            # in the window: a maker's sheet made into an item, one set down with a click, and the BIM model, workbook, CSV and lenses written out; pictures in demos/captured/items
++demos/itemsw.sh            # in the window: a maker's sheet made into an item, one placed with a click, and the BIM model, workbook, CSV and lenses written out; pictures in demos/captured/items
+ demos/toolsw.sh            # a tool shows the sizes it will place and typing is never thrown away; pictures in demos/captured/tools
+ demos/pricew.sh            # the same in the window: Sample assemblies, an assembly picked from the list and changed, a price typed on the sheet
+ demos/roadw.sh             # the road to a price (call 464, C; demos/roadw.md): the price opens the list of what is not priced, a unit cost typed there goes on every line of the item, brick put on bare says so, and the yard's list goes out and comes back priced; pictures in demos/captured/road
+@@ -155,7 +155,7 @@ demos/doorhand.sh        # a door has a hand (call 485, contract 485D; demos/doo
+ demos/ifc-whole.sh         # a model brought in whole (call 197) and what is connected (call 200): the made-up whole house written out as IFC4 and brought into an empty job: its fixtures and equipment where they stood, each connection of a thing and each end of a run written as a connection point and the joined ones tied, so the open ends by system (supply air 4, cold water 1, sanitary 1, vent 1, power 1, the rest none) and the three hot-water runs with no size come back as they were, a run 0.5 ft from a fixture with nothing tied reads open and says so, its fittings on their runs (and where the file's word for one is not what the runs make, the place and both words), its footings, its roof (a hip, and a gable made on two edges) by the change the Roof tool makes, its names; what is left out says what follows; IfcOpenShell as the outside checker (the model, and each tie's two points at one place)
+ demos/ifc-runs.sh          # another trade's model into a job that has a building (call 210): the made-up whole house is the job; a designer's model made in the script (four walls and a floor over the house's own, one duct through a partition, one air handler) is brought in whole (the duct and the air handler come in, the walls and the floor are left out for lying over the house's, and the reply says only its runs can be chosen) and as `--only runs` (1 duct and 1 piece of equipment; 4 walls and 1 floor counted as not asked for; its level is the house's first floor and none is added; the price stays $468,346.14; the one clash it makes, a hole to cut where the duct goes through the partition at 24, is counted from the clash list before (47 holes) and after (48) and is on the list to verify in the field), the same file again refused, everything Assumed and sourced to the file, a run on a level at a height the job lacks put on the level it stands within, a model of walls alone brings nothing
+ demos/change-assembly.sh   # an assembly changed for another writes the quantities of the one it becomes (call 199): a wall changed for the wainscot wall and back, each shared line named with what it was and what it is, a quantity typed by hand left as entered and what the new assembly would write said
+-demos/itemcost.sh          # an item carries its cost (call 196, the bench's step B): "Water heater, 50 gal" set down twice and said to be set down and not priced; priced as "Bought and set", the two follow; the price list prices it from two suppliers side by side; "Set in place" at 4 hr and $85.00/hr; priced as another assembly and back, the hours named when they go; the chest written out is a priced table that comes back to the byte
++demos/itemcost.sh          # an item carries its cost (call 196, the bench's step B): "Water heater, 50 gal" placed twice and said to be placed and not priced; priced as "Bought and set", the two follow; the price list prices it from two suppliers side by side; "Set in place" at 4 hr and $85.00/hr; priced as another assembly and back, the hours named when they go; the chest written out is a priced table that comes back to the byte
+ demos/pricelist.sh         # a price set where it is seen (call 207, the model's half): the price list as rows (`price <file> list`) and one change, `set <item or material, by name> price`, that sets or clears the estimator's price or a named supplier's and says the lines it prices, on how many things, and the job cost before and after: $1,850.00 each makes $3,700.00, a new supplier's $1,790.00 makes $3,580.00; cleared is no price and never $0.00, $0.00 typed is taken and marked, refusals leave the job as it was, four suppliers, a rename, a list over a typed price, and the list written out comes back byte for byte
+ demos/shapes.sh            # an item's shape as data (call 198, the bench's step C): the 36 in vanity's three blocks printed from the rows of the starter shape table; the starter shapes held to the code they replaced; a shape of the user's own brought in with the chest, an item drawn as it, its blocks worked by hand; the two tables written out and brought into a second job, the same to the byte; an item naming a shape that is not there refused; a job saved before opens as it did; a cost line written min(net_area, 100 SF); and (call 205) a shape changed by hand, in seven steps: the vanity's shape kept as a new shape, a block added and its six figures typed, a figure that leaves the box refused (how far, which way, at which size), a starter shape not changed, a starter's name refused on the way in, a block taken away, the job saved and written out the same to the byte
+ demos/devices.sh           # appliances and small devices drawn as what they are (call 233, contract 233M): the tool chest is 57 items; the range, refrigerator, dishwasher, washer, dryer, air handler and panelboard, plain boxes before, are drawn as a range, a refrigerator, a dishwasher, a laundry machine, an air handler and a panelboard at the sizes they had; nine items the chest lacked (a duplex receptacle, a switch, a ceiling light, a recessed light, a smoke alarm, a thermostat, a supply register, a return grille, a shower base) are there, Assumed, each size typical; each of the 14 new shapes fills its item's box and reaches all six faces at its size and at half again as wide; a receptacle set on a wall at 18 in to its middle is its plate's size (2 3/4 by 1/2 by 4 1/2 in) and set against the wall, not a clash; the shapes and the items written out and brought into an empty job the same to the byte; the sample whole house and its estimate, clash list and verify-in-field list as they were
+@@ -163,14 +163,14 @@ demos/cabinet-rules.sh     # a cabinet by rule (call 215, contract 215M): the le
+ demos/loose-ends.sh        # loose ends at the command line (call 226, contract 226M): a length in a sentence said as a builder says it ("10 ft", "14 in by 8 in") while a quantity on a line is untouched; what a try costs on the sample whole house (a tenth of a second in the release build); the database's reply (the line about how cells are shown once, a tab named as typed); a cabinet rule taken away in its three cases; a height the rule does not stock flagged as a width is; the sample whole house unmoved
+ demos/database.sh          # "they own their database" (call 223, the command line's half): every table, items, shapes, where the items connect, assemblies and prices by supplier, written out as one workbook (a tab to a table) or a folder (a file to a table) and brought back whole or not at all; in seven steps from an empty job: each tab the table's own cells (and each file its table's bytes), brought into a new job with each tab's count, written out again the same cell for cell and byte for byte, brought into a job that has it all and nothing changes, a tab and a column it does not know named and left alone, one bad row and nothing comes in (the tab, the row and why), and the starter database in one bringing-in the same as the starter tables one by one
+ demos/owndb.sh             # the database workbook changed in a spreadsheet and brought back (contract 461D): a price typed in it is the estimator's own and prices the job (+$130.00 by hand), an assembly changed in it comes back changed with each row's before and after and the walls priced with it following, a row taken out or renamed is said, an empty price refuses its own row, and unchanged the job is byte for byte what it was
+-demos/connections.sh       # where an item connects (call 211, the bench's step D, the model's side): an item of three connections shown at its sizes in inches; one set down has them, Assumed, naming the item; a pipe ending at one joins it and is no clash, one 3 in short of one is a clash that says so and is refused by connect; the item's height typed, the thing follows and a run left standing off is counted; the thing turned and its connections with it; three refusals; the rows written out and brought into a new job to the byte; the BIM file with three connection points, read back; the sample house byte for byte as before
++demos/connections.sh       # where an item connects (call 211, the bench's step D, the model's side): an item of three connections shown at its sizes in inches; one placed has them, Assumed, naming the item; a pipe ending at one joins it and is no clash, one 3 in short of one is a clash that says so and is refused by connect; the item's height typed, the thing follows and a run left standing off is counted; the thing turned and its connections with it; three refusals; the rows written out and brought into a new job to the byte; the BIM file with three connection points, read back; the sample house byte for byte as before
+ demos/crew.sh              # one rate a trade (call 464 part B, contract 464L; demos/crew.md): the starter's 61 labor rows, 56 with a production rate from a page of a guide; the partition at 30 SF/hr and $55 is $344.06; a small house's 26 labor lines priced by three entries; a rate on a line over its crew's; a price list's row by the hour as a crew's rate; the table out and back, alone and in the workbook; a job with none as it was
+ demos/mounting.sh          # mounting heights are the builder's table (contract 493H; demos/mounting.md): the last tab of the database, a panelboard, a receptacle, a switch and a thermostat hung by it to the inch; a height changed and a kind added come back, things already set keep theirs; bad rows named; an untouched job has none of it; red on 7f7018c2 at 7 of 8 points
+-demos/maker-model.sh       # a maker's model brought in as an item (call 214, contract 214M): five made-up IFC files in demos/maker-model/, each passed by IfcOpenShell as an outside checker; file 1 (a basin in millimetres, no building, no level) is 1 item, 20 x 18 x 8 in, maker and model from the manufacturer's set, its three connections 4 in each side of the middle and at the back, 2 in up, waste at the foot facing down, all Assumed and naming the file, set down with its connections open, the same file again refused by name with the job byte for byte as before; a proxy left out and named, and 1 item with --as fixture; a shape shared by its type (2 of the type, 1 item); a turned body with its sizes Unknown and saying why; no manufacturer's set (Unknown, not said in the model); a fourth point 100 mm behind the body named and not written
++demos/maker-model.sh       # a maker's model brought in as an item (call 214, contract 214M): five made-up IFC files in demos/maker-model/, each passed by IfcOpenShell as an outside checker; file 1 (a basin in millimetres, no building, no level) is 1 item, 20 x 18 x 8 in, maker and model from the manufacturer's set, its three connections 4 in each side of the middle and at the back, 2 in up, waste at the foot facing down, all Assumed and naming the file, placed with its connections open, the same file again refused by name with the job byte for byte as before; a proxy left out and named, and 1 item with --as fixture; a shape shared by its type (2 of the type, 1 item); a turned body with its sizes Unknown and saying why; no manufacturer's set (Unknown, not said in the model); a fourth point 100 mm behind the body named and not written
+ demos/maker-shape.sh       # a maker's OBJ or STEP model imported as an item (calls 307 to 317): made-up files in demos/maker-shape/; an OBJ said to be in cm and to stand on y comes in as 30 x 20 x 18 in, each Assumed and naming the file and that the person said the unit; with no unit it comes in Unknown, nothing guessed; a STEP box in mm is 23 5/8 x 19 11/16 x 33 7/16 in, and a part with arcs is read; a file stated in inches is read in inches; where a size could be wrong without a word it is given no size and the reason is said (two units, a flat body, a line not read, quoted with its number) or the file is refused (no --as, a file cut short, a file that is not what its ending says, the same name twice); the saved job is unchanged in form
+ demos/maker-dwg.sh         # a maker's DWG model imported as an item (call 320): sixteen made-up files in demos/maker-dwg/; a box of 3D faces saved as AutoCAD 2000 in inches comes in as 24 x 18 x 34.5 in, each Assumed and naming the file; millimetres and feet stated are read; no unit stated is Unknown until said; a block is read where it is set and as it is stretched, turned and tilted; lines, circles, texts and notes are left out of the sizes and counted; a sheet for printing is left out; a solid, or a mesh in a 2000 file, leaves the sizes Unknown and says why; a drawing with no body, a file with nothing read and one cut short are refused and the job is untouched
+ demos/kind.sh              # what a file is (call 242 point 1): `buildos kind <file> ...` says one line to a file by the one rule the window's Bring in list also calls: a plan (with its measured marks, a picture, a CAD drawing), a scan, a designer's or a maker's model, a price list or a prior estimate by each table's own headings, my database, a field sheet, a job; a file with the wrong ending not read with the reader's reason; no file changed; the five library files print for the lead's ruling
+-demos/jobcounts.sh       # the job's counts are the job's (call 473): the starter in and nothing drawn counts nothing of the job; a wall, an item set down and a material bought each bring their own values in, and leave the tables
++demos/jobcounts.sh       # the job's counts are the job's (call 473): the starter in and nothing drawn counts nothing of the job; a wall, an item placed and a material bought each bring their own values in, and leave the tables
+ demos/jobcountsw.sh      # the same job in the window (call 473): the heading and Open items count the job; the tool chest and the bench say the tables' own
+ demos/judged-1125.sh       # what the command-line judge of 2026-11-25 found, fixed (call 206): nothing typed on a line lost unsaid when an assembly or an item's pricing changes (a quantity of 7 on a $1,000.00 line: $7,000.00 named); a shape held inside its item's box at the item's own sizes; a model brought into a job with a building (the level at the job's height is the job's, and the living room 614.72 SF to 365.72 SF is named); and the words and refusals of points 4 to 14
+ demos/judged-1125b.sh      # what the second command-line judge found (2026-11-25), fixed (call 213): an item renamed to a material's name refused and the job as it was; how far a run stands off its connection measured (2 3/8 in, not the 3 in the connection moved), a run carried farther said, a run brought onto its connection said joined; a run over a waste connection named by takeoff and joined, going on 18 in inside, by the clash; connect refused 1/2 in outside, naming the connection; a size typed at the command line saying so, the same size again no check, Known with how sure and where from; a turn said from 0 to 360; lengths written as lengths are (1/2 in, 5 1/2 in, 3 ft 6 in, 3'6"); a connection's size saying it was typed; a model 9 ft above the top of the job's highest level flagged; a lone fixture brought as only its runs; three shapes kept and all three written out; a figure refused on the item first; a block with no thickness or written backwards refused
+diff --git a/demos/benchw.sh b/demos/benchw.sh
+index 37af528..8d2ceab 100755
+--- a/demos/benchw.sh
++++ b/demos/benchw.sh
+@@ -192,7 +192,7 @@ says "no tool by a key" "this is the bench, where nothing is drawn. Back to the
+ 
+ echo
+ echo "== 3. A size typed on the panel: the dimension, the words, how many follow, how much bigger it is on screen =="
+-says "the new size" "Vanity, 36 in: width is now 48 in (it was 36 in). Assumed: typed in the window; not yet checked against its maker's sheet. 2 things set down from it follow. To check it, type 48 in again on its width: that makes it Known, checked on site. Its name still reads 36 in: Rename item changes it." "$SAID"
++says "the new size" "Vanity, 36 in: width is now 48 in (it was 36 in). Assumed: typed in the window; not yet checked against its maker's sheet. 2 things placed from it follow. To check it, type 48 in again on its width: that makes it Known, checked on site. Its name still reads 36 in: Rename item changes it." "$SAID"
+ # (Contract 472S: it is read on the screen the person is on, not only in the file of what was said.)
+ python3 demos/onscreen.py "$T/map-03.txt" "width is now 48 in"
+ python3 - "$T" <<'PY'
+@@ -286,12 +286,12 @@ def facts(path):
+ for name, want in (("saved-1", 4.0), ("saved-2", 3.0)):
+     item, placed = facts(f"{T}/{name}.json")
+     sizes = [round(p["size"]["value"][0], 4) for p in placed]
+-    assert sizes == [want, want], f"{name}: set down widths {sizes}, to be {want} ft each"
+-    print(f"    {name}: the two set down are {want * 12:.0f} in wide")
++    assert sizes == [want, want], f"{name}: placed widths {sizes}, to be {want} ft each"
++    print(f"    {name}: the two placed are {want * 12:.0f} in wide")
+ PY
+ 
+ echo
+-echo "== 7. The water heater, never set down =="
++echo "== 7. The water heater, never placed =="
+ python3 - "$T" <<'PY'
+ import sys
+ T = sys.argv[1]
+@@ -322,7 +322,7 @@ for e in d:
+     p = e["attributes"].get("pl::placed")
+     if p and str(p["what"]["value"]).startswith("Vanity"):
+         assert p["size"]["status"] == "Assumed" and p["size"]["value"][0] == 4.0, p["size"]
+-print("    in the file: the item's width and the two set down, Assumed, 'typed in the window; not yet checked against its maker's sheet'; depth and height as they were")
++print("    in the file: the item's width and the two placed, Assumed, 'typed in the window; not yet checked against its maker's sheet'; depth and height as they were")
+ PY
+ BEFORE="$("$P" price "$T/saved-0.json")"; AFTER="$("$P" price "$T/saved-1.json")"
+ [ "$BEFORE" = "$AFTER" ] || { echo "FAIL: the price changed:"; diff <(echo "$BEFORE") <(echo "$AFTER"); exit 1; }
+diff --git a/demos/connections.sh b/demos/connections.sh
+index 0dcc4ff..56a1e5a 100755
+--- a/demos/connections.sh
++++ b/demos/connections.sh
+@@ -49,7 +49,7 @@ says "$T/item.txt" "connection 3, Waste: pipe, waste, out; across 0 in, back 0 i
+ says "$T/items.txt" "3 connections"
+ 
+ echo
+-echo "== 2. Set down with its middle at (10, 20): 3 connections, Assumed, naming the item and the connection; takeoff names all three open =="
++echo "== 2. Placed with its middle at (10, 20): 3 connections, Assumed, naming the item and the connection; takeoff names all three open =="
+ echo "      cold (9.6667, 20.75, 1.8333), hot (10.3333, 20.75, 1.8333), waste (10, 20.75, 1.5): the back is 9 in from the middle"
+ "$P" place "$J" "$LV" "Test lavatory" --at "10,20" "${K[@]}" > "$T/placed.txt"
+ THING=$(sed -n 's/^\([a-z]*-[0-9]*\):.*/\1/p' "$T/placed.txt")
+@@ -86,7 +86,7 @@ says "$T/take.txt" "its Hot water connection"
+ echo
+ echo "== 5. The item's height typed 36 in: the thing follows, its cold connection is 24 in up (2 ft), 2 in above the cold pipe's end; 1 run stands off; typed back to 34 in it is joined again =="
+ "$P" set "$J" "Test lavatory" height "36 in" > "$T/h36.txt"
+-says "$T/h36.txt" "1 thing set down from it follows"
++says "$T/h36.txt" "1 thing placed from it follows"
+ says "$T/h36.txt" "1 run now stands off its connection"
+ says "$T/h36.txt" "2 in below Test lavatory's Cold water connection"
+ "$P" takeoff "$J" > "$T/take.txt"
+diff --git a/demos/copyback.md b/demos/copyback.md
+index 3d580ab..3f26562 100644
+--- a/demos/copyback.md
++++ b/demos/copyback.md
+@@ -25,7 +25,7 @@ Overhead 10 %, and profit 10 % on cost and overhead: the price is 1.21 times the
+ 
+ In the copy, by Ana Ruiz, plumbing (`buildos me`):
+ 
+-* a lavatory is set down at (3, 8), with a line of $620.00;
++* a lavatory is placed at (3, 8), with a line of $620.00;
+ * the pipe run is moved 1 ft north, to (2, 3) to (12, 3): as long as it was, so its $95.00 stands;
+ * the water heater is measured: 20 in wide.
+ 
+@@ -39,7 +39,7 @@ In the job meanwhile: wall 5 is moved 1 ft north, and the same water heater is m
+ | wall 5 | the job's own: not listed | | |
+ 
+ 1 added, 0 removed, 1 changed, 1 both changed. With all taken: job cost $2,421.00, price
+-2,421 × 1.21 = **$2,929.41**. The heater set down follows its item and is not listed a second time. `compare` changes neither file.
++2,421 × 1.21 = **$2,929.41**. The heater placed follows its item and is not listed a second time. `compare` changes neither file.
+ 
+ `take --but "Water heater, 50 gal"`: the lavatory and the run are in the job, each source says it was taken from
+ the copy and by whom it was drawn; the heater is 24 in as the job has it; wall 5 is where the job moved it (0, 7);
+diff --git a/demos/fixes197w.sh b/demos/fixes197w.sh
+index a9cd99d..4be19b9 100755
+--- a/demos/fixes197w.sh
++++ b/demos/fixes197w.sh
+@@ -146,7 +146,7 @@ if not any(r[1] == want for r in e):
+ print("    the Estimate reads: %s" % want)
+ PY
+ # 10 (point 18). The heater, once priced: the message in the model's words, four lines, and one price on both.
+-says "$T/said-a-05.txt" "Water heater, 50 gal is now priced as \"Bought and set\"; 2 set down from it follow"
++says "$T/said-a-05.txt" "Water heater, 50 gal is now priced as \"Bought and set\"; 2 placed from it follow"
+ python3 -I - "$T/map-a-04.txt" "$T/map-a-05.txt" "$T/map-a-06b.txt" <<'PY'
+ import sys
+ def names(p, w): return [l.split("\t")[1] for l in open(p) if l.startswith(w + "\t")]
+@@ -209,9 +209,9 @@ session b "$J"
+ for n in 01 02 03; do
+   [ "$OUT/b/$n-model.png" -nt "$T/steps-b.sh" ] || { echo "FAIL: no picture $n from this run"; exit 1; }
+ done
+-says "$T/said-b-02.txt" "Water heater, 50 gal is now priced as \"Bought and set\"; 2 set down from it follow"
++says "$T/said-b-02.txt" "Water heater, 50 gal is now priced as \"Bought and set\"; 2 placed from it follow"
+ # 9 (point 17): a size typed is the item changed: Assumed, in the words New item uses; two vanities follow; the name still reads 36 in.
+-says "$T/said-b-03.txt" "Vanity, 36 in: width is now 48 in (it was 36 in). Assumed: typed in the window; not yet checked against its maker's sheet. 2 things set down from it follow."
++says "$T/said-b-03.txt" "Vanity, 36 in: width is now 48 in (it was 36 in). Assumed: typed in the window; not yet checked against its maker's sheet. 2 things placed from it follow."
+ says "$T/said-b-03.txt" "Its name still reads 36 in: Rename item changes it."
+ "$P" check "$T/b-after.json" >/dev/null
+ "$P" estimate "$T/b-after.json" | tr -s ' ' > "$T/b-est.txt"
+diff --git a/demos/fixes209w.sh b/demos/fixes209w.sh
+index e891fc2..21ca043 100755
+--- a/demos/fixes209w.sh
++++ b/demos/fixes209w.sh
+@@ -167,7 +167,7 @@ session a "$J"
+ if [ -z "$BEFORE" ]; then
+ for n in 01 02 03; do [ "$OUT/a/$n-model.png" -nt "$T/stamp-a" ] && [ "$OUT/a/$n-sheet.png" -nt "$T/stamp-a" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }; done
+ echo
+-echo "== 1. The sheet's list of what is set down reads the model's count: the stool is counted, and said not to be drawn =="
++echo "== 1. The sheet's list of what is placed reads the model's count: the stool is counted, and said not to be drawn =="
+ "$P" takeoff "$T/a/set.json" > "$T/a-takeoff.txt" || true
+ python3 -I - "$T/map-a-02.txt" <<'PY'
+ import sys
+@@ -257,13 +257,13 @@ echo "    quiet ink along it: $d2 dots with Plumbing on, $d4 with Plumbing off:
+ python3 -I -c "import sys; sys.exit(0 if $d2 >= 20 and $d4 * 4 < $d2 else 1)" || { echo "FAIL: the unsized pipe is not drawn in quiet ink, or stays with Plumbing off"; exit 1; }
+ shown_text b-06 sheet "size unknown"
+ echo
+-echo "== 1 (fittings). What is set down on the house's levels counts no fitting =="
++echo "== 1 (fittings). What is placed on the house's levels counts no fitting =="
+ python3 -I - "$T/map-b-05.txt" <<'PY'
+ import sys
+ rows = [l.rstrip("\n").split("\t") for l in open(sys.argv[1])]
+ names = [r[1] for r in rows if r[0] == "sheet" and r[1].startswith("Placed on")]
+ print("    " + "; ".join(names))
+-assert names and not any("fitting" in n for n in names), "a fitting is listed as set down"
++assert names and not any("fitting" in n for n in names), "a fitting is listed as placed"
+ PY
+ fi
+ fi
+diff --git a/demos/gltf.sh b/demos/gltf.sh
+index 6a5a857..f831746 100755
+--- a/demos/gltf.sh
++++ b/demos/gltf.sh
+@@ -42,7 +42,7 @@ says "$T/out.txt" "20 walls, 17 windows"
+ says "$T/out.txt" "not carried:"
+ says "$T/out.txt" "prices, and how sure each value is (Known, Assumed or Unknown)"
+ says "$T/out.txt" "the patterns the window draws (lap siding, brick, shingles)"
+-says "$T/out.txt" "what a thing set down is drawn as in the window"
++says "$T/out.txt" "what a placed thing is drawn as in the window"
+ says "$T/out.txt" "hot to the kitchen sink, elbow 1: it has no shape"
+ says "$T/out.txt" "hot to the kitchen sink, elbow 2: it has no shape"
+ says "$T/out.txt" "a roof plane has no thickness"
+diff --git a/demos/itemcost.sh b/demos/itemcost.sh
+index 796770a..621595f 100755
+--- a/demos/itemcost.sh
++++ b/demos/itemcost.sh
+@@ -30,7 +30,7 @@ echo "== An empty job, the starter assemblies and the starter tool chest =="
+ "$P" import items "$J" starter >/dev/null
+ 
+ echo
+-echo "== 1. Set down twice, nothing more done: no line, and said to be set down and not priced =="
++echo "== 1. Placed twice, nothing more done: no line, and said to be placed and not priced =="
+ "$P" place "$J" level-0002 "$HEATER" --at "10,5" "${K[@]}" > "$T/placed.txt"
+ "$P" place "$J" level-0002 "$HEATER" --at "14,5" "${K[@]}" >> "$T/placed.txt"
+ lacks "$T/placed.txt" "priced as"
+@@ -42,10 +42,10 @@ cost
+ says "$T/price.txt" "not priced at all: 2 things that could be (2 pieces of equipment)"
+ 
+ echo
+-echo "== 2. Priced as \"$BOUGHT\": the 2 set down follow; four lines have no figure =="
++echo "== 2. Priced as \"$BOUGHT\": the 2 placed follow; four lines have no figure =="
+ "$P" set "$J" "$HEATER" priced_as "$BOUGHT" > "$T/said.txt"
+ sed 's/^/    | /' "$T/said.txt"
+-says "$T/said.txt" "2 set down from it follow"
++says "$T/said.txt" "2 placed from it follow"
+ sheet
+ # Each has the item's line (Material, 1 EA, no price) and "Set in place" (Labor), both in the item's trade, Division 15.
+ says "$T/sheet.txt" "Water heater, 50 gal 1.00 EA no price Unknown"
+@@ -92,7 +92,7 @@ echo
+ echo "== 5. Priced as \"Mechanical equipment\": 2 follow, the lines are gone and one is there; the hours are named when they go =="
+ "$P" set "$J" "$HEATER" priced_as "Mechanical equipment" > "$T/said.txt"
+ sed 's/^/    | /' "$T/said.txt"
+-says "$T/said.txt" "2 set down from it follow"
++says "$T/said.txt" "2 placed from it follow"
+ # call 233: the starter chest grew; call 387: the starter's 54 materials are made before what is set down; call 402: one more starter assembly; contract 410C: nine materials and two assemblies more; contract 410D: two of each more
+ says "$T/said.txt" "\"Set in place\" came off equipment-0172, with 4 hr/EA and \$85.00/hr entered on it"
+ sheet
+@@ -100,7 +100,7 @@ says "$T/sheet.txt" "Equipment, set and connected"
+ says "$T/sheet.txt" "leaves out 2 lines, named above"
+ echo "-- Changed back: the price list still has the heater, so each material line is priced again; the hours are gone --"
+ "$P" set "$J" "$HEATER" priced_as "$BOUGHT" > "$T/said.txt"
+-says "$T/said.txt" "2 set down from it follow"
++says "$T/said.txt" "2 placed from it follow"
+ sheet
+ says "$T/sheet.txt" "Water heater, 50 gal 1.00 EA ~\$1,850.00/EA ~\$1,850.00"
+ says "$T/sheet.txt" "Set in place Unknown no price"
+diff --git a/demos/itemlibw.sh b/demos/itemlibw.sh
+index 72b0f7c..e2f4fb3 100755
+--- a/demos/itemlibw.sh
++++ b/demos/itemlibw.sh
+@@ -31,7 +31,7 @@ echo "== The job: a level, and nothing else =="
+ cp "$J" "$T/before.json"
+ 
+ echo
+-echo "== The session: starter items; a vanity set down; opened, and drawn as its box; the library written out; save =="
++echo "== The session: starter items; a vanity placed; opened, and drawn as its box; the library written out; save =="
+ cat > "$T/session.sh" <<SESSION
+ #!/bin/bash
+ export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
+@@ -71,7 +71,7 @@ echo
+ echo "== What the program said as it went =="
+ LOG="$(cat "$T/map.txt.said")"
+ says "the starter" "Imported 57 sample items, each size Assumed until the product is chosen." "$LOG"
+-says "one set down" "Set one down on Ground." "$LOG"
++says "one placed" "Placed on Ground." "$LOG"
+ says "what it is drawn as" "Vanity, 36 in is drawn as a box, wherever one stands." "$LOG"
+ says "the library written out" "bench items.csv written to job. | The job's tool chest, 57 items under their headings." "$LOG"
+ 
+@@ -88,4 +88,4 @@ IN="$("$P" import items "$T/other.json" "$T/job/bench items.csv")"
+ says "read back" "  set: 57" "$IN"
+ says "all of it" "  not used: 0" "$IN"
+ says "the change went with it" "furnishing, drawn as a box; ~36 in wide, ~21 in deep, ~34 1/2 in high; 0 placed" "$("$P" items "$T/other.json")"
+-echo "  PASS: the starter items came into the job in the window trade by trade, one was set down, an item was opened and what it is drawn as changed with a click, the library was written out beside the job, and another job read the same items from it"
++echo "  PASS: the starter items came into the job in the window trade by trade, one was placed, an item was opened and what it is drawn as changed with a click, the library was written out beside the job, and another job read the same items from it"
+diff --git a/demos/itemneww.sh b/demos/itemneww.sh
+index 39b9f1f..048d901 100755
+--- a/demos/itemneww.sh
++++ b/demos/itemneww.sh
+@@ -31,7 +31,7 @@ echo "== The job: a level, and no item in it =="
+ cp "$J" "$T/before.json"
+ 
+ echo
+-echo "== The session: a new item typed in; its trade; one set down; deleting refused; renamed; another added and taken out =="
++echo "== The session: a new item typed in; its trade; one placed; deleting refused; renamed; another added and taken out =="
+ cat > "$T/session.sh" <<SESSION
+ #!/bin/bash
+ export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
+@@ -82,10 +82,10 @@ echo "== What the program said as it went =="
+ LOG="$(cat "$T/map.txt.said")"
+ says "added" "Added the item \"Wall oven, 27 in\". Its sizes are Assumed, as typed, until they are checked against its spec sheet." "$LOG"
+ says "its trade" "Wall oven, 27 in is an item of Division 11 Equipment" "$LOG"
+-says "one set down" "Set one down on Ground." "$LOG"
+-says "not deleted from under it, in one line" "Can't delete the item: one is set down from Wall oven, 27 in. | " "$LOG"
+-says "and under it, what to do" "One is set down from Wall oven, 27 in: take it out of the job first" "$LOG"
+-says "renamed" "The item is now called \"Wall oven, single\". The one set down is called that too." "$LOG"
++says "one placed" "Placed on Ground." "$LOG"
++says "not deleted from under it, in one line" "Can't delete the item: one is placed from Wall oven, 27 in. | " "$LOG"
++says "and under it, what to do" "One is placed from Wall oven, 27 in: take it out of the job first" "$LOG"
++says "renamed" "The item is now called \"Wall oven, single\". The one placed is called that too." "$LOG"
+ says "another added" "Added the item \"Range hood\"" "$LOG"
+ says "and taken out" "Took the item \"Range hood\" out of the job. Undo brings it back." "$LOG"
+ 
+@@ -119,6 +119,6 @@ for what in ("width", "depth", "height"):
+ assert it["maker"]["status"] == "Unknown" and it["model"]["status"] == "Unknown", it
+ placed = next(e["attributes"]["pl::placed"] for e in d if "pl::placed" in e["attributes"])
+ assert placed["what"]["value"] == "Wall oven, single", placed["what"]
+-print("    in the file: one item, its three sizes Assumed and typed in the window, maker and model Unknown; the one set down called what its item is")
++print("    in the file: one item, its three sizes Assumed and typed in the window, maker and model Unknown; the one placed called what its item is")
+ PY
+-echo "  PASS: an item was typed into the job's library in the window with a comma in its name, given its trade, set down, kept from deletion while one stood, renamed with what stood, and a second was added and taken out"
++echo "  PASS: an item was typed into the job's library in the window with a comma in its name, given its trade, placed, kept from deletion while one stood, renamed with what stood, and a second was added and taken out"
+diff --git a/demos/itemsw.sh b/demos/itemsw.sh
+index c1908bf..2bfe0f7 100755
+--- a/demos/itemsw.sh
++++ b/demos/itemsw.sh
+@@ -118,7 +118,7 @@ assert "vanity.pdf, page 1" in item["width"]["source"] and 'Overall dimensions:
+ assert item["category"] == "Furnishing" and item["maker"]["value"] == "Northfield Millwork" and item["model"]["value"] == "NV-3621", item
+ print("    the item: a furnishing, 36 by 21 by 34.5 in, each Assumed and sourced to its line of vanity.pdf; maker and model read")
+ placed = [e for e in data if e.get("attributes", {}).get("pl::placed", {}).get("item") == items[0]["path"]]
+-assert len(placed) == 1, f"{len(placed)} set down"
++assert len(placed) == 1, f"{len(placed)} placed"
+ p = placed[0]["attributes"]["pl::placed"]
+ (x, y) = p["at"]["value"]
+ assert p["size"]["value"] == [3.0, 1.75, 2.875], p["size"]
+@@ -193,4 +193,4 @@ echo "    each reply is the command line's"
+ for r in "3D file" "Clash list"; do grep -qE "^(model	$r	|way	$r	Export)" "$T/map-export.txt" || { echo "FAIL: Export has no $r"; exit 1; }; done
+ 
+ echo
+-echo "PASS: in the window, a spec sheet became an item, one was set down with a click, and the BIM model, the workbook, the CSV, the three lenses, the 3D file and the clash list were each written with a click"
++echo "PASS: in the window, a spec sheet became an item, one was placed with a click, and the BIM model, the workbook, the CSV, the three lenses, the 3D file and the clash list were each written with a click"
+diff --git a/demos/jobcounts.md b/demos/jobcounts.md
+index 562b1fe..ac94e6f 100644
+--- a/demos/jobcounts.md
++++ b/demos/jobcounts.md
+@@ -32,12 +32,12 @@ Step 4: the level's 2 Assumed, the type's thickness (now the job's) and the wall
+ both faces' net area) and 1 Known (opening area 0). Before call 464 the job was 1, 11, 0; every
+ job figure from step 4 on is 7 Assumed more than it was.
+ 
+-**5, a refrigerator set down.** The thing adds 1 Known (what it is) and 6 Assumed (position,
++**5, a refrigerator placed.** The thing adds 1 Known (what it is) and 6 Assumed (position,
+ height above its level; depth, height, plan area, width): its size follows its item's and is not
+ said again beside it. Its item's 3 Known, 1 Assumed (its size) and 2 Unknown leave the tables. Job
+ **5, 25, 2**; tables **175, 91, 177**.
+ 
+-**6, an item of my own, never set down** (a bench, three sizes Assumed, maker and model not
++**6, an item of my own, never placed** (a bench, three sizes Assumed, maker and model not
+ chosen). Job unchanged, **5, 25, 2**; tables +3 Known, +1 Assumed, +2 Unknown:
+ **178, 92, 179**.
+ 
+diff --git a/demos/jobcountsw.sh b/demos/jobcountsw.sh
+index a415226..c0d99d5 100755
+--- a/demos/jobcountsw.sh
++++ b/demos/jobcountsw.sh
+@@ -62,7 +62,7 @@ chips="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /^[0-9,]+ (values? known|
+ check w1 "$([ "$(words_in "$T/map-open.txt" sheet "5 values known")$(words_in "$T/map-open.txt" sheet "25 assumed")$(words_in "$T/map-open.txt" sheet "2 unknown")" = yesyesyes ] && echo yes || echo no)" "the heading says 5 values known, 25 assumed, 2 unknown (worked by hand): $chips"
+ RANGE="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /Range, 30 in|Dishwasher|Gravel base/' "$T/map-open.txt" | wc -l)"
+ FRIDGE="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /Refrigerator, maker/' "$T/map-open.txt" | wc -l)"
+-check w2 "$([ "$RANGE" = 0 ] && [ "$FRIDGE" -ge 1 ] && echo yes || echo no)" "Open items names the refrigerator set down ($FRIDGE) and no row nothing uses ($RANGE)"
++check w2 "$([ "$RANGE" = 0 ] && [ "$FRIDGE" -ge 1 ] && echo yes || echo no)" "Open items names the refrigerator placed ($FRIDGE) and no row nothing uses ($RANGE)"
+ check w3 "$(words_in "$T/map-items.txt" model "Not in the job: 91 assumed, 177 unknown")" "the tool chest says the tables' own: Not in the job: 91 assumed, 177 unknown"
+ check w4 "$(words_in "$T/map-bench.txt" model "This item: 3 assumed, 2 unknown")" "the bench says the item's own: This item: 3 assumed, 2 unknown"
+ [ "$FAILS" = 0 ] && echo "jobcountsw: all pass" || { echo "jobcountsw: $FAILS FAILED"; exit 1; }
+diff --git a/demos/judged-1125.sh b/demos/judged-1125.sh
+index 17520f1..3e0805d 100755
+--- a/demos/judged-1125.sh
++++ b/demos/judged-1125.sh
+@@ -145,11 +145,11 @@ echo "-- a level at a new height is added, and said --"
+ says "$T/said.txt" 'the model'"'"'s level "L2" has its floor at 20 ft, which is not the height of any level the job has: it was added as a new level'
+ 
+ echo
+-echo "== 4. Setting an item priced as what it already is says so, and how many are set down =="
++echo "== 4. Setting an item priced as what it already is says so, and how many are placed =="
+ "$P" place "$J" level-0002 Refrigerator --at "14,5" "${K[@]}" >/dev/null
+ "$P" place "$J" level-0002 Refrigerator --at "18,5" "${K[@]}" >/dev/null
+ "$P" set "$J" Refrigerator priced_as "Bought and set" > "$T/said.txt"
+-says "$T/said.txt" 'Refrigerator is already priced as "Bought and set"; nothing changes, and the 3 set down from it keep it'
++says "$T/said.txt" 'Refrigerator is already priced as "Bought and set"; nothing changes, and the 3 placed from it keep it'
+ lacks "$T/said.txt" "none is set down yet"
+ 
+ echo
+@@ -159,12 +159,12 @@ printf 'Material,Unit,Price,How sure,Where from\nRefrigerator,EA,900,Assumed,a m
+ echo "-- (the item's own price \$1,000.00 and Acme's \$900.00) --"
+ "$P" estimate "$J" | tr -s ' ' > "$T/sheet.txt"
+ says "$T/sheet.txt" "Refrigerator: Refrigerator ~\$1,000.00 ~\$900.00"
+-echo "-- 6. its trade changed in the table: the lines on the 3 set down follow (2 lines on each: its own and Set in place) --"
++echo "-- 6. its trade changed in the table: the lines on the 3 placed follow (2 lines on each: its own and Set in place) --"
+ "$P" export items "$J" "$T/chest.csv" >/dev/null
+ sed 's/^Refrigerator,11 Equipment,/Refrigerator,12 Furnishings,/' "$T/chest.csv" > "$T/chest2.csv"
+ "$P" import items "$J" "$T/chest2.csv" > "$T/said.txt"
+ sed 's/^/    | /' "$T/said.txt"
+-says "$T/said.txt" "Refrigerator: changed: its trade; 6 lines on 3 set down from it moved to Division 12 Furnishings"
++says "$T/said.txt" "Refrigerator: changed: its trade; 6 lines on 3 placed from it moved to Division 12 Furnishings"
+ "$P" estimate "$J" | tr -s ' ' > "$T/sheet.txt"
+ says "$T/sheet.txt" "12 Furnishings"
+ # call 233: the starter chest grew; call 387: the starter's 54 materials are made before what is set down; call 402: one more starter assembly; contract 410C: nine materials and two assemblies more; contract 410D: two of each more
+@@ -307,7 +307,7 @@ fails "$T/said.txt" "spacing is below nothing (-16 in): a length a line enters i
+ says "$T/sheet.txt" "Studs"
+ 
+ echo
+-echo "== 17. An item renamed renames every thing set down, each keeping its number (call 209 point 2) =="
++echo "== 17. An item renamed renames every thing placed, each keeping its number (call 209 point 2) =="
+ # Three vanities set down: "Vanity, 36 in", "Vanity, 36 in 2", "Vanity, 36 in 3". Renamed, the three are "Vanity, 42 in", "... 2", "... 3".
+ "$P" new "$T/rn.json" "Renamed (not a real job)" >/dev/null
+ "$P" level "$T/rn.json" ground --elevation "0 ft" --height "9 ft" "${K[@]}" >/dev/null
+diff --git a/demos/lists.sh b/demos/lists.sh
+index cea6287..9f29d6b 100755
+--- a/demos/lists.sh
++++ b/demos/lists.sh
+@@ -149,7 +149,7 @@ says "$T/take.txt" "Plumbing  (Domestic Cold Water; 1 straight piece, ~8.00 LF)"
+ lacks "$T/take.txt" "Plumbing  (Domestic Cold Water; 1 straight piece, ~8.00 LF) as it stands"
+ 
+ echo
+-echo "== 4. A job with no mark takes off as it did before this call (but for the two lines call 205 adds under each level, saying nothing is set down): the house of demos/library.sh =="
++echo "== 4. A job with no mark takes off as it did before this call (but for the two lines call 205 adds under each level, saying nothing is placed): the house of demos/library.sh =="
+ H="$T/house.json"
+ (
+ KH=(--status Known --source "made-up plan")
+@@ -199,7 +199,7 @@ ground  (level-0002)
+       Bath: 11 ft 6 in × 15 ft 6 in clear
+     doors 1, windows 1
+   Placed on this level:
+-    Nothing is set down on this level.
++    Nothing is placed on this level.
+ 
+ Main roof  (roof-0019)
+     roof planes 4      461.51 SF, 4.62 SQ
+diff --git a/demos/maker-model.sh b/demos/maker-model.sh
+index ca5ad98..e58a978 100755
+--- a/demos/maker-model.sh
++++ b/demos/maker-model.sh
+@@ -27,7 +27,7 @@ says() { grep -qF -- "$2" "$1" || { echo "FAIL: it does not say: $2"; cat "$1";
+ lacks() { if grep -qF -- "$2" "$1"; then echo "FAIL: it says what it should not: $2"; cat "$1"; exit 1; fi; printf '    (not said: %s)\n' "$2"; }
+ newjob() { "$P" new "$1" "A job (not a real one)" >/dev/null; }
+ 
+-echo "== 1. File 1 into a new job: one item of its sizes, its maker and model; no level, nothing set down =="
++echo "== 1. File 1 into a new job: one item of its sizes, its maker and model; no level, nothing placed =="
+ J="$T/j.json"; newjob "$J"
+ "$P" import maker-model "$J" "$F/nl-2018.ifc" > "$T/1.txt"
+ cat "$T/1.txt"
+@@ -55,7 +55,7 @@ echo "== 3. It is drawn as a box, and the body's own shape was not kept =="
+ says "$T/1.txt" "drawn as a box of its sizes"
+ says "$T/1.txt" "the body's own shape was not kept"
+ 
+-echo "== 4. Set down on a level: takeoff names its three connections open =="
++echo "== 4. Placed on a level: takeoff names its three connections open =="
+ L="$("$P" level "$J" "Level 1" --elevation "0 ft" --height "9 ft" "${A[@]}" | grep -oE 'level-[0-9]+' | head -1)"
+ IT="$(grep -oE '^type-[0-9]+' "$T/1.txt" | head -1)"
+ "$P" place "$J" "$L" "$IT" --at "10,20" "${A[@]}" > "$T/place.txt"
+diff --git a/demos/mounting.md b/demos/mounting.md
+index 71418d2..7313cf5 100644
+--- a/demos/mounting.md
++++ b/demos/mounting.md
+@@ -1,6 +1,6 @@
+ # Mounting heights are the builder's table (contract 493H)
+ 
+-How high a thing hangs when it is set down and nobody has said is a row of a table: what it is drawn as, where it hangs, how
++How high a thing hangs when it is placed and nobody has said is a row of a table: what it is drawn as, where it hangs, how
+ sure that is and where it came from. The table goes out as the tab "Mounting heights" of the workbook of tables, after Crew
+ rates, and comes back. `demos/mounting.sh` drives the program from an empty job; every size, place and job is made up.
+ 
+@@ -17,7 +17,7 @@ held is how far up the thing's foot is.
+ 
+ - **m1. In the open.** The database's folder has `mounting heights.csv`, byte for byte `library/mounting-heights.csv`: a heading
+   and four rows. The workbook's tabs end with "Mounting heights", and the message counts "Mounting heights 4".
+-- **m2. A thing set down** with no height said hangs as the table above, Assumed; with a height said (4 ft) it is at 4 ft.
++- **m2. A thing placed** with no height said hangs as the table above, Assumed; with a height said (4 ft) it is at 4 ft.
+ - **m3. Nothing changed, nothing saved.** The table brought in as it went sets nothing: the job is byte for byte what it was,
+   with no `pl::mounting` in it.
+ - **m4. A height changed.** The panelboard's row made "top 5 ft 6 in up", Known, "our own, made-up", and a row added, "tank,
+diff --git a/demos/mounting.sh b/demos/mounting.sh
+index e501c9e..a81fee2 100755
+--- a/demos/mounting.sh
++++ b/demos/mounting.sh
+@@ -44,7 +44,7 @@ echo "== m1. In the open =="
+ SAID="$("$P" export database "$J" "$T/a.xlsx" 2>&1)"
+ check m1 "$([ "$(has "$SAID" ", Mounting heights 4")" = yes ] && cmp -s "$T/a/$TAB" library/mounting-heights.csv && [ "$(wc -l < "$T/a/$TAB")" = 5 ] && echo yes || echo no)" "$(sed 's/^wrote [^:]*: //' <<<"$SAID")"
+ 
+-echo "== m2. A thing set down with no height said =="
++echo "== m2. A thing placed with no height said =="
+ PB="$(put "Panelboard, 200 A" "5,5")"
+ GOT="$(for i in "Panelboard, 200 A" "Duplex receptacle" Switch Thermostat; do up "$J" "$(put "$i" "9,5")" | cut -d' ' -f1,2; done | tr '\n' ';')"
+ SAIDUP="$(up "$J" "$(put Switch "9,5" --offset "4 ft")")"
+diff --git a/demos/onewall.md b/demos/onewall.md
+index c7467c7..3c74f38 100644
+--- a/demos/onewall.md
++++ b/demos/onewall.md
+@@ -43,7 +43,7 @@ An outside wall is read at its outside face, corner to corner; a partition by it
+ 
+ ## 5. An item's size once (point 6)
+ 
+-- **w10** An item 30 x 25 x 36 in, Assumed, set down once: before, its width, depth and height and the placed one's size were
++- **w10** An item 30 x 25 x 36 in, Assumed, placed once: before, its width, depth and height and the placed one's size were
+   4 flagged rows; now 1, the item's size. (The placed one's size follows its item.)
+ 
+ ## 6. A job from before
+diff --git a/demos/pricelist.sh b/demos/pricelist.sh
+index fe2645c..396340d 100755
+--- a/demos/pricelist.sh
++++ b/demos/pricelist.sh
+@@ -40,7 +40,7 @@ build() { # build <file>: an empty job, the starter assemblies and chest, two he
+   "$P" set "$f" "Water heater, 50 gal" priced_as "Bought and set" >/dev/null
+ }
+ 
+-echo "== 1. Two heaters set down, priced as \"Bought and set\": the heater heads the price list, no price, 2 lines waiting on 2 things, no dollars =="
++echo "== 1. Two heaters placed, priced as \"Bought and set\": the heater heads the price list, no price, 2 lines waiting on 2 things, no dollars =="
+ build "$J"
+ list
+ sed 's/^/    | /' "$T/list.txt"
+diff --git a/demos/shapebenchw.sh b/demos/shapebenchw.sh
+index 4bf665e..b7a9cd8 100755
+--- a/demos/shapebenchw.sh
++++ b/demos/shapebenchw.sh
+@@ -148,8 +148,8 @@ PY
+ says "$T/said-a-02t.txt" "is a starter shape, and a starter shape is not changed"
+ says "$T/said-a-02t.txt" "keep it as a new shape first, then change that"
+ echo
+-echo "== 3. Kept as a new shape: one item drawn as it, two set down follow; the item's Drawn as lists it; the picture is the vanity as it was =="
+-says "$T/said-a-03.txt" "Vanity with a panel: kept as a new shape from base cabinet: its 3 blocks, word for word. 1 item is drawn as it, and 2 things set down from it follow."
++echo "== 3. Kept as a new shape: one item drawn as it, two placed follow; the item's Drawn as lists it; the picture is the vanity as it was =="
++says "$T/said-a-03.txt" "Vanity with a panel: kept as a new shape from base cabinet: its 3 blocks, word for word. 1 item is drawn as it, and 2 things placed from it follow."
+ shown a-04 "Drawn as Vanity with a panel"; shown a-04 "Add block"; absent a-04 "Keep as a new shape"
+ shown a-03k "Take block away"; absent a-03k "Keep as a new shape"; absent a-04 "Take block away"
+ python3 -I - "$OUT/a" <<'PY'
+@@ -237,7 +237,7 @@ for f in "block 4, Across from, set to -width / 2 + 2 in" "block 4, Across to, s
+   says "$T/said-b-02.txt" "$f"
+ done
+ says "$T/said-b-02.txt" "Block 4 reads, at Vanity, 36 in's sizes (36 in x 21 in x 34.5 in): timber: across -16 in to 16 in; back 20 in to 21 in; up 4 in to 28.5 in."
+-says "$T/said-b-02.txt" "1 item is drawn as it, and 2 things set down from it follow."
++says "$T/said-b-02.txt" "1 item is drawn as it, and 2 things placed from it follow."
+ echo "    the vanity with the panel on it beside the vanity as it was kept (call 492): the panel is seen on each half of its front"
+ python3 -W ignore demos/places.py seen 3 "$OUT/a/04-model.png" "$OUT/b/02-model.png" "$T" front-west front-east || exit 1
+ echo
+diff --git a/demos/shapes.sh b/demos/shapes.sh
+index dfc4c95..ef0ba20 100755
+--- a/demos/shapes.sh
++++ b/demos/shapes.sh
+@@ -111,7 +111,7 @@ grep -qF '"name": "wall-hung closet"' "$J" && echo "    carrying the wall-hung c
+ grep -qF 'base cabinet' <(sed -n '/"shapes"/,/"data"/p' "$J") && { echo "FAIL: the job carries a starter shape"; exit 1; } || echo "    and no starter shape (they are in the program)"
+ 
+ echo
+-echo "== 5. A job saved before: no shapes in it, it opens, the thing set down has the blocks it had, the estimate is what it was =="
++echo "== 5. A job saved before: no shapes in it, it opens, the thing placed has the blocks it had, the estimate is what it was =="
+ "$P" house "$T/house.json" >/dev/null
+ if grep -q '"shapes"' "$T/house.json"; then echo "FAIL: a job that carries no shape of its own has a shapes list"; exit 1; fi
+ echo "    the sample house has no shapes list"
+@@ -139,18 +139,18 @@ J4="$T/walls.json"
+ says "$T/walls.txt" "Siding cap 100.00 SF"
+ says "$T/walls.txt" "Siding cap 80.00 SF"
+ echo
+-echo "== 7. A shape changed by hand (call 205): the 36 in vanity (36 x 21 x 34 1/2 in), set down twice, beside the base cabinet (36 x 24 x 34 1/2 in) =="
++echo "== 7. A shape changed by hand (call 205): the 36 in vanity (36 x 21 x 34 1/2 in), placed twice, beside the base cabinet (36 x 24 x 34 1/2 in) =="
+ J5="$T/hand.json"
+ "$P" new "$J5" "By hand (not a real job)" >/dev/null
+ "$P" level "$J5" ground --elevation "0 ft" --height "9 ft" "${K[@]}" >/dev/null
+ "$P" import items "$J5" starter >/dev/null
+ "$P" place "$J5" level-0002 "Vanity, 36 in" --at "5,5" "${K[@]}" >/dev/null
+ "$P" place "$J5" level-0002 "Vanity, 36 in" --at "9,5" "${K[@]}" >/dev/null
+-echo "-- 7.1 the vanity's shape kept as a new shape: the job has one of its own, three blocks, word for word the base cabinet's; the vanity is drawn as it, the base cabinet still as base cabinet; 1 item and 2 set down follow --"
++echo "-- 7.1 the vanity's shape kept as a new shape: the job has one of its own, three blocks, word for word the base cabinet's; the vanity is drawn as it, the base cabinet still as base cabinet; 1 item and 2 placed follow --"
+ "$P" shape "$J5" keep "Vanity, 36 in" "vanity with a panel" > "$T/keep.txt"
+ sed 's/^/    | /' "$T/keep.txt"
+ says "$T/keep.txt" "kept as a new shape from base cabinet"
+-says "$T/keep.txt" "1 item is drawn as it, and 2 things set down from it follow."
++says "$T/keep.txt" "1 item is drawn as it, and 2 things placed from it follow."
+ "$P" shape "$J5" > "$T/own.txt"
+ says "$T/own.txt" "vanity with a panel: 3 blocks; 1 item drawn as it, 2 things placed from them"
+ "$P" shape "$J5" "vanity with a panel" > "$T/panel.txt"
+diff --git a/demos/structure-takeoff.sh b/demos/structure-takeoff.sh
+index 0733673..089aca0 100755
+--- a/demos/structure-takeoff.sh
++++ b/demos/structure-takeoff.sh
+@@ -81,8 +81,9 @@ echo "    the file: ebf46c007473a1c9, as it was"
+ # 138.67 (136); and the face goes with them, 2,046 and 1,834 SF (2,026 and 1,816) and 554.67 (544). Each says its face, and each room its clear size.
+ # Contract 465W3 moved 37 of its lines in their words and no figure (91c26b6c514e3321 before both; bece38cc2f496fb9 with 465W3 alone,
+ # bda381d4b5bfd373 with call 505 alone). Joined (call 511), read against the program before both: those 37 lines, and seven places of call 505's.
+-[ "$(sha "$T/sixteen.takeoff.txt")" = e89403c6fc395bed ] || { echo "FAIL: the sample whole house's takeoff is not what it was (e89403c6fc395bed)"; exit 1; }
+-echo "    its takeoff: e89403c6fc395bed, as it was"
++# Contract 518W ("placed"): one line's words, "Nothing is set down on this level." to "Nothing is placed", and no figure; it was e89403c6fc395bed.
++[ "$(sha "$T/sixteen.takeoff.txt")" = 2b8ae12d21b99c3c ] || { echo "FAIL: the sample whole house's takeoff is not what it was (2b8ae12d21b99c3c)"; exit 1; }
++echo "    its takeoff: 2b8ae12d21b99c3c, as it was"
+ 
+ echo
+ echo "== 3. One pad existing to remain, the other and the beam to demolish, one post existing: said three ways, nothing twice"
+diff --git a/demos/thingsw.md b/demos/thingsw.md
+index 0b7dc1b..936dcd4 100644
+--- a/demos/thingsw.md
++++ b/demos/thingsw.md
+@@ -1,6 +1,6 @@
+ # demos/thingsw.sh: a placed thing looks like the thing (contract 472T, call 472 point 2)
+ 
+-A level with one wall along the back of the row, the starter items, and these set down with their fronts to the south (every
++A level with one wall along the back of the row, the starter items, and these placed with their fronts to the south (every
+ size the starter's own, or typed here; all made up):
+ 
+ | thing | middle, ft east, north | size |
+@@ -37,7 +37,7 @@ Read from the window's map, where every tag is listed as "Tag <its words>".
+ - The oven's foot is 30 in up and it is 29 in high, so it stands from 2.5 ft to 4.917 ft in a cabinet 7 ft high; the
+   cabinet is drawn open round it, 1 1/2 in of it each side ((30 - 27) / 2), so the oven's window (14 to 54 hundredths of its
+   height: 2.84 to 3.8 ft up) is seen: dark glass at 3.3 ft up, and the cabinet's wood at 1.25 ft up, under it.
+-- The panelboard is 30 in high and is set down with no height said: it hangs with its top at 6 ft (`library/mounting-heights.csv`,
++- The panelboard is 30 in high and is placed with no height said: it hangs with its top at 6 ft (`library/mounting-heights.csv`,
+   Assumed): its foot is 6 - 2.5 = 3.5 ft up. It is 4 in deep, so its back is at
+   north 8.8333 + 2/12 = 9, the wall's near face (9.25 less half of 6 in): it hangs on it.
+ - The receptacle's back is at north 8.95 + 0.05 = 9: the wall's face is behind it in the close picture.
+@@ -52,6 +52,6 @@ Read from the window's map, where every tag is listed as "Tag <its words>".
+ "6 in exhaust through roof"; the vent wears a boot (a flashing on the slope and a collar round the pipe), the duct a
+ hood over its end. Neither is on the job: a boot and a hood are drawings, and the saved job is unchanged by looking.
+ 
+-**The oven in its cabinet is no clash (490D1b).** The oven and its cabinet are two things set down, 24 in in each other: made to
++**The oven in its cabinet is no clash (490D1b).** The oven and its cabinet are two things placed, 24 in in each other: made to
+ be. Of the row, `clashes` says "Hard clashes: 0" (it said 1 before). A thing in anything but the cabinet that houses it is
+ a clash as it was (`crates/world/tests/call490d1b.rs`).
+diff --git a/demos/thingsw.sh b/demos/thingsw.sh
+index e0dc146..4c8f4b2 100755
+--- a/demos/thingsw.sh
++++ b/demos/thingsw.sh
+@@ -19,7 +19,7 @@ T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+ J="$T/job.json"
+ K=(--status Known --source "made-up plan")
+ 
+-echo "== The job: a level, the starter items, and the things set down with their fronts to the south =="
++echo "== The job: a level, the starter items, and the things placed with their fronts to the south =="
+ "$P" new "$J" "Things looked at (not a real job)" >/dev/null
+ S="$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${K[@]}" | grep -oE 'level-[0-9]+' | head -1)"
+ "$P" import items "$J" starter > "$T/items.txt"
+@@ -174,4 +174,4 @@ said() { [ "$(cat "$T/names-$1.txt")" = "$2" ] || { echo "FAIL: $1: the model sa
+ said roof-away ""
+ said vent "Tag 2 in vent through roof"
+ said duct "Tag 6 in exhaust through roof"
+-echo "  PASS: the things were set down and looked at, the countertop has its own colour, and looking changed nothing"
++echo "  PASS: the things were placed and looked at, the countertop has its own colour, and looking changed nothing"
+diff --git a/demos/tools-feel.sh b/demos/tools-feel.sh
+index 72949ce..a159e5f 100755
+--- a/demos/tools-feel.sh
++++ b/demos/tools-feel.sh
+@@ -108,7 +108,7 @@ OUT="$("$P" repeat "$J" "$LAV" --times 4 --apart "3 ft east")"
+ echo "$OUT" | sed 's/^/    | /'
+ says "four copies" "4 copies, each 3 ft east farther than the last" "$OUT"
+ FOUND="$("$P" find "$J" lavatory)"
+-is "five lavatories set down" "$(grep -c 'fixture, on Ground' <<<"$FOUND")" "5"
++is "five lavatories placed" "$(grep -c 'fixture, on Ground' <<<"$FOUND")" "5"
+ for n in 2 3 4 5; do says "Lavatory $n" "Lavatory $n: fixture, on Ground" "$FOUND"; done
+ for n in 2 3 4 5; do P5="$("$P" show "$J" "$(grep -oE 'fixture-[0-9]+' <<<"$OUT" | sed -n "$((n-1))p")")"; says "Lavatory $n is at x = $((5 + 3 * (n - 1)))" "($((5 + 3 * (n - 1))), 5) ft" "$P5"; done
+ # Six, tried from the one lavatory: the sixth stands at (23, 5), outside the house, and is made; the fifth, at (20, 5), is on the east wall's line.
+@@ -130,7 +130,7 @@ says "the wall and its door" "with its 1 door or window" "$OUT"
+ echo "== 9. Find =="
+ FOUND="$("$P" find "$J" lav)"
+ echo "$FOUND" | sed 's/^/    | /'
+-says "the item and the things set down" "Lavatory: item in the tool chest" "$FOUND"
++says "the item and the things placed" "Lavatory: item in the tool chest" "$FOUND"
+ OUT="$("$P" find "$J" south)"
+ says "nothing, and says so" "nothing in the job is called \"south\"" "$OUT"
+ OUT="$("$P" find "$J" ground)"
+diff --git a/demos/turnw.sh b/demos/turnw.sh
+index 4c9d40c..8bd07f8 100755
+--- a/demos/turnw.sh
++++ b/demos/turnw.sh
+@@ -40,7 +40,7 @@ says "the panelboard, as the library has it" "~15 in wide, ~4 in deep, ~30 in hi
+ cp "$J" "$T/before.json"
+ 
+ echo
+-echo "== The session: on plan; a panelboard set down into the east wall; turned; its width changed in the library =="
++echo "== The session: on plan; a panelboard placed into the east wall; turned; its width changed in the library =="
+ cat > "$T/session.sh" <<SESSION
+ #!/bin/bash
+ export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
+@@ -105,14 +105,14 @@ says "in hand" "Panelboard, 200 A in hand: click where one stands." "$LOG"
+ # near it: the saved job says where). 15 in wide, it reaches 7 1/2 in each way: to
+ # 24.125 ft east, past the wall's near face at 23.75 ft by 0.375 ft, 4 1/2 in. That is
+ # the least the two would have to part by, so it is how far they are into each other.
+-grep -qE 'Set one down on Ground\. It is in the same space as [Ww]all 2 \([0-9 /]+ in into each other\)\.' <<<"$LOG" || { echo "FAIL: setting it down into the wall was not said"; echo "$LOG"; exit 1; }
+-SAID_IN="$(grep -oE 'Set one down on Ground\. It is in the same space as [Ww]all 2 \([0-9 /]+ in' <<<"$LOG" | head -1 | sed -E 's/.*\(//; s/ in$//')"
+-echo "    set down: in the same space as wall 2, $SAID_IN in into each other"
++grep -qE 'Placed on Ground\. It is in the same space as [Ww]all 2 \([0-9 /]+ in into each other\)\.' <<<"$LOG" || { echo "FAIL: placing it into the wall was not said"; echo "$LOG"; exit 1; }
++SAID_IN="$(grep -oE 'Placed on Ground\. It is in the same space as [Ww]all 2 \([0-9 /]+ in' <<<"$LOG" | head -1 | sed -E 's/.*\(//; s/ in$//')"
++echo "    placed: in the same space as wall 2, $SAID_IN in into each other"
+ # A quarter turn: its 4 in is now east and west, 2 in each way of 23.5: to 23.667 ft,
+ # an inch short of the wall's face.
+ says "the turn" "Turned Panelboard, 200 A a quarter: its width runs north and south. It is clear of everything." "$LOG"
+ says "the library written out" "turned items.csv written to job. | The job's tool chest, 57 items under their headings." "$LOG"
+-says "the change, and what stands" "Panelboard, 200 A: changed: its width; the one set down is now that size" "$LOG"
++says "the change, and what stands" "Panelboard, 200 A: changed: its width; the one placed is now that size" "$LOG"
+ 
+ echo
+ echo "== What the session left in the saved job =="
+@@ -131,10 +131,10 @@ assert abs(east - 23.5) < 0.03 and abs(north - 8.0) < 0.03, (east, north)
+ deep = round((east + 0.625 - 23.75) * 12 * 16) / 16
+ said = float(sum(Fraction(part) for part in sys.argv[2].split()))
+ assert abs(said - deep) < 1e-9, (said, deep)
+-print(f"    it stands at {east:.3f} ft east, {north:.3f} ft north: {deep} in into the wall as set down, as was said")
++print(f"    it stands at {east:.3f} ft east, {north:.3f} ft north: {deep} in into the wall as placed, as was said")
+ # 20 in by 4 in by 30 in, in feet; turned 90 degrees, by hand, so Assumed.
+ assert all(abs(a - b) < 1e-9 for a, b in zip(size, [20 / 12, 4 / 12, 2.5])), size
+ assert angle["value"] == 90.0 and angle["status"] == "Assumed" and angle["source"] == "turned (turned by hand in the model)", angle
+ print("    in the file: 1.6667 by 0.3333 by 2.5 ft, turned 90 degrees, Assumed, turned by hand in the model")
+ PY
+-echo "  PASS: an item taken in hand on plan was set down on plan, said it was in the wall and by how much, was turned a quarter and cleared it, and took its new width from the library where it stood"
++echo "  PASS: an item taken in hand on plan was placed on plan, said it was in the wall and by how much, was turned a quarter and cleared it, and took its new width from the library where it stood"
+diff --git a/demos/vocab4w.sh b/demos/vocab4w.sh
+index 9904191..fade50d 100755
+--- a/demos/vocab4w.sh
++++ b/demos/vocab4w.sh
+@@ -183,7 +183,7 @@ export BUILDOS_SETTINGS="$T/settings-f.txt"; rm -f "$BUILDOS_SETTINGS"
+ open_window "$JOB"
+ park; drawn_for 4 6
+ sheet "Estimate"; sleep 4; park; drawn_for 2 2
+-keep_map est; shot; echo "picture 01: the Recap, two furnishings set down and not priced"
++keep_map est; shot; echo "picture 01: the Recap, two furnishings placed and not priced"
+ sheet "Roof"; sleep 4; park; drawn_for 2 2
+ keep_map roof-00; shot; echo "picture 02: the Roof tab of the house"
+ scroll_keep roof 10
+@@ -510,7 +510,7 @@ roofw = [w for m in froof if m for win, w, x, y in m["text"] if win == "sheet"]
+ line("f6", "on the Estimate tab (h, u) and the Roof tab (f, r) no value reads \"unknown\"; the Roof tab's planes read \"Not priced\", never \"none priced yet\"", all(m is not None for m in [fe] + froof) and not small_unknown and "Not priced" in roofw and "none priced yet" not in roofw, f"unknown: {small_unknown[:3] or 'none'}; Not priced x{roofw.count('Not priced')}; none priced yet x{roofw.count('none priced yet')}")
+ furn = [w for win, w, x, y in (fe["text"] if fe else []) if win == "sheet" and "furnishing" in w]
+ furn_named = [n for win, n, x, y in (fe["named"] if fe else []) if win == "sheet" and "furnishing" in n]
+-line("f7", "(job f: two furnishings set down, not priced) one line under the Recap names them: the model's, and not the window's \"2 furnishings placed, not priced.\"", len(furn) == 1 and furn[0].startswith("Nothing is priced on 2 things that could be (2 furnishings)") and not furn_named, f"{furn}; named {furn_named}")
++line("f7", "(job f: two furnishings placed, not priced) one line under the Recap names them: the model's, and not the window's \"2 furnishings placed, not priced.\"", len(furn) == 1 and furn[0].startswith("Nothing is priced on 2 things that could be (2 furnishings)") and not furn_named, f"{furn}; named {furn_named}")
+ mn = [n for win, n, x, y in (m0["named"] if m0 else []) if win == "model"]
+ pb = raw("u", "priced-bud")
+ cnt = [n for win, n, x, y in (pb["named"] if pb else []) if n.startswith("Count of Allowance against detail: ")]
+diff --git a/docs/PORTMAP.md b/docs/PORTMAP.md
+index a4ef2a2..93c1b1e 100644
+--- a/docs/PORTMAP.md
++++ b/docs/PORTMAP.md
+@@ -209,9 +209,9 @@ BIMCraft: https://github.com/IPedrax/bimcraft at
+ | `way_said` | ours |  |  | a move said as a direction in builders' words ("4 ft west"), call 179 B4; `grep -rn 'fn way_said' crates/core/src`: nothing; `move_elements` (`commands.rs:12419`) reports ids only |
+ | `reach_cautions` | ours |  |  | a room reaching past its level's floor, and a wall standing off a footing that has no wall on it (call 179, B1); `grep -rn 'reach\|stands off' crates/core/src`: nothing of the kind; `commands.rs` `floor_outline` (2467) makes a floor from walls once and never checks it again |
+ | `turn` | ported | `rotate` | `crates/core/src/commands.rs:12444` | turn a placed thing by degrees counter-clockwise. Taken: the turn itself, about the thing's own point. Not taken: turning about another point; walls and runs; several at once; a copy |
+-| `rename_item` | ported | `rename_type` | `crates/core/src/commands.rs:12943` | a library entry called something else: a name another has is refused, and what refers to it follows (there `rename_entry`; here each thing set down from the item is called what the item is). Not taken: a family's types named `family: type`; a rename to the name it has is refused here, where BIMCraft answers that it was done |
+-| `rename_item_counted` | ours |  |  | `rename_item` that says what it did to each thing set down from the item: how many are set down, how many are called by the new name (the item\'s name, or it and its number, kept), and the names a person gave since, left (call 209 point 2). BIMCraft's `rename_entry` (`commands.rs:13364`) renames the entry in the library and every placed instance that names it, with no number and no hand-given name to keep: `grep -rn 'fn rename_entry' crates` and read it; there is no count of names left |
+-| `Renamed` | ours |  |  | the count `rename_item_counted` gives back: things set down, called by the new name, and kept by a person's name; `said` words them in a builder's words, the window's sentence and the command line's (call 209 point 2); `grep -rn 'fn rename_entry' crates` in BIMCraft finds the one rename and it returns nothing counted |
++| `rename_item` | ported | `rename_type` | `crates/core/src/commands.rs:12943` | a library entry called something else: a name another has is refused, and what refers to it follows (there `rename_entry`; here each thing placed from the item is called what the item is). Not taken: a family's types named `family: type`; a rename to the name it has is refused here, where BIMCraft answers that it was done |
++| `rename_item_counted` | ours |  |  | `rename_item` that says what it did to each thing placed from the item: how many are placed, how many are called by the new name (the item\'s name, or it and its number, kept), and the names a person gave since, left (call 209 point 2). BIMCraft's `rename_entry` (`commands.rs:13364`) renames the entry in the library and every placed instance that names it, with no number and no hand-given name to keep: `grep -rn 'fn rename_entry' crates` and read it; there is no count of names left |
++| `Renamed` | ours |  |  | the count `rename_item_counted` gives back: things placed, called by the new name, and kept by a person's name; `said` words them in a builder's words, the window's sentence and the command line's (call 209 point 2); `grep -rn 'fn rename_entry' crates` in BIMCraft finds the one rename and it returns nothing counted |
+ | `remove` | ported | `delete` | `crates/core/src/commands.rs:13011` | take an element out, and a wall's doors and windows with it (`commands.rs:13040`) |
+ | `room` | ported | `room` | `crates/core/src/commands.rs:7909` | a room placed by a point on a level, with a name. Not taken: a number given when none is said |
+ | `room_lines` | ported | `room_separator` | `crates/core/src/commands.rs:6938` | one room line for each pair of points that follow one another, on a level (the `closed` flag is not taken: a closed ring of room lines is made by giving the first point again) |
+@@ -251,7 +251,7 @@ BIMCraft: https://github.com/IPedrax/bimcraft at
+ | `inches_of` | ours |  |  | a length in feet as inches to the thousandth, for a refusal and a reply; `grep -rn 'fn inches_of' crates/core/src`: nothing |
+ | `size_in_inches` | ours |  |  | the item's sizes said in inches; `grep -rn 'fn size_in_inches' crates/core/src`: nothing |
+ | `placed` | ours |  |  | a row's place worked and held to the item's box at its own size; BIMCraft holds no connector to a family's box: `grep -n 'reach\|outside' crates/core/src/family.rs` finds only forms |
+-| `made` | ours |  |  | the connection a thing set down from an item has; BIMCraft's `component_connectors` (model.rs:3313) works a family's connectors for a component and turns them; here the turn is network.rs's (already ported) and the connection says its item; `grep -rn 'fn made(`grep -rn 'fn made(&self, item' crates/core/src`: nothingself, item' crates/core/src`: nothing |
++| `made` | ours |  |  | the connection a thing placed from an item has; BIMCraft's `component_connectors` (model.rs:3313) works a family's connectors for a component and turns them; here the turn is network.rs's (already ported) and the connection says its item; `grep -rn 'fn made(`grep -rn 'fn made(&self, item' crates/core/src`: nothingself, item' crates/core/src`: nothing |
+ | `said_at` | ours |  |  | a row said in inches at the item's sizes for a person; `grep -rn 'fn said_at' crates/core/src`: nothing |
+ | `kind_word` | ours |  |  | what a connection takes, as the table says it; `grep -rn kind_word crates/core/src`: nothing |
+ | `domain_word` | ours |  |  | what a pipe carries, as the table says it; `grep -rn domain_word crates/core/src`: nothing |
+@@ -260,12 +260,12 @@ BIMCraft: https://github.com/IPedrax/bimcraft at
+ | `thing_axes` | ours |  |  | across, back and up into the thing's own axes: the one function a block's figures and a connection's go through (call 211); BIMCraft's family has no 'back from the back' frame (its y is 0 at the wall and minus the depth at the front): `grep -rn 'fn thing_axes' crates/core/src`: nothing |
+ | `connection_row` | ours |  |  | a row made from what is typed; `grep -rn 'fn connection_row' crates/core/src`: nothing |
+ | `connection_row_facing` | ours |  |  | the same row where which way it faces may be said to be nothing (call 214, round 3); `grep -rn 'fn connection_row' crates/core/src`: nothing; BIMCraft's `Connector.direction` is always a vector (`family.rs`), so a connection that says nothing of its facing is this program's own |
+-| `connection_add` | ours |  |  | a row added to an item, held, and what is set down from the item following; BIMCraft's `family` command changes a copy, checks the whole and refuses leaving the stored one alone (commands.rs:10588, the pattern taken as call 205 took it), and never draws a pipe to a connector (`grep -rn connector` in plumbing.rs, runs.rs, snap.rs: nothing) |
++| `connection_add` | ours |  |  | a row added to an item, held, and what is placed from the item following; BIMCraft's `family` command changes a copy, checks the whole and refuses leaving the stored one alone (commands.rs:10588, the pattern taken as call 205 took it), and never draws a pipe to a connector (`grep -rn connector` in plumbing.rs, runs.rs, snap.rs: nothing) |
+ | `connection_set` | ours |  |  | as connection_add, one thing about a row changed; `grep -rn connection_set crates/core/src`: nothing |
+ | `connection_take` | ours |  |  | as connection_add, a row taken away; `grep -rn connection_take crates/core/src`: nothing |
+ | `FIELDS` | ours |  |  | the fields of a row a person may change by hand; `grep -rn 'const FIELDS' crates/core/src`: nothing |
+ | `ConnectionDone` | ours |  |  | what a change to an item's rows did, said alike by the window and the command line; as ShapeChanged; `grep -rn ConnectionDone crates/core/src`: nothing |
+-| `ConnectionsFollowed` | ours |  |  | what following did on the things set down from an item; `grep -rn ConnectionsFollowed crates/core/src`: nothing |
++| `ConnectionsFollowed` | ours |  |  | what following did on the things placed from an item; `grep -rn ConnectionsFollowed crates/core/src`: nothing |
+ | `StandsOff` | ours |  |  | a run that stood at a connection and no longer does; BIMCraft has no clash and no run drawn to a connector; `grep -rn StandsOff crates/core/src`: nothing |
+ | `Standing` | ours |  |  | a connection of a thing in the world and which runs end at it, read from the network (already ported); nothing is stored; `grep -rn 'struct Standing' crates/core/src`: nothing |
+ | `Near` | ours |  |  | the open connection a run's end stands nearest to and how far; `grep -rn 'struct Near ' crates/core/src`: nothing |
+@@ -281,7 +281,7 @@ BIMCraft: https://github.com/IPedrax/bimcraft at
+ | `ITEM_SIZE_TYPED` | ours |  |  | where an item's size typed in a window comes from, said once (contract 200P); `grep -rn 'ITEM_SIZE_TYPED' crates/core/src`: nothing |
+ | `HowSized` | ours |  |  | what typing a size on an item did: the item changed, or the check; `grep -rn 'enum HowSized' crates/core/src`: nothing |
+ | `ItemSizeDone` | ours |  |  | what `item_size` did, for a window and a command line to say alike; `grep -rn 'struct ItemSizeDone' crates/core/src`: nothing |
+-| `item_size` | ours |  |  | an item's width, depth or height typed: the item changed (Assumed) or the check (Known), what is set down from it following (contract 200P; call 195 step A); `grep -rn 'fn item_size' crates/core/src`: nothing |
++| `item_size` | ours |  |  | an item's width, depth or height typed: the item changed (Assumed) or the check (Known), what is placed from it following (contract 200P; call 195 step A); `grep -rn 'fn item_size' crates/core/src`: nothing |
+ | `MAX_CLEARANCE_FT` | ours |  |  | clash detection is this program's; `grep -rni clash crates/core/src`: six lines, two comments (`inquiry.rs:3`, `link.rs:72`) and a variable in `import.rs` (3273 to 3364) for parameter names that collide on import; nothing tests one solid against another. |
+ | `NEVER_TESTED` | ours |  |  | clash detection is this program's; `grep -rni clash crates/core/src`: six lines, two comments (`inquiry.rs:3`, `link.rs:72`) and a variable in `import.rs` (3273 to 3364) for parameter names that collide on import; nothing tests one solid against another. |
+ | `Bored` | ours |  |  | how a hole in a joist stands to the code's limits (call 462, E); clash detection is this program's: see `NEVER_TESTED`. `grep -rniI -e 'fn clash' -e 'fn collide' -e 'fn interfere' crates/`: nothing (the hits for clash and doorway read: icons drawn, names that collide on import) |
+@@ -457,10 +457,10 @@ from BIMCraft at the same commit is listed here by hand, and is checked by its o
+ | `price_item` | ours |  |  | one unit cost on the cost line named for an item, on every one of it set in the job (call 157); `grep -rn 'fn price_item' crates/core/src`: nothing |
+ | `item_drawn_as` | ours |  |  | changes what an item is drawn as (a form by its name, `box`, or what its name says), for every one of it placed. In BIMCraft a component's look is its family's and is changed by changing its family or the family's forms; an `Item` here is not a family (see `Item`). `grep -rn 'fn item_drawn_as' crates/core/src`: nothing |
+ | `item_trade` | ours |  |  | says which of the sixteen divisions an item belongs to: the trade whose library it is kept in. BIMCraft's families have a `Category` (`family.rs`), which is a kind of building element and not a specification division. `grep -rn 'fn item_trade' crates/core/src`: nothing |
+-| `place_item_said` | ours |  |  | one of an item set down, saying what is not as the item says (call 196). The item takes the assembly it is priced as. BIMCraft's family has parameters (kinds Length, Number, Angle, YesNo and Material: a parameter may name a material, `family.rs:216`) and no price, cost or schedule line anywhere: read `family.rs` 205 to 260 and `schedule.rs` 40 to 70 (a schedule field may be summed, and holds no money); `grep -rniE 'unit_cost|unit price|priced_as|unit_price|per_unit' crates/core/src`: nothing |
++| `place_item_said` | ours |  |  | one of an item placed, saying what is not as the item says (call 196). The item takes the assembly it is priced as. BIMCraft's family has parameters (kinds Length, Number, Angle, YesNo and Material: a parameter may name a material, `family.rs:216`) and no price, cost or schedule line anywhere: read `family.rs` 205 to 260 and `schedule.rs` 40 to 70 (a schedule field may be summed, and holds no money); `grep -rniE 'unit_cost|unit price|priced_as|unit_price|per_unit' crates/core/src`: nothing |
+ | `item_material_name` | ours |  |  | what an item is called in the price list, so that its price has one home (call 196); BIMCraft keeps no price list: `grep -rniE 'unit_cost|unit price|priced_as|unit_price|per_unit' crates/core/src`: nothing |
+-| `ItemFollowed` | ours |  |  | what an item's "priced as" came to for what is set down from it (call 196): who followed, which lines came off with what was entered on them, what was left and why; `grep -rn 'ItemFollowed' crates/core/src`: nothing |
+-| `item_priced_as` | ours |  |  | says which assembly an item is priced as, and lets each of it set down follow as it follows the item's sizes (call 196). BIMCraft's family types hold values by parameter name and nothing there costs; a component follows its type by being a component of it, and no assembly of cost lines goes on a type: `grep -rniE 'unit_cost|unit price|priced_as|unit_price|per_unit' crates/core/src`: nothing |
++| `ItemFollowed` | ours |  |  | what an item's "priced as" came to for what is placed from it (call 196): who followed, which lines came off with what was entered on them, what was left and why; `grep -rn 'ItemFollowed' crates/core/src`: nothing |
++| `item_priced_as` | ours |  |  | says which assembly an item is priced as, and lets each one placed follow as it follows the item's sizes (call 196). BIMCraft's family types hold values by parameter name and nothing there costs; a component follows its type by being a component of it, and no assembly of cost lines goes on a type: `grep -rniE 'unit_cost|unit price|priced_as|unit_price|per_unit' crates/core/src`: nothing |
+ | `kind_said` | ours |  |  | the kind a person names by its word, one or many ("roof planes", "eaves"), matched against the words the program says for its kinds (`Kind::said`, `Kind::plural`) (call 363). BIMCraft's `category` (`commands.rs:2386`) reads a category in any case, singular or plural, by stripping every letter but the alphanumerics and every trailing s; not taken: a kind here is matched by the word the screens give it, so "pieces of equipment" and "low-slope areas" read and nothing typed is matched by its letters alone. `grep -rn 'fn kind_said' crates/core/src`: nothing |
+ | `type_named` | ours |  |  | a wall, floor, door or window type by its path or its name in any capitals, with the kind drawn of it (call 363); two of one name are refused with both, as items are (`item_by_name`). BIMCraft's `type_param` (`commands.rs:2378`) takes a type by its name for a command and defaults it; nothing there prices a type. `grep -rn 'fn type_named' crates/core/src`: nothing |
+ | `PricedBy` | ours |  |  | what a "priced as" is said of: a type by its path, or a kind with no type (call 363); BIMCraft has no assembly and no cost line: `grep -rniE 'unit_cost|unit price|priced_as|unit_price|per_unit' crates/core/src`: nothing |
+@@ -468,7 +468,7 @@ from BIMCraft at the same commit is listed here by hand, and is checked by its o
+ | `price_as_drawn` | ours |  |  | a thing just drawn given the assembly its type or its kind is priced as, by `Job::apply_as` (call 363 point 5); BIMCraft's elements take their type's parameters and nothing costs; `grep -rn 'fn price_as_drawn' crates/core/src`: nothing |
+ | `drawn_said` | ours |  |  | the one line a drawing verb says of what it drew and is priced as by a rule (call 363 point 5); `grep -rn 'fn drawn_said' crates/core/src`: nothing |
+ | `priced_by_rule` | ours |  |  | where a thing's assembly came from when it came by its type or its kind (call 363 point 6), for `show`; `grep -rn 'fn priced_by_rule' crates/core/src`: nothing |
+-| `type_priced_as` | ours |  |  | says which assembly a wall, floor, door or window type is priced as, and lets each drawn of it follow as an item's set down do (call 363); `grep -rn 'fn type_priced_as' crates/core/src`: nothing |
++| `type_priced_as` | ours |  |  | says which assembly a wall, floor, door or window type is priced as, and lets each drawn of it follow as those placed from an item do (call 363); `grep -rn 'fn type_priced_as' crates/core/src`: nothing |
+ | `kind_priced_as` | ours |  |  | the same for a kind with no type, held on the job; a kind that has types is refused and its types named (call 363 points 2 and 7); `grep -rn 'fn kind_priced_as' crates/core/src`: nothing |
+ | `KindApplied` | ours |  |  | what `apply_to_kind` did: each that took the assembly, how many had it, how many had another (call 363 point 9); `grep -rn 'KindApplied' crates/core/src`: nothing |
+ | `apply_to_kind` | ours |  |  | one assembly put on every one of a kind that has none, once, now, by the road `apply` on one thing takes (call 363 point 9); BIMCraft applies nothing that costs; `grep -rn 'fn apply_to_kind' crates/core/src`: nothing |
+@@ -597,10 +597,10 @@ and the body written to the BIM file. **Taken, narrowed (ruling 1):** a form's `
+ **Call 205, what BIMCraft's `family` command gives the shape's changes.** It changes a copy, asks `problems` of the whole and refuses with the stored family
+ untouched, and reports what changed (`family_changes`). The shape's changes do the same: a copy, `Shape::check`, `all_or_nothing`, a `ShapeChanged` that says
+ what follows. Not taken: ids and GUIDs, `keep_parts`, merging JSON, `dry_run`. The window is not changed.
+-| `SetDown` | ours |  |  | what is set down on one level, by kind, counted by the model for a level's totals (call 197 point 10); BIMCraft's plan pass draws each placed thing (`render.rs:2607` `draw_plan`) and counts none by level and kind; `grep -rn 'struct SetDown' crates/core/src`: nothing |
+-| `SetDownKind` | ours |  |  | one kind of thing set down on a level, with its names, how sure, how many are not priced and how many cannot be drawn; `grep -rn 'struct SetDownKind' crates/core/src`: nothing |
+-| `not_priced` | ours |  |  | how many things set down on a level have nothing priced on them, by the rule `view::pricing` counts by; `grep -rn 'fn not_priced' crates/core/src`: nothing |
+-| `not_drawn` | ours |  |  | how many things set down on a level have no shape because their size is not known; `grep -rn 'fn not_drawn' crates/core/src`: nothing |
++| `SetDown` | ours |  |  | what is placed on one level, by kind, counted by the model for a level's totals (call 197 point 10); BIMCraft's plan pass draws each placed thing (`render.rs:2607` `draw_plan`) and counts none by level and kind; `grep -rn 'struct SetDown' crates/core/src`: nothing |
++| `SetDownKind` | ours |  |  | one kind of thing placed on a level, with its names, how sure, how many are not priced and how many cannot be drawn; `grep -rn 'struct SetDownKind' crates/core/src`: nothing |
++| `not_priced` | ours |  |  | how many things placed on a level have nothing priced on them, by the rule `view::pricing` counts by; `grep -rn 'fn not_priced' crates/core/src`: nothing |
++| `not_drawn` | ours |  |  | how many things placed on a level have no shape because their size is not known; `grep -rn 'fn not_drawn' crates/core/src`: nothing |
+ | `RoomFigures` | ours |  |  | a room's floor area and receptacles as the model works them, read before and after a model is brought in (call 206 point 3); BIMCraft's rooms are found when asked and not held for comparison; `grep -rn 'struct RoomFigures' crates/core/src`: nothing |
+ | `room_figures` | ours |  |  | every room's floor area and receptacles, the job's figures worked out again first; `grep -rn 'fn room_figures' crates/core/src`: nothing |
+ | `RoomMoved` | ours |  |  | a room whose figures are not what they were, with the area and the receptacles before and after; `grep -rn 'struct RoomMoved' crates/core/src`: nothing |
+@@ -609,9 +609,9 @@ what follows. Not taken: ids and GUIDs, `keep_parts`, merging JSON, `dry_run`. T
+ | `items_outside_their_boxes` | ours |  |  | every item of a job that stands outside its shape's box at its own sizes, for `check` to say of a job saved before; `grep -rn 'fn items_outside' crates/core/src`: nothing |
+ | `shapes_under_starter_names` | ours |  |  | every shape of a job's own held under a starter shape's name, for `check` to say of a job saved in the hours between two commits of 2026-11-24; `grep -rn 'fn shapes_under' crates/core/src`: nothing |
+ | `check_at` | ours |  |  | a shape worked at one item's own sizes and held to its box, naming the item, the block and how far it reaches; the three sizes of `check` are what a table is tried at; `grep -rn 'fn check_at' crates/core/src`: nothing |
+-| `TradeFollowed` | ours |  |  | how many lines moved, on how many things set down from an item, when the item's trade changed (call 206 point 6); BIMCraft has no item with a trade, its components follow their type by being its components; `grep -rn 'struct TradeFollowed' crates/core/src`: nothing |
+-| `item_trade_followed` | ours |  |  | an item's trade changed, the lines on what is set down from it that took its trade following it, and how many said; `grep -rn 'fn item_trade_followed' crates/core/src`: nothing |
+-| `trade_follow` | ours |  |  | what the lines on what is set down from an item do when its trade has gone from one division to another (the item already says the new one); `grep -rn 'fn trade_follow' crates/core/src`: nothing |
++| `TradeFollowed` | ours |  |  | how many lines moved, on how many things placed from an item, when the item's trade changed (call 206 point 6); BIMCraft has no item with a trade, its components follow their type by being its components; `grep -rn 'struct TradeFollowed' crates/core/src`: nothing |
++| `item_trade_followed` | ours |  |  | an item's trade changed, the lines on what is placed from it that took its trade following it, and how many said; `grep -rn 'fn item_trade_followed' crates/core/src`: nothing |
++| `trade_follow` | ours |  |  | what the lines on what is placed from an item do when its trade has gone from one division to another (the item already says the new one); `grep -rn 'fn trade_follow' crates/core/src`: nothing |
+ | `prices_that_go` | ours |  |  | the prices an item or a material carries, which go with it when it is taken out, said in the price list's words; BIMCraft's family types hold values by parameter name and nothing there is priced; `grep -rn 'fn prices_that_go' crates/core/src`: nothing |
+ | `OverConnection` | ours |  |  | a run that passes over a thing's connection with no fitting (call 213 point 3), for `takeoff` to name; BIMCraft draws no run to a connector; `grep -rn OverConnection crates/core/src`: nothing |
+ | `Asked` | ours |  |  | who is asking for an item's size to be typed, the window or the command line (call 213 point 5); `grep -rn 'enum Asked' crates/core/src`: nothing |
+@@ -673,12 +673,12 @@ what follows. Not taken: ids and GUIDs, `keep_parts`, merging JSON, `dry_run`. T
+ | `Paint` | ours |  |  | what a part of a thing's drawing is painted. BIMCraft has a `Paint` of the same name and another thing (`paint.rs`): a material laid over one face of an element, a wall's side or a floor's top, kept in its params. A family's forms take a material by name; nothing paints a drawing by part. `grep -rn 'enum Paint' crates/`: nothing |
+ | `Part` | ours |  |  | one block of that drawing and its paint. HAS IT differently: a family's form is a block or round with a material (`family.rs`, `Form`; `fixtures.rs:23`), drawn from parameters. `grep -rn 'struct Part ' crates/core/src/family.rs`: nothing. (Its `Part`, `library.rs:195`, is a part of a library entry with an id of its own, another thing) |
+ | `sink_opening` | ours |  |  | the opening a sink base's bowl takes in the top over it. HAS PART: BIMCraft's `library` (`family.rs:1975`) takes in its doors and windows (`family.rs:2200`) and `fixtures.rs` (`family.rs:2191`) besides the ten ported; its Kitchen Sink cuts a bowl out of its own top with a `void` form (`fixtures.rs:83`). Nothing opens a separate countertop over a sink base. `grep -rniI -e 'sink_opening' -e 'opening_in(' crates/`: nothing |
+-| `is_countertop` | ours |  |  | whether a thing set down is a countertop, by its name. HAS PART: the worktop is a block of its Base Cabinet family (`family.rs:2113`), not a thing of its own. `grep -rniI -e 'countertop' -e 'counter top' crates/`: nothing (it says worktop) |
++| `is_countertop` | ours |  |  | whether a thing placed is a countertop, by its name. HAS PART: the worktop is a block of its Base Cabinet family (`family.rs:2113`), not a thing of its own. `grep -rniI -e 'countertop' -e 'counter top' crates/`: nothing (it says worktop) |
+ | `opening_in` | ours |  |  | where a sink base's opening falls in the countertop over it. HAS PART: the bowl `void` of the Kitchen Sink (`fixtures.rs:83`) is at a fixed place in that family; nothing places an opening in another thing's top. `grep -rniI -e 'sink_opening' -e 'opening_in(' crates/`: nothing |
+ | `dressed_kept` | ours |  |  | what a shape kept from a starter is drawn with (contract 472T3): the starter's parts where the job's shape still holds its rows. BIMCraft keeps no starter drawing apart from the family itself; a family edited is drawn as edited. `grep -rniI -e 'dressed_kept' -e 'starter drawing' -e 'starter shape' crates/`: nothing |
+ | `countertop` | ours |  |  | a countertop's slab, open over each sink. HAS PART: the Base Cabinet's `Worktop` block (`family.rs:2113`) is a slab over one cabinet, never open over a sink (read) |
+ | `Niche` | ours |  |  | where a wall oven stands in a tall cabinet, in the cabinet's frame. BIMCraft has no oven or tall cabinet family (`demand.rs` speaks of ovens as electrical load only; read the hits). `grep -rniI -e 'tall cabinet' -e 'wall oven' crates/`: nothing (its one niche is a framed bay in a wall, `tests/timber_framing.rs:35`) |
+-| `is_wall_oven` | ours |  |  | whether a thing set down is a wall oven, by its name. `demand.rs` speaks of ovens as electrical load only (read the hits). `grep -rniI -e 'wall oven' -e 'is_wall_oven' crates/`: nothing |
++| `is_wall_oven` | ours |  |  | whether a thing placed is a wall oven, by its name. `demand.rs` speaks of ovens as electrical load only (read the hits). `grep -rniI -e 'wall oven' -e 'is_wall_oven' crates/`: nothing |
+ | `is_tall_cabinet` | ours |  |  | whether a thing is a tall cabinet, by its code or its name. its casework is a Base Cabinet and a Wardrobe by parameters, with no code. `grep -rniI -e 'tall cabinet' -e 'is_tall' crates/`: nothing |
+ | `niche_in` | ours |  |  | the place of an oven in the cabinet it stands in, or none. BIMCraft has no oven or tall cabinet family (`demand.rs` speaks of ovens as electrical load only; read the hits). `grep -rniI -e 'tall cabinet' -e 'wall oven' crates/`: nothing (its one niche is a framed bay in a wall, `tests/timber_framing.rs:35`) |
+ | `housed_in` | ours |  |  | whether a built-in appliance is set into the cabinet that houses it (contract 490D1b). no thing is set inside another and BIMCraft tests no solids against each other. `grep -rniI -e 'housed_in' -e 'built-in appliance' -e 'fn clash' crates/`: nothing |
+diff --git a/docs/SPEC.md b/docs/SPEC.md
+index 25401aa..2647d02 100644
+--- a/docs/SPEC.md
++++ b/docs/SPEC.md
+@@ -287,7 +287,7 @@ whose stored figures do not match is reported by `show`, `check` and `set`.
+ | `pl::recipe` | a Condition | `applies_to`: the kinds of element the condition goes on. `cost`: the cost code and lines an element gets when it is applied. | as `pl::cost` |
+ | `pl::measure` | any with geometry | Derived quantities by name. Never typed. | |
+ | `pl::line_quantities` | any with cost lines | What each cost line works out to, by the line's description: `quantity`; `with_waste` and `order` when the line has them; `extension`, what it comes to in dollars; and for a line made of the element's material, `quotes`: what it comes to at each supplier's price. Never typed. | |
+-| `pl::allowance` | an element with one figure it is bought by, or a thing set down | `rate`: a design-phase price for the whole element (section 5.7). `carry`: `allowance` or `lines`, which of the two is the element's price: the estimator's choice (call 462). A job saved before it has none, and is read once as it was priced: `lines` where every line that is on has a figure, `allowance` otherwise. | `$/SF`, `$/LF`, `$/CY`, or `$/EA` on a thing set down |
++| `pl::allowance` | an element with one figure it is bought by, or a thing placed | `rate`: a design-phase price for the whole element (section 5.7). `carry`: `allowance` or `lines`, which of the two is the element's price: the estimator's choice (call 462). A job saved before it has none, and is read once as it was priced: `lines` where every line that is on has a figure, `allowance` otherwise. | `$/SF`, `$/LF`, `$/CY`, or `$/EA` on a thing placed |
+ | `pl::priced` | any with an allowance or cost lines | What the element comes to both ways, by name: `allowance`, `detail`, `detail_rate`, `difference`, `difference_percent`. Never typed. | |
+ | `pl::material` | an element that is built | What it is made of: the name of a Material element of the job. | none |
+ | `pl::supply` | a Material, or an item (call 196: an item is its own entry in the price list, holding what a material holds, and no material is made for it) | How it is bought and what it costs. `order`, as a cost line's: the unit it is bought by and the factor (`1.25 lb/SF`, `30 SF/sheet`). `price`: the generic price. `quotes`: the same from suppliers, by the supplier's name. | `$/` + the unit it is bought by |
+@@ -319,15 +319,15 @@ and names `casing_length` or says casing) and as an "opening" where not. A job w
+ | `pl::segment` | a Duct, Pipe, Conduit or Cable, under a Storey | One straight piece. `type`: the path of a Type with a `pl::segment_type` of its kind. `line`: its two ends on the plan. `offset`: how high it is above its level's floor at the first end; `end_offset` at the second, when it is not level. `justify`, when its heights are those of its `top` or `bottom` and not its center. | `line`: `ft` or `in`. The others: `ft`, `in` or `ft-in` |
+ | `pl::segment` (beam) | a Beam, under a Storey (call 164) | Held as a run by `pl::segment`: its two ends on the plan, `offset` the height of its **top** above its level's floor (its `justify` is `top`), a type of the category Beam. Refused: too short; its ends one over the other (a beam runs along, and what stands is a post); sloped more than 75 degrees. Figures: `length` (LF), `width`, `depth` (ft), `weight` (LB, only where its type gives a weight per foot), `section_area` (SF) and `volume` (CY) for the BIM file. It joins no fitting and is on no system. |
+ | `pl::column` | a Post or a Pad footing, under a Storey (call 164) | BIMCraft's `Column`: `type` (a `pl::segment_type` of the category Post or PadFooting), `at` on the plan, `base_offset` above its level's floor (below it, negative), `height` (a pad footing: its thickness). A pad footing is a post laid flat: its top is its base and its thickness. Written to a file only where a job has one. Figures: a post's `height` (LF), `width`, `depth`, `section_area`, `volume`; a pad footing's `width`, `length`, `thickness`, `plan_area` (SF), `form_area` (SF, 2 x (width + length) x thickness) and `volume` (CY). |
+-| `pl::placed` | Equipment, a Fixture or a Fitting, under a Storey | `what` it is. `at`: the middle of its base on the plan. `offset`: how high that is above its level's floor (an item set down with no height said takes its mounting height, as sure as its row says, where the table of mounting heights has a row for what it is drawn as, else 0 ft; the height is the thing's own from then, and does not move when the table changes). `angle`, when it is turned: degrees counter-clockwise from east. `size`: along its own x, along its own y, tall. | `at`, `size`: `ft` or `in`. `offset`: `ft`, `in` or `ft-in`. `angle`: `deg` |
++| `pl::placed` | Equipment, a Fixture or a Fitting, under a Storey | `what` it is. `at`: the middle of its base on the plan. `offset`: how high that is above its level's floor (an item placed with no height said takes its mounting height, as sure as its row says, where the table of mounting heights has a row for what it is drawn as, else 0 ft; the height is the thing's own from then, and does not move when the table changes). `angle`, when it is turned: degrees counter-clockwise from east. `size`: along its own x, along its own y, tall. | `at`, `size`: `ft` or `in`. `offset`: `ft`, `in` or `ft-in`. `angle`: `deg` |
+ | `pl::fitting` | a Fitting | `kind`: bend, tee, cross, transition or coupling. `cut`, only when it cut a run (call 484): a list of pairs of paths, `[kept, made]`, the piece that kept the run's path and the piece the cut made, one pair for each run cut. A job saved before has none and is written back the same; a program from before it refuses a job that has one, naming `cut`. A path in it that is no longer in the job is allowed, and is said when the fitting comes off. Refused: a pair of one path, or a blank one. | |
+-| `pl::connectors` | Equipment, a Fixture or a Fitting | A list. Each: `name`; `kind` (pipe, duct, conduit, power); for a pipe, `domain` (cold, hot, waste, vent, storm, gas); `flow` (in, out) when it is not both; `at`, in the thing's own axes (x along its angle, y to its left, z up from its base); `size`; `facing` (call 211), only where one is said: back, front, left, right, up or down, in the thing's own axes; `of_item` (call 211), only on a connection a thing set down from an item was given: the name of the item's row it was made from (what the thing follows when the item's rows or sizes change; a connection a run or a model made has none). | `at`: `ft` or `in` |
++| `pl::connectors` | Equipment, a Fixture or a Fitting | A list. Each: `name`; `kind` (pipe, duct, conduit, power); for a pipe, `domain` (cold, hot, waste, vent, storm, gas); `flow` (in, out) when it is not both; `at`, in the thing's own axes (x along its angle, y to its left, z up from its base); `size`; `facing` (call 211), only where one is said: back, front, left, right, up or down, in the thing's own axes; `of_item` (call 211), only on a connection a thing placed from an item was given: the name of the item's row it was made from (what the thing follows when the item's rows or sizes change; a connection a run or a model made has none). | `at`: `ft` or `in` |
+ | `pl::system` | a System | `discipline` (Mechanical, Electrical, Plumbing) and `classification`: Supply Air, Return Air, Exhaust Air, Refrigerant, Domestic Cold Water, Domestic Hot Water, Sanitary, Vent, Power, Lighting. | |
+ | `pl::drawing` | a Drawing, under a Storey | One page of a plan file laid under the tracing (section 5.11). `file`: where the file is, from the folder the job is in. `page`, counted from 1. `bytes` and `checksum`: the file's length and fingerprint when the drawing was made from it. `size`: the page's width and height in its own units (a PDF's points, a picture's dots, a CAD drawing's own unit). `layers_off`, only when some are: the layers of a CAD drawing (DXF) switched off on this sheet, by the file's own names; a job saved before this key was kept reads as it did, and a drawing with every layer on does not write it. `marks`, only when the page of a PDF has marks (call 227): each measured mark as drawn, kept with the sheet, in the page's order: `kind` (length, run of lengths, area, count, note), `label`, `name` (its own name in the file), `points` and `places` on the page (its units, from the lower-left corner), `says` (the figure the mark itself says, in LF, SF or EA: Assumed, never Known, its source naming the mark, the page and the file), `worked` (what its points work out to at the scale it carries) and `unread` (why it is not read); a drawing with none writes as it did. `scale`, when it has one: `from` and `to`, two places on the page, and the `distance` between them. `at`: where the page's lower-left corner is on the plan. | `distance`: `ft`, `in` or `ft-in`; `at`: `ft` or `in` |
+ | `pl::prior` | a Prior, under the job | An estimate made before, brought in to be set against this one (section 5.12). `lines`: each a `description` and, as far as the estimate gave them, a `quantity`, a `unit`, a `unit_cost`, an `amount`, a `class` and a `code`, as written, and `in_price`, whether that estimate says the line was in its price (none where it does not say). Nothing of it is in the job's price. | none |
+ | `pl::bid` | a Bid, under the job | A subcontractor's bid read from the bid request (call 440). `from`; `scope`, one of `{"division": 9}`, `{"system": "<name>"}`, `{"class": "Subcontract"}`; `status` (Submitted, Declined or Awarded); `decided`, named only once it is Awarded or Declined (call 499), the `status` (Known or Assumed) and `source` of that; `total`, in dollars, with its status and source, or no figure where he priced rows and none like for like; `rows`, one for each row of the request: `on` (the thing) and `line`, the request's `quantity` and `unit`, and what he wrote, `amount`, with `unit_price` beside it where he gave one (converted to the request's `unit` where he priced by another measure of the same thing, SF, SY and SQ, LF and FT, EA and each; `said` then keeps his `Unit`, `Unit price` as typed, the unit he typed in the price's own cell included: `10.80/SY`) (a row with neither is one he did not price or his sheet no longer has; an `amount` of 0 is a row at no charge; `excluded`, named only when true, is a row he left out of his bid; `said`, on a row that was on his sheet, what it said in the row's other cells by the request's heading, `Where`, `Scope`, `How sure`, `Note`, `Work`, `Division` and `System` (empty where he emptied one, no entry for a column his sheet does not have); `out`, `struck through`, `hidden` or `in white text`, a row the workbook shows so, which has no price); `own`, named only when there are any, rows of his own, each his `words` and `amount` (under zero for a deduct; one whose words begin Alternate, Alt, or Add or Deduct with a number is an alternate, outside his bid; `(1.20)` in a price cell of a row of the request is a deduct row in that row's words, and the row is not priced); `sums`, named only when there are any (call 499), a sum of his own that is not the sum of his rows, its `words`, its `amount` and what the `rows` it stands under come to (one that agrees is his arithmetic and is not kept); `words`, what stood above his sheet's headings, each `at` (rows from the headings) and `words`; `unread`, named only when there are any, what else of his sheet is neither the request's own nor a cell he was asked to fill, in his words with where it stands, words he struck through part of, a Unit price or Amount column hidden in the workbook (read as it stands), a second total that differs from his Total (both are said, and the bid is taken at the Total), every row with words on any other tab of his workbook (call 454, call 481; rows of a tab or heading for exclusions, qualifications, clarifications or notes are in `excludes` instead), another tab's bid request by its total, and each text box, picture, comment, chart or drawing in the workbook by its kind and tab (call 468); `lump`, named only when true, one Total with nothing written in any row's price cells and no row of his own; `whole`, named only when true, is a bid of one Total for the whole request, as the reading saw it; `includes`, `excludes`, in his words; `by`, who made it out, kept whole (what follows the name is always said, and marks the bid where anything follows the name but a company's ending, Inc., LLC, Co., Corp, Ltd., and Sons: call 499); `dated`, `good_until`, each a date as he wrote it, or not there; `sheet`, the file's name without its folders. One name has one bid on one scope. Nothing of it is in the job's price. `said` and `words` are set against the job as it is each time the bid is listed or shown (call 468), so a change to the job after the bid came in is said as one made before. A bid saved before them has neither: it reads as it was read and is said to have been compared once. An `amount` given to the whole dollar may differ from `unit_price` times `quantity` by no more than $0.50. A price partly struck through refuses the sheet. "LS 260" written as a Unit price is his Amount for the row. Under a heading of his own for the Amount (Total, Extended, Price), his figure for a row is taken where it is not `quantity` times `unit_price`, and both are said. A job with no bid does not name the key. | none |
+-| `pl::item` | a Type, under the job | A thing that can be placed any number of times. `category`: Equipment, Fixture or Furnishing. `maker`, `model`, `width`, `depth`, `height` and, where it has one, `weight`: each a value with how sure it is and where it came from (read off a maker's sheet it is Assumed and names the sheet's line; from an item library it is as the library says). `sheet`: the maker's sheet it was made from, where it was. `division`, where it is said: which of the sixteen divisions' item it is. `form`, where it is said: what one of it is drawn as, a form by its name or `box`; not said, its name says. `priced_as`, where it is said (call 196): the name of an assembly the job has that goes on the item's kind; each of the item set down takes that assembly, its line made of the element's material being made of the item, priced from the price list under the item's own name (its `pl::supply`); not said, nothing set down from it is priced, and the estimate says so. A job saved before has none. | A form that is not one the program draws; a size of nothing or less; a category that is none of the three; `priced_as` empty or with a space before or after it |
+-| `pl::item_connections` | a Type that carries `pl::item` | Where the item connects (call 211): a list, one for each place a pipe, a duct, a conduit or power meets it. Each: `name` (one of its own on the item, whatever the capitals); `kind` (pipe, duct, conduit, power); `carries` (cold, hot, waste, vent, storm, gas), only on a pipe; `flow` (in, out) when it is not both; `across`, `back`, `up`: each a formula in the item's `width`, `depth` and `height` that is a length (`-4 in`, `height - 12 in`; a plain 0 stands without a unit), across from the middle (a plus is to the right looking at the front), back from the back (the side that goes to a wall), up from the foot, the same three a block of a shape is written in and turned into the thing's own axes by the same function; `faces` (back, front, left, right, up, down), left out where nobody says which way it faces (call 214, round 3: a maker's connection point whose placement gives no axis; the key is absent, and a job written before reads and is written back the same; the table's Faces cell is then empty, and a thing set down from the item takes a connection with no `facing`); `place`: Assumed, and `place_from`, where it is from; `size`, where said, a value with how sure it is (Assumed) and where from. Written only on an item that has rows: a job whose items have none is written as it always was, and its schema names no `pl::item_connections`. A thing set down from the item takes each as a connection in `pl::connectors`, Assumed, saying the item and the row. | A row with a name another has, or none; `carries` on anything but a pipe; a place that is Known or Unknown or that does not say where it is from; a figure that is not a length of width, depth and height; a place off the item's box at the item's own sizes; a size of nothing or Known; more than 64 rows; the key on anything but a Type |
++| `pl::item` | a Type, under the job | A thing that can be placed any number of times. `category`: Equipment, Fixture or Furnishing. `maker`, `model`, `width`, `depth`, `height` and, where it has one, `weight`: each a value with how sure it is and where it came from (read off a maker's sheet it is Assumed and names the sheet's line; from an item library it is as the library says). `sheet`: the maker's sheet it was made from, where it was. `division`, where it is said: which of the sixteen divisions' item it is. `form`, where it is said: what one of it is drawn as, a form by its name or `box`; not said, its name says. `priced_as`, where it is said (call 196): the name of an assembly the job has that goes on the item's kind; each one placed from the item takes that assembly, its line made of the element's material being made of the item, priced from the price list under the item's own name (its `pl::supply`); not said, nothing placed from it is priced, and the estimate says so. A job saved before has none. | A form that is not one the program draws; a size of nothing or less; a category that is none of the three; `priced_as` empty or with a space before or after it |
++| `pl::item_connections` | a Type that carries `pl::item` | Where the item connects (call 211): a list, one for each place a pipe, a duct, a conduit or power meets it. Each: `name` (one of its own on the item, whatever the capitals); `kind` (pipe, duct, conduit, power); `carries` (cold, hot, waste, vent, storm, gas), only on a pipe; `flow` (in, out) when it is not both; `across`, `back`, `up`: each a formula in the item's `width`, `depth` and `height` that is a length (`-4 in`, `height - 12 in`; a plain 0 stands without a unit), across from the middle (a plus is to the right looking at the front), back from the back (the side that goes to a wall), up from the foot, the same three a block of a shape is written in and turned into the thing's own axes by the same function; `faces` (back, front, left, right, up, down), left out where nobody says which way it faces (call 214, round 3: a maker's connection point whose placement gives no axis; the key is absent, and a job written before reads and is written back the same; the table's Faces cell is then empty, and a thing placed from the item takes a connection with no `facing`); `place`: Assumed, and `place_from`, where it is from; `size`, where said, a value with how sure it is (Assumed) and where from. Written only on an item that has rows: a job whose items have none is written as it always was, and its schema names no `pl::item_connections`. A thing placed from the item takes each as a connection in `pl::connectors`, Assumed, saying the item and the row. | A row with a name another has, or none; `carries` on anything but a pipe; a place that is Known or Unknown or that does not say where it is from; a figure that is not a length of width, depth and height; a place off the item's box at the item's own sizes; a size of nothing or Known; more than 64 rows; the key on anything but a Type |
+ | `pl::in_system` | a run, Equipment, a Fixture or a Fitting | The system it belongs to, by the system's path. It has to be a System in the job. | none |
+ | `pl::measured_on` | anything with an entered value | Only on a thing with a value measured on site (call 462). By the value's name as the screen has it: `value`, what it read as shown; `source`, on whose word; `on`, the day, `2026-12-20`. The day is said of the value only while the value is Known and still reads that way on that word: entered again, the old day is not said. | none |
+ 
+@@ -679,7 +679,7 @@ Where the job is less sure of a row now than his sheet says, that is one line un
+ 
+ **An allowance** is a rate on the one figure a thing of its kind is bought by: a roof's
+ or a roof plane's surface area, a wall's net area, a floor's area, a room's floor area, the length
+-of a parapet, a roof line or a run; on a thing set down (a fixture, a furnishing, a piece
++of a parapet, a roof line or a run; on a thing placed (a fixture, a furnishing, a piece
+ of equipment) it is dollars each, `$/EA` (call 480). **An element's detail** is its lines' extensions
+ added up, when every one of them has a figure, and none otherwise; lines switched off
+ are not in it. The detail over the same figure is the rate it rolls up to, and the
+@@ -733,7 +733,7 @@ from, a row for each of the sixteen divisions' trades and for every other the jo
+ database workbook, after Prices, where the job has a rate or a line that names a trade. In a table of assemblies a line's
+ trade is said beside its cost type: `Labor, Painter`.
+ 
+-**Mounting heights** (contract 493H) are where a thing hangs that is set down with no height said: a row for what it is
++**Mounting heights** (contract 493H) are where a thing hangs that is placed with no height said: a row for what it is
+ drawn as, "top 6 ft up" or "center 1 ft 6 in up". The job's own rows are read first (`pl::mounting`), then the starter's. The
+ table is the last tab, `Mounting heights`, of every database workbook (Drawn as, Hangs, How sure, Where from), and is changed
+ by bringing that tab back; a row set back to the starter's is no longer the job's own.
+diff --git a/docs/manual/index.html b/docs/manual/index.html
+index efb7f2e..d2c3a80 100644
+--- a/docs/manual/index.html
++++ b/docs/manual/index.html
+@@ -121,7 +121,7 @@ footer{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px;color:
+ <p>Each size of an item from a sheet is Assumed and names the line of the sheet. A size that the sheet does not give is Unknown.</p>
+ <figure><a href="pictures/items.jpg"><img src="pictures/items.jpg" width="1600" height="960" loading="lazy" alt="The tool chest at the left and an item&#x27;s panel at the right; each size is Assumed and says where it came from."></a><figcaption>The tool chest at the left and an item&#x27;s panel at the right; each size is Assumed and says where it came from. <span class="stamp">Picture of commit <code>87ff592</code>, 2026-12-11.</span></figcaption></figure>
+ <figure><a href="pictures/move.jpg"><img src="pictures/move.jpg" width="1600" height="960" loading="lazy" alt="A wall moved. The message says what followed it."></a><figcaption>A wall moved. The message says what followed it. <span class="stamp">Picture of commit <code>87ff592</code>, 2026-12-11.</span></figcaption></figure>
+-<figure><a href="pictures/bench.jpg"><img src="pictures/bench.jpg" width="1600" height="960" loading="lazy" alt="An item on the bench. The job: the sample whole house with the sample catalog imported and this vanity set down twice in front of the house, in the window (`demos/benchw.sh`). The two vanities are priced by nothing and their places are Assumed: that is why it reads 2 things not priced and 87 to verify, where the house as made reads 85."></a><figcaption>An item on the bench. The job: the sample whole house with the sample catalog imported and this vanity set down twice in front of the house, in the window (<code>demos/benchw.sh</code>). The two vanities are priced by nothing and their places are Assumed: that is why it reads 2 things not priced and 87 to verify, where the house as made reads 85. <span class="stamp">Picture of commit <code>87ff592</code>, 2026-12-11.</span></figcaption></figure>
++<figure><a href="pictures/bench.jpg"><img src="pictures/bench.jpg" width="1600" height="960" loading="lazy" alt="An item on the bench. The job: the sample whole house with the sample catalog imported and this vanity placed twice in front of the house, in the window (`demos/benchw.sh`). The two vanities are priced by nothing and their places are Assumed: that is why it reads 2 things not priced and 87 to verify, where the house as made reads 85."></a><figcaption>An item on the bench. The job: the sample whole house with the sample catalog imported and this vanity placed twice in front of the house, in the window (<code>demos/benchw.sh</code>). The two vanities are priced by nothing and their places are Assumed: that is why it reads 2 things not priced and 87 to verify, where the house as made reads 85. <span class="stamp">Picture of commit <code>87ff592</code>, 2026-12-11.</span></figcaption></figure>
+ <p>Proven by <code>demos/itemlibw.sh</code>, <code>demos/itemneww.sh</code>, <code>demos/movew.sh</code>, <code>demos/benchw.sh</code> and <code>demos/shapebenchw.sh</code>.</p>
+ <h2 id="10-kitchens-renovation-and-alternates">10. Kitchens, renovation and alternates</h2>
+ <ul><li><b>Cabinets</b>: select <b>Cabinets and items</b>, then <b>Cabinets</b>. Click a wall. Type the codes of the boxes (for example <code>B15 B30 SB36</code>). The run stands along the wall with its countertop.</li><li><b>Renovation</b>: select a wall. In <b>Work</b> in its panel, mark it <b>Existing</b>, <b>To demolish</b> or <b>New work</b>. The lists show what to build, what stays and what comes down.</li><li><b>Room line</b>: (a choice in the <b>Room</b> tool) divides an open plan into two rooms with no wall.</li><li><b>Alternates</b>: select <b>Save as alternate</b>, change it, and select <b>Compare</b> to see the two side by side: rooms, walls, job cost, price, and what the price leaves out. A price reads &quot;needs markup&quot; until overhead and profit are entered on the Estimate tab.</li></ul>
+diff --git a/docs/manual/manual.md b/docs/manual/manual.md
+index 6dc2ba9..bd8094e 100644
+--- a/docs/manual/manual.md
++++ b/docs/manual/manual.md
+@@ -209,7 +209,7 @@ that the sheet does not give is Unknown.
+ 
+ [picture: items | The tool chest at the left and an item's panel at the right; each size is Assumed and says where it came from.]
+ [picture: move | A wall moved. The message says what followed it.]
+-[picture: bench | An item on the bench. The job: the sample whole house with the sample catalog imported and this vanity set down twice in front of the house, in the window (`demos/benchw.sh`). The two vanities are priced by nothing and their places are Assumed: that is why it reads 2 things not priced and 87 to verify, where the house as made reads 85.]
++[picture: bench | An item on the bench. The job: the sample whole house with the sample catalog imported and this vanity placed twice in front of the house, in the window (`demos/benchw.sh`). The two vanities are priced by nothing and their places are Assumed: that is why it reads 2 things not priced and 87 to verify, where the house as made reads 85.]
+ 
+ Proven by `demos/itemlibw.sh`, `demos/itemneww.sh`, `demos/movew.sh`, `demos/benchw.sh`
+ and `demos/shapebenchw.sh`.
+diff --git a/docs/using.md b/docs/using.md
+index d1073cd..4c7cf2c 100644
+--- a/docs/using.md
++++ b/docs/using.md
+@@ -195,7 +195,7 @@ buildos export pm job.json for-the-pm.xlsx            # every line with its hour
+ buildos proposal job.json                             # the homeowner's page: the Price, the work by part, what is theirs to decide, what is still to be checked; --good-until 2027-01-31
+ buildos export owner job.json proposal.pdf            # the same words as one PDF page, text a reader can search and copy; no cost or quantity on it
+ buildos export ifc job.json building.ifc              # the building as an IFC4 model, lengths in feet
+-buildos export gltf job.json house.glb  # the house as one file to look at in a browser, on a phone or in any 3D program, in metres: each wall (its openings cut), floor, room, roof plane, run and thing set down a named part coloured by what it is finished in; what it does not carry is said
++buildos export gltf job.json house.glb  # the house as one file to look at in a browser, on a phone or in any 3D program, in metres: each wall (its openings cut), floor, room, roof plane, run and thing placed a named part coloured by what it is finished in; what it does not carry is said
+ buildos export page job.json for-the-owner.html --for owner   # one page to send: opens in any browser, on a phone, with no connection; the house to turn, a switch for each trade, and what that party is given today. --for architect, supplier, subcontractor (--division 9 for one division) or pm
+ buildos export bcf job.json issues.bcfzip [--holes]  # the clashes as an issue list (BCF 2.1) another program opens: each issue names its two things by the ids the IFC file gives them, with a view of the place; --holes adds each hole to cut
+ ```
+@@ -247,7 +247,7 @@ it. The name kept by `me` is on the machine only, never in a job but in the sour
+ An assembly is everything priced on one thing: a wall's framing, sheathing, siding,
+ gypsum board and paint, each line in its own division. The program ships with a
+ starter set, 47 assemblies and 298 lines for a house's footings, walls, floors, rooms,
+-roofs, doors, windows, beams and posts, runs and what is set down, with a line in
++roofs, doors, windows, beams and posts, runs and what is placed, with a line in
+ every one of the sixteen divisions and **no prices**: those are yours. Sixty-one of
+ its lines are labor (framing a wall, hanging siding, insulating, hanging and finishing
+ board, painting, laying a floor, setting a window), each with **no wage**. Fifty-six
+@@ -285,7 +285,7 @@ The line has no price until you type one on the sheet.
+ ### Allowances
+ 
+ An allowance is a budget on a thing before its lines are priced: so much per SF on a wall, a
+-floor, a room or a roof, per LF on a run, or each on a thing set down (a light or plumbing
++floor, a room or a roof, per LF on a run, or each on a thing placed (a light or plumbing
+ fixture, an appliance, a cabinet).
+ 
+     cargo run -p buildos -- set job.json wall-0004 allowance 24 --status Assumed --source "budget"
