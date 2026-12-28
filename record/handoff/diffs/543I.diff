@@ -1,0 +1,1298 @@
+diff --git a/crates/app/src/bring.rs b/crates/app/src/bring.rs
+index df27c25..a99e6d4 100644
+--- a/crates/app/src/bring.rs
++++ b/crates/app/src/bring.rs
+@@ -177,6 +177,9 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
+             Bring::Model => {
+                 let b = buildos_ifc::import(&mut doc.job, &bytes, &file, how)?;
+                 let mut out = format!("Imported the IFC model \u{201c}{}\u{201d} ({}). In it: {}.", titled(&file), b.schema, b.made.iter().map(|(what, n)| format!("{n} {}", if *n == 1 { what.strip_suffix('s').unwrap_or(what) } else { what })).collect::<Vec<_>>().join(", "));
++                if let Some(cut) = &b.cut {
++                    out = format!("{cut}.\n{out}");
++                }
+                 let left: usize = b.left_out.iter().map(|l| l.1).sum();
+                 if left > 0 {
+                     out.push_str(&format!("\nNot imported: {}", count(left, "thing", "things")));
+@@ -187,7 +190,7 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
+                 for note in &b.notes {
+                     out.push_str(&format!("\nNote: {note}"));
+                 }
+-                Ok((out, left > 0 || !b.notes.is_empty()))
++                Ok((out, left > 0 || !b.notes.is_empty() || b.cut.is_some()))
+             }
+             _ => {
+                 let sheet = buildos_sheets::read(&bytes, None).map_err(|why| format!("{file}: {why}"))?;
+diff --git a/crates/app/src/main.rs b/crates/app/src/main.rs
+index c26a6a9..25876bf 100644
+--- a/crates/app/src/main.rs
++++ b/crates/app/src/main.rs
+@@ -198,7 +198,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
+                 return Err(format!("cannot read {path}: {e}"));
+             }
+         };
+-        match file::load(&text) {
++        match file::open(&text) {
+             Ok(x) => x,
+             Err(e) => {
+                 return Err(format!("{path}: {e}"));
+@@ -226,6 +226,8 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
+         (Tone::Warned, format!("A new job, not yet saved. The sample assemblies did not come in: {why}."))
+     } else if fresh {
+         (Tone::Done, "A new job, not yet saved. Next, at the top left, says where to start.".to_string())
++    } else if let Some(gone) = report.list_gone_said() {
++        (Tone::Warned, format!("Opened. {}{}.", gone[..1].to_uppercase(), &gone[1..]))
+     } else if report.stale.is_empty() {
+         (Tone::Done, "Opened.".to_string())
+     } else { (Tone::Warned, format!("Opened. Figures in the file did not match its geometry for {} and were worked out again.", report.stale.join(", "))) };
+diff --git a/crates/cli/src/cad.rs b/crates/cli/src/cad.rs
+index 0893793..df2c4d8 100644
+--- a/crates/cli/src/cad.rs
++++ b/crates/cli/src/cad.rs
+@@ -28,8 +28,7 @@ fn count(n: usize, one: &str, many: &str) -> String {
+ 
+ /// The drawing's file, read from beside the job, and the drawing as the job has it.
+ fn load(path: &str, drawing: &str) -> Result<(Job, plans::Drawing, Cad), String> {
+-    let text = std::fs::read_to_string(path).map_err(|e| crate::said::not_read(path, &e))?;
+-    let (mut job, _) = file::load(&text).map_err(|e| format!("{path}: {e}"))?;
++    let (mut job, _) = crate::read(path)?;
+     let e = job.find(drawing).ok_or_else(|| format!("no element {drawing}"))?;
+     let d = job.world.get::<plans::Drawing>(e).cloned().ok_or_else(|| format!("{drawing} is not a drawing"))?;
+     let file_name = d.file.value.clone().unwrap_or_default();
+@@ -117,8 +116,7 @@ pub fn export(args: &[String]) -> Result<(), String> {
+     };
+     let level = level.ok_or("export dxf wants the level whose plan is written: --level \"First Floor\"")?;
+     buildos_files::cad::refuse(path, out)?;
+-    let text = std::fs::read_to_string(path).map_err(|e| crate::said::not_read(path, &e))?;
+-    let (mut job, _) = file::load(&text).map_err(|e| format!("{path}: {e}"))?;
++    let (mut job, _) = crate::read(path)?;
+     let said = buildos_files::cad::export(&mut job, out, level)?;
+     let _ = std::io::stdout().write_all(said.as_bytes());
+     Ok(())
+diff --git a/crates/cli/src/drawing.rs b/crates/cli/src/drawing.rs
+index d30518a..b44a189 100644
+--- a/crates/cli/src/drawing.rs
++++ b/crates/cli/src/drawing.rs
+@@ -218,7 +218,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+             // The scale as a drawing writes it (call 88), from the model.
+             let scale = job.find(drawing).and_then(|e| job.world.get::<plans::Drawing>(e)).map(|d| scale_words(d, k)).unwrap_or_default();
+             let mut said = format!("{drawing}: {} is {} on its page: {scale}", distance.trim(), view::num(((to[0] - from[0]).hypot(to[1] - from[1]) * 1.0e4).round() / 1.0e4));
+-            if let Some(caution) = job.find(drawing).and_then(|e| job.world.get::<plans::Drawing>(e)).and_then(|d| d.scale_caution()) {
++            if let Some(caution) = job.find(drawing).and_then(|e| job.world.get::<plans::Drawing>(e)).and_then(|d| d.scale_question()) {
+                 said.push_str(&format!("\n  caution: {caution}"));
+             }
+             if done.lined_up_again {
+diff --git a/crates/cli/src/main.rs b/crates/cli/src/main.rs
+index 426eda7..59fc30d 100644
+--- a/crates/cli/src/main.rs
++++ b/crates/cli/src/main.rs
+@@ -218,7 +218,13 @@ fn set_thing(path: &str, element: &str, field: &str, on_a_line: bool) -> Result<
+ 
+ fn read(path: &str) -> Result<(buildos_world::Job, file::LoadReport), String> {
+     let text = std::fs::read_to_string(path).map_err(|e| said::not_read(path, &e))?;
+-    file::load(&text).map_err(|e| format!("{path}: {e}"))
++    let (job, report) = file::open(&text).map_err(|e| format!("{path}: {e}"))?;
++    // Beside the reply and not in it, and once however often a command reads the job (call 543).
++    static SAID: std::sync::Once = std::sync::Once::new();
++    if let Some(gone) = report.list_gone_said() {
++        SAID.call_once(|| eprintln!("{WORD}: {path}: {gone}"));
++    }
++    Ok((job, report))
+ }
+ 
+ fn run(args: &[String]) -> Result<(), String> {
+@@ -402,7 +408,10 @@ fn run(args: &[String]) -> Result<(), String> {
+         "check" => {
+             let path = args.get(1).ok_or_else(usage)?;
+             let text = std::fs::read_to_string(path).map_err(|e| said::not_read(path, &e))?;
+-            let (mut job, report) = file::load(&text).map_err(|e| format!("{path}: {e}"))?;
++            let (mut job, report) = file::open(&text).map_err(|e| format!("{path}: {e}"))?;
++            if let Some(gone) = report.list_gone_said() {
++                return Err(format!("{path}: {gone}"));
++            }
+             if !report.stale.is_empty() {
+                 return Err(format!("figures in the file do not agree with what is drawn for: {}", report.stale.join(", ")));
+             }
+diff --git a/crates/files/src/bring.rs b/crates/files/src/bring.rs
+index 73f96d4..5d0e3d8 100644
+--- a/crates/files/src/bring.rs
++++ b/crates/files/src/bring.rs
+@@ -12,7 +12,7 @@ use buildos_world::{plans, view, Job};
+ use crate::cad;
+ use crate::kind::Kind;
+ use crate::marks;
+-use crate::said::{brought_body, brought_said, count, from_the_jobs_folder, lines_said, page_unit};
++use crate::said::{brought_body, brought_said, count, nothing_to_say, from_the_jobs_folder, lines_said, page_unit};
+ 
+ /// What a verb was given beside its files: each flag by its name, and the verb's own words (they are in what is said when a
+ /// flag is one the verb does not take).
+@@ -247,6 +247,9 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
+                         let before = view::estimate(&mut job);
+                         let taken = buildos_ifc::take_revised(&mut job, &bytes, called, ed::Entered { status, source: &source }, flags.has("--take-out")).map_err(|why| format!("{other}: {why}"))?;
+                         let _ = writeln!(told, "{other} ({}): this job's model, revised: {} taken, {} left as the job has {}", r.schema, taken.taken.len(), taken.left.len(), if taken.left.len() == 1 { "it" } else { "them" });
++                        if let Some(cut) = &r.cut {
++                            let _ = writeln!(told, "  {cut}");
++                        }
+                         if !taken.taken.is_empty() {
+                             let _ = writeln!(told, "  taken, each Assumed until it is measured, its source the file:");
+                         }
+@@ -298,6 +301,9 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
+                     }
+                     Some(r) => {
+                         let _ = writeln!(told, "{other} ({}): this job's model, revised: {}", r.schema, r.count_said());
++                        if let Some(cut) = &r.cut {
++                            let _ = writeln!(told, "  {cut}");
++                        }
+                         for line in r.lines() {
+                             let _ = writeln!(told, "    {line}");
+                         }
+@@ -314,7 +320,8 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
+                         }
+                         let word = |more: &str| format!("`{WORD} import ifc {path} {other} --take{more} --status Assumed --source \"<where from>\"`");
+                         let mut how_to = if r.to_take() { format!(". To take what differs: {}", word("")) } else { String::new() };
+-                        if !stays.is_empty() {
++                        // Not offered of a file with lines gone from it: what it has not may be only that (call 543).
++                        if !stays.is_empty() && r.cut.is_none() {
+                             how_to += &format!(". To take out of the job what the model has not{}: {}", if r.to_take() { " as well" } else { "" }, word(" --take-out"));
+                         }
+                         let _ = writeln!(told, "  nothing in the job was changed{how_to}");
+@@ -328,6 +335,9 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
+             let with_the_word = |said: String| said.replace("choose only its runs and the equipment they serve", "choose only its runs and the equipment they serve (--only runs)").replace("can be brought in alone, without its walls and floors", "can be brought in alone, without its walls and floors (--only runs)");
+             let b = buildos_ifc::import_choosing(&mut job, &bytes, called, buildos_world::editing::Entered { status, source: &source }, choice).map_err(|why| format!("{other}: {}", with_the_word(why)))?;
+             let mut out = format!("{other} ({}): brought in{}\n", b.schema, if choice == buildos_ifc::Bring::RunsOnly { ", only its runs and what they serve" } else { "" });
++            if let Some(cut) = &b.cut {
++                let _ = writeln!(out, "  {cut}");
++            }
+             // One of a thing is said as one: "1 door", not "1 doors" (J17B-19).
+             for (what, n) in &b.made {
+                 let _ = writeln!(out, "    {n} {}", if *n == 1 { buildos_ifc::one_of(what) } else { what });
+@@ -661,18 +671,25 @@ fn database_in(job: &mut buildos_world::Job, other: &str) -> Result<String, Stri
+     // What a workbook says of every tab alike (how its cells are shown) is said once, after the tabs, and not under each (call 226 point 3).
+     let mut said_once: Vec<String> = Vec::new();
+     for t in &whole.tabs {
+-        let _ = writeln!(out, "the tab {}: {} under its headings", t.name, count(t.brought.rows, "row", "rows"));
+         let (alike, own): (Vec<String>, Vec<String>) = t.lost.iter().cloned().partition(|l| l.starts_with("how its cells are shown"));
+         for l in alike {
+             if !said_once.contains(&l) {
+                 said_once.push(l);
+             }
+         }
++        added += t.brought.done.len();
++        // A tab with nothing to say is one line, and one with no rows none (call 543).
++        if t.kept == 0 && nothing_to_say(&t.brought, &own) {
++            if t.brought.rows > 0 {
++                let _ = writeln!(out, "the tab {}: {}, the same as the job already has: {}", t.name, count(t.brought.rows, "row", "rows"), t.brought.same);
++            }
++            continue;
++        }
++        let _ = writeln!(out, "the tab {}: {} under its headings", t.name, count(t.brought.rows, "row", "rows"));
+         out.push_str(&brought_body(&t.brought, &own));
+         if t.kept > 0 {
+             let _ = writeln!(out, "  in the job already, and left as the job has them: {}", t.kept);
+         }
+-        added += t.brought.done.len();
+     }
+     for l in &said_once {
+         let _ = writeln!(out, "not read: {l}");
+diff --git a/crates/files/src/said.rs b/crates/files/src/said.rs
+index aaa4c7f..c5ff17b 100644
+--- a/crates/files/src/said.rs
++++ b/crates/files/src/said.rs
+@@ -19,6 +19,11 @@ pub fn brought_said(file: &str, sheet: &buildos_sheets::Sheet, b: &buildos_world
+ /// Said once under the held rows of a price list brought in at the command line (contract 410Y4 point 1).
+ pub const HELD_SAID: &str = "a held price is not taken: if it is right, set it, or bring the list again with --take-far";
+ 
++/// Whether a table brought in did nothing and has nothing for a person to know: every row of it is as the job has it.
++pub fn nothing_to_say(b: &buildos_world::tables::Brought, lost: &[String]) -> bool {
++    b.done.is_empty() && b.held.is_empty() && b.not_used.is_empty() && b.notes.is_empty() && b.above == 0 && b.columns_not_used.is_empty() && b.columns_by_more.is_empty() && lost.is_empty()
++}
++
+ /// What bringing a table in did, line by line: the same words for one table brought in alone and for each tab of a database.
+ pub fn brought_body(b: &buildos_world::tables::Brought, lost: &[String]) -> String {
+     let mut out = String::new();
+@@ -36,9 +41,12 @@ pub fn brought_body(b: &buildos_world::tables::Brought, lost: &[String]) -> Stri
+         }
+         let _ = writeln!(out, "    {HELD_SAID}");
+     }
+-    // Each of them by its name, the first ten (call 533).
+-    let same: Vec<&str> = b.same_named.iter().take(10).map(String::as_str).collect();
+-    let more = if b.same_named.len() > 10 { format!("; and {} more", b.same_named.len() - 10) } else { String::new() };
++    // Each of them by its name, the first ten (call 533), a name once whatever its rows (call 543).
++    let mut names: Vec<&str> = Vec::new();
++    let mut had = std::collections::HashSet::new();
++    names.extend(b.same_named.iter().map(String::as_str).filter(|n| had.insert(*n)));
++    let same: Vec<&str> = names.iter().take(10).copied().collect();
++    let more = if names.len() > 10 { format!("; and {} more", names.len() - 10) } else { String::new() };
+     let _ = writeln!(out, "  the same as the job already has: {}{}{more}", b.same, if same.is_empty() { String::new() } else { format!(": {}", same.join("; ")) });
+     let _ = writeln!(out, "  not used: {}", b.not_used.len());
+     for (row, why) in &b.not_used {
+diff --git a/crates/ifc/src/cut.rs b/crates/ifc/src/cut.rs
+new file mode 100644
+index 0000000..957905d
+--- /dev/null
++++ b/crates/ifc/src/cut.rs
+@@ -0,0 +1,84 @@
++//! A file with lines gone from it (call 543, contract 543I): what its other lines still point at and it does not hold.
++
++use super::*;
++
++/// How many missing things are named one by one before the rest are counted.
++const NAMED: usize = 6;
++
++/// One thing the file points at and does not hold.
++#[derive(Default)]
++struct Missing {
++    lines: usize,
++    /// What the lines that point at it say it was, in the words the reader has for a kind.
++    kinds: BTreeSet<String>,
++}
++
++/// "7 lines point at #106, which is not in the file: the file is cut or damaged. They say it was a wall". None for a file that
++/// holds everything its lines point at.
++pub(super) fn cut_said(file: &File) -> Option<String> {
++    let mut missing: BTreeMap<u64, Missing> = BTreeMap::new();
++    let mut lines = 0;
++    for e in file.entities.values() {
++        let mut to = BTreeSet::new();
++        e.args.iter().for_each(|v| points_at(v, &mut to));
++        to.retain(|id| !file.entities.contains_key(id) && !file.passed.contains(id));
++        lines += usize::from(!to.is_empty());
++        for id in to {
++            let m = missing.entry(id).or_default();
++            m.lines += 1;
++            m.kinds.extend(kind_by(file, e, id));
++        }
++    }
++    let count = |n: usize| if n == 1 { "1 line".to_string() } else { format!("{n} lines") };
++    let point = if lines == 1 { "points" } else { "point" };
++    let kind = |m: &Missing| match m.kinds.len() {
++        1 => m.kinds.first().map(|k| format!("{} {k}", if k.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" })),
++        _ => None,
++    };
++    const CUT: &str = "the file is cut or damaged";
++    if let (1, Some((id, m))) = (missing.len(), missing.first_key_value()) {
++        let was = kind(m).map(|k| format!(". {} it was {k}", if lines == 1 { "It says" } else { "They say" })).unwrap_or_default();
++        return Some(format!("{} {point} at #{id}, which is not in the file: {CUT}{was}", count(lines)));
++    }
++    if missing.is_empty() {
++        return None;
++    }
++    // Those whose kind is said first: a wall gone matters more to a person than a point of its outline.
++    let mut each: Vec<(bool, u64, String)> = missing.iter().map(|(id, m)| (kind(m).is_none(), *id, format!("#{id}{} ({})", kind(m).map(|k| format!(", {k}")).unwrap_or_default(), count(m.lines)))).collect();
++    each.sort();
++    let more = each.len().saturating_sub(NAMED);
++    let named: Vec<String> = each.into_iter().take(NAMED).map(|e| e.2).collect();
++    Some(format!("{} {point} at {} things that are not in the file: {CUT}. Not there: {}{}", count(lines), missing.len(), named.join("; "), if more > 0 { format!("; and {more} more") } else { String::new() }))
++}
++
++fn points_at(v: &V, out: &mut BTreeSet<u64>) {
++    match v {
++        V::Ref(id) => drop(out.insert(*id)),
++        V::List(all) => all.iter().for_each(|v| points_at(v, out)),
++        V::Typed(_, inner) => points_at(inner, out),
++        _ => {}
++    }
++}
++
++/// What a line that points at `id` says it was, where it does: the kind of its type, the kind the standard's own set of notes or
++/// quantities on it is for (`Pset_DoorCommon`, `Qto_WallBaseQuantities`), or that it is joined to a wall end to end.
++fn kind_by(file: &File, line: &Entity, id: u64) -> Option<String> {
++    let r = Reader { file };
++    let is_of = |v: &V| Reader::list(v).iter().any(|v| matches!(v, V::Ref(x) if *x == id));
++    let class = match line.name.as_str() {
++        "IFCRELDEFINESBYTYPE" if is_of(r.arg(line, 4)) => {
++            let (_, t) = r.get(r.arg(line, 5))?;
++            t.name.strip_suffix("TYPE").or_else(|| t.name.strip_suffix("STYLE"))?.to_string()
++        }
++        "IFCRELDEFINESBYPROPERTIES" if is_of(r.arg(line, 4)) => {
++            let (_, set) = r.get(r.arg(line, 5))?;
++            let name = Reader::text(r.arg(set, 2))?;
++            let of = name.strip_prefix("Pset_").and_then(|n| n.strip_suffix("Common")).or_else(|| name.strip_prefix("Qto_").and_then(|n| n.strip_suffix("BaseQuantities")))?;
++            format!("IFC{}", of.to_ascii_uppercase())
++        }
++        "IFCRELCONNECTSPATHELEMENTS" => "IFCWALL".to_string(),
++        _ => return None,
++    };
++    // A kind the reader has no word of its own for is not named.
++    Some(said(&class)).filter(|k| !k.starts_with('"'))
++}
+diff --git a/crates/ifc/src/entry.rs b/crates/ifc/src/entry.rs
+index 1e784c0..e7c7f3f 100644
+--- a/crates/ifc/src/entry.rs
++++ b/crates/ifc/src/entry.rs
+@@ -308,6 +308,9 @@ pub(super) fn import_whole(job: &mut Job, bytes: &[u8], name: &str, how: Entered
+     if how.source.trim().is_empty() {
+         return Err("say where the model came from".into());
+     }
++    // Lines gone from the file are said before anything else, whatever comes of it (call 543).
++    let cut = cut::cut_said(&file);
++    let and_cut = |why: String| cut.as_ref().map(|c| format!("{c}. {why}")).unwrap_or(why);
+     // A model of the job it came from, revised, adds no second house and asks for nothing to be taken out: what changed is said, and
+     // nothing in the job is (call 533 point 2). One with no change is said to be in the job already, below.
+     if choice == Bring::Whole {
+@@ -338,6 +341,7 @@ pub(super) fn import_whole(job: &mut Job, bytes: &[u8], name: &str, how: Entered
+         // The rooms as they were, for the rooms the model changes to be named (call 206 point 3); a job with no room has none to change.
+         let rooms_before = if !only_runs && job.world.query::<&buildos_world::Room>().iter(&job.world).next().is_some() { ed::room_figures(job) } else { Vec::new() };
+         let mut out = bring(job, &r, name, how, unit_name, k, only_runs, extras)?;
++        out.cut = cut.clone();
+         if !rooms_before.is_empty() {
+             let after = ed::room_figures(job);
+             out.rooms_moved = ed::rooms_moved(&rooms_before, &after);
+@@ -411,7 +415,7 @@ pub(super) fn import_whole(job: &mut Job, bytes: &[u8], name: &str, how: Entered
+                 found
+             })
+             .flatten();
+-        with_a_way_on(why, choice, alone)
++        and_cut(with_a_way_on(why, choice, alone))
+     })
+ }
+ 
+diff --git a/crates/ifc/src/lib.rs b/crates/ifc/src/lib.rs
+index 2829ceb..ddb72b2 100644
+--- a/crates/ifc/src/lib.rs
++++ b/crates/ifc/src/lib.rs
+@@ -36,13 +36,14 @@ mod maker;
+ pub use maker::{maker_model, MadeItem, MakerModel};
+ 
+ mod bringing;
++mod cut;
+ mod entry;
+ mod revised;
+ pub use revised::{revised, take_revised, Difference, Revised, Taken};
+ use bringing::*;
+ pub use entry::*;
+ 
+-use std::collections::{BTreeMap, HashMap, HashSet};
++use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+ 
+ use buildos_world::building::{self, Floor, Hinge, Operation, Swing, FloorType, InSystem, Room, Segment, Wall};
+ use buildos_world::editing::{self as ed, Entered};
+@@ -86,6 +87,8 @@ pub struct Brought {
+     /// What the things brought in do to the clash list of the job (call 210 point 4), worked by the model's own clash list before
+     /// and after. None where the job was not asked (the whole model brought in by `import`).
+     pub clashes: Option<ClashChange>,
++    /// That lines of the file point at what it does not hold, said (call 543): it is said before anything else. None for a whole file.
++    pub cut: Option<String>,
+ }
+ 
+ /// What is chosen when a model is brought in (call 210 point 1).
+diff --git a/crates/ifc/src/revised.rs b/crates/ifc/src/revised.rs
+index 2648c2a..5865e0c 100644
+--- a/crates/ifc/src/revised.rs
++++ b/crates/ifc/src/revised.rs
+@@ -72,6 +72,8 @@ pub struct Revised {
+     /// Each door, window and opening that stands in a wall the file has on another line, and its middle on the plan in the file: it
+     /// stays where the file has it when the wall's line is taken.
+     stay: Vec<(String, [f64; 2])>,
++    /// That lines of the file point at what it does not hold, said (call 543): what the job has and the file has not may be only that.
++    pub cut: Option<String>,
+ }
+ 
+ impl Revised {
+@@ -114,7 +116,8 @@ impl Revised {
+     }
+     /// All of it in one line, for a window that says one message.
+     pub fn said(&self) -> String {
+-        let mut out = format!("this model is of this job, revised: {}", self.count_said());
++        let cut = self.cut.as_ref().map(|c| format!("{c}. ")).unwrap_or_default();
++        let mut out = format!("{cut}this model is of this job, revised: {}", self.count_said());
+         for line in self.lines() {
+             let _ = write!(out, ". {line}");
+         }
+@@ -683,7 +686,7 @@ pub(super) fn read(job: &mut Job, theirs: &File) -> Result<Option<Revised>, Stri
+         }
+     }
+     pairs.sort_unstable();
+-    let mut out = Revised { schema: theirs.schema.clone(), ..Revised::default() };
++    let mut out = Revised { schema: theirs.schema.clone(), cut: cut::cut_said(theirs), ..Revised::default() };
+     let mut unread: BTreeMap<(String, String), usize> = BTreeMap::new();
+     let mut moved_walls: HashSet<u64> = HashSet::new();
+     let compared = |t: &Thing| by_id || matches!(t.kind, "level" | "wall" | "door" | "window" | "opening" | "floor");
+@@ -894,7 +897,7 @@ pub fn take_revised(job: &mut Job, bytes: &[u8], name: &str, how: Entered, take_
+         let side = Side::of(&file);
+         let not_these: HashSet<u64> = side.things.iter().filter(|t| t.kind != "level" && !wanted.contains(&t.id)).map(|t| t.id).collect();
+         let runs = new.iter().any(|d| d.kind.is_empty());
+-        let less = File { schema: file.schema.clone(), entities: file.entities.iter().filter(|(id, e)| !not_these.contains(id) && (runs || e.name != "IFCRELASSIGNSTOGROUP")).map(|(id, e)| (*id, Entity { name: e.name.clone(), args: e.args.clone() })).collect() };
++        let less = File { schema: file.schema.clone(), passed: file.passed.clone(), entities: file.entities.iter().filter(|(id, e)| !not_these.contains(id) && (runs || e.name != "IFCRELASSIGNSTOGROUP")).map(|(id, e)| (*id, Entity { name: e.name.clone(), args: e.args.clone() })).collect() };
+         let came = ed::all_or_nothing(job, |job| {
+             let r = Reader { file: &less };
+             let (unit, k) = length_unit(&r);
+diff --git a/crates/ifc/src/step.rs b/crates/ifc/src/step.rs
+index 53ac784..e7d158a 100644
+--- a/crates/ifc/src/step.rs
++++ b/crates/ifc/src/step.rs
+@@ -5,10 +5,12 @@
+ //! Ported from BIMCraft (https://github.com/IPedrax/bimcraft), `crates/core/src/step.rs`, at
+ //! commit f202abd85d1cf165325e2f7b250da0b5e51f5b71, used here under the MIT license. What was
+ //! changed: two `if let … && let …` chains in `decode` are written with `and_then`, because this
+-//! workspace is on the 2021 edition, which has no such chains. Nothing else: the reader, its
+-//! limits, its escapes and its three tests are BIMCraft's.
++//! workspace is on the 2021 edition, which has no such chains; and the numbers of the
++//! complex instances read past are kept (`File::passed`), so that a line that points at one is not
++//! said to point at nothing (call 543). Nothing else: the reader, its limits, its escapes and its
++//! three tests are BIMCraft's.
+ 
+-use std::collections::HashMap;
++use std::collections::{HashMap, HashSet};
+ 
+ /// A parameter.
+ #[derive(Clone, Debug, PartialEq)]
+@@ -37,6 +39,8 @@ pub struct File {
+     /// The schema FILE_SCHEMA names first, upper case: `IFC4`, `IFC2X3`.
+     pub schema: String,
+     pub entities: HashMap<u64, Entity>,
++    /// The numbers of the complex instances, which are read past: in the file and not in `entities`.
++    pub passed: HashSet<u64>,
+ }
+ 
+ /// Lists nest no deeper than this.
+@@ -73,6 +77,7 @@ pub fn parse(text: &[u8]) -> Result<File, String> {
+     }
+     p.expect(b';')?;
+     let mut entities = HashMap::new();
++    let mut passed = HashSet::new();
+     loop {
+         p.skip();
+         if p.word(b"ENDSEC") {
+@@ -86,6 +91,7 @@ pub fn parse(text: &[u8]) -> Result<File, String> {
+         // A complex instance, `(A(…)B(…))`, is one entity made of several; IFC has none to read.
+         let entity = if p.peek() == Some(b'(') {
+             p.complex()?;
++            passed.insert(id);
+             None
+         } else {
+             let name = p.keyword()?;
+@@ -97,7 +103,7 @@ pub fn parse(text: &[u8]) -> Result<File, String> {
+             entities.insert(id, e);
+         }
+     }
+-    Ok(File { schema, entities })
++    Ok(File { schema, entities, passed })
+ }
+ 
+ fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
+diff --git a/crates/ifc/tests/call543i.rs b/crates/ifc/tests/call543i.rs
+new file mode 100644
+index 0000000..72456e1
+--- /dev/null
++++ b/crates/ifc/tests/call543i.rs
+@@ -0,0 +1,58 @@
++//! Contract 543I point 1 (DECISIONS.md call 543): a BIM file whose lines point at what is not there says so. The figures by hand are in
++//! `demos/notwhole.md`. Everything is made up.
++
++use buildos_ifc::{import, revised, write::export};
++use buildos_world::editing::Entered;
++use buildos_world::value::Status;
++use buildos_world::*;
++
++const HOW: Entered = Entered { status: Status::Assumed, source: "made-up" };
++
++fn whole() -> String {
++    export(&mut sample::house_priced(), "house.ifc", "2026-01-31T09:30:00").unwrap().text
++}
++
++/// The number of the line of a kind that names this, and the file without the line.
++fn less(text: &str, what: &str, name: &str) -> (String, String) {
++    let line = text.lines().find(|l| l.contains(&format!("={what}(")) && l.contains(&format!("'{name}'"))).unwrap();
++    (line.split('=').next().unwrap().to_string(), text.lines().filter(|l| *l != line).collect::<Vec<_>>().join("\n"))
++}
++
++fn into_empty(text: &str) -> buildos_ifc::Brought {
++    import(&mut Job::new("empty (not a real job)", "test", "test"), text.as_bytes(), "cut.ifc", HOW).unwrap()
++}
++
++#[test]
++fn a_wall_cut_out_of_the_file_is_said_and_the_rest_is_read() {
++    let text = whole();
++    let b = into_empty(&text);
++    assert_eq!((b.cut, b.made["walls"], b.made["doors"]), (None, 20, 9));
++    let (at, cut) = less(&text, "IFCWALL", "south wall");
++    // 3 holes, 1 level, 3 sets of notes and quantities.
++    let said = format!("7 lines point at {at}, which is not in the file: the file is cut or damaged. They say it was a wall");
++    let b = into_empty(&cut);
++    assert_eq!((b.cut.as_deref(), b.made["walls"]), (Some(said.as_str()), 19));
++    // Against the job it came from, whose wall is not gone but cut: said first there too.
++    let r = revised(&mut sample::house_priced(), cut.as_bytes()).unwrap().unwrap();
++    assert!(r.said().starts_with(&format!("{said}. this model is of this job")), "{}", r.said());
++}
++
++#[test]
++fn a_door_cut_out_and_two_things_cut_out() {
++    let (door, cut) = less(&whole(), "IFCDOOR", "front door");
++    let b = into_empty(&cut);
++    assert_eq!((b.cut.unwrap(), b.made["doors"]), (format!("4 lines point at {door}, which is not in the file: the file is cut or damaged. They say it was a door"), 8));
++    // The wall as well: 7 + 4 lines, less the one that puts both on their level, is 10.
++    let (wall, both) = less(&cut, "IFCWALL", "south wall");
++    let said = into_empty(&both).cut.unwrap();
++    assert!(said.starts_with("10 lines point at 2 things that are not in the file: the file is cut or damaged. Not there: "), "{said}");
++    assert!(said.contains(&format!("{wall}, a wall (7 lines)")) && said.contains(&format!("{door}, a door (4 lines)")), "{said}");
++}
++
++/// A thing made of several, `(A(..)B(..))`, is read past and is in the file: a line that points at it points at something.
++#[test]
++fn a_line_that_points_at_a_thing_of_several_parts_is_whole() {
++    let text = whole().replacen("ENDSEC;\nEND-ISO", "#999998=(IFCREPRESENTATIONITEM()IFCSTYLEDITEM($));\n#999999=IFCSTYLEDITEM(#999998,(),$);\nENDSEC;\nEND-ISO", 1);
++    assert!(text.contains("#999998="));
++    assert_eq!(into_empty(&text).cut, None);
++}
+diff --git a/crates/world/src/database.rs b/crates/world/src/database.rs
+index 5c1e890..82d7799 100644
+--- a/crates/world/src/database.rs
++++ b/crates/world/src/database.rs
+@@ -183,6 +183,12 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole,
+                             };
+                             refused.push((i, format!("  tab {name}, row {row}: {why}{others}")));
+                         }
++                        // What a price left empty does is said with it (call 543), of a material the job had.
++                        let had = |row: usize| g.numbers.iter().position(|n| *n == row).and_then(|i| g.rows.get(i)).is_some_and(|r| r.iter().any(|c| had_prices.contains(&check::plain_name(c))));
++                        let mut brought = brought;
++                        for (_, why) in brought.not_used.iter_mut().filter(|(row, _)| alone.contains(row) && had(*row)) {
++                            why.push_str(". Left as it was");
++                        }
+                         tabs.push(TabIn { name, brought, kept, lost: g.lost.clone() });
+                     }
+                     Err(why) => refused.push((i, format!("  tab {name}: {why}"))),
+@@ -207,12 +213,20 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole,
+     }
+     match done {
+         Ok(mut tabs) => {
++            let now = if starter { Vec::new() } else { out(job) };
+             for t in &mut tabs {
+                 let (Some(rows), Some(g)) = (had.iter().find(|(n, _)| *n == t.name).map(|(_, r)| r), TABS.iter().position(|n| *n == t.name).and_then(|i| found[i])) else { continue };
+                 if !g.rows.is_empty() {
+                     let missing = not_in_the_tab(job, t.name, rows, &g.rows);
+                     t.brought.notes.extend(missing);
+                 }
++                if let Some((_, now)) = now.iter().find(|(n, _)| *n == t.name) {
++                    let said = left_blank(t.name, rows, now, g, &t.brought.not_used);
++                    t.brought.notes.extend(said);
++                }
++                if t.name == "Prices" {
++                    t.brought.notes.extend(respelled(rows, g));
++                }
+             }
+             Ok(Whole { tabs, not_read, absent })
+         }
+@@ -294,6 +308,74 @@ fn not_in_the_tab(job: &mut Job, table: &str, had: &[Vec<String>], tab: &[Vec<St
+     out
+ }
+ 
++/// A row's number as its file counts it.
++fn row_at(g: &Given, i: usize) -> usize {
++    g.numbers.get(i).copied().unwrap_or(i + 1)
++}
++
++fn at<'a>(row: &'a [String], i: usize) -> &'a str {
++    row.get(i).map(|c| c.trim()).unwrap_or("")
++}
++
++/// The cells a person emptied that changed nothing (call 543): a row that is one row of the job's table but for the cells empty in
++/// it, where the job's row is still as it was. Each by its row and its headings. A row refused has said so, and so has an "ordered
++/// at" of a price; a row changed besides says what it changed.
++fn left_blank(table: &str, had: &[Vec<String>], now: &[Vec<String>], g: &Given, refused: &[(usize, String)]) -> Vec<String> {
++    let (Some(heads), Some(first)) = (had.first(), had.first().and_then(|h| h.first())) else { return Vec::new() };
++    let Some(top) = g.rows.iter().position(|r| (0..r.len()).any(|i| at(r, i) == first)) else { return Vec::new() };
++    // Where each heading of the job's table stands in the tab; a tab with a heading gone or changed is not compared.
++    let Some(cols) = heads.iter().map(|h| (0..g.rows[top].len()).find(|i| at(&g.rows[top], *i) == h.trim())).collect::<Option<Vec<usize>>>() else { return Vec::new() };
++    let cells = |r: &[String]| -> Vec<String> { (0..heads.len()).map(|i| at(r, i).to_string()).collect() };
++    let was: Vec<Vec<String>> = had.iter().skip(1).map(|r| cells(r)).collect();
++    let whole: std::collections::HashSet<&Vec<String>> = was.iter().collect();
++    let still: std::collections::HashSet<Vec<String>> = now.iter().skip(1).map(|r| cells(r)).collect();
++    let mut out = Vec::new();
++    for (i, row) in g.rows.iter().enumerate().skip(top + 1) {
++        let (number, given) = (row_at(g, i), cols.iter().map(|c| at(row, *c).to_string()).collect::<Vec<String>>());
++        if given[0].is_empty() || whole.contains(&given) || refused.iter().any(|(n, _)| *n == number) {
++            continue;
++        }
++        let mut of = was.iter().filter(|w| given.iter().zip(w.iter()).all(|(g, w)| g.is_empty() || g == w));
++        let (Some(one), None) = (of.next(), of.next()) else { continue };
++        if !still.contains(one) {
++            continue;
++        }
++        let blank: Vec<String> = (0..heads.len()).filter(|c| given[*c].is_empty() && !one[*c].is_empty() && !(table == "Prices" && heads[*c] == "Ordered at")).map(|c| format!("\"{}\"", heads[c])).collect();
++        if !blank.is_empty() {
++            out.push(format!("row {number}: {}: {} blank: left as it was", one[0], if blank.len() == 1 { format!("{} is", blank[0]) } else { format!("{} are", blank.join(", ")) }));
++        }
++    }
++    let more = out.len().saturating_sub(NAMED);
++    if more > 0 {
++        out.truncate(NAMED);
++        out.push(format!("and {more} more rows with blank cells: left as they were"));
++    }
++    out
++}
++
++/// The materials typed in the Prices tab by a name spelled another way than the job's, which is read as the job's (call 543): each
++/// once, by its first row, and that its name is not changed.
++fn respelled(had: &[Vec<String>], g: &Given) -> Vec<String> {
++    let Some(first) = had.first().and_then(|h| h.first()) else { return Vec::new() };
++    let Some((top, col)) = g.rows.iter().enumerate().find_map(|(r, row)| (0..row.len()).find(|i| at(row, *i) == first).map(|i| (r, i))) else { return Vec::new() };
++    let ours: std::collections::HashMap<String, &str> = had.iter().skip(1).map(|r| (check::plain_name(at(r, 0)), at(r, 0))).collect();
++    let mut said = std::collections::HashSet::new();
++    let mut out = Vec::new();
++    for (i, row) in g.rows.iter().enumerate().skip(top + 1) {
++        let typed = at(row, col);
++        let Some(name) = ours.get(&check::plain_name(typed)).filter(|n| **n != typed) else { continue };
++        if said.insert(typed) {
++            out.push(format!("row {}: \"{typed}\" is read as {name}: its name was not changed", row_at(g, i)));
++        }
++    }
++    let more = out.len().saturating_sub(NAMED);
++    if more > 0 {
++        out.truncate(NAMED);
++        out.push(format!("and {more} more names spelled another way: none was changed"));
++    }
++    out
++}
++
+ /// How many of these tab names are tables of the program's (`READ`, by name, capitals not mattering).
+ pub fn tabs_named(names: &[String]) -> usize {
+     names.iter().filter(|n| READ.iter().any(|t| t.eq_ignore_ascii_case(n.trim()))).count()
+diff --git a/crates/world/src/file.rs b/crates/world/src/file.rs
+index ba11135..b070f5f 100644
+--- a/crates/world/src/file.rs
++++ b/crates/world/src/file.rs
+@@ -25,7 +25,7 @@ use crate::components::*;
+ use crate::measured::{MeasuredOn, K_MEASURED_ON};
+ use crate::crews::{self, CrewRates, K_CREW_RATES};
+ use crate::tables::{MountingHeights, K_MOUNTING};
+-use crate::job::{Header, Job};
++use crate::job::{Header, Job, DATA_VERSION};
+ 
+ #[derive(Serialize, Deserialize)]
+ struct FileRoot {
+@@ -78,9 +78,15 @@ pub struct LoadReport {
+     /// The materials of a job saved before prices by size were kept by size (call 533) whose price, or a yard's quote, is
+     /// an average of them. Each by its name. Empty once the job has been saved again.
+     pub averages: Vec<String>,
++    /// The file has lost its own list of what it holds (`schemas`), which every save writes (call 543).
++    pub list_gone: bool,
+ }
+ 
+ impl LoadReport {
++    /// What is said of a file whose own list of what it holds is gone. None where it is there.
++    pub fn list_gone_said(&self) -> Option<&'static str> {
++        self.list_gone.then_some("its own list of what it holds is gone: the file was cut or changed outside this program. What is here was read")
++    }
+     /// What is said of those, once. None where there is none.
+     pub fn averages_said(&self) -> Option<String> {
+         let one = self.averages.len() == 1;
+@@ -315,8 +321,85 @@ fn parse<T: DeserializeOwned>(path: &str, key: &str, v: Value) -> Result<T, Stri
+     serde_json::from_value(v).map_err(|e| format!("{path}, its {}: {}", key_said(key), plainly(&e.to_string())))
+ }
+ 
++/// A saved job opened for a person: `load`, and where the file is damaged, its things called by their names and what to do next
++/// (call 543). A job of a newer version says its own.
++pub fn open(text: &str) -> Result<(Job, LoadReport), String> {
++    load(text).map_err(|why| if why.starts_with(NEWER) { why } else { format!("{}. Open the recovery copy beside it (its name ends .recovery) or an earlier copy", by_name(text, &why)) })
++}
++
++/// How a refusal of a job of a newer version begins.
++const NEWER: &str = "it was saved by a newer version";
++
++/// The numbers of a dotted version, the later one the greater: 1.10.0 is after 1.9.0, and 1.0 is 1.0.0. None where it is no version.
++fn version(said: &str) -> Option<Vec<u64>> {
++    let mut all: Vec<u64> = said.trim().split('.').map(|p| p.chars().take_while(char::is_ascii_digit).collect::<String>().parse().ok()).collect::<Option<_>>()?;
++    while all.last() == Some(&0) {
++        all.pop();
++    }
++    Some(all)
++}
++
++/// A thing of the file by its kind and its name: `wall "south wall"`; the job is "the job". `named` is each thing's name by its number.
++fn called(path: &str, named: &BTreeMap<String, String>) -> String {
++    let kind = kind_of_number(path);
++    match named.get(path) {
++        _ if kind == "job" => "the job".to_string(),
++        Some(name) => format!("{kind} {name:?}"),
++        None => format!("{kind} {path}"),
++    }
++}
++
++/// The kind a thing's number says it is, in a builder's words: `wall-0010` is a wall, `plane-0003` a roof plane.
++fn kind_of_number(path: &str) -> &str {
++    match path.rsplit_once('-').map_or(path, |(stem, _)| stem) {
++        "plane" => "roof plane",
++        "lowslope" => "low-slope area",
++        "break" => "pitch break",
++        "roomline" => "room line",
++        "condition" => "assembly",
++        "pad" => "pad footing",
++        "" => "thing",
++        stem => stem,
++    }
++}
++
++/// A refusal with each number that is a thing of the file said as its kind and its name.
++fn by_name(text: &str, why: &str) -> String {
++    let Ok(file) = serde_json::from_str::<Value>(text) else { return why.to_string() };
++    let entries = file["data"].as_array().map(Vec::as_slice).unwrap_or_default();
++    let mut named: BTreeMap<String, String> = entries.iter().filter_map(|e| e["children"].as_object()).flatten().filter_map(|(name, path)| Some((path.as_str()?.to_string(), name.clone()))).collect();
++    for path in entries.iter().filter_map(|e| e["path"].as_str()) {
++        named.entry(path.to_string()).or_insert_with(|| path.to_string());
++    }
++    // A number is letters, digits and dashes; what is typed in quotes is left as it is typed.
++    let (mut out, mut word, mut quoted) = (String::new(), String::new(), false);
++    for c in why.chars().map(Some).chain([None]) {
++        match c {
++            Some(c) if c.is_alphanumeric() || c == '-' || c == '_' => word.push(c),
++            _ => {
++                if !quoted && named.contains_key(&word) {
++                    out.push_str(&called(&word, &named));
++                } else {
++                    out.push_str(&word);
++                }
++                word.clear();
++                quoted ^= c == Some('"');
++                out.extend(c);
++            }
++        }
++    }
++    out.replace("is in a loop of children that never reaches the job", "is held by itself and by nothing of the job")
++}
++
+ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
+     let strict: Strict = serde_json::from_str(text).map_err(|e| format!("not a job file: {}", plainly(&e.to_string())))?;
++    // A job of a version ahead of this one may hold what this one would lose: refused before any of it is read (call 543).
++    if let Some(theirs) = strict.0["header"]["dataVersion"].as_str() {
++        if version(theirs).zip(version(DATA_VERSION)).is_some_and(|(theirs, ours)| theirs > ours) {
++            return Err(format!("{NEWER} ({}; this one reads {DATA_VERSION}): open it with that version. Nothing was changed", theirs.trim()));
++        }
++    }
++    let list_gone = strict.0["schemas"].as_object().is_none_or(Map::is_empty);
+     let root: FileRoot = serde_json::from_value(strict.0).map_err(|e| format!("not a job file: {}", plainly(&e.to_string())))?;
+     if root.data.is_empty() {
+         return Err("the file has no elements".into());
+@@ -331,17 +414,18 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
+         }
+     }
+     // Who is whose child, and under what name.
++    let names: BTreeMap<String, String> = root.data.iter().flat_map(|e| e.children.iter().map(|(name, path)| (path.clone(), name.clone()))).collect();
+     let mut parent_of: BTreeMap<String, (String, String)> = BTreeMap::new();
+     for entry in &root.data {
+         for (name, child) in &entry.children {
+             if name.trim().is_empty() {
+-                return Err(format!("{} lists a child with a blank name", entry.path));
++                return Err(format!("{} has a {} with no name", called(&entry.path, &names), kind_of_number(child)));
+             }
+             if !seen.contains(child) {
+-                return Err(format!("{} lists child {name:?} at {child}, which is not in the file", entry.path));
++                return Err(format!("{} has a {}, {name:?}, that is not in the file", called(&entry.path, &names), kind_of_number(child)));
+             }
+             if let Some((other, _)) = parent_of.insert(child.clone(), (entry.path.clone(), name.clone())) {
+-                return Err(format!("{child} is listed as a child of both {other} and {}", entry.path));
++                return Err(format!("{} is in two places: {} and {}", called(child, &names), called(&other, &names), called(&entry.path, &names)));
+             }
+         }
+     }
+@@ -349,7 +433,7 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
+     // element leads back up to it. A loop of children cut off from the job is refused.
+     let top = root.data[0].path.clone();
+     if parent_of.contains_key(&top) {
+-        return Err(format!("the first element, {top}, has to be the job and cannot be anyone's child"));
++        return Err(format!("the first element, {top}, has to be the job and cannot be in something else"));
+     }
+     for entry in &root.data[1..] {
+         let mut at = &entry.path;
+@@ -358,7 +442,7 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
+             match parent_of.get(at) {
+                 Some((parent, _)) => at = parent,
+                 None if *at == top => break,
+-                None => return Err(format!("{} is not under the job: {at} has no parent", entry.path)),
++                None => return Err(format!("{} is in no part of the job", called(at, &names))),
+             }
+             steps += 1;
+             if steps > root.data.len() {
+@@ -759,7 +843,7 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
+     let solved_before = solved_now(&mut job);
+     crate::solve::solve_all(&mut job);
+     let solved_after = solved_now(&mut job);
+-    let mut report = LoadReport::default();
++    let mut report = LoadReport { list_gone, ..LoadReport::default() };
+     for path in solved_before.keys().chain(solved_after.keys()) {
+         if solved_before.get(path) != solved_after.get(path) && !report.stale.contains(path) {
+             report.stale.push(path.clone());
+diff --git a/crates/world/src/job.rs b/crates/world/src/job.rs
+index 93db2ea..7398a7b 100644
+--- a/crates/world/src/job.rs
++++ b/crates/world/src/job.rs
+@@ -15,6 +15,9 @@ use crate::lines;
+ use crate::units::{self, Len};
+ use crate::value::{Status, Val};
+ 
++/// The version of the saved job this program writes. A job of a later one is refused by name (`file::load`, call 543).
++pub const DATA_VERSION: &str = "1.0.0";
++
+ /// The top of the saved file, in the IFC5 layout.
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+ pub struct Header {
+@@ -128,7 +131,7 @@ impl Job {
+             header: Header {
+                 id: format!("{WORD}/{}", slug(title)),
+                 ifcx_version: "ifcx_alpha".into(),
+-                data_version: "1.0.0".into(),
++                data_version: DATA_VERSION.into(),
+                 author: author.into(),
+                 timestamp: started.into(),
+                 builder: None,
+diff --git a/crates/world/src/plans.rs b/crates/world/src/plans.rs
+index 62784ee..3307f99 100644
+--- a/crates/world/src/plans.rs
++++ b/crates/world/src/plans.rs
+@@ -118,8 +118,32 @@ pub struct Calibrated {
+     pub lined_up_again: bool,
+ }
+ 
+-/// A scale is one drawings are made at if it is within 1 per cent of one (call 186).
+-const SCALE_NEAR: f64 = 0.01;
++/// A scale is one drawings are made at if it is within 2 per cent of one (call 186's 1 per cent, until call 543).
++const SCALE_NEAR: f64 = 0.02;
++
++/// The scales a floor plan is drawn at, in inches of paper to a foot of building: 1/16 in to 1/2 in. Larger ones are a detail's
++/// (3/4 in to 3 in) and smaller ones a site plan's (1 in to 20 ft, 40 ft): the City of Novato's drawing guide and LibreCAD's table
++/// of common drawing scales, read 2026-12-28 (call 543).
++const FLOOR_PLAN: std::ops::RangeInclusive<f64> = 0.0625..=0.5;
++
++/// The long side of the sheets plans come on, in inches: letter to ARCH E.
++const SHEETS: [f64; 2] = [11.0, 48.0];
++
++/// The scales drawings are made at (call 186): the architect's, the engineer's and the metric ones, each in inches of paper to a
++/// foot of building and as a drawing writes it.
++fn drawn_scales() -> Vec<(f64, String)> {
++    let mut scales: Vec<(f64, String)> = Vec::new();
++    for (inches, name) in [(1.0 / 32.0, "1/32"), (0.0625, "1/16"), (0.09375, "3/32"), (0.125, "1/8"), (0.1875, "3/16"), (0.25, "1/4"), (0.375, "3/8"), (0.5, "1/2"), (0.75, "3/4"), (1.0, "1"), (1.5, "1 1/2"), (3.0, "3"), (12.0, "12")] {
++        scales.push((inches, format!("{name}\" = 1'-0\"")));
++    }
++    for feet in [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0, 200.0] {
++        scales.push((1.0 / feet, format!("1\" = {feet}'")));
++    }
++    for ratio in [1.0, 2.0, 5.0, 10.0, 20.0, 25.0, 50.0, 75.0, 100.0, 125.0, 150.0, 200.0, 250.0, 500.0] {
++        scales.push((12.0 / ratio, format!("1:{ratio}")));
++    }
++    scales
++}
+ 
+ impl Drawing {
+     /// The scale as a drawing's title block writes it, where the page is paper of a
+@@ -147,7 +171,7 @@ impl Drawing {
+         Some(format!("sheet covers {} x {}", units::feet_as_ft_in(w * k, 1), units::feet_as_ft_in(h * k, 1)))
+     }
+     /// A caution when the scale is not one drawings are made at (call 186): the architect's and the engineer's scales
+-    /// and the metric ones, each within 1 per cent. A sheet printed smaller than it was drawn is at no such scale and is
++    /// and the metric ones, each within 2 per cent. A sheet printed smaller than it was drawn is at no such scale and is
+     /// still true to its dimension, so this is a caution and no refusal. It names the nearest scales either side.
+     /// None for a scale that is one, for a picture (it has no paper size), and with no scale.
+     pub fn scale_caution(&self) -> Option<String> {
+@@ -157,16 +181,7 @@ impl Drawing {
+         }
+         // Inches of paper to a foot of building.
+         let paper = 1.0 / (k * 72.0);
+-        let mut scales: Vec<(f64, String)> = Vec::new();
+-        for (inches, name) in [(1.0 / 32.0, "1/32"), (0.0625, "1/16"), (0.09375, "3/32"), (0.125, "1/8"), (0.1875, "3/16"), (0.25, "1/4"), (0.375, "3/8"), (0.5, "1/2"), (0.75, "3/4"), (1.0, "1"), (1.5, "1 1/2"), (3.0, "3"), (12.0, "12")] {
+-            scales.push((inches, format!("{name}\" = 1'-0\"")));
+-        }
+-        for feet in [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0, 200.0] {
+-            scales.push((1.0 / feet, format!("1\" = {feet}'")));
+-        }
+-        for ratio in [1.0, 2.0, 5.0, 10.0, 20.0, 25.0, 50.0, 75.0, 100.0, 125.0, 150.0, 200.0, 250.0, 500.0] {
+-            scales.push((12.0 / ratio, format!("1:{ratio}")));
+-        }
++        let scales = drawn_scales();
+         if scales.iter().any(|(s, _)| (paper / s - 1.0).abs() <= SCALE_NEAR) {
+             return None;
+         }
+@@ -176,6 +191,36 @@ impl Drawing {
+         let said = self.scale_said().unwrap_or_default();
+         Some(format!("{said} is not a scale drawings are made at (the nearest are {}): a dimension read wrong gives this, and so does a sheet printed smaller than it was drawn, which is still true to its dimension. Check the dimension the scale was set from before the walls are trusted", nearest.join(" and ")))
+     }
++    /// What a dimension just typed is asked about (call 543): a scale that is none drawings are made at (`scale_caution`), or that is
++    /// a detail's or a site plan's, with the nearest a floor plan is drawn at and the distance between the two points that would make
++    /// it. A picture has no size on paper: what it covers is asked about where no sheet of a floor plan covers that. None for a floor
++    /// plan's scale, for a CAD drawing (it is at true size), and with no scale. The scale is taken either way.
++    pub fn scale_question(&self) -> Option<String> {
++        let s = self.scale.as_ref()?;
++        let k = self.feet_per_unit()?;
++        let file = self.file.value.as_deref().unwrap_or("").to_ascii_lowercase();
++        if file.ends_with(".dxf") {
++            return None;
++        }
++        if !file.ends_with(".pdf") {
++            let covers = [SHEETS[0] / FLOOR_PLAN.end(), SHEETS[1] / FLOOR_PLAN.start()];
++            let long = self.size[0].max(self.size[1]) * k;
++            return (long < covers[0] || long > covers[1]).then(|| format!("a floor plan's sheet covers {} ft to {} ft: check the dimension the scale was set from", covers[0], covers[1]));
++        }
++        let paper = 1.0 / (k * 72.0);
++        let plans: Vec<(f64, String)> = drawn_scales().into_iter().filter(|(s, _)| FLOOR_PLAN.contains(s)).collect();
++        let caution = self.scale_caution();
++        if caution.is_none() && plans.iter().any(|(s, _)| (paper / s - 1.0).abs() <= SCALE_NEAR) {
++            return None;
++        }
++        let why = caution.unwrap_or_else(|| {
++            let whose = if paper > *FLOOR_PLAN.end() { "a detail's" } else { "a site plan's" };
++            format!("{} is {whose} scale, not a floor plan's: check the dimension the scale was set from", self.scale_said().unwrap_or_default())
++        });
++        let (inches, nearest) = plans.into_iter().min_by(|a, b| (paper / a.0).ln().abs().total_cmp(&(paper / b.0).ln().abs()))?;
++        let on_page = (s.to[0] - s.from[0]).hypot(s.to[1] - s.from[1]);
++        Some(format!("{why}; the nearest a floor plan is drawn at is {nearest}, which is {} between the two points", units::feet_as_ft_in(on_page / 72.0 / inches, 8)))
++    }
+     /// Feet on the building to one unit of the page, when it has a scale that works out.
+     pub fn feet_per_unit(&self) -> Option<f64> {
+         let s = self.scale.as_ref()?;
+diff --git a/crates/world/tests/call543i.rs b/crates/world/tests/call543i.rs
+new file mode 100644
+index 0000000..641b6ff
+--- /dev/null
++++ b/crates/world/tests/call543i.rs
+@@ -0,0 +1,157 @@
++//! Contract 543I points 2 to 4 (DECISIONS.md call 543): a job file, the job's workbook and a sheet's scale that are not what they look
++//! like. The figures by hand are in `demos/notwhole.md`. Everything is made up.
++
++mod common;
++use buildos_world::database::{self, Given};
++use buildos_world::file::{load, open, save};
++use buildos_world::plans::{Drawing, Scale};
++use buildos_world::units::Len;
++use buildos_world::value::{Status, Val};
++use buildos_world::*;
++use common::*;
++
++fn at_version(v: &str) -> String {
++    save(&mut sample::house_priced()).replace("\"dataVersion\": \"1.0.0\"", &format!("\"dataVersion\": \"{v}\""))
++}
++
++#[test]
++fn a_job_of_a_newer_version_is_refused_and_one_of_this_or_an_older_is_opened() {
++    for v in ["9.0.0", "1.0.1", "1.10", "2"] {
++        let want = format!("it was saved by a newer version ({v}; this one reads 1.0.0): open it with that version. Nothing was changed");
++        assert_eq!(load(&at_version(v)).err().as_ref(), Some(&want));
++        assert_eq!(open(&at_version(v)).err(), Some(want));
++    }
++    for v in ["1.0.0", "1.0", "0.9.12"] {
++        assert!(open(&at_version(v)).is_ok(), "{v}");
++    }
++}
++
++#[test]
++fn a_job_whose_list_of_what_it_holds_is_gone_says_so_and_saves_whole() {
++    let text = save(&mut sample::house_priced());
++    assert_eq!(open(&text).unwrap().1.list_gone_said(), None);
++    let (mut job, report) = open(&edit(&text, |v| drop(v.as_object_mut().unwrap().remove("schemas")))).unwrap();
++    assert!(report.list_gone_said().unwrap().starts_with("its own list of what it holds is gone"));
++    assert_eq!(save(&mut job), text);
++}
++
++#[test]
++fn a_damaged_job_is_refused_by_the_names_of_its_things_with_what_to_do_next() {
++    let text = save(&mut sample::house_priced());
++    let why = |t: String| open(&t).err().unwrap();
++    let next = "Open the recovery copy beside it (its name ends .recovery) or an earlier copy";
++    let wall = entries(&text).iter().find_map(|(_, e)| e["children"]["south wall"].as_str().map(str::to_string)).unwrap();
++    let gone = why(edit(&text, |v| v["data"].as_array_mut().unwrap().retain(|e| e["path"] != wall.as_str())));
++    assert_eq!(gone, format!("level \"first floor\" has a wall, \"south wall\", that is not in the file. {next}"));
++    let odd = why(edit(&text, |v| drop(attrs(v, &wall)["pl::wall"].as_object_mut().unwrap().remove("line"))));
++    assert!(odd.starts_with("wall \"south wall\", its wall: ") && odd.ends_with(next) && !odd.contains(&wall), "{odd}");
++    let round = why(edit(&text, |v| {
++        let level = entry(v, "job-0001")["children"].as_object_mut().unwrap().remove("first floor").unwrap();
++        entry(v, &wall)["children"] = serde_json::json!({ "round": level });
++    }));
++    for word in ["child", "path", "parent", "-0"] {
++        assert!(!round.contains(word), "{word}: {round}");
++    }
++    assert!(why("hello".into()).ends_with(next));
++}
++
++fn tabs(job: &mut Job, change: impl Fn(&mut Vec<Vec<String>>)) -> Vec<Given> {
++    database::out(job)
++        .into_iter()
++        .map(|(name, mut rows)| {
++            if name == "Prices" {
++                change(&mut rows);
++            }
++            Given { name: name.into(), numbers: (1..=rows.len()).collect(), rows, lost: Vec::new() }
++        })
++        .collect()
++}
++
++/// The assembled sample's workbook with one cell of its second row typed over, brought back into the job it came from: what the Prices
++/// tab says, the job being as it was.
++fn back(col: usize, to: &str) -> buildos_world::tables::Brought {
++    let mut job = sample::house_assembled();
++    let was = save(&mut job);
++    let given = tabs(&mut job, |rows| {
++        assert_eq!(rows[1][0], "Gravel base, 4 in");
++        rows[1][col] = to.to_string();
++    });
++    let whole = database::bring_in(&mut job, &given, false).unwrap();
++    assert_eq!(save(&mut job), was);
++    whole.tabs.into_iter().find(|t| t.name == "Prices").unwrap().brought
++}
++
++#[test]
++fn an_emptied_price_is_said_and_left_as_it_was() {
++    let price = back(2, "");
++    assert_eq!(price.not_used, [(2, "Gravel base, 4 in: its price is empty; for no price, write Unknown. Left as it was".to_string())]);
++    assert!(!price.notes.iter().any(|n| n.contains("blank")), "{:?}", price.notes);
++}
++
++fn blank_is_said(col: usize, heading: &str) {
++    let notes = back(col, "").notes;
++    let want = format!("row 2: Gravel base, 4 in: \"{heading}\" is blank: left as it was");
++    assert_eq!(notes.iter().filter(|n| n.contains("Gravel")).collect::<Vec<_>>(), [&want]);
++}
++
++#[test]
++fn an_emptied_how_sure_is_said() {
++    blank_is_said(4, "How sure");
++}
++
++#[test]
++fn an_emptied_where_from_is_said() {
++    blank_is_said(5, "Where from");
++}
++
++#[test]
++fn a_respelled_name_is_said_and_one_as_it_was_is_not() {
++    let (typed, same) = std::thread::scope(|s| {
++        let same = s.spawn(|| back(0, "Gravel base, 4 in").notes);
++        (back(0, "Gravel base 4in").notes, same.join().unwrap())
++    });
++    assert!(typed.contains(&"row 2: \"Gravel base 4in\" is read as Gravel base, 4 in: its name was not changed".to_string()), "{typed:?}");
++    assert!(!same.iter().any(|n| n.contains("blank") || n.contains("is read as")), "{same:?}");
++}
++
++/// A drawing with its scale set from two places `apart` of its page's units from each other.
++fn drawn(file: &str, size: [f64; 2], apart: f64, feet: f64) -> Drawing {
++    let val = |unit: &str| (unit.to_string(), Status::Assumed, "made-up".to_string());
++    let (unit, status, source) = val("ft");
++    Drawing {
++        file: Val { value: Some(file.into()), unit: String::new(), status, source: source.clone() },
++        page: 1,
++        bytes: 1,
++        checksum: "0".into(),
++        size,
++        scale: Some(Scale { from: [100.0, 90.0], to: [100.0 + apart, 90.0], distance: Val { value: Some(Len::One(feet)), unit: unit.clone(), status, source: source.clone() } }),
++        at: Val { value: Some([0.0, 0.0]), unit, status, source },
++        lined_up: None,
++        earlier: Vec::new(),
++        layers_off: Vec::new(),
++        marks: Vec::new(),
++    }
++}
++
++#[test]
++fn a_scale_that_is_no_floor_plans_is_asked_about() {
++    let pdf = |feet: f64| drawn("plan.pdf", [792.0, 612.0], 540.0, feet).scale_question();
++    // 540 points are 7.5 in: a floor plan's scales, and one 1.7 per cent off 1/4 in.
++    for feet in [30.0, 30.5, 15.0, 60.0, 120.0, 7.5 / 0.24] {
++        assert_eq!(pdf(feet), None, "{feet}");
++    }
++    let ends = |feet: f64, nearest: &str| {
++        let said = pdf(feet).unwrap();
++        assert!(said.ends_with(&format!("; the nearest a floor plan is drawn at is {nearest} between the two points")), "{said}");
++        said
++    };
++    assert!(ends(3.0, "1/2\" = 1'-0\", which is 15' 0\"").contains("is not a scale drawings are made at (the nearest are 3\" = 1'-0\" and 1:5)"));
++    assert!(ends(2.5, "1/2\" = 1'-0\", which is 15' 0\"").starts_with("3\" = 1'-0\" is a detail's scale, not a floor plan's: "));
++    assert!(ends(300.0, "1/16\" = 1'-0\", which is 120' 0\"").starts_with("1\" = 40' 0\" is a site plan's scale, not a floor plan's: "));
++    // A picture 1,584 dots across: 11 / (1/2) = 22 ft and 48 / (1/16) = 768 ft are the least and the most a sheet of a floor plan covers.
++    let picture = |feet: f64| drawn("plan.png", [1584.0, 1224.0], 1584.0, feet).scale_question();
++    for (feet, asked) in [(4.4, true), (21.9, true), (22.1, false), (44.0, false), (767.0, false), (769.0, true)] {
++        assert_eq!(picture(feet).is_some(), asked, "{feet}");
++    }
++    assert_eq!(drawn("plan.dxf", [240.0, 144.0], 240.0, 2.0).scale_question(), None);
++}
+diff --git a/demos/README.md b/demos/README.md
+index 6e17da2..d2be894 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -170,6 +170,7 @@ demos/ifc-runs.sh          # another trade's model into a job that has a buildin
+ demos/ifcqto.sh            # the BIM file's base quantities are its bodies' (contract 533F; demos/ifcqto.md has the standard's words): a shell's four walls by hand, the outside faces under the program's own name beside them, then every wall, footing and floor of the made-up whole house measured by IfcOpenShell
+ demos/ifcplace.sh          # a door read from a BIM file is where its body is, changed three ways by demos/ifcplace.py and measured by IfcOpenShell (contract 538D; demos/ifcplace.md): placed by its center, its shape moved alone, its shape widened; a job traced over a plan in a client's folder goes out with the plan's name and no folder, in every file; rooms by number up to their ceilings, D1 and W1 as tags, and which quantities are which
+ demos/ifcrev.sh            # this job's BIM file come back with changes (contract 533F; demos/ifcrev.md): a wall 4 ft longer and a floor cut back, said thing by thing with nothing changed; then taken with --take, each Assumed and sourced to the file; a door the file has not, and one put in the job since, stay and are named, and go only with --take-out, with their dollars
++demos/notwhole.sh          # a file is not opened as though it were whole (contract 543I; demos/notwhole.md): the sample's BIM file with a wall's line or a door's cut out of it says so first and reads the rest; a job of a newer version refused and unchanged, one with its list of what it holds gone said, one with a wall gone refused by the wall's name with what to open instead; a cell emptied or a name respelled in the job's workbook said by its row; a sheet's scale that is no floor plan's asked about, with the nearest and the distance for it
+ demos/change-assembly.sh   # an assembly changed for another writes the quantities of the one it becomes (call 199): a wall changed for the wainscot wall and back, each shared line named with what it was and what it is, a quantity typed by hand left as entered and what the new assembly would write said
+ demos/itemcost.sh          # an item carries its cost (call 196, the bench's step B): "Water heater, 50 gal" placed twice and said to be placed and not priced; priced as "Bought and set", the two follow; the price list prices it from two suppliers side by side; "Set in place" at 4 hr and $85.00/hr; priced as another assembly and back, the hours named when they go; the chest written out is a priced table that comes back to the byte
+ demos/pricelist.sh         # a price set where it is seen (call 207, the model's half): the price list as rows (`price <file> list`) and one change, `set <item or material, by name> price`, that sets or clears the estimator's price or a named supplier's and says the lines it prices, on how many things, and the job cost before and after: $1,850.00 each makes $3,700.00, a new supplier's $1,790.00 makes $3,580.00; cleared is no price and never $0.00, $0.00 typed is taken and marked, refusals leave the job as it was, four suppliers, a rename, a list over a typed price, and the list written out comes back byte for byte
+diff --git a/demos/notwhole.md b/demos/notwhole.md
+new file mode 100644
+index 0000000..7cd68f7
+--- /dev/null
++++ b/demos/notwhole.md
+@@ -0,0 +1,41 @@
++# A file is not opened as though it were whole (call 543, contract 543I)
++
++A builder is sent a file that was cut on the way, or changed in a spreadsheet, or saved by a
++newer program, or sets a sheet's scale from a dimension read wrong. The program reads what it
++can and says what is wrong first. Everything is made up. `demos/notwhole.sh` drives the program.
++
++## Figures, by hand
++
++**The sample's BIM file with the south wall's line taken out.** Counted in the file itself: the
++wall's number is on 3 lines that cut a door's and two windows' holes in it, 1 line that puts it
++on its level, and 3 lines that hang notes and quantities on it: 3 + 1 + 3 = **7 lines**. One of
++the three is the standard's quantities of a wall, so the lines say it was **a wall**. The house
++has 20 walls: **19** come in.
++
++**The front door's line taken out instead.** 1 line fills the hole with it, 1 puts it on its
++level, 2 hang notes and quantities on it: **4 lines**, and they say **a door**. The house has 9
++doors: **8** come in. The file whole: nothing is said, 20 walls and 9 doors.
++
++**The job file.** This program writes version 1.0.0. The same job marked 9.0.0 is refused, and
++the file is the same byte for byte. With its list of what it holds (`schemas`) gone it opens at
++the same price, and that is said. With the south wall's entry gone, the refusal names the wall
++and its level and says what to open instead.
++
++**The job's workbook, Prices tab.** Gravel base, 4 in is row 2 at $38/CY. Its price emptied: 1
++row not used, left as it was, $38 still. (An empty price was named already, since call 461; that
++it stays was not said.) Its "How sure" emptied: named, left as it was. Its name typed
++"Gravel base 4in": the same material, its name not changed. Subfloor is 4 rows: named once.
++
++**The sheet's scale.** Two places 540 points apart are 540 / 72 = 7.5 in of paper.
++
++| typed | paper to the foot | what it is | nearest a floor plan is drawn at | the distance for it |
++|---|---|---|---|---|
++| 30 ft | 7.5 / 30 = 0.25 in | 1/4" = 1'-0" | itself | not asked |
++| 3 ft | 7.5 / 3 = 2.5 in | none (3 in is 20 % off, 1:5 is 4 %) | 1/2" = 1'-0" | 7.5 x 2 = 15 ft |
++| 30 in | 7.5 / 2.5 = 3 in | 3" = 1'-0", a detail's | 1/2" = 1'-0" | 15 ft |
++| 300 ft | 7.5 / 300 = 0.025 in | 1" = 40', a site plan's | 1/16" = 1'-0" | 7.5 x 16 = 120 ft |
++
++A picture has no size on paper, so what it covers is asked about. A sheet is 11 in to 48 in
++long, so a floor plan at 1/16 to 1/2 in to the foot covers 11 / (1/2) = 22 ft to
++48 / (1/16) = 768 ft. The made-up picture is 1,584 dots across, 1,080 dots to 30 ft: 44 ft, not
++asked. At 3 ft it covers 1,584 x 3 / 1,080 = 4.4 ft: asked. Each is taken all the same.
+diff --git a/demos/notwhole.sh b/demos/notwhole.sh
+new file mode 100755
+index 0000000..668a051
+--- /dev/null
++++ b/demos/notwhole.sh
+@@ -0,0 +1,132 @@
++#!/usr/bin/env bash
++# A file is not opened as though it were whole (call 543, contract 543I; demos/notwhole.md has the figures by hand). Everything is made up
++# and lives in a temporary folder. Every point is checked and what failed is counted. Run from the repository root:  demos/notwhole.sh
++set -uo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
++P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
++T="$(mktemp -d)"
++trap 'rm -rf "$T"' EXIT
++A=(--status Assumed --source "made-up")
++BAD=0
++ok() { printf 'ok    %-4s %s\n' "$1" "$2"; }
++no() { printf 'FAIL  %-4s %s\n' "$1" "$2"; BAD=$((BAD + 1)); }
++says() { if grep -qF -- "$3" <<<"$2"; then ok "$1" "$3"; else no "$1" "not said: $3"; fi; }
++lacks() { if grep -qF -- "$3" <<<"$2"; then no "$1" "said: $3"; else ok "$1" "(not said: $3)"; fi; }
++is() { if [ "$2" = "$3" ]; then ok "$1" "$4: $2"; else no "$1" "$4: $2, by hand $3"; fi; }
++
++"$P" sixteen "$T/job.json" >/dev/null
++"$P" export ifc "$T/job.json" "$T/whole.ifc" >/dev/null
++number() { grep -E "^#[0-9]+=$1\(" "$T/whole.ifc" | grep -F "'$2'" | head -1 | grep -oE '^#[0-9]+'; }
++WALL="$(number IFCWALL "south wall")"; DOOR="$(number IFCDOOR "front door")"
++grep -v "^$WALL=" "$T/whole.ifc" > "$T/wall.ifc"; grep -v "^$DOOR=" "$T/whole.ifc" > "$T/door.ifc"
++
++echo "== 1. The BIM file with a line cut out of it =="
++into() { "$P" new "$T/$1.json" "Brought in (not a real job)" >/dev/null; "$P" import ifc "$T/$1.json" "$T/$1.ifc" "${A[@]}" 2>&1 | sed -n '1,30p'; }
++# The four are read at once, each into a job of its own.
++cp "$T/job.json" "$T/own.json"
++for m in whole wall door; do into $m > "$T/$m.said" & done
++"$P" import ifc "$T/own.json" "$T/wall.ifc" "${A[@]}" > "$T/own.said" 2>&1 &
++wait
++WHOLE="$(cat "$T/whole.said")"; CUT="$(cat "$T/wall.said")"; NODOOR="$(cat "$T/door.said")"; OWN="$(cat "$T/own.said")"
++SAID="7 lines point at $WALL, which is not in the file: the file is cut or damaged. They say it was a wall"
++says b1 "$CUT" "$SAID"
++is b2 "$(sed -n 2p <<<"$CUT" | sed 's/^ *//')" "$SAID" "said first, under the file's name"
++says b3 "$CUT" "    19 walls"
++says b4 "$NODOOR" "4 lines point at $DOOR, which is not in the file: the file is cut or damaged. They say it was a door"
++says b5 "$NODOOR" "    8 doors"
++lacks b6 "$WHOLE" "cut or damaged"
++says b7 "$WHOLE" "    20 walls"; says b8 "$WHOLE" "    9 doors"
++is b9 "$(sed -n 2p <<<"$OWN" | sed 's/^ *//')" "$SAID" "read against its own job, said first"
++lacks b10 "$OWN" "--take-out"
++
++echo "== 2. The job file =="
++sed 's/"dataVersion": "1.0.0"/"dataVersion": "9.0.0"/' "$T/job.json" > "$T/newer.json"; cp "$T/newer.json" "$T/newer.was"
++for verb in check estimate; do
++  if OUT="$("$P" $verb "$T/newer.json" 2>&1)"; then no "j1" "$verb opened it"; else ok j1 "$verb refuses it"; fi
++  says j2 "$OUT" "it was saved by a newer version (9.0.0; this one reads 1.0.0): open it with that version. Nothing was changed"
++done
++if "$P" set "$T/newer.json" "south wall" height "9 ft" "${A[@]}" >/dev/null 2>&1; then no j3 "a change was taken"; else ok j3 "a change is refused"; fi
++if cmp -s "$T/newer.json" "$T/newer.was"; then ok j4 "the file is as it was"; else no j4 "the file was changed"; fi
++python3 -I - "$T" <<'PY'
++import json, sys
++t = sys.argv[1]
++job = json.load(open(t + "/job.json")); del job["schemas"]; json.dump(job, open(t + "/list.json", "w"))
++job = json.load(open(t + "/job.json"))
++wall = next(p for e in job["data"] for n, p in e.get("children", {}).items() if n == "south wall")
++job["data"] = [e for e in job["data"] if e["path"] != wall]; json.dump(job, open(t + "/nowall.json", "w"))
++PY
++OUT="$("$P" estimate "$T/list.json" 2>"$T/err")"
++is j5 "$(tail -1 <<<"$OUT")" "$("$P" estimate "$T/job.json" | tail -1)" "it opens at the same price"
++GONE="its own list of what it holds is gone: the file was cut or changed outside this program. What is here was read"
++is j6 "$(grep -cF -- "$GONE" "$T/err")" 1 "and says the list is gone, once"
++says j7 "$("$P" check "$T/list.json" 2>&1)" "$GONE"
++lacks j8 "$("$P" estimate "$T/job.json" 2>&1)" "list of what it holds"
++OUT="$("$P" estimate "$T/nowall.json" 2>&1)"
++says j9 "$OUT" 'has a wall, "south wall", that is not in the file'
++says j10 "$OUT" "Open the recovery copy beside it (its name ends .recovery) or an earlier copy"
++lacks j11 "$OUT" "child"; lacks j12 "$OUT" "level-0"
++
++echo "== 3. The job's workbook with a cell emptied, and a name respelled =="
++"$P" sixteen "$T/s.json" --assembled >/dev/null
++"$P" export database "$T/s.json" "$T/db" >/dev/null
++python3 -I - "$T" <<'PY'
++import csv, os, shutil, sys
++t = sys.argv[1]
++for name, heading, to in [("price", "Price", ""), ("sure", "How sure", ""), ("name", "Material", "Gravel base 4in"), ("same", None, None)]:
++    shutil.copytree(t + "/db", t + "/" + name)
++    path = t + "/" + name + "/prices.csv"
++    rows = list(csv.reader(open(path, newline="")))
++    row = next(r for r in rows if r[0] == "Gravel base, 4 in")
++    assert rows.index(row) == 1 and row[2] == "38", row
++    if heading: row[rows[0].index(heading)] = to
++    csv.writer(open(path, "w", newline="")).writerows(rows)
++PY
++for w in price sure name same; do { cp "$T/s.json" "$T/back-$w.json"; "$P" import database "$T/back-$w.json" "$T/$w" > "$T/back-$w.said" 2>&1; } & done
++wait
++back() { cat "$T/back-$1.said"; }
++OUT="$(back price)"
++says w1 "$OUT" "row 2: Gravel base, 4 in: its price is empty; for no price, write Unknown. Left as it was"
++says w2 "$OUT" "in all: 0 set; 1 row refused"
++if cmp -s "$T/s.json" "$T/back-price.json"; then ok w3 "the job is as it was, \$38 with it"; else no w3 "the job was changed"; fi
++says w4 "$(back sure)" 'row 2: Gravel base, 4 in: "How sure" is blank: left as it was'
++OUT="$(back name)"
++says w5 "$OUT" 'row 2: "Gravel base 4in" is read as Gravel base, 4 in: its name was not changed'
++if cmp -s "$T/s.json" "$T/back-name.json"; then ok w6 "the job is as it was"; else no w6 "the job was changed"; fi
++OUT="$(back same)"
++is w7 "$(grep -oF 'Subfloor' <<<"$(grep -F 'the same as the job already has: 128' <<<"$OUT")" | wc -l | tr -d ' ')" 1 "Subfloor named, of its 4 rows"
++lacks w8 "$OUT" "the tab Items"
++says w9 "$OUT" "the tab Assemblies: 298 rows, the same as the job already has: 298"
++lacks w10 "$OUT" "left as it was"
++
++echo "== 4. A scale unlike any floor plan's =="
++cp demos/plans/made-up-plan.pdf demos/plans/made-up-plan.png "$T/"
++"$P" new "$T/p.json" "Scale (not a real job)" >/dev/null
++made() { grep -oE '[a-z]+-[0-9]+' <<<"$1" | head -1; }
++L="$(made "$("$P" level "$T/p.json" ground --elevation "0 ft" --height "8 ft" "${A[@]}")")"
++D="$(made "$("$P" drawing "$T/p.json" "$L" "A-1" --file "$T/made-up-plan.pdf" "${A[@]}")")"
++G="$(made "$("$P" drawing "$T/p.json" "$L" "A-2" --file "$T/made-up-plan.png" "${A[@]}")")"
++at() { "$P" calibrate "$T/p.json" "$D" --from 126,90 --to 666,90 --distance "$1" "${A[@]}" 2>&1; }
++OUT="$(at "3 ft")"
++says c1 "$OUT" "is not a scale drawings are made at"
++says c2 "$OUT" "the nearest a floor plan is drawn at is 1/2\" = 1'-0\", which is 15' 0\" between the two points"
++OUT="$(at "30 in")"
++says c3 "$OUT" "3\" = 1'-0\" is a detail's scale, not a floor plan's"
++says c4 "$OUT" "1/2\" = 1'-0\", which is 15' 0\" between"
++OUT="$(at "300 ft")"
++says c5 "$OUT" "1\" = 40' 0\" is a site plan's scale, not a floor plan's"
++says c6 "$OUT" "1/16\" = 1'-0\", which is 120' 0\" between"
++says c7 "$("$P" drawings "$T/p.json" 2>&1)" "300 ft"
++OUT="$(at "30 ft")"
++says c8 "$OUT" "1/4\" = 1'-0\""; lacks c9 "$OUT" "caution"
++pic() { "$P" calibrate "$T/p.json" "$G" --from 252,180 --to 1332,180 --distance "$1" "${A[@]}" 2>&1; }
++says c10 "$(pic "3 ft")" "caution: a floor plan's sheet covers 22 ft to 768 ft"
++lacks c11 "$(pic "30 ft")" "caution"
++
++echo "== 5. The two samples are what they were =="
++HOUSE="$(sed -nE 's/^HOUSE=([0-9a-f]+).*/\1/p' tools/check.sh)"
++is s1 "$(sha256sum "$T/job.json" | cut -c1-16)" "$HOUSE" "the sample whole house"
++"$P" check "$T/s.json" >/dev/null && ok s2 "the assembled sample is what saving it writes" || no s2 "the assembled sample"
++
++echo
++[ "$BAD" = 0 ] && echo "notwhole: every point passed" || { echo "notwhole: $BAD failed"; exit 1; }
