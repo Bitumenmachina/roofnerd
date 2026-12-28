@@ -452,3 +452,154 @@ Room: quiet; in the second window the legend covers a good part of the plan (h/0
 WINDOW GROUP 5, closing note to the final report above (your two messages reached me after I sent it).
 COMMITS: pagew, planw, pricedw, quantityw, renow, roadw, roofw, onewallw ran on b572e588 only, all PASS. quietw ran twice: PASS on b572e588, and PASS (run 1) on 02c47d6 (its code is b3975d51's; only STATUS.md and the manual differ). Every finding in the report above is "on b572e588"; the others were not re-run on the new commit.
 THE BAND: GONE. All the sample house's 3D pictures from quietw on 02c47d6 show clean lap siding at the second-floor line; eight compared side by side with the b572e588 ones, which had it. So the quietw first finding is closed; its other two (room tags over fixtures, "90 VIF ... cost impact") are from b572e588 pictures.
+
+## Group 4, as sent 2026-12-28T05:08:33Z
+
+Window runner group 4 addendum: the siding band is GONE. lightw PASS (run 1) at HEAD 353e2a80 (crates/demos/tools/library identical to b3975d51), incremental build 22 s; light/01-, 02-, 03-model.png show unbroken siding all round, no band. My FINAL report stands: all nine scripts ran on b572e588 (itemsw, jobcountsw, layoutsw, lettersw, lightw, moneyw, movew, navw, legendw, all PASS run 1); lightw alone was run a second time, on 353e2a80, and the group was not rerun. Your two messages reached me only after I had finished.
+
+## Group 7, as sent 2026-12-28T05:28:49Z
+
+WINDOW GROUP 7, ROUND 28e: FINAL REPORT. Commit b572e588. Tree left clean; nothing committed or pushed.
+
+README
+- apt line and rustup line ran. Rust was already on the machine; the pinned 1.97.1 fetched itself.
+- git clone line NOT run (the checkout was already here).
+- cargo build: 10m02s on 4 cores (README says about 15).
+- cargo run -p buildos-app under xvfb-run -a opened; I stopped it at a time limit. Warnings only (XSETTINGS; software rendering).
+- The five cli lines: rc 0,0,0,0 and 1 for the bare one, as stated.
+- Checks, first three lines, ran (pip gave its run-as-root warning). tools/check.sh and demos/d1.sh not run.
+- No place where a line failed.
+
+RESULTS (all first run, no reruns)
+thingsw PASS (15 min) | toolsw PASS | tracew PASS (28 min) | tradesw PASS (16 min) | turnw PASS | vocab1w PASS | vocab4w PASS (39 min) | waysw PASS | wholejobw PASS
+9/9 PASS. No script failed on a changed expectation.
+
+WHO READ THE PICTURES
+wholejobw: me. The other eight: Sonnet helpers asked to read every picture. I checked myself: the siding streaks, the two walls after the delete, the Export/Import menus. The rest is the helpers' reading, not rechecked.
+
+FINDINGS (at most three a script, worst first)
+
+Seen across thingsw, tradesw, vocab4w, waysw (listed under each): pale ragged streaks across the lap siding of the sample house between floors. Cause not looked into. I saw it in thingsw/roof/01-model.
+
+THINGSW (pictures thingsw/)
+- Homeowner/mason: torn-looking siding, roof/01-model.
+- Estimator: Recap reads "Labor None", "Fabrication None" on 432 lines at $468,909.98; would not trust the price. roof/01-sheet.
+- Plumber: kitchen sink and faucet sit on the floor before a bare wall; nothing says no cabinet or height. 05-model, 06-model.
+Room: quiet mostly; 09-model crowded (long item list left, full panel right, both in sentences). Words: "bench", "3 blocks", "starter shape", "enamel, box / porcelain, box" (09-model).
+
+TOOLSW (tools/)
+- Finish carpenter: door 2's 2' 8" appears nowhere (folded into "and 9 more for the same reason"); no door list; no door number or size on the plan. 05-sheet, 05-model.
+- Finish carpenter: handing reads "left from the push side (the wall's first end)", "to the north (left of the wall's line)"; expects LH/RH/LHR/RHR. 05-sheet, 06-sheet.
+- Builder: "Nothing was placed: the door's sizes are still open." while the boxes show 3' 6", 6' 8", 0 ft; cannot tell what is open. 04-model.
+Room: quiet; message, position, door fields and tools stack four high lower left. Words: none.
+
+TRACEW (tracew/)
+- Framer/builder: after Delete on wall 3 the message is only "Deleted wall 3.", but walls 2 and 4 go from 16.00 LF to 15.75 LF (total also loses them). Nothing says two other walls changed. more/04-sheet against more/05-sheet (checked; the run log has only "Deleted wall 3.").
+- Estimator: Open items says "Hall: 6 figures are not worked out" while the Hall row shows perimeter and both areas; cannot tell which six, or whether 457.21 SF holds. 05-sheet.
+- Framer: sheet lists walls 1-5 (Ground) and 1-4 (Upper) but the plan shows no wall numbers to match a row to. 08-model, 08-sheet.
+Room: quiet; four bars stacked lower left with the Wall tool open. Words: "points" in "198,325 points" (02-model).
+
+TRADESW (layers/)
+- Homeowner/builder: streaked siding, reads as damaged. 04-model, 12-model ("the house as it will be built"), smaller in 01-model.
+- Electrician/plumber: in the see-through trade views the house is near white, runs hair-thin, fixtures and devices barely there, panelboard cannot be picked out; 11 of 13 tags say "size not known" (09-model); plumbing tags stack over the pipes they name (07-model).
+- Finish carpenter: pressing Inside turns Trim off, so no casing or base in the one view meant for inside work. 13-model.
+Room: quiet as it opens; with Layers open busy (8 buttons, 20+ switches down the right; list runs off the bottom with Clashes on, 16). Words: none.
+
+TURNW (turnw/)
+- Electrician/builder: panelboard stands through the wall; model window says only "Placed on Ground.", a small red sliver; the clash count is on the other window. 02-model, 02-sheet.
+- Estimator: after catalog import the size is 20 x 4 x 30 in but its source still reads "a typical size; the product is not chosen". 04-sheet.
+- Electrician: "57 items read, 1 set on the job" does not say the panelboard grew from 15 to 20 in wide. 04-model. ("set on the job": check against the "placed" wording.)
+Room: quiet. Words: none.
+
+VOCAB1W (vocab1/)
+- Builder: Import Drawing shows "This job's folder" without naming it, then "No drawing here."; only "Up to the folder above" or typing a name. Cannot find the PDF. w/07-model.
+- Builder/homeowner: Import lists "Sample assemblies" and "Sample catalog" beside real files (w/02-model); Export has "Estimate (Excel)" at top and a group "Estimate" below (w/03-model).
+- Estimator: the "Estimate" button is lit but the page is "More: Takeoff 0", "No levels."; nothing on this window to start with. w/01-sheet.
+Room: quiet, small window too (s/01-model). Words: "Database" (Import and Export menus).
+
+VOCAB4W (vocab4/)
+- Homeowner/mason/finish carpenter: streaked siding. h/01-model, h/06-model, h/07-model, f/01-model, f/02-model.
+- Estimator: VIF list puts $945.00 cost impact on each interior door (front $2,705.00) for "Check its hand"; rows read "door (door)", "west door (door)". h/02-sheet.
+- Plumber: lavatory's lines read "the element does not say what it is made of", "quantity × factor", "order × unit cost"; a 20' 0" (the wall) sits under the lavatory and reads as its offset. u/06-model.
+Room: quiet; item panel and Layers sheet long. Words: "element" (u/06-model), "no shape to test" (h/05-sheet), "entered on screen" (u/04-sheet).
+
+WAYSW (ways/)
+- Homeowner/mason: streaked siding. a/01-model, c/01-model, d/01-model.
+- Electrician/plumber/finish carpenter: on the small window room-name boxes cover walls and runs while the tool says "Click a wall's face"; with the key open most of the plan is gone. e/01-model, e/02-model.
+- Homeowner/HVAC: walking a finished room, a blue duct runs exposed under the ceiling with nothing to say whether it is to be hidden. c/03-model.
+Room: quiet at full size; cramped at small sizes (d/02-model, e/02-model: panels take half or more). Words: none.
+
+WHOLEJOBW (wholejobw/)
+- Estimator: the sheet shows "VIF list 2" above "Open items 3" (01-sheet), "VIF list 7" above "Open items 4" (02-sheet); cannot tell how the two differ.
+- Builder: at Whole job the plan lies flat and faint; the note and the 30'-0" cannot be read. 01-model.
+Room: quiet. Words: "entered on screen; not yet checked against a drawing" (01-sheet, 02-sheet).
+
+## Group 8, as sent 2026-12-28T05:34:49Z
+
+RUNNER GROUP 8, round 28e: FINAL REPORT
+Commit b572e588 (tree clean; nothing changed, committed or pushed).
+
+README
+- No step failed. Steps 1 and 2 ran as written, except rustup was already on the machine so its installer was not re-run (1.97.1 was fetched on first use).
+- git clone not run: the repo was already checked out. origin's claude/nifty-tesla-qmn44n (the README's clone line) is at the same commit.
+- cargo build: rc 0, 801 s on 4 cores (README says about 15 minutes).
+- cargo run -p buildos-app (under xvfb-run) opened both windows; my 90 s timeout ended it.
+- The three "installed once" lines all succeeded. tools/check.sh, demos/d1.sh, cargo test: not run.
+
+RESULTS (each passed on run 1; no failures, no reruns)
+pricedcardw PASS | gableendw PASS | trimw PASS | pricew PASS | startw PASS | fixes197w PASS | twoplansw PASS | doorhandw PASS
+No script's expectation was left behind by calls 499-531.
+
+PICTURES: model shots read mostly singly or in half-size sheets; many sheet-window shots read reduced to thumbnails. Paths are under demos/captured/ (pricew writes to price/).
+
+FINDINGS (worst first, at most three a script)
+
+twoplansw
+1. HOMEOWNER, BUILDER, SIDING: the sample house's lap siding is torn by a ragged pale band at the second-floor line, both visible faces, every 3D picture (b/03-model.png, a/06-model.png, d/01-model.png, e/open-model.png). Looks like the second floor's edge showing through; fits 6fb19b0b (floors to the outside face). Cause is my inference: no earlier commit built or compared.
+2. HVAC, PLUMBER, ELECTRICIAN: first-floor plan in the second window with everything on: ducts, pipes and wires lie on each other; the utility end cannot be read and nothing on the drawing names a run (a/02-sheet.png, b/01-sheet.png).
+3. BUILDER, HOMEOWNER: the red "?" circles are bigger than the doors and sit on them; reads as errors, and the picture does not say what "?" means (b/07-model.png, a/02-sheet.png).
+Window: 3D quiet with room (narrow too); the plan with all trades on is crowded.
+
+gableendw
+1. ESTIMATOR, SIDING: the wall's label counts the wall to its plate only. A wall standing 17 ft 6 in reads "24' 6\" outside · 220.50 SF"; the 208.25 SF above is only in the panel, which these clean shots do not show (07-shed-north-selected.png). Same on the gable end: label 148.50, gable 40.22 apart (03-west-selected.png, 04-west-bare.png).
+2. FRAMER: on that shed wall the selection outline's top is at the roof but a second line cuts it at 9 ft, so it reads as two walls or a part selection (07-shed-north-selected.png).
+3. ROOFER: eave, rake, ridge and hip colours (green, brown, purple, orange) are unexplained on the picture (01-home.png, 08-hip-home.png).
+Window: quiet, roomy.
+
+trimw
+1. ROOFER: with trim off, eaves and rakes show a broad dark slate band that reads as a painted fascia that is still there (11-model.png).
+2. HOMEOWNER: the View menu has a row "Sun" with nothing beside it: no time, no control visible (08-model.png).
+3. FINISH CARPENTER: the Layers panel covers much of the window casing side of the house in the close trim on/off shots (04-model.png, 05-model.png).
+Window: quiet; model keeps most of it. "3 drawn, no line" at top is program talk.
+
+pricedcardw
+1. ESTIMATOR: Open items lists order factors as "0.002088889 pail/SF", "0.00148 roll/SF", "0.0027 LB/SF"; no estimator reads those (03-sheet.png, 04-sheet.png).
+2. BUILDER: with walls priced three ways and one not priced, the plan draws all four alike; the top says "1 drawn, no line" without showing which (05-model.png, 07-model.png).
+3. NEW USER, BUILDER: with nothing priced, the recap is a column of "Unknown" and sentences ("There is no job cost: no line with a cost type...", "Nothing is priced on 5 things that could be...") (13-sheet.png).
+Window: model quiet and roomy; the sheet is dense text. Words: "drawn, no line".
+
+pricew
+1. BUILDER, HOMEOWNER: the top bar reads "2 VIF, the whole price"; I could not tell what it says (07-model.png, 08-model.png).
+2. ESTIMATOR: the line item panel repeats an explanation under every figure ("quantity × (1 + waste ÷ 100), rounded up to a whole number", "its price is the material's, in the price list"); under two lines of 19 fit (04-model.png, 05-model.png).
+3. BUILDER: the message after changing assembly is a long three-clause line (05-model.png).
+Window: quiet until a wall is picked; then the panel is tall and wordy.
+
+startw
+1. BUILDER: the price-list message lies over the door on the plan (opened/01-model.png).
+2. NEW USER: the second window of a new job says only "No levels." with nothing to press there (01-sheet.png).
+3. ESTIMATOR: rows of "0.00 LF ... $0.00" each with "the line's quantity is 0, so it comes to nothing" (opened/01-sheet.png).
+Window: quiet, roomy.
+
+fixes197w
+1. BUILDER: "Door 1 carries 5 cost lines, and what comes down is not built." cannot be understood (c/08-model.png).
+2. FINISH CARPENTER, ESTIMATOR: the item still named "Vanity, 36 in" is 48 in wide (b/03-model.png).
+3. BUILDER: words. "Corner boards now stops at a 3 ft wainscot." (d2/03-model.png); cabinets still say "Set 3 boxes", "Enter sets the run", "were not set" where the rest now says placed (c/03-model.png, c/05, c/06).
+Window: busy with the Items list and an item panel both open (a/05-model.png, b/01-model.png) and with the Cabinets card's code key (c/02-model.png). Words: "(type one with its brackets)" for appliances; wordy bench paragraph ("A starter shape is kept as the job's own before it is changed...").
+
+doorhandw
+1. FINISH CARPENTER: the door panel shows opposite-reading hands together, "Hardware hand RHR" and "Yard hand left hand" (04-model.png; 05 has LHR / right hand). The explanations are very small; I would not order from it at a glance.
+2. ESTIMATOR: the recap says "1 line item has no division" without saying which (again/06-sheet.png).
+3. BUILDER: "hand not said", "its hinge is not said, and its swing is not said" is not how a trade says it (again/11-model.png).
+Window: quiet, roomy.
+
+Report ends. Stopping.
