@@ -26008,3 +26008,38 @@ here); `clashw` and `movew` pass. The rest of the model's tests, the
 other demonstrations, the gates and the map against BIMCraft are
 running as this is written. **Not run on the join:** any window
 demonstration. Call 523's "as built" is this.
+
+## Call 532: a floor is drawn a sheet back from its edge (488F2b, 2026-12-28)
+
+Piece 2's builder found a fault of its own on the tip, reading its
+pictures: since call 531 the sample's second floor ends on the outside
+face of its walls, so its edge and the siding were drawn in one plane
+and showed as a speckled band across the house in the window, and as
+a pale band on the homeowner's page. Every check had passed. It is
+what a person sees first on the sample, so it goes in before anything
+else (call 455), and the runners' round on 6fb19b0b is read knowing
+it.
+
+**Ruled.** A floor is drawn 7/16 in, a sheet of sheathing, inside its
+own outline, in the window and on a party's page. It is drawing only:
+no figure, saved job, checksum or file written out moves, and the BIM
+and 3D files keep the floor's true size. Another program that opens
+the 3D file may show the band; that is said, and left. The floor's
+edge line on the plan stays on its true edge.
+
+**Read for what it takes away.** Six files; nothing removed. One new
+test of the window (the model's outline 40.5 by 28.5, the drawn one
+7/16 in inside it all round, an L either way round); one new point of
+the page's demonstration, b6: two strips of the front wall across the
+second floor read as siding (red over blue 70 and 70 where 60 is
+asked; 42 and 35 with the band). No public item; no expectation
+moved.
+
+**As built.** Laid on a74d491f. Here, on the joined tree: both programs
+build; the window's 400 tests pass; the BIM file's test that holds a
+floor's size to the model's passes; `page` passes every point, b6 at
+70 and 70. The builder's: the
+window's 400 tests; `house`, `clashw`, `pricew`, `quietw` pass on its
+tree. **The round of runners now out is on 6fb19b0b, without this:
+every window demonstration is run again on the commit this makes
+before anything is accepted.**
