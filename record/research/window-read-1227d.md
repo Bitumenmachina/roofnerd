@@ -499,3 +499,158 @@ Words: job menu item "Builder" does not say what it opens (ways/a/02-model.png).
 BUILDER: the traced drawing in 3D is so faint and foreshortened that its text and dimension cannot be read (wholejobw/01-model.png).
 ESTIMATOR: Open items lines are cut off ("its lower-left corner put at the plan's corner; not yet lined up...") and name the file "Made-up-plan" as if it were a thing (wholejobw/01-sheet.png, 02-sheet.png).
 The takeoff's LF and SF totals add (02-sheet.png). No software words seen.
+
+## Group 8: pricedcardw, gableendw, trimw, pricew, startw, fixes197w, twoplansw, doorhandw
+
+7 PASS, 1 FAIL (pricew). Commit 635f00ce (claude/nifty-tesla-qmn44n was at the same commit). Nothing pushed, committed or changed in the tree (git status clean).
+
+README
+- No step failed as written. apt line: ok. rustup line: ok, but rustup and a toolchain were already on the machine, so this did not test a bare one. I did not re-run the git clone step (used the checkout already here). First cargo build 811 s on 4 cores (README says about 15 min). sixteen/estimate/vif/clashes ran; the bare verb list ran; cargo run -p buildos-app under xvfb-run started (software-rendering warning only; I stopped it by timeout and did not look at its window). Check prerequisites (apt line, tools/fetch-plans.sh, pip install ifcopenshell) all installed; pip warned about running as root.
+- Not run: cargo test --workspace, tools/check.sh, demos/d1.sh.
+
+RESULTS (tools/window-run.sh)
+pricedcardw PASS run 1
+gableendw PASS run 1
+trimw PASS run 1
+pricew FAIL run 1 and run 2
+startw PASS run 1
+fixes197w PASS run 1
+twoplansw PASS run 1
+doorhandw PASS run 1
+
+FAILURE: pricew
+Line, both runs: "FAIL: the framing labor has hours: not said: Frame and sheathe the wall ~5.4 hr no price". The saved job's estimate says "Frame and sheathe the wall ~5.5125 hr no price Unknown". demos/pricew.sh:117-118 expects 24 x 9 = 216 SF at 40 SF/hr; 5.5125 x 40 = 220.5 SF, the outside face (call 522). The lines just above it already use 184.50 SF. So this looks like an expectation left behind; checks after line 118 did not run.
+Last picture: demos/captured/price/08-model.png and 08-sheet.png: wall 1 panel, Cost $4,428.00, 18 lines no price; message "Wall 1: production rate of "Frame and sheathe the wall" set to 40 SF/hr."; sheet shows the line at 5.51 hr, Not priced. (Window rounds to 5.51, command line says 5.5125.)
+
+PICTURE FINDINGS (passed scripts only). I read them mostly as contact sheets scaled down, with crops where something looked wrong; small type was not all read at full size.
+
+pricedcardw (model window quiet, much room; sheet window dense)
+- Estimator: wall 3's type line is cut off, "...6 in, outside fac" (05-sheet).
+- Estimator: order factors such as "0.002088889 pail/SF" are not trusted or readable as a yard figure (05-sheet).
+- Homeowner: door swing is drawn through the "20' 0"" dimension above it (10-13-model).
+- Builder: dimension text on plan is very small (05-13-model).
+- Homeowner: "5 drawn, no line · 68 lines, no price" at top right does not say what is meant (13-model).
+Words: "order factor".
+
+gableendw (quiet, the house keeps the window)
+- Roofer: roof planes are bare flat gray with coloured edge lines and no key on screen (01-home, 02-west, 06-shed-home, 08-hip-home).
+- Framer: picking the shed's north wall draws a second line across the middle, reads as two walls stacked (07-shed-north-selected).
+- Builder: wall tag says 148.50 SF while the panel holds Gable 40.22 SF apart; the tag alone reads as the whole face (03-west-selected, 04-west-bare).
+- Estimator: panel row "Where it came from: Lap siding" reads as a source, not a finish (04-west-bare).
+- Builder: "ground" lower case in the bottom bar, "Ground" in other jobs (04-west-bare).
+Words: none further.
+
+trimw (quiet; with Layers open still room)
+- Estimator: "Bought whole ... 1 has a line with no quantity, not in this" ends mid-sentence (01-sheet and other sheets to 10-sheet).
+- Builder: View menu shows "Sun" with no control beside it (08-model).
+- Finish carpenter: casing on the door is very thin and faint against the siding close up (04-model, 06-model).
+- Roofer: roof still bare gray (all models).
+- Homeowner: with no trim line, roof edge turns a dark band that reads as a different material (11-14-model). Trim off does the same (05-model).
+Words: "Tilt on zoom".
+
+startw (quiet; first screen shows few things, good)
+- Estimator: zero rows "Headers, two plies 0.00 LF $0.00 / the line's quantity is 0, so it comes to nothing", same for Rough sills, on walls with no openings (opened/01-sheet).
+- Estimator: sheet goods to four places, "7.0875 sheet", "8.8594 sheet" (opened/01-sheet).
+- Builder: "Great room: 19 figures are not worked out / its outline counts on wall 1, wall 2..." does not say what to do (04-sheet).
+- Builder: the price-list message covers the bottom of the plan and the door (opened/01-model).
+Words: "values known" in the sheet header.
+
+fixes197w (model quiet, except item list plus item panel together take both sides, sessions a and b; the cabinet key is a dense block of very small type)
+- Builder: "Corner boards now stops at a 3 ft wainscot." grammar (d2/03-model).
+- Builder: "Door 1 carries 5 cost lines, and what comes down is not built." is not understood (c/08-model).
+- Homeowner: a large red "?" circle covers the door opening; nothing says why on the plan (c/01-10-model).
+- Finish carpenter: cabinet box codes and key are too small to read (c/02-06-model).
+- Finish carpenter: "Hand: hand not said / Its hinge is not said, and its swing is not said" reads oddly (c/08-model).
+Words: "Bench" (item panel), "Click ... Tab to the next, Enter" in tool hints.
+
+twoplansw (3D quiet; plan with all trades on is busy and cramped)
+- Plumber/HVAC/electrician: ducts, pipe and wire lie over one another and over the room tags; cannot be told apart without the legend open (b/07-model, c/01-02-model).
+- Builder: in the two-plan view each half cuts the house off at its edge (twoplansw b/02-07-sheet).
+- Estimator (large lettering): "Job cost 432 line items" is sliced through by the pinned Price bar (e/tabs3-sheet).
+- Homeowner: "93 VIF, $27,003.44 cost impact" means nothing to them (a/01-model).
+- Builder: on the calibrating picture the drawn walls cross the underlay's "30' .." dimension text (g/01-model).
+Words: "values known / assumed".
+
+doorhandw (quiet)
+- Finish carpenter: the panel gives "Hardware hand RHR" and "Yard hand left hand" (and LHR / right hand) side by side; does not say which to order by (04-model, 05-model).
+- Estimator: "4 of 16 with work; 1 line item has no division" does not say which (again/02-12-sheet).
+- Homeowner: red "?" covers the north door on the plan (again/10-11-model).
+- Finish carpenter: "Where it came from: A frame and a plain leaf" is a description, not where it came from (04-model, again/11-model).
+Words: none further.
+
+## Group 6: roomlinew, saidw, scalew, scanw, screensw, shapebenchw, sheetsw, shinglew
+
+Commit 635f00ce, clean tree, nothing changed or pushed.
+
+README: apt line, rustup line, cargo build (13m19s, 4 cores) worked as written. Stumbles: none that stopped anything. Rust was already in the container (rustup line reran over it, warned). The clone line was not rerun (repo already checked out; nifty-tesla and hopeful-cannon both at 635f00ce). `cargo run -p buildos-app` and cargo test were not run. Checks-section apt packages, fetch-plans, pip ifcopenshell OK.
+
+| script | result |
+| roomlinew | PASS run 1 (5 min) |
+| saidw | PASS run 1 (51 min) |
+| scalew | PASS run 1 |
+| scanw | PASS run 1 |
+| screensw | FAIL run 1, PASS run 2 (27 min each) |
+| shapebenchw | FAIL run 1 and run 2 |
+| sheetsw | PASS run 1 |
+| shinglew | PASS run 1 |
+
+screensw run 1 (the only FAIL line, session f, a final check on saved files): "FAIL: the taken job is, byte for byte, the job the command line makes by drawing the same wall and door". All other checks above it ok, including "taken and saved: the job is the recovery copy, byte for byte". Passed on run 2, so intermittent: the recovered job sometimes differs from the command line's. No picture for it: run 2 overwrote run 1's (log target/window-run/screensw.1.log was not kept beyond this container).
+
+shapebenchw, step 5, same both runs: "FAIL: not on screen: above the top". The line before, `says ... "1 in above the top"`, passed (the message log has the reason). Last picture b/03-model.png: Block 4 "up to" field holds "height + 1 in"; the card reads only 'Can't change that block: shape "vanity with a panel", block 4.' with a More button. The reason (1 in above the top) is not on screen, and the field's hint does not say it either. Under it the row still reads height - 6 in. (In a/04-model.png the starter-shape refusal does show its reason on the card.)
+
+Pictures: read by three Opus helpers (all distinct pictures of the seven passed scripts; byte duplicates once). shapebenchw's pictures not given seat findings since it failed. Findings (worst first per script; helpers' readings, by eye, not re-checked by me). Paths under demos/captured/.
+
+ROOMLINEW (quiet, roomy; no software words; Room line tool card says "Room line" twice, roomlinew/02,06-model)
+- Framer/estimator: the wall coming out (red dashes, "wall 2 16.00 LF 144.00 SF") is counted in "Walls, total 122.00 LF, 1,098.00 SF"; nothing says demolition. roomlinew/01-sheet, 03-06.
+- Finish carpenter: room perimeters run across the open room-line side: Living 78.50 LF, Kitchen 54.50 LF, each with 15'-6" of no wall; base ordered off it is 31 LF over. 04-sheet.
+- Estimator: "Living: 6 figures are not worked out" under a row with perimeter and areas filled; reason cut off "wall 1 is cut to wall 5, whose line or…". 04-sheet.
+- Estimator: 368.12 + 182.12 shown with total 550.25 (rounding, reads as bad adding). 04-sheet.
+- Builder/homeowner: blue room-line dash between the two red dashes reads as one three-line wall; neither named. 03-model.
+
+SAIDW (quiet at 1600; cramped at 1024x696 and 720x520)
+- Estimator: "Labor None" on a house with $203,447.02 material; price $468,346.14 marked Assumed only, though header says "264 unknown"; nothing says what is left out. said/w/03-sheet.
+- Plumber: 2 of 11 "Hard clashes" look like a pipe meeting its own connection (hot main/hot to lavatory 1, 0.62 in, Known; water heater/cold piece 1, 0.38 in); judged from names only. said/w/01-sheet.
+- Framer/builder: imported house sits about 7 ft W and S of the same house on the drawing under it; nothing says so; next step offered "Add the roof". said/n/07-12-model.
+- HVAC: "2 clashes" but one cross visible, other under the "Great room 101" label; room labels cover work. said/n/12, w/04, f/02, s/02, t/02.
+- Concrete: 4 foundation walls on the sheet (138.67 LF) but "Next: Draw the walls · 2 of 9" with button "Add level"; 3D shows thin pale lines. said/g/01,02.
+Also: Activity log and item panel crowd w/07; h/03 cabinet card tells to type "Starts at", a field not on the card.
+Words: Activity log; "house items.csv written to Downloads"; "IFC model"/"IFC4"; "drawn lines to snap to"; "blocks", "timber, box", "worktop, box" (British); Bench; "What its name says"; "in hand"; "values known".
+
+SCALEW (quiet, roomy)
+- Estimator: before any scale the strip already reads "E 77' 4" S 4' 6"" (plan's 30'-0" would be ~54 ft). scalew/02-model.
+- Estimator: open items "Made-up-plan, scale: none" and "scale dimension: 30 ft" contradict (two levels, neither named). 05-sheet.
+- Estimator: card says page read, "8 drawn lines to snap to"; "Not read: 2 things" and "no scale yet" are behind More. 01-model.
+- Framer: "Upper, floor at 8' 0"" without Assumed mark; unsaid whether floor thickness is in it. 05-sheet.
+Words: snap to, "its page is read", Layers.
+
+SCANW (quiet; lower left stacks four strips in 09-model)
+- Builder: a feet scan came in as meters (~197 x 131 ft); line gives no size and offers only "It is lying on its side: stand it up", which would be wrong; 11/12 refusal "no point of it is at that height" names no height. scanw/13,11,12-model.
+- Builder: two or three scans overlap in the same grey, unnamed; "It is already in, under the plan" doesn't say which. 09,10,13-15.
+- Framer: unexplained solid grey square ~1'5" on the room's NW corner. 04,06-11-model.
+- Framer: Length "24 ft" but wall on screen stops at half (12 ft) before Enter. 07-model.
+- Estimator: "Open items" 10 over seven rows; "and 1 more" rows make 12; Ground and Wall 1 rows don't count theirs and can't be opened. 13-sheet.
+Words: points, "no point of it", Layers, "Up to the folder above", "Import: scan".
+
+SCREENSW (model window quiet at all sizes; desktop cramped at 1366x768). Note: later shots overwrite earlier ones on reopen (sessions d and f lose pictures).
+- Builder: at 1366x768 and 1920x1080 the sheet window opens over the model (price, view controls covered); nothing says how to set side by side. h3, h2/desktop.
+- Estimator: "264 unknown" vs Price carrying only Assumed. a/01-sheet.
+- Estimator: "Labor None"; model says "$27,003.44 cost impact", recap "$20,146.70 of it Assumed", unexplained. a/01.
+- Homeowner/finish carpenter: front door a flat red slab, no knob/panels, no step or sill; no gutters. b/01-model.
+- Homeowner: Walk, Whole job, compass vanish at text size 3 and widths <=1200; Room, Roof leave tool row at 1000. e/03, a/06-10-model.
+Words: "Layers: 1 off" (which?), Activity log, Shortcuts, values known.
+
+SHEETSW (quiet at 1600; at 1366 largest lettering an open sheet covers a third to half the house; 1366/11 cramped. Stale "Text size: 4 of 4."/"Opened." stays up)
+- Estimator: Labor "None"; "264 unknown" unexplained in view. 1600/01-sheet.
+- Builder: 1366 plan unreadable: Utility label over Kitchen; wall tag wider than house; "28' 6"" runs into panel. 1366/11-model.
+- Builder: move in hand shows no ghost, distance or line; message "Click where it goes" while dragging; unlabeled blue arrow box. 1600,1366/11-model.
+- Framer: picked "west window" is on the south wall; door openings show red "?" with no swing; 40'0" inside a room labelled 39'6" unmarked as centerline. 1600/11-model.
+- Finish carpenter: Tool chest "No items yet" on a house with 17 furnishing lines, sends to Job menu with no button. 04-model.
+Words: Activity log, Database, values known, "Tilt on zoom", Pin, bare "IFC"; "Where it came from" answered with "Lap siding"/"Double-hung" (products, not sources).
+
+SHINGLEW (quiet in 01-03; panel busy in 04-05)
+- Roofer: "To order 48.4248 sheet" on the model window vs "49 sheets, 48.4248 worked out" on the sheet; quantities to four decimals. shinglew/04-model, 04-sheet.
+- Roofer: shingle, underlayment, starter, cap, drip edge quantities not on either screen (one of 14 lines in view). 04-sheet, 05-model.
+- Estimator: "Line items: 14" but "12 lines, no price"; the other two unexplained. 04.
+- Estimator: recap notes unreadable ("Bought whole: 1 material sold whole has a line with no price; 1 has a line with no quantity, not in this"); Overhead/Profit/Price notes jammed against the rule; "80.35 hr" for 14.09 SQ has no Assumed mark. 04-sheet.
+- Builder: roof sits on a solid pale box that reads as walls (job has none); "13 drawn, no line" means nothing. 01-05-model.
+Words: values known, "Order factor".
