@@ -35,6 +35,39 @@ first, by its commands. Read `record/handoff/cloud-builder.md` first.
    party renamed what a thing is. A size found (a length, a height)
    is as today.
 
+**Added 2026-12-28 19:10 UTC, before the work was far along** (the
+superintendent's judge, `record/research/judgment-field-1228d.md`
+findings 2, 3 and 8; reproduce each first):
+4. **The old thing's price does not turn firm.** The sheet's row "96
+   what it is" filled "Gas furnace, 80k BTU": the heat pump's "Set
+   and connected $7,800.00" loses its `~` in `estimate`, `vif` drops
+   the $7,800.00 question (90 rows to 89, $26,766.89 to $18,966.89),
+   and the owner's page still says "heat pump". Under point 1 the
+   line keeps the mark it had (a price for a thing that is not there
+   is no surer for the finding), the question stays with its dollars,
+   and every page that names the thing names it as found.
+5. **"Not there", "unknown", "?", "n/a" are not names.** `measure
+   <thing> "what it is" "not there"` stores "not there" as the
+   thing's measured name with its $640.00 line still priced;
+   "unknown" and "?" make "what it is" read Known and take the
+   question off the list. The field's sheet takes the same words as
+   a note only. Ruled, one answer for both roads: such a word is
+   never stored as what a thing is. "Not there" (and "none", "not
+   installed", "removed") is kept as the field's note on the thing,
+   the question stays, and the reply says what to do ("to take it
+   out of the job: remove <thing>"); "unknown", "?", "n/a" and a
+   blank change nothing and say so. "what it is is" is said once.
+6. **A thing at the price of what it replaced is a question on the
+   list.** A window type measured 6 ft wide: "4 doors and windows
+   are at their old price" is said once and `vif` asks nothing.
+   Contract 542H makes the pages say it; here the four are rows of
+   `vif`, each a question of price with its unit's dollars, by the
+   same test 542H uses (the thing's size changed and the line that
+   buys its unit kept its price). 542H's builder owns the test in
+   `copyback.rs`; read it from there if it is in when you join, or
+   work it in `vif.rs` in the fewest lines and say so in your
+   hand-back so the lead can make them one.
+
 **Files.** `crates/world/src/measured.rs`, `fieldsheet.rs`,
 `editing/taped.rs` only where "found on site" is said, `vif.rs`,
 `crates/world/src/view.rs` only for the note on the thing (one other
@@ -50,5 +83,10 @@ before); then `set` the line's unit cost to a made-up $4,650.00 with
 a source (the row leaves, the price moves by $350.00 times the
 markups, worked by hand); on a second copy, the same figure
 confirmed with a new source (the row leaves, the price does not
-move); a size found on the same sheet behaves as today. The two
+move); a size found on the same sheet behaves as today. Added: the furnace of point 4 (the line keeps `~`,
+`vif` keeps 90 rows and $26,766.89, the owner's page says what was
+found); "not there" and "unknown" by `measure` and by the sheet (the
+same answer on both roads, nothing stored as a name, `remove` named);
+the 6 ft window type (four rows on `vif`, their dollars worked by
+hand). The two
 samples save byte for byte as before.
