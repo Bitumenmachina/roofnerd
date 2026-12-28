@@ -1,0 +1,1073 @@
+diff --git a/crates/cli/src/drawing.rs b/crates/cli/src/drawing.rs
+index 0247951..7743381 100644
+--- a/crates/cli/src/drawing.rs
++++ b/crates/cli/src/drawing.rs
+@@ -432,7 +432,14 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+                     job.set(&made, field, Some(word), status, &source)?;
+                 }
+             }
+-            format!("{made}: {} {cmd} in {wall}{}", if cmd == "opening" { "an" } else { "a" }, priced_said(&mut job, std::slice::from_ref(&made)))
++            let along = job.find(&made).and_then(|e| job.world.get::<buildos_world::Opening>(e)).and_then(|o| o.offset.feet());
++            // What its offset is measured from, and from the corner a tape is hooked on where that is another (call 533).
++            let whence = along.map(|ft| {
++                let corner = buildos_world::building::from_outside_corner(&mut job, wall, ft).map(|c| format!("; {} from the outside corner", units::length_said(c)));
++                format!(", its center {} along the wall from its first point{}", units::length_said(ft), corner.unwrap_or_default())
++            });
++            let whence = whence.unwrap_or_default();
++            format!("{made}: {} {cmd} in {wall}{whence}{}", if cmd == "opening" { "an" } else { "a" }, priced_said(&mut job, std::slice::from_ref(&made)))
+         }
+         ("floor", [storey, type_path]) => {
+             let (status, source) = how(&status, &source)?;
+diff --git a/crates/cli/src/look.rs b/crates/cli/src/look.rs
+index 66a9da1..4b2c67a 100644
+--- a/crates/cli/src/look.rs
++++ b/crates/cli/src/look.rs
+@@ -24,9 +24,15 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
+         (_, Some(x)) => writeln!(out, "VIF list (verify in field): {}, {} cost impact on {}, each counted once.", buildos_world::view::so_many(n, "item"), money(Some(x), list.riding_status), buildos_world::view::so_many(list.riding_lines, "line item")),
+         (_, None) => writeln!(out, "VIF list (verify in field): {}, no cost impact yet: nothing on it is priced.", buildos_world::view::so_many(n, "item")),
+     };
++    // A room with no size: its lines have no quantity, whatever their prices are (call 533).
++    let no_size: std::collections::HashMap<&str, usize> = list.questions.iter().filter(|q| q.kind == buildos_world::Kind::Room).filter_map(|q| Some((q.path.as_str(), lines_of_no_size(job, &q.path)?.min(q.unpriced)))).filter(|(_, n)| *n > 0).collect();
++    let no_quantity = no_size.values().sum::<usize>().min(list.riding_unpriced);
+     // What rides on a question and has no price yet is in no figure above, and is said.
+-    if list.riding_unpriced > 0 {
+-        let _ = writeln!(out, "  Not in that: {} with no price yet.", buildos_world::view::so_many(list.riding_unpriced, "line item"));
++    if list.riding_unpriced > no_quantity {
++        let _ = writeln!(out, "  Not in that: {} with no price yet.", buildos_world::view::so_many(list.riding_unpriced - no_quantity, "line item"));
++    }
++    if no_quantity > 0 {
++        let _ = writeln!(out, "  Not in that: {} with no quantity, on {}.", buildos_world::view::so_many(no_quantity, "line item"), if no_size.len() == 1 { "a room with no size" } else { "rooms with no size" });
+     }
+     if let Some(why) = &list.clashes_not_tested {
+         let _ = writeln!(out, "  The clashes are not on this list: they could not be worked out ({why}).");
+@@ -34,6 +40,11 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
+     for q in &list.questions {
+         let on = if q.storey.is_empty() || q.kind == buildos_world::Kind::Storey { String::new() } else { format!(", on {}", q.storey) };
+         let more = |n: usize| if n == 1 { "1 line has no price yet".to_string() } else { format!("{n} lines have no price yet") };
++        let no_size = no_size.get(q.path.as_str()).copied().unwrap_or(0);
++        let more = |n: usize| match (no_size, n - no_size.min(n)) {
++            (0, n) => more(n),
++            (gone, rest) => format!("{} no quantity: the room has no size{}", if gone == 1 { "1 line has".to_string() } else { format!("{gone} lines have") }, if rest > 0 { format!("; {}", more(rest)) } else { String::new() }),
++        };
+         let riding = match (q.dollars, q.unpriced) {
+             (Some(_), 0) => format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)),
+             (Some(_), u) => format!("{}, {}; {}", money(q.dollars, q.dollars_status), lines(q.lines), more(u)),
+@@ -102,6 +113,16 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
+     out
+ }
+ 
++/// How many of a room's lines have no quantity because the room has no size. None where it has one.
++fn lines_of_no_size(job: &mut buildos_world::Job, room: &str) -> Option<usize> {
++    let e = job.find(room)?;
++    if job.world.get::<buildos_world::Measure>(e)?.0.get("floor_area")?.value.is_some() {
++        return None;
++    }
++    let off = |name: &str| job.world.get::<buildos_world::Cost>(e).is_some_and(|c| c.lines.iter().any(|l| l.off && l.description == name));
++    Some(job.world.get::<buildos_world::LineQuantities>(e)?.0.iter().filter(|(name, q)| q.quantity.value.is_none() && !off(name)).count())
++}
++
+ pub(super) fn clashes(job: &mut buildos_world::Job, clearance: Option<f64>) -> Result<String, String> {
+     use buildos_world::building::clash::{self, ClashKind};
+     let found = clash::clashes(job, clearance)?;
+diff --git a/crates/cli/src/usage.rs b/crates/cli/src/usage.rs
+index 6796527..4862cfe 100644
+--- a/crates/cli/src/usage.rs
++++ b/crates/cli/src/usage.rs
+@@ -140,7 +140,7 @@ fn drawing() -> String {
+   {WORD} carries <file> [<level or wall>]   (for each wall, what is drawn standing on it and what it stands on, worked from the levels above and below and the roof; it is what is drawn and no engineer's finding; and how many walls whose bearing is not said have something standing on them)
+   {WORD} structure <file>   (what carries the building, for the engineer: the walls the work opens, each beam, post and pad footing with its size, how sure that is and where it came from; and how many are to be sized)
+   {WORD} footing <file> <level> <type> --points \"0,0 40,0 40,28\" [--closed] --depth \"12 in\"   (strip footings under a level's floor; the type gives the width)
+-  {WORD} <door|window|opening> <file> <wall> <type> (--offset \"5 ft\" | --at \"5,0\") --sill \"0 ft\" [--hinge <first|second>] [--swing <left|right>]   (opening: a cased opening, a pass-through or an arch, with no door or window in it; a door's --hinge: the end of the wall's line its hinges are nearer; --swing: the side of that line, first end to second, it opens to; its hand is worked out from the two, and set changes either)
++  {WORD} <door|window|opening> <file> <wall> <type> (--offset \"5 ft\" | --at \"5,0\") --sill \"0 ft\" [--hinge <first|second>] [--swing <left|right>]   (--offset: to its center, along the wall's line from its first point; opening: a cased opening, a pass-through or an arch, with no door or window in it; a door's --hinge: the end of the wall's line its hinges are nearer; --swing: the side of that line, first end to second, it opens to; its hand is worked out from the two, and set changes either)
+   {WORD} floor <file> <level> <type> (--walls [--at \"60,10\"] [--open \"20,20\"] [--edge <outside|center>] | --points \"0,0 30,0 30,20 0,20\")   (--walls: the outline the level's walls enclose, followed when they change; --at: the outline that point is in, the largest without it; --open: a closed space left out of the floor, by a point in it; --edge: to the outside face or the center lines of the walls, by its type's words without it)
+   {WORD} room <file> <level> \"<name>\" --at \"6,8\"
+   {WORD} room-line <file> <level> --points \"24,0 24,16\"   (a room divider: parts the rooms of a level where no wall stands: one for each pair of points that follow one another; it is no wall, and is not priced or counted)
+diff --git a/crates/cli/tests/call182.rs b/crates/cli/tests/call182.rs
+index 8cdb85f..0647a5a 100644
+--- a/crates/cli/tests/call182.rs
++++ b/crates/cli/tests/call182.rs
+@@ -82,7 +82,8 @@ fn an_ampersand_and_an_accent_are_lettered_and_what_is_not_is_counted() {
+     ok(&d, &[&["room", j, &s, "Café & Bar", "--at", "12,8"], &K[..]].concat());
+     let said = ok(&d, &["plan-set", j, &s, "a.pdf", "--date", "2026-11-22", "--list"]);
+     assert!(said.contains("unlettered: 0 letters"), "{said}");
+-    // A letter no glyph is made for is said.
++    // A letter no glyph is made for is said. The second room is parted from the first: a space takes one (call 533).
++    ok(&d, &[&["room-line", j, &s, "--points", "8,0 8,16"], &K[..]].concat());
+     ok(&d, &[&["room", j, &s, "Ωmega", "--at", "4,4"], &K[..]].concat());
+     let said = ok(&d, &["plan-set", j, &s, "c.pdf", "--date", "2026-11-22"]);
+     assert!(said.contains("could not be lettered as written") && said.contains("Ω as ?"), "{said}");
+diff --git a/crates/cli/tests/call363.rs b/crates/cli/tests/call363.rs
+index 4a8b0bf..e848252 100644
+--- a/crates/cli/tests/call363.rs
++++ b/crates/cli/tests/call363.rs
+@@ -51,6 +51,8 @@ fn set_a_type_and_a_kind_priced_as() {
+     let said = ok(&with(&["wall", &j, &level, &outside, "--points", "30,0 40,0", "--height", "9 ft"]));
+     assert_eq!(said.lines().nth(1).map(str::trim), Some("priced as \"Exterior wall, 2x6, lap siding\", by its type \"Outside, 6 in\""), "{said}");
+     // A kind with no type, held on the job; a room drawn after takes it and says so.
++    // Parted by a room divider: a space takes one room (call 533).
++    ok(&with(&["room-line", &j, &level, "--points", "16,0 16,20"]));
+     ok(&with(&["room", &j, &level, "Living", "--at", "8,10"]));
+     let said = ok(&["set".into(), j.clone(), "rooms".into(), "priced_as".into(), "Room, hardwood floor".into()]);
+     assert_eq!(said.trim(), "Rooms are now priced as \"Room, hardwood floor\"; 1 room takes it");
+diff --git a/crates/world/src/building/faces.rs b/crates/world/src/building/faces.rs
+index 60fb6c3..8677522 100644
+--- a/crates/world/src/building/faces.rs
++++ b/crates/world/src/building/faces.rs
+@@ -6,6 +6,8 @@
+ //! that encloses nothing has out of doors the side its typed face says (call 476: outside or inside face, left or right), else
+ //! the side away from the turn its chain of walls makes (call 515 point 1), else, where that does not turn, its exterior side by
+ //! the direction it was drawn; each way that is Assumed, and said (call 483 point 4).
++//! An outside wall is as long as its own line, and to the corner at each end where it makes one with another wall's end; a wall
++//! that meets it along its length, or that it ends on or runs past, adds nothing and takes nothing (call 533).
+ 
+ use super::wall_faces::enclosed_of;
+ use super::*;
+@@ -33,6 +35,11 @@ pub(crate) struct Faced {
+     pub(crate) ends: Option<(V, V)>,
+     /// Each side's own two ends along the line, whatever stands against it.
+     own: [(f64, f64); 2],
++    /// The wall's line, and whether each end of it is on another wall between that one's ends.
++    line: f64,
++    ends_on_a_wall: [bool; 2],
++    /// Where an outside wall runs on past the house: the back of that part, by side. It is out of doors and is no more of the wall.
++    past: Vec<Stretch>,
+ }
+ 
+ impl Faced {
+@@ -41,7 +48,11 @@ impl Faced {
+     }
+ 
+     /// Is a place along the line, on one side, out of doors? The run that holds it, or the nearest where it lies past them.
++    /// None on the back of a part that runs on past the house.
+     pub(crate) fn at(&self, side: usize, along: f64) -> Option<bool> {
++        if self.past.iter().any(|s| s.side == side && (s.from..=s.to).contains(&along)) {
++            return None;
++        }
+         let gap = |s: &Stretch| (s.from - along).max(along - s.to).max(0.0);
+         self.stretches.iter().filter(|s| s.side == side).min_by(|a, b| gap(a).total_cmp(&gap(b))).map(|s| s.outside)
+     }
+@@ -67,6 +78,26 @@ impl Faced {
+         self.stretches = out;
+     }
+ 
++    /// An outside wall read by its one face out of doors (call 533): the back of what runs on past the house is no second length of
++    /// it, and an end of it on another wall is where its own line ends.
++    fn by_its_own_line(&mut self) {
++        let out = |side: usize| self.stretches.iter().any(|s| s.side == side) && self.stretches.iter().all(|s| s.side != side || s.outside);
++        let side = match (out(0), out(1)) {
++            (true, false) => 0,
++            (false, true) => 1,
++            _ => return,
++        };
++        let (past, kept) = std::mem::take(&mut self.stretches).into_iter().partition(|s: &Stretch| s.side != side && s.outside);
++        (self.past, self.stretches) = (past, kept);
++        let [at_start, at_end] = self.ends_on_a_wall;
++        if let Some(first) = self.stretches.iter_mut().find(|s| s.side == side).filter(|_| at_start) {
++            first.from = 0.0;
++        }
++        if let Some(last) = self.stretches.iter_mut().rfind(|s| s.side == side).filter(|_| at_end) {
++            last.to = self.line;
++        }
++    }
++
+     fn set_ends(&mut self, w: &walls::PlanWall) {
+         let t = (w.end - w.start).unit();
+         let (lo, hi) = self.stretches.iter().filter(|s| s.outside).fold((f64::MAX, f64::MIN), |m, s| (m.0.min(s.from), m.1.max(s.to)));
+@@ -161,6 +192,7 @@ pub(crate) fn among(world: &mut World, tree: &Tree, stands: &dyn Fn(&str) -> boo
+         for (me, mut faced) in here.iter().zip(faced) {
+             if let Ok(f) = &mut faced {
+                 f.run_past_what_butts();
++                f.by_its_own_line();
+                 f.set_ends(&me.wall);
+             }
+             out.insert(me.path.clone(), faced);
+@@ -181,6 +213,29 @@ fn ends_on(w: &walls::PlanWall, o: &walls::PlanWall, at_end: bool, tol: f64) ->
+     s > tol && s < length - tol && (w.int - tol..=w.ext + tol).contains(&across)
+ }
+ 
++/// Where a wall that crosses `w` between the ends of both stands on `w`'s face `off` from its line: from and to along the line.
++fn crosses(w: &walls::PlanWall, o: &walls::PlanWall, off: f64, tol: f64) -> Option<(f64, f64)> {
++    let (long, other) = (w.start.dist(w.end), o.start.dist(o.end));
++    if long <= tol || other <= tol || !(w.join && o.join && walls::stacked(w, o)) {
++        return None;
++    }
++    let (t, u) = ((w.end - w.start) * (1.0 / long), (o.end - o.start) * (1.0 / other));
++    let lean = t.dot(u.perp());
++    // Two walls nearly in line cross nowhere a face could be cut at.
++    if lean.abs() < 0.05 {
++        return None;
++    }
++    let s = (o.start - w.start).dot(u.perp()) / lean;
++    let on_other = (w.start + t * s - o.start).dot(u);
++    if s <= tol || s >= long - tol || on_other <= tol || on_other >= other - tol {
++        return None;
++    }
++    let from = w.start + t.perp() * off - o.start;
++    let at = |face: f64| (face - from.dot(u.perp())) / lean;
++    let (a, b) = (at(o.ext), at(o.int));
++    Some((a.min(b), a.max(b)))
++}
++
+ fn faces_of(tree: &Tree, set: &[&One], list: &[walls::PlanWall], i: usize, enclosed: &Enclosed, tol: f64) -> Result<Faced, String> {
+     let me = set[i];
+     if let Some(why) = &me.unplaced {
+@@ -243,12 +298,38 @@ fn faces_of(tree: &Tree, set: &[&One], list: &[walls::PlanWall], i: usize, enclo
+             runs.push((at, to));
+         }
+         let away = if side == 0 { 0.05 } else { -0.05 };
+-        for (a, b) in runs {
++        let outside = |a: f64, b: f64| {
+             let p = w.start + t * ((a + b) / 2.0) + t.perp() * (off + away);
+-            stretches.push(Stretch { side, from: a, to: b, outside: !enclosed.indoors([p.0, p.1]) });
++            !enclosed.indoors([p.0, p.1])
++        };
++        let mut crossing: Vec<(f64, f64)> = (0..list.len()).filter(|&j| j != i && !meets.contains(&j) && set[j].unplaced.is_none()).filter_map(|j| crosses(w, &list[j], off, tol)).collect();
++        crossing.sort_by(|a, b| a.0.total_cmp(&b.0));
++        for (a, b) in runs {
++            // A wall that crosses it parts what is out of doors from what is in; between two rooms, or two yards, it parts nothing.
++            let (mut at, mut parts) = (a, Vec::<Stretch>::new());
++            for (from, to) in crossing.iter().copied().filter(|c| c.0 > a && c.1 < b).chain([(b, b)]) {
++                if from - at > tol {
++                    let outside = outside(at, from);
++                    match parts.last_mut() {
++                        Some(before) if before.outside == outside => before.to = from,
++                        _ => parts.push(Stretch { side, from: at, to: from, outside }),
++                    }
++                }
++                at = at.max(to);
++            }
++            // Nothing parted: the run is what it was, taken at its middle.
++            match parts.len() {
++                0 | 1 => stretches.push(Stretch { side, from: a, to: b, outside: outside(a, b) }),
++                _ => {
++                    // Where the parts end is no surer than the walls that part them.
++                    status = (0..list.len()).filter(|&j| j != i && !meets.contains(&j) && set[j].unplaced.is_none() && crosses(w, &list[j], off, tol).is_some()).map(|j| set[j].status).fold(status, Status::max);
++                    stretches.extend(parts);
++                }
++            }
+         }
+     }
+-    Ok(Faced { stretches, status, taken: None, ends: None, own })
++    let ends_on_a_wall = [false, true].map(|at_end| list.iter().enumerate().any(|(j, o)| j != i && ends_on(o, w, at_end, tol)));
++    Ok(Faced { stretches, status, taken: None, ends: None, own, line: length, ends_on_a_wall, past: Vec::new() })
+ }
+ 
+ /// The side of an open wall away from the turn its chain makes (call 515 point 1): its chain is the walls end to end from it, and
+diff --git a/crates/world/src/building/figures.rs b/crates/world/src/building/figures.rs
+index 7f2851b..4089f30 100644
+--- a/crates/world/src/building/figures.rs
++++ b/crates/world/src/building/figures.rs
+@@ -1005,7 +1005,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
+             out.entry(me.clone()).or_default().extend(m);
+         }
+     }
+-    room_measures(world, &tree, &mut out, &mut HashMap::new());
++    room_measures(world, &tree, &mut out, &mut HashMap::new(), &mut HashMap::new());
+     out
+ }
+ 
+diff --git a/crates/world/src/building/one_wall.rs b/crates/world/src/building/one_wall.rs
+index dc383bc..15e02b6 100644
+--- a/crates/world/src/building/one_wall.rs
++++ b/crates/world/src/building/one_wall.rs
+@@ -171,6 +171,26 @@ impl ClearSize {
+ /// Why a room has no clear size.
+ pub const NOT_A_RECTANGLE: &str = "not a rectangle";
+ 
++/// Why a room has no clear size: its walls close round it, and a room placed before it has the space they close (call 533).
++pub const ANOTHER_HAS_IT: &str = "another room has its space";
++
++/// How far a place on a wall is from the outside corner its line starts in from, in feet: `along` is from the line's first point.
++/// None where the wall was not laid by its outside face, or its outside face makes no such corner there (call 533).
++pub fn from_outside_corner(job: &mut Job, wall: &str, along: f64) -> Option<f64> {
++    let e = job.find(wall)?;
++    let w = job.world.get::<Wall>(e)?;
++    if w.face.as_ref()?.face.value.as_deref() != Some(OUTSIDE_FACE) {
++        return None;
++    }
++    let [a, _] = w.line_ft()?;
++    let tree = Tree::of(&mut job.world);
++    let faced = super::faces::all(&mut job.world, &tree).remove(wall)?.ok().filter(|f| f.outside_wall())?;
++    let (corner, far) = faced.ends?;
++    let start = crate::skeleton::P2(a[0], a[1]);
++    let past = (start - corner).dot((far - corner).unit());
++    (past > crate::check::FIT_TOLERANCE_FT).then_some(along + past)
++}
++
+ /// Each room's clear size by path, or why it has none (call 505): a room that is a rectangle to a tape's quarter inch has one.
+ pub fn clear_sizes(job: &mut Job) -> BTreeMap<String, Result<ClearSize, &'static str>> {
+     let mut q = job.world.query::<(&Node, &Kind, Option<&Measure>)>();
+@@ -179,12 +199,13 @@ pub fn clear_sizes(job: &mut Job) -> BTreeMap<String, Result<ClearSize, &'static
+     if rooms.is_empty() {
+         return BTreeMap::new();
+     }
+-    let outlines = room_outlines(job);
++    let (outlines, in_another) = room_spaces(job);
+     rooms
+         .into_iter()
+         .map(|(path, floor)| {
+             let size = match (outlines.get(&path), floor) {
+                 (Some(ring), Some((area, status))) => rectangle(ring, area).map(|[width, depth]| ClearSize { width, depth, status }).ok_or(NOT_A_RECTANGLE),
++                _ if in_another.contains_key(&path) => Err(ANOTHER_HAS_IT),
+                 _ => Err("no walls close round it"),
+             };
+             (path, size)
+diff --git a/crates/world/src/building/room_figures.rs b/crates/world/src/building/room_figures.rs
+index ca77f39..3b97060 100644
+--- a/crates/world/src/building/room_figures.rs
++++ b/crates/world/src/building/room_figures.rs
+@@ -376,8 +376,8 @@ pub(super) fn room_base_run(outline: &[crate::skeleton::P2], islands: &[Vec<crat
+ /// surer than the walls it is measured to. And where a wall's base or top rests on
+ /// something Assumed, each room is measured again with that wall taken away and with it
+ /// standing full height: a room that comes out differently either way is no surer than
+-/// that wall's heights, and says so.
+-pub(super) fn room_measures(world: &mut World, tree: &Tree, out: &mut HashMap<String, BTreeMap<String, Derived>>, outlines: &mut HashMap<String, Vec<P2>>) {
++/// that wall's heights, and says so. `had` is given each room with no space of its own, with the room that has it.
++pub(super) fn room_measures(world: &mut World, tree: &Tree, out: &mut HashMap<String, BTreeMap<String, Derived>>, outlines: &mut HashMap<String, Vec<P2>>, had: &mut HashMap<String, String>) {
+     use crate::skeleton::P2 as V;
+     use rooms::Unbound;
+     let tol = crate::check::FIT_TOLERANCE_FT;
+@@ -540,6 +540,9 @@ pub(super) fn room_measures(world: &mut World, tree: &Tree, out: &mut HashMap<St
+             if as_entered[i].outline.len() >= 3 {
+                 outlines.insert(path.clone(), as_entered[i].outline.iter().map(|p| [p.0, p.1]).collect());
+             }
++            if let (Err(Unbound::Shared(before)), false) = (&as_entered[i].finish, as_entered[i].in_wall) {
++                had.insert(path.clone(), list[*before].0.clone());
++            }
+         }
+         // Each wall whose base or top rests on something less than Known, tried both other
+         // ways: not there at all, and standing through every height. A room that comes out
+diff --git a/crates/world/src/building/wall_faces.rs b/crates/world/src/building/wall_faces.rs
+index 70c0be4..d8730aa 100644
+--- a/crates/world/src/building/wall_faces.rs
++++ b/crates/world/src/building/wall_faces.rs
+@@ -7,10 +7,20 @@ use super::*;
+ /// counter-clockwise: the same outline its floor area is the area of. A room no walls
+ /// close round has none and is not in the map.
+ pub fn room_outlines(job: &mut Job) -> HashMap<String, Vec<P2>> {
++    room_spaces(job).0
++}
++
++/// Each room that has no space of its own because one placed before it has it, by path, with that one's path (call 533).
++pub(crate) fn rooms_in_another(job: &mut Job) -> HashMap<String, String> {
++    room_spaces(job).1
++}
++
++/// The two together, the rooms worked out once.
++pub(crate) fn room_spaces(job: &mut Job) -> (HashMap<String, Vec<P2>>, HashMap<String, String>) {
+     let tree = Tree::of(&mut job.world);
+-    let mut outlines = HashMap::new();
+-    room_measures(&mut job.world, &tree, &mut HashMap::new(), &mut outlines);
+-    outlines
++    let (mut outlines, mut had) = (HashMap::new(), HashMap::new());
++    room_measures(&mut job.world, &tree, &mut HashMap::new(), &mut outlines, &mut had);
++    (outlines, had)
+ }
+ 
+ /// A wall's face on one room's side: where it is, which way the room lies from it, and
+diff --git a/crates/world/src/editing/changes.rs b/crates/world/src/editing/changes.rs
+index f1c57ec..4487aca 100644
+--- a/crates/world/src/editing/changes.rs
++++ b/crates/world/src/editing/changes.rs
+@@ -167,8 +167,10 @@ pub struct TakenOut {
+ /// money with it, neither its lines nor its allowance, because both are the run's again (call 484, contract 496T).
+ pub fn take_out(job: &mut Job, path: &str, before: &mut crate::view::Estimate) -> Result<TakenOut, String> {
+     let fitting = job.kind(path) == Some(Kind::Fitting);
+-    let (gone, said) = remove_said(job, path)?;
++    let sized = if fitting { Vec::new() } else { super::room_figures(job) };
++    let (gone, mut said) = remove_said(job, path)?;
+     if !fitting {
++        said.extend(rooms_lost_said(job, &sized, before));
+         return Ok(TakenOut { went: gone.clone(), gone, said, left: false });
+     }
+     let joined = |p: &String| p != path && gone.contains(p);
+@@ -179,6 +181,38 @@ pub fn take_out(job: &mut Job, path: &str, before: &mut crate::view::Estimate) -
+     Ok(TakenOut { went: vec![path.to_string()], gone, said, left })
+ }
+ 
++/// Each room of `sized` that had a size and has none now, why, and what its lines and its allowance had in the job cost, a line
++/// each (call 533): what goes on, in `before`, is what went with it.
++fn rooms_lost_said(job: &mut Job, sized: &[super::RoomFigures], before: &crate::view::Estimate) -> Vec<String> {
++    let now = super::room_figures(job);
++    let lost: Vec<&super::RoomFigures> = sized.iter().filter(|r| r.area.is_some() && now.iter().any(|n| n.path == r.path && n.area.is_none())).collect();
++    if lost.is_empty() {
++        return Vec::new();
++    }
++    let (in_another, after) = (crate::building::rooms_in_another(job), crate::view::estimate(job));
++    lost.into_iter()
++        .map(|room| {
++            let why = match in_another.get(&room.path).and_then(|p| now.iter().find(|n| n.path == *p)) {
++                Some(other) => format!("it is one space with {}", other.name),
++                None => "no walls close round it".to_string(),
++            };
++            let still = |what: &str| after.lines.iter().any(|l| l.path == room.path && l.description == what && l.amount.value.is_some());
++            let lines: Vec<f64> = before.lines.iter().filter(|l| l.path == room.path && l.in_the_price() && !still(&l.description)).filter_map(|l| l.amount.value).collect();
++            let stands = after.allowance_on.iter().any(|(p, _, d)| *p == room.path && d.value.is_some());
++            let allowance = before.allowance_on.iter().filter(|(p, _, _)| *p == room.path && !stands).find_map(|(_, _, d)| d.value);
++            let what = match (lines.len(), allowance.is_some()) {
++                (0, false) => return format!("{} has no size now: {why}.", room.name),
++                (0, true) => "Its allowance".to_string(),
++                (n, false) => format!("Its {}", crate::view::so_many(n, "cost line")),
++                (n, true) => format!("Its {} and its allowance", crate::view::so_many(n, "cost line")),
++            };
++            let one = lines.len() + usize::from(allowance.is_some()) == 1;
++            let out = crate::view::money(crate::lines::cents(lines.iter().sum::<f64>() + allowance.unwrap_or(0.0)));
++            format!("{} has no size now: {why}. {what}, {out}, {} out of the job cost.", room.name, if one { "is" } else { "are" })
++        })
++        .collect()
++}
++
+ /// `remove`, and what there is to say of it besides what went: the runs a fitting had cut
+ /// that are one again, or why they are not (call 484).
+ pub fn remove_said(job: &mut Job, path: &str) -> Result<(Vec<String>, Vec<String>), String> {
+diff --git a/crates/world/src/editing/floors.rs b/crates/world/src/editing/floors.rs
+index 4fc7895..32d9cd5 100644
+--- a/crates/world/src/editing/floors.rs
++++ b/crates/world/src/editing/floors.rs
+@@ -735,6 +735,11 @@ pub fn room(job: &mut Job, storey: &str, name: &str, at: P2, how: Entered) -> Re
+         let path = job.add(storey, Kind::Room, name)?;
+         building::check_room(&path, Kind::Room, &room)?;
+         job.put(&path, room)?;
++        // A space has one room (call 533): a second would have no size, and its walls do close round it.
++        if let Some(there) = building::rooms_in_another(job).remove(&path) {
++            let name = job.find(&there).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or(there);
++            return Err(format!("{name} is already in this space. Part it with a wall or a room line first"));
++        }
+         price_as_drawn(job, &path)?;
+         Ok(path)
+     })
+diff --git a/crates/world/tests/call157.rs b/crates/world/tests/call157.rs
+index 82cc03e..2c19beb 100644
+--- a/crates/world/tests/call157.rs
++++ b/crates/world/tests/call157.rs
+@@ -56,9 +56,9 @@ fn a_rooms_run_of_wall_is_its_floor_line_along_walls_less_its_doorways() {
+     let (mut job, level, w6, outer) = house();
+     ed::mark(&mut job, &[outer[1].clone()], WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
+     ed::walls(&mut job, &level, &w6, &[[24.0, 0.0], [36.0, 0.0], [36.0, 16.0], [24.0, 16.0]], false, ed::Top::Height("9 ft"), assumed()).unwrap();
++    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
+     let living = ed::room(&mut job, &level, "Living", [6.0, 8.0], known()).unwrap();
+     let kitchen = ed::room(&mut job, &level, "Kitchen", [30.0, 8.0], known()).unwrap();
+-    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
+     job.derive();
+     for (room, round, run) in [(&living, 78.5, 63.0), (&kitchen, 54.5, 39.0)] {
+         assert_eq!(measure(&mut job, room, "perimeter").value, Some(round), "{room}");
+@@ -112,9 +112,9 @@ fn base_from_the_starter_library_is_priced_by_the_run_of_wall() {
+     assert!(base.iter().all(|l| l.contains(",base_run,") && !l.contains(",wall_run,") && !l.contains(",perimeter,")), "{base:?}");
+ 
+     let (mut job, level, _, _) = house();
++    ed::room_lines(&mut job, &level, &[[8.0, 0.0], [8.0, 16.0]], known()).unwrap();
+     let a = ed::room(&mut job, &level, "A", [4.0, 8.0], known()).unwrap();
+     ed::room(&mut job, &level, "B", [16.0, 8.0], known()).unwrap();
+-    ed::room_lines(&mut job, &level, &[[8.0, 0.0], [8.0, 16.0]], known()).unwrap();
+     tables::assemblies_in(&mut job, &starter_rows(lib), None).unwrap();
+     job.apply(&a, "Room, hardwood floor", "made-up").unwrap();
+     job.set_on_line(&a, "unit_cost", Some("Base and trim"), Some("$2.00/LF"), Status::Assumed, "made-up price").unwrap();
+@@ -135,9 +135,9 @@ fn kitchen() -> (Job, String, String, [String; 3]) {
+     let (mut job, level, w6, outer) = house();
+     ed::mark(&mut job, &[outer[1].clone()], WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
+     let new = ed::walls(&mut job, &level, &w6, &[[24.0, 0.0], [36.0, 0.0], [36.0, 16.0], [24.0, 16.0]], false, ed::Top::Height("9 ft"), assumed()).unwrap();
++    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
+     ed::room(&mut job, &level, "Living", [6.0, 8.0], known()).unwrap();
+     let kitchen = ed::room(&mut job, &level, "Kitchen", [30.0, 8.0], known()).unwrap();
+-    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
+     tables::items_in(&mut job, &starter_rows(tables::STARTER_ITEMS), None).unwrap();
+     (job, level, kitchen, [new[0].clone(), new[1].clone(), new[2].clone()])
+ }
+diff --git a/crates/world/tests/call363.rs b/crates/world/tests/call363.rs
+index 3321bca..6e67ac6 100644
+--- a/crates/world/tests/call363.rs
++++ b/crates/world/tests/call363.rs
+@@ -47,6 +47,10 @@ fn cottage() -> Cottage {
+     let level = ed::storey(&mut job, "Main", "0 ft", "9 ft", assumed()).unwrap();
+     let outside = ed::wall_type(&mut job, "Outside, 6 in", "6 in", assumed()).unwrap();
+     let walls = ed::walls(&mut job, &level, &outside, &[[0.0, 0.0], [30.0, 0.0], [30.0, 20.0], [0.0, 20.0]], true, ed::Top::Height("9 ft"), assumed()).unwrap();
++    // The rooms are parted by room dividers: a space takes one room (call 533).
++    for x in [12.0, 18.0] {
++        ed::room_lines(&mut job, &level, &[[x, 0.0], [x, 20.0]], assumed()).unwrap();
++    }
+     let living = ed::room(&mut job, &level, "Living", [8.0, 10.0], assumed()).unwrap();
+     let bath = ed::room(&mut job, &level, "Bath", [24.0, 10.0], assumed()).unwrap();
+     job.derive();
+diff --git a/crates/world/tests/call367.rs b/crates/world/tests/call367.rs
+index 1a57373..f34b369 100644
+--- a/crates/world/tests/call367.rs
++++ b/crates/world/tests/call367.rs
+@@ -46,6 +46,10 @@ fn cottage() -> Cottage {
+     let level = ed::storey(&mut job, "Main", "0 ft", "9 ft", assumed()).unwrap();
+     let outside = ed::wall_type(&mut job, "Outside, 6 in", "6 in", assumed()).unwrap();
+     let walls = ed::walls(&mut job, &level, &outside, &[[0.0, 0.0], [30.0, 0.0], [30.0, 20.0], [0.0, 20.0]], true, ed::Top::Height("9 ft"), assumed()).unwrap();
++    // The rooms are parted by room dividers: a space takes one room (call 533).
++    for x in [12.0, 18.0] {
++        ed::room_lines(&mut job, &level, &[[x, 0.0], [x, 20.0]], assumed()).unwrap();
++    }
+     let living = ed::room(&mut job, &level, "Living", [8.0, 10.0], assumed()).unwrap();
+     let bath = ed::room(&mut job, &level, "Bath", [24.0, 10.0], assumed()).unwrap();
+     job.derive();
+diff --git a/crates/world/tests/call488f1.rs b/crates/world/tests/call488f1.rs
+index 1aeabcd..8763017 100644
+--- a/crates/world/tests/call488f1.rs
++++ b/crates/world/tests/call488f1.rs
+@@ -138,7 +138,7 @@ fn a_room_has_a_clear_width_and_depth() {
+     job.derive();
+     let sizes = clear_sizes(&mut job);
+     assert_eq!(sizes["room-0012"].map(|s| s.said()), Ok("23 ft × 15 ft".to_string()));
+-    assert_eq!(sizes["room-0013"], Err("no walls close round it"));
++    assert_eq!(sizes["room-0013"], Err("another room has its space"));
+ }
+ 
+ #[test]
+diff --git a/crates/world/tests/call533b.rs b/crates/world/tests/call533b.rs
+new file mode 100644
+index 0000000..469cac2
+--- /dev/null
++++ b/crates/world/tests/call533b.rs
+@@ -0,0 +1,157 @@
++//! Contract 533B (call 533): a wall is as long as it is, and a room that loses its size says so. The figures are worked by hand in
++//! demos/pastcorner.md. Walls are 6 in, drawn on their center lines, 9 ft high. Nothing here is from a real job.
++
++use buildos_world::building::{self, wall_read};
++use buildos_world::editing::{self as ed, Entered, OnWall, Top};
++use buildos_world::{view, Class, Job, Kind, Measure, Status};
++
++const K: Entered<'static> = Entered { status: Status::Known, source: "made-up" };
++
++fn ground() -> (Job, String, String) {
++    let mut job = Job::new("Past its corner (not a real job)", "test", "2026-12-28");
++    let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", K).unwrap();
++    let six = ed::wall_type(&mut job, "wall 6 in", "6 in", K).unwrap();
++    (job, level, six)
++}
++
++fn lay(job: &mut Job, level: &str, of: &str, points: &[[f64; 2]], closed: bool) -> Vec<String> {
++    let made = ed::walls(job, level, of, points, closed, Top::Height("9 ft"), K).unwrap();
++    job.derive();
++    made
++}
++
++/// Whether it is read at its outside face, its length and its face, as every screen reads it.
++fn read(job: &mut Job, path: &str) -> (bool, f64, f64) {
++    let e = job.find(path).unwrap();
++    let r = wall_read(&job.world, e).unwrap();
++    let tidy = |x: f64| (x * 1.0e6).round() / 1.0e6;
++    (r.outside, tidy(r.length.value.unwrap()), tidy(r.face.value.unwrap()))
++}
++
++fn figure(job: &mut Job, path: &str, name: &str) -> f64 {
++    let e = job.find(path).unwrap();
++    let x = job.world.get::<Measure>(e).unwrap().0[name].value.unwrap();
++    (x * 1.0e6).round() / 1.0e6
++}
++
++/// A 40 ft by 28 ft house whose south wall runs on to `east`: south, east, north and west.
++fn running_on(east: f64) -> (Job, String, Vec<String>) {
++    let (mut job, level, six) = ground();
++    let lines = [[[0.0, 0.0], [east, 0.0]], [[40.0, 0.0], [40.0, 28.0]], [[40.0, 28.0], [0.0, 28.0]], [[0.0, 28.0], [0.0, 0.0]]];
++    let walls = lines.iter().flat_map(|l| lay(&mut job, &level, &six, l, false)).collect();
++    (job, level, walls)
++}
++
++/// The south wall is its line and 3 in at its one corner, however far it runs on; the wall that ends on it is its line and 3 in at
++/// its one corner; the other two have two corners each. And the level's walls are the sum of the four.
++#[test]
++fn a_wall_past_its_corner_is_its_line_and_its_corners() {
++    for (runs_to, south, face, all, all_faces) in [(44.0, 44.25, 398.25, 141.5, 1273.5), (41.0, 41.25, 371.25, 138.5, 1246.5), (60.0, 60.25, 542.25, 157.5, 1417.5)] {
++        let (mut job, _, walls) = running_on(runs_to);
++        let got: Vec<_> = walls.iter().map(|w| read(&mut job, w)).collect();
++        assert_eq!(got, [(true, south, face), (true, 28.25, 254.25), (true, 40.5, 364.5), (true, 28.5, 256.5)], "to {runs_to} ft");
++        // What a line on it takes, and the length an edit reads before the figures are worked again.
++        assert_eq!((figure(&mut job, &walls[0], "outside_length"), figure(&mut job, &walls[0], "outside_net_area")), (south, face));
++        let edits = building::outside_lengths(&mut job);
++        assert!((edits[&walls[0]] - south).abs() < 1e-9, "{edits:?}");
++        // Indoors it is as it was: 40 ft less 3 in at each end.
++        assert_eq!(figure(&mut job, &walls[0], "inside_length"), 39.5);
++        let level = building::storey_totals(&mut job).remove(0);
++        let [length, gross, net, outside] = [&level.walls, &level.wall_face, &level.wall_net, &level.wall_outside_net].map(|s| (s.value.unwrap() * 100.0).round() / 100.0);
++        assert_eq!((length, gross, net, outside), (all, all_faces, all_faces, all_faces), "to {runs_to} ft");
++    }
++}
++
++/// Drawn from its far end, and a wall past both its corners: 4 + 40 + 4 ft with a corner at neither end.
++#[test]
++fn which_way_it_was_drawn_and_both_ends() {
++    let (mut job, level, six) = ground();
++    let south = lay(&mut job, &level, &six, &[[44.0, 0.0], [0.0, 0.0]], false).remove(0);
++    lay(&mut job, &level, &six, &[[0.0, 0.0], [0.0, 28.0], [40.0, 28.0], [40.0, 0.0]], false);
++    assert_eq!(read(&mut job, &south), (true, 44.25, 398.25));
++
++    let (mut job, level, six) = ground();
++    let south = lay(&mut job, &level, &six, &[[-4.0, 0.0], [44.0, 0.0]], false).remove(0);
++    let rest = lay(&mut job, &level, &six, &[[40.0, 0.0], [40.0, 28.0], [0.0, 28.0], [0.0, 0.0]], false);
++    assert_eq!(read(&mut job, &south), (true, 48.0, 432.0));
++    assert_eq!(rest.iter().map(|w| read(&mut job, w).1).collect::<Vec<_>>(), [28.25, 40.5, 28.25]);
++}
++
++/// Both walls run on past the corner they make: each is its line and its one other corner, and neither's indoors counts what is out.
++#[test]
++fn two_walls_that_cross() {
++    let (mut job, level, six) = ground();
++    let walls: Vec<String> = [[[0.0, 0.0], [44.0, 0.0]], [[40.0, -40.0], [40.0, 28.0]], [[40.0, 28.0], [0.0, 28.0]], [[0.0, 28.0], [0.0, 0.0]]].iter().flat_map(|l| lay(&mut job, &level, &six, l, false)).collect();
++    assert_eq!(walls.iter().map(|w| read(&mut job, w)).collect::<Vec<_>>(), [(true, 44.25, 398.25), (true, 68.25, 614.25), (true, 40.5, 364.5), (true, 28.5, 256.5)]);
++    assert_eq!((figure(&mut job, &walls[0], "inside_length"), figure(&mut job, &walls[1], "inside_length")), (39.5, 27.5));
++}
++
++/// An opening in the part that runs on comes off the wall's one outside face once, and off no face indoors.
++#[test]
++fn an_opening_in_the_wing_comes_off_once() {
++    let (mut job, _, walls) = running_on(60.0);
++    let gate = ed::opening_type(&mut job, "gate 3 ft", Kind::Door, "3 ft", "7 ft", K).unwrap();
++    ed::opening(&mut job, &walls[0], Kind::Door, &gate, OnWall::Offset("50 ft"), "0 ft", K).unwrap();
++    job.derive();
++    assert_eq!(figure(&mut job, &walls[0], "outside_net_area"), 542.25 - 21.0);
++    assert_eq!(figure(&mut job, &walls[0], "inside_net_area"), 39.5 * 9.0);
++}
++
++/// A closed rectangle reads as call 511 has it; a partition across it takes nothing out of doors; an L's six walls by hand.
++#[test]
++fn closed_rings_read_as_they_did() {
++    let (mut job, level, six) = ground();
++    let ring = lay(&mut job, &level, &six, &[[0.0, 0.0], [40.0, 0.0], [40.0, 28.0], [0.0, 28.0]], true);
++    let lengths = |job: &mut Job, walls: &[String]| walls.iter().map(|w| read(job, w).1).collect::<Vec<_>>();
++    assert_eq!(lengths(&mut job, &ring), [40.5, 28.5, 40.5, 28.5]);
++    let part = lay(&mut job, &level, &six, &[[20.0, 0.0], [20.0, 28.0]], false);
++    assert_eq!(lengths(&mut job, &ring), [40.5, 28.5, 40.5, 28.5]);
++    assert_eq!(read(&mut job, &part[0]), (false, 28.0, 252.0));
++
++    let (mut job, level, six) = ground();
++    let ell = lay(&mut job, &level, &six, &[[0.0, 0.0], [40.0, 0.0], [40.0, 12.0], [20.0, 12.0], [20.0, 28.0], [0.0, 28.0]], true);
++    // At the inside corner of the L the two faces stop 3 in short of the lines: 138 LF round, as the 40 by 28 box is.
++    assert_eq!(lengths(&mut job, &ell), [40.5, 12.5, 20.0, 16.0, 20.5, 28.5]);
++}
++
++/// A second room in a space that has one is refused by the first one's name, and nothing is left behind of it.
++#[test]
++fn a_second_room_in_a_space_is_refused() {
++    let (mut job, level, _) = running_on(40.0);
++    ed::room(&mut job, &level, "Bed 1", [10.0, 10.0], K).unwrap();
++    let why = ed::room(&mut job, &level, "Bed 2", [11.0, 11.0], K).unwrap_err();
++    assert!(why.starts_with("Bed 1 is already in this space"), "{why}");
++    let mut q = job.world.query::<&Kind>();
++    assert_eq!(q.iter(&job.world).filter(|k| **k == Kind::Room).count(), 1);
++    // Out of doors no walls close round it: it is taken, with no area, as it was.
++    ed::room(&mut job, &level, "Yard", [80.0, 10.0], K).unwrap();
++}
++
++/// A partition taken out: 40 ft by 28 ft parted at 20 ft, two rooms 19.5 by 27.5 = 536.25 SF each at $2.00 is $1,072.50.
++#[test]
++fn a_partition_taken_out_says_what_its_rooms_lose() {
++    let (mut job, level, _) = running_on(40.0);
++    let six = "type-0003";
++    let part = lay(&mut job, &level, six, &[[20.0, 0.0], [20.0, 28.0]], false).remove(0);
++    let one = ed::room(&mut job, &level, "Bed 1", [10.0, 10.0], K).unwrap();
++    let two = ed::room(&mut job, &level, "Bed 2", [30.0, 10.0], K).unwrap();
++    for room in [&one, &two] {
++        job.add_line(room, "Carpet", "floor_area", Some(Class::Material), false).unwrap();
++        job.set_on_line(room, "unit_cost", Some("Carpet"), Some("2"), Status::Known, "made-up price").unwrap();
++    }
++    job.derive();
++    let mut before = view::estimate(&mut job);
++    let out = ed::take_out(&mut job, &part, &mut before).unwrap();
++    assert_eq!(out.said, ["Bed 2 has no size now: it is one space with Bed 1. Its 1 cost line, $1,072.50, is out of the job cost."]);
++    let sizes = building::clear_sizes(&mut job);
++    assert_eq!(sizes[&two], Err("another room has its space"));
++    assert_eq!(sizes[&one].unwrap().said(), "39 ft 6 in × 27 ft 6 in");
++
++    // The west wall taken out: nothing closes round the one that was left, and that is what is said.
++    let mut q = job.world.query::<(&buildos_world::Node, &Kind)>();
++    let west = q.iter(&job.world).filter(|(_, k)| **k == Kind::Wall).map(|(n, _)| n.path.clone()).max().unwrap();
++    let mut before = view::estimate(&mut job);
++    let out = ed::take_out(&mut job, &west, &mut before).unwrap();
++    assert_eq!(out.said, ["Bed 1 has no size now: no walls close round it. Its 1 cost line, $2,172.50, is out of the job cost."]);
++    assert_eq!(building::clear_sizes(&mut job)[&one], Err("no walls close round it"));
++}
+diff --git a/crates/world/tests/common/mod.rs b/crates/world/tests/common/mod.rs
+index ab35948..a0835a4 100644
+--- a/crates/world/tests/common/mod.rs
++++ b/crates/world/tests/common/mod.rs
+@@ -359,9 +359,9 @@ pub fn addition_layout(title: &str, x: f64) -> Job {
+     ed::mark(&mut job, &[outer[0].clone(), outer[2].clone(), outer[3].clone()], WorkStatus::Existing, ed::ItsLines::Keep, known()).unwrap();
+     ed::mark(&mut job, &[outer[1].clone()], WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
+     let new = ed::walls(&mut job, &level, &w6, &[[24.0, 0.0], [x, 0.0], [x, 16.0], [24.0, 16.0]], false, ed::Top::Height("9 ft"), assumed()).unwrap();
++    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
+     ed::room(&mut job, &level, "Living", [6.0, 8.0], known()).unwrap();
+     let kitchen = ed::room(&mut job, &level, "Kitchen", [x - 6.0, 8.0], known()).unwrap();
+-    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
+     for (path, what, quantity, division, rate) in new.iter().map(|w| (w.clone(), "Wall, framed and finished", "face_area", Division::WoodAndPlastics, "$12.00/SF")).chain([(kitchen, "Flooring", "floor_area", Division::Finishes, "$8.00/SF")]) {
+         job.add_line(&path, what, quantity, Some(Class::Material), false).unwrap();
+         job.set_division(&path, Some(what), division).unwrap();
+diff --git a/crates/world/tests/world_later.rs b/crates/world/tests/world_later.rs
+index 5476d30..4ab70d4 100644
+--- a/crates/world/tests/world_later.rs
++++ b/crates/world/tests/world_later.rs
+@@ -525,8 +525,9 @@ fn a_room_line_parts_two_rooms_where_no_wall_stands() {
+     let outer = ed::walls(&mut job, &level, &w6, &[[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], true, ed::Top::Height("9 ft"), known()).unwrap();
+     ed::mark(&mut job, &[outer[1].clone()], WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
+     ed::walls(&mut job, &level, &w6, &[[24.0, 0.0], [36.0, 0.0], [36.0, 16.0], [24.0, 16.0]], false, ed::Top::Height("9 ft"), known()).unwrap();
++    // As a job holds a second room in a space since the wall between was taken out: it is not placed so (call 533).
+     let living = ed::room(&mut job, &level, "Living", [6.0, 8.0], known()).unwrap();
+-    let kitchen = ed::room(&mut job, &level, "Kitchen", [30.0, 8.0], known()).unwrap();
++    let kitchen = common::room(&mut job, &level, "Kitchen", [30.0, 8.0]);
+     job.derive();
+     // One room is the whole inside; the second has no figures: the first has the space.
+     assert_eq!(measure(&mut job, &living, "floor_area").value, Some(550.25));
+@@ -661,9 +662,9 @@ fn a_run_of_cabinet_boxes_stands_along_a_wall_to_the_figures_worked_by_hand() {
+     ed::mark(&mut job, &[outer[1].clone()], WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
+     let new = ed::walls(&mut job, &level, &w6, &[[24.0, 0.0], [36.0, 0.0], [36.0, 16.0], [24.0, 16.0]], false, ed::Top::Height("9 ft"), assumed()).unwrap();
+     let east = new[1].clone();
++    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
+     ed::room(&mut job, &level, "Living", [6.0, 8.0], known()).unwrap();
+     let kitchen = ed::room(&mut job, &level, "Kitchen", [30.0, 8.0], known()).unwrap();
+-    ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
+     // The tool chest: 27 boxes in Division 12, by their codes.
+     let rows: Vec<Vec<String>> = buildos_world::tables::STARTER_ITEMS
+         .lines()
+diff --git a/demos/README.md b/demos/README.md
+index 4fac55a..898f86f 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -24,6 +24,7 @@ demos/roofmeets.sh         # a roof and its walls (contracts 487R2, 499R and 488
+ demos/onewall.sh           # one wall, one length and one area (contract 488F; demos/onewall.md): outside walls at their outside face, partitions by one; a room's clear width and depth; the builder on what goes out; a name in use; an item's size once
+ demos/onewallw.sh          # the same in the window: a height above plate and an overhang typed on the roof's panel, the builder on the job's menu, a room's clear size on a plan
+ demos/outsidewalls.sh       # an outside wall is one figure wherever it is said (contract 488F2a; demos/outsidewalls.md): an open run of walls, the length said, a new line, the all-in rate, an overhang typed on a drawn roof, the plan set and the BIM file
++demos/pastcorner.sh         # a wall is as long as it is (contract 533B; demos/pastcorner.md): one that runs on past its corner; a second room in a space refused; a partition taken out and what its rooms lose; what a door's offset is measured from
+ demos/d4.sh                # the D4 demonstration: priced from allowances, priced from its lines, rolled up, reconciled
+ demos/d5.sh                # the D5 demonstration: the estimate sheet, the recap, suppliers side by side, a change of material
+ demos/d5w.sh               # the same in the window
+diff --git a/demos/cabinets.sh b/demos/cabinets.sh
+index 015b543..235e386 100755
+--- a/demos/cabinets.sh
++++ b/demos/cabinets.sh
+@@ -31,9 +31,9 @@ WT="$(made "$("$P" type "$J" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
+ read -r SOUTH EAST NORTH WEST <<<"$("$P" wall "$J" "$S" "$WT" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
+ "$P" mark "$J" "$EAST" demolish "${K[@]}" >/dev/null
+ read -r ADD1 KEAST ADD3 <<<"$("$P" wall "$J" "$S" "$WT" --points "24,0 36,0 36,16 24,16" --height "9 ft" "${N[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
++"$P" room-line "$J" "$S" --points "24,0 24,16" "${N[@]}" >/dev/null
+ LIVING="$(made "$("$P" room "$J" "$S" "Living" --at "6,8" "${K[@]}")")"
+ KITCHEN="$(made "$("$P" room "$J" "$S" "Kitchen" --at "30,8" "${K[@]}")")"
+-"$P" room-line "$J" "$S" --points "24,0 24,16" "${N[@]}" >/dev/null
+ IN="$("$P" import items "$J" starter)"
+ # call 233: the starter chest grew
+ grep -qF "set: 57" <<<"$IN" || { echo "FAIL: the starter tool chest is not 57 items"; echo "$IN"; exit 1; }
+diff --git a/demos/cabinetsw.sh b/demos/cabinetsw.sh
+index 0b50f12..43fb0d1 100755
+--- a/demos/cabinetsw.sh
++++ b/demos/cabinetsw.sh
+@@ -53,9 +53,9 @@ WT="$(made "$("$P" type "$J" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
+ read -r SOUTH EAST NORTH WEST <<<"$("$P" wall "$J" "$S" "$WT" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
+ "$P" mark "$J" "$EAST" demolish "${K[@]}" >/dev/null
+ read -r ADD1 KEAST ADD3 <<<"$("$P" wall "$J" "$S" "$WT" --points "24,0 36,0 36,16 24,16" --height "9 ft" "${N[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
++"$P" room-line "$J" "$S" --points "24,0 24,16" "${N[@]}" >/dev/null
+ "$P" room "$J" "$S" "Living" --at "6,8" "${K[@]}" >/dev/null
+ KITCHEN="$(made "$("$P" room "$J" "$S" "Kitchen" --at "30,8" "${K[@]}")")"
+-"$P" room-line "$J" "$S" --points "24,0 24,16" "${N[@]}" >/dev/null
+ IN="$("$P" import items "$J" starter)"
+ # call 235, point 6: the chest is 57 since call 233 (it was 48)
+ grep -qF "set: 57" <<<"$IN" || { echo "FAIL: the starter items are not 57"; echo "$IN"; exit 1; }
+diff --git a/demos/layoutsw.sh b/demos/layoutsw.sh
+index 7140c2d..f2e6d31 100755
+--- a/demos/layoutsw.sh
++++ b/demos/layoutsw.sh
+@@ -52,9 +52,9 @@ layout() {
+   "$P" mark "$J" "$SOUTH" "$NORTH" "$WEST" existing --keep "${K[@]}" >/dev/null
+   "$P" mark "$J" "$EAST" demolish "${K[@]}" >/dev/null
+   NEW="$("$P" wall "$J" "$S" "$WT" --points "24,0 $x,0 $x,16 24,16" --height "9 ft" "${N[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
++  "$P" room-line "$J" "$S" --points "24,0 24,16" "${N[@]}" >/dev/null
+   "$P" room "$J" "$S" "Living" --at "6,8" "${K[@]}" >/dev/null
+   KITCHEN="$(made "$("$P" room "$J" "$S" "Kitchen" --at "$((x - 6)),8" "${K[@]}")")"
+-  "$P" room-line "$J" "$S" --points "24,0 24,16" "${N[@]}" >/dev/null
+   for w in $NEW; do
+     "$P" line "$J" "$w" "Wall, framed and finished" face_area --cost-type material --division 6 >/dev/null
+     "$P" set "$J" "$w" unit_cost '$12.00/SF' --line "Wall, framed and finished" --status Known --source "made-up price" >/dev/null
+diff --git a/demos/options.sh b/demos/options.sh
+index 6b7a230..615ac49 100755
+--- a/demos/options.sh
++++ b/demos/options.sh
+@@ -34,9 +34,9 @@ layout() {
+   "$P" mark "$J" "$SOUTH" "$NORTH" "$WEST" existing --keep "${K[@]}" >/dev/null
+   "$P" mark "$J" "$EAST" demolish "${K[@]}" >/dev/null
+   NEW="$("$P" wall "$J" "$S" "$WT" --points "24,0 $x,0 $x,16 24,16" --height "9 ft" "${N[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
++  "$P" room-line "$J" "$S" --points "24,0 24,16" "${N[@]}" >/dev/null
+   "$P" room "$J" "$S" "Living" --at "6,8" "${K[@]}" >/dev/null
+   KITCHEN="$(made "$("$P" room "$J" "$S" "Kitchen" --at "$((x - 6)),8" "${K[@]}")")"
+-  "$P" room-line "$J" "$S" --points "24,0 24,16" "${N[@]}" >/dev/null
+   for w in $NEW; do
+     "$P" line "$J" "$w" "Wall, framed and finished" face_area --cost-type material --division 6 >/dev/null
+     "$P" set "$J" "$w" unit_cost '$12.00/SF' --line "Wall, framed and finished" --status Known --source "made-up price" >/dev/null
+diff --git a/demos/pastcorner.md b/demos/pastcorner.md
+new file mode 100644
+index 0000000..5c9a599
+--- /dev/null
++++ b/demos/pastcorner.md
+@@ -0,0 +1,50 @@
++# pastcorner: a wall is as long as it is, and a room that loses its size says so (contract 533B, call 533)
++
++Command line, on made-up jobs. Written with its figures before the program was built to it.
++
++    demos/pastcorner.sh
++
++Walls are 6 in and 9 ft high, laid on their center lines.
++
++## 1. A wall that runs on past its corner
++
++A house 40 ft by 28 ft. Its south wall is drawn from the southwest corner and runs on past the southeast one. An outside wall is
++its own line, and half a wall (3 in) at each end where it makes a corner with another outside wall's end. A wall that meets it
++along its length adds nothing and takes nothing.
++
++| Wall | Line | Corners it makes at its ends | Outside length | Area at 9 ft |
++|---|---|---|---|---|
++| south, to 44 ft | 44 ft | one, the west | 44.25 LF | 398.25 SF |
++| south, to 41 ft | 41 ft | one | 41.25 LF | 371.25 SF |
++| south, to 60 ft | 60 ft | one | 60.25 LF | 542.25 SF |
++| east, ends on the south wall | 28 ft | one, the north | 28.25 LF | 254.25 SF |
++| north | 40 ft | two | 40.50 LF | 364.50 SF |
++| west | 28 ft | two | 28.50 LF | 256.50 SF |
++
++- **p1** At 44 ft the south wall reads 44.25 LF and 398.25 SF (it read 48 LF and 432 SF). The level's walls are 44.25 + 28.25 +
++  40.5 + 28.5 = 141.50 LF, and 1,273.50 SF.
++- **p2** At 41 ft: 41.25 LF, 371.25 SF; all four 138.50 LF.
++- **p3** At 60 ft: 60.25 LF, 542.25 SF (it read 80 LF and 720 SF); all four 157.50 LF, 1,417.50 SF, and the outside face's net is
++  that same 1,417.50.
++- **p4** The same house with no wall past its corner: 40.5, 28.5, 40.5 and 28.5 is 138.00 LF, as call 511 has it.
++
++## 2. A second room in a space
++
++- **p5** Bed 1 is in the house of p4. A second room, Bed 2, in the same space is refused: "Bed 1 is already in this space".
++
++## 3. A partition taken out
++
++The house parted at 20 ft: two rooms, each 19.5 by 27.5 = 536.25 SF, carpet at $2.00/SF, $1,072.50 each. The rooms' places are Assumed, so the list to verify asks of them.
++
++- **p6** The partition removed: "Bed 2 has no size now: it is one space with Bed 1. Its 1 cost line, $1,072.50, is out of the job
++  cost." Bed 1 has both: 39.5 x 27.5 = 1,086.25 SF, $2,172.50.
++- **p7** Bed 2 says "no clear size, another room has its space". It said no walls close round it, and they do.
++- **p8** On the list to verify Bed 2's line has "no quantity: the room has no size". It said the line had no price yet: its price is
++  $2.00/SF.
++
++## 4. Where a door is
++
++- **p9** A door 5 ft along the south wall of a house laid by its outside face: "its center 5 ft along the wall from its first
++  point; 5 ft 3 in from the outside corner". The wall's line starts 3 in inside the corner.
++- **p10** On a wall laid by its center line, "its center 5 ft along the wall from its first point", and no more. The usage line says
++  the same of `--offset`.
+diff --git a/demos/pastcorner.sh b/demos/pastcorner.sh
+new file mode 100755
+index 0000000..a9fdba0
+--- /dev/null
++++ b/demos/pastcorner.sh
+@@ -0,0 +1,73 @@
++#!/usr/bin/env bash
++# A wall is as long as it is, and a room that loses its size says so (contract 533B, call 533).
++# Run from the repository root:  demos/pastcorner.sh
++# The jobs and every figure are made up and live in a temporary folder. The figures are worked by hand in demos/pastcorner.md.
++set -euo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
++P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
++T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
++K=(--status Known --source "made-up plan")
++FAILED=0
++says() { if tr -s ' ' < "$2" | grep -qF -- "$3"; then printf '    %-4s %s\n' "$1" "$3"; else echo "FAIL $1: it does not say: $3"; sed 's/^/      | /' "$2" | head -40; FAILED=1; fi; }
++never() { if tr -s ' ' < "$2" | grep -qF -- "$3"; then echo "FAIL $1: it still says: $3"; FAILED=1; else printf '    %-4s never: %s\n' "$1" "$3"; fi; }
++made() { grep -oE '[a-z]+-[0-9]+' <<<"$1" | head -1; }
++start() { rm -f "$1"; "$P" new "$1" "Past its corner (not a real job)" >/dev/null; S="$(made "$("$P" level "$1" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"; SIX="$(made "$("$P" type "$1" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"; }
++wall() { made "$("$P" wall "$1" "$S" "$SIX" --points "$2" --height "9 ft" "${K[@]}")"; }
++house() { start "$1"; SOUTH="$(wall "$1" "0,0 $2,0")"; EAST="$(wall "$1" "40,0 40,28")"; NORTH="$(wall "$1" "40,28 0,28")"; WEST="$(wall "$1" "0,28 0,0")"; }
++reads() { "$P" show "$2" "$3" > "$T/show.txt"; says "$1" "$T/show.txt" "outside length $4 LF"; says "$1" "$T/show.txt" "outside area $5 SF"; }
++
++J="$T/j.json"
++echo "== 1. A wall that runs on past its corner (p1 to p4) =="
++for row in "p1 44 44.25 398.25 141.50 1,273.50" "p2 41 41.25 371.25 138.50 1,246.50" "p3 60 60.25 542.25 157.50 1,417.50"; do
++  read -r id to long area all faces <<<"$row"
++  house "$J" "$to"
++  reads "$id" "$J" "$SOUTH" "$long" "$area"
++  reads "$id" "$J" "$EAST" 28.25 254.25
++  reads "$id" "$J" "$NORTH" 40.5 364.5
++  reads "$id" "$J" "$WEST" 28.5 256.5
++  "$P" takeoff "$J" > "$T/takeoff.txt"
++  says "$id" "$T/takeoff.txt" "$all LF"
++  says "$id" "$T/takeoff.txt" "wall face, gross $faces SF"
++  says "$id" "$T/takeoff.txt" "outside face, net $faces SF"
++done
++house "$J" 40
++reads p4 "$J" "$SOUTH" 40.5 364.5; reads p4 "$J" "$EAST" 28.5 256.5
++"$P" takeoff "$J" > "$T/takeoff.txt"; says p4 "$T/takeoff.txt" "138.00 LF"
++
++echo "== 2. A second room in a space (p5) =="
++cp "$J" "$T/r.json"
++"$P" room "$T/r.json" "$S" "Bed 1" --at "10,10" "${K[@]}" >/dev/null
++if "$P" room "$T/r.json" "$S" "Bed 2" --at "11,11" "${K[@]}" > "$T/second.txt" 2>&1; then echo "FAIL p5: a second room was taken"; FAILED=1; fi
++says p5 "$T/second.txt" "Bed 1 is already in this space"
++
++echo "== 3. A partition taken out (p6 to p8) =="
++PART="$(wall "$J" "20,0 20,28")"
++for room in "1 10" "2 30"; do
++  read -r n x <<<"$room"
++  R="$(made "$("$P" room "$J" "$S" "Bed $n" --at "$x,10" --status Assumed --source "made-up plan")")"
++  "$P" line "$J" "$R" Carpet floor_area --cost-type material --division 9 >/dev/null
++  "$P" set "$J" "$R" unit_cost 2.00 --line Carpet "${K[@]}" >/dev/null
++done
++"$P" remove "$J" "$PART" > "$T/gone.txt"
++says p6 "$T/gone.txt" "Bed 2 has no size now: it is one space with Bed 1. Its 1 cost line, \$1,072.50, is out of the job cost."
++"$P" estimate "$J" > "$T/est.txt"; says p6 "$T/est.txt" "\$2,172.50"
++"$P" show "$J" "$R" > "$T/room.txt"
++says p7 "$T/room.txt" "another room has its space"; never p7 "$T/room.txt" "no walls close round it"
++"$P" vif "$J" > "$T/vif.txt"
++says p8 "$T/vif.txt" "1 line has no quantity: the room has no size"; never p8 "$T/vif.txt" "no price yet"
++
++echo "== 4. Where a door is (p9, p10) =="
++for way in outside center; do
++  start "$J"; face=(); [ "$way" = center ] || face=(--face outside)
++  W="$(made "$("$P" wall "$J" "$S" "$SIX" --points "0,0 24,0 24,16 0,16" --closed "${face[@]}" --height "9 ft" "${K[@]}")")"
++  D="$(made "$("$P" type "$J" door "door 3 ft" --width "3 ft" --height "7 ft" "${K[@]}")")"
++  "$P" door "$J" "$W" "$D" --offset "5 ft" --sill "0 ft" "${K[@]}" > "$T/$way.txt"
++done
++says p9 "$T/outside.txt" "its center 5 ft along the wall from its first point; 5 ft 3 in from the outside corner"
++says p10 "$T/center.txt" "its center 5 ft along the wall from its first point"; never p10 "$T/center.txt" "outside corner"
++"$P" door > "$T/usage.txt" 2>&1 || true
++says p10 "$T/usage.txt" "to its center, along the wall's line from its first point"
++
++[ "$FAILED" = 0 ] || { echo "pastcorner: FAILED"; exit 1; }
++echo "pastcorner: every figure and word is as worked by hand"
+diff --git a/demos/planset.sh b/demos/planset.sh
+index 68ccaa1..76b135f 100755
+--- a/demos/planset.sh
++++ b/demos/planset.sh
+@@ -497,7 +497,10 @@ echo "== 12. A room with no area says AREA NOT KNOWN and why; room lines are dra
+ # between): by hand, Living has no area of its own, and the model says so in its own words.
+ SJ="$T/shared.json"
+ cp "$LJ" "$SJ"
++# A second room is refused in a space that has one (contract 533B), so the two are parted by a room line, and the line is taken out.
++SRL="$(made "$("$P" room-line "$SJ" "$LS2" --points "20,0 20,16" "${K[@]}")")"
+ "$P" room "$SJ" "$LS2" "Living" --at "30,8" "${K[@]}" >/dev/null
++"$P" remove "$SJ" "$SRL" >/dev/null
+ "$P" plan-set "$SJ" "$LS2" "$T/shared.pdf" --date 2026-11-22 --list > "$T/shared.txt"
+ page "$T/shared.txt" 1
+ says "$T/page1.txt" "LIVING AREA NOT KNOWN"
+diff --git a/demos/roomline.sh b/demos/roomline.sh
+index d6acb56..e44f2b0 100755
+--- a/demos/roomline.sh
++++ b/demos/roomline.sh
+@@ -33,13 +33,14 @@ read -r SOUTH EAST NORTH WEST <<<"$("$P" wall "$J" "$S" "$WT" --points "0,0 24,0
+ "$P" mark "$J" "$EAST" demolish "${K[@]}" >/dev/null
+ "$P" wall "$J" "$S" "$WT" --points "24,0 36,0 36,16 24,16" --height "9 ft" "${N[@]}" >/dev/null
+ LIVING="$(made "$("$P" room "$J" "$S" "Living" --at "6,8" "${K[@]}")")"
+-KITCHEN="$(made "$("$P" room "$J" "$S" "Kitchen" --at "30,8" "${K[@]}")")"
+-shown "$LIVING" living; shown "$KITCHEN" kitchen
++# A space takes one room (call 533): it was taken, with no area, before.
++cp "$J" "$T/before.json"
++refused "$P" room "$J" "$S" "Kitchen" --at "30,8" "${K[@]}"
++says "$T/out.txt" "Living is already in this space. Part it with a wall or a room line first"
++cmp -s "$J" "$T/before.json" || { echo "FAIL: the refusal changed the job"; exit 1; }
++shown "$LIVING" living
+ # 35.5 by 15.5 inside the faces.
+ says "$T/living.txt" "floor area       550.25 SF"
+-says "$T/kitchen.txt" "floor area       unknown"
+-"$P" show "$J" | grep -F "Kitchen floor area" > "$T/why.txt"
+-says "$T/why.txt" "Kitchen has no area yet: its point is in the space Living has. Part the two with a wall or a room line, and each gets its own."
+ 
+ echo
+ echo "== 2. A room line from 24,0 to 24,16: two rooms, to the figures worked by hand =="
+@@ -48,6 +49,7 @@ refused "$P" room-line "$J" "$WT" --points "24,0 24,16" "${N[@]}"
+ says "$T/out.txt" "not a level"
+ cmp -s "$J" "$T/before.json" || { echo "FAIL: the refusal changed the job"; exit 1; }
+ RL="$(made "$("$P" room-line "$J" "$S" --points "24,0 24,16" "${N[@]}")")"
++KITCHEN="$(made "$("$P" room "$J" "$S" "Kitchen" --at "30,8" "${K[@]}")")"
+ shown "$LIVING" living; shown "$KITCHEN" kitchen
+ # Living: 23.75 by 15.5; round 2 x (23.75 + 15.5); its walls 23.75 + 15.5 + 23.75 = 63 LF at 9 ft;
+ # its floor line is one run of 63 ft: 63 / 12 = 5.25, 6 outlets.
+@@ -114,6 +116,8 @@ says "$T/living.txt" "floor area       368.125 SF"
+ shown "$LIVING" living; shown "$KITCHEN" kitchen
+ says "$T/living.txt" "floor area       550.25 SF"
+ says "$T/kitchen.txt" "floor area       unknown"
++"$P" show "$J" | grep -F "Kitchen floor area" > "$T/why.txt"
++says "$T/why.txt" "Kitchen has no area yet: its point is in the space Living has. Part the two with a wall or a room line, and each gets its own."
+ echo
+ echo "== 5. A room line that reaches nothing is taken, and said (call 157) =="
+ # A stub from 12,-5 to 12,5: one end outside the house, the other inside the room, neither at a
+diff --git a/demos/roomlinew.sh b/demos/roomlinew.sh
+index 580e6a5..1b15a10 100755
+--- a/demos/roomlinew.sh
++++ b/demos/roomlinew.sh
+@@ -73,7 +73,7 @@ shot                                     # 04 two rooms, each with its floor are
+ on "Room"; sleep 2                       # a third room, in the space Living has (call 169)
+ at 6 12; sleep 2; typed "Den"
+ park
+-shot                                     # 05 it has no area yet, and the card says what to do
++shot                                     # 05 it is refused, and the card says what to do (call 533)
+ esc
+ on "Room"; sleep 2                       # (call 266) Room first: Room line is in its fields
+ on "Room line"; sleep 3
+@@ -100,9 +100,9 @@ cp "$T/map.txt.said" "$T/said.txt"
+ says "$T/said.txt" "Room line: from here. Click the other end."
+ says "$T/said.txt" "It parts two rooms where no wall stands."
+ says "$T/said.txt" "Added room \"Kitchen\": "
+-# A room placed in the space another has says what to do (the model's own sentence, call 169); a
++# A room placed in the space another has is refused and says what to do (call 533; call 169 took it with no area); a
+ # room line that runs from no wall to no wall says it parts nothing yet.
+-says "$T/said.txt" "Den has no area yet: its point is in the space Living has. Part the two with a wall or a room line, and each gets its own."
++says "$T/said.txt" "Living is already in this space. Part it with a wall or a room line first"
+ says "$T/said.txt" "It does not run from wall to wall, so it parts nothing yet."
+ if grep -q "was placed first" "$T/said.txt"; then echo "FAIL: the window said the program's order, not what to do"; exit 1; fi
+ says "$T/said.txt" "Undone: "
+diff --git a/demos/sheetroad-was.txt b/demos/sheetroad-was.txt
+index 2fd2dcb..4f9b027 100644
+--- a/demos/sheetroad-was.txt
++++ b/demos/sheetroad-was.txt
+@@ -18,25 +18,25 @@
+ 18 s3[C] ac566faa1c1c6854 0 57313e17837f2f76
+ 19 s3[A0] 7fa330eb18e858d0 0 2dfd9691bf8003ec
+ 20 s3[A0 by] 375371e07efe22df 0 35315c4e0b0c2525
+-21 s3[A0 by lay] efe9015ac75656f0 0 cdf5b5aed2babb07
++21 s3[A0 by lay] efe9015ac75656f0 0 e8d37c249aa4baee
+ 22 s3[AK by] 69fbcc3c18157e8d 1 94b114aefed4abf5
+ 23 s3[AK anyway] 3cbb9e5344be4afd 0 35315c4e0b0c2525
+ 24 s3[A by 9] c8b2952a5841de01 1 2dfd9691bf8003ec
+ 25 s3[A0 none] 0c3365fa0ec32339 1 2dfd9691bf8003ec
+-26 s4[A] aecd500c3d16d6ad 0 16b64fe4c353f442
++26 s4[A] aecd500c3d16d6ad 0 833a72c8644fd127
+ 27 s4[B] 1bba6ea12d279304 0 cfd22eab15495706
+ 28 s4[C] c8463a0d87d66d24 0 d2988a2b661cf1c6
+ 29 s4[A box] 4dfe53cd5311ffb1 0 9ed26ac92f6d5444
+ 30 s4[C1] 389609e236976b4d 0 acc955d57d78e3ea
+-31 s5[A] 83bbc8df465f33d8 0 ecb76a894e91f5d3
++31 s5[A] 83bbc8df465f33d8 0 7de13e6c9f9c6825
+ 32 s5[B] e5a9475b3c097efc 0 cfd22eab15495706
+ 33 s5[C] 57a12cfce4e1ec5d 0 5adaa899ae3cf918
+-34 s5[A doors] d04162cb3438c492 0 2d6ca4230f755b88
+-35 s5[A windows] e7417318a6e62e3a 0 cd58b0548bec6a02
++34 s5[A doors] d04162cb3438c492 0 b310d4a73e59335f
++35 s5[A windows] e7417318a6e62e3a 0 80e2e96e2eaac1ff
+ 36 s6[A look] 2d8e01a0129ae9dc 0 ca9f6fb4b7f56b25
+-37 s6[A take] 341000c40ac12c88 0 c130af0b2bd27c55
+-38 s6[A take all] 341000c40ac12c88 0 c130af0b2bd27c55
+-39 s6[A other] aecd500c3d16d6ad 0 16b64fe4c353f442
++37 s6[A take] 341000c40ac12c88 0 b25ad99f2748a65e
++38 s6[A take all] 341000c40ac12c88 0 b25ad99f2748a65e
++39 s6[A other] aecd500c3d16d6ad 0 833a72c8644fd127
+ 40 s7[take] b35f8e300d7e1ccd 1 ca9f6fb4b7f56b25
+ 41 s7[take0] b96b0b9316483d0c 1 ca9f6fb4b7f56b25
+ 42 s7[plan] 15bbd98f5c245e52 1 ca9f6fb4b7f56b25
+@@ -49,7 +49,7 @@
+ 49 s7[winneg] cc478dedef7d2ffe 1 ca9f6fb4b7f56b25
+ 50 s7[anyway] be50b5a36fe3f3be 1 ca9f6fb4b7f56b25
+ 51 s7[flag] 2aa0b8b597239702 1 ca9f6fb4b7f56b25
+-52 s7[twice] 18f9a4bf1e723b34 1 16b64fe4c353f442
++52 s7[twice] 18f9a4bf1e723b34 1 833a72c8644fd127
+ 53 s7[chg] b2d0fcb93a90e457 1 ca9f6fb4b7f56b25
+ 54 s7[chg dims] b2d0fcb93a90e457 1 ca9f6fb4b7f56b25
+ 55 s7[gone] 76436b17bbc1b69e 1 ca9f6fb4b7f56b25
+diff --git a/demos/sheetroad.md b/demos/sheetroad.md
+index 334afcd..0fa7239 100644
+--- a/demos/sheetroad.md
++++ b/demos/sheetroad.md
+@@ -56,3 +56,11 @@ and of four on B differ. The replies are the kept ones, unchanged. Sheet C is a
+ program writes itself, whose strings are to the outside faces since call 511 (36 ft 6 in
+ where it was 36 ft): it is another sheet, and the program before this piece says and leaves the
+ same of it, byte for byte.
++
++## Call 533, contract 533B: nine records re-taken
++
++On sheet A wall 11 runs from (39.75, 22) to (51.6667, 22) ft and ends on the side of the house's
++east wall, which is no corner; its other end makes a corner with wall 10, 8 in thick. Its outside
++length is its line and half of 8 in: 11.9167 + 0.3333 = 12.25 LF, 110.25 SF at 9 ft, where it read
++12 LF and 108 SF. The job files of nine lines differ by that one wall's outside length, area, net
++area and formula. The replies and exits are the kept ones, unchanged.
