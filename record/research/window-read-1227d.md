@@ -654,3 +654,84 @@ SHINGLEW (quiet in 01-03; panel busy in 04-05)
 - Estimator: recap notes unreadable ("Bought whole: 1 material sold whole has a line with no price; 1 has a line with no quantity, not in this"); Overhead/Profit/Price notes jammed against the rule; "80.35 hr" for 14.09 SQ has no Assumed mark. 04-sheet.
 - Builder: roof sits on a solid pale box that reads as walls (job has none); "13 drawn, no line" means nothing. 01-05-model.
 Words: values known, "Order factor".
+
+## Group 2: clashw, d2, d4w, d5w, doorpickw, draww, dressw, facew, fieldw
+
+Commit 635f00ce. Nothing committed, pushed or changed. All nine PASS
+on run 1. `dressw`, `facew` and `fieldw` were first started as the
+runner's turn ended and that run died with no results; they were run
+again from the same build and waited on (01:44 to 02:05 UTC), and
+those are the results here.
+
+README: no stumble that stopped anything. First build 14m12s on 4
+cores. pip as root printed a warning; whether a stock Ubuntu python
+takes that line was not tested. `cargo test` and `tools/check.sh` not
+run.
+
+Pictures read by the runner for clashw, d2, d4w, doorpickw, dressw,
+facew, fieldw; d5w and draww by two Sonnet helpers (two of d5w's
+findings looked at by the runner, none of draww's).
+
+**clashw** (quiet with room on the small job; on the house the Layers panel is long, "more below")
+- Plumber/HVAC: one thing, two names: sheet says "duct 1 and Air handler" / "duct 1 and pipe 1", the model mark says "6 in supply duct and 1 in cold water". 05-sheet, 05-model, 06-model.
+- HVAC: a duct running into its own air handler is listed as a Known hard clash, 12 in, until it is joined. 01-sheet to 04-sheet.
+- Estimator: Open items lines such as "6 in round elbow, what it is: 6 in round elbow" and "connection 1 (duct): E 0' 0", N 0' 0", H 0' 3"" cannot be read. 04-sheet to 07-sheet.
+- HVAC/Plumber: house clash rows named "first-floor trunk, west, piece 2 of 3", long and wrapped. house/05-sheet.
+- Builder: VIF list rows "door (door)", two "west door (door)", "(equipment)" suffix; two identical half-circle marks per row unexplained. house/06-sheet.
+Words: none of weight.
+
+**d2** (quiet)
+- Builder: "Next: Add level · 1 of 9" on a house already roofed. 01-model to 08-model.
+- Estimator: recap "By division 0 of 16 with work" while the tab counts 6, then 18 lines; every roof line has no cost type and no division. 01-sheet, 08-sheet.
+- Roofer: line card quantity "283.9250 SF" while the sheet's plane 1 line reads "Unknown" for quantity. 07-model, 08-sheet.
+- Estimator: header "values known" falls 213 to 136 on a pitch change with no word why. 02-sheet, 03-sheet.
+
+**d4w** (quiet)
+- Builder: "Next: Add level · 2 of 9" on a built, roofed house. 01-model to 07-model.
+- Estimator: header says "needs overhead and profit", recap Price says "needs both". 01-sheet.
+- Estimator: message "North: allowance set to $28.00" without /SF, beside $11,739.36. 06-model.
+- Homeowner/Builder: "~$11,739.36 stands ... its lines are in no total until they carry it"; the "~" is not explained. 06-model, 01-sheet.
+- Roofer: the selected hidden plane's outline and dimensions are drawn through the roof in front, reading as lines on the other planes. 06-model.
+
+**d5w** (quiet with room; side panel dense, sheet long)
+- Estimator: Quotes says "4 line items with material", Generic total $8,024.36, but the sheet's Material total is $8,628.10: $603.74 of underlayment is in no supplier's total and nothing says so. 04-sheet (checked by the runner).
+- Estimator: the switched-off labor figure is clipped at its column, the O of "Off ($1,207.48)" cut. 11-sheet (checked by the runner).
+- Estimator: the Tinners Yard row disappears from the thing's panel when it has no quote, no "No quote". 07-model shows it; 08, 10, 11, 12-model do not.
+- Roofer: "Selected headwall." but nothing is lit or labelled and the view does not turn to it. 08-model.
+- Roofer: quantities to four decimals, 861.5955 LB, 251.5576 SF. 03, 04, 07-sheet, 10-model.
+Words: "values" (sheet header), "cost code scheme" (04-sheet).
+
+**doorpickw** (quiet)
+- Builder/Homeowner: same defaults, the south door swings in and the north wall's door swings out of the house. 05-model, again/01-model.
+- Framer: the plan gives wall sizes only, no door size or place. 05-model.
+- Estimator: Open items "order factor: 0.002088889 pail/SF", "0.00148 roll/SF", among 110 to 130 open items. All sheets.
+- Estimator: "Wall sheathing 25 sheets, 24.2158 worked out" and "Labor 167.34 hr more on 26 lines with no price". again/01-sheet.
+
+**draww** (quiet with room)
+- Builder/HVAC: sheet counts Clashes 1 then 2, the model shows no mark or count (the switch is off). 07 to 14.
+- Plumber: the lavatory sits centred in the north outside wall, half outside; nothing on the plan names or sizes it, the air handler, duct or pipe. 06 to 14-model.
+- Homeowner/Finish carpenter: entry door swings out of the house, set by where the click landed. 05 to 14-model.
+- Estimator: "Where it came from" shows "Bare" for a wall and "A frame" for a window; neither is a source. 10, 12-model.
+- Estimator: "7 values known" (3, 7, then 8) with nothing measured, not said which. 03 to 15-sheet.
+Words: "wall line" with raw positions "W 2' 1", S 9' 3" to ..." in Open items. 09 to 15-sheet.
+
+**dressw** (quiet with room)
+- Roofer: hip caps drawn as a wide flat dark band beside the orange hip line, not centred on it. close/01-model, 04-model.
+- Roofer/HVAC: from above, a blue duct square and a small grey fitting stand through the roof, unlabeled, no flashing. priced/03-model.
+- Estimator: "By division: 12 line items have no division" over rows that all say "No line items". close/04-sheet.
+- Homeowner/Finish carpenter: close up, doors are flat slabs with no knob or hardware. close/02-model, bare/01-model.
+- Estimator: header "needs overhead and profit" against recap "needs both". one-each/02-model, 02-sheet.
+
+**facew** (quiet)
+- Estimator/Builder: the source line reads "traced by its face over the plan plan". 03-sheet, 04-sheet. It comes from `crates/app/src/tools.rs` near line 1800 (the kind's word, then the sheet's name), and a unit test near 4226 expects "over the scan scan".
+- Builder: "West: 6 figures are not worked out" / "its outline counts on wall 1, wall 3, wall 4..." cannot be understood. 05-sheet, 06-sheet.
+- Estimator: room label "588 SF" on the plan against 587.50 SF in Takeoff. 05-model, 06-sheet.
+- Framer: the underlay's plan lines and the tool's preview are the same blue. 01-model, 04-model.
+
+**fieldw** (quiet with room; the duct's panel is tall and dense)
+- Builder/HVAC: two clash labels read the same, "12 × 8 duct and 2 in pipe"; which pipe is which cannot be told on the plan. 01-model.
+- Estimator: header "5 VIF, the whole price" beside a price of $628.69, the list's cost impact $529.20. 01-model, 01-sheet.
+- Estimator: "16 divisions with no line" and "1 line item has no division" on one recap. 03-sheet, 04-sheet.
+- HVAC: "Height is to its: bottom. the bottom, the center or the top of its section: where its heights are taken to" is hard to read; VIF rows "ground (level)", "upper (level)". 06-model, 01-sheet.
+- Builder: a measurement that succeeded is said in brown with a warning-coloured dot. 05-model, 06-model.
+Words: "System none" on the duct panel. 05-model.
