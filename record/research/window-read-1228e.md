@@ -366,3 +366,89 @@ carryw (quiet)
 
 Software words seen across the group: "tool chest", "cabinet rule", "type:", "brought in on screen", "entered on screen", "values known", "the model has no level above this one" (bringw sheet).
 Done; stopping.
+
+## Group 1, as sent 2026-12-28T05:01:50Z
+
+Group 1, last word (follows my final report sent earlier).
+THE BAND IS GONE: benchw PASS (run 1) on 02c47d6d (contains b3975d51; rebuilt with cargo build). Pictures 01, 05, 06, 08: no pale band or comb patches on the siding at the second-floor line, front or left wall, Trim on and off. I looked only at those four; no other script rerun, no other picture of this run read.
+WHICH COMMIT: all nine results and every finding in the final report are on b572e588 (allowancew2, benchw, boxesw, bringw, buildw, builtw, cabinetsw, cardw, carryw: all PASS, run 1). Only the benchw rerun is on 02c47d6d. The benchw siding finding is therefore "on b572e588", fixed at 02c47d6d.
+Nothing committed or pushed (the checkout was fast-forwarded with git pull --ff-only). Done.
+
+## Group 4, as sent 2026-12-28T05:04:42Z
+
+Window runner group 4, FINAL: 9 of 9 PASS on the first run, on b572e588. Worst finding: the sample house's siding is torn by a ragged band at the second-floor line.
+
+COMMIT b572e588. Nothing committed or pushed; tree clean.
+
+README, as followed
+- apt line, rustup-provided Rust 1.97.1, tools/fetch-plans.sh, pip install ifcopenshell, the checks' apt line: all worked (pip warns about running as root).
+- NOT run as written: rustup's curl line (rustup was already there) and step 3's git clone (used the given checkout, on claude/hopeful-cannon-kng8eo, not the branch the README names).
+- First `cargo build`: rc 0, 11m52s (README: about 15). First `cargo run -p buildos` 132 s more. `cargo run -p buildos-app` from the root then started with no rebuild, under xvfb-run, until my 90 s timeout. `sixteen`, `estimate`, `clashes`, bare `buildos` ran. `vif`, cargo test, check.sh not run.
+- My own error, not the README's: running from outside the repo picks Rust 1.100.1 and rebuilds.
+
+RESULTS (all run 1; no .1 failure logs)
+itemsw PASS | jobcountsw PASS | layoutsw PASS | lettersw PASS | lightw PASS | moneyw PASS | movew PASS | navw PASS (40 min) | legendw PASS
+lightw wrote only pictures 01-04: its 05-10 (the sun) run only with SUN set, which the runner does not set, so they were NOT run.
+Pictures: all opened, many as reduced contact sheets (fine print on those not checked; navw's 37 second-window pictures looked identical).
+
+FINDINGS (paths under demos/captured/)
+
+lightw
+- Homeowner/builder: a ragged pale band, surfaces fighting, runs all round the siding at the second-floor line. light/01-, 02-, 03-model.png; also letters/d/01-model, navw/d, e, f, navw/h/01, legend/h/01-model. My guess, NOT verified: the upper floor, now laid to the outside face of the walls, lies flush with the siding.
+- HVAC/plumber: on the plan, room name cards sit on top of the bath fixtures, ducts and pipes. light/04-model.png
+- Estimator: header reads "3,717 values known, 140 assumed, 264 unknown"; nothing says what a "value" is. light/01-sheet.png
+Room: quiet, the house has the window. Word: "values".
+
+itemsw
+- HVAC: the two crossing ducts hang at the very top edge, cut off behind the header; only their shadows are in view, over bare ground. items/two/01-, 02-, 03-model.png
+- Homeowner/builder: second window counts "8 values known" on a job holding one bare floor. items/01-sheet.png
+- Estimator: "Open items 5" for one vanity opens with its hand-placed position (E 5' 2 7/16\") and "1 more for the same reason". items/02-sheet.png
+Room: quiet. Words: "values"; file endings in messages (".glb", ".bcfzip").
+
+jobcountsw
+- Finish carpenter/homeowner: tool chest names cabinets B12, B15, BLB36 with no plain words, and every row carries a "Change" button. jobcountsw/02-model.png
+- Anyone: group heads "11 Equipment", "12 Furnishings" are division numbers but read as counts (five items under "11"). 02-model.png
+- Homeowner: bench shows shape rows "enamel, box / steel, box", "blocks", with two long panels squeezing the refrigerator between them. 03-model.png
+Room: 02 and 03 are busy; 01 quiet.
+
+layoutsw
+- Estimator/builder: one thing, two words: model window "needs overhead and profit", compare table "needs markup", and its difference column says "not worked". 06-model.png, 03-, 06-sheet.png
+- Builder: model says "5 VIF, the whole price" where there is no price yet. 06-model.png
+- Homeowner: compare columns and buttons headed by file names, "(addition-12-ft)". 04-, 05-sheet.png
+Room: quiet. Words: file names, "VIF".
+
+lettersw
+- Builder/plumber, smallest screen: room cards cover most of the plan and overlap one another (Utility over Bath over fixtures). letters/a/01-, 02-model.png
+- Homeowner: with Tools open, a "Nothing selected." toast and the Room/Roof buttons' panel stack over the plan and header area. letters/b/02-model.png
+- Estimator: tool chest says "No items yet. Import the Sample catalog" on a fully priced sample house. letters/b/03-model.png
+Room: cramped at 720x520 (to be expected), fine at 900 and up.
+
+moneyw
+- Roofer: "Roof 1 1/2 in below the walls' top: 8 ft 10 1/2 in at the outside face, top at 9 ft" takes several readings; what to do is not said. money/01-model.png, 01-sheet.png
+- Estimator: "Hang the board" (labor the script typed on a wall) lands under "NO DIVISION", while its gypsum board is in 9 Finishes; nothing on the line offers a division. 04-sheet.png
+- Builder: "6 VIF, the whole price" does not read as English. 01-model.png
+Room: quiet; the roof card with 'Where it came from' open is a long column. Words: "VIF".
+
+movew
+- Builder/framer: a heavy dashed line crosses the middle of the plan with no label or legend open (I take it for the ridge); it reads as a wall or beam through the room. movew/01- to 08-model.png
+- Estimator: "needs overhead and profit" in the model window, "needs both" in the recap. 02-model.png, 02-sheet.png
+- Estimator: By division reads None on every row under a $7,856.50 job cost (its 9 lines carry no division; only a small note says so). 02-sheet.png
+Room: quiet. The refusal 'Can't move wall 2: it would run into wall 4.' reads well (07-model).
+
+navw
+- Electrician: the purple cable is drawn in front of the receptacle's face, down to its middle, covering the slots; it should stop at the box. navw/a/07- to 10-model.png, b/02-model
+- Electrician/builder: seen through, the walls fade to nearly nothing, so the receptacle and sink float with no wall to place them by, and the drain ends in air. navw/a/04-, 06-model.png
+- Homeowner: the siding band (see lightw). navw/d/02-model, f/01-03-model, e/11-model
+Room: quiet; model keeps the window. Strips (dive, tilt off, flight): no jump seen at their reduced size.
+
+legendw
+- Framer/builder: in 3D the Legend's "New" and "Existing to remain" swatches are both blank white, and the walls look the same; only Demolish can be told. legend/d/03-model.png
+- Plumber: the clash card on the plan is tiny text with no panel behind it, lost over the grid, and says "2 in waste" where the legend says "Sanitary". legend/h/06-model.png
+- Estimator: "No size" is a black dash in the legend normally and red with Known/Assumed on; the plan there turns grey all over. legend/h/02- against 04-model.png
+Room: quiet; in the second window the legend covers a good part of the plan (h/07-sheet).
+
+## Group 5, as sent 2026-12-28T05:07:28Z
+
+WINDOW GROUP 5, closing note to the final report above (your two messages reached me after I sent it).
+COMMITS: pagew, planw, pricedw, quantityw, renow, roadw, roofw, onewallw ran on b572e588 only, all PASS. quietw ran twice: PASS on b572e588, and PASS (run 1) on 02c47d6 (its code is b3975d51's; only STATUS.md and the manual differ). Every finding in the report above is "on b572e588"; the others were not re-run on the new commit.
+THE BAND: GONE. All the sample house's 3D pictures from quietw on 02c47d6 show clean lap siding at the second-floor line; eight compared side by side with the b572e588 ones, which had it. So the quietw first finding is closed; its other two (room tags over fixtures, "90 VIF ... cost impact") are from b572e588 pictures.
