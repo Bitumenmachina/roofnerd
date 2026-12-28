@@ -52,3 +52,114 @@ Estimator: (1) After the estimate is brought into an empty job, the second windo
 Builder: (1) "Not in job cost: the job: "South wall": the line has no cost type, so it is in no row of the recap": "the job:" twice over, wordy, and "row of the recap" is the program talking about itself (d/03-sheet, d/02-sheet). (2) "house bid request, Division 9, Finishes.xlsx written to a." ends in a bare folder name ("a" is the script's folder) and reads as cut off; "29 earlier" beside it (a/04-model).
 Homeowner: (1) The front door has no knob or hardware (a/01-model). (2) Dark bars show inside the upper windows and read as something broken in the glass (a/01-model). (3) "102 VIF, $27,002.13 cost impact" beside the price is not understandable (a/01-model).
 Software words on screen: none seen beyond file endings in the written-file message (allowed by call 503) and "Database", "CSV".
+
+## Group 1: allowancew2, benchw, boxesw, bringw, buildw, builtw, cabinetsw, cardw, carryw
+
+COMMIT: 635f00ce34761c86bd2fa39e64b80c6c015a53b1 (hopeful-cannon-kng8eo and nifty-tesla-qmn44n both at it). Nothing pushed, committed or changed; git status clean.
+
+README: no stumbles. apt lines, rustup, clone (into a scratch folder; it gave 635f00ce), "Try it", fetch-plans, ifcopenshell all worked (pip only warned about running as root). One departure: cargo build ran in my own checkout (through tools/quiet.sh), not in the scratch clone. First build 12m36s on 4 cores; "Try it" first cargo run 140 s.
+NOT RUN: tools/check.sh, cargo test.
+
+RESULTS (tools/window-run.sh)
+allowancew2  PASS (run 1)
+benchw       PASS (run 1)
+boxesw       FAIL (run 1 and run 2, same lines)
+bringw       PASS (run 1)
+buildw       PASS (run 1)
+builtw       PASS (run 1)
+cabinetsw    PASS (run 1)
+cardw        PASS (run 1)
+carryw       PASS (run 1)
+
+FAILURE: boxesw. B0-B6 pass. Then:
+  FAIL: nothing is picked on this screen
+  LINE B7 FAIL: nothing floats on the picked wall at step 3: see above
+  FAIL: nothing is picked on this screen
+  LINE B7 FAIL: nothing floats on the picked wall at step 4: see above
+  FAIL: red: B7 B7
+(demos/boxesw.sh line 85, demos/onscreen.py line 39.) boxes/01-model.png: wall 1 picked (blue, tag, panel). After Cabinets is taken (02-model.png, 03-model.png) no wall is picked or lit; the plan has moved up about 68 px; the bottom third is covered by the message "No run is started yet, so the boxes typed were not set.", the card and the dock.
+
+FINDINGS (worst first, at most five a script; files are under demos/captured/)
+
+allowancew2
+- estimator: Oak is counted on floor 1 (864 SF) and again in Den (834.25 SF); flagged "1 counted twice" but both stay in the $20,671.95. allowancew2/09-sheet.png, 09-model.png
+- roofer: all four planes read "Not priced" under ROOFING while the picked plane's panel shows Allowance $3,756.59. allowancew2/roof/01-sheet.png, roof/01-model.png
+- estimator: "Can't carry lines: wall 1's lines cannot carry it yet, as a line would be in no total." does not say which line or why. allowancew2/04-model.png
+- framer, homeowner: with wall 1 set to demolish, the other walls turn from white to dark grey and no legend is open to say why. allowancew2/06-model.png to 09-model.png
+- estimator: recap footnotes are paragraphs and "Nothing selected." repeats at the sheet's foot. allowancew2/08-sheet.png, 10-sheet.png
+Window: model keeps most of it, plan quiet; sheet wordy. Words: "drawn, no line", "Priced as".
+
+benchw
+- finish carpenter: width changed to 48 in, list and panel title still read "Vanity, 36 in". benchw/03-model.png, 05-model.png
+- finish carpenter: close view has "34 1/2 in" floating over the sink, dimension lines off the cabinet, cabinet cut by the window edge. benchw/04-model.png
+- plumber: a pipe stands free beside the water heater, floor to a box. benchw/07-model.png
+- finish carpenter: Shape reads "timber, box", "worktop, box" (wood, countertop), "3 blocks", "starter shape". benchw/02-model.png
+- homeowner: two vanities stand on the ground outside the house. benchw/01-model.png, 05-model.png, 06-model.png, 08-model.png
+Window: bench view quiet; item list plus item panel is busy (about 40% covered). Words: "starter shape", "blocks", "set down from it" note is wordy.
+
+boxesw (failed; beyond the failure nothing further filed)
+
+bringw
+- estimator, concrete: walls read 30.50 x 20.50 LF "outside face"; Floor slab reads 600.00 SF, the figure in Great room's "to wall centers" column. To the outside of the wall it is 625.25 SF (call 455). The file is an imported IFC, so its own outline may be what is carried. bringw: bring/03-sheet.png, 04-sheet.png
+- estimator: Open items lean on machine wording: "made-up-house.ifc, brought in on screen: made-up-house.ifc, ..." (name twice), "6 figures are not worked out", "its outline counts on South wall...", "the model has no level above this one". bring/04-sheet.png to 06-sheet.png
+- estimator: "5 prices read, 3 set: 2 not used" does not say which without More. bring/04-model.png
+- plumber, HVAC: pipe and duct in two close blues, no legend open, floating in a roofless box. bring/03-model.png
+Window: quiet, roomy. Words: "the model has no level above this one", "brought in on screen".
+
+buildw
+- builder, estimator: the scale dimension tag "30' 0"" prints over the plan's own title line, so the title cannot be read. build/01-model.png to 06-model.png
+- roofer: roof lines in orange, green and purple with no legend open. build/06-model.png
+- homeowner: the 3D house shows no doors though the drawing shows a swing. build/06-model.png
+- estimator: 30' 0" and 30'-0" both stand on screen. build/01-model.png to 06-model.png
+- estimator: Open items sentences as under bringw. build/04-sheet.png
+Window: quiet, roomy; sheet Open items wordy. Words: "model" in Open items.
+
+builtw
+- finish carpenter: a thin dark outline floats around window and door trim, off the casing. builtw/07-model.png to 09-model.png
+- builder, finish carpenter: door panel reads "hand not said", "its hinge is not said, and its swing is not said"; not trade talk, and the program's own word is Unknown. builtw/12-model.png, 13-model.png
+- roofer: hip cap ends jut past the fascia at the eave corner. builtw/04-model.png
+- homeowner: a red "?" circle on the door with nothing to say what it means. builtw/12-model.png
+- estimator: "There is no job cost: no line with a cost type and no allowance comes to a figure" plus "and 14 more, each marked below", over rows of Unknown/None. builtw sheet pictures
+Window: model keeps it, quiet. Words: "cost type".
+
+cabinetsw
+- estimator: wall 2, dashed red and blue on the plan (red dash is how a wall coming out is drawn in allowancew2), is listed like the others with no word for that, and its 16.00 LF / 144 SF is in Walls, total 122.00 LF / 1,098.00 SF. Would not trust the total. cabinetsw/01-model.png, 01-sheet.png
+- finish carpenter: the cabinet code card is small type and covers the bottom third. cabinetsw/02-model.png to 04-model.png
+- finish carpenter: "Set 6 boxes" counts the dishwasher as a box, and Countertop is listed among "6 furnishings". cabinetsw/05-model.png, sheet pictures
+- homeowner: see-through view shows cabinets and dishwasher in wire walls with no floor. cabinetsw/09-model.png
+- builder: Layers reads "On no system  none". cabinetsw/09-model.png
+(larger/01: Job cost "no line item with a cost type is priced", same word. larger-house/01: room tags and door "?" circles over the plan, as under cardw.)
+Window: busy at the foot while the tool is in hand, otherwise roomy. Words: "On no system", "cost type".
+
+cardw
+- builder, homeowner: at 720x520 and at 1024 large lettering the room tags cover the plan (Bath and Living room hide walls; Kitchen, Office, Utility drop out in f). card/s/01-model.png, card/f/01-model.png
+- builder: with More open at 720x520 the card covers nearly the whole plan. card/d/02-model.png
+- estimator: Job cost row is cut under the pinned Price row ("432 line items" half hidden). card/s/01-sheet.png, card/f/01-sheet.png
+- plumber, HVAC, electrician: coloured runs with no legend open, room tags on top of ducts and pipes, 12' 0" and 40' 0" across the runs. card/w/01-model.png to 03-model.png
+- builder: tooltip "Wall · 1" covers the card's hint "Tab to the next". card/t/01-model.png
+Also: header reads "$468,346" at small sizes, the sheet $468,346.14. Window: cramped small, roomy at 1600x960.
+
+carryw
+- plumber, homeowner: water closet and vanity are into each other and nothing on the model marks it until the vanity is picked (the sheet only says "Clashes 1"). carry/01-model.png
+- estimator: clash tag "Water closet and Harbor Vanity 36 • VIF" carries no dollars. carry/03-model.png
+- builder: Next says "Import a drawing and set its scale · 1 of 9" on a job that already has things in it. carry/01-model.png to 05-model.png
+- plumber: water closet drawn as two boxes and a cylinder. carry/01-model.png
+Window: quiet, roomy. No software words; the clash messages read plainly.
+
+## The builder of piece 2a: window runs on its laid piece (de00d3b9 with its diff, before the lead's 14b)
+
+13 PASS, 1 FAIL. No failure is the piece's own.
+
+PASS, all on run 1: facew, draww, planw, partitionw, onewallw, fieldw, moneyw, movew, layoutsw, quietw, jobcountsw, fixes197w, vocab4w. (My batch hit its time limit during vocab4w; vocab4w and twoplansw were started again from the beginning.)
+FAIL, both runs: twoplansw, only "14b: at 720 wide the price is on the bar". Same line fails on de00d3b without the piece. The picture shows the price there as whole dollars, $468,346, which is what your new 14b reads. I have not run your new 14b.
+
+Pictures: I read 24 of them, one or more from each of the 14, not all. By seat:
+- Estimator: movew wall 2 says 16' 6" outside, 148.50 SF, $445.50 at $3.00/SF: agrees. Takeoff says "outside face" or "one face" on each wall and the totals add (98.00 LF / 882.00 SF; 117.00 LF / 1,053.00 SF).
+- Architect: facew 40' 0" by 26' 0" outside, partition 25' 0" clear, rooms 15' 0" and 23' 6": closes. partitionw: the stub butted from outside reads its full 6' 0".
+- Sample: $468,346.14, 93 VIF, $27,003.44.
+
+Seen, not mended, for you to judge:
+1. Drywaller: moneyw wall 1, "Gypsum board, hung and finished" on an outside wall takes "outside net area", 220.50 SF. Board hangs on the inside, so that is over. It follows the ruling (all but Division 3 on the outside face); the piece does this.
+2. Architect: sample first floor, the long partition is dimensioned 40' 0" while the living room under it is 39' 6" clear. A partition drawn on center lines reads center to center; one drawn by Face reads clear (partitionw 15' 6").  I did not check whether that predates the piece.
+3. Framer: movew, the blue outline of a picked outside wall stops at the center line at the corner while its label says the outside length.
+4. HVAC, plumber: sample plan, the room labels of Utility and Bath cover the ducts, pipes and fixtures. fieldw: the message card covers the bottom 24' 6" dimension.
