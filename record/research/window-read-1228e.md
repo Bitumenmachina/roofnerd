@@ -225,3 +225,144 @@ THE BAND
 On a37ce1c5, house/01-model (sample house as opened, walls not priced) is clean: the brown/tan fragments across the two walls are GONE.
 NOT checked: the pale band over the lap siding on the PRICED sample house (fixes209w/b/01-model). fixes209w was not rerun, since you asked for one script.
 Of the other house pictures on a37ce1c5 I read only 01-model.
+
+## Group 2, as sent 2026-12-28T04:30:34Z
+
+GROUP 2 ADDENDUM (your two messages reached me after my final report went).
+All nine results and all findings in that report are on b572e588 ("on b572e588").
+Then pulled and rebuilt (HEAD a37ce1c5; no difference from b3975d51 in crates, library, demos or tools) and ran dressw only, on that commit: PASS run 1, 04:18-04:30 UTC.
+The pale band across the siding at the second-floor line is GONE: not on dress/priced/01-model.png, dress/priced/02-model.png or dress/bare/01-model.png (the stray marks on the bare walls are gone too). So dressw finding 1 is closed. The other dressw pictures were not re-read on this commit. Nothing committed or pushed.
+
+## Group 5, as sent 2026-12-28T04:41:10Z
+
+WINDOW GROUP 5, FINAL REPORT
+Commit b572e588. Nothing committed or pushed; no tracked file changed.
+
+README, from the top: apt line, rustup, clone, cargo build, the checks' first three lines and the four buildos verbs worked as written. cargo build took 13m23s on 4 cores (one future-incompatibility warning, proc-macro-error2). Stumbles: Rust was already on this machine (the rustup line updated it to 1.101.0), so a truly bare machine was not tried; "the first cargo run builds a few minutes more" did not happen, cargo build had built it all. buildos-app under xvfb-run ran until my 420 s timeout, no panic. NOT run: cargo test --workspace, tools/check.sh.
+
+SCRIPTS (all run 1; no second runs, no failures)
+pagew PASS | planw PASS | pricedw PASS | quantityw PASS | quietw PASS | renow PASS | roadw PASS | roofw PASS | onewallw PASS
+
+FINDINGS, worst first within each script (files under demos/captured/)
+
+pagew: model keeps the window, quiet.
+- BUILDER pagew/02-model: thumbnails of pages 2-4 are blank white and page 1 illegible; pages are told apart only by "no title read"/"reading".
+- HOMEOWNER pagew/03-model: the message "its page is read." says nothing.
+- ESTIMATOR pagew/02-model: "usda-7213.pdf, 1" (file name, comma, page) stands in the type box.
+
+planw: model keeps the window; the Drawing panel on the right is wordy.
+- FRAMER/BUILDER plan/07-model: walls labelled 41' 9" and 24' 5" over a sheet dimensioned 41'-3" x 23'-11". The demo presses Centerline (call 487) though its header says the sides are typed as the sheet dimensions them.
+- ESTIMATOR plan/made-up/03-model (also 02): 30' 6" sits on the drawing's own dimension line just above its 30'-0", two figures stacked, and a label overprints the sheet's title.
+- HOMEOWNER plan/01-model: the Drawing panel is paragraphs ("it is a scan (1 picture and no drawn lines)...").
+
+pricedw: model window quiet; estimate window dense and wordy.
+- BUILDER/HOMEOWNER pricedw/a/07-model: doors on the plan are a large red "?" circle filling the opening; they do not read as doors (same in onewallw/04-model).
+- ESTIMATOR pricedw/a/01-sheet: Open items in machine talk ("by what its type is called, as laid").
+- ESTIMATOR pricedw/a/06-sheet: the recap is prose ("12 materials sold whole have a line with no price; 1 has a line with no quantity, not in this").
+
+quantityw: quiet.
+- ESTIMATOR quantityw/03-model: panel says Outside face 180.00 SF while the line's formula says "(face area is on its centerline)" (same in onewallw/05-model: 195.00 against Face area 211.50).
+- ESTIMATOR/BUILDER quantityw/03-model: refusal "Can't price it by that: wall 1 cost line "Lap siding"." gives no reason, and says "cost line" where the panel says "line item".
+- BUILDER quantityw/01-model: "Next: ... N of 9" counts steps done, not the step's place. The same "Add doors and windows" reads 3, 4 or 5 of 9 in different jobs; roadw/07-model calls the fifth item in the list "4 of 9".
+
+quietw: first screen quiet, model keeps the window.
+- HOMEOWNER/BUILDER quiet/m/01-model (every 3D picture of the sample house: e, f, l, m, p, r, s, w, x): a ragged pale band across the siding at the second-floor line on both visible walls, its shape changing between pictures. Looks like two surfaces in one plane; my guess, unchecked, is the floor edge now being on the walls' outside face. Not seen on the one-level cottage.
+- PLUMBER/HVAC quiet/e/03-model (also f, r, w): room tags cover the bath and utility fixtures, ducts and walls on the plan.
+- HOMEOWNER quiet/f/01-model: "90 VIF, $26,766.89 cost impact" means nothing to an owner.
+
+renow: window quiet; the side panel gets very long.
+- ESTIMATOR renow/multi/09-model: Takeoff in the side panel is about 15 formulas plus "the detail is not whole: its one line cannot be extended".
+- BUILDER renow/05-model: "Wall 1 carries 1 cost line, and what stands is not bought again." with buttons "Take its lines off"/"Keep its lines" and no question; "cost line" against "Line items".
+- BUILDER renow/multi/02-model: a paragraph of instructions ("Work (...) and Delete act on all that are selected. Every other button acts on this one only....").
+
+roadw: model quiet with room; estimate window dense.
+- BUILDER/HOMEOWNER roadw/01-model: the price chip reads "2 drawn, no line   74 lines, no price"; "line" twice, neither meaning a drawn line.
+- ESTIMATOR roadw/08-model: putting brick on wall 1 drops "Price so far" from $4,244.84 to $3,280.42 (the priced lap siding leaves, the brick has no price) with only "Saved." said.
+- ESTIMATOR roadw/01-sheet: "There is no job cost: no line with a cost type and no allowance comes to a figure".
+
+roofw: model quiet; side panel long.
+- ROOFER roofw/05-sheet: types 2 hr/SQ, the message says "set to 2 hr/SQ", the line then shows "at 0.02 hr/SF"; the unit typed is not shown back.
+- ESTIMATOR/ROOFER roofw/04-sheet: order quantities "13.1187 bundle", "13.0711 sheet" (panel: "418.2750 SF"); nobody buys four decimals of a bundle.
+- ROOFER roofw/eaves/02-model: the plan dimensions the walls (40' 6" x 26' 6") but no eave, hip or ridge length of the dashed roof.
+
+onewallw: model quiet; side panel long.
+- FRAMER/ESTIMATOR onewallw/05-model: "Wall line E 0' 3", N 0' 3" to E 23' 9", N 0' 3"" is coordinates; no framer reads a wall that way.
+- HOMEOWNER onewallw/01-sheet: VIF list is mostly "no dollars", with "wall 1 (wall)", "Main roof (roof)" and "with wall 1" for a cost.
+- FINISH CARPENTER onewallw/03-model (also 01): the lap courses stop short of the eave, leaving a plain band under it on the sided wall; may be only the eave's shade, but it reads as siding missing.
+
+Software words seen: "values known / values assumed" (estimate header), "cost type" (roadw, roofw recap), "Activity log" (job menu, onewallw/03-model), "a scan (1 picture and no drawn lines)" (planw).
+
+## Group 9, as sent 2026-12-28T04:41:19Z
+
+RUNNER GROUP 9, round 28e: ADDENDUM AND CLOSE.
+The final report I sent earlier stands: all four of its results and findings are "on b572e588" (pagesw, partitionw, teeoffw, outinw: PASS, run 1). Its outinw finding 1 (tan bands on the siding) is the one your call 532 mends.
+
+Band check: pulled to a37ce1c5 (no change from b3975d51 under crates/, demos/, library/, tools/), rebuilt, and ran OUTINW_ONLY=d tools/window-run.sh outinw. THE BAND IS GONE: no pale band at the second-floor line on any of the three house pictures (outin/d/01, 02, 03-model.png), same view as before. That is one view of the house from one side only.
+
+results.txt for this partial run reads FAIL twice. That is by design of the script, not a finding: a one-session run ends "only sessions d were run" with exit 1; both runs showed "lines red: 0". It is NOT a whole outinw pass on b3975d51, and no other script was run on it.
+Nothing committed or pushed.
+
+## Group 1, as sent 2026-12-28T04:42:53Z
+
+FINAL REPORT, round 28e, window runner group 1
+Commit: b572e588. Nothing committed or pushed; git status clean.
+
+README STUMBLES (install steps 1-2, the checks' first three lines, cargo build, sample-house verbs, two-window run under xvfb-run -a)
+- No failure in any step as written. First cargo build: 12m31s on 4 cores (README says about 15).
+- Not done: the git clone line (the repository was already checked out; I made no request naming it). So "clean clone from the README's line" is not proven by this run.
+- Container already had rustup; the rustup line updated it, harmlessly. pip printed its usual run-as-root warning.
+- My own slip, not the README's: one window start from outside the repo root picked up stable Rust and began a rebuild; rerun from the root as written, the windows opened.
+
+RESULTS (all on run 1; no reruns, no failures)
+allowancew2 PASS | benchw PASS | boxesw PASS | bringw PASS | buildw PASS | builtw PASS | cabinetsw PASS | cardw PASS | carryw PASS
+Pictures: most read singly; repeats of the estimate window and many of the later ones read as half-size contact sheets, so fine print on those got less scrutiny.
+
+FINDINGS (worst first; at most three a script)
+
+allowancew2 (quiet, room to spare; recap notes are long paragraphs)
+- Builder, 05-model: "Can't carry lines: wall 1's lines cannot carry it yet, as a line would be in no total." Does not name the line (Hang) on its face; only More might.
+- Estimator, 01-sheet / 09-sheet: lines under an allowance shown as ($1,170.00), ($1,440.00), ($270.00). Parentheses read as a credit or negative.
+- Homeowner, 01-sheet: the price is followed by a stack of long sentences ("It leaves out 1 line... not of the job", "Nothing is priced on 8 things that could be...") with a lowercase "wall 1's allowance" starting one; what the price covers is hard to find.
+
+benchw (model window busy when the item list and item panel are both open: about 40% of width; bench view itself is clean)
+- Builder / homeowner / mason, 01-model, 05-model, 06-model, 08-model: the sample house's siding breaks up in comb-like pale patches in a band at the second-floor line, front and left walls. Looks like two surfaces fighting. Still there with Trim off (08). Worst thing seen in this group.
+- Estimator, 03-model, 05-model: after width is set to 48 in, the item is still named "Vanity, 36 in" (list reads "Vanity, 36 in ... 48 x 21 x 34 1/2").
+- Finish carpenter, 02-model: the shape reads "1 lumber, box / 2 lumber, box / 3 countertop, box"; which part is which cannot be told without clicking.
+
+boxesw (quiet)
+- Finish carpenter, 02-model: the code list (Boxes, Corner boxes, Appliances, Key) is small grey text in a long strip; hard to read at a glance.
+- Builder, 02-model, 03-model: "No run is started yet, so the boxes typed were not set." stays up; the next step (click a wall's face) is only in the card's hint.
+- Electrician, 01-sheet: "for the rooms NEC 210.52(A) covers (kitchen, family room, dining..." is cut off.
+
+bringw (model quiet; sheet's open items are a wall of repeats)
+- Estimator / architect, 02/04/05/06-sheet: open items repeat "made-up-house.ifc, brought in on screen: made-up-house.ifc, ..." truncated on every row; "South wall, type: 6 in wall". "brought in on screen" and "type" read as software words.
+- Supplier / estimator, 04-model: "5 prices read, 3 set: 2 not used; 3 materials new to the job." Does not say which two, and the punctuation reads garbled.
+- Estimator, 05-model: "4 lines read, 4 kept to compare." Nothing on screen says where to compare them.
+
+buildw (quiet, roomy)
+- Builder / architect, 01-05-model: the traced dimension label "30' 0\"" is drawn on top of the plan's own title, garbling "FLOOR PLAN ... 1/4\" = 1'-0\"" (the scale note).
+- Estimator, 03-06-sheet: "West room: 6 figures are not worked out / its outline counts on wall 1, wall 3, wall 4..." cannot be read: not which figures, nor what to do.
+- Framer, 03-05-model: the partition's "19' 6\"" floats inside West room, not plainly tied to any wall.
+
+builtw (quiet)
+- Finish carpenter, 11-model (and 09/10 panel): door panel shows "Hardware hand LH" and "Yard hand left hand"; two hands to reconcile, and "Yard hand" is not explained beyond a line.
+- Builder, 13-model: "hand not said", "not said", "its hinge is not said, and its swing is not said". Not how a builder says it (not given / not set).
+- Homeowner, 12/13-model: a large red "?" sits over the doorway with nothing on the drawing saying it means the swing is not given.
+
+cabinetsw (plan quiet; the cabinet card with its five lines of codes takes a lot of the foot of the screen)
+- Finish carpenter, 08-model: "Can't set the run: Q99 is not in the tool chest, and no cabinet rule reads Q." "Tool chest" and "cabinet rule reads Q" are program words.
+- Estimator, 01/11-sheet: "wall 1 is cut to wall 5, whose line or..." and "6 figures are not worked out": truncated and unreadable.
+- Homeowner, 09-model: see-through 3D leaves only faint wall outlines; hard to tell which side of the demolished wall is the kitchen (no room names in 3D).
+
+cardw (quiet and roomy at 1600x960; cramped at 1024x696 large text and at 720x520)
+- Estimator, f/01-03-sheet (large text): the pinned "Price" row covers the lower half of "Job cost ... 432 line items".
+- Builder, t/01-model: the "Wall · 1" tooltip covers the start of the card's hint ("Tab to the next...").
+- Builder / homeowner, d/02-model (720x520, More open) and c/01-model: the cabinet card hides most of the plan, and room labels (Kitchen, Utility, Bath, Office) pile on each other over the walls and fixtures.
+
+carryw (quiet)
+- Homeowner / builder, 03-model: the clash tag reads "ground / Water closet and Harbor Vanity 36 / VIF" and sits over the vanity; "VIF" is not spelled out for a homeowner.
+- Plumber, 02-05-model: the water closet and vanity show no clearance figure on the model; only the toast's "1 11/16 in into each other" (03), gone after moving.
+- Estimator, 01-05-sheet: placed fixture and furnishing are "not priced", and the open items are six rows about one vanity's maker sheet; no row for the clash itself in this view.
+
+Software words seen across the group: "tool chest", "cabinet rule", "type:", "brought in on screen", "entered on screen", "values known", "the model has no level above this one" (bringw sheet).
+Done; stopping.
