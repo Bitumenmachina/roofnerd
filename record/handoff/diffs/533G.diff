@@ -1,0 +1,791 @@
+diff --git a/crates/cli/src/cad.rs b/crates/cli/src/cad.rs
+index 809b44e..0893793 100644
+--- a/crates/cli/src/cad.rs
++++ b/crates/cli/src/cad.rs
+@@ -52,6 +52,7 @@ pub fn layers(args: &[String]) -> Result<(), String> {
+         (Some(p), Some(d)) => (p, d),
+         _ => return Err(if cmd == "layers" { format!("layers takes the job's file and the drawing: {WORD} layers <job> <drawing>") } else { format!("layer takes the job's file, the drawing, the layer and on or off: {WORD} layer <job> <drawing> \"WALLS\" off") }),
+     };
++    let drawing = &crate::thing_of(path, drawing)?;
+     let (mut job, d, cad) = load(path, drawing)?;
+     if cmd == "layers" {
+         if args.len() > 3 {
+diff --git a/crates/cli/src/drawing.rs b/crates/cli/src/drawing.rs
+index 0247951..919e0d0 100644
+--- a/crates/cli/src/drawing.rs
++++ b/crates/cli/src/drawing.rs
+@@ -104,6 +104,13 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+         let value = if flag == "--closed" || flag == "--all" || flag == "--walls" || flag == "--countertop" || flag == "--clear" || flag == "--keep" || flag == "--alone" || (flag == "--anyway" && cmd == "measure") { String::new() } else { it.next().cloned().ok_or_else(|| format!("{flag} needs a value"))? };
+         given.push((flag.clone(), value));
+     }
++    // What is read of the job by number or by name is read before anything else (contract 533G).
++    let mut plain: Vec<String> = plain.to_vec();
++    if cmd != "new" {
++        let (mut job, _) = read(path)?;
++        by_names(&mut job, cmd, &mut plain, &mut given)?;
++    }
++    let plain = plain.as_slice();
+     let mut used: Vec<&str> = Vec::new();
+     let mut flag = |name: &'static str| -> Option<String> {
+         used.push(name);
+@@ -499,6 +506,18 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+             let (status, source) = how(&status, &source)?;
+             let at = points(&need(flag("--at"), "--at", "\"14,7\" (feet)")?)?;
+             let [at] = at.as_slice() else { return Err("--at is one point, x,y in feet".into()) };
++            // What is set and is no item of the job is not "not in the job": it is said for what it is (contract 533G).
++            if job.find(item).is_none() {
++                let wanted = buildos_world::check::plain_name(item);
++                let stem = |n: &str| buildos_world::check::plain_name(n.trim_end_matches(|c: char| c.is_ascii_digit()).trim());
++                let mut q = job.world.query::<(&buildos_world::Node, &Kind, Option<&buildos_world::Item>)>();
++                let items = q.iter(&job.world).any(|(n, _, it)| it.is_some() && buildos_world::check::plain_name(&n.name) == wanted);
++                let mut set: Vec<String> = q.iter(&job.world).filter(|(n, k, _)| matches!(k, Kind::Fixture | Kind::Equipment | Kind::Furnishing) && (buildos_world::check::plain_name(&n.name) == wanted || stem(&n.name) == wanted)).map(|(n, _, _)| n.path.clone()).collect();
++                set.sort();
++                if let (false, Some(one)) = (items, set.first()) {
++                    return Err(format!("No item is called {item:?}; {} set: `copy {path} {one} --by \"3 ft east\"` puts one more, with its line items", if set.len() == 1 { "1 such thing is".to_string() } else { format!("{} such things are", set.len()) }));
++                }
++            }
+             let (made, notes) = ed::place_item_said(&mut job, storey, item, *at, &flag("--offset").unwrap_or_default(), ed::Entered { status, source: &source })?;
+             let size = job.find(&made).and_then(|e| job.world.get::<buildos_world::Placed>(e)).map(|p| match p.size_ft() {
+                 Some([w, d, h]) => format!("{} wide, {} deep, {} high{}", units::feet_as_ft_in(w, 16), units::feet_as_ft_in(d, 16), units::feet_as_ft_in(h, 16), if p.size.status == Status::Known { "" } else { " (as its sheet says; not yet checked)" }),
+@@ -507,7 +526,8 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+             // The assembly its item is priced as, which it took (call 196).
+             let priced = job.find(&made).and_then(|e| job.world.get::<buildos_world::components::Condition>(e)).and_then(|c| c.0.value.clone()).map(|a| format!("; priced as {a:?}")).unwrap_or_default();
+             let notes: String = notes.iter().map(|n| format!("; {n}")).collect();
+-            format!("{made}: one of {item}{}{priced}{notes}", size.map(|s| format!(", {s}")).unwrap_or_default())
++            let money = placed_price_said(&mut job, &made);
++            format!("{made}: one of {item}{}{priced}{money}{notes}", size.map(|s| format!(", {s}")).unwrap_or_default())
+         }
+         // A run of cabinet boxes along the face a wall has on a room's side, by their codes (call 155).
+         ("cabinets", [storey, wall]) => {
+@@ -570,7 +590,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+                 },
+             };
+             let made = ed::place(&mut job, storey, kind_of(what)?, name, *at, &need(flag("--offset"), "--offset", "\"0 ft\" above the level's floor")?, size, flag("--system").as_deref(), ed::Entered { status, source: &source })?;
+-            format!("{made}: {name:?}")
++            format!("{made}: {name:?}{}", placed_price_said(&mut job, &made))
+         }
+         // A thing turned (call 211 needed it at the command line; the window turns one with a key): so many degrees further,
+         // counter-clockwise from east. What is joined to its connections is not moved: the reply is what the model says.
+@@ -716,6 +736,94 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+     Ok(())
+ }
+ 
++/// Each word of a verb that names a thing of the job, turned into its number by the one lookup (contract 533G): what
++/// stands before the flags, and the flags that name a thing. The words that name something new are left as they are.
++pub(crate) fn by_names(job: &mut buildos_world::Job, cmd: &str, plain: &mut [String], flags: &mut [(String, String)]) -> Result<(), String> {
++    use buildos_world::editing::Wanted::{self, Any, Of, TypeOf};
++    use buildos_world::Kind;
++    const LEVEL: Wanted = Of(&[Kind::Storey]);
++    const WALL: Wanted = Of(&[Kind::Wall]);
++    const RUN: Wanted = Of(&[Kind::Duct, Kind::Pipe, Kind::Conduit, Kind::Cable]);
++    // A wall's, a door's, a window's or a run's type is read by `type_tag`, which says two of one name itself.
++    const TAGGED: Wanted = TypeOf(&[Kind::Wall, Kind::Door, Kind::Window, Kind::Opening, Kind::Duct, Kind::Pipe, Kind::Conduit, Kind::Cable]);
++    let wanted: &[Option<Wanted>] = match (cmd, plain.len()) {
++        ("drawing" | "room" | "room-line" | "fitting", _) => &[Some(LEVEL)],
++        ("calibrate" | "lineup", _) => &[Some(Of(&[Kind::Drawing]))],
++        ("wall", _) => &[Some(LEVEL), Some(TAGGED)],
++        ("footing", _) => &[Some(LEVEL), Some(TypeOf(&[Kind::Footing]))],
++        ("floor", _) => &[Some(LEVEL), Some(TypeOf(&[Kind::Floor]))],
++        ("beam", _) => &[Some(LEVEL), Some(TypeOf(&[Kind::Beam]))],
++        ("post", _) => &[Some(LEVEL), Some(TypeOf(&[Kind::Post]))],
++        ("pad", _) => &[Some(LEVEL), Some(TypeOf(&[Kind::PadFooting]))],
++        ("run", _) => &[Some(LEVEL), None, Some(TAGGED)],
++        ("place", _) => &[Some(LEVEL)],
++        ("cabinets", _) => &[Some(LEVEL), Some(WALL)],
++        ("door" | "window" | "opening", _) => &[Some(WALL), Some(TAGGED)],
++        ("drains", _) => &[Some(Of(&[Kind::LowSlopeArea]))],
++        ("move" | "turn" | "measure" | "remove" | "copy" | "repeat", _) => &[Some(Any)],
++        ("size" | "split", _) => &[Some(RUN)],
++        ("connect", _) => &[Some(Any), Some(RUN)],
++        _ => &[],
++    };
++    let count = plain.len();
++    for (i, word) in plain.iter_mut().enumerate() {
++        // `mark` takes any number of things and then what the work does to them.
++        let takes = if cmd == "mark" { (i + 1 < count).then_some(Any) } else { wanted.get(i).copied().flatten() };
++        let Some(takes) = takes else { continue };
++        if takes != TAGGED || !buildos_world::editing::is_called(job, word) {
++            *word = buildos_world::editing::thing_named(job, word, takes)?;
++        }
++    }
++    for (flag, value) in flags.iter_mut() {
++        // A flag is read only for the verbs where it names a thing: a beam's `--top` is a height, a measurement's `--on` a day.
++        let takes = match (cmd, flag.as_str()) {
++            ("wall", "--top") => LEVEL,
++            ("run" | "place" | "fitting", "--system") => Of(&[Kind::System]),
++            ("cabinets", "--in") => Of(&[Kind::Room]),
++            ("wall" | "door" | "window" | "opening" | "room" | "run" | "place" | "floor", "--on") => Of(&[Kind::Drawing]),
++            ("move", "--to") => WALL,
++            _ => continue,
++        };
++        *value = buildos_world::editing::thing_named(job, value, takes)?;
++    }
++    Ok(())
++}
++
++/// The words of `import scan` with its `--level` given by name turned into its number (contract 533G).
++pub(crate) fn scan_level_by_name(args: &[String]) -> Result<Vec<String>, String> {
++    let mut args = args.to_vec();
++    let at = args.iter().position(|a| a == "--level").map(|i| i + 1).filter(|i| *i < args.len());
++    if let (Some(at), Some("scan"), Some(path)) = (at, args.get(1).map(String::as_str), args.get(2)) {
++        let (mut job, _) = read(path)?;
++        args[at] = buildos_world::editing::thing_named(&mut job, &args[at], buildos_world::editing::Wanted::Of(&[buildos_world::Kind::Storey]))?;
++    }
++    Ok(args)
++}
++
++/// Whether what was just set down is in the price, and from where; where it is not, why, in one line (contract 533G).
++fn placed_price_said(job: &mut buildos_world::Job, made: &str) -> String {
++    job.derive();
++    let lines: Vec<Option<f64>> = view::estimate(job).lines.iter().filter(|l| l.path == made && !l.off).map(|l| l.amount.value).collect();
++    if lines.is_empty() {
++        let kind = job.kind(made);
++        let name = job.find(made).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_default();
++        // One of the same name but for its number that has line items: copying it carries them.
++        let stem = |n: &str| n.trim_end_matches(|c: char| c.is_ascii_digit()).trim().to_lowercase();
++        let like = {
++            let mut q = job.world.query::<(&buildos_world::Node, &buildos_world::Kind, &buildos_world::components::Cost)>();
++            let mut like: Vec<String> = q.iter(&job.world).filter(|(n, k, c)| n.path != made && Some(**k) == kind && !c.lines.is_empty() && stem(&n.name) == stem(&name)).map(|(n, _, _)| n.path.clone()).collect();
++            like.sort();
++            like.into_iter().next()
++        };
++        return format!("; no line item, so no price{}", like.map(|p| format!(": {p} has one, and `copy` of it carries it")).unwrap_or_default());
++    }
++    let none = lines.iter().filter(|a| a.is_none()).count();
++    if none > 0 {
++        return format!("; {} of its {} with no price yet", none, view::so_many(lines.len(), "line item"));
++    }
++    format!("; {} in the estimate from its {}", view::money(lines.iter().flatten().sum()), view::so_many(lines.len(), "line item"))
++}
++
+ /// What the things just drawn are priced as by their type or their kind, a line for each rule (call 363 point 5); nothing
+ /// where no rule is said.
+ fn priced_said(job: &mut buildos_world::Job, made: &[String]) -> String {
+diff --git a/crates/cli/src/feel.rs b/crates/cli/src/feel.rs
+index 26554b2..5c1b8ab 100644
+--- a/crates/cli/src/feel.rs
++++ b/crates/cli/src/feel.rs
+@@ -147,6 +147,8 @@ fn along_the_wall(job: &mut Job, door: &str, to: OpeningTo) -> Result<OpeningTo,
+ 
+ /// A change from what was typed for the verb it is of.
+ fn change_of(job: &mut Job, cmd: &str, t: &mut Typed) -> Result<(Change, Entered<'static>, String), String> {
++    // Each thing by its number or its name (contract 533G).
++    crate::drawing::by_names(job, cmd, &mut t.plain, &mut t.flags)?;
+     let (change, status, source) = match (cmd, t.plain.clone().as_slice()) {
+         ("wall", [storey, type_path]) => {
+             let (status, source) = how_of(t)?;
+@@ -251,7 +253,13 @@ pub fn run(args: &[String]) -> Result<(), String> {
+             } else {
+                 say!("{} found for {:?}:", found.len(), words.trim());
+                 for f in &found {
+-                    say!("  {}", f.said());
++                    // Its number beside its name (contract 533G); a line of the estimate is said as it is.
++                    let said = f.said();
++                    let said = match said.strip_prefix(&format!("{}: ", f.name)).filter(|_| f.line.is_none()) {
++                        Some(rest) => format!("{} [{}]: {rest}", f.name, f.path),
++                        None => said,
++                    };
++                    say!("  {said}");
+                 }
+             }
+             Ok(())
+@@ -369,5 +377,6 @@ pub fn is_opening_move(args: &[String]) -> bool {
+     let (Some(path), Some(thing)) = (args.get(1), args.get(2)) else { return false };
+     let Ok(text) = std::fs::read_to_string(path) else { return false };
+     let Ok((mut job, _)) = file::load(&text) else { return false };
+-    !thing.starts_with("--") && job.kind(thing).is_some_and(|k| k.is_opening())
++    let thing = ed::thing_named(&mut job, thing, ed::Wanted::Any).unwrap_or_else(|_| thing.clone());
++    !thing.starts_with("--") && job.kind(&thing).is_some_and(|k| k.is_opening())
+ }
+diff --git a/crates/cli/src/found.rs b/crates/cli/src/found.rs
+index fb29f35..8d8d096 100644
+--- a/crates/cli/src/found.rs
++++ b/crates/cli/src/found.rs
+@@ -291,7 +291,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
+     };
+     let (mut job, _) = super::read(path)?;
+     // A level is given by its name as well as by its mark.
+-    let level = if job.kind(&level).is_none() { by_name(&mut job, &level, Kind::Storey).unwrap_or(level) } else { level };
++    let level = buildos_world::editing::thing_named(&mut job, &level, buildos_world::editing::Wanted::Of(&[Kind::Storey]))?;
+     match job.kind(&level) {
+         Some(Kind::Storey) => {}
+         Some(other) => return Err(format!("{level} is a {other:?}, not a level")),
+@@ -351,7 +351,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
+     }
+     let outside = match flag("--outside") {
+         Some(t) => {
+-            let t = if job.find(t).is_none() { by_name(&mut job, t, Kind::Type).unwrap_or_else(|| t.to_string()) } else { t.to_string() };
++            let t = buildos_world::editing::thing_named(&mut job, t, buildos_world::editing::Wanted::TypeOf(&[Kind::Wall]))?;
+             let feet = plans::wall_type_feet(&mut job, &t)?;
+             Some((t, feet))
+         }
+diff --git a/crates/cli/src/main.rs b/crates/cli/src/main.rs
+index d3b3205..866da92 100644
+--- a/crates/cli/src/main.rs
++++ b/crates/cli/src/main.rs
+@@ -189,6 +189,33 @@ fn markup_said(est: &view::Estimate, field: &str) -> String {
+ }
+ 
+ 
++/// The thing a command names, by its number or its name (contract 533G): the one lookup, on the job as it stands.
++fn thing_of(path: &str, typed: &str) -> Result<String, String> {
++    let (mut job, _) = read(path)?;
++    buildos_world::editing::thing_named(&mut job, typed, buildos_world::editing::Wanted::Any)
++}
++
++/// What `set` is said of: a thing by its number or its name; a kind's word where a kind is meant, and a material's or an
++/// item's name where the price list or the item is, stay as typed.
++fn set_thing(path: &str, element: &str, field: &str, on_a_line: bool) -> Result<String, String> {
++    use buildos_world::editing as ed;
++    let (mut job, _) = read(path)?;
++    if matches!(field, "priced_as" | "assembly" | "carry" | "allowance") && ed::kind_said(element).is_some() {
++        return Ok(element.to_string());
++    }
++    if !on_a_line {
++        let mut q = job.world.query::<(&buildos_world::Node, &buildos_world::Kind, Option<&buildos_world::Item>)>();
++        if q.iter(&job.world).any(|(n, k, item)| (item.is_some() || *k == buildos_world::Kind::Material) && buildos_world::check::same_name(&n.name, element)) {
++            return Ok(element.to_string());
++        }
++    }
++    // A price or a rule said of a word that names nothing is answered by the price list or the rule, in their words.
++    if matches!(field, "price" | "quote" | "priced_as") && !ed::is_called(&mut job, element) {
++        return Ok(element.to_string());
++    }
++    ed::thing_named(&mut job, element, ed::Wanted::Any)
++}
++
+ fn read(path: &str) -> Result<(buildos_world::Job, file::LoadReport), String> {
+     let text = std::fs::read_to_string(path).map_err(|e| said::not_read(path, &e))?;
+     file::load(&text).map_err(|e| format!("{path}: {e}"))
+@@ -736,6 +763,7 @@ fn run(args: &[String]) -> Result<(), String> {
+         // A cost line typed by hand onto an element (or onto the job, for general conditions).
+         "line" => {
+             let [_, path, element, description, quantity, rest @ ..] = args else { return Err(usage()) };
++            let element = &thing_of(path, element)?;
+             let (mut class, mut of_material, mut division) = (None, false, None);
+             let (mut status, mut source): (Option<String>, Option<String>) = (None, None);
+             let mut it = rest.iter();
+@@ -782,6 +810,7 @@ fn run(args: &[String]) -> Result<(), String> {
+             let [_, path, element, description] = args else {
+                 return Err(format!("remove-line takes the thing and the line to take off it: {WORD} remove-line <file> <thing> \"<line>\""));
+             };
++            let element = &thing_of(path, element)?;
+             let (mut job, _) = read(path)?;
+             // What the line came to before it goes, as the estimate has it.
+             job.derive();
+@@ -813,6 +842,7 @@ fn run(args: &[String]) -> Result<(), String> {
+         // Which of the sixteen divisions a line's work is.
+         "division" => {
+             let [_, path, element, value, rest @ ..] = args else { return Err(usage()) };
++            let element = &thing_of(path, element)?;
+             let line = match rest {
+                 [] => None,
+                 [flag, line] if flag == "--line" => Some(line.as_str()),
+@@ -831,6 +861,7 @@ fn run(args: &[String]) -> Result<(), String> {
+             let [_, path, element, trade, rest @ ..] = args else {
+                 return Err(format!("trade takes the thing and the trade: {WORD} trade <file> <thing> \"Painter\" --line \"<line item>\""));
+             };
++            let element = &thing_of(path, element)?;
+             let line = match rest {
+                 [] => None,
+                 [flag, line] if flag == "--line" => Some(line.as_str()),
+@@ -849,6 +880,7 @@ fn run(args: &[String]) -> Result<(), String> {
+         // A line's cost type; "class" is the word this verb had before and is still taken.
+         "cost-type" | "class" | "labor" => {
+             let [_, path, element, value, rest @ ..] = args else { return Err(usage()) };
++            let element = &thing_of(path, element)?;
+             let line = match rest {
+                 [] => None,
+                 [flag, line] if flag == "--line" => Some(line.as_str()),
+@@ -874,6 +906,7 @@ fn run(args: &[String]) -> Result<(), String> {
+         }
+         "apply" => {
+             let [_, path, element, condition, rest @ ..] = args else { return Err(usage()) };
++            let element = &if buildos_world::editing::kind_said(element).is_some() { element.clone() } else { thing_of(path, element)? };
+             // Every one of a kind that has no assembly, now and once (call 363 point 9): a kind is named by its word, not a path.
+             if let Some(kind) = buildos_world::editing::kind_said(element) {
+                 let (mut job, _) = read(path)?;
+@@ -990,6 +1023,8 @@ fn run(args: &[String]) -> Result<(), String> {
+                 }
+             }
+             let [_, path, element, field, value, rest @ ..] = args else { return Err(usage()) };
++            // The thing by its number or its name (contract 533G).
++            let element = &set_thing(path, element, &field.trim().replace(' ', "_").to_lowercase(), rest.iter().any(|a| a == "--line"))?;
+             // Nothing of a bid is typed over: it is his (call 499).
+             if element.starts_with("bid-") && read(path)?.0.find(element).is_some() {
+                 return Err(format!("a bid is awarded or declined: {WORD} award {path} {element} --status Known --source \"<where from>\", or {WORD} decline; what he wrote is his, and a new sheet from him takes its place"));
+@@ -1179,6 +1214,24 @@ fn run(args: &[String]) -> Result<(), String> {
+             let source = source.ok_or("--source is required: say where the value came from")?;
+             let value = if value == "unknown" { None } else { Some(value.as_str()) };
+             let (mut job, report) = read(path)?;
++            // A beam's, a post's, a pad's or a run's type by its name (contract 533G).
++            let named_type = match (field.as_str(), value, job.kind(element)) {
++                ("type", Some(typed), Some(kind)) if !kind.is_opening() && buildos_world::editing::is_called(&mut job, typed) => {
++                    let of: &'static [buildos_world::Kind] = match kind {
++                        buildos_world::Kind::Beam => &[buildos_world::Kind::Beam],
++                        buildos_world::Kind::Post => &[buildos_world::Kind::Post],
++                        buildos_world::Kind::PadFooting => &[buildos_world::Kind::PadFooting],
++                        buildos_world::Kind::Duct => &[buildos_world::Kind::Duct],
++                        buildos_world::Kind::Pipe => &[buildos_world::Kind::Pipe],
++                        buildos_world::Kind::Conduit => &[buildos_world::Kind::Conduit],
++                        buildos_world::Kind::Cable => &[buildos_world::Kind::Cable],
++                        _ => &[],
++                    };
++                    Some(buildos_world::editing::thing_named(&mut job, typed, buildos_world::editing::Wanted::TypeOf(of))?)
++                }
++                _ => None,
++            };
++            let value = named_type.as_deref().or(value);
+             if !report.stale.is_empty() {
+                 say!("WARNING: before this change, the file's figures did not agree with what is drawn for: {}. They have been worked out again.", report.stale.join(", "));
+             }
+diff --git a/crates/cli/src/show.rs b/crates/cli/src/show.rs
+index 6b2718b..0122f57 100644
+--- a/crates/cli/src/show.rs
++++ b/crates/cli/src/show.rs
+@@ -111,10 +111,10 @@ fn clear_said(size: &Result<buildos_world::building::ClearSize, &str>) -> String
+ /// One thing as `show` lists it, with its rows; a wall also says what stands on it and what
+ /// it stands on (call 176).
+ pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<String, String> {
++    // Any thing of the job by its number or its name (contract 533G), before the figures are read.
++    let thing = buildos_world::editing::thing_named(job, thing, buildos_world::editing::Wanted::Any)?;
++    let thing = thing.as_str();
+     let elements = view::elements(job);
+-    // A type is asked for by its name as well as its path (call 367 point 4).
+-    let named = if elements.iter().any(|e| e.path == thing) { None } else { buildos_world::editing::type_named(job, thing)?.map(|t| t.0) };
+-    let thing = named.as_deref().unwrap_or(thing);
+     let measurable = buildos_world::editing::takes(job, thing);
+     let el = elements.iter().find(|e| e.path == thing).ok_or_else(|| format!("no element {thing}"))?;
+     let mut out = String::new();
+@@ -182,7 +182,11 @@ pub(super) fn carries_verb(args: &[String]) -> Result<(), String> {
+     let (mut job, _) = read(path)?;
+     let mut all = buildos_world::carries::all(&mut job);
+     let mut out = String::new();
+-    let only = args.get(2);
++    let only = match args.get(2) {
++        Some(typed) => Some(buildos_world::editing::thing_named(&mut job, typed, buildos_world::editing::Wanted::Of(&[buildos_world::Kind::Storey, buildos_world::Kind::Wall]))?),
++        None => None,
++    };
++    let only = only.as_ref();
+     if let Some(only) = only {
+         let by_path = all.iter().any(|c| &c.path == only);
+         let by_level = all.iter().any(|c| &c.storey == only || c.storey_name.eq_ignore_ascii_case(only));
+diff --git a/crates/cli/src/tables_cmd.rs b/crates/cli/src/tables_cmd.rs
+index 0af5a27..5d7f4a6 100644
+--- a/crates/cli/src/tables_cmd.rs
++++ b/crates/cli/src/tables_cmd.rs
+@@ -12,6 +12,8 @@ pub(super) use buildos_files::said::count;
+ /// [--add] [--take-far] [--status <Known|Assumed> --source "<where from>"]`.
+ pub(super) fn tables(args: &[String]) -> Result<(), String> {
+     let cmd = args[0].as_str();
++    // A scan's level by its name (contract 533G).
++    let args = &crate::drawing::scan_level_by_name(args)?;
+     let (mut plain, mut flags): (Vec<&str>, Flags) = (Vec::new(), Flags::new(cmd, ""));
+     let mut i = 1;
+     while i < args.len() {
+@@ -149,6 +151,7 @@ pub(super) fn award_verb(args: &[String]) -> Result<(), String> {
+     let source = source.filter(|s| !s.trim().is_empty()).ok_or("--source is required: say where that is from, like \"signed letter\"")?;
+     let (mut job, _) = read(path)?;
+     let what = if verb == "award" { BidStatus::Awarded } else { BidStatus::Declined };
++    let bid = &buildos_world::editing::thing_named(&mut job, bid, buildos_world::editing::Wanted::Of(&[buildos_world::Kind::Bid]))?;
+     let said = buildos_world::bids::decide(&mut job, bid, what, status, source)?;
+     std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
+     say!("{}", said.join("\n"));
+diff --git a/crates/cli/tests/call219m.rs b/crates/cli/tests/call219m.rs
+index 9947ff4..522b44d 100644
+--- a/crates/cli/tests/call219m.rs
++++ b/crates/cli/tests/call219m.rs
+@@ -189,13 +189,13 @@ fn find_says_what_it_found_and_where_and_says_when_it_found_nothing() {
+     let said = ok(&h.dir, &["find", "j.json", "lav"]);
+     let lines: Vec<&str> = said.lines().collect();
+     assert!(lines[0].starts_with("3 found for \"lav\":"), "{said}");
+-    assert_eq!(lines[1], "  Lavatory: fixture, on Ground", "{said}");
+-    assert!(lines.iter().any(|l| l.contains("Lavatory: item in the tool chest")), "{said}");
+-    assert!(lines.iter().any(|l| l.contains("Lavatory 2: fixture, on Ground")), "{said}");
++    assert_eq!(lines[1], format!("  Lavatory [{first}]: fixture, on Ground"), "{said}");
++    assert!(lines.iter().any(|l| l.contains("Lavatory [type-") && l.contains("]: item in the tool chest")), "{said}");
++    assert!(lines.iter().any(|l| l.contains("Lavatory 2 [fixture-") && l.contains("]: fixture, on Ground")), "{said}");
+     let said = ok(&h.dir, &["find", "j.json", "south"]);
+     assert!(said.contains("nothing in the job is called \"south\""), "{said}");
+     let said = ok(&h.dir, &["find", "j.json", "ground"]);
+-    assert!(said.contains("Ground: level"), "{said}");
++    assert!(said.contains("Ground [level-") && said.contains("]: level"), "{said}");
+     let _ = refused(&h.dir, &["find", "j.json"]);
+ }
+ 
+diff --git a/crates/cli/tests/call533g.rs b/crates/cli/tests/call533g.rs
+new file mode 100644
+index 0000000..1fe27eb
+--- /dev/null
++++ b/crates/cli/tests/call533g.rs
+@@ -0,0 +1,143 @@
++//! Contract 533G: a thing is taken by the name the program prints. Each refusal the judges of 2026-12-28 met, by their commands;
++//! a name of two things listed; a name of nothing. A made-up house.
++
++use std::process::Command;
++
++const BIN: &str = env!("CARGO_BIN_EXE_buildos");
++
++fn run(args: &[&str]) -> (i32, String) {
++    let out = Command::new(BIN).args(args).output().unwrap();
++    (out.status.code().unwrap_or(-1), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
++}
++
++fn ok(args: &[&str]) -> String {
++    let (rc, said) = run(args);
++    assert_eq!(rc, 0, "{args:?}: {said}");
++    said
++}
++
++fn refused(args: &[&str]) -> String {
++    let (rc, said) = run(args);
++    assert_ne!(rc, 0, "{args:?} was taken: {said}");
++    said
++}
++
++const A: [&str; 4] = ["--status", "Assumed", "--source", "made-up"];
++
++fn drawn(args: &[&str]) -> String {
++    ok(&args.iter().chain(A.iter()).copied().collect::<Vec<_>>())
++}
++
++/// Two levels, a named wall type, floor type and door type, four walls, a floor, a room "bath" on each level and one lavatory.
++fn house(tag: &str) -> String {
++    let d = std::env::temp_dir().join(format!("buildos-533g-{tag}-{}", std::process::id()));
++    let _ = std::fs::remove_dir_all(&d);
++    std::fs::create_dir_all(&d).unwrap();
++    let j = d.join("h.json").to_string_lossy().to_string();
++    ok(&["new", &j, "A made-up house (not a real job)"]);
++    drawn(&["level", &j, "First floor", "--elevation", "0 ft", "--height", "9 ft"]);
++    drawn(&["level", &j, "Upper", "--elevation", "10 ft", "--height", "8 ft"]);
++    drawn(&["type", &j, "wall", "Stud 6", "--thickness", "6 in"]);
++    drawn(&["type", &j, "floor", "F", "--thickness", "4 in"]);
++    drawn(&["type", &j, "door", "3068", "--width", "3 ft", "--height", "6 ft 8 in"]);
++    drawn(&["wall", &j, "first floor", "stud 6", "--points", "0,0 32,0 32,24 0,24", "--closed", "--height", "9 ft"]);
++    drawn(&["wall", &j, "Upper", "Stud 6", "--points", "0,0 32,0 32,24 0,24", "--closed", "--height", "8 ft"]);
++    drawn(&["room", &j, "First floor", "bath", "--at", "8,8"]);
++    drawn(&["room", &j, "upper", "bath", "--at", "8,8"]);
++    drawn(&["place", &j, "First floor", "fixture", "lavatory", "--at", "4,4", "--offset", "0 ft", "--size", "2,2,3"]);
++    j
++}
++
++/// The number of the first thing `find` prints with this name.
++fn number_of(j: &str, name: &str) -> String {
++    let found = ok(&["find", j, name]);
++    let line = found.lines().find(|l| l.trim_start().starts_with(&format!("{name} ["))).unwrap_or_else(|| panic!("{found}"));
++    line.split_once('[').unwrap().1.split_once(']').unwrap().0.to_string()
++}
++
++/// Finding 5: a floor type by its name, and a level by its name.
++#[test]
++fn a_floor_type_and_a_level_are_taken_by_name() {
++    let j = house("floor");
++    let said = drawn(&["floor", &j, "First floor", "F", "--walls"]);
++    assert!(said.contains("a floor on level-"), "{said}");
++    let shown = ok(&["show", &j, "First floor"]);
++    assert!(shown.contains("[level]"), "{shown}");
++    let shown = ok(&["show", &j, "\"f\""]);
++    assert!(shown.contains("F  [type]"), "{shown}");
++}
++
++/// Finding 12: the names the program prints are taken by move, size, set, copy, remove and show.
++#[test]
++fn a_thing_is_taken_by_the_name_the_program_prints() {
++    let j = house("print");
++    let lav = number_of(&j, "lavatory");
++    assert!(lav.starts_with("fixture-"), "{lav}");
++    let moved = drawn(&["move", &j, "Lavatory", "--by", "2,0"]);
++    assert!(moved.contains(&format!("{lav} moved")), "{moved}");
++    let tried = drawn(&["try", &j, "move", "lavatory", "--by", "1,0"]);
++    assert!(tried.contains("tried move"), "{tried}");
++    let copied = ok(&["copy", &j, "lavatory", "--by", "3 ft east", "--source", "me"]);
++    assert!(copied.contains("lavatory 2 is a copy of lavatory"), "{copied}");
++    assert!(ok(&["show", &j, "LAVATORY 2"]).contains("[fixture]"));
++    let gone = ok(&["remove", &j, "lavatory 2"]);
++    assert!(gone.contains("removed fixture-"), "{gone}");
++    ok(&["line", &j, "lavatory", "Set the lavatory", "1 EA", "--status", "Assumed", "--source", "made-up"]);
++    let priced = ok(&["set", &j, "lavatory", "unit cost", "145", "--line", "Set the lavatory", "--status", "Assumed", "--source", "made-up"]);
++    assert!(priced.contains(&lav), "{priced}");
++    ok(&["remove-line", &j, "lavatory", "Set the lavatory"]);
++}
++
++/// Contract point 2: a name of two things is refused by listing them, each with its number and where it is.
++#[test]
++fn a_name_of_two_things_is_listed() {
++    let j = house("two");
++    let said = refused(&["show", &j, "bath"]);
++    assert!(said.contains("2 things are called \"bath\""), "{said}");
++    let rows: Vec<&str> = said.lines().filter(|l| l.trim_start().starts_with("bath: room-")).collect();
++    assert_eq!(rows.len(), 2, "{said}");
++    assert!(rows[0].ends_with(", First floor"), "{said}");
++    assert!(rows[1].ends_with(", Upper"), "{said}");
++}
++
++/// Ten at most, and the count: a room "closet" on each of eleven levels.
++#[test]
++fn ten_at_most_and_the_count() {
++    let j = house("ten");
++    for i in 0..11 {
++        let level = format!("Level {i}");
++        drawn(&["level", &j, &level, "--elevation", &format!("{} ft", 20 + 10 * i), "--height", "8 ft"]);
++        drawn(&["wall", &j, &level, "Stud 6", "--points", "0,0 8,0 8,8 0,8", "--closed", "--height", "8 ft"]);
++        drawn(&["room", &j, &level, "closet", "--at", "4,4"]);
++    }
++    let said = refused(&["show", &j, "closet"]);
++    assert!(said.contains("11 things are called \"closet\""), "{said}");
++    assert_eq!(said.lines().filter(|l| l.trim_start().starts_with("closet: room-")).count(), 10, "{said}");
++    assert!(said.contains("and 1 more"), "{said}");
++}
++
++/// Point 2: a name of nothing says what is closest.
++#[test]
++fn a_name_of_nothing_says_what_is_closest() {
++    let j = house("none");
++    let said = refused(&["show", &j, "First flor"]);
++    assert!(said.contains("Nothing in this job is called \"First flor\""), "{said}");
++    assert!(said.contains("First floor (level-"), "{said}");
++    let said = refused(&["show", &j, "zeppelin hangar"]);
++    assert!(said.contains("Not in this job"), "{said}");
++}
++
++/// Judge 7 and point 4: `place` says whether what it placed has a price, or why not, and a refusal of an item is true.
++#[test]
++fn place_says_what_it_priced() {
++    let j = house("place");
++    drawn(&["place", &j, "First floor", "fixture", "Duplex receptacle", "--at", "20,0.4", "--offset", "18 in"]);
++    let one = number_of(&j, "Duplex receptacle");
++    ok(&["line", &j, &one, "Receptacle", "1 EA", "--status", "Assumed", "--source", "made-up"]);
++    let said = refused(&["place", &j, "First floor", "duplex receptacle", "--at", "22,0.4", "--status", "Assumed", "--source", "made-up"]);
++    assert!(said.contains("No item is called \"duplex receptacle\""), "{said}");
++    assert!(said.contains(&format!(" {one} --by")), "{said}");
++    let bare = drawn(&["place", &j, "First floor", "fixture", "Duplex receptacle", "--at", "24,0.4", "--offset", "18 in"]);
++    assert!(bare.contains("no line item, so no price"), "{bare}");
++    assert!(bare.contains(&format!("{one} has one")), "{bare}");
++}
+diff --git a/crates/cli/tests/cli.rs b/crates/cli/tests/cli.rs
+index 3a3bf87..6f31ceb 100644
+--- a/crates/cli/tests/cli.rs
++++ b/crates/cli/tests/cli.rs
+@@ -117,8 +117,7 @@ fn a_refusal_says_what_to_give_instead() {
+     assert!(run(&dir, &[&["level", "j.json", "Ground", "--elevation", "0 ft", "--height", "8 ft"][..], &KNOWN[..]].concat()).0);
+     assert!(run(&dir, &[&["type", "j.json", "wall", "w6", "--thickness", "6 in"][..], &KNOWN[..]].concat()).0);
+     let (ok, said) = run(&dir, &[&["wall", "j.json", "ground", "type-0003", "--points", "0,0 20,0", "--height", "8 ft"][..], &KNOWN[..]].concat());
+-    assert!(!ok && said.contains("\"ground\" is the name of level-0002: type level-0002"), "{said}");
+-    assert!(run(&dir, &[&["wall", "j.json", "level-0002", "type-0003", "--points", "0,0 20,0", "--height", "8 ft"][..], &KNOWN[..]].concat()).0);
++    assert!(ok && said.contains("1 wall: wall-0004"), "{said}");
+     assert!(run(&dir, &["material", "j.json", "Siding", "SF"]).0);
+     assert!(run(&dir, &[&["set", "j.json", "material-0005", "price", "$6.25/SF"][..], &KNOWN[..]].concat()).0);
+     assert!(run(&dir, &[&["set", "j.json", "wall-0004", "material", "Siding"][..], &KNOWN[..]].concat()).0);
+diff --git a/crates/world/src/editing.rs b/crates/world/src/editing.rs
+index db3bd19..a71a14a 100644
+--- a/crates/world/src/editing.rs
++++ b/crates/world/src/editing.rs
+@@ -41,7 +41,7 @@ pub mod trying;
+ 
+ pub use connections::{connection_add, connection_row, connection_row_facing, connection_set, connection_set_how, connection_take, connections_outside_their_boxes, connections_standing, item_connections_worked, item_rows, ConnectionDone, ConnectionsFollowed, Near, Standing, StandsHow, StandsOff, WorkedConnection};
+ pub use copies::{copy_by, copy_row, row_said, Copied};
+-pub use find::{find_in_job, find_lines, find_names, nothing_said, NameFound};
++pub use find::{find_in_job, find_lines, find_names, is_called, nothing_said, thing_named, NameFound, Wanted};
+ pub use history::{History, UNDO_LIMIT};
+ pub use slide::{move_opening, wall_ends, FaceChange, OpeningMoved, OpeningTo};
+ pub use trying::{apply, try_change, ChangeDone, AtOpening, Change, HowTall, Tried, Trouble, WouldMake};
+diff --git a/crates/world/src/editing/find.rs b/crates/world/src/editing/find.rs
+index 2cd311c..dd9a3cf 100644
+--- a/crates/world/src/editing/find.rs
++++ b/crates/world/src/editing/find.rs
+@@ -117,6 +117,159 @@ fn is_and_group(job: &mut Job, e: bevy_ecs::entity::Entity, kind: Kind) -> (Stri
+     }
+ }
+ 
++/// What kinds of thing a verb takes where one of its words names one (contract 533G).
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Wanted {
++    Any,
++    /// A thing of one of these kinds.
++    Of(&'static [Kind]),
++    /// A type that things of one of these kinds are drawn of.
++    TypeOf(&'static [Kind]),
++}
++
++/// A name as it is compared: any capitals, spaces read as one, and the quotes round it left off.
++fn said_as(typed: &str) -> String {
++    let t = typed.trim();
++    let t = ['"', '\''].iter().find_map(|q| t.strip_prefix(*q).and_then(|t| t.strip_suffix(*q))).unwrap_or(t);
++    t.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
++}
++
++/// Whether anything in the job is called this.
++pub fn is_called(job: &mut Job, typed: &str) -> bool {
++    let t = said_as(typed);
++    let mut q = job.world.query::<&Node>();
++    !t.is_empty() && q.iter(&job.world).any(|n| said_as(&n.name) == t)
++}
++
++fn is_wanted(job: &Job, e: bevy_ecs::entity::Entity, kind: Kind, wanted: Wanted) -> bool {
++    let w = &job.world;
++    match wanted {
++        Wanted::Any => true,
++        Wanted::Of(kinds) => kinds.contains(&kind),
++        Wanted::TypeOf(kinds) => {
++            let of = if w.get::<Item>(e).is_some() {
++                None
++            } else if let Some(t) = w.get::<WallType>(e) {
++                Some(if t.footing { Kind::Footing } else { Kind::Wall })
++            } else if w.get::<FloorType>(e).is_some() {
++                Some(Kind::Floor)
++            } else if let Some(t) = w.get::<OpeningType>(e) {
++                Some(t.category)
++            } else {
++                w.get::<SegmentType>(e).map(|t| t.category)
++            };
++            kind == Kind::Type && of.is_some_and(|of| kinds.contains(&of))
++        }
++    }
++}
++
++/// Where a thing is, as a row of a list says it: its level and its room; a door or a window, its wall; a type or a
++/// material, what it is.
++fn where_said(job: &mut Job, e: bevy_ecs::entity::Entity, path: &str, kind: Kind) -> String {
++    let mut out: Vec<String> = level_of(job, path).into_iter().collect();
++    if kind.is_opening() {
++        let wall = job.world.get::<Node>(e).and_then(|n| n.parent.clone()).and_then(|p| job.find(&p));
++        out.extend(wall.and_then(|w| job.world.get::<Node>(w)).map(|n| n.name.clone()));
++    }
++    if let Some((at, unit)) = job.world.get::<crate::Placed>(e).and_then(|p| Some((p.at.value?, p.at.unit.clone()))) {
++        if let Ok(d) = crate::units::coord_divisor(&unit) {
++            let storey = job.world.get::<Node>(e).and_then(|n| n.parent.clone());
++            let outlines = crate::building::room_outlines(job);
++            for (room, outline) in outlines {
++                let Some(r) = job.find(&room).and_then(|r| job.world.get::<Node>(r)) else { continue };
++                if r.parent == storey && crate::vif::inside(&outline, [at[0] / d, at[1] / d]) {
++                    out.push(r.name.clone());
++                    break;
++                }
++            }
++        }
++    }
++    if out.is_empty() {
++        out.push(if kind == Kind::Storey { "level".to_string() } else { is_and_group(job, e, kind).0 });
++    }
++    out.join(", ")
++}
++
++/// How many letters are to be changed, added or left out to make one name the other.
++fn letters_apart(a: &str, b: &str) -> usize {
++    let b: Vec<char> = b.chars().collect();
++    let mut row: Vec<usize> = (0..=b.len()).collect();
++    for (i, x) in a.chars().enumerate() {
++        let mut before = row[0];
++        row[0] = i + 1;
++        for (j, y) in b.iter().enumerate() {
++            let next = (before + usize::from(x != *y)).min(row[j] + 1).min(row[j + 1] + 1);
++            before = row[j + 1];
++            row[j + 1] = next;
++        }
++    }
++    row[b.len()]
++}
++
++/// A thing's number as the job gives it: "wall-0004".
++fn is_a_number(typed: &str) -> bool {
++    typed.rsplit_once('-').is_some_and(|(word, n)| !word.is_empty() && !word.contains(' ') && !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
++}
++
++/// The one lookup of a thing by what was typed for it (contract 533G): its number, else its name, among the kinds
++/// `wanted` where any of them has it. A name of more than one is refused with each and where it is. A name of one thing
++/// of another kind comes back as that thing, for the model to refuse as what it is. A name of nothing is refused with
++/// what is closest; where nothing is close it comes back as typed, and the model says it has no such thing.
++pub fn thing_named(job: &mut Job, typed: &str, wanted: Wanted) -> Result<String, String> {
++    let t = said_as(typed);
++    if t.is_empty() || job.find(typed).is_some() {
++        return Ok(typed.to_string());
++    }
++    let order = job.order.clone();
++    let all: Vec<(bevy_ecs::entity::Entity, Node, Kind)> = order.into_iter().filter_map(|e| Some((e, job.world.get::<Node>(e)?.clone(), job.world.get::<Kind>(e).copied()?))).collect();
++    let called: Vec<&(bevy_ecs::entity::Entity, Node, Kind)> = all.iter().filter(|a| said_as(&a.1.name) == t).collect();
++    let mut hits: Vec<&(bevy_ecs::entity::Entity, Node, Kind)> = called.iter().copied().filter(|a| is_wanted(job, a.0, a.2, wanted)).collect();
++    if hits.is_empty() {
++        hits = called;
++    }
++    let shown = typed.trim().trim_matches(['"', '\'']);
++    match hits.as_slice() {
++        [one] => Ok(one.1.path.clone()),
++        [] => {
++            if is_a_number(&t) {
++                return Ok(typed.to_string());
++            }
++            let mut close: Vec<(u8, usize, String)> = Vec::new();
++            for (i, a) in all.iter().enumerate() {
++                if a.2 == Kind::Job || !is_wanted(job, a.0, a.2, wanted) {
++                    continue;
++                }
++                // A slip of a letter in a short name, two in a long one.
++                let slips = match t.chars().count() {
++                    0..=3 => 0,
++                    4..=6 => 1,
++                    _ => 2,
++                };
++                let score = rank(&a.1.name, &t).or_else(|| (slips > 0 && letters_apart(&said_as(&a.1.name), &t) <= slips).then_some(3));
++                if let Some(score) = score {
++                    close.push((score, i, format!("{} ({})", a.1.name, a.1.path)));
++                }
++            }
++            close.sort();
++            if close.is_empty() {
++                return Ok(typed.to_string());
++            }
++            Err(format!("Nothing in this job is called {shown:?}. Closest: {}", close.iter().take(3).map(|c| c.2.as_str()).collect::<Vec<_>>().join(", ")))
++        }
++        many => {
++            let mut out = format!("{} things are called {shown:?}; type the number of one:", many.len());
++            for (e, node, kind) in many.iter().take(10) {
++                let at = where_said(job, *e, &node.path, *kind);
++                out.push_str(&format!("\n  {}: {}, {at}", node.name, node.path));
++            }
++            if many.len() > 10 {
++                out.push_str(&format!("\n  and {} more", many.len() - 10));
++            }
++            Err(out)
++        }
++    }
++}
++
+ /// Everything in the job that has a name and that `text` fits, in the order above. Nothing is changed.
+ pub fn find_names(job: &mut Job, text: &str) -> Vec<NameFound> {
+     let order = job.order.clone();
+diff --git a/demos/tools-feel.sh b/demos/tools-feel.sh
+index a159e5f..31b87f0 100755
+--- a/demos/tools-feel.sh
++++ b/demos/tools-feel.sh
+@@ -97,7 +97,7 @@ says "its place is flagged Assumed" "~ position" "$SHOWN"
+ says "and so is its size" "~ size" "$SHOWN"
+ not_said "the original stays Known: unflagged" "~ position" "$("$P" show "$J" "$LAV")"
+ FOUND="$("$P" find "$J" lavatory)"
+-says "two lavatories" "Lavatory 2: fixture, on Ground" "$FOUND"
++says "two lavatories" "Lavatory 2 [$COPY]: fixture, on Ground" "$FOUND"
+ refused "a copy is Assumed" "$P" copy "$J" "$LAV" --status Known --by "3 ft east"
+ 
+ echo "== 7. A row of copies =="
+@@ -109,7 +109,7 @@ echo "$OUT" | sed 's/^/    | /'
+ says "four copies" "4 copies, each 3 ft east farther than the last" "$OUT"
+ FOUND="$("$P" find "$J" lavatory)"
+ is "five lavatories placed" "$(grep -c 'fixture, on Ground' <<<"$FOUND")" "5"
+-for n in 2 3 4 5; do says "Lavatory $n" "Lavatory $n: fixture, on Ground" "$FOUND"; done
++for n in 2 3 4 5; do is "Lavatory $n, with its number" "$(grep -cE "Lavatory $n \[fixture-[0-9]+\]: fixture, on Ground" <<<"$FOUND")" "1"; done
+ for n in 2 3 4 5; do P5="$("$P" show "$J" "$(grep -oE 'fixture-[0-9]+' <<<"$OUT" | sed -n "$((n-1))p")")"; says "Lavatory $n is at x = $((5 + 3 * (n - 1)))" "($((5 + 3 * (n - 1))), 5) ft" "$P5"; done
+ # Six, tried from the one lavatory: the sixth stands at (23, 5), outside the house, and is made; the fifth, at (20, 5), is on the east wall's line.
+ ONE="$(sha256sum <"$T/one.json" | cut -d' ' -f1)"
+@@ -130,11 +130,11 @@ says "the wall and its door" "with its 1 door or window" "$OUT"
+ echo "== 9. Find =="
+ FOUND="$("$P" find "$J" lav)"
+ echo "$FOUND" | sed 's/^/    | /'
+-says "the item and the things placed" "Lavatory: item in the tool chest" "$FOUND"
++is "the item and the things placed" "$(grep -cE "Lavatory \[type-[0-9]+\]: item in the tool chest" <<<"$FOUND")" "1"
+ OUT="$("$P" find "$J" south)"
+ says "nothing, and says so" "nothing in the job is called \"south\"" "$OUT"
+ OUT="$("$P" find "$J" ground)"
+-says "a level" "Ground: level" "$OUT"
++is "a level" "$(grep -cE "Ground \[level-[0-9]+\]: level" <<<"$OUT")" "1"
+ 
+ echo "== 10. Nothing of the sample whole house moves =="
+ "$P" sixteen "$T/a.json" >/dev/null
