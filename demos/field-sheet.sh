@@ -65,7 +65,7 @@ eval "$(demos/field-job.sh "$J")"
 cp "$J" "$T/start.json"
 "$P" export field-sheet "$J" "$T/sheet.csv" > "$T/out.txt"
 says "$T/out.txt" "a sheet to fill on site"
-says "$T/out.txt" "2 of the 5 questions on the list to verify are not rows"
+says "$T/out.txt" "2 of the 5 questions have nothing to measure; the sheet says why below its rows:"
 python3 -I - "$T/sheet.csv" <<'PY'
 import csv, sys
 rows = list(csv.reader(open(sys.argv[1], newline="", encoding="utf-8")))

@@ -308,6 +308,13 @@ pub(super) fn import_whole(job: &mut Job, bytes: &[u8], name: &str, how: Entered
     if how.source.trim().is_empty() {
         return Err("say where the model came from".into());
     }
+    // A model of the job it came from, revised, adds no second house and asks for nothing to be taken out: what changed is said, and
+    // nothing in the job is (call 533 point 2). One with no change is said to be in the job already, below.
+    if choice == Bring::Whole {
+        if let Some(changed) = crate::revised::read(job, &file)?.filter(|c| !c.differs.is_empty()) {
+            return Err(changed.said());
+        }
+    }
     let r = Reader { file: &file };
     let (unit_name, k) = length_unit(&r);
     let twice = numbers_used_twice(bytes, file.entities.len());

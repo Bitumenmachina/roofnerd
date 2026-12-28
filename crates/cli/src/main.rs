@@ -416,6 +416,10 @@ fn run(args: &[String]) -> Result<(), String> {
             for said in buildos_world::carries::cautions(&mut job) {
                 say!("! {}", said.1);
             }
+            // A thing priced as an assembly for another thickness than its own (contract 533A point 2).
+            for other in buildos_world::editing::for_another_size(&mut job) {
+                say!("! {}", other.said);
+            }
             // A floor whose joists are said to bear on what cannot bear them (call 434).
             for said in buildos_world::building::bearing_cautions(&mut job) {
                 say!("! {}", said.1);
@@ -775,6 +779,9 @@ fn run(args: &[String]) -> Result<(), String> {
             job.derive();
             std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
             say!("added to {element}: {description:?} = {}{}{}", if typed_measure { format!("{} ({}, {})", typed_said, status.as_deref().unwrap_or_default(), source.as_deref().unwrap_or_default()) } else { quantity.to_string() }, if of_material { ", made of the element's material".to_string() } else { ", with no price yet".to_string() }, division.map(|d| format!("; {}", d.said())).unwrap_or_default());
+            if let Some(said) = wants_a_cost_type_said(&mut job, path, element, Some(description)) {
+                say!("{said}");
+            }
             Ok(())
         }
         // One cost line taken off a thing, with whatever was entered on it (call 166).
@@ -1056,6 +1063,10 @@ fn run(args: &[String]) -> Result<(), String> {
                     for said in followed.said() {
                         say!("{said}");
                     }
+                    let of = ed::type_named(&mut job, element)?;
+                    for other in ed::for_another_size(&mut job).iter().filter(|o| assembly.is_some() && of.as_ref().is_some_and(|t| t.0 == o.of)) {
+                        say!("  ! {}", other.said);
+                    }
                     return Ok(());
                 }
                 // A word that is none of those is answered as that, and not asked for a status (call 367 point 6).
@@ -1104,10 +1115,15 @@ fn run(args: &[String]) -> Result<(), String> {
                         (Some("Known" | "Assumed"), None) => return Err("--source is required: say where the value came from".into()),
                         (Some(other), _) => return Err(format!("{other:?}: Known or Assumed?")),
                     };
+                    let before = view::BeforeCut::of(&mut job);
                     let said = ed::retype_opening(&mut job, element, value, ed::Entered { status, source: &source })?;
                     std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
                     for line in said {
                         say!("{line}");
+                    }
+                    // What of the wall it took out of the price unsaid (contract 533A point 5).
+                    if let Some(cut) = before.cut_out_said(&mut job) {
+                        say!("  ! {cut}");
                     }
                     return Ok(());
                 }
@@ -1288,6 +1304,9 @@ fn run(args: &[String]) -> Result<(), String> {
                     for said in &done.said {
                         say!("{said}");
                     }
+                    if let Some(said) = wants_a_cost_type_said(&mut job, path, element, line.as_deref()).filter(|_| field == "unit_cost") {
+                        say!("{said}");
+                    }
                     return Ok(());
                 }
                 Vec::new()
@@ -1324,6 +1343,12 @@ fn run(args: &[String]) -> Result<(), String> {
                 // A price of $0.00 is taken, as a thing can be free, and said (call 206 point 13).
                 if matches!(field.as_str(), "unit_cost" | "price") && zero_price(value) {
                     say!("  ! that price is $0.00: it is taken, as a thing can be free; nothing is charged for it, and the estimate marks the line");
+                }
+                if field == "allowance" && zero_price(value) {
+                    say!("  ! that allowance is $0.00: it is taken, as a thing can be free; nothing is charged for it, and the estimate marks it");
+                }
+                if let Some(said) = wants_a_cost_type_said(&mut job, path, element, line.as_deref()).filter(|_| field == "unit_cost") {
+                    say!("{said}");
                 }
                 // Overhead or profit over 100 % is taken, and answered (J23-8).
                 if let Some(large) = value.filter(|_| matches!(field.as_str(), "overhead" | "profit")).and_then(view::markup_large_said) {

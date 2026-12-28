@@ -693,6 +693,11 @@ impl Job {
     fn add_line_with(&mut self, path: &str, description: &str, quantity: &str, class: Option<Class>, of_material: bool, inputs: BTreeMap<String, Val<Len>>) -> Result<(), String> {
         let e = self.find(path).ok_or_else(|| format!("no element {path}"))?;
         let kind = *self.world.get::<Kind>(e).ok_or_else(|| format!("{path} has no kind"))?;
+        // The same line typed again is one line, there already: not two that clash (contract 533A point 6).
+        if let Some(l) = self.world.get::<Cost>(e).and_then(|c| c.lines.iter().find(|l| check::same_name(&l.description, description))) {
+            return Err(format!("{path} has a line {:?} already: change its quantity with set, or give this one another name", l.description));
+        }
+        lines::quantity_typed(quantity)?;
         // On an outside wall it names the wall's outside figures (call 511, ruling 1).
         let outside = crate::building::on_the_outside(quantity).filter(|_| crate::building::is_outside_typed(self, path));
         let typed = quantity;
@@ -1021,6 +1026,7 @@ impl Job {
                 let Some(text) = value else {
                     return Err(format!("{what}: a quantity is a formula, not a value; it cannot be marked unknown. Mark what it uses unknown instead"));
                 };
+                lines::quantity_typed(text)?;
                 // (Typed as it is held, it is no change.)
                 if text.trim() != l.quantity {
                     l.quantity = outside.as_deref().unwrap_or(text).trim().to_string();

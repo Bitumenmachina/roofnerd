@@ -37,6 +37,8 @@ pub use maker::{maker_model, MadeItem, MakerModel};
 
 mod bringing;
 mod entry;
+mod revised;
+pub use revised::{revised, take_revised, Difference, Revised, Taken};
 use bringing::*;
 pub use entry::*;
 

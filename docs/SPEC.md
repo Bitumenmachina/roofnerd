@@ -1379,7 +1379,11 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
 * **`buildos_ifc::write::export` writes the building as IFC4**, lengths in feet:
   levels; walls as a rectangle on plan pushed up, each door and window in a hole cut
   for it; each opening with no leaf as its `IfcOpeningElement` with nothing filling it,
-  under its own name, with `Qto_OpeningElementBaseQuantities`; an outside wall's `Length`, `GrossSideArea` and `NetSideArea` are its outside face's (call 511); floors as their outline pushed up; rooms as the outline their floor area is
+  under its own name, with `Qto_OpeningElementBaseQuantities`; the
+  base quantities (`Qto_WallBaseQuantities`, `Qto_FootingBaseQuantities`,
+  `Qto_SlabBaseQuantities`) are of the body beside them, as the standard has it, and the
+  figures the estimate is worked from, an outside wall's outside face among them, are in a
+  set of the program's own beside them (`BuildOS_Quantities`: call 533, contract 533F); floors as their outline pushed up; rooms as the outline their floor area is
   the area of, as high as their level is to the next; the roof's planes as they lie;
   runs as their section pushed along their run; fittings, fixtures and equipment as
   their boxes; systems with what is on them. Every value entered on a thing goes with
@@ -1393,7 +1397,12 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
   wall whose bearing is not said have neither (call 175). Read back, `Status` is the
   thing's mark and `LoadBearing` the wall's bearing, each Assumed and sourced to the file;
   a wall's, door's or window's type comes back by the name the program wrote (its
-  `BuildOS_Values` row `type`). The roof is not read back. A thing's
+  `BuildOS_Values` row `type`). The roof is not read back. This job's own
+  model come back with changes is read against the job (`buildos_ifc::revised`): what
+  differs is said thing by thing and nothing is changed; `take_revised` (`--take`) makes
+  those changes, each Assumed with the file as its source. What is in the job and not in
+  the model is named and stays, for the model cannot say whether it was taken out of it or
+  put in the job since; `--take-out` takes it out, with its dollars said (call 533). A thing's
   identifier is worked from the job and the thing, so a model written twice is the
   same file. What a model has no place for (cost lines, materials, conditions,
   drawings, estimates made before, types) and what has no shape is counted and said.

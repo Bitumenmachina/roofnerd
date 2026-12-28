@@ -51,6 +51,8 @@ pub struct Proposal {
     pub buying: Vec<Bought>,
     /// The items of work with no price yet, by the part each is in.
     pub waiting: Vec<(&'static str, usize)>,
+    /// The items of work that are priced and are in no price until the builder says what they cost it as, by part.
+    pub untyped: Vec<(&'static str, usize)>,
     /// The parts, in the sixteen's order, then what is in none of them, then the allowances. They add up to the price.
     pub parts: Vec<Part>,
     /// Each allowance that stands, by what it buys, at the figure the estimate carries.
@@ -273,7 +275,17 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
         }
     }
 
-    let mut waiting: Vec<(&'static str, usize)> = costs.iter().map(|c| (c.0, c.2)).collect();
+    // Of those, the ones that have a price and want a cost type (contract 533A point 1).
+    let mut untyped: Vec<(&'static str, usize)> = Vec::new();
+    for l in est.no_type_lines() {
+        let part = l.division.map_or(OTHER_WORK, part_name);
+        match untyped.iter_mut().find(|u| u.0 == part) {
+            Some(u) => u.1 += 1,
+            None => untyped.push((part, 1)),
+        }
+    }
+    let of_untyped = |part: &str| untyped.iter().find(|u| u.0 == part).map_or(0, |u| u.1);
+    let mut waiting: Vec<(&'static str, usize)> = costs.iter().map(|c| (c.0, c.2.saturating_sub(of_untyped(c.0)))).collect();
     waiting.push((ALLOWANCES, waits(&est.allowances)));
     waiting.retain(|w| w.1 > 0);
 
@@ -311,6 +323,7 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
         assumed,
         buying: bought(job, &est),
         waiting,
+        untyped,
         parts,
         allowance_at: buys.iter().map(|b| b.2.clone()).collect(),
         allowances: buys.into_iter().map(|(what, sum, _)| (what, sum)).collect(),
@@ -435,6 +448,19 @@ impl Proposal {
                 None => format!("{what} {} no price yet: {whose}", if n == 1 { "has" } else { "have" }),
             }));
         }
+        let untyped: usize = self.untyped.iter().map(|u| u.1).sum();
+        if untyped > 0 {
+            let whose = match self.untyped.as_slice() {
+                [(name, _)] => name.to_string(),
+                many => many.iter().map(|(name, n)| format!("{name} {n}")).collect::<Vec<_>>().join("; "),
+            };
+            let what = format!("{} of work", view::so_many(untyped, "item"));
+            let are = if untyped == 1 { "is" } else { "are" };
+            rows.push(Row::Line(match self.price {
+                Some(_) => format!("It leaves out {what} that {are} priced and not yet in this price: {whose}"),
+                None => format!("{what} {are} priced and not yet in a price: {whose}"),
+            }));
+        }
         if !self.buying.is_empty() {
             rows.push(Row::Heading("What you are buying"));
             let assumed = |b: &Bought| b.status != Status::Known;
@@ -463,7 +489,7 @@ impl Proposal {
             rows.extend(said(&self.not_priced_yet, "drawn and not priced"));
         }
         // That it covers everything is said only of a price that is there and leaves nothing out.
-        if self.not_priced.is_empty() && self.not_priced_yet.is_empty() && self.switched_off.is_empty() && n == 0 && self.price.is_some() {
+        if self.not_priced.is_empty() && self.not_priced_yet.is_empty() && self.switched_off.is_empty() && n == 0 && untyped == 0 && self.price.is_some() {
             rows.push(Row::Heading("Included"));
             rows.push(Row::Line("The price covers everything drawn".into()));
         }

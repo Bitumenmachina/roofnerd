@@ -56,7 +56,7 @@ S="$(allow "$DEN" 30)"; costs a1 '$35,395.50' "both at allowances"
 SAID='floor 1'"'"'s allowance ($10,368.00) and Den'"'"'s ($25,027.50) are over the same floor: both are in the price; if they are the same work, take one of the two off'
 has a1 "$S" "$SAID"; has a1 "$EST" "$SAID"
 S="$("$P" set "$J" "$FLOOR" carry lines 2>&1)"; costs a1 '$32,803.50' "the floor by its line, Den at its allowance"
-SAID='may be counted twice: floor 1'"'"'s lines ($7,776.00) and Den'"'"'s allowance ($25,027.50) are over the same floor'
+SAID='may be counted twice: Oak on floor 1 ($7,776.00) and Den'"'"'s allowance ($25,027.50) are over the same floor'
 has a1 "$S" "$SAID"; has a1 "$EST" "$SAID"
 # Framing under a finish is two things, each by its lines, and is not said.
 box a1b; line "$FLOOR" Joists plan_area material 6 >/dev/null; price_line "$FLOOR" Joists 5 >/dev/null; S="$(oak_den)"

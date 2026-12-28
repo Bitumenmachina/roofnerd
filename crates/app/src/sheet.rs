@@ -1487,6 +1487,7 @@ fn verify(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
     }
     let impact = match list.riding {
         Some(x) => format!("{} cost impact  ·  {} of the estimate, each counted once", money(x), lines(list.riding_lines)),
+        None if list.riding_unpriced > 0 => "cost impact not worked out".to_string(),
         None => "no cost impact yet: nothing here is priced".to_string(),
     };
     // What rides on a question and has no price yet is in no figure here, and is said.
@@ -1513,7 +1514,7 @@ fn verify(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
                         theme::sure_mark(x, q.dollars_status);
                         named(x, fonts, money(d), theme::ink(), lines(q.lines), theme::ink_faint())
                     }
-                    None => words(x, fonts, "no dollars", 12.0, Weight::Regular, theme::ink_faint()),
+                    None => words(x, fonts, if q.not_worked_said().is_some() { "not worked out" } else { "no dollars" }, 12.0, Weight::Regular, theme::ink_faint()),
                 });
                 // What it is and what to do about it: the model's one wording, the same
                 // on the sheet that is written out for the field.

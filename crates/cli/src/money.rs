@@ -489,6 +489,8 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     }
     let _ = writeln!(out, "\n{:<58}{:>14} {:>16} {:>13} {:>13} {:>13}", "THE ESTIMATE", "priced", "at", "MATERIAL", "LABOR", "SUB, GENERAL");
     let mut last = String::new();
+    // A thing priced as an assembly for another thickness (contract 533A point 2): said on each line of it.
+    let other_sizes = buildos_world::editing::for_another_size(job);
     // The lines the marks of a marked-up PDF made stand under the file's name (call 227 point 4).
     let from_marks: std::collections::HashMap<String, (String, usize)> = buildos_world::marks::lines_from_marks(job).into_iter().map(|(d, _, s)| (d, (s.file, s.page))).collect();
     let mut last_marks: Option<(String, usize)> = None;
@@ -561,6 +563,9 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         } else if !l.amount.note.is_empty() {
             let _ = writeln!(out, "      ! {}", l.amount.note);
         }
+        for other in other_sizes.iter().filter(|o| o.is_of(&l.path, &l.description)) {
+            let _ = writeln!(out, "      ! {}", other.said);
+        }
         if let Some(said) = l.under_allowance_said() {
             let _ = writeln!(out, "      ! {said}");
         }
@@ -618,6 +623,12 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
             }
         }
     }
+    let pricing = view::pricing(job);
+    for said in pricing.allowances_at_nothing_said() {
+        let _ = writeln!(out, "  {:<20}{:>14}   ! {said}", "", "");
+    }
+    // What is priced and in no price for want of a cost type, beside the two figures it is not in (contract 533A point 1).
+    let no_type = est.no_type_left_out_said().map(|said| format!("  {:<20}{:>14}   ! {said}\n", "", "")).unwrap_or_default();
     match est.job_cost.value {
         Some(x) => {
             let _ = writeln!(out, "  {:<20}{:>14}   {}", "Job cost", format!("{}{}", est.job_cost.status.flag().trim_end(), money(x)), est.job_cost_over_said());
@@ -626,6 +637,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
             let _ = writeln!(out, "  {:<20}{:>14}   no line with a cost type comes to a figure", "Job cost", "none");
         }
     }
+    out.push_str(&no_type);
     // Lines at $0.00 as entered, counted once by the model (call 389 point 6).
     match est.at_nothing {
         0 => {}
@@ -651,6 +663,10 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     if est.price.value.is_some() && !est.price.note.is_empty() {
         let _ = writeln!(out, "  {:<20}{:>14}   ! {}", "", "", est.price.note);
     }
+    out.push_str(&no_type);
+    if let Some(said) = pricing.openings_left_out_said() {
+        let _ = writeln!(out, "  {:<20}{:>14}   ! {said}", "", "");
+    }
     // What buying whole adds above the exact Material, worked in the model by the yard's sheet's own rule (call 411
     // point 5): said under the price, since it is in no total (call 424 point 2), with each material it is made of.
     let whole = buildos_world::export::whole_adds(&est);
@@ -664,7 +680,6 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     }
     // What is built and has nothing priced on it is in no line above and no total:
     // the price is not the price of the building until it is, and says so (J17A-19).
-    let pricing = view::pricing(job);
     if let Some(said) = view::not_priced_said(&pricing.not_priced) {
         let _ = writeln!(out, "  ! {said}");
     }
@@ -830,6 +845,9 @@ pub(super) fn proposal(args: &[String]) -> Result<(), String> {
     if let Some(why) = party::no_price_said(&mut job) {
         eprintln!("{why}");
     }
+    if let Some(said) = view::estimate(&mut job).no_type_left_out_said() {
+        eprintln!("the price {said}");
+    }
     for said in party::twice_said(&mut job) {
         eprintln!("{said}");
     }
@@ -849,7 +867,18 @@ pub(super) fn export_owner(args: &[String]) -> Result<(), String> {
     let (mut job, _) = read(path)?;
     let said = party::owner(&mut job, out, date.as_deref(), over)?;
     let _ = std::io::stdout().write_all(said.as_bytes());
+    if let Some(said) = view::estimate(&mut job).no_type_left_out_said() {
+        say!("  the price {said}");
+    }
     Ok(())
+}
+
+/// What the reply says of a line just typed or priced that is in no price until it has a cost type, and how to give it one (contract
+/// 533A point 1). Nothing where the line has one.
+pub(super) fn wants_a_cost_type_said(job: &mut buildos_world::Job, file: &str, thing: &str, line: Option<&str>) -> Option<String> {
+    let est = view::estimate(job);
+    let l = est.wants_a_cost_type(thing, line)?;
+    Some(format!("  in no price until it has a cost type: {WORD} cost-type {file} {thing} \"<cost type>\" --line {:?}", l.description))
 }
 
 /// Each wall of a level whose net face is over by a hole that was not cut, with what its own line says of it.

@@ -8,7 +8,9 @@ use crate::job::Job;
 use crate::units::{self, Len};
 use crate::value::{Derived, Status, Val};
 
+mod left_out;
 mod twice;
+pub use left_out::BeforeCut;
 pub use twice::{newly_twice, twice_said, RoofTwice};
 
 #[derive(Clone, Debug)]

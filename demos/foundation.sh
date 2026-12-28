@@ -168,9 +168,13 @@ for name, value in re.findall(r"IFCQUANTITY(?:LENGTH|AREA|VOLUME)\('(\w+)','(?:K
     q.setdefault(name, []).append(float(value))
 # A 40 ft footing's volume is 40 x 20/12 x 10/12 = 55.5556 CF (2.0576 CY), written in cubic feet.
 assert 55.5556 in q["NetVolume"], q["NetVolume"]
-assert sorted(set(q["GrossSideArea"])) == [114.6667, 162.6667], q["GrossSideArea"]
+# Each wall's own body, 4 ft high (call 533, contract 533F): 40.6667, 28, 40 and 27.3333 ft long, each corner in one wall and not two.
+assert sorted(q["GrossSideArea"]) == [109.3333, 112.0, 160.0, 162.6667], q["GrossSideArea"]
+# To their outside faces, under the program's own name (call 511): 40.6667 and 28.6667 ft.
+outside = sorted(float(x) for x in re.findall(r"IFCQUANTITYAREA\('Area, outside face','(?:Known|Assumed)',\$,([0-9.]+),", text))
+assert outside == [114.6667, 114.6667, 162.6667, 162.6667], outside
 assert 0.6667 in q["Width"] and 1.6667 in q["Width"], q["Width"]
-print("    4 Qto_FootingBaseQuantities, 4 Qto_WallBaseQuantities; a 40 ft footing's NetVolume 55.5556 CF (2.0576 CY); wall side areas 162.6667 and 114.6667 SF, of their outside faces (call 511); widths 0.6667 and 1.6667 ft")
+print("    4 Qto_FootingBaseQuantities, 4 Qto_WallBaseQuantities; a 40 ft footing's NetVolume 55.5556 CF (2.0576 CY); wall side areas 162.6667, 112, 160 and 109.3333 SF, of their bodies, and 162.6667 and 114.6667 to their outside faces (calls 511, 533); widths 0.6667 and 1.6667 ft")
 PY
 if command -v python3 >/dev/null && python3 -c 'import ifcopenshell' 2>/dev/null; then
   python3 -I - "$T/f.ifc" <<'PY'

@@ -221,6 +221,11 @@ fn of_the_floor(on_floor: &CostLine, on_room: &CostLine) -> bool {
     could_be_the_same(on_floor, on_room) && !names_any(on_room, &["wall_area", "wall_run", "base_run", "receptacles"])
 }
 
+/// Whether a line is a floor's finish: its words name one, and its division, where it has one, is Finishes.
+fn is_a_floor_finish(l: &CostLine) -> bool {
+    l.division.is_none_or(|d| d == Division::Finishes) && crate::finish::bought::is_flooring(&l.description, names_any(l, &["plan_area", "floor_area"]))
+}
+
 /// What is found of a floor and the rooms over it, each in its sentence.
 #[derive(Default)]
 pub(super) struct OnFloors {
@@ -258,16 +263,27 @@ pub(super) fn rooms_over_floors(job: &mut Job, elements: &[PricedElement]) -> On
             many => format!("the {what} of {}", named(&many.iter().map(|r| r.0.name.clone()).collect::<Vec<_>>())),
         };
         let sum = |list: &[(&PricedElement, Entity, Sum)]| summed(list.iter().map(|r| r.2)).map(said).unwrap_or_default();
-        let its = if floor.allowance_stands() { "allowance" } else { "lines" };
-        if !at_theirs.is_empty() {
-            let theirs = whose(&at_theirs, "allowances", if floor.allowance_stands() { "" } else { " allowance" });
-            out.twice.push(format!("may be counted twice: {}'s {its} ({}) and {theirs} ({}) are over the same floor: {IF_THE_SAME}", floor.name, said(x), sum(&at_theirs)));
+        if !at_theirs.is_empty() && floor.allowance_stands() {
+            out.twice.push(format!("may be counted twice: {}'s allowance ({}) and {} ({}) are over the same floor: {IF_THE_SAME}", floor.name, said(x), whose(&at_theirs, "allowances", ""), sum(&at_theirs)));
+        } else if !at_theirs.is_empty() {
+            // A room's allowance is for its finish: only a finish on the floor under it is the same work, and a slab, its base or
+            // its framing is not (call 533, contract 533A point 4).
+            let finish: Vec<(&CostLine, Sum)> = lines(fe).filter(|(l, _)| is_a_floor_finish(l)).collect();
+            let of_the_finish = |r: &(&PricedElement, Entity, Sum)| {
+                let mut its = w.get::<Cost>(r.1).into_iter().flat_map(|c| &c.lines).filter(|l| !l.off).peekable();
+                its.peek().is_none() || its.any(is_a_floor_finish)
+            };
+            let theirs: Vec<(&PricedElement, Entity, Sum)> = at_theirs.iter().filter(|r| of_the_finish(r)).copied().collect();
+            if let (Some(on_floor), false) = (summed(finish.iter().map(|f| f.1)), theirs.is_empty()) {
+                let what = named(&finish.iter().map(|f| f.0.description.clone()).collect::<Vec<_>>());
+                out.twice.push(format!("may be counted twice: {what} on {} ({}) and {} ({}) are over the same floor: both are in the price", floor.name, said(on_floor), whose(&theirs, "allowances", " allowance"), sum(&theirs)));
+            }
         }
         if by_lines.is_empty() {
             continue;
         }
         if floor.allowance_stands() {
-            out.twice.push(format!("may be counted twice: {}'s {its} ({}) and {} ({}) are over the same floor: {IF_THE_SAME}", floor.name, said(x), whose(&by_lines, "lines", " lines"), sum(&by_lines)));
+            out.twice.push(format!("may be counted twice: {}'s allowance ({}) and {} ({}) are over the same floor: {IF_THE_SAME}", floor.name, said(x), whose(&by_lines, "lines", " lines"), sum(&by_lines)));
             continue;
         }
         // Both by their lines: the same material or words, and then the same area under other words.

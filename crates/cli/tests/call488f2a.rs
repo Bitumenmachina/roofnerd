@@ -104,6 +104,8 @@ fn the_angles_of_a_wing_are_between_the_walls_own_lines() {
 }
 
 /// Point 6, the BIM file: the south wall 24.5 ft, 24.5 x 9 = 220.5 SF, less the door's 21 = 199.5; the partition 16 ft, 144 SF.
+/// Since call 533 (contract 533F) these are under the program's own names, and the standard's are the bodies', each corner in one
+/// wall and not two: 24.5, 16, 24 and 15.5 ft round (80 = 2 x (24 + 16)), the partition 16.
 #[test]
 fn the_bim_files_quantities_are_the_outside_faces() {
     let (dir, _, _) = house("bim");
@@ -114,9 +116,17 @@ fn the_bim_files_quantities_are_the_outside_faces() {
         got.sort_by(f64::total_cmp);
         got
     };
-    assert_eq!(every("Length"), [16.0, 16.5, 16.5, 24.5, 24.5]);
-    assert_eq!(every("GrossSideArea"), [144.0, 148.5, 148.5, 220.5, 220.5]);
-    assert_eq!(every("NetSideArea"), [144.0, 148.5, 148.5, 199.5, 220.5]);
+    let both = |outside: &str, inside: &str| -> Vec<f64> {
+        let mut all = [every(outside), every(inside)].concat();
+        all.sort_by(f64::total_cmp);
+        all
+    };
+    assert_eq!(both("Length, outside face", "Length, center line"), [16.0, 16.5, 16.5, 24.5, 24.5]);
+    assert_eq!(both("Area, outside face", "Area, one face"), [144.0, 148.5, 148.5, 220.5, 220.5]);
+    assert_eq!(both("Net area, outside face", "Net area, one face"), [144.0, 148.5, 148.5, 199.5, 220.5]);
+    assert_eq!(every("Length"), [15.5, 16.0, 16.0, 24.0, 24.5]);
+    assert_eq!(every("GrossSideArea"), [139.5, 144.0, 144.0, 216.0, 220.5]);
+    assert_eq!(every("NetSideArea"), [139.5, 144.0, 144.0, 199.5, 216.0]);
 }
 
 /// Point 7: the Assumed and the Unknown counted are the rows of the list under them. An item 30 x 25 x 36 in set down once is one row.

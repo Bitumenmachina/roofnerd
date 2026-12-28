@@ -7,6 +7,10 @@
 //! The whole job is worked again at each try, so many values are tried at once: where a
 //! line does not move with all of them out, none of them moves it. Only where one does is
 //! it asked which, and then values that share no such line are still tried together.
+//!
+//! Two values move more than the figures do, and are measured on a copy of the job by the way a tape's reading goes in
+//! (`editing::measure`; call 533): a roof's overhang, whose planes are solved again, and the thickness of a
+//! wall's type, which moves the walls held at a face, the floors laid by them, the walls they meet and the rooms beside them (`measured`).
 
 use std::collections::BTreeSet;
 
@@ -14,8 +18,9 @@ use bevy_ecs::prelude::*;
 
 use crate::components::{Footprint, Height, Kind, LineQuantities, Measure, Node, Outline, Solved, Taper};
 use crate::units::Len;
+use crate::editing::{self, Reading};
 use crate::value::{Status, Val};
-use crate::{Connectors, Floor, FloorType, Job, Level, Opening, OpeningType, Placed, Segment, SegmentType, Stood, Wall, WallType};
+use crate::{file, Connectors, Floor, FloorType, Job, Level, Opening, OpeningType, Placed, Segment, SegmentType, Stood, Wall, WallType};
 
 /// What of a thing is priced: the line of that name, or the figure its allowance is a rate on.
 #[derive(Clone, Debug, PartialEq)]
@@ -220,6 +225,47 @@ enum Went {
     Lost,
 }
 
+/// Why the dollars on a value are not worked out: the job takes neither step.
+pub(crate) const NO_STEP: &str = "an inch either way does not fit";
+
+/// What a value moves, measured on a copy of the job a step (`STEPS`) from where it is: every line that comes out otherwise or
+/// has no figure then, whatever stands between the two; and, where a line in `t.lines` goes by whole pieces and an inch did not
+/// show in it, those a bay moves. Err where the job takes the value neither an inch more nor an inch less. `saved` is the job,
+/// written out.
+pub(crate) fn measured(job: &mut Job, saved: &str, t: &Try, priced: &[Priced]) -> Result<BTreeSet<usize>, &'static str> {
+    let now = job.find(&t.path).and_then(|e| length_now(&job.world, e, &t.label)).ok_or(NO_STEP)?;
+    let was: Vec<Option<(f64, String)>> = priced.iter().map(|p| figure(job, &p.on, &p.figure)).collect();
+    let out = |by: f64| -> Option<BTreeSet<usize>> {
+        let mut job = file::load(saved).ok()?.0;
+        editing::measure(&mut job, &t.path, &t.label, Reading::Length(&format!("{} ft", now + by)), None, "a step to see what moves").ok()?;
+        Some((0..priced.len()).filter(|&l| was[l].is_some() && went(&was[l], &figure(&mut job, &priced[l].on, &priced[l].figure)) != Went::Same).collect())
+    };
+    let mut moved = out(STEPS[0]).or_else(|| out(STEPS[1])).ok_or(NO_STEP)?;
+    if t.lines.iter().any(|&l| priced[l].by_count && !moved.contains(&l)) {
+        moved.extend(out(STEPS[2]).or_else(|| out(STEPS[3])).into_iter().flatten().filter(|&l| priced[l].by_count));
+    }
+    // A line with no figure as it stands is still a question: nothing a step does tells of it.
+    moved.extend(t.lines.iter().copied().filter(|&l| was[l].is_none()));
+    Ok(moved)
+}
+
+/// A value `measured` tries, in feet.
+fn length_now(world: &World, e: Entity, label: &str) -> Option<f64> {
+    match label {
+        "overhang" => crate::building::overhang_of(world.get::<Footprint>(e)?)?.feet(),
+        _ => world.get::<WallType>(e)?.thickness.feet(),
+    }
+}
+
+/// How a line went from one figure to another.
+fn went(was: &Option<(f64, String)>, now: &Option<(f64, String)>) -> Went {
+    match (was, now) {
+        (Some((a, from)), Some((b, to))) if (a - b).abs() <= 1.0e-9 * a.abs().max(1.0) && from == to => Went::Same,
+        (_, None) => Went::Lost,
+        _ => Went::Moved,
+    }
+}
+
 /// Values a wall, a floor or a run is seldom measured by: tried together first, since they
 /// mostly move nothing.
 fn quiet(label: &str) -> bool {
@@ -249,13 +295,7 @@ pub(crate) fn moves(job: &mut Job, tries: &[Try], priced: &[Priced]) -> Vec<BTre
             .iter()
             .map(|&l| {
                 let now = figure(job, &priced[l].on, &priced[l].figure);
-                let went = match (&was[l], &now) {
-                    (Some((a, from)), Some((b, to))) if (a - b).abs() <= 1.0e-9 * a.abs().max(1.0) && from == to => Went::Same,
-                    (Some(_), None) => Went::Lost,
-                    (None, None) => Went::Lost,
-                    _ => Went::Moved,
-                };
-                (l, went)
+                (l, went(&was[l], &now))
             })
             .collect();
         put_back(job, undo);

@@ -9,7 +9,7 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
     let list = buildos_world::vif::vif(job);
     let money = |dollars: Option<f64>, status: Status| match dollars {
         Some(x) => format!("{}${}", status.flag().trim(), view::figure(x, 2)),
-        None => "no dollars".to_string(),
+        None => "not worked out".to_string(),
     };
     let lines = |n: usize| buildos_world::view::so_many(n, "line");
     let overlap = |c: &buildos_world::vif::Between| match c.by {
@@ -22,23 +22,28 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
     let _ = match (n, list.riding) {
         (0, _) => writeln!(out, "VIF list (verify in field): nothing. Every value that can be measured is Known, and no clash is left to verify."),
         (_, Some(x)) => writeln!(out, "VIF list (verify in field): {}, {} cost impact on {}, each counted once.", buildos_world::view::so_many(n, "item"), money(Some(x), list.riding_status), buildos_world::view::so_many(list.riding_lines, "line item")),
+        (_, None) if list.riding_unpriced > 0 => writeln!(out, "VIF list (verify in field): {}, cost impact not worked out: nothing on it comes to a figure yet.", buildos_world::view::so_many(n, "item")),
         (_, None) => writeln!(out, "VIF list (verify in field): {}, no cost impact yet: nothing on it is priced.", buildos_world::view::so_many(n, "item")),
     };
     // What rides on a question and has no price yet is in no figure above, and is said.
-    if list.riding_unpriced > 0 {
-        let _ = writeln!(out, "  Not in that: {} with no price yet.", buildos_world::view::so_many(list.riding_unpriced, "line item"));
+    let no_price = list.riding_unpriced - list.riding_no_quantity;
+    if no_price > 0 {
+        let _ = writeln!(out, "  Not in that: {} with no price yet.", buildos_world::view::so_many(no_price, "line item"));
+    }
+    if list.riding_no_quantity > 0 {
+        let _ = writeln!(out, "  Not in that: {} with no quantity yet.", buildos_world::view::so_many(list.riding_no_quantity, "line item"));
     }
     if let Some(why) = &list.clashes_not_tested {
         let _ = writeln!(out, "  The clashes are not on this list: they could not be worked out ({why}).");
     }
     for q in &list.questions {
         let on = if q.storey.is_empty() || q.kind == buildos_world::Kind::Storey { String::new() } else { format!(", on {}", q.storey) };
-        let more = |n: usize| if n == 1 { "1 line has no price yet".to_string() } else { format!("{n} lines have no price yet") };
-        let riding = match (q.dollars, q.unpriced) {
-            (Some(_), 0) => format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)),
-            (Some(_), u) => format!("{}, {}; {}", money(q.dollars, q.dollars_status), lines(q.lines), more(u)),
-            (None, 0) => "no cost impact".to_string(),
-            (None, u) => format!("no cost impact yet: {}", more(u)),
+        // A thing with two rows says on each which of its values it asks (call 533).
+        let name = q.asks.as_ref().map_or_else(|| q.name.clone(), |asks| format!("{}: {asks}", q.name));
+        let riding = match (q.dollars, buildos_world::vif::waits_said(q.unpriced, q.no_quantity, "line")) {
+            (Some(_), None) => format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)),
+            (Some(_), Some(more)) => format!("{}, {}; {more}", money(q.dollars, q.dollars_status), lines(q.lines)),
+            (None, _) => q.no_dollars_said(),
         };
         // Dollars already on a row above are said as that row's (contract 490E, point 5).
         let riding = match q.with_said() {
@@ -46,7 +51,7 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
             None => riding,
         };
         if let Some(w) = &q.in_the_way {
-            let _ = writeln!(out, "  {} [{}] ({}){on}: {riding}", q.name, q.path, q.kind.said());
+            let _ = writeln!(out, "  {name} [{}] ({}){on}: {riding}", q.path, q.kind.said());
             let _ = writeln!(out, "      {}", w.said());
             continue;
         }
@@ -73,7 +78,7 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
                 if !measure.is_empty() {
                     to_do.push(format!("measure: {measure}"));
                 }
-                let _ = writeln!(out, "  {} [{}] ({}){on}: {riding}", q.name, q.path, q.kind.said());
+                let _ = writeln!(out, "  {name} [{}] ({}){on}: {riding}", q.path, q.kind.said());
                 if !to_do.is_empty() {
                     let _ = writeln!(out, "      {}", to_do.join("; "));
                 }
@@ -90,13 +95,14 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
         let both = list.on_both.map(|x| format!(" {} of that is on the list too.", view::money(x))).unwrap_or_default();
         let _ = match list.on_findings {
             Some(x) => writeln!(out, "Hard clashes, all of it Known: {}. {} cost impact on {}.{both}", list.findings.len(), money(Some(x), list.on_findings_status), view::so_many(list.on_findings_lines, "line item")),
+            None if list.findings.iter().any(|q| q.unpriced > 0) => writeln!(out, "Hard clashes, all of it Known: {}. Cost impact not worked out: nothing on them comes to a figure yet.", list.findings.len()),
             None => writeln!(out, "Hard clashes, all of it Known: {}. No cost impact: nothing on them is priced.", list.findings.len()),
         };
         for q in &list.findings {
             let Some(c) = &q.clash else { continue };
             let met = overlap(c);
             let on = if q.storey.is_empty() { String::new() } else { format!(", on {}", q.storey) };
-            let _ = writeln!(out, "  {} [{}] and {} [{}] {met}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { "no cost impact".to_string() });
+            let _ = writeln!(out, "  {} [{}] and {} [{}] {met}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { q.no_dollars_said() });
         }
     }
     out

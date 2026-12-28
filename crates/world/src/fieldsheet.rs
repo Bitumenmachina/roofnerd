@@ -25,7 +25,7 @@ use crate::building::clash;
 use crate::names_out::Names;
 use crate::editing::{self, measure::AGREE_FT, Reading};
 use crate::value::Status;
-use crate::{file, units, view, vif, Cost, Job, Justify};
+use crate::{file, units, view, vif, Cost, Job, Justify, P2};
 
 /// The headings of the sheet, in the order it is written. A sheet read back is read by these
 /// headings, not by where its columns lie.
@@ -43,12 +43,14 @@ pub struct Row {
     pub where_said: String,
     pub what: String,
     pub to_do: String,
-    /// The value as the job holds it when the sheet goes out, as the screen writes it.
+    /// The value as the job holds it when the sheet goes out, as a man with a tape reads it (`told`).
     pub had: String,
     /// How sure it is then: Assumed or Unknown.
     pub how_sure: Status,
     /// What rides on the question the value belongs to; None when nothing priced does.
     pub dollars: Option<f64>,
+    /// Why what rides on it is not worked out, where it is not and there may be some (call 533).
+    pub not_worked: Option<String>,
     /// Which value of which thing, by the thing's number: `1 level height`, or for a quantity typed on a line
     /// `1 "Gypsum board" measured`. (A sheet written before call 464 has the thing's path in place of its number, and is
     /// read back the same.)
@@ -79,6 +81,19 @@ impl Sheet {
         self.left.iter().filter(|l| l.whole).count()
     }
 
+    /// What is on the list and has nothing on it to measure, said once the sheet is written: None where every question has its rows
+    /// and nothing of any is left out (call 533).
+    pub fn left_said(&self) -> Option<String> {
+        if self.left.is_empty() {
+            return None;
+        }
+        let head = match self.questions_without_rows() {
+            0 => "To look at, not measured:".to_string(),
+            n => format!("{n} of the {} {} nothing to measure; the sheet says why below its rows:", view::so_many(self.questions, "question"), if n == 1 { "has" } else { "have" }),
+        };
+        Some(std::iter::once(head).chain(self.left.iter().map(|l| format!("  {}: {}", l.what, l.why))).collect::<Vec<_>>().join("\n"))
+    }
+
     /// What is written out: the headings, a row for each value, then a note for what is not a row
     /// (its Reference is empty, so it is never read back as a measurement).
     pub fn table(&self) -> Vec<Vec<String>> {
@@ -90,7 +105,7 @@ impl Sheet {
                 r.to_do.clone(),
                 r.had.clone(),
                 status_said(r.how_sure).to_string(),
-                r.dollars.map(view::money).unwrap_or_else(|| "no dollars".to_string()),
+                r.dollars.map(view::money).unwrap_or_else(|| r.not_worked.as_ref().map_or_else(|| "no dollars".to_string(), |why| format!("not worked out: {why}"))),
                 String::new(),
                 String::new(),
                 String::new(),
@@ -159,6 +174,8 @@ fn parse_reference(text: &str, names: &Names) -> Result<Target, String> {
 #[derive(Clone, Debug)]
 struct Has {
     text: String,
+    /// The same as a man with a tape reads it, where the screen's words are points on the plan (`told`).
+    told: String,
     status: Status,
     source: String,
     /// The figure, in feet for a length and in its own unit for a quantity typed on a line.
@@ -206,7 +223,7 @@ impl Values {
                     // What a tape reads of a wall's line is its length.
                     figure = job.find(path).and_then(|e| job.world.get::<crate::Wall>(e)).and_then(|w| w.line_ft()).map(|[a, b]| crate::geom::dist(a, b));
                 }
-                Some(Has { text: r.text.clone(), status: r.status, source: r.basis.clone(), figure, unit: String::new() })
+                Some(Has { text: r.text.clone(), told: told(job, path, label, &r.text), status: r.status, source: r.basis.clone(), figure, unit: String::new() })
             }
             Target::Line { path, line, name } => {
                 let e = job.find(path)?;
@@ -216,9 +233,128 @@ impl Values {
                     Some(len) => (units::show_length(len, &v.unit), if let units::Len::One(x) = len { Some(*x) } else { None }),
                     None => ("no figure yet".to_string(), None),
                 };
-                Some(Has { text, status: v.status, source: v.source.clone(), figure, unit: v.unit.clone() })
+                Some(Has { told: text.clone(), text, status: v.status, source: v.source.clone(), figure, unit: v.unit.clone() })
             }
         }
+    }
+}
+
+impl Has {
+    /// Whether this is what a sheet had for the value: in a carpenter's words, or as sheets before call 533 wrote it.
+    fn is(&self, had: &str, names: &Names) -> bool {
+        let same = |a: &str| names.said(had).split_whitespace().eq(names.said(a).split_whitespace());
+        same(&self.told) || same(&self.text)
+    }
+}
+
+/// A level's plan, as a place on it is said from, in feet.
+#[derive(Clone, Copy)]
+struct LevelPlan {
+    /// The southwest and the northeast corner by the walls' center lines.
+    low: P2,
+    high: P2,
+    /// The southwest corner outside, at the walls' faces: where a tape is hooked.
+    corner: P2,
+}
+
+/// The plan of a level by its walls. None where no walls go round one.
+fn plan_of(job: &mut Job, level: &str) -> Option<LevelPlan> {
+    let mut q = job.world.query::<(&crate::Node, &crate::Kind, &crate::Wall)>();
+    let walls: Vec<([P2; 2], Option<String>)> = q.iter(&job.world).filter(|(n, k, _)| **k == crate::Kind::Wall && n.parent.as_deref() == Some(level)).filter_map(|(_, _, w)| Some((w.line_ft()?, w.type_name.value.clone()))).collect();
+    let [low, high] = around(&walls.iter().flat_map(|w| w.0).collect::<Vec<_>>())?;
+    if high[0] - low[0] <= NEAR || high[1] - low[1] <= NEAR {
+        return None;
+    }
+    let mut corner = low;
+    for (line, of) in walls {
+        let half = of.and_then(|t| job.find(&t)).and_then(|e| job.world.get::<crate::WallType>(e)).and_then(|t| t.thickness.feet()).unwrap_or(0.0) / 2.0;
+        for i in (0..2).filter(|&i| (line[0][i] - line[1][i]).abs() <= NEAR) {
+            corner[i] = corner[i].min(line[0][i] - half);
+        }
+    }
+    Some(LevelPlan { low, high, corner })
+}
+
+/// The least and the greatest of these points each way.
+fn around(points: &[P2]) -> Option<[P2; 2]> {
+    let first = *points.first()?;
+    Some(points.iter().fold([first, first], |[l, h], p| [[l[0].min(p[0]), l[1].min(p[1])], [h[0].max(p[0]), h[1].max(p[1])]]))
+}
+
+/// As near as a place on the plan is said, in feet: half an inch.
+const NEAR: f64 = 1.0 / 24.0;
+
+/// How far one way and the other: "3 ft east and 2 ft north".
+fn off(at: P2, from: P2) -> String {
+    let one = |by: f64, plus: &str, minus: &str| format!("{} {}", units::length_said(by.abs()), if by < 0.0 { minus } else { plus });
+    format!("{} and {}", one(at[0] - from[0], "east", "west"), one(at[1] - from[1], "north", "south"))
+}
+
+/// A line on the plan by its length and where it is (call 533). One along an outside edge of its level is that side's: "south wall,
+/// 31 ft 6 in, 23 ft 6 in on center from the north wall". Any other, by the end nearer the southwest corner.
+fn line_told(line: [P2; 2], plan: Option<LevelPlan>, wall: bool) -> String {
+    let long = units::length_said(crate::geom::dist(line[0], line[1]));
+    let across = |i: usize| (line[0][i] - line[1][i]).abs() <= NEAR;
+    let (way, run) = match (across(1), across(0)) {
+        (true, _) => ("east and west", 0),
+        (_, true) => ("north and south", 1),
+        _ => ("at an angle", 2),
+    };
+    let Some(LevelPlan { low, high, corner }) = plan else { return format!("runs {way}, {long}") };
+    if run == 2 {
+        return format!("runs at an angle, {long}, from {} to {} of the outside southwest corner", off(line[0], corner), off(line[1], corner));
+    }
+    let other = 1 - run;
+    let (at, from) = (line[0][other], line[0][run].min(line[1][run]));
+    let names = [["south", "north"], ["west", "east"]][run];
+    let side = if (at - low[other]).abs() <= NEAR { Some(0) } else if (at - high[other]).abs() <= NEAR { Some(1) } else { None };
+    let end = ["west", "south"][run];
+    match side.filter(|_| wall) {
+        Some(side) => {
+            let along = if from - low[run] > NEAR { format!(", its {end} end {} from the {end} wall", units::length_said(from - low[run])) } else { String::new() };
+            format!("{} wall, {long}, {} on center from the {} wall{along}", names[side], units::length_said(high[other] - low[other]), names[1 - side])
+        }
+        None => format!("runs {way}, {long}, its {end} end {} of the outside southwest corner", off(if run == 0 { [from, at] } else { [at, from] }, corner)),
+    }
+}
+
+/// An outline by its size: "34 ft by 26 ft", and one that is no rectangle by how far it goes each way and what it covers.
+fn outline_told(ring: &[P2]) -> Option<String> {
+    let [low, high] = around(ring)?;
+    let (wide, deep) = (high[0] - low[0], high[1] - low[1]);
+    let size = format!("{} by {}", units::length_said(wide), units::length_said(deep));
+    let area = crate::geom::plan_area(ring).abs();
+    Some(if (area - wide * deep).abs() <= 0.5 { size } else { format!("{size} overall, {} sides, {} SF on plan", ring.len(), view::figure(area, 0)) })
+}
+
+/// What the job has for a value, as a man with a tape reads it (call 533): a line by its length and where it is, an outline by its size,
+/// a pitch as 6:12, a place from the outside southwest corner of its level's walls. Any other is as the screen has it.
+fn told(job: &mut Job, path: &str, label: &str, text: &str) -> String {
+    let as_it_is = || text.to_string();
+    if let Some(rise) = text.strip_suffix(" in/12") {
+        return format!("{rise}:12");
+    }
+    let Some(e) = job.find(path) else { return as_it_is() };
+    let level = job.world.get::<crate::Node>(e).and_then(|n| n.parent.clone()).unwrap_or_default();
+    match label {
+        "wall line" | "footing line" | "line" | "line on the plan" => {
+            let w = &job.world;
+            let line = w.get::<crate::Wall>(e).and_then(|w| w.line_ft()).or_else(|| w.get::<crate::RoomLine>(e).and_then(|l| l.line_ft())).or_else(|| w.get::<crate::Segment>(e).and_then(|s| s.line_ft()));
+            let Some(line) = line else { return as_it_is() };
+            let plan = plan_of(job, &level);
+            line_told(line, plan, label == "wall line")
+        }
+        "footprint" => job.world.get::<crate::components::Footprint>(e).and_then(|f| f.points_ft()).and_then(|r| outline_told(&r)).unwrap_or_else(as_it_is),
+        "boundary" => job.world.get::<crate::Floor>(e).and_then(|f| f.boundary_ft()).and_then(|r| outline_told(&r)).unwrap_or_else(as_it_is),
+        "a point inside it" | "position" => {
+            let w = &job.world;
+            let at = w.get::<crate::Room>(e).and_then(|r| r.point_ft()).or_else(|| w.get::<crate::Placed>(e).and_then(|p| p.at_ft())).or_else(|| w.get::<crate::Stood>(e).and_then(|s| s.at_ft()));
+            match (at, plan_of(job, &level)) {
+                (Some(at), Some(plan)) => format!("{} of the outside southwest corner", off(at, plan.corner)),
+                _ => as_it_is(),
+            }
+        }
+        _ => as_it_is(),
     }
 }
 
@@ -258,7 +394,7 @@ pub fn make(job: &mut Job) -> Sheet {
     let mut rows = Vec::new();
     let mut left = Vec::new();
     for q in &list.questions {
-        let (where_said, what) = (q.where_said(), q.what());
+        let (where_said, what) = (q.where_said(), q.thing());
         if let Some(c) = &q.clash {
             let why = if c.joists.is_some() {
                 "a run through a floor's joists is a hole in each: which way the joists run is looked at, and there is no length to type for it"
@@ -286,7 +422,7 @@ pub fn make(job: &mut Job) -> Sheet {
             let drawn = off.said();
             let ask = format!("Eave height, {what}: ____ (drawn {})", drawn.strip_prefix(crate::building::ROOF_OFF).unwrap_or(&drawn));
             let to_do = std::iter::once(ask).chain(notes_said(EAVE, &has.source)).collect::<Vec<_>>().join(" ");
-            let row = Row { where_said, what, to_do: names.said(&to_do), had: names.said(&has.text), how_sure: has.status, dollars: q.dollars, reference: reference_of(&target, &names) };
+            let row = Row { where_said, what, to_do: names.said(&to_do), had: names.said(&has.told), how_sure: has.status, dollars: q.dollars, not_worked: q.not_worked_said(), reference: reference_of(&target, &names) };
             // One row for one value: in place of the one the roof's own question has for it.
             match rows.iter().position(|r: &Row| r.reference == row.reference) {
                 Some(at) => rows[at] = row,
@@ -348,7 +484,7 @@ pub fn make(job: &mut Job) -> Sheet {
             };
             // What the field has said of it already goes out with it.
             let to_do = std::iter::once(to_do).chain(notes_said(label, &has.source)).collect::<Vec<_>>().join(" ");
-            rows.push(Row { where_said: where_said.clone(), what: what.clone(), to_do: names.said(&to_do), had: names.said(&has.text), how_sure: has.status, dollars: q.on_value(label), reference: reference_of(&target, &names) });
+            rows.push(Row { where_said: where_said.clone(), what: what.clone(), to_do: names.said(&to_do), had: names.said(&has.told), how_sure: has.status, dollars: q.on_value(label), not_worked: q.not_worked_on(label).map(str::to_string), reference: reference_of(&target, &names) });
             made += 1;
         }
         if made == 0 {
@@ -846,10 +982,10 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
             _ => None,
         };
         let status = status_said(has.status);
-        let unchanged = stamp.as_ref().is_some_and(|(h, k)| names.said(h).split_whitespace().collect::<Vec<_>>() == names.said(&has.text).split_whitespace().collect::<Vec<_>>() && k.eq_ignore_ascii_case(status));
+        let unchanged = stamp.as_ref().is_some_and(|(h, k)| has.is(h, &names) && k.eq_ignore_ascii_case(status));
         let (reading, agrees_now) = match &found {
             // Marked Known since at the very figure the sheet went out with (this sheet brought in before, or another hand): the same again.
-            Found::Same => (None, has.status == Status::Known && f.had.as_ref().is_some_and(|h| names.said(h).split_whitespace().eq(names.said(&has.text).split_whitespace()))),
+            Found::Same => (None, has.status == Status::Known && f.had.as_ref().is_some_and(|h| has.is(h, &names))),
             Found::Note(_) => (None, false),
             Found::Length(text, to) => (Some((text.clone(), *to)), agrees(&has, text)),
         };
@@ -858,7 +994,7 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
         if has.status == Status::Known && agrees_now && !matches!(found, Found::Same) {
             reading = None;
         }
-        let how_said = |had: &str| format!("the sheet had {had} and the job has {}, {status} ({})", names.said(&has.text), has.source);
+        let how_said = |had: &str| format!("the sheet had {had} and the job has {}, {status} ({})", names.said(&has.told), has.source);
         if !(unchanged || agrees_now || anyway) {
             let had = match &stamp {
                 Some((h, k)) => format!("{h}, {k}"),
@@ -869,14 +1005,14 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
             continue;
         }
         if has.status == Status::Known && !agrees_now && !anyway {
-            refused.push(not_taken(f.number, who, &f.found, &format!("the job has {}, Known ({}). A second measurement that differs is not put over it without --anyway", has.text, has.source)));
+            refused.push(not_taken(f.number, who, &f.found, &format!("the job has {}, Known ({}). A second measurement that differs is not put over it without --anyway", has.told, has.source)));
             continue;
         }
         let from = [f.by.clone(), f.on.clone(), format!("field sheet {name:?}"), format!("row {}", f.number)].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
         if let Found::Note(said) = &found {
             // Words are not a measurement: they do not go over one, --anyway or not.
             if has.status == Status::Known {
-                refused.push(not_taken(f.number, who, &f.found, &format!("the job has {}, Known ({}), and words are not put over a measurement", has.text, has.source)));
+                refused.push(not_taken(f.number, who, &f.found, &format!("the job has {}, Known ({}), and words are not put over a measurement", has.told, has.source)));
                 continue;
             }
             words.push(Words { number: f.number, reference: f.reference.clone(), target: f.target.clone(), words: said.clone(), from });

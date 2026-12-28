@@ -179,13 +179,18 @@ fn clad_in(w: &WallDress) -> Option<String> {
     (!all.is_empty()).then(|| all.join("; "))
 }
 
+/// Whether a line's words name a floor's finish. `by_the_floor`: it is priced by a floor's area, so that "oak" there is a floor.
+pub(crate) fn is_flooring(description: &str, by_the_floor: bool) -> bool {
+    let is = named(description, FLOORINGS, NOT_FLOORING).or_else(|| named(description, BY_THE_FLOOR, NOT_FLOORING).filter(|_| by_the_floor)).is_some();
+    is && !parts(description, NOT_FLOORING).iter().any(|p| any(p, NOT_FLOORING))
+}
+
 /// What the lines of a room or a floor name as its finish, each in the line's own words. Labor is not a finish.
 fn floored_in(est: &view::Estimate, path: &str) -> Vec<(String, Status)> {
     let mut out: Vec<(String, Status)> = Vec::new();
     for l in est.lines.iter().filter(|l| l.path == path && !l.off && matches!(l.class, None | Some(Class::Material | Class::Subcontract)) && !not_in_the_work(&l.description)) {
         let by_the_floor = l.kind == Kind::Room && l.quantity.formula.contains("floor_area");
-        let is = named(&l.description, FLOORINGS, NOT_FLOORING).or_else(|| named(&l.description, BY_THE_FLOOR, NOT_FLOORING).filter(|_| by_the_floor)).is_some();
-        if is && !parts(&l.description, NOT_FLOORING).iter().any(|p| any(p, NOT_FLOORING)) && !out.iter().any(|o| o.0 == l.description) {
+        if is_flooring(&l.description, by_the_floor) && !out.iter().any(|o| o.0 == l.description) {
             out.push((l.description.clone(), l.sure_of(&l.quantity)));
         }
     }

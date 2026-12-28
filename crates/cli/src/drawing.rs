@@ -147,6 +147,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         Ok((status, source.clone().ok_or("--source is required: say where it came from")?))
     };
     let (mut job, _) = read(path)?;
+    let before = matches!(cmd, "door" | "window" | "measure").then(|| (buildos_world::view::BeforeCut::of(&mut job), ed::for_another_size(&mut job)));
     // What is traced over a drawing is Assumed and says which drawing. `--on <drawing>`
     // stands in place of --status and --source, and the points given are then places on
     // the drawing's page, turned into places on the plan by its scale.
@@ -705,6 +706,12 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
     };
     // The floors laid by the walls this changed, each worked again from them (call 460).
     let mut said = said;
+    // What a door or a window took out of the price unsaid, and what is now priced as another thickness (contract 533A).
+    if let Some((before, sizes)) = &before {
+        job.derive();
+        said.extend(before.cut_out_said(&mut job).map(|cut| format!("\n  ! {cut}")));
+        said.extend(ed::newly_for_another_size(sizes, &ed::for_another_size(&mut job)).iter().map(|now| format!("\n  ! {now}")));
+    }
     for line in ed::floors_followed_said(&mut job) {
         said.push_str(&format!("\n  {line}"));
     }

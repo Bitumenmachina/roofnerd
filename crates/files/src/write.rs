@@ -157,12 +157,8 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
             };
             std::fs::write(other, bytes).map_err(|e| format!("cannot write {other}: {e}"))?;
             let mut said = format!("wrote {other}: a sheet to fill on site from {path}: {} to measure, the most dollars first, each with its reference; fill As found, Measured by and On", count(sheet.rows.len(), "row", "rows"));
-            let without = sheet.questions_without_rows();
-            if without > 0 || !sheet.left.is_empty() {
-                said.push_str(&format!("\n{} of the {} on the list to verify {}, and the sheet says why under its rows:", without, count(sheet.questions, "question", "questions"), if without == 1 { "is not a row" } else { "are not rows" }));
-                for l in &sheet.left {
-                    said.push_str(&format!("\n  {}: {}", l.what, l.why));
-                }
+            if let Some(left) = sheet.left_said() {
+                said.push_str(&format!("\n{left}"));
             }
             say!(told, "{said}");
             Ok(told)

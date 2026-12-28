@@ -680,6 +680,9 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
     if !left.is_empty() {
         recap.push(vec![]);
         recap.push(vec![text(format!("Left out of the job cost, and of everything taken on it: {}", est.left_out_said()))]);
+        if let Some(said) = est.no_type_left_out_said() {
+            recap.push(vec![text(format!("The price {said}"))]);
+        }
         for (who, why) in &left {
             recap.push(vec![text(who.clone()), Out::None, Out::None, Out::None, text(why.clone())]);
         }

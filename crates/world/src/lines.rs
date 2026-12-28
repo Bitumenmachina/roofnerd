@@ -194,10 +194,21 @@ fn whole_up(x: f64) -> f64 {
     (x - 1e-9 * x.abs().max(1.0)).ceil().max(0.0)
 }
 
+/// Why a quantity worked out below zero is none.
+const BELOW_ZERO: &str = "the formula comes out below zero";
+
+/// A quantity typed as a figure below zero, refused in true words: a line's quantity is what is bought or done. A credit is carried in
+/// the books as an amount taken off, on a change order or a deduct, never as a quantity; no line here takes one (contract 533A point 6).
+pub(crate) fn quantity_typed(text: &str) -> Result<(), String> {
+    let nothing = |_: &str| Err(String::new());
+    let below = formula::parse(text).ok().filter(|e| formula::names(e).is_empty()).and_then(|e| formula::work(&e, &nothing).ok()).is_some_and(|w| w.value.is_some_and(|x| x < 0.0));
+    if below { Err(format!("{:?} is below zero: a quantity is 0 or more, and no line takes a credit", text.trim())) } else { Ok(()) }
+}
+
 /// A count rounded up, or the reason it cannot be.
 fn count(value: Option<f64>) -> Result<Option<f64>, &'static str> {
     match value {
-        Some(v) if v < 0.0 => Err("the formula comes out below zero"),
+        Some(v) if v < 0.0 => Err(BELOW_ZERO),
         Some(v) if v > 0.0 && v < 1e-9 => Err("the formula comes out too small to tell from zero"),
         Some(v) => Ok(Some(whole_up(v))),
         None => Ok(None),
@@ -292,6 +303,8 @@ fn extension(price: &Price, quantity: &Derived, with_waste: Option<&Derived>, or
     let no_hours = (base.unit == crate::components::HOURS && base.value.is_none() && base.note.starts_with("no production rate")).then(|| base.note.clone());
     match (at.value, base.value) {
         (None, _) if no_hours.is_some() => Derived::refused("$", &formula, inputs, &format!("{} has {} and no price ({})", price.whose, no_hours.unwrap_or_default(), at.source)),
+        // Below zero it is no quantity, whatever its price: that is said first.
+        (None, None) if base.note == BELOW_ZERO => Derived::refused("$", &formula, inputs, &format!("the line has no quantity to price: {BELOW_ZERO}")),
         (None, _) => Derived::refused("$", &formula, inputs, &format!("{} has no price ({})", price.whose, at.source)),
         (Some(_), None) if no_hours.is_some() => Derived::refused("$", &formula, inputs, &format!("{} has {}, so no hours to price", price.whose, no_hours.unwrap_or_default())),
         (Some(_), None) if base.note.is_empty() => Derived::refused("$", &formula, inputs, "the line has no quantity to price: a figure it is worked out from is not known"),
@@ -454,7 +467,7 @@ fn worked(me: &str, on: &On, line: &CostLine, order_by: Option<&Order>, price: &
     };
     let mut quantity = match value {
         Err(why) => Derived::refused(read.unit, &text, &inputs, why),
-        Ok(Some(v)) if v < 0.0 => Derived::refused(read.unit, &text, &inputs, "the formula comes out below zero"),
+        Ok(Some(v)) if v < 0.0 => Derived::refused(read.unit, &text, &inputs, BELOW_ZERO),
         Ok(v) => Derived::new(v, read.unit, &[read.worked.status], &text, &inputs),
     };
     // A count that was rounded up says what it was rounded from.

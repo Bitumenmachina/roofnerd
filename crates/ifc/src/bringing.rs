@@ -731,7 +731,9 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
     }
     // ---- Floor slabs.
     let root = job.world.get::<buildos_world::Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
-    let mut floor_types: HashMap<i64, String> = HashMap::new();
+    let mut floor_types: HashMap<(String, i64), String> = HashMap::new();
+    // The floors the model says lie on the ground (IFC4's BASESLAB), as they came in (call 533 point 3).
+    let mut on_the_ground: Vec<(String, String, String)> = Vec::new();
     let slab_ids: Vec<u64> = of(&["IFCSLAB", "IFCSLABSTANDARDCASE", "IFCSLABELEMENTEDCASE"]).into_iter().map(|(id, _)| id).collect();
     let cut_floors: Vec<u64> = hole_in.values().copied().filter(|host| slab_ids.contains(host)).collect();
     let mut floors_cut = 0usize;
@@ -787,13 +789,15 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         let source = from(e, id);
         let thickness = tidy(body.depth * k * 12.0);
         let done = (|| -> Result<(), String> {
-            let key = (thickness * 1.0e4).round() as i64;
+            // Its type goes by the name this program wrote it under (call 533 point 3), and one another program wrote by what it is.
+            let on_grade = matches!(r.arg(e, 8), V::Enum(k) if k == "BASESLAB");
+            let named = said_of.get(&id).and_then(|it| it.type_name.clone()).unwrap_or_else(|| format!("{} {thickness} in", if on_grade { "slab on grade" } else { "floor" }));
+            let key = (named.clone(), (thickness * 1.0e4).round() as i64);
             let floor_type = match floor_types.get(&key) {
                 Some(path) => path.clone(),
                 None => {
                     // A floor type of this name and thickness the job already has (from
                     // a model brought in before) is this one.
-                    let named = format!("floor {thickness} in");
                     let has = {
                         let mut q = job.world.query::<(&buildos_world::Node, &FloorType)>();
                         q.iter(&job.world).find(|(n, t)| n.name == named && t.thickness.feet().is_some_and(|f| (f * 12.0 - thickness).abs() < 1.0e-6)).map(|(n, _)| n.path.clone())
@@ -801,7 +805,8 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                     let path = match has {
                         Some(path) => path,
                         None => {
-                            let path = job.add(&root, Kind::Type, &named)?;
+                            let called = free_name(job, &root, &named, "floor", id);
+                            let path = job.add(&root, Kind::Type, &called)?;
                             let t = FloorType { thickness: Val { value: Some(Len::One(thickness)), unit: "in".into(), status: how.status, source: source.clone() }, layers: Vec::new(), priced_as: None };
                             building::check_floor_type(&path, Kind::Type, &t)?;
                             job.put(&path, t)?;
@@ -830,7 +835,11 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             let outline = if cut { Val { value: Some(boundary.clone()), unit: "ft".into(), status: how.status.max(buildos_world::Status::Assumed), source: format!("{source}; the model cuts an opening in this floor that is not cut here, so this outline is more than the floor") } } else { Val { value: Some(boundary.clone()), unit: "ft".into(), status: how.status, source: source.clone() } };
             let f = Floor { type_name: path_val(&source, &floor_type), boundary: outline, offset: (offset.abs() > 0.001).then(|| val(&source, offset)), by_walls: None };
             building::check_floor(&path, Kind::Floor, &f)?;
-            job.put(&path, f)
+            job.put(&path, f)?;
+            if on_grade {
+                on_the_ground.push((path, storey.clone(), floor_type));
+            }
+            Ok(())
         })();
         match done {
             Ok(()) => {
@@ -844,6 +853,20 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
     }
     if floors_cut > 0 {
         out.notes.push(format!("{floors_cut} floor{} an opening cut in {} in the model (a stair, a shaft): the opening is not cut here, so {} area is more than the floor. Each is flagged Assumed and says so", if floors_cut == 1 { " has" } else { "s have" }, if floors_cut == 1 { "it" } else { "them" }, if floors_cut == 1 { "its" } else { "each one's" }));
+    }
+    // One that nothing here takes for a slab on the ground, by its type's name or its level, is said: it would go out again as a floor.
+    let lowest = {
+        let mut q = job.world.query::<(&buildos_world::Node, &building::Level)>();
+        q.iter(&job.world).filter_map(|(n, l)| Some((l.elevation.feet()?, n.path.clone()))).min_by(|a, b| a.0.total_cmp(&b.0)).map(|l| l.1)
+    };
+    for (path, storey, floor_type) in on_the_ground {
+        if !ed::slab_on_grade(job, &path, &floor_type, lowest.as_deref() == Some(storey.as_str())) {
+            out.notes.push(format!("{} is a slab on grade in the model and is taken for a floor here: say so in its type's name", name_of(job, &path)));
+        }
+    }
+    // What this program's own type names bring back with them, and what they do not.
+    if said_of.values().any(|it| it.type_name.is_some()) && !only_runs {
+        out.notes.push("types came back by name and size: what each is built of, and the assembly it is priced as, are not in the model".to_string());
     }
     // ---- Spaces, as rooms: a point inside each.
     for (id, e) in of(&["IFCSPACE"]) {
@@ -1864,4 +1887,9 @@ fn hangs(how: &str, own: &str, opens: P3, along: P3) -> Works {
     }
     let swing = if square > 0.0 { Swing::Left } else { Swing::Right };
     Works::Swings(if (swing == Swing::Left) == hinges_left { Hinge::First } else { Hinge::Second }, swing)
+}
+
+/// What a thing of the job goes by.
+pub(super) fn name_of(job: &mut Job, path: &str) -> String {
+    job.find(path).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| path.to_string())
 }

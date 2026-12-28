@@ -98,7 +98,7 @@ fn the_sheet_is_written_as_csv_and_as_a_workbook_and_says_what_is_not_a_row() {
     let n = field_job(&dir);
     let said = ok(&dir, &["export", "field-sheet", "job.json", "sheet.csv"]);
     assert!(said.contains("a sheet to fill on site") && said.contains("to measure, the most dollars first"), "{said}");
-    assert!(said.contains("2 of the 5 questions on the list to verify are not rows"), "{said}");
+    assert!(said.contains("2 of the 5 questions have nothing to measure; the sheet says why below its rows:"), "{said}");
     let table = read_table(&dir.join("sheet.csv"));
     assert_eq!(table[0][FOUND], "As found");
     assert_eq!(table[0][REFERENCE], "Reference");

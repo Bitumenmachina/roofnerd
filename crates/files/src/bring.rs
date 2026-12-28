@@ -222,7 +222,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             Ok(Done { said: told, changed: true })
         }
         Kind::DesignersModel => {
-            flags.only(&["--status", "--source", "--only"])?;
+            flags.only(&["--status", "--source", "--only", "--take", "--take-out"])?;
             let (status, source) = how.clone().ok_or("say how sure the model is and where it came from: --status, --source")?;
             // What of the model is brought in (call 210): all of it, or only its runs and what they serve.
             let choice = match flags.get("--only") {
@@ -232,6 +232,98 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             };
             let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
             let called = std::path::Path::new(other).file_name().and_then(|s| s.to_str()).unwrap_or("the model");
+            // The job's own model come back with changes (call 533 F2): what differs is said and nothing is changed; --take is the
+            // second step, and is said again as it is made.
+            if flags.has("--take-out") && !flags.has("--take") {
+                return Err("--take-out goes with --take: it takes out of the job what a revised model has not".to_string());
+            }
+            if flags.has("--take") && choice != buildos_ifc::Bring::Whole {
+                return Err("--take and --only are not given together: --take takes what a revised model changes, --only what a model is brought in for".to_string());
+            }
+            if choice == buildos_ifc::Bring::Whole {
+                let revised = buildos_ifc::revised(&mut job, &bytes).map_err(|why| format!("{other}: {why}"))?;
+                match revised.filter(|r| !r.differs.is_empty()) {
+                    Some(r) if flags.has("--take") => {
+                        let before = view::estimate(&mut job);
+                        let taken = buildos_ifc::take_revised(&mut job, &bytes, called, ed::Entered { status, source: &source }, flags.has("--take-out")).map_err(|why| format!("{other}: {why}"))?;
+                        let _ = writeln!(told, "{other} ({}): this job's model, revised: {} taken, {} left as the job has {}", r.schema, taken.taken.len(), taken.left.len(), if taken.left.len() == 1 { "it" } else { "them" });
+                        if !taken.taken.is_empty() {
+                            let _ = writeln!(told, "  taken, each Assumed until it is measured, its source the file:");
+                        }
+                        for line in &taken.taken {
+                            let _ = writeln!(told, "    {line}");
+                        }
+                        if !taken.left.is_empty() {
+                            let _ = writeln!(told, "  left:");
+                            for line in &taken.left {
+                                let _ = writeln!(told, "    {line}");
+                            }
+                        }
+                        if !taken.stayed.is_empty() {
+                            let one = taken.stayed.len() == 1;
+                            let _ = writeln!(told, "  in the job and not in the model: {} {}", count(taken.stayed.len(), "thing", "things"), if one { "stays" } else { "stay" });
+                            for line in &taken.stayed {
+                                let _ = writeln!(told, "    {line}");
+                            }
+                            let _ = writeln!(told, "  to take {} out of the job as well: `{WORD} import ifc {path} {other} --take --take-out --status Assumed --source \"<where from>\"`", if one { "it" } else { "them" });
+                        }
+                        if !taken.out.is_empty() {
+                            let _ = writeln!(told, "  taken out of the job, not being in the model:");
+                            for (what, gone) in &taken.out {
+                                let lines: Vec<_> = before.lines.iter().filter(|l| l.path == *gone).collect();
+                                let dollars: Vec<f64> = lines.iter().filter(|l| l.counts() && l.class.is_some()).filter_map(|l| l.amount.value).collect();
+                                let _ = match (lines.len(), dollars.is_empty()) {
+                                    (0, _) => writeln!(told, "    {what}: nothing priced on it"),
+                                    (n, true) => writeln!(told, "    {what}: {}, no figure in the job cost", count(n, "cost line", "cost lines")),
+                                    (n, false) => writeln!(told, "    {what}: {}, {}", count(n, "cost line", "cost lines"), view::money(dollars.iter().sum())),
+                                };
+                            }
+                            if let Some(went) = view::went_with_said(&before, &mut job) {
+                                let _ = writeln!(told, "  in all, {went}");
+                            }
+                        }
+                        for note in r.notes() {
+                            let _ = writeln!(told, "  note: {note}");
+                        }
+                        let after = view::estimate(&mut job);
+                        if let (Some(was), Some(is)) = (before.job_cost.value, after.job_cost.value) {
+                            let _ = writeln!(told, "  the job cost was {} and is {}", view::money(was), view::money(is));
+                        }
+                        // A line that had a figure and has none now is out of that cost, and is said.
+                        let had: Vec<(&str, &str)> = before.lines_left_out().map(|(l, _)| (l.path.as_str(), l.description.as_str())).collect();
+                        for (line, why) in after.lines_left_out().filter(|(l, _)| !had.contains(&(l.path.as_str(), l.description.as_str()))) {
+                            let _ = writeln!(told, "    left out of it now: {}, {}: {why}", line.element, line.description);
+                        }
+                        return Ok(Done { said: told, changed: !taken.taken.is_empty() || !taken.out.is_empty() });
+                    }
+                    Some(r) => {
+                        let _ = writeln!(told, "{other} ({}): this job's model, revised: {}", r.schema, r.count_said());
+                        for line in r.lines() {
+                            let _ = writeln!(told, "    {line}");
+                        }
+                        let stays = r.stays_lines();
+                        if !stays.is_empty() {
+                            let _ = writeln!(told, "  in the job and not in the model, and {}:", if stays.len() == 1 { "it stays" } else { "they stay" });
+                            for line in &stays {
+                                let _ = writeln!(told, "    {line}");
+                            }
+                        }
+                        let _ = writeln!(told, "  the same in both: {}", count(r.same, "thing", "things"));
+                        for note in r.notes() {
+                            let _ = writeln!(told, "  note: {note}");
+                        }
+                        let word = |more: &str| format!("`{WORD} import ifc {path} {other} --take{more} --status Assumed --source \"<where from>\"`");
+                        let mut how_to = if r.to_take() { format!(". To take what differs: {}", word("")) } else { String::new() };
+                        if !stays.is_empty() {
+                            how_to += &format!(". To take out of the job what the model has not{}: {}", if r.to_take() { " as well" } else { "" }, word(" --take-out"));
+                        }
+                        let _ = writeln!(told, "  nothing in the job was changed{how_to}");
+                        return Ok(Done { said: told, changed: false });
+                    }
+                    None if flags.has("--take") => return Err(format!("{other}: there is nothing to take: --take is for this job's own model come back with changes")),
+                    None => {}
+                }
+            }
             // The word that makes the choice at the command line is said where the model's own words offer it.
             let with_the_word = |said: String| said.replace("choose only its runs and the equipment they serve", "choose only its runs and the equipment they serve (--only runs)").replace("can be brought in alone, without its walls and floors", "can be brought in alone, without its walls and floors (--only runs)");
             let b = buildos_ifc::import_choosing(&mut job, &bytes, called, buildos_world::editing::Entered { status, source: &source }, choice).map_err(|why| format!("{other}: {}", with_the_word(why)))?;
