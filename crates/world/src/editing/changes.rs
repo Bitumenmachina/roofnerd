@@ -223,7 +223,7 @@ pub fn remove_said(job: &mut Job, path: &str) -> Result<(Vec<String>, Vec<String
             let mut by: Vec<String> = q.iter(&job.world).filter(|(_, p)| p.item.as_deref() == Some(path)).map(|(n, _)| n.path.clone()).collect();
             by.sort();
             if !by.is_empty() {
-                return Err(format!("{} set down from {path}: take {} out of the job first", if by.len() == 1 { "one is".to_string() } else { format!("{} are", by.len()) }, if by.len() == 1 { "it" } else { "them" }));
+                return Err(format!("{} placed from {path}: take {} out of the job first", if by.len() == 1 { "one is".to_string() } else { format!("{} are", by.len()) }, if by.len() == 1 { "it" } else { "them" }));
             }
             // Its own row of the mounting heights goes with it (contract 499M).
             job.mounting_follows_item(&name, None)?;

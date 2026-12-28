@@ -49,7 +49,7 @@ says "$T/item.txt" "connection 3, Waste: pipe, waste, out; across 0 in, back 0 i
 says "$T/items.txt" "3 connections"
 
 echo
-echo "== 2. Set down with its middle at (10, 20): 3 connections, Assumed, naming the item and the connection; takeoff names all three open =="
+echo "== 2. Placed with its middle at (10, 20): 3 connections, Assumed, naming the item and the connection; takeoff names all three open =="
 echo "      cold (9.6667, 20.75, 1.8333), hot (10.3333, 20.75, 1.8333), waste (10, 20.75, 1.5): the back is 9 in from the middle"
 "$P" place "$J" "$LV" "Test lavatory" --at "10,20" "${K[@]}" > "$T/placed.txt"
 THING=$(sed -n 's/^\([a-z]*-[0-9]*\):.*/\1/p' "$T/placed.txt")
@@ -86,7 +86,7 @@ says "$T/take.txt" "its Hot water connection"
 echo
 echo "== 5. The item's height typed 36 in: the thing follows, its cold connection is 24 in up (2 ft), 2 in above the cold pipe's end; 1 run stands off; typed back to 34 in it is joined again =="
 "$P" set "$J" "Test lavatory" height "36 in" > "$T/h36.txt"
-says "$T/h36.txt" "1 thing set down from it follows"
+says "$T/h36.txt" "1 thing placed from it follows"
 says "$T/h36.txt" "1 run now stands off its connection"
 says "$T/h36.txt" "2 in below Test lavatory's Cold water connection"
 "$P" takeoff "$J" > "$T/take.txt"

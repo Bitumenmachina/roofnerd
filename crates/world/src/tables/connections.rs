@@ -203,8 +203,8 @@ pub fn connections_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usi
                     let what = if was.is_empty() { "added" } else { "changed" };
                     let follows = match done.followed.len() {
                         0 => String::new(),
-                        1 => "; 1 thing set down from it follows".to_string(),
-                        n => format!("; {n} things set down from it follow"),
+                        1 => "; 1 thing placed from it follows".to_string(),
+                        n => format!("; {n} things placed from it follow"),
                     };
                     out.done.push(format!("{}: {what}: {}{follows}", done.item, crate::view::so_many(wanted.len(), "connection")));
                     let tail = crate::editing::ConnectionsFollowed { set_down: done.set_down, things: Vec::new(), left_alone: done.left_alone.clone(), off: done.off.clone() };

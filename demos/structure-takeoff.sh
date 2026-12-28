@@ -81,8 +81,9 @@ echo "    the file: ebf46c007473a1c9, as it was"
 # 138.67 (136); and the face goes with them, 2,046 and 1,834 SF (2,026 and 1,816) and 554.67 (544). Each says its face, and each room its clear size.
 # Contract 465W3 moved 37 of its lines in their words and no figure (91c26b6c514e3321 before both; bece38cc2f496fb9 with 465W3 alone,
 # bda381d4b5bfd373 with call 505 alone). Joined (call 511), read against the program before both: those 37 lines, and seven places of call 505's.
-[ "$(sha "$T/sixteen.takeoff.txt")" = e89403c6fc395bed ] || { echo "FAIL: the sample whole house's takeoff is not what it was (e89403c6fc395bed)"; exit 1; }
-echo "    its takeoff: e89403c6fc395bed, as it was"
+# Contract 518W ("placed"): one line's words, "Nothing is set down on this level." to "Nothing is placed", and no figure; it was e89403c6fc395bed.
+[ "$(sha "$T/sixteen.takeoff.txt")" = 2b8ae12d21b99c3c ] || { echo "FAIL: the sample whole house's takeoff is not what it was (2b8ae12d21b99c3c)"; exit 1; }
+echo "    its takeoff: 2b8ae12d21b99c3c, as it was"
 
 echo
 echo "== 3. One pad existing to remain, the other and the beam to demolish, one post existing: said three ways, nothing twice"

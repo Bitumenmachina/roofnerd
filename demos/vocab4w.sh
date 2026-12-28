@@ -183,7 +183,7 @@ export BUILDOS_SETTINGS="$T/settings-f.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park; drawn_for 4 6
 sheet "Estimate"; sleep 4; park; drawn_for 2 2
-keep_map est; shot; echo "picture 01: the Recap, two furnishings set down and not priced"
+keep_map est; shot; echo "picture 01: the Recap, two furnishings placed and not priced"
 sheet "Roof"; sleep 4; park; drawn_for 2 2
 keep_map roof-00; shot; echo "picture 02: the Roof tab of the house"
 scroll_keep roof 10
@@ -510,7 +510,7 @@ roofw = [w for m in froof if m for win, w, x, y in m["text"] if win == "sheet"]
 line("f6", "on the Estimate tab (h, u) and the Roof tab (f, r) no value reads \"unknown\"; the Roof tab's planes read \"Not priced\", never \"none priced yet\"", all(m is not None for m in [fe] + froof) and not small_unknown and "Not priced" in roofw and "none priced yet" not in roofw, f"unknown: {small_unknown[:3] or 'none'}; Not priced x{roofw.count('Not priced')}; none priced yet x{roofw.count('none priced yet')}")
 furn = [w for win, w, x, y in (fe["text"] if fe else []) if win == "sheet" and "furnishing" in w]
 furn_named = [n for win, n, x, y in (fe["named"] if fe else []) if win == "sheet" and "furnishing" in n]
-line("f7", "(job f: two furnishings set down, not priced) one line under the Recap names them: the model's, and not the window's \"2 furnishings placed, not priced.\"", len(furn) == 1 and furn[0].startswith("Nothing is priced on 2 things that could be (2 furnishings)") and not furn_named, f"{furn}; named {furn_named}")
+line("f7", "(job f: two furnishings placed, not priced) one line under the Recap names them: the model's, and not the window's \"2 furnishings placed, not priced.\"", len(furn) == 1 and furn[0].startswith("Nothing is priced on 2 things that could be (2 furnishings)") and not furn_named, f"{furn}; named {furn_named}")
 mn = [n for win, n, x, y in (m0["named"] if m0 else []) if win == "model"]
 pb = raw("u", "priced-bud")
 cnt = [n for win, n, x, y in (pb["named"] if pb else []) if n.startswith("Count of Allowance against detail: ")]

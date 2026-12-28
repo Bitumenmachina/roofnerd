@@ -23,7 +23,7 @@ fn job() -> (Job, String, String) {
     let vanity = find(&mut j, "Vanity, 36 in");
     let cabinet = find(&mut j, "Base cabinet, 36 in");
     for at in [[5.0, 5.0], [9.0, 5.0]] {
-        ed::place_item(&mut j, &level, &vanity, at, "0 ft", ed::Entered { status: Status::Assumed, source: "set down by hand in the model" }).unwrap();
+        ed::place_item(&mut j, &level, &vanity, at, "0 ft", ed::Entered { status: Status::Assumed, source: "placed by hand in the model" }).unwrap();
     }
     j.derive();
     (j, vanity, cabinet)
@@ -69,7 +69,7 @@ fn step_1_a_shape_kept_as_a_new_one_is_the_starters_word_for_word_and_the_item_i
     assert_eq!(form_of(&mut j, &cabinet).as_deref(), Some("base cabinet"));
     assert_eq!((said.items.len(), said.set_down.len(), said.blocks), (1, 2, 3));
     let text = said.said();
-    assert!(text.contains("1 item is drawn as it") && text.contains("2 things set down from it follow"), "{text}");
+    assert!(text.contains("1 item is drawn as it") && text.contains("2 things placed from it follow"), "{text}");
     // The plinth, case and top at the vanity's sizes (STATUS.md step 1 of call 198): 3.937, 32.925, 34.5 in.
     let b = blocks(&j, KEPT, VANITY);
     near(b[0], [-18.0, 18.0, 0.0, 18.638, 0.0, 3.937]);

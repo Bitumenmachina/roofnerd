@@ -19,7 +19,7 @@ T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 J="$T/job.json"
 K=(--status Known --source "made-up plan")
 
-echo "== The job: a level, the starter items, and the things set down with their fronts to the south =="
+echo "== The job: a level, the starter items, and the things placed with their fronts to the south =="
 "$P" new "$J" "Things looked at (not a real job)" >/dev/null
 S="$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${K[@]}" | grep -oE 'level-[0-9]+' | head -1)"
 "$P" import items "$J" starter > "$T/items.txt"
@@ -174,4 +174,4 @@ said() { [ "$(cat "$T/names-$1.txt")" = "$2" ] || { echo "FAIL: $1: the model sa
 said roof-away ""
 said vent "Tag 2 in vent through roof"
 said duct "Tag 6 in exhaust through roof"
-echo "  PASS: the things were set down and looked at, the countertop has its own colour, and looking changed nothing"
+echo "  PASS: the things were placed and looked at, the countertop has its own colour, and looking changed nothing"

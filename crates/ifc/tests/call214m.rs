@@ -776,7 +776,7 @@ fn a_file_with_a_building_in_it_makes_items_and_sets_nothing_down() {
     let m = bring(&mut job, &b, None).unwrap();
     assert_eq!(m.made.len(), 1);
     let building = m.building.clone().expect("it says what the building is");
-    assert!(building.contains("1 level") && building.contains("1 wall") && building.contains("not brought in") && building.contains("nothing is set down"), "{building}");
+    assert!(building.contains("1 level") && building.contains("1 wall") && building.contains("not brought in") && building.contains("nothing is placed"), "{building}");
     assert!(building.contains("designer's model"), "{building}");
     assert!(job.world.query::<&Level>().iter(&job.world).next().is_none());
     assert!(job.world.query::<&Wall>().iter(&job.world).next().is_none());

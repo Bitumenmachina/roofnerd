@@ -81,7 +81,7 @@ fn a_level_with_nothing_set_down_says_none() {
     let t = the_level(&mut job);
     assert!(t.set_down.kinds.is_empty());
     assert_eq!((t.set_down.count(), t.set_down.not_priced(), t.set_down.not_drawn()), (0, 0, 0));
-    assert_eq!(t.set_down.said(), vec!["Nothing is set down on this level.".to_string()]);
+    assert_eq!(t.set_down.said(), vec!["Nothing is placed on this level.".to_string()]);
 }
 
 #[test]
@@ -124,7 +124,7 @@ fn nothing_priced_on_is_one_rule_asked_of_a_thing() {
     let things: Vec<_> = job.order.clone().into_iter().filter(|&e| matches!(job.world.get::<Kind>(e), Some(Kind::Equipment))).collect();
     assert_eq!(things.len(), 1);
     let e = things[0];
-    assert!(nothing_priced_on(&job.world, e), "set down, no line, no allowance");
+    assert!(nothing_priced_on(&job.world, e), "placed, no line, no allowance");
     ed::item_priced_as(&mut job, HEATER, Some("Bought and set")).unwrap();
     assert!(!nothing_priced_on(&job.world, e), "a line is something priced on it");
 }

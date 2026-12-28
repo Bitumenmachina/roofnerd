@@ -1042,8 +1042,8 @@ pub fn rename_item(doc: &mut Doc, typed: &str) {
             doc.edit("renamed an item");
             let also = match placed {
                 0 => String::new(),
-                1 => " The one set down is called that too.".to_string(),
-                n => format!(" The {n} set down are called that too."),
+                1 => " The one placed is called that too.".to_string(),
+                n => format!(" The {n} placed are called that too."),
             };
             doc.say(Tone::Done, format!("The item is now called {:?}.{also}", typed.trim()));
         }

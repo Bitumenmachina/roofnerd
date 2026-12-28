@@ -40,7 +40,7 @@ fn the_house_is_written_as_one_glb_and_the_reply_says_what_it_made_and_what_it_l
     assert!(said.contains("as 236 parts in one glTF file, in metres"), "{said}");
     assert!(said.contains("written: 16 cables, 2 conduits, 9 doors, 23 ducts, 39 fittings, 22 fixtures, 2 floors, 4 footings, 5 pieces of equipment, 63 pipes, 4 roof planes, 1 roof, 10 rooms, 20 walls, 17 windows"), "{said}");
     assert!(said.contains("not carried:"));
-    for needed in ["prices, and how sure each value is", "the patterns the window draws (lap siding, brick, shingles)", "what a thing set down is drawn as in the window", "hot to the kitchen sink, elbow 1: it has no shape", "a roof plane has no thickness"] {
+    for needed in ["prices, and how sure each value is", "the patterns the window draws (lap siding, brick, shingles)", "what a placed thing is drawn as in the window", "hot to the kitchen sink, elbow 1: it has no shape", "a roof plane has no thickness"] {
         assert!(said.contains(needed), "{needed}: {said}");
     }
     // A builder's words: the BIM file, not a software term.

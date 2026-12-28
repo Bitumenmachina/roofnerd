@@ -1326,7 +1326,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                         doc.job.derive();
                         doc.edit("turned it a quarter");
                         let faces = match now.rem_euclid(360.0).round() as i32 {
-                            0 => "its width runs east and west, as it was set down",
+                            0 => "its width runs east and west, as it was placed",
                             90 | 270 => "its width runs north and south",
                             _ => "its width runs east and west, turned about",
                         };

@@ -283,7 +283,7 @@ fn an_item_is_renamed_with_what_stands_and_is_not_deleted_from_under_it() {
     // Not deleted from under what stands; with that gone, it goes. One nothing is set
     // down from goes at once.
     let why = ed::remove(&mut job, &oven).unwrap_err();
-    assert!(why.starts_with("one is set down from") && why.ends_with("take it out of the job first"), "{why}");
+    assert!(why.starts_with("one is placed from") && why.ends_with("take it out of the job first"), "{why}");
     ed::remove(&mut job, &hood).unwrap();
     ed::remove(&mut job, &placed).unwrap();
     ed::remove(&mut job, &oven).unwrap();

@@ -384,7 +384,7 @@ fn step_9_find_by_name() {
         ("Lavatory".to_string(), "fixture".to_string(), Some("Ground".to_string())),
         ("Lavatory 2".to_string(), "fixture".to_string(), Some("Ground".to_string())),
         ("Lavatory".to_string(), "item in the tool chest".to_string(), None),
-    ], "names that begin with it: a thing set down before an item, in the job's order");
+    ], "names that begin with it: a thing placed before an item, in the job's order");
     assert!(found.iter().any(|f| f.line.as_deref() == Some("Set lavatory")), "the estimate line");
     assert!(found.iter().all(|f| !f.exact), "`lav` is no whole name");
     // The whole name first: both of the name Lavatory (the thing, then the item), then the one that only begins with it.

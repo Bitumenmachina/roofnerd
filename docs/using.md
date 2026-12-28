@@ -195,7 +195,7 @@ buildos export pm job.json for-the-pm.xlsx            # every line with its hour
 buildos proposal job.json                             # the homeowner's page: the Price, the work by part, what is theirs to decide, what is still to be checked; --good-until 2027-01-31
 buildos export owner job.json proposal.pdf            # the same words as one PDF page, text a reader can search and copy; no cost or quantity on it
 buildos export ifc job.json building.ifc              # the building as an IFC4 model, lengths in feet
-buildos export gltf job.json house.glb  # the house as one file to look at in a browser, on a phone or in any 3D program, in metres: each wall (its openings cut), floor, room, roof plane, run and thing set down a named part coloured by what it is finished in; what it does not carry is said
+buildos export gltf job.json house.glb  # the house as one file to look at in a browser, on a phone or in any 3D program, in metres: each wall (its openings cut), floor, room, roof plane, run and thing placed a named part coloured by what it is finished in; what it does not carry is said
 buildos export page job.json for-the-owner.html --for owner   # one page to send: opens in any browser, on a phone, with no connection; the house to turn, a switch for each trade, and what that party is given today. --for architect, supplier, subcontractor (--division 9 for one division) or pm
 buildos export bcf job.json issues.bcfzip [--holes]  # the clashes as an issue list (BCF 2.1) another program opens: each issue names its two things by the ids the IFC file gives them, with a view of the place; --holes adds each hole to cut
 ```
@@ -247,7 +247,7 @@ it. The name kept by `me` is on the machine only, never in a job but in the sour
 An assembly is everything priced on one thing: a wall's framing, sheathing, siding,
 gypsum board and paint, each line in its own division. The program ships with a
 starter set, 47 assemblies and 298 lines for a house's footings, walls, floors, rooms,
-roofs, doors, windows, beams and posts, runs and what is set down, with a line in
+roofs, doors, windows, beams and posts, runs and what is placed, with a line in
 every one of the sixteen divisions and **no prices**: those are yours. Sixty-one of
 its lines are labor (framing a wall, hanging siding, insulating, hanging and finishing
 board, painting, laying a floor, setting a window), each with **no wage**. Fifty-six
@@ -285,7 +285,7 @@ The line has no price until you type one on the sheet.
 ### Allowances
 
 An allowance is a budget on a thing before its lines are priced: so much per SF on a wall, a
-floor, a room or a roof, per LF on a run, or each on a thing set down (a light or plumbing
+floor, a room or a roof, per LF on a run, or each on a thing placed (a light or plumbing
 fixture, an appliance, a cabinet).
 
     cargo run -p buildos -- set job.json wall-0004 allowance 24 --status Assumed --source "budget"

@@ -31,7 +31,7 @@ echo "== The job: a level, and nothing else =="
 cp "$J" "$T/before.json"
 
 echo
-echo "== The session: starter items; a vanity set down; opened, and drawn as its box; the library written out; save =="
+echo "== The session: starter items; a vanity placed; opened, and drawn as its box; the library written out; save =="
 cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
@@ -71,7 +71,7 @@ echo
 echo "== What the program said as it went =="
 LOG="$(cat "$T/map.txt.said")"
 says "the starter" "Imported 57 sample items, each size Assumed until the product is chosen." "$LOG"
-says "one set down" "Set one down on Ground." "$LOG"
+says "one placed" "Placed on Ground." "$LOG"
 says "what it is drawn as" "Vanity, 36 in is drawn as a box, wherever one stands." "$LOG"
 says "the library written out" "bench items.csv written to job. | The job's tool chest, 57 items under their headings." "$LOG"
 
@@ -88,4 +88,4 @@ IN="$("$P" import items "$T/other.json" "$T/job/bench items.csv")"
 says "read back" "  set: 57" "$IN"
 says "all of it" "  not used: 0" "$IN"
 says "the change went with it" "furnishing, drawn as a box; ~36 in wide, ~21 in deep, ~34 1/2 in high; 0 placed" "$("$P" items "$T/other.json")"
-echo "  PASS: the starter items came into the job in the window trade by trade, one was set down, an item was opened and what it is drawn as changed with a click, the library was written out beside the job, and another job read the same items from it"
+echo "  PASS: the starter items came into the job in the window trade by trade, one was placed, an item was opened and what it is drawn as changed with a click, the library was written out beside the job, and another job read the same items from it"

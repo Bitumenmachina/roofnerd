@@ -300,7 +300,7 @@ pub(super) fn thing_size(job: &mut Job, e: Entity, path: &str, kind: Kind, name:
             also.extend(done.also);
         }
         also.dedup();
-        also.insert(0, format!("it is one of the item {item_name}, and the item is what was measured: every one set down is that size"));
+        also.insert(0, format!("it is one of the item {item_name}, and the item is what was measured: every one placed is that size"));
         return Ok(Some(format!("{name}: {}", said.join("; "))));
     }
     let three = |s: &[f64; 3]| s.iter().map(|x| long(*x)).collect::<Vec<_>>().join(" x ");

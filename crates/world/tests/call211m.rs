@@ -222,7 +222,7 @@ fn point_4_a_thing_set_down_has_its_connections_from_that_moment() {
     let c = connectors(&mut job, &thing);
     assert_eq!(c.len(), 3);
     for k in &c {
-        assert_eq!(k.at.status, Status::Assumed, "never surer than Assumed, though the thing is set down Known");
+        assert_eq!(k.at.status, Status::Assumed, "never surer than Assumed, though the thing is placed Known");
         assert!(k.at.source.contains("Test lavatory") && k.at.source.contains(&k.name) && k.at.source.contains("a typical rough-in"), "{}", k.at.source);
         assert_eq!(k.facing, Some(Facing::Back));
     }
@@ -355,7 +355,7 @@ fn point_5_a_thing_follows_its_item_and_a_run_that_is_left_is_counted() {
     assert_eq!(open_names(&mut job, &thing), ["Hot water", "Waste"]);
     let done = ed::item_size(&mut job, &item, "height", "36 in", "").unwrap();
     let said = done.said();
-    assert!(said.contains("1 thing set down from it follows"), "{said}");
+    assert!(said.contains("1 thing placed from it follows"), "{said}");
     assert!(said.contains("1 run now stands off its connection"), "{said}");
     assert!(said.contains(&cold) || said.contains("Cold water"), "{said}");
     // The hot pipe was never joined: it stood 3 in off its connection, and the connection went up 2 in, so it still stands off, by another amount.
@@ -402,7 +402,7 @@ fn point_5_when_a_row_changes_what_came_from_it_follows_and_what_did_not_is_left
     // Cold water row moved to 8 in up.
     let done = ed::connection_set(&mut job, &item, "Cold water", "up", "8 in").unwrap();
     assert_eq!(done.followed.len(), 1);
-    assert!(done.said().contains("1 thing set down from it follows"), "{}", done.said());
+    assert!(done.said().contains("1 thing placed from it follows"), "{}", done.said());
     let c = connectors(&mut job, &thing);
     assert_eq!(c.len(), 4);
     assert_eq!(c[0].at.value.unwrap()[2], 8.0, "cold water is now 8 in up");
@@ -413,7 +413,7 @@ fn point_5_when_a_row_changes_what_came_from_it_follows_and_what_did_not_is_left
     ed::connection_add(&mut job, &item, row).unwrap();
     assert_eq!(connectors(&mut job, &thing).len(), 5);
     let took = ed::connection_take(&mut job, &item, "Hot water").unwrap();
-    assert!(took.said().contains("1 thing set down from it follows"), "{}", took.said());
+    assert!(took.said().contains("1 thing placed from it follows"), "{}", took.said());
     let names: Vec<String> = connectors(&mut job, &thing).into_iter().map(|k| k.name).collect();
     assert_eq!(names, ["Cold water", "Waste", "", "Vent"], "the order of the others is kept, the new one is last");
     // One a person measured stays where it was measured, and is said.
@@ -551,7 +551,7 @@ fn the_verbs_say_what_they_did_in_inches_and_a_refusal_changes_nothing() {
     let done = ed::connection_set(&mut job, &item, "waste", "up", "height - 20 in").unwrap();
     let said = done.said();
     assert!(said.contains("Waste") && said.contains("up 14 in"), "{said}");
-    assert!(said.contains("Nothing is set down from it"), "{said}");
+    assert!(said.contains("Nothing is placed from it"), "{said}");
     let before = file::save(&mut job);
     let why = ed::connection_set(&mut job, &item, "Waste", "up", "height + 1 in").expect_err("outside");
     assert!(why.contains("Waste") && why.contains("above"), "{why}");
@@ -653,7 +653,7 @@ fn round_2_an_item_renamed_keeps_its_connections_and_they_follow_after() {
     }
     // The rows are the item's still, and a change of size after the rename moves the thing's connections.
     let done = ed::item_size(&mut job, &item, "height", "36 in", "").unwrap();
-    assert!(done.said().contains("1 thing set down from it follows"), "{}", done.said());
+    assert!(done.said().contains("1 thing placed from it follows"), "{}", done.said());
     let stood = ed::connections_standing(&mut job, &thing).unwrap();
     assert!(near(stood[0].at, [9.0 + 2.0 / 3.0, 20.75, 2.0]), "{:?}", stood[0].at);
     let c = connectors(&mut job, &thing);
@@ -670,8 +670,8 @@ fn round_2_an_item_with_things_set_down_is_not_deleted_and_nothing_is_left_dangl
     let (mut job, level, item) = with_rows();
     let thing = ed::place_item(&mut job, &level, &item, [10.0, 20.0], "0 ft", KNOWN).unwrap();
     let before = file::save(&mut job);
-    let why = ed::remove(&mut job, &item).expect_err("refused while a thing is set down from it");
-    assert!(why.contains("set down from") && why.contains(&item), "{why}");
+    let why = ed::remove(&mut job, &item).expect_err("refused while a thing is placed from it");
+    assert!(why.contains("placed from") && why.contains(&item), "{why}");
     assert_eq!(file::save(&mut job), before, "the job is as it was");
     // Take the thing out, then the item: nothing carries a connection of an item that is not there.
     ed::remove(&mut job, &thing).unwrap();

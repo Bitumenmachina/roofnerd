@@ -167,7 +167,7 @@ session a "$J"
 if [ -z "$BEFORE" ]; then
 for n in 01 02 03; do [ "$OUT/a/$n-model.png" -nt "$T/stamp-a" ] && [ "$OUT/a/$n-sheet.png" -nt "$T/stamp-a" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }; done
 echo
-echo "== 1. The sheet's list of what is set down reads the model's count: the stool is counted, and said not to be drawn =="
+echo "== 1. The sheet's list of what is placed reads the model's count: the stool is counted, and said not to be drawn =="
 "$P" takeoff "$T/a/set.json" > "$T/a-takeoff.txt" || true
 python3 -I - "$T/map-a-02.txt" <<'PY'
 import sys
@@ -257,13 +257,13 @@ echo "    quiet ink along it: $d2 dots with Plumbing on, $d4 with Plumbing off: 
 python3 -I -c "import sys; sys.exit(0 if $d2 >= 20 and $d4 * 4 < $d2 else 1)" || { echo "FAIL: the unsized pipe is not drawn in quiet ink, or stays with Plumbing off"; exit 1; }
 shown_text b-06 sheet "size unknown"
 echo
-echo "== 1 (fittings). What is set down on the house's levels counts no fitting =="
+echo "== 1 (fittings). What is placed on the house's levels counts no fitting =="
 python3 -I - "$T/map-b-05.txt" <<'PY'
 import sys
 rows = [l.rstrip("\n").split("\t") for l in open(sys.argv[1])]
 names = [r[1] for r in rows if r[0] == "sheet" and r[1].startswith("Placed on")]
 print("    " + "; ".join(names))
-assert names and not any("fitting" in n for n in names), "a fitting is listed as set down"
+assert names and not any("fitting" in n for n in names), "a fitting is listed as placed"
 PY
 fi
 fi

@@ -668,10 +668,10 @@ impl ConnectionDone {
         }
         said.push('\n');
         said.push_str(&match (self.set_down, self.followed.len()) {
-            (0, _) => "Nothing is set down from it.".to_string(),
-            (_, 0) => format!("{} set down from it {} as {} {}.", crate::view::so_many(self.set_down, "thing"), if self.set_down == 1 { "stands" } else { "stand" }, if self.set_down == 1 { "it" } else { "they" }, "should"),
-            (_, 1) => "1 thing set down from it follows.".to_string(),
-            (_, n) => format!("{n} things set down from it follow."),
+            (0, _) => "Nothing is placed from it.".to_string(),
+            (_, 0) => format!("{} placed from it {} as {} {}.", crate::view::so_many(self.set_down, "thing"), if self.set_down == 1 { "stands" } else { "stand" }, if self.set_down == 1 { "it" } else { "they" }, "should"),
+            (_, 1) => "1 thing placed from it follows.".to_string(),
+            (_, n) => format!("{n} things placed from it follow."),
         });
         let tail = ConnectionsFollowed { set_down: self.set_down, things: Vec::new(), left_alone: self.left_alone.clone(), off: self.off.clone() };
         for line in tail.lines() {

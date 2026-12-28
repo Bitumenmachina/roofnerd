@@ -38,7 +38,7 @@ fn no_wall_comes_through_a_shed_roof() {
 fn device(what: &str, deep: f64) -> (Seen, String) {
     let mut job = Job::new("Drawn", "made-up", "test");
     let (level, _) = four_walls(&mut job);
-    let path = ed::place(&mut job, &level, Kind::Fixture, what, [12.0, 0.25 + deep / 2.0], "1 ft", Some([0.25, deep, 0.4]), None, how()).expect("set down");
+    let path = ed::place(&mut job, &level, Kind::Fixture, what, [12.0, 0.25 + deep / 2.0], "1 ft", Some([0.25, deep, 0.4]), None, how()).expect("placed");
     (seen(&mut job, |_| ()), path)
 }
 
@@ -57,7 +57,7 @@ fn a_receptacle_on_a_wall_is_flush() {
 
     let mut job = Job::new("Drawn", "made-up", "test");
     let (level, _) = four_walls(&mut job);
-    let off = ed::place(&mut job, &level, Kind::Fixture, "Duplex receptacle", [12.0, 5.0], "1 ft", Some([0.25, 0.1, 0.4]), None, how()).expect("set down");
+    let off = ed::place(&mut job, &level, Kind::Fixture, "Duplex receptacle", [12.0, 5.0], "1 ft", Some([0.25, 0.1, 0.4]), None, how()).expect("placed");
     let s = seen(&mut job, |_| ());
     let (near, far) = (s.of(&off).map(|d| d.lo(1)).fold(f64::MAX, f64::min), s.of(&off).map(|d| d.hi(1)).fold(f64::MIN, f64::max));
     assert!((far - near - 0.1).abs() < 1e-4, "{}", far - near);

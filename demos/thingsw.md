@@ -1,6 +1,6 @@
 # demos/thingsw.sh: a placed thing looks like the thing (contract 472T, call 472 point 2)
 
-A level with one wall along the back of the row, the starter items, and these set down with their fronts to the south (every
+A level with one wall along the back of the row, the starter items, and these placed with their fronts to the south (every
 size the starter's own, or typed here; all made up):
 
 | thing | middle, ft east, north | size |
@@ -37,7 +37,7 @@ Read from the window's map, where every tag is listed as "Tag <its words>".
 - The oven's foot is 30 in up and it is 29 in high, so it stands from 2.5 ft to 4.917 ft in a cabinet 7 ft high; the
   cabinet is drawn open round it, 1 1/2 in of it each side ((30 - 27) / 2), so the oven's window (14 to 54 hundredths of its
   height: 2.84 to 3.8 ft up) is seen: dark glass at 3.3 ft up, and the cabinet's wood at 1.25 ft up, under it.
-- The panelboard is 30 in high and is set down with no height said: it hangs with its top at 6 ft (`library/mounting-heights.csv`,
+- The panelboard is 30 in high and is placed with no height said: it hangs with its top at 6 ft (`library/mounting-heights.csv`,
   Assumed): its foot is 6 - 2.5 = 3.5 ft up. It is 4 in deep, so its back is at
   north 8.8333 + 2/12 = 9, the wall's near face (9.25 less half of 6 in): it hangs on it.
 - The receptacle's back is at north 8.95 + 0.05 = 9: the wall's face is behind it in the close picture.
@@ -52,6 +52,6 @@ Read from the window's map, where every tag is listed as "Tag <its words>".
 "6 in exhaust through roof"; the vent wears a boot (a flashing on the slope and a collar round the pipe), the duct a
 hood over its end. Neither is on the job: a boot and a hood are drawings, and the saved job is unchanged by looking.
 
-**The oven in its cabinet is no clash (490D1b).** The oven and its cabinet are two things set down, 24 in in each other: made to
+**The oven in its cabinet is no clash (490D1b).** The oven and its cabinet are two things placed, 24 in in each other: made to
 be. Of the row, `clashes` says "Hard clashes: 0" (it said 1 before). A thing in anything but the cabinet that houses it is
 a clash as it was (`crates/world/tests/call490d1b.rs`).

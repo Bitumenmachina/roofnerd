@@ -40,7 +40,7 @@ build() { # build <file>: an empty job, the starter assemblies and chest, two he
   "$P" set "$f" "Water heater, 50 gal" priced_as "Bought and set" >/dev/null
 }
 
-echo "== 1. Two heaters set down, priced as \"Bought and set\": the heater heads the price list, no price, 2 lines waiting on 2 things, no dollars =="
+echo "== 1. Two heaters placed, priced as \"Bought and set\": the heater heads the price list, no price, 2 lines waiting on 2 things, no dollars =="
 build "$J"
 list
 sed 's/^/    | /' "$T/list.txt"

@@ -44,7 +44,7 @@ echo "== m1. In the open =="
 SAID="$("$P" export database "$J" "$T/a.xlsx" 2>&1)"
 check m1 "$([ "$(has "$SAID" ", Mounting heights 4")" = yes ] && cmp -s "$T/a/$TAB" library/mounting-heights.csv && [ "$(wc -l < "$T/a/$TAB")" = 5 ] && echo yes || echo no)" "$(sed 's/^wrote [^:]*: //' <<<"$SAID")"
 
-echo "== m2. A thing set down with no height said =="
+echo "== m2. A thing placed with no height said =="
 PB="$(put "Panelboard, 200 A" "5,5")"
 GOT="$(for i in "Panelboard, 200 A" "Duplex receptacle" Switch Thermostat; do up "$J" "$(put "$i" "9,5")" | cut -d' ' -f1,2; done | tr '\n' ';')"
 SAIDUP="$(up "$J" "$(put Switch "9,5" --offset "4 ft")")"

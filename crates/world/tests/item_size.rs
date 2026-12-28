@@ -25,7 +25,7 @@ fn job_with_items() -> (Job, String, String) {
     let vanity = ed::item(&mut job, "Vanity, 36 in", item(Kind::Furnishing, "36 in", "21 in", "34 1/2 in")).expect("the vanity");
     let heater = ed::item(&mut job, "Water heater, 50 gal", item(Kind::Equipment, "22 in", "22 in", "60 in")).expect("the heater");
     for at in [[5.0, 5.0], [9.0, 5.0]] {
-        ed::place_item(&mut job, &level, &vanity, at, "0 ft", ed::Entered { status: Status::Assumed, source: "set down by hand in the model" }).expect("set down");
+        ed::place_item(&mut job, &level, &vanity, at, "0 ft", ed::Entered { status: Status::Assumed, source: "placed by hand in the model" }).expect("placed");
     }
     job.derive();
     (job, vanity, heater)

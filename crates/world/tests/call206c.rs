@@ -54,10 +54,10 @@ fn fridges(n: usize) -> (Job, String, Vec<String>) {
 fn point_4_an_item_priced_as_what_it_already_is_says_so_and_how_many_are_set_down() {
     let (mut job, _, _) = fridges(3);
     let said = ed::item_priced_as(&mut job, FRIDGE, Some(BOUGHT)).unwrap().said().join("\n");
-    assert_eq!(said, "Refrigerator is already priced as \"Bought and set\"; nothing changes, and the 3 set down from it keep it");
+    assert_eq!(said, "Refrigerator is already priced as \"Bought and set\"; nothing changes, and the 3 placed from it keep it");
     let (mut none, _, _) = fridges(0);
     let said = ed::item_priced_as(&mut none, FRIDGE, Some(BOUGHT)).unwrap().said().join("\n");
-    assert_eq!(said, "Refrigerator is already priced as \"Bought and set\"; nothing changes, and none is set down yet");
+    assert_eq!(said, "Refrigerator is already priced as \"Bought and set\"; nothing changes, and none is placed yet");
 }
 
 #[test]
@@ -88,7 +88,7 @@ fn point_6_an_items_trade_changed_moves_the_lines_on_what_is_set_down_from_it_an
     let followed = ed::item_trade_followed(&mut job, &path, Some(Division::Furnishings)).unwrap();
     // Each thing has the item's line and "Set in place": 2 lines on each of 3.
     assert_eq!((followed.lines, followed.things, followed.set_down), (6, 3, 3));
-    assert_eq!(followed.said(Some(Division::Furnishings)), "6 lines on 3 set down from it moved to Division 12 Furnishings");
+    assert_eq!(followed.said(Some(Division::Furnishings)), "6 lines on 3 placed from it moved to Division 12 Furnishings");
     let after = estimate(&mut job).lines.iter().filter(|l| l.path == things[0]).map(|l| l.division).collect::<Vec<_>>();
     assert!(after.iter().all(|d| *d == Some(Division::Furnishings)), "{after:?}");
     // The money is the same: only where it lands moved.

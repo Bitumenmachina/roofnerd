@@ -1974,7 +1974,7 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
                 let in_hand = doc.placing.as_deref() == Some(path.as_str());
                 row(c, in_hand, format!("Item {name}"), move |doc| {
                     if doc.bench.is_some() {
-                        crate::tools::cant(doc, "take it in hand", "this is the bench, where nothing is set down. Back to the house (Esc) first. Change, on the right of its row, puts another item on the bench");
+                        crate::tools::cant(doc, "take it in hand", "this is the bench, where nothing is placed. Back to the house (Esc) first. Change, on the right of its row, puts another item on the bench");
                         doc.touch();
                         return;
                     }
@@ -4544,8 +4544,8 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
     let kind = snap.items.iter().find(|i| i.0 == el.path).map(|i| i.2);
     p.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect::bottom(px(4.0)), margin: UiRect::top(px(12.0)), flex_shrink: 0.0, ..default() }, Named { name: "Priced as row".to_string(), scrolls: true })).with_children(|c| {
         match &priced {
-            Some(a) => c.spawn(text(fonts, format!("Each of it set down takes the lines of {a:?}."), 12.0, Weight::Medium, theme::ink())),
-            None => c.spawn(text(fonts, "Not priced: what is set down from it is in no line and no total until it is priced as an assembly.", 12.0, Weight::Medium, theme::ink_soft())),
+            Some(a) => c.spawn(text(fonts, format!("Each one placed takes the lines of {a:?}."), 12.0, Weight::Medium, theme::ink())),
+            None => c.spawn(text(fonts, "Not priced: what is placed from it is in no line and no total until it is priced as an assembly.", 12.0, Weight::Medium, theme::ink_soft())),
         };
     });
     let open = doc.pricing_item.as_deref() == Some(el.path.as_str());
@@ -4562,7 +4562,7 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
         if goes.is_empty() {
             hint(p, "This job has no assembly that goes on this kind of thing. In the job's menu, under Import, Sample assemblies imports a set.");
         } else {
-            hint(p, "Click one: each of this item set down takes its lines.");
+            hint(p, "Click one: each one placed takes its lines.");
         }
         let mut choices: Vec<(String, Option<String>)> = goes.into_iter().map(|a| (a.clone(), Some(a.clone()))).collect();
         if priced.is_some() {
@@ -6760,7 +6760,7 @@ mod picked_thing_tests {
     fn a_placed_things_label_is_its_name_and_its_size() {
         let mut job = sample::house_priced();
         let placed: Vec<_> = opened(&mut job, |_| {}).snap().drawn.iter().filter(|p| matches!(p.kind, Kind::Equipment | Kind::Fixture | Kind::Furnishing)).map(|p| (p.path.clone(), p.name.clone(), p.shape.clone())).collect();
-        assert!(placed.len() > 5, "the house has things set down: {}", placed.len());
+        assert!(placed.len() > 5, "the house has things placed: {}", placed.len());
         for (path, name, shape) in placed.into_iter().step_by(4) {
             let Shape::Box { size, .. } = shape else { continue };
             let words = opened(&mut job, |doc| doc.selected = Some(path)).over_the_model();

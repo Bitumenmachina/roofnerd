@@ -148,8 +148,8 @@ PY
 says "$T/said-a-02t.txt" "is a starter shape, and a starter shape is not changed"
 says "$T/said-a-02t.txt" "keep it as a new shape first, then change that"
 echo
-echo "== 3. Kept as a new shape: one item drawn as it, two set down follow; the item's Drawn as lists it; the picture is the vanity as it was =="
-says "$T/said-a-03.txt" "Vanity with a panel: kept as a new shape from base cabinet: its 3 blocks, word for word. 1 item is drawn as it, and 2 things set down from it follow."
+echo "== 3. Kept as a new shape: one item drawn as it, two placed follow; the item's Drawn as lists it; the picture is the vanity as it was =="
+says "$T/said-a-03.txt" "Vanity with a panel: kept as a new shape from base cabinet: its 3 blocks, word for word. 1 item is drawn as it, and 2 things placed from it follow."
 shown a-04 "Drawn as Vanity with a panel"; shown a-04 "Add block"; absent a-04 "Keep as a new shape"
 shown a-03k "Take block away"; absent a-03k "Keep as a new shape"; absent a-04 "Take block away"
 python3 -I - "$OUT/a" <<'PY'
@@ -237,7 +237,7 @@ for f in "block 4, Across from, set to -width / 2 + 2 in" "block 4, Across to, s
   says "$T/said-b-02.txt" "$f"
 done
 says "$T/said-b-02.txt" "Block 4 reads, at Vanity, 36 in's sizes (36 in x 21 in x 34.5 in): timber: across -16 in to 16 in; back 20 in to 21 in; up 4 in to 28.5 in."
-says "$T/said-b-02.txt" "1 item is drawn as it, and 2 things set down from it follow."
+says "$T/said-b-02.txt" "1 item is drawn as it, and 2 things placed from it follow."
 echo "    the vanity with the panel on it beside the vanity as it was kept (call 492): the panel is seen on each half of its front"
 python3 -W ignore demos/places.py seen 3 "$OUT/a/04-model.png" "$OUT/b/02-model.png" "$T" front-west front-east || exit 1
 echo

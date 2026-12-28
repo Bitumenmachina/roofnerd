@@ -428,7 +428,7 @@ fn an_items_size_typed_is_said_as_the_window_says_it() {
     assert!(run(&dir, &[&["place", "j.json", "level-0002", "Vanity, 36 in", "--at", "5,5", "--offset", "0 ft"][..], &KNOWN[..]].concat()).0);
     let (ok, said) = run(&dir, &["set", "j.json", "Vanity, 36 in", "width", "48 in"]);
     assert!(ok, "{said}");
-    for words in ["width is now 48 in (it was 36 in)", "Assumed: typed at the command line; not yet checked against its maker's sheet", "1 thing set down from it follows", "--status Known --source", "Its name still reads 36 in: Rename item changes it"] {
+    for words in ["width is now 48 in (it was 36 in)", "Assumed: typed at the command line; not yet checked against its maker's sheet", "1 thing placed from it follows", "--status Known --source", "Its name still reads 36 in: Rename item changes it"] {
         assert!(said.contains(words), "{words}: {said}");
     }
     // The same size again at the command line is no check (call 213 points 5 and 6): nothing changes, and it says so.

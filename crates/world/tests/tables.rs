@@ -511,7 +511,7 @@ fn a_size_changed_in_the_library_reaches_what_is_already_set_down_and_says_so() 
     let row = edited.iter().position(|r| r[0] == "Range, 30 in").unwrap();
     edited[row][4] = "32 in".into();
     let brought = tables::items_in(&mut job, &edited, None).unwrap();
-    assert_eq!(brought.done, ["Range, 30 in: changed: its width; the 2 set down are now that size"]);
+    assert_eq!(brought.done, ["Range, 30 in: changed: its width; the 2 placed are now that size"]);
     assert!((width(&mut job, &one).unwrap() - 32.0 / 12.0).abs() < 1e-9 && (width(&mut job, &two).unwrap() - 32.0 / 12.0).abs() < 1e-9);
     // A trade changed changes no size: nothing set down is said to follow.
     let mut edited = tables::items_out(&mut job);

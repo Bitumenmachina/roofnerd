@@ -32,12 +32,12 @@ Step 4: the level's 2 Assumed, the type's thickness (now the job's) and the wall
 both faces' net area) and 1 Known (opening area 0). Before call 464 the job was 1, 11, 0; every
 job figure from step 4 on is 7 Assumed more than it was.
 
-**5, a refrigerator set down.** The thing adds 1 Known (what it is) and 6 Assumed (position,
+**5, a refrigerator placed.** The thing adds 1 Known (what it is) and 6 Assumed (position,
 height above its level; depth, height, plan area, width): its size follows its item's and is not
 said again beside it. Its item's 3 Known, 1 Assumed (its size) and 2 Unknown leave the tables. Job
 **5, 25, 2**; tables **175, 91, 177**.
 
-**6, an item of my own, never set down** (a bench, three sizes Assumed, maker and model not
+**6, an item of my own, never placed** (a bench, three sizes Assumed, maker and model not
 chosen). Job unchanged, **5, 25, 2**; tables +3 Known, +1 Assumed, +2 Unknown:
 **178, 92, 179**.
 

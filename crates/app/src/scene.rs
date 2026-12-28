@@ -3231,28 +3231,28 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
             (_, None) => Err("there is no level to stand it on: add a level first".to_string()),
             (Some(p), Some(level)) => {
                 let o = doc.origin;
-                buildos_world::editing::place_item(&mut doc.job, &level, &item, [tidy(o[0] + f64::from(p.x)), tidy(o[1] - f64::from(p.z))], "", buildos_world::editing::Entered { status: buildos_world::value::Status::Assumed, source: "set down by hand in the model" })
+                buildos_world::editing::place_item(&mut doc.job, &level, &item, [tidy(o[0] + f64::from(p.x)), tidy(o[1] - f64::from(p.z))], "", buildos_world::editing::Entered { status: buildos_world::value::Status::Assumed, source: "placed by hand in the model" })
             }
         };
         match made {
             Ok(path) => {
-                doc.edit("set a thing down");
+                doc.edit("placed a thing");
                 doc.placing = None;
                 doc.selected = Some(path.clone());
                 // One with a size that is not all known has no shape: that is said at
                 // the moment it is set down, not left to be found (J19-25, J19-26).
                 let shapeless = doc.job.find(&path).and_then(|e| doc.job.world.get::<buildos_world::Placed>(e)).filter(|p| p.size_ft().is_none()).map(|p| p.size.source.clone());
                 match shapeless {
-                    Some(why) => doc.say(Tone::Warned, format!("Set one down, but it cannot be drawn or tested for clashes yet: {why}. Select it under Items and measure what is missing; this one will follow.")),
+                    Some(why) => doc.say(Tone::Warned, format!("Placed, but it cannot be drawn or tested for clashes yet: {why}. Select it under Items and measure what is missing; this one will follow.")),
                     // Set down into a wall or another thing, it says so, as a move does
                     // (J25A-4: only a move did).
                     None => match in_what_now(&mut doc, &path) {
-                        Some(what) => doc.say(Tone::Warned, format!("Set one down on {level_name}. It is in the same space as {what}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
-                        None => doc.say(Tone::Done, format!("Set one down on {level_name}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
+                        Some(what) => doc.say(Tone::Warned, format!("Placed on {level_name}. It is in the same space as {what}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
+                        None => doc.say(Tone::Done, format!("Placed on {level_name}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
                     },
                 }
             }
-            Err(why) => crate::tools::cant(&mut doc, "set it down", why),
+            Err(why) => crate::tools::cant(&mut doc, "place it", why),
         }
         // This press was the setting down: it selects nothing else and lets go of nothing.
         DRAGGED.store(true, Relaxed);

@@ -146,7 +146,7 @@ if not any(r[1] == want for r in e):
 print("    the Estimate reads: %s" % want)
 PY
 # 10 (point 18). The heater, once priced: the message in the model's words, four lines, and one price on both.
-says "$T/said-a-05.txt" "Water heater, 50 gal is now priced as \"Bought and set\"; 2 set down from it follow"
+says "$T/said-a-05.txt" "Water heater, 50 gal is now priced as \"Bought and set\"; 2 placed from it follow"
 python3 -I - "$T/map-a-04.txt" "$T/map-a-05.txt" "$T/map-a-06b.txt" <<'PY'
 import sys
 def names(p, w): return [l.split("\t")[1] for l in open(p) if l.startswith(w + "\t")]
@@ -209,9 +209,9 @@ session b "$J"
 for n in 01 02 03; do
   [ "$OUT/b/$n-model.png" -nt "$T/steps-b.sh" ] || { echo "FAIL: no picture $n from this run"; exit 1; }
 done
-says "$T/said-b-02.txt" "Water heater, 50 gal is now priced as \"Bought and set\"; 2 set down from it follow"
+says "$T/said-b-02.txt" "Water heater, 50 gal is now priced as \"Bought and set\"; 2 placed from it follow"
 # 9 (point 17): a size typed is the item changed: Assumed, in the words New item uses; two vanities follow; the name still reads 36 in.
-says "$T/said-b-03.txt" "Vanity, 36 in: width is now 48 in (it was 36 in). Assumed: typed in the window; not yet checked against its maker's sheet. 2 things set down from it follow."
+says "$T/said-b-03.txt" "Vanity, 36 in: width is now 48 in (it was 36 in). Assumed: typed in the window; not yet checked against its maker's sheet. 2 things placed from it follow."
 says "$T/said-b-03.txt" "Its name still reads 36 in: Rename item changes it."
 "$P" check "$T/b-after.json" >/dev/null
 "$P" estimate "$T/b-after.json" | tr -s ' ' > "$T/b-est.txt"

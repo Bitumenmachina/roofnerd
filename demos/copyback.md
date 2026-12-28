@@ -25,7 +25,7 @@ Overhead 10 %, and profit 10 % on cost and overhead: the price is 1.21 times the
 
 In the copy, by Ana Ruiz, plumbing (`buildos me`):
 
-* a lavatory is set down at (3, 8), with a line of $620.00;
+* a lavatory is placed at (3, 8), with a line of $620.00;
 * the pipe run is moved 1 ft north, to (2, 3) to (12, 3): as long as it was, so its $95.00 stands;
 * the water heater is measured: 20 in wide.
 
@@ -39,7 +39,7 @@ In the job meanwhile: wall 5 is moved 1 ft north, and the same water heater is m
 | wall 5 | the job's own: not listed | | |
 
 1 added, 0 removed, 1 changed, 1 both changed. With all taken: job cost $2,421.00, price
-2,421 × 1.21 = **$2,929.41**. The heater set down follows its item and is not listed a second time. `compare` changes neither file.
+2,421 × 1.21 = **$2,929.41**. The heater placed follows its item and is not listed a second time. `compare` changes neither file.
 
 `take --but "Water heater, 50 gal"`: the lavatory and the run are in the job, each source says it was taken from
 the copy and by whom it was drawn; the heater is 24 in as the job has it; wall 5 is where the job moved it (0, 7);

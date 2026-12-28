@@ -118,13 +118,13 @@ assert "vanity.pdf, page 1" in item["width"]["source"] and 'Overall dimensions: 
 assert item["category"] == "Furnishing" and item["maker"]["value"] == "Northfield Millwork" and item["model"]["value"] == "NV-3621", item
 print("    the item: a furnishing, 36 by 21 by 34.5 in, each Assumed and sourced to its line of vanity.pdf; maker and model read")
 placed = [e for e in data if e.get("attributes", {}).get("pl::placed", {}).get("item") == items[0]["path"]]
-assert len(placed) == 1, f"{len(placed)} set down"
+assert len(placed) == 1, f"{len(placed)} placed"
 p = placed[0]["attributes"]["pl::placed"]
 (x, y) = p["at"]["value"]
 assert p["size"]["value"] == [3.0, 1.75, 2.875], p["size"]
 assert 0 <= x <= 12 and 0 <= y <= 8, (x, y)
-assert p["at"]["status"] == "Assumed" and p["at"]["source"] == "set down by hand in the model", p["at"]
-print(f"    one of it stands on the slab at ({x:g}, {y:g}) ft, 3 by 1.75 by 2.875 ft, Assumed, set down by hand in the model")
+assert p["at"]["status"] == "Assumed" and p["at"]["source"] == "placed by hand in the model", p["at"]
+print(f"    one of it stands on the slab at ({x:g}, {y:g}) ft, 3 by 1.75 by 2.875 ft, Assumed, placed by hand in the model")
 PY
 "$P" check "$J" >/dev/null || { echo "FAIL: the saved job does not check"; exit 1; }
 
@@ -193,4 +193,4 @@ echo "    each reply is the command line's"
 for r in "3D file" "Clash list"; do grep -qE "^(model	$r	|way	$r	Export)" "$T/map-export.txt" || { echo "FAIL: Export has no $r"; exit 1; }; done
 
 echo
-echo "PASS: in the window, a spec sheet became an item, one was set down with a click, and the BIM model, the workbook, the CSV, the three lenses, the 3D file and the clash list were each written with a click"
+echo "PASS: in the window, a spec sheet became an item, one was placed with a click, and the BIM model, the workbook, the CSV, the three lenses, the 3D file and the clash list were each written with a click"

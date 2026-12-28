@@ -111,7 +111,7 @@ grep -qF '"name": "wall-hung closet"' "$J" && echo "    carrying the wall-hung c
 grep -qF 'base cabinet' <(sed -n '/"shapes"/,/"data"/p' "$J") && { echo "FAIL: the job carries a starter shape"; exit 1; } || echo "    and no starter shape (they are in the program)"
 
 echo
-echo "== 5. A job saved before: no shapes in it, it opens, the thing set down has the blocks it had, the estimate is what it was =="
+echo "== 5. A job saved before: no shapes in it, it opens, the thing placed has the blocks it had, the estimate is what it was =="
 "$P" house "$T/house.json" >/dev/null
 if grep -q '"shapes"' "$T/house.json"; then echo "FAIL: a job that carries no shape of its own has a shapes list"; exit 1; fi
 echo "    the sample house has no shapes list"
@@ -139,18 +139,18 @@ J4="$T/walls.json"
 says "$T/walls.txt" "Siding cap 100.00 SF"
 says "$T/walls.txt" "Siding cap 80.00 SF"
 echo
-echo "== 7. A shape changed by hand (call 205): the 36 in vanity (36 x 21 x 34 1/2 in), set down twice, beside the base cabinet (36 x 24 x 34 1/2 in) =="
+echo "== 7. A shape changed by hand (call 205): the 36 in vanity (36 x 21 x 34 1/2 in), placed twice, beside the base cabinet (36 x 24 x 34 1/2 in) =="
 J5="$T/hand.json"
 "$P" new "$J5" "By hand (not a real job)" >/dev/null
 "$P" level "$J5" ground --elevation "0 ft" --height "9 ft" "${K[@]}" >/dev/null
 "$P" import items "$J5" starter >/dev/null
 "$P" place "$J5" level-0002 "Vanity, 36 in" --at "5,5" "${K[@]}" >/dev/null
 "$P" place "$J5" level-0002 "Vanity, 36 in" --at "9,5" "${K[@]}" >/dev/null
-echo "-- 7.1 the vanity's shape kept as a new shape: the job has one of its own, three blocks, word for word the base cabinet's; the vanity is drawn as it, the base cabinet still as base cabinet; 1 item and 2 set down follow --"
+echo "-- 7.1 the vanity's shape kept as a new shape: the job has one of its own, three blocks, word for word the base cabinet's; the vanity is drawn as it, the base cabinet still as base cabinet; 1 item and 2 placed follow --"
 "$P" shape "$J5" keep "Vanity, 36 in" "vanity with a panel" > "$T/keep.txt"
 sed 's/^/    | /' "$T/keep.txt"
 says "$T/keep.txt" "kept as a new shape from base cabinet"
-says "$T/keep.txt" "1 item is drawn as it, and 2 things set down from it follow."
+says "$T/keep.txt" "1 item is drawn as it, and 2 things placed from it follow."
 "$P" shape "$J5" > "$T/own.txt"
 says "$T/own.txt" "vanity with a panel: 3 blocks; 1 item drawn as it, 2 things placed from them"
 "$P" shape "$J5" "vanity with a panel" > "$T/panel.txt"

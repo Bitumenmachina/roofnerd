@@ -192,7 +192,7 @@ says "no tool by a key" "this is the bench, where nothing is drawn. Back to the 
 
 echo
 echo "== 3. A size typed on the panel: the dimension, the words, how many follow, how much bigger it is on screen =="
-says "the new size" "Vanity, 36 in: width is now 48 in (it was 36 in). Assumed: typed in the window; not yet checked against its maker's sheet. 2 things set down from it follow. To check it, type 48 in again on its width: that makes it Known, checked on site. Its name still reads 36 in: Rename item changes it." "$SAID"
+says "the new size" "Vanity, 36 in: width is now 48 in (it was 36 in). Assumed: typed in the window; not yet checked against its maker's sheet. 2 things placed from it follow. To check it, type 48 in again on its width: that makes it Known, checked on site. Its name still reads 36 in: Rename item changes it." "$SAID"
 # (Contract 472S: it is read on the screen the person is on, not only in the file of what was said.)
 python3 demos/onscreen.py "$T/map-03.txt" "width is now 48 in"
 python3 - "$T" <<'PY'
@@ -286,12 +286,12 @@ def facts(path):
 for name, want in (("saved-1", 4.0), ("saved-2", 3.0)):
     item, placed = facts(f"{T}/{name}.json")
     sizes = [round(p["size"]["value"][0], 4) for p in placed]
-    assert sizes == [want, want], f"{name}: set down widths {sizes}, to be {want} ft each"
-    print(f"    {name}: the two set down are {want * 12:.0f} in wide")
+    assert sizes == [want, want], f"{name}: placed widths {sizes}, to be {want} ft each"
+    print(f"    {name}: the two placed are {want * 12:.0f} in wide")
 PY
 
 echo
-echo "== 7. The water heater, never set down =="
+echo "== 7. The water heater, never placed =="
 python3 - "$T" <<'PY'
 import sys
 T = sys.argv[1]
@@ -322,7 +322,7 @@ for e in d:
     p = e["attributes"].get("pl::placed")
     if p and str(p["what"]["value"]).startswith("Vanity"):
         assert p["size"]["status"] == "Assumed" and p["size"]["value"][0] == 4.0, p["size"]
-print("    in the file: the item's width and the two set down, Assumed, 'typed in the window; not yet checked against its maker's sheet'; depth and height as they were")
+print("    in the file: the item's width and the two placed, Assumed, 'typed in the window; not yet checked against its maker's sheet'; depth and height as they were")
 PY
 BEFORE="$("$P" price "$T/saved-0.json")"; AFTER="$("$P" price "$T/saved-1.json")"
 [ "$BEFORE" = "$AFTER" ] || { echo "FAIL: the price changed:"; diff <(echo "$BEFORE") <(echo "$AFTER"); exit 1; }

@@ -43,7 +43,7 @@ An outside wall is read at its outside face, corner to corner; a partition by it
 
 ## 5. An item's size once (point 6)
 
-- **w10** An item 30 x 25 x 36 in, Assumed, set down once: before, its width, depth and height and the placed one's size were
+- **w10** An item 30 x 25 x 36 in, Assumed, placed once: before, its width, depth and height and the placed one's size were
   4 flagged rows; now 1, the item's size. (The placed one's size follows its item.)
 
 ## 6. A job from before

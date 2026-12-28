@@ -402,7 +402,7 @@ impl SetDown {
     /// not priced, then what cannot be drawn. A level with nothing set down says so.
     pub fn said(&self) -> Vec<String> {
         if self.kinds.is_empty() {
-            return vec!["Nothing is set down on this level.".to_string()];
+            return vec!["Nothing is placed on this level.".to_string()];
         }
         let mut out: Vec<String> = self.kinds.iter().map(|k| format!("{}: {}", k.kind.so_many(k.count), k.names.join(", "))).collect();
         let bare: Vec<&SetDownKind> = self.kinds.iter().filter(|k| k.not_priced > 0).collect();
