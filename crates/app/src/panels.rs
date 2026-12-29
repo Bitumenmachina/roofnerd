@@ -3420,6 +3420,10 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
             }
             tag.with_children(|l| {
                 quiet(l, fonts, name, 12.0, Weight::Semibold, main);
+                // The mark every figure has, before the figure: a small dark square read as "known" (call 549, N4).
+                if !selected {
+                    theme::sure_mark(l, plane.worst());
+                }
                 match plane.area {
                     Some(_) => quiet(l, fonts, area, 12.0, Weight::Medium, if selected || plane.area_status == Status::Known { main } else { theme::figure_ink(plane.area_status) }),
                     None => quiet(l, fonts, area, 12.0, Weight::Medium, if selected { main } else { theme::red() }),
@@ -3428,9 +3432,8 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                     quiet(l, fonts, pitch, 11.5, Weight::Regular, soft);
                 }
                 // The flag stays on a selected facet too: a light mark on the blue.
-                if plane.worst() != Status::Known {
-                    let dot = if selected { theme::amber_wash() } else { theme::figure_ink(plane.worst()) };
-                    l.spawn((Node { width: px(6.0), height: px(6.0), ..default() }, BackgroundColor(if selected && plane.worst() == Status::Unknown { theme::red_wash() } else { dot }), Pickable::IGNORE));
+                if selected && plane.worst() != Status::Known {
+                    l.spawn((Node { width: px(6.0), height: px(6.0), border_radius: BorderRadius::all(px(3.0)), ..default() }, BackgroundColor(if plane.worst() == Status::Unknown { theme::red_wash() } else { theme::amber_wash() }), Pickable::IGNORE));
                 }
             });
         }

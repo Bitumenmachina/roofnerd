@@ -27271,3 +27271,34 @@ overhead and profit) and the window's reply did not have them. As
 built: `model.rs` `carry_by` adds `owner::against_on(..).said()`, the
 one place both read. `allowancew2` passes; the window crate's 400
 tests pass.
+
+## Call 549: three figures in the window read as the core holds them (2026-12-29)
+
+Contract 545N points 2 and 3, by the lead (call 547: no contract is
+issued). From the picture readers' list
+(`record/research/window-sort-1228.md`).
+
+- **N5.** On the Roof view a plane the price carries an allowance on
+  read Roofing "Not priced". It reads "Allowance $3,756.59" with the
+  allowance's own mark; a plane with neither roofing nor an allowance
+  still reads "Not priced".
+- **N2.** With plans in the second window the price stood in amber
+  ink with no mark. It has the mark every figure has, before it.
+- **N4.** A roof plane's tag over the model flagged an Assumed area
+  with a small dark square, which read as the Known count's square in
+  the other window's top bar. It is the Assumed or Unknown mark,
+  before the area; a picked plane keeps a light dot on the blue.
+- **N3 is not a fault.** A wall's panel says "Cost" Assumed, "1 line,
+  no price"; the sheet's row for its one priced item is Known. They
+  are two figures: the row is the item, the panel is the wall's cost
+  so far, and a total that leaves a line out is never surer than
+  Assumed (contract 495N point 4). Left as it is.
+- **Not mended here.** "Price so far $676.57" with no mark beside "1
+  VIF, the whole price": whether a price a question rides on whole is
+  Known is the list's arithmetic, contract 543V.
+
+**As built.** `sheet.rs` `planes`; `second.rs` the title bar's price;
+`panels.rs` the plane's tag. One test added
+(`a_roof_plane_under_an_allowance_says_its_allowance`: a hip roof 40
+ft by 24 ft at 6:12, $10.00/SF on three planes: 375.659 SF is
+$3,756.59, 160.997 SF is $1,609.97). No expectation moved.

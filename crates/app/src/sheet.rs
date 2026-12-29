@@ -1068,7 +1068,15 @@ fn planes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
                             let name = said.what.said();
                             long(c, fonts, theme::capital(name), 12.5, Weight::Regular, theme::ink());
                         }
-                        None => words(c, fonts, "Not priced", 12.5, Weight::Regular, theme::ink_faint()),
+                        // An allowance the price carries on the plane is what it is priced by: said with its amount and its mark, never
+                        // "Not priced" (call 549).
+                        None => match snap.estimate.as_ref().and_then(|e| e.allowance_on.iter().find(|a| a.0 == plane.path)) {
+                            Some((_, _, d)) => {
+                                let (sum, status) = dollars(Some(d));
+                                figure(c, fonts, format!("Allowance {sum}"), 12.5, Weight::Regular, status);
+                            }
+                            None => words(c, fonts, "Not priced", 12.5, Weight::Regular, theme::ink_faint()),
+                        },
                     },
                 });
             });

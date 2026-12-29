@@ -916,7 +916,9 @@ pub fn title_card(root: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
             if let (Some(e), true) = (&snap.estimate, priced) {
                 let (price, status) = crate::sheet::price_said(e, false);
                 bar.spawn((text(fonts, crate::sheet::price_label(e, snap).to_uppercase(), 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap()));
-                bar.spawn((theme::name(fonts, price, 14.0, Weight::Semibold, theme::status_ink(status)), TextLayout::no_wrap()));
+                // The mark with the figure, as the model window and the recap have it: how sure a price is is never colour alone (call 549).
+                theme::sure_mark(bar, status);
+                bar.spawn((theme::name(fonts, price, 14.0, Weight::Semibold, theme::figure_ink(status)), TextLayout::no_wrap()));
             }
         }
     });

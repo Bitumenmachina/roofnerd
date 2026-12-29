@@ -32,8 +32,12 @@ mends were written and never issued (543M: a roof's measured eave height is thro
 away by the next reading; 543V: $3,779.31 of Assumed lines is on no row of the verify
 list) and are open faults.
 
-**The model window says the price to the cent at every width** (call 548): it read
-"$468,910" beside the estimate window's "$468,909.98".
+**Window figures mended, each with its picture read** (calls 548, 549): the model
+window says the price to the cent at every width (it read "$468,910" beside the
+estimate window's "$468,909.98"); a roof plane under an allowance reads "Allowance
+$3,756.59", not "Not priced"; the second window's price and a roof plane's tag carry
+the Assumed mark, not colour alone; the window's reply after Carry lines has the
+allowance, what is chosen and the difference.
 
 ## What works, what works in part, what does not
 
@@ -131,10 +135,10 @@ None is complete with evidence on one commit. The review's finding, then the lea
 
 ## The order of work (call 547)
 
-1. The window figures a person sees first: one price in both windows (done, call 548);
-   then the same mark on a figure wherever it shows, an allowance that does not read
-   "Not priced", and counts that are the count of what they head (contract 545N,
-   done by the lead, a point at a time, each with its picture read).
+1. The window figures a person sees first (contract 545N, by the lead, a point at a
+   time, each with its picture read). Points 1 to 3 are done (calls 548, 549). Left:
+   counts that are the count of what they head, one figure for the field's money, a
+   rate's unit in its message, what was just drawn on the Takeoff view.
 2. The two unissued mends (543M, 543V) and 542E's gap, by the lead.
 3. The window demonstrations and the commit's check on one tip. What fails is mended.
 4. The samples mended so that `check` finds nothing on the house we show.

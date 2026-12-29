@@ -351,3 +351,39 @@ fn what_lines_carry_ends_with_all_of_them() {
     assert!(all.iter().any(|t| t == "Nothing in this job is in the price."), "{all:?}");
     assert_eq!(all.iter().filter(|t| t.starts_with("Carried by lines, in all: 1 not counted: wall 1 has no line that is on")).count(), 1, "{all:?}");
 }
+
+/// Call 549: a roof plane the price carries an allowance on says the allowance and its amount on the Roof view, never "Not priced". A hip
+/// roof 40 ft by 24 ft at 6:12; each plane carries $10.00/SF. A plane with no allowance still reads "Not priced".
+#[test]
+fn a_roof_plane_under_an_allowance_says_its_allowance() {
+    use buildos_world::components::{Footprint, Rise};
+    use buildos_world::{solve, units, Val};
+    let known = |r: Rise| Val { value: Some(r), unit: "in/12".to_string(), status: Status::Known, source: "made-up".to_string() };
+    let (len, unit) = units::parse_length("9 ft").expect("a height");
+    let mut job = Job::new("A roof (not a real job)", "test", "test");
+    let footprint = Footprint {
+        overhang: None,
+        height_above_plate: None,
+        edges: (0..4).map(|_| known(Rise::Pitch(6.0))).collect(),
+        points: Val { value: Some(vec![[0.0, 0.0], [40.0, 0.0], [40.0, 24.0], [0.0, 24.0]]), unit: units::FT.into(), status: Status::Known, source: "made-up".to_string() },
+        eave_height: Val { value: Some(len), unit: unit.into(), status: Status::Known, source: "made-up".to_string() },
+    };
+    let (roof, _) = solve::new_roof(&mut job, "roof", footprint).expect("a roof");
+    let mut planes: Vec<String> = job.children()[&roof].values().filter(|p| job.kind(p) == Some(Kind::RoofPlane)).cloned().collect();
+    planes.sort();
+    assert_eq!(planes.len(), 4);
+    for plane in &planes[1..] {
+        job.set(plane, "allowance", Some("10"), Status::Known, "made-up").expect("an allowance");
+    }
+    let mut world = drawn(job, Tab::Roof);
+    world.resource_mut::<Doc>().roof = Some(roof);
+    world.resource_mut::<Doc>().revision += 1;
+    world.run_system_cached(crate::model::refresh).expect("the job is read");
+    world.run_system_cached(rebuild).expect("the sheet is drawn");
+    let said: Vec<String> = world.query::<&Text>().iter(&world).map(|t| t.0.clone()).collect();
+    let allowances: Vec<&String> = said.iter().filter(|t| t.starts_with("Allowance $")).collect();
+    assert_eq!(allowances.len(), 3, "{said:?}");
+    assert_eq!(said.iter().filter(|t| *t == "Not priced").count(), 1, "{said:?}");
+    // Two of the three are the long sides or the short ones: the amounts are the planes' own, to the cent.
+    assert!(allowances.iter().any(|t| *t == "Allowance $3,756.59") && allowances.iter().any(|t| *t == "Allowance $1,609.97"), "{said:?}");
+}

@@ -580,3 +580,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 27108 | Call 546: stopped at Patrick's word; join A staged and not committed; the rulings the hand-backs asked for (2026-12-28) |
 | 27166 | Call 547: the seventeen mends joined as one tree; no more rounds of judges (2026-12-29) |
 | 27229 | Call 548: the five-party demonstration passes; the model window says the price to the cent (2026-12-29) |
+| 27275 | Call 549: three figures in the window read as the core holds them (2026-12-29) |
