@@ -4,76 +4,36 @@ What is so now. One page, rewritten in place (`record/DECISIONS.md` call 238). H
 came to be so is the calls (`record/DECISIONS-index.md` finds one). What this file held
 until it was cut on 2026-12-28 is the last section of `record/STATUS-history.md`, whole.
 
-**As of 2026-12-28, late, the lead. The work is stopped at Patrick's word ("Get to a
-stopping point"). It is not a release candidate and it is not tagged.** The mark is a
+**As of 2026-12-29, the lead. Not a release candidate and not tagged.** The mark is a
 real-world demo to a homeowner, an architect, a builder, a supplier and a subcontractor
 (call 395).
 
-**Nothing has been accepted since f6bc88ed (2026-12-21).** Everything in since is a
-checkpoint. Nothing new is built until one commit has passed the whole check, the
-commit's check, every window demonstration and fresh judges (call 512). That pass has
-been run three times on 2026-12-28 and has failed at the judges three times:
+**The finish line is fixed (call 547).** Three rounds of fresh judges on 2026-12-28
+each broke the money path somewhere new, and "judges cannot break it" never closed.
+There are no more open rounds and no new contracts. The line is `demos/five.sh`: one
+made-up house, one job file, taken through the five parties at the command line, every
+figure worked by hand in `demos/five.md`. **It passes: 80 checks, none failed.**
 
-| Pass | Commit | The whole check | Window demonstrations | Judges |
-|---|---|---|---|---|
-| 1 | b3975d51 | PASS, 2,723 tests | 72 of 74 (two stale checks) | five seats, each broke it (call 533) |
-| 2 | a0682a87 | PASS, 2,802 tests | 74 of 74 | five seats, each broke it on new faults (calls 538, 539) |
-| 3 | dd061aa7 | PASS, 2,918 tests, 140 demonstrations (call 545) | 72 of 74 on the runners' machines with one runner cut short: the two failures were the kit's and a script's, and both pass now; one line of `vocab4w` failed twice and is not traced | five seats and five further roads, each broke it on new faults (calls 542 to 544) |
+| Party | What the demonstration proves |
+|---|---|
+| Architect | The BIM file goes out (IFC4, no fault by IfcOpenShell) and comes into an empty job with the same walls, doors, windows and rooms, every value Assumed. A plan set as a PDF. Five clashes, two Known. |
+| Builder | A thing found as drawn leaves the list to verify with exactly its dollars ($26,766.89, then $18,966.89, then $18,698.44). A clash turns from a question into a finding. The workbook's formulas come to the job cost. The database goes out and comes back and the job file is byte for byte the same. |
+| Supplier | The sheet to quote has 42 rows and none of our prices. The yard's two quotes land beside ours on their lines; the builder takes one and the job cost moves $14.00. |
+| Subcontractor | A plumber's copy carries no cost and no price. Her price comes back named and dated, is left for the builder, is taken, and moves the job cost $19.65. An electrician's one Total is $442.91 over ours; awarded, it is in the price. |
+| Homeowner | The price is every party's work added to the cent: $469,476.13. Its parts add up to it. No cost, overhead or profit is on the page or the PDF. |
 
-What a round breaks is mended and has held every time it was judged again: seven mends
-after the first pass, nine after the second, none came back. The money a judge works by
-hand comes out to the cent. Each round the judges go further and find faults of the
-same weight somewhere new. **Nothing is to be shown to a real party from this tip.**
+## What is in the program now
 
-## Where the work was stopped
+**All seventeen mends of the third round are joined** (checkpoint d2f5a2f4, call 547):
+542A to 542H and 542S, 543A, I, K, L, P, Q, R, 544T. On that tree: 285 test programs,
+3,093 tests, none failed; 157 command-line demonstrations, none failed; the four gates,
+licences and the port map pass; the sample house is ea720735ebadb007, as it was. Two
+mends were written and never issued (543M: a roof's measured eave height is thrown
+away by the next reading; 543V: $3,779.31 of Assumed lines is on no row of the verify
+list) and are open faults.
 
-The third pass broke in nineteen places; each is one contract
-(`record/handoff/contracts/`) with its check written and failing first, built by a
-cloud session that hands a difference back (`record/handoff/diffs/`). The lead reads
-each for what it takes away, joins them on the branch's tip, proves the join and
-commits one checkpoint.
-
-| Mend | What a judge met | Where it stands |
-|---|---|---|
-| 542A | a second roof over the first is priced again | back, read, takes nothing away; in join A |
-| 542B | a moved outside wall leaves the partition that ended on it short | back, read, takes nothing away; in join A |
-| 542C | corner boards where a wall runs on past a corner | back, read, takes nothing away; in join A |
-| 542D | a count typed by hand reads Known | back, read, takes nothing away; in join A |
-| 542F | a receptacle raised comes off its circuit unsaid | back, read, takes nothing away; in join A |
-| 542H | the owner's page after a change says figures that cannot be added | back, read, takes nothing away; in join A |
-| 542S | the sample's own yard sheet, filled in, prices nothing | back, read, takes nothing away; in join A |
-| 543P | a maker's sheet's "W x D x H" is read wrong; a placed item takes no price | back, read, takes nothing away; in join A |
-| 543A | a plain house with one partition is refused a floor | back, read, takes nothing away; not joined |
-| 542E | the field finds another thing than the one drawn | back whole after the stop (points 1 to 6, one gap in the sixth, in its notes); not read |
-| 542G | a bidder's two added rows are in no figure of the bid | back, all points; not read; two slow test programs not run to their end |
-| 543I | a BIM file with a wall's line cut opens as though whole | back whole after the stop; not read; its notes ask for rulings on the drawing-scale check |
-| 543K | `check` says "checks out" of a roof 12 ft above its walls | back whole after the stop; not read; it moves the sample's printed estimate (a level on 44 headings) and warns on both samples' first-floor walls: to rule |
-| 543L | taking the stud line off a wall drops its plates too | back whole after the stop (the command line; the window side not done); not read; it applies on 542D |
-| 543Q | a prior estimate loses lines and takes markup as cost | back after the stop, point 6 in part; not read; its later tests were not run |
-| 543R | a builder's own assembly sheet is not taken | back, all points; not read |
-| 544T | `take` with the two files the wrong way round writes costs into a party's copy | back whole after the stop; not read; it adds two things to the saved job beyond its contract: to rule |
-| 543M | a roof's measured eave height is thrown away by the next reading | written, not issued (it builds on 542E, which is back) |
-| 543V | $3,779.31 of Assumed lines is on no row of the verify list | written, not issued (it builds on 542E, which is back) |
-
-**Join A** is the eight marked so, staged on the branch's tip with one conflict
-resolved and three edits of the lead's (`record/handoff/diffs/joinA-lead.md` says how
-to make it again). It builds and the port map passes on it. Its tests were running
-when the work stopped, so **it is not committed**: the branch's code is dd061aa7's.
-Rulings the hand-backs asked for are in call 546. Every builder is stopped. The eight
-marked "not read" came back at or after the stop and wait to be read for what they
-take away (542E joins over join A with two small conflicts, its notes say).
-
-**Written and not issued, for after the join** (call 545): **545N**, the window says
-the figure, the count and the mark the sheet says (two prices on two windows, "Not
-priced" on a roof the price carries an allowance for, "2 line items added" where
-twelve went on); **545C**, seven figures the pictures caught that the model makes.
-`record/research/window-sort-1228.md` sorts every window finding of the last two
-rounds: 215, of which 99 are covered by a contract already written and 116 by none.
-
-**Held until the acceptance:** a wall's inside face stops at the ceiling (533H); 71
-smaller points (533Z); the yard's sheet as a yard can fill it (538Y); what the window
-says (500W piece C); the estimate window (508S); demolition (508D); 488F piece 3;
-464W; 465W; the tables in the window.
+**The model window says the price to the cent at every width** (call 548): it read
+"$468,910" beside the estimate window's "$468,909.98".
 
 ## What works, what works in part, what does not
 
@@ -104,8 +64,18 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 
 ## What is not right, worst first
 
-- **The money path breaks** wherever a fresh judge goes next (the table above). The
-  nineteen mends are the known places; the fourth pass will say what is left.
+- **Not accepted.** Everything since f6bc88ed (2026-12-21) is a checkpoint. The window
+  demonstrations and the commit's check have not been run on the joined tree.
+- **The five-party road is proven at the command line, not in the window.** The window
+  has no way for a party other than the estimator to open their own work first.
+- **Open money faults, known:** 543M and 543V (above); 542E's one gap (a window of
+  another type where both are priced as one assembly asks no field question); an
+  awarded bid's own line on the estimate does not say what is on rows of their own
+  (542G); the window's side of 543L, 543R and 543I; the picture readers' list in
+  `record/handoff/contracts/contract-545N.md` and `contract-545C.md`.
+- **Both samples are told, truly, that their first-floor walls stand into the floor
+  above**: `check` finds 2 things on the house we show.
+- **The plan set's lettering overlaps** in 12 places on the sample's first floor.
 - **The window is a machine's in places** (held: 500W piece C, 508S, 464W, 465W): a
   wall's panel does not name the face its rate is worked on; a refusal's reason is
   behind More; totals that do not add to their rows as written; a top bar and a next
@@ -128,24 +98,15 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 
 ## What was run, and on which commit
 
-- **Accepted, on f6bc88ed (2026-12-21):** the whole check, the commit's check and each
-  of the 58 window demonstrations (call 447). The last commit with all three.
-- **The first and second passes** are the table above (calls 533 and 538 have each
-  count; `record/research/window-read-1228e.md` and `-1228f.md` the pictures read).
-- **On the nine mends joined, before the checkpoint dd061aa7** (call 541): every test
-  of every crate, 2,918, none failed (the model 1,553, the command line 305, the
-  window 400, the plans 241, the BIM file 185, the files 16, the sheets, roofing and
-  the bodies 218); sixty demonstrations; the gates, the licences, the port map.
-- **The third pass, on dd061aa7** (calls 542 to 545). The whole check with the
-  window's crate: PASS, 2,918 tests, 140 command-line demonstrations, the four gates,
-  licences, the port map, the sample house unmoved. The commit's check: not run. Ten
-  judges read (`record/research/judgment-*-1228c.md`, `-1228d.md`), each broke it.
-  Nine window runners (`record/research/window-read-1228g.md`): groups 1 to 6, 8 and
-  9 whole, 63 of 65; group 7 passed 7, failed one line of `vocab4w` twice (the Quotes
-  table's title not seen) and was stopped with two not run. `gablew` failed for the
-  kit (it clicked where a control had been; mended in `demos/window.sh`) and `moneyw`
-  for a script a join had put back (call 544); both were run here after and pass.
-- Earlier runs are in calls 474 to 541.
+| What | On | Result |
+|---|---|---|
+| Every crate's tests | the tree of d2f5a2f4 | 285 programs, 3,093 passed, none failed |
+| Command-line demonstrations | the tree of d2f5a2f4 | 157, none failed |
+| Gates, licences, port map | the tree of d2f5a2f4 | pass (669 items: 148 ported, 521 ours) |
+| `demos/five.sh` | 690581fd | 80 checks, none failed |
+| The window crate's 400 tests | 690581fd with call 548's change | pass |
+| Window demonstrations | dd061aa7 (before the join) | 72 of 74 on nine runners' machines; `gablew`, `moneyw` pass here since; `vocab4w` d10 not traced |
+| The commit's check (`tools/committed.sh`) | f6bc88ed | last pass; not run since |
 
 ## The release candidate: the thirteen
 
@@ -164,22 +125,20 @@ None is complete with evidence on one commit. The review's finding, then the lea
 | 9 | No software term on any screen | Not judged since 2026-11-16. |
 | 10 | A veteran completes a takeoff cold | Passed once, 2026-11-16. To judge again; B1 to B3 stand in the way. |
 | 11 | The visual judge passes every screen | Not judged since 2026-11-16; five lines of section G fail. |
-| 12 | A fresh judge cannot break the money path | **Not so.** Three passes, fifteen judges from the five seats, each broke it (calls 533, 538, 542); five more, on other roads, each broke the third (calls 543, 544). What a round breaks has held when judged again; each round finds new. |
+| 12 | A fresh judge cannot break the money path | **Not so, and no longer the bar (call 547): `demos/five.sh` is.** Three passes, fifteen judges from the five seats, each broke it (calls 533, 538, 542); five more, on other roads, each broke the third (calls 543, 544). What a round breaks has held when judged again; each round finds new. |
 | 13 | A hand estimate reproduced | Pending: only Patrick can place one. |
 
-## The order of work (calls 452, 455 and 512)
+## The order of work (call 547)
 
-1. Make join A again from its eight hand-backs and the lead's part, prove it (every
-   crate's tests, the mends' demonstrations, the gates, the port map), and commit it
-   as one checkpoint. Read 542G, 543R and whatever else came back; reissue what did
-   not come back whole (the table above), 543M and 543V after 542E. Join those the
-   same way. Then issue 545N and 545C on that tip.
-2. The acceptance pass a fourth time: the whole check, the commit's check, all 74
-   window demonstrations, fresh judges on the five seats and the five further roads.
-   What a judge breaks is mended before anything else. **Nothing else is issued.**
-3. Then the held pieces, one accepted before the next is issued.
-4. The samples' one move (call 505): `sixteen` becomes the assembled house.
-5. Items 9 to 12 judged fresh on one commit; the tag; the production ruling.
+1. The window figures a person sees first: one price in both windows (done, call 548);
+   then the same mark on a figure wherever it shows, an allowance that does not read
+   "Not priced", and counts that are the count of what they head (contract 545N,
+   done by the lead, a point at a time, each with its picture read).
+2. The two unissued mends (543M, 543V) and 542E's gap, by the lead.
+3. The window demonstrations and the commit's check on one tip. What fails is mended.
+4. The samples mended so that `check` finds nothing on the house we show.
+5. Then: accept that tip, tag the release candidate, ask Patrick for the ruling.
+   What is held (533H, 533Z, 538Y, 500W piece C, 508S, 508D, 464W, 465W) stays a list.
 
 ## What only Patrick can give (nothing waits on it)
 
