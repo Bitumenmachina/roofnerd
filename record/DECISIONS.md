@@ -27162,3 +27162,66 @@ twice:
 of published practice found both faces of a partition counted and
 openings deducted by rule, and nothing on whether a partition's
 length runs to the centre line or the face of the wall it meets.
+
+## Call 547: the seventeen mends joined as one tree; no more rounds of judges (2026-12-29)
+
+Patrick asked why two days went with nothing in the program, and to
+the lead's answer said: "Do that and stop messing around".
+
+**Decided.**
+
+1. **No more open rounds of judges and no new contracts.** "Fresh
+   judges cannot break it" (call 512) never closed: each round went
+   further afield and came back with more. The finish line is fixed:
+   `demos/five.sh`, one road for each of the five parties of call
+   395, written next. What is held stays a list.
+2. **All seventeen hand-backs are joined in one checkpoint**, by the
+   lead alone: 542A to 542H and 542S, 543A, I, K, L, P, Q, R, 544T.
+   Each was read for what it takes away (call 544's list). Nothing
+   is dropped or skipped. Expectations moved, each by its own mend:
+   - 542G: a copy's row reads "job cost B now, A with this taken"
+     where it read "job cost with it A, without B" (`call499c`,
+     `call538f`, `copyback.sh`, `copycarries.sh`, `requestwhole.sh`).
+   - 543K: `check` says how many things it found where it said "job
+     checks out" beside them (`call208`, `call499b`, `awardcarried`,
+     `carries`); two doors moved 6 in clear of a partition's end
+     (`call485d`, `doorhand`); the sample's printed estimate is
+     e40f1f5c4e8e8aff (bd41f4b088fdafc9: 44 headings say their
+     level, no figure moves) and its takeoff 58d1972fd9185a8a.
+   - 543L: `riding`, `call464m2`, `call538b`, `unitprice`'s set-up,
+     `export` (69 formulas), `printing.md`.
+   - 544T: "added Lavatory (new in the copy)"; `call379c`,
+     `call499c`, `call499y`.
+3. **The saved job gains three things**, each written only where
+   there is one, and an older job opens as it did: a prior
+   estimate's `markups` (543Q), the heading lists `removed` and
+   `copiedFrom.through` (544T). A job from a newer program is
+   refused, unchanged (543I). `docs/SPEC.md` says them.
+4. The builders' own rulings in the notes of 542E, 542G, 543I (a
+   scale outside 1/16 to 1/2 in is asked about; near is 2 %) and
+   543R stand as built.
+
+**As built by the lead, in files no hand-back named.** Where two
+mends met, both are kept: `building/faults.rs`, `view.rs`,
+`export.rs`, `copyback.rs` (four places), `files/said.rs`,
+`files/bring.rs`, `files/kind.rs` (behind a cover, the sheet that
+reads as an estimate; where none does, the one that reads as a price
+list), `app/bring.rs`, `cli/tables_cmd.rs`, `docs/SPEC.md`,
+`demos/README.md`. 542F's private `TAKEN` is `TAKEN_FROM_COPY`
+(544T has a public one). The comma sentence in `tables/prices.rs` is
+the prior estimate's (543Q point 6). `Across::of` and
+`FramedBy::gives` are the crate's own. Three port map rows.
+`demos/floorlaid.sh` counts floor 1's outline lines and not its
+joists' (543A met 543K); `demos/takenback.sh` is in 542G's words.
+
+**Run on the joined tree.** 285 test programs, 3,093 tests, none
+failed. 157 command-line demonstrations, none failed. The four
+gates, licences and the port map (669 items: 148 ported, 521 ours)
+pass. The sample house is ea720735ebadb007, as it was. Not run: the
+window demonstrations and the commit's check.
+
+**Not right.** Both samples are now told, truly, that their
+first-floor walls stand 1 ft into the floor above: the samples are
+to be mended. 542E's point 6 has one gap (a window of another type
+where both are priced as one assembly). The window's side of 543L,
+543R and 543I is not done. 543M and 543V were never issued.

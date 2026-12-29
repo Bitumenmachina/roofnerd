@@ -578,3 +578,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 26952 | Call 544: the project manager's judge; a join that undid a correction; two rulings for a builder (2026-12-28) |
 | 27027 | Call 545: the whole check on dd061aa7; window rounds 28f and 28g ruled; the kit clicked where a control had been (2026-12-28) |
 | 27108 | Call 546: stopped at Patrick's word; join A staged and not committed; the rulings the hand-backs asked for (2026-12-28) |
+| 27166 | Call 547: the seventeen mends joined as one tree; no more rounds of judges (2026-12-29) |
