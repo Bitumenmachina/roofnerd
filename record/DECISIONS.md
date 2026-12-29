@@ -27348,3 +27348,55 @@ before the two bounds were put in (286 programs; three failed, the
 checksum and the two older calls' own tests), then those three and
 call550 after (pass); 159 command-line demonstrations, the four gates,
 licences and the port map (pass).
+
+## Call 551: a reading is not changed by the next reading (2026-12-29)
+
+Contract 543M ruling 1, by the lead. `demos/tworeadings.md` has the
+fault and the figures by hand.
+
+**Decided.** Where a roof's eave height was measured on site, an
+overhang measured after it moves the eave line and leaves the eave
+height as read, Known; the plane is then higher or lower at the
+walls, and the reply says by how much. Call 511's carry (the eave's
+edge goes down the slope so the plane stays at the walls) stands for
+an eave height nobody measured, and for `set`.
+
+**As built.** `measure` asks whether the eave height holds a day or
+its source says it was found on site, and `carry_overhang_by` leaves
+it then: "The eave line moved 4 in out; eave height stays 8 ft 2 in
+as measured: the roof is 2 in higher at the walls". No expectation
+moved. New: `crates/world/tests/call551.rs` (3 tests) and
+`demos/tworeadings.sh` (13 checks, five of them red on b50eec60).
+
+**Not done of 543M.** Rulings 2 to 4 and the other pairs ruling 1
+names (a wall's ends, an opening's place and size).
+
+## Call 552: two window checks brought to what was decided (2026-12-29)
+
+Both failed on b50eec60, run by the lead, and both are the check's.
+
+- `quietw` F2 still asked for whole dollars under 900 units wide.
+  Call 548 put the cents back at every width and moved the test and
+  `twoplansw`; this check was missed. It asks for cents now.
+- `vocab4w` d10 asked for a Quotes table on a job with a material
+  line and no supplier. The mends of call 538 stopped drawing that
+  table where the job has no supplier (it had no supplier column to
+  show) and wrote no call. **Decided: that stands.** d10 now checks
+  the table is not there; f10 has it with three suppliers.
+
+## Call 553: `show` marks a line's money as `estimate` does (2026-12-29)
+
+Contract 543V ruling 5, by the lead. `show duct-0102` read
+"extension: Ductwork, installed 306 $" with no mark where `estimate`
+has `~$306.00`: the length and the price are Known and the duct's
+type is not (call 482). **Decided:** in `show`, a line's extension,
+and what a thing's lines come to, carry the mark `estimate` gives
+them. The rows themselves, and everything worked from them, are as
+they were: only what `show` prints moves.
+
+**As built.** `crates/cli/src/show.rs` (`money_marks`, `marked`).
+No expectation moved: no test or demonstration held the unmarked
+rows. `demos/listwhole.sh` has four checks for it, three red before.
+Run on this tree: the 19 test programs that call `show` and 160
+command-line demonstrations (pass). Not done of 543V: rulings 2, 3
+and 4.

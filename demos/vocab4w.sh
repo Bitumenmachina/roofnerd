@@ -447,7 +447,8 @@ line("d9", "no line item in the job (job u, its line item undone): the Estimate 
 mixed, smalls = series("u", "mixed"), [raw("u", "small")] + series("u", "small")
 qt = sorted({n for m in mixed if m for win, n, x, y in m["named"] if win == "sheet" and n.startswith("Count of Quotes: ")})
 qh = first_heads("OURS", [m for m in mixed if m])
-line("d10", "Quotes stands on job u (a line item made of a material): its title reads \"Quotes\" and its first column \"Item\"", bool(qt) and bool(qh) and all(h == "ITEM" for h in qh), f"title {qt[:1] or 'not seen'}; first column {sorted(set(qh)) or 'not seen'}; over {len(mixed)} maps")
+# Call 552: a job with no supplier has no Quotes table (it stood empty of suppliers before the mends of call 538); f10 has it with three.
+line("d10", "Quotes does not stand on job u (a line item made of a material, and no supplier in the job)", bool(mixed) and not qt and not qh, f"title {qt[:1] or 'not seen'}; first column {sorted(set(qh)) or 'not seen'}; over {len(mixed)} maps")
 def div_rows(ms, words):
     seen = set()
     for m in ms:

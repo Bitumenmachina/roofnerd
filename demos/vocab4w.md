@@ -79,9 +79,9 @@ What a person sees on the Estimate tab, 1600x960, the text at its first size:
   still open: a new, empty job opens on Takeoff and offers no Estimate tab,
   call 321) The Estimate tab reads "No line items or allowances in this
   job."
-- **d10** (u) Quotes stands (job u is given a line item made of a material)
-  and its title reads "Quotes" and its first column "Item" (call 321: the
-  sample house has no such line item, so neither was seen in the window).
+- **d10** (u) Quotes does not stand on job u: it has a line item made of a material and no supplier, and a
+  table that sets suppliers side by side has nothing to set (call 552; it stood, with no supplier column, before
+  the mends of call 538). Session q gives the same job three suppliers and Quotes stands there (f10).
 - **d11** (u) With two line items in one division, one priced and one not,
   that division's row in By division reads "1 priced, 1 not", whole in its
   cell (call 321).

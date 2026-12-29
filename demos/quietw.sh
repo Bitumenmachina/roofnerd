@@ -918,7 +918,7 @@ def small_sizes(T):
         top = [t for t in m["types"] if t[3] - m["win"][1] < 60 * k]
         fig = next((t for t in top if re.fullmatch(r"\$[\d,]+(\.\d\d)?", t[6])), None)
         word = fig and next((t for t in top if t[6] in ("Price", "Price so far") and abs(t[3] + t[5] / 2 - fig[3] - fig[5] / 2) <= 4 * k and t[2] + t[4] <= fig[2]), None)
-        want = r"\$\d{1,3}(,\d{3})*" + ("" if m["win"][2] / k < 900 else r"\.\d\d")
+        want = r"\$\d{1,3}(,\d{3})*\.\d\d"  # to the cent at every width (call 548); whole dollars under 900 units wide before it
         if not fig: bad.append(f"{tag}: no figure in dollars")
         elif not word: bad.append(f"{tag}: {fig[6]} with no word Price")
         elif not re.fullmatch(want, fig[6]): bad.append(f"{tag}: {fig[6]} at {m['win'][2] / k:.0f} units wide")

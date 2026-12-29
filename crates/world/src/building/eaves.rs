@@ -220,6 +220,12 @@ fn moved_out(ring: &[P2], by: impl Fn(usize) -> f64) -> Option<Vec<P2>> {
 /// it is at the walls. Says what moved, or why nothing did; None where the two are one. Refused where one eave height cannot do it:
 /// sides at more than one pitch.
 pub(crate) fn carry_overhang(roof: &mut Footprint, was: Option<Val<Len>>) -> Result<Option<String>, String> {
+    carry_overhang_by(roof, was, false)
+}
+
+/// The same; with `eave_read`, the eave height was measured on site and stands as read (call 551): the eave line moves, and the plane
+/// is that much higher or lower at the walls.
+pub(crate) fn carry_overhang_by(roof: &mut Footprint, was: Option<Val<Len>>, eave_read: bool) -> Result<Option<String>, String> {
     let Some(now) = roof.overhang.clone() else { return Ok(None) };
     let Some(to) = now.feet() else { return Ok(None) };
     let Some(from) = was.and_then(|v| v.feet()) else {
@@ -266,6 +272,9 @@ pub(crate) fn carry_overhang(roof: &mut Footprint, was: Option<Val<Len>>) -> Res
     roof.points = Val { value: Some(moved.iter().map(|p| [kept(p[0] * per), kept(p[1] * per)]).collect()), unit: roof.points.unit.clone(), status: roof.points.status.max(now.status), source: said.join("; ") };
     let went = format!("The eave line moved {} {}", length_said(by.abs()), if by > 0.0 { "out" } else { "in" });
     let Some(eave) = roof.eave_height.feet().filter(|_| drop != 0.0) else { return Ok(Some(went)) };
+    if eave_read {
+        return Ok(Some(format!("{went}; eave height stays {} as measured: the roof is {} {} at the walls", length_said(eave), length_said(drop.abs()), if drop > 0.0 { "higher" } else { "lower" })));
+    }
     let height = kept(eave - drop);
     roof.eave_height = Val { value: Some(Len::One(height)), unit: FT.into(), status: roof.eave_height.status.max(sure), source: format!("{}; moved with the overhang", roof.eave_height.source.trim_end_matches("; moved with the overhang")) };
     Ok(Some(format!("{went}; eave height {}, was {}", length_said(height), length_said(eave))))

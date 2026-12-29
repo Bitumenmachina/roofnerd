@@ -100,7 +100,7 @@ pub fn day_of(job: &mut Job, row: &Row) -> Option<String> {
 }
 
 /// Whether a source's own words say the value was found on site.
-fn on_site(source: &str) -> bool {
+pub(crate) fn on_site(source: &str) -> bool {
     source.contains("found as drawn") || source.contains("found the same again") || source.starts_with("measured in the field") || source.starts_with("measured on site")
 }
 

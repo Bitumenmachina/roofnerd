@@ -582,3 +582,6 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 27229 | Call 548: the five-party demonstration passes; the model window says the price to the cent (2026-12-29) |
 | 27275 | Call 549: three figures in the window read as the core holds them (2026-12-29) |
 | 27306 | Call 550: every dollar the estimate marks in doubt is on a row of the list (2026-12-29) |
+| 27352 | Call 551: a reading is not changed by the next reading (2026-12-29) |
+| 27374 | Call 552: two window checks brought to what was decided (2026-12-29) |
+| 27387 | Call 553: `show` marks a line's money as `estimate` does (2026-12-29) |

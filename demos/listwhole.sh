@@ -23,6 +23,13 @@ is "lines of ductwork and cable" "$(grep -cE '^  (Ductwork, installed|Cable, pul
 is "of them marked ~" "$(grep -E '^  (Ductwork, installed|Cable, pulled) ' <<<"$EST" | grep -c '~\$')" 39
 is "their sum" "$(grep -E '^  (Ductwork, installed|Cable, pulled) ' <<<"$EST" | grep -oE '~\$[0-9,.]+$' | tr -d '~$,' | awk '{s += $1} END {printf "%.2f", s}')" 4186.90
 
+echo "== A duct's own page marks its money as the estimate does (call 553) =="
+ONE="$("$P" show h.json duct-0102)"
+says "= ~ extension: Ductwork, installed 306 \$" "$ONE"
+says "= ~ comes to, detail 306 \$" "$ONE"
+says "=   true length      17 LF" "$ONE"
+is "ductwork extensions marked ~ on the whole job's page" "$("$P" show h.json | grep -c '= ~ extension: Ductwork, installed')" 23
+
 echo "== Each of their types' rows says its dollars =="
 says "VIF list (verify in field): 90 items, ~\$30,546.20 cost impact on 116 line items, each counted once." "$LIST"
 says 'Duct 6 in round, assumed [type-0105] (type): ~$1,501.20, 13 lines' "$LIST"

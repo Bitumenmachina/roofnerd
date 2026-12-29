@@ -699,7 +699,10 @@ pub(super) fn put(job: &mut Job, e: Entity, path: &str, kind: Kind, name: &str, 
                     return Ok(Some(Measured { said, also }));
                 }
                 if what == "overhang" {
-                    also.extend(building::carry_overhang(&mut c, was_out)?);
+                    // An eave height someone measured is not worked again from this reading (call 551).
+                    let dated = job.find(path).and_then(|e| job.world.get::<crate::measured::MeasuredOn>(e)).and_then(|m| m.0.get("eave height")).is_some_and(|t| t.source == c.eave_height.source);
+                    let eave_read = c.eave_height.status == Status::Known && (dated || crate::measured::on_site(&c.eave_height.source));
+                    also.extend(building::carry_overhang_by(&mut c, was_out, eave_read)?);
                 }
                 check::footprint(path, kind, &c)?;
                 // An eave at the job's zero or under it is taken (a canopy over a

@@ -4,6 +4,7 @@ use super::*;
 pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> String {
     let mut out = String::new();
     let elements = view::elements(job);
+    let marks = money_marks(job);
     let _ = writeln!(out, "{}", job.header.id);
     let _ = writeln!(out, "flags:  ~ Assumed    ? Unknown    (no mark) Known        = worked out from other values");
     let _ = writeln!(out);
@@ -41,7 +42,7 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
             }
             // On a wall, which face a figure or a line is on where it is not the one the wall is read by (call 505).
             less.push_str(which_face(r));
-            let _ = writeln!(out, "{pad}    {eq} {} {:<16} {}{less}", r.status.flag(), said::label(&r.label), said::figure(&r.text));
+            let _ = writeln!(out, "{pad}    {eq} {} {:<16} {}{less}", marked(&marks, r).flag(), said::label(&r.label), said::figure(&r.text));
         }
     }
     // Counted as the list below has them, so that a count is the length of its list (call 511): an item's size, and the size of what
@@ -110,11 +111,32 @@ fn clear_said(size: &Result<buildos_world::building::ClearSize, &str>) -> String
 
 /// One thing as `show` lists it, with its rows; a wall also says what stands on it and what
 /// it stands on (call 176).
+/// How sure each line's money is, as the estimate marks it (call 482): by its thing and its description.
+fn money_marks(job: &mut buildos_world::Job) -> std::collections::BTreeMap<(String, String), Status> {
+    view::estimate(job).lines.iter().map(|l| ((l.path.clone(), l.description.clone()), l.sure())).collect()
+}
+
+/// A row's mark. A line's money, and what a thing's lines come to, are marked as `estimate` marks them (call 553): a duct of an
+/// Assumed type reads `~` here as it does there, where its length and its price are Known.
+fn marked(marks: &std::collections::BTreeMap<(String, String), Status>, r: &view::Row) -> Status {
+    if !r.derived {
+        return r.status;
+    }
+    if let Some(line) = r.label.strip_prefix("extension: ") {
+        return marks.get(&(r.path.clone(), line.to_string())).map_or(r.status, |s| r.status.max(*s));
+    }
+    if matches!(r.label.as_str(), "comes to, detail" | "comes to, detail rate") {
+        return marks.iter().filter(|((path, _), _)| *path == r.path).fold(r.status, |worst, (_, s)| worst.max(*s));
+    }
+    r.status
+}
+
 pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<String, String> {
     // Any thing of the job by its number or its name (contract 533G), before the figures are read.
     let thing = buildos_world::editing::thing_named(job, thing, buildos_world::editing::Wanted::Any)?;
     let thing = thing.as_str();
     let elements = view::elements(job);
+    let marks = money_marks(job);
     let measurable = buildos_world::editing::takes(job, thing);
     let el = elements.iter().find(|e| e.path == thing).ok_or_else(|| format!("no element {thing}"))?;
     let mut out = String::new();
@@ -147,7 +169,7 @@ pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<Stri
         }
         less.push_str(which_face(r));
         let from = if !measurable.iter().any(|(label, _)| *label == r.label) { String::new() } else { buildos_world::measured::said(job, r).map(|s| format!("  ({s})")).unwrap_or_default() };
-        let _ = writeln!(out, "    {eq} {} {:<16} {}{less}{from}", r.status.flag(), said::label(&r.label), said::figure(&r.text));
+        let _ = writeln!(out, "    {eq} {} {:<16} {}{less}{from}", marked(&marks, r).flag(), said::label(&r.label), said::figure(&r.text));
     }
     for l in buildos_world::bids::shown(job, thing) {
         let _ = writeln!(out, "      {l}");

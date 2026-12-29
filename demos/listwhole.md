@@ -60,3 +60,12 @@ does the duct's clash with a partition, which had no other dollars on
 it and is a finding now that everything it rests on is Known: 88
 items, $30,546.20 - $342.00 = **$30,204.20 on 115 lines**. The price
 does not move: no figure rested on the size.
+
+## One mark for a line's money (call 553)
+
+`show duct-0102` read "extension: Ductwork, installed 306 $" with no
+mark; `estimate` has the same 17 LF at $18.00/LF as `~$306.00`,
+because the duct's type is Assumed. `show` now gives the extension,
+and what the duct's lines come to, the same `~`. Its true length,
+17 LF, is Known and keeps no mark. The whole job's page has 23
+ductwork extensions, each marked.
