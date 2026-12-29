@@ -64,8 +64,8 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 
 ## What is not right, worst first
 
-- **Not accepted.** Everything since f6bc88ed (2026-12-21) is a checkpoint. The window
-  demonstrations and the commit's check have not been run on the joined tree.
+- **Not accepted.** Everything since f6bc88ed (2026-12-21) is a checkpoint. Seven of
+  the 74 window demonstrations and no commit's check have been run on the joined tree.
 - **The five-party road is proven at the command line, not in the window.** The window
   has no way for a party other than the estimator to open their own work first.
 - **Open money faults, known:** 543M and 543V (above); 542E's one gap (a window of
@@ -105,7 +105,8 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 | Gates, licences, port map | the tree of d2f5a2f4 | pass (669 items: 148 ported, 521 ours) |
 | `demos/five.sh` | 690581fd | 80 checks, none failed |
 | The window crate's 400 tests | 690581fd with call 548's change | pass |
-| Window demonstrations | dd061aa7 (before the join) | 72 of 74 on nine runners' machines; `gablew`, `moneyw` pass here since; `vocab4w` d10 not traced |
+| Window demonstrations, seven of 74 | eabe819f and the fix after it | `twoplansw`, `roofw`, `moneyw`, `outinw`, `fieldw`, `firstw`, `allowancew2` pass (the last after a mend to the window's reply) |
+| Window demonstrations, the other 67 | dd061aa7 (before the join) | 65 pass on nine runners' machines; `gablew` passes here since; `vocab4w` d10 not traced |
 | The commit's check (`tools/committed.sh`) | f6bc88ed | last pass; not run since |
 
 ## The release candidate: the thirteen

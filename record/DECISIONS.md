@@ -27260,3 +27260,14 @@ under it.
 floor says itself that lettering overlaps in 12 places. The usage
 line offers `--division` to `export supplier`, which refuses it.
 `check` on the sample finds 2 things (call 547).
+
+**Call 548, added the same day: the join in the window.** Seven
+window demonstrations run on the joined tip (eabe819f): `twoplansw`,
+`roofw`, `moneyw`, `outinw`, `fieldw` and `firstw` pass on the first
+run. `allowancew2` failed twice, and the fault was the window's: 542H
+gave the command line two lines after Carry lines and Carry allowance
+(the allowance, what is chosen and the difference; the same with
+overhead and profit) and the window's reply did not have them. As
+built: `model.rs` `carry_by` adds `owner::against_on(..).said()`, the
+one place both read. `allowancew2` passes; the window crate's 400
+tests pass.

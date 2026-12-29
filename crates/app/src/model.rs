@@ -598,6 +598,9 @@ impl Doc {
         };
         let mut said = vec![format!("{name}: carried by its {word}{moved}"), cost];
         said.extend(its.and_then(|e| e.carry_said()));
+        // The allowance, what is chosen and the difference with overhead and profit, as the command line and the owner's page say them
+        // (contract 542H point 4: one place).
+        said.extend(buildos_world::owner::against_on(&mut self.job, path).map(|a| a.said()).unwrap_or_default());
         self.say(Tone::Done, said.iter().map(|s| format!("{}.", crate::theme::capital(s))).collect::<Vec<_>>().join("\n"));
         self.redraw();
     }
