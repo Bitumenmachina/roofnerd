@@ -54,8 +54,8 @@ run none show none.json; says none "File not found: none.json"; lacks none "No s
 printf 'hello\n' > "$T/bad.ply"; run ply find-walls j.json bad.ply --level "$L"; says ply "Not a scan file: bad.ply"; lacks ply "begins with the word ply"
 run ply2 import scan j.json bad.ply --level "$L"; says ply2 "Not a scan file: bad.ply"; lacks ply2 "begins with the word ply"
 
-row "Section 4, row 30: the job checks out"
-says check "a.json: job checks out"; lacks check "saving it back writes the same file"
+row "Section 4, row 30: check says how many things it found"
+says check "a.json: 3 things found"; lacks check "saving it back writes the same file"
 
 row "Section 4, row 33: Known, Assumed or Unknown?"
 run st1 set j.json "$X" height "9 ft" --status Sure --source tape; says st1 '"Sure": Known, Assumed or Unknown?'; lacks st1 "is not a status"

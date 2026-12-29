@@ -139,6 +139,11 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
         doc.touch();
         return;
     }
+    // A sheet of more than one model: the one wanted follows a comma ("heaters.pdf, BX-060"), where no file has the whole name.
+    let (name, model) = match (what, name.rsplit_once(',')) {
+        (Bring::Sheet, Some((file, model))) if !found(doc, name).is_file() && !model.trim().is_empty() && !model.trim().to_ascii_lowercase().ends_with(".pdf") => (file.trim(), Some(model.trim())),
+        _ => (name, None),
+    };
     let path = found(doc, name);
     let file = path.file_name().and_then(|f| f.to_str()).unwrap_or(name).to_string();
     let source = source_of(&file);
@@ -152,11 +157,14 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
                     return Err(format!("{file}: there are no words on its first page to read. A scanned sheet is a picture of words: place the thing with Fixture or Equipment and type its sizes"));
                 }
                 let lines: Vec<(String, f64)> = words.into_iter().map(|w| (w.text, w.size)).collect();
-                let sheet = buildos_world::spec::read(&lines);
-                let called = sheet.name.as_ref().map(|f| f.value.clone()).unwrap_or_else(|| file.clone());
+                let sheet = buildos_world::spec::read_model(&lines, model).map_err(|why| format!("{file}: {why}"))?;
+                if model.is_none() && sheet.models.len() > 1 {
+                    return Err(format!("{file}: {} models on it: {}. Type the model after the file's name: {file}, {}", sheet.models.len(), sheet.models.join(", "), sheet.models[0]));
+                }
+                let called = sheet.called().unwrap_or_else(|| file.clone());
                 let kind = match kind {
                     Some(kind) => kind,
-                    None => buildos_world::spec::kind_said(&called).map(|k| k.0).ok_or_else(|| format!("{file}: \u{201c}{called}\u{201d} does not say what kind of thing it is. Type its kind after the file's name: {file}, fixture (or equipment, or furnishing)"))?,
+                    None => sheet.what_it_is(&called).map(|k| k.0).ok_or_else(|| format!("{file}: \u{201c}{called}\u{201d} does not say what kind of thing it is. Type its kind after the file's name: {file}, fixture (or equipment, or furnishing)"))?,
                 };
                 let made = buildos_world::spec::item_of(&sheet, &file, 1, kind);
                 buildos_world::editing::item(&mut doc.job, &called, made.item.clone()).map_err(|why| format!("{file}: {why}"))?;
@@ -164,19 +172,28 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
                 if !made.read.is_empty() {
                     out.push_str(&format!("\nRead off the sheet, each Assumed until it is checked: {}.", made.read.iter().map(|(what, value, ..)| format!("{what} {value}")).collect::<Vec<_>>().join("; ")));
                 }
+                for u in &made.unsure {
+                    out.push_str(&format!("\nUnknown until entered: {}, {}.", u.what, u.why));
+                }
                 if !made.missing.is_empty() {
-                    out.push_str(&format!("\nNot on the sheet, and Unknown until entered: {}.", made.missing.join(", ")));
+                    out.push_str(&format!("\nNot found on the sheet, and Unknown until entered: {}.", made.missing.join(", ")));
+                }
+                if let Some(not_read) = sheet.not_read_said() {
+                    out.push_str(&format!("\n{not_read}."));
                 }
                 // The sheet does not say which trade's it is (call 197, point 15), as New item does not either.
                 if made.item.division.is_none() {
                     out.push_str("\nIts trade is not said yet: click it in the tool chest, then Trade.");
                 }
                 out.push_str("\nIt is in the tool chest (Cabinets and items, then All items): click it there, then click where one stands.");
-                Ok((out, !made.missing.is_empty()))
+                Ok((out, !made.missing.is_empty() || !made.unsure.is_empty() || !sheet.not_read.is_empty()))
             }
             Bring::Model => {
                 let b = buildos_ifc::import(&mut doc.job, &bytes, &file, how)?;
                 let mut out = format!("Imported the IFC model \u{201c}{}\u{201d} ({}). In it: {}.", titled(&file), b.schema, b.made.iter().map(|(what, n)| format!("{n} {}", if *n == 1 { what.strip_suffix('s').unwrap_or(what) } else { what })).collect::<Vec<_>>().join(", "));
+                if let Some(cut) = &b.cut {
+                    out = format!("{cut}.\n{out}");
+                }
                 let left: usize = b.left_out.iter().map(|l| l.1).sum();
                 if left > 0 {
                     out.push_str(&format!("\nNot imported: {}", count(left, "thing", "things")));
@@ -187,10 +204,16 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
                 for note in &b.notes {
                     out.push_str(&format!("\nNote: {note}"));
                 }
-                Ok((out, left > 0 || !b.notes.is_empty()))
+                Ok((out, left > 0 || !b.notes.is_empty() || b.cut.is_some()))
             }
             _ => {
-                let sheet = buildos_sheets::read(&bytes, None).map_err(|why| format!("{file}: {why}"))?;
+                // A price list is on the one sheet of its workbook that reads as one (call 542); an estimate made before, the same (call 543 point 9).
+                let sheet = match what {
+                    Bring::Prices => buildos_files::bring::price_list_sheet(&bytes, "save the one to read as a file of its own").map(|s| s.0),
+                    Bring::Prior => buildos_files::kind::estimate_sheet(&bytes, None),
+                    _ => buildos_sheets::read(&bytes, None),
+                }
+                .map_err(|why| format!("{file}: {why}"))?;
                 // The job cost before a price list lands, to say it beside what it is after (call 413).
                 let before = (what == Bring::Prices).then(|| pricelist::job_cost_then(&mut doc.job));
                 let lines_before = (what == Bring::Prices).then(|| buildos_world::view::estimate(&mut doc.job));

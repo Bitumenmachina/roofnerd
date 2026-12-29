@@ -557,9 +557,10 @@ fn kept_to(ccw: &[crate::skeleton::P2], parts: f64) -> Vec<P2> {
 
 /// The outline moved out to the walls' outside faces: `sides` is each corner of the outline,
 /// counter-clockwise, with how far the side that leaves it moves out. Two sides meet where their
-/// faces cross. Where one wall runs on from another of a different thickness the outline steps at
-/// the joint. At an outside corner so sharp that the faces cross farther from it than the wall is
-/// thick, the walls end square (`walls::cap`), and the outline is cut straight across.
+/// faces cross. Where one wall runs on straight from another as thick (or the wall is one, and a partition
+/// ends on it there) their faces are one line and it has one point there, not two worked from the two sides a hair apart
+/// (call 543). Where it runs on from another of a different thickness the outline steps at the joint.
+/// At an outside corner so sharp that the faces cross farther from it than the wall is thick, the walls end square (`walls::cap`), and the outline is cut straight across.
 fn to_the_outside(sides: &[(crate::skeleton::P2, f64)]) -> Vec<crate::skeleton::P2> {
     let n = sides.len();
     let way = |i: usize| (sides[(i + 1) % n].0 - sides[i].0).unit();
@@ -574,6 +575,7 @@ fn to_the_outside(sides: &[(crate::skeleton::P2, f64)]) -> Vec<crate::skeleton::
         match crossing {
             Some(c) if turn < -1.0e-3 => out.push(c),
             Some(c) if (c - corner).dot(u).abs() <= 2.0 * before.max(off) => out.push(c),
+            None if u.dot(v) > 0.0 && (before - off).abs() <= 1.0e-9 => out.push(p),
             _ => out.extend([p, q]),
         }
     }

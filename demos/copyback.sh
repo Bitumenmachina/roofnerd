@@ -46,7 +46,7 @@ LAV="$("$P" items house.json | sed -n 's/.*Lavatory \[\(type-[0-9]*\)\].*/\1/p')
 WH="$("$P" items house.json | sed -n 's/.*Water heater, 50 gal \[\(type-[0-9]*\)\].*/\1/p')"
 HEATER="$("$P" place house.json level-0002 "$WH" --at "16,6" "${K[@]}" | grep -o '^equipment-[0-9]*')"
 priced() { # file, thing, line, quantity, price, cost type, division
-  "$P" line "$1" "$2" "$3" "$4" --cost-type "$6" --division "$7" >/dev/null
+  local n=(); [[ "$4" =~ ^[0-9.]+$ ]] && n=(--status Known --source "made-up count"); "$P" line "$1" "$2" "$3" "$4" "${n[@]}" --cost-type "$6" --division "$7" >/dev/null
   "$P" set "$1" "$2" unit_cost "$5" --line "$3" "${M[@]}" >/dev/null
 }
 priced house.json "$W5" "Partition framing" face_area 4 material 6
@@ -82,10 +82,10 @@ cp house.json h.json; cp plumber.json p.json
 OUT="$("$P" compare house.json plumber.json)"; echo "$OUT"
 cmp -s house.json h.json && cmp -s plumber.json p.json || fail "compare changed a file"
 says "Reyes Plumbing" "$OUT"
-says "added     Lavatory ($L1)" "$OUT"
-says 'job cost with it $2,421.00, without $1,801.00' "$OUT"
+says "added     Lavatory (new in the copy)" "$OUT"     # no number of the job's (contract 544T point 7)
+says 'job cost $1,801.00 now, $2,421.00 with this taken' "$OUT"
 says "(2, 2) to (12, 2) ft; in the copy (2, 3) to (12, 3) ft" "$OUT"
-never 'job cost with it $1,801.00, without $1,801.00' "$OUT"
+never 'job cost $1,801.00 now, $1,801.00 with this taken' "$OUT"
 says "both changed  Water heater, 50 gal ($WH), width" "$OUT"
 says "laser, Ana Ruiz, plumbing, $DAY" "$OUT"
 says "1 added, 0 removed, 1 changed, 1 both changed" "$OUT"
@@ -125,9 +125,9 @@ priced house.json "$B" "Lavatory, set" 1 700 subcontract 15
 is "job cost, by hand 1,801 + 700" "$(cost house.json)" '~$2,501.00'
 OUT="$("$P" compare house.json second.json)"; echo "$OUT"
 says "comes in as Lavatory 2" "$OUT"
-says 'job cost with it $3,121.00, without $2,501.00' "$OUT"
+says 'job cost $2,501.00 now, $3,121.00 with this taken' "$OUT"
 says "removed   pipe" "$OUT"
-says 'job cost with it $2,406.00, without $2,501.00' "$OUT"
+says 'job cost $2,501.00 now, $2,406.00 with this taken' "$OUT"
 says 'job cost $2,501.00 now, $3,026.00 with all taken' "$OUT"
 OUT="$("$P" take house.json second.json --only "Lavatory")"; echo "$OUT"
 says "left      " "$OUT"
@@ -189,11 +189,12 @@ says 'the price is as it was: $2,179.21' "$OUT"          # the builder's, as it 
 never "no measure changed" "$OUT"
 OUT="$("$P" compare house.json sub.json)"; echo "$OUT"
 says "removed   wall 5 ($W5), line Partition framing taken off: 64 SF, \$256.00" "$OUT"
-says 'job cost with it $1,545.00, without $1,801.00' "$OUT"
+says 'job cost $1,801.00 now, $1,545.00 with this taken' "$OUT"
 says "added     wall 5 ($W5), line Blocking: 64 SF, not priced" "$OUT"
-says "($NEW), pipe: 3/4 in cold water, 10 ft long, ground, not priced" "$OUT"
+says "(new in the copy), pipe: 3/4 in cold water, 10 ft long, ground, not priced" "$OUT"
+never "($NEW)" "$OUT"
 says "the job's overhead: 10 %; in the copy 20 %" "$OUT"
-says 'price with it $2,377.32, without $2,179.21' "$OUT"
+says 'price $2,179.21 now, $2,377.32 with this taken' "$OUT"
 says "by Reyes Plumbing: made-up plan" "$OUT"
 says "things: 1 added, 0 removed, 1 changed, 0 both changed" "$OUT"
 says "lines: 1 added, 1 removed, 0 changed, 0 both changed" "$OUT"

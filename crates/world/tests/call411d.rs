@@ -135,8 +135,8 @@ fn d4_cy_is_asked_for_whole_and_lf_sf_and_lb_are_not() {
     assert_eq!(yard_row(&sheet, "Concrete"), "25|CY|Assumed|includes 5 % waste; 24.6816 CY worked out");
     assert_eq!(yard_row(&sheet, "Gravel base, 4 in"), "15|CY|Known|14.25 CY worked out");
     assert_eq!(yard_row(&sheet, "Header"), "198.33|LF|Assumed|2x10, 8 ft; 52 cuts from 8 ft, the longest 5'-3\"");
-    assert_eq!(yard_row(&sheet, "Joint tape"), "10|roll|Assumed|9.5518 roll worked out");
-    assert_eq!(yard_row(&sheet, "Joint compound"), "14|pail|Assumed|13.4822 pail worked out");
+    assert_eq!(yard_row(&sheet, "Joint tape"), "10|roll|Assumed|250 ft roll; 9.5518 roll worked out");
+    assert_eq!(yard_row(&sheet, "Joint compound"), "14|pail|Assumed|4.5 gal pail; 13.4822 pail worked out");
     assert_eq!(yard_row(&sheet, "Board screws"), "17.43|lb|Assumed|");
     // The pad's concrete takes the waste the other concrete rows have.
     let rows = buildos_world::building::shape::csv_rows(tables::STARTER_LIBRARY);

@@ -124,8 +124,9 @@ fn y1_the_yards_sheet_comes_back_by_import_prices() {
         assert!(b.done.iter().any(|d| d.starts_with(&format!("{name} from North Yard: {at}")) && d.contains("takes North Yard's")), "{name}: {:?}", b.done);
     }
     assert!(b.not_used.iter().any(|(_, why)| why.starts_with("Paint: $0.00")), "{:?}", b.not_used);
-    assert!(b.not_used.iter().any(|(_, why)| why.contains("\"Brick ties and flashing\"")), "{:?}", b.not_used);
-    assert_eq!(b.not_used.len(), 2, "{:?}", b.not_used);
+    // A row of the sheet the price list has nothing for is taken too (call 542 point 1): 180 SF x $0.42 = $75.60.
+    assert!(b.done.iter().any(|d| d == "Brick ties and flashing: $0.42/SF, set on its line"), "{:?}", b.done);
+    assert_eq!(b.not_used.len(), 1, "{:?}", b.not_used);
     assert!(b.notes.iter().any(|n| n == "8 rows North Yard did not quote: nothing is set for them: Stud, 2x6, 9'-0\" wall; Plate, 2x6, 16 ft; Weather barrier; Batt insulation; Joint compound; Joint tape; Board screws; Primer"), "{:?}", b.notes);
     // The sheet's "How sure" is the quantity's: it is said not read.
     assert!(b.columns_not_used.iter().any(|c| c == "How sure"), "{:?}", b.columns_not_used);
@@ -138,12 +139,12 @@ fn y1_the_yards_sheet_comes_back_by_import_prices() {
     let est = view::estimate(&mut job);
     // Sheets worked exact on the line (call 423 point 3): 5.9063 sheet (180 x 1.05 / 32, contract 452B2) x
     // $19.10 = $112.81 a wall, $225.62; siding 198 SF x $4.05 = $801.90; board 6.1875
-    // sheet x $13.90 = $86.01 a wall, $172.02; the job cost $801.90 + $225.62 + $172.02 = $1,199.54
+    // sheet x $13.90 = $86.01 a wall, $172.02; the job cost $801.90 + $225.62 + $172.02 + $75.60 = $1,275.14
     // ($1,115.90 with no waste on the sheathing and the siding).
     assert!(near(Some(amount_of(&est, "Wall sheathing")), 225.62));
     assert!(near(Some(amount_of(&est, "Gypsum board")), 172.02));
     assert!(near(Some(amount_of(&est, "Lap siding")), 801.90));
-    assert!(near(est.job_cost.value, 1199.54), "{:?}", est.job_cost.value);
+    assert!(near(est.job_cost.value, 1275.14), "{:?}", est.job_cost.value);
     let paint: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.material.as_deref() == Some("Paint")).collect();
     assert_eq!(paint.len(), 2);
     assert!(paint.iter().all(|l| l.amount.value.is_none()), "no figure, not $0.00");

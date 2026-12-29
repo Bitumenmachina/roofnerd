@@ -95,7 +95,7 @@ echo; echo "== 2. Cedar Yard changes one quantity and prices one line =="
 "$P" set yard.json "$W" unit_cost 1.55 --line "Board" --status Known --source "our list" >/dev/null
 OUT="$("$P" compare job.json yard.json)"; echo "$OUT"
 says "line Sheathing, quantity" "$OUT"
-says 'job cost with it $738.76, without $669.16' "$OUT"
+says 'job cost $669.16 now, $738.76 with this taken' "$OUT"
 says "priced    Board 1/2 in" "$OUT"
 says "Cedar Yard's price: \$1.43/SF; in the copy \$1.55/SF" "$OUT"
 says "by Cedar Yard: our list" "$OUT"

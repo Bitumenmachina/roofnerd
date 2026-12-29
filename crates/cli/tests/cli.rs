@@ -331,7 +331,7 @@ fn a_coverage_on_a_price_list_buys_whole_sheets_as_a_typed_one_does() {
 fn a_value_entered_on_a_line_is_not_made_whole_as_a_count_of_pieces_is() {
     let dir = folder("months");
     assert!(run(&dir, &["new", "j.json", "General conditions (not a real job)"]).0);
-    let added = run(&dir, &["line", "j.json", "job-0001", "Dumpster", "2.5", "--cost-type", "general", "--division", "1"]);
+    let added = run(&dir, &["line", "j.json", "job-0001", "Dumpster", "2.5", "--status", "Known", "--source", "made-up count", "--cost-type", "general", "--division", "1"]);
     assert!(added.0, "{}", added.1);
     assert!(run(&dir, &[&["set", "j.json", "job-0001", "unit_cost", "650", "--line", "Dumpster"][..], &KNOWN[..]].concat()).0);
     // 2.5 x $650.00 = $1,625.00, typed.

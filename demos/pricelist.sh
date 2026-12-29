@@ -222,7 +222,7 @@ lacks "$T/list.txt" "northside  supply"
 echo
 echo "== 15. A line of the same name with no price, not made of the material, is priced and named (call 208, case c): 4 EA x \$12.00 = \$48.00, \$3,820.00 + \$48.00 = \$3,868.00 =="
 "$P" material "$J" "Pitch pan (made up)" EA >/dev/null
-"$P" line "$J" "$WALL" "Pitch pan (made up)" 4 --cost-type material --division 7 >/dev/null
+"$P" line "$J" "$WALL" "Pitch pan (made up)" 4 --status Known --source "made-up count" --cost-type material --division 7 >/dev/null
 "$P" set "$J" "Pitch pan (made up)" price '$12.00' "${A[@]}" > "$T/said.txt"
 sed 's/^/    | /' "$T/said.txt"
 says "$T/said.txt" "\"Pitch pan (made up)\" on wall 1: priced at \$12.00/EA"

@@ -15,7 +15,7 @@ has() { if grep -qF -- "$3" <<<"$2"; then check "$1" yes "$3"; else check "$1" n
 hasnt() { if grep -qF -- "$3" <<<"$2"; then check "$1" no "it says: $(grep -F -- "$3" <<<"$2" | head -1 | sed 's/^ *//')"; else check "$1" yes "it does not say: $3"; fi; }
 a() { grep -oE "$2-[0-9]{4}" <<<"$1" | head -1; }
 K=(--status Known --source made-up)
-line() { "$P" line "$J" "$1" "$2" "$3" --cost-type material --division 7 >/dev/null || exit 1; "$P" set "$J" "$1" unit_cost "$4" --line "$2" "${K[@]}" >/dev/null || exit 1; }
+line() { local n=(); [[ "$3" =~ ^[0-9.]+$ ]] && n=(--status Known --source "made-up count"); "$P" line "$J" "$1" "$2" "$3" "${n[@]}" --cost-type material --division 7 >/dev/null || exit 1; "$P" set "$J" "$1" unit_cost "$4" --line "$2" "${K[@]}" >/dev/null || exit 1; }
 est() { EST="$("$P" estimate "$J" 2>&1)"; }
 ALL="nothing is priced on 13 things that could be (4 roof planes, 4 eaves, 4 hips, 1 ridge)"
 

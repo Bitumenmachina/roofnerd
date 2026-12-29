@@ -6,7 +6,7 @@
 
 Reads the workbook this program writes (`buildos export estimate job out.xlsx`) and
 works every formula in it out again from the cells the formula names, knowing only
-ROUND, SUM, SUMIF, COUNT, COUNTIF, COUNTIFS, IF, OR, comparisons, the four operations, brackets and
+ROUND, SUM, SUMIF, SUMIFS, COUNT, COUNTIF, COUNTIFS, ROWS, IF, OR, comparisons, the four operations, brackets and
 cell references. It knows nothing
 of this program. Each formula has to come to the figure written beside it (the figure a
 reader that does not work formulas out would show); the script fails on the first that
@@ -180,15 +180,21 @@ class Formula:
         if name == "COUNT":
             # How many of the cells hold a figure: a word ("none") and an empty cell do not count.
             return float(sum(1 for a in args for v in spread(a) if isinstance(v, (int, float)) and not isinstance(v, bool)))
-        if name in ("COUNTIFS", "COUNTIF"):
+        if name == "ROWS":
+            return float(len(spread(args[0])))
+        if name in ("COUNTIFS", "COUNTIF", "SUMIFS"):
             # Each pair is a range and what a cell of it has to be: a text it equals, or
             # ">=0" for a figure that is zero or more.
             def meets(v, wanted):
                 if isinstance(wanted, str) and wanted.startswith(">="):
                     return isinstance(v, (int, float)) and not isinstance(v, bool) and v >= float(wanted[2:])
                 return v == wanted
+            values = spread(args.pop(0)) if name == "SUMIFS" else None  # SUMIFS has first what it adds
             columns = [(spread(args[i]), args[i + 1]) for i in range(0, len(args), 2)]
-            return float(sum(1 for row in zip(*[c for c, _ in columns]) if all(meets(v, w) for v, (_, w) in zip(row, columns))))
+            met = [all(meets(v, w) for v, (_, w) in zip(row, columns)) for row in zip(*[c for c, _ in columns])]
+            if values is not None:
+                return sum(v for v, m in zip(values, met) if m and isinstance(v, (int, float)))
+            return float(sum(met))
         if name == "SUM":
             return sum(v for a in args for v in spread(a) if isinstance(v, (int, float)))
         if name == "SUMIF":

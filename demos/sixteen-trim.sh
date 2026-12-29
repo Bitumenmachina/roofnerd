@@ -76,8 +76,8 @@ handre "$T/est.txt" "PRICE" '~$468,909.98' '^ *PRICE +~\$468,909\.98'
 
 echo
 echo "== 2. A ground-level outside wall's corner boards: 14 LF, two corners each 10 ft less the 3 ft entered as wainscot =="
-GROUND="$(grep -E '^south wall  \[wall\]' "$T/est.txt" | head -1 | grep -oE 'wall-[0-9]+')"
-UPPER="$(grep -E '^south wall  \[wall\]' "$T/est.txt" | sed -n 2p | grep -oE 'wall-[0-9]+')"
+GROUND="$(grep -E '^south wall, first floor  \[wall\]' "$T/est.txt" | head -1 | grep -oE 'wall-[0-9]+')"
+UPPER="$(grep -E '^south wall, second floor  \[wall\]' "$T/est.txt" | head -1 | grep -oE 'wall-[0-9]+')"
 [ -n "$GROUND" ] && [ -n "$UPPER" ] && [ "$GROUND" != "$UPPER" ] || { echo "FAIL: two south walls are expected"; exit 1; }
 "$P" show "$J" "$GROUND" > "$T/ground.txt"
 handre "$T/ground.txt" "its figure" '14 LF' 'corner board length above wainscot +14 LF'

@@ -248,7 +248,7 @@ wb.save(bid_out)
 PY
   "$P" copy "$H" "$T/d/plumber.json" --for "Reyes Plumbing" >/dev/null
   PIPE="$("$P" show "$H" | sed -n 's/^ *\(pipe-[0-9]*\) .*/\1/p' | head -1)"
-  "$P" line "$T/d/plumber.json" "$PIPE" "Pipe hangers" 4 --cost-type subcontract --division 15 >/dev/null
+  "$P" line "$T/d/plumber.json" "$PIPE" "Pipe hangers" 4 --status Known --source "made-up count" --cost-type subcontract --division 15 >/dev/null
   "$P" set "$T/d/plumber.json" "$PIPE" unit_cost 12.50 --line "Pipe hangers" --status Known --source "made-up price" >/dev/null
   session d "$D"
   K="$T/d/theirs.json"; cp "$H" "$K"

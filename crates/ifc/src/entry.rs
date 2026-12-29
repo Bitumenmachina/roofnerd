@@ -308,6 +308,9 @@ pub(super) fn import_whole(job: &mut Job, bytes: &[u8], name: &str, how: Entered
     if how.source.trim().is_empty() {
         return Err("say where the model came from".into());
     }
+    // Lines gone from the file are said before anything else, whatever comes of it (call 543).
+    let cut = cut::cut_said(&file);
+    let and_cut = |why: String| cut.as_ref().map(|c| format!("{c}. {why}")).unwrap_or(why);
     // A model of the job it came from, revised, adds no second house and asks for nothing to be taken out: what changed is said, and
     // nothing in the job is (call 533 point 2). One with no change is said to be in the job already, below.
     if choice == Bring::Whole {
@@ -338,6 +341,7 @@ pub(super) fn import_whole(job: &mut Job, bytes: &[u8], name: &str, how: Entered
         // The rooms as they were, for the rooms the model changes to be named (call 206 point 3); a job with no room has none to change.
         let rooms_before = if !only_runs && job.world.query::<&buildos_world::Room>().iter(&job.world).next().is_some() { ed::room_figures(job) } else { Vec::new() };
         let mut out = bring(job, &r, name, how, unit_name, k, only_runs, extras)?;
+        out.cut = cut.clone();
         if !rooms_before.is_empty() {
             let after = ed::room_figures(job);
             out.rooms_moved = ed::rooms_moved(&rooms_before, &after);
@@ -411,7 +415,7 @@ pub(super) fn import_whole(job: &mut Job, bytes: &[u8], name: &str, how: Entered
                 found
             })
             .flatten();
-        with_a_way_on(why, choice, alone)
+        and_cut(with_a_way_on(why, choice, alone))
     })
 }
 

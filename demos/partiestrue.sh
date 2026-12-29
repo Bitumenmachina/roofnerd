@@ -79,11 +79,11 @@ cp h.json over.json
 "$P" set over.json room-0039 allowance 8 "${K[@]}" >/dev/null
 "$P" set over.json room-0039 unit_cost 20 --line "Hardwood flooring" "${K[@]}" >/dev/null
 OUT="$(page over.json)"
-for W in '$462,621.18' 'Allowance: Living room $4,917.75' 'Living room: for its floor, base and ceiling, $8.00/SF on 614.72 SF' 'Chosen: Hardwood flooring' 'Over the allowance: $12,131.10 more than the price, if what is chosen stays'; do says "$W" "$OUT"; done
-never '$10,211.36' "$OUT"; never '$15,129.11' "$OUT"
+for W in '$462,621.18' 'Allowance: Living room $4,917.75' 'Living room: for its floor, base and ceiling, $8.00/SF on 614.72 SF' 'Chosen: Hardwood flooring' 'With overhead and profit, $12,131.10 more than the price, if what is chosen stays'; do says "$W" "$OUT"; done
+says 'Allowance $4,917.75; chosen $15,129.11; $10,211.36 over' "$OUT"
 "$P" set over.json room-0039 carry lines >/dev/null
 OUT="$(page over.json)"
-for W in '$474,752.26' 'Living room: the allowance was $4,917.75' 'In its place: Hardwood flooring' 'What is chosen is in the price; it is $12,131.10 over its allowance'; do says "$W" "$OUT"; done
+for W in '$474,752.26' 'Living room: the allowance was $4,917.75' 'In its place: Hardwood flooring' 'What is chosen is in the price: with overhead and profit, $12,131.10 more than its allowance'; do says "$W" "$OUT"; done
 
 echo; echo "== 5. What the price leaves out =="
 cp h.json door.json

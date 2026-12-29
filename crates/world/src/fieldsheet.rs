@@ -23,6 +23,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::building::clash;
 use crate::names_out::Names;
+use crate::found_other::{no_name, take_it_out, NoName, NOT_SAID};
 use crate::editing::{self, measure::AGREE_FT, taped::{OutsideFace, PLACE}, Reading};
 use crate::value::Status;
 use crate::{file, units, view, vif, Cost, Job, Justify, P2};
@@ -386,7 +387,7 @@ fn plain_words(words: &str) -> String {
 }
 
 /// The source with the field's words put to it, once however often the same words come in.
-fn with_note(source: &str, words: &str, from: &str) -> String {
+pub(crate) fn with_note(source: &str, words: &str, from: &str) -> String {
     let begins = format!("{NOTE}\"{}\" (", plain_words(words));
     if source.contains(&begins) {
         return source.to_string();
@@ -428,6 +429,10 @@ pub fn make(job: &mut Job) -> Sheet {
         }
         if q.in_the_way.is_some() {
             left.push(Left { where_said, what, why: "what to do about a thing in the way of a wall that comes down (cap it, reroute it or take it out) is decided, not measured".to_string(), whole: true });
+            continue;
+        }
+        if q.only_to_price() {
+            left.push(Left { where_said, what, why: format!("{} It is priced in the office, not measured", q.also.join(" ")), whole: true });
             continue;
         }
         // A roof that does not meet its walls is settled by the eave's height: a line to write it on (call 499).
@@ -539,6 +544,8 @@ pub struct Done {
     pub also: Vec<String>,
     /// The price before and after: None where there is no price yet.
     pub price: (Option<f64>, Option<f64>),
+    /// The job cost before and after, which is what is said where the price has no figure for want of overhead or profit.
+    pub cost: (Option<f64>, Option<f64>),
     /// Which clash was confirmed (is now a finding) or cleared, and any new one.
     pub clashes: Vec<String>,
 }
@@ -548,7 +555,7 @@ impl Done {
     pub fn lines(&self) -> Vec<String> {
         let mut out = vec![format!("row {}: {}", self.number, self.said)];
         out.extend(self.also.iter().map(|a| format!("  {a}")));
-        out.push(format!("  {}", price_said(self.price)));
+        out.push(format!("  {}", money_said(self.price, self.cost)));
         out.extend(self.clashes.iter().map(|c| format!("  {c}")));
         out
     }
@@ -556,12 +563,24 @@ impl Done {
 
 /// What a measurement, or a quantity typed (call 538), did to the price.
 pub fn price_said(price: (Option<f64>, Option<f64>)) -> String {
-    match price {
-        (Some(a), Some(b)) if (a - b).abs() < 0.005 => format!("the price is {}, as it was", view::money(b)),
-        (Some(a), Some(b)) => format!("the price was {} and is {}", view::money(a), view::money(b)),
-        (None, Some(b)) => format!("the price is {} (it had no figure before)", view::money(b)),
-        (Some(a), None) => format!("the price was {} and has no figure now", view::money(a)),
-        (None, None) => "the price has no figure yet".to_string(),
+    did_said("the price", price)
+}
+
+fn did_said(what: &str, figure: (Option<f64>, Option<f64>)) -> String {
+    match figure {
+        (Some(a), Some(b)) if (a - b).abs() < 0.005 => format!("{what} is {}, as it was", view::money(b)),
+        (Some(a), Some(b)) => format!("{what} was {} and is {}", view::money(a), view::money(b)),
+        (None, Some(b)) => format!("{what} is {} (it had no figure before)", view::money(b)),
+        (Some(a), None) => format!("{what} was {} and has no figure now", view::money(a)),
+        (None, None) => format!("{what} has no figure yet"),
+    }
+}
+
+/// The same of a job whose overhead and profit are not in yet: what it did to the job cost, where that has a figure (contract 543K).
+fn money_said(price: (Option<f64>, Option<f64>), cost: (Option<f64>, Option<f64>)) -> String {
+    match (price, cost) {
+        ((None, None), (Some(_), _) | (_, Some(_))) => did_said("the job cost", cost),
+        _ => price_said(price),
     }
 }
 
@@ -569,16 +588,19 @@ pub fn price_said(price: (Option<f64>, Option<f64>)) -> String {
 /// them in the words the sheet says it in (call 462 part D).
 pub struct Before {
     price: Option<f64>,
+    cost: Option<f64>,
     clashes: Option<Vec<clash::Clash>>,
 }
 
 impl Before {
     pub fn of(job: &mut Job) -> Before {
-        Before { price: price_of(job), clashes: clash_state(job) }
+        let (price, cost) = price_of(job);
+        Before { price, cost, clashes: clash_state(job) }
     }
     /// What the price did, then what clash was cleared or confirmed or is new.
     pub fn did(&self, job: &mut Job) -> Vec<String> {
-        let mut out = vec![price_said((self.price, price_of(job)))];
+        let (price, cost) = price_of(job);
+        let mut out = vec![money_said((self.price, price), (self.cost, cost))];
         out.extend(clash_said(&self.clashes, &clash_state(job)));
         out
     }
@@ -707,7 +729,7 @@ fn words_of(text: &str) -> Vec<String> {
 }
 
 /// Whether the words say the thing is not as drawn.
-fn says_not_so(text: &str) -> bool {
+pub(crate) fn says_not_so(text: &str) -> bool {
     words_of(text).iter().any(|w| matches!(w.as_str(), "not" | "no" | "different" | "wrong" | "changed" | "moved" | "missing" | "gone"))
 }
 
@@ -744,6 +766,14 @@ fn read_found(text: &str, has: &Has, target: &Target) -> Result<Found, String> {
     }
     if text.eq_ignore_ascii_case("same") || text.eq_ignore_ascii_case("as drawn") {
         return Ok(Found::Same);
+    }
+    // What a thing is, is never "unknown" or "not there": typed or on the sheet, the answer is one (contract 542E point 5).
+    if matches!(target, Target::Value { label, .. } if label == "what it is") {
+        match no_name(text) {
+            Some(NoName::NotSaid) => return Err(NOT_SAID.to_string()),
+            Some(NoName::Gone) => return Ok(Found::Note(text.to_string())),
+            None => {}
+        }
     }
     if says_not_so(text) {
         return Ok(Found::Note(text.to_string()));
@@ -889,8 +919,10 @@ fn clash_state(job: &mut Job) -> Option<Vec<clash::Clash>> {
     clash::clashes(job, None).ok().map(|c| c.found.into_iter().filter(|c| !c.laid_in).collect())
 }
 
-fn price_of(job: &mut Job) -> Option<f64> {
-    view::estimate(job).price.value
+/// The price and the job cost.
+fn price_of(job: &mut Job) -> (Option<f64>, Option<f64>) {
+    let est = view::estimate(job);
+    (est.price.value, est.job_cost.value)
 }
 
 /// What a measurement did to the clashes: which was cleared, which is now a finding, which is new.
@@ -1103,7 +1135,7 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
         for p in &plans {
             let m = put_on(job, p).map_err(|why| format!("row {} ({}): {why}", p.number, p.reference))?;
             let (now_clashes, now_price) = (clash_state(job), price_of(job));
-            done.push(Done { number: p.number, reference: p.reference.clone(), said: m.said, also: m.also, price: (price, now_price), clashes: clash_said(&clashes, &now_clashes) });
+            done.push(Done { number: p.number, reference: p.reference.clone(), said: m.said, also: m.also, price: (price.0, now_price.0), cost: (price.1, now_price.1), clashes: clash_said(&clashes, &now_clashes) });
             clashes = now_clashes;
             price = now_price;
         }
@@ -1122,7 +1154,9 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
                     // A floor that follows the one below, measured on this same sheet.
                     Status::Known => format!("it is {}, Known by what else this sheet measured", has.text),
                 };
-                noted.push(Noted { number: w.number, reference: w.reference.clone(), said: format!("row {} ({}): noted \"{}\"; {stays}", w.number, w.reference, w.words) });
+                let gone = matches!(&w.target, Target::Value { label, .. } if label == "what it is") && no_name(&w.words) == Some(NoName::Gone);
+                let to_do = if gone { format!("; {}", take_it_out(w.target.path())) } else { String::new() };
+                noted.push(Noted { number: w.number, reference: w.reference.clone(), said: format!("row {} ({}): noted \"{}\"; {stays}{to_do}", w.number, w.reference, w.words) });
             }
         }
         Ok((done, noted))

@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::{walls::wall_faces, Tree, Wall, WallType};
+use super::{body_ring, shared_ground, walls::wall_faces, Tree, Wall, WallType};
 use crate::carries::{self, Body};
 use crate::check::{FIT_TOLERANCE_FT, MIN_FOOTPRINT_EDGE_FT};
 use crate::components::*;
@@ -195,6 +195,26 @@ pub fn eave_line(job: &mut Job, corners: &[P2], overhang: f64) -> Result<EaveLin
     Ok(EaveLine { points, loose: off.len(), off: off.into_iter().map(named).collect(), sure, overhang })
 }
 
+/// The outline with each side moved out by its own distance (in where it is below zero), each corner to where its two sides then
+/// meet, to a millionth of a foot. None where a side would close up.
+fn moved_out(ring: &[P2], by: impl Fn(usize) -> f64) -> Option<Vec<P2>> {
+    let n = ring.len();
+    // Out is to the right of a side that runs counter-clockwise.
+    let turned = (0..n).map(|i| cross(ring[i], ring[(i + 1) % n])).sum::<f64>() < 0.0;
+    let out = |u: P2| if turned { [-right(u)[0], -right(u)[1]] } else { right(u) };
+    let sides: Vec<Side> = (0..n).map(|i| (i, ring[i], way(ring[i], ring[(i + 1) % n]))).map(|(i, p, u)| (along(p, out(u), by(i)), u)).collect();
+    let kept = |x: f64| (x * 1.0e6).round() / 1.0e6 + 0.0;
+    let moved: Vec<P2> = (0..n)
+        .map(|i| {
+            let ((p, u), (q, v)) = (sides[(i + n - 1) % n], sides[i]);
+            let turn = cross(u, v);
+            let at = if turn.abs() < 1.0e-9 { q } else { along(p, u, cross(less(q, p), v) / turn) };
+            [kept(at[0]), kept(at[1])]
+        })
+        .collect();
+    (0..n).all(|i| dot(less(moved[(i + 1) % n], moved[i]), sides[i].1) >= MIN_FOOTPRINT_EDGE_FT).then_some(moved)
+}
+
 /// Carry the eave line of a roof already drawn to the overhang it holds now, from the one it had (call 511, ruling 2): each side goes
 /// out, or in, by the change, and the eave's edge drops, or rises, by the change times the pitch, so that the roof's plane stays where
 /// it is at the walls. Says what moved, or why nothing did; None where the two are one. Refused where one eave height cannot do it:
@@ -232,22 +252,10 @@ pub(crate) fn carry_overhang(roof: &mut Footprint, was: Option<Val<Len>>) -> Res
         let said: Vec<String> = pitches.iter().map(|p| format!("{}:12", crate::view::num(*p))).collect();
         return Err(format!("the overhang cannot be moved: the sides rise at {}, and one eave height cannot drop by each. Move each side and set the eave height", crate::view::listed(&said)));
     }
-    // Out is to the right of a side that runs counter-clockwise.
-    let turned = (0..n).map(|i| cross(ring[i], ring[(i + 1) % n])).sum::<f64>() < 0.0;
-    let out = |u: P2| if turned { [-right(u)[0], -right(u)[1]] } else { right(u) };
-    let sides: Vec<Side> = (0..n).map(|i| (ring[i], way(ring[i], ring[(i + 1) % n]))).map(|(p, u)| (along(p, out(u), by), u)).collect();
-    let kept = |x: f64| (x * 1.0e6).round() / 1.0e6 + 0.0;
-    let moved: Vec<P2> = (0..n)
-        .map(|i| {
-            let ((p, u), (q, v)) = (sides[(i + n - 1) % n], sides[i]);
-            let turn = cross(u, v);
-            let at = if turn.abs() < 1.0e-9 { q } else { along(p, u, cross(less(q, p), v) / turn) };
-            [kept(at[0]), kept(at[1])]
-        })
-        .collect();
-    if (0..n).any(|i| dot(less(moved[(i + 1) % n], moved[i]), sides[i].1) < MIN_FOOTPRINT_EDGE_FT) {
+    let Some(moved) = moved_out(&ring, |_| by) else {
         return Err("the overhang cannot be moved so far: a side of the eave line would close up".to_string());
-    }
+    };
+    let kept = |x: f64| (x * 1.0e6).round() / 1.0e6 + 0.0;
     let drop = pitches.first().map_or(0.0, |p| by * p / 12.0);
     // Written in the unit it was drawn in.
     let per = crate::units::coord_divisor(&roof.points.unit)?;
@@ -289,9 +297,18 @@ pub struct EaveOff {
     missed: Vec<Miss>,
     /// None of the walls under it meets it, and all miss it alike.
     all: bool,
+    /// None of the walls under it meets it.
+    none_met: bool,
 }
 
 impl EaveOff {
+    /// How far clear of the walls under it the roof stands, in feet: over the nearest of them, where it meets none. None where it meets
+    /// one, or is no higher than one (contract 543K).
+    pub(super) fn clear_by(&self) -> Option<f64> {
+        let least = self.missed.iter().map(|m| m.at - m.top - self.plate).reduce(f64::min)?;
+        (self.none_met && least > 0.0).then_some(least)
+    }
+
     /// "roof 6 in above the walls' top: 9 ft 6 in at the outside face, top at 9 ft": by how much, and the two heights compared. Where it
     /// meets some of its walls, or misses them by different heights, the walls are named; a height above plate that was said is too.
     pub fn said(&self) -> String {
@@ -405,6 +422,147 @@ fn face_in_from(w: &WallRec, side: [P2; 2]) -> f64 {
     -(line + (w.ext * left).max(w.int * left))
 }
 
+/// The most ground two roofs share that is no roof over a roof (call 542), in SF: they meet along a line, or lap by a sliver.
+const SLIVER_SF: f64 = 1.0;
+
+/// A roof on the plan, at its walls: its outline less its own overhang (call 542).
+struct AtWalls {
+    path: String,
+    name: String,
+    ring: Vec<P2>,
+}
+
+/// A roof's outline at its walls: each side in by the overhang the roof was drawn with, or, where none was said, by how far it is
+/// past the outside face of the wall under it; a side with no wall under it as it is drawn. Counter-clockwise.
+fn at_walls(roof: &Footprint, walls: &[WallRec], bodies: &[Body]) -> Option<Vec<P2>> {
+    let mut ring = roof.points_ft().filter(|r| r.len() >= 3)?;
+    if (0..ring.len()).map(|i| cross(ring[i], ring[(i + 1) % ring.len()])).sum::<f64>() < 0.0 {
+        ring.reverse();
+    }
+    let said = overhang_of(roof).and_then(|v| v.feet());
+    let reach = eave_reach(roof);
+    let past: Vec<f64> = (0..ring.len())
+        .map(|i| {
+            said.unwrap_or_else(|| {
+                let side = [ring[i], ring[(i + 1) % ring.len()]];
+                let past = under_eave(walls, bodies, side, &ring, reach, &[]).into_iter().map(|w| face_in_from(w, side)).fold(f64::INFINITY, f64::min);
+                if past.is_finite() { past.max(0.0) } else { 0.0 }
+            })
+        })
+        .collect();
+    let moved = moved_out(&ring, |i| -past[i]);
+    Some(moved.unwrap_or(ring))
+}
+
+/// What of this ground, in SF, is walls, a wall over a wall once.
+fn walls_in(a: &[P2], b: &[P2], bodies: &[Body]) -> f64 {
+    let mut seen: Vec<&Body> = Vec::new();
+    for w in bodies {
+        let same = |o: &&Body| (0..2).any(|k| crate::geom::dist(o.line[0], w.line[k]) <= FIT_TOLERANCE_FT && crate::geom::dist(o.line[1], w.line[1 - k]) <= FIT_TOLERANCE_FT);
+        if crate::geom::dist(w.line[0], w.line[1]) > FIT_TOLERANCE_FT && !seen.iter().any(same) {
+            seen.push(w);
+        }
+    }
+    seen.into_iter().map(|w| shared_ground(&[a, b, &body_ring(w)])).sum()
+}
+
+/// The ground two roofs cover, in SF; None where that is a sliver, or no more than the wall both of them come to.
+fn roofed_twice(a: &[P2], b: &[P2], bodies: &[Body]) -> Option<f64> {
+    let ground = shared_ground(&[a, b]);
+    (ground > SLIVER_SF && ground - walls_in(a, b, bodies) > SLIVER_SF).then_some(ground)
+}
+
+/// Every roof of the job drawn from an outline that is not coming down, at its walls, in the job's order; and the walls.
+fn roofs_at_walls(job: &mut Job) -> (Vec<AtWalls>, Vec<WallRec>, Vec<Body>) {
+    let gone = crate::components::demolished(&mut job.world);
+    let tree = Tree::of(&mut job.world);
+    let mut walls = walls_of(&mut job.world, &tree).0;
+    walls.retain(|w| !gone.contains(&w.path) && w.height.is_ok());
+    let bodies: Vec<Body> = walls.iter().map(body).collect();
+    let mut q = job.world.query::<(&Node, &Footprint)>();
+    let mut roofs: Vec<AtWalls> = q
+        .iter(&job.world)
+        .filter(|(n, _)| !gone.contains(&n.path))
+        .filter_map(|(n, f)| Some(AtWalls { path: n.path.clone(), name: if n.name.is_empty() { n.path.clone() } else { n.name.clone() }, ring: at_walls(f, &walls, &bodies)? }))
+        .collect();
+    roofs.sort_by_key(|r| path_number(&r.path));
+    (roofs, walls, bodies)
+}
+
+/// A roof already over the ground another is drawn on (call 542).
+#[derive(Clone, Debug, PartialEq)]
+pub struct RoofThere {
+    pub path: String,
+    pub name: String,
+    /// The ground under both, at their walls, in SF.
+    pub ground: f64,
+}
+
+/// The roofs of the job already over the ground this outline would roof, the most of it first (call 542). Two that meet along a line,
+/// on one wall, or that lap by their overhangs alone, are over other ground.
+pub fn roofs_there(job: &mut Job, new: &Footprint) -> Vec<RoofThere> {
+    let (roofs, walls, bodies) = roofs_at_walls(job);
+    let Some(ring) = at_walls(new, &walls, &bodies) else { return Vec::new() };
+    let mut there: Vec<RoofThere> = roofs.into_iter().filter_map(|r| Some(RoofThere { ground: roofed_twice(&ring, &r.ring, &bodies)?, path: r.path, name: r.name })).collect();
+    there.sort_by(|a, b| b.ground.total_cmp(&a.ground));
+    there
+}
+
+/// "Main roof is already over 832 SF of this ground: a second roof there would be counted twice"; None where none is there.
+pub fn roofs_there_said(there: &[RoofThere]) -> Option<String> {
+    let (first, rest) = there.split_first()?;
+    let more: String = rest.iter().map(|r| format!(", and {} over {}", r.name, ground_said(r.ground))).collect();
+    Some(format!("{} is already over {} of this ground{more}: a second roof there would be counted twice", first.name, ground_said(first.ground)))
+}
+
+/// An area on the plan as these sentences say it: "1,120 SF", "48.25 SF".
+pub(crate) fn ground_said(sf: f64) -> String {
+    let figure = crate::view::figure_shown(sf, 2);
+    format!("{} SF", if figure.contains('.') { figure.trim_end_matches('0').trim_end_matches('.') } else { &figure })
+}
+
+/// Two roofs of the job over the same ground (call 542): drawn so on purpose, brought in, or saved so by an older program.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RoofedTwice {
+    /// The two, by path and name: the later one, and the one it is over.
+    pub roof: (String, String),
+    pub over: (String, String),
+    /// The ground under both, at their walls, in SF.
+    pub ground: f64,
+    /// Whether something is priced on each of the two.
+    pub priced: bool,
+}
+
+impl RoofedTwice {
+    /// "R2 is over Main roof: 832 SF is under both, and both are priced".
+    pub fn said(&self) -> String {
+        format!("{} is over {}: {} is under both, and both are {}", self.roof.1, self.over.1, ground_said(self.ground), if self.priced { "priced" } else { "counted" })
+    }
+}
+
+/// Every two roofs of the job over the same ground.
+pub fn roofed_twice_in(job: &mut Job) -> Vec<RoofedTwice> {
+    let (roofs, _, bodies) = roofs_at_walls(job);
+    if roofs.len() < 2 {
+        return Vec::new();
+    }
+    let priced: std::collections::HashSet<String> = {
+        let mut q = job.world.query::<(&Node, Option<&Cost>, Option<&Allowance>)>();
+        let on = |(n, cost, allowance): (&Node, Option<&Cost>, Option<&Allowance>)| (allowance.is_some() || cost.is_some_and(|c| !c.lines.is_empty())).then(|| [Some(n.path.clone()), n.parent.clone()]);
+        q.iter(&job.world).filter_map(on).flatten().flatten().collect()
+    };
+    let mut out = Vec::new();
+    for (i, b) in roofs.iter().enumerate() {
+        for a in &roofs[..i] {
+            if let Some(ground) = roofed_twice(&a.ring, &b.ring, &bodies) {
+                let of = |r: &AtWalls| (r.path.clone(), r.name.clone());
+                out.push(RoofedTwice { roof: of(b), over: of(a), ground, priced: priced.contains(&a.path) && priced.contains(&b.path) });
+            }
+        }
+    }
+    out
+}
+
 /// Every roof worked out from its outline that does not meet the walls under it (call 505). It meets a wall where its plane, at the
 /// wall's outside face, stands at the wall's top and the height above plate, within what a tape reads; the eave's edge is lower by the
 /// overhang times the pitch of its side. A roof with a figure not known, and a wall that cannot be placed, are asked for where they
@@ -462,6 +620,7 @@ pub fn eaves_off(job: &mut Job) -> Vec<EaveOff> {
         out.push(EaveOff {
             roof: roof.path.clone(),
             all: off.len() == under.len() && missed.len() == 1,
+            none_met: off.len() == under.len(),
             walls: off.iter().map(|(w, ..)| w.path.clone()).collect(),
             status: off.iter().map(|(w, _, pitch)| w.height_status.max(w.status).max(*pitch)).fold(roof.sure, Status::max),
             eave: roof.eave,

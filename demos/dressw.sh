@@ -31,7 +31,7 @@ T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 J="$T/job.json"
 K=(--status Known --source "made-up plan")
 made() { sed -E 's/^([a-z]+-[0-9]+).*/\1/' <<<"$1" | head -1; }
-line() { "$P" line "$J" "$1" "$2" 1 --cost-type material --division "$3" >/dev/null; "$P" set "$J" "$1" unit_cost "$4" --line "$2" --status Known --source "made-up price" >/dev/null; }
+line() { "$P" line "$J" "$1" "$2" 1 --status Known --source "made-up count" --cost-type material --division "$3" >/dev/null; "$P" set "$J" "$1" unit_cost "$4" --line "$2" --status Known --source "made-up price" >/dev/null; }
 
 echo "== Four jobs: one cladding to a wall; the priced sample house; the same house unpriced; a close look =="
 "$P" new "$J" "Dressed (not a real job)"
@@ -72,7 +72,7 @@ DOOR2="$(made "$("$P" door "$C" "$CSOUTH" "$CD" --offset "9 ft" --sill "0 ft" "$
 WIN4="$(made "$("$P" window "$C" "$CSOUTH" "$CN" --offset "4 ft" --sill "3.5 ft" "${K[@]}")")"
 "$P" roof "$C" "Main roof" --points "-1,-1 25,-1 25,17 -1,17" --pitch 6:12 --eave-height "9 ft" "${K[@]}" >/dev/null
 "$P" show "$C" > "$T/cshow.txt"
-close() { "$P" line "$C" "$1" "$2" 1 --cost-type material >/dev/null; }
+close() { "$P" line "$C" "$1" "$2" 1 --status Known --source "made-up count" --cost-type material >/dev/null; }
 close "$CSOUTH" "Stone veneer wainscot, 3 ft"; close "$CSOUTH" "Fiber cement lap siding, white"
 close "$DOOR2" "Casing, 1x4 primed"; close "$WIN4" "Casing, 1x4 primed"
 for e in $(grep -oE 'eave-[0-9]+' "$T/cshow.txt" | sort -u); do "$P" line "$C" "$e" "Fascia, 1x8" true_length --cost-type material >/dev/null; done

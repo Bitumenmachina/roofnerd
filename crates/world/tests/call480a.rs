@@ -89,7 +89,11 @@ fn a_second_roof_on_one_outline_is_refused_and_an_old_job_with_two_still_works()
         assert_eq!(why, "Main roof is already on this outline at this eave height: a second roof there would be counted twice");
     }
     assert_eq!(file::save(&mut job), before);
-    let (two, _) = solve::new_roof(&mut job, "Upper roof", footprint(0, false, 18.0)).unwrap();
+    // Over the same ground at another height: 40 x 24, refused unless it is meant (call 542).
+    let why = solve::new_roof(&mut job, "Upper roof", footprint(0, false, 18.0)).unwrap_err();
+    assert_eq!(why, "Main roof is already over 960 SF of this ground: a second roof there would be counted twice");
+    assert_eq!(file::save(&mut job), before);
+    let (two, _) = solve::new_roof_over(&mut job, "Upper roof", footprint(0, false, 18.0)).unwrap();
     let onto = || solve::Change::EaveHeight(val(Len::One(9.0), "ft"));
     assert!(solve::edit(&mut job, &two, onto()).unwrap_err().contains("already on this outline"));
     // As a job saved before it was refused has them: read as it is, and either can still be changed.

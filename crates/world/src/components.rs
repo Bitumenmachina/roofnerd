@@ -174,6 +174,10 @@ impl Kind {
             (_, n) => format!("{n} {said}s"),
         }
     }
+    /// The same with the mark of how sure the count is before it: "~5 pieces of equipment", "?2 fixtures", "3 doors" (call 542).
+    pub fn so_many_sure(self, n: usize, sure: Status) -> String {
+        format!("{}{}", sure.flag().trim(), self.so_many(n))
+    }
     /// Many of them, with no number: "walls", "roof planes", "valleys".
     pub fn plural(self) -> String {
         self.so_many(2).trim_start_matches("2 ").to_string()

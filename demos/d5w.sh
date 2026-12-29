@@ -29,9 +29,9 @@ J="$T/job.json"
 
 echo "== The job: the made-up priced job, with two general-conditions lines typed at the command line =="
 "$P" priced "$J" >/dev/null
-"$P" line "$J" job-0001 "Dumpster" 2 --class general >/dev/null
+"$P" line "$J" job-0001 "Dumpster" 2 --status Known --source "made-up count" --class general >/dev/null
 "$P" set "$J" job-0001 unit_cost 650 --line "Dumpster" --status Known --source "made-up price" >/dev/null
-"$P" line "$J" job-0001 "Permit" 1 --class general >/dev/null
+"$P" line "$J" job-0001 "Permit" 1 --status Known --source "made-up count" --class general >/dev/null
 "$P" set "$J" job-0001 unit_cost '$1,850' --line "Permit" --status Known --source "made-up price" >/dev/null
 "$P" check "$J"
 "$P" estimate "$J" | sed -n '/THE RECAP/,/PRICE/p'

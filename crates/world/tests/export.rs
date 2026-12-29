@@ -40,7 +40,8 @@ fn each_amount_is_a_formula_that_comes_to_the_jobs_figure_and_the_recap_is_formu
         let n = est.head + 2 + i;
         match &row[6] {
             Out::Formula { text, value: Some(v) } => {
-                assert_eq!(*text, format!("=ROUND(D{n}*F{n},2)"));
+                // (Empty where its quantity or its price is emptied on the sheet, never $0.00: call 543, ruling 9.)
+                assert_eq!(*text, format!("=IF(OR(D{n}=\"\",F{n}=\"\"),\"\",ROUND(D{n}*F{n},2))"));
                 let worked = (number(&row[3]) * number(&row[5]) * 100.0).round() / 100.0;
                 assert!((worked - v).abs() < 0.005, "row {n}: {} x {} is {worked}, the job has {v}", number(&row[3]), number(&row[5]));
                 sum += v;

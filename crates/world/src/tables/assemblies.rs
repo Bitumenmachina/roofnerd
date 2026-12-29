@@ -1,4 +1,5 @@
 use super::*;
+use crate::lines;
 pub const ASSEMBLY_HEADINGS: [&str; 28] = [
     "Assembly",
     "Goes on",
@@ -207,7 +208,9 @@ pub(super) fn line_in(cells: &[String], written: Written) -> Result<(crate::comp
         None
     } else {
         let (status, source) = how(7, "waste")?;
-        let value = if cell(6) == "unknown" { None } else { Some(cell(6).parse::<f64>().map_err(|_| format!("its waste, {:?}, is not a percentage", cell(6)))?) };
+        // "10%", as people write it and as a workbook's 0.10 shown 10% is read, is 10 (contract 543R point 2).
+        let figure = cell(6).strip_suffix('%').unwrap_or(cell(6)).trim();
+        let value = if figure == "unknown" { None } else { Some(figure.parse::<f64>().map_err(|_| format!("its waste, {:?}, is not a percentage", cell(6)))?) };
         Some(Val { value, unit: "%".into(), status, source })
     };
     let order = if cell(9).is_empty() && cell(10).is_empty() {
@@ -367,19 +370,37 @@ fn material_said(s: &Supply, other: &Supply) -> String {
     }
 }
 
-/// Bring an assembly library in: a table this program wrote. An assembly the job already
-/// has by that name is left as it is: counted as the same if it is, listed if it differs.
+/// Bring an assembly library in, its headings found by name (`by_name`). An assembly the job already
+/// has by that name is left as it is: counted as the same if it is, and what differs said if it is not.
 /// A line made of a material (call 384) finds it by name in the job; where the job has none it is made from the row,
 /// and two rows that say one material is bought or priced two ways are refused, with every assembly that names it.
 pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<Brought, String> {
-    assemblies_read(job, rows, numbers, false)
+    assemblies_in_from(job, rows, numbers, "the assembly library", false)
+}
+
+/// `assemblies_in`, from the file named (the source of a figure the table gives none for), and, with `change`, an assembly
+/// the job has written otherwise is changed to what the file says and what is priced with it follows (contract 543R).
+pub fn assemblies_in_from(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, from: &str, change: bool) -> Result<Brought, String> {
+    let head = rows.first().ok_or("the table is empty")?;
+    if let Some(written) = in_order(head) {
+        return assemblies_read(job, rows, numbers, &Reading { written, from, change, database: false, absent: [false; COLUMNS] });
+    }
+    let found = by_name(head)?;
+    let turned: Vec<Vec<String>> = rows.iter().enumerate().map(|(i, r)| if i == 0 { r.clone() } else { found.row(r, from) }).collect();
+    let mut out = assemblies_read(job, &turned, numbers, &Reading { written: Written::Now, from, change, database: false, absent: found.absent() })?;
+    out.columns_not_used = found.not_read(rows);
+    out.notes.extend(found.absent_said(from));
+    Ok(out)
 }
 
 /// `assemblies_in`, for the Assemblies tab of the job's own database come back (call 461 point 3): an assembly the job has
 /// and the tab writes otherwise is changed to what the tab says, under its own name, with each row's before and after said,
 /// and what is priced with it follows (`changed.rs`). A figure typed in the tab is the estimator's own (`owned`).
 pub(crate) fn assemblies_in_database(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<Brought, String> {
-    let Some(written) = rows.first().and_then(|head| assembly_head(head)) else { return assemblies_read(job, rows, numbers, true) };
+    let head = rows.first().ok_or("the table is empty")?;
+    let Some(written) = assembly_head(head) else {
+        return Err(format!("this is not an assembly library this program wrote: its headings have to be, in order: {}", ASSEMBLY_HEADINGS.join(", ")));
+    };
     // Where a line's own figures begin: after the last heading the library was written with.
     let figures_at = match written {
         Written::Now => 28,
@@ -387,20 +408,170 @@ pub(crate) fn assemblies_in_database(job: &mut Job, rows: &[Vec<String>], number
         Written::BeforeDivision => 26,
     };
     let filled: Vec<Vec<String>> = std::iter::once(rows[0].clone()).chain(rows[1..].iter().map(|r| changed::blanks_filled(r, figures_at))).collect();
-    assemblies_read(job, &filled, numbers, true)
+    assemblies_read(job, &filled, numbers, &Reading { written, from: changed::WORKBOOK, change: true, database: true, absent: [false; COLUMNS] })
 }
 
-fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, change: bool) -> Result<Brought, String> {
-    use crate::components::{Cost, CostCode, Recipe};
-    let head = rows.first().ok_or("the table is empty")?;
-    let Some(written) = assembly_head(head) else {
-        return Err(format!("this is not an assembly library this program wrote: its headings have to be, in order: {}", ASSEMBLY_HEADINGS.join(", ")));
+/// How a library's rows are read: how it was written, the file they are from, whether an assembly the job has written
+/// otherwise is changed, whether they are a tab of the job's own database, and the columns the file has not got.
+struct Reading<'a> {
+    written: Written,
+    from: &'a str,
+    change: bool,
+    database: bool,
+    absent: [bool; COLUMNS],
+}
+
+/// Why an assembly is refused: a fault every one of its rows has a part in; one of the assembly itself, said on its first
+/// row; or faults each in its own row.
+enum Fault {
+    Every(String),
+    Own(String),
+    Rows(Vec<(usize, String)>),
+}
+
+/// The rows of a refused assembly, each fault said once and on its own row (contract 543R point 5), and every other row
+/// said to be left out with it and not blamed for it.
+fn refused(name: &str, numbers: &[usize], fault: Fault) -> Vec<(usize, String)> {
+    match fault {
+        Fault::Every(why) => numbers.iter().map(|n| (*n, format!("{name}: {why}"))).collect(),
+        Fault::Own(why) => numbers.iter().enumerate().map(|(i, n)| (*n, if i == 0 { format!("{name}: {why}") } else { format!("{name}: left out with row {}", numbers[0]) })).collect(),
+        Fault::Rows(faults) => {
+            let named: Vec<String> = faults.iter().map(|(n, _)| format!("row {n}")).collect();
+            numbers
+                .iter()
+                .map(|n| match faults.iter().find(|(r, _)| r == n) {
+                    Some((_, why)) => (*n, format!("{name}: {why}")),
+                    None => (*n, format!("{name}: nothing wrong with this row; it is left out with the rest of its assembly, which is refused whole because of {}", named.join(" and "))),
+                })
+                .collect()
+        }
+    }
+}
+
+/// What is wrong with one line of an assembly, by itself, in a builder's words. `check::recipe` is the rule; where what it
+/// says is how to mend a line of a job, a library's row is told what to write in it.
+fn line_fault(recipe: &crate::components::Recipe, line: &crate::components::CostLine) -> Option<String> {
+    use crate::components::{Class, Cost, CostLine, Recipe};
+    let alone = Recipe { applies_to: recipe.applies_to.clone(), cost: Cost { code: recipe.cost.code.clone(), lines: vec![line.clone()] } };
+    let why = check::recipe("the assembly", Kind::Condition, &alone).err()?;
+    let named = format!("its line {:?}: ", line.description);
+    let reads: Option<Vec<&'static str>> = recipe.applies_to.iter().map(|k| lines::read(&lines::On { kind: *k, measure: None, height: None }, line).ok().map(|r| r.unit)).collect();
+    if let Some(quantity) = reads.as_ref().and_then(|r| r.first()) {
+        let priced = lines::priced_in(line, quantity);
+        let per = line.unit_cost.unit.trim_start_matches("$/");
+        if line.class.is_some_and(Class::in_hours) && !line.in_hours() {
+            let class = line.class.map(Class::title).unwrap_or_default();
+            return Some(format!("{named}{class} is by the hour: give \"Ordered by\" hr, \"Ordered at\" how many {quantity} an hour, like 40 {quantity}/hr, and its unit cost by the hour, or make its cost type Subcontract"));
+        }
+        if line.made_of.is_none() && !line.of_material && !CostLine::is_no_price_of_its_own(&line.unit_cost) && !lines::price_fits(&line.unit_cost.unit, priced) {
+            return Some(format!("{named}its unit cost is by the {per} and the line is in {priced}"));
+        }
+    }
+    // The rule's own words, without the name of the thing it was tried on and without how it is typed on a line of a job.
+    let desc = format!("line {:?}", line.description);
+    let mut why = match why.split_once(&desc) {
+        Some((_, rest)) => rest.trim_start_matches(':').trim().to_string(),
+        // A line with no name is not named; else it is the assembly's own (what it goes on, its code), said by the caller.
+        None => why.split_once(" cost line: ")?.1.to_string(),
     };
+    if let (Some(a), Some(b)) = (why.find(" (at the command line"), why.rfind(')')) {
+        if b > a {
+            why.replace_range(a..=b, "");
+        }
+    }
+    Some(format!("{named}{why}"))
+}
+
+/// What is wrong with an assembly read whole: its lines' faults each on its own row (`rows`, a row for each line), or a
+/// fault of its own.
+fn recipe_fault(name: &str, recipe: &crate::components::Recipe, rows: &[usize]) -> Option<Fault> {
+    use crate::components::{Cost, Recipe};
+    let why = check::recipe(&format!("the assembly {name:?}"), Kind::Condition, recipe).err()?;
+    let its = &recipe.cost.lines;
+    let faults: Vec<(usize, String)> = its.iter().zip(rows).filter_map(|(l, n)| line_fault(recipe, l).map(|why| (*n, why))).collect();
+    if !faults.is_empty() {
+        return Some(Fault::Rows(faults));
+    }
+    // Lines each right alone and wrong together (two of one name): the one that brings the fault in.
+    let up_to = |n: usize| Recipe { applies_to: recipe.applies_to.clone(), cost: Cost { code: recipe.cost.code.clone(), lines: its[..n].to_vec() } };
+    let wrong = |n: usize| check::recipe("the assembly", Kind::Condition, &up_to(n)).err();
+    let at = if wrong(1).is_some() { None } else { (2..=its.len()).find_map(|n| Some((*rows.get(n - 1)?, wrong(n)?))) };
+    Some(match at {
+        Some((row, why)) => Fault::Rows(vec![(row, why.split_once(": ").map(|(_, w)| w.to_string()).unwrap_or(why))]),
+        None => Fault::Own(why),
+    })
+}
+
+/// The unit a row's line is counted in, and the unit it is priced in: its order's, else its quantity's. None where the row
+/// does not say, or says one unit on one thing the assembly goes on and another on the next.
+fn row_units(row: &[String], applies_to: &[Kind], written: Written) -> (Option<&'static str>, Option<String>) {
+    let mut probe = row.to_vec();
+    probe.resize(probe.len().max(COLUMNS), String::new());
+    for (i, text) in [(UNIT_COST, "$?/EA"), (UNIT_COST + 1, "Unknown"), (UNIT_COST + 2, "asked")] {
+        probe[i] = text.to_string();
+    }
+    if written == Written::Now {
+        probe[27].clear();
+    }
+    let unit = |probe: &[String]| {
+        let line = line_in(&probe[7..], written).ok()?.0;
+        let mut units = applies_to.iter().map(|k| lines::read(&lines::On { kind: *k, measure: None, height: None }, &line).ok().map(|r| r.unit));
+        let first = units.next()??;
+        units.all(|u| u == Some(first)).then_some(first)
+    };
+    let by = probe[16].trim().to_string();
+    for c in &mut probe[16..21] {
+        c.clear();
+    }
+    let quantity = unit(&probe);
+    (quantity, if by.is_empty() { quantity.map(str::to_string) } else { Some(units::unit_meant(&by)) })
+}
+
+/// A row with what its other cells say filled in: the unit of a unit cost written as a bare figure (contract 543R point 4),
+/// and the half of an order whose column the file has not got. The price as it is read, where its unit was the line's own.
+fn units_filled(row: &[String], applies_to: &[Kind], how: &Reading) -> Result<(Vec<String>, Option<String>), String> {
+    let mut row = row.to_vec();
+    let cell = |row: &[String], i: usize| row.get(i).map(|s| s.trim().to_string()).unwrap_or_default();
+    if how.absent[17] || how.absent[16] {
+        let quantity = row_units(&row, applies_to, how.written).0.unwrap_or("SF");
+        let (by, at) = (cell(&row, 16), cell(&row, 17));
+        if how.absent[17] && !by.is_empty() {
+            for (i, text) in [(17, format!("unknown {quantity}/{by}")), (19, "Unknown".to_string()), (20, how.from.to_string())] {
+                row[i] = text;
+            }
+        } else if let (true, Some((a, b))) = (how.absent[16], at.split_once(' ').and_then(|(_, per)| per.split_once('/'))) {
+            row[16] = if units::unit_meant(a.trim()) == quantity { b.trim().to_string() } else { a.trim().to_string() };
+        }
+    }
+    let price = cell(&row, UNIT_COST);
+    let figure = price.trim_start_matches('$').trim();
+    let bare = figure == "?" || (figure.starts_with(|c: char| c.is_ascii_digit() || c == '.') && figure.chars().all(|c| c.is_ascii_digit() || c == '.' || c == ','));
+    if !bare {
+        return Ok((row, None));
+    }
+    let Some(unit) = row_units(&row, applies_to, how.written).1 else {
+        return Err(format!("its unit cost, {price:?}, does not say what it is for, and its quantity, {:?}, gives no unit: write it \"${figure}/SF\", or by what the line is in", cell(&row, 9)));
+    };
+    let read = format!("${figure}/{unit}");
+    row[UNIT_COST] = read.clone();
+    Ok((row, Some(read)))
+}
+
+/// A few rows named, and the rest counted.
+fn few(all: &[String]) -> String {
+    if all.len() > 4 { format!("{}; and {} more", all[..4].join("; "), all.len() - 4) } else { all.join("; ") }
+}
+
+fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, how: &Reading) -> Result<Brought, String> {
+    use crate::components::{Cost, CostCode, Recipe};
+    let (written, change) = (how.written, how.change);
     all_or_nothing(job, |job| {
         let mut out = Brought { rows: rows.len() - 1, ..Brought::default() };
         let mut materials_added: Vec<String> = Vec::new();
         let mut not_as_job: Vec<String> = Vec::new();
         let mut priced_where: Vec<(String, bool, String)> = Vec::new();
+        // Unit costs read by their line's own unit, and wastes under one percent, each by its row.
+        let (mut by_the_line, mut under_one): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
         // Rows gathered by assembly, in the order each is first named.
         let mut gathered: Vec<(String, Vec<(usize, &Vec<String>)>)> = Vec::new();
         for (i, row) in rows.iter().enumerate().skip(1) {
@@ -416,9 +587,9 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
             }
         }
         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
-        // Each assembly read whole: its recipe and the materials its lines are made of (row, name, as the row says it), or
-        // the row at fault and why.
-        type Made = Result<(Recipe, Vec<(usize, String, Supply)>), (Option<usize>, String)>;
+        // Each assembly read whole: its recipe, the row of each of its lines and the materials its lines are made of (row,
+        // name, as the row says it), or why it is refused.
+        type Made = Result<(Recipe, Vec<usize>, Vec<(usize, String, Supply)>), Fault>;
         let mut read: Vec<(String, Vec<usize>, Made)> = Vec::new();
         for (name, its) in &gathered {
             let first = its[0].1;
@@ -429,24 +600,52 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
                 // goes on and its cost code. Two that differ are two assemblies under one
                 // name, and neither is taken for the other.
                 if let Some((n, _)) = its.iter().find(|(_, row)| (1..7).any(|c| row.get(c).map(|s| s.trim()).unwrap_or("") != cell(c))) {
-                    return Err((None, format!("its rows do not agree on what it goes on or on its cost code (row {} and row {n}): two assemblies cannot have one name", its[0].0)));
+                    return Err(Fault::Every(format!("its rows do not agree on what it goes on or on its cost code (row {} and row {n}): two assemblies cannot have one name", its[0].0)));
                 }
-                let applies_to: Vec<Kind> = cell(1).split(',').filter(|s| !s.trim().is_empty()).map(|s| kind_read(s).ok_or_else(|| format!("it goes on {:?}, which is not a kind of element", s.trim()))).collect::<Result<_, String>>().map_err(|why| (None, why))?;
-                let status = status_read(cell(5)).ok_or((None, "its cost code does not say how sure it is".to_string()))?;
+                let applies_to: Vec<Kind> = cell(1).split(',').filter(|s| !s.trim().is_empty()).map(|s| kind_read(s).ok_or_else(|| format!("it goes on {:?}, which is not a kind of element", s.trim()))).collect::<Result<_, String>>().map_err(Fault::Own)?;
                 let value = if cell(2).is_empty() && cell(3).is_empty() && cell(4).is_empty() { None } else { Some(CostCode { scheme: cell(4).to_string(), code: cell(2).to_string(), title: cell(3).to_string() }) };
-                let code = Val { value, unit: String::new(), status, source: cell(6).to_string() };
+                // No code and no word on how sure is no code, not a fault (contract 543R point 3).
+                let status = match status_read(cell(5)) {
+                    Some(status) => status,
+                    None if value.is_none() && cell(5).is_empty() => Status::Unknown,
+                    None => return Err(Fault::Own("its cost code does not say how sure it is".to_string())),
+                };
+                let source = if value.is_none() && cell(6).is_empty() { "not coded" } else { cell(6) };
+                let code = Val { value, unit: String::new(), status, source: source.to_string() };
                 let mut lines = Vec::new();
+                let mut line_rows = Vec::new();
+                let mut faults: Vec<(usize, String)> = Vec::new();
                 let mut materials = Vec::new();
                 for (n, row) in its {
                     if row.len() > 7 && row[7..].iter().any(|c| !c.trim().is_empty()) {
-                        let (line, material) = line_in(&row[7..], written).map_err(|why| (Some(*n), format!("its line {:?}: {why}", row.get(7).map(|s| s.as_str()).unwrap_or(""))))?;
+                        let read = units_filled(row, &applies_to, how).and_then(|(row, price)| line_in(&row[7..], written).map(|made| (made, price)));
+                        let ((line, material), price) = match read {
+                            Ok(read) => read,
+                            Err(why) => {
+                                faults.push((*n, format!("its line {:?}: {why}", row.get(7).map(|s| s.as_str()).unwrap_or(""))));
+                                continue;
+                            }
+                        };
+                        by_the_line.extend(price.map(|p| format!("row {n} {p}")));
+                        let waste = row.get(13).map(|s| s.trim()).unwrap_or("");
+                        if !waste.ends_with('%') && waste.parse::<f64>().is_ok_and(|x| x > 0.0 && x < 1.0) {
+                            under_one.push(format!("row {n}: waste {waste} was read as {waste}%"));
+                        }
                         lines.push(line);
+                        line_rows.push(*n);
                         if let Some((m, supply)) = material {
                             materials.push((*n, m, supply));
                         }
                     }
                 }
-                Ok((Recipe { applies_to, cost: Cost { code, lines } }, materials))
+                let recipe = Recipe { applies_to, cost: Cost { code, lines } };
+                if !faults.is_empty() {
+                    // The rows that can be read are looked at too, so that none at fault is said to have nothing wrong.
+                    faults.extend(recipe.cost.lines.iter().zip(&line_rows).filter_map(|(l, n)| line_fault(&recipe, l).map(|why| (*n, why))));
+                    faults.sort_by_key(|(n, _)| *n);
+                    return Err(Fault::Rows(faults));
+                }
+                Ok((recipe, line_rows, materials))
             })();
             read.push((name.clone(), its.iter().map(|(n, _)| *n).collect(), made));
         }
@@ -457,7 +656,7 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
         // "ordered at" is), and the "ordered at" the first row gives it, to say how it is changed (call 387, N4).
         let mut price_two_ways: std::collections::HashMap<String, bool> = std::collections::HashMap::new();
         for (_, _, made) in &read {
-            let Ok((_, materials)) = made else { continue };
+            let Ok((_, _, materials)) = made else { continue };
             for (n, m, supply) in materials {
                 let key = check::plain_name(m);
                 match first_said.get(&key) {
@@ -480,15 +679,10 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
             }
         }
         for (name, numbers, made) in read {
-            let (mut recipe, materials) = match made {
+            let (mut recipe, line_rows, materials) = match made {
                 Ok(r) => r,
-                // The row at fault is named for what is wrong with it; the rest of the
-                // assembly's rows are said to be left out with it, not blamed for it.
-                Err((at, why)) => {
-                    out.not_used.extend(numbers.iter().map(|n| match at {
-                        Some(bad) if bad != *n => (*n, format!("{name}: nothing wrong with this row; it is left out with the rest of its assembly, which is refused whole because of row {bad}")),
-                        _ => (*n, format!("{name}: {why}")),
-                    }));
+                Err(fault) => {
+                    out.not_used.extend(refused(&name, &numbers, fault));
                     continue;
                 }
             };
@@ -501,11 +695,7 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
                         priced_where.push((m.clone(), price_two_ways.get(&check::plain_name(m)).copied().unwrap_or(true), per));
                     }
                 }
-                let named: Vec<String> = faults.iter().map(|(n, _)| format!("row {n}")).collect();
-                out.not_used.extend(numbers.iter().map(|n| match faults.iter().find(|(r, _)| r == n) {
-                    Some((_, why)) => (*n, format!("{name}: {why}")),
-                    None => (*n, format!("{name}: nothing wrong with this row; it is left out with the rest of its assembly, which is refused whole because of {}", named.join(" and "))),
-                }));
+                out.not_used.extend(refused(&name, &numbers, Fault::Rows(faults)));
                 continue;
             }
             // A material the job has already: the job's stands, and a row that says it otherwise is named (call 385 point 4)
@@ -527,16 +717,31 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
                 let mut q = job.world.query::<(&Node, &Kind, Option<&Recipe>)>();
                 q.iter(&job.world).find(|(n, k, _)| **k == Kind::Condition && check::same_name(&n.name, &name)).map(|(n, _, r)| (n.path.clone(), r.cloned()))
             };
-            if change {
+            // A figure typed over with the old one's words left beside it is the file's (call 461 point 3).
+            if how.database {
                 changed::owned(&mut recipe, known.as_ref().and_then(|(_, has)| has.as_ref()));
+            } else if let Some((_, Some(has))) = &known {
+                changed::figures_owned(&mut recipe, has, how.from);
             }
             match known {
                 Some((_, Some(has))) if has == recipe => out.same += numbers.len() - otherwise,
-                Some((path, _)) if !change => out.not_used.extend(numbers.iter().map(|n| (*n, format!("the job already has an assembly called {name:?} ({path}) and it is not the same: it was left as it is")))),
+                // Left, each row that differs saying what does (contract 543R point 6).
+                Some((path, has)) if !change => {
+                    let differs = changed::differs(has.as_ref(), &recipe).rows;
+                    let of = |n: usize| -> Vec<&str> { differs.iter().filter(|(line, _)| line.and_then(|i| line_rows.get(i)).copied().unwrap_or(numbers[0]) == n).map(|(_, said)| said.as_str()).collect() };
+                    let first = numbers.iter().copied().find(|n| !of(*n).is_empty()).unwrap_or(numbers[0]);
+                    out.not_used.extend(numbers.iter().map(|n| {
+                        let its = of(*n).join("; ");
+                        (*n, match (*n == first, its.is_empty()) {
+                            (true, _) => format!("the job already has an assembly called {name:?} ({path}) and it is not the same: {LEFT}. In the file, {its}"),
+                            (false, false) => format!("{name}: in the file, {its}"),
+                            (false, true) => format!("{name}: as the job has it"),
+                        })
+                    }));
+                }
                 known => {
-                    if let Err(why) = check::recipe(&format!("the assembly {name:?}"), Kind::Condition, &recipe) {
-                        // (In a database the rest of its rows are counted, not each given the one reason.)
-                        out.not_used.extend(numbers.iter().map(|n| (*n, if change && *n != numbers[0] { format!("{name}: nothing wrong with this row") } else { why.clone() })));
+                    if let Some(fault) = recipe_fault(&name, &recipe, &line_rows) {
+                        out.not_used.extend(refused(&name, &numbers, fault));
                         continue;
                     }
                     // What its lines are made of, where the job has none of that name: made as the row says it.
@@ -563,7 +768,7 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
                         materials_added.push(m);
                     }
                     if let Some((path, has)) = known {
-                        let done = changed::change(job, &path, has.as_ref(), &recipe).map_err(|why| format!("{name}: {why}"))?;
+                        let done = changed::change(job, &path, has.as_ref(), &recipe, if how.database { "tab" } else { "file" }).map_err(|why| format!("{name}: {why}"))?;
                         out.same += done.same.saturating_sub(otherwise);
                         out.done.push(done.said);
                         continue;
@@ -583,14 +788,20 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
                 out.notes.push(format!("a material's \"ordered at\" is changed in the price list, not in an assembly's rows: set <job> {m:?} order \"<how many> {per}\" --status Assumed --source \"<where from>\""));
             }
         }
+        if !by_the_line.is_empty() {
+            out.notes.push(format!("a unit cost with no unit was read by its line's own: {}", few(&by_the_line)));
+        }
+        if !under_one.is_empty() && !how.database {
+            out.notes.push(format!("{}; ten percent is written 10%", few(&under_one)));
+        }
         if !not_as_job.is_empty() {
             let n = not_as_job.len();
-            let shown = if n > 4 { format!("{}; and {} more", not_as_job[..4].join("; "), n - 4) } else { not_as_job.join("; ") };
+            let shown = few(&not_as_job);
             out.notes.push(format!("{} {} a material otherwise than the job has it, and the job's price list stands: {shown}", crate::view::so_many(n, "row"), if n == 1 { "says" } else { "say" }));
         }
         if !materials_added.is_empty() {
             let n = materials_added.len();
-            let shown = if n > 4 { format!("{}; and {} more", materials_added[..4].join("; "), n - 4) } else { materials_added.join("; ") };
+            let shown = few(&materials_added);
             out.notes.push(format!("{} the lines are made of {} added to the price list: {shown}", crate::view::so_many(n, "material"), if n == 1 { "is" } else { "are" }));
         }
         Ok(out)
@@ -616,7 +827,168 @@ fn assembly_head(head: &[String]) -> Option<Written> {
     }
 }
 
-/// Whether a table's rows have the headings an assembly library's reader needs: its first row, the headings, in order.
+/// How a library was written, if its headings are this program's in its order and nothing but its lines' own figures stands
+/// after them.
+fn in_order(head: &[String]) -> Option<Written> {
+    let written = assembly_head(head)?;
+    let count = match written {
+        Written::Now => 28,
+        Written::BeforeMadeOf => 27,
+        Written::BeforeDivision => 26,
+    };
+    head[count..].iter().map(|h| heading(h)).all(|h| h.is_empty() || figure_column(&h).is_some()).then_some(written)
+}
+
+/// How many headings a library has as it is written now, before its lines' own figures.
+const COLUMNS: usize = ASSEMBLY_HEADINGS.len();
+/// Where the unit cost stands among them.
+const UNIT_COST: usize = 21;
+
+/// The six a line cannot be without, each with what its cells hold and an example (contract 543R point 1).
+const NEEDED: [(usize, &str); 6] = [
+    (0, "the assembly's name, like Shop wall"),
+    (1, "what it is put on, like Wall"),
+    (7, "the part or the work, like Drywall"),
+    (8, "Material, Labor or Subcontract"),
+    (9, "a count or a figure of what it is put on, like net area"),
+    (UNIT_COST, "dollars for a unit, like $0.55/SF"),
+];
+
+/// Each figure's column, its "how sure" and its "where from".
+const FIGURES: [(usize, usize, usize); 5] = [(2, 5, 6), (10, 11, 12), (13, 14, 15), (17, 19, 20), (UNIT_COST, UNIT_COST + 1, UNIT_COST + 2)];
+
+/// What is said of an assembly the job has and the file writes otherwise.
+pub const LEFT: &str = "it was left as it is";
+
+/// Where a column of a line's own figures stands ("Figure 2: how sure"), after the library's own.
+fn figure_column(h: &str) -> Option<usize> {
+    let rest = h.strip_prefix("figure ")?;
+    let (k, part) = match rest.split_once(": ") {
+        None => (rest, 0),
+        Some((k, "how sure")) => (k, 1),
+        Some((k, "where from")) => (k, 2),
+        Some(_) => return None,
+    };
+    let k = k.parse::<usize>().ok().filter(|k| (1..=1000).contains(k))?;
+    Some(COLUMNS + 3 * (k - 1) + part)
+}
+
+/// A table's columns found by their headings, wherever they stand.
+struct Found {
+    /// For each of the file's columns, its place in a library as it is written now.
+    places: Vec<Option<usize>>,
+    head: Vec<String>,
+}
+
+/// Each heading of a library found by its name, or what the table lacks of the six a line cannot be without.
+fn by_name(head: &[String]) -> Result<Found, String> {
+    let mut places: Vec<Option<usize>> = Vec::new();
+    for h in head {
+        let h = heading(h).replace(" %", "%");
+        // A line's cost type was once headed "Class".
+        let h = if h == "class" { "cost type" } else { h.as_str() };
+        let place = ASSEMBLY_HEADINGS.iter().position(|x| heading(x).replace(" %", "%") == h).or_else(|| figure_column(h));
+        // Two columns of one heading: the first is read, and the other is said.
+        places.push(place.filter(|p| !places.contains(&Some(*p))));
+    }
+    let lacks: Vec<String> = NEEDED.iter().filter(|(i, _)| !places.contains(&Some(*i))).map(|(i, holds)| format!("no {:?} ({holds})", ASSEMBLY_HEADINGS[*i])).collect();
+    if !lacks.is_empty() {
+        let no_place: Vec<String> = head.iter().zip(&places).filter(|(h, p)| p.is_none() && !h.trim().is_empty()).map(|(h, _)| format!("{:?}", h.trim())).collect();
+        let not_read = if no_place.is_empty() { String::new() } else { format!(". Not read: {}", no_place.join(", ")) };
+        return Err(format!("this is not an assembly library this program wrote, and its first row lacks what a line needs: {}{not_read}", lacks.join(", ")));
+    }
+    // How sure a figure is, or where it came from, with no column for the figure, says nothing.
+    let has: Vec<usize> = places.iter().flatten().copied().collect();
+    for (figure, sure, from) in FIGURES {
+        if !has.contains(&figure) {
+            let alone = [Some(sure), Some(from)];
+            places.iter_mut().filter(|p| alone.contains(p) || (figure == 2 && [Some(3), Some(4)].contains(p))).for_each(|p| *p = None);
+        }
+    }
+    Ok(Found { places, head: head.to_vec() })
+}
+
+impl Found {
+    fn absent(&self) -> [bool; COLUMNS] {
+        std::array::from_fn(|i| !self.places.contains(&Some(i)))
+    }
+
+    /// The columns the program has no place for, by name; one with no heading only where it holds anything.
+    fn not_read(&self, rows: &[Vec<String>]) -> Vec<String> {
+        let holds = |i: usize| rows[1..].iter().any(|r| r.get(i).is_some_and(|c| !c.trim().is_empty()));
+        // (Rows may run past the headings.)
+        let widest = rows.iter().map(Vec::len).max().unwrap_or(0);
+        (0..widest)
+            .filter(|i| self.places.get(*i).copied().flatten().is_none())
+            .filter_map(|i| match self.head.get(i).map(|h| h.trim()).filter(|h| !h.is_empty()) {
+                Some(h) => Some(h.to_string()),
+                None => holds(i).then(|| format!("{}, with no heading", i + 1)),
+            })
+            .collect()
+    }
+
+    /// A row with its cells in the order the program writes them. Beside a figure whose "how sure" or "where from" the file
+    /// has no column for: Assumed (Unknown where there is no figure), from the file.
+    fn row(&self, row: &[String], from: &str) -> Vec<String> {
+        let widest = self.places.iter().flatten().max().map_or(COLUMNS, |p| COLUMNS.max(COLUMNS + (p + 1).saturating_sub(COLUMNS).div_ceil(3) * 3));
+        let mut out = vec![String::new(); widest];
+        for (cell, place) in row.iter().zip(&self.places) {
+            if let Some(p) = place {
+                out[*p] = cell.clone();
+            }
+        }
+        let lacks = |i: usize| !self.places.contains(&Some(i));
+        for (figure, sure, source) in FIGURES.into_iter().chain((COLUMNS..widest).step_by(3).map(|i| (i, i + 1, i + 2))) {
+            let text = out[figure].trim().to_string();
+            if text.is_empty() {
+                continue;
+            }
+            if lacks(sure) {
+                let value = text.split_once('=').map(|(_, v)| v.trim()).unwrap_or(&text);
+                let unknown = figure != 2 && (value.starts_with("unknown") || value.contains('?'));
+                out[sure] = status_said(if unknown { Status::Unknown } else { Status::Assumed }).to_string();
+            }
+            if lacks(source) {
+                out[source] = from.to_string();
+            }
+        }
+        // A code with no column for what list it is of.
+        if lacks(4) && !out[2].trim().is_empty() {
+            out[4] = "not said".to_string();
+        }
+        out
+    }
+
+    /// The columns the file has not got, said once for the file. A figure's "how sure" and "where from" go with it.
+    fn absent_said(&self, from: &str) -> Option<String> {
+        let lacks = |i: usize| !self.places.contains(&Some(i));
+        let beside = |i: usize| FIGURES.iter().find(|(_, sure, source)| [*sure, *source].contains(&i)).map(|(figure, _, _)| *figure);
+        let mut said: Vec<String> = Vec::new();
+        let (mut blank, mut sure) = (false, false);
+        for i in (0..COLUMNS).filter(|i| lacks(*i)) {
+            match beside(i) {
+                Some(figure) if lacks(figure) => continue,
+                Some(_) => sure = true,
+                None => blank = true,
+            }
+            said.push(format!("{:?}", ASSEMBLY_HEADINGS[i]));
+        }
+        if said.is_empty() {
+            return None;
+        }
+        let mut then: Vec<String> = Vec::new();
+        if blank {
+            then.push(format!("what that would say is not known{}", if lacks(13) { ", and no waste is added" } else { "" }));
+        }
+        if sure {
+            then.push(format!("a figure the file does not say how sure of, or where from, is Assumed, from {from}"));
+        }
+        Some(format!("it has no column {}: {}", said.join(", "), then.join("; ")))
+    }
+}
+
+/// Whether a table's rows have the headings an assembly library's reader needs: the six a line cannot be without, in its
+/// first row, in any order.
 pub fn assemblies_headings(rows: &[Vec<String>]) -> bool {
-    rows.first().is_some_and(|head| assembly_head(head).is_some())
+    rows.first().is_some_and(|head| assembly_head(head).is_some() || by_name(head).is_ok())
 }

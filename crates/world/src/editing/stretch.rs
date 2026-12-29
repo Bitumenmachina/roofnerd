@@ -31,6 +31,9 @@
 //!   BIMCraft's relocate stretches strip footings and glued footings too; the rest is ours:
 //!   what lies on the wall is found as `carries` finds what stands on it and what it stands
 //!   on, and what cannot follow is said as left where it is.
+//! * An end on the taken wall's side, at either face or anywhere in its thickness, is on it as one on its line is
+//!   (contract 542B): `on_side` is the one test of it. A wall that ends so and could not stay on its own line, or
+//!   that would be left nothing, refuses the move, by name.
 //! * A move that would carry the wall across a wall it does not meet is refused, saying
 //!   which wall is in the way and how far it can go (B3). Ours.
 
@@ -56,6 +59,8 @@ pub struct Followed {
     pub grew_by: f64,
     /// It turned: its end did not go along it.
     pub turned: bool,
+    /// It ends on the side of the wall moved: how long it is now and was, in feet (contract 542B).
+    pub ends_on_it: Option<(f64, f64)>,
 }
 
 /// A floor whose outline moved with the wall: its plan area before and after, in SF.
@@ -245,7 +250,8 @@ impl Moved {
         let mut out = Vec::new();
         let me = self.called(&self.wall);
         for f in &self.followed {
-            out.push(format!("{} followed: {}{}", self.called(&f.path), by_said(f.grew_by), if f.turned { ", and turned" } else { "" }));
+            let long = f.ends_on_it.filter(|_| f.grew_by.abs() > 1.0e-9).map(|(now, was)| format!(", {}, was {}", feet_said(now), feet_said(was))).unwrap_or_default();
+            out.push(format!("{} followed: {}{long}{}", self.called(&f.path), by_said(f.grew_by), if f.turned { ", and turned" } else { "" }));
         }
         for w in &self.went_with {
             out.push(format!("{} went with it: it stands over {me}", self.called(w)));
@@ -372,6 +378,34 @@ struct Standing {
     line: [P; 2],
 }
 
+/// Whether a point is on a wall's side: between the wall's two ends and in its thickness, a face of it included.
+/// `ext` is how far to the left of the wall's line its left face is, as `carries::Body` has it. A wall whose end is
+/// here ends on the wall: the walls' own joints read it so (`building::walls::meets`), and every verb that moves a
+/// wall's line reads it here (contract 542B).
+pub(crate) fn on_side(line: [P; 2], thick: f64, ext: f64, p: P) -> bool {
+    let length = geom::dist(line[0], line[1]);
+    if length <= TOL {
+        return false;
+    }
+    let (s, off) = along_and_off(line, p);
+    s > TOL && s < length - TOL && off <= ext + TOL && off >= ext - thick - TOL
+}
+
+/// The walls of a wall's level that end on it, between its own ends, by path (contract 542B).
+pub(crate) fn walls_ending_on(job: &mut Job, path: &str) -> Vec<String> {
+    let bodies = carries::bodies(job);
+    let Some(me) = bodies.iter().find(|b| b.path == path) else { return Vec::new() };
+    let mut on: Vec<String> = bodies.iter().filter(|o| o.path != path && o.storey == me.storey && o.line.iter().any(|p| on_side(me.line, me.thick, me.ext, *p))).map(|o| o.path.clone()).collect();
+    on.sort();
+    on
+}
+
+/// How far along a line a point is from its first end, and how far to its left.
+pub(crate) fn along_and_off(line: [P; 2], p: P) -> (f64, f64) {
+    let u = scale(sub(line[1], line[0]), 1.0 / geom::dist(line[0], line[1]));
+    (dot(sub(p, line[0]), u), cross(u, sub(p, line[0])))
+}
+
 /// Where a point goes when a wall is moved, by call 170's rules: one at the wall's first or
 /// second end goes where that end goes; one along it, between its ends, goes by the part of
 /// the move square to it. Any other does not move.
@@ -381,6 +415,9 @@ struct Map {
     b: P,
     fin: [P; 2],
     square: P,
+    /// The wall's thickness, and how far to the left of its line its left face is.
+    thick: f64,
+    ext: f64,
 }
 
 impl Map {
@@ -394,6 +431,10 @@ impl Map {
         } else {
             None
         }
+    }
+    /// The same for the end of a thing that ends on the wall: one on its side goes as one on its line does.
+    fn end_at(&self, p: P) -> Option<P> {
+        self.at(p).or_else(|| on_side([self.a, self.b], self.thick, self.ext, p).then(|| add(p, self.square)))
     }
 }
 
@@ -477,7 +518,7 @@ fn lines_meet(l: [P; 2], m: [P; 2]) -> bool {
 
 /// The first wall `path` would run into if moved by `d`, and the part of the move (0 to 1) it
 /// can make before its body meets that wall's. A wall it meets (touching or crossing it, as a
-/// neighbour, a partition that butts it, or a wall it butts) is not in the way: those are the
+/// neighbour, a partition that butts it at any face, or a wall it butts) is not in the way: those are the
 /// walls that follow it or hold its ends. Nor is one it already overlapped.
 fn in_the_way(bodies: &[carries::Body], path: &str, d: P) -> Option<(String, f64)> {
     let m = bodies.iter().find(|b| b.path == path)?;
@@ -486,7 +527,7 @@ fn in_the_way(bodies: &[carries::Body], path: &str, d: P) -> Option<(String, f64
     let at = |t: f64| rect([add(m.line[0], scale(d, t)), add(m.line[1], scale(d, t))], m.thick);
     let mut best: Option<(String, f64)> = None;
     for o in bodies.iter().filter(|o| o.path != path && o.storey == m.storey) {
-        if lines_meet(m.line, o.line) {
+        if lines_meet(m.line, o.line) || o.line.iter().any(|p| on_side(m.line, m.thick, m.ext, *p)) {
             continue;
         }
         let theirs = rect(o.line, o.thick);
@@ -549,6 +590,14 @@ pub(crate) fn names_of(job: &mut Job) -> HashMap<String, String> {
                 if let (Some(name), Some(level)) = (names.get(p).cloned(), tree.names.get(s).filter(|l| !l.is_empty())) {
                     names.insert(p.clone(), format!("{name} on {level}"));
                 }
+            }
+        }
+    }
+    // Anything else of a name that another level has too (contract 543K).
+    for (path, told) in building::told_apart(job) {
+        if let (Some(name), Some(level)) = (names.get_mut(&path), tree.storey_of(&path).and_then(|s| tree.names.get(s)).filter(|l| !l.is_empty())) {
+            if *name != told && !name.ends_with(&format!(" on {level}")) {
+                *name = format!("{name} on {level}");
             }
         }
     }
@@ -639,22 +688,40 @@ fn step(job: &mut Job, path: &str, d: P, how: Entered, names: &HashMap<String, S
     let mut lines: HashMap<String, [P; 2]> = HashMap::new();
     lines.insert(path.to_string(), fin);
     let mut turned: HashMap<String, bool> = HashMap::new();
+    let (thick, ext) = bodies.iter().find(|b| b.path == path).map(|b| (b.thick, b.ext)).unwrap_or((0.0, 0.0));
+    let map = Map { a, b, fin, square, thick, ext };
+    // The walls that end on its side, and how far along each the wall's near face would be, from the end that stays.
+    let mut teed: HashMap<String, (usize, f64)> = HashMap::new();
     if m.wall.join {
         for o in &others {
             if !o.wall.join {
                 continue;
             }
             let mut n = o.line;
-            for (i, p) in o.line.into_iter().enumerate() {
-                if geom::dist(p, a) <= TOL {
-                    n[i] = fin[0];
-                } else if geom::dist(p, b) <= TOL {
-                    n[i] = fin[1];
-                } else if geom::point_to_segment(p, a, b) <= TOL {
-                    n[i] = add(p, square);
-                }
+            let went = o.line.map(|p| map.end_at(p));
+            for i in 0..2 {
+                n[i] = went[i].unwrap_or(o.line[i]);
             }
             if n != o.line {
+                // One end on its side and the other elsewhere: it grows or shortens along its own line, or the move is not made.
+                let on = (0..2).find(|&i| went[i].is_some() && went[1 - i].is_none() && geom::dist(o.line[i], a) > TOL && geom::dist(o.line[i], b) > TOL);
+                if let Some(i) = on {
+                    let (me, it) = (called(&o.path), called(path));
+                    let way = scale(sub(o.line[i], o.line[1 - i]), 1.0 / geom::dist(o.line[0], o.line[1]));
+                    let to = sub(n[i], o.line[1 - i]);
+                    if cross(way, to).abs() > TOL {
+                        return Err(format!("the move is not made: {me} ends on {it} at a slant, and its end would leave its own line. Remove {me} first and draw it again after, or move {it} alone"));
+                    }
+                    // Its own length less what of it is inside the wall: the wall's near face crosses it there.
+                    let (_, off) = along_and_off(m.line, o.line[i]);
+                    let into = cross(scale(sub(b, a), 1.0 / length), way);
+                    let past_the_face = if into > 0.0 { off - (ext - thick) } else { ext - off };
+                    let clear = dot(to, way) - past_the_face.max(0.0) / into.abs().max(1.0e-9);
+                    if clear <= TOL {
+                        return Err(format!("the move is not made: {me} ends on {it} and would shrink to nothing. Move {it} less, or remove {me} first"));
+                    }
+                    teed.insert(o.path.clone(), (i, clear));
+                }
                 if geom::dist(n[0], n[1]) <= TOL {
                     return Err(format!("{} would shrink to nothing", called(&o.path)));
                 }
@@ -698,6 +765,14 @@ fn step(job: &mut Job, path: &str, d: P, how: Entered, names: &HashMap<String, S
             if from < -TOL || to > nl + TOL {
                 let how_far = if from < -TOL { format!("{} before the start of it", feet_said(-from)) } else { format!("{} past the end of it", feet_said(to - nl)) };
                 faults.push(format!("{} [{opath}] would no longer lie within {}, which would be {} long ({how_far})", called(opath), called(host), feet_said(nl)));
+            } else if let Some((end, clear)) = teed.get(host) {
+                // Clear of the near face of the wall its own ends on (contract 538A), measured from the end that stays.
+                // One that was in it already is no worse for the move.
+                let (jamb, jamb_was) = if *end == 1 { (to, was + w / 2.0) } else { (nl - from, wl - was + w / 2.0) };
+                let past = jamb - clear;
+                if past > TOL && past > jamb_was - (clear + wl - nl) + TOL {
+                    faults.push(format!("{} [{opath}] in {} would be {} inside {}", called(opath), called(host), feet_said(past), called(path)));
+                }
             }
         }
         if (offset - was).abs() > 1.0e-6 {
@@ -783,14 +858,14 @@ fn step(job: &mut Job, path: &str, d: P, how: Entered, names: &HashMap<String, S
                 report.went_with.push(p);
             }
         } else {
-            report.followed.push(Followed { turned: turned.get(&p).copied().unwrap_or(false), path: p, grew_by: grew });
+            let now = geom::dist(lines[&p][0], lines[&p][1]);
+            report.followed.push(Followed { turned: turned.get(&p).copied().unwrap_or(false), ends_on_it: teed.contains_key(&p).then_some((now, now - grew)), path: p, grew_by: grew });
         }
     }
     if top {
         report.held_on = held_on;
     }
-    let thick = carries::bodies(job).into_iter().find(|b| b.path == path).map(|b| b.thick).unwrap_or(0.0);
-    Ok(Motion { path: path.to_string(), level: parent, thick, map: Map { a, b, fin, square } })
+    Ok(Motion { path: path.to_string(), level: parent, thick, map })
 }
 
 // ---------------------------------------------------------------- B1 and B2: what lies on the wall goes with it
@@ -813,9 +888,10 @@ fn roof_figures(job: &mut Job, roof: &str) -> (f64, Option<f64>) {
     (plan, sure.then_some(surface))
 }
 
-/// A line's ends carried by `map`: the line, and whether either end moved.
-fn carried(map: &Map, line: [P; 2]) -> ([P; 2], [bool; 2]) {
-    let m = [map.at(line[0]), map.at(line[1])];
+/// A line's ends carried by `map`: the line, and whether either end moved. One that does not lie along the wall is
+/// carried by an end on the wall's side too.
+fn carried(map: &Map, line: [P; 2], along: bool) -> ([P; 2], [bool; 2]) {
+    let m = line.map(|p| if along { map.at(p) } else { map.end_at(p) });
     ([m[0].unwrap_or(line[0]), m[1].unwrap_or(line[1])], [m[0].is_some(), m[1].is_some()])
 }
 
@@ -842,7 +918,7 @@ fn bring_along(job: &mut Job, mo: &Motion, goes: &carries::GoesWith, bodies: &[c
     };
     for (fp, f) in footings {
         let Some(line) = f.line_ft() else { continue };
-        let (now, moved) = carried(map, line);
+        let (now, moved) = carried(map, line, on_line(line));
         if !moved[0] && !moved[1] {
             continue;
         }
@@ -869,7 +945,7 @@ fn bring_along(job: &mut Job, mo: &Motion, goes: &carries::GoesWith, bodies: &[c
         w.line = Val { value: Some(put), unit, status: w.line.status.max(how.status), source: after(&w.line.source, &note, how.source) };
         building::check_wall(&fp, Kind::Footing, &w)?;
         job.put(&fp, w)?;
-        report.footings.push(Followed { path: fp.clone(), grew_by: geom::dist(now[0], now[1]) - geom::dist(line[0], line[1]), turned: false });
+        report.footings.push(Followed { path: fp.clone(), grew_by: geom::dist(now[0], now[1]) - geom::dist(line[0], line[1]), turned: false, ends_on_it: None });
     }
 
     // Floors of this level with an edge along it (within its thickness, or within 2 ft of it: a slab drawn
@@ -987,7 +1063,7 @@ fn bring_along(job: &mut Job, mo: &Motion, goes: &carries::GoesWith, bodies: &[c
     };
     for (rp, r) in lines {
         let Some(line) = r.line_ft() else { continue };
-        let (now, moved) = carried(map, line);
+        let (now, moved) = carried(map, line, on_line(line));
         if !moved[0] && !moved[1] {
             continue;
         }
@@ -1016,8 +1092,15 @@ fn bring_along(job: &mut Job, mo: &Motion, goes: &carries::GoesWith, bodies: &[c
 }
 
 /// The walls that lie on `path`'s line on the levels above it, each with what lies on its own
-/// line; `path` first.
-fn chain_of(job: &mut Job, path: &str) -> Vec<(String, carries::GoesWith)> {
+/// line; `path` first. One that runs across and ends on another of them is over the wall for that wall's thickness only:
+/// it follows the one it ends on, and is not carried whole (contract 542B).
+fn chain_of(job: &mut Job, path: &str, bodies: &[carries::Body]) -> Vec<(String, carries::GoesWith)> {
+    let body = |p: &String| bodies.iter().find(|b| b.path == *p);
+    let ends_on = |x: &String, y: &String| {
+        let (Some(x), Some(y)) = (body(x), body(y)) else { return false };
+        let across = cross(sub(x.line[1], x.line[0]), sub(y.line[1], y.line[0])).abs() > 0.05 * geom::dist(x.line[0], x.line[1]) * geom::dist(y.line[0], y.line[1]);
+        across && x.path != y.path && x.storey == y.storey && x.line.iter().any(|p| on_side(y.line, y.thick, y.ext, *p))
+    };
     let mut chain: Vec<(String, carries::GoesWith)> = Vec::new();
     let mut next = vec![path.to_string()];
     while let Some(p) = next.pop() {
@@ -1025,7 +1108,7 @@ fn chain_of(job: &mut Job, path: &str) -> Vec<(String, carries::GoesWith)> {
             continue;
         }
         let goes = carries::goes_with(job, &p).unwrap_or_default();
-        next.extend(goes.walls.iter().rev().cloned());
+        next.extend(goes.walls.iter().rev().filter(|w| !goes.walls.iter().any(|other| ends_on(w, other))).cloned());
         chain.push((p, goes));
     }
     chain
@@ -1035,8 +1118,10 @@ fn chain_of(job: &mut Job, path: &str) -> Vec<(String, carries::GoesWith)> {
 /// it the ends of the walls that meet it, by these rules:
 ///
 /// 1. every other wall's end at one of its ends goes as that end goes;
-/// 2. every other wall's end that lies on it, between its ends, goes by the part of the
-///    move square to it, so it stays butted and keeps its place along;
+/// 2. every other wall's end that lies on it, between its ends, on its line or on its side (at a
+///    face of it or in its thickness), goes by the part of the move square to it, so it stays
+///    butted and keeps its place along; where that would turn it, or leave nothing of it, the
+///    move is refused, naming it (contract 542B);
 /// 3. an end of it that butts into a wall that is not moving stays on that wall: it goes
 ///    where its new line meets that wall's line. A move that leaves it where it was is
 ///    refused;
@@ -1070,7 +1155,7 @@ pub fn move_wall(job: &mut Job, path: &str, east: f64, north: f64, how: Entered,
         let called = |p: &str| names.get(p).cloned().unwrap_or_else(|| p.to_string());
         let mut report = Moved { alone, wall: path.to_string(), names: names.iter().map(|(k, v)| (k.clone(), v.clone())).collect(), ..Moved::default() };
         if kind != Kind::Wall || job.world.get::<Wall>(e).is_none() {
-            let met = |job: &mut Job| matches!(kind, Kind::Fixture | Kind::Equipment).then(|| crate::joints::Joined::of(job));
+            let met = |job: &mut Job| kind.is_placed().then(|| crate::joints::Joined::met(job));
             let before = met(job);
             shift_one(job, path, east, north, how)?;
             report.left_behind = before.zip(met(job)).and_then(|(was, now)| was.left_behind(&now, path));
@@ -1090,7 +1175,7 @@ pub fn move_wall(job: &mut Job, path: &str, east: f64, north: f64, how: Entered,
         let d = [east, north];
         let bodies = carries::bodies(job);
         // What lies on its line: found before anything moves.
-        let chain = chain_of(job, path);
+        let chain = chain_of(job, path, &bodies);
         if alone {
             // B3: not into a wall it does not meet.
             refuse_crossing(&bodies, path, d, &called)?;
@@ -1101,8 +1186,14 @@ pub fn move_wall(job: &mut Job, path: &str, east: f64, north: f64, how: Entered,
                 let (a2, b2) = (add(b.line[0], d), add(b.line[1], d));
                 for o in bodies.iter().filter(|o| o.storey == b.storey && o.path != path) {
                     for p in o.line {
-                        if geom::point_to_segment(p, b.line[0], b.line[1]) <= TOL {
-                            let apart = geom::point_to_segment(p, a2, b2);
+                        let on_line = geom::point_to_segment(p, b.line[0], b.line[1]) <= TOL;
+                        if on_line || on_side(b.line, b.thick, b.ext, p) {
+                            // From the wall's line, or for one that ended at a face of it, from its near face.
+                            let mut apart = geom::point_to_segment(p, a2, b2);
+                            if !on_line {
+                                let (_, off) = along_and_off([a2, b2], p);
+                                apart -= if off > 0.0 { b.ext } else { b.thick - b.ext };
+                            }
                             if apart > TOL && !report.opened.iter().any(|(w, _)| *w == o.path) {
                                 report.opened.push((o.path.clone(), apart));
                             }
@@ -1111,7 +1202,7 @@ pub fn move_wall(job: &mut Job, path: &str, east: f64, north: f64, how: Entered,
                 }
                 // The walls on its level that meet it would follow.
                 for o in bodies.iter().filter(|o| o.storey == b.storey && o.path != path) {
-                    if (0..2).any(|i| geom::point_to_segment(o.line[i], b.line[0], b.line[1]) <= TOL) {
+                    if (0..2).any(|i| geom::point_to_segment(o.line[i], b.line[0], b.line[1]) <= TOL || on_side(b.line, b.thick, b.ext, o.line[i])) {
                         left.push(called(&o.path));
                     }
                 }
@@ -1119,7 +1210,7 @@ pub fn move_wall(job: &mut Job, path: &str, east: f64, north: f64, how: Entered,
                 let l2 = dot(along, along).max(1.0e-18);
                 let square = sub(d, scale(along, dot(d, along) / l2));
                 let level = job.world.get::<Node>(e).and_then(|n| n.parent.clone());
-                let mo = Motion { path: path.to_string(), level, thick: b.thick, map: Map { a: b.line[0], b: b.line[1], fin: [add(b.line[0], d), add(b.line[1], d)], square } };
+                let mo = Motion { path: path.to_string(), level, thick: b.thick, map: Map { a: b.line[0], b: b.line[1], fin: [add(b.line[0], d), add(b.line[1], d)], square, thick: b.thick, ext: b.ext } };
                 let mut would = Vec::new();
                 for (i, (_, goes)) in chain.iter().enumerate() {
                     if i == 0 {

@@ -100,9 +100,9 @@ fn two_vanities_and_a_water_heater_are_two_furnishings_and_a_piece_of_equipment_
     // Every one is drawn from sizes the item says are Assumed (a typical size): as sure as the window shows it.
     assert!(d.kinds.iter().all(|k| k.status == Status::Assumed), "{:?}", d.kinds.iter().map(|k| k.status).collect::<Vec<_>>());
     assert_eq!(d.said(), vec![
-        format!("2 furnishings: {VANITY}, {VANITY} 2"),
-        format!("1 piece of equipment: {HEATER}"),
-        "2 furnishings, 1 piece of equipment placed, not priced.".to_string(),
+        format!("~2 furnishings: {VANITY}, {VANITY} 2"),
+        format!("~1 piece of equipment: {HEATER}"),
+        "~2 furnishings, ~1 piece of equipment placed, not priced.".to_string(),
     ]);
     // The same as what the window works out for itself.
     assert_eq!(d.kinds.iter().map(models).collect::<Vec<_>>(), windows_grouping(&mut job, &level));
@@ -135,7 +135,7 @@ fn what_is_priced_is_not_counted_as_priced_on_nothing() {
     ed::item_priced_as(&mut job, HEATER, Some("Bought and set")).unwrap();
     let d = the_level(&mut job).set_down;
     assert_eq!((d.kinds[0].not_priced, d.kinds[1].not_priced, d.not_priced()), (2, 0, 2));
-    assert_eq!(d.said().last().unwrap(), "2 furnishings placed, not priced.");
+    assert_eq!(d.said().last().unwrap(), "~2 furnishings placed, not priced.");
     ed::item_priced_as(&mut job, VANITY, Some("Bought and set")).unwrap();
     let d = the_level(&mut job).set_down;
     assert_eq!(d.not_priced(), 0);

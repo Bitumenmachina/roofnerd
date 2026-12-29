@@ -54,9 +54,9 @@ block "$T/takeoff.txt" > "$T/block.txt"
 cat > "$T/want.txt" <<'EOF'
     footings 4         80.00 LF
   ~ footing concrete   4.12 CY
-    pad footings 2
+    pad footings ~2
   ~ pad footing concrete 0.67 CY
-    posts 2
+    posts ~2
     beams 1            16.00 LF
 EOF
 same "$T/block.txt" "$T/want.txt" "the level's lines from its footings to its floors are not the page's"
@@ -82,9 +82,12 @@ echo "    the file: ea720735ebadb007, as it was"
 # Contract 465W3 moved 37 of its lines in their words and no figure (91c26b6c514e3321 before both; bece38cc2f496fb9 with 465W3 alone,
 # bda381d4b5bfd373 with call 505 alone). Joined (call 511), read against the program before both: those 37 lines, and seven places of call 505's.
 # Contract 518W ("placed"): one line's words, "Nothing is set down on this level." to "Nothing is placed", and no figure; it was e89403c6fc395bed.
+# Contract 542D (a count is as sure as the least sure of what it counts): one line, "5 pieces of equipment" is "~5", three sizes Assumed; it was 052226126c66d58a.
 # Piece 2 of 488F (call 531) moved the sample once more; this sum is of the two together, worked on the joined tree.
-[ "$(sha "$T/sixteen.takeoff.txt")" = 052226126c66d58a ] || { echo "FAIL: the sample whole house's takeoff is not what it was (052226126c66d58a)"; exit 1; }
-echo "    its takeoff: 052226126c66d58a, as it was"
+# It was 052226126c66d58a before contracts 542D and 543K (call 547): a count typed with no word of how sure reads so, and the two
+# baths say their floor. 58d1972fd9185a8a since.
+[ "$(sha "$T/sixteen.takeoff.txt")" = 58d1972fd9185a8a ] || { echo "FAIL: the sample whole house's takeoff is not what it was (58d1972fd9185a8a)"; exit 1; }
+echo "    its takeoff: 58d1972fd9185a8a, as it was"
 
 echo
 echo "== 3. One pad existing to remain, the other and the beam to demolish, one post existing: said three ways, nothing twice"
@@ -98,13 +101,13 @@ block "$T/marked.txt" > "$T/block.txt"
 cat > "$T/want.txt" <<'EOF'
     footings 4         80.00 LF
   ~ footing concrete   4.12 CY
-    pad footings 2 as they stand
+    pad footings ~2 as they stand
       pad footings: to build none; existing to remain 1 EA; to demolish 1 EA
   ~ pad footing concrete 0.67 CY as it stands
       to build            none
       existing to remain  0.33 CY
       to demolish         0.33 CY
-    posts 2 as they stand
+    posts ~2 as they stand
       posts: to build 1 EA; existing to remain 1 EA; to demolish none
     beams 1            16.00 LF as it stands
       to build            none
@@ -225,7 +228,7 @@ if not ok:
 PY
 "$P" estimate "$T/sixteen.json" > "$T/sixteen.estimate.txt"
 # The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
-[ "$(sha "$T/sixteen.estimate.txt")" = bd41f4b088fdafc9 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
+[ "$(sha "$T/sixteen.estimate.txt")" = e40f1f5c4e8e8aff ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
 echo "    the sample whole house's estimate: as it was, to the byte"
 
 echo

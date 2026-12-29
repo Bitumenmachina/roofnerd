@@ -275,8 +275,111 @@ fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
             sheet_name = names.into_iter().find(|n| database::tabs_named(std::slice::from_ref(n)) == 1);
         }
     }
-    let sheet = buildos_sheets::read(bytes, sheet_name.as_deref())?;
+    // A workbook whose first tab is no table (a cover) and has one that reads as an estimate is that tab (call 543 point 9); where
+    // none does and one reads as a price list, it is that one (call 542).
+    let (mut estimate, mut behind) = (None, None);
+    if workbook && sheet_name.is_none() {
+        match estimate_sheets(bytes)? {
+            its if its.first_reads || its.all.len() < 2 => {}
+            its => match its.reads.as_slice() {
+                [] => match crate::bring::price_list_sheet(bytes, "") {
+                    Ok((list, Some(_))) => behind = Some(list),
+                    _ => return Err(its.none_said()),
+                },
+                [one] => {
+                    sheet_name = Some(one.clone());
+                    estimate = Some(format!("the sheet \"{one}\""));
+                }
+                several => {
+                    sheet_name = several.first().cloned();
+                    estimate = Some(format!("name the sheet: {}", quoted(several)));
+                }
+            },
+        }
+    }
+    let sheet = match behind {
+        Some(list) => list,
+        None => buildos_sheets::read(bytes, sheet_name.as_deref())?,
+    };
     let rows = &sheet.rows;
+    let (particular, general) = kinds_of(rows);
+    // The sheet to quote come back is a price list, though its Quantity and Work columns are a prior estimate's (call 389).
+    let quote_sheet = tables::quote_sheet_headings(rows);
+    let said_kinds: Vec<Kind> = match particular.first() {
+        Some(first) => vec![*first],
+        None if quote_sheet => vec![Kind::PriceList],
+        // A bid request come back is said before the estimate its columns also make it (contract 498X): the window asks which.
+        None if bid_headings(rows) => [Kind::Bid].into_iter().chain(general.iter().copied()).collect(),
+        None => general.clone(),
+    };
+    // What the readers take: what is said first, then the rest, then my database for a workbook with one tab named as a table.
+    let mut taken: Vec<Kind> = said_kinds.clone();
+    for k in particular.iter().chain(&general) {
+        if !taken.contains(k) {
+            taken.push(*k);
+        }
+    }
+    if named == 1 {
+        taken.push(Kind::MyDatabase);
+    }
+    let said = |k: Kind| match &estimate {
+        Some(sheet) if k == Kind::PriorEstimate => Said { kind: k, words: format!("{} ({sheet})", k.words()) },
+        _ => said(k),
+    };
+    Ok(Answers { said: said_kinds.into_iter().map(said).collect(), taken_by: taken.into_iter().map(said).collect() })
+}
+
+/// Which sheets of a workbook read as an estimate made before, by its own reader.
+struct EstimateSheets {
+    all: Vec<String>,
+    reads: Vec<String>,
+    /// Whether the first sheet, which is the one read unasked, is a table of some kind.
+    first_reads: bool,
+}
+
+impl EstimateSheets {
+    fn none_said(&self) -> String {
+        format!("none of its sheets ({}) reads as an estimate: one has a column for what each line is and one for what it comes to; name one with --sheet", quoted(&self.all))
+    }
+}
+
+fn quoted(names: &[String]) -> String {
+    names.iter().map(|n| format!("\"{n}\"")).collect::<Vec<_>>().join(", ")
+}
+
+fn estimate_sheets(bytes: &[u8]) -> Result<EstimateSheets, String> {
+    let tabs = buildos_sheets::read_tabs(bytes)?;
+    Ok(EstimateSheets {
+        first_reads: tabs.first().is_some_and(|t| a_table(&t.rows)),
+        reads: tabs.iter().filter(|t| tables::prior_reads(&t.rows)).map(|t| t.name.clone()).collect(),
+        all: tabs.into_iter().map(|t| t.name).collect(),
+    })
+}
+
+/// Whether rows are a table of any kind the program reads.
+fn a_table(rows: &[Vec<String>]) -> bool {
+    let (particular, general) = kinds_of(rows);
+    !particular.is_empty() || !general.is_empty()
+}
+
+/// The sheet of a file an estimate made before is on: the one asked for; a CSV file's own; a workbook's one sheet that reads as an
+/// estimate. Where none does, or several do, they are named (call 543 point 9).
+pub fn estimate_sheet(bytes: &[u8], asked: Option<&str>) -> Result<buildos_sheets::Sheet, String> {
+    if asked.is_some() || buildos_sheets::sort_of(bytes) != Some(buildos_sheets::Sort::Xlsx) {
+        return buildos_sheets::read(bytes, asked);
+    }
+    let its = estimate_sheets(bytes)?;
+    match its.reads.as_slice() {
+        // One sheet alone: its own refusal says what it lacks.
+        [] if its.all.len() < 2 => buildos_sheets::read(bytes, None),
+        [] => Err(its.none_said()),
+        [one] => buildos_sheets::read(bytes, Some(one)),
+        several => Err(format!("{} of its sheets read as an estimate ({}): name the one with --sheet", several.len(), quoted(several))),
+    }
+}
+
+/// The kinds a table's rows are by each reader's own test: the particular tables, then a price list and a prior estimate.
+fn kinds_of(rows: &[Vec<String>]) -> (Vec<Kind>, Vec<Kind>) {
     let particular: Vec<Kind> = [
         (fieldsheet::field_sheet_headings(rows), Kind::FieldSheet),
         (tables::assemblies_headings(rows), Kind::Assemblies),
@@ -302,26 +405,7 @@ fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
     .filter(|(yes, _)| *yes)
     .map(|(_, k)| k)
     .collect();
-    // The sheet to quote come back is a price list, though its Quantity and Work columns are a prior estimate's (call 389).
-    let quote_sheet = tables::quote_sheet_headings(rows);
-    let said_kinds: Vec<Kind> = match particular.first() {
-        Some(first) => vec![*first],
-        None if quote_sheet => vec![Kind::PriceList],
-        // A bid request come back is said before the estimate its columns also make it (contract 498X): the window asks which.
-        None if bid_headings(rows) => [Kind::Bid].into_iter().chain(general.iter().copied()).collect(),
-        None => general.clone(),
-    };
-    // What the readers take: what is said first, then the rest, then my database for a workbook with one tab named as a table.
-    let mut taken: Vec<Kind> = said_kinds.clone();
-    for k in particular.iter().chain(&general) {
-        if !taken.contains(k) {
-            taken.push(*k);
-        }
-    }
-    if named == 1 {
-        taken.push(Kind::MyDatabase);
-    }
-    Ok(Answers { said: said_kinds.into_iter().map(said).collect(), taken_by: taken.into_iter().map(said).collect() })
+    (particular, general)
 }
 
 /// Whether a row has the bid request's own headings: its Ref, its Scope and its Unit price. (`bids::has_headings` finds the row to read once

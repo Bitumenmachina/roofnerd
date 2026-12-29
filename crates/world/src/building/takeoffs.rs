@@ -61,6 +61,9 @@ pub struct OverConnection {
     pub at: P3,
     /// "pipe 1 passes over Lavatory's Waste connection".
     pub said: String,
+    /// Where the run has an end that meets nothing: that no end of it is on the connection, and which is open. It is not said to be
+    /// joined there then (contract 542F). None: it goes on at both its ends, and is joined.
+    pub past: Option<String>,
 }
 
 /// How a system's runs hang together, read off the job's network (`network.rs`). Nothing
@@ -294,7 +297,15 @@ pub fn takeoff(job: &mut Job) -> Vec<SystemTakeoff> {
                                 };
                                 format!("{} passes over {}'s {connection}", runs.first().map(|r| tree.called(r)).unwrap_or_else(|| "a run".to_string()), tree.called(thing))
                             });
-                            found[i].over_connection.push(OverConnection { at, said: said.unwrap_or_else(|| warning.message.clone()) });
+                            let past = net.nodes.iter().find(|n| n.at == at && warning.connector.as_ref().is_some_and(|c| n.joints.iter().any(|j| matches!(j, network::Joint::Connector { element, index, .. } if *element == c.0 && *index == c.1)))).and_then(|n| net.only_passes(n)).map(|(_, open)| {
+                                let which = match open {
+                                    [true, true] => "both its ends are",
+                                    [true, false] => "its first end is",
+                                    _ => "its second end is",
+                                };
+                                format!("no end of it is there, and {which} open")
+                            });
+                            found[i].over_connection.push(OverConnection { at, said: said.unwrap_or_else(|| warning.message.clone()), past });
                         }
                         _ => found[i].warnings.push(warning.message.clone()),
                     }
@@ -341,6 +352,8 @@ pub struct StoreyTotals {
     pub cased_openings: usize,
     pub openings: usize,
     pub windows: usize,
+    /// How sure each count of things is: as sure as the least sure of them.
+    pub sure: CountsSure,
     /// Its walls again, by the type of wall, in the order each type first appears: a
     /// 6 in outside wall and a 4 in partition are not one number to an estimator.
     pub walls_by_type: Vec<WallsOfType>,
@@ -359,6 +372,24 @@ pub struct StoreyTotals {
     pub by_work: StoreyByWork,
     /// What is set down on it: equipment, fixtures and furnishings, by kind, counted here (call 197 point 10).
     pub set_down: SetDown,
+}
+
+/// How sure a level's counts of things are (call 542, contract 542D): each the worst of the things it counts, as each is drawn and
+/// where it stands. A count of none is Known.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CountsSure {
+    pub doors: Status,
+    pub windows: Status,
+    pub cased_openings: Status,
+    pub openings: Status,
+    pub posts: Status,
+    pub pads: Status,
+}
+
+impl Default for CountsSure {
+    fn default() -> Self {
+        CountsSure { doors: Status::Known, windows: Status::Known, cased_openings: Status::Known, openings: Status::Known, posts: Status::Known, pads: Status::Known }
+    }
 }
 
 /// What is set down on one level: equipment, fixtures and furnishings, by kind in the order each kind first
@@ -381,6 +412,8 @@ pub struct SetDownKind {
     pub status: Status,
     /// How many of them have nothing priced on them (the rule `view::pricing` counts by).
     pub not_priced: usize,
+    /// As sure as the worst of those with nothing priced on them.
+    pub not_priced_status: Status,
     /// How many have no shape, so are not drawn: their size is not known.
     pub not_drawn: usize,
 }
@@ -404,16 +437,16 @@ impl SetDown {
         if self.kinds.is_empty() {
             return vec!["Nothing is placed on this level.".to_string()];
         }
-        let mut out: Vec<String> = self.kinds.iter().map(|k| format!("{}: {}", k.kind.so_many(k.count), k.names.join(", "))).collect();
+        let mut out: Vec<String> = self.kinds.iter().map(|k| format!("{}: {}", k.kind.so_many_sure(k.count, k.status), k.names.join(", "))).collect();
         let bare: Vec<&SetDownKind> = self.kinds.iter().filter(|k| k.not_priced > 0).collect();
         if !bare.is_empty() {
-            let kinds: Vec<String> = bare.iter().map(|k| k.kind.so_many(k.not_priced)).collect();
+            let kinds: Vec<String> = bare.iter().map(|k| k.kind.so_many_sure(k.not_priced, k.not_priced_status)).collect();
             // The Estimate tab's words (call 315): one thing, one word in every place.
             out.push(format!("{} placed, not priced.", kinds.join(", ")));
         }
         let undrawn: Vec<&SetDownKind> = self.kinds.iter().filter(|k| k.not_drawn > 0).collect();
         if !undrawn.is_empty() {
-            let kinds: Vec<String> = undrawn.iter().map(|k| k.kind.so_many(k.not_drawn)).collect();
+            let kinds: Vec<String> = undrawn.iter().map(|k| k.kind.so_many_sure(k.not_drawn, Status::Unknown)).collect();
             out.push(format!("{} cannot be drawn: its size is not known.", kinds.join(", ")));
         }
         out
@@ -476,8 +509,8 @@ pub fn faces_said(read: [usize; 2]) -> &'static str {
 
 pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
     let order = job.order.clone();
-    // What is drawn, and how sure each is: a thing set down with no shape is not in this list.
-    let drawn_status: HashMap<String, Status> = placements(job).0.into_iter().map(|p| (p.path, p.status)).collect();
+    // How sure each thing drawn is, and each opening in a wall: a thing set down with no shape is not in this list.
+    let drawn_status: HashMap<String, Status> = crate::sure::drawn_sure(job);
     // The partitions of a house left open read as outside walls: here they are by one face, as they are with the house closed (538E).
     let partitions = super::partitions_of_an_open_house(job);
     let w = &job.world;
@@ -510,6 +543,7 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
         let (mut door_places, mut window_places) = ([0usize; 3], [0usize; 3]);
         let (mut cased_openings, mut openings, mut opening_places) = (0, 0, [0usize; 3]);
         let (mut pad_places, mut post_places) = ([0usize; 3], [0usize; 3]);
+        let mut sure = CountsSure::default();
         // Each wall type met, in order: its path, and its walls' three figures.
         #[allow(clippy::type_complexity)]
         let mut of_type: Vec<(String, [Vec<(String, Option<f64>, Status)>; 3], [usize; 2])> = Vec::new();
@@ -520,6 +554,7 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
             }
             let figure = |name: &str| w.get::<Measure>(e).and_then(|m| m.0.get(name)).map(|d| (n.path.clone(), d.value, d.status)).unwrap_or((n.path.clone(), None, Status::Unknown));
             let place = view::work_place(w, e);
+            let its = drawn_status.get(&n.path).copied().unwrap_or(Status::Unknown);
             match kind {
                 Kind::Wall => {
                     for p in &mut places[..3] {
@@ -570,11 +605,13 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                 Kind::PadFooting => {
                     places[7].push(place);
                     pad_places[place] += 1;
+                    sure.pads = sure.pads.max(its);
                     figures[7].push(figure("volume"));
                 }
                 Kind::Post => {
                     posts += 1;
                     post_places[place] += 1;
+                    sure.posts = sure.posts.max(its);
                 }
                 Kind::Beam => {
                     places[8].push(place);
@@ -592,16 +629,20 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                 Kind::Door => {
                     doors += 1;
                     door_places[place] += 1;
+                    sure.doors = sure.doors.max(its);
                 }
                 Kind::Window => {
                     windows += 1;
                     window_places[place] += 1;
+                    sure.windows = sure.windows.max(its);
                 }
                 Kind::Opening => {
                     if view::kind_word(w, e, Kind::Opening) == "opening" {
                         openings += 1;
+                        sure.openings = sure.openings.max(its);
                     } else {
                         cased_openings += 1;
+                        sure.cased_openings = sure.cased_openings.max(its);
                     }
                     opening_places[place] += 1;
                 }
@@ -619,7 +660,7 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
             let at = match set_down.kinds.iter().position(|k| k.kind == kind) {
                 Some(at) => at,
                 None => {
-                    set_down.kinds.push(SetDownKind { kind, count: 0, names: Vec::new(), paths: Vec::new(), status: Status::Known, not_priced: 0, not_drawn: 0 });
+                    set_down.kinds.push(SetDownKind { kind, count: 0, names: Vec::new(), paths: Vec::new(), status: Status::Known, not_priced: 0, not_priced_status: Status::Known, not_drawn: 0 });
                     set_down.kinds.len() - 1
                 }
             };
@@ -629,6 +670,9 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
             k.paths.push(n.path.clone());
             k.status = k.status.max(status.unwrap_or(Status::Unknown));
             k.not_priced += usize::from(bare);
+            if bare {
+                k.not_priced_status = k.not_priced_status.max(status.unwrap_or(Status::Unknown));
+            }
             k.not_drawn += usize::from(status.is_none());
         }
         out.push(StoreyTotals {
@@ -647,6 +691,7 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
             cased_openings,
             openings,
             windows,
+            sure,
             footings: view::sum_of_what_is_there("LF", &figures[5]),
             footing_volume: view::sum_of_what_is_there("CY", &figures[6]),
             pad_volume: view::sum_of_what_is_there("CY", &figures[7]),

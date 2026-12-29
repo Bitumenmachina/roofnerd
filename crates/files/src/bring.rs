@@ -12,7 +12,7 @@ use buildos_world::{plans, view, Job};
 use crate::cad;
 use crate::kind::Kind;
 use crate::marks;
-use crate::said::{brought_body, brought_said, count, from_the_jobs_folder, lines_said, page_unit};
+use crate::said::{brought_body, brought_said, count, nothing_to_say, from_the_jobs_folder, lines_said, page_unit};
 
 /// What a verb was given beside its files: each flag by its name, and the verb's own words (they are in what is said when a
 /// flag is one the verb does not take).
@@ -81,6 +81,41 @@ macro_rules! say {
     }};
 }
 
+/// The one sheet of a workbook that reads as a price list (call 542): a yard's workbook begins with a cover, or its terms. A file
+/// of one sheet is that sheet, whatever it reads as. Where none of several does, or more than one, they are named, and `to_say`
+/// is how the one to read is told. Gives with it its name, where it is not the first.
+pub fn price_list_sheet(bytes: &[u8], to_say: &str) -> Result<(buildos_sheets::Sheet, Option<String>), String> {
+    let names = buildos_sheets::shown_tabs(bytes);
+    if names.len() < 2 {
+        return Ok((buildos_sheets::read(bytes, None)?, None));
+    }
+    let mut lists: Vec<(usize, buildos_sheets::Sheet)> = names.iter().enumerate().filter_map(|(i, n)| Some((i, buildos_sheets::read(bytes, Some(n)).ok()?))).filter(|(_, s)| buildos_world::tables::prices_headings(&s.rows)).collect();
+    let named = |of: &[String]| of.iter().map(|n| format!("{n:?}")).collect::<Vec<_>>().join(", ");
+    match lists.len() {
+        1 => {
+            let (i, sheet) = lists.remove(0);
+            Ok((sheet, (i > 0).then(|| names[i].clone())))
+        }
+        0 => Err(format!("none of its sheets reads as a price list, with a heading for what is priced and one for the price: {}; {to_say}", named(&names))),
+        n => Err(format!("{n} of its sheets read as price lists: {}; {to_say}", named(&lists.iter().map(|l| names[l.0].clone()).collect::<Vec<_>>()))),
+    }
+}
+
+/// A workbook's unit costs shown by a unit ("$0.55/EA" is 0.55 in the cell and the rest in how it is shown): read as shown, so
+/// that a price is never taken for one by another unit (contract 543R point 4).
+fn shown_per_unit(sheet: &mut buildos_sheets::Sheet, bytes: &[u8]) {
+    let Some(at) = sheet.rows.first().and_then(|head| head.iter().position(|h| h.trim().eq_ignore_ascii_case("unit cost"))) else { return };
+    let shown = buildos_sheets::shown(bytes, &sheet.name);
+    for (row, number) in sheet.rows.iter_mut().zip(&sheet.numbers).skip(1) {
+        let Some(format) = shown.formats.get(&(*number, at)) else { continue };
+        let plain: String = format.split(';').next().unwrap_or("").chars().filter(|c| !matches!(c, '"' | '\\')).collect();
+        let unit: String = plain.split_once('/').map(|(_, u)| u.trim().chars().take_while(|c| c.is_alphanumeric()).collect()).unwrap_or_default();
+        if let (true, Some(cell)) = (unit.starts_with(|c: char| c.is_ascii_alphabetic()), row.get_mut(at)) {
+            *cell = format!("${}/{unit}", cell.trim());
+        }
+    }
+}
+
 /// A file of a kind brought into a job. `job_file` is the job's own file as it is said (a folder is taken from it), `file` the
 /// file brought in (`starter` where a kind has one the program ships with), `kind` what it is.
 pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &Flags) -> Result<Done, String> {
@@ -113,10 +148,22 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             Ok(Done { said: told, changed: true })
         }
         Kind::Assemblies => {
-            flags.only(&["--sheet"])?;
-            let sheet = table(flags.get("--sheet"))?;
-            let brought = tables::assemblies_in(&mut job, &sheet.rows, Some(&sheet.numbers)).map_err(|why| format!("{other}: {why}"))?;
+            flags.only(&["--sheet", "--change"])?;
+            let mut sheet = table(flags.get("--sheet"))?;
+            if sheet.sort == buildos_sheets::Sort::Xlsx {
+                shown_per_unit(&mut sheet, &std::fs::read(other).unwrap_or_default());
+            }
+            let change = flags.has("--change");
+            let before = change.then(|| buildos_world::pricelist::job_cost_now(job));
+            let from = std::path::Path::new(other).file_name().and_then(|n| n.to_str()).unwrap_or(other);
+            let brought = tables::assemblies_in_from(&mut job, &sheet.rows, Some(&sheet.numbers), from, change).map_err(|why| format!("{other}: {why}"))?;
             told.push_str(&brought_said(other, &sheet, &brought));
+            if let Some(before) = before {
+                say!(told, "  {}", buildos_world::pricelist::job_cost_said(before, buildos_world::pricelist::job_cost_now(job)));
+            } else if brought.not_used.iter().any(|(_, why)| why.contains(tables::LEFT)) {
+                let tab = flags.get("--sheet").map(|s| format!(" --sheet {s:?}")).unwrap_or_default();
+                say!(told, "  to take the file's in place of the job's: `{WORD} import assemblies {path} {other}{tab} --change`");
+            }
             Ok(Done { said: told, changed: true })
         }
         // The item library: the things that can be placed, by trade, as a table a
@@ -245,8 +292,12 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                 match revised.filter(|r| !r.differs.is_empty()) {
                     Some(r) if flags.has("--take") => {
                         let before = view::estimate(&mut job);
+                        let corners = buildos_world::trim::corner_counts(&job);
                         let taken = buildos_ifc::take_revised(&mut job, &bytes, called, ed::Entered { status, source: &source }, flags.has("--take-out")).map_err(|why| format!("{other}: {why}"))?;
                         let _ = writeln!(told, "{other} ({}): this job's model, revised: {} taken, {} left as the job has {}", r.schema, taken.taken.len(), taken.left.len(), if taken.left.len() == 1 { "it" } else { "them" });
+                        if let Some(cut) = &r.cut {
+                            let _ = writeln!(told, "  {cut}");
+                        }
                         if !taken.taken.is_empty() {
                             let _ = writeln!(told, "  taken, each Assumed until it is measured, its source the file:");
                         }
@@ -294,10 +345,17 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                         for (line, why) in after.lines_left_out().filter(|(l, _)| !had.contains(&(l.path.as_str(), l.description.as_str()))) {
                             let _ = writeln!(told, "    left out of it now: {}, {}: {why}", line.element, line.description);
                         }
+                        // The corners the change made or unmade, on the walls priced by them, and no other (542C).
+                        for wall in buildos_world::trim::corners_moved(&corners, &mut job) {
+                            let _ = writeln!(told, "    {wall}");
+                        }
                         return Ok(Done { said: told, changed: !taken.taken.is_empty() || !taken.out.is_empty() });
                     }
                     Some(r) => {
                         let _ = writeln!(told, "{other} ({}): this job's model, revised: {}", r.schema, r.count_said());
+                        if let Some(cut) = &r.cut {
+                            let _ = writeln!(told, "  {cut}");
+                        }
                         for line in r.lines() {
                             let _ = writeln!(told, "    {line}");
                         }
@@ -314,7 +372,8 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                         }
                         let word = |more: &str| format!("`{WORD} import ifc {path} {other} --take{more} --status Assumed --source \"<where from>\"`");
                         let mut how_to = if r.to_take() { format!(". To take what differs: {}", word("")) } else { String::new() };
-                        if !stays.is_empty() {
+                        // Not offered of a file with lines gone from it: what it has not may be only that (call 543).
+                        if !stays.is_empty() && r.cut.is_none() {
                             how_to += &format!(". To take out of the job what the model has not{}: {}", if r.to_take() { " as well" } else { "" }, word(" --take-out"));
                         }
                         let _ = writeln!(told, "  nothing in the job was changed{how_to}");
@@ -328,6 +387,9 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             let with_the_word = |said: String| said.replace("choose only its runs and the equipment they serve", "choose only its runs and the equipment they serve (--only runs)").replace("can be brought in alone, without its walls and floors", "can be brought in alone, without its walls and floors (--only runs)");
             let b = buildos_ifc::import_choosing(&mut job, &bytes, called, buildos_world::editing::Entered { status, source: &source }, choice).map_err(|why| format!("{other}: {}", with_the_word(why)))?;
             let mut out = format!("{other} ({}): brought in{}\n", b.schema, if choice == buildos_ifc::Bring::RunsOnly { ", only its runs and what they serve" } else { "" });
+            if let Some(cut) = &b.cut {
+                let _ = writeln!(out, "  {cut}");
+            }
             // One of a thing is said as one: "1 door", not "1 doors" (J17B-19).
             for (what, n) in &b.made {
                 let _ = writeln!(out, "    {n} {}", if *n == 1 { buildos_ifc::one_of(what) } else { what });
@@ -487,7 +549,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             Ok(Done { said: told, changed: true })
         }
         Kind::MakerSheet => {
-            flags.only(&["--page", "--as", "--name"])?;
+            flags.only(&["--page", "--as", "--name", "--model"])?;
             let page = match flags.get("--page") {
                 Some(p) => p.parse::<usize>().ok().filter(|n| *n >= 1).ok_or_else(|| format!("--page {p:?} is not a page number"))?,
                 None => 1,
@@ -499,15 +561,18 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                 return Err(format!("{other}, page {page}: there are no words on it to read. A scanned sheet is a picture of words: enter the item's sizes by hand"));
             }
             let lines: Vec<(String, f64)> = words.into_iter().map(|w| (w.text, w.size)).collect();
-            let sheet = buildos_world::spec::read(&lines);
-            let name = flags.get("--name").map(str::to_string).or_else(|| sheet.name.as_ref().map(|f| f.value.clone())).unwrap_or_else(|| called.clone());
+            let sheet = buildos_world::spec::read_model(&lines, flags.get("--model")).map_err(|why| format!("{other}: {why}"))?;
+            if flags.get("--model").is_none() && sheet.models.len() > 1 {
+                return Err(format!("{other}: {} models on it: {}. Nothing is made: say which with --model {:?}", sheet.models.len(), sheet.models.join(", "), sheet.models[0]));
+            }
+            let name = flags.get("--name").map(str::to_string).or_else(|| sheet.called()).unwrap_or_else(|| called.clone());
             let (kind, why) = match flags.get("--as") {
                 Some("equipment") => (buildos_world::Kind::Equipment, "as you said".to_string()),
                 Some("fixture") => (buildos_world::Kind::Fixture, "as you said".to_string()),
                 Some("furnishing") => (buildos_world::Kind::Furnishing, "as you said".to_string()),
                 Some(other) => return Err(format!("--as {other:?}: an item is equipment, a fixture or a furnishing")),
-                None => match buildos_world::spec::kind_said(&name) {
-                    Some((kind, word)) => (kind, format!("its name says \u{201c}{word}\u{201d}; --as says otherwise")),
+                None => match sheet.what_it_is(&name) {
+                    Some((kind, why)) => (kind, format!("{why}; --as says otherwise")),
                     None => return Err(format!("{other}: \u{201c}{name}\u{201d} does not say what kind of thing it is. Say which with --as equipment, --as fixture or --as furnishing")),
                 },
             };
@@ -520,14 +585,27 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                     say!(told, "    ~ {what:<7} {value:<22} \u{201c}{line}\u{201d}{}", note.as_ref().map(|n| format!("  ({n})")).unwrap_or_default());
                 }
             }
+            if !made.unsure.is_empty() {
+                say!(told, "  on the sheet and not one figure, so Unknown until entered:");
+                for u in &made.unsure {
+                    say!(told, "    ? {:<7} {}  {}", u.what, u.why, u.lines.iter().map(|l| format!("\u{201c}{l}\u{201d}")).collect::<Vec<_>>().join(", "));
+                }
+            }
             if !made.missing.is_empty() {
-                say!(told, "  not on the sheet, and Unknown until entered:");
+                say!(told, "  not found on the sheet, and Unknown until entered:");
                 for what in &made.missing {
                     say!(told, "    ? {what}");
                 }
-                if made.missing.iter().any(|m| matches!(*m, "width" | "depth" | "height")) {
-                    say!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {path} {path_made} <width|depth|height> \"34 in\" --source \"<where from>\"");
-                }
+            }
+            if let Some(not_read) = sheet.not_read_said() {
+                say!(told, "  {not_read}");
+            }
+            if sheet.models.len() > 1 {
+                let others: Vec<&str> = sheet.models.iter().map(String::as_str).filter(|m| made.item.model.value.as_deref() != Some(*m)).collect();
+                say!(told, "  the other {} on the sheet: {}", if others.len() == 1 { "model" } else { "models" }, others.join(", "));
+            }
+            if [&made.item.width, &made.item.depth, &made.item.height].iter().any(|v| v.value.is_none()) {
+                say!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {path} {path_made} <width|depth|height> \"34 in\" --source \"<where from>\"");
             }
             Ok(Done { said: told, changed: true })
         }
@@ -541,7 +619,8 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
         Kind::PriorEstimate => {
             flags.only(&["--sheet", "--name", "--status", "--source"])?;
             let (status, source) = how.clone().ok_or("say how sure the prior estimate is and where it came from: --status, --source")?;
-            let sheet = table(flags.get("--sheet"))?;
+            let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
+            let sheet = crate::kind::estimate_sheet(&bytes, flags.get("--sheet")).map_err(|why| format!("{other}: {why}"))?;
             let name = match flags.get("--name") {
                 Some(n) => n.to_string(),
                 None => std::path::Path::new(other).file_stem().and_then(|s| s.to_str()).unwrap_or("prior estimate").to_string(),
@@ -553,12 +632,18 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
         }
         Kind::PriceList => {
             flags.only(&["--sheet", "--supplier", "--add", "--status", "--source", "--take-far"])?;
-            let sheet = table(flags.get("--sheet"))?;
+            let (sheet, from) = match flags.get("--sheet") {
+                Some(asked) => (table(Some(asked))?, None),
+                None => price_list_sheet(&std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?, "name the one to read with --sheet").map_err(|why| format!("{other}: {why}"))?,
+            };
             let entered = how.as_ref().map(|(status, source)| buildos_world::editing::Entered { status: *status, source });
             let before = buildos_world::pricelist::job_cost_then(&mut job);
             // A price far from what it is compared with is held unless the estimator says to take it (contract 410Y4 point 1).
             let brought = tables::prices_in_taking(&mut job, &sheet.rows, Some(&sheet.numbers), &sheet.unsaved, flags.get("--supplier"), flags.has("--add"), entered, flags.has("--take-far")).map_err(|why| format!("{other}: {why}"))?;
             told.push_str(&brought_said(other, &sheet, &brought));
+            if let Some(name) = from {
+                say!(told, "  read from the sheet {name:?}");
+            }
             // What the job came to before and after, in the words of `set ... price`, where a price was set or held (contract
             // 410Y2 point 5; 410Y4 point 1), and under it what moved most (call 416 point 4; 410Y4 point 6), each worked in the model.
             if !brought.done.is_empty() || !brought.held.is_empty() {
@@ -661,18 +746,25 @@ fn database_in(job: &mut buildos_world::Job, other: &str) -> Result<String, Stri
     // What a workbook says of every tab alike (how its cells are shown) is said once, after the tabs, and not under each (call 226 point 3).
     let mut said_once: Vec<String> = Vec::new();
     for t in &whole.tabs {
-        let _ = writeln!(out, "the tab {}: {} under its headings", t.name, count(t.brought.rows, "row", "rows"));
         let (alike, own): (Vec<String>, Vec<String>) = t.lost.iter().cloned().partition(|l| l.starts_with("how its cells are shown"));
         for l in alike {
             if !said_once.contains(&l) {
                 said_once.push(l);
             }
         }
+        added += t.brought.done.len();
+        // A tab with nothing to say is one line, and one with no rows none (call 543).
+        if t.kept == 0 && nothing_to_say(&t.brought, &own) {
+            if t.brought.rows > 0 {
+                let _ = writeln!(out, "the tab {}: {}, the same as the job already has: {}", t.name, count(t.brought.rows, "row", "rows"), t.brought.same);
+            }
+            continue;
+        }
+        let _ = writeln!(out, "the tab {}: {} under its headings", t.name, count(t.brought.rows, "row", "rows"));
         out.push_str(&brought_body(&t.brought, &own));
         if t.kept > 0 {
             let _ = writeln!(out, "  in the job already, and left as the job has them: {}", t.kept);
         }
-        added += t.brought.done.len();
     }
     for l in &said_once {
         let _ = writeln!(out, "not read: {l}");

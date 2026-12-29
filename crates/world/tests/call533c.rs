@@ -175,8 +175,10 @@ fn a_type_held_at_the_outside_face_carries_the_rooms_and_not_the_slab() {
     let mut c = cottage(9.0);
     let (lines, before, _) = an_inch(&mut c.job, &c.outside, "wall thickness").unwrap();
     assert!(lines.iter().all(|l| l.0 != c.slab), "{lines:?}");
-    near(before, 5589.06, "what an inch moves");
-    near(rides_on(&mut c.job, &c.outside, "wall thickness"), 5589.06, "the list");
+    // The two partitions that end on the outside walls follow the face (call 542, contract 542B point 3), so their framing rides
+    // on the thickness too: 187 SF and 119.5 SF at $4.00, $748.00 + $478.00 = $1,226.00 over the $5,589.06 of before (call 546).
+    near(before, 6815.06, "what an inch moves");
+    near(rides_on(&mut c.job, &c.outside, "wall thickness"), 6815.06, "the list");
 }
 
 /// Every length the list asks on the cottage, an inch off: the row's dollars are those of the lines that moved, and where the row

@@ -198,7 +198,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
                 return Err(format!("cannot read {path}: {e}"));
             }
         };
-        match file::load(&text) {
+        match file::open(&text) {
             Ok(x) => x,
             Err(e) => {
                 return Err(format!("{path}: {e}"));
@@ -226,6 +226,8 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
         (Tone::Warned, format!("A new job, not yet saved. The sample assemblies did not come in: {why}."))
     } else if fresh {
         (Tone::Done, "A new job, not yet saved. Next, at the top left, says where to start.".to_string())
+    } else if let Some(gone) = report.list_gone_said() {
+        (Tone::Warned, format!("Opened. {}{}.", gone[..1].to_uppercase(), &gone[1..]))
     } else if report.stale.is_empty() {
         (Tone::Done, "Opened.".to_string())
     } else { (Tone::Warned, format!("Opened. Figures in the file did not match its geometry for {} and were worked out again.", report.stale.join(", "))) };

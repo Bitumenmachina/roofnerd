@@ -32,8 +32,9 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
   - 3 quotes taken, each North Yard's, Assumed, "made-up quote"; the job had
     no price for the three and takes North Yard's (call 108), and says so;
   - Paint: $0.00 is not a quote: not taken, its row named;
-  - Brick ties and flashing: the job has no material of that name: its row
-    named, not taken;
+  - Brick ties and flashing: the price list has nothing of that name; it is a
+    row of the sheet, so it is taken, and set on its line (call 542): 180 SF x
+    $0.42 = $75.60;
   - 8 rows North Yard did not quote (13 less those five; Corner board, Header and
     Sill, at 0 LF, are no rows: call 464 D): one line with the count. No quote of
     "no price" is set for them: `price list` shows no North Yard row on Batt
@@ -338,7 +339,7 @@ no price cannot be worked, and is counted, not guessed.
   carries no such row.
 - **y21b, the plain house does not move.** `sixteen` without `--assembled` has no
   material sold whole that is not whole and no line with waste: its printed estimate
-  is the same bytes (sha256 begins bd41f4b088fdafc9; e36b663604ce8868 before contract 538F put the receptacles line on it; 9bb0832b8fe2768c before contract 488F2; 1dbf7c35fc5d40ac before call 511's first ruling; 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; a725434ae45676b0 before contract 482E), with no "Bought whole".
+  is the same bytes (sha256 begins e40f1f5c4e8e8aff; bd41f4b088fdafc9 before contract 543K said the level of 44 things whose name both floors have; e36b663604ce8868 before contract 538F put the receptacles line on it; 9bb0832b8fe2768c before contract 488F2; 1dbf7c35fc5d40ac before call 511's first ruling; 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; a725434ae45676b0 before contract 482E), with no "Bought whole".
 - **y21c, a row with a line with no price.** y19's job, "Stock" by the roll at 250 SF
   to the roll to the exact amount, two lines of 600 SF and 250 SF: 3.4 roll worked
   out, 4 to buy. With no price on Stock: no "Bought whole" figure can be worked;
@@ -531,7 +532,7 @@ The starter's waste, Assumed (siding, wrap and roofing underlayment 10 %, sheath
 
 - Two walls of 180 SF: sheathing 180 x 1.05 / 32 = 5.90625 sheet, $112.81 at $19.10 (was $107.44), $108.68 at $18.40 (was
   $103.50); siding 198 SF, $801.90 at $4.05 (was $729.00), $841.50 at $4.25 (was $765.00). y1c job cost 225.62 + 172.02 +
-  801.90 = $1,199.54 (was $1,115.90); y2a 217.36 + 841.50 + 182.54 = $1,241.40 (was $1,154.54); y2c, y2d + 316.80 = $1,558.20
+  801.90 = $1,199.54 (was $1,115.90), and $1,275.14 with the brick ties' $75.60 since call 542; y2a 217.36 + 841.50 + 182.54 = $1,241.40 (was $1,154.54); y2c, y2d + 316.80 = $1,558.20
   (was $1,471.34).
 - y14, y17a, y17b: the wrap 0.22 roll a wall, 0.44 in all (0.2 and 0.4); siding 198 SF (180); sheathing 5.9063 and 11.8126
   sheet (5.625 and 11.25), 12 to buy as before. Each Note says the waste it includes.
@@ -685,3 +686,13 @@ The house is `demos/samplejob.md`'s as it now is; each figure is the sum of its 
   barrier 206.51 (210.46); subfloor 0.1262 x 36.50 = 4.61 (9.13); board 1.99 (2.15); compound 11.26 (11.28); primer 17.91 (17.94); paint
   33.55 (33.62); the other nine as they were. The recap is `samplejob.md`'s.
 - **y33a.** 355,347.19 + 3,105.32 - 2,664.65 = **$355,787.86** ($355,537.89). Since call 533 each size is to the cent at its own price and it is $355,787.84, as worked at y33a above.
+
+## How much is in a roll, a pail and a bag (call 542)
+
+The Note begins with it where the job holds it, from the material's own "ordered by"; nothing else on these rows moves.
+- y13: Weather barrier `900 SF roll; includes 10 % waste; 2.8006 roll worked out`; Underlayment `1000 SF roll; ...`;
+  Vapor barrier `2940 SF roll; 0.3926 roll worked out`. y14, y17: Weather barrier `900 SF roll; ...`.
+- y22b: Underlayment paper `500 SF roll; 3.9117 roll worked out`. y22f: `250 ft roll; 9.5518 roll worked out` and
+  `4.5 gal pail; 13.4822 pail worked out`.
+- y19: Stock is ordered at 250 SF to the one: `250 SF box; ` (bx), `250 SF carton; ` (carton), `250 SF roll; ` (rl, rls)
+  before `3.4 <unit> worked out`. The others' words are as before.

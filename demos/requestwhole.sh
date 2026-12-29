@@ -123,7 +123,7 @@ says "Test Pipe Co, on system Plumbing: Awarded" "$OUT"; says 'their bid: $18,50
 if TWO="$("$P" award b.json "Test Pipe Co" "${K[@]}" 2>&1)"; then fail "one of two bids awarded unasked"; else echo "$TWO"; says "Test Pipe Co has 2 bids" "$TWO"; fi
 never "\b(he|his|him)\b" "$OUT$TWO$("$P" bids b.json)$("$P" show b.json)"
 OUT="$("$P" compare h.json m.json)"
-never "job cost with it" "$OUT"; says 'job cost $394,705.37 now, $394,705.37 with all taken' "$OUT"
+never "with this taken" "$OUT"; says 'job cost $394,705.37 now, $394,705.37 with all taken' "$OUT"
 
 echo
 if [ "$BAD" = 0 ]; then echo "the request asks for all of the work: as worked by hand"; else echo "$BAD wrong"; exit 1; fi

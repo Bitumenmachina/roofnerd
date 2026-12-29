@@ -21,9 +21,9 @@ in 6 in walls.
 Taken (`--take`): the wall and the floor, Assumed, the source the file and the thing's number in
 it. **Both doors stay** and are named, with the word that takes them out. The second floor's
 framing at $8.75/SF goes from 1,154.25 x 8.75 = $10,099.69 to 983.25 x 8.75 = **$8,603.44**.
-The south wall now runs 4 ft past the east wall, so the outside is no longer one closed round:
-the corner boards on its four walls have no figure until it is, and each is named as left out
-of the job cost beside what that was and is.
+The south wall now runs 4 ft past the east wall, so there is no outside corner there: the south
+and the east wall have one corner each where they had two, each is named with why, and no corner
+board is left out of the job cost (contract 542C; until then all four walls' were).
 
 Read again after: the south and east walls' bodies are 3 in apart from the file's, on the same
 lines. The job meets a corner by its own rule and the file kept the old corner; it is said, and

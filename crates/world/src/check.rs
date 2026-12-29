@@ -814,3 +814,70 @@ pub fn bids(job: &mut crate::Job) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// How far short of another wall's side a wall may stop and be said to have been meant to reach it, in feet (contract 542B).
+pub const STOPS_SHORT_FT: f64 = 4.0;
+
+/// Each wall that stops short of the wall it points at (contract 542B point 4): on a level whose walls close, one with an
+/// end no wall meets, and another wall's side within `STOPS_SHORT_FT` of it straight on. Its path, and the sentence, with
+/// the gap to the near face: "wall 7 stops 3 ft 6 in short of wall 2". A note: a wall may end free on purpose.
+pub fn stops_short(job: &mut crate::Job) -> Vec<(String, String)> {
+    let gone = crate::components::demolished(&mut job.world);
+    let mut all = crate::carries::bodies(job);
+    all.retain(|b| !gone.contains(&b.path) && geom::dist(b.line[0], b.line[1]) > FIT_TOLERANCE_FT);
+    all.sort_by(|a, b| a.path.cmp(&b.path));
+    let mut found: Vec<(String, String, String, f64)> = Vec::new();
+    for w in &all {
+        let long = geom::dist(w.line[0], w.line[1]);
+        for (from, end) in [(w.line[1], w.line[0]), (w.line[0], w.line[1])] {
+            let way = [(end[0] - from[0]) / long, (end[1] - from[1]) / long];
+            // What stands straight on from the end, nearest first: how far its near face is, and whether that is its side.
+            let mut nearest: Option<(f64, Option<&str>)> = None;
+            let mut met = false;
+            for o in all.iter().filter(|o| o.path != w.path && o.storey == w.storey && o.base < w.top && w.base < o.top) {
+                let length = geom::dist(o.line[0], o.line[1]);
+                let (s, off) = crate::editing::along_and_off(o.line, end);
+                let (right, reach) = (o.ext - o.thick, o.thick / 2.0 + FIT_TOLERANCE_FT);
+                let beside = (right - FIT_TOLERANCE_FT..=o.ext + FIT_TOLERANCE_FT).contains(&off);
+                if beside && (-reach..=length + reach).contains(&s) {
+                    met = true;
+                    break;
+                }
+                let u = [(o.line[1][0] - o.line[0][0]) / length, (o.line[1][1] - o.line[0][1]) / length];
+                let (into, on) = (u[0] * way[1] - u[1] * way[0], u[0] * way[0] + u[1] * way[1]);
+                let hit = if into.abs() > 0.05 {
+                    let far = (if into > 0.0 { right - off } else { o.ext - off }) / into;
+                    (-reach..=length + reach).contains(&(s + on * far)).then_some((far, Some(o.path.as_str())))
+                } else {
+                    // In line with it: the end of the next piece of one line of wall, not a side.
+                    beside.then_some((if on > 0.0 { -s } else { s - length }, None))
+                };
+                if let Some((far, side)) = hit.filter(|h| h.0 > FIT_TOLERANCE_FT) {
+                    if nearest.is_none_or(|n| far < n.0) {
+                        nearest = Some((far, side));
+                    }
+                }
+            }
+            if let Some((gap, Some(side))) = nearest.filter(|n| !met && n.0 <= STOPS_SHORT_FT + FIT_TOLERANCE_FT) {
+                found.push((w.path.clone(), side.to_string(), w.storey.clone(), gap));
+            }
+        }
+    }
+    if found.is_empty() {
+        return Vec::new();
+    }
+    let mut closed: std::collections::HashMap<String, bool> = Default::default();
+    for (_, _, level, _) in &found {
+        if !closed.contains_key(level) {
+            let closes = crate::building::floor_outlines(job, level).is_ok_and(|o| !o.is_empty());
+            closed.insert(level.clone(), closes);
+        }
+    }
+    let names = crate::editing::names_of_walls(job);
+    let called = |p: &str| names.get(p).cloned().unwrap_or_else(|| p.to_string());
+    let said = |(path, side, _, gap): (String, String, String, f64)| {
+        let sentence = format!("{} stops {} short of {}", called(&path), crate::units::length_said(gap), called(&side));
+        (path, sentence)
+    };
+    found.into_iter().filter(|f| closed[&f.2]).map(said).collect()
+}

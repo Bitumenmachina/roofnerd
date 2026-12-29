@@ -15,6 +15,9 @@ use crate::lines;
 use crate::units::{self, Len};
 use crate::value::{Status, Val};
 
+/// The version of the saved job this program writes. A job of a later one is refused by name (`file::load`, call 543).
+pub const DATA_VERSION: &str = "1.0.0";
+
 /// The top of the saved file, in the IFC5 layout.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Header {
@@ -128,7 +131,7 @@ impl Job {
             header: Header {
                 id: format!("{WORD}/{}", slug(title)),
                 ifcx_version: "ifcx_alpha".into(),
-                data_version: "1.0.0".into(),
+                data_version: DATA_VERSION.into(),
                 author: author.into(),
                 timestamp: started.into(),
                 builder: None,
@@ -379,7 +382,11 @@ impl Job {
                         return Ok(Some(LineTyped { changed: !set.same, set: Some(set), said }));
                     }
                     // The material's own figure: nothing changes, and the line still follows (call 393, T8).
-                    Some(OnMaterial::Same { name, price }) => return Ok(Some(LineTyped { set: None, changed: false, said: vec![follows_already_said(&name, &price)] })),
+                    Some(OnMaterial::Same { name, price }) => {
+                        // Said of a thing the field found to be another, it is that the price stands for it (contract 542E).
+                        let stands = crate::found_other::stands(self, path, &name)?;
+                        return Ok(Some(LineTyped { set: None, changed: stands.is_some(), said: std::iter::once(follows_already_said(&name, &price)).chain(stands).collect() }));
+                    }
                     // Unknown where the material has no price: nothing to clear, said as the price by name says it (call 393, T7).
                     Some(OnMaterial::Clear { material }) => {
                         let set = set_price(self, &material, None, None, how)?;
@@ -655,7 +662,10 @@ impl Job {
                     return Ok(None);
                 }
                 let per = format!("$/{unit}");
-                let rate = value.map(|text| units::parse_price(text, &per)).transpose().map_err(|why| format!("{why}; an allowance is taken off with: off"))?;
+                let rate = value.map(|text| units::parse_price(text, &per)).transpose().map_err(|why| {
+                    // By the foot of a wall: the rate by the SF that comes to the same dollars (call 543).
+                    value.filter(|_| kind == Kind::Wall).and_then(|text| crate::line_changed::allowance_by_the_foot(&self.world, e, text)).unwrap_or_else(|| format!("{why}; an allowance is taken off with: off"))
+                })?;
                 // One put on carries from then, whatever lines the thing has; one changed is carried as it was (point 4).
                 let carry = self.world.get::<Allowance>(e).map(|a| a.carry).unwrap_or_default();
                 let new = Allowance { rate: Val { value: rate, unit: per, status, source: source.into() }, carry };
@@ -1074,6 +1084,20 @@ impl Job {
                 lines::quantity_typed(text)?;
                 // A plain number is in the unit the line comes out in (call 538): 500 on a line in SF is 500 SF.
                 let own = lines::read(&lines::On { kind, measure: None, height: None }, l).ok().map(|r| r.unit);
+                // On a line shown in hours, hours typed are its hours, and a plain number is asked which it is (call 543).
+                if let Some(hours) = crate::line_changed::hours_in(l, own, text).map_err(|why| format!("{what}: {why}"))? {
+                    if let Some((name, _)) = with.first() {
+                        return Err(format!("{what}: a value is given for {name:?}, which hours typed do not use"));
+                    }
+                    if status == Status::Unknown {
+                        return Err(format!("{what}: hours that were typed are Known or Assumed"));
+                    }
+                    let off = crate::line_changed::hold_hours(l, hours, status, source);
+                    check::cost(path, kind, &new)?;
+                    self.world.entity_mut(e).insert(new);
+                    return Ok(off);
+                }
+                let had_hours = crate::line_changed::hours_typed(l);
                 let text = &crate::formula::in_its_own_unit(text, own);
                 // (Typed as it is held, it is no change.)
                 if text.trim() != l.quantity {
@@ -1089,6 +1113,9 @@ impl Job {
                         below_nothing(name, &v, &l.quantity.clone())?;
                         l.inputs.insert(name.clone(), v);
                     }
+                }
+                if let Some(unit) = lines::read(&lines::On { kind, measure: None, height: None }, l).ok().map(|r| r.unit).filter(|_| had_hours) {
+                    crate::line_changed::hours_let_go(l, unit);
                 }
                 // What the new formula no longer names comes off the line, and is reported.
                 if let Ok(expr) = crate::formula::parse(&l.quantity) {
@@ -1296,14 +1323,22 @@ impl Job {
         let has_it = self.world.get::<Condition>(e).and_then(|c| c.0.value.as_deref()) == Some(name.as_str());
         let mut recipe = recipe;
         recipe.cost.lines = crate::building::written_on(self, path, &recipe.cost.lines);
-        let lacking: Vec<CostLine> = match self.world.get::<Cost>(e) {
+        // An assembly that buys the thing takes the place of the one line that bought it: only labor leaves it (contract 543P point 7).
+        let bare = crate::editing::buy_line_on(self, path).filter(|_| recipe.cost.lines.iter().any(|l| !l.class.is_some_and(Class::in_hours)));
+        let have: Option<Cost> = self.world.get::<Cost>(e).cloned().and_then(|mut have| {
+            if let Some(name) = &bare {
+                have.lines.retain(|l| l.description != *name);
+            }
+            (bare.is_none() || !have.lines.is_empty() || have.code.value.is_some()).then_some(have)
+        });
+        let lacking: Vec<CostLine> = match &have {
             Some(have) if has_it => recipe.cost.lines.iter().filter(|l| !have.lines.iter().any(|h| h.description == l.description)).cloned().collect(),
             _ => recipe.cost.lines.clone(),
         };
-        if has_it && lacking.is_empty() && self.world.get::<Cost>(e).is_some() {
+        if has_it && lacking.is_empty() && have.is_some() {
             return Err(format!("{path} is already {name:?} and has every line of it"));
         }
-        let new = match self.world.get::<Cost>(e) {
+        let new = match &have {
             None => recipe.cost.clone(),
             Some(have) => {
                 if have.code.value != recipe.cost.code.value {

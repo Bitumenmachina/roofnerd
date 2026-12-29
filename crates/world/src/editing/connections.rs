@@ -202,6 +202,13 @@ fn put_rows(job: &mut Job, path: &str, rows: Vec<ItemConnection>) -> Result<(), 
     }
 }
 
+/// `turn`, and what the thing's connections met before and do not now, in the words `move` says it in (contract 542F).
+pub fn turn_said(job: &mut Job, path: &str, degrees: f64, how: Entered) -> Result<(f64, Option<String>), String> {
+    let met = crate::joints::Joined::met(job);
+    let now = super::turn(job, path, degrees, how)?;
+    Ok((now, met.left_behind(&crate::joints::Joined::met(job), path)))
+}
+
 // ---------------------------------------------------------------- what follows
 
 /// How a run's end stands from a connection now that a change has been made (call 213 point 2).

@@ -21,12 +21,12 @@ pub(super) struct Sheet<'a> {
     pub take_far: bool,
 }
 
-/// What was read by size: the rows (by their place in the table) that are dealt with, and how many prices had none before.
+/// What was read by size: the rows (by their place in the table) that are dealt with, and the prices that had none before.
 /// `came_to` is what became of each of the rows.
 #[derive(Default)]
 pub(super) struct Read {
     pub rows: HashSet<usize>,
-    pub had_none: usize,
+    pub had_none: Vec<String>,
     pub came_to: Vec<(usize, Fate)>,
 }
 
@@ -117,7 +117,7 @@ pub(super) fn by_size(job: &mut Job, sheet: &Sheet, out: &mut Brought) -> Read {
             let (held, same) = (out.held.len(), out.same);
             match set(job, ours, *price, &called, row, sheet, out) {
                 Ok(none_before) => {
-                    read.had_none += usize::from(none_before);
+                    read.had_none.extend(none_before.then(|| called.clone()));
                     read.came_to.push((*i, if out.held.len() > held { Fate::Held } else if out.same > same { Fate::Same } else { Fate::Set }));
                 }
                 Err(why) => {

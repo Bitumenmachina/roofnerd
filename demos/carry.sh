@@ -168,7 +168,7 @@ for y in 0 10; do
   W="$(wall "0,$y 20,$y")"; [ "$y" = 0 ] && W1="$W"
   O="$(first "$("$P" door "$J" "$W" "$D" --offset "5 ft" --sill "0 ft" "${K[@]}")")"
   "$P" set "$J" "$W" allowance 24 "${K[@]}" >/dev/null
-  "$P" line "$J" "$O" Lockset 1 --cost-type material --division 8 >/dev/null; price_line "$O" Lockset 85 >/dev/null
+  "$P" line "$J" "$O" Lockset 1 --status Known --source "made-up count" --cost-type material --division 8 >/dev/null; price_line "$O" Lockset 85 >/dev/null
 done
 costs c9 '$7,802.00' "two walls, each with its door"
 S="$("$P" remove "$J" "$W1" 2>&1)"

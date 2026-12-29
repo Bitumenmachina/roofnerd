@@ -3,12 +3,14 @@
 //!
 //! Ours.
 
+use std::collections::HashSet;
+
 use crate::building::{forms, takeoff, Discipline, InSystem, Placed, SystemTakeoff};
 use crate::components::{Cost, Division, Measure};
 use crate::export::on_systems::Systems;
 use crate::export::{text, Out};
 use crate::page::{discipline_of, division_of, is_of_trade, HVAC, PLUMBING};
-use crate::{joints, view, Job, Kind, Node, Room};
+use crate::{joints, lines, view, Job, Kind, Node, Room};
 
 /// What a request is cut to.
 #[derive(Clone, Copy)]
@@ -90,6 +92,20 @@ pub(super) fn under(job: &mut Job, cut: Cut, systems: &Systems, place: &dyn Fn(&
     parts.into_iter().filter(|p| !p.is_empty()).flat_map(|p| std::iter::once(vec![]).chain(p.into_iter().map(|w| vec![text(w)]))).collect()
 }
 
+/// Whether a line is in the work and nobody has put a price on it (contract 542F): not one of nothing, which wants none.
+pub(super) fn has_no_price(l: &view::SheetLine) -> bool {
+    l.counts() && l.amount.value.is_none() && !lines::waits_for_none(&l.amount) && l.unit_cost.as_ref().is_none_or(|p| p.value.is_none())
+}
+
+/// The things with a line that has no price, by path. None in a copy sent without the builder's price: it was kept back, and is not
+/// missing (contract 538I).
+pub(crate) fn with_no_price(job: &Job, est: &view::Estimate) -> HashSet<String> {
+    if crate::copyback::price_not_sent(job) {
+        return HashSet::new();
+    }
+    est.lines.iter().filter(|l| has_no_price(l)).map(|l| l.path.clone()).collect()
+}
+
 /// The receptacles drawn, each with whether it is priced; and what the rooms' rule counts in the rooms whose own lines do not price
 /// it, with how many of those it could not count.
 fn receptacles(job: &mut Job) -> (Vec<(String, bool)>, Option<f64>, usize) {
@@ -116,7 +132,10 @@ fn receptacles(job: &mut Job) -> (Vec<(String, bool)>, Option<f64>, usize) {
 pub fn receptacles_said(job: &mut Job) -> Option<String> {
     let (drawn, counted, not) = receptacles(job);
     let counted = counted?;
-    let priced = drawn.iter().filter(|d| d.1).count();
+    // One with a line that has no price is not priced (contract 542F).
+    let est = (!drawn.is_empty()).then(|| view::estimate(job));
+    let bare = est.map(|est| with_no_price(job, &est)).unwrap_or_default();
+    let priced = drawn.iter().filter(|d| d.1 && !bare.contains(&d.0)).count();
     if priced == drawn.len() && counted == drawn.len() as f64 {
         return None;
     }
@@ -135,7 +154,7 @@ pub fn receptacles_said(job: &mut Job) -> Option<String> {
         (0, _) => "none drawn".to_string(),
         (n, p) if n == p => format!("{n} drawn and priced"),
         (n, 0) => format!("{n} drawn, not priced"),
-        (n, p) => format!("{n} drawn, {p} of them priced"),
+        (n, p) => format!("{n} drawn, {p} priced"),
     };
     let not = if not > 0 { format!(", and {} not counted", view::so_many(not, "room")) } else { String::new() };
     Some(format!("Receptacles: {drawn}; the rooms' rule counts {}{not}", view::num(counted)))

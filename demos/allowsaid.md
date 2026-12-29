@@ -33,7 +33,8 @@ A line of 10.73 at $450.00: $4,828.50, and with the planes $15,561.62.
   allowance. Existing to remain, the same. With a line under it and `--keep`: "kept, in no total".
   New again: $4,860.00 again.
 - **a3** The same roof again: refused in a floor's words; from another corner, and the other way
-  round, the same. At another eave height it is another roof. One moved onto another is refused.
+  round, the same. At another eave height it is over the same 960 SF and refused for that, and taken with
+  `--over` (call 542, contract 542A; before it, taken without). One moved onto another is refused.
 - **a4** Hip to gable and back, $10.00 on each plane: the plane, its $3,756.59, the job cost before
   and after, and on the way back the new plane as not priced and the job cost's fall.
 - **a5** The planes at $10.00 and Roofing typed 10.73 at $450.00: named, with both figures. A gutter by the

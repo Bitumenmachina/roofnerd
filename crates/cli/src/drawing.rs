@@ -82,7 +82,7 @@ pub(super) fn drawings(job: &mut buildos_world::Job, path: &str) -> String {
     out
 }
 
-/// `buildos roof <file> <name> --points "x,y x,y ..." --pitch <p> --eave-height <len> [--overhang <len>] --status <S> --source <where>`
+/// `buildos roof <file> <name> --points "x,y x,y ..." --pitch <p> --eave-height <len> [--overhang <len>] [--over] --status <S> --source <where>`
 /// The drawing verbs: a job started from nothing, and a building put into it a storey, a
 /// type, a wall, an opening, a run and a fixture at a time. Each is one call into
 /// `buildos_world::editing`, which the window calls too.
@@ -106,9 +106,19 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
     }
     // What is read of the job by number or by name is read before anything else (contract 533G).
     let mut plain: Vec<String> = plain.to_vec();
+    // A system taken by the name of its kind is said by its own (contract 542F).
+    let mut on_system = String::new();
     if cmd != "new" {
         let (mut job, _) = read(path)?;
+        let system = |given: &[(String, String)]| given.iter().find(|(f, _)| f == "--system").map(|(_, v)| v.clone());
+        let typed = system(&given);
         by_names(&mut job, cmd, &mut plain, &mut given)?;
+        if let Some(path) = system(&given).filter(|p| Some(p) != typed.as_ref()) {
+            let name = job.find(&path).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or(path);
+            if typed.is_some_and(|t| t.trim().to_lowercase() != name.to_lowercase()) {
+                on_system = format!("\n  in {name}");
+            }
+        }
     }
     let plain = plain.as_slice();
     let mut used: Vec<&str> = Vec::new();
@@ -218,7 +228,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             // The scale as a drawing writes it (call 88), from the model.
             let scale = job.find(drawing).and_then(|e| job.world.get::<plans::Drawing>(e)).map(|d| scale_words(d, k)).unwrap_or_default();
             let mut said = format!("{drawing}: {} is {} on its page: {scale}", distance.trim(), view::num(((to[0] - from[0]).hypot(to[1] - from[1]) * 1.0e4).round() / 1.0e4));
-            if let Some(caution) = job.find(drawing).and_then(|e| job.world.get::<plans::Drawing>(e)).and_then(|d| d.scale_caution()) {
+            if let Some(caution) = job.find(drawing).and_then(|e| job.world.get::<plans::Drawing>(e)).and_then(|d| d.scale_question()) {
                 said.push_str(&format!("\n  caution: {caution}"));
             }
             if done.lined_up_again {
@@ -613,18 +623,26 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         ("turn", [element]) => {
             let (status, source) = how(&status, &source)?;
             let by: f64 = need(flag("--by"), "--by", "\"90\" (degrees counter-clockwise from east; 90 is a quarter turn)")?.trim().trim_end_matches("deg").trim().parse().map_err(|_| "--by is a number of degrees, like 90 or -45".to_string())?;
-            let now = ed::turn(&mut job, element, by, ed::Entered { status, source: &source })?;
+            let (now, left) = ed::turn_said(&mut job, element, by, ed::Entered { status, source: &source })?;
             // Said from 0 up to 360, as everywhere (call 213 point 7).
-            format!("{element} is rotated {} degrees from east now", view::num(ed::turned_said(now)))
+            format!("{element} is rotated {} degrees from east now{}", view::num(ed::turned_said(now)), left.map(|l| format!("\n  {l}")).unwrap_or_default())
         }
         ("move", [element]) => {
             let (status, source) = how(&status, &source)?;
             let (east, north) = ed::read_move(&need(flag("--by"), "--by", "\"4 ft west\", \"3 ft 6 in north and 2 ft east\", or \"3,2\" (feet east, feet north)")?)?;
+            // What a wall's move does to the price is said with it (contract 542B).
+            let priced = |job: &mut buildos_world::Job| view::estimate(job).price.value;
+            let is_wall = job.kind(element) == Some(Kind::Wall);
+            let before = if is_wall { priced(&mut job) } else { None };
             // A wall takes the ends that meet it with it unless moved alone (call 170).
             let moved = ed::move_wall(&mut job, element, east, north, ed::Entered { status, source: &source }, flag("--alone").is_some())?;
             let mut out = format!("{element} moved {}", ed::way_said(east, north));
             for line in moved.said() {
                 out.push_str(&format!("\n  {line}"));
+            }
+            let after = if is_wall { priced(&mut job) } else { None };
+            if before.is_some() || after.is_some() {
+                out.push_str(&format!("\n  {}", buildos_world::fieldsheet::price_said((before, after))));
             }
             out
         }
@@ -671,7 +689,12 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             // What is set against a wall's faces still stands when the wall goes (call 157).
             let against = ed::set_against_said(&mut job, element);
             let priced = ed::prices_that_go(&mut job, element);
+            let (names, stood) = (buildos_world::copyback::names(&mut job), before.clone());
             let ed::TakenOut { gone, said: more, open, .. } = ed::take_out(&mut job, element, &mut before)?;
+            // Who took it out, for the job a copy goes back to (contract 544T point 6).
+            if let Some(who) = crate::copyback::who() {
+                buildos_world::copyback::note_removed(&mut job, &who, &gone, None, &names, &stood);
+            }
             let mut said = match view::went_with_said(&before, &mut job) {
                 Some(went) => format!("removed {}\n  {went}", gone.join(", ")),
                 None => format!("removed {}", gone.join(", ")),
@@ -754,7 +777,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         return Err(format!("{unused} is not something {cmd} takes; it would be ignored\n{}", usage()));
     }
     std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
-    say!("{said}");
+    say!("{said}{on_system}");
     Ok(())
 }
 
@@ -869,9 +892,16 @@ fn priced_said(job: &mut buildos_world::Job, made: &[String]) -> String {
 pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
     let [_, path, name, rest @ ..] = args else { return Err(usage()) };
     let (mut points, mut pitch, mut eave, mut overhang, mut plate, mut status, mut source) = (None, None, None, None, None, None, None);
+    // Over a roof that is there, on purpose (call 542).
+    let mut over = false;
     let mut it = rest.iter();
     while let Some(flag) = it.next() {
         let slot = match flag.as_str() {
+            "--over" if over => return Err("--over given twice".to_string()),
+            "--over" => {
+                over = true;
+                continue;
+            }
             "--points" => &mut points,
             "--pitch" => &mut pitch,
             "--eave-height" => &mut eave,
@@ -920,7 +950,19 @@ pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
         points: Val { value: Some(pts), unit: units::FT.into(), status: outline_status, source: outline_source },
         eave_height: Val { value: Some(len), unit: unit.into(), status, source: source.clone() },
     };
-    let (roof_path, report) = solve::new_roof(&mut job, name, footprint)?;
+    let (roof_path, report) = if over {
+        solve::new_roof_over(&mut job, name, footprint)?
+    } else {
+        // What to do instead goes with a roof refused for the ground it is over (call 542).
+        let there = buildos_world::building::roofs_there(&mut job, &footprint);
+        solve::new_roof(&mut job, name, footprint).map_err(|why| match there.first().filter(|_| buildos_world::building::roofs_there_said(&there).as_ref() == Some(&why)) {
+            Some(first) => {
+                let on = &first.path;
+                format!("{why}. Change that roof ({WORD} set {path} {on} overhang \"1 ft\", or eave_height), remove it ({WORD} remove {path} {on}), or give --over to draw one above or below it on purpose, like a dormer")
+            }
+            None => why,
+        })?
+    };
     std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
     say!("{roof_path} {name:?} solved from its footprint");
     if let Some(said) = went_out {

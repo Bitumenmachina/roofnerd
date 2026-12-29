@@ -16,7 +16,7 @@ use bevy_ecs::entity::Entity;
 
 use super::measure::{put, Do, Reading, AGREE_FT};
 use super::slide::{by_name, node_of, wall_ends};
-use super::stretch::{feet_said, len_in, names_of, tidy, way_said};
+use super::stretch::{along_and_off, feet_said, len_in, names_of, on_side, tidy, way_said};
 use super::{after, Entered};
 use crate::building::{self, taped, FloorType, InSystem, JoistsSpan, OpeningType, Segment, SegmentType, Stood, SystemInfo, WallType};
 use crate::check::FIT_TOLERANCE_FT as TOL;
@@ -250,10 +250,15 @@ fn move_an_end(job: &mut Job, path: &str, name: &str, w: &Wall, line: [P2; 2], t
     let way = [(line[i][0] - line[hold][0]) / now, (line[i][1] - line[hold][1]) / now];
     let end = [line[hold][0] + way[0] * read, line[hold][1] + way[1] * read];
     // A wall that meets it along its length has to have it there still, and it does not run through one it did not meet.
+    // (One drawn to a face of it meets it as one drawn to its line does: contract 542B.)
+    let body = crate::carries::bodies(job).into_iter().find(|b| b.path == path).map(|b| (b.thick, b.ext)).unwrap_or((0.0, 0.0));
+    let then = if hold == 0 { [line[0], end] } else { [end, line[1]] };
     for (p, _, l) in beside(job, path) {
         for q in l {
-            if geom::point_to_segment(q, line[0], line[1]) <= TOL && geom::point_to_segment(q, line[hold], end) > TOL {
-                return Err(format!("{name} cannot be {as_read} as the job is drawn: {} meets it {} along. Move {} first, or measure again", called(&p), long(geom::dist(line[hold], q)), called(&p)));
+            let on_line = geom::point_to_segment(q, line[0], line[1]) <= TOL && geom::point_to_segment(q, line[hold], end) > TOL;
+            let at_a_face = geom::point_to_segment(q, line[0], line[1]) > TOL && on_side(line, body.0, body.1, q);
+            if on_line || at_a_face && !on_side(then, body.0, body.1, q) {
+                return Err(format!("{name} cannot be {as_read} as the job is drawn: {} meets it {} along. Move {} first, or measure again", called(&p), long(along_and_off([line[hold], line[i]], q).0), called(&p)));
             }
         }
         if let Some(x) = crossed(line[i], end, l) {
@@ -480,7 +485,9 @@ pub(super) fn found_to_be(job: &mut Job, e: Entity, path: &str, kind: Kind, name
         None => format!("it was not known: {}", v.source),
     };
     let known = |value: String| Val { value: Some(value), unit: String::new(), status: Status::Known, source: source.to_string() };
-    let said = |now: &str, was: String| Ok(Some(format!("{name}: {what} is {now}, found on site ({was})")));
+    // "what it is" says its own "is" (contract 542E point 4).
+    let of = if what == "what it is" { format!("{name} is") } else { format!("{name}: {what} is") };
+    let said = |now: &str, was: String| Ok(Some(format!("{of} {now}, found on site ({was})")));
     macro_rules! typed_as {
         ($comp:ty, $always:expr, $check:expr) => {
             if let Some(mut c) = job.world.get::<$comp>(e).cloned() {

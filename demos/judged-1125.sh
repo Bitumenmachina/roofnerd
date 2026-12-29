@@ -100,7 +100,7 @@ cmp -s "$S" "$T/held.json" && { echo "FAIL: the job was not changed by hand"; ex
 "$P" check "$T/held.json" > "$T/said.txt" || true
 sed 's/^/    | /' "$T/said.txt"
 says "$T/said.txt" '! shape "x", block 1: on Narrow thing (144 in wide, 24 in deep and 96 in high) it would stand 24 in above the top'
-says "$T/said.txt" "job checks out"
+says "$T/said.txt" "1 thing found"
 echo "-- a block set so that an item stands outside is refused naming the item --"
 "$P" new "$T/y.json" "Shapes (not a real job)" >/dev/null
 printf 'Shape,Made of,Form,Across from,Across to,Back from,Back to,Up from,Up to,There when\ny,timber,box,-width / 2,width / 2,0,depth,0,height,\n' > "$T/y.csv"
@@ -288,7 +288,7 @@ printf 'Shape,Made of,Form,Across from,Across to,Back from,Back to,Up from,Up to
 sed -i 's/"zzmine"/"Bathtub"/' "$T/s.json"
 "$P" check "$T/s.json" > "$T/said.txt"
 sed 's/^/    | /' "$T/said.txt"
-says "$T/said.txt" "job checks out"
+says "$T/said.txt" "1 thing found"
 says "$T/said.txt" '! "Bathtub" is a starter shape'"'"'s name, and this job holds a shape of its own under it'
 says "$T/said.txt" "keep it under another name"
 

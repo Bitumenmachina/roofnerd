@@ -155,7 +155,7 @@ by its own words (the lead to rule: call 416 names materials only, and point 7 p
   "most of it".
 - **u17, a price with none before it (M2).** Doors set to no price (`set ... "Interior door, prehung" price unknown`):
   the job cost $358,552.98 - 8 x $310.00 = $356,072.98, 8 lines left out of it. Then the sheet with doors 312: taken,
-  `Interior door, prehung: $312.00/EA`; a note, `1 price had none before it: nothing to check it against`; the reply ends
+  `Interior door, prehung: $312.00/EA`; a note, `1 price had none before it: nothing to check it against: Interior door, prehung`; the reply ends
   `  the job cost was $356,072.98 (8 lines left out of it) and is now $358,568.98` ($356,072.98 + 8 x $312.00 =
   $358,568.98) and `  most of it: Interior door, prehung +$2,496.00`.
 - **u18, the quantity the yard changed.** The studs' row typed 400 in its Quantity and 7.00 in its price: one note,

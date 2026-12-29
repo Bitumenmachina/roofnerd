@@ -80,7 +80,7 @@ echo "== 3. It is no wall, and no thing that is bought or built =="
 says "$T/take.txt" "walls 7            122.00 LF"
 "$P" import assemblies "$J" starter >/dev/null
 cp "$J" "$T/before.json"
-refused "$P" line "$J" "$RL" "Partition" 1 --cost-type material --division 9
+refused "$P" line "$J" "$RL" "Partition" 1 --status Known --source "made-up count" --cost-type material --division 9
 says "$T/out.txt" "a room line cannot carry cost lines"
 refused "$P" apply "$J" "$RL" "Exterior wall, 2x6, lap siding" --source "made-up"
 says "$T/out.txt" "is a room line"

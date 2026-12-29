@@ -8,6 +8,7 @@
 //!   buildos compare <job> <copy>                           what the copy has that the job has not, and what each moves in the price
 //!   buildos take <job> <copy> --all | --only "<name>" ... | --but "<name>" ...
 //!   buildos take <job> <copy> --use-copy "<row>"           the copy's side of one row that both changed (contract 499C)
+//!   buildos taken <job>                                    what was taken into the job from its copies, the newest first (544T)
 //!
 //! Who is working is kept in `me.txt`, a file of its own beside the window's `settings.txt` (`~/.config/buildos` on
 //! Linux, Application Support on a Mac, AppData on Windows), never in a job. BUILDOS_ME names another file.
@@ -16,7 +17,7 @@ use std::io::Write as _;
 use std::path::PathBuf;
 
 use buildos_files::party;
-use buildos_world::copyback::{Sent, Which, Who};
+use buildos_world::copyback::{taken_by_whom, taken_said, wrong_way, Sent, Which, Who};
 use buildos_world::name::{NAME, WORD};
 use buildos_world::{file, job};
 
@@ -145,12 +146,23 @@ pub fn copy(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-fn both(job: &str, copy: &str) -> Result<(buildos_world::Job, buildos_world::Job), String> {
-    Ok((read(job)?.0, read(copy)?.0))
+/// The job and the copy, in that order: the job is never taken into its own copy (contract 544T point 1). `then` is what follows the two names.
+fn both(verb: &str, args: &[String], then: &[String]) -> Result<(buildos_world::Job, buildos_world::Job), String> {
+    let (first, second) = (&args[1], &args[2]);
+    let (job, copy) = (read(first)?.0, read(second)?.0);
+    let Some(wrong) = wrong_way(&job, &copy)? else { return Ok((job, copy)) };
+    let typed = |a: &String| if a.contains([' ', '"', '\'', '(', '&', ';']) { format!("{a:?}") } else { a.clone() };
+    let then: String = then.iter().map(|a| format!(" {}", typed(a))).collect();
+    let (one, two) = (typed(first), typed(second));
+    Err(if wrong.job_second {
+        format!("{first} is {}, and {second} is the job: the job goes first: {WORD} {verb} {two} {one}{then}", wrong.whose())
+    } else {
+        format!("{first} is {}, and {second} is no copy of it: the job goes first: {WORD} {verb} <job> {two}{then}", wrong.whose())
+    })
 }
 
 pub fn compare(args: &[String]) -> Result<(), String> {
-    let (mut job, mut copy) = both(&args[1], &args[2])?;
+    let (mut job, mut copy) = both("compare", args, &[])?;
     let list = party::compare(&mut job, &mut copy, &args[2])?;
     say!("{}", list.lines().join("\n"));
     Ok(())
@@ -175,12 +187,22 @@ pub fn take(args: &[String]) -> Result<(), String> {
         },
         _ => return Err(HOW.into()),
     };
-    let (mut job, mut copy) = both(&args[1], &args[2])?;
+    let (mut job, mut copy) = both("take", args, &args[3..])?;
     let done = party::take(&mut job, &mut copy, &args[2], &which)?;
     if done.changed {
+        if let Some(who) = who() {
+            taken_by_whom(&mut job, &who);
+        }
         std::fs::write(&args[1], file::save(&mut job)).map_err(|e| format!("cannot write {}: {e}", args[1]))?;
     }
     let _ = std::io::stdout().write_all(done.said.as_bytes());
+    Ok(())
+}
+
+/// What was taken into the job from its copies, the newest first.
+pub fn taken(args: &[String]) -> Result<(), String> {
+    let [_, path] = args else { return Err(format!("taken takes the job alone: {WORD} taken <job>")) };
+    say!("{}", taken_said(&read(path)?.0).join("\n"));
     Ok(())
 }
 

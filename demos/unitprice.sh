@@ -319,7 +319,7 @@ cp "$T/fresh.json" "$T/np.json"
 "$P" set "$T/np.json" "Interior door, prehung" price unknown --status Unknown --source "made up: to be quoted" >/dev/null 2>&1
 made "$T/np.csv" "Interior door, prehung=312"
 OUT="$("$P" import prices "$T/np.json" "$T/np.csv" "${K[@]}" 2>&1)"; RC=$?
-check u17 "$([ $RC = 0 ] && [ "$(has "$OUT" "Interior door, prehung: \$312.00/EA")" = yes ] && [ "$(grep -cxF "  NOTE: 1 price had none before it: nothing to check it against" <<<"$OUT")" = 1 ] && [ "$(costline "$OUT")" = "  the job cost was \$352,867.19 (8 lines left out of it) and is now \$355,363.19" ] && [ "$(most "$OUT")" = "  moved most: Interior door, prehung +\$2,496.00" ] && echo yes || echo no)" "exit $RC; $(grep -F 'Interior door, prehung:' <<<"$OUT" | tr -s ' '); $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT"); $(most "$OUT") (by hand 352,867.19 + 8 x 312.00 = 355,363.19)"
+check u17 "$([ $RC = 0 ] && [ "$(has "$OUT" "Interior door, prehung: \$312.00/EA")" = yes ] && [ "$(grep -cxF "  NOTE: 1 price had none before it: nothing to check it against: Interior door, prehung" <<<"$OUT")" = 1 ] && [ "$(costline "$OUT")" = "  the job cost was \$352,867.19 (8 lines left out of it) and is now \$355,363.19" ] && [ "$(most "$OUT")" = "  moved most: Interior door, prehung +\$2,496.00" ] && echo yes || echo no)" "exit $RC; $(grep -F 'Interior door, prehung:' <<<"$OUT" | tr -s ' '); $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT"); $(most "$OUT") (by hand 352,867.19 + 8 x 312.00 = 355,363.19)"
 
 # ---- u18. The quantity the yard changed ----
 echo "== u18"
@@ -484,7 +484,8 @@ lines_in lf x "Door hardware=195"
 check u25b "$([ $RC = 0 ] && [ "$(all "$OUT" "Door hardware: no material of that name; set on its 9 lines" "  the job cost was \$394,705.37 and is now \$394,795.37" "  moved most: Door hardware +\$90.00")" = yes ] && echo yes || echo no)" "exit $RC; $(grep -E 'Door hardware:' <<<"$OUT" | tr -s ' '); $(costline "$OUT"); $(moved2 "$OUT")"
 cp "$L" "$T/two.json"
 WALL="$(grep -oE 'wall-[0-9]{4}' <<<"$("$P" show "$T/two.json" 2>&1)" | sed -n 1p)"
-"$P" set "$T/two.json" "$WALL" "unit cost" 2.75 --line "Paint, two coats" --status Known --source "made up: premium paint" >/dev/null 2>&1
+# (2.5 times the line's $1.10: a far price is taken with --take-far since call 543.)
+"$P" set "$T/two.json" "$WALL" "unit cost" 2.75 --line "Paint, two coats" --status Known --source "made up: premium paint" --take-far >/dev/null 2>&1
 TWO0="$(COST "$T/two.json")"
 typed "$T/lq.csv" "$T/lp.csv" "Paint, two coats=1.15"
 OUT="$("$P" import prices "$T/two.json" "$T/lp.csv" "${K[@]}" 2>&1)"; RC=$?

@@ -29,7 +29,7 @@ count what is not covered, and "see above".
 ## 3. A type the job has
 
 window-0024 is set to the 5 ft type by its name with × or with x, and by its number, type-0020. That type is priced as "Window", as the 4 ft
-one is: the window is at its own type's price, and nothing is said of an old one. Set to it again, "is already" is said.
+one is, at one price for every size: its unit is at the price it had, and since contract 542H that is said (`demos/ownerchange.md`, 1). Set to it again, "is already" is said.
 
 ## 4. A copy sent without the price
 

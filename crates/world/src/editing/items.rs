@@ -101,6 +101,22 @@ pub fn trade_follow(job: &mut Job, item: &str, old: Option<crate::components::Di
             v
         };
         out.set_down = things.len();
+        if old.is_none() && division.is_some() {
+            // The line that buys it was put on it by its price, in no trade while the item had none (contract 543P): it follows.
+            for thing in things {
+                let Some(name) = buy_line_on(job, &thing) else { continue };
+                let te = job.find(&thing).ok_or_else(|| format!("no element {thing}"))?;
+                let Some(mut cost) = job.world.get::<Cost>(te).cloned() else { continue };
+                if let Some(l) = cost.lines.iter_mut().find(|l| l.description == name && l.division.is_none()) {
+                    l.division = division;
+                    job.world.entity_mut(te).insert(cost);
+                    out.lines += 1;
+                    out.things += 1;
+                }
+            }
+            job.derive();
+            return Ok(out);
+        }
         let Some(old) = old.filter(|o| Some(*o) != division) else { return Ok(out) };
         for thing in things {
             let te = job.find(&thing).ok_or_else(|| format!("no element {thing}"))?;
@@ -150,6 +166,10 @@ pub fn place_item_said(job: &mut Job, storey: &str, item: &str, at: P2, offset: 
         let (offset, height) = if offset.trim().is_empty() { height_not_said(job, storey, &item, how)? } else { (how.length(offset)?, None) };
         let (path, connections) = place_item_in(job, storey, &item, at, offset, how)?;
         let mut notes: Vec<String> = price_as_its_item(job, &path, &item)?.into_iter().collect();
+        // An item with a price is in the price as it is placed (contract 543P). One whose assembly is not in the job says so instead.
+        if notes.is_empty() {
+            buy_placed(job, &path)?;
+        }
         notes.extend(height);
         // Where the item says where it connects, the thing has its connections from now (call 211); where its sizes are not all
         // known it has none, and this says so.
@@ -902,6 +922,80 @@ pub(crate) fn after(source: &str, done: &str, by: &str) -> String {
     }
 }
 
+/// The line that buys a thing placed from an item: 1 EA, made of the item, in the item's trade, at the item's price in the
+/// price list. The same line "Bought and set" gives it, by the item's name (contract 543P point 7).
+fn buy_line(name: &str, division: Option<Division>) -> crate::components::CostLine {
+    crate::components::CostLine { division, ..crate::components::CostLine::of_material(name, "1") }
+}
+
+/// The line that buys a placed thing, where it is still as `buy_placed` put it, whatever trade it is in: an assembly that brings its own line for the
+/// item takes its place, and the item is not bought twice.
+pub(crate) fn buy_line_on(job: &mut Job, thing: &str) -> Option<String> {
+    let e = job.find(thing)?;
+    let item = job.world.get::<Placed>(e)?.item.clone()?;
+    let item = job.find(&item)?;
+    let name = job.world.get::<Node>(item)?.name.clone();
+    let assembled = job.world.get::<Condition>(e).is_some_and(|c| c.0.value.is_some());
+    (!assembled && job.world.get::<Cost>(e)?.lines.iter().any(|l| *l == buy_line(&name, l.division))).then_some(name)
+}
+
+/// Whether a placed thing has no line that buys it: none named for its item, none made of it, and none that may buy it by
+/// another name (only labor is on it, or nothing). What stands already, or comes down, is not bought. Gives its item.
+fn not_bought(job: &mut Job, thing: &str) -> Option<String> {
+    let e = job.find(thing)?;
+    let path = job.world.get::<Placed>(e)?.item.clone()?;
+    let item = job.find(&path)?;
+    let name = job.world.get::<Node>(item)?.name.clone();
+    let stands = job.world.get::<Work>(e).is_some_and(|w| matches!(w.status.value, Some(WorkStatus::Existing | WorkStatus::Demolish)));
+    let bought = job.world.get::<Cost>(e).is_some_and(|c| c.lines.iter().any(|l| check::same_name(&l.description, &name) || !l.class.is_some_and(Class::in_hours)));
+    (!stands && !bought).then_some(path)
+}
+
+/// Put the line that buys it on a placed thing that has none (`not_bought`), where its item has a price. Says whether it was put.
+fn buy_placed(job: &mut Job, thing: &str) -> Result<bool, String> {
+    let Some(item) = not_bought(job, thing).and_then(|i| job.find(&i)) else { return Ok(false) };
+    let (Some(node), Some(it)) = (job.world.get::<Node>(item), job.world.get::<Item>(item)) else { return Ok(false) };
+    let line = buy_line(&node.name, it.division);
+    if !job.world.get::<Supply>(item).is_some_and(|s| s.price.value.is_some() || s.is_by_size() || s.quotes.values().any(|q| q.value.is_some())) {
+        return Ok(false);
+    }
+    let e = job.find(thing).ok_or_else(|| format!("no element {thing}"))?;
+    let kind = *job.world.get::<Kind>(e).ok_or_else(|| format!("{thing} has no kind"))?;
+    let mut cost = job.world.get::<Cost>(e).cloned().unwrap_or_else(|| Cost { code: Val::unknown("", "not coded"), lines: Vec::new() });
+    cost.lines.push(line);
+    check::cost(thing, kind, &cost)?;
+    job.world.entity_mut(e).insert(cost);
+    Ok(true)
+}
+
+/// What is placed from an item, in the order it was placed.
+fn placed_from(job: &mut Job, item: &str) -> Vec<String> {
+    let mut q = job.world.query::<(&Node, &Placed)>();
+    let mut all: Vec<(u64, String)> = q.iter(&job.world).filter(|(_, p)| p.item.as_deref() == Some(item)).map(|(n, _)| (n.path.rsplit('-').next().and_then(|x| x.parse().ok()).unwrap_or(u64::MAX), n.path.clone())).collect();
+    all.sort();
+    all.into_iter().map(|(_, p)| p).collect()
+}
+
+/// The line that buys it, put on each one placed from an item that has a price and has none (`buy_placed`): what a price that
+/// reaches an item does, by whichever road. Gives the things it was put on.
+pub(crate) fn buy_each_placed(job: &mut Job, item: &str) -> Result<Vec<String>, String> {
+    let mut put = Vec::new();
+    for thing in placed_from(job, item) {
+        if buy_placed(job, &thing)? {
+            put.push(thing);
+        }
+    }
+    Ok(put)
+}
+
+/// "2 had no line that buys it, and have one now: equipment-0009, equipment-0010". Empty where none was put.
+pub fn bought_said(put: &[String]) -> String {
+    match put.len() {
+        0 => String::new(),
+        n => format!("{n} had no line that buys it, and {} one now: {}", if n == 1 { "has" } else { "have" }, put.join(", ")),
+    }
+}
+
 /// What `price_item` priced.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ItemPriced {
@@ -911,13 +1005,18 @@ pub struct ItemPriced {
     pub priced: Vec<String>,
     /// Each that has no line of that name, and so took nothing.
     pub without: Vec<String>,
+    /// Those of `priced` that had no line that buys the item and were given one (contract 543P).
+    pub bought: Vec<String>,
+    /// The price is the item's own, in the price list: each one placed after has it.
+    pub kept: bool,
 }
 
 /// A unit cost on the cost line named for an item, on every one of the item set in the job
 /// (a box set in a run carries one line named for its item): one price for one code
-/// (call 157). `item` is the item's name or its path. Things set from it that have no line
-/// of that name take nothing, and are listed. Nothing is set where none of the item has
-/// been set down yet; that is for the caller to say.
+/// (call 157). `item` is the item's name or its path. One placed that has no line buying it is
+/// given one, and the price is then the item's own, as it is where none has been placed yet: each placed after has it
+/// (contract 543P). A thing with lines of its own and none of that name takes nothing, and is listed. A box of the tool
+/// chest is set in a run with a line of its own, so nothing is set where none of it has been; that is for the caller to say.
 pub fn price_item(job: &mut Job, item: &str, price: &str, status: Status, source: &str) -> Result<ItemPriced, String> {
     all_or_nothing(job, |job| {
         let found: Vec<(u64, String, String)> = {
@@ -931,12 +1030,11 @@ pub fn price_item(job: &mut Job, item: &str, price: &str, status: Status, source
             q.iter(&job.world).filter(|(_, p)| p.item.is_none() && p.what.value.as_deref().is_some_and(|w| w.eq_ignore_ascii_case(item.trim()))).map(|(n, _)| (n.path.rsplit('-').next().and_then(|x| x.parse().ok()).unwrap_or(u64::MAX), n.path.clone())).collect()
         };
         let found_by_what = found.is_empty() && !by_what.is_empty();
+        let item_path = found.iter().min().map(|(_, path, _)| path.clone());
         let (name, set): (String, Vec<String>) = match found.into_iter().min() {
             Some((_, path, name)) => {
-                let mut q = job.world.query::<(&Node, &Placed)>();
-                let mut all: Vec<(u64, String)> = q.iter(&job.world).filter(|(_, p)| p.item.as_deref() == Some(path.as_str())).map(|(n, _)| (n.path.rsplit('-').next().and_then(|x| x.parse().ok()).unwrap_or(u64::MAX), n.path.clone())).collect();
-                all.sort();
-                (name, all.into_iter().map(|(_, p)| p).collect())
+                let all = placed_from(job, &path);
+                (name, all)
             }
             None if !by_what.is_empty() => {
                 let mut all = by_what;
@@ -958,14 +1056,21 @@ pub fn price_item(job: &mut Job, item: &str, price: &str, status: Status, source
             },
             _ => None,
         };
-        let (mut priced, mut without) = (Vec::new(), Vec::new());
+        let (mut priced, mut without): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
         // The material the price went to, where a line made of an unpriced material took it as the material's (call 392):
         // the other things' lines made of it follow it and are not set again.
         let mut to_material: Option<String> = None;
+        // Those whose line that buys them takes the item's own price: put on by an earlier price, or to be put on now.
+        let (mut at_items_price, mut bare): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
+        let none_placed = set.is_empty();
         for thing in set {
             let has = job.find(&thing).and_then(|e| job.world.get::<Cost>(e)).is_some_and(|c| c.lines.iter().any(|l| l.description == name));
             // A line made of its item has no price of its own: the item's is in the price list (call 206 point 7).
             let made_of_item = job.find(&thing).and_then(|e| job.world.get::<Cost>(e)).is_some_and(|c| c.lines.iter().any(|l| l.description == name && l.of_material));
+            if made_of_item && buy_line_on(job, &thing).is_some() {
+                at_items_price.push(thing);
+                continue;
+            }
             if made_of_item {
                 return Err(format!("{thing} cost line {name:?} is made of the item itself, so its price is the item's and not the line's: give it in a price list ({WORD} import prices, a row named {name:?}) or in the item table's Unit cost column, and each one placed takes it"));
             }
@@ -989,9 +1094,23 @@ pub fn price_item(job: &mut Job, item: &str, price: &str, status: Status, source
                 }
                 priced.push(thing);
             } else {
-                without.push(thing);
+                bare.push(thing);
             }
         }
-        Ok(ItemPriced { item: name, priced, without })
+        let a_box = item_path.as_ref().is_some_and(|p| super::box_codes(job).iter().any(|(path, _)| path == p));
+        let (to_buy, own_lines): (Vec<String>, Vec<String>) = bare.into_iter().partition(|t| not_bought(job, t).is_some());
+        without.extend(own_lines);
+        // Where every one placed has lines of its own, nothing would take the item's price, and it is not changed.
+        let its_own = item_path.filter(|_| !at_items_price.is_empty() || !to_buy.is_empty() || (none_placed && !a_box));
+        let kept = its_own.is_some();
+        if let Some(path) = its_own {
+            // Its price in the price list puts the line on each that has none (`tables::prices_in_taking`).
+            crate::pricelist::set_price(job, &path, None, Some(price), Entered { status, source })?;
+            buy_each_placed(job, &path)?;
+            priced.extend(at_items_price);
+            priced.extend(to_buy.iter().cloned());
+        }
+        let bought = to_buy;
+        Ok(ItemPriced { item: name, priced, without, bought, kept })
     })
 }

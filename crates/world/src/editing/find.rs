@@ -224,6 +224,14 @@ pub fn thing_named(job: &mut Job, typed: &str, wanted: Wanted) -> Result<String,
     let all: Vec<(bevy_ecs::entity::Entity, Node, Kind)> = order.into_iter().filter_map(|e| Some((e, job.world.get::<Node>(e)?.clone(), job.world.get::<Kind>(e).copied()?))).collect();
     let called: Vec<&(bevy_ecs::entity::Entity, Node, Kind)> = all.iter().filter(|a| said_as(&a.1.name) == t).collect();
     let mut hits: Vec<&(bevy_ecs::entity::Entity, Node, Kind)> = called.iter().copied().filter(|a| is_wanted(job, a.0, a.2, wanted)).collect();
+    // A system by the name of its kind, as the takeoff heads it (contract 542F): the one there is; where there are two or none it comes
+    // back as typed, and the model says which systems the job has.
+    if hits.is_empty() && matches!(wanted, Wanted::Of([Kind::System])) {
+        if let Some((kind, _)) = crate::building::CLASSIFICATIONS.iter().find(|c| said_as(c.0) == t) {
+            let of: Vec<&Node> = all.iter().filter(|a| job.world.get::<crate::building::SystemInfo>(a.0).is_some_and(|s| s.classification == *kind)).map(|a| &a.1).collect();
+            return Ok(if let [one] = of.as_slice() { one.path.clone() } else { typed.to_string() });
+        }
+    }
     if hits.is_empty() {
         hits = called;
     }

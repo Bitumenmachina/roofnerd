@@ -99,7 +99,7 @@ fn every_sheet_of_every_workbook_written_out_prints() {
             wrong.push("pm, Budget: it is not upright".into());
         }
         // Three columns that cut what is in them, each with the characters it needs (demos/printing.md, "Widths").
-        for (n, sheet, column, least) in [("estimate", 2, 4, 15.0), ("field-sheet", 1, 6, 18.0), ("cabinet-rules", 1, 9, 28.0)] {
+        for (n, sheet, column, least) in [("estimate", 2, 6, 18.0), ("field-sheet", 1, 6, 18.0), ("cabinet-rules", 1, 9, 28.0)] {
             let had = if n == what { width(&parts[&format!("xl/worksheets/sheet{sheet}.xml")], column) } else { least };
             if had < least {
                 wrong.push(format!("{what}, sheet {sheet}: column {column} is {had:.1} wide and needs {least}"));

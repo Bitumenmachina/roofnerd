@@ -67,14 +67,14 @@ fn y0_y1_the_sheet_to_quote_goes_out_with_a_price_column_and_comes_back() {
     let kind = ok(&dir, &["kind", "back.csv"]);
     assert!(kind.trim_end().ends_with("back.csv: a price list"), "{kind}");
     let said = ok(&dir, &["import", "prices", "j.json", "back.csv", "--supplier", "North Yard", "--status", "Assumed", "--source", "made-up quote"]);
-    assert!(said.contains("  set: 3\n"), "{said}");
+    assert!(said.contains("  set: 4\n"), "{said}");
     assert!(said.contains("NOTE: 8 rows North Yard did not quote: nothing is set for them"), "{said}");
     assert!(said.contains("Paint: $0.00 is not taken from a list as a price"), "{said}");
     assert!(said.contains("not read: the column \"How sure\""), "{said}");
     let est = ok(&dir, &["estimate", "j.json"]);
     // Sheets worked exact on the line since contract 411D: 2 x 5.9063 sheet x $19.10 = $225.62, 2 x 6.1875 x $13.90 =
-    // $172.02, lap siding $801.90: $1,199.54 (contract 452B2, 5 % on the sheathing and 10 % on the siding; $1,115.90 before it).
-    assert!(est.contains("$1,199.54"), "{est}");
+    // $172.02, lap siding $801.90, and 180 SF of brick ties at $0.42 = $75.60 (call 542): $1,275.14 (contract 452B2, 5 % on the sheathing and 10 % on the siding; $1,115.90 before it).
+    assert!(est.contains("$1,275.14"), "{est}");
     assert!(!est.contains("priced at $0.00"), "{est}");
 }
 

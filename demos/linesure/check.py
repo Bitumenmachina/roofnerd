@@ -88,7 +88,9 @@ check("1d", cost("known") == "$4,902.00", f"all measured, the job cost {cost('kn
 # 349,645.16 + 250.01 = 349,895.17.
 # Contract 538C: h2 was c13a87f34f24c5f5. In the side by side alone: the column of ours is headed "ours", each yard's total is what it would
 # bill on the whole quantities its sheet asks (+40.81, +41.97, +43.12), with its row and one line that say so. Every figure of the job as it was.
-WAS = {"h": "e57798e7d1507cad", "h2": "c10c79ac433ae3b8"}
+# Contract 543K: e57798e7d1507cad and c10c79ac433ae3b8 before it. The headings of 44 things whose name both floors have say their level, and
+# h2 has one line more, on its second floor's joists: "over 20 ft: ask the yard; longest 28'-6"".
+WAS = {"h": "8c8ad8342091a929", "h2": "99aeb72a04ec2c17"}
 RESTS = {"h": 20034.20, "h2": 349895.17}
 for h in ("h", "h2"):
     things = {k: v for k, v in thing_marks(f"{h}-arch.html").items() if v != "Known"}

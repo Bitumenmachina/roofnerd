@@ -9,6 +9,11 @@ use super::*;
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OutsideWall;
 
+/// On one of those that only the direction it was drawn says is outside (standing alone, or in a run that does not turn). A line
+/// typed on it keeps the figures typed (`is_outside_typed`), and so does an allowance (call 543).
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct OutsideByDirection;
+
 /// A wall as it is read.
 #[derive(Clone, Debug)]
 pub struct WallRead {
@@ -44,15 +49,21 @@ impl WallRead {
 /// of a side, or on both, is read by its length and one face, as a partition is.
 pub(super) fn mark(world: &mut World, faced: &HashMap<String, Result<super::faces::Faced, String>>) {
     let mut q = world.query::<(Entity, &Node, &Kind, Option<&OutsideWall>)>();
-    let walls: Vec<(Entity, bool, bool)> = q
+    let walls: Vec<(Entity, bool, bool, bool)> = q
         .iter(world)
         .filter(|(_, _, k, _)| **k == Kind::Wall)
         .map(|(e, n, _, was)| {
             let is = matches!(faced.get(&n.path), Some(Ok(f)) if f.outside_wall());
-            (e, is, was.is_some())
+            let by_direction = is && matches!(faced.get(&n.path), Some(Ok(f)) if f.taken == Some(super::faces::BY_DIRECTION));
+            (e, is, was.is_some(), by_direction)
         })
         .collect();
-    for (e, is, was) in walls {
+    for (e, is, was, by_direction) in walls {
+        if by_direction {
+            world.entity_mut(e).insert(OutsideByDirection);
+        } else {
+            world.entity_mut(e).remove::<OutsideByDirection>();
+        }
         match (is, was) {
             (true, false) => drop(world.entity_mut(e).insert(OutsideWall)),
             (false, true) => drop(world.entity_mut(e).remove::<OutsideWall>()),
@@ -66,7 +77,16 @@ pub fn wall_read(world: &World, e: Entity) -> Option<WallRead> {
     if world.get::<Kind>(e) != Some(&Kind::Wall) {
         return None;
     }
-    let (m, outside) = (world.get::<Measure>(e)?, world.get::<OutsideWall>(e).is_some());
+    read_as(world.get::<Measure>(e)?, world.get::<OutsideWall>(e).is_some())
+}
+
+/// The net area an outside wall's allowance is on, its outside face's (call 543). None where it is on the figure of its kind.
+pub(crate) fn allowance_on(world: &World, e: Entity) -> Option<Derived> {
+    wall_read(world, e).filter(|r| r.outside && world.get::<OutsideByDirection>(e).is_none()).map(|r| r.net)
+}
+
+/// The same from a wall's figures as they are worked, before the wall holds them.
+pub(crate) fn read_as(m: &Measure, outside: bool) -> Option<WallRead> {
     let [length, face, net] = wall_figures(outside).map(|name| m.0.get(name).cloned());
     let mut net = net?;
     // A hole the BIM file gave and nothing cut (contract 461A2) is said on the net the wall is read by too.

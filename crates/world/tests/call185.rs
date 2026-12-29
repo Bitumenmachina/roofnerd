@@ -48,7 +48,8 @@ fn roof_with(job: &mut Job, name: &str, ring: &[[f64; 2]], status: Status, gable
         points: Val { value: Some(ring.to_vec()), unit: units::FT.into(), status, source: "made-up tracing".into() },
         eave_height: Val { value: Some(len), unit: unit.into(), status, source: "made-up tracing".into() },
     };
-    solve::new_roof(job, name, footprint).unwrap().0
+    // One test draws a second roof over the first on purpose (call 542).
+    solve::new_roof_over(job, name, footprint).unwrap().0
 }
 fn of_kind(job: &mut Job, kind: Kind) -> Vec<String> {
     let mut q = job.world.query::<(&Node, &Kind)>();

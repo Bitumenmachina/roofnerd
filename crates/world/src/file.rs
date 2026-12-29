@@ -25,7 +25,7 @@ use crate::components::*;
 use crate::measured::{MeasuredOn, K_MEASURED_ON};
 use crate::crews::{self, CrewRates, K_CREW_RATES};
 use crate::tables::{MountingHeights, K_MOUNTING};
-use crate::job::{Header, Job};
+use crate::job::{Header, Job, DATA_VERSION};
 
 #[derive(Serialize, Deserialize)]
 struct FileRoot {
@@ -78,9 +78,15 @@ pub struct LoadReport {
     /// The materials of a job saved before prices by size were kept by size (call 533) whose price, or a yard's quote, is
     /// an average of them. Each by its name. Empty once the job has been saved again.
     pub averages: Vec<String>,
+    /// The file has lost its own list of what it holds (`schemas`), which every save writes (call 543).
+    pub list_gone: bool,
 }
 
 impl LoadReport {
+    /// What is said of a file whose own list of what it holds is gone. None where it is there.
+    pub fn list_gone_said(&self) -> Option<&'static str> {
+        self.list_gone.then_some("its own list of what it holds is gone: the file was cut or changed outside this program. What is here was read")
+    }
     /// What is said of those, once. None where there is none.
     pub fn averages_said(&self) -> Option<String> {
         let one = self.averages.len() == 1;
@@ -315,8 +321,85 @@ fn parse<T: DeserializeOwned>(path: &str, key: &str, v: Value) -> Result<T, Stri
     serde_json::from_value(v).map_err(|e| format!("{path}, its {}: {}", key_said(key), plainly(&e.to_string())))
 }
 
+/// A saved job opened for a person: `load`, and where the file is damaged, its things called by their names and what to do next
+/// (call 543). A job of a newer version says its own.
+pub fn open(text: &str) -> Result<(Job, LoadReport), String> {
+    load(text).map_err(|why| if why.starts_with(NEWER) { why } else { format!("{}. Open the recovery copy beside it (its name ends .recovery) or an earlier copy", by_name(text, &why)) })
+}
+
+/// How a refusal of a job of a newer version begins.
+const NEWER: &str = "it was saved by a newer version";
+
+/// The numbers of a dotted version, the later one the greater: 1.10.0 is after 1.9.0, and 1.0 is 1.0.0. None where it is no version.
+fn version(said: &str) -> Option<Vec<u64>> {
+    let mut all: Vec<u64> = said.trim().split('.').map(|p| p.chars().take_while(char::is_ascii_digit).collect::<String>().parse().ok()).collect::<Option<_>>()?;
+    while all.last() == Some(&0) {
+        all.pop();
+    }
+    Some(all)
+}
+
+/// A thing of the file by its kind and its name: `wall "south wall"`; the job is "the job". `named` is each thing's name by its number.
+fn called(path: &str, named: &BTreeMap<String, String>) -> String {
+    let kind = kind_of_number(path);
+    match named.get(path) {
+        _ if kind == "job" => "the job".to_string(),
+        Some(name) => format!("{kind} {name:?}"),
+        None => format!("{kind} {path}"),
+    }
+}
+
+/// The kind a thing's number says it is, in a builder's words: `wall-0010` is a wall, `plane-0003` a roof plane.
+fn kind_of_number(path: &str) -> &str {
+    match path.rsplit_once('-').map_or(path, |(stem, _)| stem) {
+        "plane" => "roof plane",
+        "lowslope" => "low-slope area",
+        "break" => "pitch break",
+        "roomline" => "room line",
+        "condition" => "assembly",
+        "pad" => "pad footing",
+        "" => "thing",
+        stem => stem,
+    }
+}
+
+/// A refusal with each number that is a thing of the file said as its kind and its name.
+fn by_name(text: &str, why: &str) -> String {
+    let Ok(file) = serde_json::from_str::<Value>(text) else { return why.to_string() };
+    let entries = file["data"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let mut named: BTreeMap<String, String> = entries.iter().filter_map(|e| e["children"].as_object()).flatten().filter_map(|(name, path)| Some((path.as_str()?.to_string(), name.clone()))).collect();
+    for path in entries.iter().filter_map(|e| e["path"].as_str()) {
+        named.entry(path.to_string()).or_insert_with(|| path.to_string());
+    }
+    // A number is letters, digits and dashes; what is typed in quotes is left as it is typed.
+    let (mut out, mut word, mut quoted) = (String::new(), String::new(), false);
+    for c in why.chars().map(Some).chain([None]) {
+        match c {
+            Some(c) if c.is_alphanumeric() || c == '-' || c == '_' => word.push(c),
+            _ => {
+                if !quoted && named.contains_key(&word) {
+                    out.push_str(&called(&word, &named));
+                } else {
+                    out.push_str(&word);
+                }
+                word.clear();
+                quoted ^= c == Some('"');
+                out.extend(c);
+            }
+        }
+    }
+    out.replace("is in a loop of children that never reaches the job", "is held by itself and by nothing of the job")
+}
+
 pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
     let strict: Strict = serde_json::from_str(text).map_err(|e| format!("not a job file: {}", plainly(&e.to_string())))?;
+    // A job of a version ahead of this one may hold what this one would lose: refused before any of it is read (call 543).
+    if let Some(theirs) = strict.0["header"]["dataVersion"].as_str() {
+        if version(theirs).zip(version(DATA_VERSION)).is_some_and(|(theirs, ours)| theirs > ours) {
+            return Err(format!("{NEWER} ({}; this one reads {DATA_VERSION}): open it with that version. Nothing was changed", theirs.trim()));
+        }
+    }
+    let list_gone = strict.0["schemas"].as_object().is_none_or(Map::is_empty);
     let root: FileRoot = serde_json::from_value(strict.0).map_err(|e| format!("not a job file: {}", plainly(&e.to_string())))?;
     if root.data.is_empty() {
         return Err("the file has no elements".into());
@@ -331,17 +414,18 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
         }
     }
     // Who is whose child, and under what name.
+    let names: BTreeMap<String, String> = root.data.iter().flat_map(|e| e.children.iter().map(|(name, path)| (path.clone(), name.clone()))).collect();
     let mut parent_of: BTreeMap<String, (String, String)> = BTreeMap::new();
     for entry in &root.data {
         for (name, child) in &entry.children {
             if name.trim().is_empty() {
-                return Err(format!("{} lists a child with a blank name", entry.path));
+                return Err(format!("{} has a {} with no name", called(&entry.path, &names), kind_of_number(child)));
             }
             if !seen.contains(child) {
-                return Err(format!("{} lists child {name:?} at {child}, which is not in the file", entry.path));
+                return Err(format!("{} has a {}, {name:?}, that is not in the file", called(&entry.path, &names), kind_of_number(child)));
             }
             if let Some((other, _)) = parent_of.insert(child.clone(), (entry.path.clone(), name.clone())) {
-                return Err(format!("{child} is listed as a child of both {other} and {}", entry.path));
+                return Err(format!("{} is in two places: {} and {}", called(child, &names), called(&other, &names), called(&entry.path, &names)));
             }
         }
     }
@@ -349,7 +433,7 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
     // element leads back up to it. A loop of children cut off from the job is refused.
     let top = root.data[0].path.clone();
     if parent_of.contains_key(&top) {
-        return Err(format!("the first element, {top}, has to be the job and cannot be anyone's child"));
+        return Err(format!("the first element, {top}, has to be the job and cannot be in something else"));
     }
     for entry in &root.data[1..] {
         let mut at = &entry.path;
@@ -358,7 +442,7 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
             match parent_of.get(at) {
                 Some((parent, _)) => at = parent,
                 None if *at == top => break,
-                None => return Err(format!("{} is not under the job: {at} has no parent", entry.path)),
+                None => return Err(format!("{} is in no part of the job", called(at, &names))),
             }
             steps += 1;
             if steps > root.data.len() {
@@ -759,7 +843,7 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
     let solved_before = solved_now(&mut job);
     crate::solve::solve_all(&mut job);
     let solved_after = solved_now(&mut job);
-    let mut report = LoadReport::default();
+    let mut report = LoadReport { list_gone, ..LoadReport::default() };
     for path in solved_before.keys().chain(solved_after.keys()) {
         if solved_before.get(path) != solved_after.get(path) && !report.stale.contains(path) {
             report.stale.push(path.clone());

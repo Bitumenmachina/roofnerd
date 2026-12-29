@@ -331,8 +331,12 @@ impl Says {
 /// words that say where that is from ("bought by the 250 ft roll", "the 4.5 gal pail", "a 50 lb bag"). What a bag or a pail
 /// covers is no size of it. With it, how it is said.
 pub(crate) fn package(by: &str, order: &crate::components::Order) -> Option<(Says, String)> {
-    let by = crate::units::unit_meant(by).to_lowercase();
-    if !["sheet", "roll", "pail", "bag", "box", "carton"].contains(&by.as_str()) {
+    let mut by = crate::units::unit_meant(by).to_lowercase();
+    // One of a counted thing, by how long it is: "a 10 ft piece lapped 2 in" (call 542).
+    let piece = crate::units::counted_by(&by);
+    if piece {
+        by = "piece".to_string();
+    } else if !["sheet", "roll", "pail", "bag", "box", "carton"].contains(&by.as_str()) {
         return None;
     }
     if let (Some(x), Some((measure, per))) = (order.factor.value, order.factor.unit.split_once('/')) {
@@ -348,7 +352,8 @@ pub(crate) fn package(by: &str, order: &crate::components::Order) -> Option<(Say
     }
     // The figure and its unit that stand right before the word.
     let words = tokens(&order.factor.source, Of::Package);
-    words.windows(2).find_map(|w| match w {
+    let in_words = words.windows(2).find_map(|w| match w {
+        [Token::Figure { unit, .. }, _] if piece && *unit != Unit::Ft => None,
         [Token::Figure { x, unit, .. }, Token::Word(word)] if *word == by => {
             let (says, unit) = match unit {
                 Unit::Ft => (Says { length: Some(x * 12.0), ..Says::default() }, "ft"),
@@ -360,7 +365,29 @@ pub(crate) fn package(by: &str, order: &crate::components::Order) -> Option<(Say
             Some((says, format!("{} {unit} {by}", crate::view::num(*x))))
         }
         _ => None,
+    });
+    in_words.or_else(|| {
+        let (x, (measure, per)) = (order.factor.value?, order.factor.unit.split_once('/')?);
+        (piece && crate::units::counted_by(per) && crate::units::unit_word(measure) == Some("LF")).then(|| (Says { length: Some(x * 12.0), ..Says::default() }, format!("{} ft piece", crate::view::num(x))))
     })
+}
+
+/// Whether some words are how much is in one of what a thing is bought by, as `package` says it: "900 SF roll".
+pub(crate) fn is_a_package(part: &str) -> bool {
+    let words: Vec<&str> = part.split(' ').collect();
+    matches!(words.as_slice(), [x, "SF" | "SQ" | "ft" | "gal" | "lb", "roll" | "pail" | "bag" | "box" | "carton" | "piece"] if x.replace(',', "").parse::<f64>().is_ok())
+}
+
+/// Whether a cell reads as a size and nothing else, under whatever head it stands: a figure with its unit, or figures with an x
+/// between them ("4x12", "12 ft", "4.5 gal").
+pub(crate) fn is_a_size(text: &str, of: Of) -> bool {
+    marked(text) && !read(text, of).other_words
+}
+
+/// Whether a text has a figure with its unit, or figures with an x between them.
+pub(crate) fn marked(text: &str) -> bool {
+    let all = tokens(text, Of::Sheet);
+    all.iter().any(|t| matches!(t, Token::Figure { unit, .. } if *unit != Unit::None)) || all.windows(3).any(|w| matches!(w, [Token::Figure { .. }, Token::By, Token::Figure { .. }]))
 }
 
 #[cfg(test)]

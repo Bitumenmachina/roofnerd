@@ -30,8 +30,8 @@ $16,121.00.
   2.6337 hours; no row's Unit is `hr`. No cell but a quantity is a unit cost
   of ours in that division, no quantity is its own line's unit cost, and
   there is no dollar sign. Every Unit price and Amount is empty. Under the
-  rows: `Total`, `Includes`, `Excludes`, `Bid by`, `Date`, `Good until`,
-  each with an empty cell after it. Then the line that counts the rest:
+  rows: `Total`, `Includes`, `Excludes`, `Bid by`, `Date`, `Good until` and
+  (call 542) `Alternate`, each with an empty cell after it. Then the line that counts the rest:
   830 - 44 = 786. The workbook has the same cells, no formula, and is not
   locked. On the small job a line added to wall 1 leaves every `Ref` as it
   was.
@@ -104,7 +104,8 @@ small job with no bid, or the assembled sample with none.
 - **m5, every quantity made 1**, $100.00 a row: $600.00, six rows not at the
   job's quantity: `the job has 180 SF; their sheet says 1 SF`.
 - **m6, a row of his own.** Bay's rows ($1,257.00) and `Scaffold` at $300.00:
-  the bid is $1,257.00, $300.00 on 1 row of his own, both kept. His six rows
+  he asks $1,557.00 (call 542; $1,257.00 until then), $300.00 of it on 1 row
+  of his own, both kept. His six rows
   stay $204.00 over.
 - **m7, his Total.** Six rows, so six cents: 1,257.06 is no mismatch and reads
   plainly, $204.06 over; 1,257.07 is one, and both figures are given.

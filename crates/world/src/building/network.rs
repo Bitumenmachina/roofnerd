@@ -126,6 +126,36 @@ pub struct Network {
     pub left_out: Vec<(String, String)>,
 }
 
+impl Network {
+    /// The run that passes over the one connection at a node and has an end that meets nothing, by its place in the node's joints, and
+    /// which of its ends are open: it does not end on the connection, and may be what came off it (contract 542F). None where a run ends
+    /// there, where another connection meets it, and where every run over it goes on at both its ends.
+    pub(crate) fn only_passes<'a>(&self, node: &'a Node) -> Option<(&'a str, [bool; 2])> {
+        let connections = node.joints.iter().filter(|j| matches!(j, Joint::Connector { .. })).count();
+        if connections != 1 || node.joints.iter().any(|j| matches!(j, Joint::RunEnd { .. })) {
+            return None;
+        }
+        let over: Vec<(&str, [bool; 2])> = node.joints.iter().filter_map(|j| if let Joint::RunSide { run } = j { Some((run.as_str(), self.open_ends(run))) } else { None }).collect();
+        if over.iter().any(|(_, open)| *open == [false, false]) {
+            return None;
+        }
+        over.first().copied()
+    }
+
+    /// Whether a run's first end and its second meet nothing.
+    fn open_ends(&self, of: &str) -> [bool; 2] {
+        let mut open = [false, false];
+        for &n in &self.open {
+            if let Some(Joint::RunEnd { run, end }) = self.nodes[n].joints.first() {
+                if run == of {
+                    open[usize::from(*end)] = true;
+                }
+            }
+        }
+        open
+    }
+}
+
 /// A point in a thing's own axes (x along its angle, y to its left, z up from its base), in the world: turned about the middle of
 /// its base and moved to where it stands. The one place that works it (BIMCraft `model.rs:3313`); a connection's place on a thing
 /// and a thing's blocks are both turned this way (call 211).

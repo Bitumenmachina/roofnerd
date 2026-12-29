@@ -19,6 +19,13 @@ pub fn brought_said(file: &str, sheet: &buildos_sheets::Sheet, b: &buildos_world
 /// Said once under the held rows of a price list brought in at the command line (contract 410Y4 point 1).
 pub const HELD_SAID: &str = "a held price is not taken: if it is right, set it, or bring the list again with --take-far";
 
+/// Whether a table brought in did nothing and has nothing for a person to know: every row of it is as the job has it.
+pub fn nothing_to_say(b: &buildos_world::tables::Brought, lost: &[String]) -> bool {
+    b.done.is_empty() && b.held.is_empty() && b.not_used.is_empty() && b.notes.is_empty() && b.above == 0 && b.columns_not_used.is_empty() && b.columns_by_more.is_empty() && lost.is_empty()
+}
+/// Said once under the rows that say no size (call 543): where the list's reader takes it from.
+pub const NO_SIZE_SAID: &str = "say each row's size in a column headed Size, in the words above, and bring the list again";
+
 /// What bringing a table in did, line by line: the same words for one table brought in alone and for each tab of a database.
 pub fn brought_body(b: &buildos_world::tables::Brought, lost: &[String]) -> String {
     let mut out = String::new();
@@ -36,13 +43,19 @@ pub fn brought_body(b: &buildos_world::tables::Brought, lost: &[String]) -> Stri
         }
         let _ = writeln!(out, "    {HELD_SAID}");
     }
-    // Each of them by its name, the first ten (call 533).
-    let same: Vec<&str> = b.same_named.iter().take(10).map(String::as_str).collect();
-    let more = if b.same_named.len() > 10 { format!("; and {} more", b.same_named.len() - 10) } else { String::new() };
+    // Each of them by its name, the first ten (call 533), a name once whatever its rows (call 543).
+    let mut names: Vec<&str> = Vec::new();
+    let mut had = std::collections::HashSet::new();
+    names.extend(b.same_named.iter().map(String::as_str).filter(|n| had.insert(*n)));
+    let same: Vec<&str> = names.iter().take(10).copied().collect();
+    let more = if names.len() > 10 { format!("; and {} more", names.len() - 10) } else { String::new() };
     let _ = writeln!(out, "  the same as the job already has: {}{}{more}", b.same, if same.is_empty() { String::new() } else { format!(": {}", same.join("; ")) });
     let _ = writeln!(out, "  not used: {}", b.not_used.len());
     for (row, why) in &b.not_used {
         let _ = writeln!(out, "    row {row}: {why}");
+    }
+    if b.not_used.iter().any(|(_, why)| why.contains("its row says no size")) {
+        let _ = writeln!(out, "    {NO_SIZE_SAID}");
     }
     for note in &b.notes {
         let _ = writeln!(out, "  NOTE: {note}");

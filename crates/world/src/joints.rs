@@ -14,11 +14,27 @@ use crate::{Job, Kind, Node};
 /// What a fitting's row says where the run it is on is another size now, and what is said of it beside its name.
 pub(crate) const KEEPS: &str = "keeps the size it was made: check it";
 
+/// What a connection meets: nothing; only a run that passes it and has an end that meets nothing (`Network::only_passes`, contract
+/// 542F); or something that ends on it, or goes on through it.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Meets {
+    Nothing,
+    Passed,
+    Joined,
+}
+
 /// Which connections meet something, and which fittings do not fit.
 #[derive(Default)]
 pub(crate) struct Joined {
-    /// Of each fixture and piece of equipment, by path: each connection as it is said, and whether anything meets it.
-    at: HashMap<String, Vec<(Option<String>, bool)>>,
+    /// Of each placed thing, by path: each connection as it is said, and what it meets.
+    at: HashMap<String, Vec<(Option<String>, Meets)>>,
+    /// The fittings among them: what their ends meet is not on their rows.
+    fittings: HashSet<String>,
+    /// What each run, by path, meets there and at its ends: the joints of the other things.
+    on_run: HashMap<String, Vec<Joint>>,
+    /// Each end and each connection that meets nothing.
+    open: Vec<Joint>,
+    names: HashMap<String, String>,
     /// Each fitting that does not fit a run it is on: its path, its name and the runs.
     off: BTreeMap<String, (String, HashSet<String>)>,
 }
@@ -58,25 +74,89 @@ pub(crate) fn is_of_the_joints(part: &str) -> bool {
 impl Joined {
     pub(crate) fn of(job: &mut Job) -> Joined {
         let Ok(net) = network::network(job, None, None, network::TOLERANCE_FT) else { return Joined::default() };
-        let mut met: HashSet<(&str, usize)> = HashSet::new();
+        let off = crate::editing::fittings_that_do_not_fit(job, &net);
+        Joined { off, ..Joined::on(job, &net) }
+    }
+
+    /// What meets what alone, and nothing of which fittings fit: for before and after a change.
+    pub(crate) fn met(job: &mut Job) -> Joined {
+        network::network(job, None, None, network::TOLERANCE_FT).map(|net| Joined::on(job, &net)).unwrap_or_default()
+    }
+
+    fn on(job: &mut Job, net: &network::Network) -> Joined {
+        let mut met: HashMap<(&str, usize), Meets> = HashMap::new();
+        // An elbow's two connections are drawn at one point: they are not what it is joined to.
+        let mut on_its_own: HashSet<&str> = HashSet::new();
+        let mut on_run: HashMap<String, Vec<Joint>> = HashMap::new();
         for node in net.nodes.iter().filter(|n| n.joints.len() > 1) {
+            let meets = if net.only_passes(node).is_some() { Meets::Passed } else { Meets::Joined };
             met.extend(node.joints.iter().filter_map(|j| match j {
-                Joint::Connector { element, index, .. } => Some((element.as_str(), *index)),
+                Joint::Connector { element, index, .. } => Some(((element.as_str(), *index), meets)),
                 _ => None,
             }));
+            if let Some(first) = node.joints.first().filter(|f| node.joints.iter().all(|j| j.element() == f.element())) {
+                on_its_own.insert(first.element());
+            }
+            for j in node.joints.iter().filter(|j| !matches!(j, Joint::Connector { .. })) {
+                on_run.entry(j.element().to_string()).or_default().extend(node.joints.iter().filter(|o| o.element() != j.element()).cloned());
+            }
         }
+        let open = net.open.iter().filter_map(|&n| net.nodes[n].joints.first().cloned()).collect();
         let mut q = job.world.query::<(&Node, &Kind, &Connectors)>();
         let at = q
             .iter(&job.world)
-            .filter(|(_, k, _)| matches!(k, Kind::Fixture | Kind::Equipment))
-            .map(|(n, _, c)| (n.path.clone(), c.0.iter().enumerate().map(|(i, c)| (called(c), met.contains(&(n.path.as_str(), i)))).collect()))
+            .filter(|(_, k, _)| k.is_placed())
+            .map(|(n, k, c)| {
+                let alone = *k == Kind::Fitting && on_its_own.contains(n.path.as_str());
+                (n.path.clone(), c.0.iter().enumerate().map(|(i, c)| (called(c), met.get(&(n.path.as_str(), i)).copied().filter(|_| !alone).unwrap_or(Meets::Nothing))).collect())
+            })
             .collect();
-        Joined { at, off: crate::editing::fittings_that_do_not_fit(job, &net) }
+        let mut q = job.world.query::<(&Node, &Kind)>();
+        let things: Vec<(String, String, Kind)> = q.iter(&job.world).filter(|(_, k)| k.is_segment() || k.is_placed()).map(|(n, k)| (n.path.clone(), n.name.clone(), *k)).collect();
+        let fittings = things.iter().filter(|t| t.2 == Kind::Fitting).map(|t| t.0.clone()).collect();
+        Joined { at, fittings, on_run, open, names: things.into_iter().map(|t| (t.0, t.1)).collect(), off: BTreeMap::new() }
     }
 
     /// A thing's connections that meet nothing, as its row says it; None where each meets something, or it has none.
     pub(crate) fn open(&self, path: &str) -> Option<String> {
-        said(&self.at.get(path)?.iter().filter(|c| !c.1).map(|c| &c.0).collect::<Vec<_>>(), "is open", "are open")
+        if self.fittings.contains(path) {
+            return None;
+        }
+        said(&self.at.get(path)?.iter().filter(|c| c.1 == Meets::Nothing).map(|c| &c.0).collect::<Vec<_>>(), "is open", "are open")
+    }
+
+    /// What taking runs out left open, under the first of them each was on: "water closet 1: its cold connection is open: 1 open end";
+    /// of a run, "cold main: its first end is open: 1 open end" (contract 542F).
+    pub(crate) fn left_open(&self, now: &Joined, runs: &[&str]) -> Vec<(usize, Vec<String>)> {
+        let mut seen: Vec<&Joint> = Vec::new();
+        let mut out = Vec::new();
+        for (i, run) in runs.iter().enumerate() {
+            let mut of: BTreeMap<&str, Vec<&Joint>> = BTreeMap::new();
+            for j in self.on_run.get(*run).into_iter().flatten().filter(|j| now.open.contains(j)) {
+                if !seen.contains(&j) {
+                    seen.push(j);
+                    of.entry(j.element()).or_default().push(j);
+                }
+            }
+            let lines: Vec<String> = of
+                .into_iter()
+                .filter_map(|(path, joints)| {
+                    let its = match joints.as_slice() {
+                        [Joint::RunEnd { end, .. }] => format!("its {} end is open: 1 open end", if *end { "second" } else { "first" }),
+                        [Joint::RunEnd { .. }, ..] => "its first and second ends are open: 2 open ends".to_string(),
+                        all => {
+                            let have = now.at.get(path)?;
+                            said(&all.iter().filter_map(|j| if let Joint::Connector { index, .. } = j { have.get(*index).map(|c| &c.0) } else { None }).collect::<Vec<_>>(), "is open", "are open")?
+                        }
+                    };
+                    Some(format!("{}: {its}", now.names.get(path).map_or(path, String::as_str)))
+                })
+                .collect();
+            if !lines.is_empty() {
+                out.push((i, lines));
+            }
+        }
+        out
     }
 
     /// Whether a fitting does not fit the run it is on.
@@ -84,10 +164,10 @@ impl Joined {
         self.off.contains_key(path)
     }
 
-    /// What a thing's connections met before and do not now.
+    /// What a thing's connections met before and do not now: a run that no longer ends on one, and only passes it, was left behind.
     pub(crate) fn left_behind(&self, now: &Joined, path: &str) -> Option<String> {
         let (was, now) = (self.at.get(path)?, now.at.get(path)?);
-        said(&was.iter().zip(now).filter(|(a, b)| a.1 && !b.1).map(|(_, b)| &b.0).collect::<Vec<_>>(), "stayed behind", "stayed behind")
+        said(&was.iter().zip(now).filter(|(a, b)| b.1 < a.1).map(|(_, b)| &b.0).collect::<Vec<_>>(), "stayed behind", "stayed behind")
     }
 
     /// What a change to a thing did to what it is joined to, a line each: the connections it left behind, and the fittings that fitted

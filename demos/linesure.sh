@@ -18,7 +18,7 @@ begin() {
   W1="$(first "$("$P" wall "$J" "$LEVEL" "$WT" --points "0,0 20,0" --height "9 ft" "${K[@]}")")"
 }
 # thing, line, quantity, division, price
-line() { q line "$J" "$1" "$2" "$3" --division "$4" --cost-type material; [ -z "${5:-}" ] || q set "$J" "$1" unit_cost "$5" --line "$2" "${K[@]}"; }
+line() { local n=(); [[ "$3" =~ ^[0-9.]+$ ]] && n=(--status Known --source "made-up count"); q line "$J" "$1" "$2" "$3" "${n[@]}" --division "$4" --cost-type material; [ -z "${5:-}" ] || q set "$J" "$1" unit_cost "$5" --line "$2" "${K[@]}"; }
 # Everything printed of a job, under a name: the estimate, its CSV and workbook, the lenses, a request for each division given.
 printed() {
   local to="$T/$1"; shift

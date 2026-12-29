@@ -36,13 +36,14 @@ mod maker;
 pub use maker::{maker_model, MadeItem, MakerModel};
 
 mod bringing;
+mod cut;
 mod entry;
 mod revised;
 pub use revised::{revised, take_revised, Difference, Revised, Taken};
 use bringing::*;
 pub use entry::*;
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use buildos_world::building::{self, Floor, Hinge, Operation, Swing, FloorType, InSystem, Room, Segment, Wall};
 use buildos_world::editing::{self as ed, Entered};
@@ -86,6 +87,8 @@ pub struct Brought {
     /// What the things brought in do to the clash list of the job (call 210 point 4), worked by the model's own clash list before
     /// and after. None where the job was not asked (the whole model brought in by `import`).
     pub clashes: Option<ClashChange>,
+    /// That lines of the file point at what it does not hold, said (call 543): it is said before anything else. None for a whole file.
+    pub cut: Option<String>,
 }
 
 /// What is chosen when a model is brought in (call 210 point 1).

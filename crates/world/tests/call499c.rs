@@ -97,7 +97,7 @@ fn a_line_taken_off_is_said_as_taken_off_with_its_dollars() {
     let mut c = sent(&mut h.job, "Pat Owner");
     c.remove_line(&h.wall, SIDING).unwrap();
     let text = said(&mut h.job, &mut c);
-    has(&text, &[&format!("removed   wall 1 ({}), line Lap siding taken off: 88 SF, $352.00", h.wall), "job cost with it $80.00, without $432.00", "things: 0 added, 0 removed, 0 changed, 0 both changed", "lines: 0 added, 1 removed, 0 changed, 0 both changed"]);
+    has(&text, &[&format!("removed   wall 1 ({}), line Lap siding taken off: 88 SF, $352.00", h.wall), "job cost $432.00 now, $80.00 with this taken", "things: 0 added, 0 removed, 0 changed, 0 both changed", "lines: 0 added, 1 removed, 0 changed, 0 both changed"]);
     never(&text, &["waste", "unit cost"]);
     has(&all_taken_is_the_copy(&mut h.job, &mut c), &["line Lap siding taken off"]);
 }
@@ -122,7 +122,7 @@ fn a_material_swapped_names_the_old_and_the_new_before_anything_else() {
     c.set_made_of(&h.wall, Some(BOARD), "Tile flooring").unwrap();
     let text = said(&mut h.job, &mut c);
     // 160 SF at $9 = $1,440, and the siding's $352: $1,792.
-    has(&text, &[&format!("changed   wall 1 ({}), line {BOARD}, made of: Gypsum board 1/2 in; in the copy Tile flooring", h.wall), "job cost with it $1,792.00, without $432.00", "lines: 0 added, 0 removed, 1 changed"]);
+    has(&text, &[&format!("changed   wall 1 ({}), line {BOARD}, made of: Gypsum board 1/2 in; in the copy Tile flooring", h.wall), "job cost $432.00 now, $1,792.00 with this taken", "lines: 0 added, 0 removed, 1 changed"]);
     // Nobody wrote a source for it: the party is said, and no source of the old line's.
     has(&text, &["by Pat Owner"]);
     never(&text, &["made-up sheet", "made-up price", "in the copy nothing"]);
@@ -140,7 +140,7 @@ fn every_value_of_a_line_that_differs_is_said_under_the_one_line() {
     let text = list.lines().join("\n");
     assert_eq!(list.changes.len(), 2, "{text}");
     // 80 x 1.15 = 92 SF at $5 = $460, and the board's $80: $540.
-    has(&text, &["line Lap siding", "waste: 10 %; in the copy 15 %", "unit cost: $4.00/SF; in the copy $5.00/SF", "the new quote", "the crew", "job cost with it $540.00", "lines: 0 added, 0 removed, 2 changed"]);
+    has(&text, &["line Lap siding", "waste: 10 %; in the copy 15 %", "unit cost: $4.00/SF; in the copy $5.00/SF", "the new quote", "the crew", "$540.00 with this taken", "lines: 0 added, 0 removed, 2 changed"]);
     never(&text, &["the old quote", "the old allowance"]);
     all_taken_is_the_copy(&mut h.job, &mut c);
 }
@@ -173,15 +173,16 @@ fn an_added_pipe_window_and_fixture_say_what_they_are_and_that_they_are_not_pric
     let mut h = house();
     ed::room(&mut h.job, &h.ground, "bath", [5.0, 5.0], K).ok();
     let mut c = sent(&mut h.job, "Reyes Plumbing");
-    let run = ed::runs(&mut c, &h.ground, Kind::Pipe, &h.pipe, &[[2.0, 2.0], [12.0, 2.0]], "1 ft", Some(&h.cold), K).unwrap().remove(0);
+    ed::runs(&mut c, &h.ground, Kind::Pipe, &h.pipe, &[[2.0, 2.0], [12.0, 2.0]], "1 ft", Some(&h.cold), K).unwrap();
     let w = ed::opening_type(&mut c, "window 3 x 5", Kind::Window, "3 ft", "5 ft", K).unwrap();
-    let win = ed::opening(&mut c, &h.wall, Kind::Window, &w, ed::OnWall::Offset("5 ft"), "2 ft", K).unwrap();
-    let lav = ed::place(&mut c, &h.upper, Kind::Fixture, "Lavatory", [5.0, 5.0], "0 ft", Some([1.5, 1.5, 0.5]), None, K).unwrap();
+    ed::opening(&mut c, &h.wall, Kind::Window, &w, ed::OnWall::Offset("5 ft"), "2 ft", K).unwrap();
+    ed::place(&mut c, &h.upper, Kind::Fixture, "Lavatory", [5.0, 5.0], "0 ft", Some([1.5, 1.5, 0.5]), None, K).unwrap();
     let text = said(&mut h.job, &mut c);
+    // What the job does not hold is new in the copy, and has no number of the job's (contract 544T point 7).
     has(&text, &[
-        &format!("({run}), pipe: 3/4 in cold water, 10 ft long, ground, not priced"),
-        &format!("({win}), window: window 3 x 5, 3 ft wide by 5 ft high, in wall 1, ground, not priced"),
-        &format!("({lav}), fixture: "),
+        "pipe 1 (new in the copy), pipe: 3/4 in cold water, 10 ft long, ground, not priced",
+        "window 1 (new in the copy), window: window 3 x 5, 3 ft wide by 5 ft high, in wall 1, ground, not priced",
+        "Lavatory (new in the copy), fixture: ",
         "upper, not priced",
         "by Reyes Plumbing: made-up plan",
     ]);
@@ -261,8 +262,8 @@ fn overhead_and_profit_say_the_price_and_not_the_job_cost_twice() {
     set(&mut c, &root, "overhead", None, "20", "made-up too");
     let text = said(&mut h.job, &mut c);
     // 432 x 1.1 x 1.1 = 522.72; 432 x 1.2 x 1.1 = 570.24.
-    has(&text, &["overhead: 10 %; in the copy 20 %", "price with it $570.24, without $522.72"]);
-    never(&text, &["job cost with it", "job-0001 (job-0001)"]);
+    has(&text, &["overhead: 10 %; in the copy 20 %", "price $522.72 now, $570.24 with this taken"]);
+    never(&text, &["job cost $432.00 now, $432.00 with this taken", "job-0001 (job-0001)"]);
     all_taken_is_the_copy(&mut h.job, &mut c);
 }
 
@@ -289,6 +290,6 @@ fn what_carries_a_thing_reads_as_a_sentence() {
     set(&mut c, &h.wall, "carry", None, "lines", "");
     let text = said(&mut h.job, &mut c);
     // The allowance is 80 SF at $10 = $800; the lines are $432.
-    has(&text, &["in the price at: its allowance; in the copy its lines", "job cost with it $432.00, without $800.00"]);
+    has(&text, &["in the price at: its allowance; in the copy its lines", "job cost $800.00 now, $432.00 with this taken"]);
     all_taken_is_the_copy(&mut h.job, &mut c);
 }

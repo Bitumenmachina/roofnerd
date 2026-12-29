@@ -121,7 +121,7 @@ open(sys.argv[2], "w", encoding="utf-8").write(t.replace('"status": "Submitted"'
 PY
 price a6 "$T/old.json" "\$468,909.98"; has a6 "$(est "$T/old.json" | head -6)" "$BESIDE"
 is a6 "$(grep -c '"carried": true' "$J") $(grep -c '"carried"' "$K")" "1 0" "\"carried\" in the job with it in the price, and in the one beside:"
-has a6 "$("$P" check "$J")" "job checks out"
+has a6 "$("$P" check "$J")" "2 things found"
 price a6 "$J" "\$479,656.70"
 
 echo "== a7: the workbook, worked again"

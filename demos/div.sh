@@ -30,7 +30,7 @@ refused() { local want="$1"; shift; local out
 }
 # Gravel and concrete are bought by the whole cubic yard, as anything ordered by a unit is.
 # A line on a thing, in a division, with its price: path, description, quantity, cost type, division, price.
-line() { "$P" line "$J" "$1" "$2" "$3" --cost-type "$4" --division "$5" >/dev/null; "$P" set "$J" "$1" unit_cost "$6" --line "$2" "${PRICE[@]}" >/dev/null; }
+line() { local n=(); [[ "$3" =~ ^[0-9.]+$ ]] && n=(--status Known --source "made-up count"); "$P" line "$J" "$1" "$2" "$3" "${n[@]}" --cost-type "$4" --division "$5" >/dev/null; "$P" set "$J" "$1" unit_cost "$6" --line "$2" "${PRICE[@]}" >/dev/null; }
 
 echo "== The house: one level, four walls, a door, two windows, a floor, a room, a roof, a duct, a pipe, a cable, a lavatory, a furnace =="
 "$P" new "$J" "A house in sixteen divisions (not a real job)" >/dev/null
@@ -94,7 +94,7 @@ echo "    the library written out, read into another job and written again is th
 echo
 echo "== The other lines, each in its division =="
 # In-house supervision is in hours: five days at eight hours, then its rate, then its cost type.
-"$P" line "$J" "$JOB" "Superintendent, days on site" 5 --division 1 >/dev/null
+"$P" line "$J" "$JOB" "Superintendent, days on site" 5 --status Known --source "made-up count" --division 1 >/dev/null
 "$P" set "$J" "$JOB" order "8 hr/EA" --line "Superintendent, days on site" "${K[@]}" >/dev/null
 "$P" set "$J" "$JOB" unit_cost '$85/hr' --line "Superintendent, days on site" "${PRICE[@]}" >/dev/null
 "$P" class "$J" "$JOB" supervision --line "Superintendent, days on site" >/dev/null
@@ -163,7 +163,7 @@ says "the price" "PRICE \$104,451.69"
 
 echo
 echo "== A line with no division is in the job cost and in none of the sixteen, and the estimate says so =="
-"$P" line "$J" "$JOB" "Contingency" 1 --cost-type general >/dev/null
+"$P" line "$J" "$JOB" "Contingency" 1 --status Known --source "made-up count" --cost-type general >/dev/null
 "$P" set "$J" "$JOB" unit_cost '$2,000' --line "Contingency" "${PRICE[@]}" >/dev/null
 sheet
 says "the job cost has it" "Job cost \$89,922.30 47 lines"
@@ -193,7 +193,7 @@ echo "== What is refused, and the file is byte for byte what it was after each =
 refused "there are sixteen, 1 to 16" "$P" division "$J" "$JOB" 17 --line "Contingency"
 refused "there are sixteen, 1 to 16" "$P" division "$J" "$JOB" 0 --line "Contingency"
 refused "is not a division" "$P" division "$J" "$JOB" "seven and a half" --line "Contingency"
-refused "is not a division" "$P" line "$J" "$JOB" "Something" 1 --division Roofing
+refused "is not a division" "$P" line "$J" "$JOB" "Something" 1 --status Known --source "made-up count" --division Roofing
 
 echo
 echo "PASS: a house estimated in all sixteen divisions, each to the figure worked by hand"

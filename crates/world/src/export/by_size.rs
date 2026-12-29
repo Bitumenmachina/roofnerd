@@ -16,7 +16,7 @@ use crate::names_out::{yard_rows_by_size, YardRow};
 use crate::units::{self, feet_as_ft_in};
 use crate::value::Status;
 use crate::view::{self, Estimate, SheetLine};
-use crate::{Job, Kind, Len, Measure};
+use crate::{Class, Job, Kind, Len, Measure};
 
 const SIZE_NOT_SAID: &str = "size not said";
 const LENGTH_NOT_SAID: &str = "length not said";
@@ -47,7 +47,7 @@ pub(super) struct Row {
 /// Whether a part of the yard's Note is one of a row's own words on its size: what a page for the yard keeps.
 pub(crate) fn is_of_the_size(part: &str) -> bool {
     let pieces = part.split_once(' ').is_some_and(|(n, w)| n.parse::<usize>().is_ok() && (matches!(w, "piece" | "pieces") || w.starts_with("cut from ") || w.starts_with("cuts from ")));
-    pieces || part == BY_THE_FOOT || part.ends_with(TO_VERIFY) || part.starts_with("longest ")
+    pieces || part == BY_THE_FOOT || part.ends_with(TO_VERIFY) || part.starts_with("longest ") || yard_size::is_a_package(part)
 }
 
 /// Feet and inches as a schedule writes them: `3'-0"`.
@@ -56,7 +56,8 @@ pub(crate) fn as_scheduled(feet: f64) -> String {
 }
 
 /// The rows of the yard's sheet, each at one size, as they go out of the builder's hands. What a quantity rests on is the
-/// builder's working note, and the yard's sheet does not have it (call 482 point 6); a door whose hand is not said is a
+/// builder's working note, and the yard's sheet does not have it (call 482 point 6), but that a floor is on its last outline:
+/// that quantity can change before the order (call 543). A door whose hand is not said is a
 /// question still, and its row does not read Known.
 pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
     let hands = crate::building::hand::said(job);
@@ -66,12 +67,36 @@ pub(super) fn rows(job: &mut Job, est: &Estimate) -> Vec<Row> {
         r.unit = "EA".to_string();
     }
     for l in out.iter_mut().flat_map(|r| &mut r.lines) {
-        l.quantity.note.clear();
+        l.quantity.note = l.quantity.note.split("; ").find(|p| p.starts_with(crate::building::LAST_OUTLINE)).unwrap_or_default().to_string();
         if super::hand_of(l, &hands).is_some_and(|h| h.starts_with(crate::building::hand::NOT_SAID)) {
             l.priced.status = l.priced.status.max(Status::Assumed);
         }
     }
     out
+}
+
+/// A line of joists longer than a yard is asked for without a word, in the words its row on the yard's sheet has (contract 543K).
+pub struct OverLongest {
+    /// The floor, by path, and the line, by its description.
+    pub path: String,
+    pub line: String,
+    /// "over 20 ft: ask the yard; longest 36'-0"".
+    pub said: String,
+}
+
+/// Every line of joists of the estimate that has one over 20 ft long, in the estimate's order.
+pub fn joists_over_longest(job: &mut Job, est: &Estimate) -> Vec<OverLongest> {
+    let held = Held::of(job, est);
+    est.lines
+        .iter()
+        .filter(|l| !l.off && l.class == Some(Class::Material))
+        .filter_map(|l| {
+            let what = l.material.clone().filter(|m| !m.is_empty()).unwrap_or_else(|| l.description.clone());
+            Member::of(&what, &[l]).filter(|m| *m == Member::Joist)?;
+            let longest = held.pieces(Member::Joist, &l.priced.unit, l)?.0.iter().copied().fold(0.0, f64::max);
+            (longest > LONGEST_FT + NEAR_FT).then(|| OverLongest { path: l.path.clone(), line: l.description.clone(), said: format!("{OVER_LONGEST}; longest {}", as_scheduled(longest)) })
+        })
+        .collect()
 }
 
 /// `verify`: with what is still to verify on site said of each window and door. What a yard bills needs none of it, and the list
@@ -80,6 +105,7 @@ fn sized_rows(job: &mut Job, est: &Estimate, verify: bool) -> Vec<Row> {
     let groups = yard_rows_by_size(job, est);
     let list = groups.iter().any(|g| verify && g.size.is_some()).then(|| crate::vif::vif(job));
     let held = Held::of(job, est);
+    let orders = orders(job);
     let mut out = Vec::new();
     for YardRow { what, unit, size, lines } in groups {
         if size.is_some() {
@@ -102,7 +128,10 @@ fn sized_rows(job: &mut Job, est: &Estimate, verify: bool) -> Vec<Row> {
         let member = Member::of(&what, &lines).filter(|_| ["EA", "LF", "piece"].iter().any(|u| one_unit(&unit, u)));
         let sheet = one_unit(&unit, "sheet") && lines.iter().all(|l| l.division.is_none_or(|d| matches!(d.number(), 6 | 7 | 9)));
         if super::comes_to_nothing(total) || (member.is_none() && !sheet) {
-            out.push(Row { what, unit, size: None, lines: lines.into_iter().cloned().collect(), said: Vec::new(), opening: false });
+            // How much is in one of what it is bought by, where the job has it (call 542).
+            let lines: Vec<SheetLine> = lines.into_iter().cloned().collect();
+            let said = if units::same_unit_word(&unit, "sheet") { None } else { pack_of(&unit, &lines, &orders) };
+            out.push(Row { what, unit, size: None, lines, said: said.map(|p| p.1).into_iter().collect(), opening: false });
             continue;
         }
         let mut parts: Vec<Part> = Vec::new();
@@ -176,6 +205,33 @@ pub(crate) struct Asked {
     /// What a yard's size for it is set against (call 538): what sort of size it is, what the job's says, and how that is said.
     /// None where the job has none for it.
     pub sized: Option<(Of, Says, String)>,
+    pub lines: Vec<AskedLine>,
+}
+
+/// A cost line of a row the sheet asks: its thing, its words, and its own price where it has one.
+#[derive(Clone)]
+pub(crate) struct AskedLine {
+    pub path: String,
+    pub description: String,
+    pub price: Option<f64>,
+    /// Made of a material of the price list, whose price it takes; or priced as what its thing is made of, which is none yet.
+    pub of_a_material: bool,
+    pub of_the_thing: bool,
+}
+
+impl AskedLine {
+    fn of(l: &SheetLine) -> AskedLine {
+        AskedLine { path: l.path.clone(), description: l.description.clone(), price: l.unit_cost.as_ref().and_then(|v| v.value), of_a_material: !by_its_words(l), of_the_thing: l.material.is_some() }
+    }
+
+    pub fn is(&self, other: &AskedLine) -> bool {
+        self.path == other.path && self.description == other.description
+    }
+}
+
+/// Whether a line is asked for by its own words, no material of the price list being named on it.
+fn by_its_words(l: &SheetLine) -> bool {
+    l.material.as_deref().is_none_or(str::is_empty)
 }
 
 impl Asked {
@@ -201,7 +257,7 @@ pub(crate) fn asked(job: &mut Job) -> Vec<Asked> {
             let quantity = quantity(&r);
             let size = r.size.map(|s| s.0).unwrap_or_default();
             let sized = if r.opening { None } else { sized(&r.what, &r.unit, &size, &r.lines, &orders) };
-            Asked { quantity, what: r.what, unit: r.unit, size, opening: r.opening, sized }
+            Asked { quantity, lines: r.lines.iter().map(AskedLine::of).collect(), what: r.what, unit: r.unit, size, opening: r.opening, sized }
         })
         .filter(|a| super::bought_whole(a.quantity, &a.unit).0 != 0.0)
         .collect()
@@ -212,6 +268,8 @@ pub(crate) fn asked(job: &mut Job) -> Vec<Asked> {
 pub struct Bill {
     pub supplier: String,
     pub what: String,
+    /// The size its row is of; empty where the row says none.
+    pub size: String,
     /// The row's part that is on lines in the totals, and the part on lines under an allowance: together, the sheet's quantity
     /// at its price, to the cent.
     pub on: f64,
@@ -238,9 +296,15 @@ pub(crate) fn bills(job: &mut Job, est: &Estimate) -> Vec<Bill> {
     }
     let mut out = Vec::new();
     for r in sized_rows(job, est, false) {
-        // The lines priced as a material: a line only named as one is not in the side by side.
-        let lines: Vec<&SheetLine> = r.lines.iter().filter(|l| l.material.is_some() && l.priced.value.is_some()).collect();
-        let Some(supply) = lines.first().and_then(|l| supplies.get(&plain_name(l.material.as_ref()?))) else { continue };
+        // The lines priced as a material: one only named as it is not with them. A row none of whose lines is made of one is the
+        // yard's own quote of those lines (call 542).
+        let named = r.lines.iter().all(by_its_words);
+        let lines: Vec<&SheetLine> = r.lines.iter().filter(|l| (named || l.material.is_some()) && l.priced.value.is_some()).collect();
+        let Some(supply) = lines.first().and_then(|l| supplies.get(&plain_name(if named { &r.what } else { l.material.as_ref()? }))) else { continue };
+        let by = supply.price.unit.trim_start_matches("$/");
+        if named && !(units::same_unit_word(by, &r.unit) || units::counted_by(by) && units::counted_by(&r.unit)) {
+            continue;
+        }
         let of = |under: bool| lines.iter().filter(|l| l.under_allowance == under).filter_map(|l| l.priced.value).sum::<f64>();
         let (on, under) = (of(false), of(true));
         let asked = at_the_counter(on + under, &r.unit).0;
@@ -257,10 +321,48 @@ pub(crate) fn bills(job: &mut Job, est: &Estimate) -> Vec<Bill> {
             let all = crate::lines::cents(asked * x);
             let of_on = if under == 0.0 { all } else { crate::lines::cents(all * on / (on + under)) };
             let status = lines.iter().map(|l| l.priced.status).max().unwrap_or(v.status).max(v.status);
-            out.push(Bill { supplier: who.clone(), what: r.what.clone(), on: of_on, under: crate::lines::cents(all - of_on), status, lines: lines.iter().map(|l| (l.path.clone(), l.description.clone())).collect() });
+            out.push(Bill { supplier: who.clone(), what: r.what.clone(), size: size.to_string(), on: of_on, under: crate::lines::cents(all - of_on), status, lines: lines.iter().map(|l| (l.path.clone(), l.description.clone())).collect() });
         }
     }
     out
+}
+
+/// A row of the sheet whose lines are made of no material and that a yard has quoted (call 542): what ours come to on them,
+/// and each yard's bill for it, in the order of the estimate's suppliers.
+pub struct NamedRow {
+    pub called: String,
+    pub lines: usize,
+    /// None where one of its lines has no figure.
+    pub ours: Option<f64>,
+    pub status: Status,
+    pub at: Vec<Option<(f64, Status)>>,
+}
+
+/// Those rows for the side by side: of the lines in the totals, or of those under an allowance.
+pub fn named_rows(est: &Estimate, under: bool) -> Vec<NamedRow> {
+    let by_words: HashMap<(&str, &str), &SheetLine> = est.lines.iter().filter(|l| by_its_words(l) && if under { l.under_allowance } else { l.counts() }).map(|l| ((l.path.as_str(), l.description.as_str()), l)).collect();
+    // Each with its name, the lines it is of, and each yard's bill. A name whose lines are on more than one size is one row.
+    let mut out: Vec<(String, Vec<&SheetLine>, NamedRow)> = Vec::new();
+    for b in &est.bills {
+        let its = b.lines.iter().filter_map(|(path, words)| by_words.get(&(path.as_str(), words.as_str())).copied()).collect::<Vec<_>>();
+        let Some(k) = est.suppliers.iter().position(|s| *s == b.supplier).filter(|_| !its.is_empty()) else { continue };
+        let parted = est.bills.iter().any(|c| c.what == b.what && c.size != b.size && c.lines.iter().any(|l| b.lines.contains(l)));
+        let called = if b.size.is_empty() || parted { b.what.clone() } else { format!("{}, {}", b.what, b.size) };
+        let at = match out.iter().position(|r| r.0 == called) {
+            Some(at) => at,
+            None => {
+                out.push((called.clone(), Vec::new(), NamedRow { called, lines: 0, ours: None, status: Status::Known, at: vec![None; est.suppliers.len()] }));
+                out.len() - 1
+            }
+        };
+        let (_, lines, row) = &mut out[at];
+        lines.extend(its.into_iter().filter(|l| !lines.iter().any(|m| std::ptr::eq(*m, *l))).collect::<Vec<_>>());
+        let bill = if under { b.under } else { b.on };
+        row.at[k] = Some(row.at[k].map_or((bill, b.status), |(x, sure)| (crate::lines::cents(x + bill), sure.max(b.status))));
+    }
+    out.into_iter()
+        .map(|(_, lines, row)| NamedRow { lines: lines.len(), ours: lines.iter().map(|l| l.amount.value).sum::<Option<f64>>().map(crate::lines::cents), status: lines.iter().map(|l| crate::sure::sum_sure(l.sure())).max().unwrap_or(Status::Known), ..row })
+        .collect()
 }
 
 /// What each line is ordered by, by the thing and its words; and each material, by its name.
@@ -282,10 +384,17 @@ fn orders(job: &mut Job) -> Orders {
     (of_line, of_material)
 }
 
+/// How much is in one of what a row is bought by, and how it is said; None where the job has it for none of its lines, or its
+/// lines do not have the same.
+fn pack_of(unit: &str, lines: &[SheetLine], orders: &Orders) -> Option<(Says, String)> {
+    let mut its = lines.iter().filter_map(|l| orders.0.get(&(l.path.clone(), l.description.clone())).or_else(|| orders.1.get(l.material.as_ref()?))).filter_map(|o| yard_size::package(unit, o));
+    let first = its.next()?;
+    its.all(|p| p.1 == first.1).then_some(first)
+}
+
 /// What the size of a row of the yard's sheet is, to set a yard's own against (call 538).
 fn sized(what: &str, unit: &str, size: &str, lines: &[SheetLine], orders: &Orders) -> Option<(Of, Says, String)> {
-    let order = || lines.iter().find_map(|l| orders.0.get(&(l.path.clone(), l.description.clone())).or_else(|| orders.1.get(l.material.as_ref()?)));
-    let pack = || yard_size::package(unit, order()?);
+    let pack = || pack_of(unit, lines, orders);
     if one_unit(unit, "sheet") {
         let says = yard_size::read(size, Of::Sheet).or(yard_size::read(what, Of::Sheet));
         if says.any(Of::Sheet) {
@@ -298,7 +407,7 @@ fn sized(what: &str, unit: &str, size: &str, lines: &[SheetLine], orders: &Order
         return pack().map(|(p, said)| (Of::Sheet, says.or(p), format!("a {said}")));
     }
     if size.is_empty() {
-        return pack().map(|(says, said)| (Of::Package, says, format!("a {said}")));
+        return pack().map(|(says, said)| (if units::counted_by(unit) { Of::Lumber } else { Of::Package }, says, format!("a {said}")));
     }
     let long = !size.split(", ").any(|p| [OVER_LONGEST, LENGTH_NOT_SAID, WASTE_LENGTH].contains(&p));
     let says = yard_size::read(size, Of::Lumber).or(yard_size::read(what, Of::Lumber));
@@ -491,6 +600,9 @@ impl Held {
             if *kind == Kind::Wall {
                 if let Some((_, s)) = crate::finish::framing_of(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str)) {
                     spacing.insert(n.path.clone(), s);
+                } else if crate::trim::names(cost, "header_length") {
+                    // The headers are as long with the stud line taken off (call 543): any spacing gives them the same.
+                    spacing.insert(n.path.clone(), 16.0 / 12.0);
                 }
             }
             if let (Kind::RoofPlane, Some(p)) = (kind, &n.parent) {

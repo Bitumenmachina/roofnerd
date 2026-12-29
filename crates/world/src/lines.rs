@@ -529,7 +529,11 @@ pub fn under_allowance(kind: Kind, line: &CostLine) -> bool {
 /// lines, and the two set against each other. `figure` is the one figure a thing of its
 /// kind is bought by. Empty when the element has neither an allowance nor a cost line. Where some of its lines are not under its
 /// allowance (`under_allowance`), what those that are come to is `under_allowance`, and the difference is taken from that.
-pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowance>, cost: Option<&Cost>, line_quantities: &BTreeMap<String, LineFigures>) -> BTreeMap<String, Derived> {
+///
+/// `read`: the net area an outside wall is read by, its outside face's (call 543): what an allowance on it is a rate on, as its
+/// lines are. None for anything else. (`detail_rate` is held over the figure of its kind, as jobs have it saved, and is said over
+/// the wall's outside net area: `building::outside_rate`, call 515.)
+pub fn priced(me: &str, kind: Kind, measure: &Measure, read: Option<&Derived>, allowance: Option<&Allowance>, cost: Option<&Cost>, line_quantities: &BTreeMap<String, LineFigures>) -> BTreeMap<String, Derived> {
     use std::collections::BTreeMap as Map;
     let mut out: Map<String, Derived> = Map::new();
     // A line switched off is on the sheet and out of the detail.
@@ -550,6 +554,7 @@ pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowa
             },
             None => Derived::refused("$", "", &inputs, &format!("a {kind:?} has no figure an allowance is a rate on")),
             Some((name, _, figure)) => {
+                let (name, figure) = if read.is_some() { (&crate::building::wall_figures(true)[2], &read) } else { (name, figure) };
                 let f = format!("{name} × allowance rate");
                 match (figure.and_then(|d| d.value), a.rate.value) {
                     (_, None) => Derived::refused("$", &f, &inputs, &format!("the allowance has no rate ({})", a.rate.source)),

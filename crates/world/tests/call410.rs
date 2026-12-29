@@ -375,7 +375,7 @@ fn u17_a_price_with_none_before_it_is_said() {
     let sheet = typed_in(to_quote(&mut job), &[("Interior door, prehung", "312")]);
     let b = bring(&mut job, &sheet, None, known());
     assert_eq!(b.done, ["Interior door, prehung: $312.00/EA"]);
-    assert_eq!(price_notes(&b), ["1 price had none before it: nothing to check it against"]);
+    assert_eq!(price_notes(&b), ["1 price had none before it: nothing to check it against: Interior door, prehung"]);
     // A price that had one is not counted.
     let (b, _) = one_typed("Interior door, prehung", "312");
     assert!(price_notes(&b).is_empty(), "{:?}", b.notes);

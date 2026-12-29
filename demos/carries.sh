@@ -104,7 +104,9 @@ says "$T/show.txt" "nothing found under it for 16.00 LF (no footing)"
 says "$T/show.txt" "$SAID"
 echo "  nothing is opened, so nothing is a caution and nothing is asked:"
 checked
-[ "$(grep -c '^!' "$T/check.txt" || true)" = 0 ] || { echo "FAIL: a caution where nothing is opened"; cat "$T/check.txt"; exit 1; }
+# But for the ground's five walls, up 10 in into the floor over them (contract 543K).
+says "$T/check.txt" "! wall 1, wall 2, wall 3, wall 4 and wall 5, ground, stand 10 in into the floor above"
+[ "$(grep -c '^!' "$T/check.txt" || true)" = 1 ] || { echo "FAIL: a caution where nothing is opened"; cat "$T/check.txt"; exit 1; }
 echo "    (check: no caution)"
 vif
 lacks "$T/vif.txt" "stands on it"
@@ -162,7 +164,8 @@ wall "$P2" p2
 hand "$T/p2.txt" "P2 stands on the beam" "12.00 LF" "[$BEAM] (beam) for 12.00 LF"
 checked
 lacks "$T/check.txt" "once it is down"
-[ "$(grep -c '^!' "$T/check.txt" || true)" = 0 ] || { echo "FAIL: a caution is left after the beam"; cat "$T/check.txt"; exit 1; }
+says "$T/check.txt" "stand 10 in into the floor above"
+[ "$(grep -c '^!' "$T/check.txt" || true)" = 1 ] || { echo "FAIL: a caution is left after the beam"; cat "$T/check.txt"; exit 1; }
 echo "    (check: no caution)"
 vif
 lacks "$T/vif.txt" "stands on it for"
@@ -205,7 +208,7 @@ echo "    the estimate, the clashes and the takeoff are the same to the byte, an
 "$P" sixteen "$T/old.json" >/dev/null
 cp "$T/old.json" "$T/old-before.json"
 "$P" check "$T/old.json" > "$T/check.txt"
-says "$T/check.txt" "job checks out"
+says "$T/check.txt" "2 things found"
 "$P" carries "$T/old.json" > /dev/null
 cmp -s "$T/old.json" "$T/old-before.json" || { echo "FAIL: the figures changed a job saved before"; exit 1; }
 grep -q "carries\|stands_on\|stands on" "$T/old.json" && { echo "FAIL: the figures are kept in the job"; exit 1; }
@@ -214,7 +217,7 @@ echo "    a made-up whole house opens and saves the same, and holds no figure of
 echo
 echo "== 7. (beyond STATUS.md, call 175 as built) A window cut in an old wall: its header's depth is a rule of thumb; its size is asked unless the wall is said not bearing =="
 WINT="$(made "$("$P" type "$J" window "window 3 ft" --width "3 ft" --height "5 ft" "${K[@]}")")"
-"$P" window "$J" "$SOUTH1" "$WINT" --offset "12 ft" --sill "2.5 ft" "${K[@]}" >/dev/null
+"$P" window "$J" "$SOUTH1" "$WINT" --offset "13 ft 9 in" --sill "2.5 ft" "${K[@]}" >/dev/null
 vif
 HEADER="What size is the header over window 1? It is drawn 5 1/2 in deep (Assumed: a rule of thumb used to lay out the cripples, not a size: an engineer or a span table sizes a header)."
 hand "$T/vif.txt" "the header's depth, 3 ft opening" "2x6, 5 1/2 in" "It is drawn 5 1/2 in deep"

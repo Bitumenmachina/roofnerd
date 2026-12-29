@@ -191,7 +191,7 @@ done
 # by hand each wall's outside face (call 464), 0.3722 + 0.2811 + 0.4167 + 0.2811 + 0.3244 + 0.2494 + 0.3717 + 0.2494 = 2.546 rolls; with the
 # starter's 10 % waste (contract 452B2) 2.8006. Bought whole, once, on that total (call 411): 3 rolls, the Note naming the waste and the 2.8006.
 WBROW="$(row "Weather barrier")"; WBNOTE="$(grep -E "^Weather barrier\|" <<<"$BODY" | cut -d'|' -f5)"
-[ "$WBROW" = "Weather barrier|3|roll" ] && [ "$WBNOTE" = "includes 10 % waste; 2.8006 roll worked out" ] || WOK=no
+[ "$WBROW" = "Weather barrier|3|roll" ] && [ "$WBNOTE" = "900 SF roll; includes 10 % waste; 2.8006 roll worked out" ] || WOK=no
 check s11 "$WOK" "the yard's sheet: $WBROW, \"$WBNOTE\" (by hand 2.546 x 1.10 = 2.8006 rolls, the shares added, bought as 3); the wet walls (by hand studs \$68.50, plates \$40.80, no 2x4 or sill line):$WETS the four materials (by hand \$46.00/gal, \$175.00/roll, \$95.00/roll, \$340.00/roll):$BYS"
 
 # ---- s12. The finish trades' labor, and ceilings as their own rows (call 410 point 5 (b), contract 410B; round 7) ----
@@ -243,10 +243,10 @@ SHOWN="$("$P" show "$J" wall-0011)"
 EQ="$(for l in "Joint compound" "Joint tape" "Board screws" "Primer, one coat"; do grep -F "to order: $l " <<<"$SHOWN" | sed -n 1p | sed "s/.*to order: $l *//"; done | paste -sd';')"
 [ "$EQ" = "0.4998 pail;0.3541 roll;0.646 lb;0.6836 gal" ] || EQ="$EQ (off)"
 grep -qF "(off)" <<<"$EQ" && OK=no
-# The yard's sheet: what is sold whole bought whole on the job's total, its figure in the Note; the rest as worked out.
-yard() { local r n; r="$(row "$1")"; n="$(grep -E "^$1\|" <<<"$BODY" | cut -d'|' -f5)"; echo "$r|${n%%;*}"; }
+# The yard's sheet, how much is in a roll, a pail and a bag first (call 542): what is sold whole bought whole on the job's total, its figure in the Note; the rest as worked out.
+yard() { local r n; r="$(row "$1")"; n="$(grep -E "^$1\|" <<<"$BODY" | cut -d'|' -f5)"; case "${n%%;*}" in *" roll" | *" pail" | *" bag") echo "$r|$n" ;; *) echo "$r|${n%%;*}" ;; esac; }
 YS="$(for m in "Joint compound" "Joint tape" "Board screws" "Primer" "Thinset mortar" "Grout" "Underlayment paper" "Ridge board, 2x10" "Hip rafter, 2x10" "Concrete, 4 in slab"; do yard "$m"; done | paste -sd';')"
-YW='Joint compound|14|pail|13.4822 pail worked out;Joint tape|10|roll|9.5518 roll worked out;Board screws|17.43|lb|;Primer|19|gal|18.4403 gal worked out;Thinset mortar|2|bag|1.8826 bag worked out;Grout|1|bag|0.9041 bag worked out;Underlayment paper|4|roll|3.9117 roll worked out;Ridge board, 2x10|12|LF|12 ft;Hip rafter, 2x10|90|LF|over 20 ft: ask the yard;Concrete, 4 in slab|15|CY|includes 5 % waste'
+YW='Joint compound|14|pail|4.5 gal pail; 13.4822 pail worked out;Joint tape|10|roll|250 ft roll; 9.5518 roll worked out;Board screws|17.43|lb|;Primer|19|gal|18.4403 gal worked out;Thinset mortar|2|bag|50 lb bag; 1.8826 bag worked out;Grout|1|bag|25 lb bag; 0.9041 bag worked out;Underlayment paper|4|roll|500 SF roll; 3.9117 roll worked out;Ridge board, 2x10|12|LF|12 ft;Hip rafter, 2x10|90|LF|over 20 ft: ask the yard;Concrete, 4 in slab|15|CY|includes 5 % waste'
 [ "$YS" = "$YW" ] || OK=no
 check s13 "$OK" "the ridge (ridge-0085):$S_R steel beam lines $STEEL (by hand \$30.00, \$174.00, none); a hip (hip-0081):$S_H hip rafter lines $HIPS (by hand \$56.25, \$288.00, 4); with waste:$S_W $WQ (by hand 645.4547 SF \$5,034.55, paper 1.2294 roll \$71.31; 58.8930 SF \$376.92, thinset \$15.12, grout \$6.66; 14.9625 CY \$2,468.81, exact on the line since contract 410D); the east wall:$S_E $EQ (by hand 239.25 x 0.002088889 = 0.4998 pail \$10.87; 239.25 x 0.00148 = 0.3541 roll \$1.70; 0.646 lb \$3.88; 0.6836 gal \$21.88); the partition at 24:$S_Q (by hand 0.4254 pail \$9.25; 0.3014 roll \$1.45; \$3.30; \$18.62); the living room's ceiling:$S_C (by hand 1.2841 pail \$27.93; 0.9098 roll \$4.37; \$9.96; \$56.20); the yard's sheet: $YS (by hand $YW)"
 

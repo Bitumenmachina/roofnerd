@@ -20,15 +20,16 @@ drawn from an empty one at the command line; every name and price is made up.
   (30 + 10) / 2 x 10 = 200 SF on plan: 223.6068 SF, $447.21 each. Two of
   20 x 10 / 2 = 100 SF: 111.8034 SF, $223.61 each. In all $1,341.64, 4 lines, on the roof.
 * **Beside lines.** House A (below), with an allowance of $20.00/SF on wall 2 and a line
-  on it with no price: 10 x 9 x 20 = $1,800.00. On the ground level: wall 1's siding
-  967.50 + 1,800.00 = $2,767.50, and it is the first question of the list.
+  on it with no price: 10.25 x 9 x 20 = $1,845.00 (on its outside net
+  area since call 543; on its center line, 10 x 9, it was $1,800.00). On the ground level: wall 1's siding
+  967.50 + 1,845.00 = $2,812.50, and it is the first question of the list.
 
 ## r2. No dollars on a value that can move none (finding 11)
 
 House A, everything drawn Assumed, prices Known. Wall 1 is 20 ft by 9 ft with a 3 ft by
 7 ft door in it; wall 2 is 10 ft by 9 ft. They turn at a corner, so out of doors is the side
 away from it (call 515) and a line typed on them is of the outside face (call 511), 3 in
-longer each: 20.25 and 10.25 ft. (An allowance stays on the wall's own net area.)
+longer each: 20.25 and 10.25 ft. (So is an allowance, since call 543.)
 
     wall 1   Siding, its net area   182.25 - 21 = 161.25 SF at $6.00   967.50
              Plate, its length                  20.25 LF at $2.00    40.50

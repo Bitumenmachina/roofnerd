@@ -183,6 +183,12 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
                             };
                             refused.push((i, format!("  tab {name}, row {row}: {why}{others}")));
                         }
+                        // What a price left empty does is said with it (call 543), of a material the job had.
+                        let had = |row: usize| g.numbers.iter().position(|n| *n == row).and_then(|i| g.rows.get(i)).is_some_and(|r| r.iter().any(|c| had_prices.contains(&check::plain_name(c))));
+                        let mut brought = brought;
+                        for (_, why) in brought.not_used.iter_mut().filter(|(row, _)| alone.contains(row) && had(*row)) {
+                            why.push_str(". Left as it was");
+                        }
                         tabs.push(TabIn { name, brought, kept, lost: g.lost.clone() });
                     }
                     Err(why) => refused.push((i, format!("  tab {name}: {why}"))),
@@ -207,11 +213,19 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
     }
     match done {
         Ok(mut tabs) => {
+            let now = if starter { Vec::new() } else { out(job) };
             for t in &mut tabs {
                 let (Some(rows), Some(g)) = (had.iter().find(|(n, _)| *n == t.name).map(|(_, r)| r), TABS.iter().position(|n| *n == t.name).and_then(|i| found[i])) else { continue };
                 if !g.rows.is_empty() {
                     let missing = not_in_the_tab(job, t.name, rows, &g.rows);
                     t.brought.notes.extend(missing);
+                }
+                if let Some((_, now)) = now.iter().find(|(n, _)| *n == t.name) {
+                    let said = left_blank(t.name, rows, now, g, &t.brought.not_used);
+                    t.brought.notes.extend(said);
+                }
+                if t.name == "Prices" {
+                    t.brought.notes.extend(respelled(rows, g));
                 }
             }
             Ok(Whole { tabs, not_read, absent })
@@ -290,6 +304,74 @@ fn not_in_the_tab(job: &mut Job, table: &str, had: &[Vec<String>], tab: &[Vec<St
     } else {
         let first: Vec<String> = only_gone[..NAMED].iter().map(|m| called(m)).collect();
         out.push(format!("{} are in the job and not in the tab: left as they are: {}; and {} more", only_gone.len(), first.join("; "), only_gone.len() - NAMED));
+    }
+    out
+}
+
+/// A row's number as its file counts it.
+fn row_at(g: &Given, i: usize) -> usize {
+    g.numbers.get(i).copied().unwrap_or(i + 1)
+}
+
+fn at<'a>(row: &'a [String], i: usize) -> &'a str {
+    row.get(i).map(|c| c.trim()).unwrap_or("")
+}
+
+/// The cells a person emptied that changed nothing (call 543): a row that is one row of the job's table but for the cells empty in
+/// it, where the job's row is still as it was. Each by its row and its headings. A row refused has said so, and so has an "ordered
+/// at" of a price; a row changed besides says what it changed.
+fn left_blank(table: &str, had: &[Vec<String>], now: &[Vec<String>], g: &Given, refused: &[(usize, String)]) -> Vec<String> {
+    let (Some(heads), Some(first)) = (had.first(), had.first().and_then(|h| h.first())) else { return Vec::new() };
+    let Some(top) = g.rows.iter().position(|r| (0..r.len()).any(|i| at(r, i) == first)) else { return Vec::new() };
+    // Where each heading of the job's table stands in the tab; a tab with a heading gone or changed is not compared.
+    let Some(cols) = heads.iter().map(|h| (0..g.rows[top].len()).find(|i| at(&g.rows[top], *i) == h.trim())).collect::<Option<Vec<usize>>>() else { return Vec::new() };
+    let cells = |r: &[String]| -> Vec<String> { (0..heads.len()).map(|i| at(r, i).to_string()).collect() };
+    let was: Vec<Vec<String>> = had.iter().skip(1).map(|r| cells(r)).collect();
+    let whole: std::collections::HashSet<&Vec<String>> = was.iter().collect();
+    let still: std::collections::HashSet<Vec<String>> = now.iter().skip(1).map(|r| cells(r)).collect();
+    let mut out = Vec::new();
+    for (i, row) in g.rows.iter().enumerate().skip(top + 1) {
+        let (number, given) = (row_at(g, i), cols.iter().map(|c| at(row, *c).to_string()).collect::<Vec<String>>());
+        if given[0].is_empty() || whole.contains(&given) || refused.iter().any(|(n, _)| *n == number) {
+            continue;
+        }
+        let mut of = was.iter().filter(|w| given.iter().zip(w.iter()).all(|(g, w)| g.is_empty() || g == w));
+        let (Some(one), None) = (of.next(), of.next()) else { continue };
+        if !still.contains(one) {
+            continue;
+        }
+        let blank: Vec<String> = (0..heads.len()).filter(|c| given[*c].is_empty() && !one[*c].is_empty() && !(table == "Prices" && heads[*c] == "Ordered at")).map(|c| format!("\"{}\"", heads[c])).collect();
+        if !blank.is_empty() {
+            out.push(format!("row {number}: {}: {} blank: left as it was", one[0], if blank.len() == 1 { format!("{} is", blank[0]) } else { format!("{} are", blank.join(", ")) }));
+        }
+    }
+    let more = out.len().saturating_sub(NAMED);
+    if more > 0 {
+        out.truncate(NAMED);
+        out.push(format!("and {more} more rows with blank cells: left as they were"));
+    }
+    out
+}
+
+/// The materials typed in the Prices tab by a name spelled another way than the job's, which is read as the job's (call 543): each
+/// once, by its first row, and that its name is not changed.
+fn respelled(had: &[Vec<String>], g: &Given) -> Vec<String> {
+    let Some(first) = had.first().and_then(|h| h.first()) else { return Vec::new() };
+    let Some((top, col)) = g.rows.iter().enumerate().find_map(|(r, row)| (0..row.len()).find(|i| at(row, *i) == first).map(|i| (r, i))) else { return Vec::new() };
+    let ours: std::collections::HashMap<String, &str> = had.iter().skip(1).map(|r| (check::plain_name(at(r, 0)), at(r, 0))).collect();
+    let mut said = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for (i, row) in g.rows.iter().enumerate().skip(top + 1) {
+        let typed = at(row, col);
+        let Some(name) = ours.get(&check::plain_name(typed)).filter(|n| **n != typed) else { continue };
+        if said.insert(typed) {
+            out.push(format!("row {}: \"{typed}\" is read as {name}: its name was not changed", row_at(g, i)));
+        }
+    }
+    let more = out.len().saturating_sub(NAMED);
+    if more > 0 {
+        out.truncate(NAMED);
+        out.push(format!("and {more} more names spelled another way: none was changed"));
     }
     out
 }

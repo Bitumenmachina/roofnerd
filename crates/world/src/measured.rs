@@ -78,7 +78,9 @@ pub fn on_day<T>(job: &mut Job, on: &str, measure: impl FnOnce(&mut Job) -> Resu
     let done = measure(job)?;
     let mut taken: BTreeMap<String, MeasuredOn> = BTreeMap::new();
     for ((path, label), (value, source)) in known(job) {
-        if before.get(&(path.clone(), label.clone())) != Some(&(value.clone(), source.clone())) {
+        // The note that a thing is at the price of what it was is no measurement of it (contract 542E).
+        let same = before.get(&(path.clone(), label.clone())).is_some_and(|(v, s)| *v == value && (*s == source || crate::found_other::bare(s) == crate::found_other::bare(&source)));
+        if !same {
             taken.entry(path).or_default().0.insert(label, Taken { value, source, on: on.clone() });
         }
     }

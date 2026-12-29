@@ -145,7 +145,9 @@ fn a_different_thing_under_the_same_name_takes_the_next_free_one() {
     let mut c = sent(&mut h.job);
     let mine = ed::wall_type(&mut h.job, "wall 10 in", "10 in", K).unwrap();
     ed::wall_type(&mut c, "wall 10 in", "9.5 in", K).unwrap();
-    let done = take(&mut h.job, &mut c, &Which::All).unwrap();
+    // A type nothing taken uses comes only where it is named (contract 544T point 5).
+    assert!(take(&mut h.job, &mut c, &Which::All).unwrap().taken.is_empty());
+    let done = take(&mut h.job, &mut c, &Which::Only(vec!["wall 10 in".into()])).unwrap();
     assert_eq!(done.taken.len(), 1);
     assert!(done.lines().join("\n").contains("wall 10 in 2"), "{:?}", done.lines());
     let e = h.job.find(&mine).unwrap();

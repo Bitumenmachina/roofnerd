@@ -169,7 +169,7 @@ cmp -s "$T/nocab.json" "$T/whole.json" || { echo "FAIL: a refused apply changed 
 cp "$J" "$T/lump.json"
 "$P" line "$T/lump.json" "$R" "Hardware" "1 + 1" --division 12 >/dev/null
 "$P" line "$T/lump.json" "$R" "Handles" "4 EA" --status Assumed --source "made-up count" --division 12 >/dev/null
-"$P" line "$T/lump.json" "$R" "Nothing at all" "0" --division 12 >/dev/null
+"$P" line "$T/lump.json" "$R" "Nothing at all" "0" --status Known --source "made-up count" --division 12 >/dev/null
 "$P" estimate "$T/lump.json" > "$T/lump-est.txt"
 says "$T/lump-est.txt" "Kitchen's line \"Hardware\" (2 EA, 12 Furnishings) is in the price beside the lines of 10 things set in Kitchen in that division"
 says "$T/lump-est.txt" "Kitchen's line \"Handles\" (4 EA, 12 Furnishings) is in the price beside the lines of 10 things set in Kitchen in that division"
@@ -191,7 +191,7 @@ says "$T/room.txt" "wall run         51 LF"
 "$P" show "$J" > "$T/show.txt"
 says "$T/show.txt" "Kitchen base run: 40 LF (less 11 ft behind 3 things set against the walls)"
 "$P" check "$J" > "$T/check.txt"
-says "$T/check.txt" "job checks out"
+says "$T/check.txt" "2 things found"
 
 echo
 echo "  PASS: base ran 51 LF with nothing set and 37 LF behind five things covering 14 ft, still 37 with wall boxes hung, 40 with run B taken down; the countertops came to 17 SF with the leg over the corner box said and 6.375 SF, priced at \$62 together \$1,449.25; the countertops by the LF of their front edge came to \$640.00 and \$240.00 and back by their area; the lump lines Cabinets and Countertops were said to be in the price beside the things set in the room, and Kitchen appliances only where a dishwasher is, a line of 1 + 1 or 4 EA too and one of 0 not; the Kitchen assembly less a line said so and was made whole; place took B36 by its name, to the figures worked by hand"

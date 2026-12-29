@@ -35,7 +35,8 @@ is 1,459.14 under $422,152.46. (It read $386,840.07: the $28,496.00 had left the
 
 ## 2. The kitchen carried by its lines
 
-The allowance leaves the price and the thirteen lines come in: **$422,152.46** again, and what is chosen is $1,459.14 over.
+The allowance leaves the price and the thirteen lines come in: **$422,152.46** again, and what is chosen is, with overhead and
+profit, $1,459.14 more than its allowance.
 
 ## 3. The living room, 614.7188 SF, with thirteen lines, all from its size: $9,323.54
 
@@ -45,10 +46,11 @@ The allowance leaves the price and the thirteen lines come in: **$422,152.46** a
 | what is chosen, less it | −$9,118.02 | $4,405.79 |
 | overhead, 10 % | −$911.80 | $440.58 |
 | profit, 8 % | −$802.39 | $387.71 |
-| **as it reaches the price** | **$10,832.21 under** | **$5,234.08 over** |
+| **as it reaches the price** | **$10,832.21 less** | **$5,234.08 more** |
 | the price | $432,984.67 | $416,918.38 |
 
-Under reads "$10,832.21 less than the price": 432,984.67 − 10,832.21 = 422,152.46. Over is said beside the price too. These are the
+The page says the three at cost, "Allowance $18,441.56; chosen $9,323.54; $9,118.02 under", then "With overhead and profit, $10,832.21
+less than the price" (contract 542H): 432,984.67 − 10,832.21 = 422,152.46. Over is said beside the price too. These are the
 figures the program gave before this contract: a room with only lines of its own size is priced as it was.
 
 ## 4. Why the other parts moved

@@ -74,8 +74,8 @@ python3 tools/ifc-check.py "$T/out.ifc"
 "$P" new "$T/back.json" "Openings back (not a real job)" >/dev/null
 OUT="$("$P" import ifc "$T/back.json" "$T/out.ifc" --status Assumed --source "made-up model")"; sed 's/^/  /' <<<"$OUT"
 OUT="$("$P" takeoff "$T/back.json")"
-has "back in" "doors 1, windows 0"
-has "back in" "openings 2"
+has "back in" "doors ~1, windows 0"
+has "back in" "openings ~2"
 OUT="$("$P" show "$T/back.json")"
 # The row "net area" itself: since call 464 a wall also says its faces' net areas, whose names end in the same words.
 [ "$(grep -cE '= (~)? *net area +146\.6667 SF' <<<"$OUT")" = 2 ] && [ "$(grep -cE '= (~)? *net area +174(\.00)? SF' <<<"$OUT")" = 1 ] || { echo "FAIL: net areas back"; grep 'net area' <<<"$OUT"; exit 1; }

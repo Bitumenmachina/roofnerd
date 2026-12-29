@@ -42,7 +42,8 @@ H's living room at an allowance of $8.00/SF on 614.72 SF: 614.72 × 8 = **$4,917
 | profit, 8 % of 11,232.50 | $898.60 |
 | **as it reaches the price** | **$12,131.10** |
 
-The page says the last figure and never the two in cost. At the allowance the price is $462,621.18; with the lines carrying it,
+The page says the three in cost and then the last (contract 542H): "Allowance $4,917.75; chosen $15,129.11; $10,211.36 over", "With
+overhead and profit, $12,131.10 more than the price". At the allowance the price is $462,621.18; with the lines carrying it,
 $474,752.26. The two are 12,131.08 apart: each price is rounded to the cent by itself, at the overhead and at the profit. Taken off for
 the lines, the allowance is still said, with what took its place.
 

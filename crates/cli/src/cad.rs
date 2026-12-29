@@ -28,8 +28,7 @@ fn count(n: usize, one: &str, many: &str) -> String {
 
 /// The drawing's file, read from beside the job, and the drawing as the job has it.
 fn load(path: &str, drawing: &str) -> Result<(Job, plans::Drawing, Cad), String> {
-    let text = std::fs::read_to_string(path).map_err(|e| crate::said::not_read(path, &e))?;
-    let (mut job, _) = file::load(&text).map_err(|e| format!("{path}: {e}"))?;
+    let (mut job, _) = crate::read(path)?;
     let e = job.find(drawing).ok_or_else(|| format!("no element {drawing}"))?;
     let d = job.world.get::<plans::Drawing>(e).cloned().ok_or_else(|| format!("{drawing} is not a drawing"))?;
     let file_name = d.file.value.clone().unwrap_or_default();
@@ -117,8 +116,7 @@ pub fn export(args: &[String]) -> Result<(), String> {
     };
     let level = level.ok_or("export dxf wants the level whose plan is written: --level \"First Floor\"")?;
     buildos_files::cad::refuse(path, out)?;
-    let text = std::fs::read_to_string(path).map_err(|e| crate::said::not_read(path, &e))?;
-    let (mut job, _) = file::load(&text).map_err(|e| format!("{path}: {e}"))?;
+    let (mut job, _) = crate::read(path)?;
     let said = buildos_files::cad::export(&mut job, out, level)?;
     let _ = std::io::stdout().write_all(said.as_bytes());
     Ok(())

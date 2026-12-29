@@ -468,6 +468,8 @@ fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
         set.close();
     }
 
+    taken_from_copies(job, set);
+
     // Every line, folded under its division: the sheet's own rows, each with the thing it is on (the sheet is written from
     // the estimate's lines in their order, a row a line).
     let sheet = Read::of(named("Lines")?);
@@ -504,6 +506,24 @@ fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
     set.close();
     set.listed("lines", sheet.rows.len());
     Ok(())
+}
+
+/// What was taken into the job from its copies, the newest first, each take folded (contract 544T point 9). A job that took nothing has no such head.
+fn taken_from_copies(job: &Job, set: &mut Set) {
+    let all = crate::copyback::taken(job);
+    if all.is_empty() {
+        return;
+    }
+    set.open("Taken from copies", "taken");
+    for t in all.iter().rev() {
+        set.fold(&t.said(), &view::so_many(t.rows.len(), "change"), false, std::iter::empty());
+        for r in &t.rows {
+            let was = r.was_said();
+            set.row("taken", "", &Cells { what: r.named(), also: r.now_said(), note: if was.is_empty() { was } else { format!("was {was}") }, ..Cells::default() });
+        }
+        set.unfold();
+    }
+    set.close();
 }
 
 /// The Budget sheet as it stands: a row for each cost type and the job cost, then one for each division with work in it.
@@ -711,8 +731,8 @@ pub fn marks(job: &mut Job, elements: &[view::ElementRows]) -> HashMap<String, (
 /// How the part of a request's Note that says what is still to verify opens.
 const TO_VERIFY_ON_SITE: &str = "to verify on site: ";
 
-/// What of a note of the yard's or a sub's sheet is for them (call 482 point 6): the waste it holds, work that is not new
-/// and what a whole number was rounded from. Why a quantity is Assumed and what the builder has yet to enter are the
+/// What of a note of the yard's or a sub's sheet is for them (call 482 point 6): the waste it holds, work that is not new,
+/// what a whole number was rounded from and a floor on its last outline. Why a quantity is Assumed and what the builder has yet to enter are the
 /// builder's; lines a row's quantity leaves out are still counted, so that it is not read as whole.
 fn quoted(note: &str, has_quantity: bool) -> String {
     // What is still to verify on a sub's row is for them (482E writes it in the Note, last): kept whole, semicolons and all.
@@ -724,7 +744,7 @@ fn quoted(note: &str, has_quantity: bool) -> String {
         if let Some((n, _)) = p.split_once(" of its lines ") {
             return has_quantity.then(|| format!("{n} {} not in this quantity", if n == "1" { "line" } else { "lines" }));
         }
-        (p == crate::export::request::VERIFY || p == crate::export::request::NO_PRICE || crate::joints::is_of_the_joints(p) || p.ends_with(" AFF") || p.starts_with("includes ") || p.starts_with("all of it on ") || p.ends_with(" worked out") || by_size::is_of_the_size(p)).then(|| p.to_string())
+        (p == crate::export::request::VERIFY || p == crate::export::request::NO_PRICE || crate::joints::is_of_the_joints(p) || p.ends_with(" AFF") || p.starts_with("includes ") || p.starts_with("all of it on ") || p.ends_with(" worked out") || by_size::is_of_the_size(p) || p.contains(crate::building::LAST_OUTLINE)).then(|| p.to_string())
     });
     said.chain(to_verify.map(str::to_string)).collect::<Vec<_>>().join("; ")
 }

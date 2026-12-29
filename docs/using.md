@@ -167,6 +167,12 @@ job's price. A model from another trade or a designer (IFC) comes in as levels, 
 with their doors and windows, floors, rooms, ducts, pipes, trays and cables; what the
 program has no element for, or cannot read the shape of, is listed with why.
 
+An assembly library is a CSV file or a workbook whose first row has these headings, in any
+order: Assembly, Goes on, Line, Cost type, Quantity and Unit cost. Any other heading that
+`export assemblies` writes is read too, and one it has no place for is named. An assembly the
+job has and the file writes otherwise is left, with what differs said; `--change` takes the
+file's, and gives the job cost before and after.
+
 A **maker's sheet** (a cut sheet, as a PDF with words on it) is read into an *item*: a
 thing that can be placed any number of times. What is read off it is its name, its
 maker, its model number, its width, depth and height, and its weight. Each is Assumed
@@ -229,8 +235,8 @@ day, and nothing they are made of; `--with costs` your unit costs, labor rates, 
 profit, and the price. A copy sent with the price shows that price and works out no other; what is
 changed in it since is said apart. Another party's price is never sent. `compare` changes neither file. It lists the party's
 own division first and then the others, each change with what the job has, what the copy has, the
-party and where the value came from, and the job cost with it and without (for overhead and
-profit, the price). A thing added is said by its size, where it is and whether it is priced. A
+party and where the value came from, and the job cost now and with that one change taken (for overhead
+and profit, the price). A thing added is said by its size, where it is and whether it is priced. A
 cost line is said as a line: added, taken off, or changed, every value of it that differs under
 it and what it is made of first. At the end it counts the things and the lines, and says the
 clashes that go and come with all taken; `take` says the same of what it took.

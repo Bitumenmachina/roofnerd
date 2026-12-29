@@ -134,7 +134,7 @@ IN="$(put wall "$B" "$L" "$OUT" --points "12,0 12,10" --height "9 ft" | grep wal
 A1="$(put window "$B" "${W[0]}" "$WIN" --offset "4 ft" --sill "3 ft" | head -1)"; A2="$(put window "$B" "${W[0]}" "$WIN" --offset "16 ft" --sill "3 ft" | head -1)"; put window "$B" "${W[2]}" "$WIN" --offset "5 ft" --sill "3 ft" >/dev/null
 FRONT="$(put door "$B" "${W[0]}" "$DOOR" --offset "9 ft" --sill "0 ft" | head -1)"; HALL="$(put door "$B" "$IN" "$DOOR" --offset "5 ft" --sill "0 ft" | head -1)"
 KIT="$(put room "$B" "$L" Kitchen --at "5,5" | head -1)"; put room "$B" "$L" Pantry --at "16,5" >/dev/null
-buy() { "$P" line "$B" "$1" "$2" "$3" --cost-type material --division "$5" >/dev/null && "$P" set "$B" "$1" unit_cost "$4" --line "$2" "${K[@]}" >/dev/null || bad "499O: $2 was not put on $1"; }
+buy() { local n=(); [[ "$3" =~ ^[0-9.]+$ ]] && n=(--status Known --source "made-up count"); "$P" line "$B" "$1" "$2" "$3" "${n[@]}" --cost-type material --division "$5" >/dev/null && "$P" set "$B" "$1" unit_cost "$4" --line "$2" "${K[@]}" >/dev/null || bad "499O: $2 was not put on $1"; }
 for w in "${W[0]}" "${W[1]}"; do buy "$w" "Lap siding, white" net_area 4 7; done; buy "${W[2]}" "Brick veneer, red" net_area 20 4
 for w in "$A1" "$A2"; do buy "$w" "Window unit, casement, white" 1 400 8; done
 buy "$FRONT" "Entry door, six panel, mahogany" 1 900 8; buy "$HALL" "Interior door, flush" 1 200 8; buy "$KIT" "Oak flooring, 3/4 in" floor_area 9 9
@@ -174,7 +174,7 @@ R4="$(run duct "$DU" "2,14 12,14" "7 ft" "$AIR")"; R5="$(run conduit "$CO" "2,18
 SINK="$(made place "$C" "$L" fixture "Kitchen sink" --at "12,10.5" --offset "0 ft" --size "2,2,3" "${K[@]}")"
 for r in "$R1" "$R3"; do "$P" connect "$C" "$SINK" "$r" "${K[@]}" >/dev/null || bad "499P: the sink is not joined to $r"; done
 LAUN="$(made place "$C" "$L" fixture "Laundry sink" --at "20,10" --offset "0 ft" --size "2,2,3" --system "$CW" "${K[@]}")"
-price() { "$P" line "$C" "$1" "$2" "$3" --division "$4" >/dev/null && "$P" cost-type "$C" "$1" subcontract --line "$2" >/dev/null && "$P" set "$C" "$1" unit_cost "$5" "${K[@]}" --line "$2" >/dev/null; }
+price() { local n=(); [[ "$3" =~ ^[0-9.]+$ ]] && n=(--status Known --source "made-up count"); "$P" line "$C" "$1" "$2" "$3" "${n[@]}" --division "$4" >/dev/null && "$P" cost-type "$C" "$1" subcontract --line "$2" >/dev/null && "$P" set "$C" "$1" unit_cost "$5" "${K[@]}" --line "$2" >/dev/null; }
 for r in "$R1" "$R2" "$R3"; do price "$r" "Piping, installed" true_length 15 '$10/LF'; done
 price "$R4" "Ductwork, installed" true_length 15 '$1/LF'; price "$R5" "Conduit, installed" true_length 15 '$5/LF'
 for r in "$R6" "$R7"; do price "$r" "Cable, installed" true_length 16 '$2/LF'; done

@@ -32,7 +32,7 @@
 
 use std::collections::HashMap;
 
-use super::{direction_out, end_of, height_at_end, naming, overhangs, path_number, walls_of, Ends, WallRec, CORNER_BOARD_LENGTH};
+use super::{corner_at, direction_out, height_at_end, naming, overhangs, path_number, walls_of, Level, WallRec, CORNER_BOARD_LENGTH};
 use crate::building::{self, Opening, Tree};
 use crate::components::{Class, Cost, Kind as Thing, LineQuantities, Measure, Node, Run, P2};
 use crate::job::Job;
@@ -506,7 +506,7 @@ pub fn lay(job: &mut Job) -> Laid {
     let (walls, not_placed) = walls_of(&mut job.world, &tree);
     let storeys: std::collections::BTreeSet<String> = walls.iter().map(|w| w.storey.clone()).collect();
     let levels: HashMap<String, Vec<&WallRec>> = storeys.iter().map(|s| (s.clone(), walls.iter().filter(|w| &w.storey == s).collect())).collect();
-    let ends: HashMap<String, Ends> = levels.iter().map(|(s, l)| (s.clone(), Ends::of(l))).collect();
+    let ends: HashMap<String, Level> = levels.iter().map(|(s, l)| (s.clone(), Level::of(l))).collect();
     // Each wall's gable, where a corner-board line is on it: a board is as tall as the wall is at its corner (call 204), by the
     // line the figure uses.
     let gables = {
@@ -637,11 +637,11 @@ pub fn lay(job: &mut Job) -> Laid {
                 let entered = height_entered(job, &path, desc);
                 let mut mine = Vec::new();
                 for e in 0..2 {
-                    match end_of(&ends[&w.storey], level, at, e) {
+                    match corner_at(&ends[&w.storey], level, at, e) {
                         Ok((Some((j, ej)), _)) => {
                             let other = level[j];
-                            let u = direction_out(w, e);
-                            let v = direction_out(other, ej);
+                            let u = direction_out(&w.line, e);
+                            let v = direction_out(&other.line, ej);
                             let outward = |own: P2, against: P2| {
                                 let left = [-own[1], own[0]];
                                 if against[0] * left[0] + against[1] * left[1] > 0.0 {

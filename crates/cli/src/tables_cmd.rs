@@ -25,7 +25,8 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
             "--anyway" => flags.push("--anyway", None),
             "--take" => flags.push("--take", None),
             "--take-out" => flags.push("--take-out", None),
-            f @ ("--sheet" | "--supplier" | "--status" | "--source" | "--name" | "--page" | "--as" | "--level" | "--units" | "--unit" | "--up" | "--cut" | "--division" | "--system" | "--only" | "--from" | "--tab") => {
+            "--change" => flags.push("--change", None),
+            f @ ("--sheet" | "--supplier" | "--status" | "--source" | "--name" | "--page" | "--as" | "--model" | "--level" | "--units" | "--unit" | "--up" | "--cut" | "--division" | "--system" | "--only" | "--from" | "--tab") => {
                 let v = args.get(i + 1).ok_or_else(|| format!("{f} needs a value after it"))?;
                 if f == "--as" && v.starts_with("--") {
                     return Err("--as takes a word after it: fixture, equipment or furnishing".to_string());
@@ -235,16 +236,27 @@ pub(super) fn price_item(args: &[String]) -> Result<(), String> {
     let source = source.ok_or("--source is required: say where the price came from")?;
     let (mut job, _) = read(path)?;
     let done = ed::price_item(&mut job, item, price, status, &source)?;
-    if done.priced.is_empty() && done.without.is_empty() {
+    if done.priced.is_empty() && done.without.is_empty() && !done.kept {
         say!("none of {} is set in the job yet, so nothing was priced: a price goes on each one set, and one set later takes none", done.item);
         return Ok(());
     }
     std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
+    if done.priced.is_empty() && done.without.is_empty() {
+        say!("{} is priced at {price} ({status:?}); none is placed yet, and each one placed takes it", done.item);
+        return Ok(());
+    }
     say!("priced {} {} at {price} ({status:?}): {}", done.priced.len(), done.item, done.priced.join(", "));
+    if !done.bought.is_empty() {
+        say!("  {}", ed::bought_said(&done.bought));
+    }
     if !done.without.is_empty() {
         say!("  {} of {} {} no line of that name and took nothing: {}", done.without.len(), done.item, if done.without.len() == 1 { "has" } else { "have" }, done.without.join(", "));
     }
-    say!("  one of {} set later takes no price: run this again then", done.item);
+    if done.kept {
+        say!("  each one of {} placed after takes it", done.item);
+    } else {
+        say!("  one of {} set later takes no price: run this again then", done.item);
+    }
     Ok(())
 }
 
@@ -324,7 +336,8 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
                 (n, 1) => format!("  ({n} lines of the prior estimate go by this name; 1 was not in its price and is not added)"),
                 (n, not) => format!("  ({n} lines of the prior estimate go by this name; {not} were not in its price and are not added)"),
             });
-            let _ = writeln!(out, "      prior:     {prior_qty}{prior_rate}: {prior_amount}");
+            let in_division = Some(tables::prior_division_said(p)).filter(|d| !d.is_empty()).map(|d| format!("; {d}")).unwrap_or_default();
+            let _ = writeln!(out, "      prior:     {prior_qty}{prior_rate}: {prior_amount}{in_division}");
             match &l.job {
                 None => {
                     let _ = writeln!(out, "      this job:  has no line called that");
@@ -372,6 +385,13 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
         let _ = writeln!(out, "  the prior estimate's lines add to {}{}", money(c.prior_total), if c.prior_left_out > 0 { format!(", leaving out {} with no amount", count(c.prior_left_out, "line", "lines")) } else { String::new() });
         if let Some(said) = &c.prior_not_in_price {
             let _ = writeln!(out, "  {said}");
+        }
+        // Its own sheet's markups are no cost line this job lacks (call 543 point 9).
+        if !c.markups.is_empty() {
+            let _ = writeln!(out, "  MARKUPS OF THE PRIOR ESTIMATE, in no sum of its lines: {}, {}", c.markups.len(), money(tables::markups_come_to(&c.markups)));
+            for m in &c.markups {
+                let _ = writeln!(out, "    {}: {}", m.description, tables::markup_comes_to(m).map(money).unwrap_or_else(|| "no amount".into()));
+            }
         }
         let job_cost = match est.job_cost.value {
             Some(x) => format!("{}{}", match est.job_cost.status { Status::Known => "", Status::Assumed => "~", Status::Unknown => "?" }, money(x)),

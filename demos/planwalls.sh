@@ -947,7 +947,7 @@ echo "  (call 191 item 16) doors laid from the sheet ride on its scale too. By h
 JG16="$T/c191-g16.json"; DG16="$(new_job "$JG16" "$T/garage.pdf" 1)"; scale_wide "$JG16" "$DG16" 121.5 1030.5 "50 ft 6 in"
 "$P" find-walls "$JG16" "$DG16" --lay --doors "7 ft" >/dev/null
 DOOR16="$(grep -oE ' door-[0-9]+' <<<"$("$P" show "$JG16")" | sort -u | head -1 | tr -d ' ')"
-"$P" line "$JG16" "$DOOR16" "Entry door, prehung" 1 --division 8 >/dev/null
+"$P" line "$JG16" "$DOOR16" "Entry door, prehung" 1 --status Known --source "made-up count" --division 8 >/dev/null
 "$P" set "$JG16" "$DOOR16" unit_cost '$500.00/EA' --line "Entry door, prehung" --status Known --source "made-up price" >/dev/null
 "$P" vif "$JG16" > "$T/c191-vif16a.txt"
 grep -F "$DG16" "$T/c191-vif16a.txt" | grep -qF '$500.00, 1 line' && echo "    the door alone: \$500.00 riding on the scale, 1 line" || { echo "FAIL: the door's \$500.00 does not ride on the scale"; cat "$T/c191-vif16a.txt"; exit 1; }

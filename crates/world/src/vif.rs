@@ -515,6 +515,8 @@ pub fn vif(job: &mut Job) -> Vif {
         /// The values a step could not be measured of, each with why.
         no_step: BTreeMap<usize, String>,
     }
+    // What the field found to be another thing and is at the price of what it was: its price is the question (contract 542E).
+    let still_priced = crate::found_other::still_priced(job, &estimate);
     let mut asked: Vec<Asked> = Vec::new();
     let mut tries: Vec<Try> = Vec::new();
     let mut tried_for: Vec<(usize, usize)> = Vec::new();
@@ -550,10 +552,11 @@ pub fn vif(job: &mut Job) -> Vif {
             Some(e) => job.world.get::<Cost>(e).map(|c| c.lines.iter().filter_map(typed_unsure).collect()).unwrap_or_default(),
             None => Vec::new(),
         };
-        let also: Vec<String> = carried.get(&el.path).cloned().unwrap_or_default();
+        let mut also: Vec<String> = carried.get(&el.path).cloned().unwrap_or_default();
+        let to_price = still_priced.iter().find(|s| s.path == el.path);
         // A wall whose outside corners are not worked is asked for them, for the lines priced by them alone (538E).
         let cornered: BTreeSet<usize> = (0..lines.len()).filter(|&i| lines[i].on == el.path && lines[i].corners.is_some()).collect();
-        if labels.is_empty() && asked_hidden.is_empty() && typed.is_empty() && also.is_empty() && cornered.is_empty() {
+        if labels.is_empty() && asked_hidden.is_empty() && typed.is_empty() && also.is_empty() && cornered.is_empty() && to_price.is_none() {
             continue;
         }
         let taken = crate::editing::takes_among(job, &el.path, &labels);
@@ -630,7 +633,11 @@ pub fn vif(job: &mut Job) -> Vif {
             });
         }
         // What the program says of a wall the work opens is said of what the wall is.
-        let whole = if also.is_empty() { BTreeSet::new() } else { and_openings };
+        let mut whole = if also.is_empty() { BTreeSet::new() } else { and_openings };
+        if let Some(s) = to_price {
+            whole.extend(on_it.iter().copied().filter(|&l| s.has(&lines[l].key.1)));
+            also.push(s.sentence());
+        }
         asked.push(Asked { el, values, picks, whole, worked, others, also, no_step: BTreeMap::new() });
     }
     let figures: Vec<Priced> = lines.iter().map(|l| Priced { on: l.on.clone(), figure: l.figure.clone(), by_count: l.by_count }).collect();
@@ -976,6 +983,10 @@ impl Vif {
                 None if q.path == path => Vec::new(),
                 _ => continue,
             };
+            // What it is to be priced as is the builder's own (contract 542E).
+            if q.only_to_price() {
+                continue;
+            }
             let to_do = Question { also: Vec::new(), ..q.clone() }.to_do();
             let to_do = if to_do.is_empty() { "what stands on it.".to_string() } else { to_do };
             match said.iter_mut().find(|s| s.0 == to_do) {
@@ -1098,6 +1109,11 @@ const EAVE_OFF: &str = "eave ";
 const SHOWN: [(&str, &str); 2] = [("position", "where it is"), ("turned", "which way it faces")];
 
 impl Question {
+    /// All it asks is a price: the field found the thing to be another, and nothing is left to measure on it (contract 542E).
+    pub fn only_to_price(&self) -> bool {
+        self.clash.is_none() && self.in_the_way.is_none() && self.eave_off.is_none() && self.values.is_empty() && !self.also.is_empty() && self.also.iter().all(|s| crate::found_other::is_sentence(s))
+    }
+
     /// What rides on one of its values, by the name the list has it under.
     pub fn on_value(&self, label: &str) -> Option<f64> {
         self.values.iter().position(|v| v.0 == label).and_then(|i| self.on_values.get(i).copied()).flatten()
@@ -1126,6 +1142,9 @@ impl Question {
         }
         if self.eave_off.is_some() {
             return "eave at the walls".to_string();
+        }
+        if self.only_to_price() {
+            return "its price".to_string();
         }
         let mut words: Vec<&str> = Vec::new();
         for (name, ..) in &self.values {

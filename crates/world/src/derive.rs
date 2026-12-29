@@ -174,11 +174,13 @@ pub fn derive(world: &mut World) -> Vec<String> {
     let mut roof_figures: HashMap<String, BTreeMap<String, Derived>> = HashMap::new();
     // Where a priced line names the rafters ("Rafters, 2x8 at 24 in"), on a roof or on one of
     // its planes: the spacing it names (call 165). Nothing is counted where nothing is named.
+    let recipes = crate::building::assembly_words(world);
     let rafters_named: HashMap<String, f64> = {
         let mut nq = world.query::<(&Node, &Kind, Option<&Cost>, Option<&MadeOf>, Option<&Condition>)>();
         nq.iter(world)
             .filter(|(_, k, ..)| matches!(k, Kind::Roof | Kind::RoofPlane))
-            .filter_map(|(n, _, cost, made_of, condition)| crate::finish::members_named(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str), &["rafter"]).map(|(_, spacing)| (n.path.clone(), spacing)))
+            // (Or, the line that named it taken off, the spacing its assembly writes, where another line is worked by it: call 543.)
+            .filter_map(|(n, _, cost, made_of, condition)| crate::building::framed_by(cost, made_of, condition, &["rafter"], &["rafters", "rafter_length", "rafter_longest"], &[], &recipes).map(|by| (n.path.clone(), by.spacing)))
             .collect()
     };
     let mut plane_rafters: HashMap<String, BTreeMap<String, Derived>> = HashMap::new();
@@ -228,6 +230,11 @@ pub fn derive(world: &mut World) -> Vec<String> {
     // The rest of the building: walls, floors, ducts, pipes. Worked out in `building.rs`
     // and added to each element's measure below.
     let mut building = crate::building::measures(world);
+    // The walls whose allowance is on their outside face, which are marked as the figures are worked (call 505).
+    let outside_walls: std::collections::HashSet<String> = {
+        let mut q = world.query_filtered::<&Node, (With<crate::building::OutsideWall>, Without<crate::building::OutsideByDirection>)>();
+        q.iter(world).map(|n| n.path.clone()).collect()
+    };
 
     // An eave's or a rake's overhang, where a line of it names it (call 185).
     let overhangs = {
@@ -404,7 +411,9 @@ pub fn derive(world: &mut World) -> Vec<String> {
         }
         let new_lq = LineQuantities(lq);
         // What it comes to: from its allowance, from its lines, and the two compared.
-        priced_now.push((ids[&node.path], node.path.clone(), Priced(lines::priced(me, *kind, &new, allowance, cost, &new_lq.0))));
+        // (An allowance on an outside wall is on the net area its lines read: call 543.)
+        let read = outside_walls.contains(me).then(|| crate::building::read_as(&new, true)).flatten().map(|r| r.net);
+        priced_now.push((ids[&node.path], node.path.clone(), Priced(lines::priced(me, *kind, &new, read.as_ref(), allowance, cost, &new_lq.0))));
         let mut moved = false;
         let mut insert_m = None;
         let mut insert_lq = None;

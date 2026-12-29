@@ -33,8 +33,8 @@ BUYING="$(part "$OUT" "What you are buying" "The work, by part")"
 for W in "Kitchen appliances" "Cabinets" "Countertops"; do says "$W" "$BUYING"; done
 CHOSEN="$(grep 'Chosen:' <<<"$OUT")"; echo "$CHOSEN"
 for W in "Kitchen appliances" "Cabinets" "Countertops"; do never "$W" "$CHOSEN"; done
-says 'Over the allowance: $1,459.14 more than the price, if what is chosen stays' "$OUT"
-says '$1,459.14 over an allowance: see below' "$(sed '/What you are buying/,$d' <<<"$OUT")"
+says 'With overhead and profit, $1,459.14 more than the price, if what is chosen stays' "$OUT"
+says '$1,459.14 more than the price for what is over an allowance: see below' "$(sed '/What you are buying/,$d' <<<"$OUT")"
 says '~$1,228.24 over the allowance' "$("$P" price k.json)"
 "$P" export estimate k.json k.csv >/dev/null
 says "Cabinets" "$(cat k.csv)"
@@ -43,7 +43,7 @@ echo; echo "== 2. The kitchen carried by its lines =="
 "$P" set k.json $KITCHEN carry lines >/dev/null
 OUT="$(page k.json)"
 says 'Price $422,152.46' "$OUT"
-says 'What is chosen is in the price; it is $1,459.14 over its allowance' "$OUT"
+says 'What is chosen is in the price: with overhead and profit, $1,459.14 more than its allowance' "$OUT"
 never "see below" "$OUT"
 
 echo; echo "== 3. The living room, whose lines are all of its own size =="
@@ -51,12 +51,12 @@ cp s.json l.json
 "$P" set l.json $LIVING allowance 30 "${K[@]}" >/dev/null
 OUT="$(page l.json)"
 says 'Price $432,984.67' "$OUT"
-says 'Under the allowance: $10,832.21 less than the price, if what is chosen stays' "$OUT"
+says 'With overhead and profit, $10,832.21 less than the price, if what is chosen stays' "$OUT"
 never "not in this price yet" "$OUT"; never "see below" "$OUT"
 "$P" set l.json $LIVING allowance 8 "${K[@]}" >/dev/null
 OUT="$(page l.json)"
-says 'Price $416,918.38 $5,234.08 over an allowance: see below' "$OUT"
-says 'Over the allowance: $5,234.08 more than the price, if what is chosen stays' "$OUT"
+says 'Price $416,918.38 $5,234.08 more than the price for what is over an allowance: see below' "$OUT"
+says 'With overhead and profit, $5,234.08 more than the price, if what is chosen stays' "$OUT"
 
 echo; echo "== 4. Why the other parts moved, once =="
 says 'Overhead and profit are in the price, not in the allowances: they are shared over the other parts' "$OUT"
@@ -64,7 +64,7 @@ says 'Overhead and profit are in the price, not in the allowances: they are shar
 
 echo; echo "== 5. The page for the homeowner says the same =="
 "$P" export page l.json l.html --for owner >/dev/null
-for W in 'over an allowance: see below' 'more than the price, if what is chosen stays'; do says "$W" "$(sed 's/<[^>]*>/ /g' l.html)"; done
+for W in 'more than the price for what is over an allowance: see below' 'more than the price, if what is chosen stays'; do says "$W" "$(sed 's/<[^>]*>/ /g' l.html)"; done
 
 [ "$BAD" = 0 ] || { echo; echo "demos/allowancefor.sh: $BAD not as worked by hand"; exit 1; }
 echo; echo "demos/allowancefor.sh: all as worked by hand"

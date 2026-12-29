@@ -25,7 +25,7 @@ use crate::{Kind, P2, P3};
 use super::copies::{copy_by, copy_row};
 use super::slide::{by_name, move_opening, said_len, FaceChange, OpeningTo};
 use super::stretch::{move_wall, names_of, way_said};
-use super::{opening, place, place_item_said, runs, turn, walls, Entered, OnWall, Top};
+use super::{opening, place, place_item_said, runs, walls, Entered, OnWall, Top};
 
 /// How tall a wall is to be: so tall, or held to another level.
 #[derive(Clone, Debug, PartialEq)]
@@ -119,9 +119,10 @@ pub fn apply(job: &mut Job, change: &Change, how: Entered) -> Result<ChangeDone,
             out.notes.extend(moved.said());
         }
         Change::Turn { path, degrees } => {
-            let now = turn(job, path, *degrees, how)?;
+            let (now, left) = super::turn_said(job, path, *degrees, how)?;
             out.touched.push(path.clone());
             out.notes.push(format!("turned {} degrees from east", crate::view::num(super::turned_said(now))));
+            out.notes.extend(left);
         }
         Change::MoveOpening { path, to } => {
             let moved = move_opening(job, path, to, how)?;

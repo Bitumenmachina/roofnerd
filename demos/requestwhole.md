@@ -61,4 +61,4 @@ project manager's file under the Job cost, in the same words.
 ## 8. They and their
 
 A bid of $18,500.00 from Test Pipe Co on Plumbing. `award` takes it by the company's name; with a second bid of theirs, on Power, it
-says which two there are and awards neither. No reply says "his" or "he". A change that moves no price has no job cost with and without it.
+says which two there are and awards neither. No reply says "his" or "he". A change that moves no price has no job cost of its own said.

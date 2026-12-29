@@ -57,7 +57,7 @@ fn the_eight_doors_have_the_hands_worked_on_paper() {
     ];
     for (wall, want) in on_paper {
         for (i, (hardware, yard)) in want.into_iter().enumerate() {
-            let path = a_door(&mut m, wall, ["2 ft", "6 ft", "10 ft", "14 ft"][i], Some(FOUR[i]));
+            let path = a_door(&mut m, wall, ["2 ft", "6 ft", "10 ft", "13 ft 6 in"][i], Some(FOUR[i]));
             assert_eq!(words(&mut m.job, &path), (hardware.into(), yard.into(), Status::Known), "{wall} {:?}", FOUR[i]);
         }
     }
@@ -72,7 +72,7 @@ fn a_wall_drawn_the_other_way_puts_outdoors_on_its_other_side() {
     let south = m.outside[0].clone();
     let want = [("LH", "left hand"), ("LHR", "right hand"), ("RH", "right hand"), ("RHR", "left hand")];
     for (i, (hardware, yard)) in want.into_iter().enumerate() {
-        let path = a_door(&mut m, &south, ["2 ft", "6 ft", "10 ft", "14 ft"][i], Some(FOUR[i]));
+        let path = a_door(&mut m, &south, ["2 ft", "6 ft", "10 ft", "13 ft 6 in"][i], Some(FOUR[i]));
         assert_eq!(words(&mut m.job, &path), (hardware.into(), yard.into(), Status::Known), "{:?}", FOUR[i]);
     }
 }
@@ -167,7 +167,7 @@ fn the_saved_job_carries_the_two_facts_and_an_older_one_is_untouched() {
 fn a_door_with_no_hand_is_on_the_list_with_its_dollars() {
     let mut m = made(&CLOCKWISE);
     let north = m.outside[1].clone();
-    let (said, bare) = (a_door(&mut m, &north, "6 ft", Some(("first", "left"))), a_door(&mut m, &north, "16 ft", None));
+    let (said, bare) = (a_door(&mut m, &north, "6 ft", Some(("first", "left"))), a_door(&mut m, &north, "16 ft 6 in", None));
     m.job.derive();
     let list = vif::vif(&mut m.job);
     let text = format!("{list:?}");
@@ -216,7 +216,8 @@ fn a_door_that_does_not_swing_has_no_hand_and_says_how_it_opens() {
         let t = ed::opening_type(&mut m.job, &format!("Made-up {}", opens.said()), Kind::Door, "2 ft", "7 ft", KNOWN).unwrap();
         m.job.set(&t, "operation", Some(opens.said()), Status::Known, "made-up schedule").unwrap();
         let path = ed::opening(&mut m.job, &north, Kind::Door, &t, OnWall::Offset(&format!("{at} ft")), "0 ft", KNOWN).unwrap();
-        at += 3;
+        // Past the partition's end, 14 ft 9 in to 15 ft 3 in along the wall (contract 543K).
+        at += if at == 12 { 6 } else { 3 };
         let swings = opens == Operation::Swing;
         let text = file::save(&mut m.job);
         assert_eq!(text.contains(&format!("\"value\": \"{}\"", opens.said())), !swings, "swing is left out of the file");

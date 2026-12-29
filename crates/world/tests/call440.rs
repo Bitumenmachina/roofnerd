@@ -134,7 +134,7 @@ fn what_he_writes_off_our_rows_is_said() {
     own[8] = "300".into();
     rows.insert(at + 4, own);
     let said = bring(&mut job, &rows, "Ridge Masonry").unwrap().said.join("\n");
-    assert!(said.contains("Scaffold") && said.contains("$300.00") && said.contains("not in their bid by the row"), "{said}");
+    assert!(said.contains("Scaffold") && said.contains("$300.00") && said.contains("on no line of ours, and in their bid"), "{said}");
     // The same row twice would be counted twice.
     let twice = rows[at].clone();
     rows.insert(at, twice);
@@ -344,7 +344,7 @@ fn what_is_not_read_is_kept_in_his_words_in_the_order_of_the_sheet() {
         rows[at][6] = format!("{theirs} no sealer").trim().into();
         rows[at + 1].push("two trips".into());
         rows.insert(at + 4, ["", "", "Cleaning by others"].map(String::from).to_vec());
-        for words in [&["Lump sum", "no lintels", "12,000"][..], &["Sales tax", "600"], &["Note: price excludes all caulking"], &["Alternate 1", "-250"]] {
+        for words in [&["Lump sum", "no lintels", "12,000"][..], &["Sales tax", "600"], &["Note: price excludes all caulking"], &["Alternate 1", "price to follow"], &["Alternate 2", "-250"]] {
             rows.push(words.iter().map(|w| w.to_string()).collect());
         }
     });
@@ -354,9 +354,12 @@ fn what_is_not_read_is_kept_in_his_words_in_the_order_of_the_sheet() {
     assert!(bid.words.iter().any(|w| w.words == "Ridge Masonry, 12 made-up Road"), "{:?}", bid.words);
     assert!(bid.rows.iter().any(|r| r.said.as_ref().is_some_and(|c| c["Note"].ends_with("no sealer"))));
     assert!(said.contains("differs from the job now: ") && said.contains("no sealer, the job "), "{said}");
-    let ends = ["two trips", "Cleaning by others", "Lump sum: no lintels", "Sales tax 600", "Note: price excludes all caulking", "Alternate 1 -250"];
+    let ends = ["two trips", "Cleaning by others", "Lump sum: no lintels", "Sales tax 600", "Note: price excludes all caulking", "Alternate 1 price to follow"];
     assert_eq!(bid.unread.len(), ends.len(), "{:?}", bid.unread);
     assert!(bid.unread.iter().zip(ends).all(|(u, e)| u.ends_with(e)), "{:?}", bid.unread);
+    // Call 542 point 3: an alternate at the foot with its figure is read, and is in no bid.
+    assert_eq!(bid.own.iter().map(|o| (o.words.as_str(), o.amount)).collect::<Vec<_>>(), [("Alternate 2", -250.0)]);
+    assert_eq!(bid.total.as_ref().and_then(|t| t.value), Some(12000.0));
     // Six named, two more.
     assert!(said.contains("7 things on their sheet not read: ") && said.contains("; and 1 more") && !said.contains("Alternate 1"), "{said}");
 }
@@ -468,6 +471,11 @@ fn every_cell_of_the_request_he_was_not_asked_to_fill_marks_the_bid_when_it_is_n
                     // written before it said any. No other cell emptied is let by. Contract 501F: it says "verify on site".
                     if words.is_empty() && was == "verify on site" {
                         emptied += 1;
+                        assert!(stands(&mut job), "row {i}, cell {k}, {was:?} made {words:?}");
+                        continue;
+                    }
+                    // Call 542: a request sent before has no row for an alternate, so one with the word taken out reads as it did.
+                    if words.is_empty() && was == export::BID_ALTERNATE {
                         assert!(stands(&mut job), "row {i}, cell {k}, {was:?} made {words:?}");
                         continue;
                     }

@@ -210,10 +210,14 @@ pub(super) struct Reading {
     allowed: HashSet<String>,
     pub(super) cost: Money,
     pub(super) price: Option<f64>,
-    /// What is drawn and has nothing priced on it.
+    /// What is drawn and has nothing priced on it, or has a line with no price.
     bare: HashSet<String>,
     /// What is in the price at what it was before it was made another type, by name (contract 538I point 1).
     pub(super) at_old_price: Vec<String>,
+    /// The estimate it was read from.
+    pub(super) est: view::Estimate,
+    /// What tells each thing whose name another has apart from it, by path: "first floor, living room".
+    pub(super) apart: HashMap<String, String>,
 }
 
 impl Reading {
@@ -229,7 +233,8 @@ impl Reading {
         }
         let allowed = est.allowance_on.iter().map(|(p, _, _)| p.clone()).collect();
         let at_old_price = view::at_the_old_price(job, &est);
-        Reading { at_old_price, is: HashMap::new(), lines, allowed, cost: (est.job_cost.value, est.job_cost.left_out.len()), price: est.price.value, bare: view::not_priced_things(job).into_iter().filter_map(|(e, _)| Some(job.world.get::<Node>(e)?.path.clone())).collect() }
+        let bare = view::not_priced_things(job).into_iter().filter_map(|(e, _)| Some(job.world.get::<Node>(e)?.path.clone())).chain(crate::export::with_no_price(job, &est)).collect();
+        Reading { at_old_price, is: HashMap::new(), apart: HashMap::new(), lines, allowed, cost: (est.job_cost.value, est.job_cost.left_out.len()), price: est.price.value, bare, est }
     }
     /// How many things it has that a job did not have before and that nobody has priced: they are in no total (contract 533E).
     pub(super) fn added_no_price(&self, before: &Things) -> usize {
@@ -237,7 +242,8 @@ impl Reading {
     }
     /// The money, and what each thing is.
     pub(super) fn of(job: &mut Job, things: &Things) -> Reading {
-        Reading { is: what_each_is(job, things), ..Reading::of_money(job) }
+        let apart = crate::owner::names_apart(job).into_iter().filter_map(|(path, said)| Some((path.clone(), said.strip_prefix(&things.get(&path)?.name)?.strip_prefix(", ")?.to_string()))).collect();
+        Reading { is: what_each_is(job, things), apart, ..Reading::of_money(job) }
     }
     /// The line a way names ("[Lap siding]", or "[Lap siding]2" for the second of that name): "88 SF, $352.00".
     pub(super) fn line(&self, path: &str, key: &str) -> String {

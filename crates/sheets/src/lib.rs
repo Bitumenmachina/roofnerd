@@ -275,6 +275,15 @@ fn number(x: f64) -> String {
     }
 }
 
+/// The names of the sheets a workbook shows, in the order they lie in it; none of a CSV file, or of a workbook that cannot be read.
+pub fn shown_tabs(bytes: &[u8]) -> Vec<String> {
+    if sort_of(bytes) != Some(Sort::Xlsx) {
+        return Vec::new();
+    }
+    let Ok(book) = Xlsx::new(Cursor::new(bytes)) as Result<Xlsx<_>, _> else { return Vec::new() };
+    book.sheets_metadata().iter().filter(|m| m.visible == calamine::SheetVisible::Visible).map(|m| m.name.clone()).collect()
+}
+
 /// Every tab of a workbook, each read as `read` would read it by its name, in the order they
 /// lie in the workbook. The note that other sheets were not read is left off each: they are
 /// all read. A CSV file is one table and has no tabs.
@@ -464,6 +473,8 @@ pub enum Cell {
     Formula { text: String, value: Option<f64> },
     /// A formula that counts, with the count as it is written. Shown as a whole number.
     FormulaCount { text: String, value: usize },
+    /// A formula that comes to a quantity (the hours of a cost type), shown as one; to nothing where there is none.
+    FormulaNumber { text: String, value: Option<f64> },
     /// A formula that, as written, comes to a word or to nothing ("none" for a cost type
     /// with no priced line yet; nothing for an amount with no price yet): it turns to a
     /// figure when what it rests on is filled in.
@@ -507,7 +518,7 @@ fn figure_width(cell: &Cell) -> Option<u32> {
     // Room for one more digit than is written, for a figure that grows when a price is typed.
     let grows = |s: String| Some(wide(&format!("{s}0")));
     match cell {
-        Cell::Number(x) => grows(figure(*x, 4)),
+        Cell::Number(x) | Cell::FormulaNumber { value: Some(x), .. } => grows(figure(*x, 4)),
         Cell::Whole(x) => grows(figure(*x, 0)),
         Cell::Dollars(x) | Cell::Formula { value: Some(x), .. } => grows(money(*x)),
         Cell::FormulaCount { value, .. } => grows(value.to_string()),
@@ -515,7 +526,7 @@ fn figure_width(cell: &Cell) -> Option<u32> {
             let begins = s.trim_start_matches(['$', '-', '+', '~']).starts_with(|c: char| c.is_ascii_digit());
             (begins && s.chars().count() <= 40).then(|| wide(s))
         }
-        Cell::Empty | Cell::Formula { value: None, .. } => None,
+        Cell::Empty | Cell::Formula { value: None, .. } | Cell::FormulaNumber { value: None, .. } => None,
     }
 }
 
@@ -645,6 +656,10 @@ fn written(tabs: &[Tab], wrap: &[Vec<usize>], job: Option<&str>) -> Result<Vec<u
                     Cell::FormulaCount { text, value } => {
                         sheet.write_formula_with_format(r, c, Formula::new(text).set_result(value.to_string()), &count).map_err(fault)?;
                     }
+                    Cell::FormulaNumber { text, value } => {
+                        let worked = value.map(|v| v.to_string()).unwrap_or_default();
+                        sheet.write_formula_with_format(r, c, Formula::new(text).set_result(worked), &figure).map_err(fault)?;
+                    }
                     Cell::FormulaText { text, shown } => {
                         sheet.write_formula_with_format(r, c, Formula::new(text).set_result(shown.clone()), &dollars).map_err(fault)?;
                     }
@@ -680,6 +695,7 @@ pub fn workbook(job: &str, sheets: &[buildos_world::export::OutSheet]) -> Result
                             Out::Dollars(x) => Cell::Dollars(*x),
                             Out::Formula { text, value } => Cell::Formula { text: text.clone(), value: *value },
                             Out::FormulaCount { text, value } => Cell::FormulaCount { text: text.clone(), value: *value },
+                            Out::FormulaNumber { text, value } => Cell::FormulaNumber { text: text.clone(), value: *value },
                             Out::FormulaText { text, shown } => Cell::FormulaText { text: text.clone(), shown: shown.clone() },
                         })
                         .collect()
@@ -687,7 +703,7 @@ pub fn workbook(job: &str, sheets: &[buildos_world::export::OutSheet]) -> Result
                 .collect(),
         })
         .collect();
-    let formulas = sheets.iter().flat_map(|s| s.rows.iter().flatten()).filter(|c| matches!(c, Out::Formula { .. } | Out::FormulaCount { .. } | Out::FormulaText { .. })).count();
+    let formulas = sheets.iter().flat_map(|s| s.rows.iter().flatten()).filter(|c| matches!(c, Out::Formula { .. } | Out::FormulaCount { .. } | Out::FormulaNumber { .. } | Out::FormulaText { .. })).count();
     let wrap: Vec<Vec<usize>> = sheets.iter().map(|s| s.wrap.clone()).collect();
     Ok((written(&tabs, &wrap, Some(job))?, formulas))
 }

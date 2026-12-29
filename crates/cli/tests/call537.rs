@@ -43,7 +43,7 @@ fn cabin() -> PathBuf {
     let wall = made(&dir, &["wall", "j.json", &level, &outside, "--points", "0,0 20,0", "--height", "9 ft"]);
     does(&dir, &["line", "j.json", &wall, "Siding", "net_area", "--cost-type", "subcontract", "--division", "7"]);
     known(&dir, &["set", "j.json", &wall, "unit_cost", "10", "--line", "Siding"]);
-    does(&dir, &["line", "j.json", "job-0001", "Permit", "1", "--division", "1"]);
+    does(&dir, &["line", "j.json", "job-0001", "Permit", "1", "--status", "Known", "--source", "made-up count", "--division", "1"]);
     known(&dir, &["set", "j.json", "job-0001", "unit_cost", "1500", "--line", "Permit"]);
     dir
 }

@@ -1,6 +1,7 @@
 //! How a reply writes what the model has worked out (call 465; contract 465W3). Nothing is worked out or rounded here: each takes the
 //! figure as the model writes it and changes the writing alone.
 
+use buildos_world::name::WORD;
 use buildos_world::value::Status;
 use buildos_world::units;
 
@@ -187,4 +188,29 @@ mod tests {
             assert_eq!(size(is), reads);
         }
     }
+}
+
+/// How a line whose hours a production rate works is made a subcontractor's, after the refusal that it is not one (call 543): taken
+/// off, and put on again with the quantity it had. Nothing for any other refusal.
+pub(crate) fn by_a_subcontractor(job: &mut buildos_world::Job, file: &str, thing: &str, line: Option<&str>, class: buildos_world::Class) -> String {
+    let est = buildos_world::view::estimate(job);
+    let its = est.lines.iter().find(|l| l.path == thing && line.is_none_or(|d| l.description == d));
+    let Some(l) = its.filter(|l| class == buildos_world::Class::Subcontract && l.rate.is_some()).cloned() else { return String::new() };
+    // The quantity it had, by its formula; one that rests on a value entered on the line itself goes with it, so the figure it
+    // came to is given in its place, and typed hours are none of his.
+    let on_the_line = job.find(thing).and_then(|e| job.world.get::<buildos_world::components::Cost>(e)).and_then(|c| c.lines.iter().find(|x| x.description == l.description)).is_some_and(|x| !x.inputs.is_empty() || x.stretch_out.is_some());
+    let figure = |x: String| format!("{x:?} --status {:?} --source \"<where from>\"", if l.quantity.status == Status::Known { Status::Known } else { Status::Assumed });
+    let quantity = match l.quantity.value {
+        _ if l.hours_typed() => figure("1 LS".into()),
+        Some(x) if on_the_line => figure(format!("{} {}", buildos_world::view::num(x), l.quantity.unit)),
+        _ => format!("{:?}", job.shown(thing, "quantity", Some(&l.description)).unwrap_or_default()),
+    };
+    format!(". Take it off and put it on as his: {WORD} remove-line {file} {thing} {:?}, then {WORD} line {file} {thing} {:?} {quantity} --cost-type subcontract, then set its unit cost", l.description, l.description)
+}
+
+/// A quantity as the sheet shows it, said in a sentence: "57 EA", "13.2891 sheets".
+pub(crate) fn as_shown(x: f64, places: usize, unit: &str) -> String {
+    let figure = buildos_world::view::figure(x, places);
+    let figure = if figure.contains('.') { figure.trim_end_matches('0').trim_end_matches('.') } else { figure.as_str() };
+    counted(figure, x, unit)
 }

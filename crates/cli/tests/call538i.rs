@@ -73,7 +73,7 @@ fn wider(dir: &Path, file: &str) -> String {
 #[test]
 fn one_a_window_at_the_price_of_what_it_replaced_is_said_wherever_the_price_is_read() {
     let d = house("old");
-    has(&wider(&d, "j.json"), &[OLD, "and front window is at its old price"]);
+    has(&wider(&d, "j.json"), &[OLD, "and front window, first floor, east wall, is at its old price"]);
     let page = does(&d, &["proposal", "j.json"]);
     has(&page, &["$422,057.87", OLD]);
     never(&page, &[COVERS]);
@@ -159,8 +159,9 @@ fn three_a_window_is_set_to_a_type_the_job_has() {
     for (n, typed) in ["Window 5 ft × 5 ft", "Window 5 ft x 5 ft", "window 5 FT X 5 ft", "type-0020"].into_iter().enumerate() {
         let d = house(&format!("type{n}"));
         has(&set(&d, &["set", "j.json", "window-0024", "type", typed]), &["window-0024 is now a Window 5 ft × 5 ft"]);
-        // The 5 ft type is priced as "Window" itself: it is at its own price. 5 SF more of the wall is out.
-        never(&does(&d, &["proposal", "j.json"]), &["what it replaced"]);
+        // The 5 ft type is priced as "Window", as the 4 ft one is, at one price for every size: the unit is at the price it had (contract
+        // 542H point 1). 5 SF more of the wall is out.
+        has(&does(&d, &["proposal", "j.json"]), &[OLD]);
         let (ok, said) = run(&d, &[&["set", "j.json", "window-0024", "type", typed], &MADE_UP[..]].concat());
         assert!(!ok && said.contains("is already \"Window") && said.contains("has every line of it"), "{said}");
     }
@@ -185,7 +186,7 @@ fn four_a_copy_sent_without_the_price_says_so() {
     let own = does(&d, &["estimate", "j.json"]);
     assert!(heads_ours(&own), "the builder's own estimate has no column of ours\n{own}");
     // What the party adds with no price is still named: the builder did not keep it back.
-    does(&d, &["line", "o.json", "job-0001", "Porch swing", "1", "--cost-type", "material", "--division", "12"]);
+    does(&d, &["line", "o.json", "job-0001", "Porch swing", "1", "--status", "Known", "--source", "made-up count", "--cost-type", "material", "--division", "12"]);
     has(&does(&d, &["estimate", "o.json"]), &["? job-0001: \"Porch swing\": the line has no price"]);
 }
 

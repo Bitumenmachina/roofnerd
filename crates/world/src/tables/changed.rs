@@ -62,11 +62,11 @@ pub(super) fn blanks_filled(row: &[String], figures_at: usize) -> Vec<String> {
 
 /// A figure as the tab gives it, against the job's: typed over with the old words left beside it, it is from the
 /// workbook; the figure the job has from the workbook already keeps saying so when the same workbook comes in again.
-fn typed<T: PartialEq>(new: &mut Val<T>, old: Option<&Val<T>>) {
+fn typed<T: PartialEq>(new: &mut Val<T>, old: Option<&Val<T>>, from: &str) {
     let Some(old) = old else { return };
     let same = new.value == old.value && new.unit == old.unit;
-    if (same && from_the_workbook(&old.source)) || (!same && new.source == old.source) {
-        new.source = WORKBOOK.to_string();
+    if (same && old.source.trim() == from) || (!same && new.source == old.source) {
+        new.source = from.to_string();
     }
 }
 
@@ -78,24 +78,30 @@ pub(super) fn owned(new: &mut Recipe, old: Option<&Recipe>) {
         (false, _) => code.status = Status::Unknown,
         _ => {}
     }
-    let Some(old) = old else { return };
-    typed(code, Some(&old.cost.code));
+    if let Some(old) = old {
+        figures_owned(new, old, WORKBOOK);
+    }
+}
+
+/// `owned`, for a file named (`from`): each figure typed over with the old one's words left beside it is from that file.
+pub(super) fn figures_owned(new: &mut Recipe, old: &Recipe, from: &str) {
+    typed(&mut new.cost.code, Some(&old.cost.code), from);
     for l in &mut new.cost.lines {
         let Some(o) = old.cost.lines.iter().find(|o| check::same_name(&o.description, &l.description)) else { continue };
         if let Some(v) = &mut l.stretch_out {
-            typed(v, o.stretch_out.as_ref());
+            typed(v, o.stretch_out.as_ref(), from);
         }
         if let Some(v) = &mut l.waste {
-            typed(v, o.waste.as_ref());
+            typed(v, o.waste.as_ref(), from);
         }
         if let Some(v) = &mut l.order {
-            typed(&mut v.factor, o.order.as_ref().map(|o| &o.factor));
+            typed(&mut v.factor, o.order.as_ref().map(|o| &o.factor), from);
         }
         if !CostLine::is_no_price_of_its_own(&l.unit_cost) {
-            typed(&mut l.unit_cost, Some(&o.unit_cost));
+            typed(&mut l.unit_cost, Some(&o.unit_cost), from);
         }
         for (name, v) in &mut l.inputs {
-            typed(v, o.inputs.get(name));
+            typed(v, o.inputs.get(name), from);
         }
     }
 }
@@ -156,41 +162,61 @@ fn row_changes(old: &CostLine, new: &CostLine) -> Vec<String> {
     out
 }
 
-/// Put what the tab says in place of what the job has at `path`, say what changed, and have what is priced with it follow.
-pub(super) fn change(job: &mut Job, path: &str, old: Option<&Recipe>, new: &Recipe) -> Result<Done, String> {
-    let name = job.find(path).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or_default();
+/// What an assembly says now that it did not: each said, with the place among the new lines of the line it is of, and how
+/// many lines are changed, added, taken out and the same.
+#[derive(Default)]
+pub(super) struct Differs {
+    pub rows: Vec<(Option<usize>, String)>,
+    changed: usize,
+    added: usize,
+    taken: usize,
+    same: usize,
+}
+
+pub(super) fn differs(old: Option<&Recipe>, new: &Recipe) -> Differs {
     let empty = Recipe { applies_to: Vec::new(), cost: Cost { code: new.cost.code.clone(), lines: Vec::new() } };
     let old = old.unwrap_or(&empty);
     let of = |r: &Recipe, d: &str| r.cost.lines.iter().find(|l| check::same_name(&l.description, d)).cloned();
-    let (mut rows, mut changed, mut added, mut taken, mut same) = (Vec::new(), 0, 0, 0, 0);
+    let mut out = Differs::default();
     let on = |r: &Recipe| r.applies_to.iter().map(|k| assemblies::kind_said(*k)).collect::<Vec<_>>().join(", ");
     if on(old) != on(new) {
-        rows.push(format!("Goes on {} becomes {}", or_nothing(&on(old)), on(new)));
+        out.rows.push((None, format!("Goes on {} becomes {}", or_nothing(&on(old)), on(new))));
     }
     if old.cost.code != new.cost.code {
         let code = |r: &Recipe| r.cost.code.value.as_ref().map(|c| format!("{} {}", c.code, c.title).trim().to_string()).unwrap_or_else(|| "nothing".to_string());
-        rows.push(if code(old) != code(new) { format!("Cost code {} becomes {}", code(old), code(new)) } else { format!("Cost code {}: now {} ({})", code(new), status_said(new.cost.code.status), new.cost.code.source) });
+        out.rows.push((None, if code(old) != code(new) { format!("Cost code {} becomes {}", code(old), code(new)) } else { format!("Cost code {}: now {} ({})", code(new), status_said(new.cost.code.status), new.cost.code.source) }));
     }
-    for l in &new.cost.lines {
+    for (i, l) in new.cost.lines.iter().enumerate() {
         match of(old, &l.description) {
             None => {
-                added += 1;
-                rows.push(format!("{}: added", l.description));
+                out.added += 1;
+                out.rows.push((Some(i), format!("{}: added", l.description)));
             }
-            Some(o) if o == *l => same += 1,
+            Some(o) if o == *l => out.same += 1,
             Some(o) => {
-                changed += 1;
-                rows.push(format!("{}: {}", l.description, row_changes(&o, l).join("; ")));
+                out.changed += 1;
+                out.rows.push((Some(i), format!("{}: {}", l.description, row_changes(&o, l).join("; "))));
             }
         }
     }
     for o in old.cost.lines.iter().filter(|o| of(new, &o.description).is_none()) {
-        taken += 1;
-        rows.push(format!("{}: taken out", o.description));
+        out.taken += 1;
+        out.rows.push((None, format!("{}: taken out", o.description)));
     }
-    if rows.is_empty() {
-        rows.push("its rows are in another order".to_string());
+    if out.rows.is_empty() {
+        out.rows.push((None, "its rows are in another order".to_string()));
     }
+    out
+}
+
+/// Put what the file says (`says`: a "tab" of the database, or a "file") in place of what the job has at `path`, say what
+/// changed, and have what is priced with it follow.
+pub(super) fn change(job: &mut Job, path: &str, old: Option<&Recipe>, new: &Recipe, says: &str) -> Result<Done, String> {
+    let name = job.find(path).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or_default();
+    let Differs { rows, changed, added, taken, same } = differs(old, new);
+    let mut rows: Vec<String> = rows.into_iter().map(|(_, said)| said).collect();
+    let empty = Recipe { applies_to: Vec::new(), cost: Cost { code: new.cost.code.clone(), lines: Vec::new() } };
+    let old = old.unwrap_or(&empty);
     let mut parts: Vec<String> = [(changed, "changed"), (added, "added"), (taken, "taken out")].iter().filter(|(n, _)| *n > 0).map(|(n, what)| format!("{} {what}", view::so_many(*n, "row"))).collect();
     if same > 0 {
         parts.push(if parts.is_empty() { format!("{} as {} {}", view::so_many(same, "row"), if same == 1 { "it" } else { "they" }, if same == 1 { "was" } else { "were" }) } else { format!("{same} as {}", if same == 1 { "it was" } else { "they were" }) });
@@ -198,7 +224,7 @@ pub(super) fn change(job: &mut Job, path: &str, old: Option<&Recipe>, new: &Reci
     // What a line that comes off a thing came to, for the reply to say it (call 206 point 1).
     let before = (taken > 0).then(|| view::estimate(job));
     job.put(path, new.clone())?;
-    rows.extend(follow(job, &name, path, old, new, before.as_ref())?);
+    rows.extend(follow(job, &name, path, old, new, before.as_ref(), says)?);
     let said = std::iter::once(format!("{name}: {}", parts.join(", "))).chain(rows).collect::<Vec<_>>().join("\n      ");
     Ok(Done { said, same })
 }
@@ -316,7 +342,7 @@ fn follow_line(kind: Kind, t: &mut CostLine, old: &CostLine, new: &CostLine) -> 
 
 /// Every thing priced with the assembly takes what changed in it, by the rule at the head of this file, and each thing that
 /// keeps something of its own is named.
-fn follow(job: &mut Job, name: &str, path: &str, old: &Recipe, new: &Recipe, before: Option<&view::Estimate>) -> Result<Vec<String>, String> {
+fn follow(job: &mut Job, name: &str, path: &str, old: &Recipe, new: &Recipe, before: Option<&view::Estimate>, says: &str) -> Result<Vec<String>, String> {
     let mut things: Vec<(u64, String, String, Kind)> = {
         let mut q = job.world.query::<(&Node, &Kind, &Condition)>();
         q.iter(&job.world)
@@ -333,7 +359,7 @@ fn follow(job: &mut Job, name: &str, path: &str, old: &Recipe, new: &Recipe, bef
     for (_, thing, called, kind) in things {
         let who = if called.is_empty() || called == thing { thing.clone() } else { format!("{called} ({thing})") };
         if !new.applies_to.contains(&kind) {
-            return Err(format!("{who} is priced with it, and the tab says it does not go on {}", kind.a()));
+            return Err(format!("{who} is priced with it, and the {says} says it does not go on {}", kind.a()));
         }
         if let Some(mark) = crate::editing::marked_work(job, &thing) {
             out.push(format!("{who} is left as it was: it is {mark}"));

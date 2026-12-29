@@ -85,12 +85,17 @@ fn a_unit_that_is_typed_is_taken_and_what_it_cost_is_said() {
 #[test]
 fn a_count_stays_a_count_and_a_labor_line_its_measure() {
     let d = house("labor");
-    // A labor line in SF, by the hour, takes a plain number too (the judge was refused).
+    // A labor line in SF, by the hour, takes so many SF. A plain number was taken as SF too (call 538); since call 543, ruling 4, it is
+    // asked which, and the job stands.
     does(&d, &["line", "j.json", "wall 1", "Siding, hung", "net_area"]);
     assumed(&d, &["set", "j.json", "wall 1", "order", "50 SF/hr", "--line", "Siding, hung"]);
-    let said = quantity(&d, "5000", "Siding, hung");
+    let was = std::fs::read(d.join("j.json")).unwrap();
+    let (taken, said) = run(&d, &["set", "j.json", "wall 1", "quantity", "5000", "--line", "Siding, hung", "--status", "Assumed", "--source", "sketch"]);
+    assert!(!taken && said.contains("5000 SF of work, or 5000 hr"), "{said}");
+    assert!(std::fs::read(d.join("j.json")).unwrap() == was, "a refusal wrote over the job");
+    let said = quantity(&d, "5000 SF", "Siding, hung");
     assert!(!said.contains("now comes out in"), "{said}");
-    does(&d, &["line", "j.json", "wall 1", "Anchors", "12"]);
+    does(&d, &["line", "j.json", "wall 1", "Anchors", "12", "--status", "Known", "--source", "made-up count"]);
     let said = quantity(&d, "14", "Anchors");
     assert!(said.contains("quantity = 14\n") && !said.contains("now comes out in"), "{said}");
     // A line typed as 1 LS, then 2, is 2 LS; and one by the thousand is by the thousand still.
@@ -156,7 +161,7 @@ fn a_supplier_quote_the_job_does_not_use_round_trips_too() {
 fn the_job_is_taken_by_what_the_program_calls_it() {
     let d = house("job");
     for (i, name) in ["the job", "job", "The Job", "Fox Run", "fox run", "job-0001"].iter().enumerate() {
-        let said = does(&d, &["line", "j.json", name, &format!("Dumpster {i}"), "1", "--cost-type", "general"]);
+        let said = does(&d, &["line", "j.json", name, &format!("Dumpster {i}"), "1", "--status", "Known", "--source", "made-up count", "--cost-type", "general"]);
         assert!(said.contains("added to job-0001"), "{name}: {said}");
     }
     assert!(assumed(&d, &["set", "j.json", "the job", "overhead", "10"]).contains("job-0001"));
@@ -164,7 +169,7 @@ fn the_job_is_taken_by_what_the_program_calls_it() {
     does(&d, &["show", "j.json"]);
     // A thing of the job's that is called "job" is that thing.
     assumed(&d, &["type", "j.json", "wall", "Job", "--thickness", "4 in"]);
-    assert!(!run(&d, &["line", "j.json", "job", "Tape", "1", "--cost-type", "general"]).1.contains("added to job-0001"));
+    assert!(!run(&d, &["line", "j.json", "job", "Tape", "1", "--status", "Known", "--source", "made-up count", "--cost-type", "general"]).1.contains("added to job-0001"));
 }
 
 #[test]
@@ -201,7 +206,7 @@ fn what_is_not_labor_is_not_said_to_be_switched_off_and_nothing_of_what_is_said(
     assumed(&d, &["line", "j.json", "the job", "Permit runner", "1 LS", "--cost-type", "general"]);
     let said = refused(&d, &["labor", "j.json", "job-0001", "off", "--line", "Permit runner"]);
     assert!(said.contains("Permit runner is General conditions: only a Labor line is switched off"), "{said}");
-    does(&d, &["line", "j.json", "the job", "Shoring", "0", "--cost-type", "general"]);
+    does(&d, &["line", "j.json", "the job", "Shoring", "0", "--status", "Known", "--source", "made-up count", "--cost-type", "general"]);
     let est = does(&d, &["estimate", "j.json"]);
     assert!(est.contains(" with a quantity of 0"), "{est}");
 }

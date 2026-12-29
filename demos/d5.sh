@@ -103,12 +103,12 @@ says "its row" "Supervision \$3,800.00 1 line 40 hr"
 echo
 echo "== 6. General conditions, typed by hand =="
 says "nothing in general conditions is not \$0.00" "General conditions none"
-"$P" line "$J" job-0001 "Dumpster" 2 --class general
+"$P" line "$J" job-0001 "Dumpster" 2 --status Known --source "made-up count" --class general
 "$P" check "$J"
 sheet
 says "typed and not yet priced: named, not counted as nothing" '? job-0001: "Dumpster": the line has no price (no price entered)'
 "$P" set "$J" job-0001 unit_cost 650 --line "Dumpster" $K "made-up price" >/dev/null
-"$P" line "$J" job-0001 "Permit" 1 --class general >/dev/null
+"$P" line "$J" job-0001 "Permit" 1 --status Known --source "made-up count" --class general >/dev/null
 "$P" set "$J" job-0001 unit_cost '$1,850' --line "Permit" $K "made-up price" >/dev/null
 "$P" check "$J"
 sheet

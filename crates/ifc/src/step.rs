@@ -5,10 +5,12 @@
 //! Ported from BIMCraft (https://github.com/IPedrax/bimcraft), `crates/core/src/step.rs`, at
 //! commit f202abd85d1cf165325e2f7b250da0b5e51f5b71, used here under the MIT license. What was
 //! changed: two `if let … && let …` chains in `decode` are written with `and_then`, because this
-//! workspace is on the 2021 edition, which has no such chains. Nothing else: the reader, its
-//! limits, its escapes and its three tests are BIMCraft's.
+//! workspace is on the 2021 edition, which has no such chains; and the numbers of the
+//! complex instances read past are kept (`File::passed`), so that a line that points at one is not
+//! said to point at nothing (call 543). Nothing else: the reader, its limits, its escapes and its
+//! three tests are BIMCraft's.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// A parameter.
 #[derive(Clone, Debug, PartialEq)]
@@ -37,6 +39,8 @@ pub struct File {
     /// The schema FILE_SCHEMA names first, upper case: `IFC4`, `IFC2X3`.
     pub schema: String,
     pub entities: HashMap<u64, Entity>,
+    /// The numbers of the complex instances, which are read past: in the file and not in `entities`.
+    pub passed: HashSet<u64>,
 }
 
 /// Lists nest no deeper than this.
@@ -73,6 +77,7 @@ pub fn parse(text: &[u8]) -> Result<File, String> {
     }
     p.expect(b';')?;
     let mut entities = HashMap::new();
+    let mut passed = HashSet::new();
     loop {
         p.skip();
         if p.word(b"ENDSEC") {
@@ -86,6 +91,7 @@ pub fn parse(text: &[u8]) -> Result<File, String> {
         // A complex instance, `(A(…)B(…))`, is one entity made of several; IFC has none to read.
         let entity = if p.peek() == Some(b'(') {
             p.complex()?;
+            passed.insert(id);
             None
         } else {
             let name = p.keyword()?;
@@ -97,7 +103,7 @@ pub fn parse(text: &[u8]) -> Result<File, String> {
             entities.insert(id, e);
         }
     }
-    Ok(File { schema, entities })
+    Ok(File { schema, entities, passed })
 }
 
 fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {

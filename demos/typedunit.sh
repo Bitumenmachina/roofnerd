@@ -60,7 +60,7 @@ has u2 "$(cat "$T/two-out.csv")" "Batt insulation,SF,1.2,,Assumed,a phone call"
 echo "== u3. The job by its name"
 for name in "the job" job "Fox Run"; do
   cp "$J" "$T/n.json"
-  has u3 "$("$P" line "$T/n.json" "$name" Dumpster 1 --cost-type general 2>&1)" "added to job-0001"
+  has u3 "$("$P" line "$T/n.json" "$name" Dumpster 1 --status Known --source "made-up count" --cost-type general 2>&1)" "added to job-0001"
 done
 
 echo "== u4. A line in any unit the estimate prints"
@@ -89,7 +89,7 @@ done
 echo "== u5. What is not a Labor line, and what is 0"
 OUT="$("$P" labor "$J" "the job" off --line Permit 2>&1)"
 has u5 "$OUT" "Permit is General conditions: only a Labor line is switched off"
-"$P" line "$J" "the job" Shoring 0 --cost-type general >/dev/null
+"$P" line "$J" "the job" Shoring 0 --status Known --source "made-up count" --cost-type general >/dev/null
 has u5 "$("$P" estimate "$J")" "with a quantity of 0"
 
 if [ "$FAILS" -gt 0 ]; then echo "$FAILS FAILED"; exit 1; fi

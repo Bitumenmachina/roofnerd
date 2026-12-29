@@ -130,7 +130,8 @@ branch lying in the hot main: these were the sample's own mistakes, and are gone
   and 251.5576 SF at 35 SF/hr; nothing priced twice; the recap above.
 - **s10** the lines kept from `sixteen` have its quantity and price, Assumed.
 - **s11** the wet walls are 2x6 (10 studs $68.50, 3 plates $40.80); paint by the gallon,
-  wrap, underlayment and vapor barrier by the roll; the wrap 2.546 x 1.10 = 2.8006, 3 rolls.
+  wrap, underlayment and vapor barrier by the roll; the wrap 2.546 x 1.10 = 2.8006, 3 rolls. Its Note says the roll first, `900 SF roll` (call 542);
+  so do s13's tape, compound, thinset, grout and paper on the yard's sheet.
 - **s12** the finish trades' labor on the east wall, the partition, the living room, the
   bath and the kitchen; 71 such lines, each Assumed; the yard's board 222 sheets
   (221.8599) and paint 33 gal (32.2707).

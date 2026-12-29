@@ -96,7 +96,9 @@ says "$T/take.txt" "    door 1, first floor"
 says "$T/take.txt" "to take them out of the job as well:"
 "$P" show "$J" > "$T/show.txt"
 [ "$(grep -cE "^ +$BATH  bath door  \[door\]|^ +door-[0-9]+  door 1  \[door\]" "$T/show.txt")" = 2 ] || { echo "FAIL: a door is gone"; exit 1; }
-says "$T/take.txt" "left out of it now: south wall, Corner boards, 5/4 x 6 cedar"
+says "$T/take.txt" "south wall: 1 outside corner, was 2: it runs on 4 ft past east wall"
+says "$T/take.txt" "east wall: 1 outside corner, was 2: it ends on south wall's side, 4 ft from its east end"
+if grep -q "left out of it now: .*Corner boards" "$T/take.txt"; then echo "FAIL: corner boards are out of the job cost"; exit 1; fi
 # The second floor's framing at $8.75/SF: 1,154.25 x 8.75 = 10,099.69 before, 983.25 x 8.75 = 8,603.44 after, marked Assumed.
 says "$T/e1.txt" "\$10,099.69"
 says "$T/e2.txt" "~\$8,603.44"

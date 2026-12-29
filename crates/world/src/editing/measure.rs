@@ -177,7 +177,7 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
     let done = all_or_nothing(job, |job| {
         let e = job.find(path).ok_or_else(|| format!("no element {path}"))?;
         let kind = job.kind(path).ok_or_else(|| format!("{path} has no kind"))?;
-        let name = job.world.get::<Node>(e).map(|n| n.name.clone()).unwrap_or_else(|| path.to_string());
+        let name = building::told_apart(job).remove(path).unwrap_or_else(|| path.to_string());
         if to.is_some() && !kind.is_segment() {
             return Err(format!("{name} is not a run: only a run's height is measured to its bottom, its center or its top"));
         }
@@ -188,8 +188,20 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
         // What a run or a placed thing is joined to before it is measured: a height
         // that changes can pull it off its joints, and that has to be said.
         let joined_before = if kind.is_segment() || kind.is_placed() { joined_to(job, path) } else { Vec::new() };
+        // And what its own connections meet, said as `move` says it (contract 542F).
+        let met_before = kind.is_placed().then(|| crate::joints::Joined::met(job));
         let by_walls = kind == Kind::Floor && job.world.get::<Floor>(e).is_some_and(|f| f.follows());
         let type_was = taped::type_was(job, path);
+        // What it was called before, where what it is is what was looked at (contract 542E).
+        let called = crate::found_other::is_what_it_is(what).then(|| crate::found_other::called(job, path)).flatten();
+        // Words that are no name for what a thing is ("not there", "unknown"): the field's sheet's answer to them (point 5).
+        if let (Do::Length(typed), "what it is") = (&reading, what) {
+            if let Some((said, also)) = crate::found_other::noted(job, path, &name, typed, source)? {
+                return Ok(Measured { said, also });
+            }
+        }
+        // A door's or a window's type before it is measured: another size of it is not what its price is for (point 6).
+        let sized = crate::found_other::Sized::of(job, path);
         let mut also = Vec::new();
         // What a tape reads that is not one length held on its own (call 462 part D).
         let said = match reading {
@@ -223,6 +235,12 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
             if let Some(was) = &type_was {
                 taped::type_followed(job, path, was, &mut done.also)?;
             }
+            if let Some(was) = &sized {
+                crate::found_other::resized(job, path, was, &[])?;
+            }
+            if let Some(was) = &called {
+                done.also.extend(crate::found_other::found(job, path, was, &[])?);
+            }
             if !joined_before.is_empty() {
                 let still = joined_to(job, path);
                 let parted: Vec<String> = joined_before.iter().filter(|(p, _)| !still.iter().any(|(q, _)| q == p)).map(|(_, n)| n.clone()).collect();
@@ -235,6 +253,9 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
                         if parted.len() == 1 { "it" } else { "them" }
                     ));
                 }
+            }
+            if let Some(met) = met_before {
+                done.also.extend(met.left_behind(&crate::joints::Joined::met(job), path));
             }
             return Ok(done);
         }
@@ -270,7 +291,7 @@ pub fn measure_on_line(job: &mut Job, path: &str, line: &str, name: &str, readin
     all_or_nothing(job, |job| {
         let e = job.find(path).ok_or_else(|| format!("no element {path}"))?;
         let kind = job.kind(path).ok_or_else(|| format!("{path} has no kind"))?;
-        let who = job.world.get::<Node>(e).map(|n| n.name.clone()).unwrap_or_else(|| path.to_string());
+        let who = building::told_apart(job).remove(path).unwrap_or_else(|| path.to_string());
         let mut cost = job.world.get::<Cost>(e).cloned().ok_or_else(|| format!("{who} has no cost line to measure a value of"))?;
         let have = || cost.lines.iter().map(|l| format!("{:?}", l.description)).collect::<Vec<_>>().join(", ");
         let at = cost.lines.iter().position(|l| l.description == line).ok_or_else(|| format!("{who} has no cost line described as {line:?} (it has: {})", have()))?;
@@ -320,7 +341,8 @@ pub fn measure_on_line(job: &mut Job, path: &str, line: &str, name: &str, readin
 /// What a run or a placed thing meets at its ends or its connectors, by path and name.
 fn joined_to(job: &mut Job, path: &str) -> Vec<(String, String)> {
     let Ok(net) = building::network::network(job, None, None, building::network::TOLERANCE_FT) else { return Vec::new() };
-    let mut met: Vec<String> = net.nodes.iter().filter(|n| n.joints.iter().any(|j| j.element() == path)).flat_map(|n| n.joints.iter().map(|j| j.element().to_string())).filter(|p| p != path).collect();
+    // A run that passes a connection and has an end that meets nothing is not what the thing is joined to: the test `move` goes by.
+    let mut met: Vec<String> = net.nodes.iter().filter(|n| n.joints.iter().any(|j| j.element() == path) && net.only_passes(n).is_none()).flat_map(|n| n.joints.iter().map(|j| j.element().to_string())).filter(|p| p != path).collect();
     met.sort();
     met.dedup();
     met.into_iter().map(|p| {
@@ -432,6 +454,9 @@ pub(super) fn put(job: &mut Job, e: Entity, path: &str, kind: Kind, name: &str, 
                     }
                     if matches!(what, "level height" | "elevation") {
                         settle(job, e, &before, source, &mut also)?;
+                    }
+                    if let ("level height", Do::Length(_)) = (what, reading) {
+                        walls_as_they_were(job, path, &name, &c.height, &mut also);
                     }
                 }
                 return Ok(Some(Measured { said, also }));
@@ -757,6 +782,24 @@ fn walls_through(job: &mut Job, storey: &str, tall: f64, above: &str, also: &mut
             also.push(format!("{} stands {} by its own height: that is {} above {above}'s floor now. Measure its height, or hold its top to {above}", n.name, feet_said(top), feet_said(top - tall)));
         }
     }
+}
+
+/// The walls of a level that stand by their own height, at another than the level's as it was just measured: how many, how high, and
+/// that they were not changed (contract 543K). A wall whose top is held to a level follows, and is not among them.
+fn walls_as_they_were(job: &mut Job, storey: &str, name: &str, measured: &Val<Len>, also: &mut Vec<String>) {
+    let Some(tall) = measured.feet() else { return };
+    let gone = crate::components::demolished(&mut job.world);
+    let mut q = job.world.query::<(&Node, &Kind, &Wall)>();
+    let mut own: Vec<f64> = q.iter(&job.world).filter(|(n, k, w)| **k == Kind::Wall && n.parent.as_deref() == Some(storey) && w.top_level.is_none() && !gone.contains(&n.path)).filter_map(|(_, _, w)| w.height.as_ref()?.feet()).filter(|h| (h - tall).abs() > AGREE_FT).collect();
+    if own.is_empty() {
+        return;
+    }
+    let count = own.len();
+    own.sort_by(f64::total_cmp);
+    own.dedup_by(|a, b| (*a - *b).abs() <= AGREE_FT);
+    let heights: Vec<String> = own.iter().map(|h| units::length_said(*h)).collect();
+    let (walls, stand, were) = if count == 1 { ("wall", "stands", "was") } else { ("walls", "stand", "were") };
+    also.push(format!("{count} {walls} on {name} {stand} at {} by {} own height and {were} not changed", crate::view::listed(&heights), if count == 1 { "its" } else { "their" }));
 }
 
 /// A roof's eave height is its own value and does not follow a floor: said when a

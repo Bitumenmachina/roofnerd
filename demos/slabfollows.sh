@@ -152,7 +152,7 @@ is "the west wall forgotten" "$(fig "$J" "$F")" "502.25 SF 90.0 LF Known"; says 
 J="$T/o.json"; start "$J"; wall "$J" "0,0 32,0 32,24 0,24" >/dev/null; wall "$J" "0,24 0,0.5" >/dev/null; lay "$J" --walls
 says "the gap" "$OUT" "no walls enclose an area on ground" "wall 1" "wall 4" "6 in apart"
 J="$T/p.json"; house "$J"; lay "$J" --points "0,-4 16,-4 16,0 32,0 32,24 0,24"; OUT="$("$P" check "$J")"
-says "a floor 4 ft out on the south" "$OUT" "floor 1 reaches 4 ft past its walls from 0,-4 to 16,-4"
+says "a floor 4 ft out on the south" "$OUT" "floor 1 reaches 3 ft 9 in past its walls from 0,-4 to 16,-4"
 silent "the back wall is not named" "$OUT" "wall 3"
 
 echo "== 6. The BIM file =="

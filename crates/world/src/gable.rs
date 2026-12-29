@@ -412,7 +412,9 @@ pub(crate) fn asked_of(world: &mut World) -> (HashSet<String>, HashSet<String>) 
     let mut framed: HashSet<String> = HashSet::new();
     let mut q = world.query::<(&Node, &Kind, Option<&Cost>, Option<&MadeOf>, Option<&Condition>)>();
     for (n, k, cost, made_of, condition) in q.iter(world) {
-        if *k == Kind::Wall && crate::finish::framing_of(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str)).is_some() {
+        // (A plate, header or sill line is worked with no stud line on the wall too, and says so as well: call 543.)
+        let frames = crate::building::LAID_BY_NO_SPACING.iter().chain(&["studs"]).any(|f| trim::names(cost, f));
+        if *k == Kind::Wall && (frames || crate::finish::framing_of(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str)).is_some()) {
             framed.insert(n.path.clone());
         }
     }

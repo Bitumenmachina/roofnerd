@@ -76,7 +76,7 @@ fn a_priced_line_with_no_cost_type_is_said_where_it_is_typed_and_at_the_head() {
     let (dir, _) = sided("type");
     assert!(under(&estimate(&dir), "PRICE").contains("$2,178.00"), "1,800.00 x 1.21");
     let how = "in no price until it has a cost type: buildos cost-type j.json job-0001 \"<cost type>\" --line \"Permit\"";
-    let said = does(&dir, &["line", "j.json", "job-0001", "Permit", "1", "--division", "1"]);
+    let said = does(&dir, &["line", "j.json", "job-0001", "Permit", "1", "--status", "Known", "--source", "made-up count", "--division", "1"]);
     assert!(said.contains(how), "{said}");
     let said = price(&dir, "job-0001", "Permit", "1500");
     assert!(said.contains(how), "{said}");
@@ -96,14 +96,14 @@ fn a_priced_line_with_no_cost_type_is_said_where_it_is_typed_and_at_the_head() {
     let said = price(&dir, "job-0001", "Permit", "1500");
     assert!(!said.contains("cost type"), "{said}");
     // A line typed with one says nothing of it.
-    let said = does(&dir, &["line", "j.json", "job-0001", "Dumpster", "1", "--cost-type", "general"]);
+    let said = does(&dir, &["line", "j.json", "job-0001", "Dumpster", "1", "--status", "Known", "--source", "made-up count", "--cost-type", "general"]);
     assert!(!said.contains("in no price"), "{said}");
 }
 
 #[test]
 fn a_job_of_that_line_alone_says_it_beside_a_price_that_is_not_there() {
     let (dir, _, _) = begin("alone");
-    does(&dir, &["line", "j.json", "job-0001", "Permit", "1"]);
+    does(&dir, &["line", "j.json", "job-0001", "Permit", "1", "--status", "Known", "--source", "made-up count"]);
     known(&dir, &["set", "j.json", "job-0001", "unit_cost", "1500", "--line", "Permit"]);
     let est = estimate(&dir);
     for row in ["Job cost", "PRICE"] {
@@ -220,7 +220,7 @@ fn a_window_made_larger_at_its_old_price_says_what_it_cut_out() {
     let small = made(&dir, &["type", "j.json", "window", "Window 3 x 4", "--width", "3 ft", "--height", "4 ft"]);
     made(&dir, &["type", "j.json", "window", "Window 4 x 5", "--width", "4 ft", "--height", "5 ft"]);
     let window = made(&dir, &["window", "j.json", &wall, &small, "--offset", "10 ft", "--sill", "3 ft"]);
-    does(&dir, &["line", "j.json", &window, "Window unit", "1", "--cost-type", "material", "--division", "8"]);
+    does(&dir, &["line", "j.json", &window, "Window unit", "1", "--status", "Known", "--source", "made-up count", "--cost-type", "material", "--division", "8"]);
     price(&dir, &window, "Window unit", "500");
     // 20 SF less 12 SF, at $10.00.
     let said = known(&dir, &["set", "j.json", &window, "type", "Window 4 x 5"]);
@@ -236,10 +236,10 @@ fn a_window_made_larger_at_its_old_price_says_what_it_cut_out() {
 #[test]
 fn a_line_there_already_is_one_line_and_a_quantity_is_not_below_nothing() {
     let (dir, wall) = sided("small");
-    does(&dir, &["line", "j.json", "job-0001", "Porta john", "9", "--cost-type", "general"]);
+    does(&dir, &["line", "j.json", "job-0001", "Porta john", "9", "--status", "Known", "--source", "made-up count", "--cost-type", "general"]);
     let was = std::fs::read(dir.join("j.json")).unwrap();
     for typed in ["Porta john", "porta  John"] {
-        let (ok, said) = run(&dir, &["line", "j.json", "job-0001", typed, "9"]);
+        let (ok, said) = run(&dir, &["line", "j.json", "job-0001", typed, "9", "--status", "Known", "--source", "made-up count"]);
         assert!(!ok && !said.contains("two cost lines") && said.contains("job-0001 has a line \"Porta john\" already"), "{said}");
     }
     let (ok, said) = run(&dir, &["line", "j.json", "job-0001", "Credit, old range", "-5"]);

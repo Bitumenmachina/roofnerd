@@ -6,15 +6,19 @@
 //! It is a reading of the one estimate, as the three lenses of `export` are, and works out nothing of the
 //! estimate again: the price, the divisions, the allowances and what is left out are `view::estimate`'s, what
 //! nothing is priced on is `view::pricing`'s, and what is to check is `vif::vif`'s. The one thing worked here is
-//! how the overhead and the profit are folded into the parts (`share_out`). No cost, quantity, unit cost,
-//! overhead or profit figure is on the page.
+//! how the overhead and the profit are folded into the parts (`share_out`). No quantity, unit cost,
+//! overhead or profit figure is on the page, and no cost but what is set against an allowance, at cost as it is (contract 542H point 4).
 
 use crate::components::{Allowance, Carry, Class, Division, Markup};
 use crate::finish::bought::{bought, Bought};
 use crate::paper::{typed, Drawing, FAINT, INK};
 use crate::value::{Derived, Status};
 use crate::{file, view, vif, Job, JobInfo, Kind};
+use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
+
+mod apart;
+pub use apart::names_apart;
 
 /// What stands where the estimate can give no figure. Never $0.00.
 const NO_PRICE: &str = "no price yet";
@@ -22,6 +26,8 @@ const NO_PRICE: &str = "no price yet";
 const PRICE: &str = "Price";
 /// A copy sent without it: the builder has a price, and it is his to send (contract 538I point 4).
 pub const NOT_SENT: &str = "The price was not sent with this copy";
+/// An allowance on a copy sent without the price: it has a rate, and the copy does not (contract 542H point 3).
+const RATE_NOT_SENT: &str = "an allowance; its rate was not sent with this copy";
 const NOT_FIRM: &str = "Not firm yet: some figures in it are assumed";
 /// AIA A201-2017, section 3.8.2.2: unless the contract documents say otherwise, the contractor's overhead and profit
 /// are in the Contract Sum and not in the allowances. The labor an allowance holds is the builder's to say, so the page
@@ -73,6 +79,65 @@ pub struct Against {
     pub over: Option<f64>,
     /// The lines carry it: the allowance is out of the price, and these are in it.
     pub settled: bool,
+    /// What was chosen comes to, at cost as the allowance is (contract 542H point 4). In no file: a copy has none of the builder's costs.
+    #[serde(skip)]
+    pub cost: Option<f64>,
+    /// A copy sent with the price and without that cost, which is said.
+    #[serde(skip)]
+    pub cost_not_sent: bool,
+    /// The same as `chosen`, each by itself.
+    #[serde(skip)]
+    pub each: Vec<String>,
+    /// On a copy: what is on it now, where that is not what was priced: "now Tile flooring, Thinset mortar" (point 5).
+    #[serde(skip)]
+    pub since: Option<String>,
+}
+
+impl Against {
+    /// The allowance, what was chosen and the difference, all at cost; then what that does to the price. One place, for the page and for the
+    /// builder's replies (contract 542H point 4). Nothing where the difference is not known.
+    pub fn said(&self) -> Vec<String> {
+        let Some(over) = self.over else { return Vec::new() };
+        let sum = view::money(over.abs());
+        let stays = if self.since.is_some() { "what was priced stays" } else { "what is chosen stays" };
+        let what = if self.since.is_some() { "What was chosen" } else { "What is chosen" };
+        if over == 0.0 {
+            return vec![if self.settled { format!("{what} is in the price; it comes to its allowance") } else { format!("It comes to the allowance: the price is the same if {stays}") }];
+        }
+        let mut out = Vec::new();
+        if let Some((a, c)) = self.allowance.zip(self.cost) {
+            out.push(format!("Allowance {}; chosen {}; {} {}", view::money(a), view::money(c), view::money(crate::lines::cents(c - a).abs()), if c > a { "over" } else { "under" }));
+        } else if let Some(a) = self.allowance.filter(|_| self.cost_not_sent) {
+            out.push(format!("Allowance {}; the cost of what is chosen was not sent with this copy", view::money(a)));
+        }
+        let way = if over > 0.0 { "more" } else { "less" };
+        out.push(if self.settled { format!("{what} is in the price: with overhead and profit, {sum} {way} than its allowance") } else { format!("With overhead and profit, {sum} {way} than the price, if {stays}") });
+        out
+    }
+
+    /// The same allowance on the copy as it stands: where what is on it now is not what was priced, what is.
+    fn as_it_is(&mut self, now: &[Against]) {
+        let first = |name: &str| name.split(", ").next().unwrap_or(name).to_string();
+        let same: Vec<&Against> = now.iter().filter(|a| a.name == self.name).collect();
+        let alike: Vec<&Against> = now.iter().filter(|a| first(&a.name) == first(&self.name)).collect();
+        let is = match (same.as_slice(), alike.as_slice()) {
+            ([one], _) | ([], [one]) => Some(*one),
+            _ => None,
+        };
+        let within = |all: &str, one: &str| format!(", {all}, ").contains(&format!(", {one}, "));
+        self.since = match is {
+            Some(is) if is.chosen == self.chosen => None,
+            Some(is) => {
+                let new: Vec<&str> = is.each.iter().map(String::as_str).filter(|x| !within(&self.chosen, x)).collect();
+                Some(if new.is_empty() { format!("now {}", is.chosen) } else { format!("now {}", new.join(", ")) })
+            }
+            None if self.chosen.is_empty() => None,
+            None => Some("now nothing chosen".into()),
+        };
+        // Its cost is the copy's own where it was sent with the costs and they still come to what was priced.
+        self.cost = is.filter(|is| self.since.is_none() && is.allowance == self.allowance && is.over == self.over).and_then(|is| is.cost);
+        self.cost_not_sent = is.is_none_or(|is| is.cost.is_none());
+    }
 }
 
 /// The builder's price as it went with a copy (contract 533E point 1), and what the page says of money with it: figures, and none
@@ -171,10 +236,14 @@ impl PriceSent {
     }
 
     /// The page of a copy says the builder's figures, and what is drawn as the copy has it.
-    fn put_on(self, page: &mut Proposal, changed: usize) {
+    fn put_on(mut self, page: &mut Proposal, since: &[(String, usize)]) {
+        const NAMED: usize = 5;
+        let changed: usize = since.iter().map(|x| x.1).sum();
         let mut sent = vec![format!("{}{}", self.said()[..1].to_uppercase(), &self.said()[1..])];
         if changed > 0 {
-            sent.push(format!("{} changed since: not in this price", view::so_many(changed, "thing")));
+            let more: usize = since.iter().skip(NAMED).map(|x| x.1).sum();
+            let named = since.iter().take(NAMED).map(|x| x.0.as_str()).collect::<Vec<_>>().join(if since.iter().any(|x| x.0.contains(", ")) { "; " } else { ", " });
+            sent.push(format!("{} changed since: not in this price: {named}{}", view::so_many(changed, "thing"), if more > 0 { format!(", and {more} more") } else { String::new() }));
         }
         page.sent = sent;
         page.changed = changed;
@@ -187,6 +256,7 @@ impl PriceSent {
         page.untyped = self.untyped.into_iter().map(|w| (one_of_the_parts(&w.part), w.items)).collect();
         page.allowance_at = self.allowances.iter().map(|a| a.at.clone()).collect();
         page.allowances = self.allowances.into_iter().map(|a| (a.what, a.amount)).collect();
+        self.against.iter_mut().for_each(|a| a.as_it_is(&page.against));
         page.against = self.against;
         page.to_check = self.to_check;
         page.to_check_no_dollars = self.to_check_no_dollars;
@@ -325,7 +395,7 @@ fn drawn_said(counts: &[(Kind, usize)], part_of_roof: bool) -> Vec<String> {
 /// Things set down that read alike are one allowance with how many of them it is for (call 480 point 10: "Pendant light
 /// (3)"); two others that read alike are told apart by their things' names. Each with what it comes to and the first
 /// thing it is on, by path.
-fn what_each_buys(job: &mut Job, on: &[(String, String, Derived)]) -> Vec<(String, Option<f64>, String)> {
+fn what_each_buys(job: &mut Job, on: &[(String, String, Derived)], names: &HashMap<String, String>) -> Vec<(String, Option<f64>, String)> {
     let elements = view::elements(job);
     let said: Vec<String> = on
         .iter()
@@ -367,7 +437,11 @@ fn what_each_buys(job: &mut Job, on: &[(String, String, Derived)]) -> Vec<(Strin
         .zip(alike)
         .map(|((what, sum, path, name, n, _), alike)| match (n, alike) {
             (1, false) => (what, sum, path),
-            (1, true) => (format!("{what} ({name})"), sum, path),
+            // Two that go by the thing's own name already are told apart by where they are.
+            (1, true) => match names.get(&path) {
+                Some(apart) if apart.to_lowercase().starts_with(&format!("{}, ", what.to_lowercase())) => (capital(apart), sum, path),
+                apart => (format!("{what} ({})", apart.unwrap_or(&name)), sum, path),
+            },
             (n, _) => (format!("{what} ({n})"), sum, path),
         })
         .collect()
@@ -375,7 +449,7 @@ fn what_each_buys(job: &mut Job, on: &[(String, String, Derived)]) -> Vec<(Strin
 
 /// What has no price yet, by the line's own name and what it is on, in the order of the estimate: "Brick veneer on 4 walls", "Hang the door on
 /// front door", and of the job itself "Final cleaning". Each with how many items of work it is.
-fn no_price_by_name(est: &view::Estimate) -> Vec<(String, usize)> {
+fn no_price_by_name(est: &view::Estimate, names: &HashMap<String, String>) -> Vec<(String, usize)> {
     let mut each: Vec<(&str, Kind, Vec<&view::SheetLine>)> = Vec::new();
     for (l, _) in est.lines_left_out().filter(|(l, _)| l.class.is_some()) {
         match each.iter_mut().find(|x| x.0 == l.description && x.1 == l.kind) {
@@ -389,7 +463,7 @@ fn no_price_by_name(est: &view::Estimate) -> Vec<(String, usize)> {
             let said = match (kind, on.len()) {
                 (Kind::Job, _) => what.to_string(),
                 (kind, _) if of_the_roof(kind) => format!("{what} on the roof"),
-                (_, 1) => format!("{what} on {}", lines[0].element),
+                (_, 1) => format!("{what} on {}", names.get(&lines[0].path).unwrap_or(&lines[0].element)),
                 (kind, n) => format!("{what} on {}", so_many_drawn(kind, n)),
             };
             (capital(&said), lines.len())
@@ -512,14 +586,15 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
     // is unpriced and some switched off: then neither is "the roof" whole.
     let roof_in = |list: &[(Kind, usize)]| list.iter().any(|k| of_the_roof(k.0));
     let part_of_roof = pricing.elements.iter().any(|e| of_the_roof(e.kind) && (e.allowance.is_some() || !e.all_off)) || (roof_in(&pricing.not_priced) && roof_in(&off));
-    let buys = what_each_buys(job, &est.allowance_on);
+    let names = names_apart(job);
+    let buys = what_each_buys(job, &est.allowance_on, &names);
 
     // No more of the price can rest on the checks than there is of it.
     let riding = match (price, carried, checks.riding) {
         (Some(p), Some(c), Some(r)) => Some(riding_in_the_price(job, r, &est, c, priced.iter().sum()).min(p)),
         _ => None,
     };
-    let against = against(&est, &pricing);
+    let against = against(&est, &pricing, &names);
     let mut page = Proposal {
         builder: job.builder().map(str::to_string),
         title: job.world.get::<JobInfo>(job.root()).map(|j| j.title.clone()).unwrap_or_default(),
@@ -529,7 +604,7 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
         changed: 0,
         not_sent: price.is_none() && crate::copyback::price_not_sent(job),
         at_old_price,
-        no_price: no_price_by_name(&est),
+        no_price: no_price_by_name(&est, &names),
         assumed,
         against,
         buying: bought(job, &est),
@@ -550,14 +625,14 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
         made: day.to_string(),
     };
     if let Some(sent) = crate::copyback::price_sent(job) {
-        let changed = crate::copyback::changed_since_sent(job).unwrap_or(0);
-        sent.put_on(&mut page, changed);
+        let since = crate::copyback::what_changed_since(job).unwrap_or_default();
+        sent.put_on(&mut page, &since);
     }
     page
 }
 
 /// Words one after another: "floor, base and ceiling".
-fn listed(words: &[&str]) -> String {
+pub(crate) fn listed(words: &[&str]) -> String {
     match words {
         [] => String::new(),
         [one] => one.to_string(),
@@ -566,8 +641,8 @@ fn listed(words: &[&str]) -> String {
 }
 
 /// Each allowance something is chosen on, set against it. What was chosen is over it by the difference of the two and the overhead
-/// and profit on that difference, as the price has them: neither cost is said.
-fn against(est: &view::Estimate, pricing: &view::Pricing) -> Vec<Against> {
+/// and profit on that difference, as the price has them; the difference itself is at cost, as the allowance is (contract 542H point 4).
+fn against(est: &view::Estimate, pricing: &view::Pricing, names: &HashMap<String, String>) -> Vec<Against> {
     let cents = crate::lines::cents;
     let rate = |of: fn(&Markup) -> &crate::Val<f64>| est.markup.as_ref().and_then(|m| of(m).value);
     let (overhead, profit) = (rate(|m| &m.overhead), rate(|m| &m.profit));
@@ -599,6 +674,8 @@ fn against(est: &view::Estimate, pricing: &view::Pricing) -> Vec<Against> {
         }
         let figure = e.figure.as_ref().and_then(|(_, unit, d)| Some(format!(" on {} {unit}", view::figure(d.value?, 2))));
         let priced_at = at.value.map(|x| format!("{}{}", view::money(x), at.unit.trim_start_matches('$'))).unwrap_or_else(|| "no rate yet".into());
+        // On a copy sent without it there is a rate, and it is the builder's to send (contract 542H point 3).
+        let not_sent = at.value.is_none() && at.source == crate::copyback::KEPT;
         let whose = if what.is_empty() { String::new() } else { format!("for its {}, ", listed(&what)) };
         // What was chosen is the thing bought, and not the setting of it.
         let mut chosen: Vec<String> = Vec::new();
@@ -613,17 +690,26 @@ fn against(est: &view::Estimate, pricing: &view::Pricing) -> Vec<Against> {
         }
         let allowance = e.allowance.as_ref().and_then(|d| d.value);
         // Only a detail that is whole is set against it: the rest is not known yet.
-        let over = allowance.zip(e.against.as_ref().and_then(|d| d.value)).zip(overhead.zip(profit)).map(|((a, d), (o, p))| {
+        let cost = e.against.as_ref().and_then(|d| d.value);
+        let over = allowance.zip(cost).zip(overhead.zip(profit)).map(|((a, d), (o, p))| {
             let cost = cents(d - a);
             let with_overhead = cost + cents(cost * o / 100.0);
             cents(with_overhead + cents(with_overhead * p / 100.0))
         });
-        out.push(Against { name: capital(&e.name), terms: format!("{whose}{priced_at}{}", figure.unwrap_or_default()), allowance, chosen: chosen.join(", "), over, settled });
+        let terms = if not_sent { format!("{whose}{RATE_NOT_SENT}") } else { format!("{whose}{priced_at}{}", figure.unwrap_or_default()) };
+        out.push(Against { name: capital(names.get(&e.path).unwrap_or(&e.name)), terms, allowance, chosen: chosen.join(", "), over, settled, cost, cost_not_sent: false, each: chosen, since: None });
     }
     out
 }
 
-fn capital(name: &str) -> String {
+/// The allowance on this thing set against what is chosen on it, for a reply to the builder: `Against::said` has its words.
+pub fn against_on(job: &mut Job, path: &str) -> Option<Against> {
+    let (est, mut pricing) = (view::estimate(job), view::pricing(job));
+    pricing.elements.retain(|e| e.path == path);
+    against(&est, &pricing, &HashMap::new()).pop()
+}
+
+pub(crate) fn capital(name: &str) -> String {
     let mut c = name.chars();
     c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
 }
@@ -709,13 +795,13 @@ impl Proposal {
         Ok(())
     }
 
-    /// What is chosen over its allowance and not in the price, for beside the price: "$5,234.08 over an allowance: see below"
-    /// (contract 538H). What is under one takes nothing from what is over another. None where nothing is over.
+    /// What is chosen over its allowance and not in the price, for beside the price: "$5,234.08 more than the price for what is over an
+    /// allowance: see below" (contracts 538H and 542H). What is under one takes nothing from what is over another. None where nothing is over.
     fn over_said(&self) -> Option<String> {
         self.price?;
         let over: Vec<f64> = self.against.iter().filter(|a| !a.settled).filter_map(|a| a.over).filter(|x| *x > 0.0).collect();
         let on = if over.len() == 1 { "an allowance".to_string() } else { view::so_many(over.len(), "allowance") };
-        (!over.is_empty()).then(|| format!("{} over {on}: see below", view::money(crate::lines::cents(over.iter().sum()))))
+        (!over.is_empty()).then(|| format!("{} more than the price for what is over {on}: see below", view::money(crate::lines::cents(over.iter().sum()))))
     }
 
     /// What the builder is told of a day that is past; the page says it too (contract 538I point 6).
@@ -831,15 +917,15 @@ impl Proposal {
         let said = |list: &[String], why: &str| -> Vec<Row> { list.iter().map(|s| Row::Line(format!("{s} {} {why}", if s.starts_with("1 ") || s.ends_with("the roof") || s == "The roof" { "is" } else { "are" }))).collect() };
         // How far what was chosen is over its allowance or under it, said the way the money goes (contract 538H).
         let set_against = |rows: &mut Vec<Row>, a: &Against| {
-            let Some(over) = a.over else { return };
-            let sum = view::money(over.abs());
-            rows.push(Row::Line(match (a.settled, over) {
-                (false, 0.0) => "  It comes to the allowance: the price is the same if what is chosen stays".into(),
-                (false, x) if x > 0.0 => format!("  Over the allowance: {sum} more than the price, if what is chosen stays"),
-                (false, _) => format!("  Under the allowance: {sum} less than the price, if what is chosen stays"),
-                (true, 0.0) => "  What is chosen is in the price; it comes to its allowance".into(),
-                (true, x) => format!("  What is chosen is in the price; it is {sum} {} its allowance", if x > 0.0 { "over" } else { "under" }),
-            }));
+            rows.extend(a.said().into_iter().map(|said| Row::Line(format!("  {said}"))));
+        };
+        // What is on it now is not what the price has: that is said, and what was priced as that (contract 542H point 5).
+        let chosen = |rows: &mut Vec<Row>, a: &Against, word: &str| {
+            let was = if a.chosen.is_empty() { "nothing yet" } else { &a.chosen };
+            match &a.since {
+                Some(now) => rows.extend([format!("  Changed since: {now}; not in this price"), format!("  As priced: {was}")].map(Row::Line)),
+                None => rows.push(Row::Line(format!("  {word}: {was}"))),
+            }
         };
         if !self.allowances.is_empty() {
             rows.push(Row::Heading("Yours to decide"));
@@ -847,7 +933,7 @@ impl Proposal {
             rows.extend(self.allowances.iter().zip(at).map(|((what, x), at)| Row::Amount(format!("Allowance: {what}"), money(*x), at.cloned())));
             for a in self.against.iter().filter(|a| !a.settled) {
                 rows.push(Row::Line(format!("{}: {}", a.name, a.terms)));
-                rows.push(Row::Line(format!("  Chosen: {}", a.chosen)));
+                chosen(&mut rows, a, "Chosen");
                 set_against(&mut rows, a);
             }
             if self.price.is_some() {
@@ -859,8 +945,8 @@ impl Proposal {
         if self.against.iter().any(|a| a.settled) {
             rows.push(Row::Heading("Settled"));
             for a in self.against.iter().filter(|a| a.settled) {
-                rows.push(Row::Line(format!("{}: the allowance was {}, {}", a.name, money(a.allowance), a.terms)));
-                rows.push(Row::Line(format!("  In its place: {}", if a.chosen.is_empty() { "nothing yet" } else { &a.chosen })));
+                rows.push(Row::Line(if self.not_sent && a.terms.ends_with(RATE_NOT_SENT) { format!("{}: {}", a.name, a.terms) } else { format!("{}: the allowance was {}, {}", a.name, money(a.allowance), a.terms) }));
+                chosen(&mut rows, a, "In its place");
                 set_against(&mut rows, a);
             }
         }

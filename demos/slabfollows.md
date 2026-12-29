@@ -62,8 +62,9 @@ addition: **1,090.25 SF**. The first floor's outline again is refused.
 * The west wall forgotten, a partition at 12 ft: the floor is 20.5 x 24.5 = 502.25 SF, 90 LF, and
   walls 1 and 3 run on 12 ft past it.
 * The last wall stopped 6 in short of the first: the two ends are named, and the 6 in.
-* A floor by its corners 4 ft out on the south for 16 ft, 0,-4 to 16,-4: the reply of `check` says
-  4 ft and the place, and does not name the back wall. For the slanted move, nothing.
+* A floor by its corners 4 ft out on the south for 16 ft, 0,-4 to 16,-4: the walls'
+  outside face is y = -0.25, so the reply of `check` says 3 ft 9 in (4 ft, from the line, before
+  contract 542A; call 455) and the place, and does not name the back wall. For the slanted move, nothing.
 
 ## 6. The BIM file
 

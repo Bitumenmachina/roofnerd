@@ -584,7 +584,7 @@ pub fn price_list(job: &mut Job) -> PriceList {
                 // What it would bill for it, as the side by side has it: a held quote for nothing (call 538).
                 let counted: Vec<_> = lines.iter().filter(|l| l.counts()).filter_map(|l| l.quotes.get(s).filter(|d| !view::held(d)).and_then(|d| d.value.map(|x| (l, x, d.status)))).collect();
                 let (at_lines, n, status) = sum(counted.iter().map(|x| (x.1, x.2)));
-                let billed = sum(est.bills.iter().filter(|b| b.supplier == *s && b.on != 0.0 && b.lines.iter().any(|(path, words)| lines.iter().any(|l| l.path == *path && l.description == *words))).map(|b| (b.on, b.status)));
+                let billed = sum(est.bills.iter().filter(|b| b.supplier == *s && b.on != 0.0 && (lines.is_empty() && check::plain_name(&b.what) == e.key || b.lines.iter().any(|(path, words)| lines.iter().any(|l| l.path == *path && l.description == *words)))).map(|b| (b.on, b.status)));
                 (c.riding, c.lines_at_it, c.riding_status) = if billed.0.is_some() { (billed.0, n, status.max(billed.2)) } else { (at_lines, n, status) };
                 Some(c)
             })

@@ -171,10 +171,15 @@ pub fn take_out(job: &mut Job, path: &str, before: &mut crate::view::Estimate) -
     let fitting = job.kind(path) == Some(Kind::Fitting);
     let sized = if fitting { Vec::new() } else { super::room_figures(job) };
     let closing = if job.kind(path) == Some(Kind::Wall) { crate::building::closing(job, path) } else { None };
+    // What a run ended on, and what ended on it, before it goes (contract 542F).
+    let met = job.kind(path).filter(|k| k.is_segment()).map(|_| crate::joints::Joined::met(job));
     let (gone, mut said) = remove_said(job, path)?;
     let open = closing.and_then(|c| c.open_said(job));
     if !fitting {
         said.extend(rooms_lost_said(job, &sized, before));
+        if let Some(met) = met {
+            said.extend(met.left_open(&crate::joints::Joined::met(job), &[path]).into_iter().flat_map(|x| x.1));
+        }
         return Ok(TakenOut { went: gone.clone(), gone, said, left: false, open });
     }
     let joined = |p: &String| p != path && gone.contains(p);

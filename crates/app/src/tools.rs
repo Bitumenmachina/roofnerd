@@ -2686,7 +2686,12 @@ fn roof_over(doc: &mut Doc, corners: &[[f64; 2]], figures: [&str; 3], source: &s
         q.iter(&doc.job.world).filter(|(n, k)| **k == Kind::Roof || n.parent == root).map(|(n, _)| n.name.clone()).collect()
     };
     let name = if taken.iter().any(|n| n == "roof") { (2..).map(|n| format!("roof {n}")).find(|n| !taken.contains(n)).unwrap_or_else(|| "roof".to_string()) } else { "roof".to_string() };
-    let (path, report) = solve::new_roof(&mut doc.job, &name, footprint)?;
+    // A roof drawn over ground another roof is over is taken here, a dormer or a porch under an eave being drawn this way, and
+    // said: the command line refuses it until `--over` is given, and the window has no word for that yet (call 546).
+    let (path, report) = solve::new_roof_over(&mut doc.job, &name, footprint)?;
+    for twice in report.notes.iter().filter(|n| n.ends_with("is roofed twice")) {
+        note.push_str(&format!("\n{twice}."));
+    }
     doc.roof = Some(path.clone());
     doc.job.derive();
     let made: Vec<String> = std::iter::once(path.clone()).chain(report.added.iter().cloned()).collect();

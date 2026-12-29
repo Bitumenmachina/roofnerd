@@ -118,8 +118,32 @@ pub struct Calibrated {
     pub lined_up_again: bool,
 }
 
-/// A scale is one drawings are made at if it is within 1 per cent of one (call 186).
-const SCALE_NEAR: f64 = 0.01;
+/// A scale is one drawings are made at if it is within 2 per cent of one (call 186's 1 per cent, until call 543).
+const SCALE_NEAR: f64 = 0.02;
+
+/// The scales a floor plan is drawn at, in inches of paper to a foot of building: 1/16 in to 1/2 in. Larger ones are a detail's
+/// (3/4 in to 3 in) and smaller ones a site plan's (1 in to 20 ft, 40 ft): the City of Novato's drawing guide and LibreCAD's table
+/// of common drawing scales, read 2026-12-28 (call 543).
+const FLOOR_PLAN: std::ops::RangeInclusive<f64> = 0.0625..=0.5;
+
+/// The long side of the sheets plans come on, in inches: letter to ARCH E.
+const SHEETS: [f64; 2] = [11.0, 48.0];
+
+/// The scales drawings are made at (call 186): the architect's, the engineer's and the metric ones, each in inches of paper to a
+/// foot of building and as a drawing writes it.
+fn drawn_scales() -> Vec<(f64, String)> {
+    let mut scales: Vec<(f64, String)> = Vec::new();
+    for (inches, name) in [(1.0 / 32.0, "1/32"), (0.0625, "1/16"), (0.09375, "3/32"), (0.125, "1/8"), (0.1875, "3/16"), (0.25, "1/4"), (0.375, "3/8"), (0.5, "1/2"), (0.75, "3/4"), (1.0, "1"), (1.5, "1 1/2"), (3.0, "3"), (12.0, "12")] {
+        scales.push((inches, format!("{name}\" = 1'-0\"")));
+    }
+    for feet in [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0, 200.0] {
+        scales.push((1.0 / feet, format!("1\" = {feet}'")));
+    }
+    for ratio in [1.0, 2.0, 5.0, 10.0, 20.0, 25.0, 50.0, 75.0, 100.0, 125.0, 150.0, 200.0, 250.0, 500.0] {
+        scales.push((12.0 / ratio, format!("1:{ratio}")));
+    }
+    scales
+}
 
 impl Drawing {
     /// The scale as a drawing's title block writes it, where the page is paper of a
@@ -147,7 +171,7 @@ impl Drawing {
         Some(format!("sheet covers {} x {}", units::feet_as_ft_in(w * k, 1), units::feet_as_ft_in(h * k, 1)))
     }
     /// A caution when the scale is not one drawings are made at (call 186): the architect's and the engineer's scales
-    /// and the metric ones, each within 1 per cent. A sheet printed smaller than it was drawn is at no such scale and is
+    /// and the metric ones, each within 2 per cent. A sheet printed smaller than it was drawn is at no such scale and is
     /// still true to its dimension, so this is a caution and no refusal. It names the nearest scales either side.
     /// None for a scale that is one, for a picture (it has no paper size), and with no scale.
     pub fn scale_caution(&self) -> Option<String> {
@@ -157,16 +181,7 @@ impl Drawing {
         }
         // Inches of paper to a foot of building.
         let paper = 1.0 / (k * 72.0);
-        let mut scales: Vec<(f64, String)> = Vec::new();
-        for (inches, name) in [(1.0 / 32.0, "1/32"), (0.0625, "1/16"), (0.09375, "3/32"), (0.125, "1/8"), (0.1875, "3/16"), (0.25, "1/4"), (0.375, "3/8"), (0.5, "1/2"), (0.75, "3/4"), (1.0, "1"), (1.5, "1 1/2"), (3.0, "3"), (12.0, "12")] {
-            scales.push((inches, format!("{name}\" = 1'-0\"")));
-        }
-        for feet in [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0, 200.0] {
-            scales.push((1.0 / feet, format!("1\" = {feet}'")));
-        }
-        for ratio in [1.0, 2.0, 5.0, 10.0, 20.0, 25.0, 50.0, 75.0, 100.0, 125.0, 150.0, 200.0, 250.0, 500.0] {
-            scales.push((12.0 / ratio, format!("1:{ratio}")));
-        }
+        let scales = drawn_scales();
         if scales.iter().any(|(s, _)| (paper / s - 1.0).abs() <= SCALE_NEAR) {
             return None;
         }
@@ -175,6 +190,36 @@ impl Drawing {
         let nearest: Vec<String> = [above, below].into_iter().flatten().map(|(_, n)| n.clone()).collect();
         let said = self.scale_said().unwrap_or_default();
         Some(format!("{said} is not a scale drawings are made at (the nearest are {}): a dimension read wrong gives this, and so does a sheet printed smaller than it was drawn, which is still true to its dimension. Check the dimension the scale was set from before the walls are trusted", nearest.join(" and ")))
+    }
+    /// What a dimension just typed is asked about (call 543): a scale that is none drawings are made at (`scale_caution`), or that is
+    /// a detail's or a site plan's, with the nearest a floor plan is drawn at and the distance between the two points that would make
+    /// it. A picture has no size on paper: what it covers is asked about where no sheet of a floor plan covers that. None for a floor
+    /// plan's scale, for a CAD drawing (it is at true size), and with no scale. The scale is taken either way.
+    pub fn scale_question(&self) -> Option<String> {
+        let s = self.scale.as_ref()?;
+        let k = self.feet_per_unit()?;
+        let file = self.file.value.as_deref().unwrap_or("").to_ascii_lowercase();
+        if file.ends_with(".dxf") {
+            return None;
+        }
+        if !file.ends_with(".pdf") {
+            let covers = [SHEETS[0] / FLOOR_PLAN.end(), SHEETS[1] / FLOOR_PLAN.start()];
+            let long = self.size[0].max(self.size[1]) * k;
+            return (long < covers[0] || long > covers[1]).then(|| format!("a floor plan's sheet covers {} ft to {} ft: check the dimension the scale was set from", covers[0], covers[1]));
+        }
+        let paper = 1.0 / (k * 72.0);
+        let plans: Vec<(f64, String)> = drawn_scales().into_iter().filter(|(s, _)| FLOOR_PLAN.contains(s)).collect();
+        let caution = self.scale_caution();
+        if caution.is_none() && plans.iter().any(|(s, _)| (paper / s - 1.0).abs() <= SCALE_NEAR) {
+            return None;
+        }
+        let why = caution.unwrap_or_else(|| {
+            let whose = if paper > *FLOOR_PLAN.end() { "a detail's" } else { "a site plan's" };
+            format!("{} is {whose} scale, not a floor plan's: check the dimension the scale was set from", self.scale_said().unwrap_or_default())
+        });
+        let (inches, nearest) = plans.into_iter().min_by(|a, b| (paper / a.0).ln().abs().total_cmp(&(paper / b.0).ln().abs()))?;
+        let on_page = (s.to[0] - s.from[0]).hypot(s.to[1] - s.from[1]);
+        Some(format!("{why}; the nearest a floor plan is drawn at is {nearest}, which is {} between the two points", units::feet_as_ft_in(on_page / 72.0 / inches, 8)))
     }
     /// Feet on the building to one unit of the page, when it has a scale that works out.
     pub fn feet_per_unit(&self) -> Option<f64> {

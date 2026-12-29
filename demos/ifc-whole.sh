@@ -94,7 +94,9 @@ lacks "$T/show.txt" "door 1"
 #    the hot water's 3 pieces of no size which are not in a model, and the two Tees are the differences said above).
 echo "-- Point 6: the two takeoffs, set side by side --"
 for line in "walls 8 212.00 LF" "wall face, gross 2,046.00 SF" "wall face, net 1,813.11 SF" "floors 1 1,154.25 SF" "rooms 5 1,057.96 SF (the floor inside the walls)" "doors 5, windows 8" "doors 4, windows 9" "walls 4 138.67 LF"; do
-    grep -qF -- "$line" "$T/f.txt" && grep -qF -- "$line" "$T/s.txt" || { echo "FAIL: a figure differs: $line"; diff "$T/f.txt" "$T/s.txt" | head -20; exit 1; }
+    # The second job's doors and windows are Assumed, and their counts say so (call 542).
+    second="$line"; case "$line" in doors*) second="$(sed -E 's/ ([0-9])/ ~\1/g' <<<"$line")";; esac
+    grep -qF -- "$line" "$T/f.txt" && grep -qF -- "$second" "$T/s.txt" || { echo "FAIL: a figure differs: $line"; diff "$T/f.txt" "$T/s.txt" | head -20; exit 1; }
     printf '    both say: %s\n' "$line"
 done
 # (The three hot-water runs with no size are in both now: call 200.)

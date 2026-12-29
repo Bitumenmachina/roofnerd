@@ -48,6 +48,8 @@ impl Sent {
 
 /// Where a figure is from in a copy that does not carry it.
 pub const KEPT: &str = "kept by the builder";
+/// Where an allowance is from in a copy sent with the price (contract 544T point 8): the homeowner's page says it, and so does the copy.
+pub const SENT: &str = "sent by the builder";
 /// The figure entered on a line whose quantity is the builder's own time (a superintendent's days on site), where the time is kept.
 const TIME: &str = "time";
 /// Where a figure is from that the job never had: what a kept one is on a thing the copy added, once in the job.
@@ -71,6 +73,8 @@ pub(super) struct Kept {
     /// Every other supplier with a price in the job and every other bidder, the longest name first.
     others: Vec<String>,
     rates: CrewRates,
+    /// The things whose allowance goes with the price: what the price sent says of money names them.
+    allowances: BTreeSet<String>,
 }
 
 /// Every source in a value said without the folder of a drawing's file.
@@ -109,7 +113,23 @@ impl Kept {
         }
         let mut others: Vec<String> = others.into_iter().filter(|o| !same_name(o, party) && !o.trim().is_empty()).collect();
         others.sort_by_key(|o| std::cmp::Reverse(o.len()));
-        Kept { party: party.to_string(), sent, others, rates }
+        Kept { party: party.to_string(), sent, others, rates, allowances: BTreeSet::new() }
+    }
+    /// With the allowances the price sent names: those in it, and those what is chosen is set against.
+    fn with_allowances(mut self, things: &Things, price: Option<&PriceSent>, standing: &[String]) -> Kept {
+        if let (Sent::Price, Some(price)) = (self.sent, price) {
+            let against = |name: &str| price.against.iter().any(|a| a.name.eq_ignore_ascii_case(name));
+            self.allowances = things.list.iter().filter(|t| t.body.contains_key(K_ALLOWANCE) && (standing.contains(&t.path) || against(&t.name))).map(|t| t.path.clone()).collect();
+        }
+        self
+    }
+    /// With the allowances a copy was sent with, by its own marks: a copy made before contract 544T was sent none.
+    pub(super) fn sent_as(mut self, base: &Base, things: &Things) -> Kept {
+        if self.sent == Sent::Price {
+            let way: Way = vec![K_ALLOWANCE.into(), "rate".into()];
+            self.allowances = things.list.iter().filter(|t| at_way(&t.body, &way).is_some_and(|v| base.held(&t.path, &way) && !base.kept_back(&t.path, &way, v))).map(|t| t.path.clone()).collect();
+        }
+        self
     }
     /// Whether a thing of the job stays whole: another party's bid, and an estimate made before, whoever made it.
     pub(super) fn stays(&self, body: &Map<String, Value>) -> bool {
@@ -131,7 +151,7 @@ impl Kept {
             *v = kept(v);
         }
     }
-    fn lines(&self, cost: &mut Value) {
+    pub(super) fn lines(&self, cost: &mut Value) {
         for line in cost["lines"].as_array_mut().into_iter().flatten() {
             // A labor line its crew's rate prices has a price, and it is the builder's.
             let by_crew = line["unit_cost"]["value"].is_null() && !self.sent.costs() && serde_json::from_value::<CostLine>(line.clone()).is_ok_and(|l| self.rates.price_for(&l).is_some());
@@ -151,7 +171,7 @@ impl Kept {
         }
     }
     /// A thing's values as the copy has them.
-    pub(super) fn from_body(&self, body: &mut Map<String, Value>) {
+    pub(super) fn from_body(&self, path: &str, body: &mut Map<String, Value>) {
         // The folders of the builder's machine are the builder's (call 538): a drawing goes by its file's name, and so does each source.
         if let Some(file) = body.get_mut(crate::plans::K_DRAWING).and_then(|d| d.get_mut("file")).and_then(|f| f.get_mut("value")) {
             if let Some(name) = file.as_str().map(|f| crate::plans::file_name(f).to_string()) {
@@ -166,7 +186,11 @@ impl Kept {
             self.lines(c);
         }
         if let Some(v) = body.get_mut(K_ALLOWANCE).and_then(|a| a.get_mut("rate")) {
-            self.cost(v);
+            if !self.allowances.contains(path) {
+                self.cost(v);
+            } else if !v["value"].is_null() {
+                v["source"] = json!(SENT);
+            }
         }
         for (_, v) in body.get_mut(K_CREW_RATES).and_then(Value::as_object_mut).into_iter().flatten() {
             self.cost(v);
@@ -233,7 +257,8 @@ impl Kept {
     pub(super) fn things(&self, job: &Things) -> Things {
         let list: Vec<Thing> = job.list.iter().filter(|t| !self.stays(&t.body)).map(|t| {
             let mut t = t.clone();
-            self.from_body(&mut t.body);
+            let path = t.path.clone();
+            self.from_body(&path, &mut t.body);
             t
         }).collect();
         Things { at: list.iter().enumerate().map(|(i, t)| (t.path.clone(), i)).collect(), list, shapes: job.shapes.clone(), rules: job.rules.clone() }
@@ -245,8 +270,15 @@ impl Kept {
 pub fn copy_sent(job: &mut Job, party: &str, sent: Sent) -> Result<Copied, String> {
     let party = the_party(party)?;
     let things = things_of(job)?;
-    let what_stays = Kept::from(&things, &party, sent);
+    let price = if matches!(sent, Sent::Price | Sent::Costs) { PriceSent::of(job) } else { None };
+    let standing: Vec<String> = if sent == Sent::Price { view::estimate(job).allowance_on.into_iter().map(|(path, _, _)| path).collect() } else { Vec::new() };
+    let what_stays = Kept::from(&things, &party, sent).with_allowances(&things, price.as_ref(), &standing);
     let mut doc = doc_of(job)?;
+    // What was taken into this file, and out of it, is this file's own (contract 544T point 9).
+    if let Some(heading) = doc["header"].as_object_mut() {
+        heading.remove(TAKEN);
+        heading.remove(REMOVED);
+    }
     let gone: HashSet<&str> = things.list.iter().filter(|t| what_stays.stays(&t.body)).map(|t| t.path.as_str()).collect();
     if let Some(data) = doc["data"].as_array_mut() {
         data.retain(|d| !gone.contains(d["path"].as_str().unwrap_or("")));
@@ -255,8 +287,9 @@ pub fn copy_sent(job: &mut Job, party: &str, sent: Sent) -> Result<Copied, Strin
                 let left: Map<String, Value> = kids.iter().filter(|(_, p)| !gone.contains(p.as_str().unwrap_or(""))).map(|(n, p)| (n.clone(), p.clone())).collect();
                 *kids = left;
             }
+            let path = d["path"].as_str().unwrap_or("").to_string();
             if let Some(body) = d.get_mut("attributes").and_then(Value::as_object_mut) {
-                what_stays.from_body(body);
+                what_stays.from_body(&path, body);
             }
         }
     }
@@ -265,9 +298,7 @@ pub fn copy_sent(job: &mut Job, party: &str, sent: Sent) -> Result<Copied, Strin
     let mut from = where_from(job, party.clone(), &mut copy)?;
     let root = top_of(&things).ok_or("the job does not read")?;
     from.as_it_was.entry(root).or_default().push_str(&format!("{}{}", way_mark(&vec![SENT_WITH.to_string()]), value_mark(sent.mark())));
-    if matches!(sent, Sent::Price | Sent::Costs) {
-        from.price = PriceSent::of(job);
-    }
+    from.price = price;
     let price = from.price.as_ref().map(|p| p.price);
     copy.header.extra.insert(COPIED_FROM.into(), serde_json::to_value(from).map_err(|e| e.to_string())?);
     let text = file::save(&mut copy);
@@ -325,7 +356,7 @@ fn said_of(things: &Things, party: &str, sent: Sent, price: Option<f64>) -> Vec<
         let short: usize = things.list.iter().map(|t| {
             let mut b = t.body.clone();
             b.remove(K_MARKUP);
-            what_stays.from_body(&mut b);
+            what_stays.from_body(&t.path, &mut b);
             how_many_kept(&Value::Object(b))
         }).sum();
         if short > 0 {

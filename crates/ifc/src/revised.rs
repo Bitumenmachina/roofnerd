@@ -72,6 +72,8 @@ pub struct Revised {
     /// Each door, window and opening that stands in a wall the file has on another line, and its middle on the plan in the file: it
     /// stays where the file has it when the wall's line is taken.
     stay: Vec<(String, [f64; 2])>,
+    /// That lines of the file point at what it does not hold, said (call 543): what the job has and the file has not may be only that.
+    pub cut: Option<String>,
 }
 
 impl Revised {
@@ -114,7 +116,8 @@ impl Revised {
     }
     /// All of it in one line, for a window that says one message.
     pub fn said(&self) -> String {
-        let mut out = format!("this model is of this job, revised: {}", self.count_said());
+        let cut = self.cut.as_ref().map(|c| format!("{c}. ")).unwrap_or_default();
+        let mut out = format!("{cut}this model is of this job, revised: {}", self.count_said());
         for line in self.lines() {
             let _ = write!(out, ". {line}");
         }
@@ -683,7 +686,7 @@ pub(super) fn read(job: &mut Job, theirs: &File) -> Result<Option<Revised>, Stri
         }
     }
     pairs.sort_unstable();
-    let mut out = Revised { schema: theirs.schema.clone(), ..Revised::default() };
+    let mut out = Revised { schema: theirs.schema.clone(), cut: cut::cut_said(theirs), ..Revised::default() };
     let mut unread: BTreeMap<(String, String), usize> = BTreeMap::new();
     let mut moved_walls: HashSet<u64> = HashSet::new();
     let compared = |t: &Thing| by_id || matches!(t.kind, "level" | "wall" | "door" | "window" | "opening" | "floor");
@@ -894,7 +897,7 @@ pub fn take_revised(job: &mut Job, bytes: &[u8], name: &str, how: Entered, take_
         let side = Side::of(&file);
         let not_these: HashSet<u64> = side.things.iter().filter(|t| t.kind != "level" && !wanted.contains(&t.id)).map(|t| t.id).collect();
         let runs = new.iter().any(|d| d.kind.is_empty());
-        let less = File { schema: file.schema.clone(), entities: file.entities.iter().filter(|(id, e)| !not_these.contains(id) && (runs || e.name != "IFCRELASSIGNSTOGROUP")).map(|(id, e)| (*id, Entity { name: e.name.clone(), args: e.args.clone() })).collect() };
+        let less = File { schema: file.schema.clone(), passed: file.passed.clone(), entities: file.entities.iter().filter(|(id, e)| !not_these.contains(id) && (runs || e.name != "IFCRELASSIGNSTOGROUP")).map(|(id, e)| (*id, Entity { name: e.name.clone(), args: e.args.clone() })).collect() };
         let came = ed::all_or_nothing(job, |job| {
             let r = Reader { file: &less };
             let (unit, k) = length_unit(&r);

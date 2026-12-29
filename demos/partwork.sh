@@ -113,7 +113,7 @@ unchanged
 
 echo
 echo "== 3. A measure in a formula is what its unit says: measured * 2 is in SF =="
-"$P" line "$J" "$SOUTH" "Second patch" 1 --cost-type subcontract >/dev/null
+"$P" line "$J" "$SOUTH" "Second patch" 1 --status Known --source "made-up count" --cost-type subcontract >/dev/null
 "$P" set "$J" "$SOUTH" quantity "measured * 2" --with "measured=72 SF" --line "Second patch" --status Assumed --source "walked it" > "$T/out.txt"
 says "$T/out.txt" "with measured = 72 SF (Assumed)"
 says "$T/out.txt" "the line now comes out in SF; it came out in EA"

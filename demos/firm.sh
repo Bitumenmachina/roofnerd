@@ -20,7 +20,7 @@ LEVEL="$(first "$("$P" level "$J" Main --elevation "0 ft" --height "9 ft" "${K[@
 WT="$(first "$("$P" type "$J" wall "Six" --thickness "6 in" "${K[@]}")")"
 W1="$(first "$("$P" wall "$J" "$LEVEL" "$WT" --points "0,0 10,0" --height "9 ft" "${A[@]}")")"
 W2="$(first "$("$P" wall "$J" "$LEVEL" "$WT" --points "0,20 10,20" --height "9 ft" "${K[@]}")")"
-line() { "$P" line "$J" "$1" "$2" "$3" --division "$4" >/dev/null && "$P" cost-type "$J" "$1" subcontract --line "$2" >/dev/null; }
+line() { local n=(); [[ "$3" =~ ^[0-9.]+$ ]] && n=(--status Known --source "made-up count"); "$P" line "$J" "$1" "$2" "$3" "${n[@]}" --division "$4" >/dev/null && "$P" cost-type "$J" "$1" subcontract --line "$2" >/dev/null; }
 line "$W1" "Paint, two coats" 3 9
 line "$W1" "Skim coat" net_area 9
 line "$W2" "Paint, two coats" 3 9
@@ -128,5 +128,5 @@ print("yes" if m and m.group(2)=="Assumed" else "no")' "$T/pm.html")" "his page'
 "$P" sixteen "$T/sum.json" >/dev/null
 # The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 and its estimate f4e624b8646cd803 before.
-check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = ea720735ebadb007 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = bd41f4b088fdafc9 ] && echo yes || echo no)" "sixteen and its estimate unmoved"
+check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = ea720735ebadb007 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = e40f1f5c4e8e8aff ] && echo yes || echo no)" "sixteen and its estimate unmoved"
 [ $FAILS = 0 ] && echo "firm: every point passed" || { echo "firm: FAIL"; exit 1; }

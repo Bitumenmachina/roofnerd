@@ -310,6 +310,8 @@ done
 # rule counts 50".
 # priced.estimate.txt once more by contract 538C (648d7d381073393b before): the side by side's column of ours is headed "ours", and each
 # yard's total is what it would bill on the pounds its sheet asks (-$0.05, -$0.05, -$0.02), with its row and one line that say so.
+# sixteen.estimate.txt once more by contract 543K (bd41f4b088fdafc9 before): the headings of 44 things whose name both floors have say
+# their level, and nothing else.
 ( cd "$T" && sha256sum -c --quiet "$OLDPWD/demos/trim-before.sha256" ) || { echo "FAIL: a sample house's file or estimate is not what it was (demos/trim-before.sha256)"; exit 1; }
 echo "    (the four sample houses' files and estimates: every checksum as it was, but for what calls 194, 196, 426 and 482 and contracts 465W3, 495N, 488F2 and 538F moved and say)"
 

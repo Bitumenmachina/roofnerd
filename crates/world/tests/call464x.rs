@@ -97,8 +97,9 @@ fn a_yards_price_by_size_is_not_set_over_a_price_the_lines_have() {
     assert_eq!(est.lines.iter().find(|l| l.path == windows[0]).unwrap().unit_cost.as_ref().unwrap().source, "North Yard's price list: a made-up quote");
     let east = quoted(&mut job, &[(A, "395"), (B, "760")]);
     let b = tables::prices_in(&mut job, &east, None, Some("East Yard"), false, Some(QUOTE)).unwrap();
-    assert_eq!(b.not_used.len(), 1, "{b:?}");
-    assert!(b.not_used[0].1.contains("its lines have a price ($410.00/EA); East Yard's $395.00/EA is not set over it"), "{b:?}");
+    // It is East Yard's quote for those lines (call 542 point 1); the lines keep North Yard's.
+    assert!(b.not_used.is_empty(), "{b:?}");
+    assert!(b.done.iter().any(|d| d.ends_with(": $395.00/EA, East Yard's quote, set on its 2 lines; ours stays")), "{b:?}");
     assert_eq!(priced(&mut job, &windows), [Some(410.0), Some(760.0), Some(410.0)]);
 }
 

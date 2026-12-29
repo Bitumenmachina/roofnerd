@@ -69,7 +69,7 @@ J="$T/small.json"
 "$P" wall "$J" level-0002 type-0003 --points "0,30 10,30" --height "9 ft" "${A[@]}" >/dev/null
 W1=wall-0004; W2=wall-0005
 line() { # wall, words, quantity, division, cost type, price, [rate]
-  "$P" line "$J" "$1" "$2" "$3" --division "$4" >/dev/null
+  local n=(); [[ "$3" =~ ^[0-9.]+$ ]] && n=(--status Known --source "made-up count"); "$P" line "$J" "$1" "$2" "$3" "${n[@]}" --division "$4" >/dev/null
   if [ -n "${7:-}" ]; then "$P" set "$J" "$1" order "$7" --line "$2" "${A[@]}" >/dev/null; fi
   "$P" set "$J" "$1" unit_cost "$6" --line "$2" "${A[@]}" >/dev/null
   "$P" cost-type "$J" "$1" "$5" --line "$2" >/dev/null
@@ -277,7 +277,7 @@ check m4 "$([ "$(both "not like for like" "231 rows Not priced" "their 10 priced
 fill "$T/r.csv" "$T/m5.csv" "*/*/q=1" "*/*/a=100"; bid "$T/m5.csv" "Ones"
 check m5 "$([ "$(both "not like for like" "6 rows not at the job's quantity" "wall 1: Gypsum board: the job has 180 SF; their sheet says 1 SF")" = yes ] && none "$OUT" "request said")" "$(short "$LIST" 700)"
 fill "$T/r.csv" "$T/m6.csv" "${ROWS[@]}" "own=Scaffold|300"; bid "$T/m6.csv" "Own Rows"; SHOW="$("$P" show "$M" bid-0006 2>&1)"
-check m6 "$([ "$(both "\$1,257.00" "not like for like" "\$300.00 on 1 row of their own" "Scaffold" "\$204.00 over")" = yes ] && all "$SHOW" "Scaffold" "\$300.00")" "$(short "$LIST" 500)"
+check m6 "$([ "$(both "\$1,557.00" "not like for like" "\$300.00 on 1 row of their own" "Scaffold" "\$204.00 over")" = yes ] && all "$SHOW" "Scaffold" "\$300.00")" "$(short "$LIST" 500)"
 fill "$T/r.csv" "$T/m7.csv" "${ROWS[@]}" "Total=1257.06"; bid "$T/m7.csv" "Cents"; A1="$([ $RC = 0 ] && [ "$(all "$LIST" "+\$204.06; Submitted")" = yes ] && none "$OUT$LIST" "like for like" "on no row")"; SAID="$(short "$LIST" 200)"
 for t in 1257.07 1507; do fill "$T/r.csv" "$T/m7.csv" "${ROWS[@]}" "Total=$t"; bid "$T/m7.csv" "Cents"; [ "$(both "not like for like" "their Total is \$1,${t:1:3}." "their rows come to \$1,257.00")" = yes ] || A1=no; SAID="$SAID || $(short "$LIST" 400)"; done
 check m7 "$A1" "$SAID"
@@ -558,9 +558,9 @@ check k4 "$([ "$(all "$SHOW" "Note: their sheet see letter" "Our price is for la
 echo "== h1 to h10: the honest bid is not scolded"
 fill "$T/k.csv" "$T/h1.csv" "${PRICED[@]}"; fill "$T/k.csv" "$T/h1l.csv" "${LUMP[@]}"; A1=yes; SAID=""
 for f in "h1:+\$97.84" "h1l:-\$134.46"; do
-  cp "$K" "$M"; "$P" line "$M" $W2 "Plates" 3 --division 16 >/dev/null; "$P" import bid "$M" "$T/${f%%:*}.csv" --from "Birch Finishes" >/dev/null 2>&1; RC=$?; LIST="$("$P" bids "$M" 2>&1)"; OUT=""
+  cp "$K" "$M"; "$P" line "$M" $W2 "Plates" 3 --status Known --source "made-up count" --division 16 >/dev/null; "$P" import bid "$M" "$T/${f%%:*}.csv" --from "Birch Finishes" >/dev/null 2>&1; RC=$?; LIST="$("$P" bids "$M" 2>&1)"; OUT=""
   [ "$(whole "${f#*:}")" = yes ] || A1=no
-  cp "$K" "$M"; "$P" import bid "$M" "$T/${f%%:*}.csv" --from "Birch Finishes" >/dev/null 2>&1; "$P" line "$M" $W2 "Plates" 3 --division 16 >/dev/null; [ "$("$P" bids "$M" 2>&1)" = "$LIST" ] || A1=no
+  cp "$K" "$M"; "$P" import bid "$M" "$T/${f%%:*}.csv" --from "Birch Finishes" >/dev/null 2>&1; "$P" line "$M" $W2 "Plates" 3 --status Known --source "made-up count" --division 16 >/dev/null; [ "$("$P" bids "$M" 2>&1)" = "$LIST" ] || A1=no
   SAID="$SAID$(short "$LIST" 200) | "; done
 check h1 "$A1" "$SAID"
 jbid "$T/h1.csv" "Birch Finishes"; "$P" set "$M" $W1 quantity "216 SF" --line "$PT" --status Known --source "R. Oak on site" >/dev/null 2>&1; sure_wall1 "$M"; LIST="$("$P" bids "$M" 2>&1)"
@@ -1007,7 +1007,7 @@ PY
 U="$T/u7.json"; "$P" new "$U" "Peña cottage – 2½ story (made up)" >/dev/null
 "$P" level "$U" Main --elevation "0 ft" --height "9 ft" "${A[@]}" >/dev/null; "$P" type "$U" wall "Six" --thickness "6 in" "${A[@]}" >/dev/null
 "$P" wall "$U" level-0002 type-0003 --points "0,0 24,0" --height "9 ft" "${A[@]}" >/dev/null; "$P" wall "$U" level-0002 type-0003 --points "0,30 13,30" --height "9 ft" "${A[@]}" >/dev/null
-for l in "4|Backer board ½ in × 3 ft|net_area" "4|Gypsum board|net_area" "5|Gypsum board|net_area" "4|Corner bead|0"; do IFS='|' read -r w what q <<<"$l"; "$P" line "$U" "wall-000$w" "$what" "$q" --division 9 >/dev/null; done
+for l in "4|Backer board ½ in × 3 ft|net_area" "4|Gypsum board|net_area" "5|Gypsum board|net_area" "4|Corner bead|0"; do IFS='|' read -r w what q <<<"$l"; n=(); [ "$q" != 0 ] || n=(--status Known --source "made-up count"); "$P" line "$U" "wall-000$w" "$what" "$q" "${n[@]}" --division 9 >/dev/null; done
 "$P" export subcontractor "$U" "$T/u7.csv" --division 9 >/dev/null
 check u6 "$(all "$(cat "$T/u7.csv")" "There is no Corner bead on wall 1, so it has no row to price.")" "$(grep "Corner bead" "$T/u7.csv")"
 python3 -I - "$T" <<'PY'

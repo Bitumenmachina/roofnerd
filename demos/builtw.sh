@@ -21,7 +21,7 @@ T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 J="$T/job.json"
 K=(--status Known --source "made-up plan")
 made() { grep -oE '[a-z]+-[0-9]+' <<<"$1" | head -1; }
-line() { "$P" line "$J" "$1" "$2" "$3" --cost-type material --division "$4" >/dev/null; }
+line() { local n=(); [[ "$3" =~ ^[0-9.]+$ ]] && n=(--status Known --source "made-up count"); "$P" line "$J" "$1" "$2" "$3" "${n[@]}" --cost-type material --division "$4" >/dev/null; }
 
 echo "== The job: 24 by 16 ft, 6 in walls, brick south and east, stucco west and north; a hip roof, 6:12 =="
 "$P" new "$J" "Drawn as built (not a real job)" >/dev/null
@@ -53,7 +53,7 @@ WIN="$(made "$("$P" window "$G" "$GSOUTH" "$NT" --offset "18 ft" --sill "2.5 ft"
 GR="$(made "$("$P" roof "$G" "Main roof" --points "-1,-1 25,-1 25,17 -1,17" --pitch 6:12 --eave-height "9 ft" "${K[@]}")")"
 "$P" set "$G" "$GR" edge:2 gable "${K[@]}" >/dev/null
 "$P" set "$G" "$GR" edge:4 gable "${K[@]}" >/dev/null
-"$P" line "$G" "$WIN" "Double hung window" 1 --cost-type material --division 8 >/dev/null
+"$P" line "$G" "$WIN" "Double hung window" 1 --status Known --source "made-up count" --cost-type material --division 8 >/dev/null
 "$P" show "$G" > "$T/gshow.txt"
 for e in $(grep -oE '\b(eave|rake)-[0-9]+' "$T/gshow.txt" | sort -u); do "$P" line "$G" "$e" "Fascia, 1x8" true_length --cost-type material --division 6 >/dev/null; done
 H="$T/hip.json"; cp "$J" "$H"

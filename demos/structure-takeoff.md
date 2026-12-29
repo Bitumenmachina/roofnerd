@@ -33,10 +33,10 @@ Assumed), two posts 8 ft high at 12,4 and 12,12. A pad type "Pad 36 x 36"
 |---|---|
 | strip footings | 4, 24 + 16 + 24 + 16 = **80.00 LF** (as today) |
 | strip footing concrete | 80 ft x 20/12 ft x 10/12 ft = 111.11 CF = **4.12 CY**, Assumed (as today) |
-| pad footings | **2** |
+| pad footings | **2**, Assumed as their type's size is: `~2` (call 542) |
 | one pad's concrete | 3 ft x 3 ft x 1 ft = 9 CF = 0.3333 CY |
 | pad footing concrete | each pad's figure is held to 4 places as every quantity is, 0.3333 CY; the two are 0.6666 CY, shown **0.67 CY**, Assumed (the type's width and depth are Assumed) |
-| posts | **2** |
+| posts | **2**, Assumed the same way: `~2` |
 | beams | 1, **16.00 LF** |
 
 The strip footing's concrete and the pads' are two lines and are not added
@@ -50,9 +50,9 @@ apart (the starter assemblies "Footing" and "Pad footing, formed").
 
        footings 4         80.00 LF
      ~ footing concrete   4.12 CY
-       pad footings 2
+       pad footings ~2
      ~ pad footing concrete 0.67 CY
-       posts 2
+       posts ~2
        beams 1            16.00 LF
 
    (the columns as the takeoff already sets them; the first two lines as

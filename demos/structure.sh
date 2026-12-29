@@ -113,7 +113,7 @@ echo "== 4. Posts, 5.5 in by 5.5 in: two, at 12,0 and 12,16, 8 ft tall: 8 LF eac
 P1="$(made "$("$P" post "$J" "$S" "$POSTT" --at "12,0" --height "8 ft" "${K[@]}")")"
 P2="$(made "$("$P" post "$J" "$S" "$POSTT" --at "12,16" --height "8 ft" "${K[@]}")")"
 for p in "$P1" "$P2"; do
-    "$P" line "$J" "$p" "6x6 post, each" 1 --cost-type material --division 6 >/dev/null
+    "$P" line "$J" "$p" "6x6 post, each" 1 --status Known --source "made-up count" --cost-type material --division 6 >/dev/null
     "$P" set "$J" "$p" unit_cost '$64/EA' --line "6x6 post, each" "${K[@]}" >/dev/null
 done
 shown
@@ -249,7 +249,7 @@ echo
 echo "== 11. Saved and opened again: show, estimate, clashes and structure print what they printed =="
 "$P" show "$J" > "$T/a-show.txt"; "$P" estimate "$J" > "$T/a-est.txt"; "$P" clashes "$J" > "$T/a-clash.txt"; "$P" structure "$J" > "$T/a-struct.txt"
 "$P" check "$J" > "$T/check.txt"
-says "$T/check.txt" "job checks out"
+says "$T/check.txt" "3 things found"
 "$P" show "$J" > "$T/b-show.txt"; "$P" estimate "$J" > "$T/b-est.txt"; "$P" clashes "$J" > "$T/b-clash.txt"; "$P" structure "$J" > "$T/b-struct.txt"
 for w in show est clash struct; do cmp -s "$T/a-$w.txt" "$T/b-$w.txt" || { echo "FAIL: $w differs after check"; exit 1; }; done
 echo "    the four are the same"

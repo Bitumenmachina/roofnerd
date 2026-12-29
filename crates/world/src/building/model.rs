@@ -496,6 +496,21 @@ impl Floor {
     pub fn edge_said(&self) -> Option<&'static str> {
         self.by_walls.as_ref().and_then(|f| f.line.value.as_deref()).map(to_the)
     }
+
+    /// Of a floor laid by its walls that is on its last outline, that it is, and why (call 543): "on its last outline: its
+    /// walls do not close".
+    pub fn last_outline_said(&self) -> Option<String> {
+        if !self.follows() || self.enclosed() {
+            return None;
+        }
+        let why = self.boundary.source.find(NOW_TAKES_IN).map_or("its walls do not close", |at| self.boundary.source[at..].trim_start_matches("; "));
+        Some(format!("{LAST_OUTLINE}: {why}"))
+    }
+
+    /// What its area and its edge are to, said beside them wherever they are priced: the line of its walls, or its last outline.
+    pub(crate) fn measured_to(&self) -> Option<String> {
+        self.last_outline_said().or_else(|| self.edge_said().map(str::to_string))
+    }
 }
 
 /// How the source of a floor laid out from its walls begins: to their outside face, or along their center lines.
@@ -504,6 +519,8 @@ pub const TO_THE_CENTERS: &str = "the outline of the walls on";
 /// What the source of one says after it, where its walls no longer close round it, or now close round another floor too.
 pub const NO_LONGER_ENCLOSED: &str = "; its walls no longer enclose it";
 pub const NOW_TAKES_IN: &str = "; its walls now take in ";
+/// How what is said beside a figure of such a floor begins (`Floor::last_outline_said`).
+pub(crate) const LAST_OUTLINE: &str = "on its last outline";
 
 /// `pl::floor_edge` (call 460 point 2): on a Floor laid by its walls, which line of them it is measured to:
 /// `outside face` or `center lines`. Written only where a person said it; not said, it is the line the floor was laid

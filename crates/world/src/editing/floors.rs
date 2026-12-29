@@ -346,7 +346,7 @@ pub fn floor_there(job: &mut Job, storey: &str, ring: &[P2]) -> Option<String> {
 /// "796.25 SF, 114 LF, to the outside face of the walls".
 fn figures_said(floor: &crate::Floor) -> String {
     let (area, edge) = floor.area_and_edge().unwrap_or((0.0, 0.0));
-    format!("{}, {}{}", sf(area), lf(edge), floor.edge_said().map(|to| format!(", {to}")).unwrap_or_default())
+    format!("{}, {}{}", sf(area), lf(edge), floor.measured_to().map(|to| format!(", {to}")).unwrap_or_default())
 }
 
 /// Each floor of a storey laid by its walls, by name, with its figures and the line of the walls they are to.
@@ -455,6 +455,60 @@ fn stands_by(job: &mut Job, storey: &str, floor: &crate::Floor, edge: &str, sure
         return None;
     }
     Some(Stands { ring, status, walls: found.walls.clone(), open: open.iter().map(|s| s.walls.clone()).collect(), filled, boundary: found.boundary.clone(), outside: found.outside.clone(), open_at, walls_status, others })
+}
+
+/// Whether the walls stand open along the outline a floor has, so that the outline they make now is not the floor's (call 543):
+/// a wall of the new outline runs on along a side of the old one past all that the walls close, by more than its own thickness (a wall
+/// that stands wholly outside it does not: a link's, with the link's other wall taken out); or what closes them inside it
+/// is a partition, a wall of a type no wall along it is of and no thicker than the thinnest of those (as `open_house` tells one).
+/// Not where each wall the floor was laid by is a wall of the new outline: one of them was moved in, and they close still.
+fn open_where_it_was(job: &mut Job, was: &ByItsWalls, floor: &crate::Floor, now: &Stands) -> bool {
+    let Some((had, _)) = floor.boundary_ft().and_then(|ring| floor_rings(&ring)) else { return false };
+    if floor.enclosed() && was.stands.as_ref().is_some_and(|b| b.walls.iter().all(|w| now.walls.contains(w))) {
+        return false;
+    }
+    let tol = crate::check::FIT_TOLERANCE_FT;
+    let closed = building::floor_outlines(job, &was.storey).unwrap_or_default();
+    let walls: Vec<crate::carries::Body> = crate::carries::bodies(job).into_iter().filter(|b| b.storey == was.storey).collect();
+    // The stretches of a wall that lie along a side of the outline, in feet from its first end.
+    let along_it = |b: &crate::carries::Body| -> Vec<(f64, f64)> {
+        let (near, long) = (b.thick + tol, crate::geom::dist(b.line[0], b.line[1]));
+        let off = |p: P2| crate::geom::point_to_line(p, b.line[0], b.line[1]).unwrap_or(f64::MAX);
+        let sides = (0..had.len()).map(|i| (had[i], had[(i + 1) % had.len()])).filter(|(p, q)| off(*p) <= near && off(*q) <= near);
+        sides.map(|(p, q)| (feet_along(b.line, p), feet_along(b.line, q))).map(|(p, q)| (p.min(q).max(0.0), p.max(q).min(long))).filter(|(from, to)| to - from > near).collect()
+    };
+    let runs_open = walls.iter().filter(|b| now.walls.contains(&b.path)).any(|b| {
+        let (near, long) = (b.thick + tol, crate::geom::dist(b.line[0], b.line[1]));
+        along_it(b).into_iter().any(|(from, to)| {
+            // Cut at each corner of what the walls close, and the longest run of it that is on or in none.
+            let mut cuts: Vec<f64> = closed.iter().flat_map(|o| o.boundary.iter().chain(&o.outside)).map(|c| feet_along(b.line, *c)).filter(|t| *t > from && *t < to).chain([from, to]).collect();
+            cuts.sort_by(f64::total_cmp);
+            let mut run = 0.0;
+            cuts.windows(2).any(|w| {
+                let mid = point_along(b.line, (w[0] + w[1]) / 2.0 / long);
+                let shut = closed.iter().any(|o| in_ring(&o.outside, mid) || crate::geom::point_to_outline(mid, &o.boundary) <= near);
+                run = if shut { 0.0 } else { run + w[1] - w[0] };
+                run > near
+            })
+        })
+    });
+    if runs_open {
+        return true;
+    }
+    let (round, rest): (Vec<&crate::carries::Body>, Vec<&crate::carries::Body>) = walls.iter().partition(|b| !along_it(b).is_empty());
+    let mut of = |b: &crate::carries::Body| job.find(&b.path).and_then(|e| job.world.get::<crate::Wall>(e)).and_then(|w| w.type_name.value.clone());
+    let types: Vec<Option<String>> = round.iter().map(|b| of(b)).collect();
+    let thinnest = round.iter().map(|b| b.thick).fold(f64::INFINITY, f64::min);
+    !round.is_empty() && rest.into_iter().filter(|b| now.walls.contains(&b.path) && in_ring(&had, point_along(b.line, 0.5)) && b.thick <= thinnest + tol).any(|b| !types.contains(&of(b)))
+}
+
+/// How far along a line a point is, in feet from its first end; and the point so far along it, from 0 at one end to 1 at the other.
+fn feet_along([a, b]: [P2; 2], p: P2) -> f64 {
+    ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / crate::geom::dist(a, b)
+}
+
+fn point_along([a, b]: [P2; 2], t: f64) -> P2 {
+    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
 }
 
 fn geom_area(ring: &[P2]) -> f64 {
@@ -600,6 +654,10 @@ pub(super) fn follow_their_walls(job: &mut Job, before: Vec<ByItsWalls>) -> Resu
         if picked && stands.as_ref().is_none_or(|s| lies_over_more(job, &was.storey, &was.path, &s.ring, &kept)) {
             (edge, floor) = (CENTER_LINES.to_string(), kept);
             stands = stands_by(job, &was.storey, &floor, &edge, sure_as_laid(&floor, said.as_ref()), was.stands.as_ref());
+        }
+        // A wall taken out does not shrink it (call 543): what the walls that are left close round is a part of the house.
+        if stands.as_ref().is_some_and(|s| open_where_it_was(job, &was, &floor, s)) {
+            stands = None;
         }
         let same = edge == was.edge
             && words == was.words

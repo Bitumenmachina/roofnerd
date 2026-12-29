@@ -134,7 +134,7 @@ fn steps_3_and_4_the_price_list_and_the_hours() {
     ed::item_priced_as(&mut job, HEATER, Some(BOUGHT)).unwrap();
     let first = price_list(&mut job, None, "1850");
     // Contract 410Y3 point 4 (call 416): a price with none before it is said; nothing else is (it read `first.notes.is_empty()`).
-    assert!(first.done.iter().any(|d| d.contains("$1,850.00/EA")) && first.notes == ["1 price had none before it: nothing to check it against"], "the entry is added and priced, and is not said to price nothing: {first:?}");
+    assert!(first.done.iter().any(|d| d.contains("$1,850.00/EA")) && first.notes == ["1 price had none before it: nothing to check it against: Water heater, 50 gal"], "the entry is added and priced, and is not said to price nothing: {first:?}");
     let second = price_list(&mut job, Some("Second Supply"), "1790");
     assert!(second.done.iter().any(|d| d.contains("$1,790.00/EA")), "{second:?}");
     job.derive();
@@ -397,13 +397,16 @@ fn step_7_the_saved_job_has_one_entry_on_an_item_and_an_old_job_opens_as_it_was(
 }
 
 #[test]
-fn a_price_list_row_that_names_an_item_priced_as_nothing_sets_its_price_and_says_it_prices_nothing_yet() {
+fn a_price_list_row_that_names_an_item_priced_as_nothing_sets_its_price_and_buys_the_ones_placed() {
     let (mut job, _, _) = two();
     // Call 385 point 3: the starter's materials are in the job before the list comes in.
     let materials_before = job.world.query::<(&Node, &Kind)>().iter(&job.world).filter(|(_, k)| **k == Kind::Material).count();
     let said = price_list(&mut job, None, "1850");
     assert!(said.done.iter().any(|d| d.contains("$1,850.00/EA")), "{said:?}");
-    assert!(said.notes.iter().any(|n| n.contains("prices nothing on the job yet") && n.contains(HEATER)), "{:?}", said.notes);
+    // Was "prices nothing on the job yet" with the two heaters placed at $0: a priced item buys each one placed (call 543,
+    // contract 543P point 7; the test renamed and this line moved by call 546). 2 x $1,850.00 = $3,700.00.
+    assert!(said.notes.iter().any(|n| n.contains("2 had no line that buys it, and have one now")), "{:?}", said.notes);
+    assert!(!said.notes.iter().any(|n| n.contains("prices nothing on the job yet")), "{:?}", said.notes);
     // No material was made for it: the item is its own entry, and the price list has one row for it.
     let mut q = job.world.query::<(&Node, &Kind)>();
     assert_eq!(q.iter(&job.world).filter(|(_, k)| **k == Kind::Material).count(), materials_before);

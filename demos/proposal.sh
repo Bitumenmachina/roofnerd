@@ -26,7 +26,7 @@ added() { awk '$0 == "The work, by part" {on=1; next} on && /^[^ ]/ {exit} on &&
 plain() { tr -d '$,' <<<"$1"; }
 refused() { local out; if out="$("$P" export owner "$2" "$3" 2>&1)"; then check "$1" no "it was written: $out"; elif grep -qF -- "$4" <<<"$out"; then check "$1" yes "refused: $(head -1 <<<"$out")"; else check "$1" no "refused, and does not say \"$4\": $(head -1 <<<"$out" | cut -c1-200)"; fi; }
 K=(--status Known --source made-up)
-line() { "$P" line "$J" "$1" "$2" "$3" --cost-type "$4" --division "$5" >/dev/null || exit 1; [ -z "$6" ] || "$P" set "$J" "$1" unit_cost "$6" --line "$2" "${K[@]}" >/dev/null || exit 1; }
+line() { local n=(); [[ "$3" =~ ^[0-9.]+$ ]] && n=(--status Known --source "made-up count"); "$P" line "$J" "$1" "$2" "$3" "${n[@]}" --cost-type "$4" --division "$5" >/dev/null || exit 1; [ -z "$6" ] || "$P" set "$J" "$1" unit_cost "$6" --line "$2" "${K[@]}" >/dev/null || exit 1; }
 
 "$P" new "$J" "A made-up shed (not a real job)" >/dev/null || exit 1
 LEVEL="$(first "$("$P" level "$J" Main --elevation "0 ft" --height "9 ft" "${K[@]}")")"
@@ -122,7 +122,7 @@ is p5 "$(row "$PAGE" "$WORK" Electrical)" '$519.45' "Electrical is"
 is p5 "$(added "$PAGE")" 4383.42 "the rows add up to"
 has p5 "$PAGE" "The price covers everything drawn"
 has p5 "$PAGE" "Floor 1: the allowance was \$1,500.00"
-is p5 "$(grep -oE '^ +What is chosen is in the price; it is \$[0-9.,]+ over its allowance$' <<<"$PAGE" | grep -oE '\$[0-9.,]+')" '$1.19' "over the allowance by"
+is p5 "$(grep -oE '^ +What is chosen is in the price: with overhead and profit, \$[0-9.,]+ more than its allowance$' <<<"$PAGE" | grep -oE '\$[0-9.,]+')" '$1.19' "over the allowance by"
 for x in Allowances "Yours to decide" "Still to be checked" "Not firm" "leaves out"; do hasnt p5 "$PAGE" "$x"; done
 
 echo "== p6. The PDF"

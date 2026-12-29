@@ -351,8 +351,8 @@ fn restore(job: &mut Job, before: &str) -> Result<(), String> {
 }
 
 /// The roof of the job, other than the one at `path`, that is drawn on this very outline at this eave height, by its name:
-/// from whatever corner it was begun, whichever way round and in whatever unit. Two that only overlap are two roofs (call
-/// 480 point 3).
+/// from whatever corner it was begun, whichever way round and in whatever unit (call 480 point 3). One that covers its ground
+/// on another outline or at another height is `building::roofs_there` (call 542).
 fn already_there(job: &mut Job, path: &str, new: &Footprint) -> Option<String> {
     let outline = |f: &Footprint| f.points_ft().zip(f.eave_height.value.as_ref().and_then(|h| h.feet(&f.eave_height.unit).ok()));
     let (mine, eave) = outline(new)?;
@@ -368,17 +368,35 @@ fn twice_there(there: &str) -> String {
 }
 
 /// Make a new roof under the job from a footprint and solve it. If it cannot be solved
-/// the job is left exactly as it was.
+/// the job is left exactly as it was. One over ground a roof is already over is refused, as a wall
+/// over a wall and a floor over a floor are (call 542).
 pub fn new_roof(job: &mut Job, name: &str, footprint: Footprint) -> Result<(String, Report), String> {
     if let Some(there) = already_there(job, "", &footprint) {
         return Err(twice_there(&there));
     }
+    // An outline that is no roof's is refused for that, and not for the ground it is on.
+    if check::footprint(name, Kind::Roof, &footprint).is_ok() {
+        if let Some(why) = crate::building::roofs_there_said(&crate::building::roofs_there(job, &footprint)) {
+            return Err(why);
+        }
+    }
+    new_roof_over(job, name, footprint)
+}
+
+/// The same, over whatever is there: a dormer, a lower roof under a higher, a job brought in that has two. The report says which
+/// roof it is over and the ground under both. The very same outline at the very same eave height is refused all the same.
+pub fn new_roof_over(job: &mut Job, name: &str, footprint: Footprint) -> Result<(String, Report), String> {
+    if let Some(there) = already_there(job, "", &footprint) {
+        return Err(twice_there(&there));
+    }
+    let there = crate::building::roofs_there(job, &footprint);
     let before = file::save(job);
     let made = (|| {
         let path = job.add("job-0001", Kind::Roof, name)?;
         check::footprint(&path, Kind::Roof, &footprint)?;
         job.put(&path, footprint)?;
-        let report = solve(job, &path)?;
+        let mut report = solve(job, &path)?;
+        report.notes.extend(there.iter().map(|r| format!("{name} is over {}: {} is roofed twice", r.name, crate::building::ground_said(r.ground))));
         // What is drawn takes what its kind is priced as, where the job says (call 363 point 5).
         price_new(job, std::iter::once(&path).chain(report.added.iter()))?;
         Ok((path, report))

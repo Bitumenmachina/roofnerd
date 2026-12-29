@@ -71,7 +71,8 @@ is r1 "$(row "$J" "$(grep -oE 'roof-[0-9]+' "$J" | head -1)")" '~$1,341.64, 4 li
 J="$T/b.json"; house_a "$J"
 line "$J" wall-0007 "Paint sub" net_area
 p set "$J" wall-0007 allowance 20 "${K[@]}"
-is r1 "$(row "$J" level-0002 | cut -d, -f1,2)" '~$2,767.50' "beside lines, on the ground level:"
+# (An allowance is on the outside face its lines read, 10.25 x 9 = 92.25 SF at $20: call 543. It was 2,767.50, on 90 SF.)
+is r1 "$(row "$J" level-0002 | cut -d, -f1,2)" '~$2,812.50' "beside lines, on the ground level:"
 is r1 "$("$P" vif "$J" | grep -E '^  [^ ].*\[' | head -1 | grep -oE 'level-[0-9]+')" level-0002 "the first question is on"
 
 echo "== r2. No dollars on a value that can move none"

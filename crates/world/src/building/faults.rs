@@ -57,7 +57,11 @@ pub fn check_whole(job: &mut Job) -> Result<(), String> {
         }
         if let Some(named) = in_system.and_then(|s| s.0.value.as_ref()) {
             if kinds.get(named) != Some(&Kind::System) {
-                return Err(format!("{me}: says it belongs to {named:?}, which is not a system in this job"));
+                // The systems it has, by name, to pick one from (contract 542F).
+                let mut have: Vec<(&String, &Kind)> = kinds.iter().filter(|(_, k)| **k == Kind::System).collect();
+                have.sort_by(|a, b| a.0.cmp(b.0));
+                let have = if have.is_empty() { "it has none".to_string() } else { format!("it has {}", have.iter().map(|(p, _)| format!("{:?}", tree.called(p))).collect::<Vec<_>>().join(", ")) };
+                return Err(format!("{me}: says it belongs to {named:?}, which is not a system in this job: {have}"));
             }
             // A duct does not carry water. A fixture, equipment or a fitting can be on any system.
             let goes_on = run_goes_on(*kind);
@@ -235,6 +239,10 @@ pub fn drawn_faults(job: &mut Job) -> Vec<(String, String)> {
         .filter_map(|(n, e)| Some((n.path.as_str(), tree.storey_of(&n.path), plan_wall(&tree, &n.path, w.get::<Wall>(*e)?).ok()?.0)))
         .collect();
     let mut stopped: Vec<Stopped> = Vec::new();
+    // And clear of the end of a wall that ends on the side of its wall (contract 543K).
+    let ended_on = standing::ends_on(&standing, tol);
+    let apart = standing::apart_in(&tree);
+    let mut across: Vec<standing::Across> = Vec::new();
     for (n, e) in &nodes {
         if w.get::<Kind>(*e) != Some(&Kind::Wall) {
             continue;
@@ -279,6 +287,17 @@ pub fn drawn_faults(job: &mut Job) -> Vec<(String, String)> {
                 }
             }
             spans.push((c.path.as_str(), span));
+        }
+        let base = standing.iter().find(|s| s.0 == n.path).map_or(0.0, |s| s.2.base);
+        let ends = ended_on.get(&n.path).map(Vec::as_slice).unwrap_or(&[]);
+        for (path, span) in &spans {
+            let at_its_height = |low: f64, high: f64| low < span[3] - tol && high > span[2] + tol;
+            let there = |e: &&standing::EndsOn| at_its_height(e.base - base, e.top - base);
+            for met in ends.iter().filter(there).filter(|e| span[0] < e.to - tol && span[1] > e.from + tol) {
+                let taken: Vec<(f64, f64)> = ends.iter().filter(there).map(|e| (e.from, e.to)).chain(spans.iter().filter(|(p, s)| p != path && at_its_height(s[2], s[3])).map(|(_, s)| (s[0], s[1]))).collect();
+                out.push((format!("{path} across {}", met.wall), format!("{path}: {} ends in it", standing::with_a_verb(&apart, &tree, &met.wall))));
+                across.push(standing::Across::of(out.len() - 1, &n.path, (span[0] + span[1]) / 2.0, span[1] - span[0], clear.as_ref().map_or((0.0, length), |c| (c.from, c.to)), &taken, tol));
+            }
         }
     }
     // Floors of one level: none in another.
@@ -358,8 +377,11 @@ pub fn drawn_faults(job: &mut Job) -> Vec<(String, String)> {
             }
         }
     }
-    if !stopped.is_empty() {
+    if !stopped.is_empty() || !across.is_empty() {
         let outside = crate::editing::taped::outside_faces(job);
+        for a in &across {
+            out[a.at].1.push_str(&a.said(&outside));
+        }
         for s in &stopped {
             let said = s.said(&outside);
             out[s.at].1.push_str(&said);
@@ -388,7 +410,9 @@ pub fn reach_cautions(job: &mut Job) -> Vec<(String, String)> {
     let tree = Tree::of(&mut job.world);
     let outlines = room_outlines(job);
     let bodies = crate::carries::bodies(job);
+    let apart = told_apart(job);
     let unroomed: Vec<(NoRoom, String)> = in_no_room(job).into_iter().map(|s| { let said = in_no_room_said(job, &s); (s, said) }).collect();
+    let roofed_twice = roofed_twice_in(job);
     let w = &job.world;
     let mut out: Vec<(String, String)> = Vec::new();
     let mut nodes: Vec<(&Node, Entity)> = job.order.iter().filter_map(|&e| w.get::<Node>(e).map(|n| (n, e))).collect();
@@ -416,8 +440,8 @@ pub fn reach_cautions(job: &mut Job) -> Vec<(String, String)> {
         };
         let past = reach(None);
         if past > tol {
-            let nearest = there.iter().min_by(|a, b| reach(Some(&a.1)).total_cmp(&reach(Some(&b.1)))).map(|(f, _)| f.name.clone()).unwrap_or_default();
-            out.push((format!("{} past its floor", n.path), format!("{} reaches {} past {nearest}: the floor is drawn smaller than the room (a wall was moved, or the floor was drawn short)", if n.name.is_empty() { n.path.clone() } else { n.name.clone() }, ft_in_said(past))));
+            let nearest = there.iter().min_by(|a, b| reach(Some(&a.1)).total_cmp(&reach(Some(&b.1)))).map(|(f, _)| apart[&f.path].clone()).unwrap_or_default();
+            out.push((format!("{} past its floor", n.path), format!("{} reaches {} past {nearest}: the floor is drawn smaller than the room (a wall was moved, or the floor was drawn short)", standing::with_a_verb(&apart, &tree, &n.path), ft_in_said(past))));
         }
     }
     // A space closed all round that no room of its level is in (538E).
@@ -441,26 +465,35 @@ pub fn reach_cautions(job: &mut Job) -> Vec<(String, String)> {
         for (n, e) in nodes.iter().filter(|(n, _)| !gone.contains(&n.path)) {
             let Some(f) = w.get::<Floor>(*e).filter(|f| f.follows() && !f.enclosed()) else { continue };
             let why = f.boundary.source.rsplit("; ").next().unwrap_or_default();
-            out.push((format!("{} by its walls", n.path), format!("{} is on its last outline: {why}", n.name)));
+            let level = n.parent.as_deref().and_then(|l| tree.names.get(l)).filter(|l| !l.is_empty()).map(|l| format!(" on {l}")).unwrap_or_default();
+            out.push((format!("{} by its walls", n.path), format!("{}{level} is on its last outline: {why}", n.name)));
         }
         let standing: Vec<crate::carries::Body> = bodies.iter().filter(|b| !gone.contains(&b.path)).cloned().collect();
-        for (n, ring) in &floors {
+        // Two roofs over the same ground: both are in the takeoff and in the price (call 542).
+        for twice in &roofed_twice {
+            out.push((format!("{} over {}", twice.roof.0, twice.over.0), twice.said()));
+        }
+        // One on its last outline is named once, above (call 543).
+        let kept = |path: &str| nodes.iter().any(|(m, e)| m.path == path && w.get::<Floor>(*e).is_some_and(|f| f.last_outline_said().is_some()));
+        for (n, ring) in floors.iter().filter(|(n, _)| !kept(&n.path)) {
             let walls: Vec<&crate::carries::Body> = standing.iter().filter(|b| Some(b.storey.as_str()) == n.parent.as_deref()).collect();
-            let mut past: Vec<Option<f64>> = vec![None; ring.len()];
+            // How far each edge is from the line of the wall it is beyond, by which it is called out, and from that wall's
+            // outside face, which is what is said (calls 455 and 542).
+            let mut past: Vec<Option<(f64, f64)>> = vec![None; ring.len()];
             for b in &walls {
                 for (i, e) in crate::carries::edges_all(b, ring, &standing, false).into_iter().filter(|(_, e)| e.wall_inside && e.outward) {
-                    past[i] = Some(past[i].map_or(e.across, |x| x.min(e.across)));
+                    past[i] = Some(past[i].map_or((e.across, e.past), |x| (x.0.min(e.across), x.1.min(e.past))));
                 }
             }
             for (i, far) in past.iter().enumerate() {
                 // No farther than the nearest wall of all, whichever way it runs: the back wall is not what an edge along a
                 // slanted front lies past.
                 let (p, q) = (ring[i], ring[(i + 1) % ring.len()]);
-                let near = |p: P2| walls.iter().map(|b| geom::point_to_segment(p, b.line[0], b.line[1])).fold(f64::MAX, f64::min);
-                let nearest = [p, [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0], q].into_iter().map(near).fold(0.0, f64::max);
-                let Some(far) = far.map(|f| f.min(nearest)).filter(|f| *f > crate::carries::FLOOR_REACH_FT + tol) else { continue };
+                let nearest = |off: &dyn Fn(P2, &crate::carries::Body) -> f64| [p, [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0], q].into_iter().map(|p| walls.iter().map(|b| off(p, b)).fold(f64::MAX, f64::min)).fold(0.0, f64::max);
+                let Some((_, face)) = far.filter(|(line, _)| line.min(nearest(&|p, b| geom::point_to_segment(p, b.line[0], b.line[1]))) > crate::carries::FLOOR_REACH_FT + tol) else { continue };
+                let far = face.min(nearest(&|p, b| geom::point_to_outline(p, &body_ring(b))));
                 let at = |p: P2| format!("{},{}", view::num(p[0]), view::num(p[1]));
-                out.push((format!("{} past its walls at edge {}", n.path, i + 1), format!("{} reaches {} past its walls from {} to {}", if n.name.is_empty() { &n.path } else { &n.name }, ft_in_said(far), at(p), at(q))));
+                out.push((format!("{} past its walls at edge {}", n.path, i + 1), format!("{} reaches {} past its walls from {} to {}", standing::with_a_verb(&apart, &tree, &n.path), ft_in_said(far), at(p), at(q))));
             }
         }
         // A floor its walls still close round lies to them: a wall that stands past it is at no fault, and none is named for it.
@@ -473,7 +506,7 @@ pub fn reach_cautions(job: &mut Job) -> Vec<(String, String)> {
                 let found = crate::carries::edges_all(b, ring, &bodies.iter().filter(|o| !gone.contains(&o.path)).cloned().collect::<Vec<_>>(), is_roof);
                 let wrong = if is_roof { held_to_roof(b, ring, &found, reach, &others) } else { found.iter().map(|(_, e)| e).filter(|e| !e.wall_inside && e.across > b.thick + tol).min_by(|x, y| x.across.total_cmp(&y.across)) };
                 let Some(e) = wrong else { continue };
-                let name = if thing.name.is_empty() { thing.path.clone() } else { thing.name.clone() };
+                let name = &apart[&thing.path];
                 let wall = called(&b.path, &b.storey);
                 out.push((format!("{} off {}", b.path, thing.path), if e.wall_inside {
                     let most = if reach > crate::carries::ROOF_REACH_FT { "the overhang it was drawn with" } else { "the most a roof's eave is drawn out from a wall that goes with it" };
@@ -525,7 +558,7 @@ pub fn reach_cautions(job: &mut Job) -> Vec<(String, String)> {
             }
         }
         if let Some((lateral, b)) = near {
-            out.push((format!("{} off {}", b.path, n.path), format!("{} stands {} off {}, which has no wall on it: the footing was left where it was", called(&b.path, &b.storey), ft_in_said(lateral), n.name)));
+            out.push((format!("{} off {}", b.path, n.path), format!("{} stands {} off {}, which has no wall on it: the footing was left where it was", called(&b.path, &b.storey), ft_in_said(lateral), apart[&n.path])));
         }
     }
     out
@@ -549,6 +582,47 @@ fn held_to_roof<'a>(wall: &crate::carries::Body, ring: &[P2], found: &'a [(usize
         e.across > wall.thick + tol && e.past <= reach + tol && !others.iter().any(|o| crate::vif::inside(o, mid) || geom::point_to_outline(mid, o) <= wall.thick + tol)
     };
     wrong.then_some(e)
+}
+
+/// A wall on the plan: the four corners of its two faces, counter-clockwise.
+pub(crate) fn body_ring(b: &crate::carries::Body) -> [P2; 4] {
+    let long = geom::dist(b.line[0], b.line[1]).max(1.0e-9);
+    let left = [-(b.line[1][1] - b.line[0][1]) / long, (b.line[1][0] - b.line[0][0]) / long];
+    let at = |p: P2, off: f64| [p[0] + left[0] * off, p[1] + left[1] * off];
+    [at(b.line[0], b.ext - b.thick), at(b.line[1], b.ext - b.thick), at(b.line[1], b.ext), at(b.line[0], b.ext)]
+}
+
+/// The ground all of these outlines cover, in SF: each cut into triangles, and what is in one of each summed.
+pub(crate) fn shared_ground(rings: &[&[P2]]) -> f64 {
+    let pieces = |ring: &[P2]| -> Vec<Vec<P2>> { geom::triangles(ring).0.iter().map(|t| t.iter().map(|&k| ring[k]).collect()).collect() };
+    // What of a convex piece is in a triangle that runs counter-clockwise.
+    let cut = |piece: &[P2], by: &[P2]| -> Vec<P2> {
+        let mut piece = piece.to_vec();
+        for k in 0..by.len() {
+            let (a, b) = (by[k], by[(k + 1) % by.len()]);
+            let side = |p: P2| (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+            let was = std::mem::take(&mut piece);
+            for i in 0..was.len() {
+                let (p, q) = (was[i], was[(i + 1) % was.len()]);
+                let (sp, sq) = (side(p), side(q));
+                if sp >= 0.0 {
+                    piece.push(p);
+                }
+                if (sp >= 0.0) != (sq >= 0.0) {
+                    let t = sp / (sp - sq);
+                    piece.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+                }
+            }
+        }
+        piece
+    };
+    let Some((first, rest)) = rings.split_first() else { return 0.0 };
+    let mut shared = pieces(first);
+    for ring in rest {
+        let by = pieces(ring);
+        shared = shared.iter().flat_map(|s| by.iter().map(|t| cut(s, t))).filter(|s| s.len() >= 3).collect();
+    }
+    shared.iter().map(|s| geom::plan_area(s).abs()).sum()
 }
 
 /// Whether two outlines have any area in common: their edges cross, one has a corner strictly

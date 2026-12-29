@@ -43,22 +43,38 @@ impl Pricing {
 }
 
 /// How the source of an opening's type begins where it was made another type and kept its price: `in place of "Window 4 ft x 5 ft": tape`.
-const IN_PLACE_OF: &str = "in place of \"";
+pub(crate) const IN_PLACE_OF: &str = "in place of \"";
 /// And the source of a price of its own that was entered for the type it had, Assumed since: the second where it was Known.
-const PRICE_OF: &str = "the price of \"";
-const KNOWN_PRICE_OF: &str = "Known as the price of \"";
+pub(crate) const PRICE_OF: &str = "the price of \"";
+pub(crate) const KNOWN_PRICE_OF: &str = "Known as the price of \"";
 
 /// A source marked as one of those three: the type named, and the source without the mark.
-fn marked_with<'a>(mark: &str, source: &'a str) -> Option<(&'a str, &'a str)> {
+pub(crate) fn marked_with<'a>(mark: &str, source: &'a str) -> Option<(&'a str, &'a str)> {
     source.strip_prefix(mark)?.split_once("\": ")
 }
 
 /// Whether the type an opening has is what prices it: the type is priced as the assembly that is on it.
-fn priced_by_its_type(job: &mut Job, e: Entity) -> bool {
+pub(crate) fn priced_by_its_type(job: &mut Job, e: Entity) -> bool {
     let of = job.world.get::<crate::Opening>(e).and_then(|o| o.type_name.value.clone());
     let rule = of.and_then(|t| job.find(&t)).and_then(|t| job.world.get::<crate::OpeningType>(t)?.priced_as.clone());
     let on_it = job.world.get::<Condition>(e).and_then(|c| c.0.value.clone());
     rule.zip(on_it).is_some_and(|(rule, on_it)| crate::check::same_name(&rule, &on_it))
+}
+
+/// Whether the line that buys an opening's unit kept the price it had when its type was the one named `was`, though its new type prices it: both
+/// types are priced as the one assembly, or by lines made of the one material (contract 542H point 1).
+fn kept_by_its_type(job: &mut Job, e: Entity, was: &str) -> bool {
+    let Some(on_it) = job.world.get::<Condition>(e).and_then(|c| c.0.value.clone()) else { return false };
+    let mut q = job.world.query::<(&Node, &crate::OpeningType)>();
+    let Some(rule) = q.iter(&job.world).find(|(n, _)| n.name == was).and_then(|(_, t)| t.priced_as.clone()) else { return false };
+    if crate::check::same_name(&rule, &on_it) {
+        return true;
+    }
+    let mut q = job.world.query::<(&Node, &Recipe)>();
+    let Some(before) = q.iter(&job.world).find(|(n, _)| crate::check::same_name(&n.name, &rule)).map(|(_, r)| r.cost.lines.clone()) else { return false };
+    // The unit is the line of its own division: the door or the window.
+    let unit = |l: &&crate::CostLine| l.division == Some(crate::components::Division::DoorsAndWindows) && l.class == Some(Class::Material) && l.made_of.is_some() && l.unit_cost.value.is_none();
+    job.world.get::<Cost>(e).is_some_and(|c| c.lines.iter().filter(unit).any(|l| before.iter().filter(unit).any(|b| b.made_of == l.made_of)))
 }
 
 /// An opening that was the type `was` (its name; `was_source` is where that came from) was made another, and no price was given with it: what it is priced at is marked as the price of
@@ -72,7 +88,8 @@ pub fn mark_price_kept(job: &mut Job, path: &str, was: &str, was_source: &str, p
     // The type it was priced as first, through every change since; a copy's mark is read and written again.
     let first = marked_with(IN_PLACE_OF, was_source).map_or(was, |(first, _)| first);
     let source = marked_with(IN_PLACE_OF, &opening.type_name.source).map_or(opening.type_name.source.as_str(), |(_, s)| s).to_string();
-    opening.type_name.source = if by_its_type || first == now { source } else { format!("{IN_PLACE_OF}{first}\": {source}") };
+    let followed = by_its_type && !kept_by_its_type(job, e, was);
+    opening.type_name.source = if followed || first == now { source } else { format!("{IN_PLACE_OF}{first}\": {source}") };
     if was == now {
         job.world.entity_mut(e).insert(opening);
         return;
@@ -105,41 +122,112 @@ pub fn mark_price_kept(job: &mut Job, path: &str, was: &str, was_source: &str, p
     job.derive();
 }
 
-/// The doors, windows and openings that were made another type and are in the price at what they were, by name (contract 538I point 1): the
+/// The doors, windows and openings that were made another type and are in the price at what they were (contract 538I point 1; 542H): the
 /// dearest thing priced by the each on it is at the price of the type it had. One given a price of its own since is not here, and neither
-/// is one whose type has a price.
+/// is one whose unit is priced by its size. Each as it is said: `front window, first floor: priced as the 4 ft x 5 ft it was; it is 5 ft x
+/// 5 ft now`.
 pub fn at_the_old_price(job: &mut Job, est: &Estimate) -> Vec<String> {
-    let mut out = Vec::new();
-    for e in job.order.clone() {
-        let Some(opening) = job.world.get::<crate::Opening>(e).cloned() else { continue };
-        let Some(Node { path, name, .. }) = job.world.get::<Node>(e).cloned() else { continue };
-        let each = est.lines.iter().filter(|l| l.path == path && l.in_the_price() && l.priced.unit == "EA" && l.amount.value.is_some_and(|x| x > 0.0));
-        let Some(dearest) = each.max_by(|a, b| a.amount.value.unwrap_or(0.0).total_cmp(&b.amount.value.unwrap_or(0.0))) else { continue };
-        let own = dearest.unit_cost.as_ref().filter(|_| dearest.material.is_none()).map(|v| v.source.clone());
-        let old = match own {
-            Some(source) => source.starts_with(PRICE_OF) || source.starts_with(KNOWN_PRICE_OF),
-            None if priced_by_its_type(job, e) => false,
-            None => {
-                // A job saved before the mark was: its assembly is by the rule of a type it no longer is.
-                let now = opening.type_name.value.as_deref().and_then(|t| job.find(t)).and_then(|t| job.world.get::<Node>(t)).map(|n| n.name.clone());
-                let rule = job.world.get::<Condition>(e).and_then(|c| c.0.source.strip_prefix("the type ")?.split_once(": priced as ").map(|(of, _)| of.to_string()));
-                opening.type_name.source.starts_with(IN_PLACE_OF) || rule.zip(now).is_some_and(|(of, now)| of != now)
-            }
-        };
-        if old {
-            out.push(name);
-        }
-    }
-    out
+    old_prices(job, est).into_iter().map(|(_, said)| said).collect()
 }
 
-/// It in the one sentence every page and reply has: "1 thing is at the price of what it replaced: front window". Three are named, and the
-/// rest counted. None where there is none.
+/// The same, each with its path.
+pub fn old_prices(job: &mut Job, est: &Estimate) -> Vec<(String, String)> {
+    let mut found: Vec<(String, String, String)> = Vec::new();
+    for e in job.order.clone() {
+        let Some(opening) = job.world.get::<crate::Opening>(e).cloned() else { continue };
+        let Some(path) = job.world.get::<Node>(e).map(|n| n.path.clone()) else { continue };
+        let its = || est.lines.iter().filter(|l| l.path == path && l.priced.unit == "EA");
+        // A unit priced by its size, with no price yet for this one, is said to have none.
+        if its().any(|l| l.amount.value.is_none() && by_its_size(job, l).is_some()) {
+            continue;
+        }
+        let each = its().filter(|l| l.in_the_price() && l.amount.value.is_some_and(|x| x > 0.0));
+        let Some(dearest) = each.max_by(|a, b| a.amount.value.unwrap_or(0.0).total_cmp(&b.amount.value.unwrap_or(0.0))) else { continue };
+        let by_type = priced_by_its_type(job, e);
+        let now = opening.type_name.value.as_deref().and_then(|t| job.find(t)).and_then(|t| job.world.get::<Node>(t)).map(|n| n.name.clone()).unwrap_or_default();
+        let retyped = marked_with(IN_PLACE_OF, &opening.type_name.source).map(|(first, _)| first.to_string());
+        let was = match dearest.unit_cost.as_ref().filter(|_| dearest.material.is_none()) {
+            Some(v) => match marked_with(PRICE_OF, &v.source).or_else(|| marked_with(KNOWN_PRICE_OF, &v.source)) {
+                Some((of, _)) => Some(retyped.unwrap_or_else(|| of.to_string())),
+                // The price its assembly writes for every size.
+                None => retyped.filter(|first| by_type && written_by_its_assembly(job, e, dearest) && another_size(job, first, &now)),
+            },
+            None if by_its_size(job, dearest) == Some(true) => None,
+            None if by_type => retyped.filter(|first| another_size(job, first, &now)),
+            None => {
+                // A job saved before the mark was: its assembly is by the rule of a type it no longer is.
+                let rule = job.world.get::<Condition>(e).and_then(|c| c.0.source.strip_prefix("the type ")?.split_once(": priced as ").map(|(of, _)| of.to_string()));
+                retyped.or_else(|| rule.filter(|of| *of != now))
+            }
+        };
+        if let Some(was) = was {
+            found.push((path, was, now));
+        }
+    }
+    if found.is_empty() {
+        return Vec::new();
+    }
+    let names = crate::owner::names_apart(job);
+    found
+        .into_iter()
+        .map(|(path, was, now)| {
+            let sizes = size_of_type(job, &was).zip(size_of_type(job, &now)).filter(|(a, b)| a != b);
+            let (was, now) = sizes.map_or((was, now), |(a, b)| (across(a), across(b)));
+            let said = format!("{}: priced as the {was} it was; it is {now} now", names.get(&path).unwrap_or(&path));
+            (path, said)
+        })
+        .collect()
+}
+
+/// The size of the door's or window's type of this name, in feet: wide and high.
+fn size_of_type(job: &mut Job, name: &str) -> Option<(f64, f64)> {
+    let mut q = job.world.query::<(&Node, &crate::OpeningType)>();
+    q.iter(&job.world).find(|(n, _)| n.name == name).and_then(|(_, t)| t.width.feet().zip(t.height.feet()))
+}
+
+/// Whether two types are of two sizes: not where both sizes are known and are the same.
+fn another_size(job: &mut Job, was: &str, now: &str) -> bool {
+    size_of_type(job, was).zip(size_of_type(job, now)).is_none_or(|(a, b)| (a.0 - b.0).abs() > 1e-9 || (a.1 - b.1).abs() > 1e-9)
+}
+
+/// A size as the types are named by it: "2 ft 8 in x 6 ft 8 in".
+fn across((wide, high): (f64, f64)) -> String {
+    let one = |feet: f64| {
+        let inches = (feet * 1200.0).round() / 100.0;
+        let whole = (inches / 12.0).floor();
+        match (whole, inches - whole * 12.0) {
+            (ft, 0.0) => format!("{} ft", num(ft)),
+            (0.0, inch) => crate::units::across_said(inch / 12.0),
+            (ft, inch) => format!("{} ft {}", num(ft), crate::units::across_said(inch / 12.0)),
+        }
+    };
+    format!("{} x {}", one(wide), one(high))
+}
+
+/// Whether the job's price of what a line is made of goes by size, and has one for this line's size. None where it does not go by size.
+fn by_its_size(job: &Job, line: &SheetLine) -> Option<bool> {
+    let of = line.material.as_ref()?;
+    let supply = job.order.iter().filter_map(|&e| Some((job.world.get::<Node>(e)?, job.world.get::<crate::Supply>(e)?))).find(|(n, _)| n.path == *of || n.name == *of)?.1;
+    let sizes = Some(&supply.price_by_size).filter(|s| !s.is_empty())?;
+    let its = job.world.get_resource::<crate::pricelist::SizeParts>().and_then(|p| p.0.get(&(line.path.clone(), line.description.clone())));
+    Some(its.is_some_and(|parts| !parts.is_empty() && parts.iter().all(|(s, _)| crate::pricelist::at_size(sizes, s).is_some_and(|v| v.value.is_some()))))
+}
+
+/// Whether a line's own price is the one its assembly writes on it.
+fn written_by_its_assembly(job: &mut Job, e: Entity, line: &SheetLine) -> bool {
+    let on_it = job.world.get::<Condition>(e).and_then(|c| c.0.value.clone()).unwrap_or_default();
+    let mut q = job.world.query::<(&Node, &Recipe)>();
+    let written = q.iter(&job.world).find(|(n, _)| n.name == on_it).and_then(|(_, r)| r.cost.lines.iter().find(|l| l.description == line.description).map(|l| l.unit_cost.clone()));
+    written.zip(line.unit_cost.as_ref()).is_some_and(|(w, v)| w.value == v.value && w.source == v.source)
+}
+
+/// It in the one sentence every page and reply has: "1 thing is at the price of what it replaced: front window, first floor:
+/// priced as ...". Three are named, and the rest counted. None where there is none.
 pub fn at_the_old_price_said(names: &[String]) -> Option<String> {
     const NAMED: usize = 3;
     let more = names.len().saturating_sub(NAMED);
     let (are, they) = if names.len() == 1 { ("is", "it") } else { ("are", "they") };
-    let named = format!("{}{}", names[..names.len() - more].join(", "), if more > 0 { format!(", and {more} more") } else { String::new() });
+    let named = format!("{}{}", names[..names.len() - more].join(". "), if more > 0 { format!(". And {more} more") } else { String::new() });
     (!names.is_empty()).then(|| format!("{} {are} at the price of what {they} replaced: {named}", so_many(names.len(), "thing")))
 }
 
@@ -191,7 +279,8 @@ impl BeforeCut {
         if cut <= 0.0 {
             return None;
         }
-        let mut name = |path: &str| after.lines.iter().find(|l| l.path == path).map(|l| l.element.clone()).or_else(|| job.find(path).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone())).unwrap_or_else(|| path.to_string());
+        let names = crate::owner::names_apart(job);
+        let mut name = |path: &str| names.get(path).cloned().or_else(|| after.lines.iter().find(|l| l.path == path).map(|l| l.element.clone())).or_else(|| job.find(path).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone())).unwrap_or_else(|| path.to_string());
         let (mut none, mut old): (Vec<String>, Vec<String>) = Default::default();
         for path in grown {
             let its = |est: &Estimate| -> Vec<(String, Option<f64>, bool)> { est.lines.iter().filter(|l| l.path == *path && l.in_the_price()).map(|l| (l.description.clone(), l.amount.value, l.priced.unit == "EA")).collect() };
@@ -204,7 +293,7 @@ impl BeforeCut {
         }
         let of = |names: &[String], one: &str, many: &str| match names {
             [] => None,
-            [only] => Some(format!("{only} {one}")),
+            [only] => Some(format!("{only}{} {one}", if only.contains(", ") { "," } else { "" })),
             some if some.len() <= 3 => Some(format!("{} {many}", listed(some))),
             some => Some(format!("{} doors and windows {many}", some.len())),
         };

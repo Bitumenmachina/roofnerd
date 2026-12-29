@@ -42,9 +42,11 @@ A column is as wide as its writer has it, and wider where its heading or a figur
 it would be cut. A digit is 7 pixels, a comma or a point 4, a space 3, and a cell has
 7 of margin; a heading is in bold, a tenth more.
 
-- Recap, "Hours, as written": H 9, o 8, u 8, r 5, s 6, comma 4, space 3, a 7, s 6,
-  space 3, w 11, r 5, i 4, t 5, t 5, e 8, n 8 = 105; and 7 is 112; a tenth more and
-  1 is 124 pixels, (124 - 5) / 7 = 17 characters. It was 10.
+- Recap, "Lines with no price": L 6, i 4, n 8, e 8, s 6, space 3, w 11, i 4, t 5, h 8,
+  space 3, n 8, o 8, space 3, p 8, r 5, i 4, c 6, e 8 = 116; and 7 is 123; a tenth more
+  and 1 is 136 pixels, (136 - 5) / 7 = 18.7 characters. Its writer has it 10. (It was
+  "Hours, as written", 17 characters, until call 543 made the hours a formula and the
+  heading "Hours".)
 - Field sheet, "Riding on its question": 22 letters, at least 18 characters. It was 14.
 - Cabinet codes, "12, 15, 18, 21, 24, 27, 30, 33, 36 in": 18 digits 126, eight
   commas 32, nine spaces 27, "in" 12 = 197; and 7 is 204 pixels, 28.4 characters.

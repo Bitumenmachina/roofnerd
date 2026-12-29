@@ -20,7 +20,7 @@ K=(--status Known --source made-up)
 # The job cost (and with $4 the price), as the estimate has them.
 costs() { EST="$("$P" estimate "$J" 2>&1)"; is "$1" "$(row "$EST" "Job cost")" "$2" "$3: the job cost is"; [ -z "${4:-}" ] || is "$1" "$(row "$EST" "PRICE")" "$4" "$3: the price is"; }
 price_line() { "$P" set "$J" "$1" unit_cost "$3" --line "$2" "${K[@]}" 2>&1; }
-line() { "$P" line "$J" "$1" "$2" "$3" --cost-type "${4:-material}" --division "${5:-7}" 2>&1; }
+line() { local n=(); [[ "$3" =~ ^[0-9.]+$ ]] && n=(--status Known --source "made-up count"); "$P" line "$J" "$1" "$2" "$3" "${n[@]}" --cost-type "${4:-material}" --division "${5:-7}" 2>&1; }
 allow() { "$P" set "$J" "$1" allowance "$2" "${K[@]}" 2>&1; }
 begin() { J="$T/$1.json"; "$P" new "$J" "Made-up" >/dev/null; LEVEL="$(first "$("$P" level "$J" Main --elevation "0 ft" --height "9 ft" "${K[@]}")")"; TYPE="$(first "$("$P" type "$J" wall "Out 6" --thickness "6 in" "${K[@]}")")"; "$P" set "$J" job-0001 overhead 10 "${K[@]}" >/dev/null; "$P" set "$J" job-0001 profit 10 "${K[@]}" >/dev/null; }
 wall() { first "$("$P" wall "$J" "$LEVEL" "$TYPE" --points "$1" --height "9 ft" "${K[@]}")"; }
@@ -32,7 +32,7 @@ box() { begin "$1"; "$P" wall "$J" "$LEVEL" "$TYPE" --points "0,0 36,0 36,24 0,2
   DEN="$("$P" room "$J" "$LEVEL" Den --at 6,8 "${K[@]}" | grep -oE 'room-[0-9]{4}' | head -1)"; }
 oak_floor() { line "$FLOOR" Oak plan_area material 9 >/dev/null; price_line "$FLOOR" Oak 9; }
 oak_den() { line "$DEN" Oak floor_area material 9 >/dev/null; price_line "$DEN" Oak 9; }
-roof_at() { "$P" roof "$J" "$1" --points "$2" --pitch 6:12 --eave-height "${3:-9 ft}" "${K[@]}" 2>&1; }
+roof_at() { "$P" roof "$J" "$1" --points "$2" --pitch 6:12 --eave-height "${3:-9 ft}" ${4:-} "${K[@]}" 2>&1; }
 roof() { begin "$1"; OUT="$(roof_at "Main roof" "0,0 40,0 40,24 0,24")"; ROOF="$(first "$OUT")"; mapfile -t PLANES < <("$P" show "$J" | grep -oE 'plane-[0-9]{4}' | sort -u); }
 planes() { for p in "${PLANES[@]}"; do allow "$p" "$1" >/dev/null; done; }
 # The text of every cell of a workbook, a tab after the last.
@@ -90,9 +90,10 @@ has a3 "$(roof_at "Roof again" "0,0 40,0 40,24 0,24")" "$SAID"
 has a3 "$(roof_at "Roof again" "40,24 0,24 0,0 40,0")" "$SAID"
 has a3 "$(roof_at "Roof again" "0,0 0,24 40,24 40,0")" "$SAID"
 costs a3 '$10,733.12' "still one"
-S="$(roof_at "Upper roof" "0,0 40,0 40,24 0,24" "18 ft")"; UP="$(first "$S")"; has a3 "$S" "solved from its footprint"
+has a3 "$(roof_at "Upper roof" "0,0 40,0 40,24 0,24" "18 ft")" "Main roof is already over 960 SF of this ground"
+S="$(roof_at "Upper roof" "0,0 40,0 40,24 0,24" "18 ft" --over)"; UP="$(first "$S")"; has a3 "$S" "solved from its footprint"
 has a3 "$("$P" set "$J" "$UP" eave_height "9 ft" "${K[@]}" 2>&1)" "$SAID"
-S="$(roof_at "Porch" "0,0 40,0 40,12 0,12")"; has a3 "$S" "solved from its footprint"
+S="$(roof_at "Porch" "0,0 40,0 40,12 0,12" "9 ft" --over)"; has a3 "$S" "solved from its footprint"
 
 echo "== a4. Hip to gable and back"
 roof a4; planes 10; costs a4 '$10,733.12' "the hip, four planes"

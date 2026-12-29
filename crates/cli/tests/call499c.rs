@@ -143,7 +143,11 @@ fn the_copys_side_puts_back_what_the_job_took_off_and_takes_off_what_the_copy_di
     does(&d, &["remove-line", "sub.json", &wall, LINE]);
     known(&d, &["set", "j.json", &wall, "waste", "15", "--line", LINE]);
     does(&d, &["take", "j.json", "sub.json", "--use-copy", LINE]);
-    assert!(!std::fs::read_to_string(d.join("j.json")).unwrap().contains(LINE));
+    // It is off the wall, and the job says what was taken off it (contract 544T point 9): the heading names it, no thing holds it.
+    let text = std::fs::read_to_string(d.join("j.json")).unwrap();
+    let (heading, things) = text.split_once("\"data\"").unwrap();
+    assert!(!things.contains(LINE));
+    assert!(heading.contains("\"taken\"") && heading.contains(LINE) && heading.contains("\"removed\""));
     // The wall: out of the job, moved in the copy. It comes back with its window, and is not listed again.
     std::fs::copy(d.join("was.json"), d.join("j.json")).unwrap();
     std::fs::remove_file(d.join("sub.json")).unwrap();

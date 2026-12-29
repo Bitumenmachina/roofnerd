@@ -118,7 +118,7 @@ fn a_bid_is_awarded_or_declined_with_how_sure_and_where_from() {
     let is = ok(&dir, &["estimate", "j.json"]);
     let (award, rest): (Vec<&str>, Vec<&str>) = is.lines().partition(|l| l.contains("awarded, not in the price: "));
     assert_eq!((award.len(), rest), (1, estimate.lines().collect::<Vec<_>>()));
-    assert!(ok(&dir, &["check", "j.json"]).contains("job checks out"));
+    assert!(ok(&dir, &["check", "j.json"]).contains("j.json: 3 things found"));
     // A second award on one scope is said, and so is a bid that takes the place of one decided.
     let said = ok(&dir, &["award", "j.json", &second, "--status", "Known", "--source", "letter", "--beside"]);
     assert!(said.contains("it was ~Declined (by phone)") && said.contains(&format!("also awarded on Division 7, Thermal and Moisture Protection: Birch ({first})")), "{said}");

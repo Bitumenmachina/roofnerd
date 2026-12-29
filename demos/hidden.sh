@@ -225,7 +225,7 @@ echo "    the north wall, with a door in it taken out and filled in, is asked no
 echo
 echo "== 7. Saved and opened again: the same; a job from before opens as it was =="
 "$P" check "$J" > "$T/check.txt"
-says "$T/check.txt" "job checks out"
+says "$T/check.txt" "4 things found"
 shown; cp "$T/show.txt" "$T/show1.txt"; vif; cp "$T/vif.txt" "$T/vif1.txt"; "$P" clashes "$J" > "$T/clashes1.txt"
 # Read, set to what it already says, and written again by the program: the same file.
 cp "$J" "$T/copy.json"

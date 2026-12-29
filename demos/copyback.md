@@ -31,7 +31,7 @@ In the copy, by Ana Ruiz, plumbing (`buildos me`):
 
 In the job meanwhile: wall 5 is moved 1 ft north, and the same water heater is measured at 24 in.
 
-| | in four words | job cost with it taken | without |
+| | in four words | job cost with this taken | now |
 |---|---|---|---|
 | Lavatory | added | 1,801 + 620 = $2,421.00 | $1,801.00 |
 | the pipe run | changed | as it was, $1,801.00, and not said (contract 538F: it was, both the same) | |
@@ -75,7 +75,7 @@ The name is in neither file's heading, only on what was changed.
 **The plumber's copy**, of the house as it was. In it: the line Partition framing is taken off wall 5; a line Blocking is put on
 it, 8 ft × 8 ft = 64 SF, with no price; a run of 10 ft is drawn beside the first, with no line; overhead goes from 10 to 20 %.
 
-| row | said | with it | without |
+| row | said | with this taken | now |
 |---|---|---|---|
 | Partition framing | taken off: 64 SF, $256.00 | job cost 1,801 − 256 = $1,545.00 | $1,801.00 |
 | Blocking | added: 64 SF, not priced | | |

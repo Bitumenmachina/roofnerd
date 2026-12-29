@@ -65,7 +65,7 @@ fn is_drawn(k: Kind) -> bool {
 }
 
 /// How sure what has a shape is, and each opening in a wall.
-fn drawn_sure(job: &mut Job) -> HashMap<String, Status> {
+pub(crate) fn drawn_sure(job: &mut Job) -> HashMap<String, Status> {
     let mut sure = crate::building::openings_sure(job);
     sure.extend(crate::building::placements(job).0.into_iter().map(|p| (p.path, p.status)));
     sure

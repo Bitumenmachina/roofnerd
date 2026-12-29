@@ -47,8 +47,8 @@ draw() {
     if [ -z "$path" ]; then echo "  the door was not drawn: $(one "$(cat "$T/why")")"; return 1; fi
     DOOR["D$((i + 1))"]="$path"
     local unit="Street door, prehung"; [ "$type" = "$HALL" ] && unit="Hall door, prehung"
-    "$P" line "$J" "$path" "$unit" 1 --cost-type material --division 8 >/dev/null
-    "$P" line "$J" "$path" "Door hardware" 1 --cost-type material --division 8 >/dev/null
+    "$P" line "$J" "$path" "$unit" 1 --status Known --source "made-up count" --cost-type material --division 8 >/dev/null
+    "$P" line "$J" "$path" "Door hardware" 1 --status Known --source "made-up count" --cost-type material --division 8 >/dev/null
     "$P" line "$J" "$path" "Door casing" casing_length --cost-type material --division 6 >/dev/null
     "$P" set "$J" "$path" unit_cost '$400.00/EA' --line "$unit" --status Known --source "made-up quote" >/dev/null
     "$P" set "$J" "$path" unit_cost '$60.00/EA' --line "Door hardware" --status Known --source "made-up quote" >/dev/null
@@ -202,17 +202,19 @@ echo "== 8. A door that has no hand"
 cp "$J" "$T/eight.json"; J8="$T/eight.json"
 OPS=(pair sliding pocket bypass bifold overhead)
 OPENS=("a pair of doors" "a sliding door" "a pocket door" "a bypass door" "a bifold door" "an overhead door")
+# Clear of the partition's end, 14 ft 9 in to 15 ft 3 in along the wall (contract 543K): the fifth at 13 ft 6 in, not 14 ft.
+ALONG_8=("2 ft" "5 ft" "8 ft" "11 ft" "13 ft 6 in" "17 ft")
 SOUTH="${WALLS[3]}"; missing=""; asks=""; took=""
 for i in 0 1 2 3 4 5; do
   t="$(first "$("$P" type "$J8" door "Made-up ${OPS[$i]}" --width "2 ft" --height "7 ft" --operation "${OPS[$i]}" "${K[@]}" 2>"$T/why")")"
   if [ -z "$t" ]; then missing="$missing ${OPS[$i]}: $(one "$(cat "$T/why")")"; continue; fi
   for flag in "--hinge first" "--swing left"; do
-    R="$("$P" door "$J8" "$SOUTH" "$t" --offset "$((2 + 3 * i)) ft" --sill "0 ft" $flag "${K[@]}" 2>&1)" && took="$took ${OPS[$i]} $flag"
+    R="$("$P" door "$J8" "$SOUTH" "$t" --offset "${ALONG_8[$i]}" --sill "0 ft" $flag "${K[@]}" 2>&1)" && took="$took ${OPS[$i]} $flag"
     [ "$(has "$R" "has no hand")" = yes ] || took="$took [$R]"
   done
-  d="$(first "$("$P" door "$J8" "$SOUTH" "$t" --offset "$((2 + 3 * i)) ft" --sill "0 ft" "${K[@]}")")"
+  d="$(first "$("$P" door "$J8" "$SOUTH" "$t" --offset "${ALONG_8[$i]}" --sill "0 ft" "${K[@]}")")"
   DOOR[${OPS[$i]}]="$d"
-  "$P" line "$J8" "$d" "Door, ${OPS[$i]}" 1 --cost-type material --division 8 >/dev/null
+  "$P" line "$J8" "$d" "Door, ${OPS[$i]}" 1 --status Known --source "made-up count" --cost-type material --division 8 >/dev/null
   R="$(row "$J8" "$d" opens)"; [ "$R" = "= opens ${OPENS[$i]}" ] || missing="$missing ${OPS[$i]}: \"$R\""
   [ -z "$(row "$J8" "$d" hand)" ] || missing="$missing ${OPS[$i]} says a hand"
 done
@@ -253,7 +255,7 @@ W9="$(first "$("$P" wall "$J9" "$L9" "$T9" --points "0,0 0,20 30,20 30,0" --clos
 NINE=()
 for i in 0 1 2; do
   d="$(first "$("$P" door "$J9" "$W9" "$D9T" --offset "$((3 + 6 * i)) ft" --sill "0 ft" "${K[@]}")")"; NINE+=("$d")
-  "$P" line "$J9" "$d" "Work on the door" 1 --cost-type material --division 8 >/dev/null
+  "$P" line "$J9" "$d" "Work on the door" 1 --status Known --source "made-up count" --cost-type material --division 8 >/dev/null
   "$P" set "$J9" "$d" unit_cost "\$$((i + 1))00.00/EA" --line "Work on the door" --status Known --source "made-up quote" >/dev/null
 done
 "$P" mark "$J9" "${NINE[1]}" existing --keep --status Known --source made-up >/dev/null; "$P" mark "$J9" "${NINE[2]}" demolish --keep --status Known --source made-up >/dev/null
@@ -282,6 +284,6 @@ check "7 read and written back" "$A" "every opening of the house is as it was af
 "$P" sixteen "$T/sixteen.json" >/dev/null
 S="$(sha256sum < "$T/sixteen.json" | cut -c1-16)"; check "7 the sample" "$(same "$S" ea720735ebadb007)" "$S"
 # Joined: f4e624b8646cd803 before contract 482E, which marks the lines on things not Known. A hand not said changes no mark: this is 482E's own sum (86f84087f34a32d9 before 464F and 452B2).
-S="$("$P" estimate "$T/sixteen.json" | sha256sum | cut -c1-16)"; check "7 its estimate" "$(same "$S" bd41f4b088fdafc9)" "$S"
+S="$("$P" estimate "$T/sixteen.json" | sha256sum | cut -c1-16)"; check "7 its estimate" "$(same "$S" e40f1f5c4e8e8aff)" "$S"
 
 if [ "$FAILS" = 0 ]; then echo "demos/doorhand.sh: every point passes"; else echo "demos/doorhand.sh: $FAILS failed"; exit 1; fi

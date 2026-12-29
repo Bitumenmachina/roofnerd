@@ -33,7 +33,7 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
     let under = job.children();
     let clear = building::clear_sizes(job);
     // Each thing's name by its path, for a total that says what it leaves out (call 319).
-    let names: std::collections::HashMap<String, String> = view::elements(job).into_iter().map(|e| (e.path, e.name)).collect();
+    let names = building::told_apart(job);
     for s in building::storey_totals(job) {
         let _ = writeln!(out, "\n{}  ({})", s.name, s.path);
         let stands = |by: &Option<view::WorkSplit>| if by.is_some() { " as it stands" } else { "" };
@@ -79,7 +79,7 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
             format!(": {}", named.join(", "))
         };
         if s.pad_volume.members > 0 {
-            let _ = writeln!(out, "    pad footings {}{}", s.pad_volume.members, if b.pads.is_some() { " as they stand" } else { "" });
+            let _ = writeln!(out, "    pad footings {}{}{}", s.sure.pads.flag().trim(), s.pad_volume.members, if b.pads.is_some() { " as they stand" } else { "" });
             if let Some(d) = &b.pads {
                 let _ = writeln!(out, "      pad footings: {}", counted(d, "EA"));
             }
@@ -87,7 +87,7 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
             parts(&mut out, &b.pad_volume, None);
         }
         if s.posts > 0 {
-            let _ = writeln!(out, "    posts {}{}", s.posts, if b.posts.is_some() { " as they stand" } else { "" });
+            let _ = writeln!(out, "    posts {}{}{}", s.sure.posts.flag().trim(), s.posts, if b.posts.is_some() { " as they stand" } else { "" });
             if let Some(d) = &b.posts {
                 let _ = writeln!(out, "      posts: {}", counted(d, "EA"));
             }
@@ -117,12 +117,12 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
             }
         }
         let mut open = String::new();
-        for (n, word) in [(s.cased_openings, "cased openings"), (s.openings, "openings")] {
+        for (n, sure, word) in [(s.cased_openings, s.sure.cased_openings, "cased openings"), (s.openings, s.sure.openings, "openings")] {
             if n > 0 {
-                let _ = write!(open, ", {word} {n}");
+                let _ = write!(open, ", {word} {}{n}", sure.flag().trim());
             }
         }
-        let _ = writeln!(out, "    doors {}, windows {}{open}{}", s.doors, s.windows, if b.doors.is_some() || b.windows.is_some() || b.openings.is_some() { " as they stand" } else { "" });
+        let _ = writeln!(out, "    doors {}{}, windows {}{}{open}{}", s.sure.doors.flag().trim(), s.doors, s.sure.windows.flag().trim(), s.windows, if b.doors.is_some() || b.windows.is_some() || b.openings.is_some() { " as they stand" } else { "" });
         if let Some(d) = &b.doors {
             let _ = writeln!(out, "      doors: {}", counted(d, "EA"));
         }
@@ -196,7 +196,11 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
         let j = &t.joined;
         if t.runs.members > 0 {
             let plural = |n: usize, one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
-            let over = if j.over_connection.is_empty() { String::new() } else { format!("; {}", plural(j.over_connection.len(), "place where a run passes over a thing's connection (joined to it)", "places where a run passes over a thing's connection (joined to it)")) };
+            let past = j.over_connection.iter().filter(|o| o.past.is_some()).count();
+            let mut over = if j.over_connection.len() == past { String::new() } else { format!("; {}", plural(j.over_connection.len() - past, "place where a run passes over a thing's connection (joined to it)", "places where a run passes over a thing's connection (joined to it)")) };
+            if past > 0 {
+                over.push_str(&format!("; {}", plural(past, "place where a run passes a thing's connection and does not end on it", "places where a run passes a thing's connection and does not end on it")));
+            }
             let _ = writeln!(out, "    joined: {}; {}; {}{over}", plural(j.networks, "network", "networks"), plural(j.open.len(), "open end", "open ends"), plural(j.no_fitting.len(), "place where a run meets another along its length with no fitting", "places where a run meets another along its length with no fitting"));
         }
         for o in &j.open {
@@ -206,7 +210,7 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
             let _ = writeln!(out, "      no fitting at ({}, {}, {})", view::num(at[0]), view::num(at[1]), view::num(at[2]));
         }
         for o in &j.over_connection {
-            let _ = writeln!(out, "      {} at ({}, {}, {}): joined to it, with no fitting", o.said, view::num(o.at[0]), view::num(o.at[1]), view::num(o.at[2]));
+            let _ = writeln!(out, "      {} at ({}, {}, {}): {}", o.said, view::num(o.at[0]), view::num(o.at[1]), view::num(o.at[2]), o.past.as_deref().unwrap_or("joined to it, with no fitting"));
         }
         for warning in &j.warnings {
             let _ = writeln!(out, "      {warning}");
@@ -214,6 +218,14 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
         for (path, why) in &j.left_out {
             let _ = writeln!(out, "    ? not checked: {path}: {why}");
         }
+    }
+    // What stands wrong as it is drawn, last, in the words `check` has (contract 543K).
+    let wrong = building::stands_wrong(job);
+    if !wrong.is_empty() {
+        let _ = writeln!(out);
+    }
+    for (_, said) in wrong {
+        let _ = writeln!(out, "! {said}");
     }
     out
 }
@@ -243,8 +255,12 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
         if let Some((name, unit, d)) = &e.figure {
             let _ = writeln!(out, "    priced by its {}: {}", view::words(name), d.value.map(|x| format!("{}{} {unit}", d.status.flag().trim_end(), view::figure(x, 2))).unwrap_or_else(|| format!("Unknown ({})", if d.note.is_empty() { "a value it is worked out from is not known" } else { d.note.as_str() })));
         }
+        // A floor its walls do not close round (call 543).
+        if let Some(said) = job.find(&e.path).and_then(|f| job.world.get::<buildos_world::Floor>(f)).and_then(|f| f.last_outline_said()) {
+            let _ = writeln!(out, "      ! {said}");
+        }
         let rate = e.rate.as_ref().map(|r| match r.value {
-            Some(x) => format!(" at {}${} per {}", r.status.flag().trim_end(), view::rate(x), r.unit.trim_start_matches("$/")),
+            Some(x) => format!(" at {}${} per {}{}", r.status.flag().trim_end(), view::rate(x), r.unit.trim_start_matches("$/"), if e.figure.as_ref().is_some_and(|(name, ..)| name == buildos_world::building::wall_figures(true)[2]) { " of its outside net area" } else { "" }),
             None => format!(" (rate not known: {})", r.source),
         });
         let _ = writeln!(out, "    allowance   {}{}", amount(&e.allowance), rate.unwrap_or_default());
@@ -506,14 +522,19 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     let mut last = String::new();
     // A thing priced as an assembly for another thickness (contract 533A point 2): said on each line of it.
     let other_sizes = buildos_world::editing::for_another_size(job);
+    // Joists longer than lumber comes, said on their line; and two things of one name told apart by their level (contract 543K).
+    let long_joists = buildos_world::export::joists_over_longest(job, &est);
+    let apart = buildos_world::building::told_apart(job);
     // The lines the marks of a marked-up PDF made stand under the file's name (call 227 point 4).
     let from_marks: std::collections::HashMap<String, (String, usize)> = buildos_world::marks::lines_from_marks(job).into_iter().map(|(d, _, s)| (d, (s.file, s.page))).collect();
     let mut last_marks: Option<(String, usize)> = None;
+    // What the field found to be another thing and is at the price of what it was (contract 542E).
+    let still_priced = buildos_world::found_other::still_priced(job, &est);
     for l in &est.lines {
         if l.path != last {
             // The job itself is "the job", as the workbook has it, not its place in the file.
             let word = view::called(job, &l.path).unwrap_or(l.kind.said());
-            let _ = writeln!(out, "{}  [{word}]  ({})", if l.kind == buildos_world::Kind::Job { "the job" } else { l.element.as_str() }, l.path);
+            let _ = writeln!(out, "{}  [{word}]  ({})", if l.kind == buildos_world::Kind::Job { "the job" } else { apart.get(&l.path).map_or(l.element.as_str(), String::as_str) }, l.path);
             last = l.path.clone();
             last_marks = None;
         }
@@ -581,8 +602,14 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         } else if !l.amount.note.is_empty() {
             let _ = writeln!(out, "      ! {}", l.amount.note);
         }
+        if let Some(said) = buildos_world::found_other::on_line(&still_priced, l) {
+            let _ = writeln!(out, "      ! {said}");
+        }
         for other in other_sizes.iter().filter(|o| o.is_of(&l.path, &l.description)) {
             let _ = writeln!(out, "      ! {}", other.said);
+        }
+        for long in long_joists.iter().filter(|j| j.path == l.path && j.line == l.description) {
+            let _ = writeln!(out, "      ! {}", long.said);
         }
         if let Some(said) = l.under_allowance_said() {
             let _ = writeln!(out, "      ! {said}");
@@ -592,6 +619,22 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         }
         if !l.quantity.note.is_empty() && l.quantity.value.is_some() {
             let _ = writeln!(out, "      ! its quantity: {}", l.quantity.note);
+        }
+    }
+    // Each thing carried at an allowance, by name: what it is on and its rate (call 543).
+    if !est.allowance_on.is_empty() {
+        let _ = writeln!(out, "carried at an allowance");
+        let elements = view::pricing(job).elements;
+        for (path, name, d) in &est.allowance_on {
+            let e = elements.iter().find(|e| e.path == *path);
+            let on = match e.and_then(|e| e.figure.as_ref()) {
+                Some((_, unit, f)) => f.value.map(|x| format!("{}{}", f.status.flag().trim_end(), said::counted(&view::figure(x, 2), x, unit))).unwrap_or_else(|| "Unknown".into()),
+                None => "1 EA".to_string(),
+            };
+            let at = e.and_then(|e| e.rate.as_ref()).and_then(|r| r.value.map(|x| format!("{}${}/{}", r.status.flag().trim_end(), view::rate(x), r.unit.trim_start_matches("$/")))).unwrap_or_else(|| "no price".into());
+            let gap = 70usize.saturating_sub(on.chars().count().max(14)).max((name.chars().count() + 1).min(56));
+            let comes = if d.value.is_some() { format!("allowance, {}", flagged(d)) } else { format!("allowance: Unknown ({})", d.note) };
+            let _ = writeln!(out, "  {name:<gap$}{on:>14} {at:>16}   {comes}");
         }
     }
     let col = |c: Column| est.columns.iter().find(|x| x.0 == c).map(|x| &x.1);
@@ -813,10 +856,11 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         let made: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.material.is_some() && if under { l.under_allowance } else { l.counts() }).collect();
         // The builder's own prices are not in the copy: the party's own are side by side, and with none there is no table.
         let no_generic = not_sent && at_generic.members == 0;
-        if made.is_empty() || no_generic && est.suppliers.is_empty() {
+        let named = buildos_world::export::named_rows(&est, under);
+        if made.is_empty() && named.is_empty() || no_generic && est.suppliers.is_empty() {
             continue;
         }
-        let _ = writeln!(out, "\n{heading}");
+        let _ = writeln!(out, "\n{}", if named.is_empty() { heading.to_string() } else { heading.replace(" (the lines made of a material)", "") });
         if est.suppliers.is_empty() {
             let _ = writeln!(out, "  no supplier has quoted a material of this job");
             continue;
@@ -833,7 +877,16 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
             }
             let _ = writeln!(out, "{row}");
         }
-        let whole: Vec<Option<f64>> = est.suppliers.iter().map(|s| view::to_whole(&est, s, under)).collect();
+        // What a yard quoted by its own words on the sheet, ours beside it (call 542).
+        for n in &named {
+            let money = |x: Option<(f64, Status)>, none: &str| x.map(|(x, sure)| format!("{}{}", sure.flag().trim_end(), view::money(x))).unwrap_or_else(|| none.to_string());
+            let mut row = format!("  {:<42}{:>14}", n.called, if no_generic { String::new() } else { money(n.ours.map(|x| (x, n.status)), "Unknown") });
+            for x in &n.at {
+                let _ = write!(row, " {:>14}", money(*x, "no quote"));
+            }
+            let _ = writeln!(out, "{row}");
+        }
+        let whole: Vec<Option<f64>> = est.suppliers.iter().enumerate().map(|(k, s)| buildos_world::export::less_named(view::to_whole(&est, s, under), &named, k)).collect();
         if whole.iter().any(|w| w.is_some()) {
             let mut row = format!("  {:<42}{:>14}", buildos_world::export::TO_WHOLE.to_lowercase(), "");
             for w in whole {
@@ -841,15 +894,21 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
             }
             let _ = writeln!(out, "{}", row.trim_end());
         }
+        // Those rows' lines are in the totals, and in how many each is over.
+        let of_named: usize = named.iter().map(|n| n.lines).sum();
+        let add = |t: &view::MoneyTotal, value: Option<f64>, its: Vec<(usize, Status)>| view::MoneyTotal { value, status: its.iter().map(|x| x.1).chain((t.members > 0).then_some(t.status)).max().unwrap_or(t.status), members: t.members + its.iter().map(|x| x.0).sum::<usize>(), ..t.clone() };
+        let at_generic = &add(at_generic, buildos_world::export::with_named(at_generic.value, &named), named.iter().filter(|n| n.ours.is_some()).map(|n| (n.lines, n.status)).collect());
+        let at_supplier: Vec<(String, view::MoneyTotal)> = at_supplier.iter().enumerate().map(|(k, (s, t))| (s.clone(), add(t, t.value, named.iter().filter_map(|n| Some((n.lines, n.at[k]?.1))).collect()))).collect();
+        let over = made.len() + of_named;
         let mut row = format!("  {:<42}{:>14}", "total", if no_generic { String::new() } else { shown(Some(at_generic)) });
-        for (_, t) in at_supplier {
+        for (_, t) in &at_supplier {
             let _ = write!(row, " {:>14}", shown(Some(t)));
         }
         let _ = writeln!(out, "{row}");
         // How many of the lines each total is over: a total over fewer is not the same job.
-        let mut row = format!("  {:<42}{:>14}", "lines in the total", if no_generic { String::new() } else { format!("{} of {}", at_generic.members, made.len()) });
-        for (_, t) in at_supplier {
-            let _ = write!(row, " {:>14}", format!("{} of {}", t.members, made.len()));
+        let mut row = format!("  {:<42}{:>14}", "lines in the total", if no_generic { String::new() } else { format!("{} of {over}", at_generic.members) });
+        for (_, t) in &at_supplier {
+            let _ = write!(row, " {:>14}", format!("{} of {over}", t.members));
         }
         let _ = writeln!(out, "{row}");
         for (s, t) in std::iter::once((&"ours".to_string(), at_generic)).chain(at_supplier.iter().map(|(s, t)| (s, t))) {

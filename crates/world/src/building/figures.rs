@@ -156,6 +156,53 @@ pub(crate) fn wall_section(tree: &Tree, w: &Wall) -> Result<(f64, Vec<(Function,
     Ok((thickness, layers, status))
 }
 
+/// The figures of a wall's frame that no stud spacing moves: its plates, its headers and its sills.
+pub(crate) const LAID_BY_NO_SPACING: [&str; 3] = ["plate_length", "header_length", "sill_length"];
+
+/// The spacing a thing's framing figures are worked at, and which of them it gives (call 543).
+pub(crate) struct FramedBy {
+    pub spacing: f64,
+    /// All of them; else those no spacing moves alone.
+    whole: bool,
+    free: &'static [&'static str],
+}
+
+impl FramedBy {
+    pub(crate) fn gives(&self, figure: &str) -> bool {
+        self.whole || self.free.contains(&figure)
+    }
+}
+
+/// What a thing's framing is worked by: the spacing the first of what is priced on it names, as ever (call 137). Where nothing
+/// on it names one, its framing line was taken off, and the thing itself has not changed (call 543): a line that is worked by
+/// the spacing (`spaced`) has the one its assembly writes, and a line that is not (`free`: the plates, the headers, the sills, a
+/// rim) needs none. None where no line asks for either.
+pub(crate) fn framed_by(cost: Option<&Cost>, made_of: Option<&MadeOf>, condition: Option<&Condition>, members: &[&str], spaced: &[&str], free: &'static [&'static str], recipes: &HashMap<String, Vec<String>>) -> Option<FramedBy> {
+    if let Some((_, spacing)) = crate::finish::members_named(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str), members) {
+        return Some(FramedBy { spacing, whole: true, free });
+    }
+    let named = |figures: &[&str]| figures.iter().any(|f| crate::trim::names(cost, f));
+    if named(spaced) {
+        let its = condition.and_then(|c| c.0.value.as_ref()).and_then(|name| recipes.get(name));
+        if let Some((_, spacing)) = its.and_then(|lines| crate::finish::members_named(lines.iter().map(String::as_str), members)) {
+            return Some(FramedBy { spacing, whole: true, free });
+        }
+    }
+    // Any spacing gives these the same: 16 in is only what the layout is asked with.
+    named(free).then_some(FramedBy { spacing: 16.0 / 12.0, whole: false, free })
+}
+
+/// Each assembly of the job by its name and by its path, with what its lines are called.
+pub(crate) fn assembly_words(world: &mut World) -> HashMap<String, Vec<String>> {
+    let mut q = world.query::<(&Node, &crate::components::Recipe)>();
+    q.iter(world)
+        .flat_map(|(n, r)| {
+            let lines: Vec<String> = r.cost.lines.iter().map(|l| l.description.clone()).collect();
+            [(n.name.clone(), lines.clone()), (n.path.clone(), lines)]
+        })
+        .collect()
+}
+
 /// The figures of every element this module knows, by path. `derive` adds them to the
 /// element's measure beside whatever else it carries.
 pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>> {
@@ -249,6 +296,8 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
         let wanted: HashSet<String> = gable_named.union(&gable_framed).cloned().collect();
         if wanted.is_empty() { HashMap::new() } else { crate::gable::gables(world, Some(&wanted)) }
     };
+    // What each assembly of the job writes, for the framing of a thing whose framing line was taken off it (call 543).
+    let recipes = assembly_words(world);
     // What each floor's joists bear on, where a floor names it (call 428): found among every wall and beam of the job.
     let bearings = bearings_of(world);
     // Where a fitting cut a run (call 484): each piece's length is no surer than where the fitting is. For each piece,
@@ -612,7 +661,9 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                 // by the same rule (`framing::frame`), from the same line (`finish::framing_of`).
                 // Not given at all where nothing names a framing: a wall framed by nobody is
                 // not a wall with no studs.
-                if let Some((_, spacing)) = crate::finish::framing_of(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str)) {
+                // And where no line says the spacing any more (the stud line taken off: call 543): `framed_by`.
+                if let Some(by) = framed_by(cost, made_of, condition, &["framing", "stud"], &["studs"], &LAID_BY_NO_SPACING, &recipes) {
+                    let spacing = by.spacing;
                     let mut f_inputs = inputs.clone();
                     f_inputs.push(format!("{me}#{K_COST}"));
                     let names = [("studs", "EA", "every stud, king, jack and cripple of its frame, one stud each; a corner's and an intersection's extra studs not counted"), ("plate_length", "LF", "its bottom plate and two top plates"), ("header_length", "LF", "a header over each opening, jack to jack"), ("sill_length", "LF", "a rough sill under each window")];
@@ -642,7 +693,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                             let figures = [of(&[Stud, King, Jack, Cripple], true), of(&[BottomPlate, TopPlate], false), of(&[Header], false), of(&[Sill], false)];
                             let mut statuses: Vec<Status> = mine.iter().map(|h| h.status).collect();
                             statuses.extend([w.length_status(), heights.status]);
-                            for ((name, unit, f), v) in names.iter().zip(figures) {
+                            for ((name, unit, f), v) in names.iter().zip(figures).filter(|((name, ..), _)| by.gives(name)) {
                                 // The count rests on a rule as well as on the wall: studs on
                                 // the spacing the line names, the corners left to the
                                 // allowance. Assumed, and its formula says what is not in it.
@@ -660,7 +711,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                         }
                         (why, _, _) => {
                             let why = why.unwrap_or_else(|| "the frame cannot be laid out".to_string());
-                            for (name, unit, f) in names {
+                            for (name, unit, f) in names.into_iter().filter(|(name, ..)| by.gives(name)) {
                                 m.insert(name.to_string(), Derived::refused(unit, f, &f_inputs, &why));
                             }
                         }
@@ -733,7 +784,12 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
             Kind::Floor => {
                 let input = [format!("{me}#{K_FLOOR}")];
                 // A slab laid out from its walls says what it is measured to (call 455).
-                let to = if floor.is_some_and(|f| f.edge_said() == Some(to_the(OUTSIDE_FACE))) { ", to the outside face of the walls" } else { "" };
+                // One its walls do not close round is on its last outline, and says that in place of it (call 543).
+                let to = match floor.map(|f| (f.last_outline_said(), f.edge_said())) {
+                    Some((Some(last), _)) => format!(", {last}"),
+                    Some((None, Some(line))) if line == to_the(OUTSIDE_FACE) => format!(", {line}"),
+                    _ => String::new(),
+                };
                 let f = format!("area of the boundary on the plan{to}{}", floor.filter(|f| f.boundary.unit == units::IN).map(|_| " ÷ 144 (entered in inches)").unwrap_or_default());
                 m.insert(
                     "plan_area".into(),
@@ -773,7 +829,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                 // Its joists, counted where what is priced on it names the lumber and the
                 // spacing they are framed with (call 165), by the rule a wall's studs are
                 // (`finish::members_named`); not given at all where nothing names joists.
-                if let Some((_, spacing)) = crate::finish::members_named(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str), &["joist"]) {
+                if let Some(by) = framed_by(cost, made_of, condition, &["joist"], &["joists", "joist_length", "joist_longest"], &["rim_length"], &recipes) {
                     let mut f_inputs = input.to_vec();
                     f_inputs.push(format!("{me}#{K_COST}"));
                     if joists_span.is_some() {
@@ -786,7 +842,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                         f_inputs.push(format!("{me}#{K_JOISTS_BEAR}"));
                         f_inputs.extend(found.inputs.iter().cloned());
                     }
-                    m.extend(joist_figures(floor, joists_span, bear, spacing, &f_inputs));
+                    m.extend(joist_figures(floor, joists_span, bear, by.spacing, &f_inputs).into_iter().filter(|(name, _)| by.gives(name)));
                 }
             }
             k if k.is_segment() || *k == Kind::Beam => {

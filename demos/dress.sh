@@ -18,7 +18,7 @@ J="$T/job.json"
 K=(--status Known --source "made-up plan")
 made() { sed -E 's/^([a-z]+-[0-9]+).*/\1/' <<<"$1" | head -1; }
 says() { grep -qF -- "$2" <<<"$OUT" || { echo "FAIL: $1: not said: $2"; echo "$OUT"; exit 1; }; printf '    %s\n' "$2"; }
-line() { "$P" line "$J" "$1" "$2" 1 --cost-type material --division "$3" >/dev/null; "$P" set "$J" "$1" unit_cost "$4" --line "$2" --status Known --source "made-up price" >/dev/null; }
+line() { "$P" line "$J" "$1" "$2" 1 --status Known --source "made-up count" --cost-type material --division "$3" >/dev/null; "$P" set "$J" "$1" unit_cost "$4" --line "$2" --status Known --source "made-up price" >/dev/null; }
 
 echo "== The house: four walls round 24 ft by 16 ft, a partition, a door, two windows, a hip roof =="
 "$P" new "$J" "Dressed (not a real job)"
@@ -79,7 +79,7 @@ says "the door" "($DOOR): a panel door (the line \"Entry door, six panel, prehun
 
 echo
 echo "== A second roofing priced on one plane: the first is drawn, and the second is said, not dropped =="
-"$P" line "$J" "$P2" "Slate roofing" 1 --cost-type material --division 7 >/dev/null
+"$P" line "$J" "$P2" "Slate roofing" 1 --status Known --source "made-up count" --cost-type material --division 7 >/dev/null
 OUT="$("$P" finishes "$J")"
 says "the first is drawn, the second said" "($P2): standing seam, charcoal (the line \"Standing seam roofing, charcoal\"); also priced on it and not drawn: slate (the line \"Slate roofing\")"
 cp "$J" "$T/kept.json"

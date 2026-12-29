@@ -44,7 +44,9 @@ python3 tools/workbook.py "$T/estimate.xlsx" > "$T/worked.txt"
 # beside it; tools/workbook.py fails if any does not.
 # Thirteen amounts, five cost types, the job cost, overhead, profit, the price, the sum of
 # the divisions (this job's lines carry none: the sheet says so), and five supplier totals.
-says "$T/worked.txt" "69 formulas worked out; each comes to what is written with it"
+# (69 before call 543, contract 543L: the hours of the three cost types in hours, and the lines with no price of the six cost types and of
+# the job cost, are ten formulas more.)
+says "$T/worked.txt" "79 formulas worked out; each comes to what is written with it"
 says "$T/worked.txt" "Divisions!In no division"
 says "$T/worked.txt" "Recap!Material = 8628.10"
 says "$T/worked.txt" "Recap!Labor = 2147.97"
@@ -198,7 +200,7 @@ says "$T/in.txt" "not brought in: 0 things"
 # each wall's own thickness and not its type, which the export says, so the types a
 # reader makes for them are the reader's and are named by it. Which line a floor is laid to is the job's own word and a building
 # model has no place for it, so that line is left out too; the floor's square feet are compared.)
-level() { "$P" takeoff "$1" | sed -n "/^$2 /,/doors/p" | sed -E 's/^ +[~?]? ?//; s/ +/ /g; s/^ //; /^(first|second) floor/d; /^ ?of them /d; /^floor: .* to the outside face of the walls$/d'; }
+level() { "$P" takeoff "$1" | sed -n "/^$2 /,/doors/p" | sed -E 's/^ +[~?]? ?//; /^doors /s/[~?]//g; s/ +/ /g; s/^ //; /^(first|second) floor/d; /^ ?of them /d; /^floor: .* to the outside face of the walls$/d'; }
 for floor in "first floor" "second floor"; do
   level "$T/house.json" "$floor" > "$T/was.txt"; level "$T/readback.json" "$floor" > "$T/is.txt"
   [ -s "$T/was.txt" ] && cmp -s "$T/was.txt" "$T/is.txt" || { echo "FAIL: the $floor read back is not the $floor written"; diff "$T/was.txt" "$T/is.txt"; exit 1; }

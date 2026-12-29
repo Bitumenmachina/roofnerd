@@ -35,7 +35,7 @@ is setup "$(row "$("$P" estimate "$J")" PRICE)" '$2,178.00' "the price before th
 
 echo "== p1. Typed, and priced"
 HOW="in no price until it has a cost type: buildos cost-type $J job-0001 \"<cost type>\" --line \"Building permit\""
-has p1 "$("$P" line "$J" job-0001 "Building permit" 1 --division 1 2>&1)" "$HOW"
+has p1 "$("$P" line "$J" job-0001 "Building permit" 1 --status Known --source "made-up count" --division 1 2>&1)" "$HOW"
 has p1 "$("$P" set "$J" job-0001 unit_cost 1500 --line "Building permit" "${K[@]}" 2>&1)" "$HOW"
 
 echo "== p2. The estimate"

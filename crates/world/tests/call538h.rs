@@ -101,10 +101,10 @@ fn the_page_buys_the_cabinets_and_never_sets_them_against_the_allowance() {
     for what in ["Kitchen appliances", "Cabinets", "Countertops"] {
         assert!(buying.contains(what), "{what} is bought: {buying}");
     }
-    let chosen = rest.split_once("Chosen:").unwrap().1.split_once("Over the allowance").unwrap().0;
+    let chosen = rest.split_once("Chosen:").unwrap().1.split_once("Allowance $1,254.53; chosen").unwrap().0;
     assert_eq!(chosen.trim(), "Hardwood flooring, Underlayment paper, Base and trim, Gypsum board, Joint compound, Joint tape, Board screws, Primer, Paint");
     // 1,228.24 + 122.82 + 108.08.
-    assert!(rest.contains("Over the allowance: $1,459.14 more than the price, if what is chosen stays"), "{rest}");
+    assert!(rest.contains("With overhead and profit, $1,459.14 more than the price, if what is chosen stays"), "{rest}");
     assert!(!page.contains("$35,312.39"), "{page}");
 }
 
@@ -113,18 +113,18 @@ fn over_and_under_read_the_way_the_money_goes() {
     // 614.7188 SF at $30.00 is 18,441.56; its lines come to 9,323.54: 9,118.02 + 911.80 + 802.39 under.
     let mut job = house(&[(LIVING, "30")]);
     let said = page(&mut job);
-    assert!(said.contains("Price $432,984.67") && said.contains("Under the allowance: $10,832.21 less than the price, if what is chosen stays"), "{said}");
+    assert!(said.contains("Price $432,984.67") && said.contains("With overhead and profit, $10,832.21 less than the price, if what is chosen stays"), "{said}");
     assert!(!said.contains("not in this price yet") && !said.contains("an allowance: see below"), "{said}");
     set(&mut job, LIVING, "carry", "lines");
     let said = page(&mut job);
-    assert!(said.contains("Price $422,152.46") && said.contains("What is chosen is in the price; it is $10,832.21 under its allowance"), "{said}");
+    assert!(said.contains("Price $422,152.46") && said.contains("What is chosen is in the price: with overhead and profit, $10,832.21 less than its allowance"), "{said}");
     // At $8.00 it is 4,405.79 + 440.58 + 387.71 over, and the head says so beside the price.
     let said = page(&mut house(&[(LIVING, "8")]));
     let head = said.split("What you are buying").next().unwrap();
-    assert!(head.contains("Price $416,918.38 $5,234.08 over an allowance: see below"), "{head}");
+    assert!(head.contains("Price $416,918.38 $5,234.08 more than the price for what is over an allowance: see below"), "{head}");
     // Two are added up: 5,234.08 + 1,459.14.
     let said = page(&mut house(&[(LIVING, "8"), (KITCHEN, "8")]));
-    assert!(said.split("What you are buying").next().unwrap().contains("$6,693.22 over 2 allowances: see below"), "{said}");
+    assert!(said.split("What you are buying").next().unwrap().contains("$6,693.22 more than the price for what is over 2 allowances: see below"), "{said}");
 }
 
 #[test]

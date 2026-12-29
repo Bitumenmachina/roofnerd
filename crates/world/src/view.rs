@@ -13,7 +13,8 @@ mod left_out;
 mod twice;
 pub(crate) use awarded::Covered;
 pub use awarded::{price_was_and_is_said, Award};
-pub use left_out::{at_the_old_price, at_the_old_price_said, mark_price_kept, BeforeCut};
+pub(crate) use left_out::{marked_with, priced_by_its_type, IN_PLACE_OF, KNOWN_PRICE_OF, PRICE_OF};
+pub use left_out::{at_the_old_price, at_the_old_price_said, mark_price_kept, old_prices, BeforeCut};
 pub use twice::{newly_twice, twice_said, RoofTwice};
 
 #[derive(Clone, Debug)]
@@ -2004,10 +2005,17 @@ fn priced_elements(job: &Job) -> Vec<PricedElement> {
         if nothing_priced_on(w, e) || (rate.is_none() && !has_lines) {
             continue;
         }
+        // (An outside wall by its outside net area, as its lines are and its allowance is: call 543.)
+        let outside = crate::building::allowance_on(w, e);
         let figure = kind.priced_by().map(|(name, unit)| {
+            if let Some(net) = &outside {
+                return (crate::building::wall_figures(true)[2].to_string(), unit.to_string(), net.clone());
+            }
             let d = w.get::<Measure>(e).and_then(|m| m.0.get(name)).cloned().unwrap_or_else(|| Derived::refused(unit, "", &[], &format!("it has no {name}")));
             (name.to_string(), unit.to_string(), d)
         });
+        // The rate its lines come to is on the area its allowance is on, where it has one.
+        let on_one_area = outside.is_some() || w.get::<Allowance>(e).is_none();
         let get = |name: &str| priced.and_then(|p| p.0.get(name)).cloned();
         let allowance = get("allowance").map(|d| allowance_in_words(d, figure.as_ref()));
         // Its lines that are on: those its allowance does not stand in for apart, where it has one (call 539).
@@ -2045,7 +2053,7 @@ fn priced_elements(job: &Job) -> Vec<PricedElement> {
         let against = if split { get("under_allowance") } else { get("detail") };
         // A bid that carries a line the allowance stands in for (call 539: of the lines under it, not of those of their own quantity).
         let by_bid = on.iter().filter(|l| covered.holds(&node.path, &l.description)).count();
-        elements.push(PricedElement { path: node.path.clone(), name: node.name.clone(), kind, figure, rate, allowance, detail: get("detail"), detail_rate: get("detail_rate").map(|d| crate::building::outside_rate(w, e, &d).unwrap_or(d)), difference: get("difference"), difference_percent: get("difference_percent"), all_off, against, beside, to_price, no_quantity, so_far, live: lines.len(), no_type, typed, carry, lines_status, off, not_new: not_new(job, e), by_bid });
+        elements.push(PricedElement { path: node.path.clone(), name: node.name.clone(), kind, figure, rate, allowance, detail: get("detail"), detail_rate: get("detail_rate").map(|d| crate::building::outside_rate(w, e, &d).filter(|_| on_one_area).unwrap_or(d)), difference: get("difference"), difference_percent: get("difference_percent"), all_off, against, beside, to_price, no_quantity, so_far, live: lines.len(), no_type, typed, carry, lines_status, off, not_new: not_new(job, e), by_bid });
     }
     elements
 }
@@ -2282,8 +2290,14 @@ impl SheetLine {
     /// The production rate as it is said and typed: "40 SF/hr". None when the line is
     /// not in hours, or its rate has not been entered.
     pub fn rate_said(&self) -> Option<String> {
-        let rate = self.rate.as_ref()?;
+        // Hours that were typed are worked by none (call 543).
+        let rate = self.rate.as_ref().filter(|_| !self.hours_typed())?;
         rate.value.map(|x| format!("{} {}", num(x), rate.unit))
+    }
+
+    /// Whether its hours are a figure typed on it, and no production rate works them (call 543).
+    pub fn hours_typed(&self) -> bool {
+        self.rate.as_ref().is_some_and(|r| r.source == crate::line_changed::TYPED_SAID)
     }
 
     /// How sure the line is.
@@ -2651,11 +2665,15 @@ pub fn left_material_unpriced_said(material: &str) -> String {
 }
 
 /// Which line of its walls a line's quantity is measured to: said of a line bought by the area or the edge of a floor laid
-/// by its walls (call 460 point 3).
-fn line_of_walls(w: &bevy_ecs::prelude::World, e: bevy_ecs::prelude::Entity, formula: &str) -> Option<&'static str> {
-    let to = w.get::<crate::Floor>(e)?.edge_said()?;
+/// by its walls (call 460 point 3). Of a floor on its last outline, that it is: said of every line worked from the outline, its
+/// joists and its rim among them (call 543).
+fn line_of_walls(w: &bevy_ecs::prelude::World, e: bevy_ecs::prelude::Entity, formula: &str) -> Option<String> {
+    let floor = w.get::<crate::Floor>(e)?;
     let named = crate::formula::parse(formula).map(|x| crate::formula::names(&x)).unwrap_or_default();
-    named.iter().any(|n| n == "plan_area" || n == "perimeter").then_some(to)
+    match floor.last_outline_said() {
+        Some(last) => named.iter().any(|n| n != "thickness").then_some(last),
+        None => named.iter().any(|n| n == "plan_area" || n == "perimeter").then(|| floor.edge_said().map(str::to_string))?,
+    }
 }
 
 pub fn estimate(job: &mut Job) -> Estimate {
@@ -2803,7 +2821,7 @@ pub(crate) fn estimate_of_lines(job: &mut Job) -> Estimate {
                 },
                 made_of: named.as_ref().map(|(name, _)| name.clone()),
                 quantity: match line_of_walls(w, e, &line.quantity) {
-                    Some(to) => Derived { note: if f.quantity.note.is_empty() { to.to_string() } else { format!("{}; {to}", f.quantity.note) }, ..f.quantity.clone() },
+                    Some(to) => Derived { note: if f.quantity.note.is_empty() { to } else { format!("{}; {to}", f.quantity.note) }, ..f.quantity.clone() },
                     None => f.quantity.clone(),
                 },
                 priced,

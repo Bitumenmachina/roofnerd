@@ -156,7 +156,7 @@ fn three_what_the_rooms_rule_counts_is_said_beside_what_is_drawn() {
         never(&request(&d, "j.json", cut), &["rooms' rule"]);
     }
     known(&d, &["place", "j.json", "first floor", "fixture", "receptacle", "--at", "8,1", "--offset", "1 ft", "--system", "Power"]);
-    has(&does(&d, &["estimate", "j.json"]), &["Receptacles: 3 drawn, 2 of them priced; the rooms' rule counts 50"]);
+    has(&does(&d, &["estimate", "j.json"]), &["Receptacles: 3 drawn, 2 priced; the rooms' rule counts 50"]);
 }
 
 #[test]
@@ -267,9 +267,9 @@ fn eight_a_change_with_no_price_has_no_job_cost_with_and_without() {
     std::fs::copy(d.join("j.json"), d.join("m.json")).unwrap();
     known(&d, &["move", "m.json", "lavatory 1", "--by", "2 ft east"]);
     let out = does(&d, &["compare", "j.json", "m.json"]);
-    never(&out, &["job cost with it"]);
+    never(&out, &["with this taken"]);
     has(&out, &["job cost $394,705.37 now, $394,705.37 with all taken"]);
     // A change that moves the price still has both.
     known(&d, &["set", "m.json", "window-0028", "type", "Window 5 ft × 5 ft"]);
-    assert_eq!(does(&d, &["compare", "j.json", "m.json"]).matches("job cost with it").count(), 1);
+    assert_eq!(does(&d, &["compare", "j.json", "m.json"]).matches("with this taken").count(), 1);
 }

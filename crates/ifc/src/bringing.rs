@@ -684,7 +684,8 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 };
                 let called = r.name(e);
                 let called = if called.is_empty() || taken.contains(&called) { (1..).map(|n| if n == 1 { "roof".to_string() } else { format!("roof {n}") }).find(|n| !taken.contains(n)).unwrap_or_default() } else { called };
-                solve::new_roof(job, &called, footprint)
+                // Two roofs over the same ground in the file are two in the job, and the job says so (call 542).
+                solve::new_roof_over(job, &called, footprint)
             });
             let slabs = parts_of.get(&id).cloned().unwrap_or_default();
             match made_roof {

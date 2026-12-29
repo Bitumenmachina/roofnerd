@@ -192,13 +192,15 @@ fn four_over_an_allowance_is_said_to_the_homeowner() {
         "Allowance: Living room $4,917.75",
         "Living room: for its floor, base and ceiling, $8.00/SF on 614.72 SF",
         "Chosen: Hardwood flooring",
-        "Over the allowance: $12,131.10 more than the price, if what is chosen stays",
+        "With overhead and profit, $12,131.10 more than the price, if what is chosen stays",
     ]);
-    never(&page, &["$10,211.36", "$15,129.11"]);
+    // The three at cost, then the price's change (contract 542H point 4).
+    has(&page, &["Allowance $4,917.75; chosen $15,129.11; $10,211.36 over"]);
     does(&d, &["set", "j.json", "room-0039", "carry", "lines"]);
     let page = one_space(&does(&d, &["proposal", "j.json"]));
-    has(&page, &["$474,752.26", "Settled", "Living room: the allowance was $4,917.75", "In its place: Hardwood flooring", "What is chosen is in the price; it is $12,131.10 over its allowance"]);
-    never(&page, &["Allowance: Living room", "$10,211.36", "$15,129.11"]);
+    has(&page, &["$474,752.26", "Settled", "Living room: the allowance was $4,917.75", "In its place: Hardwood flooring", "What is chosen is in the price: with overhead and profit, $12,131.10 more than its allowance"]);
+    has(&page, &["Allowance $4,917.75; chosen $15,129.11; $10,211.36 over"]);
+    never(&page, &["Allowance: Living room"]);
 }
 
 #[test]

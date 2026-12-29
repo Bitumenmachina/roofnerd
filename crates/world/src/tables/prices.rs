@@ -4,6 +4,9 @@ use crate::export::by_size::{self, Asked};
 use crate::export::yard_size::{self, Of};
 use crate::pricelist::{at_size, Parts};
 
+#[path = "quoted.rs"]
+mod quoted;
+
 /// The number a row has in its file: what the reader of the file gave, or its place in
 /// the rows counted from 1.
 pub(super) fn row_number(numbers: Option<&[usize]>, i: usize) -> usize {
@@ -18,7 +21,7 @@ pub(super) fn list_figure(text: &str) -> Result<f64, String> {
     let t = text.trim().trim_start_matches('$').trim();
     // The same rule a price typed at the keyboard is read by (`units::parse_price`).
     if t.contains(',') && !units::commas_part_thousands(t) {
-        return Err(format!("\"{}\" has a comma that does not part thousands; if it is the decimal mark, write a point (9.05)", text.trim()));
+        return Err(super::prior::read::comma_said(text));
     }
     // A price is dollars and cents, as written: 1e3 is a way of writing a figure that nobody writes a price in (call 213 point 10).
     let x: f64 = if t.contains(['e', 'E']) { None } else { t.replace(',', "").parse().ok() }.ok_or_else(|| format!("\"{}\" is not a figure", text.trim()))?;
@@ -345,7 +348,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
         // from the starter: call 419, N3), each by its thing, its words and its unit; worked once, where a row needs it.
         let mut made_of_none: Option<Vec<(String, String, String)>> = None;
         // Prices set where the job had none to check them against (call 416 point 4).
-        let mut had_none = 0usize;
+        let mut had_none: Vec<String> = Vec::new();
         // The materials a price of this list was said of (call 410 point 4): one note a material.
         let mut said_of: Vec<String> = Vec::new();
         // The materials the job has, and the suppliers, as the job names them.
@@ -427,6 +430,16 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
         // Windows and doors priced by their size on the sheet to quote: read apart, and no row below (call 464 part D). Then
         // framing lumber and sheets, whose sizes come to one price a material (contract 469Y2).
         let list = List { cols: &cols, numbers, theirs: &in_theirs, head_unit: head_unit.as_deref(), supplier };
+        // First what a yard has priced on the job's own sheet that no material of the price list stands for (call 542).
+        let quoted = quoted::read(job, &sent, rows, &list, &by_plain, how.as_ref(), &sizes.refused, &per_refused, take_far, &mut out)?;
+        had_none.extend(quoted.had_none);
+        changed_quotes += quoted.changed;
+        let quoted_rows: std::collections::HashSet<usize> = quoted.came_to.iter().map(|c| c.0).collect();
+        let mut rows = rows.to_vec();
+        for i in &quoted_rows {
+            rows[*i][cols.at["price"]].clear();
+        }
+        let rows = &rows[..];
         // Those the job has a price for already are a named yard's quote, one a material, and are read with the lumber.
         let as_quotes = if quote_sheet { openings_as_quotes(job, rows, &list, &by_plain) } else { Default::default() };
         let sized = match how.as_ref().filter(|_| quote_sheet) {
@@ -443,7 +456,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             }
             None => Default::default(),
         };
-        had_none += sized.had_none;
+        had_none.extend(sized.had_none.iter().cloned());
         let mut rows = rows.to_vec();
         let by_size = if quote_sheet {
             materials_by_size(job, &sent, &mut rows, &list, &by_plain, &sized.rows, &as_quotes, how.as_ref(), &sizes.refused, &mut out)
@@ -453,7 +466,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             sizes_listed(job, &mut rows, &list, how.as_ref(), &by_plain, &mut out)
         };
         let rows = &rows[..];
-        let read_apart = |i: usize| sized.rows.contains(&i) || by_size.taken.contains(&i);
+        let read_apart = |i: usize| quoted_rows.contains(&i) || sized.rows.contains(&i) || by_size.taken.contains(&i);
         // Rows of the sheet to quote that the yard left empty: not quoted, and nothing is set for them (call 389 point 2).
         let mut not_quoted = 0usize;
         let mut no_price_rows: Vec<usize> = Vec::new();
@@ -473,7 +486,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             };
             if size.is_empty() { name.to_string() } else { format!("{name}, {size}") }
         };
-        let mut came_to: Vec<(usize, Fate)> = sized.came_to.clone();
+        let mut came_to: Vec<(usize, Fate)> = quoted.came_to.into_iter().chain(sized.came_to.iter().copied()).collect();
         // One material priced for one party at two prices by two rows of this list (call 389 point 5): the rows that
         // price it, each by its number and price, by the material's name, whose price it is and the unit it is priced
         // by, as names are compared (a row in another unit is not a second price of it, and is said for its unit).
@@ -795,7 +808,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                         out.done.push(done);
                         taken += 1;
                         out.notes.extend(note);
-                        had_none += usize::from(none);
+                        had_none.extend(none.then(|| name.to_string()));
                     }
                     Err(why) => skip(format!("{name}: {why}")),
                 }
@@ -810,7 +823,8 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             // brought in under its name has nowhere to hold a quote of a line, and such a row is refused, as before (call
             // 389 holds it so). A list brought in to add what the job has not (`add`, as the window brings one) adds the
             // material, and the lines named as it take its price, as before (call 104). Neither: refused below, as before.
-            if let (None, Some(x), None, false) = (by_plain.get(&plain), price, &whose, add) {
+            let alone = by_plain.get(&plain).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).is_some_and(quoted::quotes_alone);
+            if let (true, Some(x), None) = (alone || !add && !by_plain.contains_key(&plain), price, &whose) {
                 if made_of_none.is_none() {
                     let est = crate::view::estimate(job);
                     made_of_none = Some(est.lines.iter().filter(|l| l.class == Some(crate::Class::Material) && l.material.is_none() && !l.off).map(|l| (l.path.clone(), l.description.clone(), l.priced.unit.clone())).collect());
@@ -889,7 +903,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                         out.done.push(with(format!("{name}: no material of that name; set on {}", lines(set + same)), &converted));
                         out.notes.extend(by_size.changed.get(&i).into_iter().flatten().map(|q| q.clone() + PRICE_TAKEN));
                         taken += 1;
-                        had_none += usize::from(none_before);
+                        had_none.extend(none_before.then(|| name.to_string()));
                     }
                     continue;
                 }
@@ -909,7 +923,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                     }
                 },
                 None => {
-                    skip(format!("the job has no material called {name:?}"));
+                    skip(format!("the job has no material called {name:?}: use the job's name for it, or --add it"));
                     continue;
                 }
             };
@@ -1115,8 +1129,8 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                     // the job with it (J25A-12: a list named as Supplier A's priced
                     // nothing, since only a list with no supplier's name set the price
                     // a line is priced by). A price the job has is not written over;
-                    // the quote stands beside it.
-                    if new.value.is_some() && !no_price.contains(&check::plain_name(name)) && (new_quotes.contains(&i) || !says_none.contains(&check::plain_name(name))) {
+                    // the quote stands beside it. One whose lines are priced each on its own has a price (call 542).
+                    if new.value.is_some() && !quoted::quotes_alone(&supply) && !no_price.contains(&check::plain_name(name)) && (new_quotes.contains(&i) || !says_none.contains(&check::plain_name(name))) {
                         let from = |v: &Val<f64>| Val { source: format!("{s}'s price list: {}", v.source), ..v.clone() };
                         if supply.price.value.is_none() {
                             let theirs = carried.map(|c| Carried { sizes: c.sizes.iter().map(|(k, v)| (k.clone(), from(v))).collect(), ..c.clone() });
@@ -1201,7 +1215,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             out.done.push(what);
             taken += 1;
             if compared.is_none() && price.is_some() {
-                had_none += 1;
+                had_none.push(whose.as_ref().filter(|_| supplier.is_none()).map_or(name.to_string(), |s| format!("{name} from {s}")));
             }
             out.notes.extend(quantity_changed.into_iter().map(|q| q + PRICE_TAKEN));
             if let Some(far) = far {
@@ -1260,8 +1274,9 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             let (read, other) = (rows[cols.row][cols.at["price"]].trim(), rows[cols.row][other_price.expect("counted only with one")].trim());
             out.notes.push(format!("{} {} a figure under {other:?} and none under {read:?}: not read; a unit price was wanted", crate::view::so_many(under_other, "row"), if under_other == 1 { "has" } else { "have" }));
         }
-        if had_none > 0 && !by_hand {
-            out.notes.push(if had_none == 1 { "1 price had none before it: nothing to check it against".to_string() } else { format!("{had_none} prices had none before them: nothing to check them against") });
+        if !had_none.is_empty() && !by_hand {
+            let named = first_ten(&had_none);
+            out.notes.push(if had_none.len() == 1 { format!("1 price had none before it: nothing to check it against: {named}") } else { format!("{} prices had none before them: nothing to check them against: {named}", had_none.len()) });
         }
         if not_quoted > 0 {
             let them = if not_quoted == 1 { "it" } else { "them" };
@@ -1346,6 +1361,19 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                     }
                     Some(_) => {}
                 }
+            }
+        }
+        // An item placed with no line that buys it has one now, at the item's price (contract 543P point 7).
+        let mut items: Vec<String> = Vec::new();
+        for (path, ..) in &priced {
+            if !items.contains(path) && job.find(path).is_some_and(|e| job.world.get::<crate::Item>(e).is_some()) {
+                items.push(path.clone());
+            }
+        }
+        for path in items {
+            let put = crate::editing::buy_each_placed(job, &path)?;
+            if let Some(name) = job.find(&path).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).filter(|_| !put.is_empty()) {
+                out.notes.push(format!("{name}: {}", crate::editing::bought_said(&put)));
             }
         }
         // What the list names that prices nothing: an item no cost line is named as and
@@ -1977,15 +2005,25 @@ struct SizesRead {
     openings: std::collections::HashSet<String>,
 }
 
-/// Each row's size, from its column headed Size or Length or from its Note, set against what the job's sheet asks: where it is
+/// What a yard heads its sizes. "Size" and "Size of Tile" are on a published retail price book (Schell Lumber, 2023); the
+/// others are contract 542S's and trade usage, for no published sheet with them was found.
+const SIZE_HEADS: [&str; 16] = ["size", "nominal size", "sizes", "size of tile", "dimensions", "dimension", "dim", "dims", "pack size", "package size", "pkg size", "roll size", "sheet size", "product size", "unit size", "item size"];
+/// Heads that a size may stand under, or a grade or a maker's number: read for one where the cell has a size in it.
+const MAY_BE_SIZE_HEADS: [&str; 6] = ["spec", "specs", "specification", "specifications", "packaging", "pack"];
+
+/// Each row's size, from its column headed as one or Length, or from its Note, set against what the job's sheet asks: where it is
 /// one of the job's, however it is written, the row's Note is given the job's own words for it, by which it is read below.
 /// `own`: the job's own price list, in its own words, whose one price is for every size.
 fn sizes_in_our_words(job: &mut Job, rows: &mut [Vec<String>], cols: &Columns, sent: &[Asked], quote_sheet: bool, own: bool, by_plain: &std::collections::HashMap<String, String>) -> SizesRead {
     let mut out = SizesRead::default();
     let head = rows[cols.row].clone();
     let at = |words: &[&str]| head.iter().position(|c| words.contains(&heading(c).as_str()));
-    let (size_at, length_at, note_at) = (at(&["size", "nominal size"]), at(&["length", "len"]), at(&["note", "notes"]));
-    if own && size_at.is_none() && length_at.is_none() {
+    let (length_at, note_at) = (at(&["length", "len"]), at(&["note", "notes"]));
+    // Every column headed as a size, those that always are one first; and the ones no reader has a use for (call 542).
+    let headed = |words: &[&str]| -> Vec<usize> { words.iter().flat_map(|w| head.iter().enumerate().filter(move |(_, c)| heading(c) == *w).map(|(i, _)| i)).collect() };
+    let (size_heads, may_be) = (headed(&SIZE_HEADS), headed(&MAY_BE_SIZE_HEADS));
+    let not_a_size = |i: usize| cols.at.values().any(|at| *at == i) || Some(i) == length_at || Some(i) == note_at || price_heading(&head[i], &[]).is_some() || by_more_than_one(&head[i]) || PER_HEADINGS.contains(&heading(&head[i]).as_str()) || ["quantity", "qty"].contains(&heading(&head[i]).as_str());
+    if own && size_heads.is_empty() && length_at.is_none() {
         return out;
     }
     let asked = if quote_sheet { sent.to_vec() } else { by_size::asked(job) };
@@ -1997,14 +2035,18 @@ fn sizes_in_our_words(job: &mut Job, rows: &mut [Vec<String>], cols: &Columns, s
         let what = cols.cell(row, "material");
         let name = check::plain_name(what);
         let known = by_plain.get(&name);
-        if known.is_none() || cols.cell(row, "price").is_empty() || !cols.cell(row, "size priced").is_empty() {
+        let on_the_sheet = quote_sheet && asked.iter().any(|a| check::plain_name(&a.what) == name);
+        if known.is_none() && !on_the_sheet || cols.cell(row, "price").is_empty() || !cols.cell(row, "size priced").is_empty() {
             continue;
         }
         let by = known.and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).map(|s| s.price.unit.trim_start_matches("$/").to_string());
         let alike = |a: &Asked| by.as_ref().is_none_or(|by| same_unit(&a.unit, by) || units::counted_by(&a.unit) && units::counted_by(by));
         let ours: Vec<&Asked> = asked.iter().filter(|a| check::plain_name(&a.what) == name && alike(a)).collect();
         let cell = |at: Option<usize>| at.and_then(|at| row.get(at)).map(|c| c.trim()).unwrap_or_default();
+        let size_at = size_heads.iter().copied().find(|i| !cell(Some(*i)).is_empty()).or_else(|| may_be.iter().copied().find(|i| yard_size::marked(cell(Some(*i)))));
         let (size, length) = (cell(size_at), cell(length_at));
+        // A size under a head no size is read from: the job's own is not taken in its place.
+        let elsewhere = |is: &dyn Fn(&str) -> bool| (0..head.len()).filter(|i| Some(*i) != size_at && !not_a_size(*i)).map(|i| (i, cell(Some(i)))).find(|(_, c)| !c.is_empty() && is(c)).map(|(i, c)| format!("{what}: its size, {c}, is under {:?}, which is not read: head that column Size", head[i].trim()));
         let note = cell(note_at).split(';').next().unwrap_or_default().trim();
         for (at, text) in [(size_at, size), (length_at, length)] {
             if let (Some(at), false) = (at, text.is_empty()) {
@@ -2019,6 +2061,11 @@ fn sizes_in_our_words(job: &mut Job, rows: &mut [Vec<String>], cols: &Columns, s
         if ours.iter().any(|a| a.opening) {
             note_read |= quote_sheet;
             if quote_sheet || own {
+                continue;
+            }
+            let by_two = |c: &str| yard_size::marked(c) && !yard_size::read(c, Of::Sheet).other_words && c.to_lowercase().contains(['x', '×']) && yard_size::width_and_height(c).is_some();
+            if let Some(why) = elsewhere(&by_two).filter(|_| their_words.is_empty()) {
+                out.refused.insert(i, why);
                 continue;
             }
             let first = |a: &Asked| a.size.split(", ").next().unwrap_or_default().to_string();
@@ -2054,10 +2101,22 @@ fn sizes_in_our_words(job: &mut Job, rows: &mut [Vec<String>], cols: &Columns, s
         let is_ours = |text: &str| ours.iter().any(|a| !a.size.is_empty() && by_size::plain_size(&a.size) == by_size::plain_size(text));
         let exact = by_size::size_on(note).is_some() && is_ours(note);
         note_read |= by_size::size_on(note).is_some();
+        let of = ours.iter().find_map(|a| a.sized.as_ref()).map(|s| s.0);
+        // Read already, a size under another head is only set against it.
+        let read_too = |c: &str| {
+            let Some(of) = of else { return false };
+            let theirs = yard_size::read(c, of);
+            let its = yard_size::read(if size.is_empty() { if exact { note } else { length } } else { size }, of);
+            yard_size::is_a_size(c, of) && theirs.any(of) && ours.iter().filter_map(|a| a.sized.as_ref()).any(|s| theirs.against(&s.1)) && !(its.any(of) && its.can_be(&theirs))
+        };
+        if let Some(why) = elsewhere(&read_too) {
+            out.refused.insert(i, why);
+            continue;
+        }
         if exact && their_words.is_empty() {
             continue;
         }
-        let Some(of) = ours.iter().find_map(|a| a.sized.as_ref()).map(|s| s.0) else {
+        let Some(of) = of else {
             if !their_words.is_empty() {
                 out.unchecked.push(format!("{what}, {their_words}"));
             }
@@ -2087,6 +2146,8 @@ fn sizes_in_our_words(job: &mut Job, rows: &mut [Vec<String>], cols: &Columns, s
             out.refused.insert(i, format!("{what}, {their_words}: the job has none of that size; it asks {}", crate::view::listed(&asks)));
         } else if says.any(of) && to_set {
             match could.as_slice() {
+                // The job's words for it are no size of its own: how much is in one of them.
+                [one] if one.size.is_empty() && by_size::size_on(note).is_none() => {}
                 [one] if ours.len() > 1 || quote_sheet => in_ours.push((i, one.size.clone())),
                 [_] | [] => {}
                 many => {

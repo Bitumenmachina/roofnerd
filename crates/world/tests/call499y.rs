@@ -167,7 +167,10 @@ fn costs_and_price_go_only_when_said_and_another_partys_never() {
     near(view::estimate(&mut copy).price.value, 2131.76);
     let (text, mut copy) = sent(&mut h.job, Sent::Price);
     never(&text, &OTHERS);
-    never(&text, &COSTS);
+    // The allowance the price sent names is in the copy as the builder sent it (contract 544T point 8); no other cost is.
+    never(&text, &["1.37", "4.17", "61.5", "the builder's payroll", "the builder's book"]);
+    let rate = attr(&text, &h.other, "pl::allowance")["rate"].clone();
+    assert_eq!((&rate["value"], &rate["source"]), (&serde_json::json!(27.5), &"sent by the builder".into()));
     // The same price, as it was sent, and nothing it is made of.
     assert_eq!(attr(&text, &root, "pl::markup")["overhead"]["value"], serde_json::Value::Null);
     near(view::estimate(&mut copy).price.value, 2131.76);

@@ -100,7 +100,7 @@ fn check_says_of_a_job_with_a_shape_under_a_starter_shapes_name_that_it_does() {
     let text = std::fs::read_to_string(dir.join("s.json")).unwrap().replace("\"zzmine\"", "\"Bathtub\"");
     std::fs::write(dir.join("s.json"), text).unwrap();
     let said = ok(&dir, &["check", "s.json"]);
-    assert!(said.contains("job checks out") && said.contains("! \"Bathtub\" is a starter shape's name") && said.contains("keep it under another name"), "{said}");
+    assert!(said.contains(": 1 thing found") && said.contains("! \"Bathtub\" is a starter shape's name") && said.contains("keep it under another name"), "{said}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -154,7 +154,7 @@ fn a_price_for_a_name_no_line_is_made_of_but_lines_are_named_says_which_it_price
     ok(&dir, &[&["wall", "j.json", "level-0002", "type-0003", "--points", "0,10 20,10", "--height", "8 ft"][..], &K[..]].concat());
     ok(&dir, &["material", "j.json", "Pitch pan (made up)", "EA"]);
     for w in ["wall-0004", "wall-0006"] {
-        ok(&dir, &["line", "j.json", w, "Pitch pan (made up)", "4", "--cost-type", "material", "--division", "7"]);
+        ok(&dir, &["line", "j.json", w, "Pitch pan (made up)", "4", "--status", "Known", "--source", "made-up count", "--cost-type", "material", "--division", "7"]);
     }
     let (good, said) = set(&dir, &["Pitch pan (made up)", "price", "$12.00"]);
     assert!(good, "{said}");
