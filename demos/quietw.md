@@ -199,8 +199,8 @@ Two sessions: **e**, a screen of 1024 by 792 (the window is 1024 by 720), and **
   (26, 14); each corner put through the view the program says it has. Wanted: the box whole inside the rectangle, and its
   middle within 5 in the hundred of the rectangle's width and height of the rectangle's middle.
 - **F2, the price keeps its word.** In every view of e, f and p's model window, a word "Price" or "Price so far" stands in the price's cluster on the figure's
-  own line, and the figure has its dollar sign. Where the window is under 900 units wide the figure is in whole dollars, the thousands parted as the recap parts them:
-  the sample house's $468,909.98 is "$468,910".
+  own line, and the figure has its dollar sign and its cents at every width (call 548: under 900 units wide it was in whole dollars, and the two windows read
+  as two prices): the sample house's is "$468,909.98".
 - **F3, the price is on the estimate's first screen.** In p at each step the lettering "Price" (or "Price so far") with the figure the recap has at its right
   edge is whole inside the sheet, above the foot line, with nothing scrolled; once the recap's own Price line is scrolled into view it is written once, not twice.
 - **G at 1024 and at 720.** Lines 1 to 7, 10 to 13 and 15 are held in e and f as the job opens, and N7 in each of their views, at the figures the table has

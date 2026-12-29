@@ -448,10 +448,7 @@ pub fn job_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap:
 
 // ---------------------------------------------------------------- the price's cluster
 
-/// Under this many units wide the price is in whole dollars.
-const PRICE_WHOLE_BELOW: f32 = 900.0;
-
-/// The price once, with its cents (whole dollars in a narrow window) and the mark of how sure it is; what it leaves out, said once; and how many things are to verify, which opens
+/// The price once, to the cent at every width, as the estimate window has it (call 545, ruling 1: two figures are two prices), and the mark of how sure it is; what it leaves out, said once; and how many things are to verify, which opens
 /// Verify in field in the estimate window. The counts of Known, Assumed and Unknown are said when the pointer rests on the price.
 pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     if !doc.glass.came.price {
@@ -469,11 +466,8 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
         // Nothing in the job cost: "Not priced", whether nothing has a line or no line has a price (contract 495N, point 3).
         let priced = snap.estimate.as_ref().is_some_and(|e| e.job_cost.value.is_some());
         let (price, status) = match (&snap.estimate, priced) {
-            // Short of room the figure gives way before its name does: whole dollars, as the recap parts them (contract 498S, point 3).
-            (Some(e), true) => match (crate::sheet::price_said(e, false), e.price.value) {
-                ((_, status), Some(x)) if crate::panels::bar_width(doc) < PRICE_WHOLE_BELOW => (format!("${}", view::figure(x, 0)), status),
-                (said, _) => said,
-            },
+            // The figure is the estimate window's, cents and all, however narrow the window: short of room the cluster takes a second line.
+            (Some(e), true) => crate::sheet::price_said(e, false),
             _ => ("Not priced".to_string(), Status::Known),
         };
         let (known, assumed, unknown) = snap.tally;

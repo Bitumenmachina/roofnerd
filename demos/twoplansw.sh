@@ -427,8 +427,8 @@ if "e" in ONLY:
     nr = f"{T}/m-e-narrow.txt"
     t = [r for r in rows(nr, "text") if r[1] == "model"]
     words = [r[2] for r in t]
-    # Under 900 wide the bar says the price in whole dollars (contract 498S, call 514): $468,909.98 reads $468,910.
-    ok(any(w == "$468,910" for w in words), f"14b: at 720 wide the price is on the bar, in whole dollars: {[w for w in words if w[:1] == '$']}")
+    # At every width the bar says the price to the cent, as the estimate window does (call 548; whole dollars under 900 wide before it).
+    ok(any(w == "$468,909.98" for w in words) and not any(w == "$468,910" for w in words), f"14b: at 720 wide the price is on the bar, to the cent: {[w for w in words if w[:1] == '$']}")
     ok("Saved" in words or "Save" in words, "14b: and whether the job is saved")
     ok(any(re.match(r"\d+ VIF", w) for w in words), f"14b: and the VIF count: {[w for w in words if 'VIF' in w]}")
     ok(not any("known" in w or "assumed" in w or "unknown" in w for w in words if w[:1].isdigit() or w[:1] == "3"), "14b: the counts of Known, Assumed and Unknown have given way")

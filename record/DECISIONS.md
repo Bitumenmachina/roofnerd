@@ -27225,3 +27225,38 @@ first-floor walls stand 1 ft into the floor above: the samples are
 to be mended. 542E's point 6 has one gap (a window of another type
 where both are priced as one assembly). The window's side of 543L,
 543R and 543I is not done. 543M and 543V were never issued.
+
+## Call 548: the five-party demonstration passes; the model window says the price to the cent (2026-12-29)
+
+**The finish line of call 547 is written and passes.** `demos/five.sh`
+with `demos/five.md`: one made-up house, one job file, through the
+architect, the builder in the field, a yard, a plumber, an
+electrician and the homeowner, 80 checks, none failed (690581fd).
+The first run failed two checks by a cent, and the hand was wrong:
+it multiplied cost by 1.188 in one go, where the sheet rounds
+overhead and profit each to the cent and adds the three. The page
+has the row in full.
+
+**Decided, under call 545's ruling 1** (a figure on the screen is not
+a matter of look): the model window says the price to the cent at
+every width. Under 900 units wide it said whole dollars (contract
+498S point 3, call 514), and "$468,910" beside the estimate window's
+"$468,909.98" read to the picture readers as two prices (N1). Short
+of room the cluster takes its second line, as it already did; the
+name "Price" stays.
+
+**As built.** `clusters.rs`: the whole-dollar branch and its constant
+are gone. Moved, by this call: the window crate's test
+`the_price_keeps_its_word_and_the_figure_gives_way` is
+`the_price_keeps_its_word_and_its_cents` and wants the cents at 899,
+at 720 and at the largest lettering; `demos/twoplansw.sh` 14b wants
+"$468,909.98" at 720 wide and no "$468,910"; `demos/quietw.md` F2
+says so. Run: the window crate's 400 tests pass; `twoplansw` passes
+(run 1, 30 minutes); its picture at 720 wide read by the lead: the
+name, the Assumed mark and the figure whole, the list to verify
+under it.
+
+**Found on the road, not mended.** `plan-set` on the sample's first
+floor says itself that lettering overlaps in 12 places. The usage
+line offers `--division` to `export supplier`, which refuses it.
+`check` on the sample finds 2 things (call 547).

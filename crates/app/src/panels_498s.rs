@@ -81,15 +81,16 @@ fn a_folded_panel_keeps_its_head_and_its_hint() {
     assert!(has(&open, "Cabinets") && has(&open, "Less") && has(&open, "Countertop") && open.len() > shut.len(), "{open:?}");
 }
 
-/// Point 3: the price has its name at every width; under 900 units the figure is in whole dollars, its thousands parted.
+/// Point 3: the price has its name at every width. And its cents (call 545, ruling 1; call 548): under 900 units the figure was in whole
+/// dollars, and "$468,910" in one window beside "$468,909.98" in the other read as two prices.
 #[test]
-fn the_price_keeps_its_word_and_the_figure_gives_way() {
+fn the_price_keeps_its_word_and_its_cents() {
     let mut job = buildos_world::sample::house_priced();
     let est = view::estimate(&mut job);
     let price = est.price.value.expect("the sample house has a price");
     let (cents, whole) = (view::money(price), format!("${}", view::figure(price, 0)));
     assert_ne!(cents, whole);
-    for (dots, step, figure) in [((1600.0, 960.0), 0, &cents), ((1024.0, 720.0), 0, &cents), ((899.0, 720.0), 0, &whole), ((720.0, 520.0), 0, &whole), ((1024.0, 720.0), 3, &whole)] {
+    for (dots, step, figure) in [((1600.0, 960.0), 0, &cents), ((1024.0, 720.0), 0, &cents), ((899.0, 720.0), 0, &cents), ((720.0, 520.0), 0, &cents), ((1024.0, 720.0), 3, &cents)] {
         let said = words_of(at(dots, step), |p, fonts, doc, snap| crate::clusters::price_cluster(p, fonts, doc, snap));
         assert!(said.iter().any(|w| w == "Price" || w == "Price so far"), "{dots:?} at {step}: {said:?}");
         assert_eq!(said.iter().filter(|w| w.starts_with('$')).collect::<Vec<_>>(), vec![figure], "{dots:?} at {step}: {said:?}");
