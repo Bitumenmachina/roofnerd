@@ -27302,3 +27302,49 @@ issued). From the picture readers' list
 (`a_roof_plane_under_an_allowance_says_its_allowance`: a hip roof 40
 ft by 24 ft at 6:12, $10.00/SF on three planes: 375.659 SF is
 $3,756.59, 160.997 SF is $1,609.97). No expectation moved.
+
+## Call 550: every dollar the estimate marks in doubt is on a row of the list (2026-12-29)
+
+Contract 543V ruling 1, by the lead. `demos/listwhole.md` has the
+fault, the rule and the figures by hand.
+
+**Decided.** A priced line the estimate marks for its thing alone
+(its quantity and its price Known, its thing not), that no answer on
+the list would otherwise reach, rides on the row that asks for what
+makes its thing unsure: the thing's own row where a value of its
+place or size is not Known, else its type's. A type's row that takes
+one takes every such line on things of that type. Nothing is taken
+off a row; no row is added. Two older calls bound it and stand: a
+line at an Assumed price rides on no measurement (call 83: its own
+test failed on the first cut of this and passes), and a wall's siding
+does not ride on its outside corners (538E, the same).
+
+**Moved by this call.** The sample's list: 90 items, $26,766.89 on 80
+lines is 90 items, **$30,546.20 on 116 lines**; six type rows that
+said "no cost impact" say their dollars (13 lines $1,501.20; 3,
+$1,043.10; 3, $511.20; 3, $399.55; 16, $389.85; 1, $342.00). Every
+expectation that held the old total moves with it and is listed in
+the "as built" below.
+
+**Not done of 543V.** Rulings 2 to 5 (a door's hand carries the
+unit's line only; every row says where in the words `clashes` uses;
+Unknown is not called Assumed at the recap and the sheet's foot;
+`show` marks money as `estimate` does) and "no price yet" on a thing
+with no price.
+
+**As built.** `vif.rs`: a line knows whether it is marked for its
+thing alone; one pass before the rows are made. Expectations moved,
+each by this call: `call233m` and `demos/devices.sh` (the list's
+checksum 31761493477b3f84 is e72c946edf9c535d: sorted, the head and
+six rows differ and no other line of 157); `demos/five` ($30,546.20,
+$22,746.20, $22,110.55, worked by hand on its page: the measured
+type's other two lines, $367.20, leave with it); `demos/foundother`
+(90 items $30,546.20 on 116; 89, $26,246.20 on 115); `quietw` M4 and
+`vocab4w` a1, a4 ("90 VIF, $30,546.20 cost impact"; the two window
+runs are owed). The house priced from assemblies did not move: its
+prices are Assumed. New: `crates/world/tests/call550.rs` (4 tests),
+`demos/listwhole.sh` (17 checks). Run on this tree: the whole suite
+before the two bounds were put in (286 programs; three failed, the
+checksum and the two older calls' own tests), then those three and
+call550 after (pass); 159 command-line demonstrations, the four gates,
+licences and the port map (pass).

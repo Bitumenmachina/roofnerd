@@ -45,14 +45,17 @@ $6,118.20. Its parts add up to its Price to the cent.
 
 ## 2. The builder, in the field
 
-The list to verify starts at 90 items, $26,766.89.
+The list to verify starts at 90 items, $30,546.20 (call 550: every line the
+estimate marks in doubt by its thing is on a row; `demos/listwhole.md`).
 
 - The heat pump is found as drawn (what it is, its size): it leaves the
-  list with its $7,800.00. 89 items, $18,966.89. The price does not move.
+  list with its $7,800.00. 89 items, $22,746.20. The price does not move.
 - The west trunk duct and the soil stack that cross it are found as drawn
   (where each lies, what each is, the duct's 16 in and 8 in). The clash was
   a question and is now a finding: 3 Known, 2 to verify. Its two lines,
-  $144.00 + $124.45 = $268.45, leave the list: 85 items, $18,698.44.
+  $144.00 + $124.45 = $268.45, leave the list; so do the other two lines on
+  ducts of that type, $511.20 - $144.00 = $367.20, now that its size is
+  Known: 85 items, $22,746.20 - $268.45 - $367.20 = $22,110.55.
 - `export estimate` writes a workbook whose formulas work out to the figures
   written beside them; its sixteen divisions come to the job cost.
 - `export database`, then `import database` of that same workbook: the job

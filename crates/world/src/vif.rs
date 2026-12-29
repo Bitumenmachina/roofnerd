@@ -181,6 +181,9 @@ struct Line {
     status: Status,
     /// How sure its quantity is: what a measurement can make surer.
     quantity: Status,
+    /// Its quantity and its dollars are Known and its thing is not: the estimate marks it for its thing alone, and what is found of the
+    /// thing on site makes it Known (call 550). A line at an Assumed price is not one: no tape makes it surer (call 83).
+    by_its_thing: bool,
     rests: BTreeSet<String>,
     /// Its quantity is worked from a measure typed on the line that is not Known: a tape
     /// on the building settles it (call 167).
@@ -336,6 +339,23 @@ pub fn vif(job: &mut Job) -> Vif {
         })
         .collect();
 
+    // Each thing's type, by the thing's path: a wall's, an opening's, a floor's, a run's, a post's.
+    let type_of: BTreeMap<String, String> = {
+        let mut of = BTreeMap::new();
+        macro_rules! typed {
+            ($c:ty) => {{
+                let mut q = job.world.query::<(&crate::Node, &$c)>();
+                of.extend(q.iter(&job.world).filter_map(|(n, c)| Some((n.path.clone(), c.type_name.value.clone()?))));
+            }};
+        }
+        typed!(crate::Wall);
+        typed!(crate::Opening);
+        typed!(crate::building::Floor);
+        typed!(crate::building::Segment);
+        typed!(crate::building::Stood);
+        of
+    };
+
     // Each wall's type, for what is worked from the wall's faces: a room's clear size, and so its floor, its board, its paint and its
     // base (call 533).
     let mut type_of_wall: BTreeMap<String, String> = BTreeMap::new();
@@ -375,7 +395,7 @@ pub fn vif(job: &mut Job) -> Vif {
         for drawing in rests.iter().filter_map(|p| traced_over.get(p)).cloned().collect::<Vec<_>>() {
             rests.insert(drawing);
         }
-        lines.push(Line { key: (sheet.path.clone(), sheet.description.clone()), on: sheet.path.clone(), amount, status: if amount.is_some() { crate::sure::sum_sure(sheet.sure()) } else { sheet.priced.status }, quantity: sheet.quantity.status, rests, typed, nothing: crate::lines::waits_for_none(&sheet.amount), no_quantity: amount.is_none() && sheet.quantity.value.is_none() && (sheet.priced.value.is_some() || (corners.is_some() && sheet.unit_cost.as_ref().is_some_and(|c| c.value.is_some()))), why: sheet.amount.note.clone(), corners, figure: Figure::Line(sheet.description.clone()), by_count });
+        lines.push(Line { key: (sheet.path.clone(), sheet.description.clone()), on: sheet.path.clone(), amount, status: if amount.is_some() { crate::sure::sum_sure(sheet.sure()) } else { sheet.priced.status }, quantity: sheet.quantity.status, by_its_thing: sheet.thing != Status::Known && sheet.priced.status == Status::Known && sheet.unit_cost.as_ref().is_none_or(|u| u.status == Status::Known), rests, typed, nothing: crate::lines::waits_for_none(&sheet.amount), no_quantity: amount.is_none() && sheet.quantity.value.is_none() && (sheet.priced.value.is_some() || (corners.is_some() && sheet.unit_cost.as_ref().is_some_and(|c| c.value.is_some()))), why: sheet.amount.note.clone(), corners, figure: Figure::Line(sheet.description.clone()), by_count });
     }
     // What is carried as an allowance (a thing priced by an allowance until its every
     // line is priced) rides as a line does: it is an area or a length times a rate, and where
@@ -395,7 +415,7 @@ pub fn vif(job: &mut Job) -> Vif {
         for drawing in rests.iter().filter_map(|p| traced_over.get(p)).cloned().collect::<Vec<_>>() {
             rests.insert(drawing);
         }
-        lines.push(Line { key: (path.clone(), "its allowance".to_string()), on: path.clone(), amount: d.value, status: if d.value.is_some() { crate::sure::sum_sure(d.status) } else { d.status }, quantity, rests, typed: false, nothing: false, no_quantity: d.value.is_none(), why: d.note.clone(), corners: None, figure: Figure::Allowance(name), by_count: name.is_empty() && by_count(job, path, &names) });
+        lines.push(Line { key: (path.clone(), "its allowance".to_string()), on: path.clone(), amount: d.value, status: if d.value.is_some() { crate::sure::sum_sure(d.status) } else { d.status }, quantity, by_its_thing: false, rests, typed: false, nothing: false, no_quantity: d.value.is_none(), why: d.note.clone(), corners: None, figure: Figure::Allowance(name), by_count: name.is_empty() && by_count(job, path, &names) });
     }
     let cents = crate::lines::cents;
     // Of the lines with no figure yet, those that have a price and no quantity.
@@ -653,6 +673,44 @@ pub fn vif(job: &mut Job) -> Vif {
                     asked[of].no_step.insert(value, why.to_string());
                 }
             }
+        }
+    }
+    // Every dollar the estimate marks in doubt for its thing alone is on a row (call 550). A line is no surer than its thing (call 482),
+    // and a thing no surer than its type's size: a duct's line by a Known length at a Known rate reads Assumed where the duct's size is,
+    // and no answer moves it. It rides on the row that asks for what makes its thing unsure: the thing's own, else its type's; and a
+    // type's row that takes one takes every such line on things of that type, so that the row is one figure.
+    {
+        let mut ridden: BTreeSet<usize> = asked.iter().flat_map(|a| a.picks.iter().flatten().chain(a.whole.iter()).copied()).collect();
+        ridden.extend((0..lines.len()).filter(|&i| counted.contains(&lines[i].key)));
+        let in_doubt = |i: usize| lines[i].by_its_thing && lines[i].amount.is_some();
+        // A value of the thing's place or size: not its outside corners (538E: only that line rides on them), a door's hand, or a
+        // measure typed on one line.
+        let of_the_thing = |v: &(String, Status, bool)| v.1 != Status::Known && v.0 != OUTSIDE_CORNERS && v.0 != HAND && !v.0.starts_with('"');
+        let unsure = |a: &Asked| a.values.iter().any(of_the_thing);
+        let left: Vec<usize> = (0..lines.len()).filter(|&i| in_doubt(i) && !ridden.contains(&i)).collect();
+        let mut by_type: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
+        for i in left {
+            let on = &lines[i].on;
+            let own = asked.iter().position(|a| a.el.path == *on && unsure(a));
+            let of_type = || type_of.get(on).and_then(|t| asked.iter().position(|a| a.el.path == *t && unsure(a)));
+            match (own, of_type()) {
+                (Some(at), _) => {
+                    let Asked { values, picks, .. } = &mut asked[at];
+                    values.iter().zip(picks.iter_mut()).filter(|(v, _)| of_the_thing(v)).for_each(|(_, pick)| {
+                        pick.insert(i);
+                    });
+                }
+                (None, Some(at)) => {
+                    by_type.entry(at).or_default().insert(i);
+                }
+                (None, None) => {}
+            }
+        }
+        for (at, mut rides) in by_type {
+            let of = asked[at].el.path.clone();
+            rides.extend((0..lines.len()).filter(|&i| in_doubt(i) && type_of.get(&lines[i].on) == Some(&of)));
+            let Asked { values, picks, .. } = &mut asked[at];
+            values.iter().zip(picks.iter_mut()).filter(|(v, _)| of_the_thing(v)).for_each(|(_, pick)| pick.extend(rides.iter().copied()));
         }
     }
     for Asked { el, mut values, mut picks, whole, worked, others, also, no_step } in asked {

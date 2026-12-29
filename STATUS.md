@@ -27,10 +27,13 @@ figure worked by hand in `demos/five.md`. **It passes: 80 checks, none failed.**
 **All seventeen mends of the third round are joined** (checkpoint d2f5a2f4, call 547):
 542A to 542H and 542S, 543A, I, K, L, P, Q, R, 544T. On that tree: 285 test programs,
 3,093 tests, none failed; 157 command-line demonstrations, none failed; the four gates,
-licences and the port map pass; the sample house is ea720735ebadb007, as it was. Two
-mends were written and never issued (543M: a roof's measured eave height is thrown
-away by the next reading; 543V: $3,779.31 of Assumed lines is on no row of the verify
-list) and are open faults.
+licences and the port map pass; the sample house is ea720735ebadb007, as it was. One
+mend was written and never issued and is an open fault (543M: a roof's measured eave
+height is thrown away by the next reading).
+
+**The list to verify holds every dollar the estimate marks for its thing** (call 550,
+543V's first ruling): the sample's ducts and cable, $3,779.31 on 36 lines, were marked
+Assumed in the estimate and on no row. The list is 90 items, $30,546.20 on 116 lines.
 
 **Window figures mended, each with its picture read** (calls 548, 549): the model
 window says the price to the cent at every width (it read "$468,910" beside the
@@ -72,7 +75,9 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   the 74 window demonstrations and no commit's check have been run on the joined tree.
 - **The five-party road is proven at the command line, not in the window.** The window
   has no way for a party other than the estimator to open their own work first.
-- **Open money faults, known:** 543M and 543V (above); 542E's one gap (a window of
+- **Open money faults, known:** 543M (above); 543V's other four rulings (a door's hand
+  carries all five of its lines; rows that do not say where; Unknown called Assumed at
+  the recap; `show` does not mark money); 542E's one gap (a window of
   another type where both are priced as one assembly asks no field question); an
   awarded bid's own line on the estimate does not say what is on rows of their own
   (542G); the window's side of 543L, 543R and 543I; the picture readers' list in
@@ -107,7 +112,8 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 | Every crate's tests | the tree of d2f5a2f4 | 285 programs, 3,093 passed, none failed |
 | Command-line demonstrations | the tree of d2f5a2f4 | 157, none failed |
 | Gates, licences, port map | the tree of d2f5a2f4 | pass (669 items: 148 ported, 521 ours) |
-| `demos/five.sh` | 690581fd | 80 checks, none failed |
+| `demos/five.sh` | the tree of call 550 | 80 checks, none failed |
+| Every crate's tests again, and 159 command-line demonstrations | the tree of call 550 | pass (call 550 has how the suite was run) |
 | The window crate's 400 tests | 690581fd with call 548's change | pass |
 | Window demonstrations, seven of 74 | eabe819f and the fix after it | `twoplansw`, `roofw`, `moneyw`, `outinw`, `fieldw`, `firstw`, `allowancew2` pass (the last after a mend to the window's reply) |
 | Window demonstrations, the other 67 | dd061aa7 (before the join) | 65 pass on nine runners' machines; `gablew` passes here since; `vocab4w` d10 not traced |
@@ -139,7 +145,8 @@ None is complete with evidence on one commit. The review's finding, then the lea
    time, each with its picture read). Points 1 to 3 are done (calls 548, 549). Left:
    counts that are the count of what they head, one figure for the field's money, a
    rate's unit in its message, what was just drawn on the Takeoff view.
-2. The two unissued mends (543M, 543V) and 542E's gap, by the lead.
+2. 543M, the rest of 543V and 542E's gap, by the lead (543V's first ruling is done,
+   call 550).
 3. The window demonstrations and the commit's check on one tip. What fails is mended.
 4. The samples mended so that `check` finds nothing on the house we show.
 5. Then: accept that tip, tag the release candidate, ask Patrick for the ruling.

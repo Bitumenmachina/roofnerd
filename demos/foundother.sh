@@ -37,8 +37,8 @@ sheet() { "$P" export estimate "$1" est.csv >/dev/null; cat est.csv; }
 UNIT="Air handler"
 STILL="still priced as $UNIT, vertical: 1 line, \$4,300.00; price it as found"
 ASK="riced as $UNIT, vertical; found $UNIT, horizontal: price it"
-ALL='90 items, ~$26,766.89 cost impact on 80 line items'
-LESS='89 items, ~$22,466.89 cost impact on 79 line items'
+ALL='90 items, ~$30,546.20 cost impact on 116 line items'
+LESS='89 items, ~$26,246.20 cost impact on 115 line items'
 settled() { # the file, its price
   says "$LESS" "$("$P" vif "$1")"; never "$ASK" "$("$P" vif "$1")"; never "[equipment-0095]" "$("$P" vif "$1")"
   OUT="$("$P" estimate "$1")"; says "$2" "$OUT"; never "$ASK" "$OUT"; never "$ASK" "$(sheet "$1")"
