@@ -4,9 +4,11 @@ What is so now. One page, rewritten in place (`record/DECISIONS.md` call 238). H
 came to be so is the calls (`record/DECISIONS-index.md` finds one). What this file held
 until it was cut on 2026-12-28 is the last section of `record/STATUS-history.md`, whole.
 
-**As of 2026-12-29, the lead. Not a release candidate and not tagged.** The mark is a
-real-world demo to a homeowner, an architect, a builder, a supplier and a subcontractor
-(call 395).
+**As of 2026-12-30, the lead. Accepted: 057b7b0d (call 554). Not a release candidate
+and not tagged.** Every check the repository has was run on that one commit and
+passed; what stands between it and the tag is the words, the look and a cold walk
+(items 9, 10, 11 below) and Patrick's hand estimate (13). The mark is a real-world demo
+to a homeowner, an architect, a builder, a supplier and a subcontractor (call 395).
 
 **The finish line is fixed (call 547).** Three rounds of fresh judges on 2026-12-28
 each broke the money path somewhere new, and "judges cannot break it" never closed.
@@ -17,7 +19,7 @@ figure worked by hand in `demos/five.md`. **It passes: 80 checks, none failed.**
 | Party | What the demonstration proves |
 |---|---|
 | Architect | The BIM file goes out (IFC4, no fault by IfcOpenShell) and comes into an empty job with the same walls, doors, windows and rooms, every value Assumed. A plan set as a PDF. Five clashes, two Known. |
-| Builder | A thing found as drawn leaves the list to verify with exactly its dollars ($26,766.89, then $18,966.89, then $18,698.44). A clash turns from a question into a finding. The workbook's formulas come to the job cost. The database goes out and comes back and the job file is byte for byte the same. |
+| Builder | A thing found as drawn leaves the list to verify with exactly its dollars ($30,546.20, then $22,746.20, then $22,110.55). A clash turns from a question into a finding. The workbook's formulas come to the job cost. The database goes out and comes back and the job file is byte for byte the same. |
 | Supplier | The sheet to quote has 42 rows and none of our prices. The yard's two quotes land beside ours on their lines; the builder takes one and the job cost moves $14.00. |
 | Subcontractor | A plumber's copy carries no cost and no price. Her price comes back named and dated, is left for the builder, is taken, and moves the job cost $19.65. An electrician's one Total is $442.91 over ours; awarded, it is in the price. |
 | Homeowner | The price is every party's work added to the cent: $469,476.13. Its parts add up to it. No cost, overhead or profit is on the page or the PDF. |
@@ -65,7 +67,7 @@ alone unless the builder says costs or price go with it, and never another party
 price; its copy comes back with what it changed, who changed it and what it does to
 the price. The window brings in and writes out every kind of file the command line
 does. A picked wall, door, opening, footing, floor or roof shows its figures. All of
-these are checkpoints, not judged since they changed.
+these pass their demonstrations and have not been judged since they changed.
 
 **Not yet.** A way for any party but the estimator to open a job in the window.
 Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
@@ -73,8 +75,6 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 
 ## What is not right, worst first
 
-- **Not accepted.** Everything since f6bc88ed (2026-12-21) is a checkpoint. Seven of
-  the 74 window demonstrations and no commit's check have been run on the joined tree.
 - **The five-party road is proven at the command line, not in the window.** The window
   has no way for a party other than the estimator to open their own work first.
 - **Open money faults, known:** 543M's rulings 2 to 4 and its other pairs (a wall's
@@ -84,8 +84,10 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   awarded bid's own line on the estimate does not say what is on rows of their own
   (542G); the window's side of 543L, 543R and 543I; the picture readers' list in
   `record/handoff/contracts/contract-545N.md` and `contract-545C.md`.
-- **Both samples are told, truly, that their first-floor walls stand into the floor
-  above**: `check` finds 2 things on the house we show.
+- **Both samples are told, truly, that walls stand into the floor above**: `check` and
+  `clashes` find 2 things on the house we show. It is drawn floor to floor, as a
+  takeoff is; drawing it as it is framed moves its price and every figure worked from
+  it (call 554 leaves it until the words and the look are done).
 - **The plan set's lettering overlaps** in 12 places on the sample's first floor.
 - **The window is a machine's in places** (held: 500W piece C, 508S, 464W, 465W): a
   wall's panel does not name the face its rate is worked on; a refusal's reason is
@@ -111,29 +113,26 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 
 | What | On | Result |
 |---|---|---|
-| Every crate's tests | the tree of d2f5a2f4 | 285 programs, 3,093 passed, none failed |
-| Command-line demonstrations | the tree of d2f5a2f4 | 157, none failed |
-| Gates, licences, port map | the tree of d2f5a2f4 | pass (669 items: 148 ported, 521 ours) |
-| `demos/five.sh` | the tree of call 553 | 80 checks, none failed |
-| Every crate's tests again | the tree of call 551 | 287 programs, 3,101 passed, none failed |
-| Command-line demonstrations, gates, licences, port map again | the tree of call 553 | 160, none failed; pass |
-| The window crate's 400 tests | 690581fd with call 548's change | pass |
-| Window demonstrations, seven of 74 | eabe819f and the fix after it | `twoplansw`, `roofw`, `moneyw`, `outinw`, `fieldw`, `firstw`, `allowancew2` pass (the last after a mend to the window's reply) |
-| Window demonstrations, the other 67 | dd061aa7 (before the join) | 65 pass on nine runners' machines; `gablew` passes here since. `quietw` and `vocab4w` each failed one line here on b50eec60, and both were the check's (call 552); their runs on the mended checks are owed |
-| The commit's check (`tools/committed.sh`) | f6bc88ed | last pass; not run since |
+| `demos/five.sh` | 057b7b0d | 80 checks, none failed |
+| Window demonstrations, all 74, one at a time | 057b7b0d | 74 pass, each on its first run |
+| The commit's check (`tools/committed.sh`) | 057b7b0d | pass: 287 test programs from the commit alone |
+| Every crate's tests, in the working tree | the tree of 057b7b0d | 287 programs, 3,101 passed, none failed |
+| Command-line demonstrations | the tree of 057b7b0d | 160, none failed |
+| Gates, licences, port map | the tree of 057b7b0d | pass |
 
 ## The release candidate: the thirteen
 
-None is complete with evidence on one commit. The review's finding, then the lead's.
+Items 2 to 8 have their demonstrations passing on 057b7b0d. 9, 10 and 11 are not shown
+on it, 12 is `demos/five.sh` (call 547), 13 is Patrick's. The review's finding, then the lead's.
 
 | # | Item | Where it stands |
 |---|---|---|
 | 1 | A clean clone installs from the README | Twenty-one cloud runners followed it line by line: each line worked; the machines were not bare (rustup was there). Not yet a pass of the whole check from a clean clone. |
-| 2 | Every import | So at the command line (the review) and from the window (498X, a checkpoint; `outinw` failed two lines, mended, not rerun). An aerial image not tried. |
+| 2 | Every import | So at the command line (the review) and from the window (498X; `outinw` passes on 057b7b0d). An aerial image not tried. |
 | 3 | A real plan traced; the house builds | `firstw` passes on a public-domain plan. The review traced its own plan and met W3. |
 | 4 | Clashes show certainty; VIF by dollars | So (the review). |
 | 5 | A measurement makes a value Known; the price moves | So (the review, in the window). |
-| 6 | A price per SF grows into line items | In as a checkpoint (an allowance is carried by choice, call 462 A); not judged. |
+| 6 | A price per SF grows into line items | In (an allowance is carried by choice, call 462 A; `allowancew2` passes); not judged. |
 | 7 | The estimate sheet; three suppliers | So (the review; `d5w`'s picture read). |
 | 8 | xlsx, CSV, IFC4, three lenses | So, but the PM's lens has W7; not all from the window. |
 | 9 | No software term on any screen | Not judged since 2026-11-16. |
@@ -142,18 +141,19 @@ None is complete with evidence on one commit. The review's finding, then the lea
 | 12 | A fresh judge cannot break the money path | **Not so, and no longer the bar (call 547): `demos/five.sh` is.** Three passes, fifteen judges from the five seats, each broke it (calls 533, 538, 542); five more, on other roads, each broke the third (calls 543, 544). What a round breaks has held when judged again; each round finds new. |
 | 13 | A hand estimate reproduced | Pending: only Patrick can place one. |
 
-## The order of work (call 547)
+## The order of work (calls 547, 554)
 
-1. The window figures a person sees first (contract 545N, by the lead, a point at a
-   time, each with its picture read). Points 1 to 3 are done (calls 548, 549). Left:
-   counts that are the count of what they head, one figure for the field's money, a
-   rate's unit in its message, what was just drawn on the Takeoff view.
-2. The rest of 543M and of 543V, and 542E's gap, by the lead (the first ruling of
-   each is done, and `show` marks money as the estimate does: calls 550, 551, 553).
-3. The window demonstrations and the commit's check on one tip. What fails is mended.
-4. The samples mended so that `check` finds nothing on the house we show.
-5. Then: accept that tip, tag the release candidate, ask Patrick for the ruling.
-   What is held (533H, 533Z, 538Y, 500W piece C, 508S, 508D, 464W, 465W) stays a list.
+Done to call 547's line: the mends joined, the five parties' road, the window figures
+a person sees first (calls 548, 549), the first ruling of each open money fault (calls
+550, 551, 553), every check on one commit (call 554).
+
+1. The one pass of words (contract 465W; item 9), by the lead, a piece at a time: the
+   command line's replies and the files written out, then the model window, then the
+   estimate window. Each piece on its own accepted tip.
+2. Section G's five failing lines (item 11), the same way.
+3. What is left of 545N, 543M, 543V and 542E's gap; then the sample drawn as framed.
+4. Then the tag, and Patrick's ruling.
+   What is held (533H, 533Z, 538Y, 500W piece C, 508S, 508D, 464W) stays a list.
 
 ## What only Patrick can give (nothing waits on it)
 

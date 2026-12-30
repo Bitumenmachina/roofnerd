@@ -27400,3 +27400,39 @@ rows. `demos/listwhole.sh` has four checks for it, three red before.
 Run on this tree: the 19 test programs that call `show` and 160
 command-line demonstrations (pass). Not done of 543V: rulings 2, 3
 and 4.
+
+## Call 554: 057b7b0d is accepted; it is not the release candidate (2026-12-30)
+
+By the lead, to call 547's line. On 057b7b0d, with nothing built
+beside a timed run:
+
+- `demos/five.sh`: 80 checks, none failed.
+- All 74 window demonstrations pass, each on its first run (one at a
+  time, 17:04 on the 29th to 09:15 on the 30th).
+- The commit's check passes: the commit builds and passes its 287
+  test programs from what is in it. (The same suite on the working
+  tree: 3,101 tests, none failed.)
+- 160 command-line demonstrations, the four gates, licences and the
+  port map pass.
+
+**Decided.**
+
+1. **057b7b0d is accepted**: the first since f6bc88ed (2026-12-21).
+   What was a checkpoint up to it is in.
+2. **It is not tagged.** The deliverable's items 9, 10 and 11 (the
+   words, a veteran's cold takeoff, the look) are not shown on this
+   commit: 9 and 11 are known to fail in listed places (calls 465,
+   490, 472) and none has been judged since the screens changed.
+   Item 13 is Patrick's. A tag that says otherwise would not be so.
+3. **The sample house stays as it is drawn.** `check` and `clashes`
+   say two things of it: the foundation walls stand 4 in into the
+   slab and the first floor's outside walls 1 ft into the floor
+   above. Both are true: it is drawn the way a takeoff is, walls
+   floor to floor. Drawing it the way it is framed moves the wall
+   areas and so the sample's price, which 160 demonstrations hold
+   worked by hand. Not before the words and the look; it stays on
+   the list of what is not right.
+4. **Next, in order, by the lead and a piece at a time:** the one
+   pass of words (contract 465W: the command line's replies and the
+   files first, then the two windows), then section G's five lines.
+   Each piece is accepted on its own tip before the next begins.
