@@ -30,10 +30,10 @@ fresh() { cp "$T/base.json" "$T/$1.json"; J="$T/$1.json"; }
 
 echo "== t1. The roof at an allowance by its area"
 fresh t1
-has t1 "$(est "$J")" "nothing is priced on 13 things that could be (4 roof planes, 4 eaves, 4 hips, 1 ridge)"
+has t1 "$(est "$J")" "13 with no line items (4 roof planes, 4 eaves, 4 hips, 1 ridge)"
 allow "$J" "$ROOF" 10 t1
 cost t1 "$J" '$10,733.13'
-hasnt t1 "$(est "$J")" "nothing is priced on"
+hasnt t1 "$(est "$J")" "with no line items"
 hasnt t1 "$(est "$J")" "counted twice"
 has t1 "$("$P" set "$J" "$ROOF" allowance '$10/LF' "${K[@]}" 2>&1)" "a price does not carry from one unit to another"
 
@@ -102,14 +102,14 @@ echo "== t8. A line by the roof's area is its planes and not its edges"
 fresh t8
 line "$J" "$ROOF" Underlayment surface_area 0.20
 cost t8 "$J" '$214.66'
-has t8 "$(est "$J")" "nothing is priced on 9 things that could be (4 eaves, 4 hips, 1 ridge)"
-has t8 "$("$P" price "$J")" "not priced at all: 9 things that could be (4 eaves, 4 hips, 1 ridge)"
+has t8 "$(est "$J")" "9 with no line items (4 eaves, 4 hips, 1 ridge)"
+has t8 "$("$P" price "$J")" "9 with no line items (4 eaves, 4 hips, 1 ridge)"
 line "$J" "$ROOF" "Metal edge" eave_length 3
-has t8 "$(est "$J")" "nothing is priced on 5 things that could be (4 hips, 1 ridge)"
+has t8 "$(est "$J")" "5 with no line items (4 hips, 1 ridge)"
 line "$J" "${HIPS[0]}" "Hip cap" true_length 5
-has t8 "$(est "$J")" "nothing is priced on 4 things that could be (3 hips, 1 ridge)"
+has t8 "$(est "$J")" "4 with no line items (3 hips, 1 ridge)"
 line "$J" "$ROOF" "Hip and ridge cap" "hip_length + ridge_length" 5
-hasnt t8 "$(est "$J")" "nothing is priced on"
+hasnt t8 "$(est "$J")" "with no line items"
 
 echo
 if [ "$FAILS" -gt 0 ]; then echo "FAIL: $FAILS of the checks above"; exit 1; fi

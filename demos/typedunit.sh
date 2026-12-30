@@ -50,7 +50,7 @@ same u2 "$T/k.csv" "$T/k2.csv" "brought back with a word given"
 "$P" import prices "$J" "$T/k.csv" >/dev/null 2>&1
 "$P" export prices "$J" "$T/k3.csv" >/dev/null
 same u2 "$T/k.csv" "$T/k3.csv" "brought back with none given"
-printf 'Material,Bought by,Price,How sure,Where from\nLap siding,SF,2.90,Known,yard quote 115\nBatt insulation,SF,1.20,,\n' > "$T/two.csv"
+printf 'Material,Bought by,Price,How sure,Source\nLap siding,SF,2.90,Known,yard quote 115\nBatt insulation,SF,1.20,,\n' > "$T/two.csv"
 cp "$J" "$T/two.json"
 "$P" import prices "$T/two.json" "$T/two.csv" --status Assumed --source "a phone call" >/dev/null 2>&1
 "$P" export prices "$T/two.json" "$T/two-out.csv" >/dev/null

@@ -19,12 +19,12 @@ echo "== The shed"
 "$P" new "$J" "A made-up shed (not a real job)" >/dev/null
 python3 - "$T/wall.csv" <<'PY'
 import csv, sys
-head = ["Assembly", "Goes on", "Cost code", "Code title", "Code scheme", "Code: how sure", "Code: where from", "Line", "Cost type", "Quantity", "Stretch-out", "Stretch-out: how sure", "Stretch-out: where from", "Waste %", "Waste: how sure", "Waste: where from", "Ordered by", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: where from", "Unit cost", "Unit cost: how sure", "Unit cost: where from", "Made of the element's material", "Off", "Division", "Made of"]
+head = ["Assembly", "Goes on", "Cost code", "Code title", "Code scheme", "Code: how sure", "Code: source", "Line", "Cost type", "Quantity", "Stretch-out", "Stretch-out: how sure", "Stretch-out: source", "Waste %", "Waste: how sure", "Waste: source", "Ordered by", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: source", "Unit cost", "Unit cost: how sure", "Unit cost: source", "Made of the element's material", "Off", "Division", "Made of"]
 def row(line, kind, order, cost, unit, division):
     r = dict.fromkeys(head, "")
-    r.update({"Assembly": "Siding wall", "Goes on": "Wall", "Code: how sure": "Unknown", "Code: where from": "not coded", "Line": line, "Cost type": kind, "Quantity": "net_area", "Unit cost": "$%s/%s" % (cost, unit), "Unit cost: how sure": "Known", "Unit cost: where from": "made-up", "Made of the element's material": "no", "Off": "no", "Division": division})
+    r.update({"Assembly": "Siding wall", "Goes on": "Wall", "Code: how sure": "Unknown", "Code: source": "not coded", "Line": line, "Cost type": kind, "Quantity": "net_area", "Unit cost": "$%s/%s" % (cost, unit), "Unit cost: how sure": "Known", "Unit cost: source": "made-up", "Made of the element's material": "no", "Off": "no", "Division": division})
     if order:
-        r.update({"Ordered by": "hr", "Ordered at": order, "Whole ones only": "no", "Ordered at: how sure": "Known", "Ordered at: where from": "made-up"})
+        r.update({"Ordered by": "hr", "Ordered at": order, "Whole ones only": "no", "Ordered at: how sure": "Known", "Ordered at: source": "made-up"})
     return [r[h] for h in head]
 csv.writer(open(sys.argv[1], "w", newline="")).writerows([head, row("Lap siding", "Material", "", "6.13", "SF", "7"), row("Hang siding", "Labor", "40 SF/hr", "61.10", "hr", "7"), row("Paint", "Subcontract", "", "1.37", "SF", "9")])
 PY

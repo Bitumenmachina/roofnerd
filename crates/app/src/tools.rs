@@ -1233,7 +1233,7 @@ pub fn new_line(doc: &mut Doc, values: &[String]) {
             doc.job.derive();
             doc.edit("added a line item");
             let typed = if buildos_world::units::looks_like_measure(parts[1]) { format!(" Its quantity, {}, is Assumed: entered on screen, until it is measured.", parts[1]) } else { String::new() };
-            doc.say(Tone::Done, format!("Added to {on}: {:?}, {}, with no price yet.{typed} Click its price on the sheet's Estimate tab and type it.", parts[0], class.title().to_lowercase()));
+            doc.say(Tone::Done, format!("Added to {on}: {:?}, {}, with no price yet.{typed} Click its price on the Estimate tab and type it.", parts[0], class.title().to_lowercase()));
         }
         Err(why) => {
             // The form stays open, to be put right.

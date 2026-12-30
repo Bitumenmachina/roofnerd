@@ -184,7 +184,7 @@ fn point_6_the_same_size_typed_again_at_the_command_line_is_not_a_check() {
     assert!(!said.contains("Known, checked on site"), "{said}");
     assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before, "nothing changed");
     assert!(!ok(&dir, &["items", "j.json", "Lavatory"]).contains("checked on site"));
-    // With how sure and where from it is Known.
+    // With how sure and source it is Known.
     let said = ok(&dir, &["set", "j.json", "Lavatory", "depth", "24 in", "--status", "Known", "--source", "J. Smith, tape"]);
     assert!(said.contains("depth 24 in is Known: J. Smith, tape"), "{said}");
     assert!(ok(&dir, &["items", "j.json", "Lavatory"]).contains("depth: J. Smith, tape"));
@@ -266,7 +266,7 @@ fn point_9_a_size_typed_on_a_connection_says_it_was_typed() {
     let text = std::fs::read_to_string(&csv).unwrap();
     let row = text.lines().find(|l| l.starts_with("Lavatory,Hot water")).unwrap();
     assert!(row.ends_with("1/2 in,Assumed,typed at the command line; not checked against the maker's sheet"), "{row}");
-    // With how sure and where from: as said, and the place's words do not stand in for it.
+    // With how sure and source: as said, and the place's words do not stand in for it.
     let said = ok(&dir, &["connection", "j.json", "Lavatory", "set", "Cold water", "size", "3/4 in", "--status", "Assumed", "--source", "J. Smith, rough-in sheet"]);
     assert!(said.contains("size 3/4 in (Assumed: J. Smith, rough-in sheet)"), "{said}");
     // A size nobody measured is not Known on its own say-so.
@@ -312,7 +312,7 @@ fn point_10_each_bad_row_gives_its_own_reason_once() {
     let dir = folder("p10b");
     ok(&dir, &["new", "g.json", "Rows (not a real job)"]);
     ok(&dir, &["import", "items", "g.json", "starter"]);
-    let head = "Item,Connection,Takes,Carries,Goes,Across,Back,Up,Faces,Place: how sure,Place: where from";
+    let head = "Item,Connection,Takes,Carries,Goes,Across,Back,Up,Faces,Place: how sure,Place: source";
     let text = format!(
         "{head}\nWater closet,Waste,pipe,waste,out,0,12 in,0,down,Known,a made-up place\nWater closet,Cold water,pipe,cold,in,-6 in,0,6 in,back,Assumed,a made-up place\nWater closet,Vent,pipe,vent,out,0,0,2 in,up,Known,a made-up place\nLavatory,Waste,pipe,waste,out,0,0,19 in,back,Known,a made-up place\n"
     );
@@ -359,7 +359,7 @@ fn point_10_taking_the_last_block_names_the_way_to_draw_the_item_as_something_el
     ok(&dir, &["shape", "j.json", "keep", "Lavatory", "My lavatory"]);
     ok(&dir, &["shape", "j.json", "take", "My lavatory", "1"]);
     let said = refused(&dir, &["shape", "j.json", "take", "My lavatory", "1"]);
-    assert!(said.contains("a shape keeps at least one block") && said.contains("Drawn as") && !said.contains("take the item's shape off"), "{said}");
+    assert!(said.contains("a shape keeps at least one block") && said.contains("its Shape") && !said.contains("take the item's shape off"), "{said}");
 }
 
 // ------------------------------------------------------------------ point 13 (F18)

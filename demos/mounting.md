@@ -35,7 +35,7 @@ What the electrician and the builder met in it (contract 499M). Each point start
 
 - **n1. A height changed is not sourced to the standard it left.** The switch's Hangs made "top 3 ft 8 in up" and nothing else on
   its row: it comes back Assumed, "typed in the mounting heights table; it was top 4 ft up: " and the source it had. A switch set
-  after is at 44 - 4 1/2 = 39 1/2 in = 3.291667 ft with that source. Its Where from changed too, to "our own, made-up", Known: kept.
+  after is at 44 - 4 1/2 = 39 1/2 in = 3.291667 ft with that source. Its Source changed too, to "our own, made-up", Known: kept.
 - **n2. Too tall for its row.** The panelboard's row "top 2 ft up", Known, one panelboard 30 in high in the job already: the import
   says "panelboard: 1 thing in the job is too tall to hang at top 2 ft up". One set after it, its place Known: 24 - 30 is under
   the floor, so it stands on the floor, 0 ft, Assumed, its source naming the row, and `place` says so. A water heater set with

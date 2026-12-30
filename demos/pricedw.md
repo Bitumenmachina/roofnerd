@@ -17,7 +17,7 @@ by hand: 226, 180, 258 and 180 SF.
   "Assembly" beside its unpriced sentence.
 - **w1, the sentence and its control.** The Estimate tab says "Nothing is priced on 26
   things that could be (5 walls, 2 doors, 3 windows, 1 floor, 2 rooms, 4 roof planes, 4
-  eaves, 4 hips, 1 ridge): they are in no line and no total above." and beside it
+  eaves, 4 hips, 1 ridge)." and beside it
   "Assembly". Picture 1.
 - **w2, the groups.** Clicked, it lists ten groups: "4 walls, Outside, 6 in", "1 wall,
   Partition, 4 in", "2 doors, Door, 3 ft", "3 windows, Window, 3 ft", "1 floor, Floor,

@@ -123,7 +123,7 @@ echo "== 7. The recap =="
 # 8,628.10 + 2,147.97 + 402.50 + 3,800.00 + 10,313.86 + 3,150.00 = 28,442.43
 says "the job cost is the six rows added up" "Job cost ~\$28,442.43 15 lines"
 says "a line in no class is named and left out" '? plane-0005: "Copper standing seam, installed": the line has no cost type, so it is in no row of the recap'
-says "with no overhead entered there is no price, and it says why" "PRICE Unknown ? overhead has not been entered; enter a percentage, 0 if there is none"
+says "with no overhead entered there is no price, and it says why" "PRICE Unknown ? overhead not entered: enter a %, or 0"
 
 echo
 echo "== 8. O&P is editable =="

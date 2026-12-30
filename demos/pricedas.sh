@@ -60,7 +60,7 @@ echo "drawn: walls $SOUTH $EAST $NORTH $WEST $PART; doors $D1 $D2; windows $W1 $
 # ---- p0. What is refused today, and what the drawn cottage's estimate says ----
 echo "== p0"
 EST="$("$P" estimate "$J" 2>&1)"
-check p0a "$(all "$EST" "nothing is priced on 26 things that could be (" "5 walls" "2 doors" "3 windows" "2 rooms" "4 roof planes" "4 eaves" "4 hips" "1 ridge" "1 floor")" "the drawn cottage: $(grep -F 'nothing is priced on' <<<"$EST" | cut -c1-170)"
+check p0a "$(all "$EST" "26 with no line items (" "5 walls" "2 doors" "3 windows" "2 rooms" "4 roof planes" "4 eaves" "4 hips" "1 ridge" "1 floor")" "the drawn cottage: $(grep -F 'with no line items' <<<"$EST" | cut -c1-170)"
 # What the program as it was refused, on a copy: only where that program is given.
 if [ -n "${BUILDOS_OLD:-}" ]; then
   cp "$J" "$T/p0.json"
@@ -106,7 +106,7 @@ check p3c "$([ $RC = 0 ] && [ "$(has "$OUT" "4 hips took it")" = yes ] && echo y
 OUT="$("$P" apply "$J" ridges "Ridge, steel beam and cap" 2>&1)"; RC=$?
 check p3d "$([ $RC = 0 ] && [ "$(has "$OUT" "1 ridge took it")" = yes ] && echo yes || echo no)" "ridges: exit $RC, $(one "$OUT")"
 EST="$("$P" estimate "$J" 2>&1)"
-check p3e "$([ "$(has "$EST" "nothing is priced on")" = no ] && [ "$(has "$EST" "THE ESTIMATE")" = yes ] && echo yes || echo no)" "after nine commands the estimate says nothing is unpriced: $(grep -cF 'nothing is priced on' <<<"$EST") such lines"
+check p3e "$([ "$(has "$EST" "with no line items")" = no ] && [ "$(has "$EST" "THE ESTIMATE")" = yes ] && echo yes || echo no)" "after nine commands the estimate says nothing is unpriced: $(grep -cF 'with no line items' <<<"$EST") such lines"
 
 # ---- p4. One arithmetic: a twin priced the old way, thing by thing ----
 echo "== p4"
@@ -155,7 +155,7 @@ EST="$("$P" estimate "$J" 2>&1)"
 check p5b "$([ $RC = 0 ] && [ "$(cond_of "$J" "$W4")" = "Window" ] && [ "$(line_of "$EST" "$EAST" "Lap siding")" = "184.80 SF" ] && [ "$(has "$OUT" "Window, 3 ft")" = yes ] && echo yes || echo no)" "a window in the east wall at 8 ft: exit $RC, its assembly \"$(cond_of "$J" "$W4")\", the east wall's siding $(line_of "$EST" "$EAST" "Lap siding") (by hand 180 - 12 = 168 SF, 184.80 with 10 % waste); it says: $(tail -n +2 <<<"$OUT" | head -1 | cut -c1-120)"
 OUT="$("$P" roof "$J" "Porch" --points "40,0 60,0 60,10 40,10" --pitch 6:12 --eave-height "9 ft" "${A[@]}" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"
-check p5c "$([ $RC = 0 ] && [ "$(all "$EST" "nothing is priced on 13 things that could be (" "4 roof planes" "4 eaves" "4 hips" "1 ridge")" = yes ] && echo yes || echo no)" "the porch roof arrives unpriced: exit $RC, $(grep -F 'nothing is priced on' <<<"$EST" | cut -c1-150)"
+check p5c "$([ $RC = 0 ] && [ "$(all "$EST" "13 with no line items (" "4 roof planes" "4 eaves" "4 hips" "1 ridge")" = yes ] && echo yes || echo no)" "the porch roof arrives unpriced: exit $RC, $(grep -F 'with no line items' <<<"$EST" | cut -c1-150)"
 # The estimate says what the model says and no more (call 365: the line naming the two steps is withdrawn).
 check p5d "$([ "$(grep -c -F 'priced_as' <<<"$EST")" = 0 ] && echo yes || echo no)" "the estimate's words are as they were: no line names a command"
 
@@ -191,7 +191,7 @@ OUT="$("$P" set "$J" "Window, 3 ft" priced_as unknown 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"
 NONE=0; for w in $W1 $W2 $W3 $W4; do [ -z "$(cond_of "$J" "$w")" ] && NONE=$((NONE + 1)); done
 SIDING="$(line_of "$EST" "$SOUTH" "Lap siding") / $(line_of "$EST" "$EAST" "Lap siding") / $(line_of "$EST" "$NORTH" "Lap siding") / $(line_of "$EST" "$WEST" "Lap siding") / $(line_of "$EST" "$NEW" "Lap siding")"
-check p9a "$([ $RC = 0 ] && [ $NONE = 4 ] && [ "$(has "$(grep -F 'nothing is priced on' <<<"$EST")" "4 windows")" = yes ] && echo yes || echo no)" "windows priced as nothing: exit $RC, $NONE of the 4 windows have no assembly; $(grep -F 'nothing is priced on' <<<"$EST" | cut -c1-140); it says: $(one "$OUT")"
+check p9a "$([ $RC = 0 ] && [ $NONE = 4 ] && [ "$(has "$(grep -F 'with no line items' <<<"$EST")" "4 windows")" = yes ] && echo yes || echo no)" "windows priced as nothing: exit $RC, $NONE of the 4 windows have no assembly; $(grep -F 'with no line items' <<<"$EST" | cut -c1-140); it says: $(one "$OUT")"
 check p9b "$([ "$SIDING" = "251.07 SF / 184.80 SF / 288.75 SF / 202.95 SF / 96.53 SF" ] && echo yes || echo no)" "the walls' siding as it was: $SIDING"
 
 # ---- p10. The saved job ----

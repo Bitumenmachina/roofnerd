@@ -25,7 +25,7 @@ fn made(name: &str) -> PathBuf {
 }
 
 fn bring(dir: &Path, row: &str) -> (bool, String) {
-    std::fs::write(dir.join("in/mounting heights.csv"), format!("Drawn as,Hangs,How sure,Where from\n{row}\n")).unwrap();
+    std::fs::write(dir.join("in/mounting heights.csv"), format!("Shape,Hangs,How sure,Source\n{row}\n")).unwrap();
     run(dir, &["import", "database", "j.json", "in"])
 }
 

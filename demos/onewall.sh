@@ -62,7 +62,7 @@ if "$P" roof "$J" roof --points "0,0 24,0 24,16 0,16" --pitch 6:12 --eave-height
 says "$T/why.txt" "\"roof\" is the job's level ($R): rename one of them"; [ "$(wc -l < "$T/why.txt")" = 1 ]; cmp "$J" "$T/before.json"
 
 echo "== 5. An item's size once (w10) =="
-printf 'item,kind,width,width: how sure,width: where from,depth,depth: how sure,depth: where from,height,height: how sure,height: where from\nMade-up range,Equipment,30 in,Assumed,made-up,25 in,Assumed,made-up,36 in,Assumed,made-up\n' > "$T/items.csv"
+printf 'item,kind,width,width: how sure,width: source,depth,depth: how sure,depth: source,height,height: how sure,height: source\nMade-up range,Equipment,30 in,Assumed,made-up,25 in,Assumed,made-up,36 in,Assumed,made-up\n' > "$T/items.csv"
 "$P" import items "$J" "$T/items.csv" >/dev/null
 ITEM="$("$P" show "$J" | awk '/Made-up range/{for(i=1;i<=NF;i++) if($i ~ /^type-[0-9]+$/){print $i; exit}}')"
 "$P" place "$J" "$S" "$ITEM" --at "4,3" "${K[@]}" >/dev/null

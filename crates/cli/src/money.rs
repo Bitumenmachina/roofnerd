@@ -357,7 +357,7 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
     if !p.not_priced.is_empty() {
         let n: usize = p.not_priced.iter().map(|x| x.1).sum();
         let kinds: Vec<String> = p.not_priced.iter().map(|(k, n)| k.so_many(*n)).collect();
-        let _ = writeln!(out, "  not priced at all: {n} thing{} that could be ({})", if n == 1 { "" } else { "s" }, kinds.join(", "));
+        let _ = writeln!(out, "  {n} with no line items ({})", kinds.join(", "));
     }
     for said in p.counted_twice_said() {
         let _ = writeln!(out, "  ! {said}");

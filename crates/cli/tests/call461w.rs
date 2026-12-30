@@ -41,7 +41,7 @@ const BOOKS: [(&str, &[(&str, usize)]); 13] = [
     ("supplier", &[("To quote", 4)]),
     ("subcontractor", &[("Scope", 4)]),
     ("pm", &[("Lines", 4), ("Budget", 3), ("Verify in field", 3)]),
-    ("vif", &[("Field list", 1)]),
+    ("vif", &[("VIF list", 1)]),
     ("field-sheet", &[("Field sheet", 1)]),
     ("database", &[("Shapes", 1), ("Items", 1), ("Cabinet codes", 1), ("Connections", 1), ("Assemblies", 1), ("Prices", 1), ("Mounting heights", 1)]),
     ("items", &[("Items", 1)]),

@@ -36,7 +36,7 @@ assert all(not r[cost] and not r[division] for r in lines if r[made]), "a line m
 assert not any(re.search(r"\$\s*\d", cell) for r in lines for cell in r), "a dollar figure in the library"
 assert all(r[ctype] for r in lines) and all(r[division] for r in own), "a line with no cost type or no division"
 labor = [r for r in lines if r[ctype] == "Labor"]
-assert len(labor) == 61 and all(r[head.index("Ordered by")] == "hr" and ((r[head.index("Ordered at: how sure")], r[head.index("Ordered at: where from")]) == ("Unknown", "no production rate entered") if r[head.index("Ordered at")].startswith("unknown ") else r[head.index("Ordered at: how sure")] == "Assumed" and r[head.index("Ordered at: where from")].startswith("starter, to be confirmed: ")) for r in labor), "a labor line not in hours, or with a production rate that does not say where it came from"
+assert len(labor) == 61 and all(r[head.index("Ordered by")] == "hr" and ((r[head.index("Ordered at: how sure")], r[head.index("Ordered at: source")]) == ("Unknown", "no production rate entered") if r[head.index("Ordered at")].startswith("unknown ") else r[head.index("Ordered at: how sure")] == "Assumed" and r[head.index("Ordered at: source")].startswith("starter, to be confirmed: ")) for r in labor), "a labor line not in hours, or with a production rate that does not say where it came from"
 assert sum(r[head.index("Ordered at")].startswith("unknown ") for r in labor) == 5, "not five labor lines with no production rate"
 print("    %d labor lines, each in hours with no wage: 56 at a published guide's production rate, Assumed, and 5 with none" % len(labor))
 print("    %d assemblies, %d lines, a line in each of divisions %s; every unit cost is $?, and no dollar figure is in the file"

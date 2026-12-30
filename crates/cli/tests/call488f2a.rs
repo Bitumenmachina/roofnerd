@@ -133,7 +133,7 @@ fn the_bim_files_quantities_are_the_outside_faces() {
 #[test]
 fn the_count_over_a_list_is_the_length_of_the_list() {
     let (dir, level, _) = house("count");
-    std::fs::write(dir.join("i.csv"), "item,kind,width,width: how sure,width: where from,depth,depth: how sure,depth: where from,height,height: how sure,height: where from\nMade-up range,Equipment,30 in,Assumed,made-up,25 in,Assumed,made-up,36 in,Assumed,made-up\n").unwrap();
+    std::fs::write(dir.join("i.csv"), "item,kind,width,width: how sure,width: source,depth,depth: how sure,depth: source,height,height: how sure,height: source\nMade-up range,Equipment,30 in,Assumed,made-up,25 in,Assumed,made-up,36 in,Assumed,made-up\n").unwrap();
     run(&dir, &["import", "items", "j.json", "i.csv"]);
     let shown = run(&dir, &["show", "j.json"]);
     let item = made(shown.lines().find(|l| l.contains("Made-up range")).expect("the item"), "type").remove(0);

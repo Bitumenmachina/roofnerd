@@ -164,7 +164,7 @@ for x in 4 8 12; do PEND+=("$(first "$("$P" place "$J" "$LEVEL" fixture "Pendant
 for p in "${PEND[@]}"; do S="$("$P" set "$J" "$p" allowance 450 --status Assumed --source made-up 2>&1)"; done
 has a10 "$S" "Pendant light 3's allowance of ~\$450.00 stands"
 costs a10 '~$1,350.00' "three pendants" '~$1,633.50'
-is a10 "$(row "$EST" Allowances)" '~$1,350.00' "the allowances are"; hasnt a10 "$EST" "nothing is priced on"
+is a10 "$(row "$EST" Allowances)" '~$1,350.00' "the allowances are"; hasnt a10 "$EST" "with no line items"
 S="$("$P" proposal "$J" 2>/dev/null)"; has a10 "$S" "Pendant light"; has a10 "$(grep "Pendant light" <<<"$S")" '$1,350.00'
 is a10 "$(grep -c "Pendant light" <<<"$S")" 1 "rows for the pendants on the owner's page:"
 has a10 "$("$P" set "$J" "${PEND[0]}" allowance '450/SF' "${K[@]}" 2>&1)" "EA"
@@ -187,10 +187,10 @@ allow "$ROOF" 0 >/dev/null; S="$(allow "${PLANES[0]}" 10)"; hasnt a11 "$S$("$P" 
 walls a11c; ONE="Felt wall"; TWO="Brick wall"
 python3 - "$T/asm.csv" <<'PY'
 import csv, sys
-head = """Assembly|Goes on|Cost code|Code title|Code scheme|Code: how sure|Code: where from|Line|Cost type|Quantity|Stretch-out|Stretch-out: how sure|Stretch-out: where from|Waste %|Waste: how sure|Waste: where from|Ordered by|Ordered at|Whole ones only|Ordered at: how sure|Ordered at: where from|Unit cost|Unit cost: how sure|Unit cost: where from|Made of the element's material|Off|Division|Made of""".split("|")
+head = """Assembly|Goes on|Cost code|Code title|Code scheme|Code: how sure|Code: source|Line|Cost type|Quantity|Stretch-out|Stretch-out: how sure|Stretch-out: source|Waste %|Waste: how sure|Waste: source|Ordered by|Ordered at|Whole ones only|Ordered at: how sure|Ordered at: source|Unit cost|Unit cost: how sure|Unit cost: source|Made of the element's material|Off|Division|Made of""".split("|")
 out = csv.DictWriter(open(sys.argv[1], "w", newline=""), head, restval=""); out.writeheader()
 for assembly, line, price, division in [("Felt wall", "Trim", 1, 7), ("Felt wall", "Felt", 1, 7), ("Brick wall", "Trim", 1, 7), ("Brick wall", "Brick", 10, 4)]:
-    out.writerow({"Assembly": assembly, "Goes on": "Wall", "Code: how sure": "Unknown", "Code: where from": "not coded", "Line": line, "Cost type": "Material", "Quantity": "net_area", "Unit cost": f"${price}/SF", "Unit cost: how sure": "Known", "Unit cost: where from": "made-up", "Division": division})
+    out.writerow({"Assembly": assembly, "Goes on": "Wall", "Code: how sure": "Unknown", "Code: source": "not coded", "Line": line, "Cost type": "Material", "Quantity": "net_area", "Unit cost": f"${price}/SF", "Unit cost: how sure": "Known", "Unit cost: source": "made-up", "Division": division})
 PY
 "$P" import assemblies "$J" "$T/asm.csv" >/dev/null || check setup no "the two assemblies did not come in"
 "$P" apply "$J" "$W1" "$ONE" --source made-up >/dev/null 2>&1; "$P" set "$J" "$W1" carry lines >/dev/null 2>&1; costs a11 '~$900.00' "the felt wall by its lines, 360.00"

@@ -121,7 +121,7 @@ W6="$(word "$("$P" type "$K2" wall "wall 6 in" --thickness "6 in" "${K[@]}")" ty
 read -r _ EAST _ _ <<<"$("$P" wall "$K2" "$S" "$W6" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
 ROOM="$(word "$("$P" room "$K2" "$S" Kitchen --at "12,8" "${K[@]}")" room)"
 "$P" import items "$K2" starter >/dev/null
-HEAD="Code,What it is,Number reads,Width,Depth,Height,Stands,Drawn as,Stocked widths,How sure,Where from"
+HEAD="Code,What it is,Number reads,Width,Depth,Height,Stands,Shape,Stocked widths,How sure,Source"
 printf '%s\nX,base,the width,from the number,24 in,30 in,on the floor,base cabinet,,Assumed,a made-up rule\n' "$HEAD" > "$T/x.csv"
 "$P" import cabinet-rules "$K2" "$T/x.csv" >/dev/null
 OUT="$("$P" cabinets "$K2" "$S" "$EAST" --in "$ROOM" --from "1 ft" --boxes "X30" "${A[@]}")"

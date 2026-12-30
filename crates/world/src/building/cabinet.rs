@@ -29,7 +29,7 @@ use crate::units::{self, Len};
 use crate::value::{Status, Val};
 
 /// The headings of the table of rules as this program writes them.
-pub const HEADINGS: [&str; 12] = ["Code", "What it is", "Number reads", "Width", "Depth", "Height", "Stands", "Drawn as", "Stocked widths", "How sure", "Where from", "Stocked heights"];
+pub const HEADINGS: [&str; 12] = ["Code", "What it is", "Number reads", "Width", "Depth", "Height", "Stands", "Shape", "Stocked widths", "How sure", "Source", "Stocked heights"];
 
 /// What a width or a height says when the code's number gives it.
 pub const FROM_NUMBER: &str = "from the number";

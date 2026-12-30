@@ -140,7 +140,7 @@ fn step_3_the_line_about_how_cells_are_shown_is_said_once_and_a_tab_is_named_as_
 // ---------------------------------------------------------------- step 4: a rule taken away
 
 fn rule_file(dir: &Path, name: &str, body: &str) {
-    std::fs::write(dir.join(name), format!("Code,What it is,Number reads,Width,Depth,Height,Stands,Drawn as,Stocked widths,How sure,Where from\n{body}")).unwrap();
+    std::fs::write(dir.join(name), format!("Code,What it is,Number reads,Width,Depth,Height,Stands,Shape,Stocked widths,How sure,Source\n{body}")).unwrap();
 }
 
 fn boxes(h: &House, codes: &str) -> (bool, String) {

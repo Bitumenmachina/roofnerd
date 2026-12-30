@@ -25,11 +25,11 @@ fn find<'a>(rows: &'a [std::collections::BTreeMap<String, String>], line: &str) 
 /// (contract 464L), or, where no guide gave one, none, and said.
 fn is_labor_row(r: &std::collections::BTreeMap<String, String>, quantity: &str, per: &str, division: &str) {
     let cells = |k: &str| r[k].as_str();
-    let from = cells("Ordered at: where from");
+    let from = cells("Ordered at: source");
     let (sure, from_as) = if per.starts_with("unknown") { ("Unknown", "no production rate entered") } else { ("Assumed", from) };
     assert!(per.starts_with("unknown") || (from.starts_with("starter, to be confirmed: ") && from.contains(", p. ")), "{:?}: {from}", r["Line"]);
     assert_eq!(
-        (cells("Cost type"), cells("Quantity"), cells("Ordered by"), cells("Ordered at"), cells("Whole ones only"), cells("Ordered at: how sure"), cells("Ordered at: where from"), cells("Unit cost"), cells("Unit cost: how sure"), cells("Division"), cells("Made of")),
+        (cells("Cost type"), cells("Quantity"), cells("Ordered by"), cells("Ordered at"), cells("Whole ones only"), cells("Ordered at: how sure"), cells("Ordered at: source"), cells("Unit cost"), cells("Unit cost: how sure"), cells("Division"), cells("Made of")),
         ("Labor", quantity, "hr", per, "no", sure, from_as, "$?/hr", "Unknown", division, ""),
         "{:?}",
         r["Line"]
@@ -87,7 +87,7 @@ fn a_rooms_ceiling_is_board_and_paint_and_the_work_of_each_and_its_floor_is_laid
         let walls = rows_of(&rows, "Interior partition, 2x4");
         let w = find(&walls, "Interior paint, both sides")[0];
         assert_eq!((p["Cost type"].as_str(), p["Quantity"].as_str(), p["Made of"].as_str(), p["Division"].as_str()), ("Material", "floor_area", "Paint", "9"), "{a}");
-        for k in ["Ordered by", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: where from", "Waste %"] {
+        for k in ["Ordered by", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: source", "Waste %"] {
             assert_eq!(p[k], w[k], "{a}: {k}");
         }
         for (line, per) in [("Hang and finish the ceiling", "16 SF/hr"), ("Paint the ceiling", "67 SF/hr")] {

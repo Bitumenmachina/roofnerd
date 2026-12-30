@@ -228,7 +228,7 @@ fn the_clashes_that_go_and_come_are_said_each_by_its_two_things() {
 fn a_mounting_height_changed_is_one_row_said_and_taken_by_its_name() {
     let mut h = house();
     let mut c = sent(&mut h.job, "Volt Electric");
-    let rows: Vec<Vec<String>> = [["Drawn as", "Hangs", "How sure", "Where from"], ["switch", "top 3 ft up", "Known", "our own"], ["panelboard", "top 5 ft up", "Known", "our own"]].map(|r| r.map(String::from).to_vec()).to_vec();
+    let rows: Vec<Vec<String>> = [["Drawn as", "Hangs", "How sure", "Source"], ["switch", "top 3 ft up", "Known", "our own"], ["panelboard", "top 5 ft up", "Known", "our own"]].map(|r| r.map(String::from).to_vec()).to_vec();
     tables::mounting_heights_in(&mut c, &rows, None).unwrap();
     let list = compare(&mut h.job, &mut c).unwrap();
     let text = list.lines().join("\n");

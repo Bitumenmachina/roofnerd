@@ -70,7 +70,7 @@ check m5 "$([ -f "$T/b/$TAB" ] && diff -r "$T/b" "$T/c" >/dev/null && [ "$(own "
 
 echo "== m6. Rows that cannot be used =="
 mkdir -p "$T/bad"; cp "$J" "$T/before.json"
-printf 'Drawn as,Hangs,How sure,Where from\nswitch,top 5 ft up,Assumed,\nreceptacle,6 ft up,Assumed,made-up\nhat rack,top 6 ft up,Assumed,made-up\ntank,top 5 ft up,Assumed,made-up\nTank,top 6 ft up,Assumed,made-up\n' > "$T/bad/$TAB"
+printf 'Shape,Hangs,How sure,Source\nswitch,top 5 ft up,Assumed,\nreceptacle,6 ft up,Assumed,made-up\nhat rack,top 6 ft up,Assumed,made-up\ntank,top 5 ft up,Assumed,made-up\nTank,top 6 ft up,Assumed,made-up\n' > "$T/bad/$TAB"
 SAID="$("$P" import database "$J" "$T/bad" 2>&1)"; RC=$?
 check m6 "$([ $RC != 0 ] && [ "$(all "$SAID" "row 2: switch: it does not say where its height came from" 'row 3: receptacle: "6 ft up" is not a mounting height: write "top 6 ft up" or "center 4 ft up"' 'row 4: hat rack: "hat rack" is not something a thing can be drawn as' "row 6: Tank: row 5 of this table is the same thing" "the job is as it was")" = yes ] && cmp -s "$J" "$T/before.json" && echo yes || echo no)" "exit $RC; $(grep -c 'tab Mounting heights, row' <<<"$SAID") rows named (by hand 4)"
 
@@ -91,10 +91,10 @@ fresh() {
   LV="$("$P" storey "$J" Ground --elevation "0 ft" --height "9 ft" --status Known --source "made-up plan" | grep -oE 'level-[0-9]{4}|storey-[0-9]{4}' | head -1)"
 }
 # Bring in a table of these rows; and a row of the job's table as it goes out.
-heights() { rm -rf "$T/in"; mkdir "$T/in"; { echo "Drawn as,Hangs,How sure,Where from"; printf '%s\n' "$@"; } > "$T/in/$TAB"; "$P" import database "$J" "$T/in" 2>&1; }
+heights() { rm -rf "$T/in"; mkdir "$T/in"; { echo "Shape,Hangs,How sure,Source"; printf '%s\n' "$@"; } > "$T/in/$TAB"; "$P" import database "$J" "$T/in" 2>&1; }
 out_row() { rm -rf "$T/out"; "$P" export database "$J" "$T/out" >/dev/null 2>&1; grep "^$1," "$T/out/$TAB"; }
 counter() {
-  printf 'Item,Trade,Kind,Drawn as,Width,Depth,Height,How sure,Where from\nCounter receptacle,16 Electrical,fixture,receptacle,2 3/4 in,1/2 in,4 1/2 in,Assumed,a made-up size\n' > "$T/item.csv"
+  printf 'Item,Trade,Kind,Shape,Width,Depth,Height,How sure,Source\nCounter receptacle,16 Electrical,fixture,receptacle,2 3/4 in,1/2 in,4 1/2 in,Assumed,a made-up size\n' > "$T/item.csv"
   "$P" import items "$J" "$T/item.csv" >/dev/null
 }
 

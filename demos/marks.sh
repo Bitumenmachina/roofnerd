@@ -71,7 +71,7 @@ says "assumed on the sheet" "~31.00 LF" "$(line_of "$SHEET" "North wall")"
 BYITEM="$("$P" estimate "$J" by-item)"
 says "its division is not set" "No division" "$BYITEM"
 says "five items" "5 items from 5 lines" "$BYITEM"
-says "the job's price is what it was: Unknown, nothing priced" "PRICE                      Unknown   ? there is no job cost" "$SHEET"
+says "the job's price is what it was: Unknown, nothing priced" "PRICE                      Unknown   ? no job cost" "$SHEET"
 python3 -I - "$J" <<'PY'
 import sys, json
 j = json.load(open(sys.argv[1]))

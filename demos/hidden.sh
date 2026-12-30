@@ -55,7 +55,7 @@ shown
 lacks "$T/show.txt" "bearing"
 "$P" mark "$J" "$PART" demolish --keep "${K[@]}" > "$T/out.txt"
 says "$T/out.txt" "$PART: to demolish"
-tail -n 1 "$T/out.txt" | grep -qxF "Is it bearing, and what is in it? Both are on the field list." || { echo "FAIL: what mark says does not end with the question"; cat "$T/out.txt"; exit 1; }
+tail -n 1 "$T/out.txt" | grep -qxF "Is it bearing, and what is in it? Both are on the VIF list." || { echo "FAIL: what mark says does not end with the question"; cat "$T/out.txt"; exit 1; }
 echo "    (what mark says ends: Is it bearing, and what is in it? Both are on the field list.)"
 shown
 sed -n "/^ *$PART  /,/^ *[a-z]*-[0-9]*  /p" "$T/show.txt" > "$T/part.txt"
@@ -124,7 +124,7 @@ cp "$J" "$T/again2.json"
 "$P" set "$T/again2.json" "$PART" "in the wall" unknown --status Unknown --source "not opened yet" >/dev/null
 "$P" mark "$T/again2.json" "$PART" existing --keep "${K[@]}" >/dev/null
 "$P" mark "$T/again2.json" "$PART" demolish --keep "${K[@]}" > "$T/out.txt"
-tail -n 1 "$T/out.txt" | grep -qxF "What is in it? That is on the field list." || { echo "FAIL: mark did not ask only what is in the wall"; cat "$T/out.txt"; exit 1; }
+tail -n 1 "$T/out.txt" | grep -qxF "What is in it? That is on the VIF list." || { echo "FAIL: mark did not ask only what is in the wall"; cat "$T/out.txt"; exit 1; }
 echo "    (marked again: what mark says ends: What is in it? That is on the field list.)"
 lacks "$T/out.txt" "Is it bearing"
 

@@ -142,7 +142,7 @@ if [ -z "${CHECK_ONLY:-}" ]; then
   "$P" new "$J" "Set down (not a real job)" >/dev/null
   "$P" level "$J" ground --elevation "0 ft" --height "9 ft" --status Assumed --source "made-up tracing" >/dev/null
   "$P" import items "$J" starter >/dev/null
-  printf 'Item,Trade,Kind,Drawn as,Width,Depth,Height,How sure,Where from\nHarbor Stool,12 Furnishings,furnishing,,,,,Unknown,not on the maker'"'"'s sheet\n' > "$T/a/stool.csv"
+  printf 'Item,Trade,Kind,Shape,Width,Depth,Height,How sure,Source\nHarbor Stool,12 Furnishings,furnishing,,,,,Unknown,not on the maker'"'"'s sheet\n' > "$T/a/stool.csv"
   "$P" import items "$J" "$T/a/stool.csv" >/dev/null
 fi
 cat > "$T/steps-a.sh" <<'STEPS'

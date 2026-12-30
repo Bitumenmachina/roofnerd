@@ -101,7 +101,7 @@ fn an_emptied_how_sure_is_said() {
 
 #[test]
 fn an_emptied_where_from_is_said() {
-    blank_is_said(5, "Where from");
+    blank_is_said(5, "Source");
 }
 
 #[test]

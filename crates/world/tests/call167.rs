@@ -345,11 +345,11 @@ fn mark_asks_only_what_has_not_been_said() {
     ed::mark(&mut job, &all, WorkStatus::Existing, ed::ItsLines::Ask, known()).unwrap();
     let ask = |job: &mut Job| ed::mark(job, std::slice::from_ref(&part), WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap().last().cloned().unwrap();
     let existing = |job: &mut Job| ed::mark(job, std::slice::from_ref(&part), WorkStatus::Existing, ed::ItsLines::Ask, known()).unwrap();
-    assert_eq!(ask(&mut job), "Is it bearing, and what is in it? Both are on the field list.");
+    assert_eq!(ask(&mut job), "Is it bearing, and what is in it? Both are on the VIF list.");
     existing(&mut job);
     // Bearing said: only the contents are asked.
     job.set(&part, "bearing", Some("not bearing"), Status::Known, "seen").unwrap();
-    assert_eq!(ask(&mut job), "What is in it? That is on the field list.");
+    assert_eq!(ask(&mut job), "What is in it? That is on the VIF list.");
     existing(&mut job);
     // Both said: nothing is asked.
     job.set(&part, "in_the_wall", Some("nothing"), Status::Known, "opened").unwrap();
@@ -358,7 +358,7 @@ fn mark_asks_only_what_has_not_been_said() {
     existing(&mut job);
     // Contents said, bearing not.
     job.set(&part, "bearing", None, Status::Unknown, "not seen again").unwrap();
-    assert_eq!(ask(&mut job), "Is it bearing? That is on the field list.");
+    assert_eq!(ask(&mut job), "Is it bearing? That is on the VIF list.");
 }
 
 // 2. A line bought by a length reads in LF (the countertop).

@@ -187,7 +187,7 @@ fn a_room_that_is_a_rectangle_gives_its_clear_width_and_depth() {
 #[test]
 fn an_items_size_is_flagged_once() {
     let h = house("items");
-    std::fs::write(h.dir.join("i.csv"), "item,kind,width,width: how sure,width: where from,depth,depth: how sure,depth: where from,height,height: how sure,height: where from\nMade-up range,Equipment,30 in,Assumed,made-up,25 in,Assumed,made-up,36 in,Assumed,made-up\n").unwrap();
+    std::fs::write(h.dir.join("i.csv"), "item,kind,width,width: how sure,width: source,depth,depth: how sure,depth: source,height,height: how sure,height: source\nMade-up range,Equipment,30 in,Assumed,made-up,25 in,Assumed,made-up,36 in,Assumed,made-up\n").unwrap();
     run(&h.dir, &["import", "items", "j.json", "i.csv"]);
     let listed = run(&h.dir, &["show", "j.json"]);
     let item = paths(listed.lines().find(|l| l.contains("Made-up range")).expect("the item"), "type").remove(0);

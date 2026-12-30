@@ -63,10 +63,10 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
   The same list brought in without `--status` and `--source` (call 389,
   rule 3 as ruled at the first hand-back): the list is ours come back (52 of
   its rows are our own, unchanged), so the two rows typed over do not keep
-  our words: both quotes are taken, Assumed, where from "North Yard, typed on
+  our words: both quotes are taken, Assumed, source "North Yard, typed on
   our price list", and one line says so. Nothing of North Yard's reads
   "made-up". The figures are the same: $1,509.10.
-  A one-row list of a supplier's own, with its own how sure and where from
+  A one-row list of a supplier's own, with its own how sure and source
   that happen to read as ours do, is not ours come back (no row of it is our
   own, unchanged): its row is taken with its own words, as before.
 - **y3, two rows, two prices.** A yard's own list (Material, Bought by,
@@ -98,7 +98,7 @@ and the rest is not run.
   Wall sheathing ($18.40/sheet, Assumed, "made-up") and no other. `export
   prices`; a price typed on every row (Wall sheathing 19.10, each other
   row 1.00); brought in as "North Yard" with no `--status`: every row is
-  taken as North Yard's, Assumed, where from "North Yard, typed on our
+  taken as North Yard's, Assumed, source "North Yard, typed on our
   price list"; none is "not used"; no price of North Yard's reads
   "made-up". Our own Wall sheathing is still $18.40/sheet.
 - **y8, the earlier price stands, and is said (Y3); many changed (Y2).**

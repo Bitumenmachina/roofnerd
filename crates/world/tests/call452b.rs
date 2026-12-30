@@ -56,15 +56,15 @@ fn each_row_of_the_kinds_the_books_give_a_waste_carries_it_and_says_whose() {
         let its: Vec<&Row> = rows.iter().filter(|r| r["Line"] == name && r["Cost type"] == "Material").collect();
         assert_eq!(its.len(), many, "{name}");
         for r in its {
-            assert_eq!((r["Waste %"].as_str(), r["Waste: how sure"].as_str(), r["Waste: where from"].clone()), (waste, "Assumed", format!("{CRAFTSMAN}{from}")), "{}: {name}", r["Assembly"]);
+            assert_eq!((r["Waste %"].as_str(), r["Waste: how sure"].as_str(), r["Waste: source"].clone()), (waste, "Assumed", format!("{CRAFTSMAN}{from}")), "{}: {name}", r["Assembly"]);
         }
     }
     for a in ["Asphalt shingle roof", "Standing seam roof"] {
         let r = one(&rows, a, "Underlayment");
-        assert_eq!((r["Waste %"].as_str(), r["Waste: how sure"].as_str(), r["Waste: where from"].as_str()), ("10", "Assumed", "GAF, planning worksheet: add 10% waste"), "{a}");
+        assert_eq!((r["Waste %"].as_str(), r["Waste: how sure"].as_str(), r["Waste: source"].as_str()), ("10", "Assumed", "GAF, planning worksheet: add 10% waste"), "{a}");
         // What had a waste keeps it.
         let r = one(&rows, a, "Roof sheathing");
-        assert_eq!((r["Waste %"].as_str(), r["Waste: where from"].as_str()), ("10", "cuts at the hips and valleys: the estimator's allowance; no standard sets it"), "{a}");
+        assert_eq!((r["Waste %"].as_str(), r["Waste: source"].as_str()), ("10", "cuts at the hips and valleys: the estimator's allowance; no standard sets it"), "{a}");
     }
 }
 
@@ -72,14 +72,14 @@ fn each_row_of_the_kinds_the_books_give_a_waste_carries_it_and_says_whose() {
 fn shingles_by_the_plane_are_bought_as_the_whole_roofs_are_and_say_they_are_the_field_only() {
     let rows = starter();
     let (plane, whole) = (one(&rows, "Asphalt shingle roof", "Asphalt shingles"), one(&rows, "Asphalt shingle roof, whole roof", "Field shingles"));
-    for k in ["Quantity", "Waste %", "Waste: how sure", "Ordered by", "Ordered at", "Ordered at: how sure", "Ordered at: where from", "Unit cost"] {
+    for k in ["Quantity", "Waste %", "Waste: how sure", "Ordered by", "Ordered at", "Ordered at: how sure", "Ordered at: source", "Unit cost"] {
         assert_eq!(plane[k], whole[k], "{k}");
     }
     // A roofer orders bundles for the roof: a plane's line is its share, rounded up once on the job as its sheathing is (the
     // lead's ruling 9). The whole roof's one line is the roof, and is whole on the line.
     assert_eq!((plane["Whole ones only"].as_str(), whole["Whole ones only"].as_str()), ("no", "yes"));
     assert_eq!(plane["Waste %"], "15");
-    assert_eq!(plane["Waste: where from"], format!("{}; {FIELD_ONLY}", whole["Waste: where from"]));
+    assert_eq!(plane["Waste: source"], format!("{}; {FIELD_ONLY}", whole["Waste: source"]));
     // Once, in the whole library.
     assert_eq!(tables::STARTER_LIBRARY.matches(FIELD_ONLY).count(), 1);
 }

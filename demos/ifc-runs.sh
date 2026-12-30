@@ -100,7 +100,7 @@ echo "== 3. The house's own figures do not move =="
 "$P" estimate "$T/runs.json" > "$T/est1.txt"
 "$P" takeoff "$T/runs.json" > "$T/take1.txt"
 says "$T/est1.txt" '~$468,909.98'
-says "$T/est1.txt" "nothing is priced on 2 things that could be (1 duct, 1 piece of equipment): they are in no line and no total above"
+says "$T/est1.txt" "2 with no line items (1 duct, 1 piece of equipment)"
 # Every wall, floor, room and roof line of the takeoff is what it was.
 for w in "walls " "wall face, gross" "wall face, net" "floors " "rooms " "roof planes"; do
   grep -E "^ *$w" "$T/take0.txt" > "$T/a.txt" || true

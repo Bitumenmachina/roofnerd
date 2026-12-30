@@ -47,7 +47,7 @@ echo "== The job: the starter tables, three suppliers' prices, a shape and an it
 "$P" new "$T/a.json" "Database (not a real job)" >/dev/null
 for t in items connections assemblies; do "$P" import $t "$T/a.json" starter >/dev/null; done
 cat > "$T/list.csv" <<'ROWS'
-Material,Bought by,Price,Supplier,How sure,Where from
+Material,Bought by,Price,Supplier,How sure,Source
 Framing stud,EA,3.10,Supplier A,Assumed,a made-up quote
 Framing stud,EA,3.25,Supplier B,Assumed,a made-up quote
 Framing stud,EA,3.05,Supplier C,Assumed,a made-up quote
@@ -61,7 +61,7 @@ Shape,Made of,Form,Across from,Across to,Back from,Back to,Up from,Up to
 wall-hung closet,porcelain,box,-width / 2,width / 2,0,0.25 * depth,0.4 * height,height
 ROWS
 cat > "$T/item.csv" <<'ROWS'
-Item,Trade,Kind,Drawn as,Width,Depth,Height,How sure,Where from
+Item,Trade,Kind,Shape,Width,Depth,Height,How sure,Source
 Wall-hung closet,15 Mechanical,fixture,wall-hung closet,16 in,26 in,30 in,Assumed,a made-up size
 ROWS
 "$P" import shapes "$T/a.json" "$T/shape.csv" >/dev/null

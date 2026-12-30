@@ -76,7 +76,7 @@ says o2 "$T/t.txt" "inside faces, net 1,471.50 SF"
 says o3 "$T/g.txt" "The house is open where wall 2 was, 20 ft"
 
 echo "== 5. What nothing is priced on, by name; a row opened (n1, n2) =="
-NEW="$(grep -oE 'nothing is priced on .*' "$T/c.txt" || true)"; echo "$NEW" > "$T/n.txt"; says n1 "$T/n.txt" "above: wall 1 [wall-"
+NEW="$(grep -oE '[0-9]+ with no line items .*' "$T/c.txt" || true)"; echo "$NEW" > "$T/n.txt"; says n1 "$T/n.txt" "): wall 1 [wall-"
 "$P" vif "$T/h.json" > "$T/v.txt"
 for R in 1 4; do
   ROW="$(sed -n '2,$p' "$T/v.txt" | grep -E '^  [^ ]' | sed -n "${R}p")"

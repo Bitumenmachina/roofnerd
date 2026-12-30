@@ -781,7 +781,7 @@ trade is said beside its cost type: `Labor, Painter`.
 
 **Mounting heights** (contract 493H) are where a thing hangs that is placed with no height said: a row for what it is
 drawn as, "top 6 ft up" or "center 1 ft 6 in up". The job's own rows are read first (`pl::mounting`), then the starter's. The
-table is the last tab, `Mounting heights`, of every database workbook (Drawn as, Hangs, How sure, Where from), and is changed
+table is the last tab, `Mounting heights`, of every database workbook (Drawn as, Hangs, How sure, Source), and is changed
 by bringing that tab back; a row set back to the starter's is no longer the job's own.
 
 **A material** is an element. A line made of its element's material takes the material's
@@ -1033,8 +1033,8 @@ window, the left panel's Drawings to trace.
   `1.204,50` are refused by row): `units::commas_part_thousands`, the rule a typed
   price is read by.
 * **A price list** is, for each material, its own price and how it is ordered, then
-  each supplier's price: `Material, Bought by, Price, Supplier, How sure, Where from,
-  Ordered at, Whole ones only, Ordered at: how sure, Ordered at: where from`. Written
+  each supplier's price: `Material, Bought by, Price, Supplier, How sure, Source,
+  Ordered at, Whole ones only, Ordered at: how sure, Ordered at: source`. Written
   out and brought into a job with none of it (`--add`), it gives the same price list,
   value for value, and the same CSV.
 * **Somebody else's price list is read by its headings**, found within its first 25
@@ -1043,7 +1043,7 @@ window, the left panel's Drawings to trace.
   Unit, UOM, U/M, Per, Sold by), the price (Price, Unit price, Cost, Unit cost, Each,
   Net price), whose (Supplier, Vendor). A list with no column for one of the first three
   is refused whole. How sure its prices are and where they came from is each row's own
-  word where the row has both (How sure, Where from: call 538); what whoever brings it in
+  word where the row has both (How sure, Source: call 538); what whoever brings it in
   says (`--status`, `--source`) is for the rows that do not, and a row with one of the two
   is no surer than either. A price typed over the job's own with the job's old words left
   beside it is no row of that word, and takes the one given. A list with neither is refused. A material is matched by its name (section 4's one
@@ -1056,22 +1056,22 @@ window, the left panel's Drawings to trace.
   by its number in the file. Every column not used and every row above the headings is
   named, and anything else the reader has to know is a note.
 * **An assembly library** is the job's conditions, one row for each line a condition
-  puts on what it goes on, every value with how sure and where from. Only a table this
+  puts on what it goes on, every value with how sure and source. Only a table this
   program wrote is read. An assembly the job already has by that name is left as it is:
   counted as the same if it is, listed if it differs. Rows of one name that disagree on
   what the assembly goes on or on its cost code are refused, all of them.
 * **An item library** is the job's items, one row for each: its name, its trade (one
   of the sixteen divisions), its kind, what it is drawn as, and its width, depth,
-  height, maker, model and weight, every value with how sure and where from in its
+  height, maker, model and weight, every value with how sure and source in its
   own two columns. Written out and brought back in it gives the same items, value for
   value. A table written by hand is read too: it needs Item, Kind, Width, Depth and
-  Height, and may say how sure and where from once for the row. A row whose item the
+  Height, and may say how sure and source once for the row. A row whose item the
   job has, by name, changes that item to what the row says and says what changed; a
   row it does not have adds one; a row that cannot be read is not used and says why.
   A value that is empty with nothing said of it is Unknown. `library/items.csv` is
   the one the program ships with. After the weight come four columns (call 196):
   `Priced as` (the name of an assembly that goes on the item's kind, or nothing) and
-  `Unit cost` with `Unit cost: how sure` and `Unit cost: where from`, the price list's
+  `Unit cost` with `Unit cost: how sure` and `Unit cost: source`, the price list's
   own price for the item's line, which brought in is set in the price list (a price has
   one home, and the message says how many were set). A table without those columns is
   read as it was: an item keeps what it is priced as and the price list is not
@@ -1087,7 +1087,7 @@ window, the left panel's Drawings to trace.
   figure. Written out, brought into a second job and written again it is the same to the byte.
   `library/shapes.csv` is the one the program ships with.
 * **A table of cabinet rules** (call 215) is one row a rule, headed `Code`, `What it is`, `Number reads`, `Width`,
-  `Depth`, `Height`, `Stands`, `Drawn as`, `Stocked widths`, `How sure`, `Where from`, `Stocked heights` (last, from call 226: a table without it reads as before and flags no height; a wall box or a tall box whose height is not one of them is made and flagged, as a width is): `B,base,the width,from the number,24 in,
+  `Depth`, `Height`, `Stands`, `Drawn as`, `Stocked widths`, `How sure`, `Source`, `Stocked heights` (last, from call 226: a table without it reads as before and flags no height; a wall box or a tall box whose height is not one of them is made and flagged, as a width is): `B,base,the width,from the number,24 in,
   34 1/2 in,on the floor,base cabinet,"12, 15, 18, 21, 24, 27, 30, 33, 36 in",Assumed,...`. `What it is` is a base, a wall box,
   a tall box or a filler; `Number reads` is the width, or the width then the height; a width or a height that the number gives
   says `from the number`; `Stands` is `on the floor` or `hung 54 in up`. Written out (`export cabinet-rules`) it holds the rules in
@@ -1104,7 +1104,7 @@ window, the left panel's Drawings to trace.
   empty refuses that row alone; no price is written Unknown, and a supplier's quote does not take its place. An assembly
   the tab writes otherwise is changed under its own name: each row changed is said with before and after, each added or
   taken out by name, the rest counted. What is priced with it follows: a line that still reads as the assembly wrote it
-  (every field, how sure and where from among them) takes what it writes now; what was entered on the thing stays and is
+  (every field, how sure and source among them) takes what it writes now; what was entered on the thing stays and is
   named; a line whose unit changes keeps its quantity and its price together; a thing marked existing or to demolish is
   left. An assembly that would no longer go on what is priced with it is refused, and with it the workbook. A row the job
   has and the tab does not is said and left; a material's row renamed is a new material beside the old, with how many

@@ -172,7 +172,7 @@ HEATER="Tank heater, 50 gal"
 
 echo
 echo "== 11. A price typed, then a price list with the same name: the list wins, and says what it changed =="
-printf 'Material,Unit,Price,How sure,Where from\n"%s",EA,1900,Assumed,a made-up list\n' "$HEATER" > "$T/list.csv"
+printf 'Material,Unit,Price,How sure,Source\n"%s",EA,1900,Assumed,a made-up list\n' "$HEATER" > "$T/list.csv"
 "$P" import prices "$J" "$T/list.csv" > "$T/said.txt"
 says "$T/said.txt" "$HEATER: \$1,850.00/EA becomes \$1,900.00/EA"
 "$P" set "$J" "$HEATER" price '$1,850.00' "${A[@]}" > "$T/said.txt"

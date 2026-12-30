@@ -71,13 +71,13 @@ fn set_a_type_and_a_kind_priced_as() {
 fn apply_to_a_kind_is_once_and_the_estimates_words_are_as_they_were() {
     let (j, _, _) = cottage("apply");
     let est = ok(&["estimate".into(), j.clone()]);
-    assert!(est.contains("! nothing is priced on 4 things that could be (4 walls)"), "{est}");
+    assert!(est.contains("! 4 with no line items (4 walls)"), "{est}");
     // The estimate says what the model says and no more (call 365: point 10 of call 363 is withdrawn).
     assert!(!est.contains("to price them"), "{est}");
     let said = ok(&["apply".into(), j.clone(), "walls".into(), "Exterior wall, 2x6, lap siding".into()]);
     assert_eq!(said.trim(), "4 walls took it (\"Exterior wall, 2x6, lap siding\")");
     let est = ok(&["estimate".into(), j.clone()]);
-    assert!(!est.contains("nothing is priced on") && !est.contains("to price them"), "{est}");
+    assert!(!est.contains("with no line items") && !est.contains("to price them"), "{est}");
     // Once is once, and changes none: the file as it was.
     let before = std::fs::read(&j).unwrap();
     let said = ok(&["apply".into(), j.clone(), "walls".into(), "Take down a partition".into()]);

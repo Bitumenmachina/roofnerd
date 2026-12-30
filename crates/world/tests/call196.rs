@@ -76,7 +76,7 @@ fn two() -> (Job, String, [String; 2]) {
 
 fn price_list(job: &mut Job, supplier: Option<&str>, price: &str) -> tables::Brought {
     let list = vec![
-        vec!["Material".to_string(), "Unit".into(), "Price".into(), "How sure".into(), "Where from".into()],
+        vec!["Material".to_string(), "Unit".into(), "Price".into(), "How sure".into(), "Source".into()],
         vec![ed::item_material_name(HEATER), "EA".into(), price.into(), "Assumed".into(), "a made-up list".into()],
     ];
     tables::prices_in(job, &list, None, supplier, true, None).unwrap()
@@ -317,7 +317,7 @@ fn step_6_the_chest_written_out_is_priced_and_comes_back_to_the_byte() {
     let out = tables::items_out(&mut job);
     let heads = &out[0];
     assert_eq!(heads.len(), 26);
-    assert_eq!(&heads[22..], ["Priced as", "Unit cost", "Unit cost: how sure", "Unit cost: where from"]);
+    assert_eq!(&heads[22..], ["Assembly", "Unit cost", "Unit cost: how sure", "Unit cost: source"]);
     let row = out.iter().find(|r| r[0] == HEATER).unwrap();
     assert_eq!(&row[22..], [BOUGHT, "$1,850.00/EA", "Assumed", "a made-up list"]);
     // A row of an item priced as nothing: blank, not said.

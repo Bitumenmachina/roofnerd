@@ -39,7 +39,7 @@ fn the_estimate_puts_every_line_in_one_class_and_adds_up_what_is_shown() {
     assert_eq!(in_classes, est.lines.iter().filter(|l| !l.off && l.class.is_some() && l.amount.value.is_some()).count());
     // Overhead and profit are not entered: there is no price, and the recap says why.
     assert_eq!(est.price.value, None);
-    assert!(est.price.note.contains("overhead has not been entered"), "{}", est.price.note);
+    assert!(est.price.note.contains("overhead not entered"), "{}", est.price.note);
     // It saves, and loads to the same bytes.
     let text = save(&mut job);
     let (mut again, report) = load(&text).unwrap();
@@ -571,14 +571,14 @@ fn j11_1_a_price_over_a_job_cost_that_leaves_a_line_out_does_not_read_as_clean()
     assert_eq!(est.job_cost.left_out.len(), 1);
     assert_eq!((est.job_cost.value, est.job_cost.status), (Some(25292.43), Status::Assumed));
     assert_eq!((est.price.value, est.price.status), (Some(30047.40), Status::Assumed));
-    assert!(est.price.note.contains("it leaves out 1 line") && est.price.note.contains("not of the job"), "{}", est.price.note);
+    assert!(est.price.note.contains("1 line not in the price") && est.price.note.contains("named below"), "{}", est.price.note);
     // Priced, it is still in no class, and the price still says so: $12,577.88 of roof is
     // not in it.
     job.set("plane-0005", "unit_cost", Some("30"), Status::Known, "made-up price").unwrap();
     job.derive();
     let est = view::estimate(&mut job);
     assert_eq!((est.price.value, est.price.status), (Some(30047.40), Status::Assumed));
-    assert!(est.price.note.contains("it leaves out 1 line"));
+    assert!(est.price.note.contains("1 line not in the price"));
     // A class's own total is flagged the same way when a line of the class has no figure.
     job.set_class("plane-0005", None, Class::Material).unwrap();
     job.set("plane-0005", "unit_cost", None, Status::Unknown, "not quoted").unwrap();

@@ -40,12 +40,12 @@ print("%.2f" % sum(float(r[c]) for r in rows[h+1:] if len(r) > c and r[c]))' "$T
 "$P" new "$J" "A made-up shed (not a real job)" >/dev/null
 python3 - "$T/wall.csv" <<'PY'
 import csv, sys
-head = ["Assembly", "Goes on", "Cost code", "Code title", "Code scheme", "Code: how sure", "Code: where from", "Line", "Cost type", "Quantity", "Stretch-out", "Stretch-out: how sure", "Stretch-out: where from", "Waste %", "Waste: how sure", "Waste: where from", "Ordered by", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: where from", "Unit cost", "Unit cost: how sure", "Unit cost: where from", "Made of the element's material", "Off", "Division", "Made of"]
+head = ["Assembly", "Goes on", "Cost code", "Code title", "Code scheme", "Code: how sure", "Code: source", "Line", "Cost type", "Quantity", "Stretch-out", "Stretch-out: how sure", "Stretch-out: source", "Waste %", "Waste: how sure", "Waste: source", "Ordered by", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: source", "Unit cost", "Unit cost: how sure", "Unit cost: source", "Made of the element's material", "Off", "Division", "Made of"]
 def row(line, kind, order, unit):
     r = dict.fromkeys(head, "")
-    r.update({"Assembly": "Siding wall", "Goes on": "Wall", "Code: how sure": "Unknown", "Code: where from": "not coded", "Line": line, "Cost type": kind, "Quantity": "net_area", "Unit cost": "$?/" + unit, "Unit cost: how sure": "Unknown", "Unit cost: where from": "no price entered", "Division": "7"})
+    r.update({"Assembly": "Siding wall", "Goes on": "Wall", "Code: how sure": "Unknown", "Code: source": "not coded", "Line": line, "Cost type": kind, "Quantity": "net_area", "Unit cost": "$?/" + unit, "Unit cost: how sure": "Unknown", "Unit cost: source": "no price entered", "Division": "7"})
     if order:
-        r.update({"Ordered by": "hr", "Ordered at": order, "Whole ones only": "no", "Ordered at: how sure": "Known", "Ordered at: where from": "made-up"})
+        r.update({"Ordered by": "hr", "Ordered at": order, "Whole ones only": "no", "Ordered at: how sure": "Known", "Ordered at: source": "made-up"})
     return [r[h] for h in head]
 w = csv.writer(open(sys.argv[1], "w", newline=""))
 w.writerows([head, row("Lap siding", "Material", "", "SF"), row("House wrap", "Material", "", "SF"), row("Hang siding", "Labor", "40 SF/hr", "hr")])

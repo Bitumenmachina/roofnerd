@@ -175,7 +175,7 @@ OUT="$("$P" price-item "$J" "Borealis Comfort BX96-080" '$2,500' "${Q[@]}" 2>&1)
 OUT="$("$P" price-item "$J" "Borealis Comfort BX96-100" '$3,100' "${Q[@]}" 2>&1)"
 says "none placed yet" "each one placed takes it"; moved "priced before it is placed" 0.00
 OUT="$(put "${F2:-none}" "16,10")"; moved "placed after its price" 3100.00
-printf 'Item,Trade,Kind,Drawn as,Width,Width: how sure,Width: where from,Depth,Depth: how sure,Depth: where from,Height,Height: how sure,Height: where from,Unit cost,Unit cost: how sure,Unit cost: where from\nWine cooler,11 Equipment,equipment,box,24 in,Assumed,made-up,24 in,Assumed,made-up,34 in,Assumed,made-up,%s\n' ",," > "$T/a.csv"
+printf 'Item,Trade,Kind,Shape,Width,Width: how sure,Width: source,Depth,Depth: how sure,Depth: source,Height,Height: how sure,Height: source,Unit cost,Unit cost: how sure,Unit cost: source\nWine cooler,11 Equipment,equipment,box,24 in,Assumed,made-up,24 in,Assumed,made-up,34 in,Assumed,made-up,%s\n' ",," > "$T/a.csv"
 "$P" import items "$J" "$T/a.csv" >/dev/null 2>&1
 OUT="$(put "Wine cooler" "20,10")"; moved "the cooler placed" 0.00
 sed 's/,,,$/,700,Assumed,made-up/; s/,,$/,700,Assumed,made-up/' "$T/a.csv" > "$T/b.csv"

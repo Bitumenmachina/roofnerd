@@ -301,7 +301,7 @@ def rows(path, kind):
 def sha(p): return hashlib.sha256(open(p, "rb").read()).hexdigest()
 NOTCH = 0.9
 if "a" in ONLY:
-    ok(note("a", "title-estimate") == "BuildOS: sheet", f"1: the second window opens on the estimate, titled as it always was: {note('a','title-estimate')}")
+    ok(note("a", "title-estimate") == "BuildOS: estimate", f"1: the second window opens on the estimate, titled as it always was: {note('a','title-estimate')}")
     p = rows(f"{T}/m-a-plan.txt", "half"); sec = rows(f"{T}/m-a-plan.txt", "second")
     ok(sec and sec[0][1] == "plan", f"1: the second window says it shows a plan: {sec}")
     ok(p and p[0][2] == "level First floor", f"1: it shows the first floor: {p[0][2] if p else None}")

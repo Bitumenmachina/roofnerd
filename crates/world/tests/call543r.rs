@@ -29,16 +29,16 @@ fn shop() -> Vec<Vec<String>> {
                 "Assembly" => "Shop wall",
                 "Goes on" => "Wall",
                 "Code: how sure" => "Unknown",
-                "Code: where from" => "not coded",
+                "Code: source" => "not coded",
                 "Line" => name,
                 "Cost type" => kind,
                 "Quantity" => quantity,
                 "Waste %" => waste,
                 "Waste: how sure" if !waste.is_empty() => "Assumed",
-                "Waste: where from" if !waste.is_empty() => "made up",
+                "Waste: source" if !waste.is_empty() => "made up",
                 "Unit cost" => price,
                 "Unit cost: how sure" => "Known",
-                "Unit cost: where from" => "made up",
+                "Unit cost: source" => "made up",
                 "Division" => "9",
                 _ => "",
             })
@@ -157,7 +157,7 @@ fn no_code_needs_no_word_on_how_sure() {
     let mut rows = shop();
     for r in &mut rows[1..] {
         r[at("Code: how sure")].clear();
-        r[at("Code: where from")].clear();
+        r[at("Code: source")].clear();
     }
     let mut job = empty();
     let b = bring(&mut job, &rows, false).unwrap();
@@ -185,7 +185,7 @@ fn a_bare_price_takes_the_lines_own_unit_or_says_what_to_write() {
     // One ordered by the sheet is priced by the sheet.
     let mut rows = shop();
     rows[1][at("Unit cost")] = "14".into();
-    for (h, c) in [("Ordered by", "sheet"), ("Ordered at", "32 SF/sheet"), ("Ordered at: how sure", "Known"), ("Ordered at: where from", "made up")] {
+    for (h, c) in [("Ordered by", "sheet"), ("Ordered at", "32 SF/sheet"), ("Ordered at: how sure", "Known"), ("Ordered at: source", "made up")] {
         rows[1][at(h)] = c.into();
     }
     let mut job = empty();

@@ -155,7 +155,7 @@ pub fn amount(value: Option<f64>, decimals: usize, unit: &str) -> String {
         // Dollars are written with their sign first: $4,732.40, and $4.20/SF (J19-16).
         Some(x) if unit == "$" => format!("${}", view::figure_shown(x, 2)),
         Some(x) if unit.starts_with("$/") => format!("${}{}", view::figure_shown(x, decimals), &unit[1..]),
-        Some(x) => format!("{} {unit}", view::figure_shown(x, decimals)).trim().to_string(),
+        Some(x) => format!("{} {}", view::figure_shown(x, decimals), buildos_world::units::unit_for(x, unit)).trim().to_string(),
         None => "unknown".into(),
     }
 }

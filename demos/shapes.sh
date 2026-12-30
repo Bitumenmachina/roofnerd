@@ -55,7 +55,7 @@ wall-hung closet,porcelain,box,-width / 2,width / 2,0,0.25 * depth,0.4 * height,
 wall-hung closet,porcelain,round,-0.45 * width,0.45 * width,0.3 * depth,depth,4 in,0.4 * height
 ROWS
 cat > "$T/closet-item.csv" <<'ROWS'
-Item,Trade,Kind,Drawn as,Width,Depth,Height,How sure,Where from
+Item,Trade,Kind,Shape,Width,Depth,Height,How sure,Source
 Wall-hung closet,15 Mechanical,fixture,wall-hung closet,16 in,26 in,30 in,Assumed,a made-up size
 ROWS
 echo "-- (the item first, before the shape it names: refused, naming it) --"

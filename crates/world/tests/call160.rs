@@ -79,7 +79,7 @@ fn a_wall_is_asked_only_where_the_work_opens_it() {
     ed::mark(&mut job, &all, WorkStatus::Existing, ed::ItsLines::Ask, known()).unwrap();
     assert!(hidden::opened_walls(&mut job.world).is_empty(), "existing and opened by nothing");
     let said = ed::mark(&mut job, std::slice::from_ref(&part), WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
-    assert_eq!(said.last().unwrap(), "Is it bearing, and what is in it? Both are on the field list.");
+    assert_eq!(said.last().unwrap(), "Is it bearing, and what is in it? Both are on the VIF list.");
     assert_eq!(hidden::opened_walls(&mut job.world).get(&part), Some(&hidden::Opened::Down));
     let list = vif(&mut job);
     assert_eq!(list.questions.len(), 1);

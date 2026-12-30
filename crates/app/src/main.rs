@@ -335,7 +335,7 @@ fn setup(mut commands: Commands, mut fonts: ResMut<Assets<Font>>, camera: Query<
     let (_, sheet_size) = screen::opening(&kept);
     let least = screen::SHEET_LEAST;
     let resize_constraints = bevy::window::WindowResizeConstraints { min_width: least.0 as f32, min_height: least.1 as f32, ..default() };
-    let window = commands.spawn((Window { title: format!("{NAME}: sheet"), resolution: sheet_size.into(), position: WindowPosition::At(IVec2::new(1610, 0)), resize_constraints, visible: screen::may_be_seen(kept.old_ways, false), ..default() }, sheet::SheetWindow)).id();
+    let window = commands.spawn((Window { title: format!("{NAME}: estimate"), resolution: sheet_size.into(), position: WindowPosition::At(IVec2::new(1610, 0)), resize_constraints, visible: screen::may_be_seen(kept.old_ways, false), ..default() }, sheet::SheetWindow)).id();
     // The controls' camera is drawn last, over the plans a half may show (call 222, part C): order 5, clearing nothing while a plan is under it.
     let sheet = commands.spawn((Camera2d, Camera { order: 5, ..default() }, Msaa::Off, RenderLayers::layer(1), RenderTarget::Window(WindowRef::Entity(window)), second::UiCamera)).id();
     second::spawn_cameras(&mut commands, window);
@@ -1287,7 +1287,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                         _ if lines.is_empty() => Err(format!("{sel} has no line item to price. Give it an assembly first.")),
                         _ => match lines.iter().find(|l| !l.1) {
                             Some((line, _)) => Ok(Some(line.clone())),
-                            None => Err(format!("every line item of {sel} has a price already. This prices the next line that has none; a price that is there is changed on the estimate sheet.")),
+                            None => Err(format!("every line item of {sel} has a price already. This prices the next line that has none; a price that is there is changed on the Estimate tab.")),
                         },
                     }
                 }
@@ -1359,7 +1359,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                         }
                         Err(why) => tools::cant(doc, "switch labor", why),
                     },
-                    many => tools::cant(doc, "switch labor", format!("{sel} has {} labor lines. One of several is switched on the estimate sheet.", many.len())),
+                    many => tools::cant(doc, "switch labor", format!("{sel} has {} labor lines. One of several is switched on the Estimate tab.", many.len())),
                 }
             }
         }

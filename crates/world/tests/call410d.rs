@@ -53,7 +53,7 @@ fn d1_the_ceiling_under_a_roof_is_joists_insulation_and_two_labor_rows() {
     assert_eq!(cells(one(&c, "Ceiling joists, 2x8 at 16 in"), &ROW), ["Floor", "Material", "joists", "", "", "", "", "$?/EA", "6", "Joist, 2x8", ""]);
     let i = one(&c, "Attic insulation, blown, R-49");
     assert_eq!(cells(i, &ROW), ["Floor", "Material", "plan_area", "bag", "39.9 SF/bag", "no", "Assumed", "$?/bag", "7", "Attic insulation, blown", ""]);
-    let from = &i["Ordered at: where from"];
+    let from = &i["Ordered at: source"];
     assert!(from.starts_with("Owens Corning, AttiCat PINK") && from.contains("R-49") && from.contains("17 in settled") && from.contains("39.9 SF"), "{from}");
     for (l, per, div) in [("Frame the ceiling", "40 SF/hr", "6"), ("Blow the attic", "62 SF/hr", "7")] {
         assert_eq!(cells(one(&c, l), &ROW), ["Floor", "Labor", "plan_area", "hr", per, "no", "Assumed", "$?/hr", div, "", ""], "{l}");
@@ -74,7 +74,7 @@ fn d2_the_roof_edges_take_the_drip_edge_and_the_ice_barrier_as_the_shingle_roof_
         }
     }
     let b = one(&e, "Pipe boots");
-    assert_eq!(cells(b, &["Cost type", "Quantity", "Unit cost", "Division", "Made of", "Figure 1", "Figure 1: how sure", "Figure 1: where from"]), ["Material", "boots", "$?/EA", "7", "Pipe boot", "boots = unknown EA", "Unknown", "how many is the job's to say: give the count"]);
+    assert_eq!(cells(b, &["Cost type", "Quantity", "Unit cost", "Division", "Made of", "Figure 1", "Figure 1: how sure", "Figure 1: source"]), ["Material", "boots", "$?/EA", "7", "Pipe boot", "boots = unknown EA", "Unknown", "how many is the job's to say: give the count"]);
 }
 
 #[test]
@@ -86,7 +86,7 @@ fn d3_the_slab_buys_its_yards_once_and_each_plane_s_sheathing_takes_ten_percent(
     }
     for a in ["Asphalt shingle roof", "Standing seam roof"] {
         let r = rows_of(&rows, a);
-        assert_eq!(cells(one(&r, "Roof sheathing"), &["Waste %", "Waste: how sure", "Waste: where from", "Ordered at", "Whole ones only"]), ["10", "Assumed", "cuts at the hips and valleys: the estimator's allowance; no standard sets it", "32 SF/sheet", "no"], "{a}");
+        assert_eq!(cells(one(&r, "Roof sheathing"), &["Waste %", "Waste: how sure", "Waste: source", "Ordered at", "Whole ones only"]), ["10", "Assumed", "cuts at the hips and valleys: the estimator's allowance; no standard sets it", "32 SF/sheet", "no"], "{a}");
     }
 }
 

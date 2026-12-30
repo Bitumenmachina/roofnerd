@@ -1092,7 +1092,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             if was.as_ref().is_some_and(|old| old.value == new.value && old != &new) && was_sizes.is_none() {
                 let from = whose.as_ref().map(|s| format!(" from {s}")).unwrap_or_default();
                 // Where how sure is as it was, only where it came from changed, and that alone is said (call 390, Y5).
-                what = if was.as_ref().is_some_and(|old| old.status == new.status) { format!("{known}{from}: {} still, where from now {source}", said(&new)) } else { format!("{known}{from}: {} still, now {} ({})", said(&new), status_said(status), source) };
+                what = if was.as_ref().is_some_and(|old| old.status == new.status) { format!("{known}{from}: {} still, source now {source}", said(&new)) } else { format!("{known}{from}: {} still, now {} ({})", said(&new), status_said(status), source) };
             }
             // Held before and taken now: it is a quote like another.
             let taken_now = whose.as_ref().is_some_and(|s| supply.held.remove(s).is_some()) && was_held.is_none();
@@ -1252,7 +1252,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
         let own_kept = how.as_ref().map_or(0, |how| read.iter().filter(|i| !old_words.contains(i) && own_word(&cols, &rows[**i], how).2).count());
         let old_words = read.iter().filter(|i| old_words.contains(i)).count();
         if own_kept > 0 {
-            out.notes.push(if own_kept == 1 { "1 row keeps its own how sure and where from".to_string() } else { format!("{own_kept} rows keep their own how sure and where from") });
+            out.notes.push(if own_kept == 1 { "1 row keeps its own how sure and source".to_string() } else { format!("{own_kept} rows keep their own how sure and source") });
         }
         if let (Some(how), 1..) = (how.as_ref(), old_words) {
             let rows = if old_words == 1 { "1 row has a new price beside our old words: it is".to_string() } else { format!("{old_words} rows have a new price beside our old words: they are") };
@@ -1263,7 +1263,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
         }
         if typed_over > 0 {
             let s = supplier.unwrap_or_default();
-            let words = if how.is_none() { format!(", Assumed, where from \"{s}, typed on our price list\"") } else { String::new() };
+            let words = if how.is_none() { format!(", Assumed, source \"{s}, typed on our price list\"") } else { String::new() };
             out.notes.push(if typed_over == 1 { format!("1 row typed over on our price list is taken as {s}'s quote{words}") } else { format!("{typed_over} rows typed over on our price list are taken as {s}'s quotes{words}") });
         }
         if ours > 0 {
@@ -1546,7 +1546,7 @@ pub(crate) fn prices_in_database(job: &mut Job, rows: &[Vec<String>], numbers: O
             if !known && from == source {
                 if let (Some((s, says)), Some(x)) = (list_says(&source), figure) {
                     let by = unit_as_written(cols.cell(&row, "unit"));
-                    notes.push(format!("{name}: {} where from {s}'s price list, and {s}'s row says {}", dollars(x, &by), dollars(says, &by)));
+                    notes.push(format!("{name}: {} from {s}'s price list, and {s}'s row says {}", dollars(x, &by), dollars(says, &by)));
                 }
             }
             set(&mut row, "source", &from);
@@ -1588,7 +1588,7 @@ pub(crate) fn prices_in_database(job: &mut Job, rows: &[Vec<String>], numbers: O
     let mut out = prices_in_read(job, &kept_rows, Some(&kept_numbers), None, true, None, false, &[], true, &no_price)?;
     out.rows += refused.len();
     if stays > 0 {
-        notes.push(format!("{} typed in the database workbook before: where from stays the workbook", if stays == 1 { "1 price was".to_string() } else { format!("{stays} prices were") }));
+        notes.push(format!("{} typed in the database workbook before: source stays the workbook", if stays == 1 { "1 price was".to_string() } else { format!("{stays} prices were") }));
     }
     out.notes.splice(0..0, notes);
     let alone = refused.iter().map(|(n, _)| *n).collect();

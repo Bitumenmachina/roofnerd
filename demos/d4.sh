@@ -54,7 +54,7 @@ says "the total" "allowances   ~\$22,033.70 over 4 elements"
 # The north and west planes have no allowance. Each has a cost line, so each is listed,
 # with "none entered"; the 17 elements with neither are counted by kind.
 says "what has no allowance is said" "allowance   none"
-says "what is not priced at all is counted" "not priced at all:"
+says "what has no line items is counted" "with no line items ("
 
 echo
 echo "== 2. An assumed input shows in the money =="

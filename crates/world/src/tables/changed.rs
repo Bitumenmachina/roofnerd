@@ -133,7 +133,7 @@ fn row_changes(old: &CostLine, new: &CostLine) -> Vec<String> {
             out.push(format!("{named}how sure {} becomes {}", was.0, now.0));
         }
         if was.1 != now.1 {
-            out.push(format!("{named}where from now {}", now.1));
+            out.push(format!("{named}source now {}", now.1));
         }
     };
     for (values, how) in groups {

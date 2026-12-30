@@ -17,7 +17,7 @@ a() { grep -oE "$2-[0-9]{4}" <<<"$1" | head -1; }
 K=(--status Known --source made-up)
 line() { local n=(); [[ "$3" =~ ^[0-9.]+$ ]] && n=(--status Known --source "made-up count"); "$P" line "$J" "$1" "$2" "$3" "${n[@]}" --cost-type material --division 7 >/dev/null || exit 1; "$P" set "$J" "$1" unit_cost "$4" --line "$2" "${K[@]}" >/dev/null || exit 1; }
 est() { EST="$("$P" estimate "$J" 2>&1)"; }
-ALL="nothing is priced on 13 things that could be (4 roof planes, 4 eaves, 4 hips, 1 ridge)"
+ALL="13 with no line items (4 roof planes, 4 eaves, 4 hips, 1 ridge)"
 
 "$P" new "$J" "A made-up hip roof (not a real job)" >/dev/null
 OUT="$("$P" roof "$J" "Main roof" --points "0,0 30,0 30,20 0,20" --pitch 6:12 --eave-height "9 ft" "${K[@]}")"
@@ -37,8 +37,8 @@ line "$ROOF" "Shingles" squares 150
 line "$ROOF" "Hip and ridge cap" "hip_length + ridge_length" 5
 est
 has r3 "$EST" "350.00"
-has r3 "$EST" "nothing is priced on 4 things that could be (4 eaves)"
-has r3 "$("$P" price "$J")" "not priced at all: 4 things that could be (4 eaves)"
+has r3 "$EST" "4 with no line items (4 eaves)"
+has r3 "$("$P" price "$J")" "4 with no line items (4 eaves)"
 hasnt r3 "$EST" "counted twice"
 
 echo "== r4. A hip cap on a hip"

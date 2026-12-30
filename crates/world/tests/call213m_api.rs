@@ -40,7 +40,7 @@ fn point_5_the_window_asks_and_is_told_so() {
     assert_eq!(file::save(&mut job), file::save(&mut other), "the same job, to the byte");
 }
 
-/// At the command line: said as typed there; the same size again changes nothing and says so; Known only with how sure and where from.
+/// At the command line: said as typed there; the same size again changes nothing and says so; Known only with how sure and source.
 #[test]
 fn point_6_at_the_command_line_the_same_size_again_is_not_a_check() {
     let mut job = Job::new("Sizes (not a real job)", "test", "test");
@@ -55,7 +55,7 @@ fn point_6_at_the_command_line_the_same_size_again_is_not_a_check() {
     assert_eq!(again.how, HowSized::Unchanged);
     assert!(again.said().contains("width is 30 in already: nothing changed"), "{}", again.said());
     assert_eq!(file::save(&mut job), before, "nothing changed");
-    // The word "same" is a reading, and a reading is how sure and where from: with no source it is not taken.
+    // The word "same" is a reading, and a reading is how sure and source: with no source it is not taken.
     let again = ed::item_size_asked(&mut job, &oven, "width", "same", "", Asked::CommandLine).unwrap();
     assert_eq!(again.how, HowSized::Unchanged);
     assert_eq!(file::save(&mut job), before);

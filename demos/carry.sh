@@ -138,7 +138,7 @@ has c7 "$S" "Écurie's allowance of \$28,762.50 stands: every line priced, \$5,1
 S="$("$P" set "$J" "$R1" carry lines 2>&1)" && R=0 || R=$?; is c7 "$R" 0 "carried by its line: the program ends with"
 costs c7 '$5,177.25' "carried by its line"
 cp "$T/c7.keep" "$J"; "$P" material "$J" Tile SF >/dev/null; "$P" set "$J" "$R1" made_of Tile --line Tile >/dev/null
-printf 'Material,Unit,Price,How sure,Where from\nTile,SF,9.00,Known,made-up\n' > "$T/prices.csv"
+printf 'Material,Unit,Price,How sure,Source\nTile,SF,9.00,Known,made-up\n' > "$T/prices.csv"
 S="$("$P" import prices "$J" "$T/prices.csv" 2>&1)" && R=0 || R=$?; is c7 "$R" 0 "priced by a price list: the program ends with"
 hasnt c7 "$S" panicked
 
@@ -268,7 +268,7 @@ costs c14 '$3,705.00' "both rooms with their floor areas"
 "$P" mark "$J" "$W1" demolish "${K[@]}" >/dev/null
 costs c14 '~$1,852.50' "with a wall round Den to come down" '~$2,241.53'
 has c14 "$EST" "1 thing priced by an allowance and no cost line"
-has c14 "$EST" "it leaves out 1 allowance, named below"
+has c14 "$EST" "1 allowance not in the price, named below"
 has c14 "$EST" "taken on it: 1 allowance"
 has c14 "$EST" "? Den's allowance: no walls close round it, so it has no floor area"
 "$P" export pm "$J" "$T/c14.csv" >/dev/null; "$P" export estimate "$J" "$T/c14.xlsx" >/dev/null

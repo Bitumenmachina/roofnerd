@@ -60,22 +60,22 @@ PY
 # The two assemblies and their materials, in the program's own table.
 python3 -I - "$T/assemblies.csv" <<'PY'
 import csv, sys
-H = ["Assembly", "Goes on", "Cost code", "Code title", "Code scheme", "Code: how sure", "Code: where from", "Line", "Cost type", "Quantity", "Stretch-out", "Stretch-out: how sure", "Stretch-out: where from", "Waste %", "Waste: how sure", "Waste: where from", "Ordered by", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: where from", "Unit cost", "Unit cost: how sure", "Unit cost: where from", "Made of the element's material", "Off", "Division", "Made of"]
+H = ["Assembly", "Goes on", "Cost code", "Code title", "Code scheme", "Code: how sure", "Code: source", "Line", "Cost type", "Quantity", "Stretch-out", "Stretch-out: how sure", "Stretch-out: source", "Waste %", "Waste: how sure", "Waste: source", "Ordered by", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: source", "Unit cost", "Unit cost: how sure", "Unit cost: source", "Made of the element's material", "Off", "Division", "Made of"]
 def row(**k):
     k = {a.replace("_", " "): b for a, b in k.items()}
-    base = {"Goes on": "Wall", "Code: how sure": "Unknown", "Code: where from": "not coded", "Quantity": "net_area", "Division": "9", "Unit cost: how sure": "Assumed", "Unit cost: where from": "a made-up rate"}
+    base = {"Goes on": "Wall", "Code: how sure": "Unknown", "Code: source": "not coded", "Quantity": "net_area", "Division": "9", "Unit cost: how sure": "Assumed", "Unit cost: source": "a made-up rate"}
     base.update(k)
     return [base.get(h, "") for h in H]
 w = csv.writer(open(sys.argv[1], "w", newline=""), lineterminator="\n")
 w.writerow(H)
-none = {"Unit cost": "$?/SF", "Unit cost: how sure": "Unknown", "Unit cost: where from": "no price entered"}
+none = {"Unit cost": "$?/SF", "Unit cost: how sure": "Unknown", "Unit cost: source": "no price entered"}
 w.writerow(row(**{"Assembly": "Tiled wall", "Line": "Wall tile", "Cost type": "Material", "Made of": "Wall tile", **none}))
-w.writerow(row(**{"Assembly": "Tiled wall", "Line": "Backer board", "Cost type": "Material", "Waste %": "10", "Waste: how sure": "Assumed", "Waste: where from": "a made-up allowance", "Unit cost": "$1.50/SF"}))
+w.writerow(row(**{"Assembly": "Tiled wall", "Line": "Backer board", "Cost type": "Material", "Waste %": "10", "Waste: how sure": "Assumed", "Waste: source": "a made-up allowance", "Unit cost": "$1.50/SF"}))
 w.writerow(row(**{"Assembly": "Tiled wall", "Line": "Set the tile", "Cost type": "Subcontract", "Unit cost": "$6.00/SF"}))
 w.writerow(row(**{"Assembly": "Painted wall", "Line": "Paint", "Cost type": "Material", "Made of": "Paint", **none}))
 PY
 cat > "$T/list.csv" <<'ROWS'
-Material,Bought by,Price,Supplier,How sure,Where from
+Material,Bought by,Price,Supplier,How sure,Source
 Wall tile,SF,4.35,Supplier A,Assumed,a made-up quote
 Paint,SF,0.40,,Assumed,a made-up list
 Grout,bag,,,Unknown,no price entered
@@ -146,7 +146,7 @@ B="$(sum "$K")"; OUT="$(bring "$K" "$T/o4.xlsx")"
 check o4f "$(both "$(has "$OUT" "in all: 0 set; no row refused")" "$(is "$(sum "$K")" "$B")")" "the same workbook again: $(grep -F 'in all:' <<<"$OUT"); the job byte for byte"
 
 echo "== o5. A row added to it and a row taken out of it"
-edit "$T/db.xlsx" "$T/o5.xlsx" Assemblies "add~Tiled wall;Line=Set the tile~Assembly=Tiled wall|Goes on=Wall|Code: how sure=Unknown|Code: where from=not coded|Line=Seal the tile|Cost type=Subcontract|Quantity=net_area|Unit cost=\$0.50/SF|Division=9" "take~Tiled wall;Line=Set the tile"
+edit "$T/db.xlsx" "$T/o5.xlsx" Assemblies "add~Tiled wall;Line=Set the tile~Assembly=Tiled wall|Goes on=Wall|Code: how sure=Unknown|Code: source=not coded|Line=Seal the tile|Cost type=Subcontract|Quantity=net_area|Unit cost=\$0.50/SF|Division=9" "take~Tiled wall;Line=Set the tile"
 K="$(fresh o5)"; OUT="$(bring "$K" "$T/o5.xlsx")"; said "$(sed -n '/the tab Assemblies/,/the tab Prices/p' <<<"$OUT" | sed '$d')"; C="$(job_cost "$K")"
 check o5a "$(is "$C" '$1,332.00')" "job cost $C (by hand 2,432.00 + 100.00 - 1,200.00 = \$1,332.00)"
 check o5b "$(all "$OUT" "Tiled wall: 1 row added, 1 row taken out, 2 as they were" "Seal the tile: added" "Set the tile: taken out")" "both rows named"

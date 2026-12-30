@@ -36,10 +36,10 @@ echo "== 1. Placed twice, nothing more done: no line, and said to be placed and 
 lacks "$T/placed.txt" "priced as"
 sheet
 says "$T/sheet.txt" "Nothing in this job has a line item."
-says "$T/sheet.txt" "nothing is priced on 2 things that could be (2 pieces of equipment)"
+says "$T/sheet.txt" "2 with no line items (2 pieces of equipment)"
 lacks "$T/sheet.txt" '$0.00'
 cost
-says "$T/price.txt" "not priced at all: 2 things that could be (2 pieces of equipment)"
+says "$T/price.txt" "2 with no line items (2 pieces of equipment)"
 
 echo
 echo "== 2. Priced as \"$BOUGHT\": the 2 placed follow; four lines have no figure =="
@@ -62,12 +62,12 @@ echo
 echo "-- (first, a price for an item that is priced as nothing is set, and the program says it prices nothing yet) --"
 "$P" new "$T/other.json" "Other (not a real job)" >/dev/null
 "$P" import items "$T/other.json" starter >/dev/null
-printf 'Material,Unit,Price,How sure,Where from\n"%s",EA,1850,Assumed,a made-up list\n' "$HEATER" > "$T/list0.csv"
+printf 'Material,Unit,Price,How sure,Source\n"%s",EA,1850,Assumed,a made-up list\n' "$HEATER" > "$T/list0.csv"
 "$P" import prices "$T/other.json" "$T/list0.csv" > "$T/said0.txt"
 says "$T/said0.txt" "prices nothing on the job yet"
 echo "== 3. The price list: \$1,850.00, and a second supplier's \$1,790.00: each heater \$1,850.00, side by side \$3,700.00 and \$3,580.00 =="
-printf 'Material,Unit,Price,How sure,Where from\n"%s",EA,1850,Assumed,a made-up list\n' "$LISTED" > "$T/list.csv"
-printf 'Material,Unit,Price,How sure,Where from\n"%s",EA,1790,Assumed,a made-up quote\n' "$LISTED" > "$T/quote.csv"
+printf 'Material,Unit,Price,How sure,Source\n"%s",EA,1850,Assumed,a made-up list\n' "$LISTED" > "$T/list.csv"
+printf 'Material,Unit,Price,How sure,Source\n"%s",EA,1790,Assumed,a made-up quote\n' "$LISTED" > "$T/quote.csv"
 "$P" import prices "$J" "$T/list.csv" --add > "$T/said.txt"
 says "$T/said.txt" "$LISTED: \$1,850.00/EA"
 lacks "$T/said.txt" "prices nothing on the job yet"
@@ -114,7 +114,7 @@ echo
 echo "== 6. The chest written out is priced; brought into a second empty job it comes back to the byte =="
 "$P" export items "$J" "$T/chest.csv" >/dev/null
 head -1 "$T/chest.csv" | tr ',' '\n' | tail -4 | paste -sd, > "$T/heads.txt"
-says "$T/heads.txt" "Priced as,Unit cost,Unit cost: how sure,Unit cost: where from"
+says "$T/heads.txt" "Assembly,Unit cost,Unit cost: how sure,Unit cost: source"
 grep -F "\"$HEATER\"" "$T/chest.csv" | tail -c 120 > "$T/row.txt"
 says "$T/row.txt" "$BOUGHT,\"\$1,850.00/EA\",Assumed,a made-up list"
 J2="$T/second.json"
@@ -155,7 +155,7 @@ says "$T/said.txt" "came off"
 lacks "$J" "priced_as"
 "$P" check "$J" > "$T/check.txt" 2>&1 || { cat "$T/check.txt"; exit 1; }
 sheet
-says "$T/sheet.txt" "nothing is priced on 2 things that could be (2 pieces of equipment)"
+says "$T/sheet.txt" "2 with no line items (2 pieces of equipment)"
 "$P" set "$J" "$HEATER" priced_as "$BOUGHT" >/dev/null
 grep -c '"priced_as": "Bought and set"' "$J" | grep -qx 1 && echo "    the saved job has one entry on one item: \"priced_as\": \"$BOUGHT\""
 echo

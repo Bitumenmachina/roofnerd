@@ -8,38 +8,38 @@ use super::*;
 /// kept in a file a person can open, change and bring back in (Patrick, 2026-11-16:
 /// "a workbench for items for trade that can be modified like a database of items").
 pub const ITEM_HEADINGS: [&str; 26] = [
-    "Item", "Trade", "Kind", "Drawn as", "Width", "Width: how sure", "Width: where from", "Depth", "Depth: how sure", "Depth: where from", "Height", "Height: how sure", "Height: where from", "Maker",
-    "Maker: how sure", "Maker: where from", "Model", "Model: how sure", "Model: where from", "Weight", "Weight: how sure", "Weight: where from", "Priced as", "Unit cost", "Unit cost: how sure",
-    "Unit cost: where from",
+    "Item", "Trade", "Kind", "Shape", "Width", "Width: how sure", "Width: source", "Depth", "Depth: how sure", "Depth: source", "Height", "Height: how sure", "Height: source", "Maker",
+    "Maker: how sure", "Maker: source", "Model", "Model: how sure", "Model: source", "Weight", "Weight: how sure", "Weight: source", "Assembly", "Unit cost", "Unit cost: how sure",
+    "Unit cost: source",
 ];
 
 pub(super) const ITEM_COLUMNS: [(&str, &[&str]); 28] = [
     ("item", &["item", "name", "description"]),
     ("trade", &["trade", "division", "div"]),
     ("kind", &["kind", "category", "what it is"]),
-    ("form", &["drawn as", "form", "shape"]),
+    ("form", &["shape", "drawn as", "form"]),
     ("width", &["width", "w"]),
     ("width status", &["width: how sure"]),
-    ("width source", &["width: where from"]),
+    ("width source", &["width: source", "width: where from"]),
     ("depth", &["depth", "d"]),
     ("depth status", &["depth: how sure"]),
-    ("depth source", &["depth: where from"]),
+    ("depth source", &["depth: source", "depth: where from"]),
     ("height", &["height", "h"]),
     ("height status", &["height: how sure"]),
-    ("height source", &["height: where from"]),
+    ("height source", &["height: source", "height: where from"]),
     ("maker", &["maker", "manufacturer", "make"]),
     ("maker status", &["maker: how sure"]),
-    ("maker source", &["maker: where from"]),
+    ("maker source", &["maker: source", "maker: where from"]),
     ("model", &["model", "model number", "model no"]),
     ("model status", &["model: how sure"]),
-    ("model source", &["model: where from"]),
+    ("model source", &["model: source", "model: where from"]),
     ("weight", &["weight"]),
     ("weight status", &["weight: how sure"]),
-    ("weight source", &["weight: where from"]),
-    ("priced as", &["priced as"]),
+    ("weight source", &["weight: source", "weight: where from"]),
+    ("priced as", &["assembly", "priced as"]),
     ("unit cost", &["unit cost"]),
     ("unit cost status", &["unit cost: how sure"]),
-    ("unit cost source", &["unit cost: where from"]),
+    ("unit cost source", &["unit cost: source", "unit cost: where from"]),
     ("status", &["how sure", "status"]),
     ("source", &["where from", "source"]),
 ];
@@ -337,7 +337,7 @@ pub fn items_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) 
         }
         // The prices the table gave, set in the price list (one home, two doors).
         if !prices.is_empty() {
-            let mut list: Vec<Vec<String>> = vec![["Material", "Unit", "Price", "How sure", "Where from"].iter().map(|s| s.to_string()).collect()];
+            let mut list: Vec<Vec<String>> = vec![["Material", "Unit", "Price", "How sure", "Source"].iter().map(|s| s.to_string()).collect()];
             let mut numbers: Vec<usize> = vec![0];
             for (number, name, (figure, unit, status, source)) in &prices {
                 list.push(vec![crate::editing::item_material_name(name), unit.clone(), figure.clone(), status_said(*status).to_string(), source.clone()]);

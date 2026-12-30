@@ -1696,21 +1696,20 @@ fn gone_said(before: &Estimate, job: &mut Job, came_off: bool) -> Option<String>
 }
 
 /// What is built and has nothing priced on it, in the one sentence every view says it
-/// with: "nothing is priced on 3 things that could be (2 doors, 1 window): they are in
-/// no line and no total above". None when everything that could be priced is.
+/// with: "3 with no line items (2 doors, 1 window)". None when everything that could be priced is.
 pub fn not_priced_said(not_priced: &[(Kind, usize)]) -> Option<String> {
     if not_priced.is_empty() {
         return None;
     }
     let n: usize = not_priced.iter().map(|x| x.1).sum();
     let kinds: Vec<String> = not_priced.iter().map(|(k, n)| k.so_many(*n)).collect();
-    Some(format!("nothing is priced on {n} thing{} that could be ({}): {} in no line and no total above", if n == 1 { "" } else { "s" }, kinds.join(", "), if n == 1 { "it is" } else { "they are" }))
+    Some(format!("{n} with no line items ({})", kinds.join(", ")))
 }
 
 /// More things than this with nothing priced on them are counted by kind alone.
 const MOST_NAMED: usize = 10;
 
-/// `not_priced_said`, with each of them named where they are few: "... no total above: wall 12 [wall-0031]" (538E).
+/// `not_priced_said`, with each of them named where they are few: "1 with no line items (1 wall): wall 12 [wall-0031]" (538E).
 pub fn not_priced_named_said(job: &mut Job) -> Option<String> {
     let said = not_priced_said(&pricing(job).not_priced)?;
     let paths = not_priced_paths(job);
@@ -2906,13 +2905,13 @@ pub(crate) fn estimate_of_lines(job: &mut Job) -> Estimate {
     // A percentage of a base. Neither has a default: one not entered gives no figure.
     let percent_of = |base: Option<(f64, Status)>, no_base: &str, rate: Option<&Val<f64>>, what: &str, formula: &str| -> Derived {
         match (rate, base) {
-            (None, _) => Derived::refused("$", formula, &inputs, &format!("{what} has not been entered; enter a percentage, 0 if there is none")),
+            (None, _) => Derived::refused("$", formula, &inputs, &format!("{what} not entered: enter a %, or 0")),
             (Some(r), _) if r.value.is_none() => Derived::refused("$", formula, &inputs, &format!("{what} is not known ({})", r.source)),
             (Some(_), None) => Derived::refused("$", formula, &inputs, no_base),
             (Some(r), Some((b, status))) => crate::lines::dollars(Some(b * r.value.unwrap_or(0.0) / 100.0), &[status, r.status], formula, &inputs),
         }
     };
-    let no_cost = "there is no job cost: no line with a cost type and no allowance comes to a figure";
+    let no_cost = "no job cost: no line item or allowance is priced";
     let cost = job_cost.value.map(|v| (v, job_cost.status));
     let overhead = percent_of(cost, no_cost, markup.as_ref().map(|m| &m.overhead), "overhead", "job cost × overhead ÷ 100");
     let with_overhead = cost.zip(overhead.value).map(|((c, s), o)| (crate::lines::cents(c + o), s.max(overhead.status)));
@@ -2931,7 +2930,7 @@ pub(crate) fn estimate_of_lines(job: &mut Job) -> Estimate {
     if let (Some(_), n @ 1..) = (price.value, job_cost.left_out.len()) {
         let of_allowances = allowances.left_out.len();
         let left = lines_and_allowances(n - of_allowances, of_allowances);
-        price.note = format!("it leaves out {left}, named below: it is the price of {} in the job cost, not of the job", if of_allowances == 0 { "the lines" } else { "what is" });
+        price.note = format!("{left} not in the price, named below");
     }
     // A copy sent with the builder's price has that price and no other (call 533).
     if let Some(sent) = crate::copyback::price_sent(job) {

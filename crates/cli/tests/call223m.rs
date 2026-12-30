@@ -46,12 +46,12 @@ fn made(dir: &Path, job: &str) {
     }
     std::fs::write(
         dir.join("list.csv"),
-        "Material,Bought by,Price,Supplier,How sure,Where from\nFraming stud,EA,3.10,Supplier A,Assumed,a made-up quote\nFraming stud,EA,3.25,Supplier B,Assumed,a made-up quote\nFraming stud,EA,3.05,Supplier C,Assumed,a made-up quote\nDrywall sheet,EA,14.00,Supplier A,Assumed,a made-up quote\nDrywall sheet,EA,13.50,Supplier B,Assumed,a made-up quote\nDrywall sheet,EA,14.25,Supplier C,Assumed,a made-up quote\n",
+        "Material,Bought by,Price,Supplier,How sure,Source\nFraming stud,EA,3.10,Supplier A,Assumed,a made-up quote\nFraming stud,EA,3.25,Supplier B,Assumed,a made-up quote\nFraming stud,EA,3.05,Supplier C,Assumed,a made-up quote\nDrywall sheet,EA,14.00,Supplier A,Assumed,a made-up quote\nDrywall sheet,EA,13.50,Supplier B,Assumed,a made-up quote\nDrywall sheet,EA,14.25,Supplier C,Assumed,a made-up quote\n",
     )
     .unwrap();
     ok(dir, &["import", "prices", job, "list.csv", "--add"]);
     std::fs::write(dir.join("shape.csv"), "Shape,Made of,Form,Across from,Across to,Back from,Back to,Up from,Up to\nwall-hung closet,porcelain,box,-width / 2,width / 2,0,0.25 * depth,0.4 * height,height\n").unwrap();
-    std::fs::write(dir.join("item.csv"), "Item,Trade,Kind,Drawn as,Width,Depth,Height,How sure,Where from\nWall-hung closet,15 Mechanical,fixture,wall-hung closet,16 in,26 in,30 in,Assumed,a made-up size\n").unwrap();
+    std::fs::write(dir.join("item.csv"), "Item,Trade,Kind,Shape,Width,Depth,Height,How sure,Source\nWall-hung closet,15 Mechanical,fixture,wall-hung closet,16 in,26 in,30 in,Assumed,a made-up size\n").unwrap();
     ok(dir, &["import", "shapes", job, "shape.csv"]);
     ok(dir, &["import", "items", job, "item.csv"]);
 }

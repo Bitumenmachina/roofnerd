@@ -100,7 +100,7 @@ fn rows_of(text: &str) -> Vec<Vec<String>> {
     buildos_world::building::shape::csv_rows(text)
 }
 
-const OLD_HEADINGS: &str = "Code,What it is,Number reads,Width,Depth,Height,Stands,Drawn as,Stocked widths,How sure,Where from";
+const OLD_HEADINGS: &str = "Code,What it is,Number reads,Width,Depth,Height,Stands,Shape,Stocked widths,How sure,Source";
 
 fn kitchen() -> (Job, String, String, String) {
     let mut job = Job::new("A kitchen (not a real job)", "test", "2026-11-26");

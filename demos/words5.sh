@@ -102,7 +102,7 @@ says show "assembly         General conditions"; lacks show "  condition  "
 says show "in the catalog:"; lacks show "tool chest"
 run div room-line j.json "$L" --points "10,0 10,16" "${A[@]}"; says div "1 room divider: "; lacks div "room line"
 run opt options a.json; says opt "options sets two or three alternates side by side"; lacks opt "layouts"
-run bare0 sample b0.json; run bare estimate b0.json; says bare "Unknown   ? overhead has not been entered"; lacks bare "no figure"
+run bare0 sample b0.json; run bare estimate b0.json; says bare "Unknown   ? overhead not entered"; lacks bare "no figure"
 run est estimate j.json; says est "Nothing in this job has a line item."; lacks est "cost line"
 run shp shape a.json "base cabinet"; says shp "a sample shape"; says shp "placed from them"; lacks shp "starter"; lacks shp "set down"
 

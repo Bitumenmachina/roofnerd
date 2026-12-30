@@ -135,7 +135,7 @@ says "$T/line.txt" "= volume, with no price yet; Division 3, Concrete"
 # 2.9630 CY at $185.00: $548.155, to the cent $548.16.
 says "$T/after.txt" "2.9630 CY       \$185.00/CY"
 says "$T/after.txt" "\$548.16"
-says "$T/after.txt" "nothing is priced on 7 things that could be (3 footings, 4 walls)"
+says "$T/after.txt" "7 with no line items (3 footings, 4 walls)"
 
 echo "== The saved job reads back the same =="
 "$P" check "$J" > "$T/check.txt"

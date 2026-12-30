@@ -26,7 +26,7 @@ J="$T/fridge.json"
 "$P" import assemblies "$J" starter >/dev/null
 "$P" import items "$J" starter >/dev/null
 "$P" set "$J" Refrigerator priced_as "Bought and set" >/dev/null
-printf 'Material,Unit,Price,How sure,Where from\nRefrigerator,EA,1000,Assumed,a made-up list\n' > "$T/list.csv"
+printf 'Material,Unit,Price,How sure,Source\nRefrigerator,EA,1000,Assumed,a made-up list\n' > "$T/list.csv"
 "$P" import prices "$J" "$T/list.csv" --add >/dev/null
 "$P" place "$J" level-0002 Refrigerator --at "10,5" "${K[@]}" >/dev/null
 # call 233: the starter chest grew; call 387: the starter's 54 materials are made before what is set down; call 402: one more starter assembly; contract 410C: nine materials and two assemblies more; contract 410D: two of each more
@@ -83,7 +83,7 @@ S="$T/shapes.json"
 printf 'Shape,Made of,Form,Across from,Across to,Back from,Back to,Up from,Up to,There when\nx,timber,box,-width / 2,width / 2,0,depth,0,"height + max(0 in, width - 10 ft)",\n' > "$T/x.csv"
 "$P" import shapes "$S" "$T/x.csv" > "$T/said.txt"
 says "$T/said.txt" "x: added"
-head='Item,Trade,Kind,Drawn as,Width,Width: how sure,Width: where from,Depth,Depth: how sure,Depth: where from,Height,Height: how sure,Height: where from'
+head='Item,Trade,Kind,Shape,Width,Width: how sure,Width: source,Depth,Depth: how sure,Depth: source,Height,Height: how sure,Height: source'
 printf '%s\nWide thing,,furnishing,x,144 in,Assumed,made-up,24 in,Assumed,made-up,96 in,Assumed,made-up\nNarrow thing,,furnishing,x,100 in,Assumed,made-up,24 in,Assumed,made-up,96 in,Assumed,made-up\n' "$head" > "$T/items.csv"
 "$P" import items "$S" "$T/items.csv" > "$T/said.txt"
 sed 's/^/    | /' "$T/said.txt"
@@ -154,7 +154,7 @@ lacks "$T/said.txt" "none is set down yet"
 
 echo
 echo "== 5. An item taken out of the chest says the prices that go with it =="
-printf 'Material,Unit,Price,How sure,Where from\nRefrigerator,EA,900,Assumed,a made-up quote\n' > "$T/quote.csv"
+printf 'Material,Unit,Price,How sure,Source\nRefrigerator,EA,900,Assumed,a made-up quote\n' > "$T/quote.csv"
 "$P" import prices "$J" "$T/quote.csv" --supplier "Acme" >/dev/null
 echo "-- (the item's own price \$1,000.00 and Acme's \$900.00) --"
 "$P" estimate "$J" | tr -s ' ' > "$T/sheet.txt"
@@ -182,7 +182,7 @@ echo "== 7. A price on a line made of its item is refused with how it is given; 
 "$P" set "$T/f7.json" Refrigerator priced_as "Bought and set" >/dev/null
 "$P" place "$T/f7.json" level-0002 Refrigerator --at "10,8" "${K[@]}" >/dev/null
 fails "$T/said.txt" "is made of the item itself, so its price is the item's and not the line's: give it in a price list" -- "$P" price-item "$T/f7.json" Refrigerator '$1200' --status Known --source "made-up"
-printf 'Item,Trade,Kind,Drawn as,Width,Width: how sure,Width: where from,Depth,Depth: how sure,Depth: where from,Height,Height: how sure,Height: where from,Unit cost,Unit cost: how sure,Unit cost: where from\nWine cooler,11 Equipment,equipment,box,24 in,Assumed,made-up,24 in,Assumed,made-up,34 in,Assumed,made-up,700,Assumed,made-up\n' > "$T/cooler.csv"
+printf 'Item,Trade,Kind,Shape,Width,Width: how sure,Width: source,Depth,Depth: how sure,Depth: source,Height,Height: how sure,Height: source,Unit cost,Unit cost: how sure,Unit cost: source\nWine cooler,11 Equipment,equipment,box,24 in,Assumed,made-up,24 in,Assumed,made-up,34 in,Assumed,made-up,700,Assumed,made-up\n' > "$T/cooler.csv"
 "$P" import items "$T/f7.json" "$T/cooler.csv" > "$T/said.txt"
 says "$T/said.txt" "prices nothing on the job yet"
 says "$T/said.txt" "Wine cooler"
@@ -267,7 +267,7 @@ says "$T/said.txt" "! that price is \$0.00: it is taken, as a thing can be free"
 # Siding on the outside face (call 464): the 20 ft wall of the ring, 20 + 0.5 = 20.5 ft, x 10 = 205 SF; with the starter's 10 % waste (Assumed, contract 452B2) 225.50 SF.
 says "$T/sheet.txt" "Lap siding ~225.50 SF \$0.00/SF ~\$0.00"
 says "$T/sheet.txt" "! its price is \$0.00 as entered: nothing is charged for it"
-printf 'Material,Unit,Price,How sure,Where from\nFree thing,EA,0,Known,a made-up list\n' > "$T/free.csv"
+printf 'Material,Unit,Price,How sure,Source\nFree thing,EA,0,Known,a made-up list\n' > "$T/free.csv"
 "$P" import prices "$T/f.json" "$T/free.csv" --add > "$T/said.txt"
 says "$T/said.txt" "Free thing: priced at \$0.00, as the list says: nothing is charged for it"
 fails "$T/said.txt" "wainscot is below nothing (-1 ft)" -- "$P" set "$T/f.json" wall-0004 wainscot "-1 ft" --line "Corner boards" --status Known --source "made-up"

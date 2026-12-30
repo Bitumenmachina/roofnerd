@@ -7,24 +7,24 @@ pub const ASSEMBLY_HEADINGS: [&str; 28] = [
     "Code title",
     "Code scheme",
     "Code: how sure",
-    "Code: where from",
+    "Code: source",
     "Line",
     "Cost type",
     "Quantity",
     "Stretch-out",
     "Stretch-out: how sure",
-    "Stretch-out: where from",
+    "Stretch-out: source",
     "Waste %",
     "Waste: how sure",
-    "Waste: where from",
+    "Waste: source",
     "Ordered by",
     "Ordered at",
     "Whole ones only",
     "Ordered at: how sure",
-    "Ordered at: where from",
+    "Ordered at: source",
     "Unit cost",
     "Unit cost: how sure",
-    "Unit cost: where from",
+    "Unit cost: source",
     "Made of the element's material",
     "Off",
     "Division",
@@ -317,7 +317,7 @@ pub fn assemblies_out(job: &mut Job) -> Vec<Vec<String>> {
     let widest = body.iter().map(Vec::len).max().unwrap_or(0).max(ASSEMBLY_HEADINGS.len());
     let mut headings: Vec<String> = ASSEMBLY_HEADINGS.iter().map(|h| h.to_string()).collect();
     for k in 1..=(widest - ASSEMBLY_HEADINGS.len()) / 3 {
-        headings.extend([format!("Figure {k}"), format!("Figure {k}: how sure"), format!("Figure {k}: where from")]);
+        headings.extend([format!("Figure {k}"), format!("Figure {k}: how sure"), format!("Figure {k}: source")]);
     }
     let mut rows = vec![headings];
     rows.extend(body);
@@ -866,7 +866,7 @@ fn figure_column(h: &str) -> Option<usize> {
     let (k, part) = match rest.split_once(": ") {
         None => (rest, 0),
         Some((k, "how sure")) => (k, 1),
-        Some((k, "where from")) => (k, 2),
+        Some((k, "where from" | "source")) => (k, 2),
         Some(_) => return None,
     };
     let k = k.parse::<usize>().ok().filter(|k| (1..=1000).contains(k))?;

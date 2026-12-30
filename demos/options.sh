@@ -158,7 +158,7 @@ has "$T/price5.txt" "price" "price ~\$6,991.38 ~\$5,260.46 -\$1,730.92"
 has "$T/price5.txt" "left out of job cost" "left out of job cost and price none 1 line +1 line"
 [ "$(grep -A1 '^price ' "$T/price5.txt" | tail -1 | tr -s ' ')" = "left out of job cost and price none 1 line +1 line" ] || { echo "FAIL: the row under the price is not what the job cost and the price leave out"; exit 1; }
 echo "    the row under the price counts what it leaves out"
-"$P" estimate "$T/pd.json" | tr -s ' ' > "$T/epd.txt"; says "$T/epd.txt" "~\$5,260.46"; says "$T/epd.txt" "it leaves out 1 line"
+"$P" estimate "$T/pd.json" | tr -s ' ' > "$T/epd.txt"; says "$T/epd.txt" "~\$5,260.46"; says "$T/epd.txt" "1 line not in the price"
 
 echo
 echo "== 6. One file, or four, is refused in one sentence =="

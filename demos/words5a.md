@@ -52,9 +52,9 @@ Nothing is priced, and no overhead or profit is entered.
 | under "Dumpster" | `? the line has no price (no price entered)` | `? no price` |
 | under "Frame the partition" | `? the line has no production rate (no production rate entered) and no price (no price entered)` | `? no production rate, no price` |
 | under "Hand line", its second line | `? no cost type: it is in no column and no row of the recap` | `? no cost type` |
-| Overhead | `Overhead no figure ? overhead has not been entered; enter a percentage, 0 if there is none` | `Overhead no figure ? overhead not entered` |
+| Overhead | `Overhead no figure ? overhead not entered: enter a %, or 0` | `Overhead no figure ? overhead not entered` |
 | Profit | `Profit no figure ? profit has not been entered; enter a percentage, 0 if there is none` | `Profit no figure ? profit not entered` |
-| Price | `PRICE no figure ? there is no job cost: no line with a cost type and no allowance comes to a figure` | `PRICE no figure ? job cost Unknown` |
+| Price | `PRICE no figure ? no job cost: no line with a cost type and no allowance comes to a figure` | `PRICE no figure ? job cost Unknown` |
 | excluded from the job cost | `? job-0001: "Dumpster": the line has no price (no price entered)` | `? job-0001: "Dumpster": no price` |
 | the same | `? wall-0004: "Frame the partition": the line has no production rate (no production rate entered) and no price (no price entered)` | `? wall-0004: "Frame the partition": no production rate, no price` |
 | the same | `? wall-0004: "Hand line": the line has no cost type, so it is in no row of the recap` | `? wall-0004: "Hand line": no cost type` |
@@ -75,8 +75,8 @@ quantity typed with no source is). Neither percentage is entered.
 
 | where | today | after |
 |---|---|---|
-| Overhead | `? overhead has not been entered; enter a percentage, 0 if there is none` | `? overhead not entered` |
-| Price | `PRICE no figure ? overhead has not been entered; enter a percentage, 0 if there is none` | `PRICE no figure ? overhead and profit not entered` |
+| Overhead | `? overhead not entered: enter a %, or 0` | `? overhead not entered` |
+| Price | `PRICE no figure ? overhead not entered: enter a %, or 0` | `PRICE no figure ? overhead and profit not entered` |
 
 Today the price names the first of the two and not the second; after, it names
 both where both are missing.
@@ -107,7 +107,7 @@ the other has been typed or not.
 
 | today | after |
 |---|---|
-| `! nothing is priced on 1 thing that could be (1 wall): it is in no line and no total above` | `! not priced: 1 wall` |
+| `! 1 with no line items (1 wall)` | `! not priced: 1 wall` |
 
 The price is $1,544.40 still.
 
@@ -143,7 +143,7 @@ of a demonstration that already exists (the survey
 | `the line's quantity is 0, so it comes to nothing` | `quantity is 0` |
 | `it comes to less than half a cent and would be written as $0.00` | `under half a cent` |
 | `the line has no figure at any price: REASON` | `REASON` |
-| the command line's `not priced at all: 2 things that could be (2 pieces of equipment)` | `not priced: 2 pieces of equipment` |
+| the command line's `2 with no line items (2 pieces of equipment)` | `not priced: 2 pieces of equipment` |
 
 ## Read from the seats before it was built (call 332)
 

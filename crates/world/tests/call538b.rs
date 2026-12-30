@@ -18,7 +18,7 @@ fn list(rows: &[&[&str]]) -> Vec<Vec<String>> {
 
 /// A list of one row for the copper: its price, how sure, where from.
 fn one(price: &str, sure: &str, from: &str) -> Vec<Vec<String>> {
-    list(&[&["Material", "Bought by", "Price", "How sure", "Where from"], &[COPPER, "lb", price, sure, from]])
+    list(&[&["Material", "Bought by", "Price", "How sure", "Source"], &[COPPER, "lb", price, sure, from]])
 }
 
 fn copper(job: &mut Job) -> (Option<f64>, Status, String) {

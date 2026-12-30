@@ -40,7 +40,7 @@ fn price(job: &mut Job, name: &str) -> Vec<Vec<String>> {
     tables::prices_out(job).into_iter().filter(|r| r[0] == name).map(|r| r[..6].to_vec()).collect()
 }
 
-const LIBRARY: &str = "Assembly,Goes on,Cost code,Code title,Code scheme,Code: how sure,Code: where from,Line,Cost type,Quantity,Stretch-out,Stretch-out: how sure,Stretch-out: where from,Waste %,Waste: how sure,Waste: where from,Ordered by,Ordered at,Whole ones only,Ordered at: how sure,Ordered at: where from,Unit cost,Unit cost: how sure,Unit cost: where from,Made of the element's material,Off,Division,Made of
+const LIBRARY: &str = "Assembly,Goes on,Cost code,Code title,Code scheme,Code: how sure,Code: source,Line,Cost type,Quantity,Stretch-out,Stretch-out: how sure,Stretch-out: source,Waste %,Waste: how sure,Waste: source,Ordered by,Ordered at,Whole ones only,Ordered at: how sure,Ordered at: source,Unit cost,Unit cost: how sure,Unit cost: source,Made of the element's material,Off,Division,Made of
 Tiled wall,Wall,,,,Unknown,not coded,Wall tile,Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,Wall tile
 Tiled wall,Wall,,,,Unknown,not coded,Backer board,Material,net_area,,,,10,Assumed,made up,,,,,,$1.50/SF,Assumed,a made-up rate,,,9,
 Tiled wall,Wall,,,,Unknown,not coded,Set the tile,Subcontract,net_area,,,,,,,,,,,,$6.00/SF,Assumed,a made-up rate,,,9,";
@@ -49,7 +49,7 @@ Tiled wall,Wall,,,,Unknown,not coded,Set the tile,Subcontract,net_area,,,,,,,,,,
 fn job() -> (Job, String) {
     let mut job = Job::new("Own database (not a real job)", "test", "test");
     tables::assemblies_in(&mut job, &rows(LIBRARY), None).unwrap();
-    tables::prices_in(&mut job, &rows("Material,Bought by,Price,Supplier,How sure,Where from\nWall tile,SF,4.35,Supplier A,Assumed,a made-up quote\nGrout,bag,,,Unknown,no price entered"), None, None, true, None).unwrap();
+    tables::prices_in(&mut job, &rows("Material,Bought by,Price,Supplier,How sure,Source\nWall tile,SF,4.35,Supplier A,Assumed,a made-up quote\nGrout,bag,,,Unknown,no price entered"), None, None, true, None).unwrap();
     let how = Entered { status: Status::Assumed, source: "made up" };
     let level = ed::storey(&mut job, "Main", "0 ft", "8 ft", how).unwrap();
     let kind = ed::wall_type(&mut job, "6 in", "6 in", how).unwrap();
@@ -106,7 +106,7 @@ fn where_a_price_came_from() {
     let old = given_all(&mut a);
     let mut g = old.clone();
     *cell(&mut g, "Prices", &[("Material", "Wall tile"), ("Supplier", "")], "Price") = "$5.00/SF".into();
-    *cell(&mut g, "Prices", &[("Material", "Wall tile"), ("Supplier", "")], "Where from") = "a made-up phone call".into();
+    *cell(&mut g, "Prices", &[("Material", "Wall tile"), ("Supplier", "")], "Source") = "a made-up phone call".into();
     database::bring_in(&mut a, &g, false).unwrap();
     assert_eq!(price(&mut a, "Wall tile")[0], ["Wall tile", "SF", "5", "", "Assumed", "a made-up phone call"]);
     // The first workbook again, with $6.00 typed: its words are "Supplier A's price list", which says $4.35.
@@ -216,7 +216,7 @@ fn a_thing_set_down_from_an_item_follows() {
     let lib = format!("{head}\nSet a fixture,Fixture,,,,Unknown,not coded,Fixture,Material,1,,,,,,,,,,,,,,,yes,,,\nSet a fixture,Fixture,,,,Unknown,not coded,Hook it up,Subcontract,1,,,,,,,,,,,,$100.00/EA,Assumed,a made-up rate,,,1,");
     let came = tables::assemblies_in(&mut a, &rows(&lib), None).unwrap();
     assert!(came.not_used.is_empty(), "{:?}", came.not_used);
-    tables::items_in(&mut a, &rows("Item,Trade,Kind,Drawn as,Width,Depth,Height,How sure,Where from\nHall sink,15 Mechanical,fixture,box,20 in,18 in,8 in,Assumed,made up"), None).unwrap();
+    tables::items_in(&mut a, &rows("Item,Trade,Kind,Shape,Width,Depth,Height,How sure,Source\nHall sink,15 Mechanical,fixture,box,20 in,18 in,8 in,Assumed,made up"), None).unwrap();
     ed::item_priced_as(&mut a, "Hall sink", Some("Set a fixture")).unwrap();
     let how = Entered { status: Status::Assumed, source: "made up" };
     let level = ed::storey(&mut a, "Main", "0 ft", "8 ft", how).unwrap();

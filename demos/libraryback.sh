@@ -25,11 +25,11 @@ make() {
   python3 - "$T/$1" "$2" <<'PY'
 import csv, sys, openpyxl
 out, mode = sys.argv[1:]
-full = ["Assembly", "Goes on", "Cost code", "Code title", "Code scheme", "Code: how sure", "Code: where from", "Line", "Cost type", "Quantity", "Stretch-out", "Stretch-out: how sure", "Stretch-out: where from", "Waste %", "Waste: how sure", "Waste: where from", "Ordered by", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: where from", "Unit cost", "Unit cost: how sure", "Unit cost: where from", "Made of the element's material", "Off", "Division", "Made of"]
+full = ["Assembly", "Goes on", "Cost code", "Code title", "Code scheme", "Code: how sure", "Code: source", "Line", "Cost type", "Quantity", "Stretch-out", "Stretch-out: how sure", "Stretch-out: source", "Waste %", "Waste: how sure", "Waste: source", "Ordered by", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: source", "Unit cost", "Unit cost: how sure", "Unit cost: source", "Made of the element's material", "Off", "Division", "Made of"]
 def line(name, kind, quantity, waste, price):
-    r = {"Assembly": "Shop wall", "Goes on": "Wall", "Code: how sure": "Unknown", "Code: where from": "not coded", "Line": name, "Cost type": kind, "Quantity": quantity, "Unit cost": price, "Unit cost: how sure": "Known", "Unit cost: where from": "made-up", "Division": "9"}
+    r = {"Assembly": "Shop wall", "Goes on": "Wall", "Code: how sure": "Unknown", "Code: source": "not coded", "Line": name, "Cost type": kind, "Quantity": quantity, "Unit cost": price, "Unit cost: how sure": "Known", "Unit cost: source": "made-up", "Division": "9"}
     if waste != "":
-        r.update({"Waste %": waste, "Waste: how sure": "Assumed", "Waste: where from": "made-up"})
+        r.update({"Waste %": waste, "Waste: how sure": "Assumed", "Waste: source": "made-up"})
     return r
 rows = [line("Drywall", "Material", "net_area", "10", "$0.55/SF"), line("Studs", "Material", "plan_length / 1.333", "5", "$4.50/LF"), line("Hang and tape", "Subcontract", "plan_length", "", "$12.00/LF")]
 head, formats = full, {}
@@ -42,7 +42,7 @@ elif mode in ("cell-percent", "cell-figure"):
     rows[0]["Waste %"] = 0.10
     formats["Waste %"] = "0%" if mode == "cell-percent" else "General"
 elif mode == "blank-code":
-    for r in rows: r["Code: how sure"] = r["Code: where from"] = ""
+    for r in rows: r["Code: how sure"] = r["Code: source"] = ""
 elif mode in ("money", "money-each", "money-none"):
     rows[0]["Unit cost"] = 0.55
     formats["Unit cost"] = '"$"0.00"/EA"' if mode == "money-each" else '"$"0.00'
@@ -161,7 +161,7 @@ rows = list(csv.reader(open(sys.argv[1])))
 order = list(range(len(rows[0])))
 random.Random(543).shuffle(order)
 csv.writer(open(sys.argv[2], "w", newline="")).writerows([[r[i] if i < len(r) else "" for i in order] for r in rows])
-gone = {rows[0].index(h) for h in ("Code title", "Waste: where from", "Unit cost: how sure")}
+gone = {rows[0].index(h) for h in ("Code title", "Waste: source", "Unit cost: how sure")}
 order = [i for i in order if i not in gone]
 csv.writer(open(sys.argv[3], "w", newline="")).writerows([[r[i] if i < len(r) else "" for i in order] for r in rows])
 PY
@@ -173,7 +173,7 @@ for f in lib turned three; do
 done
 cmp -s "$T/lib.csv" "$T/lib-again.csv" && check 8b yes "in order: row for row the same" || check 8b no "in order: not the same"
 cmp -s "$T/lib.csv" "$T/turned-again.csv" && check 8c yes "turned about: the same" || check 8c no "turned about: not the same"
-for h in "Code title" "Waste: where from" "Unit cost: how sure"; do has 8d "$OUT" "\"$h\""; done
+for h in "Code title" "Waste: source" "Unit cost: how sure"; do has 8d "$OUT" "\"$h\""; done
 
 echo "== 9. A column there is no place for =="
 make notes.csv notes; bring notes.csv

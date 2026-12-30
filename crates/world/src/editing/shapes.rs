@@ -332,7 +332,7 @@ pub fn shape_block_take(job: &mut Job, shape: &str, block: usize) -> Result<Shap
     change(job, shape, |s| {
         let i = block_index(s, block)?;
         if s.blocks.len() == 1 {
-            return Err(format!("shape {:?} would have no blocks: a shape keeps at least one block. To draw the item as something else, change its Drawn as (a column of the item table, or Drawn as on the item's panel)", s.name));
+            return Err(format!("shape {:?} would have no blocks: a shape keeps at least one block. To draw the item as something else, change its Shape (a column of the item table, or Shape on the item's panel)", s.name));
         }
         s.blocks.remove(i);
         Ok((format!("block {block} taken away; the blocks after it are numbered one less"), None))

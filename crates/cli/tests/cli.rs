@@ -150,10 +150,10 @@ fn the_estimate_says_what_has_nothing_priced_on_it() {
     assert!(run(&dir, &[&["set", "j.json", "wall-0004", "unit_cost", "$4.20", "--line", "Framing"][..], &KNOWN[..]].concat()).0);
     let said = run(&dir, &["estimate", "j.json"]).1;
     // 20 ft 3 in at its outside face (the two walls turn: calls 511 and 515) x 8 = 162 SF at $4.20 is $680.40 ($672.00 on the center line); the second wall has no line at all.
-    assert!(said.contains("$680.40") && said.contains("! nothing is priced on 1 thing that could be (1 wall): it is in no line and no total above"), "{said}");
+    assert!(said.contains("$680.40") && said.contains("! 1 with no line items (1 wall)"), "{said}");
     // The priced sample house has something priced on everything that could be.
     assert!(run(&dir, &["sixteen", "s.json"]).0);
-    assert!(!run(&dir, &["estimate", "s.json"]).1.contains("nothing is priced on"));
+    assert!(!run(&dir, &["estimate", "s.json"]).1.contains("with no line items"));
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -419,7 +419,7 @@ fn the_estimate_is_read_by_item_and_comes_to_the_same_job_cost() {
 /// An item's size typed at the command line is said as the window says it: a size that differs is the item
 /// changed (Assumed; how many set down follow; the name that still carries the old size), the same size again is
 /// the check, Known, checked on site in the window (contract 200P, part 2); at the command line the same size again changes nothing and a size is
-/// Known with how sure and where from (call 213 points 5 and 6).
+/// Known with how sure and source (call 213 points 5 and 6).
 #[test]
 fn an_items_size_typed_is_said_as_the_window_says_it() {
     let dir = folder("item-size");
@@ -435,7 +435,7 @@ fn an_items_size_typed_is_said_as_the_window_says_it() {
     // The same size again at the command line is no check (call 213 points 5 and 6): nothing changes, and it says so.
     let (ok, said) = run(&dir, &["set", "j.json", "Vanity, 36 in", "width", "48 in", "--source", "J. Smith, tape"]);
     assert!(ok && said.contains("width is 48 in already: nothing changed"), "{said}");
-    // Known the way every value is: how sure and where from.
+    // Known the way every value is: how sure and source.
     let (ok, said) = run(&dir, &["set", "j.json", "Vanity, 36 in", "width", "48 in", "--status", "Known", "--source", "J. Smith, tape"]);
     assert!(ok && said.contains("width 48 in is Known: J. Smith, tape"), "{said}");
     let (ok, said) = run(&dir, &["set", "j.json", "Vanity, 36 in", "width", "wide"]);

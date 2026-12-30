@@ -42,7 +42,7 @@ fn fridges(n: usize) -> (Job, String, Vec<String>) {
     tables::assemblies_in(&mut job, &rows(tables::STARTER_LIBRARY), None).unwrap();
     tables::items_in(&mut job, &rows(tables::STARTER_ITEMS), None).unwrap();
     ed::item_priced_as(&mut job, FRIDGE, Some(BOUGHT)).unwrap();
-    let list = vec![row(&["Material", "Unit", "Price", "How sure", "Where from"]), row(&[FRIDGE, "EA", "1000", "Assumed", "a made-up list"])];
+    let list = vec![row(&["Material", "Unit", "Price", "How sure", "Source"]), row(&[FRIDGE, "EA", "1000", "Assumed", "a made-up list"])];
     tables::prices_in(&mut job, &list, None, Some("Acme"), true, None).unwrap();
     tables::prices_in(&mut job, &list, None, None, true, None).unwrap();
     let things: Vec<String> = (0..n).map(|i| ed::place_item(&mut job, &level, FRIDGE, [10.0 + 4.0 * i as f64, 5.0], "0 ft", known()).unwrap()).collect();
@@ -163,7 +163,7 @@ fn point_13_a_price_of_nothing_is_taken_and_named_and_a_height_below_nothing_is_
     assert_eq!(line.amount.value, Some(0.0), "it comes to $0.00");
     assert_eq!(line.amount.note, "its price is $0.00 as entered: nothing is charged for it", "and the estimate marks it");
     // A price list row at $0.00 says so.
-    let list = vec![row(&["Material", "Unit", "Price", "How sure", "Where from"]), row(&["Free thing", "EA", "0", "Known", "a made-up list"])];
+    let list = vec![row(&["Material", "Unit", "Price", "How sure", "Source"]), row(&["Free thing", "EA", "0", "Known", "a made-up list"])];
     let brought = tables::prices_in(&mut job, &list, None, None, true, None).unwrap();
     assert!(brought.notes.iter().any(|n| n.contains("Free thing: priced at $0.00")), "{:?}", brought.notes);
     // A wainscot below nothing.

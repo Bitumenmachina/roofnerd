@@ -66,10 +66,10 @@ echo "== One assembly, brought in as a library, puts lines in three divisions on
 # siding by the net face (7); gypsum board and paint by the net face (9).
 python3 - "$T/assemblies.csv" <<'PY'
 import csv, sys
-head = ["Assembly", "Goes on", "Cost code", "Code title", "Code scheme", "Code: how sure", "Code: where from", "Line", "Cost type", "Quantity",
-        "Stretch-out", "Stretch-out: how sure", "Stretch-out: where from", "Waste %", "Waste: how sure", "Waste: where from",
-        "Ordered by", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: where from",
-        "Unit cost", "Unit cost: how sure", "Unit cost: where from", "Made of the element's material", "Off", "Division"]
+head = ["Assembly", "Goes on", "Cost code", "Code title", "Code scheme", "Code: how sure", "Code: source", "Line", "Cost type", "Quantity",
+        "Stretch-out", "Stretch-out: how sure", "Stretch-out: source", "Waste %", "Waste: how sure", "Waste: source",
+        "Ordered by", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: source",
+        "Unit cost", "Unit cost: how sure", "Unit cost: source", "Made of the element's material", "Off", "Division"]
 lines = [("Wall framing, 2x6 at 16 in", "face_area", "$4.20/SF", 6), ("Batt insulation", "net_area", "$1.60/SF", 7), ("Siding, installed", "net_area", "$9.50/SF", 7),
          ("Gypsum board, hung and finished", "net_area", "$2.40/SF", 9), ("Paint, two coats", "net_area", "$1.10/SF", 9)]
 with open(sys.argv[1], "w", newline="") as f:

@@ -114,7 +114,7 @@ impl WriteOut {
             WriteOut::Subcontractor => " subcontractor report.xlsx",
             WriteOut::Pm => " PM report.xlsx",
             WriteOut::Items => " items.csv",
-            WriteOut::Field => " field list.xlsx",
+            WriteOut::Field => " VIF list.xlsx",
         }
     }
 }
@@ -1357,7 +1357,7 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
         s.notes.push((Status::Unknown, format!("{called} is not drawn"), why.clone()));
     }
     for (status, why, said) in groups {
-        let what = if said.len() == 1 { said[0].clone() } else { format!("{}, and {} more for the same reason", said[0], said.len() - 1) };
+        let what = if said.len() == 1 { said[0].clone() } else { format!("{}, and {} more", said[0], said.len() - 1) };
         s.notes.push((status, what, why));
     }
     s.notes.sort_by(|a, b| b.0.cmp(&a.0));

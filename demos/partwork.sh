@@ -34,7 +34,7 @@ PART="$("$P" wall "$J" "$S" "$WT" --points "12,0 12,16" --height "9 ft" "${K[@]}
 "$P" mark "$J" "$PART" demolish "${K[@]}" >/dev/null
 
 echo
-echo "== 2. 60 SF of siding patched, typed as a measure: it says how sure and where from =="
+echo "== 2. 60 SF of siding patched, typed as a measure: it says how sure and source =="
 cp "$J" "$T/before.json"
 refused "$P" line "$J" "$SOUTH" "Patch and match siding" "60 SF" --division 7
 says "$T/out.txt" "--status: Known or Assumed?"

@@ -13,7 +13,7 @@ wall-hung closet,porcelain,box,-width / 2,width / 2,0,0.25 * depth,0.4 * height,
 wall-hung closet,porcelain,round,-0.45 * width,0.45 * width,0.3 * depth,depth,4 in,0.4 * height
 ";
 
-const ITEMS: &str = "Item,Kind,Drawn as,Width,Depth,Height,How sure,Where from
+const ITEMS: &str = "Item,Kind,Shape,Width,Depth,Height,How sure,Source
 Wall-hung closet,fixture,wall-hung closet,16 in,26 in,30 in,Assumed,made-up
 Vanity,furnishing,,36 in,21 in,34.5 in,Assumed,made-up
 ";
@@ -117,7 +117,7 @@ fn the_two_tables_come_back_the_same_into_a_second_job() {
     assert_eq!(tables::items_out(&mut b), items);
     // An item that names a starter shape writes its rows too, and they come back as the starter's, carrying nothing.
     let mut c = job();
-    tables::items_in(&mut c, &csv_rows("Item,Kind,Drawn as,Width,Depth,Height,How sure,Where from\nVanity,furnishing,base cabinet,36 in,21 in,34.5 in,Assumed,made-up\n"), None).unwrap();
+    tables::items_in(&mut c, &csv_rows("Item,Kind,Shape,Width,Depth,Height,How sure,Source\nVanity,furnishing,base cabinet,36 in,21 in,34.5 in,Assumed,made-up\n"), None).unwrap();
     let vanity = tables::shapes_out(&mut c);
     assert_eq!(vanity.len(), 4, "{vanity:?}");
     let mut d = job();
@@ -198,7 +198,7 @@ fn a_block_may_be_there_only_when_a_comparison_holds_and_the_comparison_is_read_
     in_(&mut k, &format!("{HEAD}x,steel,box,-width / 2,width / 2,0,depth,0,height,width > 0\n"));
     assert_eq!(k.shapes.len(), 1);
     // The condition is carried by the saved job and written out in its own column.
-    let rows = tables::shapes_out(&mut { let mut a = job(); in_(&mut a, &format!("{HEAD}gate,steel,box,-width / 2,width / 2,0,depth,0,height,width >= 30 in\n")); tables::items_in(&mut a, &csv_rows("Item,Kind,Drawn as,Width,Depth,Height,How sure,Where from\nG,fixture,gate,36 in,21 in,34 in,Assumed,made-up\n"), None).unwrap(); a });
+    let rows = tables::shapes_out(&mut { let mut a = job(); in_(&mut a, &format!("{HEAD}gate,steel,box,-width / 2,width / 2,0,depth,0,height,width >= 30 in\n")); tables::items_in(&mut a, &csv_rows("Item,Kind,Shape,Width,Depth,Height,How sure,Source\nG,fixture,gate,36 in,21 in,34 in,Assumed,made-up\n"), None).unwrap(); a });
     assert_eq!(rows[0][9], "There when");
     assert_eq!(rows[1][9], "width >= 30 in");
 }

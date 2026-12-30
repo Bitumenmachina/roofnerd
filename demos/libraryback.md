@@ -36,7 +36,7 @@ the door 180 - 21 = 159 SF.
    same file again changes nothing.
 8. **The program's own library, its columns shuffled.** The assembled sample's 298 rows out, the
    columns turned about, into an empty job, and out again: the same file, byte for byte. With
-   Code title, Waste: where from and Unit cost: how sure taken out: every assembly comes in, the
+   Code title, Waste: source and Unit cost: how sure taken out: every assembly comes in, the
    three are named, and each price is Assumed where it has a figure. In their own order the 298
    rows still come back row for row.
 9. **A column the program has no place for** ("Notes") is said as not read, by name.

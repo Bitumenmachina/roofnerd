@@ -40,7 +40,7 @@ fn full_job() -> Job {
     tables::connections_in(&mut job, &rows(tables::STARTER_CONNECTIONS), None).unwrap();
     tables::assemblies_in(&mut job, &rows(tables::STARTER_LIBRARY), None).unwrap();
     let list = rows(
-        "Material,Bought by,Price,Supplier,How sure,Where from\n\
+        "Material,Bought by,Price,Supplier,How sure,Source\n\
          Framing stud,EA,3.10,Supplier A,Assumed,a made-up quote\n\
          Framing stud,EA,3.25,Supplier B,Assumed,a made-up quote\n\
          Framing stud,EA,3.05,Supplier C,Assumed,a made-up quote\n\
@@ -51,7 +51,7 @@ fn full_job() -> Job {
     tables::prices_in(&mut job, &list, None, None, true, None).unwrap();
     let shape = rows("Shape,Made of,Form,Across from,Across to,Back from,Back to,Up from,Up to\nwall-hung closet,porcelain,box,-width / 2,width / 2,0,0.25 * depth,0.4 * height,height");
     tables::shapes_in(&mut job, &shape, None).unwrap();
-    let item = rows("Item,Trade,Kind,Drawn as,Width,Depth,Height,How sure,Where from\nWall-hung closet,15 Mechanical,fixture,wall-hung closet,16 in,26 in,30 in,Assumed,a made-up size");
+    let item = rows("Item,Trade,Kind,Shape,Width,Depth,Height,How sure,Source\nWall-hung closet,15 Mechanical,fixture,wall-hung closet,16 in,26 in,30 in,Assumed,a made-up size");
     tables::items_in(&mut job, &item, None).unwrap();
     job
 }

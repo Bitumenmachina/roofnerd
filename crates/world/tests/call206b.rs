@@ -102,7 +102,7 @@ fn a_shape_table_that_changes_a_shape_an_item_is_drawn_as_is_not_used_where_the_
 fn an_items_table_row_drawn_as_the_shape_is_not_used_where_its_sizes_put_a_block_outside() {
     let mut job = job_with_x();
     let items = vec![
-        row(&["Item", "Trade", "Kind", "Drawn as", "Width", "Width: how sure", "Width: where from", "Depth", "Depth: how sure", "Depth: where from", "Height", "Height: how sure", "Height: where from"]),
+        row(&["Item", "Trade", "Kind", "Drawn as", "Width", "Width: how sure", "Width: source", "Depth", "Depth: how sure", "Depth: source", "Height", "Height: how sure", "Height: source"]),
         row(&["Wide thing", "", "furnishing", "x", "144 in", "Assumed", "made-up", "24 in", "Assumed", "made-up", "96 in", "Assumed", "made-up"]),
         row(&["Narrow thing", "", "furnishing", "x", "100 in", "Assumed", "made-up", "24 in", "Assumed", "made-up", "96 in", "Assumed", "made-up"]),
     ];

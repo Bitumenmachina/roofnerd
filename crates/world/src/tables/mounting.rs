@@ -20,10 +20,10 @@ pub const STARTER_MOUNTING: &str = include_str!("../../../../library/mounting-he
 pub const K_MOUNTING: &str = "pl::mounting";
 
 /// The headings of the table of mounting heights as this program writes it.
-pub const MOUNTING_HEADINGS: [&str; 4] = ["Drawn as", "Hangs", "How sure", "Where from"];
+pub const MOUNTING_HEADINGS: [&str; 4] = ["Shape", "Hangs", "How sure", "Source"];
 
 const MOUNTING_COLUMNS: [(&str, &[&str]); 4] = [
-    ("drawn", &["drawn as"]),
+    ("drawn", &["shape", "drawn as"]),
     ("hangs", &["hangs", "mounting height"]),
     ("status", &["how sure", "status"]),
     ("source", &["where from", "source"]),
@@ -357,7 +357,7 @@ fn typed_over(was: Option<&Mounting>, ships: Option<&Mounting>, now: Mounting) -
 /// is taken out; one of the program's own is left as it is, and that is said. A row that cannot be used
 /// says why; the others still are. Things already set down keep theirs.
 pub fn mounting_heights_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<Brought, String> {
-    let cols = columns(rows, &MOUNTING_COLUMNS, &MOUNTING_NEEDED).ok_or_else(|| "this is not a table of mounting heights this program can read: within its first rows it has no row of headings with Drawn as and Hangs".to_string())?;
+    let cols = columns(rows, &MOUNTING_COLUMNS, &MOUNTING_NEEDED).ok_or_else(|| "this is not a table of mounting heights this program can read: within its first rows it has no row of headings with Shape and Hangs".to_string())?;
     for (what, heading) in [("how sure each height is", "status"), ("where each height came from", "source")] {
         if !cols.has(heading) {
             return Err(format!("the table of mounting heights has no column for {what}"));

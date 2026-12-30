@@ -651,10 +651,10 @@ fn inner(doc: &mut Doc, second: &mut Second, snap: &Snapshot, plans: &crate::pla
     // The window's title says what it shows.
     let on = second.mode.halves();
     let title = match second.mode {
-        Mode::Estimate => format!("{NAME}: sheet"),
+        Mode::Estimate => format!("{NAME}: estimate"),
         Mode::Plan | Mode::Two => {
             let names: Vec<String> = (0..on).map(|n| second.halves[n].look.as_ref().map(|l| name_of(snap, l)).filter(|s| !s.is_empty()).unwrap_or_default()).collect();
-            format!("{NAME}: sheet, {} {}", if on == 1 { "plan" } else { "plans" }, names.join(" and "))
+            format!("{NAME}: estimate, {} {}", if on == 1 { "plan" } else { "plans" }, names.join(" and "))
         }
     };
     if window.title != title {

@@ -346,7 +346,7 @@ Same job; honest unit prices come to 151.20 + 378.00 + 259.20 + 81.90 + 462.00 =
 - t8, "Total Bid Price", "Total (materials and labor)", "Quote", "Our bid", "Contract price" with 1100: 1,100.00 -
   1,234.46 = -$134.46. A Unit emptied: said as no unit. A Total of 1332: said once. `216 SF` for a quantity: 216. Five
   rows at a cent: five lines. Curled quotes in a Ref: whole. No rows above the headings: Division 9 by its rows.
-- t9, `award --beside` and `decline`, with how sure and where from; `bids` and `show` say it, and no figure of the estimate
+- t9, `award --beside` and `decline`, with how sure and source; `bids` and `show` say it, and no figure of the estimate
   moves: one line at its head says the award is not in the price. An award without `--beside` is in the price since call 538 (`demos/awardcarried.md`).
 
 Moved by call 499: b6d's word was `tbd` (stopped; now Not priced); r5a's five forms stood on the first row, which has

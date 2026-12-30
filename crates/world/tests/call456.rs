@@ -38,7 +38,7 @@ fn two_walls() -> (Job, String, String) {
     let mut job = Job::new("One wall at its allowance (not a real job)", "test", "test");
     let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", TRACED).unwrap();
     let of = ed::wall_type(&mut job, "Outside, 6 in", "6 in", TRACED).unwrap();
-    let list = [["Material", "Unit", "Price", "How sure", "Where from"], ["Lap siding", "SF", "6.00", "Assumed", "a made-up list"]].map(|r| r.map(String::from).to_vec());
+    let list = [["Material", "Unit", "Price", "How sure", "Source"], ["Lap siding", "SF", "6.00", "Assumed", "a made-up list"]].map(|r| r.map(String::from).to_vec());
     tables::prices_in(&mut job, &list, None, None, true, None).unwrap();
     let mut wall = |points: &[[f64; 2]], rate: &str| {
         let w = ed::walls(&mut job, &level, &of, points, false, Top::Height("9 ft"), TRACED).unwrap().remove(0);

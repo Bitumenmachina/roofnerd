@@ -95,7 +95,7 @@ done
 cat > "$T/steps-d.sh" <<'STEPS'
 export BUILDOS_SETTINGS="$T/settings-d.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
-M="$(xdotool search --name 'BuildOS: model' | head -1)"; S="$(xdotool search --name 'BuildOS: sheet' | head -1)"
+M="$(xdotool search --name 'BuildOS: model' | head -1)"; S="$(xdotool search --name 'BuildOS: estimate' | head -1)"
 xdotool windowsize "$M" 1300 800; xdotool windowmove "$M" 60 40; xdotool windowmove "$S" 1500 100; xdotool windowsize "$S" 900 700; settle 8
 on "Larger text"; settle 8; park; shot; keep_map set
 geom model > "$T/gm-d-set.txt"; geom sheet > "$T/gs-d-set.txt"

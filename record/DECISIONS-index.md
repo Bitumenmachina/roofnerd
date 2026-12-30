@@ -587,3 +587,5 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 27387 | Call 553: `show` marks a line's money as `estimate` does (2026-12-29) |
 | 27404 | Call 554: 057b7b0d is accepted; it is not the release candidate (2026-12-30) |
 | 27440 | Call 555: the pass of words, confirmed at the trades' own pages; piece 1 is the window's words (2026-12-30) |
+| 27525 | Call 556: words, piece 2: the estimate window (2026-12-30) |
+| 27569 | Call 557: words, piece 3: the headings of the files (2026-12-30) |

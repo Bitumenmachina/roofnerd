@@ -118,7 +118,7 @@ fn point_2_rows_are_kept_in_the_job_and_a_job_with_none_is_the_job_it_was() {
     // `buildos new` then `import items` of the one row below; the file is kept beside this test; its header's id and author were changed to the name a new job takes: call 409).
     let before = include_str!("call211m_item_before.json");
     let mut job = Job::new("Baseline (not a real job)", "buildos", "2026-11-25");
-    let csv = "Item,Trade,Kind,Width,Depth,Height,How sure,Where from\nTest lavatory,15 Mechanical,fixture,24 in,18 in,34 in,Assumed,a made-up size\n";
+    let csv = "Item,Trade,Kind,Width,Depth,Height,How sure,Source\nTest lavatory,15 Mechanical,fixture,24 in,18 in,34 in,Assumed,a made-up size\n";
     let rows = buildos_world::building::shape::csv_rows(csv);
     tables::items_in(&mut job, &rows, None).unwrap();
     assert_eq!(file::save(&mut job), before, "an item and nothing else saves as it did");
@@ -484,7 +484,7 @@ fn step_8_the_table_comes_back_as_it_went() {
 fn step_8_a_chest_that_lacks_rows_changes_nothing() {
     let (mut job, _, _) = with_rows();
     let before = file::save(&mut job);
-    let csv = "Item,Trade,Kind,Width,Depth,Height,How sure,Where from\nTest lavatory,15 Mechanical,fixture,24 in,18 in,34 in,Assumed,a made-up size\n";
+    let csv = "Item,Trade,Kind,Width,Depth,Height,How sure,Source\nTest lavatory,15 Mechanical,fixture,24 in,18 in,34 in,Assumed,a made-up size\n";
     tables::items_in(&mut job, &buildos_world::building::shape::csv_rows(csv), None).unwrap();
     assert_eq!(tables::connections_out(&mut job).len(), 4);
     assert!(file::save(&mut job).contains("Cold water"));
@@ -495,7 +495,7 @@ fn step_8_a_chest_that_lacks_rows_changes_nothing() {
 #[test]
 fn step_8_a_row_that_cannot_be_used_says_why() {
     let (mut job, _, _) = job_with_item();
-    let head = "Item,Connection,Takes,Carries,Goes,Across,Back,Up,Faces,Place: how sure,Place: where from,Size,Size: how sure,Size: where from\n";
+    let head = "Item,Connection,Takes,Carries,Goes,Across,Back,Up,Faces,Place: how sure,Place: source,Size,Size: how sure,Size: source\n";
     let rows = |body: &str| buildos_world::building::shape::csv_rows(&format!("{head}{body}"));
     // A row that cannot be read: the item's other rows are left out with it, and say so.
     let unread = "Test lavatory,Cold water,pipe,cold,in,-4 in,0,height - 12 in,back,Assumed,a typical rough-in,1/2 in,Assumed,a typical rough-in\nTest lavatory,Drain,pipe,waste,out,0,0,10 in,sideways,Assumed,a typical rough-in,,,\n";
@@ -530,7 +530,7 @@ fn point_8_the_starter_rows_are_assumed_and_only_where_a_source_gives_them() {
     let h = |name: &str| out[0].iter().position(|c| c == name).unwrap();
     for row in &out[1..] {
         assert_eq!(row[h("Place: how sure")], "Assumed", "{row:?}");
-        assert!(row[h("Place: where from")].contains("a typical rough-in; the product is not chosen"), "{row:?}");
+        assert!(row[h("Place: source")].contains("a typical rough-in; the product is not chosen"), "{row:?}");
         if !row[h("Size")].is_empty() {
             assert_eq!(row[h("Size: how sure")], "Assumed", "{row:?}");
         }

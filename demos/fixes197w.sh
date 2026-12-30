@@ -69,7 +69,7 @@ if wants a || wants b; then
   echo "== The job: an empty job with a level =="
   mkdir -p "$T/a" "$T/b"
   "$P" new "$T/a/set.json" "Set down (not a real job)" >/dev/null
-  printf 'Material,Unit,Price,How sure,Where from\n"Water heater, 50 gal",EA,1850,Assumed,a made-up list\n' > "$T/a/list.csv"
+  printf 'Material,Unit,Price,How sure,Source\n"Water heater, 50 gal",EA,1850,Assumed,a made-up list\n' > "$T/a/list.csv"
   "$P" level "$T/a/set.json" ground --elevation "0 ft" --height "9 ft" "${K[@]}" >/dev/null
 fi
 
@@ -131,7 +131,7 @@ echo "  18 pictures saved to $OUT/a"
 # 1 (point 10). By hand: two vanities, both on the first level, not priced: the sheet lists them there by kind and count, and
 # the estimate says so; the top bar's count and `buildos estimate` (the model's) give the same 2.
 "$P" estimate "$T/a-vanities.json" > "$T/a-est.txt"
-says "$T/a-est.txt" "nothing is priced on 2 things that could be (2 furnishings)"
+says "$T/a-est.txt" "2 with no line items (2 furnishings)"
 python3 -I - "$T/map-a-02.txt" "$T/map-a-03.txt" <<'PY'
 import sys
 b = [l.split("\t") for l in open(sys.argv[1]) if l.startswith("sheet\t")]

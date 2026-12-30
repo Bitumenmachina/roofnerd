@@ -475,9 +475,9 @@ pub fn mark(job: &mut Job, paths: &[String], status: WorkStatus, lines: ItsLines
                 inside |= said_of.as_ref().and_then(|h| h.in_the_wall.as_ref()).is_none_or(|b| b.value.is_none());
             }
             match (bearing, inside) {
-                (true, true) => said.push("Is it bearing, and what is in it? Both are on the field list.".to_string()),
-                (true, false) => said.push("Is it bearing? That is on the field list.".to_string()),
-                (false, true) => said.push("What is in it? That is on the field list.".to_string()),
+                (true, true) => said.push("Is it bearing, and what is in it? Both are on the VIF list.".to_string()),
+                (true, false) => said.push("Is it bearing? That is on the VIF list.".to_string()),
+                (false, true) => said.push("What is in it? That is on the VIF list.".to_string()),
                 (false, false) => {}
             }
         }

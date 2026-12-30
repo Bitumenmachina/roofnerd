@@ -29,7 +29,7 @@ lacks() { if grep -qF -- "$2" "$1"; then echo "FAIL: it says what it should not:
 
 "$P" new "$J" "Connections (not a real job)" >/dev/null
 LV=$("$P" level "$J" Ground --elevation "0 ft" --height "9 ft" "${K[@]}" | sed -n 's/^\(level-[0-9]*\):.*/\1/p')
-printf 'Item,Trade,Kind,Width,Depth,Height,How sure,Where from\nTest lavatory,15 Mechanical,fixture,24 in,18 in,34 in,Assumed,a made-up size\n' > "$T/lav.csv"
+printf 'Item,Trade,Kind,Width,Depth,Height,How sure,Source\nTest lavatory,15 Mechanical,fixture,24 in,18 in,34 in,Assumed,a made-up size\n' > "$T/lav.csv"
 "$P" import items "$J" "$T/lav.csv" >/dev/null
 add() { "$P" connection "$J" "Test lavatory" add "$1" --takes pipe --carries "$2" --goes "$3" --across "$4" --back 0 --up "$5" --faces back --size "$6" "${A[@]}" >> "$T/added.txt"; }
 add "Cold water" cold in "-4 in" "height - 12 in" "1/2 in"

@@ -228,7 +228,7 @@ fn an_allowance_with_no_figure_is_not_counted_as_carried() {
     assert_eq!(est.allowances_over_said(), "1 thing priced by an allowance and no cost line");
     assert_eq!(est.job_cost_over_said(), "0 lines and 1 allowance");
     assert_eq!(est.job_cost.left_out, [("Den's allowance".to_string(), WHY.to_string())]);
-    assert!(est.price.note.starts_with("it leaves out 1 allowance, named below"), "{}", est.price.note);
+    assert!(est.price.note.starts_with("1 allowance not in the price, named below"), "{}", est.price.note);
     let pricing = view::pricing(&mut job);
     assert_eq!(pricing.allowances_alone(), Some((1, Some(1852.5))));
     assert!(pricing.allowances_alone_said().unwrap().starts_with("1 thing is priced by an allowance and no cost line ($1,852.50): it is carried"));
@@ -254,7 +254,7 @@ fn lines_and_allowances_left_out_are_counted_apart() {
     let wall = view::elements(&mut job).into_iter().rfind(|e| e.kind == Kind::Wall).unwrap().path;
     line(&mut job, &wall, "Paint", "net_area", Some(Class::Material), None);
     let est = view::estimate(&mut job);
-    assert!(est.price.note.starts_with("it leaves out 1 line and 1 allowance, named below"), "{}", est.price.note);
+    assert!(est.price.note.starts_with("1 line and 1 allowance not in the price, named below"), "{}", est.price.note);
 }
 
 #[test]

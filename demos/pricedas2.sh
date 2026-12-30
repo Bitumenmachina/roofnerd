@@ -63,21 +63,21 @@ LAP="Exterior wall, 2x6, lap siding"; STUCCO="Exterior wall, 2x6, stucco"
 # ---- m0. The drawn cottage, as the work begins ----
 echo "== m0"
 EST="$("$P" estimate "$J0" 2>&1)"
-check m0 "$([ "$(has "$EST" "nothing is priced on 27 things that could be (")" = yes ] && echo yes || echo no)" "the cottage and its wing: $(grep -F 'nothing is priced on' <<<"$EST" | cut -c1-170)"
+check m0 "$([ "$(has "$EST" "27 with no line items (")" = yes ] && echo yes || echo no)" "the cottage and its wing: $(grep -F 'with no line items' <<<"$EST" | cut -c1-170)"
 
 # ---- m1. A rule prices new work ----
 echo "== m1"
 J1="$T/m1.json"; cp "$J0" "$J1"
 "$P" mark "$J1" "$EAST" existing "${MARK[@]}" >/dev/null 2>&1; "$P" mark "$J1" "$WING" demolish "${MARK[@]}" >/dev/null 2>&1
 EST="$("$P" estimate "$J1" 2>&1)"
-check m1a "$([ "$(has "$EST" "nothing is priced on 26 things that could be (")" = yes ] && [ "$(has "$EST" "5 walls")" = yes ] && echo yes || echo no)" "east wall existing, wing to demolish: $(grep -F 'nothing is priced on' <<<"$EST" | cut -c1-170)"
+check m1a "$([ "$(has "$EST" "26 with no line items (")" = yes ] && [ "$(has "$EST" "5 walls")" = yes ] && echo yes || echo no)" "east wall existing, wing to demolish: $(grep -F 'with no line items' <<<"$EST" | cut -c1-170)"
 OUT="$("$P" set "$J1" "Outside, 6 in" priced_as "$LAP" 2>&1)"; RC=$?
 check m1b "$([ $RC = 0 ] && [ "$(all "$OUT" "3 walls take it" "$EAST" "is left as it was: existing to remain" "$WING" "is left as it was: to demolish")" = yes ] && echo yes || echo no)" "the type priced as lap siding: exit $RC; $(tr '\n' '|' <<<"$OUT" | cut -c1-300)"
 EST="$("$P" estimate "$J1" 2>&1)"
 S1="$(line_of "$EST" "$SOUTH" "Lap siding") / $(line_of "$EST" "$NORTH" "Lap siding") / $(line_of "$EST" "$WEST" "Lap siding") / [$(line_of "$EST" "$EAST" "Lap siding")] / [$(line_of "$EST" "$WING" "Lap siding")]"
 check m1c "$([ "$S1" = "251.07 SF / 288.75 SF / 202.95 SF / [] / []" ] && [ "$(sum_sf $SOUTH $EAST $NORTH $WEST $WING)" = 742.77 ] && echo yes || echo no)" "lap siding south / north / west / [east] / [wing]: $S1 (by hand on the outside faces 228.25, 262.50, 184.50, 675.25 SF; with 10 % waste 251.075, 288.75, 202.95, 742.775 SF; none on the east wall or the wing)"
 check m1d "$([ "$(count_under "$EST" "$EAST")" = 0 ] && [ "$(count_under "$EST" "$WING")" = 0 ] && [ "$(count_under "$EST" "$SOUTH")" -gt 0 ] && echo yes || echo no)" "no line under the east wall ($(count_under "$EST" "$EAST")) or the wing ($(count_under "$EST" "$WING")); $(count_under "$EST" "$SOUTH") under the south wall"
-check m1e "$(all "$EST" "nothing is priced on 23 things that could be (" "2 walls" "2 doors" "3 windows" "1 floor" "2 rooms" "4 roof planes" "4 eaves" "4 hips" "1 ridge")" "after the rule: $(grep -F 'nothing is priced on' <<<"$EST" | cut -c1-170)"
+check m1e "$(all "$EST" "23 with no line items (" "2 walls" "2 doors" "3 windows" "1 floor" "2 rooms" "4 roof planes" "4 eaves" "4 hips" "1 ridge")" "after the rule: $(grep -F 'with no line items' <<<"$EST" | cut -c1-170)"
 TW="$T/m1-twin.json"; cp "$J0" "$TW"
 "$P" mark "$TW" "$EAST" existing "${MARK[@]}" >/dev/null 2>&1; "$P" mark "$TW" "$WING" demolish "${MARK[@]}" >/dev/null 2>&1
 for w in $SOUTH $NORTH $WEST; do "$P" apply "$TW" "$w" "$LAP" --source made-up >/dev/null 2>&1; done

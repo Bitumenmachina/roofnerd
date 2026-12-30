@@ -35,7 +35,7 @@ wants() { case " $ONLY " in *" $1 "*) return 0;; *) return 1;; esac; }
 inmap() { awk -F'\t' -v n="$2" '$1=="sheet" && $2==n {f=1} END {exit !f}' "$1" && echo yes || echo no; }
 mapstarts() { awk -F'\t' -v n="$2" '$1=="sheet" && index($2, n)==1 {f=1} END {exit !f}' "$1" && echo yes || echo no; }
 # The unpriced sentence as the sheet window letters it: the map's words, not a control's name (the sentence is no control).
-mapsentence() { awk -F'\t' '$1=="text" && $2=="sheet" && index($3, "Nothing is priced on")==1 {print $3; exit}' "$1"; }
+mapsentence() { awk -F'\t' '$1=="text" && $2=="sheet" && index($3, " with no line items (")>0 {print $3; exit}' "$1"; }
 said_has() { grep -qF -- "$2" "$1" && echo yes || echo no; }
 # The figure of one cost line of one thing, as the estimate sheet has it.
 line_of() { awk -v t="($2)" -v l="  $3 " 'index($0, t) && /\[/ {on=1; next} on && /\[/ {on=0} on && index($0, l) == 1 {print; exit}' <<<"$1" | grep -oE '[0-9]+\.[0-9]+ [A-Za-z]+' | head -1; }
@@ -67,7 +67,7 @@ LAP="Exterior wall, 2x6, lap siding"
 mkdir -p "$T/a" "$T/b"
 draw "$T/a/cottage.json"
 cp "$T/a/cottage.json" "$T/drawn.json"
-echo "drawn: $(grep -F 'nothing is priced on' <<<"$("$P" estimate "$T/drawn.json" 2>&1)" | cut -c1-200)"
+echo "drawn: $(grep -F 'with no line items' <<<"$("$P" estimate "$T/drawn.json" 2>&1)" | cut -c1-200)"
 
 # One session: its steps (a file of shell, using the helpers of demos/window.sh) run in the window on a job.
 session() {
@@ -152,7 +152,7 @@ if [ -s "$T/w0.txt" ]; then fail w0 "$(cat "$T/w0.txt"): the program has nothing
 M="$T/map-a"
 check w0 "$([ "$(inmap "$M-01.txt" "Assembly")" = yes ] && echo yes || echo no)" "the Estimate has a control named \"Assembly\""
 S1="$(mapsentence "$M-01.txt")"
-check w1 "$([ "$S1" = "Nothing is priced on 26 things that could be (5 walls, 2 doors, 3 windows, 1 floor, 2 rooms, 4 roof planes, 4 eaves, 4 hips, 1 ridge): they are in no line and no total above." ] && [ "$(inmap "$M-01.txt" "Assembly")" = yes ] && echo yes || echo no)" "the sentence: $S1"
+check w1 "$([ "$S1" = "26 with no line items (5 walls, 2 doors, 3 windows, 1 floor, 2 rooms, 4 roof planes, 4 eaves, 4 hips, 1 ridge)." ] && [ "$(inmap "$M-01.txt" "Assembly")" = yes ] && echo yes || echo no)" "the sentence: $S1"
 GROUPS_OK=yes; N=0
 for g in "4 walls, Outside, 6 in" "1 wall, Partition, 4 in" "2 doors, Door, 3 ft" "3 windows, Window, 3 ft" "1 floor, Floor, 12 in" "2 rooms" "4 roof planes" "4 eaves" "4 hips" "1 ridge"; do
   if [ "$(inmap "$M-02.txt" "$g")" = yes ]; then N=$((N + 1)); else GROUPS_OK=no; echo "  missing group: $g"; fi
@@ -162,7 +162,7 @@ W3a="$([ "$(inmap "$M-03.txt" "Assembly $LAP")" = yes ] && [ "$(inmap "$M-03.txt
 check w3a "$W3a" "the outside walls opened: the lap siding wall is among the assemblies, Gutter is not"
 check w3b "$([ "$(said_has "$T/said-a-04.txt" "\"Outside, 6 in\" is now priced as \"$LAP\"; 4 walls take it")" = yes ] && echo yes || echo no)" "what is said: $(grep -F 'is now priced as' "$T/said-a-04.txt" | head -1 | cut -c1-150)"
 S4="$(mapsentence "$M-04.txt")"
-check w3c "$([[ "$S4" == "Nothing is priced on 22 things that could be (1 wall, "* ]] && [ "$(mapstarts "$M-04.txt" "4 walls, Outside")" = no ] && echo yes || echo no)" "the sentence after: $(cut -c1-120 <<<"$S4"); the group is gone from the list"
+check w3c "$([[ "$S4" == "22 with no line items (1 wall, "* ]] && [ "$(mapstarts "$M-04.txt" "4 walls, Outside")" = no ] && echo yes || echo no)" "the sentence after: $(cut -c1-120 <<<"$S4"); the group is gone from the list"
 "$P" estimate "$T/a-lap.json" > "$T/est-a-lap.txt" 2>&1
 cp "$T/drawn.json" "$T/twin-lap.json"; "$P" set "$T/twin-lap.json" "Outside, 6 in" priced_as "$LAP" >/dev/null 2>&1
 "$P" estimate "$T/twin-lap.json" > "$T/est-twin-lap.txt" 2>&1
@@ -170,9 +170,9 @@ SIDING="$(for w in $SOUTH $EAST $NORTH $WEST; do line_of "$(cat "$T/est-a-lap.tx
 check w3d "$(cmp -s "$T/est-a-lap.txt" "$T/est-twin-lap.txt" && [ -s "$T/est-a-lap.txt" ] && echo yes || echo no)" "the saved job's estimate against the command line's set priced_as: $(wc -l < "$T/est-a-lap.txt") lines and $(wc -l < "$T/est-twin-lap.txt"); lap siding by line: ${SIDING:-none read}"
 check w3e "$([ "$(grep -cE 'Lap siding.* (253\.55|202\.95|288\.75) SF|Lap siding' "$T/est-a-lap.txt")" -ge 4 ] && grep -qE '253\.55 SF' "$T/est-a-lap.txt" && grep -qE '288\.75 SF' "$T/est-a-lap.txt" && [ "$(grep -cE '202\.95 SF' "$T/est-a-lap.txt")" -ge 2 ] && echo yes || echo no)" "the lap siding reads 253.55, 202.95, 288.75 and 202.95 SF (230.50, 184.50, 262.50 and 184.50 on the outside faces with 10 % waste, contract 452B2)"
 S4u="$(mapsentence "$M-04u.txt")"
-check w4a "$([[ "$S4u" == "Nothing is priced on 26 things that could be ("* ]] && cmp -s "$T/a-undone.json" "$T/drawn.json" && echo yes || echo no)" "Undo: $(cut -c1-60 <<<"$S4u"); the saved job against the cottage as drawn: $(cmp "$T/a-undone.json" "$T/drawn.json" 2>&1 | head -1 | cut -c1-80)"
+check w4a "$([[ "$S4u" == "26 with no line items ("* ]] && cmp -s "$T/a-undone.json" "$T/drawn.json" && echo yes || echo no)" "Undo: $(cut -c1-60 <<<"$S4u"); the saved job against the cottage as drawn: $(cmp "$T/a-undone.json" "$T/drawn.json" 2>&1 | head -1 | cut -c1-80)"
 S4r="$(mapsentence "$M-04r.txt")"
-check w4b "$([[ "$S4r" == "Nothing is priced on 22 things that could be ("* ]] && echo yes || echo no)" "the pick made again: $(cut -c1-60 <<<"$S4r")"
+check w4b "$([[ "$S4r" == "22 with no line items ("* ]] && echo yes || echo no)" "the pick made again: $(cut -c1-60 <<<"$S4r")"
 check w5a "$([ "$(inmap "$M-05.txt" "Assembly")" = no ] && [ -z "$(mapsentence "$M-05.txt")" ] && echo yes || echo no)" "after the ninth pick the sentence and its control are gone"
 cp "$T/drawn.json" "$T/twin-all.json"
 for r in "Outside, 6 in|$LAP" "Partition, 4 in|Interior partition, 2x4" "Door, 3 ft|Interior door" "Window, 3 ft|Window" "Floor, 12 in|Framed floor"; do "$P" set "$T/twin-all.json" "${r%%|*}" priced_as "${r##*|}" >/dev/null 2>&1 || true; done
@@ -215,7 +215,7 @@ MARK=(--status Known --source "made-up survey")
 "$P" mark "$T/b/cottage.json" "$WING" demolish "${MARK[@]}" >/dev/null 2>&1
 "$P" set "$T/b/cottage.json" "Outside, 6 in" priced_as "$LAP" >/dev/null 2>&1
 "$P" mark "$T/b/cottage.json" "$WING" new "${MARK[@]}" >/dev/null 2>&1
-echo "before: $(grep -F 'nothing is priced on' <<<"$("$P" estimate "$T/b/cottage.json" 2>&1)" | cut -c1-200)"
+echo "before: $(grep -F 'with no line items' <<<"$("$P" estimate "$T/b/cottage.json" 2>&1)" | cut -c1-200)"
 cat > "$T/steps-b.sh" <<'STEPS'
 export MODEL_ORIGIN="20 10"
 open_window "$JOB"

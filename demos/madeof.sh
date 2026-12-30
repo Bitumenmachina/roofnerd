@@ -112,7 +112,7 @@ check m5c "$([ $RC != 0 ] && [ "$(all "$OUT" "price list" "Cedar shakes")" = yes
 
 # ---- m6. One material, two prices, refused ----
 echo "== m6"
-HEAD="Assembly,Goes on,Cost code,Code title,Code scheme,Code: how sure,Code: where from,Line,Cost type,Quantity,Stretch-out,Stretch-out: how sure,Stretch-out: where from,Waste %,Waste: how sure,Waste: where from,Ordered by,Ordered at,Whole ones only,Ordered at: how sure,Ordered at: where from,Unit cost,Unit cost: how sure,Unit cost: where from,Made of the element's material,Off,Division,Made of"
+HEAD="Assembly,Goes on,Cost code,Code title,Code scheme,Code: how sure,Code: source,Line,Cost type,Quantity,Stretch-out,Stretch-out: how sure,Stretch-out: source,Waste %,Waste: how sure,Waste: source,Ordered by,Ordered at,Whole ones only,Ordered at: how sure,Ordered at: source,Unit cost,Unit cost: how sure,Unit cost: source,Made of the element's material,Off,Division,Made of"
 row6() { echo "Test wall,Wall,,,,Unknown,not coded,$1,Material,face_area,,,,,,,sheet,32 SF/sheet,yes,Assumed,made-up,$2,Assumed,made-up,,,6,Test board"; }
 { echo "$HEAD"; row6 "Outside board" '$10/sheet'; row6 "Inside board" '$12/sheet'; } > "$T/two.csv"
 cp "$J" "$T/m6-before.json"
@@ -131,7 +131,7 @@ OUT="$("$P" import assemblies "$J7" "$T/a1.csv" 2>&1)"; RC=$?
 # The price list of each, less the rows of a supplier's prices (a quote is not in an assembly table).
 own() { grep -vF ',North Yard,' "$1"; }
 check m7a "$([ $RC = 0 ] && [ "$(has "$OUT" "not used: 0")" = yes ] && cmp -s "$T/a1.csv" "$T/a2.csv" && echo yes || echo no)" "the assemblies written out, brought into an empty job and written out again: exit $RC; $(cmp -s "$T/a1.csv" "$T/a2.csv" && echo "the same to the byte, $(wc -l < "$T/a1.csv") rows" || cmp "$T/a1.csv" "$T/a2.csv" 2>&1 | cut -c1-120)"
-check m7b "$([ -s "$T/p2.csv" ] && [ "$(own "$T/p1.csv")" = "$(own "$T/p2.csv")" ] && echo yes || echo no)" "the price list of the second job against the first's, less North Yard's rows: $(( $(own "$T/p2.csv" | wc -l) - 1 )) materials and $(( $(own "$T/p1.csv" | wc -l) - 1 )), each bought by, priced and ordered at the same, how sure and where from too; $(diff <(own "$T/p1.csv") <(own "$T/p2.csv") | grep -c '^[<>]') rows differ"
+check m7b "$([ -s "$T/p2.csv" ] && [ "$(own "$T/p1.csv")" = "$(own "$T/p2.csv")" ] && echo yes || echo no)" "the price list of the second job against the first's, less North Yard's rows: $(( $(own "$T/p2.csv" | wc -l) - 1 )) materials and $(( $(own "$T/p1.csv" | wc -l) - 1 )), each bought by, priced and ordered at the same, how sure and source too; $(diff <(own "$T/p1.csv") <(own "$T/p2.csv") | grep -c '^[<>]') rows differ"
 
 # ---- m8. A job saved before reads as it was ----
 echo "== m8"

@@ -72,7 +72,7 @@ fn waste_goes_on_the_floors_and_the_slab_and_says_where_from() {
         let r = rows_of(&rows, a);
         let w = one(&r, line);
         assert_eq!((w["Waste %"].as_str(), w["Waste: how sure"].as_str()), (waste, "Assumed"), "{a}");
-        assert!(w["Waste: where from"].contains(from), "{a}: {}", w["Waste: where from"]);
+        assert!(w["Waste: source"].contains(from), "{a}: {}", w["Waste: source"]);
     }
 }
 
@@ -95,7 +95,7 @@ fn every_board_row_has_compound_tape_and_screws_beside_it_and_every_paint_row_a_
                 assert_eq!(cells(x, &ORDER), ["Material", qty, by, at, "no", "Assumed", "9", made], "{a}: {line}");
                 assert_eq!(x["Waste %"], "", "{a}: {line}");
                 let maker = if made == "Primer" { "Benjamin Moore, Ultra Spec 500 Interior Latex Primer N534" } else { usg };
-                assert!(x["Ordered at: where from"].starts_with(maker), "{a}: {line}: {}", x["Ordered at: where from"]);
+                assert!(x["Ordered at: source"].starts_with(maker), "{a}: {line}: {}", x["Ordered at: source"]);
                 found += 1;
             }
         }
@@ -113,8 +113,8 @@ fn tile_has_thinset_and_grout_and_hardwood_its_paper() {
             assert_eq!(names[t + 1..t + 3], ["Thinset mortar", "Grout"], "{a}");
             assert_eq!(cells(one(&r, "Thinset mortar"), &ORDER), ["Material", "floor_area", "bag", "85 SF/bag", "no", "Assumed", "9", "Thinset mortar"], "{a}");
             assert_eq!(cells(one(&r, "Grout"), &ORDER), ["Material", "floor_area", "bag", "177 SF/bag", "no", "Assumed", "9", "Grout"], "{a}");
-            assert!(one(&r, "Thinset mortar")["Ordered at: where from"].starts_with("Custom Building Products"));
-            assert!(one(&r, "Grout")["Ordered at: where from"].starts_with("Custom Building Products"));
+            assert!(one(&r, "Thinset mortar")["Ordered at: source"].starts_with("Custom Building Products"));
+            assert!(one(&r, "Grout")["Ordered at: source"].starts_with("Custom Building Products"));
             assert!(!names.contains(&"Underlayment paper"), "{a}");
         } else {
             let h = names.iter().position(|n| *n == "Hardwood flooring").unwrap_or_else(|| panic!("{a}"));

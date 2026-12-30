@@ -49,7 +49,7 @@ named_like() { awk -F'\t' -v n="$1" '$1=="sheet" && index($2, n) == 1 {print $2}
 # The sheet turned down until a control whose name begins with $1 is on screen.
 down_to() { local n=0; while [ -z "$(named_like "$1")" ] && [ "$n" -lt 60 ]; do xdotool mousemove $(over_sheet); drawn_for 1 0.5; xdotool click --repeat 4 --delay 60 5; drawn_for 2 2; n=$((n + 1)); done; sleep 2; }
 # The sheet window at its smallest (screen.rs, SHEET_LEAST: 880 by 420).
-smallest() { xdotool windowsize "$(xdotool search --name 'BuildOS: sheet' | head -1)" 880 420; sleep 10; drawn_for 3 3; park; }
+smallest() { xdotool windowsize "$(xdotool search --name 'BuildOS: estimate' | head -1)" 880 420; sleep 10; drawn_for 3 3; park; }
 KIT
 
 cat > "$T/steps-h.sh" <<'STEPS'
@@ -256,7 +256,7 @@ R="$T/r.json"; "$P" new "$R" "Porch roof (not a real job)" >/dev/null
 "$P" roof "$R" "Porch" --points "0,0 10,0 10,8 0,8" --pitch 4:12 --eave-height "8 ft" --status Assumed --source "made up for the demonstration" >/dev/null
 echo "---- session r (2560 by 1440, a new job: one porch roof, nothing priced on it)"; session_at r 2560x1440 "$R" | tee "$T/r.log"
 # Job q (piece f, f10): job u as it stood at d11, and a price list of three made-up suppliers beside it.
-printf 'Material,Bought by,Price,Supplier,How sure,Where from\nLavatory set,EA,240,Harbor Supply,Assumed,a made-up quote\nPlain sealant,EA,6,Mesa Builders,Assumed,a made-up quote\nPlain sealant,EA,7,Ridge Lumber,Assumed,a made-up quote\n' > "$T/q/quotes.csv" 2>/dev/null || true
+printf 'Material,Bought by,Price,Supplier,How sure,Source\nLavatory set,EA,240,Harbor Supply,Assumed,a made-up quote\nPlain sealant,EA,6,Mesa Builders,Assumed,a made-up quote\nPlain sealant,EA,7,Ridge Lumber,Assumed,a made-up quote\n' > "$T/q/quotes.csv" 2>/dev/null || true
 if [ -f "$T/q/u.json" ]; then echo "---- session q (2560 by 1440, job u at d11 given three suppliers)"; session_at q 2560x1440 "$T/q/u.json" | tee "$T/q.log"; else echo "END: session q did not reach its end (job u was not kept at d11)" | tee "$T/q.log"; fi
 cat "$T/h.log" "$T/u.log" "$T/f.log" "$T/r.log" "$T/q.log" > "$OUT/sessions.log"
 # Job u as the window saved it, read back by the command line: the wall's face is 20 ft x 9 ft = 180 SF.
@@ -511,7 +511,7 @@ roofw = [w for m in froof if m for win, w, x, y in m["text"] if win == "sheet"]
 line("f6", "on the Estimate tab (h, u) and the Roof tab (f, r) no value reads \"unknown\"; the Roof tab's planes read \"Not priced\", never \"none priced yet\"", all(m is not None for m in [fe] + froof) and not small_unknown and "Not priced" in roofw and "none priced yet" not in roofw, f"unknown: {small_unknown[:3] or 'none'}; Not priced x{roofw.count('Not priced')}; none priced yet x{roofw.count('none priced yet')}")
 furn = [w for win, w, x, y in (fe["text"] if fe else []) if win == "sheet" and "furnishing" in w]
 furn_named = [n for win, n, x, y in (fe["named"] if fe else []) if win == "sheet" and "furnishing" in n]
-line("f7", "(job f: two furnishings placed, not priced) one line under the Recap names them: the model's, and not the window's \"2 furnishings placed, not priced.\"", len(furn) == 1 and furn[0].startswith("Nothing is priced on 2 things that could be (2 furnishings)") and not furn_named, f"{furn}; named {furn_named}")
+line("f7", "(job f: two furnishings placed, not priced) one line under the Recap names them: the model's, and not the window's \"2 furnishings placed, not priced.\"", len(furn) == 1 and furn[0].startswith("2 with no line items (2 furnishings)") and not furn_named, f"{furn}; named {furn_named}")
 mn = [n for win, n, x, y in (m0["named"] if m0 else []) if win == "model"]
 pb = raw("u", "priced-bud")
 cnt = [n for win, n, x, y in (pb["named"] if pb else []) if n.startswith("Count of Allowance against detail: ")]

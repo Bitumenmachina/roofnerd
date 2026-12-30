@@ -32,7 +32,7 @@ first() { grep -oE '[a-z]+-[0-9]{4}' <<<"$1" | head -1; }
 inmap() { awk -F'\t' -v w="$3" -v n="$2" '$1==w && $2==n {f=1} END {exit !f}' "$1" && echo yes || echo no; }
 # (The words in the price box, at the top of the window, are not the card's: it reads "Not priced" too since contract 495N.)
 words_in() { awk -F'\t' -v w="$3" -v n="$2" '$1=="text" && $2==w && $3==n && (w!="model" || $5>70) {f=1} END {exit !f}' "$1" && echo yes || echo no; }
-mapsentence() { awk -F'\t' '$1=="text" && $2=="sheet" && index($3, "Nothing is priced on")==1 {print $3; exit}' "$1"; }
+mapsentence() { awk -F'\t' '$1=="text" && $2=="sheet" && index($3, " with no line items (")>0 {print $3; exit}' "$1"; }
 said_has() { grep -qF -- "$2" "$1" && echo yes || echo no; }
 # The lines on one thing in a saved job's estimate, as the estimate sheet prints them: from its heading to the next.
 # (A line's own cost type is written after it in brackets, "Brick veneer [Subcontract]": a section ends at the next line that is not indented.)
@@ -182,7 +182,7 @@ check c3 "$([ "$(types_of "$T/c3.json" | wc -l)" = 1 ] && [ "$(figure_of "$T/c3.
 SAME12="$([ "$(lines_of "$T/c3.json" "wall 1")$(lines_of "$T/c3.json" "wall 2")" = "$(lines_of "$T/c4.json" "wall 1")$(lines_of "$T/c4.json" "wall 2")" ] && [ -n "$(lines_of "$T/c3.json" "wall 1")" ] && echo yes || echo no)"
 check c4 "$([ "$(types_of "$T/c4.json" | wc -l)" = 2 ] && [ "$(figure_of "$T/c4.json" "wall 3" "Brick veneer")" = "180.00 SF" ] && [ -z "$(lines_of "$T/c4.json" "wall 3" | grep -F 'Lap siding')" ] && [ "$SAME12" = yes ] && echo yes || echo no)" "6 in wall types: $(types_of "$T/c4.json" | tr '\n' '|'); wall 3's brick veneer $(figure_of "$T/c4.json" "wall 3" "Brick veneer"); walls 1 and 2 as they were, line for line: $SAME12"
 S5="$(mapsentence "$M-05.txt")"
-check c5 "$([ "$(types_of "$T/c5.json" | grep -cx '6 in wall')" = 1 ] && [ -z "$(lines_of "$T/c5.json" "wall 4")" ] && [[ "$S5" == "Nothing is priced on 1 thing that could be (1 wall)"* ]] && [ "$(words_in "$M-05p.txt" "Not priced" model)" = yes ] && echo yes || echo no)" "wall 4 has no line; its type \"6 in wall\"; the sentence: $S5"
+check c5 "$([ "$(types_of "$T/c5.json" | grep -cx '6 in wall')" = 1 ] && [ -z "$(lines_of "$T/c5.json" "wall 4")" ] && [[ "$S5" == "1 with no line items (1 wall)"* ]] && [ "$(words_in "$M-05p.txt" "Not priced" model)" = yes ] && echo yes || echo no)" "wall 4 has no line; its type \"6 in wall\"; the sentence: $S5"
 N5="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /^[0-9]+ line items?$/' "$M-05g.txt" | wc -l)"
 check c5b "$([ "$(awk -F'\t' '$1=="text" && $2=="sheet" && $3=="Not priced"' "$M-04.txt" | wc -l)" = 1 ] && echo yes || echo no)" "the sheet's list of walls says \"Not priced\" on one row (call 381, C4): $(awk -F'\t' '$1=="text" && $2=="sheet" && $3=="Not priced"' "$M-04.txt" | wc -l)"
 check p4 "$([ "$(inmap "$M-05g.txt" "Assembly $LAP" sheet)" = yes ] && [ "$(words_in "$M-05g.txt" "20 line items" sheet)" = yes ] && [ "$N5" -ge 8 ] && echo yes || echo no)" "the Estimate's list (call 378 point 4, beside c5): $N5 counts of line items, lap siding's 20"

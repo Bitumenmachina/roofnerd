@@ -185,7 +185,7 @@ fn y2_our_own_price_list_under_a_yards_name_gives_the_yard_only_what_it_changed(
     let b = tables::prices_in(&mut job, &sent, None, Some("North Yard"), false, None).unwrap();
     assert_eq!(b.done.iter().filter(|d| d.contains(" from North Yard: ")).count(), 2, "{:?}", b.done);
     assert!(b.not_used.is_empty(), "{:?}", b.not_used);
-    assert!(b.notes.iter().any(|n| n == "2 rows typed over on our price list are taken as North Yard's quotes, Assumed, where from \"North Yard, typed on our price list\""), "{:?}", b.notes);
+    assert!(b.notes.iter().any(|n| n == "2 rows typed over on our price list are taken as North Yard's quotes, Assumed, source \"North Yard, typed on our price list\""), "{:?}", b.notes);
     assert!(b.notes.iter().any(|n| n == "63 rows are the job's own prices, unchanged: not taken as North Yard's"), "{:?}", b.notes);
     let list = price_list(&mut job);
     for name in ["Wall sheathing", "Batt insulation"] {
@@ -210,7 +210,7 @@ fn y2_the_order_of_the_rows_does_not_matter_a_row_typed_over_above_the_first_unc
     let list = vec![sent[0].clone(), typed, unchanged];
     let b = tables::prices_in(&mut job, &list, None, Some("North Yard"), false, None).unwrap();
     assert!(b.done.iter().any(|d| d.starts_with("Wall sheathing from North Yard: $19.10/sheet")), "{:?} {:?}", b.done, b.not_used);
-    assert!(b.notes.iter().any(|n| n == "1 row typed over on our price list is taken as North Yard's quote, Assumed, where from \"North Yard, typed on our price list\""), "{:?}", b.notes);
+    assert!(b.notes.iter().any(|n| n == "1 row typed over on our price list is taken as North Yard's quote, Assumed, source \"North Yard, typed on our price list\""), "{:?}", b.notes);
     assert!(b.notes.iter().any(|n| n == "1 row is the job's own price, unchanged: not taken as North Yard's"), "{:?}", b.notes);
     // Our list with no row unchanged is not ours come back: a row's own words stand, as for any list.
     let mut job = priced_walls();
@@ -234,7 +234,7 @@ fn y2_the_order_of_the_rows_does_not_matter_a_row_typed_over_above_the_first_unc
 #[test]
 fn y2_a_suppliers_one_row_list_whose_words_read_as_ours_is_taken_with_its_own_words() {
     let mut job = priced_walls();
-    let list = rows("Material,Bought by,Price,How sure,Where from\nWall sheathing,sheet,19.10,Assumed,made-up\n");
+    let list = rows("Material,Bought by,Price,How sure,Source\nWall sheathing,sheet,19.10,Assumed,made-up\n");
     let b = tables::prices_in(&mut job, &list, None, Some("West Yard"), false, None).unwrap();
     assert!(b.done.iter().any(|d| d.starts_with("Wall sheathing from West Yard: $19.10/sheet")), "{b:?}");
     let list = price_list(&mut job);
@@ -278,7 +278,7 @@ fn y4_a_zero_typed_on_purpose_stands_and_a_lists_zero_brought_in_for_it_does_not
     assert!(set.at_nothing);
     let list = price_list(&mut job);
     assert_eq!((row_of(&list, "Paint").price.value, row_of(&list, "Paint").price.source.as_str()), (Some(0.0), "owner furnishes"));
-    // The program's own table says how sure and where from on the row: its zero comes back into an empty job.
+    // The program's own table says how sure and source on the row: its zero comes back into an empty job.
     let out = tables::prices_out(&mut job);
     let (mut other, _, _) = two_walls();
     tables::prices_in(&mut other, &out, None, None, false, None).unwrap();
@@ -412,7 +412,7 @@ fn y5_a_price_whose_where_from_alone_changed_says_that() {
     let a = rows("Material,Bought by,Price\nLap siding,SF,4.25\n");
     tables::prices_in(&mut job, &a, None, None, false, Some(made_up())).unwrap();
     let b = tables::prices_in(&mut job, &a, None, None, false, Some(Entered { status: Status::Assumed, source: "a second made-up list" })).unwrap();
-    assert_eq!(b.done, ["Lap siding: $4.25/SF still, where from now a second made-up list"]);
+    assert_eq!(b.done, ["Lap siding: $4.25/SF still, source now a second made-up list"]);
     let c = tables::prices_in(&mut job, &a, None, None, false, Some(Entered { status: Status::Known, source: "a third made-up list" })).unwrap();
     assert_eq!(c.done, ["Lap siding: $4.25/SF still, now Known (a third made-up list)"]);
 }

@@ -42,7 +42,7 @@ within ten cents for each line's own cents.
 | Underlayment | $95.00/roll | SQ, 30 | refused: a roll is not an area |
 
 9 rows set (8 materials), 1 not used. A price converted says so ("$450.00/SQ taken as $4.50/SF"), once
-for each of the five; `export prices` holds $4.50 by the SF, and its Where from ends
+for each of the five; `export prices` holds $4.50 by the SF, and its Source ends
 with the yard's own figure, "($450.00/SQ)". The same workbook again changes nothing.
 
 ## y3. The yard's sheet come back

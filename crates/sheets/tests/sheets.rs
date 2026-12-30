@@ -7,7 +7,7 @@ fn file(name: &str) -> Vec<u8> {
 #[test]
 fn csv_comes_back_as_it_went_whatever_is_in_its_cells() {
     let rows: Vec<Vec<String>> = vec![
-        vec!["Material".into(), "Where from".into()],
+        vec!["Material".into(), "Source".into()],
         vec!["Copper, 16 oz".into(), "he said \"about nine\"".into()],
         vec!["Two\nlines".into(), String::new(), "a cell after an empty one".into()],
         vec!["  kept spaces  ".into(), "é ü ¼ in".into()],

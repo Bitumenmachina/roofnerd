@@ -191,14 +191,14 @@ cp "$T/steps-e.sh" "$T/steps-f.sh"
 cat > "$T/steps-p.sh" <<'STEPS'
 export BUILDOS_SETTINGS="$T/settings-p.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
-xdotool windowsize "$(xdotool search --name 'BuildOS: sheet' | head -1)" 880 420; settle 10
+xdotool windowsize "$(xdotool search --name 'BuildOS: estimate' | head -1)" 880 420; settle 10
 for i in 0 1 2 3; do
   if [ "$i" -gt 0 ]; then
     xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1; on "Larger text"
     n=0; while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$i" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$BUILDOS_MAP"; do sleep 3; n=$((n + 1)); done
     drawn_for 4 6
   fi
-  xdotool windowraise "$(xdotool search --name 'BuildOS: sheet' | head -1)"; park; drawn_for 2 2
+  xdotool windowraise "$(xdotool search --name 'BuildOS: estimate' | head -1)"; park; drawn_for 2 2
   cp "$BUILDOS_MAP" "$T/k-p-$i.txt"; shot
 done
 # The recap's own Price line brought into view with the wheel: the line at the foot has gone.

@@ -287,6 +287,9 @@ for v in sample house sixteen priced; do
     "$P" "$v" "$T/$v.json" >/dev/null
     "$P" estimate "$T/$v.json" > "$T/$v.estimate.txt" 2>&1
 done
+# house.estimate.txt, priced.estimate.txt and sample.estimate.txt once more by call 556 (2bc92e42a592fba9, 5fc0a4b67254cca3 and
+# 2450852083024cca before): the sentences "N with no line items (...)", "overhead not entered: enter a %, or 0" and "no job
+# cost: ..." are shorter, and with the old sentences put back each is the estimate it was, byte for byte.
 # Call 201: this check printed FAILED and went on (the form "( ... ) && echo" does not stop a script), from the day it was
 # written until call 196's worker saw it. It stops the script now. Its baseline was retaken for three of the eight, each by
 # a written decision and each read line by line by the lead against the file as it was: sixteen.json and

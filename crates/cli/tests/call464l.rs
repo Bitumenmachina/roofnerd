@@ -74,10 +74,10 @@ fn a1_the_starters_labor_rows_carry_a_production_rate_each_from_a_page_of_a_guid
     let mut names: Vec<&str> = without.iter().map(|r| r["Line"].as_str()).collect();
     names.sort_unstable();
     assert_eq!(names, ["Lay the insulation and membrane", "Set in place", "Set the beam", "Set the cabinets and tops", "Shore the floor above"]);
-    assert!(without.iter().all(|r| r["Ordered at: how sure"] == "Unknown" && r["Ordered at: where from"] == "no production rate entered"));
+    assert!(without.iter().all(|r| r["Ordered at: how sure"] == "Unknown" && r["Ordered at: source"] == "no production rate entered"));
     for r in &rated {
         assert_eq!(r["Ordered at: how sure"], "Assumed", "{}", r["Line"]);
-        let from = &r["Ordered at: where from"];
+        let from = &r["Ordered at: source"];
         assert!(from.starts_with("starter, to be confirmed: ") && from.contains(", p. "), "{}: {from}", r["Line"]);
     }
     // No dollar rate is in it.
@@ -231,7 +231,7 @@ fn a6_the_table_goes_out_and_comes_back_by_itself_and_in_the_workbook() {
     let dir = wall("table");
     does(&dir, &["export", "crew-rates", "j.json", "empty.csv"]);
     let rows = buildos_world::building::shape::csv_rows(&std::fs::read_to_string(dir.join("empty.csv")).unwrap());
-    assert_eq!(rows[0], ["Trade", "Rate", "How sure", "Where from"]);
+    assert_eq!(rows[0], ["Trade", "Rate", "How sure", "Source"]);
     assert_eq!((rows.len(), rows[1][0].as_str(), rows[6][0].as_str(), rows[16][0].as_str()), (17, "1 General Requirements", "6 Wood and Plastics", "16 Electrical"));
     assert!(rows[1..].iter().all(|r| r[1].is_empty() && r[2] == "Unknown" && r[3] == "no rate entered"), "{rows:?}");
     // The blank table brought in changes nothing, and is not refused.
@@ -265,7 +265,7 @@ fn a6_the_table_goes_out_and_comes_back_by_itself_and_in_the_workbook() {
     // What the file is, said by its headings alone.
     assert!(does(&dir, &["kind", "a.csv"]).contains("crew rates"));
     // A row that cannot be used says why, and the others are taken.
-    std::fs::write(dir.join("bad.csv"), "Trade,Rate,How sure,Where from\n6,$57/hr,Assumed,made-up\n9,$50/SF,Assumed,made-up\n16,$61/hr,Assumed,\n,$5/hr,Assumed,made-up\n6,$59/hr,Assumed,made-up\n").unwrap();
+    std::fs::write(dir.join("bad.csv"), "Trade,Rate,How sure,Source\n6,$57/hr,Assumed,made-up\n9,$50/SF,Assumed,made-up\n16,$61/hr,Assumed,\n,$5/hr,Assumed,made-up\n6,$59/hr,Assumed,made-up\n").unwrap();
     let said = does(&dir, &["import", "crew-rates", "j.json", "bad.csv"]);
     assert!(said.contains("not used: 4") && said.contains("row 3") && said.contains("row 4") && said.contains("row 5") && said.contains("row 6"), "{said}");
     // 6.2556 x 57 = 356.57.

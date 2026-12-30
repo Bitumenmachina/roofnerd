@@ -41,7 +41,7 @@ fn fridge() -> (Job, String) {
     tables::assemblies_in(&mut job, &rows(tables::STARTER_LIBRARY), None).unwrap();
     tables::items_in(&mut job, &rows(tables::STARTER_ITEMS), None).unwrap();
     ed::item_priced_as(&mut job, FRIDGE, Some(BOUGHT)).unwrap();
-    let list = vec![vec!["Material".to_string(), "Unit".into(), "Price".into(), "How sure".into(), "Where from".into()], vec![FRIDGE.into(), "EA".into(), "1000".into(), "Assumed".into(), "a made-up list".into()]];
+    let list = vec![vec!["Material".to_string(), "Unit".into(), "Price".into(), "How sure".into(), "Source".into()], vec![FRIDGE.into(), "EA".into(), "1000".into(), "Assumed".into(), "a made-up list".into()]];
     tables::prices_in(&mut job, &list, None, None, true, None).unwrap();
     let thing = ed::place_item(&mut job, &level, FRIDGE, [10.0, 5.0], "0 ft", known()).unwrap();
     job.derive();

@@ -606,8 +606,12 @@ const UNIT_PLURALS: [(&str, &str); 11] = [
 /// So many of a unit, as a trade writes it: "31 sheets", "1 sheet", "2 boxes", "14 CY".
 pub fn counted(x: f64, unit: &str) -> String {
     let x = x + 0.0;
-    let many = if x > 1.0 { UNIT_PLURALS.iter().find(|(one, _)| *one == unit).map(|(_, many)| *many) } else { None };
-    format!("{x} {}", many.unwrap_or(unit))
+    format!("{x} {}", unit_for(x, unit))
+}
+
+/// The unit's word after a count: its plural over one ("sheets", "boxes"), as written otherwise. One table, `UNIT_PLURALS`.
+pub fn unit_for(x: f64, unit: &str) -> &str {
+    if x > 1.0 { UNIT_PLURALS.iter().find(|(one, _)| *one == unit).map_or(unit, |(_, many)| *many) } else { unit }
 }
 
 /// The unit a word means, by `UNIT_WORDS`; None for a word it does not have.

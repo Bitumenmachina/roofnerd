@@ -39,7 +39,7 @@ import csv, sys
 rows = list(csv.DictReader(open(sys.argv[1])))
 labor = [r for r in rows if r["Cost type"].startswith("Labor")]
 rated = [r for r in labor if not r["Ordered at"].startswith("unknown")]
-bad = [r["Line"] for r in rated if r["Ordered at: how sure"] != "Assumed" or not r["Ordered at: where from"].startswith("starter, to be confirmed: ") or ", p. " not in r["Ordered at: where from"]]
+bad = [r["Line"] for r in rated if r["Ordered at: how sure"] != "Assumed" or not r["Ordered at: source"].startswith("starter, to be confirmed: ") or ", p. " not in r["Ordered at: source"]]
 wage = [r["Line"] for r in labor if r["Unit cost"] != "$?/hr"]
 print(len(labor), len(rated), len(bad), len(wage), "; ".join(sorted({r["Line"] for r in labor if r["Ordered at"].startswith("unknown")})))
 PY

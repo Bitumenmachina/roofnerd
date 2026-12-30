@@ -200,7 +200,7 @@ fn a_row_that_says_a_material_otherwise_than_the_job_has_it_leaves_the_jobs_and_
 /// A made-up assembly table of the form this program writes, with the "Made of" column: two lines of one assembly made
 /// of one material, at the prices given.
 fn table_of_two(first: &str, second: &str) -> String {
-    let head = "Assembly,Goes on,Cost code,Code title,Code scheme,Code: how sure,Code: where from,Line,Cost type,Quantity,Stretch-out,Stretch-out: how sure,Stretch-out: where from,Waste %,Waste: how sure,Waste: where from,Ordered by,Ordered at,Whole ones only,Ordered at: how sure,Ordered at: where from,Unit cost,Unit cost: how sure,Unit cost: where from,Made of the element's material,Off,Division,Made of";
+    let head = "Assembly,Goes on,Cost code,Code title,Code scheme,Code: how sure,Code: source,Line,Cost type,Quantity,Stretch-out,Stretch-out: how sure,Stretch-out: source,Waste %,Waste: how sure,Waste: source,Ordered by,Ordered at,Whole ones only,Ordered at: how sure,Ordered at: source,Unit cost,Unit cost: how sure,Unit cost: source,Made of the element's material,Off,Division,Made of";
     let row = |line: &str, price: &str| format!("Test wall,Wall,,,,Unknown,not coded,{line},Material,face_area,,,,,,,sheet,32 SF/sheet,yes,Assumed,made-up,{price},Assumed,made-up,,,6,Test board");
     format!("{head}\n{}\n{}\n", row("Outside board", first), row("Inside board", second))
 }
@@ -245,7 +245,7 @@ fn m7_the_table_alone_brings_it_back() {
 #[test]
 fn a_table_without_the_column_reads_as_before() {
     // The headings as this program wrote them before call 384: the line keeps its own price.
-    let text = "Assembly,Goes on,Cost code,Code title,Code scheme,Code: how sure,Code: where from,Line,Cost type,Quantity,Stretch-out,Stretch-out: how sure,Stretch-out: where from,Waste %,Waste: how sure,Waste: where from,Ordered by,Ordered at,Whole ones only,Ordered at: how sure,Ordered at: where from,Unit cost,Unit cost: how sure,Unit cost: where from,Made of the element's material,Off,Division,Figure 1,Figure 1: how sure,Figure 1: where from\nTest wall,Wall,,,,Unknown,not coded,Board,Material,face_area * k,,,,,,,,,,,,$2/SF,Assumed,made-up,,,6,k = 2,Assumed,made-up\n";
+    let text = "Assembly,Goes on,Cost code,Code title,Code scheme,Code: how sure,Code: source,Line,Cost type,Quantity,Stretch-out,Stretch-out: how sure,Stretch-out: source,Waste %,Waste: how sure,Waste: source,Ordered by,Ordered at,Whole ones only,Ordered at: how sure,Ordered at: source,Unit cost,Unit cost: how sure,Unit cost: source,Made of the element's material,Off,Division,Figure 1,Figure 1: how sure,Figure 1: source\nTest wall,Wall,,,,Unknown,not coded,Board,Material,face_area * k,,,,,,,,,,,,$2/SF,Assumed,made-up,,,6,k = 2,Assumed,made-up\n";
     let mut job = Job::new("A made-up job (not a real job)", "test", "2026-12-17");
     let brought = tables::assemblies_in(&mut job, &rows(text), None).unwrap();
     assert!(brought.not_used.is_empty(), "{:?}", brought.not_used);

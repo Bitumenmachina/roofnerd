@@ -32,3 +32,26 @@ Cabinets card already says Countertop).
 **Where a source went against the judgment.** The cable: 12/2, not 12-2. The panel:
 "Panelboard" is the standard's word and is right; the house's word is panel, and the
 makers' catalog word is load center.
+
+## Piece 2, the estimate window (two more searches, 2026-12-30)
+
+| Word | What the source says | Source |
+| --- | --- | --- |
+| Location (a list's column for where a thing is) | A punch list item's fields are Title, Location, Assignee; Location is picked from the job's areas. | Procore, Create a Punch List Item (support.procore.com); Oracle, Punch List Item Business Process (docs.oracle.com); Trimble ProjectSight, Punch Items |
+| Line item; overhead and profit as a percentage | "enter a waste percentage and unit cost by line item"; "assign an overhead percentage to the project"; "enter the overhead and profit rates". | STACK, Unit Cost Estimate Overview (support.stackct.com); Sage 100 Contractor, About overhead and profit rates |
+
+No page was found with one word for a measured thing that has no cost item on it
+(the first search turned up nothing for "unassigned"). The window says it in the
+words the estimate already has: "3 with no line items (2 doors, 1 window)".
+
+## Piece 3, the files (one more search, 2026-12-30)
+
+| Word | What the source says | Source |
+| --- | --- | --- |
+| Status (turned down as the heading for Known, Assumed, Unknown) | In a BIM file "Status" is a property of an element in its common property set (Pset_WallCommon and the rest), of type PEnum_ElementStatus: new, existing, demolish, temporary. It is for renovation work. | buildingSMART, IFC 4.3 documentation, Pset_WallCommon and the Status property (ifc43-docs.standards.buildingsmart.org) |
+
+The judgment of 12-25 asked for "Status" over "How sure". The building's own
+standard has that word for something else, which this program calls Work, and a
+project log uses it for open and closed. No trade page was found with a word for
+how sure a single figure is. "How sure" stays: two plain words, on the files and
+on the window's legend alike.

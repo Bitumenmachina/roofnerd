@@ -87,7 +87,7 @@ the command line does the thing to one copy and the window to the other.
    them.
 10. **A file that could be two things is asked about, once.** Import, pick
     `tinners-yard.csv`: the sheet asks "a price list, or a prior estimate"; Price
-    list, with how sure and where from. Check: the saved job is `import prices`'s.
+    list, with how sure and source. Check: the saved job is `import prices`'s.
 11. **Ten kinds are rows, not buttons.** `demos/quietw.sh` counts what can be pressed
     at rest with the sheets closed: it is what it was before the kinds were added.
 12. **Nothing is lost silently.** For each file brought in, the window's message

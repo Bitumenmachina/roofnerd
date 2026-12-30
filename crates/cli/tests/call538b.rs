@@ -123,14 +123,14 @@ fn a_price_lists_row_keeps_its_own_word() {
         assert_eq!(text, String::from_utf8_lossy(&std::fs::read(d.join("k2.csv")).unwrap()), "{how:?}");
     }
     // A row with no word of its own takes the one given; one with its own does not.
-    std::fs::write(d.join("two.csv"), "Material,Bought by,Price,How sure,Where from\nLap siding,SF,2.90,Known,yard quote 115\nBatt insulation,SF,1.20,,\n").unwrap();
+    std::fs::write(d.join("two.csv"), "Material,Bought by,Price,How sure,Source\nLap siding,SF,2.90,Known,yard quote 115\nBatt insulation,SF,1.20,,\n").unwrap();
     let said = assumed(&d, &["import", "prices", "j.json", "two.csv"]);
-    assert!(said.contains("1 row keeps its own how sure and where from"), "{said}");
+    assert!(said.contains("1 row keeps its own how sure and source"), "{said}");
     does(&d, &["export", "prices", "j.json", "k3.csv"]);
     let text = std::fs::read_to_string(d.join("k3.csv")).unwrap();
     assert!(text.contains("Lap siding,SF,2.9,,Known,yard quote 115") && text.contains("Batt insulation,SF,1.2,,Assumed,sketch"), "{text}");
     // A price typed over ours, with our old words left beside it, is not the old quote's: it takes the word given.
-    std::fs::write(d.join("over.csv"), "Material,Bought by,Price,How sure,Where from\nLap siding,SF,3.05,Known,yard quote 115\n").unwrap();
+    std::fs::write(d.join("over.csv"), "Material,Bought by,Price,How sure,Source\nLap siding,SF,3.05,Known,yard quote 115\n").unwrap();
     assumed(&d, &["import", "prices", "j.json", "over.csv"]);
     does(&d, &["export", "prices", "j.json", "k4.csv"]);
     let text = std::fs::read_to_string(d.join("k4.csv")).unwrap();

@@ -6,7 +6,7 @@
 #   3. a run that already stood off and is carried farther is said, and one brought back is said joined
 #   4. a run through a thing over its waste connection: takeoff names the connection; the clash says joined, and goes on so far inside
 #   5. connect, with an end 1/2 in outside the thing: refused, naming the connection and the distance
-#   6. a size typed at the command line says so; the same size again changes nothing; Known with how sure and where from
+#   6. a size typed at the command line says so; the same size again changes nothing; Known with how sure and source
 #   7. a turn is said from 0 up to 360 degrees; a turn by nothing changes nothing
 #   8. a length in a figure is written as lengths are written
 #   9. a size typed on a connection says it was typed there
@@ -103,7 +103,7 @@ says "$T/no.txt" "its end is 1/2 in away"
 lacks "$T/no.txt" "10.3333"
 
 echo
-echo "== 6. A size typed at the command line says so; the same size again changes nothing and is no check; Known with how sure and where from =="
+echo "== 6. A size typed at the command line says so; the same size again changes nothing and is no check; Known with how sure and source =="
 lav "$T/d.json"
 "$P" set "$T/d.json" Lavatory depth "24 in" > "$T/s1.txt"
 says "$T/s1.txt" "Assumed: typed at the command line; not yet checked against its maker's sheet"
@@ -149,7 +149,7 @@ says "$T/no.txt" "3 ft 6 in"
 lacks "$T/no.txt" "'\\''"
 
 echo
-echo "== 9. A connection's size typed with nothing else is Assumed and typed at the command line; with how sure and where from, as said =="
+echo "== 9. A connection's size typed with nothing else is Assumed and typed at the command line; with how sure and source, as said =="
 "$P" connection "$T/e.json" Lavatory set "Hot water" size "1/2 in" > "$T/z1.txt"
 says "$T/z1.txt" "size 1/2 in (Assumed: typed at the command line; not checked against the maker's sheet)"
 "$P" connection "$T/e.json" Lavatory set "Cold water" size "3/4 in" --status Assumed --source "J. Smith, rough-in sheet" > "$T/z2.txt"

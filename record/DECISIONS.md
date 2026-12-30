@@ -27507,6 +27507,9 @@ source first, then green; `--self-test` passes).
   demonstrations moved with them: `call205`, `call215m`, `call219m`
   (world and cli), `call226m` (both), `world_later`,
   `cabinet-rules.sh`, `cabinets.sh`, `shapes.sh`, `tools-feel.sh`.
+- The sample catalog's message keeps a second line, "In the Catalog:
+  Cabinets and items, All items." (`saidw` found the cut one had
+  lost where the items went, and its check of a message that opens.)
 - The window read three of its own messages by their words: "…in
   view." (now also "Zoomed to fit."), "On foot" (now "Walk:"), and
   "in the same space" in a carry (left as it was).
@@ -27518,3 +27521,79 @@ source first, then green; `--self-test` passes).
   "It is in the same space as…" after a move, a turn and a placing
   (the Clashes tab's words are piece 2's); "starter" elsewhere; the
   prose of older demonstrations, which still says "the bench".
+
+## Call 556: words, piece 2: the estimate window (2026-12-30)
+
+The estimate window's headings were already the trade's (vocab1w to
+vocab4w, calls 299 to 332), and how sure a figure is has had a mark
+of its own shape since call 547. What is left is its title, two
+headings, a count's unit, and five sentences of the model's that the
+window shows whole. Each sentence is the model's, so the command line
+says the same.
+
+1. The window's title: "BuildOS: sheet" > "BuildOS: estimate". "The
+   estimate sheet" and "the sheet's Estimate tab" in three messages >
+   "the Estimate tab".
+2. The VIF list's headings: What > Item, Where > Location (a punch
+   list's field at Procore, Oracle and Trimble:
+   `record/research/survey-words-1230.md`).
+3. A count over one is in the unit's plural in the window, as it is
+   on the command line since call 490: "4.9374 bundles", from the
+   model's one table (`units::unit_for`). The expectation of
+   `sheet.rs`'s test of it moves from "4.9374 bundle".
+4. Sentences, old > new:
+   - "nothing is priced on 3 things that could be (2 doors, 1
+     window): they are in no line and no total above" > "3 with no
+     line items (2 doors, 1 window)"; the price's own "not priced at
+     all: 3 things that could be (…)" and the allowances card's line
+     are the same words.
+   - "Overhead has not been entered; enter a percentage, 0 if there
+     is none" > "Overhead not entered: enter a %, or 0" (Profit the
+     same).
+   - "there is no job cost: no line with a cost type and no
+     allowance comes to a figure" > "no job cost: no line item or
+     allowance is priced".
+   - "it leaves out 2 lines, named below: it is the price of the
+     lines in the job cost, not of the job" > "2 lines not in the
+     price, named below".
+   - "…, and 4 more for the same reason" > "…, and 4 more" (the
+     reason is the line under it).
+5. Checks that said the old sentence was absent now say the new one
+   is absent (`allowsaid.sh`, `pricedas.sh`, `rooftwice.sh`,
+   `call363`, `cli.rs`): a check of a sentence that no longer exists
+   would pass on anything.
+6. **Not in this piece:** the Clashes tab's "not tested" notes and
+   an allowance's long line ("…stands: 1 line still to price…");
+   they are the next sentences to cut.
+
+## Call 557: words, piece 3: the headings of the files (2026-12-30)
+
+1. **"How sure" stays** as the heading over Known, Assumed and
+   Unknown, in every table and workbook and on the window's legend.
+   The judgment asked for "Status"; in a BIM file Status is new,
+   existing, demolish or temporary (buildingSMART, Pset_WallCommon),
+   and in a project log it is open or closed. Searched, in
+   `record/research/survey-words-1230.md`.
+2. **"Where from" > "Source"** as a heading, as the window has had it
+   since call 299: "Source", "Width: source", "Figure 2: source", in
+   the price list, the crew rates, the mounting heights, the items,
+   the connections, the cabinet codes and the assemblies. A file
+   with the old heading reads as it did: each table's columns take
+   both, and tests that bring in "Where from" and "Drawn as" files
+   are left as they are to hold that.
+3. **"Drawn as" > "Shape"** and **"Priced as" > "Assembly"** as
+   headings of the items, the mounting heights and the cabinet codes
+   (call 555's words); the old headings read.
+4. **"Field list" > "VIF list"**: the workbook's tab, the file the
+   window writes ("<job> VIF list.xlsx") and three messages ("That
+   is on the VIF list.").
+5. Six messages of the price list and the tables say "source" where
+   they said "where from" ("source now …", "keeps its own how sure
+   and source").
+6. The five library tables' first rows are the new headings.
+7. **Left, with the reason:** the bid request and the field sheet
+   keep their headings in this piece. A sheet that comes back is
+   matched to the job by them and a saved job holds a bidder's rows
+   under them; they move with a test of an old sheet coming back.
+   The sample's names (Drywall, Load center, 12/2) move in one
+   commit of their own, with the sample's checksums.

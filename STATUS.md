@@ -94,8 +94,11 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   behind More; totals that do not add to their rows as written; a top bar and a next
   step that cannot be read; a wire over a receptacle's face, trim that does not close
   at a corner; open items cut mid-sentence; controls that move at larger lettering.
-- **The words fail the deliverable's item 9** (calls 465, 490): 33 places speak the
-  machine's words, 29 things have two names, 12 units are not the trades' way.
+- **The words fail the deliverable's item 9** (calls 465, 490) until the pass is done
+  and judged. Three pieces of it are in, as checkpoints (calls 555 to 557): the model
+  window's one word for each thing, the estimate window's title and five sentences,
+  the tables' headings. Left: the bid request's and the field sheet's headings, the
+  sample's names (Drywall, Load center, 12/2), the command line's replies.
 - **The look**: five of section G's sixteen lines fail; a reader would not open it on
   its looks (calls 472, 473, 475, 490).
 - **The sample**: `sixteen` is still the older house with every figure Known; the
@@ -119,6 +122,9 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 | Every crate's tests, in the working tree | the tree of 057b7b0d | 287 programs, 3,101 passed, none failed |
 | Command-line demonstrations | the tree of 057b7b0d | 160, none failed |
 | Gates, licences, port map | the tree of 057b7b0d | pass |
+| Every crate's tests, in the working tree | the words' checkpoint (calls 555 to 557) | 287 programs, 3,101 passed, none failed |
+| Command-line demonstrations; gates, licences, port map | the same tree | 160, none failed; pass |
+| Window demonstrations | the same tree | not run yet: the 40 or so whose scripts moved run next, then all 74 |
 
 ## The release candidate: the thirteen
 
@@ -147,9 +153,11 @@ Done to call 547's line: the mends joined, the five parties' road, the window fi
 a person sees first (calls 548, 549), the first ruling of each open money fault (calls
 550, 551, 553), every check on one commit (call 554).
 
-1. The one pass of words (contract 465W; item 9), by the lead, a piece at a time: the
-   command line's replies and the files written out, then the model window, then the
-   estimate window. Each piece on its own accepted tip.
+1. The one pass of words (contract 465W; item 9), by the lead, a piece at a time, each
+   word confirmed at the trades' own pages (`record/research/survey-words-1230.md`).
+   In as checkpoints: the model window (call 555), the estimate window (556), the
+   tables' headings (557). Next: the window demonstrations whose scripts moved; the
+   sample's names; the bid request and the field sheet; the command line's replies.
 2. Section G's five failing lines (item 11), the same way.
 3. What is left of 545N, 543M, 543V and 542E's gap; then the sample drawn as framed.
 4. Then the tag, and Patrick's ruling.

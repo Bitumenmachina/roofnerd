@@ -144,7 +144,7 @@ fn d4_cy_is_asked_for_whole_and_lf_sf_and_lb_are_not() {
     let at = |h: &str| head.iter().position(|x| x == h).unwrap();
     let pad = rows.iter().find(|r| r[at("Line")] == "Pad concrete").expect("a row Pad concrete");
     let footing = rows.iter().find(|r| r[at("Line")] == "Footing concrete").expect("a row Footing concrete");
-    for h in ["Waste %", "Waste: how sure", "Waste: where from"] {
+    for h in ["Waste %", "Waste: how sure", "Waste: source"] {
         assert_eq!(pad[at(h)], footing[at(h)], "{h}");
     }
     assert_eq!(pad[at("Waste %")], "5");

@@ -238,9 +238,9 @@ fn j15_2_13_20_whose_word_stands_and_what_a_row_cannot_say() {
     // The list calls its own price Known and says where it is from. Whoever brings it in says Assumed: the row keeps its own
     // word, and the result says so (call 538: before it, the word of who brought it stood over the row's).
     let mut job = sample::priced();
-    let list = rows(&[&["Material", "Bought by", "Price", "How sure", "Where from"], &["Copper, 16 oz", "lb", "7.77", "Known", "their flyer"]]);
+    let list = rows(&[&["Material", "Bought by", "Price", "How sure", "Source"], &["Copper, 16 oz", "lb", "7.77", "Known", "their flyer"]]);
     let b = tables::prices_in(&mut job, &list, None, None, false, Some(how)).unwrap();
-    assert_eq!(b.notes, ["1 row keeps its own how sure and where from"]);
+    assert_eq!(b.notes, ["1 row keeps its own how sure and source"]);
     let copper = supplies(&mut job).into_iter().find(|(n, _)| n == "Copper, 16 oz").unwrap().1;
     assert_eq!((copper.price.value, copper.price.status, copper.price.source.as_str()), (Some(7.77), Status::Known, "their flyer"));
     // With nobody saying, the list's own words are read, as before.
@@ -469,7 +469,7 @@ fn a_value_in_an_item_library_says_how_sure_it_is_or_the_row_is_not_used() {
     let mut job = Job::new("an item library (not a real job)", "test", "test");
     // A short list written by hand: one pair of columns for the whole row.
     let list = rows(&[
-        &["Item", "Trade", "Kind", "Drawn as", "Width", "Depth", "Height", "How sure", "Where from"],
+        &["Item", "Trade", "Kind", "Drawn as", "Width", "Depth", "Height", "How sure", "Source"],
         &["Utility sink", "Division 15", "fixture", "sink", "24 in", "22 in", "13 in", "Assumed", "a made-up catalog"],
         &["Bare row", "15", "fixture", "sink", "24 in", "22 in", "13 in", "", ""],
         &["Wrong kind", "15", "roof", "sink", "24 in", "22 in", "13 in", "Assumed", "a made-up catalog"],

@@ -7,7 +7,7 @@ use super::*;
 /// which way it goes (in, out, both), where it is as three figures, **across, back and up, the same three a block of a shape is
 /// written in** (across from the middle, back from the back, up from the foot, each a formula in `width`, `depth` and `height`),
 /// which way it faces (back, front, left, right, up, down), and how sure and where from, once for the place and once for the size.
-pub const CONNECTION_HEADINGS: [&str; 14] = ["Item", "Connection", "Takes", "Carries", "Goes", "Across", "Back", "Up", "Faces", "Place: how sure", "Place: where from", "Size", "Size: how sure", "Size: where from"];
+pub const CONNECTION_HEADINGS: [&str; 14] = ["Item", "Connection", "Takes", "Carries", "Goes", "Across", "Back", "Up", "Faces", "Place: how sure", "Place: source", "Size", "Size: how sure", "Size: source"];
 
 pub(super) const CONNECTION_COLUMNS: [(&str, &[&str]); 16] = [
     ("item", &["item"]),
@@ -20,10 +20,10 @@ pub(super) const CONNECTION_COLUMNS: [(&str, &[&str]); 16] = [
     ("up", &["up"]),
     ("faces", &["faces", "facing"]),
     ("place status", &["place: how sure"]),
-    ("place source", &["place: where from"]),
+    ("place source", &["place: source", "place: where from"]),
     ("size", &["size"]),
     ("size status", &["size: how sure"]),
-    ("size source", &["size: where from"]),
+    ("size source", &["size: source", "size: where from"]),
     ("status", &["how sure", "status"]),
     ("source", &["where from", "source"]),
 ];

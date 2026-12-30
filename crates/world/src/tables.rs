@@ -52,7 +52,7 @@ pub use prior::*;
 pub use shapes::*;
 
 /// The headings of a price list as this program writes it.
-pub const PRICE_HEADINGS: [&str; 10] = ["Material", "Bought by", "Price", "Supplier", "How sure", "Where from", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: where from"];
+pub const PRICE_HEADINGS: [&str; 10] = ["Material", "Bought by", "Price", "Supplier", "How sure", "Source", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: source"];
 
 /// What each column of a price list may be headed, by what it means. Where two columns could both be one thing, the
 /// one whose heading stands earlier here is read: a list with both "Unit price" and "Price" reads "Unit price", the
@@ -72,7 +72,7 @@ const PRICE_COLUMNS: [(&str, &[&str]); 12] = [
     ("order", &["ordered at", "order factor", "coverage"]),
     ("whole", &["whole ones only"]),
     ("order status", &["ordered at: how sure"]),
-    ("order source", &["ordered at: where from"]),
+    ("order source", &["ordered at: source", "ordered at: where from"]),
     // As this program writes them, on a job that has a price by size or a held quote (call 533).
     ("size priced", &["size priced"]),
     ("held", &["held"]),

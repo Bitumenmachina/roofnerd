@@ -398,7 +398,7 @@ fn row_of(p: &mut ChildSpawnerCommands, selected: bool, select: Option<String>, 
 fn unpriced_line(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) -> bool {
     let Some(said) = snap.pricing.as_ref().and_then(|p| view::not_priced_said(&p.not_priced)) else { return false };
     // The list of what is not priced has no total over it: "in no line and no total" (call 464, C).
-    let mut said = if doc.not_priced_list { said.replace("no total above", "no total") } else { said };
+    let mut said = said;
     if let Some(first) = said.get_mut(0..1) {
         first.make_ascii_uppercase();
     }
@@ -897,7 +897,7 @@ fn folds(notes: &[(Status, String, String)]) -> Vec<Fold> {
             if lines { view::no_price_said(n) } else { format!("{n} not priced") }
         } else if n > 1 {
             // The first item and how many stand with it, as the list has said it (the reason goes under).
-            format!("{}, and {} more for the same reason", notes[f.items[0]].1, n - 1)
+            format!("{}, and {} more", notes[f.items[0]].1, n - 1)
         } else {
             notes[f.items[0]].1.clone()
         };
@@ -1501,7 +1501,7 @@ fn verify(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
     // What rides on a question and has no price yet is in no figure here, and is said.
     let impact = if list.riding_unpriced == 0 { impact } else { format!("{impact}  ·  {} more with no price yet", lines(list.riding_unpriced)) };
     table(p, fonts, "VIF list", format!("{}  ·  {impact}", list.questions.len()), |t| {
-        header_row(t, fonts, &[("", MARK_W, false), ("Cost impact", 118.0, true), ("What", 0.0, false), ("Where", 150.0, false)]);
+        header_row(t, fonts, &[("", MARK_W, false), ("Cost impact", 118.0, true), ("Item", 0.0, false), ("Location", 150.0, false)]);
         for q in &list.questions {
             // A clash's row goes to the run or the thing in it, not to the wall.
             let go = q.clash.as_ref().map(|c| c.other.clone()).unwrap_or_else(|| q.path.clone());
@@ -2796,7 +2796,7 @@ fn money(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
             let n: usize = pricing.not_priced.iter().map(|x| x.1).sum();
             // Counted as the Estimate tab counts them: "5 eaves", not "5 eave".
             let kinds: Vec<String> = pricing.not_priced.iter().map(|(k, n)| k.so_many(*n)).collect();
-            t.spawn(Node { padding: UiRect::axes(px(16.0), px(9.0)), ..default() }).with_child(text(fonts, format!("Not priced at all: {n} that could be ({})", kinds.join(", ")), 11.5, Weight::Regular, theme::ink_faint()));
+            t.spawn(Node { padding: UiRect::axes(px(16.0), px(9.0)), ..default() }).with_child(text(fonts, format!("{n} with no line items ({})", kinds.join(", ")), 11.5, Weight::Regular, theme::ink_faint()));
         }
     });
 }
@@ -3668,7 +3668,7 @@ mod tests {
         let mut world = laid_out(shingled(), Tab::Estimate, 880);
         let root = root(&mut world);
         let said = said_on(&mut world, root);
-        for want in ["4.9374 bundle", "$33.3333/bundle"] {
+        for want in ["4.9374 bundles", "$33.3333/bundle"] {
             assert!(said.iter().any(|t| t == want), "{want} is on the sheet: {said:?}");
         }
         assert_eq!(cut(&mut world), Vec::new());
@@ -3680,10 +3680,10 @@ mod tests {
         let mut world = laid_out(shingled(), Tab::Estimate, 880);
         let card = card(&mut world, "Recap");
         let said = said_on(&mut world, card);
-        for t in said.iter().filter(|t| t.ends_with('.') || t.contains("named below") || t.contains("; enter a percentage") || t.contains("there is no job cost")) {
+        for t in said.iter().filter(|t| t.ends_with('.') || t.contains("named below") || t.contains(": enter a %") || t.contains("no job cost")) {
             assert!(!t.starts_with(char::is_lowercase), "{t:?}");
         }
-        assert!(said.iter().any(|t| t.starts_with("Overhead has not been entered")), "{said:?}");
+        assert!(said.iter().any(|t| t.starts_with("Overhead not entered")), "{said:?}");
     }
 
     /// Point 12: a total that has no figure says so whole, on the level's rooms as on its walls. One room of three is on a side with no wall.

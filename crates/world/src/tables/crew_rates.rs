@@ -2,7 +2,7 @@ use super::*;
 use crate::crews::{self, CrewRates, NO_RATE};
 
 /// The headings of the table of crew rates as this program writes it.
-pub const CREW_HEADINGS: [&str; 4] = ["Trade", "Rate", "How sure", "Where from"];
+pub const CREW_HEADINGS: [&str; 4] = ["Trade", "Rate", "How sure", "Source"];
 
 const CREW_COLUMNS: [(&str, &[&str]); 4] = [
     ("trade", &["trade", "crew"]),
