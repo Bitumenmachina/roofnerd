@@ -100,7 +100,7 @@ DT="$(made "$(cat "$T/dt.txt")")"
 cp "$J" "$T/before.json"
 # call 225: B99 is now a box made by the rule for B (call 215); a code no rule reads is Q99
 refused "$P" cabinets "$J" "$S" "$KEAST" --in "$KITCHEN" --from "1 ft" --boxes "Q99" "${N[@]}"
-says "$T/out.txt" "Q99 is not in the tool chest, and no cabinet rule reads Q"
+says "$T/out.txt" "Q99 is not in the catalog, and no cabinet rule reads Q"
 says "$T/out.txt" ". It has: "
 says "$T/out.txt" "B18"
 cmp -s "$J" "$T/before.json" || { echo "FAIL: the refusal changed the job"; exit 1; }

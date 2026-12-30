@@ -476,7 +476,7 @@ pub fn ask(rules: &[Rule], typed: &str) -> Asked {
             // The nearest rule: the one whose letters share the most with these, first.
             let nearest = rules.iter().max_by_key(|r| (r.code.chars().zip(letters.chars()).take_while(|(a, b)| a == b).count(), std::cmp::Reverse(r.code.len()))).or(rules.first());
             let how = nearest.map(|r| format!(" {}", r.reading())).unwrap_or_default();
-            Asked::Refused(format!("{typed} is not in the tool chest, and no cabinet rule reads {letters}. The letters the rules read are {}.{how}", known()))
+            Asked::Refused(format!("{typed} is not in the catalog, and no cabinet rule reads {letters}. The letters the rules read are {}.{how}", known()))
         }
     }
 }

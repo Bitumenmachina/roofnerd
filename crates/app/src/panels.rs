@@ -849,7 +849,7 @@ pub(crate) fn view_buttons(bar: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
         on_view(&mut e, plan, walk, false);
     }
     if whole_ok && !folded {
-        on_click(&mut theme::flat_button(bar, fonts, "Whole job", "F", false), |doc| doc.press(KeyCode::KeyF));
+        on_click(&mut theme::flat_button(bar, fonts, "Zoom to fit", "F", false), |doc| doc.press(KeyCode::KeyF));
     }
 }
 
@@ -891,11 +891,11 @@ pub(crate) fn whole_row(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) 
     if !doc.glass.came.more {
         return;
     }
-    row_keyed(p, false, "Whole job".into(), "F", |doc| {
+    row_keyed(p, false, "Zoom to fit".into(), "F", |doc| {
         doc.glass.menu = None;
         doc.press(KeyCode::KeyF);
     }, |r| {
-        r.spawn((text(fonts, "Whole job", 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
+        r.spawn((text(fonts, "Zoom to fit", 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
     });
 }
 
@@ -1649,7 +1649,7 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
                 said = crate::clashmarks::SEEN_THROUGH.to_string();
             }
             // The tags of the work inside a house wait for it to be seen through.
-            if name == "Sizes" && !on && !see_in(doc) {
+            if name == "Dimensions" && !on && !see_in(doc) {
                 said.push_str(" The work inside is tagged when the house is seen through (X) or its frame is shown.");
             }
             row_keyed(c, false, format!("Show {name}"), key, move |doc| {
@@ -1767,7 +1767,7 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
             doc.show.ghost = !doc.show.ghost;
             doc.redraw();
         }));
-        layer(c, "Sizes", "", Color::NONE, doc.show.sizes, None, Box::new(|doc| {
+        layer(c, "Dimensions", "", Color::NONE, doc.show.sizes, None, Box::new(|doc| {
             doc.show.sizes = !doc.show.sizes;
             doc.redraw();
         }));
@@ -1857,7 +1857,7 @@ pub(crate) fn drawings_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
         } else {
             c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|b| {
                 on_click(&mut button(b, fonts, "Set scale", "", doc.draw.tool == Some(Tool::Scale)), |doc| tools::start(doc, Tool::Scale));
-                on_click(&mut button(b, fonts, "Line up", "", doc.draw.tool == Some(Tool::LineUp)), |doc| tools::start(doc, Tool::LineUp));
+                on_click(&mut button(b, fonts, "Align", "", doc.draw.tool == Some(Tool::LineUp)), |doc| tools::start(doc, Tool::LineUp));
             });
         }
 
@@ -1975,13 +1975,13 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
                 let in_hand = doc.placing.as_deref() == Some(path.as_str());
                 row(c, in_hand, format!("Item {name}"), move |doc| {
                     if doc.bench.is_some() {
-                        crate::tools::cant(doc, "take it in hand", "this is the bench, where nothing is placed. Back to the house (Esc) first. Change, on the right of its row, puts another item on the bench");
+                        crate::tools::cant(doc, "take it in hand", "an item is being edited. Esc first. Change, on its row, edits another item");
                         doc.touch();
                         return;
                     }
                     if doc.placing.as_deref() == Some(item.as_str()) {
                         doc.placing = None;
-                        doc.say(Tone::Done, format!("{called} put away."));
+                        doc.say(Tone::Done, format!("{called}: cancelled."));
                     } else {
                         doc.placing = Some(item.clone());
                         // A thing is set down on the plan or in 3D, whichever is on
@@ -1991,7 +1991,7 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
                         if doc.walk {
                             doc.go = Some((doc.plan, false));
                         }
-                        doc.say(Tone::Done, format!("{called} in hand: click where one stands. Click it here again to put it away."));
+                        doc.say(Tone::Done, format!("{called}: click to place. Esc cancels."));
                     }
                     doc.redraw();
                 }, |r| {
@@ -2064,7 +2064,7 @@ pub(crate) fn mark(p: &mut ChildSpawnerCommands, what: &str, ink: Color) {
                 bar(4.0, 8.2, 16.0, 1.5);
             }
             // A dashed line standing across the plan.
-            "Room line" => {
+            "Room divider" => {
                 bar(11.2, 1.0, 1.5, 4.0);
                 bar(11.2, 7.0, 1.5, 4.0);
                 bar(11.2, 13.0, 1.5, 4.0);
@@ -2078,7 +2078,7 @@ pub(crate) fn mark(p: &mut ChildSpawnerCommands, what: &str, ink: Color) {
                 bar(15.3, 5.0, 1.5, 11.5);
                 bar(20.5, 5.0, 1.5, 11.5);
             }
-            "Line up" => {
+            "Align" => {
                 bar(4.0, 3.0, 1.5, 12.0);
                 bar(4.0, 13.5, 16.0, 1.5);
             }
@@ -2263,7 +2263,7 @@ pub fn tool_ways(doc: &Doc) -> Vec<(String, String)> {
         _ => Vec::new(),
     };
     if tool.priced_on_card() {
-        names.push("Priced as");
+        names.push("Card assembly");
     }
     names.into_iter().map(|n| (n.to_string(), TOOL_MORE.to_string())).collect()
 }
@@ -2386,7 +2386,7 @@ fn pointer_chip(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     }
     // It stands only with a place to say: a chip that says only "Plan" is a bar with nothing in it (call 264, point 8).
     stack.spawn((glass_card(Node { display: if chip_stands(doc) { Display::Flex } else { Display::None }, align_self: AlignSelf::FlexStart, height: px(28.0), padding: UiRect::horizontal(px(12.0)), align_items: AlignItems::Center, column_gap: px(9.0), flex_shrink: 0.0, ..default() }), PointerChip)).with_children(|bar| {
-        bar.spawn(Node { flex_shrink: 0.0, ..default() }).with_child((text(fonts, if doc.bench.is_some() { "Bench" } else if doc.walk { "On foot" } else if doc.plan { "Plan" } else { "3D" }, 11.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
+        bar.spawn(Node { flex_shrink: 0.0, ..default() }).with_child((text(fonts, if doc.bench.is_some() { "Bench" } else if doc.walk { "Walk" } else if doc.plan { "Plan" } else { "3D" }, 11.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
         // A width of its own, so that the chip does not slide as the pointer comes onto the model and leaves it; wider where its words are.
         bar.spawn(Node { flex_shrink: 0.0, min_width: px(250.0), ..default() }).with_child((text(fonts, "", 11.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), PointerText, Pickable::IGNORE));
     });
@@ -2408,7 +2408,7 @@ fn priced_card_list(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot
     let reads = snap.card_priced.clone();
     p.spawn((Node { align_self: AlignSelf::Stretch, ..default() }, Pickable::IGNORE)).with_children(|line| {
         line.spawn(glass_card(Node { flex_direction: FlexDirection::Column, width: px(440.0), flex_shrink: 1.0, padding: UiRect::axes(px(8.0), px(8.0)), row_gap: px(1.0), ..default() })).with_children(|c| {
-            let mut choices: Vec<(String, Option<String>, Option<usize>)> = goes.into_iter().map(|(a, n)| (format!("Priced as {a}"), Some(a), Some(n))).collect();
+            let mut choices: Vec<(String, Option<String>, Option<usize>)> = goes.into_iter().map(|(a, n)| (format!("Assembly {a}"), Some(a), Some(n))).collect();
             choices.push(("Not priced".to_string(), None, None));
             for (name, pick, lines) in choices {
                 let mine = reads.as_ref() == Some(&pick);
@@ -2535,7 +2535,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                     // opens the list over the card. A long name is cut at the box's edge; the list has it whole.
                     if tool.priced_on_card() && !folded {
                         strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
-                            c.spawn((text(fonts, "Priced as", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                            c.spawn((text(fonts, "Assembly", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
                             let open = doc.draw.pricing_open;
                             let (said, ink) = match &snap.card_priced {
                                 Some(Some(a)) => (a.clone(), theme::ink()),
@@ -2545,7 +2545,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                                 theme::rounded(Node { align_items: AlignItems::Center, justify_content: JustifyContent::SpaceBetween, column_gap: px(8.0), padding: UiRect::axes(px(8.0), px(4.0)), border: UiRect::all(px(1.0)), min_height: px(26.0), width: px(230.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS),
                                 BackgroundColor(if open { theme::accent_glass() } else { theme::control() }),
                                 BorderColor::all(if open { theme::accent() } else { theme::control_edge() }),
-                                theme::named("Priced as"),
+                                theme::named("Card assembly"),
                                 theme::Washed,
                             ));
                             field.with_children(|b| {
@@ -2598,7 +2598,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                     }
                     // Room line is a choice in Room's fields: it parts two rooms where no wall stands (it keeps its name and its key).
                     if matches!(tool, Tool::Room | Tool::RoomLine) {
-                        on_click(&mut button(strip, fonts, "Room line", "", tool == Tool::RoomLine), |doc| tools::start(doc, Tool::RoomLine));
+                        on_click(&mut button(strip, fonts, "Room divider", "", tool == Tool::RoomLine), |doc| tools::start(doc, Tool::RoomLine));
                     }
                     if tool_folds(doc) {
                         let mut more = button(strip, fonts, if folded { "More" } else { "Less" }, "", false);
@@ -2782,9 +2782,9 @@ fn entry_words(doc: &Doc, snap: &Snapshot, field: Entry) -> (String, String) {
             _ => "Type same if it is as drawn",
         },
         Entry::RenameItem => "A name of its own, like Wall oven, 27 in",
-        Entry::KeepShape => "A name of its own, like vanity with a panel. The item is drawn as it from then on",
+        Entry::KeepShape => "A name of its own, like vanity with a panel",
         Entry::ShapeBlock => match &doc.shaping {
-            Some((shape, _, _)) if buildos_world::building::shape::starter_named(shape).is_some() => "A starter shape is not changed: keep it as a new shape first, then change that",
+            Some((shape, _, _)) if buildos_world::building::shape::starter_named(shape).is_some() => "Sample shape. Copy it to edit",
             Some((_, _, what)) => match what {
                 0..=5 => "A length in width, depth and height, like height - 6 in or -width / 2 + 2 in",
                 6 => "box or round",
@@ -3585,7 +3585,7 @@ pub(crate) fn message_card(mid: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
                     // The mark at the card's corner that puts it away (call 169).
                     card.spawn(Node { align_self: AlignSelf::FlexStart, flex_shrink: 0.0, ..default() }).with_children(|corner| {
                         let mut e = theme::flat_button(corner, fonts, "\u{00D7}", "", false);
-                        e.insert(Named { name: "Put the message away".to_string(), scrolls: false });
+                        e.insert(Named { name: "Hide message".to_string(), scrolls: false });
                         on_click(&mut e, |doc| {
                             doc.card_away = true;
                             doc.glass.waiting = 0;
@@ -3834,10 +3834,10 @@ fn says_what_to_do(doc: &Doc) -> bool {
     doc.tone == Tone::Ask || doc.message.split(|c: char| !c.is_alphanumeric()).any(|w| matches!(w.to_lowercase().as_str(), "click" | "press" | "type" | "pick" | "next"))
 }
 
-/// Whether the message names the view ("The whole job, in view.", "North is up.", "On plan: ...").
+/// Whether the message names the view ("Zoomed to fit.", "North is up.", "On plan: ...").
 fn of_the_view(message: &str) -> bool {
     let first = message.lines().next().unwrap_or("");
-    first.ends_with("in view.") || first == "North is up."
+    first.ends_with("in view.") || first == "Zoomed to fit." || first == "North is up."
 }
 
 /// Whether what the message names is no longer so: the thing it names is unpicked, the tool or the field it speaks of is put away, the step it
@@ -3847,7 +3847,7 @@ pub fn no_longer_so(doc: &Doc, was: &About, now: &About) -> bool {
     if of_the_view(said) {
         return was.looking != now.looking || matches!((&was.view, &now.view), (Some(a), Some(b)) if !same_view(a, b));
     }
-    if (said.starts_with("On plan") || said.starts_with("In 3D") || said.starts_with("On foot")) && was.looking != now.looking {
+    if (said.starts_with("On plan") || said.starts_with("In 3D") || said.starts_with("Walk:")) && was.looking != now.looking {
         return true;
     }
     // A thing by its name, or by its place in the job (which the screen says as its name).
@@ -4216,7 +4216,7 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
     }
     // A thing set down is turned a quarter at a time, to face the room.
     if part == 1 && matches!(el.kind, Kind::Fixture | Kind::Equipment | Kind::Furnishing) {
-        line(p, &|r| press(r, "Turn a quarter", "Q", KeyCode::KeyQ));
+        line(p, &|r| press(r, "Rotate", "Q", KeyCode::KeyQ));
     }
     // What the work does to a thing that is built: stays, comes down, or is new (call 149).
     // The one that holds is lit. A thing that carries cost lines is asked what is to
@@ -4472,7 +4472,7 @@ pub(crate) fn right(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap
                 // An item opened to be changed: what it is drawn as and whose trade
                 // it is, each picked with a click. (Its sizes are changed on their
                 // own rows above.)
-                if el.rows.iter().any(|r| r.label == "drawn as") {
+                if el.rows.iter().any(|r| r.label == view::ROW_DRAWN_AS) {
                     item_bench(c, fonts, doc, snap, el);
                 }
             }
@@ -4490,7 +4490,7 @@ pub(crate) fn right(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap
 pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, el: &view::ElementRows) {
     use buildos_world::building::forms::{Form, BOX};
     let said = |label: &str| el.rows.iter().find(|r| r.label == label).map(|r| r.text.clone()).unwrap_or_default();
-    let (drawn, trade) = (said("drawn as"), said("trade"));
+    let (drawn, trade) = (said(view::ROW_DRAWN_AS), said("trade"));
     let hint = |p: &mut ChildSpawnerCommands, words: &str| {
         p.spawn(Node { padding: UiRect::bottom(px(4.0)), ..default() }).with_child(text(fonts, words, 11.0, Weight::Regular, theme::ink_faint()));
     };
@@ -4499,12 +4499,12 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
     p.spawn(Node { margin: UiRect::top(px(8.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|r| {
         let at = el.path.clone();
         if on_the_bench {
-            on_click(&mut button(r, fonts, "Back to the house", "Esc", false), |doc| {
+            on_click(&mut button(r, fonts, "Done", "Esc", false), |doc| {
                 doc.bench_ask = Some(crate::bench::Ask::Leave);
                 doc.touch();
             });
         } else {
-            on_click(&mut button(r, fonts, "Bench", "", false), move |doc| {
+            on_click(&mut button(r, fonts, "Edit item", "", false), move |doc| {
                 doc.bench_ask = Some(crate::bench::Ask::Enter(at.clone()));
                 doc.touch();
             });
@@ -4544,18 +4544,18 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
     }
     // What the item is priced as (call 196; call 197 point 18): the assembly each of it set down takes, or that it is priced
     // as nothing. A click lists what goes on its kind; picking one is the model's change (`editing::item_priced_as`).
-    let priced = el.rows.iter().find(|r| r.label == "priced as").map(|r| r.text.clone());
+    let priced = el.rows.iter().find(|r| r.label == view::ROW_PRICED_AS).map(|r| r.text.clone());
     let kind = snap.items.iter().find(|i| i.0 == el.path).map(|i| i.2);
-    p.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect::bottom(px(4.0)), margin: UiRect::top(px(12.0)), flex_shrink: 0.0, ..default() }, Named { name: "Priced as row".to_string(), scrolls: true })).with_children(|c| {
+    p.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect::bottom(px(4.0)), margin: UiRect::top(px(12.0)), flex_shrink: 0.0, ..default() }, Named { name: "Assembly row".to_string(), scrolls: true })).with_children(|c| {
         match &priced {
             Some(a) => c.spawn(text(fonts, format!("Each one placed takes the lines of {a:?}."), 12.0, Weight::Medium, theme::ink())),
-            None => c.spawn(text(fonts, "Not priced: what is placed from it is in no line and no total until it is priced as an assembly.", 12.0, Weight::Medium, theme::ink_soft())),
+            None => c.spawn(text(fonts, "Not priced. Not in the total.", 12.0, Weight::Medium, theme::ink_soft())),
         };
     });
     let open = doc.pricing_item.as_deref() == Some(el.path.as_str());
     p.spawn(Node { margin: UiRect::bottom(px(6.0)), flex_shrink: 0.0, ..default() }).with_children(|r| {
         let at = el.path.clone();
-        on_click(&mut button(r, fonts, "Priced as", "", open), move |doc| {
+        on_click(&mut button(r, fonts, "Assembly", "", open), move |doc| {
             doc.pricing_item = if doc.pricing_item.as_deref() == Some(at.as_str()) { None } else { Some(at.clone()) };
             doc.touch();
         });
@@ -4575,7 +4575,7 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
         for (shown, pick) in choices {
             let mine = pick.is_some() && pick == priced;
             let path = el.path.clone();
-            row(p, mine, format!("Priced as {shown}"), move |doc| {
+            row(p, mine, format!("Assembly {shown}"), move |doc| {
                 let before = view::estimate(&mut doc.job);
                 match buildos_world::editing::item_priced_as(&mut doc.job, &path, pick.as_deref()) {
                     Ok(done) => {
@@ -4597,13 +4597,13 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
             });
         }
     }
-    heading(p, fonts, "Drawn as");
+    heading(p, fonts, "Shape");
     hint(p, "Click one. Every one of this item already placed is drawn that way, inside the box of its sizes.");
     let by_name = drawn.contains("by its name") || drawn.contains("its name saying");
     let cap = |name: &str| theme::capital(name);
     // The job's own shapes first, marked as the job's (call 205), then what the program has.
     let mut choices: Vec<(String, Option<String>, bool)> = doc.job.shapes.iter().map(|s| (cap(&s.name), Some(s.name.clone()), true)).collect();
-    choices.push(("What its name says".to_string(), None, false));
+    choices.push(("By name".to_string(), None, false));
     choices.push(("Box".to_string(), Some(BOX.to_string()), false));
     choices.extend(Form::ALL.iter().map(|f| (cap(f.name()), Some(f.name().to_string()), false)));
     for (shown, form, own) in choices {
@@ -4612,18 +4612,18 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
             Some(name) => !by_name && drawn.eq_ignore_ascii_case(name),
         };
         let (path, called, pick) = (el.path.clone(), el.name.clone(), form.clone());
-        row(p, mine, format!("Drawn as {shown}"), move |doc| {
+        row(p, mine, format!("Shape {shown}"), move |doc| {
             match buildos_world::editing::item_drawn_as(&mut doc.job, &path, pick.as_deref()) {
                 Ok(()) => {
                     doc.job.derive();
                     doc.edit("changed how it is drawn");
                     doc.say(Tone::Done, match &pick {
-                        Some(name) if own => format!("{called} is drawn as {name}, the job's own shape, wherever one stands."),
-                        Some(name) => format!("{called} is drawn as a {name}, wherever one stands."),
-                        None => format!("{called} is drawn as its name says, wherever one stands."),
+                        Some(name) if own => format!("{called}: shape {name}, the job's own."),
+                        Some(name) => format!("{called}: shape {name}."),
+                        None => format!("{called}: shape by name."),
                     });
                 }
-                Err(why) => crate::tools::cant(doc, "change what it is drawn as", why),
+                Err(why) => crate::tools::cant(doc, "change its shape", why),
             }
             doc.redraw();
         }, |r| {
@@ -4637,7 +4637,7 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
         });
     }
     heading(p, fonts, "Trade");
-    hint(p, "Which trade's item it is: where it is listed, and in a tool chest written out.");
+    hint(p, "Where the Catalog lists it.");
     for d in buildos_world::Division::ALL {
         let shown = format!("{} {}", d.number(), d.title());
         let mine = trade == format!("Division {shown}");
@@ -4669,11 +4669,11 @@ fn shape_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Sna
         p.spawn(Node { padding: UiRect::bottom(px(4.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, words, 11.0, Weight::Regular, theme::ink_faint()));
     };
     let Some(shape) = &snap.bench_shape else {
-        hint(p, "It is drawn as a plain box of its sizes: nothing to change here. Under Drawn as, below, a shape can be picked for it.".to_string());
+        hint(p, "A plain box of its size. Pick a shape under Shape, below.".to_string());
         return;
     };
     let n = shape.pieces.len();
-    hint(p, format!("Drawn as {}, {}: {}.", shape.name, if shape.own { "the job's own shape" } else { "a starter shape" }, if n == 1 { "1 block".to_string() } else { format!("{n} blocks") }));
+    hint(p, format!("{}, {}: {}.", shape.name, if shape.own { "the job's own shape" } else { "a sample shape" }, if n == 1 { "1 block".to_string() } else { format!("{n} blocks") }));
     let picked = crate::tools::picked_block(doc, n);
     for (i, piece) in shape.pieces.iter().enumerate() {
         let number = i + 1;
@@ -4702,22 +4702,22 @@ fn shape_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Sna
                 on_click(&mut button(r, fonts, "Take block away", "", false), move |doc| crate::tools::shape_take(doc, &name, block));
             }
         } else {
-            on_click(&mut button(r, fonts, "Keep as a new shape", "", matches!(doc.entry, Some((Entry::KeepShape, _)))), |doc| {
+            on_click(&mut button(r, fonts, "Copy shape", "", matches!(doc.entry, Some((Entry::KeepShape, _)))), |doc| {
                 doc.open(Entry::KeepShape, "");
                 doc.fresh = true;
-                doc.say(Tone::Done, "Keep as a new shape: type what it is called. The item is drawn as the copy, and the copy is the job's own to change. Enter sets it.");
+                doc.say(Tone::Done, "Copy shape: type its name. Enter sets it.");
             });
         }
     });
     if !shape.own {
-        hint(p, "A starter shape is kept as the job's own before it is changed: its figures are shown here and not typed.".to_string());
+        hint(p, "Sample shape: copy it to edit. Its figures are shown, not typed.".to_string());
     }
     if matches!(doc.entry, Some((Entry::KeepShape, _))) {
         entry_box(p, fonts, doc, snap);
     }
     let Some(number) = picked else {
         if n > 0 {
-            hint(p, "Click a block to outline it on the bench and read its figures.".to_string());
+            hint(p, "Click a block to outline it and read its figures.".to_string());
         }
         return;
     };
@@ -5166,7 +5166,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
         under = format!("{}and {more} more", if under.is_empty() { String::new() } else { format!("{under}, ") });
     }
     // An item is kept with the job's types; to a person it is an item.
-    let kind = if el.rows.iter().any(|r| r.label == "drawn as") { "Item" } else { theme::kind_name(el.kind) };
+    let kind = if el.rows.iter().any(|r| r.label == view::ROW_DRAWN_AS) { "Item" } else { theme::kind_name(el.kind) };
     thing_header(p, fonts, doc, el, kind, under);
     if !doc.together.is_empty() {
         p.spawn(Node { margin: UiRect::top(px(6.0)), ..default() }).with_child(text(fonts, "Work (Existing, To demolish, New work) and Delete act on all that are selected. Every other button acts on this one only. Esc lets go of them all.", 11.5, Weight::Regular, theme::ink_soft()));
@@ -5285,7 +5285,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                     },
                 }
                 if let Some((x, rate)) = rate.and_then(|rate| rate.value.map(|x| (x, rate))) {
-                    stat(r, fonts, "All in", view::money(x), rate.unit.trim_start_matches('$'), rate.status);
+                    stat(r, fonts, &format!("Cost per {}", rate.unit.trim_start_matches("$/")), view::money(x), "", rate.status);
                 }
             });
         }
@@ -5397,7 +5397,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
     });
     let finish = buildos_world::finish::said_of(&snap.dress, &el.path, el.kind);
     let first = finish.first().map(|(what, _)| first_line(&pretty(what), 28));
-    disclosure_noted(p, fonts, doc, 1, "Where it came from", "Where it came from", None, first, where_typing, |p| {
+    disclosure_noted(p, fonts, doc, 1, "Source", "Source", None, first, where_typing, |p| {
         // What it is dressed in, and what priced on it says so (call 58).
         if !finish.is_empty() {
             heading(p, fonts, "Finish");
@@ -5959,7 +5959,7 @@ mod bar_tests {
         assert_eq!(t, m + crate::clusters::CLUSTER_H + 8.0 + 40.0, "the cluster and the next-step line at the top");
         assert!(b >= m + crate::screen::TOOL_H, "the dock is at the foot: {b}");
         doc.glass.guide_away = true;
-        assert_eq!(glass_edges(&doc).1, m + crate::clusters::CLUSTER_H + 8.0, "the next step put away: the cluster alone");
+        assert_eq!(glass_edges(&doc).1, m + crate::clusters::CLUSTER_H + 8.0, "the next step hidden: the cluster alone");
         doc.selected = Some("wall-0001".to_string());
         assert_eq!(glass_edges(&doc).2, m, "a thing selected: the view does not move for its panel");
         let before = glass_edges(&doc).3;
@@ -5976,7 +5976,7 @@ mod bar_tests {
         let mut snap = Snapshot::default();
         let mut drawing = crate::scene::Drawing::default();
         snap.drawn.push(window);
-        assert!(!selection_not_drawn(&doc, &snap, &drawing), "nothing selected: nothing to let go");
+        assert!(!selection_not_drawn(&doc, &snap, &drawing), "nothing selected: nothing to drop");
         doc.selected = Some("window-0001".to_string());
         assert!(!selection_not_drawn(&doc, &snap, &drawing), "all levels on show: drawn");
         doc.show.storey = Some("storey-ground".to_string());
@@ -6226,7 +6226,7 @@ mod bar_tests {
         // (Call 472, point 3: the tool chest is where Delete item, Rename item, New item and the bench are worked, so what they say is said
         // with it open, past the sheet.)
         doc.glass.menu = Some(crate::clusters::Menu::Items);
-        assert!(job_sheet_open(&doc) && !said_aside(&doc), "the tool chest open: what is said is seen");
+        assert!(job_sheet_open(&doc) && !said_aside(&doc), "the catalog open: what is said is seen");
         assert_eq!(said_inset(&doc), crate::clusters::ITEMS_W + 8.0, "and past the sheet, not on it");
         doc.glass.menu = Some(crate::clusters::Menu::Job);
         assert_eq!(said_inset(&doc), 0.0, "no sheet of that kind: the card is at the foot's left");

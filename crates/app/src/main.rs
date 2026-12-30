@@ -350,7 +350,7 @@ pub fn set_view(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, plan: bool, w
     }
     // The bench (call 195) is looked at in 3D from outside: a plan or a walk is for the house.
     if doc.bench.is_some() && (plan || walk) {
-        doc.say(Tone::Refused, format!("There is no {} on the bench. Back to the house (Esc) first.", if walk { "walk" } else { "plan" }));
+        doc.say(Tone::Refused, format!("No {} while editing an item. Esc first.", if walk { "walk" } else { "plan" }));
         doc.touch();
         return;
     }
@@ -359,7 +359,7 @@ pub fn set_view(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, plan: bool, w
         orbit.target = Vec3::new(0.0, floor + scene::EYE_FT, 0.0);
         orbit.pitch = 0.04;
         orbit.yaw = 1.9;
-        doc.say(Tone::Done, "On foot. W A S D to walk, drag with the right button to look around, V to come out.");
+        doc.say(Tone::Done, "Walk: W A S D to move, right-drag to look, V to leave.");
     } else if !walk && doc.walk {
         orbit.go_home();
         doc.say(Tone::Done, "Back outside.");
@@ -919,7 +919,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                 // A length let go leaves the line's start where it was: said, so that
                 // "Cancelled" is not read as the wall cancelled (call 86).
                 if field == Entry::Length && !doc.draw.picked.is_empty() {
-                    doc.say(Tone::Done, "Length let go. The start is kept: click the next corner or type a length, or Esc again to let go of the start.");
+                    doc.say(Tone::Done, "Length cancelled; start kept. Click the next corner, or Esc again.");
                 } else {
                     doc.say(Tone::Done, "Cancelled.");
                 }
@@ -1141,10 +1141,10 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
         if keys.just_pressed(KeyCode::Escape) {
             if doc.draw.picked.is_empty() {
                 doc.draw.tool = None;
-                doc.say(Tone::Done, "Tool put away.");
+                doc.say(Tone::Done, "Cancelled.");
             } else {
                 doc.draw.picked.clear();
-                doc.say(Tone::Done, "Let go. Click a new start, or Esc again to put the tool away.");
+                doc.say(Tone::Done, "Click the next start. Esc ends.");
             }
             doc.redraw();
             return;
@@ -1432,7 +1432,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
     if keys.just_pressed(KeyCode::KeyF) {
         // Frame says what it did, and on foot says why it did nothing (J22B-5, J22B-7).
         if doc.walk {
-            doc.say(Tone::Refused, "Whole job shows the job from outside. On foot there is no outside: press V to come out first.");
+            doc.say(Tone::Refused, "Zoom to fit works from outside. Press V to leave Walk first.");
         } else {
             scene::frame(doc, &mut orbit, &snap);
         }
@@ -1484,7 +1484,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                 let a = kind.map(|k| theme::kind_name(k).to_lowercase()).unwrap_or_default();
                 if doc.choosing {
                     doc.choosing = false;
-                    doc.say(Tone::Done, "The list of assemblies is put away.");
+                    doc.say(Tone::Done, "Cancelled.");
                 } else if fits {
                     doc.choosing = true;
                     doc.say(Tone::Done, format!("Pick an assembly for this {a} from the list."));

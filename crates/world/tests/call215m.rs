@@ -164,7 +164,7 @@ fn a_code_no_rule_reads_is_refused_with_how_to_write_it() {
     let b = say(&mut job, "B");
     assert!(b.contains("B has no number") && b.contains("B reads the width in inches: B42 is 42 in wide"), "{b}");
     let x = say(&mut job, "X42");
-    assert!(x.contains("X42 is not in the tool chest") && x.contains("no cabinet rule reads X") && x.contains("The letters the rules read are B, SB, DB, BLB, LS, W, T, F"), "{x}");
+    assert!(x.contains("X42 is not in the catalog") && x.contains("no cabinet rule reads X") && x.contains("The letters the rules read are B, SB, DB, BLB, LS, W, T, F"), "{x}");
     // The window's way of keeping the list of what there is out of its sentence still works.
     assert!(x.contains(". It has: B12"), "{x}");
     // No software words, no decimals.
@@ -175,7 +175,7 @@ fn a_code_no_rule_reads_is_refused_with_how_to_write_it() {
     }
     // A name that is not a code at all is refused as it always was.
     let dish = say(&mut job, "Toaster");
-    assert!(dish.starts_with("Toaster is not in the tool chest. It has: "), "{dish}");
+    assert!(dish.starts_with("Toaster is not in the catalog. It has: "), "{dish}");
     assert_eq!(save(&mut job), before);
     // A code that a rule reads is not left half made when the run is refused.
     let big = ed::cabinets(&mut job, &level, &east, &room, "1 ft", &codes("B96 B96 B96 B96"), false, assumed()).unwrap_err();

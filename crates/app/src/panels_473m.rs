@@ -90,7 +90,7 @@ fn a_message_goes_when_what_it_names_is_no_longer_so() {
     let was = now(&doc, 0.0);
     assert!(!no_longer_so(&doc, &was, &now(&doc, 0.0)));
     doc.draw.tool = None;
-    assert!(no_longer_so(&doc, &was, &now(&doc, 0.0)), "the tool is put away");
+    assert!(no_longer_so(&doc, &was, &now(&doc, 0.0)), "the tool is cancelled");
     // The step is done; what was done stays said.
     doc.say(Tone::Done, "A new job, not yet saved. Next, at the top left, says where to start.");
     let was = now(&doc, 0.0);
@@ -101,7 +101,7 @@ fn a_message_goes_when_what_it_names_is_no_longer_so() {
     doc.draw.edits += 1;
     assert!(!no_longer_so(&doc, &was, &now(&doc, 0.0)), "it was saved, whatever is drawn since");
     // The view has moved from where it says it is.
-    doc.say(Tone::Done, "The whole job, in view.");
+    doc.say(Tone::Done, "Zoomed to fit.");
     let was = now(&doc, 0.0);
     assert!(!no_longer_so(&doc, &was, &now(&doc, 0.001)), "at rest");
     assert!(no_longer_so(&doc, &was, &now(&doc, 0.4)), "turned away");

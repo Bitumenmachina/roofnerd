@@ -172,13 +172,13 @@ shot                        # 01 the pointer on the west wall: a red ghost, and 
 at_model -0.25 8 5; drawn_for 3 3; aside; cp "$BUILDOS_MAP" "$T/map-picked"
 shot                        # 02 the same wall picked: its tag says it too
 esc
-on "Whole job"; sleep 10
+on "Zoom to fit"; sleep 10
 wheel_at 4 -0.25 4 6; aside
 place_xy 1.2 -0.375 3.0937; echo "$PX $PY" > "$T/dots-close"
 place_xy 1.2 -0.25 2.6; echo "$PX $PY" >> "$T/dots-close"
 place_xy 1.2 -0.25 3.45; echo "$PX $PY" >> "$T/dots-close"
 shot                        # 03 the stone, its cap, the corner, and the window in its casing on white siding
-on "Whole job"; sleep 10
+on "Zoom to fit"; sleep 10
 wheel_at -1 -1 8.5 8; aside
 shot                        # 04 the hip cap over the fascia at the corner
 '

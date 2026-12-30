@@ -166,10 +166,10 @@ STEP=All; grep -P '^state' "\$BUILDOS_MAP" > "\$T/state-all.txt"
 said_is "All: every switch as it was before a trade was pressed."
 shot                                    # 09 all: as it was
 # Sizes by itself, over the house as it will be built: the work inside is not tagged, and it says so.
-STEP=sizes-alone; on "Show Sizes"; sleep 5
+STEP=sizes-alone; on "Show Dimensions"; sleep 5
 said_is "Sizes: switched on. The work inside is tagged when the house is seen through (X) or its frame is shown."
 tags; boxes
-on "Show Sizes"; sleep 3
+on "Show Dimensions"; sleep 3
 # A far view of the plumbing: a run is never thinner than two dots.
 trade Plumbing
 STEP=far
@@ -178,7 +178,7 @@ sleep 8; park
 place_box vent 9.68 23.45 23.6 27.69 17.31 23.6   # call 250: the vent (2 in, 18.5 ft east, 22 ft north, from 11.5 to 23.6 ft up): the patch at its top end, seen from far off
 shot                                    # 10 far off: the runs are as wide as two dots
 trade All
-on "Whole job"; sleep 10                    # the view comes back to the house
+on "Zoom to fit"; sleep 10                    # the view comes back to the house
 STEP=clashes; on "Show Clashes"; sleep 8; park
 tags; boxes
 grep -P '^text\tmodel\t' "\$BUILDOS_MAP" > "\$T/words-clashes.txt" || true

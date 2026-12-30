@@ -93,7 +93,7 @@ import os, sys
 T = sys.argv[1]
 SHEETS = [  # key, the sheet's name on the map, the lettering of its title
     ("job", "Job menu sheet", "Text size: {step}"), ("bring", "Import sheet", "Import"), ("write", "Export sheet", "Export"),
-    ("chest", "Tool chest sheet", "Tool chest"), ("keys", "Shortcuts sheet", "Keyboard shortcuts"), ("said", "Activity log sheet", "Activity log"),
+    ("chest", "Catalog sheet", "Catalog"), ("keys", "Shortcuts sheet", "Keyboard shortcuts"), ("said", "Activity log sheet", "Activity log"),
     ("steps", "Getting started sheet", "Getting started"), ("layers", "Layers sheet", "Layers"), ("view", "View sheet", "View"),
     ("levels", "Levels sheet", "Levels")]
 MOVE = "Click a point on it, then where that point goes; or press on it and drag."
@@ -145,10 +145,10 @@ for view, label, strip in (("1600", "1600 by 960, default lettering", True), ("1
         line(not wrong, f"{key} ({view}): " + ("title drawn, every control whole in the window" + (", no 'more below' strip" if strip else "") + ", gone on Escape" if not wrong else "; ".join(wrong[:3])))
     # Call 267, point 5: the tool chest has no button named Close in its list; the sheet is put away by its mark, which stands in it.
     o = load(os.path.join(T, f"m-{view}-chest-open.txt"))
-    if o and "Tool chest sheet" in o["rect"]:
-        box = o["rect"]["Tool chest sheet"]
+    if o and "Catalog sheet" in o["rect"]:
+        box = o["rect"]["Catalog sheet"]
         stands = lambda n: n in o["rect"] and box[0] <= o["rect"][n][0] + o["rect"][n][2] / 2 <= box[0] + box[2] and box[1] <= o["rect"][n][1] + o["rect"][n][3] / 2 <= box[1] + box[3]
-        wrong = (["a button named Close stands in it"] if stands("Close") or stands("Close tool chest") else []) + ([] if stands("Put the tool chest away") else ["its put-away mark does not stand in it"])
+        wrong = (["a button named Close stands in it"] if stands("Close") or stands("Close tool chest") else []) + ([] if stands("Hide catalog") else ["its put-away mark does not stand in it"])
         line(not wrong, f"tool chest ({view}): " + ("no button named Close stands in it; its put-away mark does" if not wrong else "; ".join(wrong)))
     else:
         line(False, f"tool chest ({view}): not opened")

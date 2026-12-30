@@ -115,7 +115,7 @@ esc; esc; park
 xdotool key F2; drawn_for 3 4                  # save
 cp "$J" "$T/after.json"
 on "3D"; sleep 8
-on "Whole job"; sleep 8
+on "Zoom to fit"; sleep 8
 on "Show See through"; sleep 6; park          # the walls as glass, so what stands inside them is seen
 shot                                     # 09 the same, in 3D
 on "Undo"; sleep 5; park
@@ -187,7 +187,7 @@ says "$T/said.txt" " in Kitchen: a run of 13' 0\", from 1' 0\" to 14' 0\" along 
 says "$T/said.txt" "Undone: Set 6 boxes along wall "
 says "$T/said.txt" "Countertop: 13' 0\" long by 25 1/2 in deep, 34 1/2 in up; 27.62 SF, front edge 13 LF."
 # call 225: B99 is now a box made by the rule for B (call 215); a code no rule reads is Q99, and the model says so
-says "$T/said.txt" "Can't set the run: Q99 is not in the tool chest, and no cabinet rule reads Q."
+says "$T/said.txt" "Can't set the run: Q99 is not in the catalog, and no cabinet rule reads Q."
 says "$T/said.txt" "The list above the field has the boxes and the appliances this job has."
 # A refusal is said on the card and in the message line, once: not again in the panel, and the
 # list of what there is is not said again in it either (call 161).

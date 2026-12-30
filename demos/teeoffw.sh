@@ -90,7 +90,7 @@ at 6 5; shift_at 11.85 5; off two                          # 03 04 A's 12 LF pie
 sheet "Verify $(name "$TB")"; off three                    # 05 06 B's tee: its second piece was moved
 sheet "Verify $(name "$TC")"; off size                     # 07 08 C's tee: its second piece is 8 in
 sheet "Verify $(name "$TA")"; at 20 5                      # the view back on A, and its 42 LF piece picked
-on "Where it came from"; on "Size"                         # its size on its panel
+on "Source"; on "Size"                         # its size on its panel
 said=\$(wc -l < "$T/map.txt.said"); typed "8 in round" picture # 09 what is typed
 sleep 2; tail -n +\$((said + 1)) "$T/map.txt.said" > "$T/sized.said"; park; shot # 10 its size now
 done_as sized; on "Undo"; sleep 2; park; done_as sized-undone

@@ -220,17 +220,17 @@ for S, s, size, step_row in (("F", "f", "1024 696", "3 1.50 3"), ("T", "t", "102
         if tool in PRICED:
             # K9 (call 406): "Priced as" whole, as a part is: its label and its box whole inside the card, the box 230 units wide, what it reads in it.
             bad = []
-            pb = m["rect"].get("Priced as")
-            pl = nearest(m, "Priced as", card, 11.0)
+            pb = m["rect"].get("Card assembly")
+            pl = nearest(m, "Assembly", card, 11.0)
             if pl is None: bad.append("its label: not on the window")
             elif not inside(card, pl[2]): bad.append(f"its label: {box(pl[2])}")
             if pb is None: bad.append("its box: not on the map")
             else:
                 if not inside(card, pb): bad.append(f"its box: {box(pb)}")
                 if abs(pb[2] / k - 230.0) > 0.5: bad.append(f"its box {pb[2] / k:.1f} units wide, not 230")
-                reads = [t for t in m["types"] if t[3] and t[3] != "Priced as" and holds(pb, t[2])]
+                reads = [t for t in m["types"] if t[3] and t[3] != "Assembly" and holds(pb, t[2])]
                 if not reads: bad.append("what it reads: nothing in its box")
-            line(f"{n}-K9", "Priced as whole: its label and its box inside the card, the box 230 units wide, what it reads in it", not bad,
+            line(f"{n}-K9", "Assembly whole: its label and its box inside the card, the box 230 units wide, what it reads in it", not bad,
                  "; ".join(bad) or f"box {box(pb)}; reads {', '.join(t[3] for t in reads)}")
         d0, d = dock_of(m0), dock_of(m)
         ok = d0 is not None and d is not None and abs(d0[0] - d[0]) <= 0.5 and abs(d0[1] - d[1]) <= 0.5 and abs(d0[3] - d[3]) <= 0.5

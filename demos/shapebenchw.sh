@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A shape seen and changed on the bench (DECISIONS.md call 205, point 6, with the one point of call 206 that is the window's):
-# an item's shape listed block by block on the bench; a starter shape shown and not changed; "Keep as a new shape"; a block
+# an item's shape listed block by block on the bench; a starter shape shown and not changed; "Copy shape"; a block
 # added, its figures typed, one refused; a block taken away and Undo; the things set down drawn from the job's own shape;
 # the saved job the same, to the byte, as the command line's `shape` verb makes by the same steps; and an assembly changed
 # for another saying what was typed on a line that came off, with its dollars. STATUS.md ("A shape on the bench: a
@@ -9,7 +9,7 @@
 # Four sessions in the window, each on its own run of the program and each from the job the one before left (so that each
 # can be run in ten minutes), then the command line:
 #   a  the made-up whole house and the sample catalog, "Vanity, 36 in" set down twice; the bench; its three blocks; a click on
-#      the third; a figure typed on a starter shape (refused); "Keep as a new shape"                     (steps 1 to 3)
+#      the third; a figure typed on a starter shape (refused); "Copy shape"                     (steps 1 to 3)
 #   b  a block added, its six figures typed; the panel on the vanity's front measured in the picture; a figure above the box
 #      refused                                                                                           (steps 4 and 5)
 #   c  Take block away and Undo; back to the house, both vanities close up; "Base cabinet, 36 in" on the bench, still 3 blocks
@@ -96,8 +96,8 @@ cat > "$T/steps-a.sh" <<'STEPS'
 start "$JOB"
 cp "$JOB" "$T/saved-0.json"
 open_item "Vanity, 36 in"
-on_right "Bench"; sleep 12; park
-shot; keep_map 01                           # 01 the vanity on the bench: Shape, three blocks; no Add block; Keep as a new shape
+on_right "Edit item"; sleep 12; park
+shot; keep_map 01                           # 01 the vanity on the bench: Shape, three blocks; no Add block; Copy shape
 # (call 492, contract 490T2 point 1) Four places of the vanity, asked of the program: each half of its front, its west side and its top (demos/places.md).
 place_box front-west 18.8 13.12 0.7 19.85 13.12 2.1
 place_box front-east 20.15 13.12 0.7 21.2 13.12 2.1
@@ -110,7 +110,7 @@ typed "height + 1 in"; sleep 5; park
 keep_said 02t
 shot; keep_map 03                           # 03 what a starter shape says when typed on
 esc
-on_right "Keep as a new shape"; sleep 4
+on_right "Copy shape"; sleep 4
 typed "vanity with a panel"; sleep 6; park
 keep_said 03
 keep_map 03k                                # the picked block stays picked on the copy
@@ -127,9 +127,9 @@ for n in 01 02 03 04; do
 done
 echo "  8 pictures saved to $OUT/a"
 echo
-echo "== 1. The vanity on the bench: Shape lists its 3 blocks; no Add block; Keep as a new shape, with its line of why =="
+echo "== 1. The vanity on the bench: Shape lists its 3 blocks; no Add block; Copy shape, with its line of why =="
 for b in 1 2 3; do shown a-01 "Shape block $b"; done
-shown a-01 "Keep as a new shape"; absent a-01 "Add block"; absent a-01 "Take block away"
+shown a-01 "Copy shape"; absent a-01 "Add block"; absent a-01 "Take block away"
 echo
 echo "== 2. A click on the third row picks the top: outlined on the bench; its rows read as the table writes them; typing on a starter shape is refused in words =="
 shown a-02 "Up to"; shown a-02 "Across from"; shown a-02 "Across to"
@@ -145,13 +145,13 @@ assert r[6:12] == want, f"the picked block's rows read {r[6:12]}, to read {want}
 assert any(x[0] == "edge" and x[1] == "block" for x in rows), "the block is not outlined on the bench"
 print("    block 3 is the countertop, a box, there always: across -width / 2 to width / 2, back 0 to depth, up from height - min(40 mm, 0.06 * height) to height")
 PY
-says "$T/said-a-02t.txt" "is a starter shape, and a starter shape is not changed"
-says "$T/said-a-02t.txt" "keep it as a new shape first, then change that"
+says "$T/said-a-02t.txt" "is a sample shape and is not changed"
+says "$T/said-a-02t.txt" "copy it first, then change the copy"
 echo
 echo "== 3. Kept as a new shape: one item drawn as it, two placed follow; the item's Drawn as lists it; the picture is the vanity as it was =="
-says "$T/said-a-03.txt" "Vanity with a panel: kept as a new shape from base cabinet: its 3 blocks, word for word. 1 item is drawn as it, and 2 things placed from it follow."
-shown a-04 "Drawn as Vanity with a panel"; shown a-04 "Add block"; absent a-04 "Keep as a new shape"
-shown a-03k "Take block away"; absent a-03k "Keep as a new shape"; absent a-04 "Take block away"
+says "$T/said-a-03.txt" "Vanity with a panel: copied from base cabinet: its 3 blocks, word for word. 1 item is drawn as it, and 2 things placed from it follow."
+shown a-04 "Shape Vanity with a panel"; shown a-04 "Add block"; absent a-04 "Copy shape"
+shown a-03k "Take block away"; absent a-03k "Copy shape"; absent a-04 "Take block away"
 python3 -I - "$OUT/a" <<'PY'
 import sys
 from PIL import Image, ImageChops
@@ -182,7 +182,7 @@ cat > "$T/steps-b.sh" <<'STEPS'
 open_window "$JOB"
 sleep 8; park
 open_item "Vanity, 36 in"
-on_right "Bench"; sleep 12; park
+on_right "Edit item"; sleep 12; park
 on_right "Add block"; sleep 6; park
 keep_said 01
 shot; keep_map 01                           # 01 a fourth row, picked: a box the vanity's whole size
@@ -266,21 +266,21 @@ cat > "$T/steps-c.sh" <<'STEPS'
 open_window "$JOB"
 sleep 8; park
 open_item "Vanity, 36 in"
-on_right "Bench"; sleep 12; park
+on_right "Edit item"; sleep 12; park
 on_right "Shape block 4"; sleep 4
 on_right "Take block away"; sleep 6; park
 keep_said 01
 shot; keep_map 01                           # 01 three rows, the picture as the kept shape began
 on "Undo"; sleep 6; park
 shot; keep_map 02                           # 02 Undo: four rows again
-on_right "Back to the house"; sleep 12; park
+on_right "Done"; sleep 12; park
 model_to -4.6 4.3 0; drawn_for 2 2          # (call 250: the ground just in front of the first vanity, 4.6 ft west and 4.3 ft north of the job's zero)
 for i in 1 2 3; do xdotool click 4; drawn_for 2 2; done; sleep 6; park
 shot; keep_map 03                           # 03 back in the house, one vanity close up: the panel on its front
 xdotool key F2; drawn_for 3 3
 cp "$JOB" "$T/saved-c.json"
 esc; sleep 2; open_item "Base cabinet, 36 in"
-on_right "Bench"; sleep 12; park
+on_right "Edit item"; sleep 12; park
 shot; keep_map 04                           # 04 Base cabinet, 36 in on the bench: still 3 blocks, no panel
 keep_said end
 close_window
@@ -310,7 +310,7 @@ echo "    its front, side and top with the block taken away (call 492): as they 
 python3 -W ignore demos/places.py same 3 "$OUT/a/04-model.png" "$OUT/c/01-model.png" "$T" front-west front-east side top || exit 1
 echo
 echo "== 7. Back to the house: both vanities show the panel (a close picture of one); Base cabinet, 36 in still has 3 blocks and no panel =="
-shown c-04 "Shape block 3"; absent c-04 "Shape block 4"; shown c-04 "Keep as a new shape"; absent c-04 "Add block"
+shown c-04 "Shape block 3"; absent c-04 "Shape block 4"; shown c-04 "Copy shape"; absent c-04 "Add block"
 echo "    (the close picture is $OUT/c/03-model.png: it is looked at, and what it shows is said in STATUS.md)"
 fi
 

@@ -40,7 +40,7 @@ keep set; shot                             # 03 the scale is set
 on "Layers"; sleep 2
 keep layers; shot                          # 04 Set scale under Plans, in Layers
 esc; park
-on "Put the next step away"; sleep 2
+on "Hide next step"; sleep 2
 on "Add level"; sleep 2; typed "Upper, 8 ft, 8 ft"
 on "Drawing"; sleep 3
 on "File made-up-plan.pdf"; sleep 2; xdotool key Return; drawn_for 3 3; sleep 8; park

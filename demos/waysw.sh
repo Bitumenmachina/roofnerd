@@ -88,13 +88,13 @@ larger 1; larger 2; larger 3
 [ -z "$(where model 'Smaller text')" ] || esc
 park
 echo "WINDOW: $(awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$BUILDOS_MAP"); LETTERING: $(awk -F'\t' '$1=="lettering" {print $2, $3}' "$BUILDOS_MAP")"
-echo "VIEWWAYS: $(grep -cE $'^way\t(Walk|Whole job|North arrow)\tView$' "$BUILDOS_MAP") of 3"; grep -E $'^way\t(Walk|Whole job|North arrow)\t' "$BUILDOS_MAP"
-for n in "Walk" "Whole job" "North arrow"; do [ -z "$(where model "$n")" ] || echo "IN VIEW WITH THE LIST SHUT: $n"; done
+echo "VIEWWAYS: $(grep -cE $'^way\t(Walk|Zoom to fit|North arrow)\tView$' "$BUILDOS_MAP") of 3"; grep -E $'^way\t(Walk|Zoom to fit|North arrow)\t' "$BUILDOS_MAP"
+for n in "Walk" "Zoom to fit" "North arrow"; do [ -z "$(where model "$n")" ] || echo "IN VIEW WITH THE LIST SHUT: $n"; done
 shot
-if [ "$(grep -cE $'^way\t(Walk|Whole job|North arrow)\tView$' "$BUILDOS_MAP")" != 3 ]; then echo "STOPPED: the three have no way through View"; close_window; touch "$T/end-c"; exit 0; fi
+if [ "$(grep -cE $'^way\t(Walk|Zoom to fit|North arrow)\tView$' "$BUILDOS_MAP")" != 3 ]; then echo "STOPPED: the three have no way through View"; close_window; touch "$T/end-c"; exit 0; fi
 # The View list opened: a picture, read as a person; and where its rows stand, as the program says.
 on "View"; drawn_for 4 4; park
-for n in "Walk" "Whole job" "North arrow" "Sun"; do echo "OPEN: $n at $(where model "$n")"; done
+for n in "Walk" "Zoom to fit" "North arrow" "Sun"; do echo "OPEN: $n at $(where model "$n")"; done
 awk -F'\t' '$1=="type" && $2=="model" && $NF=="North up" {print "NORTH WORD: " $NF " at " $5 ", " $6}' "$BUILDOS_MAP"
 shot
 esc; park
@@ -112,8 +112,8 @@ on "North arrow"; drawn_for 4 4; view_rest; park
 echo "BEARING AFTER: $(view_turn)"
 echo "NORTH SAID: $(said)"
 shot
-# Whole job, through View: the line the key F gave.
-on "Whole job"; drawn_for 4 4; view_rest; park
+# Zoom to fit, through View: the line the key F gave.
+on "Zoom to fit"; drawn_for 4 4; view_rest; park
 echo "WHOLE SAID: $(said)"
 shot
 close_window
@@ -171,7 +171,7 @@ close_window
 STEPS
 # Session b's message is what its assertion below reads: kept aside while c and d run, and put back.
 cp "$T/missing.txt" "$T/missing-b.txt" 2>/dev/null || rm -f "$T/missing-b.txt"
-echo "---- session c (1366 by 768, the largest lettering: Walk, the north arrow and Whole job through View)"
+echo "---- session c (1366 by 768, the largest lettering: Walk, the north arrow and Zoom to fit through View)"
 session_at c 1366x768 | tee "$T/c.log"
 echo "---- session d (1024 by 768, the largest lettering: the dock's opener, and Wall through it)"
 session_at d 1024x768 | tee "$T/d.log"
@@ -186,15 +186,15 @@ grep -q "^LETTERING after Larger: 1" "$T/a.log" && grep -q "^LETTERING after Sma
 grep -q "not on screen in the model window: No such control" "$T/missing.txt" || { echo "FAIL: a control with no way did not fail with the kit's message"; exit 1; }
 # Sessions c and d (demos/waysw.md points 4 and 5)
 grep -q "^END: session c reached its end" "$T/c.log" && ! grep -q "^MISSING (c)" "$T/c.log" || { echo "FAIL: session c stopped before its end"; exit 1; }
-grep -q "^VIEWWAYS: 3 of 3" "$T/c.log" || { echo "FAIL: at 1366 by 768 at the largest lettering Walk, Whole job and the north arrow are not all reached through View"; exit 1; }
+grep -q "^VIEWWAYS: 3 of 3" "$T/c.log" || { echo "FAIL: at 1366 by 768 at the largest lettering Walk, Zoom to fit and the north arrow are not all reached through View"; exit 1; }
 ! grep -q "^IN VIEW WITH THE LIST SHUT: " "$T/c.log" || { echo "FAIL: one of the three stands in view with the View list shut"; exit 1; }
-for n in "Walk" "Whole job" "North arrow"; do grep -qE "^OPEN: $n at [0-9]" "$T/c.log" || { echo "FAIL: $n is not in the View list opened"; exit 1; }; done
+for n in "Walk" "Zoom to fit" "North arrow"; do grep -qE "^OPEN: $n at [0-9]" "$T/c.log" || { echo "FAIL: $n is not in the View list opened"; exit 1; }; done
 grep -q "^NORTH WORD: North up" "$T/c.log" || { echo "FAIL: the north arrow's row in the View list does not read North up"; exit 1; }
-grep -q "^WALK SAID: On foot\." "$T/c.log" || { echo "FAIL: Walk through View did not put the view on foot"; exit 1; }
+grep -q "^WALK SAID: Walk:" "$T/c.log" || { echo "FAIL: Walk through View did not put the view on foot"; exit 1; }
 grep -q "^3D SAID: Back outside\." "$T/c.log" || { echo "FAIL: 3D did not bring the view back from on foot"; exit 1; }
 awk '/^BEARING BEFORE: /{b=$3} /^BEARING AFTER: /{a=$3} END {exit !(b != "" && a != "" && (b < -6 || b > 6) && a > -0.5 && a < 0.5)}' "$T/c.log" || { echo "FAIL: the north arrow through View did not turn the view north-up"; exit 1; }
 F="$(sed -n 's/^F SAID: //p' "$T/c.log")"; W="$(sed -n 's/^WHOLE SAID: //p' "$T/c.log")"
-[ -n "$F" ] && [ "$F" = "$W" ] || { echo "FAIL: Whole job through View said \"$W\" where the key F said \"$F\""; exit 1; }
+[ -n "$F" ] && [ "$F" = "$W" ] || { echo "FAIL: Zoom to fit through View said \"$W\" where the key F said \"$F\""; exit 1; }
 grep -q "^END: session d reached its end" "$T/d.log" && ! grep -q "^MISSING (d)" "$T/d.log" || { echo "FAIL: session d stopped before its end"; exit 1; }
 grep -q $'^WALLWAY: way\tWall\tMore tools' "$T/d.log" || { echo "FAIL: at 1024 by 768 Wall has no way through More tools"; exit 1; }
 grep -qE "^OPENER: at [0-9].*WORDS: (.*; )?Tools; " "$T/d.log" && ! grep -q "^OPENER: .*More tools; " "$T/d.log" || { echo "FAIL: at 1024 by 768 the dock's opener does not read Tools"; exit 1; }
@@ -202,5 +202,5 @@ grep -q "^IN HAND: Wall " "$T/d.log" && grep -q "^D SAID: Wall: " "$T/d.log" || 
 grep -q "^END: session e reached its end" "$T/e.log" && ! grep -q "^MISSING (e)" "$T/e.log" && grep -q "^WINDOW: 720 520" "$T/e.log" || { echo "FAIL: session e stopped before its end"; exit 1; }
 grep -q "^COUNTERWAY: Tool more$" "$T/e.log" && ! grep -q "^COUNTERTOP IN VIEW, FOLDED" "$T/e.log" || { echo "FAIL: at 720 by 520 the Cabinets panel is not folded with Countertop under its More"; exit 1; }
 grep -qE "^COUNTERTOP AFTER: [0-9]" "$T/e.log" && grep -q "^COUNTERWAY AGAIN: Tool more$" "$T/e.log" || { echo "FAIL: Countertop was not reached through More, or the panel did not fold again when it was taken in hand anew"; exit 1; }
-echo "PASS: with the view's cluster folded, Walk, the north arrow (North up) and Whole job pressed through View do what they did; at 1024 by 768 the opener reads Tools and Wall is reached through it"
+echo "PASS: with the view's cluster folded, Walk, the north arrow (North up) and Zoom to fit pressed through View do what they did; at 1024 by 768 the opener reads Tools and Wall is reached through it"
 echo "PASS: a control in a menu that is shut is reached through its way; one with none still fails as it did"

@@ -407,7 +407,7 @@ fn unpriced_line(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &
         // (The sentence is words and no control: it has no name on the map, as before call 374; call 332, point 7, counts on it.)
         r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, format!("{said}."), 11.5, Weight::Medium, theme::ink_soft()));
         if !snap.not_priced_groups.is_empty() {
-            let mut e = theme::button(r, fonts, "Priced as", "", doc.pricing_groups);
+            let mut e = theme::button(r, fonts, "Assembly", "", doc.pricing_groups);
             e.observe(|press: On<PointerClick>, mut doc: ResMut<Doc>| {
                 if press.button == PointerButton::Primary {
                     doc.pricing_groups = !doc.pricing_groups;
@@ -446,7 +446,7 @@ fn priced_as_groups(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap
             }, |r| {
                 r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, shown.clone(), 12.0, if open { Weight::Semibold } else { Weight::Regular }, theme::ink()));
                 if let Some(rule) = g.rule.as_ref().filter(|_| !open) {
-                    r.spawn(Node { flex_shrink: 0.0, ..default() }).with_child((text(fonts, format!("Priced as {rule}"), 11.0, Weight::Regular, theme::ink_faint()), TextLayout::no_wrap()));
+                    r.spawn(Node { flex_shrink: 0.0, ..default() }).with_child((text(fonts, format!("Assembly: {rule}"), 11.0, Weight::Regular, theme::ink_faint()), TextLayout::no_wrap()));
                 }
             });
             if !open {
@@ -465,7 +465,7 @@ fn priced_as_groups(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap
                 let (kind, path, pick) = (g.kind, g.type_path.clone(), assembly.clone());
                 let lines = snap.assemblies.iter().find(|a| a.0 == assembly).map(|a| a.2);
                 c.spawn(Node { flex_direction: FlexDirection::Column, padding: UiRect { left: px(20.0), ..default() }, ..default() }).with_children(|i| {
-                    pick_row(i, false, format!("Priced as {assembly}"), move |doc| {
+                    pick_row(i, false, format!("Assembly {assembly}"), move |doc| {
                         let before = view::estimate(&mut doc.job);
                         let done = match &path {
                             Some(p) => buildos_world::editing::type_priced_as(&mut doc.job, p, Some(&pick)),
@@ -2699,7 +2699,7 @@ fn money(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
         return;
     }
     table(p, fonts, "Allowance against detail", view::so_many(pricing.elements.len(), "item"), |t| {
-        header_row(t, fonts, &[("", MARK_W, false), ("What", 0.0, false), ("Priced by", 110.0, true), ("Allowance", 110.0, true), ("Detail", 110.0, true), ("Comes to", 90.0, true), ("Difference", 170.0, true)]);
+        header_row(t, fonts, &[("", MARK_W, false), ("Item", 0.0, false), ("Unit", 110.0, true), ("Allowance", 110.0, true), ("Detail", 110.0, true), ("Total", 90.0, true), ("Difference", 170.0, true)]);
         for e in &pricing.elements {
             let selected = doc.selected.as_deref() == Some(e.path.as_str());
             let worst = [&e.allowance, &e.detail].iter().filter_map(|d| d.as_ref()).map(|d| d.status).max().unwrap_or(Status::Unknown);

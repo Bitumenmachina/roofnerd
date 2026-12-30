@@ -23,7 +23,7 @@ export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
 open_window "$J"
 sheet "VIF list"; sheet "Verify Main roof"   # the roof's row, clicked: the roof is picked in the model window
-on "Where it came from"; park; shot     # 01 the roof's panel: the sentence, and its overhang and height above plate
+on "Source"; park; shot     # 01 the roof's panel: the sentence, and its overhang and height above plate
 on "Height above plate"; typed "6 in"
 park; shot                              # 02 6 in, Known, and the sentence gone
 on "Overhang"; typed "1 ft 2 in"

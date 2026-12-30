@@ -298,7 +298,7 @@ pub fn write(
             ("Electrical", show.electrical),
             ("Plumbing", show.plumbing),
             ("See through", show.ghost),
-            ("Sizes", show.sizes),
+            ("Dimensions", show.sizes),
             ("Known, Assumed, Unknown", show.certainty),
             ("Clashes", show.clashes),
         ] {

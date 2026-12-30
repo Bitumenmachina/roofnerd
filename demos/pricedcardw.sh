@@ -66,10 +66,10 @@ on "Add level"; sleep 2; typed "Ground, 0 ft, 9 ft"
 park; save_as empty                       # the empty job: the starter's assemblies and a level
 tool "Wall" "6 in, 9 ft"
 park; shot; keep_map 01                   # the Wall tool's card: what the next wall is priced as
-[ -n "$(where model "Priced as")" ] || { echo "the Wall tool's card has no control named Priced as" > "$T/c0.txt"; close_window; exit 0; }
-on "Priced as"; park
+[ -n "$(where model "Card assembly")" ] || { echo "the Wall tool's card has no control named Card assembly" > "$T/c0.txt"; close_window; exit 0; }
+on "Card assembly"; park
 shot; keep_map 02                         # the list: the assemblies that go on a wall, their counts, and Not priced
-on "Priced as $LAP"; park
+on "Assembly $LAP"; park
 keep_map 02p                              # the card after the pick
 on "Centerline"; sleep 3                 # the figures here are on the walls' center lines (call 487)
 at -30 10                                 # wall 1: 20 ft east
@@ -87,14 +87,14 @@ at -30 5                                  # wall 2, the card as it stands
 len $(plan_px -10 5) "20 ft"
 esc; park
 save_as c3
-on "Priced as"; park
-on "Priced as $BRICK"; park
+on "Card assembly"; park
+on "Assembly $BRICK"; park
 at -30 0                                  # wall 3, brick veneer
 len $(plan_px -10 0) "20 ft"
 esc; park
 keep_said 04
 save_as c4
-on "Priced as"; park
+on "Card assembly"; park
 on "Not priced"; park
 keep_map 05p
 at -30 -5                                 # wall 4, not priced
@@ -105,7 +105,7 @@ shot; keep_map 04                         # four walls, three make-ups and one n
 read_sheet 04s; park                      # n3: the sheet down to its Open items
 sheet "Estimate"; sleep 5; park
 shot; keep_map 05                         # the Estimate: the unpriced sentence counts 1 wall
-sheet_at "Priced as"; sleep 5; park
+sheet_at "Assembly"; sleep 5; park
 sheet_at "1 wall, 6 in wall"; sleep 5; park
 shot; keep_map 05g                        # its list opened on the wall not priced: each assembly with its count of line items
 esc; esc; park                            # the tool put away
@@ -121,24 +121,24 @@ esc; park
 keep_said 06
 esc; park
 tool "Door" "3 ft, 7 ft, 0 ft"
-on "Priced as"; park
+on "Card assembly"; park
 keep_map 07d
 shot                                      # the Door's list
-on "Priced as Interior door"; park
+on "Assembly Interior door"; park
 at -20 10                                 # in wall 1
 park; shot                                # the door set: the window says what it is priced as
 esc; park
 keep_said 07d
 tool "Window" "4 ft, 3 ft, 3 ft"
-on "Priced as"; park
-on "Priced as Window"; park
+on "Card assembly"; park
+on "Assembly Window"; park
 shot                                      # the Window's card after its pick
 at -20 5                                  # in wall 2
 esc; park
 keep_said 07w
 tool "Floor" "4 in"
-on "Priced as"; park
-on "Priced as Framed floor"; park
+on "Card assembly"; park
+on "Assembly Framed floor"; park
 shot                                      # the Floor's card after its pick
 at 15 2                                   # inside the run's walls
 esc; park
@@ -169,11 +169,11 @@ if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep
 echo "  pictures in $OUT"
 
 M="$T/map"
-check c0 "$(inmap "$M-01.txt" "Priced as" model)" "the Wall tool's card has a control named \"Priced as\""
-check c1 "$([ "$(inmap "$M-01.txt" "Priced as" model)" = yes ] && [ "$(words_in "$M-01.txt" "Not priced" model)" = yes ] && echo yes || echo no)" "beside it \"Not priced\": the job has no 6 in wall type"
+check c0 "$(inmap "$M-01.txt" "Card assembly" model)" "the Wall tool's card has a control named \"Card assembly\""
+check c1 "$([ "$(inmap "$M-01.txt" "Card assembly" model)" = yes ] && [ "$(words_in "$M-01.txt" "Not priced" model)" = yes ] && echo yes || echo no)" "beside it \"Not priced\": the job has no 6 in wall type"
 N13="$(awk -F'\t' '$1=="text" && $2=="model" && $3 ~ /^[0-9]+ line items?$/' "$M-02.txt" | wc -l)"
-ROWS="$(awk -F'\t' '$1=="model" && index($2, "Priced as ")==1 {print substr($2, 11)}' "$M-02.txt" | tr '\n' '|')"
-check c2a "$([ "$(inmap "$M-02.txt" "Priced as $LAP" model)" = yes ] && [ "$(inmap "$M-02.txt" "Priced as $BRICK" model)" = yes ] && [ "$(inmap "$M-02.txt" "Not priced" model)" = yes ] && [ "$(inmap "$M-02.txt" "Priced as Framed floor" model)" = no ] && [ "$(words_in "$M-02.txt" "20 line items" model)" = yes ] && [ "$N13" -ge 2 ] && echo yes || echo no)" "the list: ${ROWS}Not priced; $N13 counts of line items, lap siding's 20"
+ROWS="$(awk -F'\t' '$1=="model" && index($2, "Assembly ")==1 {print substr($2, 10)}' "$M-02.txt" | tr '\n' '|')"
+check c2a "$([ "$(inmap "$M-02.txt" "Assembly $LAP" model)" = yes ] && [ "$(inmap "$M-02.txt" "Assembly $BRICK" model)" = yes ] && [ "$(inmap "$M-02.txt" "Not priced" model)" = yes ] && [ "$(inmap "$M-02.txt" "Assembly Framed floor" model)" = no ] && [ "$(words_in "$M-02.txt" "20 line items" model)" = yes ] && [ "$N13" -ge 2 ] && echo yes || echo no)" "the list: ${ROWS}Not priced; $N13 counts of line items, lap siding's 20"
 check c2b "$(words_in "$M-02p.txt" "$LAP" model)" "the card after the pick reads \"$LAP\""
 W1="$(grep -oE "Added [^,.]*, 20' 0\" long\." "$T/said-02.txt" | head -1)"
 check c2c "$([ -n "$W1" ] && [ "$(said_has "$T/said-02.txt" "priced as \"$LAP\", by its type \"$LAP, 6 in\"")" = yes ] && echo yes || echo no)" "said: ${W1:-no Added line}; $(grep -F 'priced as' "$T/said-02.txt" | tail -1 | cut -c1-140)"
@@ -185,10 +185,10 @@ S5="$(mapsentence "$M-05.txt")"
 check c5 "$([ "$(types_of "$T/c5.json" | grep -cx '6 in wall')" = 1 ] && [ -z "$(lines_of "$T/c5.json" "wall 4")" ] && [[ "$S5" == "Nothing is priced on 1 thing that could be (1 wall)"* ]] && [ "$(words_in "$M-05p.txt" "Not priced" model)" = yes ] && echo yes || echo no)" "wall 4 has no line; its type \"6 in wall\"; the sentence: $S5"
 N5="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /^[0-9]+ line items?$/' "$M-05g.txt" | wc -l)"
 check c5b "$([ "$(awk -F'\t' '$1=="text" && $2=="sheet" && $3=="Not priced"' "$M-04.txt" | wc -l)" = 1 ] && echo yes || echo no)" "the sheet's list of walls says \"Not priced\" on one row (call 381, C4): $(awk -F'\t' '$1=="text" && $2=="sheet" && $3=="Not priced"' "$M-04.txt" | wc -l)"
-check p4 "$([ "$(inmap "$M-05g.txt" "Priced as $LAP" sheet)" = yes ] && [ "$(words_in "$M-05g.txt" "20 line items" sheet)" = yes ] && [ "$N5" -ge 8 ] && echo yes || echo no)" "the Estimate's list (call 378 point 4, beside c5): $N5 counts of line items, lap siding's 20"
+check p4 "$([ "$(inmap "$M-05g.txt" "Assembly $LAP" sheet)" = yes ] && [ "$(words_in "$M-05g.txt" "20 line items" sheet)" = yes ] && [ "$N5" -ge 8 ] && echo yes || echo no)" "the Estimate's list (call 378 point 4, beside c5): $N5 counts of line items, lap siding's 20"
 check c6 "$([ "$(words_in "$M-06.txt" "Not priced" model)" = yes ] && [ "$(words_in "$M-06.txt" "$LAP" model)" = no ] && [ "$(types_of "$T/c7.json" | wc -l)" = 3 ] && [ -z "$(lines_of "$T/c7.json" "wall 5")$(lines_of "$T/c7.json" "wall 8")" ] && echo yes || echo no)" "taken up again the card still reads \"Not priced\" (call 380); the run's walls are not priced; 6 in wall types in the job: $(types_of "$T/c7.json" | wc -l)"
 check c6b "$([ "$(words_in "$M-06b.txt" "$LAP" model)" = yes ] && [ "$(said_has "$T/said-06b.txt" "priced as \"$LAP\", by its type \"$LAP, 6 in\"")" = yes ] && echo yes || echo no)" "a job opened, the card not touched, reads \"$LAP\"; said: $(grep -F 'priced as' "$T/said-06b.txt" 2>/dev/null | tail -1 | cut -c1-140)"
-check c7a "$([ "$(inmap "$M-07d.txt" "Priced as Interior door" model)" = yes ] && [ "$(said_has "$T/said-07d.txt" "priced as \"Interior door\", by its type \"Interior door, 3 ft by 7 ft\"")" = yes ] && echo yes || echo no)" "the door: $(grep -F 'Interior door' "$T/said-07d.txt" | tail -1 | cut -c1-140)"
+check c7a "$([ "$(inmap "$M-07d.txt" "Assembly Interior door" model)" = yes ] && [ "$(said_has "$T/said-07d.txt" "priced as \"Interior door\", by its type \"Interior door, 3 ft by 7 ft\"")" = yes ] && echo yes || echo no)" "the door: $(grep -F 'Interior door' "$T/said-07d.txt" | tail -1 | cut -c1-140)"
 check c7b "$(said_has "$T/said-07w.txt" "priced as \"Window\", by its type \"Window, 4 ft by 3 ft\"")" "the window: $(grep -F 'priced as "Window"' "$T/said-07w.txt" | tail -1 | cut -c1-140)"
 check c7c "$(said_has "$T/said-07f.txt" "priced as \"Framed floor\", by its type \"Framed floor, 4 in\"")" "the floor: $(grep -F 'Framed floor' "$T/said-07f.txt" | tail -1 | cut -c1-140)"
 nostamp() { grep -v '"timestamp":' "$1"; }

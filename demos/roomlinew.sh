@@ -60,7 +60,7 @@ on "Plan"; sleep 8; park
 plan_line > "$T/plan.txt"
 shot                                     # 01 the plan as opened: one room, no line
 on "Room"; sleep 2                       # (call 266) Room line is a choice in Room's fields: Room first, as a person does
-on "Room line"; sleep 3; park           # Room line in hand
+on "Room divider"; sleep 3; park           # Room line in hand
 shot                                     # 02 the tool in hand: its hint says what it is for
 at 24 0; sleep 2                         # one end: the south wall's end
 at 24 16; sleep 4                        # the other: the north wall's end
@@ -76,7 +76,7 @@ park
 shot                                     # 05 it is refused, and the card says what to do (call 533)
 esc
 on "Room"; sleep 2                       # (call 266) Room first: Room line is in its fields
-on "Room line"; sleep 3
+on "Room divider"; sleep 3
 at 6 4; sleep 2                          # a short line inside Living: it runs from no wall to no wall
 at 6 6; sleep 4; park
 shot                                     # 06 the card says it parts nothing yet
@@ -97,7 +97,7 @@ echo "  12 pictures saved to $OUT (model and sheet, after each of 6 steps)"
 echo
 echo "== What the window said =="
 cp "$T/map.txt.said" "$T/said.txt"
-says "$T/said.txt" "Room line: from here. Click the other end."
+says "$T/said.txt" "Room divider: click the other end."
 says "$T/said.txt" "It parts two rooms where no wall stands."
 says "$T/said.txt" "Added room \"Kitchen\": "
 # A room placed in the space another has is refused and says what to do (call 533; call 169 took it with no area); a

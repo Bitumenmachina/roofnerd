@@ -244,7 +244,7 @@ pub fn said(job: &mut Job, path: &str) -> String {
 pub fn enter(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, item: &str) {
     let is_item = doc.job.find(item).is_some_and(|e| doc.job.world.get::<Item>(e).is_some());
     if !is_item {
-        crate::tools::cant(doc, "put it on the bench", format!("{item} is not an item"));
+        crate::tools::cant(doc, "edit it", format!("{item} is not an item"));
         doc.touch();
         return;
     }
@@ -286,14 +286,14 @@ pub fn enter(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, item: &str) {
             orbit.distance = l.distance;
             orbit.home = (l.target, l.distance);
             let sizes = said(&mut doc.job, item);
-            doc.say(Tone::Done, format!("On the bench: {name}, {sizes}. Nothing of the house is drawn here. Type a size on its panel and everything placed from it follows. Back to the house, or Esc, goes back to where you were."));
+            doc.say(Tone::Done, format!("Editing {name}, {sizes}. Esc returns."));
         }
         Err(why) => {
             let (target, distance) = (Vec3::new(0.0, 1.5, 0.0), 10.0);
             orbit.target = target;
             orbit.distance = distance;
             orbit.home = (target, distance);
-            doc.say(Tone::Warned, format!("On the bench: {name}, which cannot be drawn yet: {why}. Type what is missing on its panel. Back to the house, or Esc, goes back to where you were."));
+            doc.say(Tone::Warned, format!("Editing {name}. Cannot be drawn yet: {why}. Esc returns."));
         }
     }
     orbit.yaw = HOME_YAW;
@@ -316,7 +316,7 @@ pub fn leave(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
     orbit.distance = left.distance;
     orbit.home = left.home;
     doc.glass.menu = left.sheet;
-    doc.say(Tone::Done, "Back to the house.");
+    doc.say(Tone::Done, "Item closed.");
     doc.redraw();
 }
 
@@ -550,7 +550,7 @@ mod tests {
         let mut orbit = Orbit::new();
         doc.glass.menu = Some(crate::clusters::Menu::Items);
         enter(&mut doc, &mut orbit, &snap, &vanity);
-        assert_eq!(doc.glass.menu, None, "on the bench no sheet is held open");
+        assert_eq!(doc.glass.menu, None, "editing an item: no sheet is held open");
         assert_eq!(crate::clusters::open_menu(&doc), Some(crate::clusters::Menu::Items), "the chest stands by itself there");
         leave(&mut doc, &mut orbit, &snap);
         assert_eq!(doc.glass.menu, Some(crate::clusters::Menu::Items), "the chest stands again");
@@ -584,7 +584,7 @@ mod tests {
         assert_eq!(doc.selected.as_deref(), Some(vanity.as_str()), "its panel stays");
         assert_ne!(orbit.target, before, "the view goes to the bench");
         assert!(orbit.distance < 30.0, "{}", orbit.distance);
-        assert!(doc.message.contains("36 in wide") && doc.message.contains("Back to the house"), "{}", doc.message);
+        assert!(doc.message.contains("36 in wide") && doc.message.contains("Esc returns"), "{}", doc.message);
         // Entering again, on another item, keeps the first view left, not the bench's.
         let heater = doc.job.world.query::<(&buildos_world::Node, &Item)>().iter(&doc.job.world).find(|(n, _)| n.name.starts_with("Water")).map(|(n, _)| n.path.clone()).expect("the heater");
         enter(&mut doc, &mut orbit, &snap, &heater);
@@ -620,7 +620,7 @@ mod tests {
         buildos_world::editing::remove(&mut doc.job, &heater).expect("nothing is placed from it");
         doc.say(Tone::Warned, "Took the item out of the job. Undo brings it back.");
         answer(&mut doc, &mut orbit, &snap);
-        assert!(doc.bench.is_none(), "an item that is gone is not on the bench");
+        assert!(doc.bench.is_none(), "an item that is gone is not being edited");
         assert_eq!(doc.message, "Took the item out of the job. Undo brings it back.");
         assert!(doc.tone == Tone::Warned);
     }
@@ -632,8 +632,8 @@ mod tests {
         let mut orbit = Orbit::new();
         enter(&mut doc, &mut orbit, &snap, &vanity);
         crate::tools::start(&mut doc, crate::tools::Tool::Wall);
-        assert!(doc.draw.tool.is_none(), "no tool on the bench");
-        assert!(doc.message.contains("bench") || doc.message.contains("Bench"), "{}", doc.message);
+        assert!(doc.draw.tool.is_none(), "no tool while an item is edited");
+        assert!(doc.message.contains("an item is being edited"), "{}", doc.message);
         // Nothing but the item can be picked.
         let other = doc.job.world.query::<(&buildos_world::Node, &buildos_world::Kind)>().iter(&doc.job.world).find(|(_, k)| **k == buildos_world::Kind::Storey).map(|(n, _)| n.path.clone()).expect("a level");
         doc.select(&other);
@@ -744,7 +744,7 @@ mod tests {
         let saved = buildos_world::file::save(&mut doc.job);
         doc.shaping = Some(("base cabinet".to_string(), 3, 5));
         crate::tools::shape_typed(&mut doc, "height + 1 in");
-        assert!(doc.message.contains("starter shape") && doc.message.contains("keep it as a new shape first"), "{}", doc.message);
+        assert!(doc.message.contains("sample shape") && doc.message.contains("copy it first"), "{}", doc.message);
         assert_eq!(buildos_world::file::save(&mut doc.job), saved);
         // The copy: the fourth block's figures typed, each its own change.
         let name = kept_and_added(&mut doc, &vanity);

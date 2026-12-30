@@ -47,7 +47,7 @@ over 12 6; keep part; shot                 # 02 over the partition, nothing clic
 at 12 6; keep part-in
 over 5 0; keep south; shot                 # 03 over the south wall, nothing clicked
 at 5 0; keep south-in
-on "Priced as"; sleep 2; on "Priced as Interior door"; sleep 2
+on "Card assembly"; sleep 2; on "Assembly Interior door"; sleep 2
 over 18 0; keep picked; shot               # 04 a person's own pick, over an outside wall
 at 18 16; keep picked-in
 esc; esc

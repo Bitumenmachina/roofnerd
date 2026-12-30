@@ -47,10 +47,10 @@ shut_menu() { local n=0; while [ -n "$(where model 'Smaller text')" ] && [ "$n" 
 # (Its sheet is named on the map; "New item" alone is not enough to tell it is open: the list scrolled to an item leaves it out.)
 # One Esc, and the map waited on (up to 12 s) before a second is thought of: a second Esc, sent while the map still shows the sheet, lets go of
 # the selection, or leaves the bench.
-items_open() { [ -n "$(where model 'New item')" ] || [ -n "$(where model 'Tool chest sheet')" ]; }
+items_open() { [ -n "$(where model 'New item')" ] || [ -n "$(where model 'Catalog sheet')" ]; }
 shut_items() { local n=0 k; while items_open && [ "$n" -lt 2 ]; do esc; n=$((n + 1)); k=0; while items_open && [ "$k" -lt 6 ]; do sleep 2; k=$((k + 1)); done; done; }
 # The card of what was said put away by its mark, as a person does, where it is up.
-card_away() { if [ -n "$(where model 'Put the message away')" ]; then on "Put the message away"; fi; park; }
+card_away() { if [ -n "$(where model 'Hide message')" ]; then on "Hide message"; fi; park; }
 # Until the strip stands (the card has gone by itself, or was put away), at most 40 s.
 strip_up() { local n=0; while [ -z "$(where model 'Last message')" ] && [ "$n" -lt 20 ]; do sleep 2; n=$((n + 1)); done; drawn_for 3 2; }
 field() { xdotool type --delay 250 -- "$1"; drawn_for 3 1; xdotool key "${2:-Tab}"; drawn_for 3 2; }
@@ -107,14 +107,14 @@ session_steps() {   # $1 the letter, capital; $2 how many presses of Larger
     on_at "Change item Vanity, 36 in"; sleep 5
     # On the bench the tool chest stays open beside the item (clusters::open_menu, call 195, 268): it is not put away, and Esc there would
     # leave the bench. Whether the strip stands there is what S3 reads.
-    on_right "Bench"; sleep 12
+    on_right "Edit item"; sleep 12
     park; sleep 8; strip_up
     keep_map W-C; shot
   fi
   close_window
 }
 # Contract 473M: a new job, points 1 to 6 and the nine steps (T1 to T8 of demos/saidw.md), each through its control.
-card_up() { [ -n "$(where model 'Put the message away')" ]; }
+card_up() { [ -n "$(where model 'Hide message')" ]; }
 step_to() {   # $1 the map's name, $2 the step as the list says it: its row pressed, and the map kept with what that brought into view
   press "Step: $2"; sleep 3; park; keep_map "$1"; esc; sleep 1; if card_up; then card_away; fi
 }
@@ -359,11 +359,11 @@ for S, s, size, step_row in (("W", "w", "1600 960", "0 1.00 0"), ("F", "f", "102
 # before it the strip stood aside for the open list, call 268): the strip holds C by the rule above, whole in the window and over no other glass;
 # Activity log holds C whole, as map.txt.said has it (from "On the bench: Vanity, 36 in" to its last sentence).
 said = open(os.path.join(out, "w", "said.txt")).read().splitlines() if os.path.exists(os.path.join(out, "w", "said.txt")) else []
-c = [l for l in said if l.startswith("On the bench: Vanity, 36 in")]
+c = [l for l in said if l.startswith("Editing Vanity, 36 in")]
 mC = load(os.path.join(out, "w", "m-W-C.txt"))
 bC, lC = strip(mC)
-on_bench = mC is not None and "Back to the house" in mC["rect"]
-whole_c = bool(c) and c[-1].endswith("Back to the house, or Esc, goes back to where you were.") and "Nothing of the house is drawn here." in c[-1]
+on_bench = mC is not None and "Done" in mC["rect"]
+whole_c = bool(c) and c[-1].endswith("Esc returns.")
 under = [box(f) for f in (mC or {}).get("floats", []) if bC and not same(f, bC, 1.5) and over(f, bC)]
 line("w-S3", "message C on the bench: the strip holds it, whole in the window, over no other glass; Activity log holds C whole",
      on_bench and whole_c and bC is not None and lC == broken(one_line(c[-1])) and inside(mC["win"], bC) and not under,
@@ -423,15 +423,15 @@ def names(m): return set((m or {}).get("names", [])) | set((m or {}).get("rect",
 def sheet_words(m): return [t[0] for t in (m or {}).get("texts", [])]
 def card(m):
     """The words on the card of messages, top down: the smallest glass that holds the mark that puts it away."""
-    if not m or "Put the message away" not in m["rect"]: return []
-    box_ = smallest([f for f in m["floats"] if holds(f, m["rect"]["Put the message away"])])
+    if not m or "Hide message" not in m["rect"]: return []
+    box_ = smallest([f for f in m["floats"] if holds(f, m["rect"]["Hide message"])])
     return [t[3] for t in sorted(m["types"], key=lambda t: t[2][1]) if box_ and inside(box_, t[2], 1.0) and t[3] != "\u00d7"]
 def shown(m): return card(m) or strip(m)[1]
 told = open(os.path.join(out, "n", "said.txt")).read().splitlines() if os.path.exists(os.path.join(out, "n", "said.txt")) else []
 a, b = N("N-tool"), N("N-tool-gone")
 line("n-T1a", "what a tool in hand said is taken down when another is taken in its place", A[0] in shown(a) and b is not None and A[0] not in shown(b), f"in hand: {shown(a)[:1]}; put away: {shown(b) or 'nothing'}")
 a, b = N("N-view"), N("N-view-gone")
-line("n-T1b", "\"The whole job, in view.\" goes when the view moves", "The whole job, in view." in shown(a) and b is not None and not shown(b), f"at rest: {shown(a)[:1]}; moved: {shown(b) or 'nothing'}")
+line("n-T1b", "\"Zoomed to fit.\" goes when the view moves", "Zoomed to fit." in shown(a) and b is not None and not shown(b), f"at rest: {shown(a)[:1]}; moved: {shown(b) or 'nothing'}")
 a, b = N("N-first"), N("N-second")
 line("n-T2", "one card at a time; the newer takes the older's place and says one came before it", len(card(a)) >= 1 and card(b)[:1] == ["Can't give an assembly: nothing is selected."] and "1 earlier" in card(b) and card(a)[0] not in card(b), f"first: {card(a)}; second: {card(b)}")
 m = N("N-log"); ts_ = [t[3] for t in (m or {}).get("types", [])]
@@ -478,7 +478,7 @@ line("n-T9", "a foundation by itself is told to draw the walls, and the count st
 def cards(m):
     """The cards standing over the foot: the list of boxes or what is missing, the tool's own, the message's."""
     lettered = [t[3] for t in (m or {}).get("types", [])]
-    return [w for w, up in (("Cabinets card", "Cabinets card" in names(m)), ("the tool's card", "Countertop" in lettered), ("the message", "Put the message away" in names(m))) if up]
+    return [w for w, up in (("Cabinets card", "Cabinets card" in names(m)), ("the tool's card", "Countertop" in lettered), ("the message", "Hide message" in names(m))) if up]
 for S, s in (("W", "w"), ("F", "f"), ("T", "t"), ("S", "s")):
     m = load(os.path.join(out, s, f"m-{S}-A0.txt"))
     line(f"{s}-U1", "Cabinets with no boxes in the job: one card, with the step that mends it, and what was said in the strip", cards(m) == ["Cabinets card"] and "Import sample catalog" in names(m) and strip(m)[1] == A, f"{cards(m)}; strip {strip(m)[1] or 'none'}")

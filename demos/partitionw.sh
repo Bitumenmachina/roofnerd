@@ -44,7 +44,7 @@ at 12 16; keep drawn
 xdotool key Escape; drawn_for 2 2          # the run let go, the tool still in hand
 xdotool key F2; drawn_for 3 4; cp "$JOB" "$T/first.json"
 over 28 8; keep out-again
-on "Priced as"; sleep 2; on "Priced as Exterior wall, 2x6, lap siding"; sleep 2
+on "Card assembly"; sleep 2; on "Assembly Exterior wall, 2x6, lap siding"; sleep 2
 over 6 8; keep picked; shot                # 03 a person's own pick, inside
 at 6 0
 at 6 16; keep picked-in

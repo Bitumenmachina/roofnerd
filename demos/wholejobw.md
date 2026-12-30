@@ -1,8 +1,8 @@
-# Whole job frames what is built
+# Zoom to fit frames what is built
 
 Call 349, from the trial on a real sheet: a room was traced in one part of a
-large sheet, "Whole job" was pressed, and the view went back to the whole
-page with the room a small thing on it. "Whole job" is the building. A sheet
+large sheet, "Zoom to fit" was pressed, and the view went back to the whole
+page with the room a small thing on it. "Zoom to fit" is the building. A sheet
 alone is the whole job only while nothing is built on it.
 
 `demos/wholejobw.sh` drives the window from an empty job, on the made-up
@@ -32,12 +32,12 @@ squared, times 1.6).
 ## The lines
 
 - j1. The sheet is brought in and its scale set. Nothing is built.
-  "Whole job" is pressed. The window says "The whole job, in view." and the
+  "Zoom to fit" is pressed. The window says "Zoomed to fit." and the
   view, at rest, stands back between **87 and 91** (88.97): the sheet.
 - j2. The room is traced (four walls in the saved job, 10, 8, 10 and 8 ft,
   each Assumed). The view is slid and dived somewhere else, so that the
   check does not pass on a view that never moved.
-- j3. "Whole job" is pressed. The window says "The whole job, in view." and
+- j3. "Zoom to fit" is pressed. The window says "Zoomed to fit." and
   the view, at rest, stands back between **23 and 27** (24.16 or 25.12):
   the room, not the page. **Red on the programs of before: 88.97.**
 - j4. The room is in the window: the place of each of its four corners and
@@ -47,7 +47,7 @@ squared, times 1.6).
   turned back until the view stops going, and it stands back at least 87.
   (What the view can back out to is not made smaller by this piece.)
 - j6. A job with no sheet is as it was: the sample house opened from its
-  file, "Whole job" pressed after the view is moved, stands back at what it
+  file, "Zoom to fit" pressed after the view is moved, stands back at what it
   stood back at when it opened (to within 0.5), read off the view's first
   line at rest and its line after the press.
 - j7. One picture after j3, read by a person: the room fills a good part of

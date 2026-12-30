@@ -74,7 +74,7 @@ place_box corner-east 39.85 -0.34 11 40.2 -0.34 17.5
 place_box fascia 5 -1.07 18.075 8 -1.07 18.525
 house_view() { grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "\$T/view-\$1.txt"; }
 house_view 01
-on_right "Bench"; sleep 12; park
+on_right "Edit item"; sleep 12; park
 shot; keep_map 02                          # 02 the vanity alone on its floor, 36 in wide
 xdotool key 1; drawn_for 3 4; keep_map 02k       # a number is a tool's key: none is taken in hand there
 xdotool key t; drawn_for 3 3; xdotool key v; drawn_for 3 3; keep_map 02t
@@ -91,10 +91,10 @@ for i in 1 2 3; do xdotool click 4; drawn_for 2 2; done; sleep 4; keep_map 03w
 model_to 19.6 13.1 1.85; drawn_for 2 2; xdotool mousedown 3; drawn_for 2 1
 for i in 1 2 3 4 5; do xdotool mousemove_relative -- 40 0; sleep 1; done; xdotool mouseup 3; drawn_for 2 6; park; keep_map 03d
 shot                                       # 03b zoomed and turned: still the one item, alone
-on_right "Back to the house"; sleep 12; park
+on_right "Done"; sleep 12; park
 shot; keep_map 04                          # 05 the house again, as it was
 xdotool key F2; drawn_for 3 3; cp "$JA" "$T/saved-1.json"
-on_right "Bench"; sleep 10; park
+on_right "Edit item"; sleep 10; park
 keep_map 05b
 esc; sleep 12; park
 shot; keep_map 05                          # 06 Esc: the same return
@@ -102,7 +102,7 @@ house_view 05
 on "Undo"; sleep 6; park
 xdotool key F2; drawn_for 3 3; cp "$JA" "$T/saved-2.json"
 open_item "Water heater, 50 gal" 5
-on_right "Bench"; sleep 12; park
+on_right "Edit item"; sleep 12; park
 shot; keep_map 06                          # 07 the water heater, never set down, alone
 on_at "Change item Vanity, 36 in" 4; sleep 12; park
 keep_map 07                                # 07 another item's Change, on the bench: that item is on it
@@ -171,9 +171,9 @@ for t in tools:
     assert offered(m1, t), f"the house view should offer the {t} tool"
     assert not offered(m2, t), f"the bench offers the {t} tool"
 print("    the tools (" + ", ".join(tools) + ") are on the map in the house and none is on the bench")
-assert has(m2, "model", "Item Vanity, 36 in") and has(m2, "model", "Rename item") and has(m2, "model", "Back to the house"), "the Items list and the panel stay, with the way back"
-assert not has(m2, "model", "Bench") and has(m1, "model", "Bench") and not has(m1, "model", "Back to the house")
-print("    on the bench: the Items list, the item's panel and Back to the house; in the house: Bench, and no Back to the house")
+assert has(m2, "model", "Item Vanity, 36 in") and has(m2, "model", "Rename item") and has(m2, "model", "Done"), "the Items list and the panel stay, with the way back"
+assert not has(m2, "model", "Edit item") and has(m1, "model", "Edit item") and not has(m1, "model", "Done")
+print("    editing an item: the Items list, the item's panel and Done; in the house: Edit item, and no Done")
 for w in ("Dimension width 36 in", "Dimension depth 21 in", "Dimension height 34 1/2 in"):
     assert has(m2, "model", w), f"no {w} on the bench"
 print("    three dimensions on the bench: 36 in, 21 in, 34 1/2 in")
@@ -186,9 +186,9 @@ for m in (mk, mt):
 print("    the 1, T and V keys on the bench took no tool and no view")
 PY
 SAID="$(cat "$T/said-a.txt")"
-says "on the bench" "On the bench: Vanity, 36 in, 36 in wide (Assumed), 21 in deep (Assumed) and 34 1/2 in high (Assumed). Nothing of the house is drawn here." "$SAID"
-says "the way back" "Back to the house, or Esc, goes back to where you were." "$SAID"
-says "no tool by a key" "this is the bench, where nothing is drawn. Back to the house (Esc) first" "$SAID"
+says "on the bench" "Editing Vanity, 36 in, 36 in wide (Assumed), 21 in deep (Assumed) and 34 1/2 in high (Assumed). Esc returns." "$SAID"
+says "the way back" "Esc returns." "$SAID"
+says "no tool by a key" "an item is being edited. Esc first" "$SAID"
 
 echo
 echo "== 3. A size typed on the panel: the dimension, the words, how many follow, how much bigger it is on screen =="
@@ -245,7 +245,7 @@ h1 = house("01")
 for n in ("04", "05"):
     h = house(n)
     assert abs(h[0] - h1[0]) <= 2 and abs(h[1] - h1[1]) <= 2, f"the house corner is at {h} after the bench ({n}), was {h1}"
-    assert "Bench" in names(n) and "Back to the house" not in names(n), "the panel did not go back to Bench"
+    assert "Edit item" in names(n) and "Done" not in names(n), "the panel did not go back to Edit item"
     assert not any(l.startswith("bench\t") for l in open(f"{T}/map-{n}.txt")), "still on the bench"
 print(f"    a corner of the house is within 2 dots of where it was ({h1}) after the button and after Esc; the item's panel is still open")
 PY
@@ -270,9 +270,9 @@ python3 -W ignore demos/places.py same 9 "$OUT/01-model.png" "$OUT/05-model.png"
 echo "    and beside the house with its Trim switch off (08): seen"
 python3 demos/places.py view "$T/view-01.txt" "$T/view-08.txt" || exit 1
 python3 -W ignore demos/places.py seen 9 "$OUT/01-model.png" "$OUT/08-model.png" "$T" "${TRIMMED[@]}" || exit 1
-SAIDN="$(grep -c 'Back to the house\.' "$T/said-a.txt" || true)"
-[ "$SAIDN" -ge 2 ] || { echo "FAIL: 'Back to the house.' was said $SAIDN times, to be at least 2 (button and Esc)"; exit 1; }
-echo "    said: Back to the house. ($SAIDN times)"
+SAIDN="$(grep -c 'Item closed\.' "$T/said-a.txt" || true)"
+[ "$SAIDN" -ge 2 ] || { echo "FAIL: 'Item closed.' was said $SAIDN times, to be at least 2 (button and Esc)"; exit 1; }
+echo "    said: Item closed. ($SAIDN times)"
 
 echo
 echo "== 6. Undo after coming back =="
@@ -296,14 +296,14 @@ python3 - "$T" <<'PY'
 import sys
 T = sys.argv[1]
 names = {l.split("\t")[1] for l in open(f"{T}/map-06.txt") if l.startswith("model\t")}
-for w in ("Dimension width 22 in", "Dimension depth 22 in", "Dimension height 60 in", "Back to the house"):
+for w in ("Dimension width 22 in", "Dimension depth 22 in", "Dimension height 60 in", "Done"):
     assert w in names, f"the heater's bench has no {w}"
 print("    the water heater is on the bench: 22 in, 22 in, 60 in")
 names7 = {l.split("\t")[1] for l in open(f"{T}/map-07.txt") if l.startswith("model\t")}
 assert any(l.startswith("bench\t") for l in open(f"{T}/map-07.txt")) and "Dimension width 36 in" in names7, "another item's Change on the bench did not put it on the bench"
 print("    another item's Change, on the bench, put that item on the bench")
 PY
-says "the heater" "On the bench: Water heater, 50 gal, 22 in wide (Assumed), 22 in deep (Assumed) and 60 in high (Assumed)." "$SAID"
+says "the heater" "Editing Water heater, 50 gal, 22 in wide (Assumed), 22 in deep (Assumed) and 60 in high (Assumed)." "$SAID"
 
 echo
 echo "== 8. The saved job: what the bench left, and the same without it =="

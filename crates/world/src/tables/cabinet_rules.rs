@@ -140,7 +140,7 @@ pub fn cabinet_rules_in_missing(job: &mut Job, rows: &[Vec<String>], numbers: Op
 
 /// A cabinet rule taken away (call 226 point 4). A rule of the job's own goes; one of the program's own eight that the job had changed
 /// goes back to the program's own; one the job does not carry is said to be the program's own and is left. Returns whether the job
-/// changed, and what a person is told. Boxes already made by the rule stay in the tool chest and still say what made them. A code no rule
+/// changed, and what a person is told. Boxes already made by the rule stay in the catalog and still say what made them. A code no rule
 /// reads is refused, with the letters the rules do read.
 pub fn cabinet_rule_away(job: &mut Job, code: &str) -> Result<(bool, String), String> {
     use crate::building::cabinet;
@@ -162,7 +162,7 @@ pub fn cabinet_rule_away(job: &mut Job, code: &str) -> Result<(bool, String), St
     let stay = if made.is_empty() {
         "No box was made by it.".to_string()
     } else {
-        format!("The boxes it made stay in the tool chest, each still saying the rule for {letters} made it: {}.", made.join(", "))
+        format!("The boxes it made stay in the catalog, each still saying the rule for {letters} made it: {}.", made.join(", "))
     };
     job.cabinet_rules.remove(at);
     let own = cabinet::starter().iter().any(|r| r.code == letters);

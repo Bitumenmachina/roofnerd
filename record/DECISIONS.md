@@ -27436,3 +27436,85 @@ beside a timed run:
    pass of words (contract 465W: the command line's replies and the
    files first, then the two windows), then section G's five lines.
    Each piece is accepted on its own tip before the next begins.
+
+## Call 555: the pass of words, confirmed at the trades' own pages; piece 1 is the window's words (2026-12-30)
+
+Patrick, 2026-12-30: "Words pass confirming against known nomenclature
+in construction and construction technology".
+
+**Decided.**
+
+1. The pass is call 465's, done by the lead alone, a piece at a time,
+   in the order a person meets the words: the window's (this call),
+   the estimate window's marks and headings, the files written out,
+   the command line's replies. Each piece: the old words go on
+   `tools/words-retired.txt`, the gate is seen red, the words are
+   mended, the gate is green, and the window demonstrations whose
+   scripts moved are run.
+2. **Fifteen words the judgment of 2026-12-25 chose with no source
+   were searched** (`record/research/survey-words-1230.md`). Taken as
+   it gave them: Endpoint and Midpoint, 3-0 x 6-8, Device, Elbow,
+   Drywall (Gypsum Board only as a section's title), 16x8, Slab and
+   Prehung, AFF, coverage as the maker writes it. **Against it, from
+   the source:** a cable is 12/2, not 12-2. Panelboard is the
+   standard's word and is not wrong; a screen says Panel.
+3. **Kept, against call 490's list, which gave no source:** Activity
+   log (Buildertrend), Orbit and Pan (Navisworks, Revit), as
+   `docs/VOCABULARY.md` has them confirmed.
+4. **Piece 1, the window: one thing, one word.** Old > new:
+   Tool chest > Catalog. Whole job > Zoom to fit. On foot > Walk.
+   Room line > Room divider. Line up > Align. Turn a quarter >
+   Rotate. Where it came from > Source. Drawn as > Shape; What its
+   name says > By name; a starter shape > a sample shape. Priced as >
+   Assembly (the box on a tool's card is named "Card assembly" on the
+   map, a list's row "Assembly <name>"). All in > Cost per SF (or the
+   unit it is in). Bench > Edit item; Back to the house > Done; Keep
+   as a new shape > Copy shape. Let go, put away > Cancelled, Hidden.
+   "click where one stands" > "click to place". Sizes (the layer) >
+   Dimensions. In the estimate window's allowance table: What > Item,
+   Priced by > Unit, Comes to > Total.
+5. **Stays.** "Price it": a step and its button, an order in plain
+   words, not a second name for an assembly. The settings file's key
+   "panels put away": a file's key is not a screen. HVAC is the
+   trade's chip and Mechanical the division's switch and tab (the
+   judgment's own ruling, row 11).
+6. A message is one short line (call 465 point 2); each line changed
+   here is listed in "as built".
+
+**As built, piece 1** (the gate red on 150 lines of the window's
+source first, then green; `--self-test` passes).
+
+- Labels and names, old > new, in the window's source, the scripts
+  that click them (33 window demonstrations), the manual and
+  `docs/using.md`: as point 4, and "Put the tool chest away" > "Hide
+  catalog", "Put the message away" > "Hide message", "Put the next
+  step away" > "Hide next step", "Show Sizes" > "Show Dimensions".
+- Messages shortened (each was one of the judgment's): Walk; Zoom to
+  fit refused in Walk; a tool cancelled ("Cancelled.", "Click the
+  next start. Esc ends."); ten "…was let go" lines > "Cancelled. …
+  not added."; an item taken to place ("<item>: click to place. Esc
+  cancels."); an item edited ("Editing <item>, <sizes>. Esc
+  returns.", "Item closed."); the sample catalog imported ("Imported
+  57 sample items. Sizes Assumed."); the catalog written ("Catalog,
+  57 items."); a shape picked ("<item>: shape box."); "Zoomed to
+  fit."; Room divider and Align in hand.
+- The model's sentences, where the window shows them: "tool chest" >
+  "catalog" in five (a box not in the catalog, an item in the
+  catalog, a rule taken away, a maker's item of a name already
+  there); "is a starter shape… keep it as a new shape first" > "is a
+  sample shape and is not changed…: copy it first, then change the
+  copy"; "kept as a new shape from" > "copied from". Their tests and
+  demonstrations moved with them: `call205`, `call215m`, `call219m`
+  (world and cli), `call226m` (both), `world_later`,
+  `cabinet-rules.sh`, `cabinets.sh`, `shapes.sh`, `tools-feel.sh`.
+- The window read three of its own messages by their words: "…in
+  view." (now also "Zoomed to fit."), "On foot" (now "Walk:"), and
+  "in the same space" in a carry (left as it was).
+- `view::ROW_DRAWN_AS` and `ROW_PRICED_AS` name the model's two row
+  labels once; the window looks rows up by them.
+- **Left for a later piece, on purpose:** "is priced as" and "is
+  drawn as" inside the model's sentences and the sources it writes
+  (`copyback` and `left_out` read ": priced as " in a saved source);
+  "It is in the same space as…" after a move, a turn and a placing
+  (the Clashes tab's words are piece 2's); "starter" elsewhere; the
+  prose of older demonstrations, which still says "the bench".

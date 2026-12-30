@@ -52,11 +52,11 @@ export MODEL_ORIGIN="19 9.25"
 open_window "$J"
 sleep 10; park
 turn_to 0
-on "Whole job"; sleep 10; park
+on "Zoom to fit"; sleep 10; park
 shot                                     # 01 the whole row
 # The wheel closes on what is under the pointer, so a close look is the pointer on the thing and the wheel turned.
 closer() { model_to "\$1" "\$2" "\$3"; drawn_for 2 2; local i; for i in \$(seq "\$4"); do xdotool click 4; drawn_for 2 2; done; sleep 6; park; }
-look() { on "Whole job"; sleep 8; park; closer "\$1" "\$2" "\$3" "\$4"; }
+look() { on "Zoom to fit"; sleep 8; park; closer "\$1" "\$2" "\$3" "\$4"; }
 look 4.75 7.0 2.0 6
 shot                                     # 02 the cabinet run
 place_dot 1.0 7.6 3.0 > "$T/dot-top.txt" || true
@@ -74,7 +74,7 @@ look 27.0 8.9 1.2 13
 shot                                     # 06 the receptacle
 # The names (contract 490D): none with the pointer away; the heater's with the pointer on it; none again; its name when picked.
 names() { grep -P '^model\tTag ' "\$BUILDOS_MAP" | cut -f2 > "\$T/names-\$1.txt" || true; }
-on "Whole job"; sleep 10; park; names away
+on "Zoom to fit"; sleep 10; park; names away
 model_to 19 7.1 2.5; drawn_for 4 4; names pointed
 shot                                     # 07 the pointer on the water heater
 park; names off
@@ -82,7 +82,7 @@ at_model 19 7.1 2.5; park; names picked
 shot                                     # 08 the water heater picked
 esc; park; on "Cabinets and items"; sleep 5
 on_at "Change item Duplex receptacle"; sleep 5
-on_right "Bench"; sleep 12; park
+on_right "Edit item"; sleep 12; park
 shot                                     # 09 a receptacle looked at alone, the wall's face behind it
 close_window
 SESSION
@@ -150,7 +150,7 @@ export MODEL_ORIGIN="20 14"
 names() { grep -P '^model\tTag ' "\$BUILDOS_MAP" | cut -f2 > "\$T/names-\$1.txt" || true; }
 open_window "$R"
 sleep 10; park
-on "Whole job"; sleep 10
+on "Zoom to fit"; sleep 10
 turn_to 180; park; names roof-away       # from the north: the vent and the duct are on that slope
 shot                                     # 01 the north roof, a vent and an exhaust duct through it
 closer() { model_to "\$1" "\$2" "\$3"; drawn_for 2 2; local i; for i in \$(seq "\$4"); do xdotool click 4; drawn_for 2 2; done; sleep 6; park; }

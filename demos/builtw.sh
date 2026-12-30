@@ -83,11 +83,11 @@ sleep 5; park
 shot                                     # 05 the gable house as it opens
 wheel_at -1 -1 8.5 8; park
 shot                                     # 06 the gable corner: the rake over the fascia's end
-on "Whole job"; sleep 10
+on "Zoom to fit"; sleep 10
 wheel_at 18 -0.25 5 7; aside
 shot                                     # 07 the double-hung window
 # The door has no hand yet (call 485): what the plan and its panel say of it, and then its hand given on its panel.
-on "Whole job"; sleep 10; aside
+on "Zoom to fit"; sleep 10; aside
 on "Plan"; sleep 10; aside
 shot                                     # 12 the plan before the hand: the door's "?"
 for q in "6.8 0" "4.5 1.75" "12 3"; do plan_px \$q >> "\$T/bare-dots"; done
@@ -97,7 +97,7 @@ cp "\$T/map.txt" "\$T/map-nohand.txt"
 on_right "Flip its hinge"; on_right "Flip its swing"   # the controls' names; they read Set hinge and Set swing here
 sleep 3; cp "\$T/map.txt" "\$T/map-hand.txt"
 esc; esc; strike t 8                     # and back to the house
-on "Whole job"; sleep 10
+on "Zoom to fit"; sleep 10
 wheel_at 6 -0.25 3.5 6; aside
 shot                                     # 08 the door, not picked
 place_xy 5.6 -0.115 2; echo "\$PX \$PY" > "\$T/door-before"
@@ -105,7 +105,7 @@ at_model 5.6 -0.115 2; sleep 8; aside; view_rest; sleep 4
 shot                                     # 09 the door picked
 place_xy 5.6 -0.115 2; echo "\$PX \$PY" > "\$T/door-after"
 strike Escape
-on "Whole job"; sleep 10; aside
+on "Zoom to fit"; sleep 10; aside
 on "Plan"; sleep 10; aside
 shot                                     # 10 the door and the window on the plan
 # The inside face across the door's opening, the leaf standing open at its hinge jamb, the inside face of the wall beside it, the
@@ -132,7 +132,7 @@ model_to -0.25 -0.25 5; drawn_for 2 1; for i in 1 2 3 4 5 6 7 8; do xdotool clic
 for x in -0.15 0.15; do place_xy \$x -0.25 5; echo "\$PX \$PY" >> "\$T/dots"; done
 park
 shot                                     # 02 the corner close
-on "Whole job"; sleep 10; park
+on "Zoom to fit"; sleep 10; park
 on "Plan"; sleep 10; park
 shot                                     # 03 the walls on the plan
 close_window

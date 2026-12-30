@@ -201,7 +201,7 @@ park; sleep 4
 cp "$T/map.txt" "\$T/map-wrong.txt"
 shot                                    # 11 refused, with the sentence about the other measure
 cp "$T/map.txt" "\$T/map-card11.txt"        # where the program says the card is at this picture (call 255, point 2)
-on "Put the message away"; sleep 3      # the mark at the card's corner
+on "Hide message"; sleep 3      # the mark at the card's corner
 cp "$T/map.txt" "\$T/map-away.txt"
 shot                                    # 12 the card put away: the plan clear
 # The third scan is written in feet: chosen as meters it is 197 ft long.
@@ -267,10 +267,10 @@ BIG="$(grep -F 'Imported the scan "big-house"' "$SAID" | head -1)"
 # What happened, then what to do (contract 490S point 14): the line that stands says the scan came in and that its size is not likely a house's; then the size; then the other measure.
 case "$BIG" in "Imported the scan \"big-house\": not likely the size of a house. | "*" by "*" | $SENT"*) ;; *) echo "FAIL: the warning for the 197 ft house does not say what came in, then its size, then the other measure"; echo "$BIG" | cut -c1-300; exit 1;; esac
 echo "    the warning for a house over 150 ft says what came in, that its size is not likely, then what to do"
-grep -q $'^model\tPut the message away\t' "$T/map-wrong.txt" || { echo "FAIL: the card has no mark to put it away"; exit 1; }
-! grep -q $'^model\tPut the message away\t' "$T/map-away.txt" || { echo "FAIL: the card is still up after its mark was pressed"; exit 1; }
-grep -q $'^model\tPut the message away\t' "$T/map-twice.txt" || { echo "FAIL: the card for the second bring-in is not up"; exit 1; }
-! grep -q $'^model\tPut the message away\t' "$T/map-esc.txt" || { echo "FAIL: Esc did not put the card away"; exit 1; }
+grep -q $'^model\tHide message\t' "$T/map-wrong.txt" || { echo "FAIL: the card has no mark to put it away"; exit 1; }
+! grep -q $'^model\tHide message\t' "$T/map-away.txt" || { echo "FAIL: the card is still up after its mark was pressed"; exit 1; }
+grep -q $'^model\tHide message\t' "$T/map-twice.txt" || { echo "FAIL: the card for the second bring-in is not up"; exit 1; }
+! grep -q $'^model\tHide message\t' "$T/map-esc.txt" || { echo "FAIL: Esc did not put the card away"; exit 1; }
 echo "    the message card has its mark; the mark puts it away, and so does Esc with no tool in hand"
 # No software word is anywhere a person reads: in what was said, or on the map (the rows named
 # "File <name>" are the handles a script clicks, and are left out). The folder is named

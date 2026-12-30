@@ -100,7 +100,7 @@ if grep -P '^type\tmodel' "$T"/f-0[234].txt | grep -qE $'\t0\\.(42|56) SF$'; the
 echo
 echo "== What the program said as it went =="
 LOG="$(cat "$T/map.txt.said")"
-says "in hand" "Panelboard, 200 A in hand: click where one stands." "$LOG"
+says "in hand" "Panelboard, 200 A: click to place." "$LOG"
 # Set down with its middle at 23.5 ft east (a pointer lands on a dot of the screen, so
 # near it: the saved job says where). 15 in wide, it reaches 7 1/2 in each way: to
 # 24.125 ft east, past the wall's near face at 23.75 ft by 0.375 ft, 4 1/2 in. That is
@@ -111,7 +111,7 @@ echo "    placed: in the same space as wall 2, $SAID_IN in into each other"
 # A quarter turn: its 4 in is now east and west, 2 in each way of 23.5: to 23.667 ft,
 # an inch short of the wall's face.
 says "the turn" "Turned Panelboard, 200 A a quarter: its width runs north and south. It is clear of everything." "$LOG"
-says "the library written out" "turned items.csv written to job. | The job's tool chest, 57 items under their headings." "$LOG"
+says "the library written out" "turned items.csv written to job. | Catalog, 57 items." "$LOG"
 says "the change, and what stands" "Panelboard, 200 A: changed: its width; the one placed is now that size" "$LOG"
 
 echo

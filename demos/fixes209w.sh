@@ -284,7 +284,7 @@ cat > "$T/steps-c.sh" <<'STEPS'
 open_window "$JOB"
 sleep 8; park
 on_at "Change item Water heater, 50 gal"; sleep 6; park
-on "Where it came from"; sleep 4; park      # (call 266) the panel is in rows: the Price row is in this row, which is opened as a person opens it
+on "Source"; sleep 4; park      # (call 266) the panel is in rows: the Price row is in this row, which is opened as a person opens it
 shot; keep_map 01                           # 01 the item's panel: Priced as; the Price row and what it says
 keep_said end
 close_window
@@ -293,10 +293,10 @@ session c "$J"
 if [ -z "$BEFORE" ]; then
 for n in 01; do [ "$OUT/c/$n-model.png" -nt "$T/stamp-c" ] && [ "$OUT/c/$n-sheet.png" -nt "$T/stamp-c" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }; done
 echo
-echo "== 9. \"Priced as\" stands once on an item's panel =="
-n="$(awk -F'\t' '$1=="text" && $2=="model" && tolower($3)=="priced as" {print $3}' "$T/map-c-01.txt" | wc -l)"
-echo "    the words \"Priced as\" alone, as a heading or a button, on the panel: $n"
-[ "$n" = 1 ] || { echo "FAIL: \"Priced as\" stands $n times"; exit 1; }
+echo "== 9. \"Assembly\" stands once on an item's panel =="
+n="$(awk -F'\t' '$1=="text" && $2=="model" && tolower($3)=="assembly" {print $3}' "$T/map-c-01.txt" | wc -l)"
+echo "    the word \"Assembly\" alone, as a heading or a button, on the panel: $n"
+[ "$n" = 1 ] || { echo "FAIL: \"Assembly\" stands $n times"; exit 1; }
 echo
 echo "== 10. The item's Price row says where its price comes from and how it is changed =="
 shown_text c-01 model "Not typed here: it is what the price list says. To change it, import a price list with the new price (Import, Price list)."

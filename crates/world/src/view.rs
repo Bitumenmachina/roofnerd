@@ -12,6 +12,11 @@ mod awarded;
 mod left_out;
 mod twice;
 pub(crate) use awarded::Covered;
+/// The label of the row that says what an item is drawn as, and of the one that says which assembly it takes: named
+/// here once, for whoever looks a row up by its label (the window does; call 555).
+pub const ROW_DRAWN_AS: &str = "drawn as";
+pub const ROW_PRICED_AS: &str = "priced as";
+
 pub use awarded::{price_was_and_is_said, Award};
 pub(crate) use left_out::{marked_with, priced_by_its_type, IN_PLACE_OF, KNOWN_PRICE_OF, PRICE_OF};
 pub use left_out::{at_the_old_price, at_the_old_price_said, mark_price_kept, old_prices, BeforeCut};

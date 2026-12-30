@@ -719,19 +719,19 @@ impl Doc {
         }
         self.lost = Some(
             match field {
-                Entry::Storey => "The level was not added: its fields were let go.",
-                Entry::NewItem => "The item was not added: its fields were let go.",
-                Entry::RenameItem => "The item keeps its name: the new one was let go.",
-                Entry::Builder => "The builder is as it was: what was typed was let go.",
-                Entry::ShapeBlock => "The shape is as it was: what was typed was let go.",
-                Entry::KeepShape => "The shape was not kept: its name was let go.",
-                Entry::Line => "The line item was not added: its fields were let go.",
-                Entry::Drawing => "The drawing was not added: its file was let go.",
-                Entry::BringIn(_) => "Nothing was imported: the file's name was let go.",
+                Entry::Storey => "Cancelled. Level not added.",
+                Entry::NewItem => "Cancelled. Item not added.",
+                Entry::RenameItem => "Cancelled. Name kept.",
+                Entry::Builder => "Cancelled. Builder unchanged.",
+                Entry::ShapeBlock => "Cancelled. Shape unchanged.",
+                Entry::KeepShape => "Cancelled. Shape not copied.",
+                Entry::Line => "Cancelled. Line item not added.",
+                Entry::Drawing => "Cancelled. Drawing not added.",
+                Entry::BringIn(_) => "Cancelled. Nothing imported.",
                 // A tool's sizes are kept as they were last taken in hand; a value half
                 // typed elsewhere is said to be let go.
                 Entry::Settings(_) => return,
-                _ => "What was being typed was let go, and nothing was changed.",
+                _ => "Cancelled. Nothing changed.",
             }
             .to_string(),
         );
@@ -741,7 +741,7 @@ impl Doc {
         if self.bench.as_ref().is_none_or(|b| b.item == path) {
             return false;
         }
-        self.say(Tone::Refused, "Only the item is on the bench. Back to the house (Esc) to pick anything else.");
+        self.say(Tone::Refused, "Editing one item. Esc to pick anything else.");
         self.touch();
         true
     }

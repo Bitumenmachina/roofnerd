@@ -98,7 +98,7 @@ fn is_and_group(job: &mut Job, e: bevy_ecs::entity::Entity, kind: Kind) -> (Stri
         Kind::Fixture | Kind::Equipment | Kind::Furnishing => (kind.said().into(), 2),
         Kind::Type => {
             if w.get::<Item>(e).is_some() {
-                ("item in the tool chest".into(), 4)
+                ("item in the catalog".into(), 4)
             } else if let Some(t) = w.get::<WallType>(e) {
                 (if t.footing { "footing type" } else { "wall type" }.into(), 5)
             } else if w.get::<FloorType>(e).is_some() {

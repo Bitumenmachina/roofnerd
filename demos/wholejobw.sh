@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# "Whole job" frames what is built (call 349; demos/wholejobw.md has the lines j1 to j7 with the figures worked by hand).
+# "Zoom to fit" frames what is built (call 349; demos/wholejobw.md has the lines j1 to j7 with the figures worked by hand).
 #
 # Two sessions. The first is from an empty job: the made-up vector sheet is brought in and its scale set from its 30 ft dimension line
-# (the page is then 44 ft by 34 ft), "Whole job" is pressed with nothing built (j1), a room of 10 ft by 8 ft is traced from the outline's
-# south-west corner and the view is dived (j2), "Whole job" is pressed again (j3), the room's corners are looked for in the window (j4),
+# (the page is then 44 ft by 34 ft), "Zoom to fit" is pressed with nothing built (j1), a room of 10 ft by 8 ft is traced from the outline's
+# south-west corner and the view is dived (j2), "Zoom to fit" is pressed again (j3), the room's corners are looked for in the window (j4),
 # the wheel is turned back out (j5), and one picture is taken after j3 for a person to read (j7). The second opens the made-up whole house
-# from its file, moves the view and presses "Whole job" (j6).
+# from its file, moves the view and presses "Zoom to fit" (j6).
 # Run from the repository root:  demos/wholejobw.sh [folder for the pictures]
 # It drives the real program with a real pointer and keyboard, on a virtual display (Xvfb, xdotool, a Vulkan driver).
 set -euo pipefail
@@ -33,9 +33,9 @@ rm -f "\$BUILDOS_MAP.view" "\$BUILDOS_MAP.said"
 open_window "$1"
 # How far back the view stands, from the last line of the view file (column 5), once it is at rest.
 back() { view_rest; awk -F'\t' '\$1=="view" {d=\$5} END {print d}' "\$BUILDOS_MAP.view"; }
-said_times() { local n; n="\$(grep -cF "The whole job, in view." "\$BUILDOS_MAP.said" 2>/dev/null || true)"; echo "\${n:-0}"; }
-# "Whole job": the button when the window shows one (it comes with the first wall, or sits in the View list), else the key F it is labelled with.
-whole() { if [ -n "\$(where model "Whole job")\$(way_of "Whole job")" ]; then on "Whole job"; else xdotool key f; drawn_for 3 2; fi; }
+said_times() { local n; n="\$(grep -cF "Zoomed to fit." "\$BUILDOS_MAP.said" 2>/dev/null || true)"; echo "\${n:-0}"; }
+# "Zoom to fit": the button when the window shows one (it comes with the first wall, or sits in the View list), else the key F it is labelled with.
+whole() { if [ -n "\$(where model "Zoom to fit")\$(way_of "Zoom to fit")" ]; then on "Zoom to fit"; else xdotool key f; drawn_for 3 2; fi; }
 fact() { echo "\$1 \$2" >> "\$T/facts.txt"; }
 SESSION
 }
@@ -84,7 +84,7 @@ whole; sleep 4
 fact j3_back "$(back)"
 fact j3_said "$(( $(said_times) - s0 ))"
 park
-shot                                    # 02 j3 and j7: the room, after "Whole job"
+shot                                    # 02 j3 and j7: the room, after "Zoom to fit"
 view_rest
 cp "$BUILDOS_MAP" "$T/map-j3.txt"
 k=0
@@ -156,7 +156,7 @@ def line(name, ok, said):
     if not ok: bad += 1
 inr = lambda x, a, b: x is not None and a <= x <= b
 j1 = num("j1_back")
-line("j1 the sheet alone, nothing built: Whole job stands back 87 to 91 and says so", inr(j1, 87, 91) and f.get("j1_said") == "1", f"stands back {j1} (before the press {f.get('j1_before')}); said {f.get('j1_said')} time(s)")
+line("j1 the sheet alone, nothing built: Zoom to fit stands back 87 to 91 and says so", inr(j1, 87, 91) and f.get("j1_said") == "1", f"stands back {j1} (before the press {f.get('j1_before')}); said {f.get('j1_said')} time(s)")
 data = json.load(open(os.path.join(T, "room-saved.json")))["data"]
 walls = [e for e in data if e["attributes"].get("pl::class") == "Wall"]
 lens = sorted(round(e["attributes"]["pl::measure"]["plan_length"]["value"], 4) for e in walls)
@@ -164,7 +164,7 @@ assumed = all(e["attributes"]["pl::wall"]["line"]["status"] == "Assumed" for e i
 a, b = num("j2_before"), num("j2_after")
 line("j2 the room traced (four walls, 10, 8, 10 and 8 ft, Assumed) and the view dived elsewhere", lens == [8.0, 8.0, 10.0, 10.0] and assumed and a is not None and b is not None and abs(a - b) > 3 and b > 30, f"walls {lens}, Assumed {assumed}; the view stood back {a}, then {b} after the dive")
 j3 = num("j3_back")
-line("j3 Whole job after the room: stands back 23 to 27 (24.16 by the lines, 25.12 by the faces) and says so", inr(j3, 23, 27) and f.get("j3_said") == "1", f"stands back {j3}; said {f.get('j3_said')} time(s)")
+line("j3 Zoom to fit after the room: stands back 23 to 27 (24.16 by the lines, 25.12 by the faces) and says so", inr(j3, 23, 27) and f.get("j3_said") == "1", f"stands back {j3}; said {f.get('j3_said')} time(s)")
 floats = []
 for l in open(os.path.join(T, "map-j3.txt")):
     c = l.rstrip("\n").split("\t")
@@ -182,8 +182,8 @@ line("j4 the four corners and the middle are dots of the model window that no pa
 j5 = num("j5_out")
 line("j5 the wheel still backs out to the whole sheet (at least 87)", j5 is not None and j5 >= 87, f"backed out to {j5}")
 o, m, r = num("j6_open"), num("j6_moved"), num("j6_back")
-line("j6 a job with no sheet is as it was: Whole job stands back where the job opened (within 0.5)", o is not None and r is not None and abs(o - r) < 0.5 and m is not None and abs(m - o) > 1, f"opened at {o}, moved to {m}, after Whole job {r}")
+line("j6 a job with no sheet is as it was: Zoom to fit stands back where the job opened (within 0.5)", o is not None and r is not None and abs(o - r) < 0.5 and m is not None and abs(m - o) > 1, f"opened at {o}, moved to {m}, after Zoom to fit {r}")
 pics = sorted(p for p in os.listdir(OUT) if p.endswith(".png"))
-print("  j7 picture for a person to read: the room after Whole job is the *-model.png after 'j3' in", OUT, "(", len(pics), "pictures )")
+print("  j7 picture for a person to read: the room after Zoom to fit is the *-model.png after 'j3' in", OUT, "(", len(pics), "pictures )")
 sys.exit(1 if bad else 0)
 PY

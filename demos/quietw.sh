@@ -736,8 +736,8 @@ def float_names(m):
         for n, b in sheets.items():
             if all(abs(f[i] - b[i]) < 1.5 for i in range(4)): name = n
         if name is None:
-            for n, label in (("Job menu", "job cluster"), ("VIF", "price cluster"), ("Getting started", "next-step line"), ("Copy it", "thing's panel"), ("Where it came from", "thing's panel"),
-                             ("Levels", "view cluster"), ("Layers", "view cluster"), ("Put the message away", "card of what was said"), ("Last message", "last message"),
+            for n, label in (("Job menu", "job cluster"), ("VIF", "price cluster"), ("Getting started", "next-step line"), ("Copy it", "thing's panel"), ("Source", "thing's panel"),
+                             ("Levels", "view cluster"), ("Layers", "view cluster"), ("Hide message", "card of what was said"), ("Last message", "last message"),
                              ("Wall", "dock"), ("More tools", "dock"), ("Move", "dock")):
                 b = m["rect"].get(n)
                 if b and f[0] - 0.5 <= b[0] + b[2] / 2 <= f[0] + f[2] + 0.5 and f[1] - 0.5 <= b[1] + b[3] / 2 <= f[1] + f[3] + 0.5: name = label; break
@@ -745,7 +745,7 @@ def float_names(m):
     return boxes
 
 def own(a, b):   # a sheet and the cluster it opens from are not counted against each other
-    jobs = ("Job menu sheet", "Import sheet", "Export sheet", "Getting started sheet", "Activity log sheet", "Shortcuts sheet", "Tool chest sheet")
+    jobs = ("Job menu sheet", "Import sheet", "Export sheet", "Getting started sheet", "Activity log sheet", "Shortcuts sheet", "Catalog sheet")
     views = ("Layers sheet", "Levels sheet", "View sheet")
     for x, y in ((a, b), (b, a)):
         if (x in jobs and y == "job cluster") or (x in views and y == "view cluster"): return True
@@ -767,8 +767,8 @@ reportM("N7", "no two floating things lie over each other, at every screen and s
 # N8: the dock keeps its drawing tools before the view's cluster keeps its extras (call 278; demos/quietw.md, "What call 278 added"). At both screens
 # (1366 by 768, 1600 by 960) and every step of lettering, the sample house at rest. The cluster's box is the float that holds Layers; the dock's the
 # float that holds Move. (a) Wall, Door and Window each have a model row inside the dock's box, not a way row: 3 of 3 in each of the eight views.
-# (b) where fewer than six building tools stand by name, no Walk, Whole job or North arrow inside the cluster's box, and each has a way row through View.
-# (c) at 1600 by 960 at rest and at the first step of lettering: Walk, Whole job and North arrow inside the cluster, none through View, and the six on the dock.
+# (b) where fewer than six building tools stand by name, no Walk, Zoom to fit or North arrow inside the cluster's box, and each has a way row through View.
+# (c) at 1600 by 960 at rest and at the first step of lettering: Walk, Zoom to fit and North arrow inside the cluster, none through View, and the six on the dock.
 def ways_of(path):
     out = {}
     for line in open(path):
@@ -787,7 +787,7 @@ def inside(b, box):
     return bool(b and box) and box[0] <= b[0] and box[1] <= b[1] and b[0] + b[2] <= box[0] + box[2] and b[1] + b[3] <= box[1] + box[3]
 
 SIX = ("Wall", "Door", "Window", "Floor", "Room", "Roof")
-EXTRAS = ("Walk", "Whole job", "North arrow")
+EXTRAS = ("Walk", "Zoom to fit", "North arrow")
 short8, unfolded8, changed8, seen8, said8 = [], [], [], 0, []
 for prefix, label in (("s", "1366"), ("l", "1600")):
     for tag in ("rest", "l1", "l2", "l3"):
@@ -809,7 +809,7 @@ for prefix, label in (("s", "1366"), ("l", "1600")):
             changed8.append(f"{label} {tag}: the cluster shows {', '.join(shown) or 'none'}, View holds {', '.join(through) or 'none'}, the dock {len(on_dock)} of 6")
 print("  N8 by view: " + "; ".join(said8))
 reportM("N8", "(a) Wall, Door and Window stand on the dock by name, at both screens and every step", f"{seen8} views; " + ("; ".join(short8) if short8 else "3 of 3 in each"), seen8 >= 8 and not short8, "(3 of 3 in each of the eight views)")
-reportM("N8", "(b) where fewer than six building tools stand by name, the cluster is folded: no Walk, Whole job or north arrow on its line, each through View", "; ".join(unfolded8) if unfolded8 else "none", seen8 >= 8 and not unfolded8, "(none)")
+reportM("N8", "(b) where fewer than six building tools stand by name, the cluster is folded: no Walk, Zoom to fit or north arrow on its line, each through View", "; ".join(unfolded8) if unfolded8 else "none", seen8 >= 8 and not unfolded8, "(none)")
 reportM("N8", "(c) at 1600 by 960 at rest and at the first step of lettering nothing is folded: the cluster shows all three, the dock all six", "; ".join(changed8) if changed8 else "as before", seen8 >= 8 and not changed8, "(as before)")
 
 # Contract 473L (call 473, point 2; docs/VISUAL.md G15): the same "nothing is cut" on the estimate window, at every screen and step of

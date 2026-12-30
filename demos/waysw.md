@@ -20,26 +20,26 @@ The sample whole house opened cold at 1600 by 960 (`buildos sixteen`).
 
 ## What call 278 added: the folded cluster's three, by the way a person takes
 
-The view's cluster folded (call 278), Walk, Whole job and the north arrow are rows of
+The view's cluster folded (call 278), Walk, Zoom to fit and the north arrow are rows of
 the View list. The quiet check (N8) proves where they stand; this proves they still
 do what they did, pressed as a person presses them.
 
 4. **Session c: 1366 by 768, the sample house.** First, at the lettering it opens
-   with, the key F is pressed and what the window says is kept (the line "Whole job"
+   with, the key F is pressed and what the window says is kept (the line "Zoom to fit"
    gives). Then "Larger text" three times: the window is 1366 / 1.5 = 910.67
    units, under the 1258 at which six tools stand beside the full cluster, so the
    cluster is folded. Wanted, exact:
-   - the map has `way<TAB>Walk<TAB>View`, `way<TAB>Whole job<TAB>View` and
+   - the map has `way<TAB>Walk<TAB>View`, `way<TAB>Zoom to fit<TAB>View` and
      `way<TAB>North arrow<TAB>View` (3 of 3), and none of the three is among the
      controls in view;
    - `on "View"` opens the list: a picture, read as a person: the rows from the top
-     are Walk, Whole job, the north disc with the words **North up** beside it, then
+     are Walk, Zoom to fit, the north disc with the words **North up** beside it, then
      Sun and Tilt on zoom; the list stands whole on the screen;
    - the list shut again, `on "Walk"` puts the view on foot (the map says so), and
      `on "3D"` brings it back;
    - `turn_to 40` (it was written `turn_by 40`; the view opens turned about 43 degrees the other way, so a turn by 40 lands near north and proves nothing: call 280), then `on "North arrow"`: the view's bearing reads north-up (0, as
      `turn_to` reads it) where it read 40 before;
-   - `on "Whole job"`: the window says the same line the key F gave at the start.
+   - `on "Zoom to fit"`: the window says the same line the key F gave at the start.
 5. **Session d: 1024 by 768 at the largest lettering.** The window is 1024 / 1.5 =
    682.67 units. Beside the folded cluster (370 and its 20 of slack) the dock's room
    is 682.67 - 32 - 390 - 12 = 248.67; one building tool by name asks 56 + 102 + 118

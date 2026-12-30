@@ -14,11 +14,11 @@ by hand: 226, 180, 258 and 180 SF.
 ## The lines
 
 - **w0, red on the program as it was**: the estimate window has no control named
-  "Priced as" beside its unpriced sentence.
+  "Assembly" beside its unpriced sentence.
 - **w1, the sentence and its control.** The Estimate tab says "Nothing is priced on 26
   things that could be (5 walls, 2 doors, 3 windows, 1 floor, 2 rooms, 4 roof planes, 4
   eaves, 4 hips, 1 ridge): they are in no line and no total above." and beside it
-  "Priced as". Picture 1.
+  "Assembly". Picture 1.
 - **w2, the groups.** Clicked, it lists ten groups: "4 walls, Outside, 6 in", "1 wall,
   Partition, 4 in", "2 doors, Door, 3 ft", "3 windows, Window, 3 ft", "1 floor, Floor,
   12 in", "2 rooms", "4 roof planes", "4 eaves", "4 hips", "1 ridge". 4 + 1 + 2 + 3 +
@@ -47,7 +47,7 @@ by hand: 226, 180, 258 and 180 SF.
 - **w7, a rule that some missed.** On a second job: the cottage with the type
   "Outside, 6 in" priced at the command line, then a wall of it marked to demolish
   set back to new (so it has no assembly: `demos/pricedas2.md` m3). The list has
-  "1 wall, Outside, 6 in" and, opened, offers "Priced as Exterior wall, 2x6, lap
+  "1 wall, Outside, 6 in" and, opened, offers "Assembly Exterior wall, 2x6, lap
   siding" alone. Clicked: "... is already priced as ...; 1 wall takes it"; 90 SF.
 - **w8, nothing else moved.** The window demonstrations `pricew`, `moneyw` and
   `fixes197w` pass as they stand.
@@ -75,7 +75,7 @@ Written before the mends were built. No line above moves.
   shut; opened, the one row under it says it.
 - **Assemblies by name.** Under a group the rows read the assembly's name alone
   ("Exterior wall, 2x6, lap siding"), as an item's panel lists them; each control is
-  still named "Priced as <assembly>".
+  still named "Assembly <assembly>".
 - **Last under the price.** The sentence, its control and its list stand after what
   the job cost leaves out ("Not in job cost: ...", "and N more, each marked below"),
   so the list opens at the foot of the Recap and not inside it.

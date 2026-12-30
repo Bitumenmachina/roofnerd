@@ -102,9 +102,9 @@ esc; park
 xdotool key F2; drawn_for 3 3
 cp "$JOB" "$T/a-heaters.json"
 on_at "Change item Water heater, 50 gal"; sleep 5; park
-on_right "Priced as" 5; sleep 3; park
+on_right "Assembly" 5; sleep 3; park
 shot; keep_map 04                           # 04 the heater's panel: Priced as says it is not priced; the list of what goes on equipment
-on_right "Priced as Bought and set"; sleep 6; park
+on_right "Assembly Bought and set"; sleep 6; park
 keep_said 05
 shot; keep_map 05                           # 05 Bought and set picked: what the message says; the row reads it
 sheet "Estimate"; sleep 5; park
@@ -151,11 +151,11 @@ python3 -I - "$T/map-a-04.txt" "$T/map-a-05.txt" "$T/map-a-06b.txt" <<'PY'
 import sys
 def names(p, w): return [l.split("\t")[1] for l in open(p) if l.startswith(w + "\t")]
 m4 = names(sys.argv[1], "model")
-if "Priced as" not in m4 or "Priced as row" not in m4:
-    sys.exit("FAIL: the item's panel has no Priced as row and button: %s" % [n for n in m4 if "Priced" in n])
-if "Priced as Bought and set" not in m4:
+if "Assembly" not in m4 or "Assembly row" not in m4:
+    sys.exit("FAIL: the item's panel has no Assembly row and button: %s" % [n for n in m4 if "Assembly" in n])
+if "Assembly Bought and set" not in m4:
     sys.exit("FAIL: the list of what goes on equipment does not hold Bought and set: %s" % [n for n in m4 if "Priced" in n])
-print("    on the heater's panel: Priced as (not priced yet); the click lists what goes on equipment, Bought and set among it")
+print("    on the heater's panel: Assembly (not priced yet); the click lists what goes on equipment, Bought and set among it")
 s6 = [l.split("\t")[1] for l in open(sys.argv[3]) if l.startswith("sheet\t")]
 heater = [n for n in s6 if n.startswith("Quantity of Water heater")]
 if len(heater) < 1:
@@ -189,10 +189,10 @@ cat > "$T/steps-b.sh" <<'STEPS'
 open_window "$JOB"
 sleep 8; park
 on_at "Change item Water heater, 50 gal"; sleep 5; park
-on_right "Bench"; sleep 12; park
+on_right "Edit item"; sleep 12; park
 shot; keep_map 01                           # 01 the heater alone on the bench; its panel on the right
-on_right "Priced as" 5; sleep 3; park
-on_right "Priced as Bought and set"; sleep 6; park
+on_right "Assembly" 5; sleep 3; park
+on_right "Assembly Bought and set"; sleep 6; park
 keep_said 02
 shot; keep_map 02                           # 02 priced as Bought and set from the bench
 esc; sleep 12; park
@@ -362,7 +362,7 @@ print("    the saved job has no mark on anything")
 PY
 # 7 (point 15).
 says "$T/said-c-10.txt" "Made an item from vanity.pdf: Harbor Vanity 36"
-says "$T/said-c-10.txt" "Its trade is not said yet: click it in the tool chest, then Trade."
+says "$T/said-c-10.txt" "No trade yet: click it in the Catalog, then Trade."
 fi
 
 # ---------------------------------------------------------------------------------------------------------------------

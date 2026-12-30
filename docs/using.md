@@ -28,23 +28,23 @@ round corners and a shadow:
   verify and the dollars riding on it.
 * **At the foot, right**: the view's cluster: the level (Levels: each level with its
   switch and height, Add level), Layers (every switch, in Building, Systems and On the
-  model, the plans under the tracing with Set scale and Line up; it can be pinned open),
-  3D, Plan, Walk, Whole job (brings the whole job back into view), the compass, and View
+  model, the plans under the tracing with Set scale and Align; it can be pinned open),
+  3D, Plan, Walk, Zoom to fit (brings the whole job back into view), the compass, and View
   (the sun, Tilt on zoom).
 * **At the foot**: the tools, in two levels. Wall, Door, Window, Floor, Room and Roof by
   name; "Cabinets and items" and "Systems", which open upward and show the tool last used
   from them (Cabinets, Fixture, Equipment; Duct, Pipe, Conduit, Cable, Fitting, Connect);
-  Move and Delete. All items, at the foot of "Cabinets and items", opens the tool chest at
+  Move and Delete. All items, at the foot of "Cabinets and items", opens the Catalog at
   the left. The number keys 1 to 9 and 0 take the first ten in hand when no tool is in
   hand. With a tool in hand a number is the start of a length (once a line has its start)
-  and never another tool: click the tool you want, or press Esc first. Room line is a
+  and never another tool: click the tool you want, or press Esc first. Room divider is a
   choice in Room's fields.
 * **Over the tools**: the sizes of the tool picked, in one strip. They are shown every
   time a tool is picked, filled with what it will place; type over any of them, and
   Enter takes the tool in hand.
 * **At the right**: what is selected, when something is: its kind and name, Move, Copy
   and Delete, its key figures, one main button (Measure, or Price it) and rows that open:
-  Price, Where it came from, Work.
+  Price, Source, Work.
 * **Tab** puts every floating thing away and brings them back.
 
 **Moving round the model** is by the pointer, the way a map is moved:
@@ -110,7 +110,7 @@ a PNG or a JPEG.
 * **Set scale**, under Layers once a drawing is on the level: click the two ends of a
   dimension on the sheet, then type what the dimension says (`41' 3"`). The sheet is now to scale. On a PDF that was drawn, not
   scanned, the pointer snaps to the sheet's own lines.
-* **Line up**, under Layers as well: click a place on the sheet, then the place on the
+* **Align**, under Layers as well: click a place on the sheet, then the place on the
   plan it is.
 * Then draw over it with the tools above. What is traced is flagged Assumed and says
   which drawing it was traced from. A length typed off a dimension goes that far, to a
@@ -183,7 +183,7 @@ with a unit and says which way it runs, or writes three in a row. Equipment, fix
 and furnishings (casework, furniture: Division 12) are the three kinds of thing an
 item can be; the name says which, or `--as` does. A scanned sheet is a picture of
 words and is refused with that reason. In the window it is Import, Spec sheet,
-and the item goes into the tool chest (Cabinets and items, then All items): click it
+and the item goes into the Catalog (Cabinets and items, then All items): click it
 there, then click where one stands.
 
 ## Send it out

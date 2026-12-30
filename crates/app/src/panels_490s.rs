@@ -81,7 +81,7 @@ fn cabinets_with_no_boxes_is_one_card_and_the_one_step() {
     let (words, names) = foot_of(&doc, &snap);
     assert!(names.iter().any(|n| n == "Cabinets card"), "{names:?}");
     assert!(!words.iter().any(|w| w == "Countertop"), "the tool's own card stands with it: {words:?}");
-    assert!(!names.iter().any(|n| n == "Put the message away"), "the message's card stands with it: {names:?}");
+    assert!(!names.iter().any(|n| n == "Hide message"), "the message's card stands with it: {names:?}");
     assert!(names.iter().any(|n| n == "Last message"), "the message is in the line at the foot: {names:?}");
     assert!(names.iter().any(|n| n == "Import sample catalog"), "the step is a button on the card: {names:?}");
     assert!(words.iter().any(|w| w == "No cabinet boxes in this job."), "{words:?}");
@@ -152,7 +152,7 @@ fn one_card_at_a_time_in_a_small_window() {
     let cards = |doc: &Doc, snap: &Snapshot| {
         let (words, names) = foot_of(doc, snap);
         // The Wall tool's card has "Set by"; the message's has its mark.
-        (words.iter().any(|w| w == "Set by"), names.iter().any(|n| n == "Put the message away"), names.iter().any(|n| n == "Last message"))
+        (words.iter().any(|w| w == "Set by"), names.iter().any(|n| n == "Hide message"), names.iter().any(|n| n == "Last message"))
     };
     let (mut doc, _, ground) = house("s490-small");
     doc.show.storey = Some(ground);

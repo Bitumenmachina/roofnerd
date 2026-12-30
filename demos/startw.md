@@ -34,7 +34,7 @@ flashing").
 The job saved at once holds 47 assemblies and says rooms are priced as "Room, hardwood
 floor" and roofs as "Asphalt shingle roof, whole roof".
 
-### s2: the cards, without a click on "Priced as"
+### s2: the cards, without a click on "Assembly"
 
 | Card | Reads |
 |---|---|
@@ -118,7 +118,7 @@ view frames it, is read as a homeowner would (call 442, point 4).
 
 Two pictures (call 444). 06 is the house from where the drawing left the view: far and
 high, where a course is about three dots tall and the siding reads as its colour only.
-07 is the same house after Whole job, where a person looks at it: the courses read on
+07 is the same house after Zoom to fit, where a person looks at it: the courses read on
 both outside faces. 07 is the picture read for this point.
 
 ### s8: the partition

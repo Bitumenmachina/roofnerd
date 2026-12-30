@@ -2926,7 +2926,7 @@ pub fn frame(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
                     orbit.before_plan = Some((before, fit));
                 }
                 orbit.fly(fit);
-                doc.say(Tone::Done, "The whole job, in view.");
+                doc.say(Tone::Done, "Zoomed to fit.");
                 return;
             }
             // Where a drawing is laid in the job and something is built, the whole job is what is built (call 349); else it is the home.
@@ -2938,7 +2938,7 @@ pub fn frame(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
                 _ => crate::nav::Pose { target: orbit.home.0, yaw: HOME_YAW, pitch: HOME_PITCH, distance: orbit.home.1 },
             };
             orbit.fly(to);
-            doc.say(Tone::Done, "The whole job, in view.");
+            doc.say(Tone::Done, "Zoomed to fit.");
         }
     }
 }
@@ -3350,8 +3350,8 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
         }
         // What it is in now, said as it changes.
         let said = match in_what(&snap, &path) {
-            Some(what) => format!("{name}: in the same space as {what}. Keep going, or let go and it stands here."),
-            None => format!("{name}: clear of everything. Let go and it stands here."),
+            Some(what) => format!("{name}: in the same space as {what}. Keep going, or release to place it here."),
+            None => format!("{name}: clear of everything. Release to place it here."),
         };
         if said != carry.said && carry.gone != [0.0, 0.0] {
             doc.say(if said.contains("in the same space") { Tone::Refused } else { Tone::Done }, said.clone());
@@ -3591,7 +3591,7 @@ pub fn orbit_input(mut orbit: ResMut<Orbit>, mut feel: ResMut<Feel>, buttons: Re
                     orbit.wish = orbit.pitch;
                 }
                 if std::env::var_os("BUILDOS_TRACE").is_some() {
-                    eprintln!("turn: moved {moved:?} about {grabbed:?}: target {:?} yaw {:.3} pitch {:.3} distance {:.1} (held {held}, let go {let_go})", orbit.target, orbit.yaw, orbit.pitch, orbit.distance);
+                    eprintln!("turn: moved {moved:?} about {grabbed:?}: target {:?} yaw {:.3} pitch {:.3} distance {:.1} (held {held}, released {let_go})", orbit.target, orbit.yaw, orbit.pitch, orbit.distance);
                 }
                 feel.spin = (feel.spin.0.lerp(Vec2::new(yaw, pitch) / took, 0.5), grabbed);
             }

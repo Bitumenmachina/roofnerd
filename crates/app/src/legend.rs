@@ -144,7 +144,7 @@ pub fn rows(doc: &Doc, snap: &Snapshot, drawing: &Drawing, view: &View) -> Vec<R
         add(PLAN, "Window", of(Kind::Window), Drawn::Line(theme::plan_window()));
         add(PLAN, "Door", of(Kind::Door), Drawn::Line(theme::plan_door()));
         add(PLAN, "Door, swing not set", drawing.openings.iter().filter(|o| drawing.on_plan.get(&o.0) == Some(&PlanOpening::NotSaid)).count(), Drawn::Line(theme::drawn_red()));
-        add(PLAN, "Room line", drawing.room_lines.len(), Drawn::Broken(theme::room_line()));
+        add(PLAN, "Room divider", drawing.room_lines.len(), Drawn::Broken(theme::room_line()));
     }
     out
 }

@@ -183,9 +183,9 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
                 }
                 // The sheet does not say which trade's it is (call 197, point 15), as New item does not either.
                 if made.item.division.is_none() {
-                    out.push_str("\nIts trade is not said yet: click it in the tool chest, then Trade.");
+                    out.push_str("\nNo trade yet: click it in the Catalog, then Trade.");
                 }
-                out.push_str("\nIt is in the tool chest (Cabinets and items, then All items): click it there, then click where one stands.");
+                out.push_str("\nIt is in the Catalog: click it, then click to place.");
                 Ok((out, !made.missing.is_empty() || !made.unsure.is_empty() || !sheet.not_read.is_empty()))
             }
             Bring::Model => {
@@ -327,11 +327,11 @@ pub fn starter_items(doc: &mut Doc) {
         n => format!(" {n} are in the job already and were left as they are here: what was changed on them is kept."),
     };
     match done {
-        Ok((b, _)) if b.done.is_empty() => doc.say(Tone::Done, "The sample catalog is already in this job. Each item was left as it is here. They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands."),
+        Ok((b, _)) if b.done.is_empty() => doc.say(Tone::Done, "Sample catalog already imported. Items unchanged."),
         Ok((b, kept)) => {
             doc.job.derive();
             doc.edit("imported the sample catalog");
-            doc.say(Tone::Done, format!("Imported {} sample items, each size Assumed until the product is chosen. They are typical sizes, trade by trade.{} They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands; Change opens it to be changed.", b.done.len(), left(&kept)));
+            doc.say(Tone::Done, format!("Imported {} sample items. Sizes Assumed.{}", b.done.len(), left(&kept)));
         }
         Err(why) => crate::tools::cant(doc, "import the sample catalog", why),
     }
@@ -449,7 +449,7 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
             WriteOut::Items => {
                 let rows = tables::items_out(&mut doc.job);
                 wrote(buildos_sheets::csv(&rows).as_bytes())?;
-                Ok(format!("The job's tool chest, {} under their headings. Open it, change a size or add an item, and bring it back in with Catalog, under Import.", count(rows.len().saturating_sub(1), "item", "items")))
+                Ok(format!("Catalog, {}.", count(rows.len().saturating_sub(1), "item", "items")))
             }
             WriteOut::Rows => {
                 let sheets = export::estimate_out(&mut doc.job, false);

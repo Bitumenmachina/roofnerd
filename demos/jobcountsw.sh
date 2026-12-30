@@ -45,7 +45,7 @@ shot; keep_map open                        # 01 the heading and Open items
 on "All items"; sleep 3; park
 shot; keep_map items                       # 02 the tool chest, with the tables' own count
 on "Change item Refrigerator"; sleep 6; park
-on "Bench"; sleep 8; park
+on "Edit item"; sleep 8; park
 shot; keep_map bench                       # 03 the bench, with the item's own count
 close_window
 STEPS

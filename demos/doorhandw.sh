@@ -63,13 +63,13 @@ close_window
 export BUILDOS_SHOTS="$OUT/again" MODEL_ORIGIN="16 8"
 open_window "$JOB"
 sleep 8; park
-on "Whole job"; view_rest; turn_to 0; park; shot         # again/01 the south wall from outside
+on "Zoom to fit"; view_rest; turn_to 0; park; shot         # again/01 the south wall from outside
 SIDE=0                                                 # the way the view is turned: 0 looks north, 180 south
-near() { on "Whole job"; view_rest; turn_to "$SIDE"; model_to "$1" "$2" "$3"; drawn_for 2 1; for i in 1 2 3 4 5; do xdotool click 4; drawn_for 2 0.6; done; sleep 5; view_rest; park; shot; }
+near() { on "Zoom to fit"; view_rest; turn_to "$SIDE"; model_to "$1" "$2" "$3"; drawn_for 2 1; for i in 1 2 3 4 5; do xdotool click 4; drawn_for 2 0.6; done; sleep 5; view_rest; park; shot; }
 near 4 -0.25 3.5; near 12 -0.25 3.5; near 20 -0.25 3.5; near 28 -0.25 3.5     # again/02 to 05 each door from outside
-on "Whole job"; view_rest; turn_to 180; park; shot   # again/06 the north wall from outside
+on "Zoom to fit"; view_rest; turn_to 180; park; shot   # again/06 the north wall from outside
 SIDE=180; near 24 16.25 3.5; near 8 16.25 3.5; near 16 16.25 3.5                        # again/07 to 09 the opening, the cased one, the door not said
-on "Whole job"; view_rest; xdotool key t; drawn_for 3 6; view_rest; park; shot      # again/10 the plan, all of it
+on "Zoom to fit"; view_rest; xdotool key t; drawn_for 3 6; view_rest; park; shot      # again/10 the plan, all of it
 at 16 16; keep notsaid; shot               # again/11 the door with no hand picked
 esc; at 24 16; keep gap; shot              # again/12 the opening picked
 close_window

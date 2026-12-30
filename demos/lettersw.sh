@@ -105,8 +105,8 @@ focus; strike t 4; view_rest
 on "Level foundation"; drawn_for 4 4
 # At rest: the Levels list shut, and the level the press selected let go (Escape shuts a list first, then lets go what is selected).
 [ -z "$(where model 'Level foundation')" ] || esc
-# (the level's own panel, with "Where it came from" on it, stands while the level is selected)
-[ -z "$(where model 'Where it came from')" ] || esc
+# (the level's own panel, with "Source" on it, stands while the level is selected)
+[ -z "$(where model 'Source')" ] || esc
 view_rest; park; drawn_for 4 4
 echo "B2 LEVEL: $(awk -F'\t' '$1=="type" && $2=="model" && $NF=="foundation" {print $NF}' "$BUILDOS_MAP" | head -1)"
 keep_map b2; shot
@@ -116,7 +116,7 @@ on "Wall"; drawn_for 4 4; park
 awk -F'\t' '$1=="type" && $2=="model" && $3=="13" && $4=="1A44C2" && $NF=="Wall" {print "B3 IN HAND: " $NF}' "$BUILDOS_MAP" | head -1
 esc; park
 on "All items"; drawn_for 4 6; park
-awk -F'\t' '$1=="type" && $2=="model" && $NF=="Tool chest" {print "B3 ITEMS: " $NF}' "$BUILDOS_MAP" | head -1
+awk -F'\t' '$1=="type" && $2=="model" && $NF=="Catalog" {print "B3 ITEMS: " $NF}' "$BUILDOS_MAP" | head -1
 keep_map b3items; shot
 close_window
 STEPS
@@ -240,7 +240,7 @@ if m and m["win"]:
             if holds(f, wall) and f != dock: lst = f
     ok = lst is not None and whole(m, lst) and lst[1] >= m["win"][1] + 24
     line("b3", "the dock's list open: whole in the window, its top 24 dots or lower, Wall inside it; Wall in hand; All items opens the tool chest",
-         ok and got("B3 IN HAND") == "Wall" and got("B3 ITEMS") == "Tool chest",
+         ok and got("B3 IN HAND") == "Wall" and got("B3 ITEMS") == "Catalog",
          f"list {lst and tuple(round(v) for v in lst)} (top {lst and round(lst[1] - m['win'][1], 1)} dots below the window's top); Wall {wall}; in hand {got('B3 IN HAND')}; items {got('B3 ITEMS')}")
 else:
     line("b3", "the dock's list open", False, "no map kept")

@@ -81,7 +81,7 @@ impl ShapeChanged {
     /// What happened.
     pub fn said(&self) -> String {
         let mut said = match &self.kept_from {
-            Some(from) => format!("{}: kept as a new shape from {from}: its {}, word for word.", self.shape, so_many(self.blocks, "block")),
+            Some(from) => format!("{}: copied from {from}: its {}, word for word.", self.shape, so_many(self.blocks, "block")),
             None => format!("{}: {}; it has {} now.", self.shape, self.did, so_many(self.blocks, "block")),
         };
         if let (Some(n), Some(block)) = (self.block, &self.block_said) {
@@ -117,7 +117,7 @@ pub fn block_said(b: &Block, size: P3) -> String {
 
 /// The one place that says a starter shape is not changed.
 fn starter_not_changed(name: &str) -> String {
-    format!("{name:?} is a starter shape, and a starter shape is not changed (every job's items may be drawn as it): keep it as a new shape first, then change that")
+    format!("{name:?} is a sample shape and is not changed (every job's items may use it): copy it first, then change the copy")
 }
 
 /// The name a new shape may have, trimmed: not empty, not the plain box, not one the program's thirteen have, not one the

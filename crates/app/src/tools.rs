@@ -73,14 +73,14 @@ impl Tool {
             Tool::Thing(_) => "Fixture",
             Tool::Floor => "Floor",
             Tool::Room => "Room",
-            Tool::RoomLine => "Room line",
+            Tool::RoomLine => "Room divider",
             Tool::Cabinets => "Cabinets",
             Tool::Roof => "Roof",
             Tool::Move => "Move",
             Tool::Fitting => "Fitting",
             Tool::Join => "Connect",
             Tool::Scale => "Set scale",
-            Tool::LineUp => "Line up",
+            Tool::LineUp => "Align",
         }
     }
 
@@ -850,7 +850,7 @@ pub fn start(doc: &mut Doc, tool: Tool) {
 fn begin(doc: &mut Doc, tool: Tool, ask: bool) {
     // On the bench (call 195) nothing is drawn: no tool is taken in hand, by a button or by a key.
     if doc.bench.is_some() {
-        cant(doc, &format!("take the {} in hand", tool.name().to_lowercase()), "this is the bench, where nothing is drawn. Back to the house (Esc) first");
+        cant(doc, &format!("take the {} in hand", tool.name().to_lowercase()), "an item is being edited. Esc first");
         doc.touch();
         return;
     }
@@ -912,7 +912,7 @@ fn begin(doc: &mut Doc, tool: Tool, ask: bool) {
     if tool == Tool::Move && doc.selected.is_none() {
         cant(doc, "move", "nothing is selected. Click what is to be moved first.");
     } else if matches!(tool, Tool::Scale | Tool::LineUp) && !has_drawing {
-        cant(doc, if tool == Tool::Scale { "set a scale" } else { "line up" }, "this level has no drawing. Add one first.");
+        cant(doc, if tool == Tool::Scale { "set a scale" } else { "align" }, "this level has no drawing. Add one first.");
     } else if tool.takes() > 0 && (ask || !doc.draw.settings.contains_key(tool.name())) {
         // What it will place, to be read and typed over: the last sizes typed for it,
         // or, for a door, the height and sill a residential door has.
@@ -1022,7 +1022,7 @@ pub fn new_item(doc: &mut Doc, values: &[String]) {
             doc.job.derive();
             doc.edit("made an item");
             doc.selected = Some(path);
-            doc.say(Tone::Done, format!("Added the item {name:?}. Its sizes are Assumed, as typed, until they are checked against its spec sheet. Its trade is not said yet: pick it under Trade. It is in the tool chest: click it there, then click where one stands."));
+            doc.say(Tone::Done, format!("Added the item {name:?}. Its sizes are Assumed, as typed, until they are checked against its spec sheet. No trade yet: pick it under Trade. It is in the Catalog: click it, then click to place."));
         }
         Err(why) => {
             let at = (0..values.len()).rev().find(|&i| !values[i].trim().is_empty() && why.contains(&format!("{:?}", values[i].trim()))).or_else(|| values.iter().position(|v| v.trim().is_empty())).unwrap_or(0);
@@ -1435,7 +1435,7 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
         Tool::RoomLine => {
             doc.draw.picked.push(at);
             let [a, b] = doc.draw.picked.as_slice() else {
-                doc.say(Tone::Done, "Room line: from here. Click the other end.");
+                doc.say(Tone::Done, "Room divider: click the other end.");
                 doc.touch();
                 return;
             };
@@ -1511,7 +1511,7 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
         Tool::LineUp => {
             doc.draw.picked.push(at);
             let [a, b] = doc.draw.picked.as_slice() else {
-                doc.say(Tone::Done, "Line up: from here. Click where that place is on the plan.");
+                doc.say(Tone::Done, "Align: click the same point on the plan.");
                 doc.touch();
                 return;
             };
@@ -2432,7 +2432,7 @@ fn doing(tool: Tool) -> String {
     match tool {
         Tool::Wall | Tool::Run(_) => format!("draw the {}", tool.name().to_lowercase()),
         Tool::Door | Tool::Window | Tool::Thing(_) | Tool::Floor | Tool::Room | Tool::Roof | Tool::Fitting => format!("add the {}", tool.name().to_lowercase()),
-        Tool::RoomLine => "draw the room line".to_string(),
+        Tool::RoomLine => "draw the room divider".to_string(),
         Tool::Cabinets => "set the run".to_string(),
         Tool::Move => "move it".to_string(),
         Tool::Join => "connect it".to_string(),
@@ -3118,7 +3118,7 @@ pub fn clicks(mut doc: ResMut<Doc>, mouse: Res<ButtonInput<MouseButton>>, window
                     Some(found) => pick(&mut doc, found.at, found.source),
                     // Let go over a panel: no place on the plan to take.
                     None => {
-                        doc.say(Tone::Ask, "Move: let go over a panel, where there is no place on the plan. Click where it goes, or press on it and drag again.");
+                        doc.say(Tone::Ask, "Move: released over a panel. Click where it goes, or drag again.");
                         doc.touch();
                     }
                 }

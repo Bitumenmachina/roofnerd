@@ -145,7 +145,7 @@ fn a_rule_of_the_jobs_own_is_taken_away_and_the_boxes_it_made_stay() {
     assert!(run.made[0].contains("X30 was made by the rule for X: 30 in wide, 24 in deep and 30 in high"), "{:?}", run.made);
     let (changed, said) = tables::cabinet_rule_away(&mut job, "X").unwrap();
     assert!(changed);
-    assert!(said.contains("the rule for X was taken away") && said.contains("no rule reads X now") && said.contains("X30") && said.contains("stay in the tool chest"), "{said}");
+    assert!(said.contains("the rule for X was taken away") && said.contains("no rule reads X now") && said.contains("X30") && said.contains("stay in the catalog"), "{said}");
     assert!(job.cabinet_rules.is_empty());
     let refused = ed::cabinets(&mut job, &level, &east, &room, "9 ft", &codes("X33"), false, assumed()).unwrap_err();
     assert!(refused.contains("no cabinet rule reads X"), "{refused}");

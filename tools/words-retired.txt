@@ -21,3 +21,9 @@ app	set down on|all of that type|and its type
 app	cost line|no figure|no lines|none entered|left out of|leaves out|rests on something|suppliers, side by side|no production rate
 app	exclude|none priced yet|none with a figure|remove line($|:)
 app	set against|set into it|in each other|holes to cut|laid in a floor|[0-9] findings?
+# Call 555, piece 1: one thing, one word in the window. "Priced as" and "Drawn as" are retired as a label and a
+# control's name; "is priced as", "is drawn as" in a sentence of the model's are plain English and stay. "comes to"
+# and "all in" are retired as a heading; the model's row labels ("comes to, detail") are looked up, not shown.
+app	tool chest|whole job|on foot|room lines?|line up|turn a quarter|where it came from
+app	^priced as( row| \{[a-z]+\})?$|^drawn as( \{[a-z]+\})?$|under drawn as|what its name says|starter shape|as a new shape|back to the house
+app	^all in$|^comes to$|^sizes$|let go|(tool|is|are|it|chest|message|step) (put )?away|put away\.|put the|one stands|stands here|on the bench

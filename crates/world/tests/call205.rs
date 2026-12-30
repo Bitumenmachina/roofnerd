@@ -120,7 +120,7 @@ fn step_4_a_starter_shape_is_not_changed() {
         ed::shape_block_set(&mut j, "Base Cabinet", 1, BlockSet::Round(true)).unwrap_err(),
         ed::shape_block_take(&mut j, "base cabinet", 1).unwrap_err(),
     ] {
-        assert!(why.contains("starter shape") && why.contains("not changed") && why.contains("keep it as a new shape first"), "{why}");
+        assert!(why.contains("sample shape") && why.contains("not changed") && why.contains("copy it first"), "{why}");
     }
     assert_eq!(file::save(&mut j), before);
 }

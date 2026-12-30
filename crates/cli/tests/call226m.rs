@@ -164,7 +164,7 @@ fn step_4_a_rule_is_taken_away_in_the_three_cases() {
     let (good, said) = boxes(&h, "X30");
     assert!(good && said.contains("X30 was made by the rule for X: 30 in wide, 24 in deep and 30 in high"), "{said}");
     let said = ok(&h.dir, &["remove-cabinet-rule", "j.json", "X"]);
-    assert!(said.contains("the rule for X was taken away") && said.contains("no rule reads X now") && said.contains("X30") && said.contains("stay in the tool chest"), "{said}");
+    assert!(said.contains("the rule for X was taken away") && said.contains("no rule reads X now") && said.contains("X30") && said.contains("stay in the catalog"), "{said}");
     let (good, said) = boxes(&h, "X33");
     assert!(!good && said.contains("no cabinet rule reads X"), "{said}");
     ok(&h.dir, &["export", "items", "j.json", "items.csv"]);

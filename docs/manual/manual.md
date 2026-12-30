@@ -39,10 +39,10 @@ Proven by `demos/dressw.sh` and `demos/pricew.sh`.
   **Floor**, **Room**, **Roof**, then **Cabinets and items** and **Systems**, then
   **Move** and **Delete**. In a narrow window the two groups are in **More tools**.
 - The **view's controls** are at the right foot: the level, **Layers**, **3D**,
-  **Plan**, **Walk**, **Whole job**, the north arrow and **View**. **Walk** and the
+  **Plan**, **Walk**, **Zoom to fit**, the north arrow and **View**. **Walk** and the
   north arrow come with the first wall.
 - When you select a thing, its **panel** opens at the right, in rows: **Line items**,
-  **Where it came from** and **Work**. Press a row to open it.
+  **Source** and **Work**. Press a row to open it.
 - **Tab** puts every panel away and brings them back.
 
 On a small screen the panels fold. The size of the lettering has four steps. The
@@ -61,7 +61,7 @@ Proven by `demos/glassw.sh` and `demos/screensw.sh`.
   whole lot to one hinge.
 - **Drag**: the ground moves with your hand. A flick continues and slows down.
 - **Right drag**, or **Shift and drag**, or the **arrow keys**: tilt and turn.
-- **Double-click** a thing: the view flies to it. **Whole job** (or **F**) brings the
+- **Double-click** a thing: the view flies to it. **Zoom to fit** (or **F**) brings the
   whole job into view.
 - **North arrow**: one click turns the view north-up. A double-click looks straight
   down.
@@ -81,7 +81,7 @@ Proven by `demos/navw.sh`. The script reads the path of the view frame by frame.
 2. Select **Set scale**, beside the line at the top left. Click the two ends of one
    dimension on the drawing. Type the length that the dimension shows. After that,
    **Set scale** is in **Layers**, under **Plans**.
-3. To put a second drawing in line with the first, select **Layers**, then **Line up**
+3. To put a second drawing in line with the first, select **Layers**, then **Align**
    (under **Plans**).
 
 The program takes a PDF (drawn or scanned), a PNG, a JPEG and a scan (PLY) from the
@@ -96,7 +96,7 @@ Proven by `demos/planw.sh` and `demos/firstw.sh` (a plan in the public domain).
 1. Select the level at the right foot, then **Add level**. Give the height to the next
    level.
 2. Select the **Wall** tool. The tool shows the sizes that it will make. Accept them or
-   type other sizes. **Priced as** says what the wall is made of: select it and pick an
+   type other sizes. **Assembly** says what the wall is made of: select it and pick an
    assembly, or leave it at Not priced. Click each corner. To make a wall of an exact
    length, type the length and press Enter.
 3. Select **Door** or **Window**. Click on a wall.
@@ -107,11 +107,11 @@ Proven by `demos/planw.sh` and `demos/firstw.sh` (a plan in the public domain).
 Each traced value is **Assumed** and says where it came from. **Undo** takes back one
 step.
 
-**Door**, **Window** and **Floor** have **Priced as** too. A pick stays until it is
+**Door**, **Window** and **Floor** have **Assembly** too. A pick stays until it is
 changed: each thing drawn after it is priced that way, and the program says so.
 
 [picture: trace | Walls traced over a plan, in Plan view.]
-[picture: priced-card | The Wall tool with Priced as picked, and what is said of the wall drawn. The job: made-up walls, no plan under them.]
+[picture: priced-card | The Wall tool with Assembly picked, and what is said of the wall drawn. The job: made-up walls, no plan under them.]
 [picture: house-3d | The 3D house made from the tracing.]
 
 Proven by `demos/draww.sh`, `demos/planw.sh` and `demos/firstw.sh`.
@@ -119,7 +119,7 @@ Proven by `demos/draww.sh`, `demos/planw.sh` and `demos/firstw.sh`.
 ## 6. Enter a field measurement
 
 1. Select the thing. Its panel opens at the right; the values are in it (a level's
-   are under **Where it came from**).
+   are under **Source**).
 2. Select **Measure** beside a value. Type the measured length, or shoot it with a
    laser in keyboard mode. The laser types the number at the cursor.
 3. The value is now **Known**. Its source is your measurement.
@@ -174,7 +174,7 @@ Proven by `demos/clashw.sh`, `demos/tradesw.sh`, `demos/clash.sh` and `demos/vif
 **To price what was traced.** A house traced from a plan has no line items yet. The
 Estimate says how many things are not priced.
 
-1. Select **Priced as**. The list shows them by type: the walls of each type, the
+1. Select **Assembly**. The list shows them by type: the walls of each type, the
    doors, the windows, the floor, the roof planes.
 2. Select a group, then an assembly. Every wall of that type is priced, and a wall of
    that type drawn later is priced the same way.
@@ -186,30 +186,30 @@ thing in no line reads **Not priced**.
 The price reads Unknown until a price list is brought in. The list for a wall shows
 every wall assembly in the job; it does not yet put the ones that fit first.
 
-[picture: priced-as | Priced as, with the outside walls opened to their assemblies. The job: a made-up cottage traced with no line items.]
+[picture: priced-as | Assembly, with the outside walls opened to their assemblies. The job: a made-up cottage traced with no line items.]
 
 [picture: made-of | Each sheathing line says what it is made of and waits on that material's price. The shingles' price was typed once on one line; it is the material's, and all four planes follow it. The job: a made-up hip roof.]
 
 Proven by `demos/moneyw.sh`, `demos/pricew.sh`, `demos/d4w.sh`, `demos/d5w.sh` and
 `demos/pricedw.sh`, `demos/pricedcardw.sh`, `demos/madeof.sh`, `demos/yard.sh` and `demos/typed.sh`.
 
-## 9. Items: place, move, and the bench
+## 9. Items: place, move, and edit
 
 1. In the job's menu, select **Import**, then **Sample catalog**. The items of each
    trade come in. An item from a maker's sheet comes in with **Spec sheet**.
 2. Select **Cabinets and items**, then **Fixture** or **Equipment**. Pick the item.
-   Click where it goes. **All items**, at the foot of that list, opens the tool chest.
+   Click where it goes. **All items**, at the foot of that list, opens the Catalog.
 3. Select **Move**. Pick up the thing and put it down in its new place. A wall that
    you move takes the walls that meet it.
-4. Select an item, then **Bench** in its panel, to see it alone: its sizes, its shape, where it
+4. Select an item, then **Edit item** in its panel, to see it alone: its sizes, its shape, where it
    connects, and how it is priced.
 
 Each size of an item from a sheet is Assumed and names the line of the sheet. A size
 that the sheet does not give is Unknown.
 
-[picture: items | The tool chest at the left and an item's panel at the right; each size is Assumed and says where it came from.]
+[picture: items | The Catalog at the left and an item's panel at the right; each size is Assumed and says where it came from.]
 [picture: move | A wall moved. The message says what followed it.]
-[picture: bench | An item on the bench. The job: the sample whole house with the sample catalog imported and this vanity placed twice in front of the house, in the window (`demos/benchw.sh`). The two vanities are priced by nothing and their places are Assumed: that is why it reads 2 things not priced and 87 to verify, where the house as made reads 85.]
+[picture: bench | An item being edited. The job: the sample whole house with the sample catalog imported and this vanity placed twice in front of the house, in the window (`demos/benchw.sh`). The two vanities are priced by nothing and their places are Assumed: that is why it reads 2 things not priced and 87 to verify, where the house as made reads 85.]
 
 Proven by `demos/itemlibw.sh`, `demos/itemneww.sh`, `demos/movew.sh`, `demos/benchw.sh`
 and `demos/shapebenchw.sh`.
@@ -221,7 +221,7 @@ and `demos/shapebenchw.sh`.
 - **Renovation**: select a wall. In **Work** in its panel, mark it **Existing**,
   **To demolish** or **New work**. The lists
   show what to build, what stays and what comes down.
-- **Room line**: (a choice in the **Room** tool) divides an open plan into two rooms with no wall.
+- **Room divider**: (a choice in the **Room** tool) divides an open plan into two rooms with no wall.
 - **Alternates**: select **Save as alternate**, change it, and select **Compare**
   to see the two side by side: rooms, walls, job cost, price, and what the
   price leaves out. A price reads "needs markup" until overhead and profit
@@ -272,7 +272,7 @@ joists, the rafters, the beams and the posts, and the rest of the house is glass
 beam or a post carries its size (**LVL 3 1/2 x 11 7/8**, **6x6 post**). Joists whose
 direction is not given say so on the floor: **joists: direction not said**.
 
-Select a wall, then **Where it came from** in its panel: **Bearing** says whether the
+Select a wall, then **Source** in its panel: **Bearing** says whether the
 wall carries load. At the command line, `buildos show <job> <wall>` says what stands
 on the wall and what it stands on.
 
@@ -360,7 +360,7 @@ The window brings in these files, each picked from a list:
 
 In the job's menu, **Export** writes the BIM model (IFC), the estimate as a workbook
 with live formulas, the estimate as a list (CSV), and one workbook each for suppliers,
-subcontractors and the project manager, the tool chest and the field list.
+subcontractors and the project manager, the catalog and the VIF list.
 
 The command line does more today. The window does not have these yet:
 

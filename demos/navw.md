@@ -26,7 +26,7 @@ and 1.213 D of width. See through is off.
    The line between the two floors is not an edge: the siding runs over it.
 3. **No jump.** A turn of three notches closes 1 - 0.9 x 0.9 x 0.9 = **0.271** of
    what is left; no frame closes more, and none goes back out.
-4. **The message goes.** F says "The whole job, in view."; after the first step of
+4. **The message goes.** F says "Zoomed to fit."; after the first step of
    the wheel the window no longer says it.
 5. **A receptacle** (nav.rs's tests, not this session: the kitchen's is indoors).
    The kitchen receptacle is 0.4 ft high: it is half the window's height where

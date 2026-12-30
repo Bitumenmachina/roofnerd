@@ -1,4 +1,4 @@
-# Drawn as it is priced (contract 496D)
+# Shape it is priced (contract 496D)
 
 `demos/drawnw.sh`, in the window. Two made-up jobs, walls 6 in thick on center lines, 9 ft high, each roof 6 in 12
 with its eave 1 ft outside the center lines at 9 ft (two jobs, for the window draws one roof of a job):

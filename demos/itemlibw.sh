@@ -48,7 +48,7 @@ shot                                     # 02 a vanity on the floor: a cabinet u
 on "Change item Vanity, 36 in"; sleep 5  # the item itself, opened on the right
 park
 shot                                     # 03 its sizes, its trade, what it is drawn as
-on "Drawn as Box"; sleep 5
+on "Shape Box"; sleep 5
 park
 shot                                     # 04 drawn as its box, and so is the one on the floor
 on "Catalog (CSV)"; sleep 6   # exported beside the job
@@ -70,10 +70,10 @@ echo "  10 pictures saved to $OUT (model and sheet, after each of 5 steps)"
 echo
 echo "== What the program said as it went =="
 LOG="$(cat "$T/map.txt.said")"
-says "the starter" "Imported 57 sample items, each size Assumed until the product is chosen." "$LOG"
+says "the starter" "Imported 57 sample items. Sizes Assumed." "$LOG"
 says "one placed" "Placed on Ground." "$LOG"
-says "what it is drawn as" "Vanity, 36 in is drawn as a box, wherever one stands." "$LOG"
-says "the library written out" "bench items.csv written to job. | The job's tool chest, 57 items under their headings." "$LOG"
+says "what it is drawn as" "Vanity, 36 in: shape box." "$LOG"
+says "the library written out" "bench items.csv written to job. | Catalog, 57 items." "$LOG"
 
 echo
 echo "== What the session left: the saved job, and the library beside it =="

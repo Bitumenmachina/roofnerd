@@ -383,14 +383,14 @@ fn step_9_find_by_name() {
     assert_eq!(names, vec![
         ("Lavatory".to_string(), "fixture".to_string(), Some("Ground".to_string())),
         ("Lavatory 2".to_string(), "fixture".to_string(), Some("Ground".to_string())),
-        ("Lavatory".to_string(), "item in the tool chest".to_string(), None),
+        ("Lavatory".to_string(), "item in the catalog".to_string(), None),
     ], "names that begin with it: a thing placed before an item, in the job's order");
     assert!(found.iter().any(|f| f.line.as_deref() == Some("Set lavatory")), "the estimate line");
     assert!(found.iter().all(|f| !f.exact), "`lav` is no whole name");
     // The whole name first: both of the name Lavatory (the thing, then the item), then the one that only begins with it.
     let whole = ed::find_names(&mut h.job, "lavatory");
     assert_eq!(whole.iter().map(|f| (f.name.as_str(), f.exact)).collect::<Vec<_>>(), vec![("Lavatory", true), ("Lavatory", true), ("Lavatory 2", false)]);
-    assert_eq!((whole[0].is.as_str(), whole[1].is.as_str()), ("fixture", "item in the tool chest"));
+    assert_eq!((whole[0].is.as_str(), whole[1].is.as_str()), ("fixture", "item in the catalog"));
     // Capitals do not matter; every word must be in the name.
     assert_eq!(ed::find_names(&mut h.job, "LAVATORY 2").len(), 1);
     assert_eq!(ed::find_names(&mut h.job, "2 lavatory").len(), 1);

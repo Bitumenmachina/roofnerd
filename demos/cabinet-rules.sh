@@ -106,7 +106,7 @@ says "$T/out.txt" "W reads four digits, the width then the height: W3342 is 33 i
 refused "$P" cabinets "$T/job.json" "$S" "$EAST" --in "$KITCHEN" --from "9 ft" --boxes "B" "${N[@]}"
 says "$T/out.txt" "B has no number after its letters: B reads the width in inches: B42 is 42 in wide"
 refused "$P" cabinets "$T/job.json" "$S" "$EAST" --in "$KITCHEN" --from "9 ft" --boxes "X42" "${N[@]}"
-says "$T/out.txt" "X42 is not in the tool chest, and no cabinet rule reads X"
+says "$T/out.txt" "X42 is not in the catalog, and no cabinet rule reads X"
 says "$T/out.txt" "The letters the rules read are B, SB, DB, BLB, LS, W, T, F"
 cmp -s "$T/job.json" "$T/before.json" || fail "a refusal changed the job"
 echo "    the job is as it was"

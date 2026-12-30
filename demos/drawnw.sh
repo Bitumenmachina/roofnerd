@@ -85,9 +85,9 @@ SESSION
 }
 cat > "$T/kit.sh" <<'KIT'
 kept() { view_rest; grep '^view' "$BUILDOS_MAP.view" | tail -1 > "$T/view-$1.txt"; }
-whole() { on "Whole job"; view_rest; turn_to "$2"; park; kept "$1"; shot; }   # $1 the picture, $2 the way the view is turned
+whole() { on "Zoom to fit"; view_rest; turn_to "$2"; park; kept "$1"; shot; }   # $1 the picture, $2 the way the view is turned
 near() { # $1 the picture, $2 the turn, $3 to $5 the place, $6 how many steps of the wheel
-  on "Whole job"; view_rest; turn_to "$2"; model_to "$3" "$4" "$5"; drawn_for 2 1
+  on "Zoom to fit"; view_rest; turn_to "$2"; model_to "$3" "$4" "$5"; drawn_for 2 1
   for i in $(seq 1 "$6"); do xdotool click 4; drawn_for 2 0.6; done; sleep 3; park; kept "$1"; shot
 }
 KIT
@@ -96,12 +96,12 @@ whole h01 -30                                # house/01 the house from the south
 near h02 0 14 4 11.5 4                       # house/02 its south plane
 near h03 90 25 10 11 4                      # house/03 its east hip plane
 near h04 -90 3 10 11 4                        # house/04 its west plane, copper
-on "Whole job"; view_rest; on "Plan"; sleep 6; park; plan_line > "$T/plan-h05.txt"; shot      # house/05 the plan
+on "Zoom to fit"; view_rest; on "Plan"; sleep 6; park; plan_line > "$T/plan-h05.txt"; shot      # house/05 the plan
 xdotool mousemove $(plan_px 10 1); drawn_for 2 1
 for i in 1 2 3 4 5; do xdotool click 4; drawn_for 2 0.6; done; sleep 4; park; sleep 3; plan_line > "$T/plan-h06.txt"; shot   # house/06 the window and the door near
 on "3D"; sleep 5; on "Show Roof"; sleep 3
 # house/07 the water closet over the south wall, the roof off: the view tilted to look down at 50 degrees or more, the Up arrow held a little at a time.
-on "Whole job"; view_rest; turn_to 0; focus
+on "Zoom to fit"; view_rest; turn_to 0; focus
 for i in $(seq 1 30); do
   view_rest; [ "$(tail -1 "$BUILDOS_MAP.view" | cut -f6 | cut -d. -f1)" -lt 50 ] || break
   xdotool keydown Up; sleep 0.4; xdotool keyup Up

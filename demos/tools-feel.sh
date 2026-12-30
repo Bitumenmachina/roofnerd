@@ -130,7 +130,7 @@ says "the wall and its door" "with its 1 door or window" "$OUT"
 echo "== 9. Find =="
 FOUND="$("$P" find "$J" lav)"
 echo "$FOUND" | sed 's/^/    | /'
-is "the item and the things placed" "$(grep -cE "Lavatory \[type-[0-9]+\]: item in the tool chest" <<<"$FOUND")" "1"
+is "the item and the things placed" "$(grep -cE "Lavatory \[type-[0-9]+\]: item in the catalog" <<<"$FOUND")" "1"
 OUT="$("$P" find "$J" south)"
 says "nothing, and says so" "nothing in the job is called \"south\"" "$OUT"
 OUT="$("$P" find "$J" ground)"

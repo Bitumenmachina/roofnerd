@@ -151,7 +151,7 @@ near face of the house lies left of the middle of the window; its box and the pa
   screens and every step of lettering, with the sample house at rest:
   (a) **Wall, Door and Window stand on the dock by name**: each has a `model` row on the map with a box inside the dock's, not a `way` row. Wanted: 3 of 3, in
   each of the eight views.
-  (b) **Where fewer than six building tools stand by name, the view's cluster is folded**: it holds no Walk, no Whole job and no north arrow on its line (no
+  (b) **Where fewer than six building tools stand by name, the view's cluster is folded**: it holds no Walk, no Zoom to fit and no north arrow on its line (no
   `model` row for them inside the cluster's box), and each of the three has a `way` row through **View**. Wanted: no view where a drawing tool is in More
   tools while the cluster still shows one of the three.
   (c) **At the first step of lettering nothing is folded that was not**: at 1600 by 960 the cluster shows all it has and the dock all it has, as before.
@@ -159,7 +159,7 @@ near face of the house lies left of the middle of the window; its box and the pa
   Delete is `dock_line(3, false, true)`: 3 x 56 + 2 x 6 = 180; More tools 82 + 20 = 102; Move and Delete 56 + 56 + 6 = 118; two joints of 17 = 34; the sides
   and edges 2 x 8 + 2 = 18; in all 452, and it asks a room of 452 + 6 = 458. The room is 910.67 - 2 x 16 - 12 - (the cluster's real width + 20), so the
   cluster's real width may be no more than 910.67 - 44 - 458 - 20 = 388.67 units (first written with margins of 24, which is the margin in dots at
-  x1.50, not in units, and gave 372.67; corrected 2026-12-07, and the folded cluster measures 370). The cluster as it stood (level, Layers, 3D, Plan, Walk, Whole job, north
+  x1.50, not in units, and gave 372.67; corrected 2026-12-07, and the folded cluster measures 370). The cluster as it stood (level, Layers, 3D, Plan, Walk, Zoom to fit, north
   arrow, View) measures about 550 in the pictures of 2026-12-06: the room was 910.67 - 44 - 570 = 296.67, and the dock held More tools, Move and Delete only (it asks 261; one building tool more asks 334): **(a)
   fails on the program as it was, 0 of 3, and must** (red). At x1.30 (1050.77 units) the room was 436.77 and the dock held Wall and Door (two ask 396, three 458): 2 of 3, red too.
 

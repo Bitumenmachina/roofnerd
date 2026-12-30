@@ -1,7 +1,7 @@
 //! A maker's model brought in as items (call 214, the bench's step E; contract 214M).
 //!
 //! A maker's IFC file has a product in it, or several: a basin, a range, a vanity. It has no building and no level, and nothing here sets
-//! anything down: **each kind of product in the file becomes an item in the tool chest**, the way a maker's sheet does (`import spec`):
+//! anything down: **each kind of product in the file becomes an item in the catalog**, the way a maker's sheet does (`import spec`):
 //!
 //! * its sizes are the extent of its body in its own axes (across its x, front to back its y, up its z), each Assumed and saying the
 //!   file; a body that cannot be read leaves the three Unknown and says which kind it was;
@@ -71,7 +71,7 @@ pub struct MakerModel {
     /// What the file's lengths are in, as the file says.
     pub unit: String,
     pub made: Vec<MadeItem>,
-    /// Each item the file has that was not made, by its name, and why (the tool chest has an item of that name).
+    /// Each item the file has that was not made, by its name, and why (the catalog has an item of that name).
     pub refused: Vec<(String, String)>,
     /// What the file has that is not an item: by what it is called, how many, and why.
     pub left_out: Vec<(String, usize, String)>,
@@ -778,7 +778,7 @@ pub fn maker_model(job: &mut Job, bytes: &[u8], name: &str, proxies_as: Option<K
             let called = r.name(product);
             let item_name = its_type.map(|t| r.name(t)).filter(|n| !n.is_empty()).or_else(|| Some(called.clone()).filter(|n| !n.is_empty())).unwrap_or_else(|| format!("{} {}", class_word(&product.name), g.first));
             if !taken.insert(buildos_world::check::plain_name(&item_name)) {
-                out.refused.push((item_name.clone(), "the tool chest has an item of that name already; it is left as it is".to_string()));
+                out.refused.push((item_name.clone(), "the catalog has an item of that name already; it is left as it is".to_string()));
                 continue;
             }
             let word = class_word(&product.name);

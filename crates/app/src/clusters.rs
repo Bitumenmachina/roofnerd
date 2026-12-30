@@ -208,7 +208,7 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
                 out.push(format!("Drawing {}", l.name));
             }
             if snap.drawings.iter().any(|l| doc.show.storey.as_deref().is_none_or(|s| s == l.storey)) {
-                out.extend(["Set scale", "Line up"].map(String::from));
+                out.extend(["Set scale", "Align"].map(String::from));
             }
             for system in &snap.systems {
                 out.push(format!("System {}", system.takeoff.name));
@@ -224,7 +224,7 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
                 if doc.bench.is_none() && (doc.glass.came.walk || doc.walk) {
                     out.push("Walk".into());
                 }
-                out.push("Whole job".into());
+                out.push("Zoom to fit".into());
                 if doc.bench.is_none() && doc.glass.came.walk && !doc.walk {
                     out.push("North arrow".into());
                 }
@@ -354,8 +354,8 @@ fn selection_ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
     if el.kind == Kind::Floor && el.rows.iter().any(|r| r.label == "edge") {
         came.extend(crate::panels::EDGES.map(|e| e.0.to_string()));
     }
-    add(came, 1, "Where it came from");
-    add(["Existing", "To demolish", "New work", "Take its lines off", "Keep its lines", "Pitch", "Steeper", "Flatter", "Move eave", "Eave out 6 in", "Eave in 6 in", "Gable", "Whole roof", "Turn a quarter", "Select all on this level"].map(String::from).to_vec(), 2, "Work");
+    add(came, 1, "Source");
+    add(["Existing", "To demolish", "New work", "Take its lines off", "Keep its lines", "Pitch", "Steeper", "Flatter", "Move eave", "Eave out 6 in", "Eave in 6 in", "Gable", "Whole roof", "Rotate", "Select all on this level"].map(String::from).to_vec(), 2, "Work");
     out
 }
 
@@ -684,14 +684,14 @@ pub fn next_step(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &
             go.insert(Named { name: format!("Next step: {control}"), scrolls: false });
             on_click(&mut go, step_way(doc, snap, control));
         }
-        let mut away = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed, named("Put the next step away")));
+        let mut away = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed, named("Hide next step")));
         away.with_child((text(fonts, "\u{d7}", 13.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
         on_click(&mut away, |doc| {
             doc.glass.guide_away = true;
             if doc.glass.menu == Some(Menu::Steps) {
                 doc.glass.menu = None;
             }
-            doc.say(Tone::Done, "The next step is put away. It is under Getting started, in the job's menu.");
+            doc.say(Tone::Done, "Next step hidden. It is under Getting started.");
             doc.touch();
         });
     });
@@ -831,15 +831,15 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
         Menu::Layers => layers_sheet(p, fonts, doc, snap, plans, scrolled, true),
         Menu::Legend => sheet_at_view(p, fonts, doc, snap, "Legend sheet", LEGEND, if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| crate::legend::block(c, fonts, &doc.glass.legend)),
         Menu::View => sheet_at_view(p, fonts, doc, snap, "View sheet", "View", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| view_rows(c, fonts, doc)),
-        Menu::Items => sheet_at_job(p, fonts, "Tool chest sheet", "", (top, bottom), ITEMS_W, scrolled, |c| {
+        Menu::Items => sheet_at_job(p, fonts, "Catalog sheet", "", (top, bottom), ITEMS_W, scrolled, |c| {
             // The title, and at its right the mark that puts the sheet away, as the message card has (call 267, point 5): no button named Close stands in the list.
             c.spawn(Node { align_items: AlignItems::Center, padding: UiRect { left: px(6.0), right: px(6.0), bottom: px(4.0), top: px(2.0) }, flex_shrink: 0.0, ..default() }).with_children(|h| {
-                h.spawn((text(fonts, "Tool chest", 15.0, Weight::Semibold, theme::ink()), Pickable::IGNORE));
+                h.spawn((text(fonts, "Catalog", 15.0, Weight::Semibold, theme::ink()), Pickable::IGNORE));
                 h.spawn(Node { flex_grow: 1.0, ..default() });
                 // (On the bench the chest stays beside the item and cannot be put away.)
                 if doc.bench.is_none() {
                     let mut away = theme::flat_button(h, fonts, "\u{00D7}", "", false);
-                    away.insert(Named { name: "Put the tool chest away".into(), scrolls: true });
+                    away.insert(Named { name: "Hide catalog".into(), scrolls: true });
                     on_click(&mut away, |doc| {
                         doc.glass.menu = None;
                         doc.touch();
@@ -1275,12 +1275,12 @@ mod fold_tests {
         doc.glass.came.walk = true;
         doc.glass.came.more = true;
         doc.glass.view_full = 570.0;
-        let through = |doc: &Doc| -> Vec<String> { ways(doc, &snap).into_iter().filter(|(c, o)| o == "View" && matches!(c.as_str(), "Walk" | "Whole job" | "North arrow")).map(|(c, _)| c).collect() };
+        let through = |doc: &Doc| -> Vec<String> { ways(doc, &snap).into_iter().filter(|(c, o)| o == "View" && matches!(c.as_str(), "Walk" | "Zoom to fit" | "North arrow")).map(|(c, _)| c).collect() };
         at(&mut doc, 910.67, 3);
-        assert_eq!(through(&doc), ["Walk", "Whole job", "North arrow"]);
+        assert_eq!(through(&doc), ["Walk", "Zoom to fit", "North arrow"]);
         // On foot there is no north arrow, on the cluster or in the list; Walk stays.
         doc.walk = true;
-        assert_eq!(through(&doc), ["Walk", "Whole job"]);
+        assert_eq!(through(&doc), ["Walk", "Zoom to fit"]);
         doc.walk = false;
         // The list open: its rows are in view, no way.
         doc.glass.menu = Some(Menu::View);

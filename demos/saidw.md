@@ -80,7 +80,7 @@ C. The bench opened on "Vanity, 36 in" (its sizes as the starter tool chest has
 them; the script reads the message whole from `map.txt.said` and breaks it by the
 same rule in Python, then checks the strip's lines against that; with sizes of
 "3 ft by 1 ft 9 in by 2 ft 10 in" it is 219 letters and three lines, the last
-"follows. Back to the house, or Esc, goes back to where you were.").
+"follows. Done, or Esc, goes back to where you were.").
 
 ### A message of more than four lines
 
@@ -226,7 +226,7 @@ The new session **n** starts from a job that is not there yet, and every step is
 
 - **T1a** boxes typed with Cabinets in hand and no run begun say A; Door is taken in
   its place, and A is gone (it stood until something else was said).
-- **T1b** F says "The whole job, in view."; three turns of the wheel move the view, and it is gone.
+- **T1b** F says "Zoomed to fit."; three turns of the wheel move the view, and it is gone.
 - **T2, T2l** Q and then C with nothing selected: one card, "Can't give an assembly: nothing is selected.", and
   "1 earlier" on it; pressed, the Activity log has both.
 - **T3, T3l** the card is one line, More opens the rest and then reads Less; no message of the session has a line of

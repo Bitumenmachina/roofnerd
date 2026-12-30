@@ -133,7 +133,7 @@ pub fn cabinets(job: &mut Job, storey: &str, wall: &str, room: &str, from: &str,
             };
             let Some((path, name, code)) = named else {
                 let have = chest.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>().join(" ");
-                return Err(if have.is_empty() { format!("{code} is not in the tool chest, and it has no boxes: bring the starter items in first") } else { format!("{code} is not in the tool chest. It has: {have}") });
+                return Err(if have.is_empty() { format!("{code} is not in the catalog, and it has no boxes: bring the starter items in first") } else { format!("{code} is not in the catalog. It has: {have}") });
             };
             let e = job.find(&path).ok_or_else(|| format!("{path} is not in the job"))?;
             let it = job.world.get::<Item>(e).cloned().ok_or_else(|| format!("{path} is not an item"))?;

@@ -90,12 +90,12 @@ sheet "Estimate"; sleep 5; park
 shot; keep_map s6e                         # 05 s6: the estimate, quantities and no dollars
 on "3D"; sleep 10; park
 shot                                       # 06 s7: the house in 3D, its walls lap siding
-on "Whole job"; sleep 12; park
+on "Zoom to fit"; sleep 12; park
 shot                                       # 07 s7: the same house filling the window, where its courses read (call 444)
 on "Plan"; sleep 8; park
 tool "Wall" "4 in"                         # s8: the thickness typed over, the pick changed on the card
-on "Priced as"; park
-on "Priced as $PART"; park
+on "Card assembly"; park
+on "Assembly $PART"; park
 keep_map s8
 at 6 10
 len $(plan_px 18 10) "12 ft"

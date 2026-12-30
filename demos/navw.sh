@@ -627,7 +627,7 @@ if "h" in only:
             check("h  wall: frames in which one flat face fills the window (no edge of the wall and no opening in it)", f"{len(flat)} of {len(seg)}" + (f", from {flat[0]:.2f} ft" if flat else ""), bool(seg) and not flat, "none")
         said = [l.split("\t")[2] for l in open(f"{td}/m-h-{name}-0.txt") if l.startswith("text\tmodel\t") and "in view" in l.split("\t")[2]]
         still = [l.split("\t")[2] for l in open(f"{td}/m-h-{name}-1.txt") if l.startswith("text\tmodel\t") and "in view" in l.split("\t")[2]]
-        check(f"h  {name}: what the window says of the view before the first step, and after it", f"{said}; {still}", bool(said) and not still, "The whole job, in view.; nothing")
+        check(f"h  {name}: what the window says of the view before the first step, and after it", f"{said}; {still}", bool(said) and not still, "Zoomed to fit.; nothing")
 
 print()
 if fails:

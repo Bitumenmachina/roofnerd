@@ -14,10 +14,10 @@ A new, empty job in the window, the starter's assemblies brought in from the win
 ## The lines
 
 - **c0, red on the program as it was**: the Wall tool's card has no control named
-  "Priced as".
+  "Assembly".
 - **c1, the card says what the next one is priced as.** Wall tool, 6 in: the card has
-  "Priced as" and beside it "Not priced" (the job has no 6 in wall type).
-- **c2, a pick.** "Priced as" opens the assemblies that go on a wall, each with its
+  "Assembly" and beside it "Not priced" (the job has no 6 in wall type).
+- **c2, a pick.** "Assembly" opens the assemblies that go on a wall, each with its
   count of line items at its right, and "Not priced". "Exterior wall, 2x6, lap siding"
   picked; a wall drawn 20 ft (its length typed). The window says "Added wall 1, 20' 0"
   long." and "priced as "Exterior wall, 2x6, lap siding", by its type "Exterior wall,
