@@ -61,7 +61,7 @@ The kitchen has $8.00/SF. The copy is sent without it: "an allowance; its rate w
 | **the price goes up by** | **$1,459.14** |
 
 A copy sent with the price and no costs says the first and the last, and that the cost of what is chosen was not sent; one sent with the
-costs says all four, where none of them is another yard's price, which is never sent: with "Base and trim" $144.27 and "Ceiling board"
+costs says all four, where none of them is another yard's price, which is never sent: with "Base and trim" $144.27 and "Ceiling drywall"
 $76.55 taken off for that, 2,482.77 − 220.82 = $2,261.95, $1,007.42 over, and 1,007.42 + 100.74 + 88.65 = $1,196.81. The page and the replies to `carry lines` and `carry allowance` say the same four figures in the same words.
 
 ## 5. The choice shown is the one priced

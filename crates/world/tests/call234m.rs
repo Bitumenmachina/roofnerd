@@ -1,5 +1,5 @@
 //! Call 234 (contract 234M): the field's measurements brought back by file. The job is the field job of `demos/field.sh`
-//! (made up): two levels scaled off a plan, four Known walls, the south one carrying gypsum board at $2.40/SF, a traced
+//! (made up): two levels scaled off a plan, four Known walls, the south one carrying drywall at $2.40/SF, a traced
 //! duct and two Known pipes across it. Figures worked by hand in STATUS.md ("Field entry"): the wall is 220.50 SF, $529.20,
 //! price $628.69 before; with the ground level's height at 8 ft 10 1/2 in it is 217.44 SF, $521.85, price $619.96; with the
 //! duct's underside at 7 ft 10 3/4 in pipe A clears (3/4 in) and pipe B is in the duct by 2 1/4 in, a finding.
@@ -32,8 +32,8 @@ fn made() -> Made {
     ed::runs(&mut job, &ground, Kind::Pipe, &pipe_type, &[[12.0, 2.0], [12.0, 14.0]], "7 ft 9 in", None, KNOWN).unwrap();
     ed::runs(&mut job, &ground, Kind::Pipe, &pipe_type, &[[18.0, 2.0], [18.0, 14.0]], "8 ft", None, KNOWN).unwrap();
     let wall = walls[0].clone();
-    job.add_line(&wall, "Gypsum board, hung and finished", "net_area", Some(Class::Material), false).unwrap();
-    job.set_on_line(&wall, "unit_cost", Some("Gypsum board, hung and finished"), Some("$2.40/SF"), Status::Known, "made-up plan").unwrap();
+    job.add_line(&wall, "Drywall, hung and finished", "net_area", Some(Class::Material), false).unwrap();
+    job.set_on_line(&wall, "unit_cost", Some("Drywall, hung and finished"), Some("$2.40/SF"), Status::Known, "made-up plan").unwrap();
     job.set("job-0001", "overhead", Some("10"), Status::Known, "made-up plan").unwrap();
     job.set("job-0001", "profit", Some("8"), Status::Known, "made-up plan").unwrap();
     job.derive();

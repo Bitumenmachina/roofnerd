@@ -46,11 +46,11 @@ python3 -I - "$T/nine.xlsx" <<'Y'
 import openpyxl, sys
 b = openpyxl.Workbook(); s = b.active; s.title = "Quote"
 for r in [["Item", "UOM", "Price", "Size"], ["Lap siding", "SQ", 450], ["Soffit", "SF", "$380/SQ"], ["Hardwood flooring", "SY", 72], ["Stud, 2x4", "C", 430, "8 ft"], ["Stud, 2x4", "C", 430, "9 ft"],
-          ["Anchor bolt, 1/2 in, with nut and washer", "M", 2500], ["Subfloor", "sheet", "$37.00 / sheet"], ["Gypsum board", "sheet", "13.90 per sheet"], ["Door hardware", "EA", "150 ea"], ["Underlayment", "SQ", 30]]: s.append(r)
+          ["Anchor bolt, 1/2 in, with nut and washer", "M", 2500], ["Subfloor", "sheet", "$37.00 / sheet"], ["Drywall", "sheet", "13.90 per sheet"], ["Door hardware", "EA", "150 ea"], ["Underlayment", "SQ", 30]]: s.append(r)
 b.save(sys.argv[1])
 Y
 bring nine "$T/nine.xlsx"
-check y2a "$([ $RC = 0 ] && [ "$(all "$OUT" "  set: 9" "  not used: 1" "\$450.00/SQ taken as \$4.50/SF" "\$380.00/SQ taken as \$3.80/SF" "\$72.00/SY taken as \$8.00/SF" "\$430.00/C taken as \$4.30/EA" "\$2,500.00/M taken as \$2.50/EA" "Subfloor: \$36.50/sheet becomes \$37.00/sheet" "Gypsum board: \$14.20/sheet becomes \$13.90/sheet" "Door hardware: \$145.00/EA becomes \$150.00/EA" "Underlayment: priced by the SQ; the job buys Underlayment by the roll")" = yes ] && [ "$(grep -c ' taken as ' <<<"$OUT")" = 5 ] && echo yes || echo no)" "exit $RC; $(told) $(grep -c ' taken as ' <<<"$OUT") converted (by hand set 9, not used 1, 5 converted)"
+check y2a "$([ $RC = 0 ] && [ "$(all "$OUT" "  set: 9" "  not used: 1" "\$450.00/SQ taken as \$4.50/SF" "\$380.00/SQ taken as \$3.80/SF" "\$72.00/SY taken as \$8.00/SF" "\$430.00/C taken as \$4.30/EA" "\$2,500.00/M taken as \$2.50/EA" "Subfloor: \$36.50/sheet becomes \$37.00/sheet" "Drywall: \$14.20/sheet becomes \$13.90/sheet" "Door hardware: \$145.00/EA becomes \$150.00/EA" "Underlayment: priced by the SQ; the job buys Underlayment by the roll")" = yes ] && [ "$(grep -c ' taken as ' <<<"$OUT")" = 5 ] && echo yes || echo no)" "exit $RC; $(told) $(grep -c ' taken as ' <<<"$OUT") converted (by hand set 9, not used 1, 5 converted)"
 LAP="$(row "$T/nine.json" "Lap siding")"
 check y2b "$([ "$LAP" = "Lap siding|SF|4.5||Known|a yard's list (made up) (\$450.00/SQ)" ] && echo yes || echo no)" "$LAP"
 OUT="$("$P" import prices "$T/nine.json" "$T/nine.xlsx" "${K[@]}" 2>&1)"
@@ -60,7 +60,7 @@ echo "== y3"
 "$P" export supplier "$T/fresh.json" "$T/quote.csv" >/dev/null 2>&1
 python3 -I - "$T/quote.csv" "$T/back.csv" <<'Y'
 import csv, sys
-want = {"Gypsum board": "13.90 per sheet", "Roof sheathing": "$24.00 / sheet", "Subfloor": "37.00/sht", "Stud, 2x6": "7.00 ea", "Paint": "$48/gallon", "Lap siding": "$450/SQ", "Header": "call for price"}
+want = {"Drywall": "13.90 per sheet", "Roof sheathing": "$24.00 / sheet", "Subfloor": "37.00/sht", "Stud, 2x6": "7.00 ea", "Paint": "$48/gallon", "Lap siding": "$450/SQ", "Header": "call for price"}
 rows = list(csv.reader(open(sys.argv[1])))
 at = next(len(r) for r in rows if r and r[0] == "What to quote") - 1
 for r in rows:

@@ -38,8 +38,8 @@ ALL="$("$P" show "$J")"
 ROOF="$(awk '$2=="Main" && $3=="roof"{print $1; exit}' <<<"$ALL")"
 PLANE="$(awk -v r="$ROOF" '$1==r{on=1} on&&$2=="plane"&&$3=="1"{print $1; exit}' <<<"$ALL")"
 ROOT="$(grep -oE 'job-[0-9]+' <<<"$ALL" | head -1)"
-"$P" line "$J" "$SOUTH" "Gypsum board, hung and finished" net_area --cost-type material --division 9 >/dev/null
-"$P" set "$J" "$SOUTH" unit_cost '$2.00/SF' --line "Gypsum board, hung and finished" --status Known --source "made-up price" >/dev/null
+"$P" line "$J" "$SOUTH" "Drywall, hung and finished" net_area --cost-type material --division 9 >/dev/null
+"$P" set "$J" "$SOUTH" unit_cost '$2.00/SF' --line "Drywall, hung and finished" --status Known --source "made-up price" >/dev/null
 "$P" line "$J" "$PLANE" "Underlayment" surface_area --cost-type material --division 7 >/dev/null
 "$P" set "$J" "$PLANE" unit_cost '$0.50/SF' --line "Underlayment" --status Known --source "made-up price" >/dev/null
 "$P" set "$J" "$ROOT" overhead 20 --status Known --source "made-up markup" >/dev/null
@@ -52,7 +52,7 @@ BEFORE="$("$P" estimate "$J" | tr -s ' ')"; VIF="$("$P" vif "$J")"
 # of 1.25, 1.118034: 143.1084 SF at $0.50 is $71.55. Job cost 512.55; overhead at 20 %
 # 102.51; profit at 10 % of 615.07, 61.51; price 676.57. The roof is Assumed, so the
 # price is flagged.
-says "the board" "Gypsum board, hung and finished 220.50 SF \$2.00/SF \$441.00" "$BEFORE"
+says "the board" "Drywall, hung and finished 220.50 SF \$2.00/SF \$441.00" "$BEFORE"
 says "the underlayment" "Underlayment ~143.1084 SF \$0.50/SF ~\$71.55" "$BEFORE"
 says "the price, flagged" "PRICE ~\$676.57" "$BEFORE"
 # Two rows are the roof's while it is as scaled, and each says in its head what it asks (contract 533C point 2, call 534):
@@ -82,7 +82,7 @@ on "Edge 3"; laser "same" Return
 on "Edge 4"; laser "same" Return
 sheet "Estimate"
 shot                                    # 03 nothing left to verify on the roof: the underlayment is Known
-sheet_at "Unit cost of Gypsum board, hung and finished on wall 1"; sleep 2   # the wall, by its line on the sheet
+sheet_at "Unit cost of Drywall, hung and finished on wall 1"; sleep 2   # the wall, by its line on the sheet
 esc
 on "Add line item"; sleep 3             # labor on the wall
 xdotool type --delay 250 "Hang the board"; drawn_for 3 1
@@ -139,7 +139,7 @@ echo
 echo "== What the session left in the saved job =="
 "$P" check "$J"
 AFTER="$("$P" estimate "$J" | tr -s ' ')"; VIF="$("$P" vif "$J")"
-if grep -qF "Gypsum board" <<<"$AFTER"; then echo "FAIL: the deleted wall's line is still in the estimate"; exit 1; fi
+if grep -qF "Drywall" <<<"$AFTER"; then echo "FAIL: the deleted wall's line is still in the estimate"; exit 1; fi
 echo "    the wall's lines are gone from the estimate"
 # The roof is Known now: 143.1084 SF at \$0.50 is \$71.55, no longer flagged. Overhead
 # typed in the window at 20 % is Assumed: 14.31. Profit at 10 % of 85.86 is 8.59. Price 94.45.

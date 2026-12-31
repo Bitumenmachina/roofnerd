@@ -11,7 +11,7 @@ const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" }
 const TRACED: Entered = Entered { status: Status::Assumed, source: "scaled off a made-up plan" };
 
 /// The field job: two levels scaled off a plan; four Known walls from the ground's
-/// floor to the upper's, the south one carrying gypsum board on its net face at
+/// floor to the upper's, the south one carrying drywall on its net face at
 /// $2.40/SF; a traced duct; two Known pipes across it.
 struct Made {
     job: Job,
@@ -35,8 +35,8 @@ fn made() -> Made {
     let pipe_a = ed::runs(&mut job, &ground, Kind::Pipe, &pipe_type, &[[12.0, 2.0], [12.0, 14.0]], "7 ft 9 in", None, KNOWN).unwrap().remove(0);
     let pipe_b = ed::runs(&mut job, &ground, Kind::Pipe, &pipe_type, &[[18.0, 2.0], [18.0, 14.0]], "8 ft", None, KNOWN).unwrap().remove(0);
     let wall = walls[0].clone();
-    job.add_line(&wall, "Gypsum board, hung and finished", "net_area", Some(Class::Material), false).unwrap();
-    job.set_on_line(&wall, "unit_cost", Some("Gypsum board, hung and finished"), Some("$2.40/SF"), Status::Known, "made-up plan").unwrap();
+    job.add_line(&wall, "Drywall, hung and finished", "net_area", Some(Class::Material), false).unwrap();
+    job.set_on_line(&wall, "unit_cost", Some("Drywall, hung and finished"), Some("$2.40/SF"), Status::Known, "made-up plan").unwrap();
     job.derive();
     Made { job, ground, upper, wall, duct, pipe_a, pipe_b }
 }
@@ -120,7 +120,7 @@ fn a_line_on_two_things_in_question_is_counted_once_in_the_total() {
 /// (call 83; M21-2). A wall 40 ft long, traced; its line and its type then checked on
 /// site, its height still as traced. Base along it, 40 LF at an Assumed $5.00: $200.00.
 /// The base does not use the height, and no tape makes its 40 LF surer: nothing rides
-/// on measuring the height. Gypsum board on its face (40 x 9 = 360 SF at $1.00) does
+/// on measuring the height. Drywall on its face (40 x 9 = 360 SF at $1.00) does
 /// use it: $360.00 rides on it.
 #[test]
 fn a_line_of_a_known_length_at_an_assumed_price_does_not_ride_on_a_measurement() {
@@ -138,8 +138,8 @@ fn a_line_of_a_known_length_at_an_assumed_price_does_not_ride_on_a_measurement()
     assert_eq!(found, vec![(wall.clone(), None, None, 0, vec!["height".to_string()])], "{found:#?}");
     assert_eq!(vif(&mut job).riding, None);
     // A line that does use the height rides on it, and only that line.
-    job.add_line(&wall, "Gypsum board, hung and finished", "face_area", Some(Class::Material), false).unwrap();
-    job.set_on_line(&wall, "unit_cost", Some("Gypsum board, hung and finished"), Some("$1.00/SF"), Status::Known, "made-up plan").unwrap();
+    job.add_line(&wall, "Drywall, hung and finished", "face_area", Some(Class::Material), false).unwrap();
+    job.set_on_line(&wall, "unit_cost", Some("Drywall, hung and finished"), Some("$1.00/SF"), Status::Known, "made-up plan").unwrap();
     job.derive();
     let found = rows(&mut job);
     assert_eq!(found, vec![(wall.clone(), None, Some(360.00), 1, vec!["height".to_string()])], "{found:#?}");
@@ -225,7 +225,7 @@ fn a_roof_measured_on_site_leaves_the_list_and_takes_its_dollars_with_it() {
 #[test]
 fn what_is_priced_on_a_thing_is_said_as_it_is_deleted() {
     // J22A-17: a priced wall went with "Deleted wall 1." and the price fell without a
-    // word. The wall carries 220.5 SF of gypsum board at $2.40: $529.20.
+    // word. The wall carries 220.5 SF of drywall at $2.40: $529.20.
     let mut m = made();
     let before = view::estimate(&mut m.job);
     ed::remove(&mut m.job, &m.pipe_a).unwrap();
@@ -259,7 +259,7 @@ fn a_drawings_scale_is_a_question_with_everything_traced_over_it_riding() {
     // J22A-18, its second part: every traced figure rests on the sheet's scale, which
     // was read off the sheet, and the list did not ask after it. A made-up sheet 800
     // by 600, scaled from a 30 ft dimension; one wall traced over it, 30 ft long and
-    // 9 ft tall, with gypsum board on its face at $2.00/SF: 270 SF, $540.00.
+    // 9 ft tall, with drywall on its face at $2.00/SF: 270 SF, $540.00.
     use buildos_world::plans;
     let mut job = Job::new("Traced (not a real job)", "test", "test");
     let read = Entered { status: Status::Assumed, source: "read off the drawing" };
@@ -269,8 +269,8 @@ fn a_drawings_scale_is_a_question_with_everything_traced_over_it_riding() {
     let wall_type = ed::wall_type(&mut job, "wall 6 in", "6 in", KNOWN).unwrap();
     let traced = plans::traced_from(&mut job, &drawing).unwrap();
     let wall = ed::walls(&mut job, &ground, &wall_type, &[[0.0, 0.0], [30.0, 0.0]], false, Top::Height("9 ft"), Entered { status: Status::Assumed, source: &traced }).unwrap().remove(0);
-    job.add_line(&wall, "Gypsum board, hung and finished", "face_area", Some(Class::Material), false).unwrap();
-    job.set_on_line(&wall, "unit_cost", Some("Gypsum board, hung and finished"), Some("$2.00/SF"), Status::Known, "made-up plan").unwrap();
+    job.add_line(&wall, "Drywall, hung and finished", "face_area", Some(Class::Material), false).unwrap();
+    job.set_on_line(&wall, "unit_cost", Some("Drywall, hung and finished"), Some("$2.00/SF"), Status::Known, "made-up plan").unwrap();
     job.derive();
     let found = rows(&mut job);
     assert_eq!(found[0], (drawing.clone(), None, Some(540.0), 1, vec!["scale dimension".to_string()]), "{found:#?}");

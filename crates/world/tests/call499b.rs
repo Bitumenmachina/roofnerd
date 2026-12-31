@@ -17,10 +17,10 @@ fn judges() -> Job {
     let w1 = ed::walls(&mut job, &level, &of, &[[0.0, 0.0], [24.0, 0.0]], false, Top::Height("9 ft"), how).unwrap().remove(0);
     let w2 = ed::walls(&mut job, &level, &of, &[[0.0, 30.0], [13.0, 30.0]], false, Top::Height("9 ft"), how).unwrap().remove(0);
     for (w, line, quantity, class, price, rate) in [
-        (&w1, "Gypsum board", "net_area", Class::Material, "$0.62/SF", None),
+        (&w1, "Drywall", "net_area", Class::Material, "$0.62/SF", None),
         (&w1, "Hang and tape", "net_area", Class::Labor, "$64/hr", Some("40 SF/hr")),
         (&w1, "Paint, two coats", "net_area", Class::Subcontract, "$1.15/SF", None),
-        (&w2, "Gypsum board", "net_area", Class::Material, "$0.62/SF", None),
+        (&w2, "Drywall", "net_area", Class::Material, "$0.62/SF", None),
         (&w2, "Tile border", "14", Class::Subcontract, "$31/EA", None),
     ] {
         job.add_line(w, line, quantity, None, false).unwrap();
@@ -131,7 +131,7 @@ fn w_above_with_nothing_priced_above_it_is_not_priced() {
     let s = honest(|r, at| r[at][PRICE] = "w/ above".into()).taken();
     assert_eq!(s.total(), Some(1181.10));
     s.each("1 row Not priced");
-    s.each("wall 1: Gypsum board: they wrote \"w/ above\": nothing priced above it");
+    s.each("wall 1: Drywall: they wrote \"w/ above\": nothing priced above it");
     s.none("at no charge");
     s.none("in the row above");
     // Under a row left out, however it is left out: 1,332.30 - 259.20 - 81.90 = $991.20.
@@ -143,7 +143,7 @@ fn w_above_with_nothing_priced_above_it_is_not_priced() {
         .taken();
         assert_eq!(s.total(), Some(991.20), "{left}");
         s.each("2 rows Not priced");
-        s.each("wall 2: Gypsum board: they wrote \"w/ above\": nothing priced above it");
+        s.each("wall 2: Drywall: they wrote \"w/ above\": nothing priced above it");
         s.none("at no charge");
     }
     // Alone, and on every row: no figure, and never $0.00.
@@ -167,7 +167,7 @@ fn w_above_with_nothing_priced_above_it_is_not_priced() {
     // "w/ hang" names the row it is in, above it or not.
     let s = honest(|r, at| r[at][PRICE] = "w/ hang".into()).taken();
     s.each("1 row at no charge");
-    s.each("wall 1: Gypsum board: they wrote \"w/ hang\": in wall 1: Hang and tape");
+    s.each("wall 1: Drywall: they wrote \"w/ hang\": in wall 1: Hang and tape");
 }
 
 // ---- 2
@@ -288,7 +288,7 @@ fn his_bid_is_never_a_figure_he_did_not_write() {
         })
         .taken();
         assert!(!s.like() && s.total() == Some(1381.10), "{name}\n{}", s.all());
-        s.each("wall 1: Gypsum board: 216 SF at $0.70 is $151.20, and they wrote $200.00");
+        s.each("wall 1: Drywall: 216 SF at $0.70 is $151.20, and they wrote $200.00");
         s.none("$1,332.30");
     }
 }

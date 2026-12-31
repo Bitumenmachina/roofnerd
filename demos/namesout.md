@@ -26,8 +26,8 @@ Nothing is priced.
   `type Slab` and no boundary, as it is laid by its walls and follows them (call 452). No row is blank there.
 - **n4, a supplier's Note names no wall.** Since call 501 (contract 469Y2b, call
   482 point 6) what a quantity rests on is the builder's working note and is
-  not on the yard's sheet: no Note says "counts on" (Gypsum board's said `its
-  outline counts on 4 walls` before), Gypsum board's still says its waste; no
+  not on the yard's sheet: no Note says "counts on" (Drywall's said `its
+  outline counts on 4 walls` before), Drywall's still says its waste; no
   Note of the sheet reads "wall 1, wall 2"; the longest Note is under 200
   characters.
 - **n5, no quote is asked on a row of nothing.** A hip roof has no valley and

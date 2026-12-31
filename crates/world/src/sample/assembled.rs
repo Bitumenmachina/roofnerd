@@ -22,7 +22,7 @@ const KEPT: &str = "made-up price";
 /// price where it has none (call 108).
 pub const YARDS: [&str; 3] = ["Cedar Flats Lumber (made up)", "Harlow Building Supply (made up)", "North Fork Millwork (made up)"];
 
-/// What the three yards quote: the framing lumber, the sheathing and the gypsum board. Material, bought by, and each
+/// What the three yards quote: the framing lumber, the sheathing and the drywall. Material, bought by, and each
 /// yard's price in the order of `YARDS`.
 pub const QUOTED_BY_ALL: [(&str, &str, [f64; 3]); 14] = [
     ("Stud, 2x6", "EA", [6.85, 7.10, 7.25]),
@@ -37,7 +37,7 @@ pub const QUOTED_BY_ALL: [(&str, &str, [f64; 3]); 14] = [
     ("Wall sheathing", "sheet", [21.40, 22.10, 22.75]),
     ("Roof sheathing", "sheet", [23.60, 24.25, 24.90]),
     ("Subfloor", "sheet", [36.50, 37.40, 38.20]),
-    ("Gypsum board", "sheet", [14.20, 13.85, 14.60]),
+    ("Drywall", "sheet", [14.20, 13.85, 14.60]),
     // The roof's rafters are framing lumber too (call 402).
     ("Rafter, 2x8", "EA", [18.40, 18.95, 19.30]),
 ];
@@ -74,7 +74,7 @@ pub const OWN_PRICES: [(&str, &str); 27] = [
     // By the pail of 4.5 gal and the roll of 250 ft, as the starter orders them (contract 411D).
     ("Joint compound", "$21.75/pail"),
     ("Joint tape", "$4.80/roll"),
-    ("Board screws", "$6/lb"),
+    ("Drywall screws", "$6/lb"),
     ("Primer", "$32/gal"),
     ("Thinset mortar", "$24/bag"),
     ("Grout", "$22/bag"),
@@ -119,7 +119,7 @@ pub const LABOR: [(&str, &str, &str); 18] = [
     ("Place the wall concrete", "1.5 CY/hr", "$50/hr"),
     // The finish trades (call 410 point 5 (b), contract 410B).
     ("Insulate the wall", "150 SF/hr", "$48/hr"),
-    ("Hang and finish the board", "30 SF/hr", "$56/hr"),
+    ("Hang and finish drywall", "30 SF/hr", "$56/hr"),
     ("Paint the inside face", "100 SF/hr", "$52/hr"),
     ("Paint the partition", "100 SF/hr", "$52/hr"),
     ("Hang and finish the ceiling", "25 SF/hr", "$56/hr"),

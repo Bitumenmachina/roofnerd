@@ -425,7 +425,7 @@ fn a_quantity_is_written_as_a_counter_writes_it() {
     let mut s = sheet(&mut job);
     let head = s.iter().position(|r| r[0] == "What to quote").unwrap();
     let of = |s: &[Vec<String>], name: &str| s.iter().find(|r| r[0] == name).unwrap()[1].clone();
-    assert_eq!(["Hardwood flooring", "Board screws", "Bar, #4", "Lap siding"].map(|n| of(&s, n)), ["2053.69", "17.43", "510.35", "2085.05"]);
+    assert_eq!(["Hardwood flooring", "Drywall screws", "Bar, #4", "Lap siding"].map(|n| of(&s, n)), ["2053.69", "17.43", "510.35", "2085.05"]);
     for r in s[head + 1..].iter().filter(|r| r.len() > 4 && r[1].parse::<f64>().is_ok()) {
         assert!(r[1].split_once('.').is_none_or(|(_, places)| places.len() <= 2 && !buildos_world::export::sold_whole(&r[2])), "{r:?}");
     }

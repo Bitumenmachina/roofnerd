@@ -53,7 +53,7 @@ pub struct Row {
     /// Why what rides on it is not worked out, where it is not and there may be some (call 533).
     pub not_worked: Option<String>,
     /// Which value of which thing, by the thing's number: `1 level height`, or for a quantity typed on a line
-    /// `1 "Gypsum board" measured`. (A sheet written before call 464 has the thing's path in place of its number, and is
+    /// `1 "Drywall" measured`. (A sheet written before call 464 has the thing's path in place of its number, and is
     /// read back the same.)
     pub reference: String,
 }

@@ -11,14 +11,14 @@ By hand, from the starter's rows as they stand (both walls together):
 
 | what is bought | quantity | ordered |
 | Wall sheathing | 2 x 180.00 SF | 2 x 6 = 12 sheets (180/32 = 5.625, whole: 6) |
-| Gypsum board | 2 x 198.00 SF (10% waste) | 2 x 7 = 14 sheets (198/32 = 6.1875, whole: 7) |
+| Drywall | 2 x 198.00 SF (10% waste) | 2 x 7 = 14 sheets (198/32 = 6.1875, whole: 7) |
 | Lap siding (wall 1) | 180.00 SF | 180.00 SF |
 | Batt insulation | 2 x 180.00 SF | 360.00 SF |
 | Paint | 2 x 180.00 SF | 2 x 2 = 4 gal (180/175 = 1.029, whole: 2; call 402) |
 
 The sheet to quote has 12 rows: eleven materials the two walls' lines are
 made of (Stud, 2x6; Plate, 2x6; Header; Sill, 2x6; Wall sheathing; Weather
-barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
+barrier; Batt insulation; Lap siding; Corner board; Drywall; Paint) and
 "Brick ties and flashing", a line of wall 2 that names no material (call 385).
 
 - **y0, the sheet to quote has a place for the yard's price.** `export
@@ -26,7 +26,7 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
   410), empty on all 12 rows; every column that was there is where it was (call 411 took off "Lines" and "Work": y12). Its second line
   still says none of our prices are in it. The same for `quote.xlsx`.
 - **y1, the yard's sheet comes back.** On a copy of `quote.csv` the yard has
-  typed: Wall sheathing 19.10, Gypsum board 13.90, Lap siding 4.05, Paint 0,
+  typed: Wall sheathing 19.10, Drywall 13.90, Lap siding 4.05, Paint 0,
   Brick ties and flashing 0.42; eight rows left empty. `import prices <job>
   back.csv --supplier "North Yard" --status Assumed --source "made-up quote"`:
   - 3 quotes taken, each North Yard's, Assumed, "made-up quote"; the job had
@@ -41,13 +41,13 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
     insulation, and Paint has no price and no quote.
   - The sheet's "How sure" is the quantity's: the three quotes are Assumed
     though nothing in that column says so of a price.
-  `estimate`: Wall sheathing 12 sheets at $19.10 = $229.20; Gypsum board 14
+  `estimate`: Wall sheathing 12 sheets at $19.10 = $229.20; Drywall 14
   sheets at $13.90 = $194.60; Lap siding 180.00 SF at $4.05 = $729.00; the
   job cost $1,152.80; the two Paint lines have no figure (not $0.00).
   The same sheet as `back.xlsx` gives the same.
 - **y2, our own price list under a yard's name.** A fresh copy of the job;
   the estimator's own prices: Wall sheathing $18.40/sheet, Lap siding
-  $4.25/SF, Gypsum board $14.75/sheet (job cost 12 x 18.40 + 180 x 4.25 +
+  $4.25/SF, Drywall $14.75/sheet (job cost 12 x 18.40 + 180 x 4.25 +
   14 x 14.75 = 220.80 + 765.00 + 206.50 = $1,192.30). `export prices`: 54
   rows. On the copy that comes back the yard has typed over two cells: Wall
   sheathing 19.10 and Batt insulation 0.88; 52 rows are as they went out.
@@ -58,7 +58,7 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
     and takes;
   - 52 rows are our own, unchanged: not taken as North Yard's; one line with
     the count;
-  - `price list`: Lap siding and Gypsum board have no North Yard row;
+  - `price list`: Lap siding and Drywall have no North Yard row;
   - job cost $1,192.30 + 360 x 0.88 = $1,192.30 + $316.80 = $1,509.10.
   The same list brought in without `--status` and `--source` (call 389,
   rule 3 as ruled at the first hand-back): the list is ours come back (52 of
@@ -86,7 +86,7 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
   is $0.00 as entered"). The workbook the same.
 - **y6, nothing else moved.** `buildos kind back.csv` says what it is in a
   builder's words (a price list). `buildos house` is byte for byte
-  (`ea720735ebadb007 (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`). `madeof`, `pricelist`, `imports`, `lists`, `export`,
+  (`3c22b2aa849db36e (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`). `madeof`, `pricelist`, `imports`, `lists`, `export`,
   `judged-1125` and `database` pass unchanged; `tools/check.sh` passes.
 
 Red first: on the program as it was, y0 fails (the sheet has no Price column)
@@ -206,7 +206,7 @@ remain"), so y14's Notes move to the words of y17.
   either wall worked out by hand above and in the estimate: Stud, 2x6 18 EA
   a wall; Plate, 2x6 5 piece; Header and Sill, 2x6 0 LF (no opening); Wall
   sheathing 6 sheet; Weather barrier 180/900 = 0.2 roll; Batt insulation 180
-  SF; Gypsum board 7 sheet; Paint 180/200 = 0.9 gal; on wall 1 alone Lap
+  SF; Drywall 7 sheet; Paint 180/200 = 0.9 gal; on wall 1 alone Lap
   siding 180 SF and Corner board 0 LF; on wall 2 alone Brick ties and flashing
   180 SF. Wall 2 marked existing to remain, its lines kept (`mark <job> <wall
   2> existing --keep`):
@@ -217,7 +217,7 @@ remain"), so y14's Notes move to the words of y17.
   | Wall sheathing | 12 sheet | `includes 6 sheet on work existing to remain` |
   | Weather barrier | 1 roll | `includes 0.2 roll on work existing to remain; 0.4 roll worked out` |
   | Batt insulation | 360 SF | `includes 180 SF on work existing to remain` |
-  | Gypsum board | 14 sheet | `includes 7 sheet on work existing to remain` |
+  | Drywall | 14 sheet | `includes 7 sheet on work existing to remain` |
   | Paint | 2 gal | `includes 0.9 gal on work existing to remain; 1.8 gal worked out` |
   | Brick ties and flashing | 180 SF | `all of it on work existing to remain` |
   | Lap siding | 180 SF | empty (new work only) |
@@ -237,12 +237,12 @@ remain"), so y14's Notes move to the words of y17.
   (each line's figure, made of the material, summed):
 
   | row | lines | with a quantity | their sum | on the sheet |
-  | Gypsum board | 26 | 24 | 213 sheet (12 on the south wall, 10 on the east) | 213 sheet |
+  | Drywall | 26 | 24 | 213 sheet (12 on the south wall, 10 on the east) | 213 sheet |
   | Paint | 26 | 24 | 29.2346 gal (1.65 on the south wall, 1.4 on the east) | 30 gal |
   | Hardwood flooring | 7 | 5 | 1161.2305 SF of floor, and 5 % of waste (contract 410C): 1219.292 SF | 1219.292 SF |
   | Base and trim | 10 | 8 | 342.675 LF | 342.675 LF |
 
-  Notes: Gypsum board `2 of its lines have no quantity and are not in this:
+  Notes: Drywall `2 of its lines have no quantity and are not in this:
   living room, office; includes 12 sheet on work existing to remain, 10 sheet
   on work to demolish`; Paint `2 of its lines have no quantity and are not in
   this: living room, office; includes 1.65 gal on work existing to remain, 1.4
@@ -339,7 +339,7 @@ no price cannot be worked, and is counted, not guessed.
   carries no such row.
 - **y21b, the plain house does not move.** `sixteen` without `--assembled` has no
   material sold whole that is not whole and no line with waste: its printed estimate
-  is the same bytes (sha256 begins e40f1f5c4e8e8aff; bd41f4b088fdafc9 before contract 543K said the level of 44 things whose name both floors have; e36b663604ce8868 before contract 538F put the receptacles line on it; 9bb0832b8fe2768c before contract 488F2; 1dbf7c35fc5d40ac before call 511's first ruling; 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; a725434ae45676b0 before contract 482E), with no "Bought whole".
+  is the same bytes (sha256 begins bf6035be8751c2f8; bd41f4b088fdafc9 before contract 543K said the level of 44 things whose name both floors have; e36b663604ce8868 before contract 538F put the receptacles line on it; 9bb0832b8fe2768c before contract 488F2; 1dbf7c35fc5d40ac before call 511's first ruling; 9cad1d90dcab7a82 before contract 465W3 moved its words and no figure; a725434ae45676b0 before contract 482E), with no "Bought whole".
 - **y21c, a row with a line with no price.** y19's job, "Stock" by the roll at 250 SF
   to the roll to the exact amount, two lines of 600 SF and 250 SF: 3.4 roll worked
   out, 4 to buy. With no price on Stock: no "Bought whole" figure can be worked;
@@ -357,14 +357,14 @@ no price cannot be worked, and is counted, not guessed.
   "Hardwood flooring"; includes 5 % waste`, and the PM's sheet's the same. On the yard's
   sheet, a row every counted line of which has the same waste: Hardwood flooring
   2053.6852 SF, written 2053.69 (y43), Note `includes 5 % waste` (7 lines, each 5 %); Tile flooring 176.0173 SF, written 176.02,
-  `includes 10 % waste` (3 lines); Gypsum board 241 sheet, `includes 10 % waste` (26 lines:
+  `includes 10 % waste` (3 lines); Drywall 241 sheet, `includes 10 % waste` (26 lines:
   8 inside faces, 8 both sides, 10 ceilings, each 10 %); Concrete 24.6816 CY, `with
   5 % waste` (four footings and four walls, each 5 %); Paint 34 gal, `33.0479 gal
   worked out` (no waste on its lines); and y13's Stud, 2x6 389 EA (ten wall lines, each
   10 %) `includes 10 % waste`, its Concrete as above, its Header empty. On y0's two walls the
   studs, the plates and the board hold 10 % each: y14's and y17's Stud, 2x6, y17's Plate,
-  2x6 and Gypsum board rows gain `; includes 10 % waste` after the work not new, and y18's
-  Gypsum board (`; includes 10 % waste`) and Hardwood flooring (`; includes 5 % waste`) the same
+  2x6 and Drywall rows gain `; includes 10 % waste` after the work not new, and y18's
+  Drywall (`; includes 10 % waste`) and Hardwood flooring (`; includes 5 % waste`) the same
   after theirs. No quantity and no dollar moves.
 - **y21e, a waste over half.** `set <job> room-0039 waste 60 --line "Hardwood
   flooring"`: taken as today (614.7188 x 1.6 = 983.5501 SF, printed 983.55: at two places it still
@@ -405,13 +405,13 @@ them, the line's formula and waste worked here), every price made up.
   lines.
 
   | row | lines | SF of the lines (with waste) | sheets worked out | yard asks | lines' dollars | before (each line whole) |
-  | Gypsum board | 26 | 6,609.5252 x 1.10 = 7,270.4777 | 227.2027 (7,270.4777 / 32 is 227.2024; the 26 lines at four places each add to 227.2027) | 228 | $3,226.30 at $14.20 | 241, $3,422.20 |
+  | Drywall | 26 | 6,609.5252 x 1.10 = 7,270.4777 | 227.2027 (7,270.4777 / 32 is 227.2024; the 26 lines at four places each add to 227.2027) | 228 | $3,226.30 at $14.20 | 241, $3,422.20 |
   | Wall sheathing | 8 | 2,584 (no waste) | 80.75 | 81 | $1,728.06 at $21.40 | 84, $1,797.60 |
   | Roof sheathing | 4 | 452.8038 x 2 + 251.5576 x 2 = 1,408.7228 | 44.0226 | 45 | $1,038.92 at $23.60 | 15 + 8 + 15 + 8 = 46, $1,085.60 |
   | Subfloor | 1 | 1,120 | 35 | 35 | $1,277.50 at $36.50 | 35, $1,277.50 |
 
   The living room's ceiling board, one line: 614.7188 SF x 1.10 / 32 = 21.1310 sheet,
-  where it read 22. The yard's sheet: `Gypsum board|228|sheet|includes 10 % waste;
+  where it read 22. The yard's sheet: `Drywall|228|sheet|includes 10 % waste;
   227.2027 sheet worked out`, `Wall sheathing|81|sheet|80.75 sheet worked out`, `Roof
   sheathing|45|sheet|44.0226 sheet worked out`, `Subfloor|35|sheet|` (already whole: no
   figure worked out).
@@ -425,7 +425,7 @@ them, the line's formula and waste worked here), every price made up.
   3.1112 x 2 + 2.1778 x 2 + 4.1481 x 2 + 2.9037 x 2 = 24.6816 CY, $3,899.68 at $158)
   reads `Concrete|25|CY|includes 5 % waste; 24.6816 CY worked out`. The gravel (14 CY)
   and the slab (15 CY) are whole on their lines already and are as they were. A row in
-  LF, SF or lb is not a whole number (Header 198.36 LF, Hardwood flooring 2053.69 SF, Board screws 17.8457 lb). "Pad
+  LF, SF or lb is not a whole number (Header 198.36 LF, Hardwood flooring 2053.69 SF, Drywall screws 17.8457 lb). "Pad
   concrete" gains the 5 % waste the other concrete rows have (NRMCA CIP 31); the sample
   has no pad footing, so no figure of it moves.
 - **y22f, tape by the roll and compound by the pail** (call 429: one figure, the maker's
@@ -443,25 +443,25 @@ them, the line's formula and waste worked here), every price made up.
   pail worked out`. **Screws stay by the lb** (2.7 lb to 1,000 SF): no maker's own page
   opened sells a drywall screw's box by its weight (Grip-Rite's coarse-thread page gives
   counts, 258 to 8,000; Simpson Strong-Tie's DWC 2,500; SENCO's 06A by the count), so the
-  row is stopped as call 429 says: `Board screws|17.8457|lb|`.
+  row is stopped as call 429 says: `Drywall screws|17.8457|lb|`.
 - **y22d, the recap.** Material moves by the sheet rows, the paper, the tape and the
   compound:
 
   | row | before | after | moves |
-  | Gypsum board | $3,422.20 | $3,226.30 | -$195.90 |
+  | Drywall | $3,422.20 | $3,226.30 | -$195.90 |
   | Wall sheathing | $1,797.60 | $1,728.06 | -$69.54 |
   | Roof sheathing | $1,085.60 | $1,038.92 | -$46.68 |
   | Underlayment paper | $234.71 | $226.88 | -$7.83 (the made-up price by the roll) |
   | Joint compound | $310.65 | $300.33 | -$10.32 (the made-up price by the pail) |
   | Joint tape | $48.91 | $46.94 | -$1.97 (the made-up price by the roll) |
-  | Subfloor, Concrete, Board screws | | | none |
+  | Subfloor, Concrete, Drywall screws | | | none |
   | Material | $125,536.43 | $125,204.19 | -$332.24 |
 
   Job cost $358,885.22 - $332.24 = $358,552.98; overhead 10 % $35,855.30 (35,855.298);
   profit 8 % on cost and overhead 394,408.28 x 0.08 = $31,552.66; PRICE $425,960.94 (was
   $426,355.64, -$394.70). "Bought whole": the eight of y21a ($410.23), compound's now
   $300.33 x (14 / 13.8066 - 1) = $4.21 where it was $4.35, and six more, each the lines'
-  dollars x (whole / worked out - 1): gypsum board $3,226.30 x (228 / 227.2027 - 1) =
+  dollars x (whole / worked out - 1): drywall $3,226.30 x (228 / 227.2027 - 1) =
   $11.32; wall sheathing $1,728.06 x (81 / 80.75 - 1) = $5.35; roof sheathing $1,038.92 x
   (45 / 44.0226 - 1) = $23.07; underlayment paper $226.88 x (4 / 3.9117 - 1) = $5.12;
   concrete $3,899.68 x (25 / 24.6816 - 1) = $50.31; joint tape $46.94 x (10 / 9.7819 - 1)
@@ -482,12 +482,12 @@ them, the line's formula and waste worked here), every price made up.
 **Points moved by y22, each by the hand figures above** (call 429): y1c (each wall's sheathing 5.625 x $19.10 = $107.44,
 its board 6.1875 x $13.90 = $86.01, the job cost $1,115.90); y2a ($207.00 + $765.00 + $182.54 = $1,154.54); y2c and y2d
 ($1,154.54 + 360 x $0.88 = $1,471.34); y13 (Concrete 25 CY, `includes 5 % waste; 24.6816 CY worked out`); y17a (Wall
-sheathing 12, `includes 5.625 sheet on work existing to remain; 11.25 sheet worked out`; Gypsum board 13, `includes
-6.1875 sheet ...; includes 10 % waste; 12.375 sheet worked out`); y18 (Gypsum board 201: the house's 227.2027 less the
+sheathing 12, `includes 5.625 sheet on work existing to remain; 11.25 sheet worked out`; Drywall 13, `includes
+6.1875 sheet ...; includes 10 % waste; 12.375 sheet worked out`); y18 (Drywall 201: the house's 227.2027 less the
 living room's 21.131 and the office's 6.1855, and 1.1 more on the east wall, whose two windows go with it, 280 x 1.10 /
 32 = 9.625: 200.9862 worked out; the south wall 11.3434); y20b (Concrete 25 `#,##0`; the header's 198.36 `#,##0.00##`
 read beside it, as a fraction is); y21a (`~+$506.31   14 materials`, the vapor barrier first, the underlayment
-thirteenth; the job cost $358,552.98, Material $125,204.19, PRICE $425,960.94; the workbook 506.31); y21d (Gypsum board
+thirteenth; the job cost $358,552.98, Material $125,204.19, PRICE $425,960.94; the workbook 506.31); y21d (Drywall
 228 and Concrete 25 with what each was worked out from).
 
 Red first: on the program as it was, y22a to y22f fail.
@@ -596,7 +596,7 @@ which is what holds them: the sums are the same before and after.
   2x8 rafters 6 (24 + 8 + 8 + 8 + 8 + 12 = 68): 2 + 1 + 5 = 8 more.
 - y13, y14, y17a, y17b, y18, y21d, y22a, y22c, y22e: the Note says the size first: `8'-0" wall`, `16 ft`, `8 ft`, `over 20 ft: ask
   the yard; longest 28'-0"`, `4x8, thickness not said`; y13's first stud row is 10, was 389. The Header's Note, empty before,
-  is `size not said, 8 ft; 52 pieces`. y18's gypsum board is Unknown, was Assumed: its thickness is not said.
+  is `size not said, 8 ft; 52 pieces`. y18's drywall is Unknown, was Assumed: its thickness is not said.
 - The same moves where other scripts and tests read this sheet: `drywall`, `gable`, `shingle`, `taper`, `samplejob` s13 and s14,
   `namesout` n6 and n7, `doorhand` 2 and 5; `unitprice` u1, and u2 to u29 read the sheet with its split rows added up on one
   row, as a yard was sent it before, so each of their figures stands; u18a is asked of the wall sheathing (87 sheets) and not
@@ -676,7 +676,7 @@ neither was used`, $6.85 taken for all 29 with the 9 ft blank, and the old doors
 The house is `demos/samplejob.md`'s as it now is; each figure is the sum of its lines, to four places.
 
 - **Sizes** (y13, y17, y18, y21d, y22a, y22c, y26, y27, y40). `thickness not said` and `size not said`, Unknown, are now the starter's own
-  size, **Assumed**: wall and roof sheathing `4x8, 7/16 in`, subfloor `4x8, 23/32 in`, gypsum board `4x8, 1/2 in`, header and rim joist `2x10`.
+  size, **Assumed**: wall and roof sheathing `4x8, 7/16 in`, subfloor `4x8, 23/32 in`, drywall `4x8, 1/2 in`, header and rim joist `2x10`.
 - **Quantities.** Gravel 13.8272 to 1,154.25 / 81 = **14.25 CY**, 15 to buy (14); slab concrete 14.5185 to **14.9625 CY**, 15; vapor barrier
   0.381 to 1,154.25 / 2,940 = **0.3926 roll**, 1; subfloor 36.75 to **37.8738 sheets**, 38 (37); the joists' longest 28'-0" to **28'-6"**. The
   doors being 6 ft 8 in and 2 ft 8 in: header 2 x (69 + 23.6667 + 6.5) = **198.33 LF** (198.36); board 221.8487 to **221.8599**, compound

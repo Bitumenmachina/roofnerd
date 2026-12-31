@@ -39,7 +39,7 @@ says "$T/clashes.txt" "~ $(name "$DUCT") [$DUCT] and $(name "$PIPE_A") [$PIPE_A]
 says "$T/clashes.txt" "~ $(name "$DUCT") [$DUCT] and $(name "$PIPE_B") [$PIPE_B]: overlap 5 in"
 # The south wall at its outside face (call 511; 216 SF on its center line before): 24.5 ft by 9 ft, 220.50 SF, at $2.40:
 # $529.20, flagged. Overhead $52.92; profit 8% of $582.12, $46.57; price $628.69.
-says "$T/sheet.txt" "Gypsum board, hung and finished ~220.50 SF \$2.40/SF ~\$529.20"
+says "$T/sheet.txt" "Drywall, hung and finished ~220.50 SF \$2.40/SF ~\$529.20"
 says "$T/sheet.txt" "PRICE ~\$628.69"
 
 echo
@@ -79,7 +79,7 @@ says "$T/out.txt" "upper's floor is now at 8' 10 1/2\", Known; it was at 9' 0\""
 sheet
 # 24.5 ft by 8.875 ft, 217.4375 SF, $521.85, not flagged. Overhead $52.19; profit 8% of
 # $574.04, $45.92; price $619.96: $8.73 less.
-says "$T/sheet.txt" "Gypsum board, hung and finished 217.4375 SF \$2.40/SF \$521.85"
+says "$T/sheet.txt" "Drywall, hung and finished 217.4375 SF \$2.40/SF \$521.85"
 says "$T/sheet.txt" "PRICE \$619.96"
 # A second shot that contradicts a floor now Known above is refused, and says which three.
 cp "$J" "$T/kept.json"

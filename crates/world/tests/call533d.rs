@@ -12,7 +12,7 @@ use buildos_world::value::Status;
 use buildos_world::{file, sample, view, Job, Kind};
 
 const STUD: &str = "Stud, 2x6";
-const BOARD: &str = "Gypsum board";
+const BOARD: &str = "Drywall";
 
 fn made_up() -> Entered<'static> {
     Entered { status: Status::Assumed, source: "made-up" }
@@ -274,7 +274,7 @@ fn a_per_that_cannot_be_read_refuses_its_row_and_no_other() {
         &[STUD, "EA", "690", "C"],
         &["Plate, 2x6", "piece", "800", "MBF"],
         &["Batt insulation", "SF", "95", "CSF"],
-        &["Board screws", "lb", "310", "CWT"],
+        &["Drywall screws", "lb", "310", "CWT"],
         &["Primer", "gal", "28", ""],
         &["Paint", "gal", "4600", "pallet"],
         &["Weather barrier", "roll", "60", "MBF"],
@@ -282,7 +282,7 @@ fn a_per_that_cannot_be_read_refuses_its_row_and_no_other() {
     ];
     let b = bring(&mut job, &list(&rows), None);
     // 690 / 100; a 16 ft 2x6 is 16 BF, 16 x 0.80; 95 / 100; 310 / 100; as written; and the same unit.
-    for (name, by_hand) in [(STUD, 6.9), ("Plate, 2x6", 12.8), ("Batt insulation", 0.95), ("Board screws", 3.1), ("Primer", 28.0), ("Joint tape", 4.5)] {
+    for (name, by_hand) in [(STUD, 6.9), ("Plate, 2x6", 12.8), ("Batt insulation", 0.95), ("Drywall screws", 3.1), ("Primer", 28.0), ("Joint tape", 4.5)] {
         assert_eq!(row(&mut job, name).price.value, Some(by_hand), "{name} {b:?}");
     }
     assert_eq!(b.not_used.iter().map(|n| n.0).collect::<Vec<_>>(), [7, 8], "{:?}", b.not_used);
@@ -421,6 +421,6 @@ fn a_quantity_the_yard_changed_is_said_as_changed() {
     typed(&mut s, BOARD, "", 5, "14");
     typed(&mut s, BOARD, "", 1, "30");
     let b = bring(&mut job, &s, Some("Pine"));
-    assert!(b.notes.iter().any(|n| n == "Gypsum board: asked 27, quoted on 30 sheet: the quantity is the job's; the price is taken"), "{:?}", b.notes);
+    assert!(b.notes.iter().any(|n| n == "Drywall: asked 27, quoted on 30 sheet: the quantity is the job's; the price is taken"), "{:?}", b.notes);
     assert!(!b.columns_not_used.iter().any(|c| c == "Quantity"), "{:?}", b.columns_not_used);
 }

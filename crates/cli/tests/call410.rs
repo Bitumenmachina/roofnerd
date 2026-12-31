@@ -170,8 +170,8 @@ fn u19_a_row_made_of_no_material_is_set_on_its_lines() {
     ok(&dir, &["export", "supplier", "s.json", "quote.csv"]);
     let prices = [
         ("Stud, 2x6", "7.00"), ("Plate, 2x6", "9.00"), ("Header", "4.00"), ("Sill, 2x6", "1.00"), ("Wall sheathing", "22.00"), ("Weather barrier", "150.00"),
-        ("Batt insulation", "1.00"), ("Lap siding", "3.00"), ("Corner board", "2.00"), ("Gypsum board", "14.00"), ("Joint compound", "10.00"), ("Joint tape", "0.05"),
-        ("Board screws", "8.00"), ("Primer", "20.00"), ("Paint", "40.00"), ("Stud, 2x4", "4.00"), ("Plate, 2x4", "6.00"), ("Sill, 2x4", "1.00"),
+        ("Batt insulation", "1.00"), ("Lap siding", "3.00"), ("Corner board", "2.00"), ("Drywall", "14.00"), ("Joint compound", "10.00"), ("Joint tape", "0.05"),
+        ("Drywall screws", "8.00"), ("Primer", "20.00"), ("Paint", "40.00"), ("Stud, 2x4", "4.00"), ("Plate, 2x4", "6.00"), ("Sill, 2x4", "1.00"),
         ("Hardwood flooring", "5.00"), ("Underlayment paper", "0.10"), ("Base and trim", "3.00"),
     ];
     typed_many(&dir, &prices);

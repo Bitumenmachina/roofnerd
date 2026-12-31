@@ -55,7 +55,7 @@ fn y21a_the_sample_says_what_buying_whole_adds_material_by_material() {
         ("Underlayment", "roll", 1.5496, 2.0, 147.22, 42.79),
         ("Wall sheathing", "sheet", 86.0346, 87.0, 1841.14, 20.66),
         ("Subfloor", "sheet", 37.8738, 38.0, 1382.39, 4.61),
-        ("Gypsum board", "sheet", 221.8599, 222.0, 3150.38, 1.99),
+        ("Drywall", "sheet", 221.8599, 222.0, 3150.38, 1.99),
         ("Joint tape", "roll", 9.5518, 10.0, 45.87, 2.15),
         ("Underlayment paper", "roll", 3.9117, 4.0, 226.88, 5.12),
         // Contract 410D: each plane's sheathing with its 10 %.
@@ -179,7 +179,7 @@ fn y21d_a_line_with_waste_says_so_where_it_is_read() {
     assert_eq!(note(&sheet, "Hardwood flooring"), "includes 5 % waste");
     assert_eq!(note(&sheet, "Tile flooring"), "includes 10 % waste");
     // Rounded once on the job since contract 411D: the figure worked out follows the waste.
-    assert_eq!(note(&sheet, "Gypsum board"), "4x8, 1/2 in; includes 10 % waste; 221.8599 sheet worked out");
+    assert_eq!(note(&sheet, "Drywall"), "4x8, 1/2 in; includes 10 % waste; 221.8599 sheet worked out");
     assert_eq!(note(&sheet, "Concrete"), "includes 5 % waste; 24.6816 CY worked out");
     assert_eq!(note(&sheet, "Paint"), "32.2707 gal worked out");
     // No quantity and no dollar moves (the sample's Material since contract 488F2; 126,327.38 before it).

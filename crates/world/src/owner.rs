@@ -653,12 +653,13 @@ fn against(est: &view::Estimate, pricing: &view::Pricing, names: &HashMap<String
         let on: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.path == e.path && !l.off && l.for_allowance).collect();
         let settled = e.carry == Some(Carry::Lines);
         let of_room = |l: &view::SheetLine| {
+            // By the word, not by its letters: "Drywall screws" on a ceiling is not the walls (call 558).
             let (d, by) = (l.description.to_lowercase(), &l.quantity.formula);
             if d.contains("ceiling") {
                 Some("ceiling")
             } else if by.contains("base_run") || d.contains("base") {
                 Some("base")
-            } else if by.contains("wall_area") || d.contains("wall") {
+            } else if by.contains("wall_area") || d.split(|c: char| !c.is_alphanumeric()).any(|w| w == "wall" || w == "walls") {
                 Some("walls")
             } else {
                 by.contains("floor_area").then_some("floor")

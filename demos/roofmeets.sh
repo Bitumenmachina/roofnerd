@@ -78,8 +78,8 @@ ALL="$("$P" show "$J")"
 ROOF="$(awk '$2=="Main" && $3=="roof"{print $1; exit}' <<<"$ALL")"
 PLANE="$(awk -v r="$ROOF" '$1==r{on=1} on&&$2=="plane"&&$3=="1"{print $1; exit}' <<<"$ALL")"
 price() { "$P" line "$J" "$1" "$2" "$3" --cost-type material --division "$4" >/dev/null; "$P" set "$J" "$1" unit_cost "$5" --line "$2" --status Known --source "made-up price" >/dev/null; }
-price "$SOUTH" "Gypsum board" net_area 9 '$2.00/SF'
-price "$PART" "Gypsum board" net_area 9 '$2.00/SF'
+price "$SOUTH" "Drywall" net_area 9 '$2.00/SF'
+price "$PART" "Drywall" net_area 9 '$2.00/SF'
 price "$PLANE" "Underlayment" surface_area 7 '$0.50/SF'
 eave() { "$P" set "$J" "$ROOF" eave_height "$1" --status "$2" --source "made-up reading" >/dev/null; "$P" vif "$J" > "$T/vif.txt"; }
 eave "8 ft 6 in" Known; lacks "$T/vif.txt" "the walls' top"

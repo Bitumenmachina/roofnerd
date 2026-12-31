@@ -13,7 +13,7 @@ use buildos_world::value::Status;
 use buildos_world::{view, Job, Kind};
 
 const STUD: &str = "Stud, 2x6";
-const BOARD: &str = "Gypsum board";
+const BOARD: &str = "Drywall";
 const SHEATHING: &str = "Wall sheathing";
 const NINE: &str = "9'-0\" wall";
 const TWELVE: &str = "12'-0\" wall";

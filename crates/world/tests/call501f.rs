@@ -72,7 +72,7 @@ fn assembled() -> Job {
 const BACKER: &str = "Backer board ½ in × 3 ft";
 
 fn board() -> Job {
-    walls(&[(0, BACKER, "$2.00/SF"), (0, "Gypsum board", "$0.62/SF"), (1, "Gypsum board", "$0.62/SF")])
+    walls(&[(0, BACKER, "$2.00/SF"), (0, "Drywall", "$0.62/SF"), (1, "Drywall", "$0.62/SF")])
 }
 
 // ---- 1: a fixture is priced on one request
@@ -390,7 +390,7 @@ fn two_lines_that_come_back_alike_are_not_guessed() {
 fn a_question_mark_for_an_ordinary_letter_is_his_change() {
     let mut rows = at(request(&mut board(), Some("9"), None), "1.00");
     let first = head(&rows) + 1;
-    rows[first + 1][SCOPE] = "Gypsum board?".into();
+    rows[first + 1][SCOPE] = "Drywall?".into();
     let (said, _) = bring(&mut board(), &rows, "Birch").unwrap();
-    assert!(said.contains("Scope: their sheet Gypsum board?, the job Gypsum board") && !said.contains("in transit"), "{said}");
+    assert!(said.contains("Scope: their sheet Drywall?, the job Drywall") && !said.contains("in transit"), "{said}");
 }

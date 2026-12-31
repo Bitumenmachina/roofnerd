@@ -159,13 +159,13 @@ fn a_thing_put_back_is_priced_by_its_types_rule_and_by_the_price_list() {
     let mut h = house();
     // A wall type priced as an assembly: board from the price list at $16.00 a sheet of 32 SF, siding at $4.00/SF of the builder's own.
     let ground = view::elements(&mut h.job).into_iter().find(|e| e.name == "ground").unwrap().path;
-    let board = h.job.add_material("Gypsum board", "sheet").unwrap();
+    let board = h.job.add_material("Drywall", "sheet").unwrap();
     set(&mut h.job, &board, "order", None, "32 SF/sheet", "made-up sheet");
     set(&mut h.job, &board, "price", None, "16", "my price");
     let sided = ed::wall_type(&mut h.job, "sided", "6 in", PLAN).unwrap();
     let recipe = h.job.add("job-0001", Kind::Condition, "Sided wall").unwrap();
     let line = |what: &str, class: &str, made_of: &str, cost: &str| format!(r#"{{"description":"{what}","quantity":"face_area","class":"{class}",{made_of}{cost}}}"#);
-    let board_line = line("Board", "Material", "", r#""made_of":"Gypsum board""#);
+    let board_line = line("Board", "Material", "", r#""made_of":"Drywall""#);
     let siding = line("Siding", "Subcontract", "", r#""unit_cost":{"value":4.0,"unit":"$/SF","status":"Known","source":"my price"}"#);
     let text = format!(r#"{{"applies_to":["Wall"],"cost":{{"code":{{"value":null,"unit":"","status":"Unknown","source":"not coded"}},"lines":[{board_line},{siding}]}}}}"#);
     h.job.put(&recipe, serde_json::from_str::<Recipe>(&text).unwrap()).unwrap();

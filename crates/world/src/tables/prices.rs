@@ -1808,7 +1808,7 @@ fn openings_as_quotes(job: &mut Job, rows: &[Vec<String>], list: &List, by_plain
     quotes
 }
 
-/// A quantity the yard changed, as it is said (calls 417, 533): "Gypsum board: asked 27, quoted on 30 sheet: the quantity is the
+/// A quantity the yard changed, as it is said (calls 417, 533): "Drywall: asked 27, quoted on 30 sheet: the quantity is the
 /// job's", and where its price is set `PRICE_TAKEN` after it.
 pub(super) fn quantity_said(called: &str, theirs: &str, their_unit: &str, ours: &str, our_unit: &str) -> String {
     let asked = if their_unit.is_empty() || units::same_unit_word(their_unit, our_unit) { ours.to_string() } else { format!("{ours} {our_unit}") };

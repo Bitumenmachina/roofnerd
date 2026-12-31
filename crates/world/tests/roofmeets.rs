@@ -153,7 +153,7 @@ fn the_list_to_verify_has_the_row_with_the_dollars_of_the_roof_and_its_walls() {
         q.iter(&job.world).find(|(_, s)| s.edge == Some(1)).map(|(n, _)| n.path.clone()).unwrap()
     };
     // The south wall is 24 ft at its outside face (call 511; 23.5 on its center line): x 9 = 216 SF at $2.00, $432.00; the south plane (26 + 8) / 2 x 9 x 1.118034 = 171.0592 SF at $0.50, $85.53.
-    for (path, line, by, price) in [(&walls[0], "Gypsum board", "net_area", "$2.00/SF"), (&inside[0], "Gypsum board", "net_area", "$2.00/SF"), (&plane, "Underlayment", "surface_area", "$0.50/SF")] {
+    for (path, line, by, price) in [(&walls[0], "Drywall", "net_area", "$2.00/SF"), (&inside[0], "Drywall", "net_area", "$2.00/SF"), (&plane, "Underlayment", "surface_area", "$0.50/SF")] {
         job.add_line(path, line, by, Some(Class::Material), false).unwrap();
         job.set_on_line(path, "unit_cost", Some(line), Some(price), Status::Known, "made-up price").unwrap();
     }

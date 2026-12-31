@@ -339,73 +339,73 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **Priced on the made-up whole house:** 52 lines.
 
-- Gypsum board, hung and finished, by the SF (8 lines)
+- Drywall, hung and finished, by the SF (8 lines)
 - Paint, two coats, by the SF (8 lines)
-- Gypsum board, both sides, by the SF (8 lines)
+- Drywall, both sides, by the SF (8 lines)
 - Paint, both sides, by the SF (8 lines)
 - Hardwood flooring, by the SF (8 lines)
-- Ceiling, gypsum board and paint, by the SF (10 lines)
+- Ceiling, drywall and paint, by the SF (10 lines)
 - Tile flooring, by the SF (2 lines)
 
-**In the model:** Nothing drawn of its own yet. **A room has `wall_area`** (call 144): round it at its walls' faces, each side as tall as the wall it is against, less the doors and windows along it (a door between two rooms comes off both); its ceiling is its `floor_area`. That is how a drywall estimator takes a house off; the wall assemblies put board on each wall instead, and a job priced both ways buys the board twice. **The partition's board and paint are for both faces** (`2 * net_area`, call 143: they had been one face), and gypsum board is bought in 4 ft by 8 ft sheets with 10 % waste, Assumed; `demos/drywall.sh`.
+**In the model:** Nothing drawn of its own yet. **A room has `wall_area`** (call 144): round it at its walls' faces, each side as tall as the wall it is against, less the doors and windows along it (a door between two rooms comes off both); its ceiling is its `floor_area`. That is how a drywall estimator takes a house off; the wall assemblies put board on each wall instead, and a job priced both ways buys the board twice. **The partition's board and paint are for both faces** (`2 * net_area`, call 143: they had been one face), and drywall is bought in 4 ft by 8 ft sheets with 10 % waste, Assumed; `demos/drywall.sh`.
 
 **In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
-- "Gypsum board, inside face", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `net_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Gypsum board"
+- "Drywall, inside face", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `net_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Drywall"
 - "Joint compound", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `net_area`, ordered by the gal at 0.0094 gal/SF (a share, Assumed), made of "Joint compound"
 - "Joint tape", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `net_area`, ordered by the LF at 0.37 LF/SF (a share, Assumed), made of "Joint tape"
-- "Board screws", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `net_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Board screws"
+- "Drywall screws", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `net_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Drywall screws"
 - "Primer, one coat", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `net_area`, ordered by the gal at 350 SF/gal (a share, Assumed), made of "Primer"
 - "Paint, inside face, two coats", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `net_area`, ordered by the gal at 200 SF/gal (a share, Assumed), made of "Paint"
-- "Hang and finish the board", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): labor, by `net_area`, in hours, at 21 SF/hr, Assumed
+- "Hang and finish drywall", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): labor, by `net_area`, in hours, at 21 SF/hr, Assumed
 - "Paint the inside face", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): labor, by `net_area`, in hours, at 67 SF/hr, Assumed
-- "Gypsum board, inside face", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `net_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Gypsum board"
+- "Drywall, inside face", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `net_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Drywall"
 - "Joint compound", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `net_area`, ordered by the gal at 0.0094 gal/SF (a share, Assumed), made of "Joint compound"
 - "Joint tape", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `net_area`, ordered by the LF at 0.37 LF/SF (a share, Assumed), made of "Joint tape"
-- "Board screws", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `net_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Board screws"
+- "Drywall screws", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `net_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Drywall screws"
 - "Primer, one coat", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `net_area`, ordered by the gal at 350 SF/gal (a share, Assumed), made of "Primer"
 - "Paint, inside face, two coats", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `net_area`, ordered by the gal at 200 SF/gal (a share, Assumed), made of "Paint"
-- "Hang and finish the board", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): labor, by `net_area`, in hours, at 21 SF/hr, Assumed
+- "Hang and finish drywall", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): labor, by `net_area`, in hours, at 21 SF/hr, Assumed
 - "Paint the inside face", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): labor, by `net_area`, in hours, at 67 SF/hr, Assumed
-- "Gypsum board, inside face", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `net_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Gypsum board"
+- "Drywall, inside face", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `net_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Drywall"
 - "Joint compound", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `net_area`, ordered by the gal at 0.0094 gal/SF (a share, Assumed), made of "Joint compound"
 - "Joint tape", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `net_area`, ordered by the LF at 0.37 LF/SF (a share, Assumed), made of "Joint tape"
-- "Board screws", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `net_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Board screws"
+- "Drywall screws", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `net_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Drywall screws"
 - "Primer, one coat", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `net_area`, ordered by the gal at 350 SF/gal (a share, Assumed), made of "Primer"
 - "Paint, inside face, two coats", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `net_area`, ordered by the gal at 200 SF/gal (a share, Assumed), made of "Paint"
-- "Hang and finish the board", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): labor, by `net_area`, in hours, at 21 SF/hr, Assumed
+- "Hang and finish drywall", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): labor, by `net_area`, in hours, at 21 SF/hr, Assumed
 - "Paint the inside face", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): labor, by `net_area`, in hours, at 67 SF/hr, Assumed
 - "Stucco, three coat", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): subcontract, by `net_area + gable_area`
-- "Gypsum board, inside face", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `net_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Gypsum board"
+- "Drywall, inside face", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `net_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Drywall"
 - "Joint compound", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `net_area`, ordered by the gal at 0.0094 gal/SF (a share, Assumed), made of "Joint compound"
 - "Joint tape", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `net_area`, ordered by the LF at 0.37 LF/SF (a share, Assumed), made of "Joint tape"
-- "Board screws", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `net_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Board screws"
+- "Drywall screws", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `net_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Drywall screws"
 - "Primer, one coat", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `net_area`, ordered by the gal at 350 SF/gal (a share, Assumed), made of "Primer"
 - "Paint, inside face, two coats", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `net_area`, ordered by the gal at 200 SF/gal (a share, Assumed), made of "Paint"
-- "Hang and finish the board", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): labor, by `net_area`, in hours, at 21 SF/hr, Assumed
+- "Hang and finish drywall", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): labor, by `net_area`, in hours, at 21 SF/hr, Assumed
 - "Paint the inside face", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): labor, by `net_area`, in hours, at 67 SF/hr, Assumed
-- "Gypsum board, both sides", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `2 * net_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Gypsum board"
+- "Drywall, both sides", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `2 * net_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Drywall"
 - "Joint compound, both sides", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `2 * net_area`, ordered by the gal at 0.0094 gal/SF (a share, Assumed), made of "Joint compound"
 - "Joint tape, both sides", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `2 * net_area`, ordered by the LF at 0.37 LF/SF (a share, Assumed), made of "Joint tape"
-- "Board screws, both sides", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `2 * net_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Board screws"
+- "Drywall screws, both sides", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `2 * net_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Drywall screws"
 - "Primer, both sides, one coat", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `2 * net_area`, ordered by the gal at 350 SF/gal (a share, Assumed), made of "Primer"
 - "Interior paint, both sides", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `2 * net_area`, ordered by the gal at 200 SF/gal (a share, Assumed), made of "Paint"
-- "Hang and finish the board", in the assembly "Interior partition, 2x4" (goes on a wall): labor, by `2 * net_area`, in hours, at 21 SF/hr, Assumed
+- "Hang and finish drywall", in the assembly "Interior partition, 2x4" (goes on a wall): labor, by `2 * net_area`, in hours, at 21 SF/hr, Assumed
 - "Paint the partition", in the assembly "Interior partition, 2x4" (goes on a wall): labor, by `2 * net_area`, in hours, at 67 SF/hr, Assumed
-- "Gypsum board, both sides", in the assembly "Interior partition, 2x6" (goes on a wall): material, by `2 * net_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Gypsum board"
+- "Drywall, both sides", in the assembly "Interior partition, 2x6" (goes on a wall): material, by `2 * net_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Drywall"
 - "Joint compound, both sides", in the assembly "Interior partition, 2x6" (goes on a wall): material, by `2 * net_area`, ordered by the gal at 0.0094 gal/SF (a share, Assumed), made of "Joint compound"
 - "Joint tape, both sides", in the assembly "Interior partition, 2x6" (goes on a wall): material, by `2 * net_area`, ordered by the LF at 0.37 LF/SF (a share, Assumed), made of "Joint tape"
-- "Board screws, both sides", in the assembly "Interior partition, 2x6" (goes on a wall): material, by `2 * net_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Board screws"
+- "Drywall screws, both sides", in the assembly "Interior partition, 2x6" (goes on a wall): material, by `2 * net_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Drywall screws"
 - "Primer, both sides, one coat", in the assembly "Interior partition, 2x6" (goes on a wall): material, by `2 * net_area`, ordered by the gal at 350 SF/gal (a share, Assumed), made of "Primer"
 - "Interior paint, both sides", in the assembly "Interior partition, 2x6" (goes on a wall): material, by `2 * net_area`, ordered by the gal at 200 SF/gal (a share, Assumed), made of "Paint"
-- "Hang and finish the board", in the assembly "Interior partition, 2x6" (goes on a wall): labor, by `2 * net_area`, in hours, at 21 SF/hr, Assumed
+- "Hang and finish drywall", in the assembly "Interior partition, 2x6" (goes on a wall): labor, by `2 * net_area`, in hours, at 21 SF/hr, Assumed
 - "Paint the partition", in the assembly "Interior partition, 2x6" (goes on a wall): labor, by `2 * net_area`, in hours, at 67 SF/hr, Assumed
 - "Hardwood flooring", in the assembly "Room, hardwood floor" (goes on a room): material, by `floor_area`, 5 % waste, made of "Hardwood flooring"
 - "Underlayment paper", in the assembly "Room, hardwood floor" (goes on a room): material, by `floor_area`, made of "Underlayment paper" (the NWFA's guide asks #15 or #30 felt or kraft paper, lapped; no roll size was found, so it is by the SF)
-- "Ceiling board", in the assembly "Room, hardwood floor" (goes on a room): material, by `floor_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Gypsum board"
+- "Ceiling drywall", in the assembly "Room, hardwood floor" (goes on a room): material, by `floor_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Drywall"
 - "Joint compound", in the assembly "Room, hardwood floor" (goes on a room): material, by `floor_area`, ordered by the gal at 0.0094 gal/SF (a share, Assumed), made of "Joint compound"
 - "Joint tape", in the assembly "Room, hardwood floor" (goes on a room): material, by `floor_area`, ordered by the LF at 0.37 LF/SF (a share, Assumed), made of "Joint tape"
-- "Board screws", in the assembly "Room, hardwood floor" (goes on a room): material, by `floor_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Board screws"
+- "Drywall screws", in the assembly "Room, hardwood floor" (goes on a room): material, by `floor_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Drywall screws"
 - "Primer, one coat", in the assembly "Room, hardwood floor" (goes on a room): material, by `floor_area`, ordered by the gal at 350 SF/gal (a share, Assumed), made of "Primer"
 - "Ceiling paint, two coats", in the assembly "Room, hardwood floor" (goes on a room): material, by `floor_area`, ordered by the gal at 200 SF/gal (a share, Assumed), made of "Paint"
 - "Hang and finish the ceiling", in the assembly "Room, hardwood floor" (goes on a room): labor, by `floor_area`, in hours, at 16 SF/hr, Assumed
@@ -414,10 +414,10 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 - "Tile flooring", in the assembly "Bath, tile floor" (goes on a room): material, by `floor_area`, 10 % waste, made of "Tile flooring"
 - "Thinset mortar", in the assembly "Bath, tile floor" (goes on a room): material, by `floor_area`, ordered by the bag at 85 SF/bag (a share, Assumed), made of "Thinset mortar"
 - "Grout", in the assembly "Bath, tile floor" (goes on a room): material, by `floor_area`, ordered by the bag at 177 SF/bag (a share, Assumed), made of "Grout"
-- "Ceiling board", in the assembly "Bath, tile floor" (goes on a room): material, by `floor_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Gypsum board"
+- "Ceiling drywall", in the assembly "Bath, tile floor" (goes on a room): material, by `floor_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Drywall"
 - "Joint compound", in the assembly "Bath, tile floor" (goes on a room): material, by `floor_area`, ordered by the gal at 0.0094 gal/SF (a share, Assumed), made of "Joint compound"
 - "Joint tape", in the assembly "Bath, tile floor" (goes on a room): material, by `floor_area`, ordered by the LF at 0.37 LF/SF (a share, Assumed), made of "Joint tape"
-- "Board screws", in the assembly "Bath, tile floor" (goes on a room): material, by `floor_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Board screws"
+- "Drywall screws", in the assembly "Bath, tile floor" (goes on a room): material, by `floor_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Drywall screws"
 - "Primer, one coat", in the assembly "Bath, tile floor" (goes on a room): material, by `floor_area`, ordered by the gal at 350 SF/gal (a share, Assumed), made of "Primer"
 - "Ceiling paint, two coats", in the assembly "Bath, tile floor" (goes on a room): material, by `floor_area`, ordered by the gal at 200 SF/gal (a share, Assumed), made of "Paint"
 - "Hang and finish the ceiling", in the assembly "Bath, tile floor" (goes on a room): labor, by `floor_area`, in hours, at 16 SF/hr, Assumed
@@ -425,10 +425,10 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 - "Lay the flooring", in the assembly "Bath, tile floor" (goes on a room): labor, by `floor_area`, in hours, at 6 SF/hr, Assumed
 - "Hardwood flooring", in the assembly "Kitchen" (goes on a room): material, by `floor_area`, 5 % waste, made of "Hardwood flooring"
 - "Underlayment paper", in the assembly "Kitchen" (goes on a room): material, by `floor_area`, made of "Underlayment paper" (the NWFA's guide asks #15 or #30 felt or kraft paper, lapped; no roll size was found, so it is by the SF)
-- "Ceiling board", in the assembly "Kitchen" (goes on a room): material, by `floor_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Gypsum board"
+- "Ceiling drywall", in the assembly "Kitchen" (goes on a room): material, by `floor_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Drywall"
 - "Joint compound", in the assembly "Kitchen" (goes on a room): material, by `floor_area`, ordered by the gal at 0.0094 gal/SF (a share, Assumed), made of "Joint compound"
 - "Joint tape", in the assembly "Kitchen" (goes on a room): material, by `floor_area`, ordered by the LF at 0.37 LF/SF (a share, Assumed), made of "Joint tape"
-- "Board screws", in the assembly "Kitchen" (goes on a room): material, by `floor_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Board screws"
+- "Drywall screws", in the assembly "Kitchen" (goes on a room): material, by `floor_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Drywall screws"
 - "Primer, one coat", in the assembly "Kitchen" (goes on a room): material, by `floor_area`, ordered by the gal at 350 SF/gal (a share, Assumed), made of "Primer"
 - "Ceiling paint, two coats", in the assembly "Kitchen" (goes on a room): material, by `floor_area`, ordered by the gal at 200 SF/gal (a share, Assumed), made of "Paint"
 - "Hang and finish the ceiling", in the assembly "Kitchen" (goes on a room): labor, by `floor_area`, in hours, at 16 SF/hr, Assumed
@@ -437,10 +437,10 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 - "Tile flooring", in the assembly "Laundry or utility room" (goes on a room): material, by `floor_area`, 10 % waste, made of "Tile flooring"
 - "Thinset mortar", in the assembly "Laundry or utility room" (goes on a room): material, by `floor_area`, ordered by the bag at 85 SF/bag (a share, Assumed), made of "Thinset mortar"
 - "Grout", in the assembly "Laundry or utility room" (goes on a room): material, by `floor_area`, ordered by the bag at 177 SF/bag (a share, Assumed), made of "Grout"
-- "Ceiling board", in the assembly "Laundry or utility room" (goes on a room): material, by `floor_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Gypsum board"
+- "Ceiling drywall", in the assembly "Laundry or utility room" (goes on a room): material, by `floor_area`, 10 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Drywall"
 - "Joint compound", in the assembly "Laundry or utility room" (goes on a room): material, by `floor_area`, ordered by the gal at 0.0094 gal/SF (a share, Assumed), made of "Joint compound"
 - "Joint tape", in the assembly "Laundry or utility room" (goes on a room): material, by `floor_area`, ordered by the LF at 0.37 LF/SF (a share, Assumed), made of "Joint tape"
-- "Board screws", in the assembly "Laundry or utility room" (goes on a room): material, by `floor_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Board screws"
+- "Drywall screws", in the assembly "Laundry or utility room" (goes on a room): material, by `floor_area`, ordered by the lb at 0.0027 lb/SF (a share, Assumed), made of "Drywall screws"
 - "Primer, one coat", in the assembly "Laundry or utility room" (goes on a room): material, by `floor_area`, ordered by the gal at 350 SF/gal (a share, Assumed), made of "Primer"
 - "Ceiling paint, two coats", in the assembly "Laundry or utility room" (goes on a room): material, by `floor_area`, ordered by the gal at 200 SF/gal (a share, Assumed), made of "Paint"
 - "Hang and finish the ceiling", in the assembly "Laundry or utility room" (goes on a room): labor, by `floor_area`, in hours, at 16 SF/hr, Assumed

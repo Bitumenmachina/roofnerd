@@ -80,5 +80,5 @@ Material and beside Job cost, where it had 0. With "Hang the siding" set to
 ## l8. The samples
 
 `sixteen` and `sixteen --assembled` save the bytes they did (sha256 begins
-ea720735ebadb007 and 844ba3d2e602e747); their job costs are $394,705.37 and
+3c22b2aa849db36e and bcaef06fc879dcbf); their job costs are $394,705.37 and
 $355,347.19.

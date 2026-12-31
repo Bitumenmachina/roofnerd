@@ -49,4 +49,4 @@ them is of the outside face (call 511): 20.25 ft and 10.25 ft, 3 in more each at
 8. **A type named for its size** (14). "Duct 16 in x 8 in, assumed" read 10 in deep is
    "Duct 16 in x 10 in, assumed"; its width found as drawn, "Duct 16 in x 10 in". The
    elbows on it keep their sizes and are named.
-9. The sample whole house is the file it was: ea720735ebadb007 (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464, 880d9fd3c364b5f7 before call 409).
+9. The sample whole house is the file it was: 3c22b2aa849db36e (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464, 880d9fd3c364b5f7 before call 409).

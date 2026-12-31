@@ -1,7 +1,7 @@
 //! Call 433 (what the judge of the yard's rows found, points 1 and 2). A made-up job; every name and price is invented.
 //!
 //! D1. `set <job> <material> order ...` moves money with no price changed: the reply says the job cost before and
-//!     after, and that the price is as it was. The sample whole house, assembled: its gypsum board is 7,270.4864 SF
+//!     after, and that the price is as it was. The sample whole house, assembled: its drywall is 7,270.4864 SF
 //!     with its waste, bought at 32 SF/sheet for $14.20 a sheet: 227.2027 sheets. Said to be bought at 48 SF/sheet it
 //!     is 151.4685 sheets, 75.7342 fewer, $1,075.44 less at the same $14.20 (each line to its own cent). Nothing else
 //!     moves, so the job cost goes from $358,552.98 to $357,477.54 ($358,570.88 to $357,495.44 since contract 410D: the
@@ -34,11 +34,11 @@ fn sample(tag: &str) -> PathBuf {
 #[test]
 fn d1_an_order_changed_says_the_job_cost_before_and_after() {
     let dir = sample("d1");
-    let mut args = vec!["set", "j.json", "Gypsum board", "order", "48 SF/sheet"];
+    let mut args = vec!["set", "j.json", "Drywall", "order", "48 SF/sheet"];
     args.extend(K);
     let said = ok(&dir, &args);
     let lines: Vec<&str> = said.lines().collect();
-    assert_eq!(lines[0], "set Gypsum board order = 48 SF/sheet (Known)", "{said}");
+    assert_eq!(lines[0], "set Drywall order = 48 SF/sheet (Known)", "{said}");
     // The board alone moves it, -$1,050.09 since contract 488F2 (26 lines: $3,150.38 less $2,100.29; -$1,050.05 on $355,097.22 before it); the job cost since contract 452B2 ($353,959.81 to $352,909.76 before it).
     assert_eq!(lines[1], "  the job cost was $355,347.19 and is now $354,297.10", "{said}");
     assert_eq!(lines[2], "  its price is as it was: check it is the price of what is now bought", "{said}");
@@ -57,7 +57,7 @@ fn d11_an_ordered_at_is_shown_in_full() {
     let said = ok(&dir, &["show", "j.json", "wall-0010"]);
     assert!(said.contains("order factor: Joint compound 2.088889 pails per 1,000 SF"), "{said}");
     assert!(said.contains("order factor: Joint tape 1.48 rolls per 1,000 SF"), "{said}");
-    assert!(said.contains("order factor: Gypsum board, inside face 32 SF/sheet"), "{said}");
+    assert!(said.contains("order factor: Drywall, inside face 32 SF/sheet"), "{said}");
     assert!(!said.contains("0.0021 pail/SF") && !said.contains("0.0015 roll/SF"), "{said}");
     let _ = std::fs::remove_dir_all(&dir);
 }

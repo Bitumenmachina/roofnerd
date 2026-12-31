@@ -28,7 +28,7 @@ man-hours to so many; the row gives what one worker does in an hour, to a round 
 | Hang the siding | FM table 9-2, p. 9-3: narrow bevel siding 48 to 1,000 SF | 20.8 | 21 SF/hr |
 | Insulate the wall | FM table 9-3, p. 9-4: batts 12 to 1,000 SF | 83.3 | 83 SF/hr |
 | Blow the attic | FM table 9-3, p. 9-4: loose rock wool 16 to 1,000 SF | 62.5 | 62 SF/hr |
-| Hang and finish the board | FM table 9-4, p. 9-4: plasterboard with tape, walls 48 to 1,000 SF | 20.8 | 21 SF/hr |
+| Hang and finish drywall | FM table 9-4, p. 9-4: plasterboard with tape, walls 48 to 1,000 SF | 20.8 | 21 SF/hr |
 | Hang and finish the ceiling | FM table 9-4, p. 9-4: ceilings 64 to 1,000 SF | 15.6 | 16 SF/hr |
 | Install base and trim | FM table 9-4, p. 9-4: two-member baseboard 72 to 1,000 LF | 13.9 | 14 LF/hr |
 | Paint the inside face, both sides, the ceiling | FM table 9-8, p. 9-7: roller on plasterboard 5 to 1,000 SF a coat | a primer and two coats: 15, 66.7 | 67 SF/hr |

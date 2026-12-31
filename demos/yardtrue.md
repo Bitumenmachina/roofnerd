@@ -2,7 +2,7 @@
 
 `demos/yardtrue.sh`, at the command line. Written before it was built. The shed is `yardsizes.md`'s: two walls 40 ft long,
 2x6 at 16 in, one 9 ft high with a 3'-0" and two 6'-0" windows in it, one 12 ft high. The yard's sheet asks 60 studs for the
-9'-0" wall, 35 for the 12'-0" and 27 sheets of gypsum board (10.3125 + 16.5 = 26.8125). Paint is by the 200 SF gallon:
+9'-0" wall, 35 for the 12'-0" and 27 sheets of drywall (10.3125 + 16.5 = 26.8125). Paint is by the 200 SF gallon:
 300 SF and 480 SF inside are 1.5 and 2.4 gal. Every name and price is made up.
 
 - **t1** The job's board is $14.00 and its paint $40.00. Oak quotes the board at $15.00 and the paint at $300.00, which is held

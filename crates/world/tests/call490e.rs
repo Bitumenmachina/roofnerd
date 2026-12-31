@@ -79,7 +79,7 @@ fn the_bar_says_the_dollars_where_some_of_the_cost_is_settled() {
         let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", TAPED).unwrap();
         let t = ed::wall_type(&mut job, "Outside, 6 in", "6 in", TAPED).unwrap();
         let wall = ed::walls(&mut job, &level, &t, &[[0.0, 0.0], [24.0, 0.0]], false, ed::Top::Height("9 ft"), TAPED).unwrap().remove(0);
-        price(&mut job, &wall, "Gypsum board", "net_area", "$2.00/SF");
+        price(&mut job, &wall, "Drywall", "net_area", "$2.00/SF");
         job.derive();
         assert_eq!(view::estimate(&mut job).job_cost.value, Some(503.55));
         assert_eq!(vif(&mut job).bar_said(), bar);

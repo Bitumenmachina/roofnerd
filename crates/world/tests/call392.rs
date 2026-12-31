@@ -2,7 +2,7 @@
 //! `demos/typed.md`'s, worked by hand there: two made-up walls, each 180.00 SF; wall sheathing 6 sheets a wall, gypsum
 //! board 7 sheets a wall. Every name, price and figure is invented. Since call 423 point 3 (contract 411D) a sheet is
 //! worked exact on the line: wall sheathing 180 / 32 = 5.625 sheet a wall ($18.40: $103.50; $20: $112.50; $19: $106.875,
-//! $106.88), gypsum board 180 x 1.10 / 32 = 6.1875 sheet a wall ($14.75: $91.265625, $91.27). Since contract 452B2 the
+//! $106.88), drywall 180 x 1.10 / 32 = 6.1875 sheet a wall ($14.75: $91.265625, $91.27). Since contract 452B2 the
 //! sheathing carries 5 % waste: 180 x 1.05 / 32 = 5.9063 sheet a wall ($18.40: $108.68; $20: $118.13; $19: $112.22).
 
 #[allow(dead_code)]
@@ -20,7 +20,7 @@ use buildos_world::*;
 const LAP: &str = "Exterior wall, 2x6, lap siding";
 const BRICK: &str = "Exterior wall, 2x6, brick veneer";
 const SHEATHING: &str = "Wall sheathing";
-const GYPSUM: &str = "Gypsum board, inside face";
+const GYPSUM: &str = "Drywall, inside face";
 const A: Status = Status::Assumed;
 
 fn rows(text: &str) -> Vec<Vec<String>> {
@@ -128,7 +128,7 @@ fn t4_a_price_of_nothing_is_never_the_materials() {
     assert_eq!(amount(&mut job, &one, GYPSUM), Some(0.0));
     assert_eq!(made_of(&mut job, &one, GYPSUM), None);
     assert_eq!(amount(&mut job, &two, GYPSUM), None);
-    assert_eq!(listed(&mut job, "Gypsum board").0, None);
+    assert_eq!(listed(&mut job, "Drywall").0, None);
 }
 
 #[test]
@@ -139,7 +139,7 @@ fn t5_the_unit_is_the_materials() {
     // Per another unit than the material is bought by: refused in the price list's words, nothing changed.
     let before = save(&mut job);
     let why = job.set_on_line_priced(&two, "unit_cost", Some(GYPSUM), Some("$0.46/SF"), A, "made-up").unwrap_err();
-    let by_name = set_price(&mut two_walls().0, "Gypsum board", None, Some("$0.46/SF"), Entered { status: A, source: "made-up" }).unwrap_err();
+    let by_name = set_price(&mut two_walls().0, "Drywall", None, Some("$0.46/SF"), Entered { status: A, source: "made-up" }).unwrap_err();
     assert_eq!(why, by_name);
     assert_eq!(save(&mut job), before);
     // Per the sheet, as it is bought: the material's price.
@@ -148,7 +148,7 @@ fn t5_the_unit_is_the_materials() {
     job.derive();
     assert_eq!(amount(&mut job, &two, GYPSUM), Some(91.27));
     assert_eq!(amount(&mut job, &one, GYPSUM), Some(0.0));
-    assert_eq!(listed(&mut job, "Gypsum board").0, Some(14.75));
+    assert_eq!(listed(&mut job, "Drywall").0, Some(14.75));
 }
 
 #[test]
@@ -166,12 +166,12 @@ fn t6_no_price_marked_unknown_on_a_line_is_as_it_was() {
     let (mut job, one, _) = two_walls();
     let before = save(&mut job);
     let done = job.set_on_line_priced(&one, "unit_cost", Some(GYPSUM), None, Status::Unknown, "made-up").unwrap().expect("the material answers");
-    let named = set_price(&mut two_walls().0, "Gypsum board", None, None, Entered { status: Status::Unknown, source: "made-up" }).unwrap();
+    let named = set_price(&mut two_walls().0, "Drywall", None, None, Entered { status: Status::Unknown, source: "made-up" }).unwrap();
     assert!(!done.changed);
     assert_eq!(done.said, named.said());
     assert_eq!(save(&mut job), before);
-    assert_eq!(made_of(&mut job, &one, GYPSUM).as_deref(), Some("Gypsum board"));
-    assert_eq!(listed(&mut job, "Gypsum board").0, None);
+    assert_eq!(made_of(&mut job, &one, GYPSUM).as_deref(), Some("Drywall"));
+    assert_eq!(listed(&mut job, "Drywall").0, None);
 }
 
 #[test]

@@ -76,10 +76,10 @@ check r2 "$([ "$FL" = "Subfloor;Floor joists, 2x10 at 16 in;Rim joist, 2x10;Fram
 # ---- r3. The wet wall as a 2x6 partition ----
 echo "== r3"
 WL="$(lines_of "$EST" "$WET")"
-GOT=""; for l in "Studs, 2x6 at 16 in" "Plates, 2x6" "Headers, two 2x10" "Rough sills, 2x6" "Gypsum board, both sides"; do GOT="$GOT$(ordered "$EST" "$WET" "$l");"; done
+GOT=""; for l in "Studs, 2x6 at 16 in" "Plates, 2x6" "Headers, two 2x10" "Rough sills, 2x6" "Drywall, both sides"; do GOT="$GOT$(ordered "$EST" "$WET" "$l");"; done
 GOT="$GOT$(to_order "$WET" "Interior paint, both sides");"
 MADE="$(awk -v t="($WET)" '/^[^ ]/ {on=index($0, t) > 0; next} on' <<<"$EST" | grep -oE 'made of "[^"]+"' | sort -u | paste -sd';')"
-check r3 "$([ $WETRC = 0 ] && [ "$WL" = "Studs, 2x6 at 16 in;Plates, 2x6;Headers, two 2x10;Rough sills, 2x6;Gypsum board, both sides;Joint compound, both sides;Joint tape, both sides;Board screws, both sides;Primer, both sides, one coat;Interior paint, both sides;Frame the partition;Hang and finish the board;Paint the partition" ] && [ "$GOT" = "11.00 EA;3 pieces;0.00 LF;0.00 LF;7.42 sheets;1.08 gal;" ] && [ "$(has "$MADE" 'made of "Stud, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Plate, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Sill, 2x6"')" = yes ] && echo yes || echo no)" "exit $WETRC, $(one "$WETSAID"); its lines: $WL; ordered $GOT (by hand 11 EA; 3 pieces; 0 LF; 0 LF; 216 x 1.10 / 32 = 7.425 sheets, printed at two places 7.42, its share, contract 411D; 216 / 200 = 1.08 gal, its share, call 408); $MADE"
+check r3 "$([ $WETRC = 0 ] && [ "$WL" = "Studs, 2x6 at 16 in;Plates, 2x6;Headers, two 2x10;Rough sills, 2x6;Drywall, both sides;Joint compound, both sides;Joint tape, both sides;Drywall screws, both sides;Primer, both sides, one coat;Interior paint, both sides;Frame the partition;Hang and finish drywall;Paint the partition" ] && [ "$GOT" = "11.00 EA;3 pieces;0.00 LF;0.00 LF;7.42 sheets;1.08 gal;" ] && [ "$(has "$MADE" 'made of "Stud, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Plate, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Sill, 2x6"')" = yes ] && echo yes || echo no)" "exit $WETRC, $(one "$WETSAID"); its lines: $WL; ordered $GOT (by hand 11 EA; 3 pieces; 0 LF; 0 LF; 216 x 1.10 / 32 = 7.425 sheets, printed at two places 7.42, its share, contract 411D; 216 / 200 = 1.08 gal, its share, call 408); $MADE"
 
 # ---- r4. The outside wall's paint in gallons and its weather barrier in rolls ----
 echo "== r4"
@@ -123,20 +123,20 @@ labor_row() { [ "$(awk -F'|' -v l="$2" -v q="$3" -v at="$4" -v d="$5" '$1 == l &
 # Since call 464 the board's and the paint's labor is measured on the faces, as their materials are; insulation stays on net_area.
 for a in "Exterior wall, 2x6, lap siding" "Exterior wall, 2x6, lap siding over a stone wainscot" "Exterior wall, 2x6, brick veneer" "Exterior wall, 2x6, stucco"; do
   R="$(of "$a")"
-  [ "$(grep -c '^Gypsum board, inside face|Material|inside_net_area|10|sheet|32 SF/sheet|no|Known|' <<<"$R")" = 1 ] || OK=no
-  [ "$(grep -c '^Gypsum board, hung and finished|' <<<"$R")" = 0 ] || OK=no
-  labor_row "$R" "Insulate the wall" net_area "83 SF/hr" 7 && labor_row "$R" "Hang and finish the board" inside_net_area "21 SF/hr" 9 && labor_row "$R" "Paint the inside face" inside_net_area "67 SF/hr" 9 || OK=no
+  [ "$(grep -c '^Drywall, inside face|Material|inside_net_area|10|sheet|32 SF/sheet|no|Known|' <<<"$R")" = 1 ] || OK=no
+  [ "$(grep -c '^Drywall, hung and finished|' <<<"$R")" = 0 ] || OK=no
+  labor_row "$R" "Insulate the wall" net_area "83 SF/hr" 7 && labor_row "$R" "Hang and finish drywall" inside_net_area "21 SF/hr" 9 && labor_row "$R" "Paint the inside face" inside_net_area "67 SF/hr" 9 || OK=no
 done
 for a in "Interior partition, 2x4" "Interior partition, 2x6"; do
   R="$(of "$a")"
-  labor_row "$R" "Hang and finish the board" both_faces_net_area "21 SF/hr" 9 && labor_row "$R" "Paint the partition" both_faces_net_area "67 SF/hr" 9 || OK=no
+  labor_row "$R" "Hang and finish drywall" both_faces_net_area "21 SF/hr" 9 && labor_row "$R" "Paint the partition" both_faces_net_area "67 SF/hr" 9 || OK=no
 done
 CEIL=0
 for a in "Room, hardwood floor" "Bath, tile floor" "Kitchen" "Laundry or utility room"; do
   R="$(of "$a")"
-  [ "$(grep -c '^Ceiling, gypsum board and paint|' <<<"$R")" = 0 ] || OK=no
-  B="$(grep '^Ceiling board|' <<<"$R")"; PN="$(grep '^Ceiling paint, two coats|' <<<"$R")"
-  [ "$(cut -d'|' -f1-8 <<<"$B")|$(cut -d'|' -f10- <<<"$B")" = 'Ceiling board|Material|floor_area|10|sheet|32 SF/sheet|no|Known|$?/sheet|9|Gypsum board' ] || OK=no
+  [ "$(grep -c '^Ceiling, drywall and paint|' <<<"$R")" = 0 ] || OK=no
+  B="$(grep '^Ceiling drywall|' <<<"$R")"; PN="$(grep '^Ceiling paint, two coats|' <<<"$R")"
+  [ "$(cut -d'|' -f1-8 <<<"$B")|$(cut -d'|' -f10- <<<"$B")" = 'Ceiling drywall|Material|floor_area|10|sheet|32 SF/sheet|no|Known|$?/sheet|9|Drywall' ] || OK=no
   [ "$(cut -d'|' -f1-8 <<<"$PN")|$(cut -d'|' -f10- <<<"$PN")" = 'Ceiling paint, two coats|Material|floor_area||gal|200 SF/gal|no|Assumed|$?/gal|9|Paint' ] || OK=no
   # The ceiling's paint is ordered at the walls' coverage, from the same sheet (r7 holds one order for Paint).
   [ "$(has "$(cut -d'|' -f9 <<<"$PN")" "Benjamin Moore")" = yes ] || OK=no
@@ -144,12 +144,12 @@ for a in "Room, hardwood floor" "Bath, tile floor" "Kitchen" "Laundry or utility
   FD="$(grep -E '^(Hardwood|Tile) flooring\|Material\|' <<<"$R" | cut -d'|' -f11)"
   case "$a" in "Room, hardwood floor"|Kitchen) LAY="31 SF/hr" ;; *) LAY="6 SF/hr" ;; esac
   [ -n "$FD" ] && labor_row "$R" "Lay the flooring" floor_area "$LAY" "$FD" || OK=no
-  CEIL=$((CEIL + $(grep -c '^Ceiling board|' <<<"$R")))
+  CEIL=$((CEIL + $(grep -c '^Ceiling drywall|' <<<"$R")))
   SAID="$SAID $a: $(cut -d'|' -f1 <<<"$R" | paste -sd',');"
 done
-[ "$CEIL" = 4 ] && [ "$(grep -c '^Ceiling, gypsum board and paint|' <<<"$LIB")" = 0 ] || OK=no
+[ "$CEIL" = 4 ] && [ "$(grep -c '^Ceiling, drywall and paint|' <<<"$LIB")" = 0 ] || OK=no
 [ "$(grep -cxF 'Set the cabinets and tops|Labor|1||hr|unknown hr/EA|no|Unknown|no production rate entered|$?/hr|6|' <<<"$(of Kitchen)")" = 1 ] || OK=no
-check r9 "$OK" "$NROWS rows (by hand 208 + 33 + 50 + 7 = 298); the four outside walls' board \"Gypsum board, inside face\" and three labor rows each, the four outside walls' on inside_net_area, the two partitions' two on both_faces_net_area; ceilings in $CEIL rooms (by hand 4) as four rows;$SAID"
+check r9 "$OK" "$NROWS rows (by hand 208 + 33 + 50 + 7 = 298); the four outside walls' board \"Drywall, inside face\" and three labor rows each, the four outside walls' on inside_net_area, the two partitions' two on both_faces_net_area; ceilings in $CEIL rooms (by hand 4) as four rows;$SAID"
 
 # ---- r10. The roof's members, waste, and what a finisher buys beside the board (call 410 point 5 (c), contract 410C) ----
 echo "== r10"
@@ -169,9 +169,9 @@ for w in "Room, hardwood floor|Hardwood flooring|5|Assumed|AHF (Bruce), solid st
 done
 grep -q 'search extract, not opened' <<<"$(awk -F'|' '$8 == "Tile flooring" {print $16}' <<<"$LIB")" || OK=no
 # Beside every board row, the finisher's three; before every paint row, the primer: "line|type|quantity|by|at|whole|how sure|division|made of".
-fin() { awk -F'|' -v a="$1" '$1 == a && ($28 == "Joint compound" || $28 == "Joint tape" || $28 == "Board screws" || $28 == "Primer" || $28 == "Thinset mortar" || $28 == "Grout" || $28 == "Underlayment paper") {print $8 "|" $9 "|" $10 "|" $17 "|" $18 "|" $19 "|" $20 "|" $27 "|" $28}' <<<"$LIB" | paste -sd';'; }
+fin() { awk -F'|' -v a="$1" '$1 == a && ($28 == "Joint compound" || $28 == "Joint tape" || $28 == "Drywall screws" || $28 == "Primer" || $28 == "Thinset mortar" || $28 == "Grout" || $28 == "Underlayment paper") {print $8 "|" $9 "|" $10 "|" $17 "|" $18 "|" $19 "|" $20 "|" $27 "|" $28}' <<<"$LIB" | paste -sd';'; }
 # Compound by the pail and tape by the roll since contract 411D (call 429): the maker's rate over the package.
-four() { echo "Joint compound$2|Material|$1|pail|0.002088889 pail/SF|no|Assumed|9|Joint compound;Joint tape$2|Material|$1|roll|0.00148 roll/SF|no|Assumed|9|Joint tape;Board screws$2|Material|$1|lb|0.0027 lb/SF|no|Assumed|9|Board screws;Primer, ${2:+both sides, }one coat|Material|$1|gal|350 SF/gal|no|Assumed|9|Primer"; }
+four() { echo "Joint compound$2|Material|$1|pail|0.002088889 pail/SF|no|Assumed|9|Joint compound;Joint tape$2|Material|$1|roll|0.00148 roll/SF|no|Assumed|9|Joint tape;Drywall screws$2|Material|$1|lb|0.0027 lb/SF|no|Assumed|9|Drywall screws;Primer, ${2:+both sides, }one coat|Material|$1|gal|350 SF/gal|no|Assumed|9|Primer"; }
 for a in "Exterior wall, 2x6, lap siding" "Exterior wall, 2x6, lap siding over a stone wainscot" "Exterior wall, 2x6, brick veneer" "Exterior wall, 2x6, stucco"; do
   [ "$(fin "$a")" = "$(four inside_net_area "")" ] || OK=no
 done
@@ -182,13 +182,13 @@ for a in "Room, hardwood floor" "Kitchen"; do [ "$(fin "$a")" = "$PAPER;$(four f
 for a in "Bath, tile floor" "Laundry or utility room"; do [ "$(fin "$a")" = "$TILE;$(four floor_area "")" ] || OK=no; done
 # In order: the three after the board row, the primer just before the paint row.
 WALLROWS="$(of "Exterior wall, 2x6, stucco" | cut -d'|' -f1 | paste -sd';')"
-grep -qF "Gypsum board, inside face;Joint compound;Joint tape;Board screws;Primer, one coat;Paint, inside face, two coats" <<<"$WALLROWS" || OK=no
+grep -qF "Drywall, inside face;Joint compound;Joint tape;Drywall screws;Primer, one coat;Paint, inside face, two coats" <<<"$WALLROWS" || OK=no
 # Each source names its maker's page.
-for m in "Joint compound|USG" "Joint tape|USG" "Board screws|USG" "Primer|Benjamin Moore, Ultra Spec 500 Interior Latex Primer N534" "Thinset mortar|Custom Building Products" "Grout|Custom Building Products"; do
+for m in "Joint compound|USG" "Joint tape|USG" "Drywall screws|USG" "Primer|Benjamin Moore, Ultra Spec 500 Interior Latex Primer N534" "Thinset mortar|Custom Building Products" "Grout|Custom Building Products"; do
   [ "$(has "$(awk -F'|' -v x="${m%%|*}" '$28 == x {print $21}' <<<"$LIB" | sort -u)" "${m#*|}")" = yes ] || OK=no
 done
 # What this job orders.
-GOT="$(to_order "$WALL" "Joint compound");$(to_order "$WALL" "Joint tape");$(to_order "$WALL" "Board screws");$(to_order "$WALL" "Primer, one coat");$(to_order "$WET" "Joint compound, both sides");$(to_order "$WET" "Joint tape, both sides");$(to_order "$WET" "Board screws, both sides");$(to_order "$WET" "Primer, both sides, one coat");$(to_order "$SLAB" "Concrete, 4 in slab")"
+GOT="$(to_order "$WALL" "Joint compound");$(to_order "$WALL" "Joint tape");$(to_order "$WALL" "Drywall screws");$(to_order "$WALL" "Primer, one coat");$(to_order "$WET" "Joint compound, both sides");$(to_order "$WET" "Joint tape, both sides");$(to_order "$WET" "Drywall screws, both sides");$(to_order "$WET" "Primer, both sides, one coat");$(to_order "$SLAB" "Concrete, 4 in slab")"
 [ "$GOT" = "0.5389 pail;0.3818 roll;0.6966 lb;0.7371 gal;0.4512 pail;0.3197 roll;0.5832 lb;0.6171 gal;46.6667 CY" ] || OK=no
 check r10 "$OK" "ordered: $GOT (by hand the outside wall 258 SF: 258 x 0.002088889 = 0.5389 pail, 258 x 0.00148 = 0.3818 roll, 0.6966 lb, 0.7371 gal; the wet wall 216 SF: 0.4512 pail, 0.3197 roll, 0.5832 lb, 0.6171 gal; the slab 3,780 / 81 = 46.6667 CY, exact on the line since contract 410D); the ridge's rows: $(cut -d'|' -f1 <<<"$RB" | paste -sd','); the hip's: $(cut -d'|' -f1 <<<"$HR" | paste -sd','); the stucco wall's rows: $(cut -c1-200 <<<"$WALLROWS")"
 
@@ -274,7 +274,7 @@ echo "== r8"
 "$P" sixteen "$T/s.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/s.json" | cut -c1-16)"
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-check r8 "$([ "$SUM" = ea720735ebadb007 ] && echo yes || echo no)" "(sha256 begins) sixteen $SUM, was ea720735ebadb007"
+check r8 "$([ "$SUM" = 3c22b2aa849db36e ] && echo yes || echo no)" "(sha256 begins) sixteen $SUM, was 3c22b2aa849db36e"
 
 echo
 if [ $FAILS = 0 ]; then echo "starterrows: every point passes"; else echo "starterrows: $FAILS points fail"; exit 1; fi

@@ -8,7 +8,7 @@ use buildos_world::value::Status;
 use buildos_world::*;
 
 const K: ed::Entered = ed::Entered { status: Status::Known, source: "made-up plan" };
-const BOARD: &str = "Gypsum board, both sides";
+const BOARD: &str = "Drywall, both sides";
 const SIDING: &str = "Lap siding";
 
 struct House {
@@ -37,13 +37,13 @@ fn house() -> House {
     let upper = ed::storey(&mut job, "upper", "8 ft", "8 ft", K).unwrap();
     let w6 = ed::wall_type(&mut job, "wall 6 in", "6 in", K).unwrap();
     let wall = ed::walls(&mut job, &ground, &w6, &[[0.0, 0.0], [10.0, 0.0]], false, ed::Top::Height("8 ft"), K).unwrap().remove(0);
-    let board = job.add_material("Gypsum board 1/2 in", "sheet").unwrap();
+    let board = job.add_material("Drywall 1/2 in", "sheet").unwrap();
     set(&mut job, &board, "order", None, "32 SF/sheet", "made-up sheet");
     set(&mut job, &board, "price", None, "16", "made-up price");
     let tile = job.add_material("Tile flooring", "SF").unwrap();
     set(&mut job, &tile, "price", None, "9", "made-up price");
     line(&mut job, &wall, BOARD, "face_area * 2");
-    job.set_made_of(&wall, Some(BOARD), "Gypsum board 1/2 in").unwrap();
+    job.set_made_of(&wall, Some(BOARD), "Drywall 1/2 in").unwrap();
     line(&mut job, &wall, SIDING, "face_area");
     set(&mut job, &wall, "unit_cost", Some(SIDING), "4", "the old quote");
     set(&mut job, &wall, "waste", Some(SIDING), "10", "the old allowance");
@@ -122,7 +122,7 @@ fn a_material_swapped_names_the_old_and_the_new_before_anything_else() {
     c.set_made_of(&h.wall, Some(BOARD), "Tile flooring").unwrap();
     let text = said(&mut h.job, &mut c);
     // 160 SF at $9 = $1,440, and the siding's $352: $1,792.
-    has(&text, &[&format!("changed   wall 1 ({}), line {BOARD}, made of: Gypsum board 1/2 in; in the copy Tile flooring", h.wall), "job cost $432.00 now, $1,792.00 with this taken", "lines: 0 added, 0 removed, 1 changed"]);
+    has(&text, &[&format!("changed   wall 1 ({}), line {BOARD}, made of: Drywall 1/2 in; in the copy Tile flooring", h.wall), "job cost $432.00 now, $1,792.00 with this taken", "lines: 0 added, 0 removed, 1 changed"]);
     // Nobody wrote a source for it: the party is said, and no source of the old line's.
     has(&text, &["by Pat Owner"]);
     never(&text, &["made-up sheet", "made-up price", "in the copy nothing"]);

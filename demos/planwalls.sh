@@ -937,8 +937,8 @@ JR="$T/c191-r.json"; DR="$(new_job "$JR" "$T/wrongone.pdf" 1)"; scale_wide "$JR"
 "$P" find-walls "$JR" "$DR" --lay >/dev/null
 "$P" vif "$JR" > "$T/c191-vif0.txt" || true
 for w in $(grep -oE ' wall-[0-9]+' <<<"$("$P" show "$JR")" | sort -u); do
-  "$P" line "$JR" "$w" "Gypsum board" face_area --division 9 >/dev/null
-  "$P" set "$JR" "$w" unit_cost '$3.00/SF' --line "Gypsum board" --status Known --source "made-up price" >/dev/null
+  "$P" line "$JR" "$w" "Drywall" face_area --division 9 >/dev/null
+  "$P" set "$JR" "$w" unit_cost '$3.00/SF' --line "Drywall" --status Known --source "made-up price" >/dev/null
 done
 "$P" vif "$JR" > "$T/c191-vif1.txt"
 sed 's/^/    | /' "$T/c191-vif1.txt" | grep -E "$DR|scale" | head -4

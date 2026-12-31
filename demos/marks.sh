@@ -191,6 +191,6 @@ refused "packed as old-style JPEG, which is not read" "$P" drawing "$T/job9.json
 echo "== 10. The sample whole house is written as it was =="
 "$P" sixteen "$T/h.json" >/dev/null
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-is "buildos sixteen, sha256" "$(sha256sum "$T/h.json" | cut -c1-16)" "ea720735ebadb007"
+is "buildos sixteen, sha256" "$(sha256sum "$T/h.json" | cut -c1-16)" "3c22b2aa849db36e"
 
 echo "all ten steps passed"

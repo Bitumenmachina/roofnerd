@@ -44,12 +44,12 @@ fn the_outside_walls_name_the_board_by_its_face_and_carry_three_labor_rows() {
     let rows = starter();
     for a in OUTSIDE {
         let r = rows_of(&rows, a);
-        assert!(find(&r, "Gypsum board, hung and finished").is_empty(), "{a}");
-        let board = find(&r, "Gypsum board, inside face");
+        assert!(find(&r, "Drywall, hung and finished").is_empty(), "{a}");
+        let board = find(&r, "Drywall, inside face");
         assert_eq!(board.len(), 1, "{a}");
         let b = board[0];
-        assert_eq!((b["Cost type"].as_str(), b["Quantity"].as_str(), b["Waste %"].as_str(), b["Ordered by"].as_str(), b["Ordered at"].as_str(), b["Whole ones only"].as_str(), b["Made of"].as_str(), b["Division"].as_str()), ("Material", "inside_net_area", "10", "sheet", "32 SF/sheet", "no", "Gypsum board", "9"), "{a}");
-        for (line, per, division) in [("Insulate the wall", "83 SF/hr", "7"), ("Hang and finish the board", "21 SF/hr", "9"), ("Paint the inside face", "67 SF/hr", "9")] {
+        assert_eq!((b["Cost type"].as_str(), b["Quantity"].as_str(), b["Waste %"].as_str(), b["Ordered by"].as_str(), b["Ordered at"].as_str(), b["Whole ones only"].as_str(), b["Made of"].as_str(), b["Division"].as_str()), ("Material", "inside_net_area", "10", "sheet", "32 SF/sheet", "no", "Drywall", "9"), "{a}");
+        for (line, per, division) in [("Insulate the wall", "83 SF/hr", "7"), ("Hang and finish drywall", "21 SF/hr", "9"), ("Paint the inside face", "67 SF/hr", "9")] {
             let l = find(&r, line);
             assert_eq!(l.len(), 1, "{a}: {line}");
             is_labor_row(l[0], if line == "Insulate the wall" { "net_area" } else { "inside_net_area" }, per, division);
@@ -57,7 +57,7 @@ fn the_outside_walls_name_the_board_by_its_face_and_carry_three_labor_rows() {
     }
     for a in ["Interior partition, 2x4", "Interior partition, 2x6"] {
         let r = rows_of(&rows, a);
-        for (line, per) in [("Hang and finish the board", "21 SF/hr"), ("Paint the partition", "67 SF/hr")] {
+        for (line, per) in [("Hang and finish drywall", "21 SF/hr"), ("Paint the partition", "67 SF/hr")] {
             let l = find(&r, line);
             assert_eq!(l.len(), 1, "{a}: {line}");
             is_labor_row(l[0], "both_faces_net_area", per, "9");
@@ -68,16 +68,16 @@ fn the_outside_walls_name_the_board_by_its_face_and_carry_three_labor_rows() {
 #[test]
 fn a_rooms_ceiling_is_board_and_paint_and_the_work_of_each_and_its_floor_is_laid() {
     let rows = starter();
-    assert!(rows.iter().all(|r| r.get(7).map(String::as_str) != Some("Ceiling, gypsum board and paint")), "the old ceiling row is gone");
+    assert!(rows.iter().all(|r| r.get(7).map(String::as_str) != Some("Ceiling, drywall and paint")), "the old ceiling row is gone");
     for a in ROOMS {
         let r = rows_of(&rows, a);
-        let board = find(&r, "Ceiling board");
+        let board = find(&r, "Ceiling drywall");
         assert_eq!(board.len(), 1, "{a}");
         let b = board[0];
         assert_eq!(
             (b["Cost type"].as_str(), b["Quantity"].as_str(), b["Waste %"].as_str(), b["Ordered by"].as_str(), b["Ordered at"].as_str(), b["Whole ones only"].as_str(), b["Ordered at: how sure"].as_str(), b["Made of"].as_str(), b["Division"].as_str()),
             // Worked exact on the line and bought whole once on the job (call 423 point 3, contract 411D): "no".
-            ("Material", "floor_area", "10", "sheet", "32 SF/sheet", "no", "Known", "Gypsum board", "9"),
+            ("Material", "floor_area", "10", "sheet", "32 SF/sheet", "no", "Known", "Drywall", "9"),
             "{a}"
         );
         let paint = find(&r, "Ceiling paint, two coats");
@@ -135,29 +135,29 @@ fn the_sample_house_puts_the_finish_trades_to_work_and_prices_its_ceilings_as_wo
     let a = Status::Assumed;
     // The east wall (wall-0011): the board by its new name; three new labor lines. Contract 464F: the inside face
     // is 27.125 ft, 239.25 SF: x 1.10 / 32 x $14.20 = $116.78; 239.25 / 30 SF/hr = 7.975 hr; 239.25 / 100 = 2.3925 hr.
-    assert_eq!(line(&est, "wall-0011", "Gypsum board, inside face").1, Some(116.78));
+    assert_eq!(line(&est, "wall-0011", "Drywall, inside face").1, Some(116.78));
     assert_eq!(line(&est, "wall-0011", "Insulate the wall"), (Some(1.6867), Some(80.96), a)); // 253 SF of its outside face since call 511 / 150; 248 before
-    assert_eq!(line(&est, "wall-0011", "Hang and finish the board"), (Some(7.975), Some(446.60), a));
+    assert_eq!(line(&est, "wall-0011", "Hang and finish drywall"), (Some(7.975), Some(446.60), a));
     assert_eq!(line(&est, "wall-0011", "Paint the inside face"), (Some(2.3925), Some(124.41), a));
     // The partition at 24 (wall-0016), both sides: 203.625 SF of face (contract 464F).
-    assert_eq!(line(&est, "wall-0016", "Hang and finish the board"), (Some(6.7875), Some(380.10), a));
+    assert_eq!(line(&est, "wall-0016", "Hang and finish drywall"), (Some(6.7875), Some(380.10), a));
     assert_eq!(line(&est, "wall-0016", "Paint the partition"), (Some(2.0363), Some(105.89), a));
     // The living room (room-0039), hardwood, and the bath (room-0041), tile.
     // Contract 411D: 614.7188 SF x 1.10 / 32 = 21.131 sheet x $14.20 = $300.06 (was 22 sheets, $312.40); the bath's
     // 53.5391 x 1.10 / 32 = 1.8404 sheet x $14.20 = $26.13 (was 2, $28.40).
-    assert_eq!(line(&est, "room-0039", "Ceiling board").0, Some(21.131), "21.131 sheets");
+    assert_eq!(line(&est, "room-0039", "Ceiling drywall").0, Some(21.131), "21.131 sheets");
     for (room, want) in [("room-0039", [300.06, 141.39, 1376.97, 399.57, 1376.97]), ("room-0041", [26.13, 12.31, 119.93, 34.80, 249.85])] {
-        let got: Vec<Option<f64>> = ["Ceiling board", "Ceiling paint, two coats", "Hang and finish the ceiling", "Paint the ceiling", "Lay the flooring"].iter().map(|n| line(&est, room, n).1).collect();
+        let got: Vec<Option<f64>> = ["Ceiling drywall", "Ceiling paint, two coats", "Hang and finish the ceiling", "Paint the ceiling", "Lay the flooring"].iter().map(|n| line(&est, room, n).1).collect();
         assert_eq!(got, want.iter().map(|x| Some(*x)).collect::<Vec<_>>(), "{room}");
     }
     assert_eq!(line(&est, "room-0041", "Lay the flooring").0, Some(4.4616), "tile, 12 SF/hr");
     assert_eq!(line(&est, "room-0040", "Set the cabinets and tops"), (Some(16.0), Some(896.00), a));
     // No old line is left, and no material is made for the old ceiling.
-    assert!(est.lines.iter().all(|l| l.description != "Ceiling, gypsum board and paint" && l.description != "Gypsum board, hung and finished"));
+    assert!(est.lines.iter().all(|l| l.description != "Ceiling, drywall and paint" && l.description != "Drywall, hung and finished"));
     let mut q = job.world.query::<(&Node, &Kind)>();
-    assert!(q.iter(&job.world).all(|(n, k)| !(*k == Kind::Material && n.name == "Ceiling, gypsum board and paint")));
+    assert!(q.iter(&job.world).all(|(n, k)| !(*k == Kind::Material && n.name == "Ceiling, drywall and paint")));
     // Every new labor line has its hours and is the estimator's own.
-    let new = ["Insulate the wall", "Hang and finish the board", "Paint the inside face", "Paint the partition", "Hang and finish the ceiling", "Paint the ceiling", "Lay the flooring", "Set the cabinets and tops"];
+    let new = ["Insulate the wall", "Hang and finish drywall", "Paint the inside face", "Paint the partition", "Hang and finish the ceiling", "Paint the ceiling", "Lay the flooring", "Set the cabinets and tops"];
     let labor: Vec<&view::SheetLine> = est.lines.iter().filter(|l| new.contains(&l.description.as_str())).collect();
     assert_eq!(labor.len(), 71);
     assert!(labor.iter().all(|l| l.class == Some(Class::Labor) && l.priced.value.is_some() && l.amount.status == Status::Assumed), "every new labor line has hours and is Assumed");

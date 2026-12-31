@@ -60,7 +60,7 @@ fn m0_the_starter_names_its_materials_once_each_and_prices_none() {
     let lines = recipe_lines(&mut job);
     // Every Material line names what it is made of, but the one made of the thing's own material and those call 385
     // keeps priced on the line; no other line does.
-    const OWN: [&str; 21] = ["Floor framing", "Brick ties and flashing", "Base and trim", "Ceiling, gypsum board and paint", "Toilet and bath accessories", "Kitchen appliances", "Cabinets", "Countertops", "Closet shelving", "Laundry appliances", "Window unit", "Flashing and sealant at the window", "Casing and trim at the window", "Casing and trim at the door", "Window treatment", "Hangers and bearing hardware", "Ridge cap and vent", "Hip cap", "Gutter", "Post", "Beam, engineered lumber"];
+    const OWN: [&str; 21] = ["Floor framing", "Brick ties and flashing", "Base and trim", "Ceiling, drywall and paint", "Toilet and bath accessories", "Kitchen appliances", "Cabinets", "Countertops", "Closet shelving", "Laundry appliances", "Window unit", "Flashing and sealant at the window", "Casing and trim at the window", "Casing and trim at the door", "Window treatment", "Hangers and bearing hardware", "Ridge cap and vent", "Hip cap", "Gutter", "Post", "Beam, engineered lumber"];
     for (assembly, l) in &lines {
         match (l.class, l.of_material) {
             (Some(Class::Material), false) if OWN.contains(&l.description.as_str()) => assert!(l.made_of.is_none() && !CostLine::is_no_price_of_its_own(&l.unit_cost), "{assembly}: {:?} names a material", l.description),
@@ -105,7 +105,7 @@ fn m2_m3_one_price_prices_every_line_made_of_it_with_the_lines_waste_and_the_mat
     assert_eq!((set.lines, set.things, set.waiting), (2, 2, 0), "{:?}", set.said());
     let set = set_price(&mut job, "Lap siding", None, Some("$4.25/SF"), made_up()).unwrap();
     assert_eq!((set.lines, set.things), (1, 1));
-    set_price(&mut job, "Gypsum board", None, Some("$14.75/sheet"), made_up()).unwrap();
+    set_price(&mut job, "Drywall", None, Some("$14.75/sheet"), made_up()).unwrap();
     let est = view::estimate(&mut job);
     for w in [&one, &two] {
         let s = line(&est, w, "Wall sheathing");
@@ -113,7 +113,7 @@ fn m2_m3_one_price_prices_every_line_made_of_it_with_the_lines_waste_and_the_mat
         // x $18.40 = $108.68 (5.625 and $103.50 before it).
         assert_eq!((s.priced.value, s.priced.unit.as_str(), s.amount.value), (Some(5.9063), "sheet", Some(108.68)));
         assert_eq!(s.amount.status, Status::Assumed);
-        let g = line(&est, w, "Gypsum board, inside face");
+        let g = line(&est, w, "Drywall, inside face");
         // 180 SF x 1.10 / 32 = 6.1875 sheet, x $14.75 = $91.265625, $91.27.
         assert_eq!((g.priced.value, g.amount.value), (Some(6.1875), Some(91.27)));
     }
@@ -124,7 +124,7 @@ fn m2_m3_one_price_prices_every_line_made_of_it_with_the_lines_waste_and_the_mat
 #[test]
 fn m4_a_suppliers_list_lands_on_every_line_made_of_what_it_names() {
     let (mut job, one, two) = two_walls();
-    let list = "Material,Bought by,Price\nWall sheathing,sheet,17.90\nLap siding,SF,4.10\nGypsum board,sheet,13.95\nWeather barrier,roll,0.32\nCedar shakes,SQ,310\n";
+    let list = "Material,Bought by,Price\nWall sheathing,sheet,17.90\nLap siding,SF,4.10\nDrywall,sheet,13.95\nWeather barrier,roll,0.32\nCedar shakes,SQ,310\n";
     let brought = tables::prices_in(&mut job, &rows(list), None, Some("North Yard"), false, Some(made_up())).unwrap();
     assert_eq!(brought.done.len(), 4, "{:?}", brought.done);
     assert_eq!(brought.not_used.len(), 1);
@@ -133,7 +133,7 @@ fn m4_a_suppliers_list_lands_on_every_line_made_of_what_it_names() {
     let est = view::estimate(&mut job);
     // 5.9063 sheet x $17.90 = $105.72 (with its 5 % waste, contract 452B2; $100.69 before); 6.1875 sheet x $13.95 = $86.315625, $86.32 (call 423 point 3).
     assert_eq!(line(&est, &one, "Wall sheathing").quotes.get("North Yard").and_then(|d| d.value), Some(105.72));
-    assert_eq!(line(&est, &two, "Gypsum board, inside face").quotes.get("North Yard").and_then(|d| d.value), Some(86.32));
+    assert_eq!(line(&est, &two, "Drywall, inside face").quotes.get("North Yard").and_then(|d| d.value), Some(86.32));
     assert!(est.suppliers.contains(&"North Yard".to_string()));
     let rows = price_list(&mut job);
     let r = rows.rows.iter().find(|r| r.name == "Lap siding").unwrap();

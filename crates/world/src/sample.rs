@@ -530,7 +530,7 @@ pub fn house() -> Job {
     thing(&mut job, &first, Kind::Equipment, "meter", &power, E, said("Meter socket, 200 A", E), [40.45, 20.0, 4.0], boxed(0.4, 1.0, 1.3, E));
     thing(&mut job, &first, Kind::Equipment, "panel", &power, E, said("Panelboard, 200 A", E), [39.55, 20.0, 3.5], boxed(0.35, 1.2, 2.6, E));
     run(&mut job, &first, Kind::Conduit, "service entrance", &power, E, round(2.0, E), &[[40.45, 20.0, 4.0], [40.45, 20.0, -2.0], [44.0, 20.0, -2.0]]);
-    let cable = || Section::Is(SegmentType::round(Kind::Cable, Val::assumed(Len::One(0.4), "in", "the jacket of a 12-2 cable, roughly; the cable is not specified")));
+    let cable = || Section::Is(SegmentType::round(Kind::Cable, Val::assumed(Len::One(0.4), "in", "the jacket of a 12/2 cable, roughly; the cable is not specified")));
     run(&mut job, &first, Kind::Cable, "kitchen circuit", &power, E, cable(), &[[39.55, 20.0, 6.1], [39.55, 20.0, 9.6], [8.0, 20.0, 9.6], [8.0, 27.6, 9.6], [8.0, 27.6, 3.6]]);
     thing(&mut job, &first, Kind::Fixture, "receptacle, kitchen", &power, E, said("Duplex receptacle", E), [8.0, 27.65, 3.4], boxed(0.25, 0.1, 0.4, E));
     run(&mut job, &first, Kind::Cable, "living circuit", &power, E, cable(), &[[39.55, 19.5, 6.1], [39.55, 19.5, 9.7], [30.0, 19.5, 9.7], [30.0, 0.35, 9.7], [30.0, 0.35, 1.4]]);
@@ -741,7 +741,7 @@ pub fn house_priced() -> Job {
                 if on_ground {
                     job.set_formula(path, Some("Corner boards, 5/4 x 6 cedar"), "corner_board_length_above_wainscot", &[("wainscot".to_string(), "3 ft".to_string())], Status::Known, "the 3 ft in the name of the stone line (made-up)").expect(OK);
                 }
-                put(&mut job, path, "Gypsum board, hung and finished", "inside_net_area", Material, 9, "$2.40/SF");
+                put(&mut job, path, "Drywall, hung and finished", "inside_net_area", Material, 9, "$2.40/SF");
                 put(&mut job, path, "Paint, two coats", "inside_net_area", Material, 9, "$1.10/SF");
                 if on_ground {
                     put(&mut job, path, "Stone veneer wainscot, 3 ft", "outside_net_length", Subcontract, 4, "$95/LF");
@@ -749,7 +749,7 @@ pub fn house_priced() -> Job {
             }
             Kind::Wall => {
                 put(&mut job, path, "Partition framing, 2x4 at 16 in", "face_area", Material, 6, "$3.10/SF");
-                put(&mut job, path, "Gypsum board, both sides", "both_faces_net_area", Material, 9, "$2.40/SF");
+                put(&mut job, path, "Drywall, both sides", "both_faces_net_area", Material, 9, "$2.40/SF");
                 put(&mut job, path, "Paint, both sides", "both_faces_net_area", Material, 9, "$1.10/SF");
             }
             Kind::Door => {
@@ -782,7 +782,7 @@ pub fn house_priced() -> Job {
                     put(&mut job, path, "Hardwood flooring", "floor_area", Material, 9, "$12/SF");
                 }
                 put(&mut job, path, "Base and trim", "base_run", Material, 6, "$7.50/LF");
-                put(&mut job, path, "Ceiling, gypsum board and paint", "floor_area", Material, 9, "$3.40/SF");
+                put(&mut job, path, "Ceiling, drywall and paint", "floor_area", Material, 9, "$3.40/SF");
                 match name.as_str() {
                     "kitchen" => {
                         put(&mut job, path, "Cabinets and countertops", "1", Material, 6, "$18,500");

@@ -14,7 +14,7 @@ line with a quantity of its own (one set of cabinets, a count, a typed length) s
 | Hardwood flooring | $1,284.33 | Kitchen appliances, 1 EA | $8,200.00 |
 | Underlayment paper | $18.19 | Cabinets, 1 EA | $14,800.00 |
 | Base and trim | $144.27 | Countertops, 1 EA | $4,600.00 |
-| Ceiling board | $76.55 | Set the cabinets and tops, 16 hr | $896.00 |
+| Ceiling drywall | $76.55 | Set the cabinets and tops, 16 hr | $896.00 |
 | Joint compound, tape, screws | $7.13 + $1.11 + $2.54 | | |
 | Primer, ceiling paint | $14.34 + $36.07 | | |
 | Install base and trim | $93.77 | | |

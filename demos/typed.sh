@@ -27,7 +27,7 @@ amount_of() { local a; a="$(block "$@" | sed -n 1p | grep -oE '\$[0-9,]+\.[0-9]{
 # The estimator's row of one material in the price list.
 row_of() { grep -A1 -E "^$2  \[Material\]" <<<"$1" | sed -n 2p | tr -s ' '; }
 nostamp() { grep -v '"timestamp":' "$1"; }
-G="Gypsum board, inside face"
+G="Drywall, inside face"
 
 # The two walls, drawn: `draw <program> <job>`.
 draw() {
@@ -80,16 +80,16 @@ check t3 "$([ $RC = 0 ] && [ "$(amount_of "$EST" "$W1" "Wall sheathing")" = '$10
 echo "== t4"
 OUT="$("$P" set "$J" "$W1" unit_cost '$0' --line "$G" "${A[@]}" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"; LIST="$("$P" price "$J" list 2>&1)"
-check t4 "$([ $RC = 0 ] && [ "$(amount_of "$EST" "$W1" "$G")" = '$0.00' ] && [ "$(has "$OUT" '$0.00')" = yes ] && [ "$(has "$OUT" 'no longer follows "Gypsum board"')" = yes ] && [ "$(amount_of "$EST" "$W2" "$G")" = none ] && [ "$(has "$(row_of "$LIST" "Gypsum board")" "no price")" = yes ] && echo yes || echo no)" "\$0 on wall 1's gypsum board: exit $RC; wall 1 $(amount_of "$EST" "$W1" "$G"), wall 2 $(amount_of "$EST" "$W2" "$G"); price list: $(row_of "$LIST" "Gypsum board"); $(grep -F '$0.00' <<<"$OUT" | sed -n 1p | tr -s ' ' | cut -c1-100)"
+check t4 "$([ $RC = 0 ] && [ "$(amount_of "$EST" "$W1" "$G")" = '$0.00' ] && [ "$(has "$OUT" '$0.00')" = yes ] && [ "$(has "$OUT" 'no longer follows "Drywall"')" = yes ] && [ "$(amount_of "$EST" "$W2" "$G")" = none ] && [ "$(has "$(row_of "$LIST" "Drywall")" "no price")" = yes ] && echo yes || echo no)" "\$0 on wall 1's drywall: exit $RC; wall 1 $(amount_of "$EST" "$W1" "$G"), wall 2 $(amount_of "$EST" "$W2" "$G"); price list: $(row_of "$LIST" "Drywall"); $(grep -F '$0.00' <<<"$OUT" | sed -n 1p | tr -s ' ' | cut -c1-100)"
 
 # ---- t5. The unit is the material's ----
 echo "== t5"
 cp "$J" "$T/t5-before.json"
 OUT="$("$P" set "$J" "$W2" unit_cost '$0.46/SF' --line "$G" "${A[@]}" 2>&1)"; RC=$?
-check t5a "$([ $RC != 0 ] && [ "$(has "$OUT" "Gypsum board: it is bought by the sheet and priced by the SF")" = yes ] && cmp -s "$J" "$T/t5-before.json" && echo yes || echo no)" "\$0.46/SF on wall 2's gypsum board: exit $RC, the job $(cmp -s "$J" "$T/t5-before.json" && echo "as it was, byte for byte" || echo "CHANGED"); $(one "$OUT")"
+check t5a "$([ $RC != 0 ] && [ "$(has "$OUT" "Drywall: it is bought by the sheet and priced by the SF")" = yes ] && cmp -s "$J" "$T/t5-before.json" && echo yes || echo no)" "\$0.46/SF on wall 2's drywall: exit $RC, the job $(cmp -s "$J" "$T/t5-before.json" && echo "as it was, byte for byte" || echo "CHANGED"); $(one "$OUT")"
 OUT="$("$P" set "$J" "$W2" unit_cost '$14.75/sheet' --line "$G" "${A[@]}" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"
-check t5b "$([ $RC = 0 ] && [ "$(has "$OUT" "the estimator's price for Gypsum board prices 1 line on 1 thing")" = yes ] && [ "$(amount_of "$EST" "$W2" "$G")" = '$91.27' ] && [ "$(amount_of "$EST" "$W1" "$G")" = '$0.00' ] && echo yes || echo no)" "\$14.75/sheet on wall 2's gypsum board: exit $RC; wall 2 $(amount_of "$EST" "$W2" "$G") (by hand 180 x 1.10 / 32 = 6.1875 x \$14.75 = \$91.27), wall 1 $(amount_of "$EST" "$W1" "$G") (its own from t4); $(grep -F 'prices' <<<"$OUT" | cut -c1-100)"
+check t5b "$([ $RC = 0 ] && [ "$(has "$OUT" "the estimator's price for Drywall prices 1 line on 1 thing")" = yes ] && [ "$(amount_of "$EST" "$W2" "$G")" = '$91.27' ] && [ "$(amount_of "$EST" "$W1" "$G")" = '$0.00' ] && echo yes || echo no)" "\$14.75/sheet on wall 2's drywall: exit $RC; wall 2 $(amount_of "$EST" "$W2" "$G") (by hand 180 x 1.10 / 32 = 6.1875 x \$14.75 = \$91.27), wall 1 $(amount_of "$EST" "$W1" "$G") (its own from t4); $(grep -F 'prices' <<<"$OUT" | cut -c1-100)"
 
 # ---- t6. No price, typed as unknown ----
 echo "== t6"
@@ -157,7 +157,7 @@ echo "== t8"
 "$P" sixteen "$T/h.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-check t8 "$([ "$SUM" = ea720735ebadb007 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was ea720735ebadb007"
+check t8 "$([ "$SUM" = 3c22b2aa849db36e ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 3c22b2aa849db36e"
 
 echo
 if [ $FAILS = 0 ]; then echo "typed: every point passes"; else echo "typed: $FAILS points fail"; exit 1; fi

@@ -141,7 +141,7 @@ fn y13_a_row_sold_whole_is_the_whole_number_to_buy_and_says_what_it_was_rounded_
     // Ready-mix by the whole yard since contract 411D (call 423 point 3).
     assert_eq!(qun(&sheet, "Concrete"), three("25", "CY", "includes 5 % waste; 24.6816 CY worked out"));
     assert_eq!(qun(&sheet, "Stud, 2x6"), three("10", "EA", "8'-0\" wall; includes 10 % waste"));
-    // The four, and contract 410C's compound, primer, thinset and grout, and since contract 411D the gypsum board, the
+    // The four, and contract 410C's compound, primer, thinset and grout, and since contract 411D the drywall, the
     // wall and roof sheathing, the paper, the tape and the concrete (the subfloor is whole already): 14 rows rounded.
     let h = heading_row(&sheet);
     let rounded = sheet.iter().skip(h + 1).filter(|r| r.get(4).is_some_and(|n| n.contains("worked out"))).count();
@@ -247,7 +247,7 @@ fn y17_work_not_new_is_said_with_its_quantity() {
     // With its 10 % waste (contract 452B2) 180 x 1.10 / 900 = 0.22 roll a wall, 0.44 (0.2 and 0.4 with none).
     assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "900 SF roll; includes 0.22 roll on work existing to remain; includes 10 % waste; 0.44 roll worked out"));
     assert_eq!(qun(&sheet, "Batt insulation"), three("360", "SF", "includes 180 SF on work existing to remain"));
-    assert_eq!(qun(&sheet, "Gypsum board"), three("13", "sheet", "4x8, 1/2 in; includes 6.1875 sheet on work existing to remain; includes 10 % waste; 12.375 sheet worked out"));
+    assert_eq!(qun(&sheet, "Drywall"), three("13", "sheet", "4x8, 1/2 in; includes 6.1875 sheet on work existing to remain; includes 10 % waste; 12.375 sheet worked out"));
     assert_eq!(qun(&sheet, "Paint"), three("2", "gal", "includes 0.9 gal on work existing to remain; 1.8 gal worked out"));
     assert_eq!(qun(&sheet, "Brick ties and flashing"), three("180", "SF", "all of it on work existing to remain"));
     // 180 SF x 1.10 = 198 SF (contract 452B2).
@@ -277,14 +277,14 @@ fn y18_a_row_quotes_the_lines_that_have_a_quantity_and_names_the_rest() {
     // office's 6.1855 (179.9414 x 1.10 / 32), and the east wall's two windows marked to demolish with it, so that its
     // board is its face, 271.25 x 1.10 / 32 = 9.3242 where it was 8.2242 (+1.1): 195.6434, 196 to buy (contract 464F:
     // the inside faces). The south wall 325 x 1.10 / 32 = 11.1719.
-    assert_eq!(qun(&sheet, "Gypsum board"), three("196", "sheet", &format!("4x8, 1/2 in; {left}; includes 11.1719 sheet on work existing to remain, 9.3242 sheet on work to demolish; includes 10 % waste; 195.6434 sheet worked out")));
+    assert_eq!(qun(&sheet, "Drywall"), three("196", "sheet", &format!("4x8, 1/2 in; {left}; includes 11.1719 sheet on work existing to remain, 9.3242 sheet on work to demolish; includes 10 % waste; 195.6434 sheet worked out")));
     assert_eq!(qun(&sheet, "Paint"), three("29", "gal", &format!("{left}; includes 1.625 gal on work existing to remain, 1.3563 gal on work to demolish; 28.4574 gal worked out")));
     assert_eq!(qun(&sheet, "Hardwood flooring"), three("1219.29", "SF", &format!("{left}; includes 5 % waste")));
     assert_eq!(qun(&sheet, "Base and trim"), three("342.69", "LF", left));
     // How sure is the counted lines', and never Known where a line is left out (call 419 point 1): the board's and the
     // paint's lines are Assumed (the board's row was Unknown from contract 469Y to 488F2, its thickness not said; the starter says 1/2 in); the floor's and the base's are Known, and their rows read Assumed. The hardwood is the
     // five rooms' 1161.2305 SF and the 5 % of waste contract 410C set: 1219.292.
-    for (name, sure) in [("Gypsum board", "Assumed"), ("Paint", "Assumed"), ("Hardwood flooring", "Assumed"), ("Base and trim", "Assumed")] {
+    for (name, sure) in [("Drywall", "Assumed"), ("Paint", "Assumed"), ("Hardwood flooring", "Assumed"), ("Base and trim", "Assumed")] {
         assert_eq!(cell(&sheet, name, "How sure"), sure, "{name}");
     }
     assert!(!sheet.iter().flatten().any(|c| c.contains("()")), "empty brackets");

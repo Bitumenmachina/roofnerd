@@ -38,7 +38,7 @@ north walls each lose the partition's 6 in, 22.5 ft; the partition's two faces a
 | lines | 20 each | 13 |
 
 Three prices are set at the command line, all made up: lap siding $5.00 a SF
-(10 % waste), batts $1.00 a SF (none), gypsum board $16.00 a sheet of 32 SF (10 % waste). Each line is worked to four places and its dollars to the cent.
+(10 % waste), batts $1.00 a SF (none), drywall $16.00 a sheet of 32 SF (10 % waste). Each line is worked to four places and its dollars to the cent.
 
 - Siding: 720 x 1.10 = 792 SF, 792 x 5 = **3,960.00**.
 - Board on the outside walls: 202.5 x 1.1 / 32 = 6.9609 sheets, $111.37, twice; 135 x 1.1 / 32 =

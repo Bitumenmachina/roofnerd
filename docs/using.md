@@ -253,7 +253,7 @@ it. The name kept by `me` is on the machine only, never in a job but in the sour
 ## Assemblies, and pricing
 
 An assembly is everything priced on one thing: a wall's framing, sheathing, siding,
-gypsum board and paint, each line in its own division. The program ships with a
+drywall and paint, each line in its own division. The program ships with a
 starter set, 47 assemblies and 298 lines for a house's footings, walls, floors, rooms,
 roofs, doors, windows, beams and posts, runs and what is placed, with a line in
 every one of the sixteen divisions and **no prices**: those are yours. Sixty-one of

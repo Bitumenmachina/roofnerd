@@ -218,7 +218,7 @@ demos/d4w.sh               # the same in the window: the sheet's Budget tab, and
 demos/d2.sh                # the 3D prototype, driven on a virtual display; pictures in demos/captured/d2
 demos/house.sh             # a whole house with its heating, plumbing and wiring, walked round; pictures in demos/captured/house
 demos/sweep-money.sh       # what the sweep found wrong in dollars (call 175): siding not bought over stone, base not across a doorway, a thing set against its wall is not a clash, a hole counted once, the BIM file's own word for existing, demolished and new; each against a figure worked by hand
-demos/drywall.sh           # drywall bought for both faces of a partition, and gypsum board with its waste in whole sheets (call 143)
+demos/drywall.sh           # drywall bought for both faces of a partition, and drywall with its waste in whole sheets (call 143)
 demos/slabedge.sh          # a slab laid out from its walls is measured to their outside face, and what is bought for it and the BIM file follow (contract 452C; demos/slabedge.md)
 demos/slabfollows.sh       # a floor laid by its walls follows them, says which line of them it is measured to, and leaves open a space with no room (contract 452C2; demos/slabfollows.md)
 demos/floorlaid.sh         # a floor laid by its walls with a partition anywhere along them, following a wall moved to any place, and kept on its last outline, said wherever it is priced, when a wall is taken out (contract 543A; demos/floorlaid.md)

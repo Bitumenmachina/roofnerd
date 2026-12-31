@@ -44,7 +44,7 @@ cat > "$T/kit.sh" <<'KIT'
 mval() { awk -F'\t' -v a="$1" -v b="$2" '$1==a && $2==b {print $3, $4, $5, $6}' "$BUILDOS_MAP" | head -1; }
 # A window's place and size as the display itself has it: x y w h.
 geom() {
-  local id; id="$(xdotool search --name "BuildOS: $1" | head -1)"
+  local id; id="$(xdotool search --name "BuildOS: ${1/sheet/estimate}" | head -1)"
   eval "$(xdotool getwindowgeometry --shell "$id")"; echo "$X $Y $WIDTH $HEIGHT"
 }
 settle() { sleep "${1:-8}"; }
@@ -177,7 +177,7 @@ open_window "$JOB"
 settle 10
 # What the display has: each window's frame (the title bar and the edges the manager gave it), and the room the desktop leaves.
 for w in model sheet; do
-  id="$(xdotool search --name "BuildOS: $w" | head -1)"
+  id="$(xdotool search --name "BuildOS: ${w/sheet/estimate}" | head -1)"
   eval "$(xdotool getwindowgeometry --shell "$id")"
   xprop -id "$id" _NET_FRAME_EXTENTS > "$T/fx-$NAME-$w.txt" 2>&1 || true
   echo "$X $Y $WIDTH $HEIGHT" > "$T/gw-$NAME-$w.txt"

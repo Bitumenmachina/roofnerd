@@ -179,10 +179,10 @@ by its own words (the lead to rule: call 416 names materials only, and point 7 p
   | Batt insulation | 576 SF | 1.00 | 576.00 |
   | Lap siding | 576 SF | 3.00 | 1,728.00 |
   | Corner board | 72 LF | 2.00 | 144.00 |
-  | Gypsum board | 34.8018 sheet worked out | 14.00 | 487.2252; by its lines 487.25 |
+  | Drywall | 34.8018 sheet worked out | 14.00 | 487.2252; by its lines 487.25 |
   | Joint compound | 2.1148 pail worked out | 10.00 | 21.148; by its lines 21.15 |
   | Joint tape | 1.4983 roll worked out | 0.05 | 0.074915; by its lines 0.08 |
-  | Board screws | 2.7336 lb | 8.00 | 21.8688 |
+  | Drywall screws | 2.7336 lb | 8.00 | 21.8688 |
   | Primer | 2.8927 gal worked out | 20.00 | 57.854 |
   | Paint | 5.062 gal worked out | 40.00 | 202.48 |
   | Stud, 2x4 | 11 EA | 4.00 | 44.00 |

@@ -70,7 +70,7 @@ fn plain_letters(text: &str) -> String {
     out
 }
 
-/// A line's Ref on the request: "No. 4: Gypsum board". It opens with a word, so that no spreadsheet makes a date, a time or a sum
+/// A line's Ref on the request: "No. 4: Drywall". It opens with a word, so that no spreadsheet makes a date, a time or a sum
 /// of it, and has no quotes round the line, which one curls or drops.
 pub(super) fn reference(number: &str, line: &str) -> String {
     format!("No. {number}: {}", plain_letters(line).split_whitespace().collect::<Vec<_>>().join(" "))
@@ -121,7 +121,7 @@ mod tests {
 
     #[test]
     fn a_ref_reads_back_as_it_was_written() {
-        for (line, written) in [("Gypsum board", "No. 4: Gypsum board"), ("Backer board ½ in × 3 ft", "No. 4: Backer board 1/2 in x 3 ft"), ("Trim: 1½ in", "No. 4: Trim: 1 1/2 in"), ("30", "No. 4: 30")] {
+        for (line, written) in [("Drywall", "No. 4: Drywall"), ("Backer board ½ in × 3 ft", "No. 4: Backer board 1/2 in x 3 ft"), ("Trim: 1½ in", "No. 4: Trim: 1 1/2 in"), ("30", "No. 4: 30")] {
             assert_eq!(reference("4", line), written);
             let (on, back) = read(written).unwrap();
             assert!(on == "4" && same_line(line, &back), "{line}: {back}");

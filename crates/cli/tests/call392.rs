@@ -6,7 +6,7 @@ use std::process::Command;
 
 const BIN: &str = env!("CARGO_BIN_EXE_buildos");
 const A: [&str; 4] = ["--status", "Assumed", "--source", "made-up"];
-const GYPSUM: &str = "Gypsum board, inside face";
+const GYPSUM: &str = "Drywall, inside face";
 
 fn run(dir: &Path, args: &[&str]) -> (i32, String) {
     let out = Command::new(BIN).current_dir(dir).args(args).output().unwrap();
@@ -102,18 +102,18 @@ fn t4_a_price_of_nothing_is_the_lines_own_and_t5_the_unit_is_the_materials() {
     let (dir, one, two) = walls("t4");
     let (code, said) = unit_cost(&dir, &one, GYPSUM, "$0");
     assert_eq!(code, 0, "{said}");
-    assert!(said.contains("no longer follows \"Gypsum board\""), "{said}");
+    assert!(said.contains("no longer follows \"Drywall\""), "{said}");
     let est = ok(&dir, &["estimate", "j.json"]);
     assert!(line_of(&est, &one, GYPSUM).contains("$0.00"), "{est}");
     assert!(line_of(&est, &two, GYPSUM).contains("Unknown"), "{est}");
     let before = std::fs::read(dir.join("j.json")).unwrap();
     let (code, said) = unit_cost(&dir, &two, GYPSUM, "$0.46/SF");
     assert_ne!(code, 0, "{said}");
-    assert!(said.contains("Gypsum board: it is bought by the sheet and priced by the SF"), "{said}");
+    assert!(said.contains("Drywall: it is bought by the sheet and priced by the SF"), "{said}");
     assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
     let (code, said) = unit_cost(&dir, &two, GYPSUM, "$14.75/sheet");
     assert_eq!(code, 0, "{said}");
-    assert!(said.contains("the estimator's price for Gypsum board prices 1 line on 1 thing"), "{said}");
+    assert!(said.contains("the estimator's price for Drywall prices 1 line on 1 thing"), "{said}");
     let est = ok(&dir, &["estimate", "j.json"]);
     assert!(line_of(&est, &two, GYPSUM).contains("$91.27"), "{est}");
     assert!(line_of(&est, &one, GYPSUM).contains("$0.00"), "{est}");

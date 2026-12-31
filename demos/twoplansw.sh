@@ -55,7 +55,7 @@ note() { echo "$2" > "$T/n-$NAME-$1.txt"; }
 keep_map() { cp "$BUILDOS_MAP" "$T/m-$NAME-$1.txt"; [ -e "$BUILDOS_MAP.view" ] && cp "$BUILDOS_MAP.view" "$T/v-$NAME-$1.txt" || : > "$T/v-$NAME-$1.txt"; }
 settle() { sleep "${1:-8}"; }
 # What a window is called by the display.
-wname() { xdotool getwindowname "$(xdotool search --name "BuildOS: $1" | head -1)"; }
+wname() { xdotool getwindowname "$(xdotool search --name "BuildOS: ${1/sheet/estimate}" | head -1)"; }
 KIT
 
 session() {   # $1 name, $2 screen WxH; the steps are in $T/steps-$1.sh
@@ -250,7 +250,7 @@ APP_PID=$!
 : > "$T/first-seconds.txt"
 for i in $(seq 1 120); do
   for w in model sheet; do
-    id="$(xdotool search --onlyvisible --name "BuildOS: $w" 2>/dev/null | head -1 || true)"
+    id="$(xdotool search --onlyvisible --name "BuildOS: ${w/sheet/estimate}" 2>/dev/null | head -1 || true)"
     if [ -n "$id" ]; then eval "$(xdotool getwindowgeometry --shell "$id")"; echo "$i $w $X $Y $WIDTH $HEIGHT" >> "$T/first-seconds.txt"; fi
   done
   sleep 0.25

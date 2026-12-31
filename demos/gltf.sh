@@ -17,7 +17,7 @@
 #     0.9912 m3 (3 ft x 6 ft 8 in + 2 x 5 ft x 5 ft, all 0.5 ft through).
 #  7. The file is whole by its own table of contents (read here) and passes the Khronos glTF Validator, an outside checker
 #     (tools/gltf-check.sh); where it is not installed this says "not checked" and does not call it passed.
-#  8. `buildos sixteen` writes the job it wrote, byte for byte (sha256 beginning ea720735ebadb007), and exporting changes neither it nor
+#  8. `buildos sixteen` writes the job it wrote, byte for byte (sha256 beginning 3c22b2aa849db36e), and exporting changes neither it nor
 #     the BIM file.
 # Run from the repository root:  demos/gltf.sh
 # Every figure is made up. Every step fails the script if the program does not say what the step expects.
@@ -179,10 +179,10 @@ echo "== 8. The sample house, byte for byte; the BIM file as it was =="
 "$P" sixteen "$T/again.json" >/dev/null
 sha256sum "$T/again.json" | cut -c1-16 > "$T/sum2.txt"
 cmp "$T/sum.txt" "$T/sum2.txt" || fail "the sample whole house moved"
-grep -q "^ea720735ebadb007" "$T/sum2.txt" || fail "the sample whole house's sum is not ea720735ebadb007"
+grep -q "^3c22b2aa849db36e" "$T/sum2.txt" || fail "the sample whole house's sum is not 3c22b2aa849db36e"
 cmp "$T/house.json" "$T/again.json" || fail "the job is not byte for byte"
 "$P" export ifc "$T/house.json" "$T/before.ifc" > /dev/null
 "$P" export ifc "$T/house.json" "$T/after.ifc" > /dev/null
 diff <(grep -v '^FILE_NAME' "$T/before.ifc") <(grep -v '^FILE_NAME' "$T/after.ifc") > /dev/null || fail "the BIM file changed"
-echo "    sum ea720735ebadb007, the job and the BIM file as they were"
+echo "    sum 3c22b2aa849db36e, the job and the BIM file as they were"
 echo "gltf: every step passed"

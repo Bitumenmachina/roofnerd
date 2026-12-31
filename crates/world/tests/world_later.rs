@@ -408,10 +408,10 @@ fn a_rooms_wall_area_takes_in_what_stands_inside_it_and_board_twice_is_said() {
     assert_eq!(measure(&mut job, &big, "perimeter").value, Some(103.3333));
     assert_eq!(measure(&mut job, &big, "wall_area").value, Some(930.0));
     // Priced by its wall area, and board on one of its walls as well: said.
-    job.put(&big, Cost { code: value::Val::unknown("", "not coded"), lines: vec![CostLine::of("Gypsum board, walls", "wall_area", value::Val::unknown("$/SF", "no price entered"))] }).unwrap();
+    job.put(&big, Cost { code: value::Val::unknown("", "not coded"), lines: vec![CostLine::of("Drywall, walls", "wall_area", value::Val::unknown("$/SF", "no price entered"))] }).unwrap();
     job.derive();
     assert!(buildos_world::view::pricing(&mut job).board_twice.is_empty());
-    job.put(&outer[0], Cost { code: value::Val::unknown("", "not coded"), lines: vec![CostLine::of("Gypsum board, hung and finished", "net_area", value::Val::unknown("$/SF", "no price entered"))] }).unwrap();
+    job.put(&outer[0], Cost { code: value::Val::unknown("", "not coded"), lines: vec![CostLine::of("Drywall, hung and finished", "net_area", value::Val::unknown("$/SF", "no price entered"))] }).unwrap();
     job.derive();
     let said = buildos_world::view::board_twice_said(&buildos_world::view::pricing(&mut job).board_twice).expect("said");
     assert!(said.contains("Big's walls are priced by its wall area") && said.contains("in the price twice"), "{said}");
@@ -455,7 +455,7 @@ fn a_renovation_marks_what_stands_what_comes_down_and_what_is_new() {
     let over = |job: &mut Job| ed::walls(job, &level, &w6, &[[12.0, 0.0], [12.0, 16.0]], false, ed::Top::Height("9 ft"), ed::Entered { status: Status::Assumed, source: "made-up plan" });
     assert!(over(&mut job).unwrap_err().contains("drawn over another"));
     // Priced, then marked existing: asked which; cleared.
-    job.put(&part, Cost { code: value::Val::unknown("", "not coded"), lines: vec![CostLine::of("Gypsum board, both sides", "2 * net_area", value::Val::unknown("$/SF", "no price entered"))] }).unwrap();
+    job.put(&part, Cost { code: value::Val::unknown("", "not coded"), lines: vec![CostLine::of("Drywall, both sides", "2 * net_area", value::Val::unknown("$/SF", "no price entered"))] }).unwrap();
     let why = ed::mark(&mut job, &[part.clone()], WorkStatus::Existing, ed::ItsLines::Ask, how()).unwrap_err();
     assert!(why.contains("Say which: take its lines off, or keep them priced"), "{why}");
     ed::mark(&mut job, &[part.clone()], WorkStatus::Existing, ed::ItsLines::Clear, how()).unwrap();

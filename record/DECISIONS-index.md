@@ -589,3 +589,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 27440 | Call 555: the pass of words, confirmed at the trades' own pages; piece 1 is the window's words (2026-12-30) |
 | 27525 | Call 556: words, piece 2: the estimate window (2026-12-30) |
 | 27569 | Call 557: words, piece 3: the headings of the files (2026-12-30) |
+| 27601 | Call 558: words, piece 3b: the sample says Drywall (2026-12-30) |

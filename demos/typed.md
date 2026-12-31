@@ -7,7 +7,7 @@ The job is `madeof`'s: one level 9 ft high; two walls, each 20 ft long, 6 in,
 no opening; wall 1 priced as "Exterior wall, 2x6, lap siding", wall 2 as
 "Exterior wall, 2x6, brick veneer"; the starter's assemblies brought in. Each
 wall: 180.00 SF. By hand, as `madeof.md` has it: wall sheathing 180/32 =
-5.625, whole: 6 sheets a wall; gypsum board 198/32 = 6.1875, whole: 7 sheets
+5.625, whole: 6 sheets a wall; drywall 198/32 = 6.1875, whole: 7 sheets
 a wall.
 
 - **t0, as it was.** Nothing priced: wall 1's and wall 2's "Wall sheathing"
@@ -26,10 +26,10 @@ a wall.
 - **t3, tied back.** `set <job> <wall 1> made_of --line "Wall sheathing"
   "Wall sheathing"`: wall 1 $110.40 again.
 - **t4, a $0 is never the material's.** `set <job> <wall 1> unit_cost --line
-  "Gypsum board, hung and finished" '$0' ...`: the line's own, $0.00, marked, and it no longer
-  follows; wall 2's gypsum board still has no price; `price list`: Gypsum
+  "Drywall, hung and finished" '$0' ...`: the line's own, $0.00, marked, and it no longer
+  follows; wall 2's drywall still has no price; `price list`: Gypsum
   board no price.
-- **t5, the unit is the material's.** `unit_cost --line "Gypsum board, hung and
+- **t5, the unit is the material's.** `unit_cost --line "Drywall, hung and
   finished" '$14.75/sheet'` on wall 2 (its material still unpriced): prices the
   material, wall 2 7 x $14.75 = $103.25; wall 1's line is its own from t4 and
   stays $0.00. A price typed per another unit than the material is bought by
@@ -43,7 +43,7 @@ a wall.
   (a line its own at a typed price, its material unpriced) opens and reads as
   it was: nothing is re-read into the material.
 - **t8, nothing else moved.** `buildos sixteen` byte for byte
-  (`ea720735ebadb007 (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`).
+  (`3c22b2aa849db36e (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`).
 
 Red first: on the program as it was, t1 fails (wall 2 has no price, and the
 line "no longer follows").

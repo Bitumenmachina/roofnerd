@@ -102,7 +102,7 @@ has r7 "$("$P" check "$T/f2.json")" "$SAID"
 echo "== r8. The samples save as they did"
 sum() { sha256sum "$1" | cut -c1-16; }
 "$P" sixteen "$T/s.json" >/dev/null; "$P" sample "$T/m.json" >/dev/null
-check r8 "$([ "$(sum "$T/s.json")" = ea720735ebadb007 ] && echo yes || echo no)" "sixteen $(sum "$T/s.json"), was ea720735ebadb007"
+check r8 "$([ "$(sum "$T/s.json")" = 3c22b2aa849db36e ] && echo yes || echo no)" "sixteen $(sum "$T/s.json"), was 3c22b2aa849db36e"
 check r8 "$([ "$(sum "$T/m.json")" = eb238df5e295339f ] && echo yes || echo no)" "sample $(sum "$T/m.json"), was eb238df5e295339f"
 
 echo

@@ -43,8 +43,8 @@ fn the_yards_are_known_and_the_estimators_own_are_assumed() {
     let mut job = sample::house_assembled();
     let have = materials(&mut job);
     let get = |n: &str| have.iter().find(|(m, _)| m == n).map(|(_, s)| s.clone()).unwrap();
-    // Three yards side by side on the framing lumber, the sheathing and the gypsum board; the first list in is the job's price.
-    for m in ["Stud, 2x6", "Plate, 2x4", "Wall sheathing", "Roof sheathing", "Gypsum board", "Rafter, 2x8"] {
+    // Three yards side by side on the framing lumber, the sheathing and the drywall; the first list in is the job's price.
+    for m in ["Stud, 2x6", "Plate, 2x4", "Wall sheathing", "Roof sheathing", "Drywall", "Rafter, 2x8"] {
         let s = get(m);
         assert_eq!(s.quotes.keys().map(String::as_str).collect::<Vec<_>>(), sample::assembled::YARDS.to_vec(), "{m}: the three, in the order of their names");
         assert!(s.quotes.values().all(|q| q.status == Status::Known && q.source.ends_with("price list")), "{m}: {:?}", s.quotes);
@@ -52,7 +52,7 @@ fn the_yards_are_known_and_the_estimators_own_are_assumed() {
         assert!(s.price.source.contains("Cedar Flats Lumber (made up)"), "{m}: {}", s.price.source);
     }
     assert_eq!(get("Stud, 2x6").price.value, Some(6.85));
-    assert_eq!(get("Gypsum board").quotes.get("Harlow Building Supply (made up)").and_then(|q| q.value), Some(13.85));
+    assert_eq!(get("Drywall").quotes.get("Harlow Building Supply (made up)").and_then(|q| q.value), Some(13.85));
     // One yard quotes the siding and the trim.
     let siding = get("Lap siding");
     assert_eq!(siding.quotes.len(), 1);
@@ -87,7 +87,7 @@ fn the_east_wall_and_a_partition_come_to_the_figures_worked_by_hand() {
         ("Batt insulation", 240.35),
         ("Lap siding", 811.06),
         ("Stone veneer wainscot, 3 ft", 2707.50),
-        ("Gypsum board, inside face", 116.78),
+        ("Drywall, inside face", 116.78),
         ("Paint, inside face, two coats", 55.03),
         ("Frame and sheathe the wall", 413.25),
         ("Hang the siding", 305.10),
@@ -96,7 +96,7 @@ fn the_east_wall_and_a_partition_come_to_the_figures_worked_by_hand() {
     }
     // The partition's board, both faces (contract 464F): 11.3125 ft of face each side x 2 x 9 ft = 203.625 SF x 1.10 / 32 x $14.20 = $99.39.
     let part = "wall-0016";
-    for (line, want) in [("Studs, 2x4 at 16 in", 45.65), ("Plates, 2x4", 26.70), ("Gypsum board, both sides", 99.39), ("Interior paint, both sides", 46.83), ("Frame the partition", 104.40)] {
+    for (line, want) in [("Studs, 2x4 at 16 in", 45.65), ("Plates, 2x4", 26.70), ("Drywall, both sides", 99.39), ("Interior paint, both sides", 46.83), ("Frame the partition", 104.40)] {
         assert_eq!(amount(&est, part, line), Some(want), "the partition's {line:?}");
     }
     // The framing labor is in hours: 108 SF at 60 SF/hr.

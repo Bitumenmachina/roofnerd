@@ -290,6 +290,9 @@ done
 # house.estimate.txt, priced.estimate.txt and sample.estimate.txt once more by call 556 (2bc92e42a592fba9, 5fc0a4b67254cca3 and
 # 2450852083024cca before): the sentences "N with no line items (...)", "overhead not entered: enter a %, or 0" and "no job
 # cost: ..." are shorter, and with the old sentences put back each is the estimate it was, byte for byte.
+# house.json, sixteen.json and sixteen.estimate.txt once more by call 558 (efebf6f7f9608e04, ea720735ebadb007 and e40f1f5c4e8e8aff
+# before): the sample says Drywall and 12/2. With the old names put back each job file is the file it was, byte for byte, and
+# the estimate differs from the old one by the spaces of 26 lines and nothing else.
 # Call 201: this check printed FAILED and went on (the form "( ... ) && echo" does not stop a script), from the day it was
 # written until call 196's worker saw it. It stops the script now. Its baseline was retaken for three of the eight, each by
 # a written decision and each read line by line by the lead against the file as it was: sixteen.json and

@@ -11,7 +11,7 @@ use buildos_world::tables::{self, Brought};
 use buildos_world::value::Status;
 use buildos_world::{file, view, Job, Kind};
 
-const BOARD: &str = "Gypsum board";
+const BOARD: &str = "Drywall";
 const WINDOW: &str = "Window unit";
 const SMALL: &str = "3'-0\" x 4'-0\", W3040";
 const WIDE: &str = "6'-0\" x 4'-0\", W6040";
@@ -226,7 +226,7 @@ fn a_size_is_read_under_each_of_a_yards_heads() {
             let b = bring(&mut job, &list(&[&["Item", head, "UOM", "Price"], &[BOARD, size, "sheet", "19.50"]]), Some("Cedar"));
             assert_eq!(b.counts.as_ref().unwrap().taken, usize::from(taken), "{head} {size}: {b:?}");
             if !taken {
-                assert_eq!(why(&b), format!("Gypsum board, {size}: the job has none of that size; it asks 4x8, 1/2 in"), "{head}");
+                assert_eq!(why(&b), format!("Drywall, {size}: the job has none of that size; it asks 4x8, 1/2 in"), "{head}");
             }
             assert!(b.columns_not_used.is_empty(), "{head}: {b:?}");
         }
@@ -282,7 +282,7 @@ fn the_sheet_says_how_much_is_in_a_roll_a_pail_and_a_piece() {
 fn a_first_price_is_named() {
     let (mut job, _) = shed();
     let b = bring(&mut job, &list(&[&["Item", "UOM", "Price"], &[BOARD, "sheet", "14"]]), None);
-    assert!(b.notes.contains(&"1 price had none before it: nothing to check it against: Gypsum board".to_string()), "{:?}", b.notes);
+    assert!(b.notes.contains(&"1 price had none before it: nothing to check it against: Drywall".to_string()), "{:?}", b.notes);
     let b = bring(&mut job, &list(&[&["Item", "UOM", "Price"], &[BOARD, "sheet", "15"], &["Joint tape", "roll", "5"], &["Joint compound", "pail", "18"]]), None);
     assert!(b.notes.contains(&"2 prices had none before them: nothing to check them against: Joint tape; Joint compound".to_string()), "{:?}", b.notes);
 }

@@ -59,7 +59,7 @@ No opening: no header, no sill.
 | Plates, 2x6 | Plate, 2x6 | 36 LF | 10 % | 39.6 / 16 = 2.475: 3 pieces |
 | Headers, two 2x10 | Header | 0 LF | | |
 | Rough sills, 2x6 | Sill, 2x6 | 0 LF | | |
-| Gypsum board, both sides | Gypsum board | 216 SF | 10 % | 237.6 / 32 = 7.425: 8 sheets |
+| Drywall, both sides | Drywall | 216 SF | 10 % | 237.6 / 32 = 7.425: 8 sheets |
 | Paint, both sides | Paint | 216 SF | | 216 / 200 = 1.0800 gal |
 | Frame the partition | | 108 SF | | |
 
@@ -105,7 +105,7 @@ roll** a plane, 2.6833 on the roof.
 - **r6** the slab's vapor barrier 1.2245 roll.
 - **r7** each of the four materials is ordered at its figure, Assumed, from the maker's
   document named above.
-- **r8** `sixteen` is still ea720735ebadb007 (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464) (the sample house without the flag is
+- **r8** `sixteen` is still 3c22b2aa849db36e (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464) (the sample house without the flag is
   priced line by line and takes nothing of the starter).
 
 Red first: on the starter as it was, r1 reads "set: 42", r2 finds "Floor framing", r3
@@ -116,19 +116,19 @@ is refused (no such assembly), and r4 to r7 find the lines priced by the SF.
 Written before the rows. The sample house's figures for these rows are worked by hand in
 `demos/samplejob.md`, round 7; here the rows themselves.
 
-- Each of the four outside walls: "Gypsum board, hung and finished" is named "Gypsum
+- Each of the four outside walls: "Drywall, hung and finished" is named "Gypsum
   board, inside face", nothing else of it moved; three Labor rows by the hour at `unknown
   SF/hr`, Unknown, "no production rate entered", `$?/hr`: "Insulate the wall" (Division
-  7), "Hang and finish the board" and "Paint the inside face" (Division 9), on
+  7), "Hang and finish drywall" and "Paint the inside face" (Division 9), on
   `net_area` (since call 464 the board and the paint on `inside_net_area`; insulation stays on `net_area`). 4 x 3 = 12 rows. (Since contract 464L a labor row carries a production rate, Assumed, from a page of a
   guide it names, here and below: 83, 21 and 67 SF/hr; the board and paint of a partition the same; a ceiling 16 and
   67; hardwood laid 31, tile 6. `demos/crew.md` has the table.)
-- Each of the two partitions: "Hang and finish the board" and "Paint both sides", the same
+- Each of the two partitions: "Hang and finish drywall" and "Paint both sides", the same
   way, on `both_faces_net_area` (`2 * net_area` before call 464), Division 9. 2 x 2 = 4 rows.
-- The four rooms that had "Ceiling, gypsum board and paint" ("Room, hardwood floor", "Bath,
+- The four rooms that had "Ceiling, drywall and paint" ("Room, hardwood floor", "Bath,
   tile floor", "Kitchen", "Laundry or utility room"): that row is four, on `floor_area`,
-  Division 9: "Ceiling board" (Material, 10 % waste, by the 32 SF sheet, whole, Known, made
-  of Gypsum board), "Ceiling paint, two coats" (Material, 200 SF/gal, a share, Assumed,
+  Division 9: "Ceiling drywall" (Material, 10 % waste, by the 32 SF sheet, whole, Known, made
+  of Drywall), "Ceiling paint, two coats" (Material, 200 SF/gal, a share, Assumed,
   the walls' paint's source, made of Paint), "Hang and finish the ceiling" and "Paint the
   ceiling" (Labor). 4 x 3 = 12 rows more. The table has no column that says what a
   quantity rests on: that a ceiling is taken as flat and as large as the floor is said
@@ -138,12 +138,12 @@ Written before the rows. The sample house's figures for these rows are worked by
   `unknown hr/EA`, Division 6: 1 row.
 
 208 + 12 + 4 + 12 + 4 + 1 = **241 rows**; still 43 assemblies and 54 materials (the new
-rows are made of Gypsum board and Paint, which the starter has; the old ceiling row named
+rows are made of Drywall and Paint, which the starter has; the old ceiling row named
 none).
 
 **Points moved**: r3 (the wet wall's lines end "Frame the partition;Hang and finish the
 board;Paint both sides"). **Added**: **r9**, the 241 rows and each row above, by its cells;
-no "Ceiling, gypsum board and paint" and no "Gypsum board, hung and finished" row left.
+no "Ceiling, drywall and paint" and no "Drywall, hung and finished" row left.
 Red first: on the starter as it was, r3 and r9 fail.
 
 ## Round 3 (call 410 point 5 (c), contract 410C): the roof's members, waste, and what a finisher buys beside the board
@@ -163,7 +163,7 @@ on the row.
   "Slab concrete" has it). Each Assumed. No row is added.
 - Beside each of the ten rows of board (four outside walls, two partitions, four rooms' ceilings), on the board row's
   quantity, Division 9, Assumed, sourced to USG's fastener, compound and tape table: "Joint compound" by the gal at
-  `0.0094 gal/SF`, "Joint tape" by the LF at `0.37 LF/SF`, "Board screws" by the lb at `0.0027 lb/SF`, none whole. On
+  `0.0094 gal/SF`, "Joint tape" by the LF at `0.37 LF/SF`, "Drywall screws" by the lb at `0.0027 lb/SF`, none whole. On
   a partition each says "both sides". 30 rows.
 - Before each of the ten paint rows, on its quantity: "Primer, one coat" ("Primer, both sides, one coat" on a
   partition), by the gal at 350 SF/gal, not whole, Assumed (Benjamin Moore N534), made of "Primer", Division 9. 10 rows.
@@ -178,11 +178,11 @@ on the row.
 241 + 4 + 30 + 10 + 4 + 2 = **291 rows**; 45 assemblies; 54 + 9 = **63 materials**.
 
 **On this job.** The outside wall, 258 SF net: Joint compound 258 x 0.0094 = **2.4252 gal**; Joint tape 258 x 0.37 =
-**95.46 LF**; Board screws 258 x 0.0027 = **0.6966 lb**; Primer, one coat 258 / 350 = 0.73714, **0.7371 gal**. The wet
+**95.46 LF**; Drywall screws 258 x 0.0027 = **0.6966 lb**; Primer, one coat 258 / 350 = 0.73714, **0.7371 gal**. The wet
 wall, 216 SF both sides: **2.0304 gal**, **79.92 LF**, **0.5832 lb**, 216 / 350 = 0.61714, **0.6171 gal**. The slab,
 3,600 SF: Concrete, 4 in slab 3,600 / 81 = 44.4444, 45 CY before; with 5 %, 3,780 / 81 = 46.6667, **47 CY**.
 
-**Points moved**: r1 (`set: 45`), r3 (the wet wall's lines: "Gypsum board, both sides" is followed by its three
+**Points moved**: r1 (`set: 45`), r3 (the wet wall's lines: "Drywall, both sides" is followed by its three
 finisher rows, and "Primer, both sides, one coat" comes before "Paint, both sides"), r9 (291 rows). **Added**: **r10**,
 each new row by its cells, the three waste rows, and what the outside wall, the wet wall and the slab order. Red first:
 on the starter as it is, r1, r3, r9 and r10 fail.

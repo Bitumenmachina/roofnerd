@@ -81,16 +81,16 @@ fn every_board_row_has_compound_tape_and_screws_beside_it_and_every_paint_row_a_
     let rows = starter();
     let usg = "USG, Sheetrock finishing handbook";
     let mut found = 0;
-    for (assemblies, board, paint, qty, s) in [(&OUTSIDE[..], "Gypsum board, inside face", "Paint, inside face, two coats", "inside_net_area", ""), (&PARTITIONS[..], "Gypsum board, both sides", "Interior paint, both sides", "both_faces_net_area", ", both sides"), (&ROOMS[..], "Ceiling board", "Ceiling paint, two coats", "floor_area", "")] {
+    for (assemblies, board, paint, qty, s) in [(&OUTSIDE[..], "Drywall, inside face", "Paint, inside face, two coats", "inside_net_area", ""), (&PARTITIONS[..], "Drywall, both sides", "Interior paint, both sides", "both_faces_net_area", ", both sides"), (&ROOMS[..], "Ceiling drywall", "Ceiling paint, two coats", "floor_area", "")] {
         for a in assemblies {
             let r = rows_of(&rows, a);
             let names: Vec<&str> = r.iter().map(|x| x["Line"].as_str()).collect();
             let at = names.iter().position(|n| *n == board).unwrap_or_else(|| panic!("{a}"));
             let primer = if s.is_empty() { "Primer, one coat".to_string() } else { "Primer, both sides, one coat".to_string() };
-            assert_eq!(names[at + 1..at + 4], [format!("Joint compound{s}"), format!("Joint tape{s}"), format!("Board screws{s}")], "{a}: the three after the board");
+            assert_eq!(names[at + 1..at + 4], [format!("Joint compound{s}"), format!("Joint tape{s}"), format!("Drywall screws{s}")], "{a}: the three after the board");
             let p = names.iter().position(|n| *n == paint).unwrap_or_else(|| panic!("{a}"));
             assert_eq!(names[p - 1], primer, "{a}: the primer before the paint");
-            for (line, by, at, made) in [(format!("Joint compound{s}"), "pail", "0.002088889 pail/SF", "Joint compound"), (format!("Joint tape{s}"), "roll", "0.00148 roll/SF", "Joint tape"), (format!("Board screws{s}"), "lb", "0.0027 lb/SF", "Board screws"), (primer.clone(), "gal", "350 SF/gal", "Primer")] {
+            for (line, by, at, made) in [(format!("Joint compound{s}"), "pail", "0.002088889 pail/SF", "Joint compound"), (format!("Joint tape{s}"), "roll", "0.00148 roll/SF", "Joint tape"), (format!("Drywall screws{s}"), "lb", "0.0027 lb/SF", "Drywall screws"), (primer.clone(), "gal", "350 SF/gal", "Primer")] {
                 let x = one(&r, &line);
                 assert_eq!(cells(x, &ORDER), ["Material", qty, by, at, "no", "Assumed", "9", made], "{a}: {line}");
                 assert_eq!(x["Waste %"], "", "{a}: {line}");
@@ -141,7 +141,7 @@ fn the_starter_comes_in_whole_with_its_fifty_rows_more() {
     let mut q = job.world.query::<(&Node, &Kind)>();
     let materials: Vec<String> = q.iter(&job.world).filter(|(_, k)| **k == Kind::Material).map(|(n, _)| n.name.clone()).collect();
     assert_eq!(materials.len(), 65, "{materials:?}");
-    for m in ["Ridge board, 2x10", "Hip rafter, 2x10", "Joint compound", "Joint tape", "Board screws", "Primer", "Thinset mortar", "Grout", "Underlayment paper"] {
+    for m in ["Ridge board, 2x10", "Hip rafter, 2x10", "Joint compound", "Joint tape", "Drywall screws", "Primer", "Thinset mortar", "Grout", "Underlayment paper"] {
         assert!(materials.iter().any(|x| x == m), "{m}");
     }
 }
@@ -182,7 +182,7 @@ fn the_sample_house_prices_the_new_rows_as_worked_by_hand() {
         ("room-0039", "", [(1.2841, 27.93), (0.9098, 4.37), (1.6597, 9.96), (1.7563, 56.20)]),
     ] {
         let primer = if s.is_empty() { "Primer, one coat".to_string() } else { "Primer, both sides, one coat".to_string() };
-        let names = [format!("Joint compound{s}"), format!("Joint tape{s}"), format!("Board screws{s}"), primer];
+        let names = [format!("Joint compound{s}"), format!("Joint tape{s}"), format!("Drywall screws{s}"), primer];
         for (n, (q, d)) in names.iter().zip(want) {
             assert_eq!(line(&est, path, n), (Some(q), Some(d), a), "{path}: {n}");
         }

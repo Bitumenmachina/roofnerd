@@ -85,7 +85,7 @@ fn a1_the_starters_labor_rows_carry_a_production_rate_each_from_a_page_of_a_guid
     // The rates as demos/crew.md works them.
     let hand = [
         ("Frame the floor and lay the subfloor", "21 SF/hr"), ("Frame and sheathe the wall", "15 SF/hr"), ("Frame the ceiling", "40 SF/hr"), ("Sheathe the roof", "50 SF/hr"),
-        ("Hang the siding", "21 SF/hr"), ("Insulate the wall", "83 SF/hr"), ("Blow the attic", "62 SF/hr"), ("Hang and finish the board", "21 SF/hr"), ("Hang and finish the ceiling", "16 SF/hr"),
+        ("Hang the siding", "21 SF/hr"), ("Insulate the wall", "83 SF/hr"), ("Blow the attic", "62 SF/hr"), ("Hang and finish drywall", "21 SF/hr"), ("Hang and finish the ceiling", "16 SF/hr"),
         ("Install base and trim", "14 LF/hr"), ("Paint the inside face", "67 SF/hr"), ("Paint the partition", "67 SF/hr"), ("Paint the ceiling", "67 SF/hr"),
         ("Lay underlayment and shingles", "27 SF/hr"), ("Lay the roof", "0.27 SQ/hr"), ("Set the window", "2.5 hr/EA"), ("Set the post", "1 EA/hr"),
         ("Place the footing concrete", "2.5 CY/hr"), ("Place the wall concrete", "2.5 CY/hr"), ("Place the pad concrete", "2.5 CY/hr"),
@@ -157,7 +157,7 @@ fn a4_a_line_names_another_trade_and_an_assembly_carries_it_out_and_back() {
     does(&dir, &with(&["crew", "j.json", "painter", "$40/hr"]));
     // 2 x 187.67 / 67 = 5.6020 hr x 40 = 224.08; the board stays with the finishes: 375.3333 / 21 = 17.8730 x 52 = 929.40.
     assert!(line(&dir, "Paint the partition").contains("~$224.08"), "{}", line(&dir, "Paint the partition"));
-    assert!(line(&dir, "Hang and finish the board").contains("~$929.40"));
+    assert!(line(&dir, "Hang and finish drywall").contains("~$929.40"));
     // The recap still has it in division 9, and nothing but a labor line takes a trade.
     let said = refuses(&dir, &["trade", "j.json", "wall-0004", "Painter", "--line", "Studs, 2x4 at 16 in"]);
     assert!(said.contains("Labor line"), "{said}");
@@ -212,18 +212,18 @@ fn a5_a_price_lists_row_by_the_hour_that_names_a_trade_is_that_crews_rate() {
     list("c.csv", "Material,Unit,Price\nFinishes,hr,50.00\n9,hr,51.00\n");
     let said = does(&dir, &with(&["import", "prices", "j.json", "c.csv"]));
     assert!(said.contains("two") && said.contains("neither"), "{said}");
-    assert!(line(&dir, "Hang and finish the board").contains("~$929.40"));
+    assert!(line(&dir, "Hang and finish drywall").contains("~$929.40"));
     // Far from the one it has (more than twice): held as any price is, unless it is said to be taken.
     list("d.csv", "Material,Unit,Price\nFinishes,hr,520.00\n");
     let said = does(&dir, &with(&["import", "prices", "j.json", "d.csv"]));
     assert!(said.contains("10 times"), "{said}");
-    assert!(line(&dir, "Hang and finish the board").contains("~$929.40"));
+    assert!(line(&dir, "Hang and finish drywall").contains("~$929.40"));
     does(&dir, &with(&["import", "prices", "j.json", "d.csv", "--take-far"]));
-    assert!(line(&dir, "Hang and finish the board").contains("~$9,293.96"), "{}", line(&dir, "Hang and finish the board"));
+    assert!(line(&dir, "Hang and finish drywall").contains("~$9,293.96"), "{}", line(&dir, "Hang and finish drywall"));
     // Under a supplier's name a crew's rate is not taken: it is the job's own.
     let said = run(&dir, &with(&["import", "prices", "j.json", "a.csv", "--supplier", "Yard A"])).1;
     assert!(said.contains("a crew's rate is the job's own"), "{said}");
-    assert!(line(&dir, "Hang and finish the board").contains("~$9,293.96"));
+    assert!(line(&dir, "Hang and finish drywall").contains("~$9,293.96"));
 }
 
 #[test]

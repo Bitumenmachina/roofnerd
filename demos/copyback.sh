@@ -245,13 +245,13 @@ echo "-- the sample house: board swapped for tile, and the soil stack moved"
 "$P" sixteen sample.json >/dev/null
 # The closets are put against the stack, 0.15 ft north, as the sample drew them until contract 488F2: two clashes to be gone.
 for c in fixture-0154 fixture-0157; do "$P" move sample.json $c --by "0,0.15" "${K[@]}" >/dev/null; done
-BOARD="Gypsum board, both sides"
-"$P" material sample.json "Gypsum board 1/2 in" sheet >/dev/null
-"$P" set sample.json "Gypsum board 1/2 in" order "32 SF/sheet" "${M[@]}" >/dev/null
-"$P" set sample.json "Gypsum board 1/2 in" price 16 "${M[@]}" >/dev/null
+BOARD="Drywall, both sides"
+"$P" material sample.json "Drywall 1/2 in" sheet >/dev/null
+"$P" set sample.json "Drywall 1/2 in" order "32 SF/sheet" "${M[@]}" >/dev/null
+"$P" set sample.json "Drywall 1/2 in" price 16 "${M[@]}" >/dev/null
 "$P" material sample.json "Tile flooring" SF >/dev/null
 "$P" set sample.json "Tile flooring" price 9 "${M[@]}" >/dev/null
-"$P" set sample.json wall-0017 made_of "Gypsum board 1/2 in" --line "$BOARD" >/dev/null
+"$P" set sample.json wall-0017 made_of "Drywall 1/2 in" --line "$BOARD" >/dev/null
 "$P" copy sample.json owner.json --for "Pat Owner" --with costs >/dev/null
 "$P" copy sample.json reyes.json --for "Reyes Plumbing" >/dev/null
 "$P" set owner.json wall-0017 made_of "Tile flooring" --line "$BOARD" >/dev/null
@@ -262,7 +262,7 @@ BOARD="Gypsum board, both sides"
 "$P" clashes reyes.json >is.txt & FOUR=$!
 wait $ONE; wait $TWO; wait $THREE; wait $FOUR
 OUT="$(cat owner.txt)"; echo "$OUT"
-says "line Gypsum board, both sides, made of: Gypsum board 1/2 in; in the copy Tile flooring" "$OUT"
+says "line Drywall, both sides, made of: Drywall 1/2 in; in the copy Tile flooring" "$OUT"
 says "with all taken" "$(grep -F "job cost $(cost sample.json | tr -d '~') now, $(cost owner.json | tr -d '~') with all taken" owner.txt)"
 says "by Pat Owner" "$OUT"
 says "lines: 0 added, 0 removed, 1 changed, 0 both changed" "$OUT"

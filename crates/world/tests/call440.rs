@@ -407,7 +407,7 @@ fn one_wall() -> Job {
     let of = ed::wall_type(&mut job, "Six", "6 in", how).unwrap();
     let w = ed::walls(&mut job, &level, &of, &[[0.0, 0.0], [20.0, 0.0]], false, Top::Height("9 ft"), how).unwrap().remove(0);
     for (line, quantity, class, division, price) in [
-        ("Gypsum board", "net_area", Class::Material, Division::Finishes, "$0.50/SF"),
+        ("Drywall", "net_area", Class::Material, Division::Finishes, "$0.50/SF"),
         ("Paint, two coats", "net_area", Class::Subcontract, Division::Finishes, "$1.10/SF"),
         ("Receptacles, set", "3", Class::Subcontract, Division::Electrical, "$85/EA"),
     ] {
@@ -505,7 +505,7 @@ fn what_is_not_the_requests_own_is_said_with_where_it_stands() {
     };
     let foot = clean.len() - 1;
     let row = |words: &[&str]| words.iter().map(|w| w.to_string()).collect::<Vec<_>>();
-    assert_eq!(one(&|r| r[at + 1][1] = "NOT INCLUDED".into()), ["wall 1, Gypsum board, Where: their sheet NOT INCLUDED, the job wall 1"]);
+    assert_eq!(one(&|r| r[at + 1][1] = "NOT INCLUDED".into()), ["wall 1, Drywall, Where: their sheet NOT INCLUDED, the job wall 1"]);
     assert_eq!(one(&|r| r[at + 2][5] = "by others".into()), ["wall 1, Paint, two coats, How sure: their sheet by others, the job Assumed"]);
     assert_eq!(one(&|r| r[at + 2][10] = String::new()), ["wall 1, Paint, two coats, Division: their sheet blank, the job 9 Finishes"]);
     assert_eq!(one(&|r| r[foot][0] = "7 other lines, painting excluded, are not in this list".into()), ["7 other lines, painting excluded, are not in this list"]);
@@ -517,7 +517,7 @@ fn what_is_not_the_requests_own_is_said_with_where_it_stands() {
         r[at].push("Amount".into());
         r[at + 1].push("75".into());
     };
-    assert_eq!(one(&second), ["wall 1, Gypsum board, Amount: 75"]);
+    assert_eq!(one(&second), ["wall 1, Drywall, Amount: 75"]);
     let numbered = |r: &mut Vec<Vec<String>>, words: &str| r.iter_mut().enumerate().for_each(|(i, c)| c.insert(0, if i == at { words.into() } else { (i + 1).to_string() }));
     assert_eq!(one(&|r| numbered(r, "Item")), [""; 0]);
     assert_eq!(one(&|r| numbered(r, "No paint")), ["No paint"]);

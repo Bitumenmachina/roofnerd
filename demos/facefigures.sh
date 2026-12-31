@@ -55,7 +55,7 @@ check s1 "$(sum "$J" 'Lap siding')" 920.46   # 836.78 SF on the outside faces x 
 check s2 "$(sum "$J" 'Wall sheathing')" 34.21    # 1,042.67 SF / 32 SF a sheet = 32.58, x 1.05
 check s3 "$(sum "$J" 'Weather barrier')" 1.02   # 836.78 SF / 900 SF a roll = 0.93, x 1.10
 check s4 "$(sum "$J" 'Batt insulation')" 836.78   # the outside face since call 511, ruling 1; 822.11 on the wall's line before
-check s5 "$(sum "$J" 'Gypsum board, inside face')" 27.76           # 807.44 SF x 1.10 / 32
+check s5 "$(sum "$J" 'Drywall, inside face')" 27.76           # 807.44 SF x 1.10 / 32
 check s6 "$(sum "$J" 'Paint, inside face, two coats')" 4.04        # 807.44 SF / 200 SF a gallon
 
 echo "== 3. A wall alone, 20 ft long, 6 in thick, 9 ft: each face its own length =="
@@ -104,7 +104,7 @@ check t6 "$(tot 'outside net area')" 836.78
 
 echo "== 6. The partition priced as the starter's: both faces =="
 "$P" set "$J" "partition 4 1/2 in" priced_as "Interior partition, 2x4" >/dev/null
-check p1 "$(sum "$J" 'Gypsum board, both sides')" 11.50   # 334.67 SF x 1.10 / 32
+check p1 "$(sum "$J" 'Drywall, both sides')" 11.50   # 334.67 SF x 1.10 / 32
 check p2 "$(sum "$J" 'Interior paint, both sides')" 1.67            # 334.67 SF / 200
 
 [ "$FAIL" = 0 ] && echo "PASS facefigures" || { echo "FAIL facefigures"; exit 1; }

@@ -9,11 +9,11 @@ wall 1 is 20 ft (20 x 9 = 180 SF), wall 2 is 10 ft (10 x 9 = 90 SF).
 
 | line | cost type | division | quantity | at | comes to |
 |---|---|---|---|---|---|
-| wall 1: Gypsum board | Material | 9 | 180 SF | $0.50/SF | $90.00 |
+| wall 1: Drywall | Material | 9 | 180 SF | $0.50/SF | $90.00 |
 | wall 1: Hang board | Labor, 45 SF/hr | 9 | 180 / 45 = 4 hr | $60/hr | $240.00 |
 | wall 1: Paint, two coats | Subcontract | 9 | 180 SF | $1.10/SF | $198.00 |
 | wall 1: Receptacles, set | Subcontract | 16 | 3 EA | $85/EA | $255.00 |
-| wall 2: Gypsum board | Material | 9 | 90 SF | $0.50/SF | $45.00 |
+| wall 2: Drywall | Material | 9 | 90 SF | $0.50/SF | $45.00 |
 | wall 2: Hang board | Labor, 45 SF/hr | 9 | 90 / 45 = 2 hr | $60/hr | $120.00 |
 | wall 2: Tile border | Subcontract | 9 | 12 EA | $30/EA | $360.00 |
 
@@ -75,7 +75,7 @@ $16,121.00.
 - **b10, nothing else moved.** With the bids on the job and without:
   `estimate`, `export estimate` (CSV), `export supplier`, `export pm`, `vif`
   are the same bytes. The plain sample house saves as it did
-  (ea720735ebadb007 (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)). `check` passes on the job with bids: it saves back to
+  (3c22b2aa849db36e (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)). `check` passes on the job with bids: it saves back to
   the same bytes.
 - **b11, not cut.** The sample's 202 lines classed Subcontract, in today's
   order, each with its `Ref` and two empty cells; the small job's three
@@ -171,7 +171,7 @@ in the list. One Total of $1,000.00 is 1,053 - 1,000 = $53.00 under, and no
 marked bid says so.
 
 - **c1, `NOT INCLUDED` over wall 1's Where**, a Total of $1,000.00: marked,
-  `wall 1, Gypsum board, Where: NOT INCLUDED`.
+  `wall 1, Drywall, Where: NOT INCLUDED`.
 - **c2, `by others` over How sure** on the tile: marked,
   `wall 2, Tile border, How sure: by others`.
 - **c3, the count line rewritten**: `7 other lines, painting excluded, are not
@@ -367,7 +367,7 @@ The sample (`sixteen --assembled`), and the sixth judgment's walls with a line t
   sheet, a box, a gallon, rounded up once for the row by the yard's own rule. To two places: feet, square feet, yards of concrete.
   Every row is within 0.005 of its line, or under one whole unit over it.
 - u4, a Ref is `No. 4: Backer board 1/2 in x 3 ft`: it opens with a word, has no quotes and no letter a spreadsheet lacks. In
-  small letters, spaced, and as a request had it before (`4 "Gypsum board"`), with those quotes curled, doubled or gone:
+  small letters, spaced, and as a request had it before (`4 "Drywall"`), with those quotes curled, doubled or gone:
   216 + 216 + 117 = $549.00 at $1.00 a foot, each time.
 - u5, the hip roof's 13 lines: its four slopes south, east, north and west, four eaves, four hips by their corner, and the
   ridge. 6:12 pitch, over second floor.

@@ -27597,3 +27597,57 @@ says the same.
    under them; they move with a test of an old sheet coming back.
    The sample's names (Drywall, Load center, 12/2) move in one
    commit of their own, with the sample's checksums.
+
+## Call 558: words, piece 3b: the sample says Drywall (2026-12-30)
+
+Call 555's survey: a takeoff's line says drywall; "Gypsum Board" is
+the specification section's title (09 29 00). The judgment found
+four words for the one thing (gypsum board, board, ceiling board,
+sheetrock).
+
+1. In the starter assemblies, the sample houses and every check that
+   names them: "Gypsum board" > "Drywall" ("Drywall, inside face",
+   "Drywall, both sides", "Drywall, hung and finished"); "Ceiling
+   board" > "Ceiling drywall"; "Ceiling, gypsum board and paint" >
+   "Ceiling, drywall and paint"; "Board screws" > "Drywall screws";
+   "Hang and finish the board" > "Hang and finish drywall".
+2. A division's title stays the standard's ("Gypsum Board"), and a
+   source's own sentence stays as its maker wrote it ("per 1,000 SF
+   of board").
+3. The cable's note says 12/2, as the makers write it.
+4. **"Panelboard, 200 A" stays.** The survey found the standard's
+   word is panelboard and the makers' catalog word for a house's is
+   load center; neither is wrong, and the item's shape and its
+   mounting height are named panelboard.
+5. A job saved before reads as it did, with its lines under their
+   old names: the two saved jobs kept as fixtures
+   (`partition-before-452.json`, `words5a/before-329.json`) are not
+   touched. The program knew drywall, gypsum and sheetrock as one
+   finish already (`view.rs`).
+6. The sample's job file and its printed estimate change by these
+   names and nothing else: their checksums move once, here, and the
+   "as built" entry says from what to what and how that was shown.
+
+**As built (call 558).** 95 files by one replacement: the five
+library tables, the sample (`sample.rs`, `sample/assembled.rs`),
+`finish.rs`, and the checks and pages that name the lines.
+
+- One fault found and mended: the owner's page told the walls of a
+  room's allowance by the letters "wall" in a line's name, so
+  "Drywall screws" on a ceiling made the kitchen's allowance read
+  "floor, base, walls and ceiling". It now reads the word
+  (`owner.rs`); `demos/ownerchange.sh` caught it and passes.
+- Checksums moved, each proven by putting the old names back in the
+  new file and comparing with the program before (30696c0f, built
+  beside): the house `efebf6f7` > `5171ff12` and the sample
+  `ea720735` > `3c22b2aa` are byte for byte the old files; the
+  printed estimate `e40f1f5c` > `bf6035be` differs by the spaces of
+  26 lines; the assembled sample `844ba3d2` > `bcaef06f`, the drawn
+  cottage `79c25073` > `7a2916c7`, the cottage's replies `a5f0afe9`
+  > `4c116556` and linesure's two estimates differ by spaces and by
+  the order of rows the job keeps by name. In the three
+  demonstrations that hold those last, all 165 files each wrote
+  were compared, old program against new: 117 the same, 13 names
+  only, 6 names and spaces, 21 names and order, 8 workbooks (not
+  compared inside), none otherwise. No figure moved. Clashes and
+  the VIF list did not move.

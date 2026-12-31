@@ -110,11 +110,11 @@ fn a_wet_wall_of_2x6_and_a_floor_framed_once_come_to_the_figures_worked_by_hand(
         (s("Rough sills, 2x6"), Some(s("Sill, 2x6")), Some(0.0), Some(0.0), s("LF")),
         // Worked exact on the line since contract 411D: 216 x 1.10 / 32 = 7.425 sheet; tape 216 x 0.00148 = 0.31968,
         // 0.3197 roll; compound 216 x 0.002088889 = 0.4512 pail (USG's rate over the package).
-        (s("Gypsum board, both sides"), Some(s("Gypsum board")), Some(216.0), Some(7.425), s("sheet")),
+        (s("Drywall, both sides"), Some(s("Drywall")), Some(216.0), Some(7.425), s("sheet")),
         // Contract 410C: beside the board, what a finisher buys; before the paint, its primer (demos/starterrows.md, round 3).
         (s("Joint compound, both sides"), Some(s("Joint compound")), Some(216.0), Some(0.4512), s("pail")),
         (s("Joint tape, both sides"), Some(s("Joint tape")), Some(216.0), Some(0.3197), s("roll")),
-        (s("Board screws, both sides"), Some(s("Board screws")), Some(216.0), Some(0.5832), s("lb")),
+        (s("Drywall screws, both sides"), Some(s("Drywall screws")), Some(216.0), Some(0.5832), s("lb")),
         (s("Primer, both sides, one coat"), Some(s("Primer")), Some(216.0), Some(0.6171), s("gal")),
         (s("Interior paint, both sides"), Some(s("Paint")), Some(216.0), Some(1.08), s("gal")),
     ];
@@ -135,7 +135,7 @@ fn the_sample_prices_its_wet_walls_as_2x6_and_buys_paint_by_the_gallon_and_three
     for wet in ["wall-0017", "wall-0052"] {
         let lines: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.path == wet).collect();
         let names: Vec<&str> = lines.iter().map(|l| l.description.as_str()).collect();
-        assert_eq!(names, ["Studs, 2x6 at 16 in", "Plates, 2x6", "Headers, two 2x10", "Gypsum board, both sides", "Joint compound, both sides", "Joint tape, both sides", "Board screws, both sides", "Primer, both sides, one coat", "Interior paint, both sides", "Frame the partition", "Hang and finish the board", "Paint the partition"], "{wet}");
+        assert_eq!(names, ["Studs, 2x6 at 16 in", "Plates, 2x6", "Headers, two 2x10", "Drywall, both sides", "Joint compound, both sides", "Joint tape, both sides", "Drywall screws, both sides", "Primer, both sides, one coat", "Interior paint, both sides", "Frame the partition", "Hang and finish drywall", "Paint the partition"], "{wet}");
         assert_eq!(cents(lines[0].amount.value), Some(68.50), "{wet}: 10 studs at $6.85");
         assert_eq!(cents(lines[1].amount.value), Some(40.80), "{wet}: 3 plates at $13.60");
     }

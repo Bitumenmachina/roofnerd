@@ -57,7 +57,7 @@ fi
 
 cat > "$T/kit.sh" <<'KIT'
 geom() {
-  local id; id="$(xdotool search --name "BuildOS: $1" | head -1)"
+  local id; id="$(xdotool search --name "BuildOS: ${1/sheet/estimate}" | head -1)"
   eval "$(xdotool getwindowgeometry --shell "$id")"; echo "$X $Y $WIDTH $HEIGHT"
 }
 # The pointer parked on the model, inside the window at every size (the kit's park is at 1000 800, outside a window 696 high).

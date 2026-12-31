@@ -256,7 +256,7 @@ fn the_yard_has_a_size_for_every_sheet_and_header_and_each_is_assumed() {
     let head = sheet.iter().position(|r| r.first().is_some_and(|c| c == "What to quote")).unwrap();
     let column = |name: &str| sheet[head].iter().position(|c| c == name).unwrap();
     let (sure, note) = (column("How sure"), column("Note"));
-    for (what, size) in [("Header", "2x10, 8 ft"), ("Rim joist", "2x10"), ("Wall sheathing", "4x8, 7/16 in"), ("Roof sheathing", "4x8, 7/16 in"), ("Subfloor", "4x8, 23/32 in"), ("Gypsum board", "4x8, 1/2 in")] {
+    for (what, size) in [("Header", "2x10, 8 ft"), ("Rim joist", "2x10"), ("Wall sheathing", "4x8, 7/16 in"), ("Roof sheathing", "4x8, 7/16 in"), ("Subfloor", "4x8, 23/32 in"), ("Drywall", "4x8, 1/2 in")] {
         let row = sheet.iter().find(|r| r.first().is_some_and(|c| c == what)).unwrap_or_else(|| panic!("no {what}"));
         assert_eq!((row[sure].as_str(), row[note].split("; ").next().unwrap()), ("Assumed", size), "{what}");
     }

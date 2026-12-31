@@ -99,9 +99,9 @@ check("n3", ok, f"headings end {heads[-2:]}; wall 1: {drawn['wall 1']!r}; window
 sheet = rows(f"{T}/supplier.csv")
 quote = under(sheet, "What to quote")
 notes = [r["Note"] for r in quote]
-board = next(r["Note"] for r in quote if r["What to quote"] == "Gypsum board")
+board = next(r["Note"] for r in quote if r["What to quote"] == "Drywall")
 listed = [n for n in notes if re.search(r"wall \d+[^;]*, wall \d+", n)]
-check("n4", "counts on" not in " ".join(notes) and "waste" in board and not listed and max(map(len, notes)) < 200, f"Gypsum board: {board!r}; notes that list walls: {len(listed)}; the longest: {max(map(len, notes))} characters")
+check("n4", "counts on" not in " ".join(notes) and "waste" in board and not listed and max(map(len, notes)) < 200, f"Drywall: {board!r}; notes that list walls: {len(listed)}; the longest: {max(map(len, notes))} characters")
 
 nothing = [r["What to quote"] for r in quote if r["Quantity"] in ("0", "0.0")]
 tail = [c for r in sheet for c in r if c.startswith("Not in this list")]

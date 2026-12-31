@@ -90,7 +90,10 @@ check("1d", cost("known") == "$4,902.00", f"all measured, the job cost {cost('kn
 # bill on the whole quantities its sheet asks (+40.81, +41.97, +43.12), with its row and one line that say so. Every figure of the job as it was.
 # Contract 543K: e57798e7d1507cad and c10c79ac433ae3b8 before it. The headings of 44 things whose name both floors have say their level, and
 # h2 has one line more, on its second floor's joists: "over 20 ft: ask the yard; longest 28'-6"".
-WAS = {"h": "8c8ad8342091a929", "h2": "99aeb72a04ec2c17"}
+# Call 558 (the sample says Drywall): 8c8ad8342091a929 and 99aeb72a04ec2c17 before it. Every file this demonstration writes was compared, the
+# program before against this one: with the old names put back each is the same but for the spaces of a printed line and the order of rows
+# kept by name. No figure moved.
+WAS = {"h": "6882f90c435e8ffe", "h2": "8a2fbb76b91f0d2c"}
 RESTS = {"h": 20034.20, "h2": 349895.17}
 for h in ("h", "h2"):
     things = {k: v for k, v in thing_marks(f"{h}-arch.html").items() if v != "Known"}

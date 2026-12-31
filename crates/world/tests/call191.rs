@@ -119,7 +119,7 @@ fn walls_laid_from_a_sheet_are_named_when_its_scale_changes() {
     assert!(again.contains("already has 2 walls found on sheet A-1") && again.contains("level of its own"), "{again}");
 }
 
-// J191-14. By hand: the 30 by 20 ft house laid from its sheet, 4 walls (100 LF) 9 ft high, each priced by gypsum board on its face at a
+// J191-14. By hand: the 30 by 20 ft house laid from its sheet, 4 walls (100 LF) 9 ft high, each priced by drywall on its face at a
 // made-up $3.00/SF: 100 x 9 = 900 SF of gross face, $2,700.00 (no door or window in these walls to take out). All of it rests on the sheet's
 // scale, which was read off the sheet: the list asks after the scale and puts $2,700.00 on it.
 #[test]
@@ -133,8 +133,8 @@ fn walls_laid_from_a_sheet_ride_on_that_sheets_scale_in_the_list_of_what_to_veri
     let walls = vec![w([0.0, 0.0], [30.0, 0.0]), w([30.0, 0.0], [30.0, 20.0]), w([30.0, 20.0], [0.0, 20.0]), w([0.0, 20.0], [0.0, 0.0])];
     let made = plans::lay_found_as(&mut job, &level, "found on sheet A-1", None, 9.0, None, &walls).unwrap();
     for p in &made.walls {
-        job.add_line(p, "Gypsum board, hung and finished", "face_area", Some(Class::Material), false).unwrap();
-        job.set_on_line(p, "unit_cost", Some("Gypsum board, hung and finished"), Some("$3.00/SF"), Status::Known, "made-up price").unwrap();
+        job.add_line(p, "Drywall, hung and finished", "face_area", Some(Class::Material), false).unwrap();
+        job.set_on_line(p, "unit_cost", Some("Drywall, hung and finished"), Some("$3.00/SF"), Status::Known, "made-up price").unwrap();
     }
     job.derive();
     let list = buildos_world::vif::vif(&mut job);

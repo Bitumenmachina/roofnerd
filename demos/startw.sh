@@ -162,7 +162,7 @@ NLAP="$(grep -cE '^  wall [1-4] \(wall-[0-9]+\): lap siding, on its (south|east|
 check s7 "$([ "$NLAP" = 4 ] && echo yes || echo no)" "walls dressed in lap siding on their outside face: $NLAP of 4 (4); read the pictures $OUT/06-model.png and 07-model.png"
 # s8
 SAME="$([ "$(lines_of "$T/s5.json" "wall 1" wall)$(lines_of "$T/s5.json" "wall 2" wall)" = "$(lines_of "$T/s8.json" "wall 1" wall)$(lines_of "$T/s8.json" "wall 2" wall)" ] && [ -n "$(lines_of "$T/s8.json" "wall 1" wall)" ] && echo yes || echo no)"
-check s8 "$([ "$(figure_of "$T/s8.json" "wall 5" wall "Studs, 2x4 at 16 in")" = "11.00 EA" ] && [ "$(figure_of "$T/s8.json" "wall 5" wall "Plates, 2x4")" = "3 pieces" ] && [ "$SAME" = yes ] && echo yes || echo no)" "wall 5 studs $(figure_of "$T/s8.json" "wall 5" wall "Studs, 2x4 at 16 in") (11.00), plates $(figure_of "$T/s8.json" "wall 5" wall "Plates, 2x4") (3), board $(figure_of "$T/s8.json" "wall 5" wall "Gypsum board, both sides") (7.43 sheets); walls 1 and 2 as they were, line for line: $SAME"
+check s8 "$([ "$(figure_of "$T/s8.json" "wall 5" wall "Studs, 2x4 at 16 in")" = "11.00 EA" ] && [ "$(figure_of "$T/s8.json" "wall 5" wall "Plates, 2x4")" = "3 pieces" ] && [ "$SAME" = yes ] && echo yes || echo no)" "wall 5 studs $(figure_of "$T/s8.json" "wall 5" wall "Studs, 2x4 at 16 in") (11.00), plates $(figure_of "$T/s8.json" "wall 5" wall "Plates, 2x4") (3), board $(figure_of "$T/s8.json" "wall 5" wall "Drywall, both sides") (7.43 sheets); walls 1 and 2 as they were, line for line: $SAME"
 # s9
 read -r NA9 NR9 <<<"$( [ "$(have s9)" = yes ] && assemblies_of "$T/s9.json" || echo "none 0")"
 # (The words in the price box, at the top of the window, are not the card's: it reads "Not priced" too since contract 495N.)

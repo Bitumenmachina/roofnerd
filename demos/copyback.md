@@ -95,6 +95,6 @@ off instead, the row says what each did.
 place of 6. Each is a row, and is taken by the name of the thing.
 
 **The sample house** (made up), the judge's two cases (`record/research/judgment-parties-1226.md` 1 and 6). A line
-made of gypsum board by the sheet, swapped for tile by the SF on wall-0017, names both, and the job cost with it taken is the
+made of drywall by the sheet, swapped for tile by the SF on wall-0017, names both, and the job cost with it taken is the
 one the copy's own estimate says. The soil stack moved 6 in north comes off the two water closets and goes into the two
 cold lines behind them: 2 gone, 2 new, and `clashes` run on each file by itself has the same four. (Since contract 488F2 the sample's closets stand 0.15 ft clear of the stack; the check puts them back against it before the copies are made.)

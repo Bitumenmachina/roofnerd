@@ -91,7 +91,7 @@ echo "== What the session left in the saved job =="
 "$P" check "$J"
 "$P" clashes "$J" --clearance "2 in" > "$T/after.txt"; "$P" estimate "$J" | tr -s ' ' > "$T/sheet-after.txt"; "$P" show "$J" > "$T/show.txt"
 # 24.5 ft, its outside face (call 511), by 8 ft 10 1/2 in: 217.44 SF, $521.85; with overhead and profit, $619.96. No flag.
-says "the wall" "Gypsum board, hung and finished 217.4375 SF \$2.40/SF \$521.85" "$T/sheet-after.txt"
+says "the wall" "Drywall, hung and finished 217.4375 SF \$2.40/SF \$521.85" "$T/sheet-after.txt"
 says "the price" "PRICE \$619.96" "$T/sheet-after.txt"
 # Pipe A is 3/4 in clear of the duct's underside; pipe B is in the duct by 2 1/4 in, and
 # everything that rests on is Known.

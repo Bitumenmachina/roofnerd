@@ -13,7 +13,7 @@ By hand, from the starter's rows as they stand:
 | line | quantity | ordered | at | comes to |
 | Lap siding (wall 1) | 180.00 SF | 180.00 SF | $4.25/SF | $765.00 |
 | Wall sheathing (each wall) | 180.00 SF | 180/32 = 5.625, whole: 6 sheets | $18.40/sheet | $110.40 |
-| Gypsum board (each wall) | 180.00 SF, 10% waste: 198.00 SF | 198/32 = 6.1875, whole: 7 sheets | $14.75/sheet | $103.25 |
+| Drywall (each wall) | 180.00 SF, 10% waste: 198.00 SF | 198/32 = 6.1875, whole: 7 sheets | $14.75/sheet | $103.25 |
 
 - **m0, the starter names its materials.** `import assemblies <job> starter`,
   then `price <job> list`: a row for each material the starter's Material
@@ -28,7 +28,7 @@ By hand, from the starter's rows as they stand:
   says it prices 2 lines on 2 things. `lines`: wall 1's and wall 2's
   sheathing each 6 sheets, $110.40. `set <job> "Lap siding" price '$4.25/SF'`:
   1 line on 1 thing, $765.00.
-- **m3, waste and the piece bought are kept.** Gypsum board priced
+- **m3, waste and the piece bought are kept.** Drywall priced
   $14.75/sheet: each wall 7 sheets, $103.25 (the line's 10% waste, the
   material's 32 SF a sheet, whole sheets).
 - **m4, a supplier's list lands.** A made-up list of five rows (Material,
@@ -55,7 +55,7 @@ By hand, from the starter's rows as they stand:
   `estimate` is the same line for line and its file saved again is the same
   byte for byte (its day stamp set aside).
 - **m9, nothing else moved.** `buildos house` is byte for byte
-  (`ea720735ebadb007 (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`); `tools/check.sh` passes.
+  (`3c22b2aa849db36e (ebf46c007473a1c9 before contract 488F2, 84659020e179c83e before call 511's first ruling, 4ef18e97639121c1 before call 505, 945f47204b9a39b0 before call 464)`); `tools/check.sh` passes.
 
 Red first: on the program as it was, m0 fails (the price list is empty after
 the starter comes in) and the rest is not run.

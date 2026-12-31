@@ -17,7 +17,7 @@
 - **b5** Every row of that sheet at $10.00: none is refused, the six rows that were among them (casing and trim at
   the door, both window units, flashing and sealant, casing and trim at the window, window treatment).
 - **b6** `Batt insulation` of the plain sample renamed `Batts, R-21`: refused, and told to use the job's name or `--add`.
-- **b7** Gypsum board, 4x12, $19.50, on the small job, under `Dimensions`, `Dimension`, `Dim`, `Spec` and `Pack size`: not used,
+- **b7** Drywall, 4x12, $19.50, on the small job, under `Dimensions`, `Dimension`, `Dim`, `Spec` and `Pack size`: not used,
   "the job has none of that size". 4x8 under each: taken at $19.50. (As it was: the 4x12 taken as the 4x8, five times.)
 - **b8** 4x12 under `Remarks`: not used, and told to head it Size. "two weeks out" under `Remarks`: the row is taken.
 - **b9** The assembled sample's sheet says the size of what is bought by the roll, pail, bag and piece, against the price list

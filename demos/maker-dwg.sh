@@ -208,8 +208,8 @@ echo "== 19. The sample whole house is what it was =="
 "$P" sixteen "$T/house.json" > /dev/null
 H="$(sha256sum "$T/house.json" | cut -c1-16)"
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-[ "$H" = ea720735ebadb007 ] || { echo "FAIL: the sample whole house is $H, not ea720735ebadb007"; exit 1; }
-printf '    the sample whole house is ea720735ebadb007\n'
+[ "$H" = 3c22b2aa849db36e ] || { echo "FAIL: the sample whole house is $H, not 3c22b2aa849db36e"; exit 1; }
+printf '    the sample whole house is 3c22b2aa849db36e\n'
 
 echo "== 20. box-with-notes.dwg: the faces alone, 24 x 18 x 34.5 in; what was left out said by count =="
 J="$T/j20.json"; newjob "$J"

@@ -73,7 +73,7 @@ is c5 "$(folds "$T/s.html")" "Doors 5|Windows 8|Pieces of equipment 3 Assumed 5|
 echo "== c6. The samples' files"
 "$P" sixteen "$T/a.json" --assembled >/dev/null
 is c6 "$(sha256sum < "$S" | cut -c1-16)" "$(sed -nE 's/^HOUSE=([0-9a-f]{16}).*/\1/p' tools/check.sh)" "the sample"
-is c6 "$(sha256sum < "$T/a.json" | cut -c1-16)" "844ba3d2e602e747" "the sample, assembled"
+is c6 "$(sha256sum < "$T/a.json" | cut -c1-16)" "bcaef06fc879dcbf" "the sample, assembled"
 
 echo
 if [ "$FAILS" = 0 ]; then echo "countsure: every point passes"; else echo "countsure: $FAILS FAIL"; exit 1; fi

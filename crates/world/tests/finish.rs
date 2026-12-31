@@ -59,7 +59,7 @@ fn every_word_of_the_trade_reads_as_its_finish() {
     assert_eq!(finish::divided_in("divided lites"), Some(Lites { upper: None, lower: None }));
     assert_eq!(finish::divided_in("double-hung"), None);
     // What names no finish reads as none: a wall is not dressed in its framing or its paint.
-    for text in ["Wall framing, 2x6 at 16 in", "Batt insulation", "Paint, two coats", "Gypsum board, hung and finished", "Sheathing and weather barrier"] {
+    for text in ["Wall framing, 2x6 at 16 in", "Batt insulation", "Paint, two coats", "Drywall, hung and finished", "Sheathing and weather barrier"] {
         assert_eq!(finish::cladding_in(text), None, "{text}");
     }
     assert_eq!(finish::roofing_in("Roof sheathing"), None);

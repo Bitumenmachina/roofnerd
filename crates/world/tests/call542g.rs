@@ -16,10 +16,10 @@ fn walls() -> Job {
     let w1 = ed::walls(&mut job, &level, &of, &[[0.0, 0.0], [24.0, 0.0]], false, Top::Height("9 ft"), how).unwrap().remove(0);
     let w2 = ed::walls(&mut job, &level, &of, &[[0.0, 30.0], [13.0, 30.0]], false, Top::Height("9 ft"), how).unwrap().remove(0);
     for (w, line, quantity, class, price, rate) in [
-        (&w1, "Gypsum board", "net_area", Class::Material, "$0.62/SF", None),
+        (&w1, "Drywall", "net_area", Class::Material, "$0.62/SF", None),
         (&w1, "Hang and tape", "net_area", Class::Labor, "$64/hr", Some("40 SF/hr")),
         (&w1, "Paint, two coats", "net_area", Class::Subcontract, "$1.15/SF", None),
-        (&w2, "Gypsum board", "net_area", Class::Material, "$0.62/SF", None),
+        (&w2, "Drywall", "net_area", Class::Material, "$0.62/SF", None),
         (&w2, "Tile border", "14", Class::Subcontract, "$31/EA", None),
     ] {
         job.add_line(w, line, quantity, None, false).unwrap();

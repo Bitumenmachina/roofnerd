@@ -78,21 +78,21 @@ check m2b "$([ $RC = 0 ] && [ "$(has "$OUT" "prices 1 line on 1 thing")" = yes ]
 
 # ---- m3. Waste and the piece bought are kept ----
 echo "== m3"
-OUT="$("$P" set "$J" "Gypsum board" price '$14.75/sheet' "${A[@]}" 2>&1)"; RC=$?
+OUT="$("$P" set "$J" "Drywall" price '$14.75/sheet' "${A[@]}" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"
-G="Gypsum board, inside face"
+G="Drywall, inside face"
 G1="$(priced_of "$EST" "$W1" "$G") $(amount_of "$EST" "$W1" "$G")"; G2="$(priced_of "$EST" "$W2" "$G") $(amount_of "$EST" "$W2" "$G")"
-check m3 "$([ $RC = 0 ] && [ "$G1" = '6.1875 sheets $91.27' ] && [ "$G2" = '6.1875 sheets $91.27' ] && echo yes || echo no)" "gypsum board at \$14.75/sheet: exit $RC; wall 1 $G1, wall 2 $G2 (by hand 198 SF with the line's 10% waste, 198 / 32 = 6.1875 sheets, \$91.27)"
+check m3 "$([ $RC = 0 ] && [ "$G1" = '6.1875 sheets $91.27' ] && [ "$G2" = '6.1875 sheets $91.27' ] && echo yes || echo no)" "drywall at \$14.75/sheet: exit $RC; wall 1 $G1, wall 2 $G2 (by hand 198 SF with the line's 10% waste, 198 / 32 = 6.1875 sheets, \$91.27)"
 
 # ---- m4. A supplier's list lands ----
 echo "== m4"
-printf 'Material,Bought by,Price\nWall sheathing,sheet,17.90\nLap siding,SF,4.10\nGypsum board,sheet,13.95\nWeather barrier,roll,175.00\nCedar shakes,SQ,310\n' > "$T/north.csv"
+printf 'Material,Bought by,Price\nWall sheathing,sheet,17.90\nLap siding,SF,4.10\nDrywall,sheet,13.95\nWeather barrier,roll,175.00\nCedar shakes,SQ,310\n' > "$T/north.csv"
 OUT="$("$P" import prices "$J" "$T/north.csv" --supplier "North Yard" "${A[@]}" 2>&1)"; RC=$?
 echo "$OUT" > "$T/m4-out.txt"
 LIST="$("$P" price "$J" list 2>&1)"
 EST="$("$P" estimate "$J" 2>&1)"
 SIDE="$(sed -n '/^SUPPLIERS, SIDE BY SIDE/,$p' <<<"$EST")"
-TAKEN="$(grep -cE '^ +(Wall sheathing|Lap siding|Gypsum board|Weather barrier) from North Yard' <<<"$OUT")"
+TAKEN="$(grep -cE '^ +(Wall sheathing|Lap siding|Drywall|Weather barrier) from North Yard' <<<"$OUT")"
 check m4a "$([ $RC = 0 ] && [ "$TAKEN" = 4 ] && [ "$(all "$OUT" "not used: 1" "Cedar shakes")" = yes ] && echo yes || echo no)" "North Yard's list: exit $RC; $TAKEN prices taken; $(grep -F 'Cedar shakes' <<<"$OUT" | tr -s ' ' | cut -c1-140)"
 check m4b "$([ "$(grep -cE '^    North Yard +~ \$[0-9.]+/[A-Za-z]+' <<<"$LIST")" = 4 ] && [ "$(grep -cE '^    estimator +~ \$[0-9.]+/[A-Za-z]+' <<<"$LIST")" -ge 4 ] && echo yes || echo no)" "the price list has North Yard's column beside the estimator's on $(grep -cE '^    North Yard +~ \$' <<<"$LIST") rows; $(grep -A2 -E '^Wall sheathing  \[' <<<"$LIST" | tr -s ' ' | tr '\n' '|' | cut -c1-200)"
 check m4c "$([ "$(has "$SIDE" "North Yard")" = yes ] && [ "$(grep -E '^  wall [12]: Wall sheathing ' <<<"$SIDE" | grep -cF '$105.72')" = 2 ] && echo yes || echo no)" "the estimate's suppliers side by side: $(grep -E '^  wall 1: Wall sheathing ' <<<"$SIDE" | tr -s ' ') (by hand 5.90625 x \$17.90 = \$105.7219, \$105.72); $(grep -F 'lines in the total' <<<"$SIDE" | tr -s ' ')"
@@ -140,7 +140,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
   draw "$O" "$J8"
   for w in "$W1" "$W2"; do
     "$O" set "$J8" "$w" unit_cost '$18.40' --line "Wall sheathing" "${A[@]}" >/dev/null 2>&1
-    "$O" set "$J8" "$w" unit_cost '$14.75' --line "Gypsum board, inside face" "${A[@]}" >/dev/null 2>&1
+    "$O" set "$J8" "$w" unit_cost '$14.75' --line "Drywall, inside face" "${A[@]}" >/dev/null 2>&1
   done
   "$O" set "$J8" "$W1" unit_cost '$4.25' --line "Lap siding" "${A[@]}" >/dev/null 2>&1
   "$O" estimate "$J8" > "$T/e-old.txt" 2>&1
@@ -159,7 +159,7 @@ echo "== m9"
 "$P" sixteen "$T/h.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-check m9 "$([ "$SUM" = ea720735ebadb007 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was ea720735ebadb007"
+check m9 "$([ "$SUM" = 3c22b2aa849db36e ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 3c22b2aa849db36e"
 
 echo
 if [ $FAILS = 0 ]; then echo "madeof: every point passes"; else echo "madeof: $FAILS points fail"; exit 1; fi

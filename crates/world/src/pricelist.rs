@@ -517,7 +517,7 @@ fn over_the_job(job: &Job, supply: &Supply, lines: &[&&view::SheetLine]) -> Supp
     out
 }
 
-/// The held quotes the estimate's lines have, each said once: "Gypsum board from Pine is held: 2.9 times the job's $14.00/sheet".
+/// The held quotes the estimate's lines have, each said once: "Drywall from Pine is held: 2.9 times the job's $14.00/sheet".
 pub fn held_on(est: &view::Estimate) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for l in &est.lines {

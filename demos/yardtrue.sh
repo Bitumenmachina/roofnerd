@@ -63,8 +63,8 @@ prices() { printf '%s\n' "$2" > "$T/list.csv"; "$P" import prices "$1" "$T/list.
 
 echo "== t1"
 OAK="$T/oak.json"; cp "$TWO" "$OAK"
-prices "$OAK" $'Material,UOM,Price\nGypsum board,sheet,14\nPaint,gal,40' >/dev/null
-prices "$OAK" $'Material,UOM,Price\nGypsum board,sheet,15\nPaint,gal,300' --supplier Oak >/dev/null
+prices "$OAK" $'Material,UOM,Price\nDrywall,sheet,14\nPaint,gal,40' >/dev/null
+prices "$OAK" $'Material,UOM,Price\nDrywall,sheet,15\nPaint,gal,300' --supplier Oak >/dev/null
 EST="$("$P" estimate "$OAK" 2>&1)"
 check t1a "$([ "$(last "$EST" "  total ")" = '$405.00' ] && [ "$(last "$EST" "lines in the total")" = "2 of 33" ] && echo yes || echo no)" "Oak's total $(last "$EST" "  total ") over $(last "$EST" "lines in the total") (by hand 27 x 15.00 = \$405.00)"
 check t1b "$(all "$EST" '$450.00 held' '$720.00 held')" "the held paint is in its column, marked: $(grep -oE '\$[0-9.]+ held' <<<"$EST" | tr '\n' ' ')(by hand 1.5 x 300 and 2.4 x 300)"
@@ -85,9 +85,9 @@ PY
 check t2 "$([ "$BOOK" = "held held 405.00 405.00" ] && echo yes || echo no)" "the paint's cells, what the SUM takes in, its own figure: $BOOK (by hand held, held, 405.00)"
 
 echo "== t3"
-cp "$TWO" "$T/t3.json"; OUT="$(prices "$T/t3.json" $'Item,Size,UOM,Price\nGypsum board,4x12,sheet,19.50\nJoint tape,500 ft roll,roll,8.00\nWall sheathing,4x9 7/16,sheet,26.00\nWeather barrier,9x150,roll,199' --supplier Cedar)"
-check t3a "$([ "$(all "$OUT" "  4 rows read, 0 set: 4 not used" "row 2: Gypsum board, 4x12: the job has none of that size; it asks 4x8, 1/2 in" "row 3: Joint tape, 500 ft roll: the job has none of that size; it asks a 250 ft roll" "row 4: Wall sheathing, 4x9 7/16: the job has none of that size; it asks 4x8, 7/16 in" "row 5: Weather barrier, 9x150: the job has none of that size; it asks a 900 SF roll")" = yes ] && [ "$(has "$OUT" "not read")" = no ] && [ -z "$(job_cost "$("$P" estimate "$T/t3.json" 2>&1)")" ] && echo yes || echo no)" "$(grep 'row [0-9]' <<<"$OUT" | tr -s ' ' | tr '\n' ';')"
-OUT="$(prices "$T/t3.json" $'Item,Size,UOM,Price\nGypsum board,4\' x 8\',sheet,14' --supplier Cedar)"
+cp "$TWO" "$T/t3.json"; OUT="$(prices "$T/t3.json" $'Item,Size,UOM,Price\nDrywall,4x12,sheet,19.50\nJoint tape,500 ft roll,roll,8.00\nWall sheathing,4x9 7/16,sheet,26.00\nWeather barrier,9x150,roll,199' --supplier Cedar)"
+check t3a "$([ "$(all "$OUT" "  4 rows read, 0 set: 4 not used" "row 2: Drywall, 4x12: the job has none of that size; it asks 4x8, 1/2 in" "row 3: Joint tape, 500 ft roll: the job has none of that size; it asks a 250 ft roll" "row 4: Wall sheathing, 4x9 7/16: the job has none of that size; it asks 4x8, 7/16 in" "row 5: Weather barrier, 9x150: the job has none of that size; it asks a 900 SF roll")" = yes ] && [ "$(has "$OUT" "not read")" = no ] && [ -z "$(job_cost "$("$P" estimate "$T/t3.json" 2>&1)")" ] && echo yes || echo no)" "$(grep 'row [0-9]' <<<"$OUT" | tr -s ' ' | tr '\n' ';')"
+OUT="$(prices "$T/t3.json" $'Item,Size,UOM,Price\nDrywall,4\' x 8\',sheet,14' --supplier Cedar)"
 check t3b "$(all "$OUT" "1 row read, 1 set" '$14.00/sheet')" "the job's own size, written 4' x 8', is taken: $(grep 'Gypsum' <<<"$OUT" | tr -s ' ')"
 
 echo "== t4"

@@ -142,7 +142,7 @@ OUT="$("$P" vif one.json)"; says '102 items, ~$29,925.81 cost impact on 105 line
 
 echo; echo "== 10. The samples as they were =="
 [ "$(sha256sum s.json | cut -c1-16)" = "$HOUSE" ] && echo "    sixteen $HOUSE" || fail "sixteen moved"
-[ "$(sha256sum whole.json | cut -c1-16)" = "844ba3d2e602e747" ] && echo "    sixteen --assembled 844ba3d2e602e747" || fail "sixteen --assembled moved"
+[ "$(sha256sum whole.json | cut -c1-16)" = "bcaef06fc879dcbf" ] && echo "    sixteen --assembled bcaef06fc879dcbf" || fail "sixteen --assembled moved"
 
 echo
 if [ "$BAD" -gt 0 ]; then echo "$BAD of the checks above failed"; exit 1; fi

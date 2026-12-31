@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drywall bought for both faces of a partition, and gypsum board with its waste in whole
+# Drywall bought for both faces of a partition, and drywall with its waste in whole
 # sheets (call 143): from an empty job, a house 24 ft by 16 ft with a partition and a
 # door in it, the starter library's partition and exterior wall assemblies, and the
 # board and paint to the figures worked by hand.
@@ -43,11 +43,11 @@ says "$T/part.txt" "net area         123 SF"
 # 16 - 0.5 = 15.5 ft. Both faces: 2 x 15.5 x 9 = 279, less the door's 21 on each: 237 SF; with 10 % waste
 # 260.7 SF; / 32 = 8.146875: the line says its share, 8.1469 sheet
 # (it read 9: sheets are rounded once on the job since call 423; call 439 moved this).
-says "$T/part.txt" "quantity: Gypsum board, both sides 237 SF"
-says "$T/part.txt" "with waste: Gypsum board, both sides 260.7 SF"
-says "$T/part.txt" "to order: Gypsum board, both sides 8.1469 sheets"
+says "$T/part.txt" "quantity: Drywall, both sides 237 SF"
+says "$T/part.txt" "with waste: Drywall, both sides 260.7 SF"
+says "$T/part.txt" "to order: Drywall, both sides 8.1469 sheets"
 says "$T/part.txt" "quantity: Interior paint, both sides 237 SF"
-says "$T/part.txt" "~ waste: Gypsum board, both sides 10%"
+says "$T/part.txt" "~ waste: Drywall, both sides 10%"
 
 echo
 echo "== The south wall: its inside face =="
@@ -56,14 +56,14 @@ block "$SOUTH" > "$T/south.txt"
 # inside face is 24 - 0.5 = 23.5 ft, less the partition's 6 in where it comes in: 23 ft; x 9 = 207, less 15:
 # 192 SF; with waste 211.2 SF; / 32 = 6.6 sheet.
 says "$T/south.txt" "net area         201 SF"
-says "$T/south.txt" "with waste: Gypsum board, inside face 211.2 SF"
-says "$T/south.txt" "to order: Gypsum board, inside face 6.6 sheets"
+says "$T/south.txt" "with waste: Drywall, inside face 211.2 SF"
+says "$T/south.txt" "to order: Drywall, inside face 6.6 sheets"
 says "$T/south.txt" "quantity: Paint, inside face, two coats 192 SF"
 echo
 echo "== The board is bought whole once, on the yard's sheet (call 439) =="
 # 8.1469 + 6.6 = 14.7469 sheets worked out: 15 bought.
 "$P" export supplier "$J" "$T/yard.csv" >/dev/null
-says "$T/yard.csv" "Gypsum board,15,sheet,Assumed,\"4x8, 1/2 in; includes 10 % waste; 14.7469 sheet worked out\","
+says "$T/yard.csv" "Drywall,15,sheet,Assumed,\"4x8, 1/2 in; includes 10 % waste; 14.7469 sheet worked out\","
 echo
 echo "== Two rooms: each one's walls at their faces, less its doors and windows (call 144) =="
 WEST="$(made "$("$P" room "$J" "$S" "West room" --at "6,8" "${K[@]}")")"
@@ -87,4 +87,4 @@ says "$T/east.txt" "wall area        450 SF"
 [ "$(grep -cE "^  Base and trim +51.00 LF" "$T/est.txt")" = 2 ] || { echo "FAIL: each room's base is not 51 LF"; grep -n "Base and trim" "$T/est.txt"; exit 1; }
 echo "    Base and trim: 51.00 LF in each room (54 LF round, less the 3 ft door)"
 echo
-echo "  PASS: a partition's board and paint were bought for both its faces, and gypsum board on it and on an outside wall ordered in whole sheets with its waste, and each room's walls taken off at their faces less its doors and windows, to the figures worked by hand"
+echo "  PASS: a partition's board and paint were bought for both its faces, and drywall on it and on an outside wall ordered in whole sheets with its waste, and each room's walls taken off at their faces less its doors and windows, to the figures worked by hand"

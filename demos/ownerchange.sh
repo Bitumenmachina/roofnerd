@@ -80,7 +80,7 @@ echo "== 5. The choice shown is the one priced =="
 OUT="$(page c.json)"; says "Chosen: Hardwood flooring" "$OUT"
 says 'Allowance $1,254.53; the cost of what is chosen was not sent with this copy' "$OUT"; never '$2,482.77' "$OUT"
 # The two lines whose price is another yard's, never sent, are taken off: the rest is the builder's own.
-for L in "Base and trim" "Ceiling board"; do "$P" remove-line k.json $KITCHEN "$L" >/dev/null; done
+for L in "Base and trim" "Ceiling drywall"; do "$P" remove-line k.json $KITCHEN "$L" >/dev/null; done
 "$P" copy k.json d.json --for "Dana Hill" --with costs >/dev/null
 OUT="$(page d.json)"; says 'Allowance $1,254.53; chosen $2,261.95; $1,007.42 over' "$OUT"; says '$1,196.81 more than the price' "$OUT"
 "$P" set c.json window-0021 type "Window 3 ft × 4 ft" "${K[@]}" >/dev/null

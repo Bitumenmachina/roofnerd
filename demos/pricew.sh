@@ -132,10 +132,10 @@ print("    in the file: %d assemblies; the south wall is %r (%s) with %d lines" 
 # call 164 (a beam, a post, a pad footing), 41 with call 185 (rake trim), 42 with call 196 (Bought and set), 43 with call 402 (the 2x6 partition), 45 with contract 410B (the two ceilings), 47 with contract 410D (the ceiling under a roof, the roof edges: call 441). The
 # count was left behind because no window demonstration was rerun when the library grew (call 430: twice now).
 ok = assemblies == 47 and is_now["value"] == "Exterior wall, 2x6, brick veneer" and is_now["status"] == "Assumed"
-# Framing, sheathing, barrier, insulation, gypsum board, what a finisher buys beside the board (compound, tape,
+# Framing, sheathing, barrier, insulation, drywall, what a finisher buys beside the board (compound, tape,
 # screws and primer: contract 410C), paint, the framing labor and the finish trades' labor (contract 410B), which the
 # two assemblies share; then brick and its ties. The siding and its labor are gone.
-ok = ok and lines == ["Studs, 2x6 at 16 in", "Plates, 2x6", "Headers, two 2x10", "Rough sills, 2x6", "Wall sheathing", "Weather barrier", "Batt insulation", "Gypsum board, inside face", "Joint compound", "Joint tape", "Board screws", "Primer, one coat", "Paint, inside face, two coats", "Frame and sheathe the wall", "Insulate the wall", "Hang and finish the board", "Paint the inside face", "Brick veneer", "Brick ties and flashing"]
+ok = ok and lines == ["Studs, 2x6 at 16 in", "Plates, 2x6", "Headers, two 2x10", "Rough sills, 2x6", "Wall sheathing", "Weather barrier", "Batt insulation", "Drywall, inside face", "Joint compound", "Joint tape", "Drywall screws", "Primer, one coat", "Paint, inside face, two coats", "Frame and sheathe the wall", "Insulate the wall", "Hang and finish drywall", "Paint the inside face", "Brick veneer", "Brick ties and flashing"]
 if not ok:
     print("FAIL: wanted 47 starter assemblies and the brick assembly's nineteen lines, the shared ones first:", assemblies, lines); sys.exit(1)
 PY

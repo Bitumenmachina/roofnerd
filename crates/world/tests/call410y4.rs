@@ -294,7 +294,7 @@ fn v7_take_far_takes_them_with_the_note_a_far_price_had() {
     // Call 464 part D: a row's total is its size's. Windows 57 x 1,188 where it was 17 x 17 x 1,188, -275,616.00; doors 32 x 341
     // where it was 64 x 341, -10,912.00: 63,688,397.83.
     // Call 464 (walls measured on their faces): a row's total grows with its quantity and the line's quantity multiplies it again.
-    // Lap siding 1,863.49 to 1,895.49 SF, about +576,000; gypsum board 228 to 222 sheets, about -39,000; sheathing, paint and
+    // Lap siding 1,863.49 to 1,895.49 SF, about +576,000; drywall 228 to 222 sheets, about -39,000; sheathing, paint and
     // screws about +400: 64,225,408.58 before the starter's waste.
     // Contract 452B2, the starter's waste on five materials, each line's order and its row's total: siding +3,613,256.97 (2,085.039
     // SF at $9,987.34), wall sheathing +17,946.94 (86.0346 sheets at $2,047.98), subfloor +5,346.33 (36.75 at $1,485.55), weather

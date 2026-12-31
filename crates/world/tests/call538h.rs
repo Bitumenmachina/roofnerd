@@ -102,7 +102,7 @@ fn the_page_buys_the_cabinets_and_never_sets_them_against_the_allowance() {
         assert!(buying.contains(what), "{what} is bought: {buying}");
     }
     let chosen = rest.split_once("Chosen:").unwrap().1.split_once("Allowance $1,254.53; chosen").unwrap().0;
-    assert_eq!(chosen.trim(), "Hardwood flooring, Underlayment paper, Base and trim, Gypsum board, Joint compound, Joint tape, Board screws, Primer, Paint");
+    assert_eq!(chosen.trim(), "Hardwood flooring, Underlayment paper, Base and trim, Drywall, Joint compound, Joint tape, Drywall screws, Primer, Paint");
     // 1,228.24 + 122.82 + 108.08.
     assert!(rest.contains("With overhead and profit, $1,459.14 more than the price, if what is chosen stays"), "{rest}");
     assert!(!page.contains("$35,312.39"), "{page}");

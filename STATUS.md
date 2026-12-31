@@ -29,7 +29,7 @@ figure worked by hand in `demos/five.md`. **It passes: 80 checks, none failed.**
 **All seventeen mends of the third round are joined** (checkpoint d2f5a2f4, call 547):
 542A to 542H and 542S, 543A, I, K, L, P, Q, R, 544T. On that tree: 285 test programs,
 3,093 tests, none failed; 157 command-line demonstrations, none failed; the four gates,
-licences and the port map pass; the sample house is ea720735ebadb007, as it was.
+licences and the port map pass; the sample house is 3c22b2aa849db36e, as it was.
 
 **A reading is not changed by the next reading** (call 551, 543M's first ruling): a
 roof's eaves taped on site stay as taped when the overhang is taped after them, and
@@ -95,10 +95,11 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   step that cannot be read; a wire over a receptacle's face, trim that does not close
   at a corner; open items cut mid-sentence; controls that move at larger lettering.
 - **The words fail the deliverable's item 9** (calls 465, 490) until the pass is done
-  and judged. Three pieces of it are in, as checkpoints (calls 555 to 557): the model
+  and judged. Four pieces of it are in, as checkpoints (calls 555 to 558): the model
   window's one word for each thing, the estimate window's title and five sentences,
-  the tables' headings. Left: the bid request's and the field sheet's headings, the
-  sample's names (Drywall, Load center, 12/2), the command line's replies.
+  the tables' headings, the sample's board named Drywall. Left: a clash in one set of
+  words outside the Clashes tab, the written VIF list's and the field sheet's
+  headings, the command line's spellings (calls 559 to 561, written, not built).
 - **The look**: five of section G's sixteen lines fail; a reader would not open it on
   its looks (calls 472, 473, 475, 490).
 - **The sample**: `sixteen` is still the older house with every figure Known; the
@@ -122,9 +123,9 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 | Every crate's tests, in the working tree | the tree of 057b7b0d | 287 programs, 3,101 passed, none failed |
 | Command-line demonstrations | the tree of 057b7b0d | 160, none failed |
 | Gates, licences, port map | the tree of 057b7b0d | pass |
-| Every crate's tests, in the working tree | the words' checkpoint (calls 555 to 557) | 287 programs, 3,101 passed, none failed |
+| Every crate's tests, in the working tree | the words' checkpoint (calls 555 to 558) | 287 programs, 3,101 passed, none failed |
 | Command-line demonstrations; gates, licences, port map | the same tree | 160, none failed; pass |
-| Window demonstrations | the same tree | not run yet: the 40 or so whose scripts moved run next, then all 74 |
+| Window demonstrations | 30696c0f (calls 555 to 557) | 5 of the 34 whose scripts moved were run and pass (saidw, pricedw, pricedcardw, quietw, vocab4w); screensw failed on the estimate window's new title in its script, mended, not re-run; the rest and all 74 are owed on the pass's last commit |
 
 ## The release candidate: the thirteen
 
@@ -156,8 +157,9 @@ a person sees first (calls 548, 549), the first ruling of each open money fault 
 1. The one pass of words (contract 465W; item 9), by the lead, a piece at a time, each
    word confirmed at the trades' own pages (`record/research/survey-words-1230.md`).
    In as checkpoints: the model window (call 555), the estimate window (556), the
-   tables' headings (557). Next: the window demonstrations whose scripts moved; the
-   sample's names; the bid request and the field sheet; the command line's replies.
+   tables' headings (557), the sample's Drywall (558). Next: calls 559 to 561 built
+   and checked; then all 74 window demonstrations and the commit's check on one tip,
+   the manual's pictures retaken.
 2. Section G's five failing lines (item 11), the same way.
 3. What is left of 545N, 543M, 543V and 542E's gap; then the sample drawn as framed.
 4. Then the tag, and Patrick's ruling.

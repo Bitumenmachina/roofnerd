@@ -171,8 +171,8 @@ fi
 
 echo "== l8. The samples"
 "$P" sixteen "$T/p.json" >/dev/null
-is l8 "$(sha256sum < "$T/p.json" | cut -c1-16)" ea720735ebadb007 "the plain sample's file"
-is l8 "$(sha256sum < "$A" | cut -c1-16)" 844ba3d2e602e747 "the assembled sample's file"
+is l8 "$(sha256sum < "$T/p.json" | cut -c1-16)" 3c22b2aa849db36e "the plain sample's file"
+is l8 "$(sha256sum < "$A" | cut -c1-16)" bcaef06fc879dcbf "the assembled sample's file"
 is l8 "$(jobcost "$T/p.json") and $WAS" "394705.37 and 355347.19" "their job costs"
 
 [ "$FAILS" = 0 ] && echo "all pass" || { echo "$FAILS FAIL"; exit 1; }

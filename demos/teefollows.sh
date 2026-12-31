@@ -146,7 +146,7 @@ house "$J" 34 Known 30
 "$P" takeoff "$J" > "$T/tk.txt"; says g1 "$T/tk.txt" "NOTE: wall 8 stops 3 ft 6 in short of wall 2"
 cp "$T/drawn.json" "$J"; "$P" wall "$J" Main "Int 2x4" --points "14,6 24,6" --height "9 ft" "${K[@]}" > /dev/null
 "$P" check "$J" > "$T/ck.txt"; never g2 "$T/ck.txt" "short of"; echo "    g2   a wing wall 9 ft 6 in off is not named"
-for s in sample:eb238df5e295339f house:efebf6f7f9608e04 sixteen:ea720735ebadb007; do
+for s in sample:eb238df5e295339f house:5171ff12de54aec6 sixteen:3c22b2aa849db36e; do
   rm -f "$T/s.json"; "$P" "${s%%:*}" "$T/s.json" > /dev/null; h="$(sha256sum "$T/s.json" | cut -c1-16)"
   [ "$h" = "${s##*:}" ] && echo "    s1   ${s%%:*} saves as before, $h" || bad "s1: ${s%%:*} saves $h, it was ${s##*:}"
   "$P" check "$T/s.json" > "$T/ck.txt"; never s1 "$T/ck.txt" "short of"

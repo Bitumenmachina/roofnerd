@@ -74,11 +74,11 @@ line() { # wall, words, quantity, division, cost type, price, [rate]
   "$P" set "$J" "$1" unit_cost "$6" --line "$2" "${A[@]}" >/dev/null
   "$P" cost-type "$J" "$1" "$5" --line "$2" >/dev/null
 }
-line $W1 "Gypsum board" net_area 9 material '$0.50/SF'
+line $W1 "Drywall" net_area 9 material '$0.50/SF'
 line $W1 "Hang board" net_area 9 labor '$60/hr' "45 SF/hr"
 line $W1 "Paint, two coats" net_area 9 subcontract '$1.10/SF'
 line $W1 "Receptacles, set" 3 16 subcontract '$85/EA'
-line $W2 "Gypsum board" net_area 9 material '$0.50/SF'
+line $W2 "Drywall" net_area 9 material '$0.50/SF'
 line $W2 "Hang board" net_area 9 labor '$60/hr' "45 SF/hr"
 line $W2 "Tile border" 12 9 subcontract '$30/EA'
 EST="$("$P" estimate "$J" 2>&1)"
@@ -146,7 +146,7 @@ cp "$T/clean.json" "$J"
 
 # ---- b2 to b5
 echo "== b2 to b5: bids come back"
-BAY=("wall 1/Gypsum board/u=0.60" "wall 1/Hang board/a=300" "wall 1/Paint, two coats/u= \$1.25" "wall 2/Gypsum board/u=0.60" "wall 2/Hang board/a=150" "wall 2/Tile border/u=35")
+BAY=("wall 1/Drywall/u=0.60" "wall 1/Hang board/a=300" "wall 1/Paint, two coats/u= \$1.25" "wall 2/Drywall/u=0.60" "wall 2/Hang board/a=150" "wall 2/Tile border/u=35")
 fill "$T/r.csv" "$T/bay.csv" "${BAY[@]}" "Excludes=scaffolding" "Good until=January 30" "Bid by=Dana Cole"
 OUT="$("$P" import bid "$J" "$T/bay.csv" --from "Bay Interiors" 2>&1)"; RC=$?
 check b2 "$([ $RC = 0 ] && all "$OUT" "Bay Interiors" "Division 9, Finishes" "\$1,257.00, the sum of 6 rows" "rows priced: 6" "Not priced: 0" "\$1,053.00" "\$204.00 over" "Assumed" "Bay Interiors, typed on our bid request (bay.csv)")" "exit $RC; $(short "$OUT")"
@@ -156,9 +156,9 @@ check b2s "$([ $RC = 0 ] && all "$OUT" "\$21,517.78, the sum of 44 rows" "\$16,1
 fill "$T/r.csv" "$T/north.xlsx" "Total=\$1,000.00"
 OUT="$("$P" import bid "$J" "$T/north.xlsx" --from "North Drywall" 2>&1)"; RC=$?
 check b3 "$([ $RC = 0 ] && all "$OUT" "\$1,000.00, their Total" "one Total for the whole" "\$53.00 under")" "exit $RC; $(short "$OUT")"
-fill "$T/r.csv" "$T/cove.csv" "wall 1/Gypsum board/a=100" "wall 1/Hang board/a=260" "wall 2/Tile border/a=400"
+fill "$T/r.csv" "$T/cove.csv" "wall 1/Drywall/a=100" "wall 1/Hang board/a=260" "wall 2/Tile border/a=400"
 OUT="$("$P" import bid "$J" "$T/cove.csv" --from "Cove Finishes" 2>&1)"; RC=$?
-check b4 "$([ $RC = 0 ] && all "$OUT" "\$760.00, the sum of 3 rows" "rows priced: 3" "Not priced: 3 (wall 1: Paint, two coats; wall 2: Gypsum board; wall 2: Hang board)" "not like for like" "\$690.00: \$70.00 over")" "exit $RC; $(short "$OUT")"
+check b4 "$([ $RC = 0 ] && all "$OUT" "\$760.00, the sum of 3 rows" "rows priced: 3" "Not priced: 3 (wall 1: Paint, two coats; wall 2: Drywall; wall 2: Hang board)" "not like for like" "\$690.00: \$70.00 over")" "exit $RC; $(short "$OUT")"
 fill "$T/r.csv" "$T/dell.csv" "${BAY[@]}" "Total=1,507.00"
 OUT="$("$P" import bid "$J" "$T/dell.csv" --from "Dell Finishes" 2>&1)"; RC=$?
 check b5 "$([ $RC = 0 ] && all "$OUT" "\$1,507.00, their Total" "\$250.00 of their Total is on no row" "not like for like" "\$1,053.00: \$204.00 over")" "exit $RC; $(short "$OUT")"
@@ -206,7 +206,7 @@ LIST="$("$P" bids "$J" 2>&1)"; ONE="$("$P" bids "$J" --division 16 2>&1)"
 check b9b "$([ "$(all "$LIST" "Division 9, Finishes" "\$1,053.00" "-\$53.00" "not like for like" "3 rows Not priced" "\$690.00: \$70.00 over" "their Total is \$1,507.00; their rows come to \$1,257.00" "Division 16, Electrical" "\$255.00" "\$255.00: \$30.00 over" "+\$345.00" "excludes: trenching" "Submitted")" = yes ] && [ "$(grep -c Finishes <<<"$ONE")" = 0 ] && [ "$(all "$ONE" "Volt Electric" "Ohm Electric")" = yes ] && echo yes || echo no)" "$(short "$LIST" 1000)"
 B="$(grep -oE '\(bid-[0-9]+\)' <<<"$(grep -F "Cove Finishes" <<<"$LIST")" | tr -d '()')"
 SHOW="$("$P" show "$J" "$B" 2>&1)"
-check b9c "$(all "$SHOW" "Cove Finishes" "Division 9, Finishes" "Submitted" "\$760.00" "wall 1: Gypsum board" "\$100.00" "wall 2: Tile border" "\$400.00" "Not priced" "cove.csv")" "show $B: $(short "$SHOW" 700)"
+check b9c "$(all "$SHOW" "Cove Finishes" "Division 9, Finishes" "Submitted" "\$760.00" "wall 1: Drywall" "\$100.00" "wall 2: Tile border" "\$400.00" "Not priced" "cove.csv")" "show $B: $(short "$SHOW" 700)"
 check b9d "$(all "$("$P" bids "$T/clean.json" 2>&1)" "no bids on this job")" "a job with none: $("$P" bids "$T/clean.json" 2>&1 | sed -n 1p)"
 
 # ---- b10
@@ -221,7 +221,7 @@ A1="$(same "$J" "$T/clean.json")"; A2="$(same "$S" "$T/s0.json")"
 "$P" sixteen "$T/plain.json" >/dev/null; SUM="$(sha256sum < "$T/plain.json" | cut -c1-16)"
 C="$("$P" check "$J" 2>&1)"; RC=$?; "$P" check "$S" >/dev/null 2>&1; RC2=$?
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 before.
-check b10 "$([ "$A1" = none ] && [ "$A2" = none ] && [ "$SUM" = ea720735ebadb007 ] && [ $RC = 0 ] && [ $RC2 = 0 ] && ! grep -q 'pl::bid' "$T/plain.json" && grep -q 'pl::bid' "$J" && echo yes || echo no)" "moved: small $A1, sample $A2; the plain house saves as $SUM; check with bids: exit $RC and $RC2, $(short "${C##*/}" 120)"
+check b10 "$([ "$A1" = none ] && [ "$A2" = none ] && [ "$SUM" = 3c22b2aa849db36e ] && [ $RC = 0 ] && [ $RC2 = 0 ] && ! grep -q 'pl::bid' "$T/plain.json" && grep -q 'pl::bid' "$J" && echo yes || echo no)" "moved: small $A1, sample $A2; the plain house saves as $SUM; check with bids: exit $RC and $RC2, $(short "${C##*/}" 120)"
 
 # ---- b11
 echo "== b11: not cut"
@@ -260,7 +260,7 @@ both() { [ $RC = 0 ] && [ "$(all "$OUT" "$@")" = yes ] && [ "$(all "$LIST" "$@")
 ROWS=("${BAY[@]}")
 bid "$T/c.csv" "Granite Concrete"
 check m1 "$(kept_out "no row of it names a line of this job")" "exit $RC; $(short "$OUT" 260)"
-fill "$T/r.csv" "$T/m2.csv" "${ROWS[@]}" "scope=Division 16, Electrical"; bid "$T/m2.csv" "Ames"; A1="$(kept_out "6 of its rows are not in Division 16, Electrical" "wall 1: Gypsum board; wall 1: Hang board; wall 1: Paint, two coats; and 3 more")"; SAID="$(short "$OUT" 300)"
+fill "$T/r.csv" "$T/m2.csv" "${ROWS[@]}" "scope=Division 16, Electrical"; bid "$T/m2.csv" "Ames"; A1="$(kept_out "6 of its rows are not in Division 16, Electrical" "wall 1: Drywall; wall 1: Hang board; wall 1: Paint, two coats; and 3 more")"; SAID="$(short "$OUT" 300)"
 for w in "Division 4, Masonry" "system Nope"; do fill "$T/r.csv" "$T/m2.csv" "${ROWS[@]}" "scope=$w"; bid "$T/m2.csv" "Ames"; [ "$(kept_out "no line in $w")" = yes ] || A1=no; SAID="$SAID || $(short "$OUT" 200)"; done
 check m2 "$A1" "$SAID"
 "$P" export subcontractor "$T/s0.json" "$T/r9.csv" --division 9 >/dev/null
@@ -275,13 +275,13 @@ PY
 cp "$T/s0.json" "$M"; OUT="$("$P" import bid "$M" "$T/m4.csv" --from "Ten Rows" 2>&1)"; RC=$?; LIST="$("$P" bids "$M" 2>&1)"
 check m4 "$([ "$(both "not like for like" "231 rows Not priced" "their 10 priced rows come to \$1,500.00" "\$1,188.77: \$311.23 over")" = yes ] && none "$OUT$LIST" "43,201.60")" "$(short "$LIST" 500)"
 fill "$T/r.csv" "$T/m5.csv" "*/*/q=1" "*/*/a=100"; bid "$T/m5.csv" "Ones"
-check m5 "$([ "$(both "not like for like" "6 rows not at the job's quantity" "wall 1: Gypsum board: the job has 180 SF; their sheet says 1 SF")" = yes ] && none "$OUT" "request said")" "$(short "$LIST" 700)"
+check m5 "$([ "$(both "not like for like" "6 rows not at the job's quantity" "wall 1: Drywall: the job has 180 SF; their sheet says 1 SF")" = yes ] && none "$OUT" "request said")" "$(short "$LIST" 700)"
 fill "$T/r.csv" "$T/m6.csv" "${ROWS[@]}" "own=Scaffold|300"; bid "$T/m6.csv" "Own Rows"; SHOW="$("$P" show "$M" bid-0006 2>&1)"
 check m6 "$([ "$(both "\$1,557.00" "not like for like" "\$300.00 on 1 row of their own" "Scaffold" "\$204.00 over")" = yes ] && all "$SHOW" "Scaffold" "\$300.00")" "$(short "$LIST" 500)"
 fill "$T/r.csv" "$T/m7.csv" "${ROWS[@]}" "Total=1257.06"; bid "$T/m7.csv" "Cents"; A1="$([ $RC = 0 ] && [ "$(all "$LIST" "+\$204.06; Submitted")" = yes ] && none "$OUT$LIST" "like for like" "on no row")"; SAID="$(short "$LIST" 200)"
 for t in 1257.07 1507; do fill "$T/r.csv" "$T/m7.csv" "${ROWS[@]}" "Total=$t"; bid "$T/m7.csv" "Cents"; [ "$(both "not like for like" "their Total is \$1,${t:1:3}." "their rows come to \$1,257.00")" = yes ] || A1=no; SAID="$SAID || $(short "$LIST" 400)"; done
 check m7 "$A1" "$SAID"
-fill "$T/r.csv" "$T/m8.csv" "${ROWS[@]}" "wall 1/Paint, two coats/u=incl." "wall 2/Hang board/a=NC" "wall 1/Gypsum board/u=0"; bid "$T/m8.csv" "Free"
+fill "$T/r.csv" "$T/m8.csv" "${ROWS[@]}" "wall 1/Paint, two coats/u=incl." "wall 2/Hang board/a=NC" "wall 1/Drywall/u=0"; bid "$T/m8.csv" "Free"
 check m8 "$([ "$(both "\$774.00" "3 rows at no charge" "\$645.00: \$129.00 over")" = yes ] && all "$OUT" "rows priced: 3; at no charge: 3; Not priced: 0")" "$(short "$OUT" 600)"
 fill "$T/r.csv" "$T/m9.csv" "${ROWS[@]}" "wall 1/Paint, two coats/u=NIC" "wall 2/Tile border/u=N/A"; bid "$T/m9.csv" "Left Out"
 check m9 "$([ "$(both "\$612.00" "excludes: wall 1: Paint, two coats" "\$495.00: \$117.00 over")" = yes ] && all "$OUT$LIST" "rows priced: 4; Not priced: 2" "2 rows Not priced")" "$(short "$OUT" 600)"
@@ -325,8 +325,8 @@ marked() { # the things not read, as said by both; and no whole set against the 
   [ "$(both "not like for like" "$1")" = yes ] && [ "$(none "$OUT$LIST" "53.00 under" "-\$53.00")" = yes ] && echo yes || echo no; }
 plain() { # the list's own line, and nothing marked or unread
   [ $RC = 0 ] && grep -qF -- "$1; Submitted" <<<"$LIST" && [ "$(none "$OUT$LIST$(cat "$M")" "like for like" "on their sheet not read" '"unread"')" = yes ] && echo yes || echo no; }
-fill "$T/r.csv" "$T/c1.csv" "Total=1000" "wall 1/Gypsum board/Where=NOT INCLUDED"; bid "$T/c1.csv" "Where Cell"
-check c1 "$(marked "differs from the job now: wall 1, Gypsum board, Where: their sheet NOT INCLUDED, the job wall 1")" "$(short "$LIST" 400)"
+fill "$T/r.csv" "$T/c1.csv" "Total=1000" "wall 1/Drywall/Where=NOT INCLUDED"; bid "$T/c1.csv" "Where Cell"
+check c1 "$(marked "differs from the job now: wall 1, Drywall, Where: their sheet NOT INCLUDED, the job wall 1")" "$(short "$LIST" 400)"
 fill "$T/r.csv" "$T/c2.csv" "Total=1000" "wall 2/Tile border/How sure=by others"; bid "$T/c2.csv" "Sure Cell"
 check c2 "$(marked "differs from the job now: wall 2, Tile border, How sure: their sheet by others, the job Assumed")" "$(short "$LIST" 400)"
 fill "$T/r.csv" "$T/c3.csv" "Total=1000" "count=7 other lines, painting excluded, are not in this list"; bid "$T/c3.csv" "Count Line"
@@ -355,7 +355,7 @@ check c8 "$A1" "$SAID"
 python3 -I - "$T" <<'PY'
 import openpyxl, sys
 t = sys.argv[1]
-price = {("wall 1", "Gypsum board"): (8, .6), ("wall 1", "Hang board"): (9, 300), ("wall 1", "Paint, two coats"): (8, 1.25), ("wall 2", "Gypsum board"): (8, .6), ("wall 2", "Hang board"): (9, 150), ("wall 2", "Tile border"): (8, 35)}
+price = {("wall 1", "Drywall"): (8, .6), ("wall 1", "Hang board"): (9, 300), ("wall 1", "Paint, two coats"): (8, 1.25), ("wall 2", "Drywall"): (8, .6), ("wall 2", "Hang board"): (9, 150), ("wall 2", "Tile border"): (8, 35)}
 for name in ("rows", "total"):
     wb = openpyxl.load_workbook(f"{t}/r.xlsx"); ws = wb.active; n = 0
     for r in ws.iter_rows():
@@ -393,16 +393,16 @@ K="$T/judge.json"
 "$P" wall "$K" level-0002 type-0003 --points "0,0 24,0" --height "9 ft" "${A[@]}" >/dev/null
 "$P" wall "$K" level-0002 type-0003 --points "0,30 13,30" --height "9 ft" "${A[@]}" >/dev/null
 J="$K"
-line $W1 "Gypsum board 5/8 in" net_area 9 material '$0.62/SF'
+line $W1 "Drywall 5/8 in" net_area 9 material '$0.62/SF'
 line $W1 "Hang and tape" net_area 9 labor '$64/hr' "40 SF/hr"
 line $W1 "Paint, two coats" net_area 9 subcontract '$1.15/SF'
-line $W2 "Gypsum board 5/8 in" net_area 9 material '$0.62/SF'
+line $W2 "Drywall 5/8 in" net_area 9 material '$0.62/SF'
 line $W2 "Tile border" 14 9 subcontract '$31/EA'
 line $W1 "Receptacles" 5 16 subcontract '$92/EA'
 check j0 "$(all "$("$P" estimate "$K" 2>&1)" "\$1,694.46   6 lines" "\$1,234.46   5 lines" "\$460.00   1 line")" "$(short "$("$P" estimate "$K" 2>&1 | grep -E 'Job cost|9 Finishes|16 Electrical')")"
 "$P" export subcontractor "$K" "$T/k.csv" --division 9 >/dev/null
 "$P" export subcontractor "$K" "$T/k.xlsx" --division 9 >/dev/null
-B5="Gypsum board 5/8 in"; PT="Paint, two coats"
+B5="Drywall 5/8 in"; PT="Paint, two coats"
 PRICED=("wall 1/$B5/u=0.70" "wall 1/Hang and tape/u=1.75" "wall 1/$PT/u=1.20" "wall 2/$B5/u=0.70" "wall 2/Tile border/u=33")
 LUMP=("Total=1100" "Bid by=Dana Birch")
 # A sheet made from the program's own workbook with openpyxl, the way the judge made his: `mk out.xlsx op...`.
@@ -424,7 +424,7 @@ for op in ops:
     elif k in ("by", "includes", "excludes", "until", "date"):
         under({"by": "Bid by", "includes": "Includes", "excludes": "Excludes", "until": "Good until", "date": "Date"}[k])[1].value = v
     elif k == "priced":
-        for (w, s, p) in (("wall 1", "Gypsum board 5/8 in", .7), ("wall 1", "Hang and tape", 1.75), ("wall 1", "Paint, two coats", 1.2), ("wall 2", "Gypsum board 5/8 in", .7), ("wall 2", "Tile border", 33)):
+        for (w, s, p) in (("wall 1", "Drywall 5/8 in", .7), ("wall 1", "Hang and tape", 1.75), ("wall 1", "Paint, two coats", 1.2), ("wall 2", "Drywall 5/8 in", .7), ("wall 2", "Tile border", 33)):
             row(w, s)[h.index("Unit price")].value = p
     elif k == "amounts":  # every row's Amount a formula
         for r in ws.iter_rows():
@@ -729,7 +729,7 @@ import sys, openpyxl
 wb = openpyxl.load_workbook(sys.argv[1]); ws = wb.active
 t = wb.copy_worksheet(ws); t.title = "Revised"
 h = [c.value for c in next(r for r in t.iter_rows() if r[0].value == "Ref")]
-for (w, s, p) in (("wall 1", "Gypsum board 5/8 in", .5), ("wall 1", "Hang and tape", 1.5), ("wall 1", "Paint, two coats", 1.0), ("wall 2", "Gypsum board 5/8 in", .5), ("wall 2", "Tile border", 30)):
+for (w, s, p) in (("wall 1", "Drywall 5/8 in", .5), ("wall 1", "Hang and tape", 1.5), ("wall 1", "Paint, two coats", 1.0), ("wall 2", "Drywall 5/8 in", .5), ("wall 2", "Tile border", 30)):
     next(r for r in t.iter_rows() if len(r) > 2 and r[1].value == w and r[2].value == s)[h.index("Unit price")].value = p
 wb.save(sys.argv[1])
 PY
@@ -1007,7 +1007,7 @@ PY
 U="$T/u7.json"; "$P" new "$U" "Peña cottage – 2½ story (made up)" >/dev/null
 "$P" level "$U" Main --elevation "0 ft" --height "9 ft" "${A[@]}" >/dev/null; "$P" type "$U" wall "Six" --thickness "6 in" "${A[@]}" >/dev/null
 "$P" wall "$U" level-0002 type-0003 --points "0,0 24,0" --height "9 ft" "${A[@]}" >/dev/null; "$P" wall "$U" level-0002 type-0003 --points "0,30 13,30" --height "9 ft" "${A[@]}" >/dev/null
-for l in "4|Backer board ½ in × 3 ft|net_area" "4|Gypsum board|net_area" "5|Gypsum board|net_area" "4|Corner bead|0"; do IFS='|' read -r w what q <<<"$l"; n=(); [ "$q" != 0 ] || n=(--status Known --source "made-up count"); "$P" line "$U" "wall-000$w" "$what" "$q" "${n[@]}" --division 9 >/dev/null; done
+for l in "4|Backer board ½ in × 3 ft|net_area" "4|Drywall|net_area" "5|Drywall|net_area" "4|Corner bead|0"; do IFS='|' read -r w what q <<<"$l"; n=(); [ "$q" != 0 ] || n=(--status Known --source "made-up count"); "$P" line "$U" "wall-000$w" "$what" "$q" "${n[@]}" --division 9 >/dev/null; done
 "$P" export subcontractor "$U" "$T/u7.csv" --division 9 >/dev/null
 check u6 "$(all "$(cat "$T/u7.csv")" "There is no Corner bead on wall 1, so it has no row to price.")" "$(grep "Corner bead" "$T/u7.csv")"
 python3 -I - "$T" <<'PY'

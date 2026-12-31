@@ -48,8 +48,8 @@ to the cent, half up.
 | 3 | first floor's floor | Place and finish concrete | 1,154.25 SF | $2.40/SF | $2,770.20 |
 | 6 | second floor's floor | Subfloor | 1,154.25 x 1.05 / 32 = 37.8738 sheets | $36.50 | $1,382.39 |
 | 6 | second floor's floor | Floor joists, 2x10 at 16 in | 40.5 ft / 16 in = 30.4 spaces: 31 on the marks and one at the end, 32 EA | $24.80 | $793.60 |
-| 9 | first floor's south wall | Gypsum board, inside face | (39.5 x 10 - 70) x 1.10 / 32 = 11.1719 sheets | $14.20 | $158.64 |
-| 9 | first floor's east wall | Gypsum board, inside face | 239.25 x 1.10 / 32 = 8.2242 sheets | $14.20 | $116.78 |
+| 9 | first floor's south wall | Drywall, inside face | (39.5 x 10 - 70) x 1.10 / 32 = 11.1719 sheets | $14.20 | $158.64 |
+| 9 | first floor's east wall | Drywall, inside face | 239.25 x 1.10 / 32 = 8.2242 sheets | $14.20 | $116.78 |
 | 15 | riser to the attic, piece 2 | Ductwork, installed | 26.2 - 14 = 12.20 LF | $18/LF | $219.60 |
 | 16 | service entrance, elbow 1 | Fitting, installed | 1 EA, a conduit's elbow, so Division 16 | $38 | $38.00 |
 
@@ -83,7 +83,7 @@ What contract 488F2 moved, from $355,097.22:
 
 Each row that had no size had it from nobody. The starter now says one, and the row
 reads **Assumed**: a header two 2x10, a rim joist 2x10, wall and roof sheathing 7/16 in,
-subfloor 23/32 in, gypsum board 1/2 in, all sheets 4x8. The drawings decide.
+subfloor 23/32 in, drywall 1/2 in, all sheets 4x8. The drawings decide.
 A lumber's species and grade, a batt's R value, concrete's strength and a trim's section
 are not on the sheet: the job has no place that holds one with where it came from.
 

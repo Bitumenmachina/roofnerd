@@ -177,7 +177,7 @@ fn the_figure_is_given_where_a_line_names_it_and_net_area_is_as_it_was() {
     let before = measure(&mut h.job, &west, "net_area").unwrap();
     assert_eq!(before.value, Some(144.0));
     h.job.add_line(&west, "Lap siding", "net_area + gable_area", Some(Class::Material), false).unwrap();
-    h.job.add_line(&west, "Gypsum board", "net_area", Some(Class::Material), false).unwrap();
+    h.job.add_line(&west, "Drywall", "net_area", Some(Class::Material), false).unwrap();
     h.job.derive();
     let after = measure(&mut h.job, &west, "net_area").unwrap();
     assert_eq!((after.value, after.status), (before.value, before.status), "net_area is as it was");
@@ -186,7 +186,7 @@ fn the_figure_is_given_where_a_line_names_it_and_net_area_is_as_it_was() {
     let siding = quantity(&mut h.job, &west, "Lap siding");
     // The line names the outside face since call 511, ruling 1: 16.5 x 9 = 148.50 SF, and the gable's 40.2188.
     assert_eq!((siding.value, siding.status), (Some(188.7188), Status::Assumed), "{siding:?}");
-    assert_eq!(quantity(&mut h.job, &west, "Gypsum board").value, Some(148.5), "a line typed on an outside wall is of its outside face (144.0 before call 511)");
+    assert_eq!(quantity(&mut h.job, &west, "Drywall").value, Some(148.5), "a line typed on an outside wall is of its outside face (144.0 before call 511)");
     // At $4.00 a square foot: 188.7188 x 4 = $754.88 (184.2188 and $736.88 on the center line).
     h.job.set_on_line(&west, "unit_cost", Some("Lap siding"), Some("$4.00/SF"), Status::Known, "made-up price").unwrap();
     h.job.derive();
@@ -255,7 +255,7 @@ fn the_starter_outside_walls_price_the_gable_and_the_inside_does_not() {
     let west = h.walls[3].clone();
     h.job.apply(&west, "Exterior wall, 2x6, lap siding", "the starter library").unwrap();
     h.job.derive();
-    for (line, want) in [("Weather barrier", 188.72), ("Wall sheathing", 188.72), ("Lap siding", 188.72), ("Hang the siding", 188.72), ("Batt insulation", 148.5), ("Gypsum board, inside face", 139.5), ("Paint, inside face, two coats", 139.5)] {
+    for (line, want) in [("Weather barrier", 188.72), ("Wall sheathing", 188.72), ("Lap siding", 188.72), ("Hang the siding", 188.72), ("Batt insulation", 148.5), ("Drywall, inside face", 139.5), ("Paint, inside face, two coats", 139.5)] {
         let q = quantity(&mut h.job, &west, line);
         assert_eq!(q.value.map(|v| (v * 100.0).round() / 100.0), Some(want), "{line}: {q:?}");
     }

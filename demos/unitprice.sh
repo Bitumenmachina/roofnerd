@@ -359,7 +359,7 @@ FT="$(first "$("$P" type "$S" floor "Floor, 12 in" --thickness "12 in" "${A[@]}"
 SHEDROWS="$(rows "$T/shed.csv" | awk -F'|' 'got && $1 != "" && $1 !~ /^Not in this list/ {n++} $1 == "What to quote" {got=1} END {print n}')"
 python3 -I - "$T/shed.csv" "$T/shed-filled.csv" <<'PY'
 import csv, sys
-price = {"Stud, 2x6": "7.00", "Plate, 2x6": "9.00", "Header": "4.00", "Sill, 2x6": "1.00", "Wall sheathing": "22.00", "Weather barrier": "150.00", "Batt insulation": "1.00", "Lap siding": "3.00", "Corner board": "2.00", "Gypsum board": "14.00", "Joint compound": "10.00", "Joint tape": "0.05", "Board screws": "8.00", "Primer": "20.00", "Paint": "40.00", "Stud, 2x4": "4.00", "Plate, 2x4": "6.00", "Sill, 2x4": "1.00", "Hardwood flooring": "5.00", "Underlayment paper": "0.10", "Base and trim": "3.00"}
+price = {"Stud, 2x6": "7.00", "Plate, 2x6": "9.00", "Header": "4.00", "Sill, 2x6": "1.00", "Wall sheathing": "22.00", "Weather barrier": "150.00", "Batt insulation": "1.00", "Lap siding": "3.00", "Corner board": "2.00", "Drywall": "14.00", "Joint compound": "10.00", "Joint tape": "0.05", "Drywall screws": "8.00", "Primer": "20.00", "Paint": "40.00", "Stud, 2x4": "4.00", "Plate, 2x4": "6.00", "Sill, 2x4": "1.00", "Hardwood flooring": "5.00", "Underlayment paper": "0.10", "Base and trim": "3.00"}
 rows = list(csv.reader(open(sys.argv[1])))
 h = next(i for i, r in enumerate(rows) if r and r[0] == "What to quote")
 at = len(rows[h]) - 1

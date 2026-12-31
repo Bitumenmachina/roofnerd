@@ -1311,7 +1311,7 @@ mod tests {
             "Interior wainscot, stone tile, 42 in",
             "Brick ties",
             "Wall framing, 2x6 at 16 in",
-            "Gypsum board, hung and finished",
+            "Drywall, hung and finished",
         ] {
             assert_eq!(cladding_in(text), None, "{text}");
         }

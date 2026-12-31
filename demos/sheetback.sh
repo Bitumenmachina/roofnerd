@@ -125,18 +125,18 @@ check b6 "$(all "$OUT" "42 rows read, 41 set: 1 not used" "row 7: the job has no
 echo "== b7"
 UNDER=""; TAKEN=""
 for head in Dimensions Dimension Dim Spec "Pack size"; do
-  printf 'Item,%s,UOM,Price\nGypsum board,4x12,sheet,19.50\n' "$head" > "$T/d.csv"; cp "$M" "$T/d.json"
-  UNDER="$UNDER$(all "$(bring "$T/d.json" "$T/d.csv" Cedar)" "0 set: 1 not used" "Gypsum board, 4x12: the job has none of that size; it asks 4x8, 1/2 in") "
-  printf 'Item,%s,UOM,Price\nGypsum board,4x8,sheet,19.50\n' "$head" > "$T/d.csv"; cp "$M" "$T/d.json"
+  printf 'Item,%s,UOM,Price\nDrywall,4x12,sheet,19.50\n' "$head" > "$T/d.csv"; cp "$M" "$T/d.json"
+  UNDER="$UNDER$(all "$(bring "$T/d.json" "$T/d.csv" Cedar)" "0 set: 1 not used" "Drywall, 4x12: the job has none of that size; it asks 4x8, 1/2 in") "
+  printf 'Item,%s,UOM,Price\nDrywall,4x8,sheet,19.50\n' "$head" > "$T/d.csv"; cp "$M" "$T/d.json"
   TAKEN="$TAKEN$(all "$(bring "$T/d.json" "$T/d.csv" Cedar)" "1 row read, 1 set" '$19.50/sheet') "
 done
 check b7a "$([ "$UNDER" = "yes yes yes yes yes " ] && echo yes || echo no)" "a 4x12 not used under each of the five heads: $UNDER"
 check b7b "$([ "$TAKEN" = "yes yes yes yes yes " ] && echo yes || echo no)" "a 4x8 taken under each: $TAKEN"
 
 echo "== b8"
-printf 'Item,UOM,Price,Remarks\nGypsum board,sheet,19.50,4x12\n' > "$T/d.csv"; cp "$M" "$T/d.json"; OUT="$(bring "$T/d.json" "$T/d.csv" Cedar)"
-check b8a "$(all "$OUT" "0 set: 1 not used" "row 2: Gypsum board: its size, 4x12, is under \"Remarks\", which is not read: head that column Size")" "$(grep 'row 2' <<<"$OUT" | tr -s ' ')"
-printf 'Item,UOM,Price,Remarks\nGypsum board,sheet,19.50,two weeks out\n' > "$T/d.csv"; OUT="$(bring "$T/d.json" "$T/d.csv" Cedar)"
+printf 'Item,UOM,Price,Remarks\nDrywall,sheet,19.50,4x12\n' > "$T/d.csv"; cp "$M" "$T/d.json"; OUT="$(bring "$T/d.json" "$T/d.csv" Cedar)"
+check b8a "$(all "$OUT" "0 set: 1 not used" "row 2: Drywall: its size, 4x12, is under \"Remarks\", which is not read: head that column Size")" "$(grep 'row 2' <<<"$OUT" | tr -s ' ')"
+printf 'Item,UOM,Price,Remarks\nDrywall,sheet,19.50,two weeks out\n' > "$T/d.csv"; OUT="$(bring "$T/d.json" "$T/d.csv" Cedar)"
 check b8b "$(all "$OUT" "1 row read, 1 set" 'not read: the column "Remarks"')" "$(grep 'rows\? read' <<<"$OUT" | tr -s ' ')"
 
 echo "== b9"
@@ -168,7 +168,7 @@ OUT="$(bring "$T/a.json" "$T/a-back.csv" Cedar)"
 check b9c "$(all "$OUT" " 2 set" "Joint tape from Cedar: \$5.00/roll" "Weather barrier from Cedar: \$180.00/roll" "  not used: 0")" "come back on its own rows: $(grep 'rows read' <<<"$OUT" | tr -s ' ')"
 
 echo "== b10"
-LIST=$'Description,U/M,Your Price\nGypsum board,sheet,14.00'; OTHER=$'Description,U/M,Your Price\nWall sheathing,sheet,21.00'; COVER="Cedar Yard, prices good for 30 days"
+LIST=$'Description,U/M,Your Price\nDrywall,sheet,14.00'; OTHER=$'Description,U/M,Your Price\nWall sheathing,sheet,21.00'; COVER="Cedar Yard, prices good for 30 days"
 book "$T/cover.xlsx" "Cover=$COVER" "Pricing=$LIST"; book "$T/two.xlsx" "Cover=$COVER" "Lumber=$OTHER" "Board=$LIST"; book "$T/none.xlsx" "Cover=$COVER" "Terms=Net 30"
 cp "$M" "$T/d.json"; OUT="$(bring "$T/d.json" "$T/cover.xlsx" Cedar)"
 check b10a "$(all "$OUT" "1 row read, 1 set" 'read from the sheet "Pricing"' '$14.00/sheet')" "$(grep 'read from' <<<"$OUT" | tr -s ' ')"
@@ -179,9 +179,9 @@ check b10c "$([ $RC != 0 ] && [ "$(all "$OUT" '"Cover"' '"Terms"' "--sheet")" = 
 
 echo "== b11"
 cp "$M" "$T/d.json"
-printf 'Item,UOM,Price\nGypsum board,sheet,14\nWall sheathing,sheet,21\nJoint tape,roll,5\nJoint compound,pail,20\nPaint,gal,40\nPrimer,gal,30\nBoard screws,lb,6\nBatt insulation,SF,0.9\nLap siding,SF,4\nWeather barrier,roll,170\nDrip edge,piece,9\nIce barrier,roll,80\n' > "$T/d.csv"
+printf 'Item,UOM,Price\nDrywall,sheet,14\nWall sheathing,sheet,21\nJoint tape,roll,5\nJoint compound,pail,20\nPaint,gal,40\nPrimer,gal,30\nDrywall screws,lb,6\nBatt insulation,SF,0.9\nLap siding,SF,4\nWeather barrier,roll,170\nDrip edge,piece,9\nIce barrier,roll,80\n' > "$T/d.csv"
 OUT="$("$P" import prices "$T/d.json" "$T/d.csv" "${Q[@]}" 2>&1)"
-check b11 "$(has "$OUT" "12 prices had none before them: nothing to check them against: Gypsum board; Wall sheathing; Joint tape; Joint compound; Paint; Primer; Board screws; Batt insulation; Lap siding; Weather barrier; and 2 more")" "$(grep 'nothing to check' <<<"$OUT" | tr -s ' ')"
+check b11 "$(has "$OUT" "12 prices had none before them: nothing to check them against: Drywall; Wall sheathing; Joint tape; Joint compound; Paint; Primer; Drywall screws; Batt insulation; Lap siding; Weather barrier; and 2 more")" "$(grep 'nothing to check' <<<"$OUT" | tr -s ' ')"
 
 echo
 if [ $FAILS = 0 ]; then echo "sheetback: all points pass"; else echo "sheetback: $FAILS points fail"; exit 1; fi

@@ -10,7 +10,7 @@ use buildos_world::value::Status;
 use buildos_world::*;
 
 const K: ed::Entered = ed::Entered { status: Status::Known, source: "made-up plan" };
-const BOARD: &str = "Gypsum board";
+const BOARD: &str = "Drywall";
 const SIDING: &str = "Lap siding";
 const HANG: &str = "Hang board";
 const WRAP: &str = "House wrap";
@@ -381,7 +381,7 @@ fn a_thing_added_in_an_unpriced_copy_comes_in_not_priced_and_is_not_said_to_be_k
     let list = compare(&mut h.job, &mut copy).unwrap();
     let text = list.lines().join("\n");
     // Its board is the job's material and is priced by it, 80 SF at $1.37; its siding has no price of its own.
-    has(&text, &["Gypsum board: 80 SF, $109.60", "Lap siding: 88 SF, not priced", "1 added"]);
+    has(&text, &["Drywall: 80 SF, $109.60", "Lap siding: 88 SF, not priced", "1 added"]);
     take(&mut h.job, &mut copy, &Which::All).unwrap();
     let text = save(&mut h.job);
     never(&text, &["kept by the builder"]);

@@ -99,13 +99,13 @@ is 7b "$(row 5 3)" "12.0000,0.2500 12.0000,15.7500" "wall 5's, from the middle o
 is 7c "$(cut -d'|' -f4 <<<"$W" | sort | uniq -c | awk '{$1=$1};1' | paste -sd';')" "1 none;4 outside face" "the face each wall holds"
 # The first estimate.
 priced_at() { "$P" set "$T/first.json" "$1" price "$2" --status Assumed --source "made-up price" >/dev/null 2>&1 || true; }
-priced_at "Lap siding" '$5.00/SF'; priced_at "Gypsum board" '$16.00/sheet'; priced_at "Batt insulation" '$1.00/SF'
+priced_at "Lap siding" '$5.00/SF'; priced_at "Drywall" '$16.00/sheet'; priced_at "Batt insulation" '$1.00/SF'
 "$P" estimate "$T/first.json" > "$T/est.txt" 2>&1 || true
 lines_of() { awk -v n="$1  [wall]" 'index($0, n)==1 {on=1; next} on && /^[^ ]/ {on=0} on && /^  [A-Z]/' "$T/est.txt"; }
 is 8a "$(lines_of "wall 1" | grep -c .)" 20 "lines on wall 1"
 is 8b "$(lines_of "wall 5" | grep -c .)" 13 "lines on wall 5"
 is 8c "$(lines_of "wall 5" | grep -ciE 'sheathing|barrier|siding|corner board|batt' || true)" 0 "sheathing, barrier, siding, corner boards or batts on wall 5"
-grep -q '~9.281[23] sheets .*148\.50' <<<"$(lines_of "wall 5")" && r=yes || r=no; check 8d $r "wall 5's gypsum board, both sides, 9.2813 sheets, \$148.50"
+grep -q '~9.281[23] sheets .*148\.50' <<<"$(lines_of "wall 5")" && r=yes || r=no; check 8d $r "wall 5's drywall, both sides, 9.2813 sheets, \$148.50"
 grep -qF '$5,199.74' "$T/est.txt" && r=yes || r=no; check 8e $r "the estimate, \$5,199.74 by hand: $(grep -oE '\$[0-9],[0-9]{3}\.[0-9]{2}' "$T/est.txt" | sort -u | paste -sd' ')"
 # The face held.
 K=(--status Known --source "made-up plan")
