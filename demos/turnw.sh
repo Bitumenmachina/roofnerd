@@ -105,12 +105,12 @@ says "in hand" "Panelboard, 200 A: click to place." "$LOG"
 # near it: the saved job says where). 15 in wide, it reaches 7 1/2 in each way: to
 # 24.125 ft east, past the wall's near face at 23.75 ft by 0.375 ft, 4 1/2 in. That is
 # the least the two would have to part by, so it is how far they are into each other.
-grep -qE 'Placed on Ground\. It is in the same space as [Ww]all 2 \([0-9 /]+ in into each other\)\.' <<<"$LOG" || { echo "FAIL: placing it into the wall was not said"; echo "$LOG"; exit 1; }
-SAID_IN="$(grep -oE 'Placed on Ground\. It is in the same space as [Ww]all 2 \([0-9 /]+ in' <<<"$LOG" | head -1 | sed -E 's/.*\(//; s/ in$//')"
-echo "    placed: in the same space as wall 2, $SAID_IN in into each other"
+grep -qE 'Placed on Ground\. Clashes with [Ww]all 2, overlap [0-9 /]+ in\.' <<<"$LOG" || { echo "FAIL: placing it into the wall was not said"; echo "$LOG"; exit 1; }
+SAID_IN="$(grep -oE 'Placed on Ground\. Clashes with [Ww]all 2, overlap [0-9 /]+ in' <<<"$LOG" | head -1 | sed -E 's/.*overlap //; s/ in$//')"
+echo "    placed: clashes with wall 2, overlap $SAID_IN in"
 # A quarter turn: its 4 in is now east and west, 2 in each way of 23.5: to 23.667 ft,
 # an inch short of the wall's face.
-says "the turn" "Turned Panelboard, 200 A a quarter: its width runs north and south. It is clear of everything." "$LOG"
+says "the turn" "Turned Panelboard, 200 A a quarter: its width runs north and south. No clash." "$LOG"
 says "the library written out" "turned items.csv written to job. | Catalog, 57 items." "$LOG"
 says "the change, and what stands" "Panelboard, 200 A: changed: its width; the one placed is now that size" "$LOG"
 

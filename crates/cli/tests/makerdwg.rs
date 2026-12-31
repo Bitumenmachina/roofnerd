@@ -46,10 +46,10 @@ fn each_size_is_assumed_and_names_the_file_the_extent_and_the_unit() {
     let dir = folder("assumed");
     let (ok, said) = import(&dir, "box-faces-mm.dwg", &["--as", "fixture", "--name", "Box, metric"]);
     assert!(ok, "{said}");
-    assert!(said.contains("box-faces-mm.dwg: a maker's model (DWG saved as AutoCAD 2018, the file states millimetres): 1 item made"), "{said}");
+    assert!(said.contains("box-faces-mm.dwg: a maker's model (DWG saved as AutoCAD 2018, the file states millimeters): 1 item made"), "{said}");
     for (what, shown, axis) in [("width", "24.0157 in", "across (the file's x)"), ("depth", "17.9921 in", "front to back (the file's y)"), ("height", "34.4882 in", "up (the file's z)")] {
         let line = line_of(&said, &format!("~ {what}"));
-        assert!(line.contains(shown) && line.contains(&format!("box-faces-mm.dwg: the extent of its body, {axis}; the file states millimetres")), "{line}");
+        assert!(line.contains(shown) && line.contains(&format!("box-faces-mm.dwg: the extent of its body, {axis}; the file states millimeters")), "{line}");
         let size = size_in_job(&dir, "Box, metric", what);
         assert_eq!(size["status"], "Assumed", "{size}");
         assert!(size["source"].as_str().unwrap().contains("box-faces-mm.dwg: the extent of its body"), "{size}");
@@ -235,7 +235,7 @@ fn the_words_of_call_327() {
     assert!(ok && line_of(&said, "~ width").contains("24 in") && said.contains("left out of its sizes: 1 mesh of no size"), "{said}");
     let (ok, said) = import(&dir, "mesh-ac1015.dwg", &["--as", "fixture"]);
     assert!(ok && said.contains("1 mesh, not vouched for") && !said.contains("1 mesh read"), "{said}");
-    for (name, unit) in [("box-yd.dwg", "yards"), ("box-dm.dwg", "decimetres"), ("box-usft.dwg", "US survey feet")] {
+    for (name, unit) in [("box-yd.dwg", "yards"), ("box-dm.dwg", "decimeters"), ("box-usft.dwg", "US survey feet")] {
         let (ok, said) = import(&dir, name, &["--as", "fixture"]);
         assert!(ok, "{said}");
         assert!(line_of(&said, "~ width").contains("24 in") && line_of(&said, "~ depth").contains("18 in") && line_of(&said, "~ height").contains("34 1/2 in"), "{said}");

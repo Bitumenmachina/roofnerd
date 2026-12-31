@@ -142,7 +142,7 @@ fn kept_nothing_of(format: u8, extra: usize) -> String {
         named.push("GPS time");
     }
     if matches!(format, 2 | 3 | 5 | 7 | 8 | 10) {
-        named.push("colour");
+        named.push("color");
     }
     if matches!(format, 8 | 10) {
         named.push("near infrared");

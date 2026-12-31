@@ -47,7 +47,9 @@ it would be cut. A digit is 7 pixels, a comma or a point 4, a space 3, and a cel
   and 1 is 136 pixels, (136 - 5) / 7 = 18.7 characters. Its writer has it 10. (It was
   "Hours, as written", 17 characters, until call 543 made the hours a formula and the
   heading "Hours".)
-- Field sheet, "Riding on its question": 22 letters, at least 18 characters. It was 14.
+- Field sheet, "Cost impact": 11 letters, and nothing under it longer than 14 ("not worked
+  out"); its writer has it 14, which holds. (It was "Riding on its question", 22 letters,
+  at least 18 characters, until call 561.)
 - Cabinet codes, "12, 15, 18, 21, 24, 27, 30, 33, 36 in": 18 digits 126, eight
   commas 32, nine spaces 27, "in" 12 = 197; and 7 is 204 pixels, 28.4 characters.
   It was 20.

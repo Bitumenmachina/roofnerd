@@ -785,7 +785,7 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
             if *price || per.is_empty() {
                 out.notes.push(format!("a material's price is changed in the price list, not in an assembly's rows: set <job> {m:?} price ..., or import prices"));
             } else {
-                out.notes.push(format!("a material's \"ordered at\" is changed in the price list, not in an assembly's rows: set <job> {m:?} order \"<how many> {per}\" --status Assumed --source \"<where from>\""));
+                out.notes.push(format!("a material's \"ordered at\" is changed in the price list, not in an assembly's rows: set <job> {m:?} order \"<how many> {per}\" --status Assumed --source \"<source>\""));
             }
         }
         if !by_the_line.is_empty() {
@@ -981,7 +981,7 @@ impl Found {
             then.push(format!("what that would say is not known{}", if lacks(13) { ", and no waste is added" } else { "" }));
         }
         if sure {
-            then.push(format!("a figure the file does not say how sure of, or where from, is Assumed, from {from}"));
+            then.push(format!("a figure with no how sure or source in the file is Assumed, from {from}"));
         }
         Some(format!("it has no column {}: {}", said.join(", "), then.join("; ")))
     }

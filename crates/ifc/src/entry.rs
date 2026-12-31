@@ -270,15 +270,15 @@ pub(super) fn clash_state(job: &mut Job) -> Result<(ClashCounts, Vec<ClashRow>),
     let counts = ClashCounts { same_space: found.in_the_same_space().len(), set_against: found.set_against().len(), holes: found.holes_to_cut(), laid_in: found.laid_in().len() };
     let mut rows = Vec::new();
     for c in found.in_the_same_space() {
-        let by = c.by.map(|b| format!("in each other by {}", inches(b))).unwrap_or_else(|| "in each other".to_string());
-        rows.push(ClashRow { kind: "in the same space", a: c.a.clone(), b: c.b.clone(), said: format!("{} and {}, {by}, at {}", c.a_name, c.b_name, place(c.at)), n: 1 });
+        let by = c.by.map(|b| format!("overlap {}", inches(b))).unwrap_or_else(|| "overlap".to_string());
+        rows.push(ClashRow { kind: "hard clash", a: c.a.clone(), b: c.b.clone(), said: format!("{} and {}, {by}, at {}", c.a_name, c.b_name, place(c.at)), n: 1 });
     }
     for c in found.in_a_door_way() {
         let way = c.door_way.as_ref().map(clash::DoorWay::said).unwrap_or_default();
         rows.push(ClashRow { kind: IN_A_DOOR_WAY, a: c.a.clone(), b: c.b.clone(), said: format!("{} and {}, {way}, at {}", c.a_name, c.b_name, place(c.at)), n: 1 });
     }
     for c in found.set_against() {
-        rows.push(ClashRow { kind: "set against a wall", a: c.a.clone(), b: c.b.clone(), said: format!("{} and {}, set {} into it, at {}", c.a_name, c.b_name, inches(c.by.unwrap_or(0.0)), place(c.at)), n: 1 });
+        rows.push(ClashRow { kind: "within tolerance", a: c.a.clone(), b: c.b.clone(), said: format!("{} and {}, overlap {}, at {}", c.a_name, c.b_name, inches(c.by.unwrap_or(0.0)), place(c.at)), n: 1 });
     }
     for c in found.hole_rows() {
         let said = match c.hole.and_then(|h| found.holes.get(h)) {
@@ -289,7 +289,7 @@ pub(super) fn clash_state(job: &mut Job) -> Result<(ClashCounts, Vec<ClashRow>),
         rows.push(ClashRow { kind: "a hole to cut", a: c.a.clone(), b: c.b.clone(), said, n: found.holes_at(c) });
     }
     for c in found.laid_in() {
-        rows.push(ClashRow { kind: "laid in a floor or a wall", a: c.a.clone(), b: c.b.clone(), said: format!("{} and {}, at {}", c.a_name, c.b_name, place(c.at)), n: 1 });
+        rows.push(ClashRow { kind: "embedded", a: c.a.clone(), b: c.b.clone(), said: format!("{} and {}, at {}", c.a_name, c.b_name, place(c.at)), n: 1 });
     }
     Ok((counts, rows))
 }
@@ -390,7 +390,7 @@ pub(super) fn import_whole(job: &mut Job, bytes: &[u8], name: &str, how: Entered
                     out.clashes = Some(ClashChange {
                         before: counts_before,
                         after: counts_after,
-                        made: ClashCounts { same_space: by("in the same space"), set_against: by("set against a wall"), holes: by("a hole to cut"), laid_in: by("laid in a floor or a wall") },
+                        made: ClashCounts { same_space: by("hard clash"), set_against: by("within tolerance"), holes: by("a hole to cut"), laid_in: by("embedded") },
                         door_ways: [ways_before, ways_after, by(IN_A_DOOR_WAY)],
                         listed: mine.iter().map(|c| format!("{}: {}", c.kind, c.said)).collect(),
                     });

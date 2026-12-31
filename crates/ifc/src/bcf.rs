@@ -240,12 +240,12 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
             questions += 1;
         }
         let how = match c.by {
-            Some(by) => format!("are in each other by {}", units::length_said(by)),
-            None => "are in the same space; by how much could not be worked out".to_string(),
+            Some(by) => format!("overlap {}", units::length_said(by)),
+            None => "overlap; by how much could not be worked out".to_string(),
         };
         let first = match &c.door_way {
             Some(way) => format!("In a door's way: {} is in the way of {}, {}.", c.a_name, c.b_name, way.said()),
-            None => format!("In the same space: {} and {} {how}.", c.a_name, c.b_name),
+            None => format!("Hard clash: {} and {} {how}.", c.a_name, c.b_name),
         };
         let mut text = vec![first, where_said(&places[i], c.at)];
         if let Some(words) = clash::connection_words(job, c) {

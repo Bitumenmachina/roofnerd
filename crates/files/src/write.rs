@@ -258,9 +258,9 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
             let written = buildos_ifc::gltf::export(&mut job)?;
             std::fs::write(other, &written.bytes).map_err(|e| format!("cannot write {other}: {e}"))?;
             let one = |what: &str| what.strip_prefix("pieces ").map(|rest| format!("piece {rest}")).unwrap_or_else(|| what.strip_suffix('s').unwrap_or(what).to_string());
-            say!(told, "wrote {other}: the house of {path} as {} parts in one glTF file, in metres, up as the format has it", written.parts);
+            say!(told, "wrote {other}: 3D model of {path}, {} parts, glTF, in meters, Y up", written.parts);
             say!(told, "  written: {}", written.made.iter().map(|(what, n)| format!("{n} {}", if *n == 1 { one(what) } else { what.clone() })).collect::<Vec<_>>().join(", "));
-            say!(told, "  each part is named as the clash list names it, and coloured by what the estimate finishes it in");
+            say!(told, "  each part is named as the clash list names it, and colored by what the estimate finishes it in");
             say!(told, "  not carried:");
             for line in &written.not_carried {
                 say!(told, "    {line}");
@@ -279,20 +279,20 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
             std::fs::write(other, &written.bytes).map_err(|e| format!("cannot write {other}: {e}"))?;
             let issues = |n: usize| buildos_world::view::so_many(n, "issue");
             if written.issues.is_empty() {
-                say!(told, "wrote {other}: the clashes of {path} as an issue list (BCF 2.1): there was no clash in the same space to hand over, so the file has no issue");
+                say!(told, "wrote {other}: the clashes of {path} as an issue list (BCF 2.1): no hard clash to hand over, so the file has no issue");
             } else {
                 let clashes = written.findings + written.questions;
                 let what = if written.holes > 0 { format!("{} to cut", buildos_world::view::so_many(written.holes, "hole")) } else { String::new() };
                 let ways = if written.door_ways > 0 { format!("; in a door's way: {} ({} finding{}, {} to verify in the field)", written.door_ways, written.door_way_findings, if written.door_way_findings == 1 { "" } else { "s" }, written.door_ways - written.door_way_findings) } else { String::new() };
                 say!(told, "wrote {other}: {} from the clashes of {path}, as an issue list (BCF 2.1)", issues(written.issues.len()));
-                say!(told, "  in the same space: {clashes} ({} finding{}, {} to verify in the field){ways}{}", written.findings, if written.findings == 1 { "" } else { "s" }, written.questions, if what.is_empty() { String::new() } else { format!("; and {what}") });
+                say!(told, "  hard clashes: {clashes} ({} finding{}, {} to verify in the field){ways}{}", written.findings, if written.findings == 1 { "" } else { "s" }, written.questions, if what.is_empty() { String::new() } else { format!("; and {what}") });
                 say!(told, "  each names its two things by the identifiers the IFC file written from the same job gives them, and has a view: where to stand and what to look at");
             }
             if written.holes_left > 0 {
-                say!(told, "  not handed over: {} to cut (a run through a wall or a floor is work to do, not a clash; --holes adds them)", buildos_world::view::so_many(written.holes_left, "hole"));
+                say!(told, "  not handed over: {} to cut (a penetration is work to do, not a clash; --holes adds them)", buildos_world::view::so_many(written.holes_left, "hole"));
             }
             if written.set_against > 0 {
-                say!(told, "  not handed over: {} set against a wall (not a clash)", written.set_against);
+                say!(told, "  not handed over: {} within tolerance (not a clash)", written.set_against);
             }
             if !written.issues.is_empty() {
                 say!(told, "  not carried: a picture of the place; what each rests on beyond what the issue says; prices other than the dollars riding on a question");

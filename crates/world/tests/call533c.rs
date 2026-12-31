@@ -220,10 +220,10 @@ fn lines_with_no_price_are_not_worked_out_and_never_no_dollars() {
         c.job.set_on_line(path, "unit_cost", Some(line), None, Status::Unknown, "not priced yet").unwrap();
     }
     c.job.derive();
-    let said = cell(&mut c.job, &c.partition, "wall thickness", "Riding on its question");
+    let said = cell(&mut c.job, &c.partition, "wall thickness", "Cost impact");
     assert!(said.starts_with("not worked out: ") && said.contains("no price"), "{said}");
     // The level's own elevation moves nothing here: that one is "no dollars" still.
-    let said = cell(&mut c.job, &c.level, "elevation", "Riding on its question");
+    let said = cell(&mut c.job, &c.level, "elevation", "Cost impact");
     assert_eq!(said, "no dollars");
 }
 

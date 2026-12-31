@@ -149,7 +149,7 @@ fn a_copy_and_a_row_of_copies_are_assumed() {
     // Six in a row, tried from the lavatory alone: the fifth copy is on the east wall's line.
     let before = bytes(&h);
     let said = ok(&h.dir, &["try", "j.json", "repeat", &first, "--times", "6", "--apart", "3 ft east"]);
-    assert!(said.contains("in the same space as 1 thing") && said.contains("would be in the same space as wall 2"), "{said}");
+    assert!(said.contains("clashes with 1 thing") && said.contains("would clash with wall 2"), "{said}");
     assert_eq!(bytes(&h), before, "a try changes nothing");
     let said = ok(&h.dir, &["copy", "j.json", &first, "--by", "3 ft east"]);
     assert!(said.contains("Lavatory 2 is a copy of Lavatory") && said.contains("its place is Assumed"), "{said}");

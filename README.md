@@ -69,7 +69,7 @@ A made-up whole house, priced in all sixteen divisions, to look at and take apar
 cargo run -p buildos -- sixteen house.json    # write the sample house
 cargo run -p buildos -- estimate house.json   # its estimate, by division
 cargo run -p buildos -- vif house.json        # what to verify in the field, by dollars
-cargo run -p buildos -- clashes house.json    # what is in the same space as what
+cargo run -p buildos -- clashes house.json    # hard clashes, penetrations and what is within tolerance
 cargo run -p buildos-app -- house.json        # the model window and the estimate window
 cargo run -p buildos                          # every verb, one line each (it ends "exit 1": no verb was given)
 ```

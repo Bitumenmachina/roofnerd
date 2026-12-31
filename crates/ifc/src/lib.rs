@@ -140,21 +140,21 @@ impl Brought {
         if made == ClashCounts::default() && c.door_ways[2] == 0 {
             out.push("the things brought in clash with nothing the job has".to_string());
         } else {
-            let mut each = vec![many(made.holes, "hole to cut", "holes to cut"), format!("{} in the same space", made.same_space), format!("{} set against a wall", made.set_against)];
+            let mut each = vec![many(made.holes, "hole to cut", "holes to cut"), many(made.same_space, "hard clash", "hard clashes"), format!("{} within tolerance", made.set_against)];
             if c.door_ways[2] > 0 {
                 each.push(format!("{} in a door's way", c.door_ways[2]));
             }
             if made.laid_in > 0 {
-                each.push(format!("{} laid in a floor or a wall", made.laid_in));
+                each.push(format!("{} embedded", made.laid_in));
             }
             out.push(format!("the things brought in make {} with what the job has", list_said(&each)));
         }
         let kinds = [
             ("holes to cut", c.before.holes, c.after.holes, made.holes),
-            ("in the same space", c.before.same_space, c.after.same_space, made.same_space),
-            ("set against a wall", c.before.set_against, c.after.set_against, made.set_against),
+            ("hard clashes", c.before.same_space, c.after.same_space, made.same_space),
+            ("within tolerance", c.before.set_against, c.after.set_against, made.set_against),
             ("in a door's way", c.door_ways[0], c.door_ways[1], c.door_ways[2]),
-            ("laid in a floor or a wall", c.before.laid_in, c.after.laid_in, made.laid_in),
+            ("embedded", c.before.laid_in, c.after.laid_in, made.laid_in),
         ];
         for (what, before, after, mine) in kinds {
             if before != after {

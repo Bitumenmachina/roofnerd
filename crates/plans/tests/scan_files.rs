@@ -189,9 +189,9 @@ fn what_a_las_keeps_of_a_point_and_this_does_not_is_said() {
     };
     let f0 = said(0);
     assert!(f0.contains("intensity") && f0.contains("only where a point is is kept"), "{f0}");
-    assert!(!f0.contains("colour") && !f0.contains("time"), "{f0}");
+    assert!(!f0.contains("color") && !f0.contains("time"), "{f0}");
     assert!(said(1).contains("time"), "{}", said(1));
-    assert!(said(2).contains("colour"), "{}", said(2));
+    assert!(said(2).contains("color"), "{}", said(2));
     assert!(said(10).contains("waveform"), "{}", said(10));
     // Bytes after the record's own are named too.
     let extra = read(&las(2, 0, 4, [0.01; 3], [0.0; 3], &[[1, 2, 3]], &[], &[]), Units::Feet, Up::Z).unwrap().lost.join(" | ");

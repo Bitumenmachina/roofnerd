@@ -38,9 +38,9 @@ sha256sum "$T/h.json" | grep -q '^3c22b2aa849db36e' || fail "the sample whole ho
 echo "== 1. Seven issues, in the clash list's order =="
 "$P" export bcf "$T/h.json" "$T/h.bcfzip" | tee "$T/said.txt"
 grep -q "7 issues from the clashes of " "$T/said.txt" || fail "the reply does not say 7 issues"
-grep -q "in the same space: 5 (2 findings, 3 to verify in the field)" "$T/said.txt" || fail "the reply does not say 2 and 3"
+grep -q "hard clashes: 5 (2 findings, 3 to verify in the field)" "$T/said.txt" || fail "the reply does not say 2 and 3"
 grep -q "not handed over: 47 holes to cut" "$T/said.txt" || fail "the reply does not say the 47 holes were left"
-grep -q "not handed over: 8 set against a wall" "$T/said.txt" || fail "the reply does not say the 8 set against were left"
+grep -q "not handed over: 8 within tolerance" "$T/said.txt" || fail "the reply does not say the 8 within tolerance were left"
 grep -q "first-floor trunk, west, piece 2 of 3 \[duct-0100\] and soil stack \[pipe-0246\]: overlap 3 1/2 in" "$T/clashes.before" || fail "the clash list does not say the trunk and the stack"
 
 # Read the file as the other program would: the folders, each issue's title, label, things and view, in the file's own order.
@@ -71,7 +71,7 @@ python3 -I - "$T/issues.json" <<'PY' || exit 1
 import json, sys
 i = json.load(open(sys.argv[1]))
 assert len(i) == 7, len(i)
-assert i[0]["title"] == "first-floor trunk, west, piece 2 of 3 and soil stack: in each other by 3.50 in", i[0]["title"]
+assert i[0]["title"] == "first-floor trunk, west, piece 2 of 3 and soil stack: overlap 3.50 in", i[0]["title"]
 PY
 
 echo "== 2. Three findings and four questions for the field, as the clash list marks them =="
@@ -145,7 +145,7 @@ assert len(h) == 54 and sum(x["type"] == "Hole to cut" for x in h) == 47 and sum
 # Without --holes none is a hole: five in the same space and two in a door's way (calls 467, 474).
 assert sorted(x["type"] for x in p) == ["Clash"] * 5 + ["In a door's way"] * 2
 assert [x["title"] for x in h[:7]] == [x["title"] for x in p]
-print("54 = 7 + 47 (5 in the same space, 2 in a door's way), the 47 of their own kind; without --holes none is")
+print("54 = 7 + 47 (5 hard clashes, 2 in a door's way), the 47 of their own kind; without --holes none is")
 PY
 
 echo "== 6. buildingSMART's own schema, by the outside checker =="
@@ -181,7 +181,7 @@ PY
 echo "== 8. A job with no clash =="
 "$P" sample "$T/s.json" >/dev/null
 "$P" export bcf "$T/s.json" "$T/s.bcfzip" | tee "$T/said-none.txt"
-grep -q "there was no clash in the same space to hand over" "$T/said-none.txt" || fail "the reply does not say there was none"
+grep -q "no hard clash to hand over" "$T/said-none.txt" || fail "the reply does not say there was none"
 python3 -I - "$T/s.bcfzip" <<'PY' || exit 1
 import zipfile, sys
 n = zipfile.ZipFile(sys.argv[1]).namelist()

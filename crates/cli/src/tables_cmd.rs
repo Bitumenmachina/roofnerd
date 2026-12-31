@@ -9,7 +9,7 @@ pub(super) use buildos_files::said::count;
 
 /// A table written out of the job, or brought into it: `export prices <file> <out.csv>`,
 /// `import prices <file> <list.csv or .xlsx> [--sheet "<name>"] [--supplier "<name>"]
-/// [--add] [--take-far] [--status <Known|Assumed> --source "<where from>"]`.
+/// [--add] [--take-far] [--status <Known|Assumed> --source "<source>"]`.
 pub(super) fn tables(args: &[String]) -> Result<(), String> {
     let cmd = args[0].as_str();
     // A scan's level by its name (contract 533G).
@@ -129,13 +129,13 @@ pub(super) fn bids_verb(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// `award <file> <bid> --status <Known|Assumed> --source "<where from>"` and `decline`, the words of the bidding programs
+/// `award <file> <bid> --status <Known|Assumed> --source "<source>"` and `decline`, the words of the bidding programs
 /// (`record/research/survey-subbid-1220.md`): what was decided of a bid, with how sure and where from (call 499). An award is carried in the price, or left `--beside` it (call 538).
 pub(super) fn award_verb(args: &[String]) -> Result<(), String> {
     use buildos_world::components::BidStatus;
     let verb = args[0].as_str();
     let [_, path, bid, rest @ ..] = args else {
-        return Err(format!("{verb} takes the job's file and the bid: {WORD} {verb} job.json bid-0006 --status Known --source \"<where from>\""));
+        return Err(format!("{verb} takes the job's file and the bid: {WORD} {verb} job.json bid-0006 --status Known --source \"<source>\""));
     };
     let (mut status, mut source): (Option<&str>, Option<&str>) = (None, None);
     let mut beside = false;

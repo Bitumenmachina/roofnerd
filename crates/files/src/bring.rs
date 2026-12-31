@@ -316,7 +316,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                             for line in &taken.stayed {
                                 let _ = writeln!(told, "    {line}");
                             }
-                            let _ = writeln!(told, "  to take {} out of the job as well: `{WORD} import ifc {path} {other} --take --take-out --status Assumed --source \"<where from>\"`", if one { "it" } else { "them" });
+                            let _ = writeln!(told, "  to take {} out of the job as well: `{WORD} import ifc {path} {other} --take --take-out --status Assumed --source \"<source>\"`", if one { "it" } else { "them" });
                         }
                         if !taken.out.is_empty() {
                             let _ = writeln!(told, "  taken out of the job, not being in the model:");
@@ -370,7 +370,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                         for note in r.notes() {
                             let _ = writeln!(told, "  note: {note}");
                         }
-                        let word = |more: &str| format!("`{WORD} import ifc {path} {other} --take{more} --status Assumed --source \"<where from>\"`");
+                        let word = |more: &str| format!("`{WORD} import ifc {path} {other} --take{more} --status Assumed --source \"<source>\"`");
                         let mut how_to = if r.to_take() { format!(". To take what differs: {}", word("")) } else { String::new() };
                         // Not offered of a file with lines gone from it: what it has not may be only that (call 543).
                         if !stays.is_empty() && r.cut.is_none() {
@@ -605,7 +605,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                 say!(told, "  the other {} on the sheet: {}", if others.len() == 1 { "model" } else { "models" }, others.join(", "));
             }
             if [&made.item.width, &made.item.depth, &made.item.height].iter().any(|v| v.value.is_none()) {
-                say!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {path} {path_made} <width|depth|height> \"34 in\" --source \"<where from>\"");
+                say!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {path} {path_made} <width|depth|height> \"34 in\" --source \"<source>\"");
             }
             Ok(Done { said: told, changed: true })
         }

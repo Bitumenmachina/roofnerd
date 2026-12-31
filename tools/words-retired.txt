@@ -27,3 +27,5 @@ app	set against|set into it|in each other|holes to cut|laid in a floor|[0-9] fin
 app	tool chest|whole job|on foot|room lines?|line up|turn a quarter|where it came from
 app	^priced as( row| \{[a-z]+\})?$|^drawn as( \{[a-z]+\})?$|under drawn as|what its name says|starter shape|as a new shape|back to the house
 app	^all in$|^comes to$|^sizes$|let go|(tool|is|are|it|chest|message|step) (put )?away|put away\.|put the|one stands|stands here|on the bench
+# Call 559: a clash is said in the Clashes tab's words everywhere.
+app	in the same space|into each other|clear of everything

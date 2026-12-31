@@ -46,9 +46,9 @@ fn the_clashes_are_written_as_an_issue_list_and_the_reply_says_what_went_and_wha
     ok(&dir, &["sixteen", "h.json"]);
     let said = ok(&dir, &["export", "bcf", "h.json", "h.bcfzip"]);
     assert!(said.contains("7 issues from the clashes of h.json"), "{said}");
-    assert!(said.contains("in the same space: 5 (2 findings, 3 to verify in the field)"), "{said}");
+    assert!(said.contains("hard clashes: 5 (2 findings, 3 to verify in the field)"), "{said}");
     assert!(said.contains("not handed over: 47 holes to cut"), "{said}");
-    assert!(said.contains("not handed over: 8 set against a wall"), "{said}");
+    assert!(said.contains("not handed over: 8 within tolerance"), "{said}");
     assert!(said.contains("not carried: a picture of the place"), "{said}");
     let f = files(&dir.join("h.bcfzip"));
     assert_eq!(f.len(), 1 + 2 * 7);
@@ -56,7 +56,7 @@ fn the_clashes_are_written_as_an_issue_list_and_the_reply_says_what_went_and_wha
     // The first is the first-floor trunk and the soil stack, as the clash list writes it.
     let list = ok(&dir, &["clashes", "h.json"]);
     assert!(list.contains("first-floor trunk, west, piece 2 of 3 [duct-0100] and soil stack [pipe-0246]: overlap 3 1/2 in"));
-    assert!(f[1].1.contains("<Title>first-floor trunk, west, piece 2 of 3 and soil stack: in each other by 3.50 in</Title>"), "{}", f[1].1);
+    assert!(f[1].1.contains("<Title>first-floor trunk, west, piece 2 of 3 and soil stack: overlap 3.50 in</Title>"), "{}", f[1].1);
     // 2 findings and 3 questions in the same space (5 and 6 before contract 488F2), and one of each in a door's way.
     let markups: Vec<&String> = f.iter().filter(|(n, _)| n.ends_with("markup.bcf")).map(|(_, t)| t).collect();
     assert_eq!(markups.iter().filter(|t| t.contains("<Labels>Finding</Labels>")).count(), 3);
@@ -98,7 +98,7 @@ fn a_job_with_no_clash_is_written_with_no_issue_and_says_so() {
     let dir = folder("none");
     ok(&dir, &["sample", "s.json"]);
     let said = ok(&dir, &["export", "bcf", "s.json", "s.bcfzip"]);
-    assert!(said.contains("there was no clash in the same space to hand over"), "{said}");
+    assert!(said.contains("no hard clash to hand over"), "{said}");
     let f = files(&dir.join("s.bcfzip"));
     assert_eq!(f.len(), 1);
 }

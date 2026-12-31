@@ -56,7 +56,7 @@ impl Between {
         } else if self.joists.is_some() {
             "across the joists".to_string()
         } else {
-            format!("in the same space{}", self.by.map(by).unwrap_or_default())
+            format!("hard clash{}", self.by.map(by).unwrap_or_default())
         }
     }
 }
@@ -931,11 +931,13 @@ impl Wording {
         if let Some(rest) = left.strip_prefix("one passes through the other: a hole to cut. where is still to verify.") {
             return Some(rest);
         }
-        let left = left.strip_prefix("in the same space")?;
+        // "hard clash, overlap 3 in" since call 559; a sheet written before says "in the same space, by 3 in".
+        let left = left.strip_prefix("hard clash").or_else(|| left.strip_prefix("in the same space"))?;
         const CLOSE: &str = ". measure either one.";
         let end = left.find(CLOSE)?;
         let by = &left[..end];
-        (by.is_empty() || by.strip_prefix(", by ").is_some_and(|by| crate::units::parse_length(by).is_ok())).then(|| &left[end + CLOSE.len()..])
+        let far = by.strip_prefix(", overlap ").or_else(|| by.strip_prefix(", by "));
+        (by.is_empty() || far.is_some_and(|by| crate::units::parse_length(by).is_ok())).then(|| &left[end + CLOSE.len()..])
     }
 
     /// "Eave 1 ft 2 in above the walls' top."; "Eave 1 ft above the top of wall 1, wall 2; 6 in below the top of wall 3."
@@ -1274,7 +1276,7 @@ impl Question {
             Some(Between { door_way: Some(said), .. }) => format!("In the door's way: {said}. Measure either one."),
             Some(c) if c.through => "One passes through the other: a hole to cut. Where is still to verify.".to_string(),
             Some(c) => {
-                let met = c.meets_said(|by| format!(", by {}", crate::units::show_length(&crate::units::Len::One((by * 12.0 * 16.0).round() / 16.0 + 0.0), "in")));
+                let met = c.meets_said(|by| format!(", overlap {}", crate::units::show_length(&crate::units::Len::One((by * 12.0 * 16.0).round() / 16.0 + 0.0), "in")));
                 if c.found {
                     return format!("Clash confirmed: {met}. One has to move.");
                 }
@@ -1326,7 +1328,7 @@ pub fn field_list(job: &mut Job) -> Vec<Vec<String>> {
 
 fn question_rows(job: &mut Job, list: &Vif) -> Vec<Vec<String>> {
     let names = crate::names_out::Names::of(job);
-    let mut rows = vec![vec!["Done".to_string(), "Riding on it".to_string(), "Where".to_string(), "What".to_string(), "What to do".to_string(), "As drawn".to_string(), "As found".to_string()]];
+    let mut rows = vec![vec!["Done".to_string(), "Cost impact".to_string(), "Location".to_string(), "Item".to_string(), "To do".to_string(), "As drawn".to_string(), "As found".to_string()]];
     for (q, drawn) in list.questions.iter().zip(crate::names_out::as_drawn(job, &names, list)) {
         rows.push(vec![
             "[  ]".to_string(),

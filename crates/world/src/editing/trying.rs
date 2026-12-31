@@ -233,7 +233,7 @@ impl Tried {
             out.extend(self.holes.iter().map(|t| format!("  {}{}", t.said, flag(t))));
         }
         if !self.same_space.is_empty() {
-            out.push(format!("in the same space as {}", crate::view::so_many(self.same_space.len(), "thing")));
+            out.push(format!("clashes with {}", crate::view::so_many(self.same_space.len(), "thing")));
             out.extend(self.same_space.iter().map(|t| format!("  {}{}", t.said, flag(t))));
         }
         if !self.door_way.is_empty() {
@@ -241,13 +241,13 @@ impl Tried {
             out.extend(self.door_way.iter().map(|t| format!("  {}{}", t.said, flag(t))));
         }
         if !self.set_against.is_empty() {
-            out.push(format!("set against: {}", self.set_against.iter().map(|t| t.said.clone()).collect::<Vec<_>>().join("; ")));
+            out.push(format!("within tolerance: {}", self.set_against.iter().map(|t| t.said.clone()).collect::<Vec<_>>().join("; ")));
         }
         if !self.laid_in.is_empty() {
             out.push(format!("lies inside: {}", self.laid_in.iter().map(|t| t.said.clone()).collect::<Vec<_>>().join("; ")));
         }
         if self.holes.is_empty() && self.same_space.is_empty() && self.door_way.is_empty() {
-            out.push("it fits: in the same space as nothing, and no hole to cut".to_string());
+            out.push("it fits: no clash, and no hole to cut".to_string());
         }
         out
     }
@@ -343,12 +343,12 @@ pub fn try_change(job: &mut Job, change: &Change, how: Entered) -> Tried {
                         if c.set_against {
                             tried.set_against.push(Trouble { said: format!("{a} stands against {b}, {} into it", inches(c.by.unwrap_or(0.0))), status: c.status, paths });
                         } else {
-                            let by = c.by.map(|x| format!(", in each other by {}", inches(x))).unwrap_or_default();
-                            tried.same_space.push(Trouble { said: format!("{a} would be in the same space as {b}{by}"), status: c.status, paths });
+                            let by = c.by.map(|x| format!(", overlap {}", inches(x))).unwrap_or_default();
+                            tried.same_space.push(Trouble { said: format!("{a} would clash with {b}{by}"), status: c.status, paths });
                         }
                     }
                     for c in found.laid_in().into_iter().filter(|c| mine(c)) {
-                        tried.laid_in.push(Trouble { said: format!("{} is laid in {}", nm(&c.a, &c.a_name), nm(&c.b, &c.b_name)), status: c.status, paths: vec![c.a.clone(), c.b.clone()] });
+                        tried.laid_in.push(Trouble { said: format!("{} is embedded in {}", nm(&c.a, &c.a_name), nm(&c.b, &c.b_name)), status: c.status, paths: vec![c.a.clone(), c.b.clone()] });
                     }
                     let mut seen: Vec<usize> = Vec::new();
                     for c in found.found.iter().filter(|c| mine(c) && c.how == clash::ClashKind::Hard && c.through && !c.laid_in) {

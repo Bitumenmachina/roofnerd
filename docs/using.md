@@ -58,9 +58,9 @@ round corners and a shadow:
 * Over a panel the wheel scrolls that panel, and the model stays still.
 
 **Picking a thing up.** Click a fixture, a piece of equipment or a furnishing to select
-it; press on it and carry it over the floor. While it is in the same space as another
-thing it is drawn red and the line across the screen says what it is in and by how
-much; let go and it stands there. The whole carry is one Undo.
+it; press on it and carry it over the floor. While it clashes with another
+thing it is drawn red and the line across the screen says what with and the overlap
+("Clashes with Wall 2, overlap 3 1/2 in"; "No clash" when it is clear); let go and it stands there. The whole carry is one Undo.
 
 Every button says the key that does the same. The words on screen are US English and a
 drawing set's: a floor of the building is a level.
@@ -201,7 +201,7 @@ buildos export pm job.json for-the-pm.xlsx            # every line with its hour
 buildos proposal job.json                             # the homeowner's page: the Price, the work by part, what is theirs to decide, what is still to be checked; --good-until 2027-01-31
 buildos export owner job.json proposal.pdf            # the same words as one PDF page, text a reader can search and copy; no cost or quantity on it
 buildos export ifc job.json building.ifc              # the building as an IFC4 model, lengths in feet
-buildos export gltf job.json house.glb  # the house as one file to look at in a browser, on a phone or in any 3D program, in metres: each wall (its openings cut), floor, room, roof plane, run and thing placed a named part coloured by what it is finished in; what it does not carry is said
+buildos export gltf job.json house.glb  # the house as one file to look at in a browser, on a phone or in any 3D program, in meters: each wall (its openings cut), floor, room, roof plane, run and thing placed a named part coloured by what it is finished in; what it does not carry is said
 buildos export page job.json for-the-owner.html --for owner   # one page to send: opens in any browser, on a phone, with no connection; the house to turn, a switch for each trade, and what that party is given today. --for architect, supplier, subcontractor (--division 9 for one division) or pm
 buildos export bcf job.json issues.bcfzip [--holes]  # the clashes as an issue list (BCF 2.1) another program opens: each issue names its two things by the ids the IFC file gives them, with a view of the place; --holes adds each hole to cut
 ```
@@ -217,7 +217,7 @@ follow: the formulas are the program's own arithmetic, to the cent. Each lens is
 estimate with what its reader is not shown left out, and says at its head what that is.
 The IFC model carries every value's status and source with it (what is Assumed here is
 still said to be Assumed there), and the command lists what a building model has no
-place for. A scan of the building (a PLY point cloud, as a phone's LiDAR scanner writes) comes in with `import scan <job> <scan.ply> --level <level>`: it is cut 4 ft above its floor into a sheet under that level, to scale and in the scan's own place, to trace over as any sheet is; it is taken as metres with z up unless `--units ft` or `--up y` says otherwise, and everything from it is Assumed. An estimate written as CSV reads back in with `import prior`. `estimate <job> by-item` reads the estimate as an estimator writes it: each item once, with how many places it is in, under its division. What is to verify in the field goes out as a sheet to print with `export vif <job> <out.xlsx or out.csv>`, or Field list under Write out in the window.
+place for. A scan of the building (a PLY point cloud, as a phone's LiDAR scanner writes) comes in with `import scan <job> <scan.ply> --level <level>`: it is cut 4 ft above its floor into a sheet under that level, to scale and in the scan's own place, to trace over as any sheet is; it is taken as meters with z up unless `--units ft` or `--up y` says otherwise, and everything from it is Assumed. An estimate written as CSV reads back in with `import prior`. `estimate <job> by-item` reads the estimate as an estimator writes it: each item once, with how many places it is in, under its division. What is to verify in the field goes out as a sheet to print with `export vif <job> <out.xlsx or out.csv>`, or Field list under Write out in the window.
 
 ## Send a copy to another party, and take it back
 

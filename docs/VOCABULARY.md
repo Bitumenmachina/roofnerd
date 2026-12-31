@@ -123,7 +123,10 @@ Confirmed in `record/research/survey-words-1230.md`.
 | A receptacle or a switch, as a kind | Device | Fitting | MasterFormat 26 27 26 Wiring Devices; the NEC |
 | The house's electrical panel | Panel; "Load center" in an item's name | | ABB, Siemens, Square D, Eaton |
 | A turn in a duct or a pipe | Elbow | Bend, Ell | SMACNA, ASTM F1005; NIBCO, Mueller |
-| Wall and ceiling board in a line item | Drywall | Drywall, Board | the takeoff programs; "Gypsum Board" is the section's title only |
+| Wall and ceiling board in a line item | Drywall | Gypsum board, Board, Ceiling board | the takeoff programs; "Gypsum Board" is the section's title only (call 558) |
+| A thing that clashes, said of it when placed or moved | Clashes with; No clash | It is in the same space as; It is clear of everything | Navisworks, BIMcollab, Revizto: "clash" (call 559) |
+| What a question in the field costs | Cost impact | Riding on it, Riding on its question | the VIF tab's own heading (calls 348, 561) |
+| A written list's place and thing | Location, Item | Where, What | Procore, Oracle, Trimble punch list fields (calls 556, 561) |
 | A rectangular duct's size | 16x8, width first | | Revit, Bentley |
 | Cable | 12/2, 14/3 | 12-2 | the makers |
 | A door without its frame; with it | Slab; Prehung | | Masonite, Metrie |

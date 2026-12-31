@@ -37,7 +37,7 @@ fn packing_said(m: CompressionMethod) -> String {
 fn refused(why: &TiffError) -> String {
     match why {
         TiffError::UnsupportedError(TiffUnsupportedError::UnsupportedCompressionMethod(m)) => format!("this TIFF is packed as {}, which is not read: {WHAT_TO_DO}", packing_said(*m)),
-        TiffError::UnsupportedError(TiffUnsupportedError::UnsupportedColorType(c)) => format!("this TIFF holds its colours as {}, which is not read: {WHAT_TO_DO}", colour_said(*c)),
+        TiffError::UnsupportedError(TiffUnsupportedError::UnsupportedColorType(c)) => format!("this TIFF holds its colors as {}, which is not read: {WHAT_TO_DO}", colour_said(*c)),
         TiffError::UnsupportedError(_) => format!("this TIFF is made in a way that is not read: {WHAT_TO_DO}"),
         TiffError::LimitsExceeded => "this TIFF is larger than this program opens: save it smaller".into(),
         _ => DAMAGED.into(),
@@ -46,9 +46,9 @@ fn refused(why: &TiffError) -> String {
 
 fn colour_said(c: ColorType) -> String {
     match c {
-        ColorType::CMYK(_) | ColorType::CMYKA(_) => "ink colours (CMYK)".into(),
+        ColorType::CMYK(_) | ColorType::CMYKA(_) => "ink colors (CMYK)".into(),
         ColorType::YCbCr(_) => "luminance and chroma (YCbCr)".into(),
-        ColorType::Lab(_) => "Lab colours".into(),
+        ColorType::Lab(_) => "Lab colors".into(),
         ColorType::Multiband { num_samples, .. } => format!("{num_samples} values to a dot"),
         _ => "a kind of dot this program does not read".into(),
     }
@@ -120,7 +120,7 @@ pub fn opened(bytes: &[u8], page: usize, most_dots: u64) -> Result<(image::Dynam
     let turn = orientation(&mut d);
     let colour = d.colortype().map_err(|e| refused(&e))?;
     if d.find_tag_unsigned::<u16>(Tag::PlanarConfiguration).ok().flatten() == Some(2) && !matches!(colour, ColorType::Gray(_)) {
-        return Err(format!("this TIFF keeps each colour in a plane of its own, which is not read: {WHAT_TO_DO}"));
+        return Err(format!("this TIFF keeps each color in a plane of its own, which is not read: {WHAT_TO_DO}"));
     }
     let palette = match colour {
         ColorType::Palette(_) => d.get_tag_u16_vec(Tag::ColorMap).ok(),
@@ -135,7 +135,7 @@ pub fn opened(bytes: &[u8], page: usize, most_dots: u64) -> Result<(image::Dynam
 
 /// The dots as four bytes each (red, green, blue, opacity).
 fn to_rgba(data: DecodingResult, colour: ColorType, w: usize, h: usize, palette: Option<&[u16]>) -> Result<Vec<u8>, String> {
-    let odd = || format!("this TIFF holds its colours as {}, which is not read: {WHAT_TO_DO}", colour_said(colour));
+    let odd = || format!("this TIFF holds its colors as {}, which is not read: {WHAT_TO_DO}", colour_said(colour));
     // Every sample as 0 to 255.
     let (samples, bits): (Vec<u16>, u8) = match (&data, colour) {
         (DecodingResult::U8(v), ColorType::Gray(b) | ColorType::Palette(b)) if b < 8 => {

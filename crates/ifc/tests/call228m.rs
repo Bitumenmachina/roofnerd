@@ -66,7 +66,7 @@ fn eleven_issues_in_the_clash_lists_order_five_findings_and_six_questions() {
         assert_eq!(issue.things.iter().map(|t| t.path.as_str()).collect::<Vec<_>>(), vec![c.a.as_str(), c.b.as_str()]);
         assert_eq!(issue.at, c.at);
     }
-    assert_eq!(w.issues[0].title, "first-floor trunk, west, piece 2 of 3 and soil stack: in each other by 3.50 in");
+    assert_eq!(w.issues[0].title, "first-floor trunk, west, piece 2 of 3 and soil stack: overlap 3.50 in");
     // Each says whether it is a finding or a question for the field, in those words.
     for i in &w.issues {
         if i.finding {

@@ -1,7 +1,7 @@
 //! CAD drawings (DXF) at the command line (DECISIONS.md call 221): one brought in as a sheet to trace, its layers
 //! switched on and off, and the plan of a level written out.
 //!
-//!   buildos drawing <job> <level> "<name>" --file <a DXF> --status Assumed --source "<where from>"
+//!   buildos drawing <job> <level> "<name>" --file <a DXF> --status Assumed --source "<source>"
 //!   buildos layers <job> <drawing>
 //!   buildos layer <job> <drawing> "<layer>" <on|off>
 //!   buildos export dxf <job> <out.dxf> --level <level>

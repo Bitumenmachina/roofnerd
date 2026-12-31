@@ -130,7 +130,7 @@ fn n1_the_advice_of_the_refusal_runs_as_written_and_the_line_then_comes_to_its_f
     assert!(code != 0, "{said}");
     let advice = said.trim().split_once("first: ").map(|(_, a)| a.to_string()).unwrap_or_else(|| panic!("{said}"));
     assert!(advice.contains("\"Test sheet\"") && advice.contains("--status") && advice.contains("--source"), "{advice}");
-    let typed = advice.replace("<job>", "j.json").replace("<how many>", "48").replace("<where from>", "made-up");
+    let typed = advice.replace("<job>", "j.json").replace("<how many>", "48").replace("<source>", "made-up");
     let args = words(&typed);
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     ok(&dir, &args);
@@ -176,6 +176,6 @@ fn n4_rows_that_disagree_on_an_ordered_at_alone_say_ordered_at_and_how_it_is_cha
     assert!(done);
     std::fs::write(dir.join("order.csv"), edited.join("\n") + "\n").unwrap();
     let said = ok(&dir, &["import", "assemblies", "j.json", "order.csv"]);
-    assert!(said.contains("a material's \"ordered at\" is changed in the price list") && said.contains("set <job> \"Wall sheathing\" order \"<how many> SF/sheet\" --status Assumed --source \"<where from>\""), "{said}");
+    assert!(said.contains("a material's \"ordered at\" is changed in the price list") && said.contains("set <job> \"Wall sheathing\" order \"<how many> SF/sheet\" --status Assumed --source \"<source>\""), "{said}");
     assert!(!said.contains("a material's price is changed"), "{said}");
 }

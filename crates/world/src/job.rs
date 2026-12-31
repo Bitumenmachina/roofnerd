@@ -1224,7 +1224,7 @@ impl Job {
                         None => unit.clone(),
                     };
                     if !lines::price_fits(&supply.price.unit, &priced) {
-                        let mend = if supply.order.is_none() && !units::is_measure_unit(&bought) { format!("; give it an \"ordered at\" first: set <job> {material:?} order \"<how many> {unit}/{bought}\" --status Assumed --source \"<where from>\"") } else { ": it cannot be priced by it".to_string() };
+                        let mend = if supply.order.is_none() && !units::is_measure_unit(&bought) { format!("; give it an \"ordered at\" first: set <job> {material:?} order \"<how many> {unit}/{bought}\" --status Assumed --source \"<source>\"") } else { ": it cannot be priced by it".to_string() };
                         return Err(format!("{what} comes out in {unit}, and {material:?} is bought by the {bought}{mend}"));
                     }
                 }

@@ -61,7 +61,7 @@ fn a_unit_not_read_is_said_in_words_and_the_files_own_statement_is_not_printed()
     let body = read_here(&made("km.step", &text), Format::Step).unwrap();
     assert_eq!(body.unit, None);
     let said = body.unit_unread.unwrap();
-    assert!(said.contains("kilometres"), "{said}");
+    assert!(said.contains("kilometers"), "{said}");
     for bad in ["SI_UNIT", "LENGTH_UNIT", "#346"] {
         assert!(!said.contains(bad), "{said}");
     }

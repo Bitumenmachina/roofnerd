@@ -91,7 +91,7 @@ says "$T/out.txt" "the price was \$628.69 and is \$619.96"
 says "$T/out.txt" "upper's floor is now at 8' 10 1/2\", Known; it was at 9' 0\""
 says "$T/out.txt" "clash cleared"
 says "$T/out.txt" "clash confirmed, now a finding"
-says "$T/out.txt" "in each other by 2 1/4 in"
+says "$T/out.txt" "overlap 2 1/4 in"
 says "$T/out.txt" "5 values were measured"
 cp "$J" "$T/by-sheet.json"
 

@@ -291,12 +291,12 @@ pub fn extent(p: &Placement) -> Option<(P3, P3)> {
 }
 
 impl Clash {
-    /// How far they are in each other, as the clash list writes it ("in each other by 3.50 in"): a line of a list, its quantity to
+    /// How far they are in each other, as the clash list writes it ("overlap 3.50 in"): a line of a list, its quantity to
     /// two places. The command line's list and the issue list's title say it by this one function.
     pub fn depth_listed(&self) -> String {
         match self.by {
-            Some(by) => format!("in each other by {:.2} in", by * 12.0 + 0.0),
-            None => "in each other; by how much could not be worked out".to_string(),
+            Some(by) => format!("overlap {:.2} in", by * 12.0 + 0.0),
+            None => "overlap; by how much could not be worked out".to_string(),
         }
     }
 }

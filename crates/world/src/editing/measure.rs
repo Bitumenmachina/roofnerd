@@ -246,7 +246,7 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
                 let parted: Vec<String> = joined_before.iter().filter(|(p, _)| !still.iter().any(|(q, _)| q == p)).map(|(_, n)| n.clone()).collect();
                 if !parted.is_empty() {
                     done.also.push(format!(
-                        "{name} no longer meets {}: {} where {} and did not move with it. Measure or move {} too, or the takeoff will count open ends there and the clash list will show them in each other",
+                        "{name} no longer meets {}: {} where {} and did not move with it. Measure or move {} too, or the takeoff will count open ends there and the clash list will show a hard clash",
                         parted.join(", "),
                         if parted.len() == 1 { "it is" } else { "they are" },
                         if parted.len() == 1 { "it was" } else { "they were" },

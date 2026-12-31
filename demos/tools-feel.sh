@@ -41,7 +41,7 @@ BEFORE="$(sum)"; TAKEOFF="$("$P" takeoff "$J")"
 OUT="$("$P" try "$J" wall "$LEVEL" "$WT" --points "10,0 10,12" --height "9 ft" "${K[@]}")"
 echo "$OUT" | sed 's/^/    | /'
 says "what it would make" "it would make wall 5, 12 ft long" "$OUT"
-says "that it fits" "it fits: in the same space as nothing, and no hole to cut" "$OUT"
+says "that it fits" "it fits: no clash, and no hole to cut" "$OUT"
 is "the file is byte for byte what it was" "$(sum)" "$BEFORE"
 is "takeoff is what it was" "$("$P" takeoff "$J" | sha256sum | cut -c1-16)" "$(sha256sum <<<"$TAKEOFF" | cut -c1-16)"
 
@@ -116,8 +116,8 @@ ONE="$(sha256sum <"$T/one.json" | cut -d' ' -f1)"
 OUT="$("$P" try "$T/one.json" repeat "$LAV" --times 6 --apart "3 ft east")"
 echo "$OUT" | sed 's/^/    | /'
 says "six would be made" "Lavatory 7, 20 × 18 × 34 in" "$OUT"
-says "the one on the east wall's line" "Lavatory 6 would be in the same space as wall 2" "$OUT"
-not_said "the sixth, outside the house, is in nothing" "Lavatory 7 would be in the same space" "$OUT"
+says "the one on the east wall's line" "Lavatory 6 would clash with wall 2" "$OUT"
+not_said "the sixth, outside the house, is in nothing" "Lavatory 7 would clash" "$OUT"
 is "the file is byte for byte what it was" "$(sha256sum <"$T/one.json" | cut -d' ' -f1)" "$ONE"
 
 echo "== 8. A wall copied with its door =="

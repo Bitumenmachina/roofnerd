@@ -167,7 +167,7 @@ fn the_measurements_of_the_typed_demonstration_filled_in_come_to_what_typing_the
     assert!(all.contains("upper's floor is now at 8' 10 1/2\", Known; it was at 9' 0\""), "{all}");
     assert_eq!(all.matches("clash cleared").count(), 1, "{all}");
     assert_eq!(all.matches("clash confirmed, now a finding").count(), 1, "{all}");
-    assert!(all.contains("in each other by 2 1/4 in"), "{all}");
+    assert!(all.contains("overlap 2 1/4 in"), "{all}");
     assert!(brought.closing().contains("5 values were measured"), "{}", brought.closing());
 }
 

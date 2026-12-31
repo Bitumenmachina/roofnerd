@@ -119,7 +119,7 @@ SURVEY="$(bring survey survey.las)"
 says "a LAS 1.4 file with colour, in a system that says meters" "read as a LAS file" "$SURVEY"
 says "its unit, from the system written as text" "the file says its unit is meters" "$SURVEY"
 says "far from the zero (512000 m east): the same room, the same sheet" "it is about 12' 0\" by 10' 0\"" "$SURVEY"
-says "and its colour is said to be left" "colour" "$SURVEY"
+says "and its color is said to be left" "color" "$SURVEY"
 says "the shift is in the sheet's own source, where it is read later" "its southwest corner taken to zero: it lay 512,000 m east and 4,200,000 m north in the file's own grid" "$("$P" drawings "$T/survey/job.json")"
 cmp -s "$T/ply/$SHEET" "$T/survey/survey cut at 4 ft 0 in.png" || { echo "FAIL: the room far from zero is not the same sheet"; exit 1; }
 echo "    the room 512000 m east and 4200000 m north of zero makes the same sheet as the room at zero"

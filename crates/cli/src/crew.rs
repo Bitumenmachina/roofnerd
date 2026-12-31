@@ -7,7 +7,7 @@ use buildos_world::name::WORD;
 /// (call 464 part B).
 pub(super) fn crew(args: &[String]) -> Result<(), String> {
     use buildos_world::crews;
-    let takes = || format!("crew takes the trade, its rate, how sure and where from: {WORD} crew <file> \"Wood and Plastics\" '$55/hr' --status Assumed --source \"<where from>\"");
+    let takes = || format!("crew takes the trade, its rate, how sure and its source: {WORD} crew <file> \"Wood and Plastics\" '$55/hr' --status Assumed --source \"<source>\"");
     let counted = |n: usize| if n == 0 { "no labor line".to_string() } else { count(n, "labor line", "labor lines") };
     // What else is so of a trade's lines, parted by commas.
     let also = |t: &crews::Trade| -> Vec<String> {

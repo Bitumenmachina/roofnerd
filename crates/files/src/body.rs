@@ -265,7 +265,7 @@ pub fn bring_body_read(job: &mut Job, job_file: &str, file: &str, format: Format
         }
     }
     if !has_shape {
-        let _ = writeln!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {job_file} {path} <width|depth|height> \"34 in\" --source \"<where from>\"");
+        let _ = writeln!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {job_file} {path} <width|depth|height> \"34 in\" --source \"<source>\"");
     }
     match format {
         Format::Obj if body.triangles == 0 && body.unread > 0 => {}

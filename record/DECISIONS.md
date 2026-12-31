@@ -27651,3 +27651,91 @@ library tables, the sample (`sample.rs`, `sample/assembled.rs`),
   only, 6 names and spaces, 21 names and order, 8 workbooks (not
   compared inside), none otherwise. No figure moved. Clashes and
   the VIF list did not move.
+
+## Call 559: words, piece 4a: a clash in one set of words (2026-12-31)
+
+The judgment's "one thing, two words", items 6 and 7. The Clashes
+tab and the command line's list say Hard clashes, Overlap, Within
+tolerance, Penetrations, Embedded (call 348; the makers' pages are
+in `research/survey-words-clash-1211.md`). Everywhere else still
+said the older words. Now, one word each:
+
+1. Two things in each other: **hard clash**, and how far is
+   **overlap**. The VIF list "Hard clash, overlap 3 1/2 in"; the
+   issue list "Hard clash: A and B overlap 3 1/2 in", its title
+   "A and B: overlap 3.50 in"; the field sheet's notes; a tried
+   change "would clash with wall 2, overlap 3 in".
+2. In the window, of a thing placed, moved or turned: "Clashes
+   with Wall 2, overlap 3 1/2 in." and "No clash." (were "It is in
+   the same space as Wall 2 (3 1/2 in into each other)." and "It
+   is clear of everything.").
+3. Set against a wall > **within tolerance**; laid in a floor or a
+   wall > **embedded**; a run through a wall or a floor > a
+   **penetration**. A count of them stays "holes to cut": the
+   tab's own heading is "Penetrations (a hole to cut)".
+4. A field sheet or VIF note written before reads back: the reader
+   takes "in the same space, by" as well as "hard clash, overlap".
+5. `demos/spec.sh` looked for "in each other" to show a move had
+   cleared a clash; the list stopped saying that at call 348, so
+   the check could not fail. It now reads the line of the two
+   things for "overlap".
+6. No figure moves. Cabinets "set against a wall" (they stand
+   against it) is plain English and stays.
+
+## Call 560: words, piece 4b: the command line's replies (2026-12-31)
+
+What the judgment found on the command line (section C, and the
+spellings), read against the program as it is now. Most was mended
+by contract 465W3: a verb with a word missing prints its own
+usage, a missing file is "File not found", the clash list is in
+the tab's words. What was left:
+
+1. **US spelling in what the program says of a file**: meters,
+   millimeters, centimeters, colors, colored (a maker's model's
+   unit, a TIFF's colors, a scan's fields, the 3D file's note).
+   The window already showed them so (`theme.rs`); the command
+   line and the files now do at the source. What is read is not
+   narrowed: "metre", "metres", "grey" are still taken.
+2. The 3D model's reply: "wrote x.glb: 3D model of h.json, 236
+   parts, glTF, in meters, Y up" (was "the house of h.json as 236
+   parts in one glTF file, in metres, up as the format has it").
+3. The usage's placeholder `<where from>` is `<source>`, the
+   flag's own word, and four sentences say "source".
+4. Left as they are, on purpose. "wrote <file>" on the command
+   line and "<file> written to <folder>" in the window: plain, and
+   the window's menu word is Export. "priced as" and "drawn as" in
+   a reply of `show` and in the model's sentences: plain English
+   there (call 555 retired them as a label). "starter" as the word
+   typed for the program's own tables and in a rate's source
+   ("starter, to be confirmed"): it is in every saved job and
+   every script; the window says Sample catalog. A formula's names
+   (net_area) are what is typed in a formula and are in saved
+   jobs.
+
+## Call 561: words, piece 3c: the written VIF list and the field sheet (2026-12-31)
+
+The VIF tab is headed Cost impact, Item, Location (calls 348 and
+556). The same list written out, and the sheet filled on site,
+still said "Riding on it", "What", "Where".
+
+1. The written VIF list: Done, **Cost impact, Location, Item, To
+   do**, As drawn, As found. The PM's list: Cost impact, Item,
+   Level, To do, Lines.
+2. The field sheet: **Location, Item**, What to measure, The job
+   has, How sure, **Cost impact**, As found, Measured by, On,
+   Reference. A sheet written before still comes back: the reader
+   takes Reference, As found, Measured by, On, The job has and How
+   sure, and none of those moved.
+3. The bid request keeps Ref, Where, Scope: its rows are kept in
+   the job by those headings and a sub's sheet is read back by
+   them. It moves only with a reader for both, and that is not
+   this piece.
+
+**As built (calls 559 to 561).** One expectation moved with call
+561: `call461w` asked the field sheet's sixth column to be 18 wide
+for its 22-letter heading; the heading is "Cost impact" now and
+the writer's 14 holds it and all under it (`demos/printing.md`).
+`namesout.sh`, `page/check.py` and `ridingtrue.sh` read the
+written lists by the new headings; `scan-files.sh`, `gltf.sh`,
+`maker-dwg.sh`, `maker-shape.sh` and eight test files expect the
+US spelling. No figure and no checksum of the samples moved.

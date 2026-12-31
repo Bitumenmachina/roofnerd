@@ -430,12 +430,12 @@ fn the_list_goes_to_the_field_with_its_room_its_fractions_and_a_box_to_tick() {
     // A clash says how far in as a tape reads it, and names the run, not its piece.
     let clash = list.questions.iter().find(|q| q.clash.as_ref().is_some_and(|c| !c.through && c.by.is_some())).unwrap();
     let said = clash.to_do();
-    assert!(said.starts_with("In the same space, by ") && said.ends_with(" in. Measure either one.") && !said.contains("0."), "{said}");
+    assert!(said.starts_with("Hard clash, overlap ") && said.ends_with(" in. Measure either one.") && !said.contains("0."), "{said}");
     assert!(list.questions.iter().all(|q| !q.what().contains(", piece ")));
     // The sheet: its headings, then one row a question in the list's order, each with a
     // box to tick, where it is, what is drawn there now, and a blank for what was found (call 464 part D).
     let rows = vif::field_list(&mut job);
-    assert_eq!(rows[0], ["Done", "Riding on it", "Where", "What", "What to do", "As drawn", "As found"]);
+    assert_eq!(rows[0], ["Done", "Cost impact", "Location", "Item", "To do", "As drawn", "As found"]);
     assert_eq!(rows.len(), list.questions.len() + 1);
     assert!(rows[1..].iter().all(|r| r.len() == 7 && r[0] == "[  ]" && r[6].is_empty() && !r[3].is_empty() && !r[4].is_empty()));
     assert_eq!(rows[1][1], list.questions[0].dollars.map(view::money).unwrap());

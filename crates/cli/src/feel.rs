@@ -4,7 +4,7 @@
 //!   buildos try <job> <wall|door|window|run|place|move|turn|copy|repeat> <as that verb takes it>
 //!   buildos copy <job> <thing> --by "6 ft north" [--source "<who copies>"]
 //!   buildos repeat <job> <thing> --times 4 --apart "3 ft east" [--source "<who copies>"]
-//!   buildos move <job> <door or window> (--by "5 ft east" | --offset "6 ft" [--to <wall>]) --status <S> --source "<where from>"
+//!   buildos move <job> <door or window> (--by "5 ft east" | --offset "6 ft" [--to <wall>]) --status <S> --source "<source>"
 //!   buildos find <job> "<words>"
 //!
 //! Every one goes by `buildos_world::editing`: `try` is `try_change`, and says what the real verb would, in the words it

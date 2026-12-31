@@ -743,7 +743,7 @@ impl ItemSizeDone {
     /// What happened, in the words a window and the command line both use.
     pub fn said(&self) -> String {
         let (name, what, now) = (&self.item, &self.what, &self.new);
-        let how_to_know = format!("To make it Known, say how sure and where from: {WORD} set <file> \"{name}\" {what} \"{now}\" --status Known --source \"<who measured, or with what>\"");
+        let how_to_know = format!("To make it Known, say how sure and its source: {WORD} set <file> \"{name}\" {what} \"{now}\" --status Known --source \"<who measured, or with what>\"");
         let mut said = match (self.how, self.asked) {
             (HowSized::Checked, Asked::Window) => format!("{name}: {what} {now} is checked: Known, checked on site."),
             (HowSized::Checked, Asked::CommandLine) => format!("{name}: {what} {now} is Known: {}.", self.from),

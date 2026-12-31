@@ -3125,7 +3125,7 @@ fn said_in(found: &buildos_world::building::clash::Clashes, path: &str) -> Optio
         .in_the_same_space()
         .into_iter()
         .filter(|c| c.a == path || c.b == path)
-        .map(|c| format!("{}{}", if c.a == path { &c.b_name } else { &c.a_name }, c.by.map(|by| format!(" ({} into each other)", near(by))).unwrap_or_default()))
+        .map(|c| format!("{}{}", if c.a == path { &c.b_name } else { &c.a_name }, c.by.map(|by| format!(", overlap {}", near(by))).unwrap_or_default()))
         .collect();
     (!with.is_empty()).then(|| with.join(", and "))
 }
@@ -3274,7 +3274,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
                     // Set down into a wall or another thing, it says so, as a move does
                     // (J25A-4: only a move did).
                     None => match in_what_now(&mut doc, &path) {
-                        Some(what) => doc.say(Tone::Warned, format!("Placed on {level_name}. It is in the same space as {what}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
+                        Some(what) => doc.say(Tone::Warned, format!("Placed on {level_name}. Clashes with {what}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
                         None => doc.say(Tone::Done, format!("Placed on {level_name}. Pick it up to move it: press on it and carry it. Q turns it a quarter.")),
                     },
                 }
@@ -3350,11 +3350,11 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
         }
         // What it is in now, said as it changes.
         let said = match in_what(&snap, &path) {
-            Some(what) => format!("{name}: in the same space as {what}. Keep going, or release to place it here."),
-            None => format!("{name}: clear of everything. Release to place it here."),
+            Some(what) => format!("{name}: clashes with {what}. Keep going, or release to place it here."),
+            None => format!("{name}: no clash. Release to place it here."),
         };
         if said != carry.said && carry.gone != [0.0, 0.0] {
-            doc.say(if said.contains("in the same space") { Tone::Refused } else { Tone::Done }, said.clone());
+            doc.say(if said.contains("lashes with") { Tone::Refused } else { Tone::Done }, said.clone());
             doc.touch();
             carry.said = said;
         }
@@ -3365,10 +3365,10 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
             let (east, north) = (carry.gone[0], carry.gone[1]);
             let went = went_said(east, north);
             let said = match in_what(&snap, &path) {
-                Some(what) => format!("Moved {name} {went}. It is in the same space as {what}."),
-                None => format!("Moved {name} {went}. It is clear of everything."),
+                Some(what) => format!("Moved {name} {went}. Clashes with {what}."),
+                None => format!("Moved {name} {went}. No clash."),
             };
-            doc.say(if said.contains("in the same space") { Tone::Refused } else { Tone::Done }, said);
+            doc.say(if said.contains("lashes with") { Tone::Refused } else { Tone::Done }, said);
             doc.redraw();
         }
         // The clash marks go back to how they were, unless it was left in something.

@@ -89,7 +89,7 @@ check("n2", len(left) == said and not lost, f"the Recap says {said} left out and
 
 field = under(rows(f"{T}/vif.csv"), "Done")
 heads = rows(f"{T}/vif.csv")[0]
-drawn = {r["What"]: r.get("As drawn", "") for r in field if r["Done"] == "[  ]"}  # a finding asks for nothing, and the foot is no row
+drawn = {r["Item"]: r.get("As drawn", "") for r in field if r["Done"] == "[  ]"}  # a finding asks for nothing, and the foot is no row
 want = {"wall 1": "height 8 ft; type Outside, 6 in; wall line 24' 0\" long", "Door A": "width 3 ft; height 6' 8\""}
 ok = heads[-2:] == ["As drawn", "As found"] and all(drawn.get(k) == v for k, v in want.items())
 ok = ok and "wall line 16' 0\" long" in drawn["wall 2"] and "type Window A, 3' 0\" × 4' 0\"" in drawn["window 1"] and "type Window B, 6' 0\" × 4' 0\"" in drawn["window 2"] and drawn["floor 1"] == "type Slab"

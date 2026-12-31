@@ -199,7 +199,7 @@ pub(crate) fn by_a_subcontractor(job: &mut buildos_world::Job, file: &str, thing
     // The quantity it had, by its formula; one that rests on a value entered on the line itself goes with it, so the figure it
     // came to is given in its place, and typed hours are none of his.
     let on_the_line = job.find(thing).and_then(|e| job.world.get::<buildos_world::components::Cost>(e)).and_then(|c| c.lines.iter().find(|x| x.description == l.description)).is_some_and(|x| !x.inputs.is_empty() || x.stretch_out.is_some());
-    let figure = |x: String| format!("{x:?} --status {:?} --source \"<where from>\"", if l.quantity.status == Status::Known { Status::Known } else { Status::Assumed });
+    let figure = |x: String| format!("{x:?} --status {:?} --source \"<source>\"", if l.quantity.status == Status::Known { Status::Known } else { Status::Assumed });
     let quantity = match l.quantity.value {
         _ if l.hours_typed() => figure("1 LS".into()),
         Some(x) if on_the_line => figure(format!("{} {}", buildos_world::view::num(x), l.quantity.unit)),

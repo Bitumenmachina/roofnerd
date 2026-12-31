@@ -114,7 +114,7 @@ printf '    brought in whole, the price is the same\n'
 
 echo "== 4. The clashes the two things make =="
 says "$T/in-runs.txt" "  clashes:"
-says "$T/in-runs.txt" "the things brought in make 1 hole to cut, 0 in the same space and 0 set against a wall with what the job has"
+says "$T/in-runs.txt" "the things brought in make 1 hole to cut, 0 hard clashes and 0 within tolerance with what the job has"
 says "$T/in-runs.txt" "the job had 47 holes to cut and now has 48"
 says "$T/in-runs.txt" "a hole to cut: duct 1 and partition at 24, 14.00 in by 8.00 in, at (24, 20, 8)"
 says "$T/in-runs.txt" "they are listed with the job's own by \`buildos clashes $T/runs.json\`"

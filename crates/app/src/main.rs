@@ -1333,8 +1333,8 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                             _ => "its width runs east and west, turned about",
                         };
                         match scene::in_what_now(doc, &sel) {
-                            Some(what) => doc.say(Tone::Warned, format!("Turned {name} a quarter: {faces}. It is in the same space as {what}.")),
-                            None => doc.say(Tone::Done, format!("Turned {name} a quarter: {faces}. It is clear of everything.")),
+                            Some(what) => doc.say(Tone::Warned, format!("Turned {name} a quarter: {faces}. Clashes with {what}.")),
+                            None => doc.say(Tone::Done, format!("Turned {name} a quarter: {faces}. No clash.")),
                         }
                         doc.redraw();
                     }

@@ -1567,7 +1567,7 @@ fn laid_out_as(job: &mut Job, lens: Lens, division: Option<&str>, system: Option
             budget.extend(view::pricing(job).counted_twice_said().into_iter().map(|said| vec![text(said)]));
             // What is to verify in the field, by the dollars riding on each.
             let list = crate::vif::vif(job);
-            let mut verify: Vec<Vec<Out>> = vec![vec![text(format!("{title}: to verify in the field"))], vec![], ["Riding on it", "What", "Level", "To do", "Lines"].iter().map(|h| text(*h)).collect()];
+            let mut verify: Vec<Vec<Out>> = vec![vec![text(format!("{title}: to verify in the field"))], vec![], ["Cost impact", "Item", "Level", "To do", "Lines"].iter().map(|h| text(*h)).collect()];
             if !list.questions.is_empty() {
                 verify[1] = vec![text(list.once_said())];
             }
@@ -1576,7 +1576,7 @@ fn laid_out_as(job: &mut Job, lens: Lens, division: Option<&str>, system: Option
                     Some(crate::vif::Between { joists: Some(said), other_name, .. }) => (format!("{} and {other_name}", q.name), format!("through the floor's joists, {said}: which way the joists run, and where it is, are still to verify")),
                     Some(crate::vif::Between { door_way: Some(said), other_name, .. }) => (format!("{} and {other_name}", q.name), format!("in the door's way, {said}: measure either one")),
                     Some(c) if c.through => (format!("{} and {}", q.name, c.other_name), "one passes through the other: a hole to cut, and where is still to verify".to_string()),
-                    Some(c) => (format!("{} and {}", q.name, c.other_name), format!("{}: measure either one", c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0)))),
+                    Some(c) => (format!("{} and {}", q.name, c.other_name), format!("{}: measure either one", c.meets_said(|by| format!(", overlap {:.2} in", by * 12.0 + 0.0)))),
                     None => {
                         let named = |length: bool| q.values.iter().filter(|v| v.2 == length).map(|v| crate::vif::shown_as(&v.0).to_string()).collect::<Vec<_>>().join(", ");
                         let (measure, check) = (named(true), named(false));
@@ -1600,7 +1600,7 @@ fn laid_out_as(job: &mut Job, lens: Lens, division: Option<&str>, system: Option
                 verify.push(vec![]);
                 verify.push(vec![text(said)]);
                 for q in &list.findings {
-                    let met = q.clash.as_ref().map(|c| c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0))).unwrap_or_default();
+                    let met = q.clash.as_ref().map(|c| c.meets_said(|by| format!(", overlap {:.2} in", by * 12.0 + 0.0))).unwrap_or_default();
                     let other = q.clash.as_ref().map(|c| c.other_name.as_str()).unwrap_or_default();
                     verify.push(vec![q.dollars.map(Out::Dollars).unwrap_or_else(|| text("no dollars")), text(format!("{} and {other}", q.name)), text(q.storey.clone()), text(format!("clash confirmed, {met}: one has to move")), Out::Number(q.lines as f64)]);
                 }

@@ -37,7 +37,7 @@ sha256sum "$T/house.json" | cut -c1-16 > "$T/sum.txt"
 
 echo "== 1. The house written out =="
 "$P" export gltf "$T/house.json" "$T/house.glb" > "$T/out.txt"
-says "$T/out.txt" "as 236 parts in one glTF file, in metres"
+says "$T/out.txt" ", 236 parts, glTF, in meters"
 says "$T/out.txt" "20 walls, 17 windows"
 says "$T/out.txt" "not carried:"
 says "$T/out.txt" "prices, and how sure each value is (Known, Assumed or Unknown)"

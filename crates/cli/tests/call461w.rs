@@ -98,8 +98,9 @@ fn every_sheet_of_every_workbook_written_out_prints() {
         if what == "pm" && !parts["xl/worksheets/sheet2.xml"].contains("orientation=\"portrait\"") {
             wrong.push("pm, Budget: it is not upright".into());
         }
-        // Three columns that cut what is in them, each with the characters it needs (demos/printing.md, "Widths").
-        for (n, sheet, column, least) in [("estimate", 2, 6, 18.0), ("field-sheet", 1, 6, 18.0), ("cabinet-rules", 1, 9, 28.0)] {
+        // Three columns that cut what is in them, each with the characters it needs (demos/printing.md, "Widths"). The field sheet's
+        // was headed "Riding on its question", 22 letters and 18 wide; it is "Cost impact" since call 561, 11 letters, and its writer's 14 holds it.
+        for (n, sheet, column, least) in [("estimate", 2, 6, 18.0), ("field-sheet", 1, 6, 14.0), ("cabinet-rules", 1, 9, 28.0)] {
             let had = if n == what { width(&parts[&format!("xl/worksheets/sheet{sheet}.xml")], column) } else { least };
             if had < least {
                 wrong.push(format!("{what}, sheet {sheet}: column {column} is {had:.1} wide and needs {least}"));

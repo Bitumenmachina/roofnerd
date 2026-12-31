@@ -125,7 +125,7 @@ fn step_4_the_reply_counts_the_clashes_made_by_the_clash_list_before_and_after()
     assert_eq!(c.listed.len(), 1, "{:#?}", c.listed);
     assert!(c.listed[0].contains("duct 1") && c.listed[0].contains("partition at 24") && c.listed[0].contains("14.00 in by 8.00 in") && c.listed[0].contains("(24, 20, 8)"), "{:#?}", c.listed);
     let said = b.clashes_said().join("\n");
-    assert!(said.contains("1 hole to cut") && said.contains("0 in the same space") && said.contains("0 set against a wall"), "{said}");
+    assert!(said.contains("1 hole to cut") && said.contains("0 hard clashes") && said.contains("0 within tolerance"), "{said}");
     assert!(said.contains("the job had 47 holes to cut and now has 48"), "{said}");
 }
 

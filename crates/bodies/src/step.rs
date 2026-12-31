@@ -8,7 +8,7 @@ use monstertruck_meshing::prelude::*;
 
 use crate::{without_mark, Body, Format, Unit};
 
-/// How near a curve is read, in millimetres of the thing (call 312, N8).
+/// How near a curve is read, in millimeters of the thing (call 312, N8).
 pub const MESH_MM: f64 = 0.1;
 
 /// The mesh where the file's unit is not known: 0.1 of the file's own unit (no size is given from it).
@@ -158,8 +158,8 @@ fn prefix_scale(prefix: &str) -> Option<(f64, &'static str)> {
     })
 }
 
-/// The metres in one of an SI length unit statement, and its words: `( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) )`.
-fn si_metres(statement: &str) -> Option<(f64, String)> {
+/// The meters in one of an SI length unit statement, and its words: `( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) )`.
+fn si_meters(statement: &str) -> Option<(f64, String)> {
     let upper = statement.to_ascii_uppercase();
     let at = upper.find("SI_UNIT")?;
     let args = upper[at..].split('(').nth(1)?.split(')').next()?;
@@ -169,7 +169,7 @@ fn si_metres(statement: &str) -> Option<(f64, String)> {
         return None;
     }
     let (scale, word) = prefix_scale(prefix)?;
-    Some((scale, format!("{word}metres")))
+    Some((scale, format!("{word}meters")))
 }
 
 fn one_unit(id: u64, all: &HashMap<u64, String>) -> Option<One> {
@@ -180,7 +180,7 @@ fn one_unit(id: u64, all: &HashMap<u64, String>) -> Option<One> {
     }
     if upper.contains("CONVERSION_BASED_UNIT") {
         let name = statement.split('\'').nth(1).unwrap_or("").trim().to_ascii_lowercase();
-        let (metres, word) = match name.as_str() {
+        let (meters, word) = match name.as_str() {
             "inch" | "inches" | "in" => (0.0254, "inches"),
             "foot" | "feet" | "ft" => (0.3048, "feet"),
             other => return Some(One::Not(if other.is_empty() { "a unit with no name".to_string() } else { other.to_string() })),
@@ -190,18 +190,18 @@ fn one_unit(id: u64, all: &HashMap<u64, String>) -> Option<One> {
         if let Some(measure) = measure {
             let upper = measure.to_ascii_uppercase();
             let factor = upper.split("LENGTH_MEASURE(").nth(1).and_then(|s| s.split(')').next()).and_then(|s| s.trim().parse::<f64>().ok());
-            let inner = refs(&upper).into_iter().last().and_then(|u| all.get(&u)).and_then(|s| si_metres(s));
+            let inner = refs(&upper).into_iter().last().and_then(|u| all.get(&u)).and_then(|s| si_meters(s));
             if let (Some(factor), Some((scale, inner_word))) = (factor, inner) {
                 let given = factor * scale;
-                if ((given - metres) / metres).abs() > 1e-4 {
-                    let shown = if scale == 1e-3 { format!("{factor} millimetres") } else { format!("{factor} {inner_word}") };
+                if ((given - meters) / meters).abs() > 1e-4 {
+                    let shown = if scale == 1e-3 { format!("{factor} millimeters") } else { format!("{factor} {inner_word}") };
                     return Some(One::Disagrees(format!("names {} but gives one as {shown}", word)));
                 }
             }
         }
-        return Some(One::Read(if metres == 0.0254 { Unit::In } else { Unit::Ft }));
+        return Some(One::Read(if meters == 0.0254 { Unit::In } else { Unit::Ft }));
     }
-    match si_metres(statement) {
+    match si_meters(statement) {
         Some((scale, word)) => Some(if scale == 1e-3 {
             One::Read(Unit::Mm)
         } else if scale == 1e-2 {
@@ -328,14 +328,14 @@ mod tests {
         let (unit, said) = unit_in(&file(&format!("{MM}\n{bad}"), "#4"));
         assert_eq!(unit, None);
         let said = said.unwrap();
-        assert!(said.contains("inches") && said.contains("10 millimetres"), "{said}");
+        assert!(said.contains("inches") && said.contains("10 millimeters"), "{said}");
     }
 
     #[test]
     fn a_unit_not_read_is_said_in_words_and_not_as_the_files_own_statement() {
         let (unit, said) = unit_in(&file("#2 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.KILO.,.METRE.) );", "#2"));
         assert_eq!(unit, None);
-        assert_eq!(said.as_deref(), Some("states a length unit that is not read (kilometres)"));
+        assert_eq!(said.as_deref(), Some("states a length unit that is not read (kilometers)"));
         let (_, said) = unit_in(&file("#4=(CONVERSION_BASED_UNIT('YARD',#5)LENGTH_UNIT()NAMED_UNIT(#6));", "#4"));
         assert!(said.unwrap().contains("yard"));
     }
@@ -345,7 +345,7 @@ mod tests {
         let text = "ISO-10303-21;\nDATA;\n#1=(GLOBAL_UNIT_ASSIGNED_CONTEXT((#3)));\n#2=(GLOBAL_UNIT_ASSIGNED_CONTEXT((#4)));\n#3=(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.));\n#4=(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT($,.METRE.));\nENDSEC;";
         let (unit, said) = unit_in(text);
         assert_eq!(unit, None);
-        assert!(said.unwrap().contains("two different length units (millimetres and metres)"));
+        assert!(said.unwrap().contains("two different length units (millimeters and meters)"));
     }
 
     #[test]

@@ -590,3 +590,6 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 27525 | Call 556: words, piece 2: the estimate window (2026-12-30) |
 | 27569 | Call 557: words, piece 3: the headings of the files (2026-12-30) |
 | 27601 | Call 558: words, piece 3b: the sample says Drywall (2026-12-30) |
+| 27655 | Call 559: words, piece 4a: a clash in one set of words (2026-12-31) |
+| 27685 | Call 560: words, piece 4b: the command line's replies (2026-12-31) |
+| 27715 | Call 561: words, piece 3c: the written VIF list and the field sheet (2026-12-31) |

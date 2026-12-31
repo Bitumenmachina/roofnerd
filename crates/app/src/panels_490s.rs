@@ -260,16 +260,16 @@ fn an_undo_says_what_is_so_after_it() {
     doc.job.derive();
     assert_eq!(crate::scene::in_what_now(&mut doc, &vanity), None);
     doc.edit("moved it");
-    doc.say(Tone::Done, "Moved Vanity 0' 0\" east, 4' 0\" north. It is clear of everything.");
+    doc.say(Tone::Done, "Moved Vanity 0' 0\" east, 4' 0\" north. No clash.");
     let mut world = World::new();
     world.insert_resource(doc);
     world.run_system_once(crate::tools::record).unwrap();
     let mut doc: Doc = world.remove_resource().unwrap();
     crate::tools::step(&mut doc, false);
-    assert!(!doc.message.contains("clear of everything"), "{}", doc.message);
-    assert!(doc.message.contains("It is in the same space as Water closet"), "{}", doc.message);
+    assert!(!doc.message.contains("No clash"), "{}", doc.message);
+    assert!(doc.message.contains("Clashes with Water closet"), "{}", doc.message);
     crate::tools::step(&mut doc, true);
-    assert!(doc.message.starts_with("Redone: Moved Vanity") && doc.message.contains("It is clear of everything."), "{}", doc.message);
+    assert!(doc.message.starts_with("Redone: Moved Vanity") && doc.message.contains("No clash."), "{}", doc.message);
 }
 
 /// Point 11: a thing carried by its lines answers in one line, the new figure and what changed it. A wall of 180 SF at $24.00 is $4,320.00

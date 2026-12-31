@@ -41,7 +41,7 @@ fn a_step_file_stated_in_inches_comes_in_as_inches() {
     assert!(line_of(&said, "~ width").contains("600 in"), "{said}");
     assert!(line_of(&said, "~ depth").contains("500 in"), "{said}");
     assert!(line_of(&said, "~ height").contains("850 in"), "{said}");
-    assert!(!said.contains("states millimetres"), "{said}");
+    assert!(!said.contains("states millimeters"), "{said}");
 }
 
 #[test]
@@ -52,13 +52,13 @@ fn a_unit_not_read_is_said_in_words_in_the_head_and_in_the_reasons() {
     std::fs::write(&file, text).unwrap();
     let (ok, said) = run(&dir, &["import", "maker-model", "j.json", file.to_str().unwrap(), "--as", "furnishing"]);
     assert!(ok, "{said}");
-    assert!(said.contains("the file states a length unit that is not read (kilometres)"), "{said}");
+    assert!(said.contains("the file states a length unit that is not read (kilometers)"), "{said}");
     assert!(!said.contains("no unit stated"), "{said}");
     for raw in ["SI_UNIT", "LENGTH_UNIT", "#346"] {
         assert!(!said.contains(raw), "{raw} in {said}");
     }
     let (bad, why) = run(&dir, &["import", "maker-model", "j.json", file.to_str().unwrap(), "--as", "furnishing", "--name", "Again", "--unit", "in"]);
-    assert!(!bad && why.contains("--unit is for a file that states no unit") && why.contains("kilometres") && !why.contains("SI_UNIT"), "{why}");
+    assert!(!bad && why.contains("--unit is for a file that states no unit") && why.contains("kilometers") && !why.contains("SI_UNIT"), "{why}");
 }
 
 #[test]
@@ -172,7 +172,7 @@ fn inches_of(said: &str, start: &str) -> f64 {
 fn n1_one_context_listing_two_different_length_units_gives_no_size_and_names_both() {
     let dir = folder("n1");
     let text = std::fs::read_to_string(demo("base-box-inch.step")).unwrap();
-    for (name, list, both) in [("inch-mm.step", "((#351,#346,#347,#348))", "(inches and millimetres)"), ("mm-inch.step", "((#346,#351,#347,#348))", "(millimetres and inches)")] {
+    for (name, list, both) in [("inch-mm.step", "((#351,#346,#347,#348))", "(inches and millimeters)"), ("mm-inch.step", "((#346,#351,#347,#348))", "(millimeters and inches)")] {
         let file = write(&dir, name, text.replace("((#351,#347,#348))", list).as_bytes());
         let (ok, said) = import_at(&dir, &file, &["--as", "furnishing"]);
         assert!(ok, "{said}");
@@ -180,7 +180,7 @@ fn n1_one_context_listing_two_different_length_units_gives_no_size_and_names_bot
             assert!(line_of(&said, size).contains(&format!("names two different length units {both}")), "{said}");
         }
         assert!(!said.contains("~ width"), "{said}");
-        assert!(!said.contains("the file states inches") && !said.contains("the file states millimetres"), "{said}");
+        assert!(!said.contains("the file states inches") && !said.contains("the file states millimeters"), "{said}");
     }
 }
 
@@ -218,7 +218,7 @@ fn n4_an_obj_file_with_the_three_bytes_a_windows_editor_writes_first_reads_as_wi
     let file = write(&dir, "base-box-bom.step", &step);
     let (ok, said) = import_at(&dir, &file, &["--as", "furnishing"]);
     assert!(ok, "{said}");
-    assert!(said.contains("the file states millimetres") && line_of(&said, "~ width").contains("23.622 in"), "{said}");
+    assert!(said.contains("the file states millimeters") && line_of(&said, "~ width").contains("23.622 in"), "{said}");
     let (_, kind) = run(&dir, &["kind", &file]);
     assert!(kind.contains("base-box-bom.step: a maker's model"), "{kind}");
 }
@@ -245,11 +245,11 @@ fn n5_a_points_fourth_number_is_not_used_and_is_said() {
 }
 
 #[test]
-fn n8_a_step_file_in_metres_is_read_to_within_a_tenth_of_a_millimetre() {
+fn n8_a_step_file_in_meters_is_read_to_within_a_tenth_of_a_millimetre() {
     let dir = folder("n8");
     let (ok, said) = import(&dir, "hinge-leaf-m.step", &["--as", "furnishing"]);
     assert!(ok, "{said}");
-    assert!(said.contains("the file states metres"), "{said}");
+    assert!(said.contains("the file states meters"), "{said}");
     // Each size on a curve is the hand figure to within what is promised, 0.1 mm = 0.004 in, as a number (call 312, as ruled after the build).
     for (size, hand) in [("~ width", 3.937), ("~ depth", 1.7717), ("~ height", 0.3937)] {
         let got = inches_of(&said, size);
@@ -404,7 +404,7 @@ fn t2_every_unit_a_context_names_is_named_each_once() {
     let file = write(&dir, "three.step", three.as_bytes());
     let (ok, said) = import_at(&dir, &file, &["--as", "furnishing"]);
     assert!(ok, "{said}");
-    assert!(line_of(&said, "? width").contains("names three different length units (inches, millimetres and centimetres)"), "{said}");
+    assert!(line_of(&said, "? width").contains("names three different length units (inches, millimeters and centimeters)"), "{said}");
 }
 
 #[test]

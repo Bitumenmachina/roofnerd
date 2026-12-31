@@ -315,7 +315,7 @@ fn step_7_a_row_of_copies() {
     assert_eq!(tried.made.len(), 6, "all six would be made, the sixth outside the house");
     let touching: Vec<&str> = tried.same_space.iter().map(|t| t.said.as_str()).collect();
     assert_eq!(touching.len(), 1, "{touching:?}");
-    assert!(touching[0].contains("Lavatory 6 would be in the same space as wall 2"), "the fifth copy is the sixth lavatory: {touching:?}");
+    assert!(touching[0].contains("Lavatory 6 would clash with wall 2"), "the fifth copy is the sixth lavatory: {touching:?}");
     assert_eq!(file::save(&mut again), text, "tried and taken back");
     assert_eq!(count(&mut again), 1);
     // No copies, and too many.

@@ -2800,13 +2800,13 @@ pub fn step(doc: &mut Doc, redo: bool) {
 /// What a step taken back or done again is said to have been, with what it said then of clashes left out: whether the thing is clear is asked
 /// of the model as it stands after the step (contract 490S point 8).
 fn stepped_said(doc: &mut Doc, label: &str) -> (String, Tone) {
-    const CLEAR: &str = "It is clear of everything";
-    let Some(at) = [CLEAR, "It is in the same space as "].iter().filter_map(|w| label.find(w)).min() else { return (format!("{label}."), Tone::Done) };
+    const CLEAR: &str = "No clash";
+    let Some(at) = [CLEAR, "Clashes with "].iter().filter_map(|w| label.find(w)).min() else { return (format!("{label}."), Tone::Done) };
     let did = label[..at].trim_end().trim_end_matches('.').to_string();
     // Only of the thing the step named, while it is the one picked.
     let named = doc.selected.clone().filter(|s| doc.job.find(s).and_then(|e| doc.job.world.get::<buildos_world::Node>(e)).is_some_and(|n| did.contains(&n.name)));
     match named.map(|path| crate::scene::in_what_now(doc, &path)) {
-        Some(Some(what)) => (format!("{did}. It is in the same space as {what}."), Tone::Warned),
+        Some(Some(what)) => (format!("{did}. Clashes with {what}."), Tone::Warned),
         Some(None) => (format!("{did}. {CLEAR}."), Tone::Done),
         None => (format!("{did}."), Tone::Done),
     }

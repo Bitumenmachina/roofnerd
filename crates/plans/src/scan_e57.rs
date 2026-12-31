@@ -47,7 +47,7 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Raw, String> {
     if clouds.len() > 1 {
         lost.push(format!("which of its {} scans each point came from (each scan is placed by its own position and turn in the file, and the points are one cloud)", clouds.len()));
     }
-    let named: Vec<&str> = [(intensity, "intensity"), (colour, "colour")].iter().filter(|(on, _)| *on).map(|(_, n)| *n).collect();
+    let named: Vec<&str> = [(intensity, "intensity"), (colour, "color")].iter().filter(|(on, _)| *on).map(|(_, n)| *n).collect();
     if !named.is_empty() {
         lost.push(format!("each point's {} (only where a point is is kept)", named.join(" and ")));
     }

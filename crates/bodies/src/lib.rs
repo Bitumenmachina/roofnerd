@@ -10,7 +10,7 @@
 //!
 //! Readers: `tobj` 4.0.5 (MIT) for OBJ; `monstertruck-io` 0.4.3 (Apache-2.0, feature `step`) with `-meshing`, `-topology` and `-mesh` for
 //! STEP, as the trial of call 307 used them. A STEP solid is meshed to 0.1 mm of the thing, in the file's own unit (call 312, N8: 0.1 of the
-//! file's unit was 3.9 in in a file stated in metres); a curved face's extent is that of its mesh, within that figure. Where the unit is not
+//! file's unit was 3.9 in in a file stated in meters); a curved face's extent is that of its mesh, within that figure. Where the unit is not
 //! known (not stated, and not said by the person; or stated and not read) the mesh is 0.1 of the file's own unit, and no size is given.
 
 #![deny(unsafe_code)]
@@ -22,7 +22,7 @@ mod dwg;
 mod obj;
 mod step;
 
-/// How near a STEP body's curve is read, in millimetres of the thing, whatever unit the file states.
+/// How near a STEP body's curve is read, in millimeters of the thing, whatever unit the file states.
 pub const STEP_MESH_MM: f64 = step::MESH_MM;
 
 pub use dwg::{before_release_13, joined, note_words, refused_by_first_bytes, saved_as, written_as_dwg, BEFORE_RELEASE_13, NOTES};
@@ -69,7 +69,7 @@ impl Format {
     }
 }
 
-/// A unit of length a file may state or a person may say. Yards, decimetres and US survey feet a DWG file may state, and a person does
+/// A unit of length a file may state or a person may say. Yards, decimeters and US survey feet a DWG file may state, and a person does
 /// not say (call 327, point 11).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Unit {
@@ -127,11 +127,11 @@ impl Unit {
         match self {
             Unit::In => "inches",
             Unit::Ft => "feet",
-            Unit::Mm => "millimetres",
-            Unit::Cm => "centimetres",
-            Unit::M => "metres",
+            Unit::Mm => "millimeters",
+            Unit::Cm => "centimeters",
+            Unit::M => "meters",
             Unit::Yd => "yards",
-            Unit::Dm => "decimetres",
+            Unit::Dm => "decimeters",
             Unit::UsFt => "US survey feet",
         }
     }
@@ -147,7 +147,7 @@ pub struct Body {
     /// The length unit the file states, where it states one this reads.
     pub unit: Option<Unit>,
     /// What the file says of its length unit where it is not one this reads, as a sentence that begins "the file": "states a length unit that is
-    /// not read (kilometres)", "names two different length units (millimetres and metres)".
+    /// not read (kilometers)", "names two different length units (millimeters and meters)".
     pub unit_unread: Option<String>,
     pub triangles: usize,
     /// STEP: closed shells read, and the faces of them. OBJ: objects that have faces, and no faces.

@@ -43,7 +43,7 @@ fn inch_file() -> String {
 fn one_context_listing_the_inch_and_the_millimetre_reads_no_unit_and_names_both_in_either_order() {
     let text = inch_file();
     assert!(text.contains("((#351,#347,#348))"));
-    for (list, said) in [("((#351,#346,#347,#348))", "names two different length units (inches and millimetres)"), ("((#346,#351,#347,#348))", "names two different length units (millimetres and inches)")] {
+    for (list, said) in [("((#351,#346,#347,#348))", "names two different length units (inches and millimeters)"), ("((#346,#351,#347,#348))", "names two different length units (millimeters and inches)")] {
         let body = read_here(&made("two-units.step", text.replace("((#351,#347,#348))", list).as_bytes()), Format::Step).unwrap();
         assert_eq!(body.unit, None, "{list}");
         assert_eq!(body.unit_unread.as_deref(), Some(said), "{list}");
@@ -74,7 +74,7 @@ fn a_unit_named_inches_or_feet_is_the_inch_or_the_foot_checked_against_its_measu
     let wrong = inches.replace("LENGTH_MEASURE(25.4)", "LENGTH_MEASURE(10.)");
     let body = read_here(&made("inches-wrong.step", wrong.as_bytes()), Format::Step).unwrap();
     assert_eq!(body.unit, None);
-    assert!(body.unit_unread.unwrap().contains("names inches but gives one as 10 millimetres"));
+    assert!(body.unit_unread.unwrap().contains("names inches but gives one as 10 millimeters"));
 }
 
 // ---------------------------------------------------------------- N3
@@ -157,7 +157,7 @@ fn a_unit_is_taken_in_any_letter_case_and_by_its_whole_word() {
 // ---------------------------------------------------------------- N8
 
 #[test]
-fn a_step_file_in_metres_is_read_to_within_a_tenth_of_a_millimetre_as_the_same_file_in_millimetres() {
+fn a_step_file_in_meters_is_read_to_within_a_tenth_of_a_millimetre_as_the_same_file_in_millimeters() {
     let mm = read_here(&file("hinge-leaf.step"), Format::Step).unwrap();
     let m = read_here(&file("hinge-leaf-m.step"), Format::Step).unwrap();
     assert_eq!(m.unit, Some(Unit::M));
@@ -168,6 +168,6 @@ fn a_step_file_in_metres_is_read_to_within_a_tenth_of_a_millimetre_as_the_same_f
         assert!((got * 1000.0 - hand).abs() <= 0.1, "{got} m against {hand} mm by hand");
     }
     // The curves cut at least as finely as in the millimetre file, not a thousand times coarser. (The reader does not cut to the same count at
-    // the two scales: 9,724 triangles in metres against 2,938 in millimetres, each within the tenth of a millimetre.)
-    assert!(m.triangles >= mm.triangles, "{} triangles in metres, {} in millimetres", m.triangles, mm.triangles);
+    // the two scales: 9,724 triangles in meters against 2,938 in millimeters, each within the tenth of a millimetre.)
+    assert!(m.triangles >= mm.triangles, "{} triangles in meters, {} in millimeters", m.triangles, mm.triangles);
 }

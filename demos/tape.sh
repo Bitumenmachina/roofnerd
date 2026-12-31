@@ -201,10 +201,10 @@ echo "== 7. What the price and the clashes did =="
 C="$T/clash.json"
 eval "$(demos/field-job.sh "$C")"
 m "$C" "$PIPE_A" "height above its level" "7 ft" "${JM[@]}"
-says "$T/out.txt" "clash cleared: duct 1 and pipe 1 are no longer in each other's way"
+says "$T/out.txt" "clash cleared: duct 1 and pipe 1 no longer clash"
 says "$T/out.txt" "the price is \$628.69, as it was"
 m "$C" "$PIPE_A" "height above its level" "8 ft" "${JM[@]}"
-says "$T/out.txt" "a new clash to verify in the field: duct 1 and pipe 1, in each other by 5 in"
+says "$T/out.txt" "a new clash to verify in the field: duct 1 and pipe 1, overlap 5 in"
 
 echo
 echo "== 8. A type named for its size, and the fittings on it =="

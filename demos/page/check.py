@@ -308,13 +308,13 @@ row_for_row("pm", "budget", budget, lambda r, s: r.get("what") == s["n"] and sam
 # what sits on the findings. They are told from rows by having no What; the PM's page says the findings' sentence as a note,
 # and the architect's page, which shows no dollars (s2), says neither.
 whole = table("vif", "Done")
-verify = [s for s in whole if s["What"]]
-foot = [s["What to do"] for s in whole if not s["What"]]
+verify = [s for s in whole if s["Item"]]
+foot = [s["To do"] for s in whole if not s["Item"]]
 check("s1", len(foot) == 2 and foot[0].startswith("Rows share lines of the estimate") and foot[1].startswith("Findings, clashes with all of it Known"), "the sheet's foot is its two sentences: %s" % [f[:40] for f in foot])
 check("s1", len(foot) == 2 and foot[1] in html.unescape(hp["pm"].text()), "the PM's page says the findings' sentence as the sheet does")
-row_for_row("pm", "verify", verify, lambda r, s: r.get("what") == s["What"] and r.get("where", "") == s["Where"] and r.get("note") == s["What to do"] and r.get("figure") == s["Riding on it"])
+row_for_row("pm", "verify", verify, lambda r, s: r.get("what") == s["Item"] and r.get("where", "") == s["Location"] and r.get("note") == s["To do"] and r.get("figure") == s["Cost impact"])
 order = [r.get("what") for r in hp["pm"].of("verify")]
-check("s1", order == [s["What"] for s in verify], "the PM's list to verify is in the order of its dollars")
+check("s1", order == [s["Item"] for s in verify], "the PM's list to verify is in the order of its dollars")
 check("s1", not hp["owner"].of("verify"), "the owner's page has no row of the builder's list to verify")
 for who in ("architect",):
     # A run's type is said as its trade writes it (contract 499P): "Duct 16 in × 8 in, assumed" and "Duct 6 in round, assumed" on the builder's list.
@@ -322,7 +322,7 @@ for who in ("architect",):
         m = re.match(r"^Duct (\S+) in × (\S+) in, assumed$", what)
         if m: return '%s" x %s" duct' % m.groups()
         return {"Duct 6 in round, assumed": '6" round duct', "Cable 0.4 in round, assumed": "cable"}.get(what, what)
-    row_for_row(who, "verify", verify, lambda r, s: r.get("what") == drawn_as(s["What"]) and r.get("where", "") == s["Where"] and r.get("note") == s["What to do"] and not r.get("figure"))
+    row_for_row(who, "verify", verify, lambda r, s: r.get("what") == drawn_as(s["Item"]) and r.get("where", "") == s["Location"] and r.get("note") == s["To do"] and not r.get("figure"))
 price = re.search(r"^\s*PRICE\s+(\S+)", open(T + "/h-estimate.txt").read(), re.M).group(1)
 got = [r.get("figure") for r in hp["owner"].of("price")]
 # The estimate's price is marked since contract 482E; the owner's page says in words that it is not firm.

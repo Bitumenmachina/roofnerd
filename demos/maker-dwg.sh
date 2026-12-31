@@ -73,10 +73,10 @@ lacks "$T/show.txt" "[level]"
 "$P" items "$J" "box-faces-in" > "$T/items.txt"
 says "$T/items.txt" "box-faces-in.dwg"
 
-echo "== 3. box-faces-mm.dwg, AutoCAD 2018, millimetres: 24.0157 x 17.9921 x 34.4882 in =="
+echo "== 3. box-faces-mm.dwg, AutoCAD 2018, millimeters: 24.0157 x 17.9921 x 34.4882 in =="
 "$P" import maker-model "$J" "$F/box-faces-mm.dwg" --as fixture --name "Box, metric" > "$T/3.txt"
 cat "$T/3.txt"
-says "$T/3.txt" "(DWG saved as AutoCAD 2018, the file states millimetres)"
+says "$T/3.txt" "(DWG saved as AutoCAD 2018, the file states millimeters)"
 says "$T/3.txt" "~ width   24.0157 in"
 says "$T/3.txt" "~ depth   17.9921 in"
 says "$T/3.txt" "~ height  34.4882 in"
@@ -99,7 +99,7 @@ says "$T/5.txt" "? height"
 says "$T/5.txt" "1 mesh read"
 lacks "$T/5.txt" "~ width"
 
-echo "== 6. The same, said to be inches, then millimetres =="
+echo "== 6. The same, said to be inches, then millimeters =="
 "$P" import maker-model "$J" "$F/box-mesh-nounit.dwg" --as fixture --unit in --name "Said inches" > "$T/6.txt"
 cat "$T/6.txt"
 says "$T/6.txt" "~ width   24 in"
@@ -405,8 +405,8 @@ says "$T/43.txt" "? width   a mesh in a DWG saved as AutoCAD 2000 is not vouched
 says "$T/43.txt" "? depth   a mesh in a DWG saved as AutoCAD 2000"
 says "$T/43.txt" "? height  a mesh in a DWG saved as AutoCAD 2000"
 
-echo "== 44. box-yd.dwg, box-dm.dwg, box-usft.dwg: yards, decimetres and US survey feet are read: 24 x 18 x 34 1/2 in =="
-for pair in "box-yd:yards" "box-dm:decimetres" "box-usft:US survey feet"; do
+echo "== 44. box-yd.dwg, box-dm.dwg, box-usft.dwg: yards, decimeters and US survey feet are read: 24 x 18 x 34 1/2 in =="
+for pair in "box-yd:yards" "box-dm:decimeters" "box-usft:US survey feet"; do
   f="${pair%%:*}"; u="${pair#*:}"
   "$P" import maker-model "$J" "$F/$f.dwg" --as fixture > "$T/44-$f.txt"
   cat "$T/44-$f.txt"

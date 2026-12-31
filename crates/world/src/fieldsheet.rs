@@ -30,7 +30,7 @@ use crate::{file, units, view, vif, Cost, Job, Justify, P2};
 
 /// The headings of the sheet, in the order it is written. A sheet read back is read by these
 /// headings, not by where its columns lie.
-pub const HEADINGS: [&str; 10] = ["Where", "What", "What to measure", "The job has", "How sure", "Riding on its question", "As found", "Measured by", "On", "Reference"];
+pub const HEADINGS: [&str; 10] = ["Location", "Item", "What to measure", "The job has", "How sure", "Cost impact", "As found", "Measured by", "On", "Reference"];
 
 /// A roof's eave height, as the screen names the value.
 const EAVE: &str = "eave height";
@@ -418,11 +418,11 @@ pub fn make(job: &mut Job) -> Sheet {
             let why = if c.joists.is_some() {
                 "a run through a floor's joists is a hole in each: which way the joists run is looked at, and there is no length to type for it"
             } else if c.through {
-                "a run through a wall or a floor is a hole to cut, and where it is is looked at: there is no length to type for it"
+                "a penetration is a hole to cut, and where it is is looked at: there is no length to type for it"
             } else if c.door_way.is_some() {
                 "a thing in a door's way is settled by measuring where either one is: each has a row of its own where it has a value to measure"
             } else {
-                "two things in the same space are settled by measuring either one: each has a row of its own where it has a value to measure"
+                "a hard clash is settled by measuring either one: each has a row of its own where it has a value to measure"
             };
             left.push(Left { where_said, what, why: why.to_string(), whole: true });
             continue;
@@ -933,13 +933,13 @@ fn clash_said(before: &Option<Vec<clash::Clash>>, after: &Option<Vec<clash::Clas
     let was: BTreeSet<_> = before.iter().map(key).collect();
     let by = |c: &clash::Clash| match (c.how, c.by) {
         _ if c.door_way.is_some() => ", in the door's way".to_string(),
-        (clash::ClashKind::Hard, Some(by)) if !c.through => format!(", in each other by {}", units::length_said(by)),
+        (clash::ClashKind::Hard, Some(by)) if !c.through => format!(", overlap {}", units::length_said(by)),
         _ => String::new(),
     };
     let mut out = Vec::new();
     for c in before.iter().filter(|c| c.status != Status::Known && !c.set_against) {
         match now.get(&key(c)) {
-            None => out.push(format!("clash cleared: {} and {} are no longer in each other's way", c.a_name, c.b_name)),
+            None => out.push(format!("clash cleared: {} and {} no longer clash", c.a_name, c.b_name)),
             Some(n) if n.status == Status::Known => out.push(format!("clash confirmed, now a finding: {} and {}{}; everything it rests on is Known", n.a_name, n.b_name, by(n))),
             Some(_) => {}
         }

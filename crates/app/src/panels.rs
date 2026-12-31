@@ -6799,7 +6799,7 @@ mod picked_thing_tests {
     #[test]
     fn a_wall_named_by_its_number_is_numbered_on_the_plan() {
         assert!(names_wall("Set 6 boxes along wall 6 in Kitchen", "wall 6"));
-        assert!(names_wall("In the same space as Wall 2 (4 in into each other).", "wall 2"));
+        assert!(names_wall("Clashes with Wall 2, overlap 4 in.", "wall 2"));
         assert!(!names_wall("along wall 16", "wall 1") && !names_wall("along wall 16", "wall 6"));
         assert!(!names_wall("the kitchen wall stands", "wall"));
         let mut job = Job::new("walls", "made-up", "2026-12-26");

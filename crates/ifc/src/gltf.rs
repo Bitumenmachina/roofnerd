@@ -213,7 +213,7 @@ impl File {
 fn left_out(not_carried: &[(String, usize, String)]) -> Vec<String> {
     let mut out = vec![
         "prices, and how sure each value is (Known, Assumed or Unknown): it is a model to look at, and the estimate workbook and the BIM file carry them".to_string(),
-        "the patterns the window draws (lap siding, brick, shingles): each part is one plain colour from what the estimate prices on it".to_string(),
+        "the patterns the window draws (lap siding, brick, shingles): each part is one plain color from what the estimate prices on it".to_string(),
         "what a placed thing is drawn as in the window (a tub, a sink): each is its box, as the BIM file has it".to_string(),
         "the inside face of a wall, its frame and its layers, and the frames, sashes and glass of a window: a window is one pane of glass the size of its opening".to_string(),
         "systems and what is connected to what".to_string(),
@@ -271,7 +271,7 @@ pub fn export(job: &mut Job) -> Result<Glb, String> {
         "asset": {
             "version": "2.0",
             "generator": NAME,
-            "extras": {"units": "metres", "up": "+Y", "north": "-Z: the plan's north is behind the asset, and its south face is the front (+Z)", "not carried": not_carried},
+            "extras": {"units": "meters", "up": "+Y", "north": "-Z: the plan's north is behind the asset, and its south face is the front (+Z)", "not carried": not_carried},
         },
         "scene": 0,
         "scenes": [{"nodes": [root]}],

@@ -152,7 +152,8 @@ says "the clash" "overlap 3 in"
 # Moved 6 in east: it reaches from 6 to 9, clear of the water closet by 3 in.
 "$P" move "$J" "$V1" --by "0.5,0" "${A[@]}" | sed 's/^/  /' | head -2
 OUT="$("$P" clashes "$J")"
-if grep -F "$V1" <<<"$OUT" | grep -q "in each other"; then echo "FAIL: still in the water closet after the move"; echo "$OUT"; exit 1; fi
+# The line of the two together, by their paths: "in each other" was what this looked for, and the list had stopped saying it (call 559).
+if grep -F "$V1" <<<"$OUT" | grep -F "$WC" | grep -q "overlap"; then echo "FAIL: still in the water closet after the move"; echo "$OUT"; exit 1; fi
 echo "    no clash after the move"
 OUT="$("$P" clashes "$J" --clearance "4 in")"; grep -F "$V1" <<<"$OUT" | sed 's/^/  /' | cut -c1-220
 says "the clearance" "3 in apart"

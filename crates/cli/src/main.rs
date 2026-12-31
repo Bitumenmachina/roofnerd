@@ -5,7 +5,7 @@
 //!   buildos house <file>                       write the sample whole house, with its MEP
 //!   buildos takeoff <file>                     each storey's walls and floors, and each system's runs by size
 //!   buildos show   <file>                      every element and value, flagged
-//!   buildos set    <file> <path> <field> <value|unknown> --status <Known|Assumed|Unknown> --source "<where from>" [--line "<cost line>"]
+//!   buildos set    <file> <path> <field> <value|unknown> --status <Known|Assumed|Unknown> --source "<source>" [--line "<cost line>"]
 //!
 //! A value is typed the way the drawing or the tape gives it and is kept in that unit:
 //! a length as `2.5 ft`, `30 in`, `19 1/2"` or `25' 6 1/2"`; a pitch as `6`, `6:12` or
@@ -14,7 +14,7 @@
 //!   buildos check  <file>                      load, re-derive, confirm the file is exactly what a save would write
 //!   buildos lines  <file>                      the lines the planes imply, set against the lines entered
 //!   buildos apply  <file> <path> <condition> --source "<who says>"   give an element a condition's cost lines
-//!   buildos roof   <file> <name> --points "0,0 40,0 40,30 0,30" --pitch 6:12 --eave-height "10 ft" [--overhang "1 ft"] [--height-above-plate "2 in"] [--over] --status <S> --source "<where from>"
+//!   buildos roof   <file> <name> --points "0,0 40,0 40,30 0,30" --pitch 6:12 --eave-height "10 ft" [--overhang "1 ft"] [--height-above-plate "2 in"] [--over] --status <S> --source "<source>"
 //!                                                a new roof solved from a footprint (coordinates in feet): the points are the
 //!                                                eave line, or with an overhang the walls' corners
 //!
@@ -114,7 +114,7 @@ fn allowance_on_a_kind(path: &str, element: &str, value: Option<&str>) -> Option
     let Some(first) = view::elements(&mut job).into_iter().find(|e| e.kind == kind) else { return Some(format!("this job has no {}", kind.said())) };
     let typed = match value.map(str::trim) {
         Some(v) if v.eq_ignore_ascii_case("off") => "off".to_string(),
-        v => format!("{} --status Known --source \"<where from>\"", v.unwrap_or("<rate>")),
+        v => format!("{} --status Known --source \"<source>\"", v.unwrap_or("<rate>")),
     };
     Some(format!("an allowance is put on one {} at a time, and none was changed. On {}: {WORD} set {path} {} allowance {typed}", kind.said(), first.name, first.path))
 }
@@ -684,7 +684,7 @@ fn run(args: &[String]) -> Result<(), String> {
                     let how = match (status.as_deref(), source.as_deref()) {
                         (None, None) => None,
                         (Some(st), Some(src)) => Some(ed::Entered { status: match st { "Known" => Status::Known, "Assumed" => Status::Assumed, other => return Err(format!("{other:?}: Known or Assumed?")) }, source: src }),
-                        _ => return Err("a size says how sure it is and where from: give both --status and --source, or neither".to_string()),
+                        _ => return Err("a size says how sure it is and its source: give both --status and --source, or neither".to_string()),
                     };
                     ed::connection_set_how(&mut job, &item_path, &args[4], &args[5], &args[6], ed::Asked::CommandLine, how)?
                 }
@@ -1106,7 +1106,7 @@ fn run(args: &[String]) -> Result<(), String> {
             let element = &set_thing(path, element, &field.trim().replace(' ', "_").to_lowercase(), rest.iter().any(|a| a == "--line"))?;
             // Nothing of a bid is typed over: it is his (call 499).
             if element.starts_with("bid-") && read(path)?.0.find(element).is_some() {
-                return Err(format!("a bid is awarded or declined: {WORD} award {path} {element} --status Known --source \"<where from>\", or {WORD} decline; what they wrote is theirs, and a new sheet from them takes its place"));
+                return Err(format!("a bid is awarded or declined: {WORD} award {path} {element} --status Known --source \"<source>\", or {WORD} decline; what they wrote is theirs, and a new sheet from them takes its place"));
             }
             // A field is named by its words, joined or not: "unit cost" is unit_cost.
             let field = &field.trim().replace(' ', "_");

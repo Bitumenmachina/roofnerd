@@ -113,7 +113,7 @@ impl MakerModel {
                 }
             }
             if !item.has_shape {
-                out.push(format!("  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {job} {} <width|depth|height> \"34 in\" --source \"<where from>\"", item.path));
+                out.push(format!("  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {job} {} <width|depth|height> \"34 in\" --source \"<source>\"", item.path));
             }
             if !item.connections.is_empty() {
                 out.push(format!("  where it connects, {} (each Assumed, from the file):", many(item.connections.len(), "connection", "connections")));
