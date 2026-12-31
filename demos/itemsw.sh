@@ -163,7 +163,7 @@ SAID="$T/said-two.txt"
 for f in "ducts.glb" "ducts clashes.bcfzip"; do [ -s "$T/two/$f" ] || { echo "FAIL: not written: $f"; ls "$T/two"; exit 1; }; done
 "$P" export gltf "$J2" "$T/cli.glb" > "$T/cli-glb.txt"; "$P" export bcf "$J2" "$T/cli.bcfzip" > "$T/cli-bcf.txt"
 cmp "$T/two/ducts.glb" "$T/cli.glb" || { echo "FAIL: the window's 3D file is not the command line's"; exit 1; }
-grep -qF "as 3 parts in one glTF file" "$T/cli-glb.txt" || { echo "FAIL: not 3 parts"; cat "$T/cli-glb.txt"; exit 1; }
+grep -qF ", 3 parts, glTF" "$T/cli-glb.txt" || { echo "FAIL: not 3 parts"; cat "$T/cli-glb.txt"; exit 1; }
 echo "    ducts.glb: byte for byte the command line's, 3 parts (1 floor, 2 ducts)"
 python3 -I - "$T/two/ducts clashes.bcfzip" "$T/cli.bcfzip" "$T/two/ducts.glb" <<'PY'
 import json, struct, sys, zipfile

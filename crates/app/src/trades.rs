@@ -59,7 +59,7 @@ pub fn press(doc: &mut Doc, snap: &Snapshot, trade: &'static str) {
             s.mechanical = false;
             s.electrical = false;
             s.plumbing = false;
-            said = "Foundation: the ground taken away, the footings and foundation walls solid and the house above them shown as glass, sizes on.".into();
+            said = "Foundation: the ground taken away, the footings and foundation walls solid and the house above them shown as glass, Dimensions on.".into();
         }
         "Framing" => {
             s.framing = true;
@@ -69,7 +69,7 @@ pub fn press(doc: &mut Doc, snap: &Snapshot, trade: &'static str) {
             s.mechanical = false;
             s.electrical = false;
             s.plumbing = false;
-            said = "Framing: the walls as their frames, with the joists, rafters, beams and posts, the rest of the house shown as glass, sizes on.".into();
+            said = "Framing: the walls as their frames, with the joists, rafters, beams and posts, the rest of the house shown as glass, Dimensions on.".into();
         }
         "Outside" => {
             said = "Outside: the house as it will be built.".into();
@@ -80,7 +80,7 @@ pub fn press(doc: &mut Doc, snap: &Snapshot, trade: &'static str) {
             s.mechanical = trade == "HVAC";
             s.electrical = trade == "Electrical";
             s.plumbing = trade == "Plumbing";
-            said = format!("{trade}: the rest of the house shown as glass, sizes on.");
+            said = format!("{trade}: the rest of the house shown as glass, Dimensions on.");
         }
         _ => {
             s.roof = false;

@@ -120,42 +120,42 @@ park
 STEP=opened; grep -P '^state' "\$BUILDOS_MAP" > "\$T/state-opened.txt"; tags
 shot                                    # 01 as it opens
 trade Plumbing
-for w in "Ground on" "Finishes on" "Framing off" "Roof on" "Mechanical off" "Electrical off" "Plumbing on" "Sizes on" "Level all"; do expect \${w% *} \${w##* }; done
+for w in "Ground on" "Finishes on" "Framing off" "Roof on" "Mechanical off" "Electrical off" "Plumbing on" "Dimensions on" "Level all"; do expect \${w% *} \${w##* }; done
 expect "See through" on
-said_is "Plumbing: the rest of the house shown as glass, sizes on."
+said_is "Plumbing: the rest of the house shown as glass, Dimensions on."
 tags; boxes
 shot                                    # 02 plumbing: the rest as glass, pipes tagged
 trade HVAC
-for w in "Mechanical on" "Electrical off" "Plumbing off" "Sizes on"; do expect \${w% *} \${w##* }; done
+for w in "Mechanical on" "Electrical off" "Plumbing off" "Dimensions on"; do expect \${w% *} \${w##* }; done
 expect "See through" on
-said_is "HVAC: the rest of the house shown as glass, sizes on."
+said_is "HVAC: the rest of the house shown as glass, Dimensions on."
 tags; boxes
 shot                                    # 03 HVAC
 trade Electrical
-for w in "Mechanical off" "Electrical on" "Plumbing off" "Sizes on"; do expect \${w% *} \${w##* }; done
-said_is "Electrical: the rest of the house shown as glass, sizes on."
+for w in "Mechanical off" "Electrical on" "Plumbing off" "Dimensions on"; do expect \${w% *} \${w##* }; done
+said_is "Electrical: the rest of the house shown as glass, Dimensions on."
 tags; boxes
 shot                                    # 04 electrical
 trade Framing
-for w in "Framing on" "Finishes off" "Roof on" "Mechanical off" "Electrical off" "Plumbing off" "Sizes on" "Ground on"; do expect \${w% *} \${w##* }; done
+for w in "Framing on" "Finishes off" "Roof on" "Mechanical off" "Electrical off" "Plumbing off" "Dimensions on" "Ground on"; do expect \${w% *} \${w##* }; done
 expect "See through" on
-said_is "Framing: the walls as their frames, with the joists, rafters, beams and posts, the rest of the house shown as glass, sizes on."
+said_is "Framing: the walls as their frames, with the joists, rafters, beams and posts, the rest of the house shown as glass, Dimensions on."
 tags; boxes
 shot                                    # 05 framing: joists, rafters, beam and posts
 trade Foundation
-for w in "Ground off" "Framing off" "Sizes on" "Mechanical off"; do expect \${w% *} \${w##* }; done
+for w in "Ground off" "Framing off" "Dimensions on" "Mechanical off"; do expect \${w% *} \${w##* }; done
 expect "See through" on
-said_is "Foundation: the ground taken away, the footings and foundation walls solid and the house above them shown as glass, sizes on."
+said_is "Foundation: the ground taken away, the footings and foundation walls solid and the house above them shown as glass, Dimensions on."
 tags; boxes
 shot                                    # 06 foundation
 trade Outside
-for w in "Ground on" "Finishes on" "Framing off" "Roof on" "Sizes off" "Mechanical on" "Plumbing on"; do expect \${w% *} \${w##* }; done
+for w in "Ground on" "Finishes on" "Framing off" "Roof on" "Dimensions off" "Mechanical on" "Plumbing on"; do expect \${w% *} \${w##* }; done
 expect "See through" off
 said_is "Outside: the house as it will be built."
 tags; boxes
 shot                                    # 07 outside
 trade Inside
-for w in "Roof off" "Finishes on" "Sizes off"; do expect \${w% *} \${w##* }; done
+for w in "Roof off" "Finishes on" "Dimensions off"; do expect \${w% *} \${w##* }; done
 expect "Level" "first floor"
 expect "See through" off
 said_is "Inside: the roof off and the level looked into, with its finishes."
@@ -165,9 +165,9 @@ trade All
 STEP=All; grep -P '^state' "\$BUILDOS_MAP" > "\$T/state-all.txt"
 said_is "All: every switch as it was before a trade was pressed."
 shot                                    # 09 all: as it was
-# Sizes by itself, over the house as it will be built: the work inside is not tagged, and it says so.
+# Dimensions by itself, over the house as it will be built: the work inside is not tagged, and it says so.
 STEP=sizes-alone; on "Show Dimensions"; sleep 5
-said_is "Sizes: switched on. The work inside is tagged when the house is seen through (X) or its frame is shown."
+said_is "Dimensions: switched on. The work inside is tagged when the house is seen through (X) or its frame is shown."
 tags; boxes
 on "Show Dimensions"; sleep 3
 # A far view of the plumbing: a run is never thinner than two dots.
@@ -371,8 +371,8 @@ def apart(step):
 for step in ("Plumbing", "HVAC", "Electrical", "Framing", "Foundation"):
     apart(step)
 check("   as it opens there are no tags", len(tags("opened")), len(tags("opened")) == 0, "none")
-check("   the house as it will be built wears none (Sizes is off)", len(tags("Outside")), len(tags("Outside")) == 0, "none")
-check("   Sizes alone over the solid house tags nothing inside it", len(tags("sizes-alone")), len(tags("sizes-alone")) == 0, "none")
+check("   the house as it will be built wears none (Dimensions is off)", len(tags("Outside")), len(tags("Outside")) == 0, "none")
+check("   Dimensions alone over the solid house tags nothing inside it", len(tags("sizes-alone")), len(tags("sizes-alone")) == 0, "none")
 # Of the pieces of a run end to end only the longest wears the tag: the map has fewer "3/4 in cold water" than there are pieces.
 cold = [t for t in tags("Plumbing") if t[0] == "3/4 in cold water"]
 check("   one tag for the pieces of a run end to end (3/4 in cold water)", len(cold), 1 <= len(cold) <= 2, "one or two, where its pieces are many")

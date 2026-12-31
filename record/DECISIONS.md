@@ -27739,3 +27739,9 @@ the writer's 14 holds it and all under it (`demos/printing.md`).
 written lists by the new headings; `scan-files.sh`, `gltf.sh`,
 `maker-dwg.sh`, `maker-shape.sh` and eight test files expect the
 US spelling. No figure and no checksum of the samples moved.
+
+**As built, the window's run on 15e66b9c.** Three scripts still read
+older words and failed on them, not on the program: `itemsw` (the
+3D reply), `navw` ("Zoomed to fit."), `tradesw` (the switch is
+Dimensions). One fault was the program's: a trade's button said
+"sizes on" of the switch named Dimensions; it says "Dimensions on".
