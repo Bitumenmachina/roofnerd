@@ -67,5 +67,17 @@ is "rows of a door's hand that carry a wall's line" "$(for d in door-0019 door-0
 says "VIF list (verify in field): 98 items, ~\$20,569.89 cost impact on 75 line items, each counted once." "$("$P" vif a.json)"
 says "= ~ studs            51 EA" "$("$P" show a.json wall-0010)"
 
+echo "== The recap says its Assumed and its Unknown dollars apart (call 565) =="
+is "subcontract lines marked ~" "$(grep -F '[Subcontract]' <<<"$EST" | grep -cE '~\$[0-9,]+\.[0-9]{2}$' || true)" 81
+is "subcontract lines marked ?" "$(grep -F '[Subcontract]' <<<"$EST" | grep -cE '\?\$[0-9,]+\.[0-9]{2}$' || true)" 5
+is "the five come to" "$(grep -F '[Subcontract]' <<<"$EST" | grep -oE '\?\$[0-9,]+\.[0-9]{2}$' | tr -d '?$,' | awk '{s+=$1} END {printf "%.2f", s}')" 165.30
+says '  Subcontract           ~$142,907.22   190 lines' "$EST"
+says '                          $19,868.90   of it Assumed' "$EST"
+says '                             $165.30   of it Unknown' "$EST"
+is "totals that call Unknown dollars Assumed" "$(grep -c '20,034.20' <<<"$EST" || true)" 0
+# The foot of the list written out, in the head's words.
+"$P" sixteen f.json >/dev/null; "$P" export field-sheet f.json f.csv >/dev/null
+says 'Rows share line items: do not add them up. Each counted once, ~$29,586.20 cost impact on 108 line items.' "$(cat f.csv)"
+
 echo
 if [ "$BAD" = 0 ]; then echo "listwhole: every check holds"; else echo "listwhole: $BAD checks failed"; exit 1; fi

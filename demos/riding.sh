@@ -106,7 +106,7 @@ p set "$T/a3.json" door-0008 hinge first --status Known --source JM; p set "$T/a
 is r2 "$(row "$T/a3.json" door-0008)" 'no cost impact' "its type found as drawn and its hand said, on door 1:"
 
 echo "== r3. The sheets say their rows share lines"
-ONCE='Rows share lines of the estimate: do not add them up. Each line counted once, $1,612.50 (Assumed) rides on them (4 lines).'
+ONCE='Rows share line items: do not add them up. Each counted once, ~$1,612.50 cost impact on 4 line items.'   # call 565: "$1,612.50 (Assumed) rides on them (4 lines)" before
 for what in pm vif field-sheet; do
   "$P" export "$what" "$J" "$T/$what.csv" >/dev/null; "$P" export "$what" "$J" "$T/$what.xlsx" >/dev/null
   has r3 "$(cat "$T/$what.csv")" "$ONCE"; has r3 "$(cells "$T/$what.xlsx")" "$ONCE"

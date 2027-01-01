@@ -33,6 +33,8 @@ The estimate as it was printed before this was built, with every `~` and `?` tak
 held by its checksum: letter for letter what it is now, but for one line the recap of `sixteen` gains under Subcontract,
 "$20,146.70 of it Assumed". By hand from the program as it was: the 86 lines on the things the
 architect's page marks come to $20,146.70. So no price, quantity, total or count of lines moved. The recap of
+(Since call 565 that line is two, "$19,868.90 of it Assumed" and "$165.30 of it Unknown": the five lines on pipes of no
+type. The check puts the two back as one before it takes the checksum, and holds each to the lines of its own mark.) The recap of
 `--assembled` gains one line too, **4 lines with a quantity of 0** (point 6): four of its lines say their quantity is 0.
 
 ## 3. What a head says

@@ -114,3 +114,24 @@ was: it never rested on the hand.
 
 A door with no line in Doors and Windows carries every line on it:
 nothing is dropped for want of a division.
+
+## Assumed and Unknown apart (call 565)
+
+The made-up whole house has 190 subcontract lines, $142,907.22. In
+`estimate`, 81 of them are marked `~` and 5 are marked `?`: piping
+and fittings on pipes nobody has said the type of.
+
+| Mark | Lines | Sum |
+|---|---|---|
+| `~` | 81 | $19,868.90 |
+| `?` | 5 | $7.60 + $38.00 + $46.55 + $38.00 + $35.15 = $165.30 |
+| | 86 | $20,034.20 |
+
+The recap said "$20,034.20 of it Assumed". It says **$19,868.90 of
+it Assumed** and **$165.30 of it Unknown**. The subcontracts' own
+total keeps its `~`: a sum with a figure is Assumed at worst.
+
+The foot of a written list says what its head says: "Rows share line
+items: do not add them up. Each counted once, ~$29,586.20 cost impact
+on 108 line items."
+

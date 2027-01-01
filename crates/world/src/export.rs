@@ -616,8 +616,12 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
         let note = match (c.total.value, c.total.status, c.total.left_out.len()) {
             (_, _, n) if n > 0 => format!("as written: leaves out {n} with no figure"),
             (None, _, _) | (_, Status::Known, _) => String::new(),
-            (_, s, _) if c.total.assumed == 0.0 => format!("as written: {}", sure(s)),
-            (_, s, _) => format!("as written: {}, {} of it rests on something assumed", sure(s), format_args!("${:.2}", c.total.assumed)),
+            (_, s, _) if c.total.assumed == 0.0 && c.total.unknown == 0.0 => format!("as written: {}", sure(s)),
+            // Assumed and Unknown apart (call 565).
+            (_, s, _) => {
+                let of_it = |x: f64, what: &str| (x != 0.0).then(|| format!("${x:.2} of it rests on something {what}"));
+                format!("as written: {}, {}", sure(s), [of_it(c.total.assumed, "assumed"), of_it(c.total.unknown, "unknown")].into_iter().flatten().collect::<Vec<_>>().join(", "))
+            }
         };
         let lines = Out::FormulaCount { text: format!("=COUNTIFS({types},\"{name}\",{amounts},\">=0\")"), value: c.total.members };
         let note = match (c.hours_unpriced_said(), note.is_empty()) {

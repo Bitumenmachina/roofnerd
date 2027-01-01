@@ -1098,6 +1098,9 @@ pub struct MoneyTotal {
     pub members: usize,
     /// How many dollars of it are from elements whose figure is Assumed.
     pub assumed: f64,
+    /// How many dollars of it are from what is Unknown: a priced line on a thing nobody has said what it is. They are never in
+    /// `assumed` (call 565).
+    pub unknown: f64,
     /// The elements left out, each with why.
     pub left_out: Vec<(String, String)>,
 }
@@ -1819,6 +1822,7 @@ fn money_total(parts: &[(&PricedElement, &Derived)]) -> MoneyTotal {
         status: included.iter().map(|(_, d)| d.status).max().unwrap_or(Status::Unknown),
         members: included.len(),
         assumed: cents(included.iter().filter(|(_, d)| d.status == Status::Assumed).filter_map(|(_, d)| d.value).sum()),
+        unknown: cents(included.iter().filter(|(_, d)| d.status == Status::Unknown).filter_map(|(_, d)| d.value).sum()),
         left_out,
     })
 }
@@ -2586,7 +2590,8 @@ pub(crate) fn total_of(parts: &[Part]) -> MoneyTotal {
         value: if included.is_empty() { None } else { Some(cents(included.iter().filter_map(|p| p.1.value).sum())) },
         status: included.iter().map(|p| crate::sure::sum_sure(p.1.status)).max().unwrap_or(Status::Unknown),
         members: included.len(),
-        assumed: cents(included.iter().filter(|p| p.1.status != Status::Known).filter_map(|p| p.1.value).sum()),
+        assumed: cents(included.iter().filter(|p| p.1.status == Status::Assumed).filter_map(|p| p.1.value).sum()),
+        unknown: cents(included.iter().filter(|p| p.1.status == Status::Unknown).filter_map(|p| p.1.value).sum()),
         left_out: parts.iter().filter(|p| p.1.value.is_none() && !crate::lines::waits_for_none(p.1)).map(|(who, d)| (who.clone(), d.note.clone())).collect(),
     })
 }
@@ -2704,7 +2709,8 @@ fn as_billed(who: &str, total: &mut MoneyTotal, lines: &[SheetLine], bills: &[cr
     let off_the_sheet = |l: &&SheetLine| l.class != Some(Class::Material) && l.material.is_some() && if under { l.under_allowance } else { l.counts() };
     let beside: f64 = lines.iter().filter(off_the_sheet).filter_map(|l| l.quotes.get(who)).filter(|d| !held(d)).filter_map(|d| d.value).sum();
     total.value = Some(crate::lines::cents(its.iter().map(|b| b.0).sum::<f64>() + beside));
-    total.assumed = crate::lines::cents(its.iter().filter(|b| b.1.status != Status::Known).map(|b| b.0).sum());
+    total.assumed = crate::lines::cents(its.iter().filter(|b| b.1.status == Status::Assumed).map(|b| b.0).sum());
+    total.unknown = crate::lines::cents(its.iter().filter(|b| b.1.status == Status::Unknown).map(|b| b.0).sum());
     total.status = its.iter().map(|b| crate::sure::sum_sure(b.1.status)).chain((total.members > 0).then_some(total.status)).max().unwrap_or(total.status);
     // A line of two sizes, one with no price: its other size is billed.
     for (line, why) in total.left_out.iter_mut().filter(|(_, why)| why.starts_with("no price for ")) {

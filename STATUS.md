@@ -40,7 +40,8 @@ the reply says how much higher or lower the roof then is at the walls.
 543V's first ruling): the sample's ducts and cable, $3,779.31 on 36 lines, were marked
 Assumed in the estimate and on no row. A door's hand in doubt carries what is ordered
 by it, the unit and its hardware, and no stud or casing (call 564, 543V's second). The
-list is 90 items, $29,586.20 on 108 lines.
+list is 90 items, $29,586.20 on 108 lines. A total says its Assumed and its Unknown dollars
+apart (call 565, 543V's fourth): the sample's subcontracts, $19,868.90 and $165.30.
 
 **Window figures mended, each with its picture read** (calls 548, 549): the model
 window says the price to the cent at every width (it read "$468,910" beside the
@@ -81,8 +82,7 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 - **The five-party road is proven at the command line, not in the window.** The window
   has no way for a party other than the estimator to open their own work first.
 - **Open money faults, known:** 543M's rulings 2 to 4 and its other pairs (a wall's
-  ends, an opening's place and size); two of 543V's rulings (rows that do not say where; Unknown called
-  Assumed at the recap); 542E's one gap (a window of
+  ends, an opening's place and size); one of 543V's rulings (rows that do not say where); 542E's one gap (a window of
   another type where both are priced as one assembly asks no field question); an
   awarded bid's own line on the estimate does not say what is on rows of their own
   (542G); the window's side of 543L, 543R and 543I; the picture readers' list in
@@ -138,6 +138,9 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 | The commit's check (`tools/committed.sh`) | 4271db78 | pass: 287 test programs from the commit alone |
 | Command-line demonstrations; gates, licences, port map | the same tree | 160, none failed; pass |
 | Window demonstrations | 30696c0f (calls 555 to 557) | 5 of the 34 whose scripts moved were run and pass (saidw, pricedw, pricedcardw, quietw, vocab4w); screensw failed on the estimate window's new title in its script, mended, not re-run; the rest and all 74 are owed on the pass's last commit |
+| Every crate's tests; command-line demonstrations; gates, licences, port map | the tree of 87d4e321 (calls 563, 564) | 288 programs, 3,106 passed, none failed; 160, none failed; pass |
+| Window demonstrations | 87d4e321 | 3 run, 3 pass: quietw, vocab4w, fieldw. On 8a703945: moneyw, quantityw, gablew, renow, teeoffw pass. All 74 and the commit's check not run on either |
+| Every crate's tests; command-line demonstrations; gates, licences, port map | the tree of call 565's commit | 289 programs, 3,110 passed, none failed; 160, none failed; pass |
 
 ## The release candidate: the thirteen
 

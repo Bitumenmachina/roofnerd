@@ -27853,3 +27853,44 @@ Run on this tree: 288 test programs, 3,106 tests, all pass; 160
 command-line demonstrations pass (`riding` after its two
 expectations moved); gates, licences, port map pass. Owed: the
 window demonstrations that read the list (`quietw`, `vocab4w`).
+
+## Call 565: a total says its Assumed and its Unknown dollars apart (2027-01-01)
+
+Contract 543V ruling 4, by the lead. `demos/listwhole.md` has the
+figures.
+
+**The fault.** The recap said "$20,034.20 of it Assumed" of the
+sample's subcontracts. 81 of those lines are on things Assumed,
+$19,868.90; 5 are on things nobody has said the type of, $165.30,
+and read `?` on their own lines. Unknown was called Assumed. And a
+sheet's foot said "$1,612.50 (Assumed) rides on them" in words the
+list itself no longer uses.
+
+**Decided.** A total of money keeps the two apart: what of it is
+Assumed, what of it is Unknown. Each is said where it is not nothing,
+in the recap at the command line ("of it Assumed", "of it Unknown"),
+in the window behind its own mark, and in the workbook's note. The
+total's own mark stays `~`: a sum with a figure is Assumed at worst
+(call 482). The foot of a written list says what the list's head
+says: "Rows share line items: do not add them up. Each counted once,
+~$1,612.50 cost impact on 4 line items."
+
+**Moved by this call (565).** The sample's printed estimate: one
+line of its recap, "$20,034.20 of it Assumed", is two, "$19,868.90
+of it Assumed" and "$165.30 of it Unknown"; no other line moved
+(checksum bf6035be8751c2f8 is 06014cba61d0889b). The job file and
+the list did not move.
+
+**As built (565).** `view::MoneyTotal` has `unknown` beside `assumed`,
+and `assumed` no longer holds Unknown dollars. Said in `estimate`,
+`totals`, the window's Recap and The job (one under the other, each
+behind its mark), and the workbook's note. `vif::once_said` is the
+foot. Expectations moved, each by this call: `call482e` (the job
+cost's $20,034.20 is $19,868.90 and $165.30), `call233m` and six
+demonstrations that hold the estimate's checksum (`crew`, `devices`,
+`doorhand`, `firm`, `structure-takeoff`, `yard`), `demos/riding` r3
+(the foot's words), `demos/linesure` 2c (the two figures together
+are the marked lines' dollars, and each is its own mark's; 2b's
+checksums stand with the two lines put back as one). `demos/page` s1
+(the foot's words), `demos/trim-before.sha256` (the estimate's). New: `crates/world/tests/call565.rs` (4 tests),
+9 checks in `demos/listwhole.sh` (4 red on the old program).

@@ -64,7 +64,26 @@ for said, got in marks_of("three"):
     check("1a", got == ["Known", "Assumed", "Assumed"], f"the {said}: {dict(zip(LINES, got))}")
 def cost(name): return (re.search(r"Job cost +(\S+)", read(f"{name}.txt")) or ["", "none"])[1]
 check("1b", cost("three") == "~$4,902.00", f"the job cost {cost('three')} (by hand 90 + 4,200 + 612, Assumed)")
-rests = lambda n: sum(round(float(x.replace(",", "")) * 100) for x in re.findall(r"^\s+\$([\d,.]+)   of it Assumed$", read(n), re.M)) / 100
+# Call 565: a total says its Assumed and its Unknown dollars apart. Together they are what it said rested on something assumed.
+said_of = lambda n, what: sum(round(float(x.replace(",", "")) * 100) for x in re.findall(rf"^\s+\$([\d,.]+)   of it {what}$", read(n), re.M)) / 100
+rests = lambda n: round(said_of(n, "Assumed") + said_of(n, "Unknown"), 2)
+
+
+def as_it_was(text):
+    """The printed estimate with call 565's two lines put back as the one they were: "of it Unknown" added into the "of it Assumed" over it."""
+    out = []
+    for l in text.splitlines():
+        m = re.match(r"^\s+\$([\d,.]+)   of it Unknown$", l)
+        if not m:
+            out.append(l)
+            continue
+        cents = round(float(m.group(1).replace(",", "")) * 100)
+        over = re.match(r"^\s+\$([\d,.]+)   of it Assumed$", out[-1]) if out else None
+        if over:
+            cents += round(float(over.group(1).replace(",", "")) * 100)
+            out.pop()
+        out.append("  " + " " * 20 + f"{'$' + format(cents / 100, ',.2f'):>14}" + "   of it Assumed")
+    return "\n".join(out)
 check("1e", rests("three.txt") == 4812.00 and rests("known.txt") == 0, f"the recap says ${rests('three.txt'):,.2f} rests on something assumed (by hand 4,200 + 612), and all measured ${rests('known.txt'):,.2f}")
 arch = thing_marks("three-arch.html")
 check("1c", [v for k, v in arch.items() if k.startswith("window")] == ["Assumed"], f"the architect's page: {arch}")
@@ -127,8 +146,11 @@ for h in ("h", "h2"):
     check("2a", met == {True} and not bare, f"{h}: the yard's list, {len(yard)} rows; {len(bare)} unmarked over a line on such a thing {sorted(bare)[:2]}")
     # What a total says rests on something assumed is a statement of the marks (ruled): it moves with them, so it is held to them.
     marked = sum(round(float(r["Amount"]) * 100) for r in rows_of(f"{h}.csv", "Element")[0] if r["How sure"] != "Known" and r["Amount"]) / 100
-    check("2c", rests(f"{h}.txt") == marked == RESTS[h], f"{h}: ${rests(f'{h}.txt'):,.2f} rests on something assumed; its marked lines come to ${marked:,.2f}")
-    kept = "\n".join(l for l in read(f"{h}.txt").splitlines() if not (h == "h" and "of it Assumed" in l) and not re.match(r"^\s+\d+ lines? with a quantity of 0$", l))
+    check("2c", rests(f"{h}.txt") == marked == RESTS[h], f"{h}: ${rests(f'{h}.txt'):,.2f} rests on something assumed or unknown; its marked lines come to ${marked:,.2f}")
+    # Call 565: and each by its own mark.
+    of_mark = lambda sure: sum(round(float(r["Amount"]) * 100) for r in rows_of(f"{h}.csv", "Element")[0] if r["How sure"] == sure and r["Amount"]) / 100
+    check("2c", (said_of(f"{h}.txt", "Assumed"), said_of(f"{h}.txt", "Unknown")) == (of_mark("Assumed"), of_mark("Unknown")) and of_mark("Unknown") == 165.30, f"{h}: ${said_of(f'{h}.txt', 'Assumed'):,.2f} of it Assumed and ${said_of(f'{h}.txt', 'Unknown'):,.2f} of it Unknown; the lines so marked come to ${of_mark('Assumed'):,.2f} and ${of_mark('Unknown'):,.2f}")
+    kept = "\n".join(l for l in as_it_was(read(f"{h}.txt")).splitlines() if not (h == "h" and "of it Assumed" in l) and not re.match(r"^\s+\d+ lines? with a quantity of 0$", l))
     noughts = len(re.findall(r"the line's quantity is 0", read(f"{h}.txt")))
     check("2d", re.findall(r"^\s+(\d+) lines? with a quantity of 0$", read(f"{h}.txt"), re.M) == ([str(noughts)] if noughts else []) and noughts == {"h": 0, "h2": 4}[h], f"{h}: {noughts} lines of 0, and the recap counts them")
     # Contract 538F: the estimate gained this one line; with it out, every other word is as it was, and 2b's sums stand.

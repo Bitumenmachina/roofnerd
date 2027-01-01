@@ -265,6 +265,20 @@ fn long(p: &mut ChildSpawnerCommands, fonts: &Fonts, s: impl Into<String>, size:
     p.spawn(Node { min_width: px(0.0), max_width: percent(100.0), flex_shrink: 1.0, ..default() }).with_child(text(fonts, s, size, weight, colour));
 }
 
+/// What a total says of its dollars in doubt, Assumed and Unknown apart (call 565): "$19,868.90 of it Assumed", "$165.30 of it Unknown".
+fn of_it_said(total: &view::MoneyTotal) -> Vec<(Status, String)> {
+    [(Status::Assumed, total.assumed, "Assumed"), (Status::Unknown, total.unknown, "Unknown")].into_iter().filter(|x| x.1 != 0.0).map(|(sure, x, word)| (sure, format!("${} of it {word}", view::figure(x, 2)))).collect()
+}
+
+/// Those, one under the other at the cell's right, each behind its mark.
+fn of_it(c: &mut ChildSpawnerCommands, fonts: &Fonts, notes: Vec<(Status, String)>) {
+    c.spawn(Node { flex_direction: FlexDirection::Column, align_items: AlignItems::FlexEnd, row_gap: px(2.0), min_width: px(0.0), max_width: percent(100.0), ..default() }).with_children(|col| {
+        for (sure, note) in notes {
+            marked(col, sure, |m| long(m, fonts, note, 11.5, Weight::Regular, theme::ink_soft()));
+        }
+    });
+}
+
 /// How sure what follows is: the model window's own mark before it (none for Known), and what follows in ink (G8).
 fn marked(p: &mut ChildSpawnerCommands, status: Status, build: impl FnOnce(&mut ChildSpawnerCommands)) {
     p.spawn(Node { align_items: AlignItems::Center, column_gap: px(4.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
@@ -2002,7 +2016,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
     table(p, fonts, "Recap", String::new(), |t| {
         // The row last written: the Price line is marked by it (`PriceRow`).
         let last = std::cell::Cell::new(None);
-        let line = |t: &mut ChildSpawnerCommands, name: String, about: String, note: String, said: String, status: Status, strong: bool| {
+        let line = |t: &mut ChildSpawnerCommands, name: String, about: String, notes: Vec<(Status, String)>, said: String, status: Status, strong: bool| {
             let written = row_of(t, false, None, |r| {
                 no_mark(r);
                 cell(r, 0.0, false, |c| {
@@ -2010,15 +2024,15 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     long(c, fonts, about, 11.5, Weight::Regular, theme::ink_faint());
                 });
                 // No note, no column for it: the figure stands at the row's right edge either way.
-                if !note.is_empty() {
-                    cell(r, 200.0, true, |c| marked(c, Status::Assumed, |m| long(m, fonts, note, 11.5, Weight::Regular, theme::ink_soft())));
+                if !notes.is_empty() {
+                    cell(r, 200.0, true, |c| of_it(c, fonts, notes));
                 }
                 cell(r, 130.0, true, |c| figure(c, fonts, said, if strong { 13.5 } else { 12.5 }, Weight::Semibold, status));
             });
             last.set(Some(written));
         };
         let lines_of = |n: usize| view::so_many(n, "line item");
-        let rests = |assumed: f64| if assumed != 0.0 { format!("${} of it Assumed", view::figure(assumed, 2)) } else { String::new() };
+        let rests = of_it_said;
         for c in &est.classes {
             match c.total.value {
                 Some(x) => {
@@ -2030,7 +2044,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                         None => hours,
                     };
                     // Some of its line items priced and some not: said as By division says it (call 332, point 1), not as if the row were whole.
-                    line(t, c.class.title().to_string(), format!("{}{hours}", counted(c.total.members, c.total.left_out.len())), rests(c.total.assumed), view::money(x), c.total.status, false);
+                    line(t, c.class.title().to_string(), format!("{}{hours}", counted(c.total.members, c.total.left_out.len())), rests(&c.total), view::money(x), c.total.status, false);
                 }
                 None => row(t, false, None, |r| {
                     no_mark(r);
@@ -2055,13 +2069,13 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
         if !est.allowance_on.is_empty() {
             let things = view::so_many(est.allowance_on.len(), "thing");
             match est.allowances.value {
-                Some(x) => line(t, "Allowances".to_string(), if est.allowances_standing.is_empty() { format!("{things}, no line items yet") } else { things }, rests(est.allowances.assumed), view::money(x), est.allowances.status, false),
-                None => line(t, "Allowances".to_string(), format!("{things}, none priced"), String::new(), "Unknown".to_string(), Status::Unknown, false),
+                Some(x) => line(t, "Allowances".to_string(), if est.allowances_standing.is_empty() { format!("{things}, no line items yet") } else { things }, rests(&est.allowances), view::money(x), est.allowances.status, false),
+                None => line(t, "Allowances".to_string(), format!("{things}, none priced"), Vec::new(), "Unknown".to_string(), Status::Unknown, false),
             }
         }
         match est.job_cost.value {
-            Some(x) => line(t, "Job cost".to_string(), match (est.allowance_on.is_empty(), est.job_cost.members - est.allowances.members) { (true, n) => lines_of(n), (false, 0) => "allowances only".to_string(), (false, n) => format!("{} and allowances", lines_of(n)) }, rests(est.job_cost.assumed), view::money(x), est.job_cost.status, true),
-            None => line(t, "Job cost".to_string(), "no line item with a cost type is priced".to_string(), String::new(), "Unknown".to_string(), Status::Unknown, true),
+            Some(x) => line(t, "Job cost".to_string(), match (est.allowance_on.is_empty(), est.job_cost.members - est.allowances.members) { (true, n) => lines_of(n), (false, 0) => "allowances only".to_string(), (false, n) => format!("{} and allowances", lines_of(n)) }, rests(&est.job_cost), view::money(x), est.job_cost.status, true),
+            None => line(t, "Job cost".to_string(), "no line item with a cost type is priced".to_string(), Vec::new(), "Unknown".to_string(), Status::Unknown, true),
         }
         // The reason a figure is missing is said once in the card, however many rows rest on it (G12).
         let mut said_why: Vec<String> = Vec::new();
@@ -2077,7 +2091,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 _ => None,
             };
             match field {
-                None => line(t, if name == "Price" { price_label(est, snap) } else { name }.to_string(), at, String::new(), said, status, strong),
+                None => line(t, if name == "Price" { price_label(est, snap) } else { name }.to_string(), at, Vec::new(), said, status, strong),
                 // Overhead and profit are each a percentage, changed here.
                 Some((field, key)) => row(t, false, None, |r| {
                     no_mark(r);
@@ -2152,7 +2166,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
             header_row(t, fonts, &[("", MARK_W, false), ("", 0.0, false), (buildos_world::export::ROUNDING_UP, 130.0, true)]);
         }
         for (name, about, dollars, status) in whole {
-            line(t, name, about, String::new(), dollars, status, false);
+            line(t, name, about, Vec::new(), dollars, status, false);
         }
         // What the job cost leaves out: the first three by name, then how many more.
         // Each is marked on its own line below. (Every one was a red sentence here: a
@@ -2758,11 +2772,7 @@ fn money(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
                     words(c, fonts, name, 12.5, Weight::Semibold, theme::ink());
                     words(c, fonts, match total.value { Some(_) => format!("over {} item{}", total.members, if total.members == 1 { "" } else { "s" }), None => none.to_string() }, 11.5, Weight::Regular, theme::ink_faint());
                 });
-                cell(r, 260.0, true, |c| {
-                    if total.assumed != 0.0 {
-                        marked(c, Status::Assumed, |m| long(m, fonts, format!("${} of it Assumed", view::figure(total.assumed, 2)), 11.5, Weight::Regular, theme::ink_soft()));
-                    }
-                });
+                cell(r, 260.0, true, |c| of_it(c, fonts, of_it_said(total)));
                 cell(r, 130.0, true, |c| match total.value {
                     Some(x) => figure(c, fonts, view::money(x), 13.5, Weight::Semibold, total.status),
                     None if total.left_out.is_empty() => words(c, fonts, "None", 13.5, Weight::Semibold, theme::ink_faint()),

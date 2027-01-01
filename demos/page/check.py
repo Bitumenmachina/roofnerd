@@ -310,7 +310,7 @@ row_for_row("pm", "budget", budget, lambda r, s: r.get("what") == s["n"] and sam
 whole = table("vif", "Done")
 verify = [s for s in whole if s["Item"]]
 foot = [s["To do"] for s in whole if not s["Item"]]
-check("s1", len(foot) == 2 and foot[0].startswith("Rows share lines of the estimate") and foot[1].startswith("Findings, clashes with all of it Known"), "the sheet's foot is its two sentences: %s" % [f[:40] for f in foot])
+check("s1", len(foot) == 2 and foot[0].startswith("Rows share line items: do not add them up. Each counted once, ") and foot[1].startswith("Findings, clashes with all of it Known"), "the sheet's foot is its two sentences: %s" % [f[:40] for f in foot])
 check("s1", len(foot) == 2 and foot[1] in html.unescape(hp["pm"].text()), "the PM's page says the findings' sentence as the sheet does")
 row_for_row("pm", "verify", verify, lambda r, s: r.get("what") == s["Item"] and r.get("where", "") == s["Location"] and r.get("note") == s["To do"] and r.get("figure") == s["Cost impact"])
 order = [r.get("what") for r in hp["pm"].of("verify")]

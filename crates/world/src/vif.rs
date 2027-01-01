@@ -1093,7 +1093,8 @@ impl Vif {
     pub fn once_said(&self) -> String {
         let more = waits_said(self.riding_unpriced, self.riding_no_quantity, "more line").map(|w| format!("; {w}")).unwrap_or_default();
         match self.riding {
-            Some(x) => format!("Rows share lines of the estimate: do not add them up. Each line counted once, {}{} rides on them ({}){more}.", view::money(x), assumed(self.riding_status), view::so_many(self.riding_lines, "line")),
+            // In the list's own words, its mark with them (call 565): "(Assumed)" was said of a sum that holds Known lines.
+            Some(x) => format!("Rows share line items: do not add them up. Each counted once, {}{} cost impact on {}{more}.", self.riding_status.flag().trim(), view::money(x), view::so_many(self.riding_lines, "line item")),
             None => format!("Nothing priced rides on these rows{more}."),
         }
     }

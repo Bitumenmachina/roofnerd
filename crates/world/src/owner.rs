@@ -580,7 +580,7 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
     // A total that leaves something out reads Assumed for that alone, and the page says that apart.
     let markup_assumed = est.markup.as_ref().is_some_and(|m: &Markup| m.overhead.status != Status::Known || m.profit.status != Status::Known);
     let at_old_price = view::at_the_old_price(job, &est);
-    let assumed = !at_old_price.is_empty() || est.price.status != Status::Known && (est.job_cost.left_out.is_empty() || est.job_cost.assumed != 0.0 || markup_assumed);
+    let assumed = !at_old_price.is_empty() || est.price.status != Status::Known && (est.job_cost.left_out.is_empty() || est.job_cost.assumed != 0.0 || est.job_cost.unknown != 0.0 || markup_assumed);
 
     // Some of the roof is priced where a thing of it carries an allowance or a line that is on, or where some of it
     // is unpriced and some switched off: then neither is "the roof" whole.

@@ -228,7 +228,7 @@ if not ok:
 PY
 "$P" estimate "$T/sixteen.json" > "$T/sixteen.estimate.txt"
 # The estimate was a725434ae45676b0 before contract 482E joined it: 482E adds its marks and the line saying what rests on them.
-[ "$(sha "$T/sixteen.estimate.txt")" = bf6035be8751c2f8 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
+[ "$(sha "$T/sixteen.estimate.txt")" = 06014cba61d0889b ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
 echo "    the sample whole house's estimate: as it was, to the byte"
 
 echo

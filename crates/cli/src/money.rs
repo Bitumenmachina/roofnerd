@@ -311,6 +311,9 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
                 if t.assumed != 0.0 {
                     let _ = writeln!(s, "               of which {} Assumed", money(t.assumed));
                 }
+                if t.unknown != 0.0 {
+                    let _ = writeln!(s, "               of which {} Unknown", money(t.unknown));
+                }
             }
         }
         for (path, why) in &t.left_out {
@@ -649,6 +652,9 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
                 let _ = writeln!(out, "  {:<20}{:>14}   {} line{}{hours}", c.class.title(), format!("{}{}", c.total.status.flag().trim_end(), money(x)), c.total.members, if c.total.members == 1 { "" } else { "s" });
                 if c.total.assumed != 0.0 {
                     let _ = writeln!(out, "  {:<20}{:>14}   of it Assumed", "", money(c.total.assumed));
+                }
+                if c.total.unknown != 0.0 {
+                    let _ = writeln!(out, "  {:<20}{:>14}   of it Unknown", "", money(c.total.unknown));
                 }
             }
             // Lines of this cost type that come to no figure are not "none": a labor
