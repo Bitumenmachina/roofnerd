@@ -101,8 +101,8 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   tab's words everywhere, the written VIF list's and the field sheet's headings, US
   spelling in the command line's replies. Left on purpose, each with its reason in
   call 560 or 561: the bid request's headings, "starter" as a typed word, "priced
-  as" in a sentence. Not yet judged by other eyes, and the manual's pictures still
-  show the older words.
+  as" in a sentence. Not yet judged by other eyes. The manual's 26 pictures were
+  retaken on the pass's commits and show the words as they are.
 - **The look**: five of section G's sixteen lines fail; a reader would not open it on
   its looks (calls 472, 473, 475, 490).
 - **The sample**: `sixteen` is still the older house with every figure Known; the
@@ -126,7 +126,10 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 | Every crate's tests, in the working tree | the tree of 057b7b0d | 287 programs, 3,101 passed, none failed |
 | Command-line demonstrations | the tree of 057b7b0d | 160, none failed |
 | Gates, licences, port map | the tree of 057b7b0d | pass |
-| Every crate's tests, in the working tree | the words' checkpoint (calls 555 to 561) | 287 programs, 3,101 passed, none failed |
+| Every crate's tests, in the working tree | the tree of 15e66b9c (the words, calls 555 to 561) | 287 programs, 3,101 passed, none failed |
+| Command-line demonstrations; gates, licences, port map | the tree of 15e66b9c | 160, none failed; pass |
+| Window demonstrations, all 74, one at a time | 30 on 15e66b9c, 44 on 6e1ec030 | 74 pass. Three failed first on 15e66b9c, on scripts reading older words and one message of the program's; 6e1ec030 is those mends (one message, three scripts) and all three pass on it. The machine restarted twice mid-run; no run was lost that was not run again. |
+| The commit's check (`tools/committed.sh`) | the words' commits | not run yet |
 | Command-line demonstrations; gates, licences, port map | the same tree | 160, none failed; pass |
 | Window demonstrations | 30696c0f (calls 555 to 557) | 5 of the 34 whose scripts moved were run and pass (saidw, pricedw, pricedcardw, quietw, vocab4w); screensw failed on the estimate window's new title in its script, mended, not re-run; the rest and all 74 are owed on the pass's last commit |
 
@@ -161,9 +164,9 @@ a person sees first (calls 548, 549), the first ruling of each open money fault 
    word confirmed at the trades' own pages (`record/research/survey-words-1230.md`).
    In as checkpoints: the model window (call 555), the estimate window (556), the
    tables' headings (557), the sample's Drywall (558), the clash words (559), the
-   command line's spellings (560), the written lists' headings (561). Next: all 74
-   window demonstrations and the commit's check on one tip, the manual's pictures
-   retaken, the manual published again.
+   command line's spellings (560), the written lists' headings (561). All 74 window
+   demonstrations pass on its commits and the manual's pictures are retaken. Next:
+   the commit's check on the tip.
 2. Section G's five failing lines (item 11), the same way.
 3. What is left of 545N, 543M, 543V and 542E's gap; then the sample drawn as framed.
 4. Then the tag, and Patrick's ruling.
