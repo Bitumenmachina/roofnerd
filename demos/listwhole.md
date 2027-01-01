@@ -135,3 +135,36 @@ The foot of a written list says what its head says: "Rows share line
 items: do not add them up. Each counted once, ~$29,586.20 cost impact
 on 108 line items."
 
+
+
+## Each row says where (call 566)
+
+The made-up whole house, first floor. Walls are drawn on their centre
+lines: the outside walls 6 in, the partitions 4 1/2 in, the wet wall
+6 in. A room's corner is where its walls' faces meet.
+
+| Room | West face | South face | SW corner |
+|---|---|---|---|
+| utility | partition at 14: 14 + 2.25 in | wet wall at 22: 22 + 3 in | (14.1875, 22.25) |
+| kitchen | west wall at 0: 3 in | hall partition at 16: 16 + 2.25 in | (0.25, 16.1875) |
+| office | partition at 24: 24 + 2.25 in | hall partition: 16 + 2.25 in | (24.1875, 16.1875) |
+| living room | west wall: 3 in | south wall at 0: 3 in | (0.25, 0.25) |
+
+| Thing | Stands at | East | North | Said |
+|---|---|---|---|---|
+| air handler | (19, 25) | 4.8125 ft = 57.75 in | 2.75 ft = 33 in | first floor, utility, 4' 10" E, 2' 9" N of the SW corner |
+| water heater | (16.6, 26.4) | 2.4125 ft = 28.95 in | 4.15 ft = 49.8 in | first floor, utility, 2' 5" E, 4' 2" N of the SW corner |
+| heat pump | (43, 25), past the east wall | 18.8125 ft = 225.75 in | 8.8125 ft = 105.75 in | first floor, outside, by office, 18' 10" E, 8' 10" N of the SW corner |
+| door, partition at 14 | 8 ft + half of 2 ft 6 in along from (14, 16): (14, 25.25) | 13.75 ft | 9.0625 ft = 108.75 in | first floor, in the wall of kitchen, 13' 9" E, 9' 1" N of the SW corner |
+| front door | 18 ft 6 in + half of 3 ft along the south wall: (20, 0) | 19.75 ft | 0.25 ft south | first floor, in the wall of living room, 19' 9" E, 0' 3" S of the SW corner |
+
+The door in the partition at 14 is as near the kitchen as the utility
+(2 1/4 in each): of two as near, the first in the job, the kitchen.
+
+The type "Duct 20 in × 10 in, assumed" is the return riser (three
+points, two pieces) and the first-floor return (one): "first floor:
+return riser (2 pieces); first-floor return".
+
+Of the list's 90 rows, none is left at a level alone. Of the field
+sheet's rows, none has an empty Location or a level alone (11 and 21
+before).

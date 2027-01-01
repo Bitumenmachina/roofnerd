@@ -73,6 +73,11 @@ pub struct Question {
     /// place it is at. None for a thing in no room (a wall, a thing outside, a roof). For
     /// a clash, the clash list's words: "bath", "in the wall of bath" (call 490).
     pub room: Option<String>,
+    /// Where it is, in the clash list's own words (call 566): the level, the room or the wall, and how far from the room's corner.
+    /// None for a thing that is a line or an outline of the plan itself, and for a type.
+    pub at: Option<clash::Whereabouts>,
+    /// For a type's row: each thing of the type, by its name and its level. The row stands for all of them.
+    pub stands_for: Vec<(String, String)>,
     /// For a clash: what it is with.
     pub clash: Option<Between>,
     /// For a thing in a wall that comes down (call 160): which wall, and where.
@@ -363,6 +368,18 @@ pub fn vif(job: &mut Job) -> Vif {
         of
     };
 
+    // The things of each type, by the type's path: each by its name and its level, in the job's order (call 566).
+    let stands_for: BTreeMap<String, Vec<(String, String)>> = {
+        let mut of: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
+        for e in &job.order {
+            let Some(n) = job.world.get::<crate::Node>(*e) else { continue };
+            if let Some(t) = type_of.get(&n.path) {
+                of.entry(t.clone()).or_default().push((n.name.clone(), storey_name(&n.path, Kind::Wall)));
+            }
+        }
+        of
+    };
+
     // Each wall's type, for what is worked from the wall's faces: a room's clear size, and so its floor, its board, its paint and its
     // base (call 533).
     let mut type_of_wall: BTreeMap<String, String> = BTreeMap::new();
@@ -480,6 +497,8 @@ pub fn vif(job: &mut Job) -> Vif {
                     kind: c.a_kind,
                     storey: where_of(c).and_then(|w| w.level.clone()).unwrap_or_else(|| storey_name(&c.a, c.a_kind)),
                     room: where_of(c).map(|w| w.room.clone()).filter(|r| !r.is_empty()),
+                    at: where_of(c).cloned(),
+                    stands_for: Vec::new(),
                     clash: Some(Between { other: c.b.clone(), other_name: c.b_name.clone(), how: c.how, through: c.through, joists: c.hole.and_then(|h| found.holes.get(h)).filter(|h| h.joists.is_some()).map(clash::Hole::said), door_way: c.door_way.as_ref().map(clash::DoorWay::said), by: c.by, at: c.at, found: c.status == Status::Known }),
                     in_the_way: None,
                     eave_off: None,
@@ -763,7 +782,7 @@ pub fn vif(job: &mut Job) -> Vif {
         }
         counted.extend(picked.iter().map(|l| l.key.clone()));
         let (dollars, dollars_status, n, unpriced) = sum(&picked);
-        place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, clash: None, in_the_way: None, eave_off: None, values, on_values, not_worked, asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also, on_lines: on_lines(&picked) }, riding, &mut with, &mut without);
+        place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, at: None, stands_for: Vec::new(), clash: None, in_the_way: None, eave_off: None, values, on_values, not_worked, asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also, on_lines: on_lines(&picked) }, riding, &mut with, &mut without);
     }
 
     // A roof that does not meet its walls (contract 487R2, call 505): one sentence, and what is priced on the roof and on those walls
@@ -775,7 +794,7 @@ pub fn vif(job: &mut Job) -> Vif {
         let (dollars, dollars_status, n, unpriced) = sum(&picked);
         let (path, name) = (off.roof.clone(), names.get(off.roof.as_str()).copied().unwrap_or("").to_string());
         let values = vec![(off.said(), off.status, false)];
-        place(Question { path, name, kind: Kind::Roof, storey: String::new(), room: None, clash: None, in_the_way: None, eave_off: Some(off), values, on_values: vec![dollars], not_worked: vec![waits_said(unpriced, without_quantity(&picked), "line").filter(|_| dollars.is_none())], asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also: Vec::new(), on_lines: on_lines(&picked) }, rides, &mut with, &mut without);
+        place(Question { path, name, kind: Kind::Roof, storey: String::new(), room: None, at: None, stands_for: Vec::new(), clash: None, in_the_way: None, eave_off: Some(off), values, on_values: vec![dollars], not_worked: vec![waits_said(unpriced, without_quantity(&picked), "line").filter(|_| dollars.is_none())], asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also: Vec::new(), on_lines: on_lines(&picked) }, rides, &mut with, &mut without);
     }
 
     // What is in the way of a wall that comes down: cap it, reroute it or take it out.
@@ -789,7 +808,7 @@ pub fn vif(job: &mut Job) -> Vif {
                 let (dollars, dollars_status, n, unpriced) = sum(&picked);
                 let rides = (0..lines.len()).filter(|&i| lines[i].on == w.thing).collect();
                 place(
-                    Question { path: w.thing.clone(), name: w.thing_name.clone(), kind: w.thing_kind, storey: storey_name(&w.thing, w.thing_kind), room: None, clash: None, in_the_way: Some(w), eave_off: None, values: Vec::new(), on_values: Vec::new(), not_worked: Vec::new(), asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also: Vec::new(), on_lines: on_lines(&picked) },
+                    Question { path: w.thing.clone(), name: w.thing_name.clone(), kind: w.thing_kind, storey: storey_name(&w.thing, w.thing_kind), room: None, at: None, stands_for: Vec::new(), clash: None, in_the_way: Some(w), eave_off: None, values: Vec::new(), on_values: Vec::new(), not_worked: Vec::new(), asks: None, dollars, dollars_status, with: None, lines: n, unpriced, no_quantity: without_quantity(&picked), also: Vec::new(), on_lines: on_lines(&picked) },
                     rides,
                     &mut with,
                     &mut without,
@@ -841,6 +860,16 @@ pub fn vif(job: &mut Job) -> Vif {
             _ => continue,
         };
         q.room = rooms.iter().find(|(of, _, outline)| of == storey && inside(outline, at)).map(|r| r.1.clone());
+    }
+    // And where in it, in the words the clash list says a place in (call 566): a row is walked to as a clash is.
+    let asked: Vec<String> = with.iter().filter(|q| q.clash.is_none()).map(|q| q.path.clone()).collect();
+    let at = clash::places_with(job, None, &asked).2;
+    for (q, at) in with.iter_mut().filter(|q| q.clash.is_none()).zip(at) {
+        q.at = at;
+    }
+    // A type's row stands for every thing of the type: each is named, under its level.
+    for q in with.iter_mut().filter(|q| q.clash.is_none() && q.at.is_none()) {
+        q.stands_for = stands_for.get(&q.path).cloned().unwrap_or_default();
     }
     Vif { questions: with, riding, riding_status, riding_lines, riding_unpriced, riding_no_quantity, whole_price, findings, on_findings, on_findings_status, on_findings_lines, on_both, clashes_not_tested }
 }
@@ -1272,6 +1301,41 @@ impl Question {
         }
     }
 
+    /// Where it is, whole (call 566): the clash list's sentence where the thing has a place ("first floor, utility, 7' 0\" E, 0' 2\" N of
+    /// the SW corner, 0' 8\" up"); on a type's row the things it stands for; else the level and the room.
+    pub fn where_whole(&self) -> String {
+        match (&self.at, self.stands_for_said()) {
+            (Some(at), _) => at.said(),
+            (None, Some(things)) => things,
+            (None, None) => self.where_said(),
+        }
+    }
+
+    /// The things a type's row stands for, under their levels, a run's pieces once: "first floor: trunk, west (3 pieces); return.
+    /// second floor: riser". None where it stands for none.
+    pub fn stands_for_said(&self) -> Option<String> {
+        if self.stands_for.is_empty() {
+            return None;
+        }
+        let mut levels: Vec<(&str, Vec<(&str, usize)>)> = Vec::new();
+        for (name, level) in &self.stands_for {
+            let run = name.rfind(", piece ").map_or(name.as_str(), |at| &name[..at]);
+            let at = match levels.iter().position(|l| l.0 == level.as_str()) {
+                Some(at) => at,
+                None => {
+                    levels.push((level.as_str(), Vec::new()));
+                    levels.len() - 1
+                }
+            };
+            match levels[at].1.iter_mut().find(|t| t.0 == run) {
+                Some(t) => t.1 += 1,
+                None => levels[at].1.push((run, 1)),
+            }
+        }
+        let said = |things: &[(&str, usize)]| things.iter().map(|(name, n)| if *n > 1 { format!("{name} ({n} pieces)") } else { name.to_string() }).collect::<Vec<_>>().join("; ");
+        Some(levels.iter().map(|(level, things)| if level.is_empty() { said(things) } else { format!("{level}: {}", said(things)) }).collect::<Vec<_>>().join(". "))
+    }
+
     /// What to do about it on site, in one sentence. Inches are written as a tape
     /// reads them (1/2 in, not 0.50 in). One wording for the window, the command line
     /// and the list that is written out.
@@ -1346,7 +1410,7 @@ fn question_rows(job: &mut Job, list: &Vif) -> Vec<Vec<String>> {
         rows.push(vec![
             "[  ]".to_string(),
             q.dollars.map(view::money).unwrap_or_else(|| "no dollars".to_string()),
-            names.said(&q.where_said()),
+            names.said(&q.where_whole()),
             names.said(&q.what()),
             names.said(&q.to_do()),
             q.eave_off.as_ref().map_or(drawn, |off| names.said(&off.drawn())),
@@ -1365,7 +1429,7 @@ pub fn verify_sheet(job: &mut Job) -> (Vec<Vec<String>>, usize) {
     let names = crate::names_out::Names::of(job);
     // The clashes that are findings stay on the sheet: nothing to measure, and one of the two has to move.
     for q in &list.findings {
-        rows.push(vec!["Finding".to_string(), q.dollars.map(view::money).unwrap_or_else(|| "no dollars".to_string()), names.said(&q.where_said()), names.said(&q.what()), names.said(&q.to_do()), String::new(), String::new()]);
+        rows.push(vec!["Finding".to_string(), q.dollars.map(view::money).unwrap_or_else(|| "no dollars".to_string()), names.said(&q.where_whole()), names.said(&q.what()), names.said(&q.to_do()), String::new(), String::new()]);
     }
     let foot = |said: String| vec![String::new(), String::new(), String::new(), String::new(), names.said(&said), String::new(), String::new()];
     if !list.questions.is_empty() {

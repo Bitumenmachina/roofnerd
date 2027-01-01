@@ -27894,3 +27894,58 @@ are the marked lines' dollars, and each is its own mark's; 2b's
 checksums stand with the two lines put back as one). `demos/page` s1
 (the foot's words), `demos/trim-before.sha256` (the estimate's). New: `crates/world/tests/call565.rs` (4 tests),
 9 checks in `demos/listwhole.sh` (4 red on the old program).
+
+
+## Call 566: every row of the field list says where
+
+2027-01-01. Contract 543V ruling 3, by the lead. `demos/listwhole.md`
+has the figures.
+
+**What was wrong.** A row said its level and no more: "door
+[door-0038], on first floor", among five doors of two names. The
+field sheet's Location was empty on a type's ten rows and a level
+alone on twenty-one. The clash list already said a place to the inch.
+
+**Decided.**
+
+1. A row is walked to as a clash is, so it is said in the clash
+   list's sentence, worked in the one place that works it
+   (`clash::places_with`): the level, the room, and feet and inches
+   east and north of that room's southwest corner. A thing in no room
+   is "in the wall of", "outside, by", "under" or "above" the room
+   nearest, as a clash is.
+2. The point is the middle of a placed thing's base, the middle of a
+   run, the middle of an opening's sill in its wall. A thing on its
+   floor is not said to be "0' 0" up".
+3. A type's row stands for every thing of the type and names them
+   under their levels, a run's pieces once: "first floor: return
+   riser (2 pieces); first-floor return".
+4. `vif` keeps each row's lines and says the place on one more,
+   under what the row asks (`at:`, and `on:` for a type). The field sheet's Location
+   and the written list's Location hold it.
+5. Not given a distance: a wall, a floor, a room, a roof and a level.
+   Each is a line or an outline of the plan and is said by its name;
+   the sheet tells a wall's line already.
+6. The window's list keeps level and room: a row there flies to the
+   thing. What a page groups its rows by (`where_said`) does not move.
+
+**Moved by this call (566).** `vif`: each of the sample's 93 rows (90
+on the list, 3 hard clashes all Known) has one line more, under it;
+no line it had moved (157 lines are 250; checksum 630a31f0a829e403
+is e40b541bec3db653). The field sheet's and the written list's
+Location cells. The job file, the estimate and the clash list did
+not move.
+
+**As built (566).** `clash::places_with` is `places_of` with a list
+of things beside the clashes; `places_of` calls it. A placed thing
+that is not drawn (no size, so no solid: two elbows of the sample)
+is said at the point it was put. `vif::Question` has `at` and
+`stands_for`, `where_whole()` and `stands_for_said()`. Said by
+`vif`, the field sheet, the written list and a trade's page (its
+rows stay folded under level and room). Expectations moved, each by
+this call: `call233m` and `demos/devices` (the list's checksum),
+`demos/riding` r4 (a finding's row on the written list: "ground" is
+"ground, 18' 0" E, 8' 0" N of the job's zero, 8' 0" up"). New:
+`crates/world/tests/call566.rs` (7 tests), 10 checks in
+`demos/listwhole.sh` (9 red on the old program).
+

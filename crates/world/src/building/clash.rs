@@ -359,6 +359,17 @@ impl Whereabouts {
 /// that room, over the level's height "above" it. A place in no room's outline is in a wall, a chase or outside, and is said by the room it serves:
 /// the room the fixture or the equipment of the clash stands in, else the room nearest on plan (of two as near, the first in the job).
 pub fn places_of(job: &mut Job, found: &Clashes) -> (Vec<Whereabouts>, Vec<Whereabouts>) {
+    let (clashes, holes, _) = places_with(job, Some(found), &[]);
+    (clashes, holes)
+}
+
+/// How a place on the floor itself ends, as `places_of` says it.
+const ON_THE_FLOOR: &str = ", 0' 0\" up";
+
+/// `places_of`, and where each of `things` is, by path, in the same words (call 566): a placed thing by the middle of its base, a run by its
+/// middle, an opening by the middle of its sill in its wall. None for a thing that is a line or an outline of the plan itself (a wall, a
+/// floor) and for one that is not drawn.
+pub(crate) fn places_with(job: &mut Job, found: Option<&Clashes>, things: &[String]) -> (Vec<Whereabouts>, Vec<Whereabouts>, Vec<Option<Whereabouts>>) {
     let mut outlines = super::room_outlines(job);
     let nodes: Vec<(String, String, Option<String>)> = job.order.iter().filter_map(|e| job.world.get::<Node>(*e)).map(|n| (n.path.clone(), n.name.clone(), n.parent.clone())).collect();
     // In the job's own order, so that of two rooms as near the first is said every time.
@@ -454,11 +465,11 @@ pub fn places_of(job: &mut Job, found: &Clashes) -> (Vec<Whereabouts>, Vec<Where
             place: format!("{}, {} of {whose}, {}", off(at[0] - corner[0], "E", "W"), off(at[1] - corner[1], "N", "S"), off(at[2] - floor, "up", "down")),
         }
     };
-    let clashes = found.found.iter().map(|c| place(storey_of_pair(&placed, &c.a, &c.b), &[&c.a, &c.b], c.at)).collect();
+    let clashes = found.iter().flat_map(|f| f.found.iter()).map(|c| place(storey_of_pair(&placed, &c.a, &c.b), &[&c.a, &c.b], c.at)).collect();
     let storey_of = |path: &str| placed.iter().find(|p| p.path == path).and_then(|p| p.storey.clone());
     let holes = found
-        .holes
         .iter()
+        .flat_map(|f| f.holes.iter())
         .map(|h| {
             let run = h.pieces.first().map(|p| p.0.as_str());
             // A hole in a floor is in that floor, whatever level the run is drawn from: it is under the room on it.
@@ -466,7 +477,41 @@ pub fn places_of(job: &mut Job, found: &Clashes) -> (Vec<Whereabouts>, Vec<Where
             place(own.or_else(|| run.and_then(storey_of)).or_else(|| storey_of(&h.through)), &[], h.at)
         })
         .collect();
-    (clashes, holes)
+    // A thing that is placed and not drawn (its size is not known, so it has no solid) is still somewhere: the point it was put at.
+    let parents: BTreeMap<&str, &str> = nodes.iter().filter_map(|(path, _, on)| Some((path.as_str(), on.as_deref()?))).collect();
+    let mut put_at = |path: &String| -> Option<(Option<String>, P3)> {
+        let c = job.find(path).and_then(|e| job.world.get::<crate::Placed>(e))?;
+        let (at, offset) = (c.at_ft()?, c.offset.feet()?);
+        let mut on = parents.get(path.as_str()).copied();
+        while let Some(up) = on.filter(|up| !levels.contains_key(*up)) {
+            on = parents.get(up).copied();
+        }
+        let floor = on.and_then(|s| levels.get(s)).and_then(|l| l.1)?;
+        Some((on.map(str::to_string), [at[0], at[1], floor + offset]))
+    };
+    let of_things = things
+        .iter()
+        .map(|path| {
+            let opening = placed.iter().find_map(|p| match &p.shape {
+                Shape::Wall { a, b, base, holes, .. } => holes.iter().find(|h| h.0 == *path).map(|h| {
+                    let long = crate::geom::dist(*a, *b);
+                    let along = if long > 0.0 { (h.2[0] + h.2[1]) / 2.0 / long } else { 0.0 };
+                    (p.storey.clone(), [a[0] + (b[0] - a[0]) * along, a[1] + (b[1] - a[1]) * along, base + h.2[2]])
+                }),
+                _ => None,
+            });
+            let own = || {
+                placed.iter().find(|p| p.path == *path).and_then(|p| match &p.shape {
+                    Shape::Box { at, .. } => Some((p.storey.clone(), *at)),
+                    Shape::Run { a, b, .. } => Some((p.storey.clone(), [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0, (a[2] + b[2]) / 2.0])),
+                    _ => None,
+                })
+            };
+            // A thing standing on its floor is not said to be no inches up.
+            opening.or_else(own).or_else(|| put_at(path)).map(|(storey, at)| place(storey, &[path.as_str()], at)).map(|w| Whereabouts { place: w.place.strip_suffix(ON_THE_FLOOR).unwrap_or(&w.place).to_string(), ..w })
+        })
+        .collect();
+    (clashes, holes, of_things)
 }
 
 /// A room's outline and the level it is on, as `places_of` reads them.

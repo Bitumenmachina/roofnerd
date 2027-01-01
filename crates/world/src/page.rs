@@ -646,7 +646,8 @@ fn findings(list: &vif::Vif, set: &mut Set, row: impl Fn(&Question) -> Cells) {
 /// A question as every list says it, less its dollars.
 fn asked(q: &Question) -> Cells {
     let at = std::iter::once(q.path.clone()).chain(q.clash.as_ref().map(|c| c.other.clone())).collect();
-    Cells { what: q.what(), place: q.where_said(), note: q.to_do(), at, ..Cells::default() }
+    // Where it is, whole, as the sheet written out says it (call 566); the rows are folded under the level and the room.
+    Cells { what: q.what(), place: q.where_whole(), note: q.to_do(), at, ..Cells::default() }
 }
 
 /// Which of a kind's sizes are said, after the name of its type: each with the word it is said under (none for what a

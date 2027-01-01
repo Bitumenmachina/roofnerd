@@ -64,9 +64,14 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
             Some(with) => format!("{with} ({riding})"),
             None => riding,
         };
+        // Where it is, as the clash list says a place, or the things a type's row stands for (call 566).
+        let at = q.at.as_ref().map(|at| format!("      at: {}", at.said())).or_else(|| q.stands_for_said().map(|things| format!("      on: {things}")));
         if let Some(w) = &q.in_the_way {
             let _ = writeln!(out, "  {name} [{}] ({}){on}: {riding}", q.path, q.kind.said());
             let _ = writeln!(out, "      {}", w.said());
+            if let Some(at) = &at {
+                let _ = writeln!(out, "{at}");
+            }
             continue;
         }
         match &q.clash {
@@ -81,6 +86,9 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
                 };
                 let riding = if c.through { "no cost on the hole itself".to_string() } else { riding };
                 let _ = writeln!(out, "  {} [{}] and {} [{}] {by}{on}, at ({}, {}, {}): {riding}", q.name, q.path, c.other_name, c.other, view::num(c.at[0]), view::num(c.at[1]), view::num(c.at[2]));
+                if let Some(at) = &at {
+                    let _ = writeln!(out, "{at}");
+                }
             }
             None => {
                 let what = |length: bool| q.values.iter().filter(|v| v.2 == length).map(|v| format!("{}{}", v.1.flag().trim(), buildos_world::vif::shown_as(&v.0))).collect::<Vec<_>>().join(", ");
@@ -95,6 +103,10 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
                 let _ = writeln!(out, "  {name} [{}] ({}){on}: {riding}", q.path, q.kind.said());
                 if !to_do.is_empty() {
                     let _ = writeln!(out, "      {}", to_do.join("; "));
+                }
+                // Under what is asked of it, so that a row's first two lines are what they were.
+                if let Some(at) = &at {
+                    let _ = writeln!(out, "{at}");
                 }
                 // What stands on a wall the work opens, and its headers (call 176).
                 for said in &q.also {
@@ -117,6 +129,9 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
             let met = overlap(c);
             let on = if q.storey.is_empty() { String::new() } else { format!(", on {}", q.storey) };
             let _ = writeln!(out, "  {} [{}] and {} [{}] {met}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { q.no_dollars_said() });
+            if let Some(at) = &q.at {
+                let _ = writeln!(out, "      at: {}", at.said());
+            }
         }
     }
     out

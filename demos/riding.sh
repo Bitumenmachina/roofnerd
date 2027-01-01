@@ -135,8 +135,11 @@ is r4 "$(python3 -c 'import csv,sys
 print(next(("|".join(r[:2]) for r in csv.reader(open(sys.argv[1])) if len(r) > 3 and "clash confirmed" in r[3]), "no such row"))' "$T/c.csv")" '300.00|duct 1 and pipe 1' "the PM's row:"
 has r4 "$(cells "$T/c.xlsx")" 'clash confirmed'
 "$P" export vif "$J" "$T/v.csv" >/dev/null; "$P" export vif "$J" "$T/v.xlsx" >/dev/null
-has r4 "$(cat "$T/v.csv")" 'Finding,$300.00,ground,duct 1 and pipe 1,'
-has r4 "$(cells "$T/v.xlsx")" 'Finding|$300.00|ground|duct 1 and pipe 1|'
+# Call 566: the row says where, as the clash list does. No wall, floor or room is drawn in this job, so it is from the job's zero: the duct
+# along 8 ft north and the pipe along 18 ft east cross at (18, 8), both hung at 8 ft.
+is r4 "$(python3 -c 'import csv,sys
+print(next(("|".join(r[:4]) for r in csv.reader(open(sys.argv[1])) if r and r[0] == "Finding"), "no such row"))' "$T/v.csv")" "Finding|\$300.00|ground, 18' 0\" E, 8' 0\" N of the job's zero, 8' 0\" up|duct 1 and pipe 1" "the written list's row:"
+has r4 "$(cells "$T/v.xlsx")" "Finding|\$300.00|ground, 18' 0\" E, 8' 0\" N of the job's zero, 8' 0\" up|duct 1 and pipe 1|"
 p run "$J" level-0003 duct type-0004 --points "2,8 22,8" --height "4 ft" "${A[@]}"
 line "$J" duct-0008 "Duct, hung" true_length 12
 SAID="$("$P" vif "$J")"

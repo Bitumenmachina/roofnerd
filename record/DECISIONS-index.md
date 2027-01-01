@@ -597,3 +597,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 27770 | Call 563: section G's five lines read again; "line item" in every sentence (2027-01-01) |
 | 27802 | Call 564: a door's hand carries what is ordered by it (2027-01-01) |
 | 27857 | Call 565: a total says its Assumed and its Unknown dollars apart (2027-01-01) |
+| 27899 | Call 566: every row of the field list says where |

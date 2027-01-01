@@ -79,5 +79,35 @@ is "totals that call Unknown dollars Assumed" "$(grep -c '20,034.20' <<<"$EST" |
 "$P" sixteen f.json >/dev/null; "$P" export field-sheet f.json f.csv >/dev/null
 says 'Rows share line items: do not add them up. Each counted once, ~$29,586.20 cost impact on 108 line items.' "$(cat f.csv)"
 
+echo "== Each row says where, as the clash list says a place (call 566) =="
+W="$("$P" vif f.json)"
+# The line that says where, of the row whose first line has these words.
+under() { awk -v row="$1" 'index($0, row) == 1 { on = 1; next } on && /^      (at|on): / { print; exit } on && /^  [^ ]/ { exit }' <<<"$W"; }
+is "air handler" "$(under '  air handler [equipment-0095]')" "      at: first floor, utility, 4' 10\" E, 2' 9\" N of the SW corner"
+is "water heater" "$(under '  water heater [equipment-0152] (equipment)')" "      at: first floor, utility, 2' 5\" E, 4' 2\" N of the SW corner"
+is "heat pump" "$(under '  heat pump [equipment-0096]')" "      at: first floor, outside, by office, 18' 10\" E, 8' 10\" N of the SW corner"
+is "the door of the partition at 14" "$(under '  door [door-0038] (door)')" "      at: first floor, in the wall of kitchen, 13' 9\" E, 9' 1\" N of the SW corner"
+is "front door" "$(under '  front door [door-0019]')" "      at: first floor, in the wall of living room, 19' 9\" E, 0' 3\" S of the SW corner"
+is "a type's row names its things" "$(under '  Duct 20 in × 10 in, assumed [type-0137]')" "      on: first floor: return riser (2 pieces); first-floor return"
+# Every row: its first line, then the line that says where.
+is "rows (90 on the list, 3 hard clashes all Known)" "$(grep -cE '^  [^ ].*\[[a-z]+-[0-9]+\]' <<<"$W")" 93
+is "rows with a place under them" "$(grep -cE '^      (at|on): ' <<<"$W")" 93
+# A clash's row is where `clashes` says the clash is, letter for letter.
+C="$("$P" clashes f.json)"
+N=0; while IFS= read -r at; do grep -qF -- "; ${at#      at: }" <<<"$C" && N=$((N+1)); done < <(grep -A1 -E '^  .* and .* (overlap|in the door)' <<<"$W" | grep -E '^      at: ')
+is "clash rows said as the clash list says them" "$N" "$(grep -cE '^  .* and .* (overlap|in the door)' <<<"$W")"
+# The field's sheet: the Location of every row.
+python3 - f.csv <<'PY' || fail "the field sheet's Location"
+import csv, sys
+rows = list(csv.reader(open(sys.argv[1])))
+head = next(i for i, r in enumerate(rows) if r and r[0] == "Location")
+body = [r for r in rows[head + 1:] if len(r) > 1 and r[1]]
+bare = [r[1] for r in body if r[0] in ("", "first floor", "second floor")]
+print(f"    the field sheet: {len(body)} rows, {len(bare)} with no place")
+one = [r[0] for r in body if r[1] == "air handler"]
+assert not bare and len(body) == 123, (len(body), bare[:3])
+assert one and all(x == "first floor, utility, 4' 10\" E, 2' 9\" N of the SW corner" for x in one), one
+PY
+
 echo
 if [ "$BAD" = 0 ]; then echo "listwhole: every check holds"; else echo "listwhole: $BAD checks failed"; exit 1; fi

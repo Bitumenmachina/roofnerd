@@ -413,7 +413,7 @@ pub fn make(job: &mut Job) -> Sheet {
     let mut rows = Vec::new();
     let mut left = Vec::new();
     for q in &list.questions {
-        let (where_said, what) = (q.where_said(), q.thing());
+        let (where_said, what) = (q.where_whole(), q.thing());
         if let Some(c) = &q.clash {
             let why = if c.joists.is_some() {
                 "a run through a floor's joists is a hole in each: which way the joists run is looked at, and there is no length to type for it"
