@@ -302,7 +302,7 @@ echo "== u15"
 FROM=before made "$T/m6.csv" add=Price "Interior door, prehung=|2496" "Stud, 2x6=|7.00"
 bring m6 "$T/m6.csv" "${K[@]}"
 M6NOTE="3 rows have a figure under \"Price\" and none under \"Unit price\": not read; a unit price was wanted"
-check u15 "$([ $RC = 0 ] && [ "$(has "$OUT" "  set: 0")" = yes ] && [ "$(grep -cxF "  NOTE: $M6NOTE" <<<"$OUT")" = 1 ] && [ "$(has "$OUT" "  NOTE: 62 rows have no price: nothing is set for them")" = yes ] && [ "$(has "$OUT" "the job cost")" = no ] && echo yes || echo no)" "exit $RC; $(grep -E 'set: |NOTE' <<<"$OUT" | tr -s ' ' | tr '\n' ';') (by hand set 0, the note once, 62 rows with no price, no job cost line)"
+check u15 "$([ $RC = 0 ] && [ "$(has "$OUT" "  set: 0")" = yes ] && [ "$(grep -cxF "  NOTE: $M6NOTE" <<<"$OUT")" = 1 ] && [ "$(has "$OUT" "  NOTE: 62 rows have no price: nothing is set for them")" = yes ] && [ "$(has "$OUT" "the job cost")" = no ] && echo yes || echo no)" "exit $RC; $(grep -E 'set: |NOTE' <<<"$OUT" | tr -s ' ' | tr '\n' ';') (by hand set 0, the note once, 62 rows with no price, no job line item)"
 
 # ---- u16. Four materials moved ----
 echo "== u16"

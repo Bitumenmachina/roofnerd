@@ -240,7 +240,7 @@ fn a_line_there_already_is_one_line_and_a_quantity_is_not_below_nothing() {
     let was = std::fs::read(dir.join("j.json")).unwrap();
     for typed in ["Porta john", "porta  John"] {
         let (ok, said) = run(&dir, &["line", "j.json", "job-0001", typed, "9", "--status", "Known", "--source", "made-up count"]);
-        assert!(!ok && !said.contains("two cost lines") && said.contains("job-0001 has a line \"Porta john\" already"), "{said}");
+        assert!(!ok && !said.contains("two line items") && said.contains("job-0001 has a line \"Porta john\" already"), "{said}");
     }
     let (ok, said) = run(&dir, &["line", "j.json", "job-0001", "Credit, old range", "-5"]);
     assert!(!ok && said.contains("\"-5\" is below zero: a quantity is 0 or more, and no line takes a credit"), "{said}");

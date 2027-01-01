@@ -292,9 +292,9 @@ pub fn measure_on_line(job: &mut Job, path: &str, line: &str, name: &str, readin
         let e = job.find(path).ok_or_else(|| format!("no element {path}"))?;
         let kind = job.kind(path).ok_or_else(|| format!("{path} has no kind"))?;
         let who = building::told_apart(job).remove(path).unwrap_or_else(|| path.to_string());
-        let mut cost = job.world.get::<Cost>(e).cloned().ok_or_else(|| format!("{who} has no cost line to measure a value of"))?;
+        let mut cost = job.world.get::<Cost>(e).cloned().ok_or_else(|| format!("{who} has no line item to measure a value of"))?;
         let have = || cost.lines.iter().map(|l| format!("{:?}", l.description)).collect::<Vec<_>>().join(", ");
-        let at = cost.lines.iter().position(|l| l.description == line).ok_or_else(|| format!("{who} has no cost line described as {line:?} (it has: {})", have()))?;
+        let at = cost.lines.iter().position(|l| l.description == line).ok_or_else(|| format!("{who} has no line item described as {line:?} (it has: {})", have()))?;
         let l = &mut cost.lines[at];
         let named = l.inputs.keys().cloned().collect::<Vec<_>>().join(", ");
         let v = l.inputs.get_mut(name).ok_or_else(|| if named.is_empty() { format!("{who}'s line {line:?} has no entered value to measure") } else { format!("{who}'s line {line:?} has no entered value called {name:?}; it has: {named}") })?;

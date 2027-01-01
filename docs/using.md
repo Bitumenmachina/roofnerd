@@ -237,7 +237,7 @@ changed in it since is said apart. Another party's price is never sent. `compare
 own division first and then the others, each change with what the job has, what the copy has, the
 party and where the value came from, and the job cost now and with that one change taken (for overhead
 and profit, the price). A thing added is said by its size, where it is and whether it is priced. A
-cost line is said as a line: added, taken off, or changed, every value of it that differs under
+line item is said as a line: added, taken off, or changed, every value of it that differs under
 it and what it is made of first. At the end it counts the things and the lines, and says the
 clashes that go and come with all taken; `take` says the same of what it took.
 **both changed** is a value the job has changed too since the copy was made: each side is said,

@@ -747,7 +747,7 @@ fn way_said(way: &Way) -> String {
     match way.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
         [NAME] => "name".into(),
         [IN] => "what it is in".into(),
-        [k, "lines", line] if *k == K_COST => format!("cost line {}", line.trim_matches(['[', ']'])),
+        [k, "lines", line] if *k == K_COST => format!("line item {}", line.trim_matches(['[', ']'])),
         [k, "lines", line, rest @ ..] if *k == K_COST => format!("{}: {}", rest.join(" ").replace('_', " "), line.trim_matches(['[', ']'])),
         all => {
             let words = |s: &str| s.trim_start_matches("pl::").trim_matches(['[', ']']).replace('_', " ");

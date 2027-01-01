@@ -325,8 +325,8 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                                 let dollars: Vec<f64> = lines.iter().filter(|l| l.counts() && l.class.is_some()).filter_map(|l| l.amount.value).collect();
                                 let _ = match (lines.len(), dollars.is_empty()) {
                                     (0, _) => writeln!(told, "    {what}: nothing priced on it"),
-                                    (n, true) => writeln!(told, "    {what}: {}, no figure in the job cost", count(n, "cost line", "cost lines")),
-                                    (n, false) => writeln!(told, "    {what}: {}, {}", count(n, "cost line", "cost lines"), view::money(dollars.iter().sum())),
+                                    (n, true) => writeln!(told, "    {what}: {}, no figure in the job cost", count(n, "line item", "line items")),
+                                    (n, false) => writeln!(told, "    {what}: {}, {}", count(n, "line item", "line items"), view::money(dollars.iter().sum())),
                                 };
                             }
                             if let Some(went) = view::went_with_said(&before, &mut job) {

@@ -684,11 +684,11 @@ fn j11_8_cost_lines_go_on_what_is_built_or_on_the_job_and_nowhere_else() {
     for kind in ["material-", "condition-"] {
         let path = job.index().into_iter().map(|(p, _)| p).filter(|p| p.starts_with(kind)).min().unwrap();
         let why = job.add_line(&path, "Freight", "1", Some(Class::General), false).unwrap_err();
-        assert!(why.contains("cannot carry cost lines"), "{path}: {why}");
+        assert!(why.contains("cannot carry line items"), "{path}: {why}");
     }
     let mut house = sample::house();
     let t = house.index().into_iter().map(|(p, _)| p).filter(|p| p.starts_with("type-")).min().unwrap();
-    assert!(house.add_line(&t, "Freight", "1", Some(Class::General), false).unwrap_err().contains("cannot carry cost lines"));
+    assert!(house.add_line(&t, "Freight", "1", Some(Class::General), false).unwrap_err().contains("cannot carry line items"));
 }
 
 #[test]

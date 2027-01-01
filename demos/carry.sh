@@ -267,7 +267,7 @@ for r in "Den 5,5" "Study 35,5"; do R="$(first "$("$P" room "$J" "$LEVEL" "${r% 
 costs c14 '$3,705.00' "both rooms with their floor areas"
 "$P" mark "$J" "$W1" demolish "${K[@]}" >/dev/null
 costs c14 '~$1,852.50' "with a wall round Den to come down" '~$2,241.53'
-has c14 "$EST" "1 thing priced by an allowance and no cost line"
+has c14 "$EST" "1 thing priced by an allowance and no line item"
 has c14 "$EST" "1 allowance not in the price, named below"
 has c14 "$EST" "taken on it: 1 allowance"
 has c14 "$EST" "? Den's allowance: no walls close round it, so it has no floor area"

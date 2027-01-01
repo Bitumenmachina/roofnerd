@@ -1072,7 +1072,7 @@ pub fn price_item(job: &mut Job, item: &str, price: &str, status: Status, source
                 continue;
             }
             if made_of_item {
-                return Err(format!("{thing} cost line {name:?} is made of the item itself, so its price is the item's and not the line's: give it in a price list ({WORD} import prices, a row named {name:?}) or in the item table's Unit cost column, and each one placed takes it"));
+                return Err(format!("{thing} line item {name:?} is made of the item itself, so its price is the item's and not the line's: give it in a price list ({WORD} import prices, a row named {name:?}) or in the item table's Unit cost column, and each one placed takes it"));
             }
             if has {
                 let made_of = job.line_made_of(&thing, Some(&name));

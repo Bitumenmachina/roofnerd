@@ -98,7 +98,7 @@ echo "== What the window said =="
 cp "$T/map.txt.said" "$T/said.txt"
 says "$T/said.txt" ": to demolish"
 says "$T/said.txt" "Say which: Take its lines off, or Keep its lines"
-says "$T/said.txt" ": existing to remain; its 1 cost line kept and priced, as work done to it"
+says "$T/said.txt" ": existing to remain; its 1 line item kept and priced, as work done to it"
 # The partition marked to demolish opens the room it parted: the window says so, with the figures
 # before and after (178.25 SF with the partition standing; 23.5 ft by 15.5 ft = 364.25 SF without).
 says "$T/said.txt" "Living is now 364.25 SF (was 178.25)"

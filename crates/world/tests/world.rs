@@ -528,7 +528,7 @@ fn a_stretch_out_in_inches_works_against_a_length_in_feet() {
     assert!(job.set("headwall-0021", "stretch_out", Some("24"), Status::Known, "x").unwrap_err().contains("has no unit"));
     assert!(job.set("headwall-0021", "stretch_out", Some("610 mm"), Status::Known, "x").unwrap_err().contains("metric"));
     // An element with no cost line says so.
-    assert!(job.set("eave-0018", "stretch_out", Some("12 in"), Status::Known, "x").unwrap_err().contains("no cost line"));
+    assert!(job.set("eave-0018", "stretch_out", Some("12 in"), Status::Known, "x").unwrap_err().contains("no line item"));
 
     // In the file: a stretch-out on an area line is refused, a forged area is caught, and
     // two lines with one description are refused.
@@ -543,7 +543,7 @@ fn a_stretch_out_in_inches_works_against_a_length_in_feet() {
         let line = attrs(v, "headwall-0021")["pl::cost"]["lines"][0].clone();
         attrs(v, "headwall-0021")["pl::cost"]["lines"].as_array_mut().unwrap().push(line);
     }))
-    .contains("two cost lines"));
+    .contains("two line items"));
 }
 
 #[test]

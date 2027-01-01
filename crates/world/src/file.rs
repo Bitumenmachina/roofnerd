@@ -233,7 +233,7 @@ pub fn save(job: &mut Job) -> String {
 /// What a part of an element is called, for a refusal: the file's key in words.
 fn key_said(key: &str) -> String {
     match key.strip_prefix("pl::").unwrap_or(key) {
-        "cost" => "cost lines".to_string(),
+        "cost" => "line items".to_string(),
         "measure" => "worked figures".to_string(),
         "condition" => "assembly".to_string(),
         other => other.replace('_', " "),

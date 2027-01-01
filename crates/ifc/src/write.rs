@@ -1164,11 +1164,11 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
     }
     let lines: usize = job.order.iter().filter_map(|e| job.world.get::<Cost>(*e)).map(|c| c.lines.len()).sum();
     if lines > 0 {
-        not_written.push(("cost line".into(), lines, "the estimate is not part of a building model: it is written out as a workbook".into()));
+        not_written.push(("line item".into(), lines, "the estimate is not part of a building model: it is written out as a workbook".into()));
     }
     for (kind, what, why) in [
         (Kind::Material, "material", "its price and how it is ordered are the estimate's"),
-        (Kind::Condition, "assembly", "its cost lines are the estimate's"),
+        (Kind::Condition, "assembly", "its line items are the estimate's"),
         (Kind::RoomLine, "room line", "it only parts one room from another where no wall stands; each room is written with the figures it came to, and no line is a part of the building"),
         (Kind::Drawing, "drawing", "a plan laid under a level is kept as where its file is, which another program cannot follow"),
         (Kind::Prior, "estimate made before", "it is kept beside the job, and is no part of the building"),

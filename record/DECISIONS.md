@@ -27766,3 +27766,35 @@ screen, and no judge has read these. What was run:
 Left on purpose, with reasons in calls 558, 560 and 561: Panelboard,
 the bid request's headings, "starter" as a typed word, "wrote" and
 "priced as" in a sentence.
+
+## Call 563: section G's five lines read again; "line item" in every sentence (2027-01-01)
+
+**Section G.** The reader of 2025-12-25 failed lines 8, 12, 14, 15
+and 16 on nineteen named pictures (`record/research/
+window-group4-1225.md`). The lead read the same nineteen from the
+runs of call 562. 16: five tabs on one line, measured at every size.
+8 and the mark before a figure: one amber half circle and one open
+red ring in both windows, figures in ink. 12: no red word in any
+card (an unpriced job's recap is a column of red rings: marks, not
+words, and true). 14 and 15: no card over the thing in hand, nothing
+cut, on the pictures named. So the five hold where they failed.
+This is the builder's reading; item 11 is still a judge's.
+
+**Seen while reading, and decided.** The window heads a thing's
+lines "Line items" and its messages said "cost lines": one thing,
+two words. "Line item" is the estimating programs' word
+(`survey-words-1230.md`). Every sentence the program says, in the
+window, at the command line and in a file's notes, says line item.
+The one place left is the formula kept in a saved job ("its cost
+line's extension"): it moves every sample's checksum, so it moves
+with the sample's one move (call 505), not twice.
+
+Not changed, each ruled before: a door's hand said on three rows
+(485D), "Not entered" with its line beneath (call 332).
+
+**As built (call 563).** 54 lines of the program, 34 of its tests and
+26 of its demonstrations say line item; the guide's one line too.
+The retired list refuses "cost line" in the window (proven red).
+No figure and no sample's checksum moved. One check of absence
+(`words5.sh`, "the estimate lacks cost line") had been turned
+around by the replacement and was put back as it was.

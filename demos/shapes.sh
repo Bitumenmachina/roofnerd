@@ -126,7 +126,7 @@ cmp "$T/estimate-before.txt" "$T/estimate-after.txt" && echo "    its estimate i
 "$P" check "$T/house-before.json" >/dev/null && echo "    the saved job opens and checks"
 
 echo
-echo "== 6. A cost line's quantity written min(net_area, 100 SF): a wall 12 ft by 10 ft (120 SF net) reads 100.00 SF; a wall 8 ft by 10 ft (80 SF), 80.00 SF =="
+echo "== 6. A line item's quantity written min(net_area, 100 SF): a wall 12 ft by 10 ft (120 SF net) reads 100.00 SF; a wall 8 ft by 10 ft (80 SF), 80.00 SF =="
 J4="$T/walls.json"
 "$P" new "$J4" "Walls (not a real job)" >/dev/null
 "$P" level "$J4" ground --elevation "0 ft" --height "10 ft" "${K[@]}" >/dev/null

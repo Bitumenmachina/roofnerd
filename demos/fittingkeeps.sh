@@ -180,7 +180,7 @@ echo "-- 4: one piece given a line of its own"
 start c4; tee
 "$P" line "$J" "$A2" "Damper" "1 EA" --cost-type material --status Known --source "made-up plan" >/dev/null
 "$P" set "$J" "$A2" unit_cost 25 --line "Damper" "${K[@]}" >/dev/null
-off; has "$T/off.txt" "not joined"; has "$T/off.txt" "carry different cost lines"
+off; has "$T/off.txt" "not joined"; has "$T/off.txt" "carry different line items"
 piece "$A" 12 Known; piece "$A2" 42 Known; cost '$565.00'
 
 echo "-- 5: one piece moved off the line"

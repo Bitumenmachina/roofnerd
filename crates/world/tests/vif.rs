@@ -232,14 +232,14 @@ fn what_is_priced_on_a_thing_is_said_as_it_is_deleted() {
     assert_eq!(view::went_with_said(&before, &mut m.job), None, "nothing is priced on the pipe");
     let before = view::estimate(&mut m.job);
     ed::remove(&mut m.job, &m.wall).unwrap();
-    assert_eq!(view::went_with_said(&before, &mut m.job).as_deref(), Some("1 cost line went with it: $529.20 is out of the job cost."));
+    assert_eq!(view::went_with_said(&before, &mut m.job).as_deref(), Some("1 line item went with it: $529.20 is out of the job cost."));
     // A line with no price yet says the price is as it was.
     let mut m = made();
     m.job.add_line(&m.duct, "Duct, hung", "true_length", Some(Class::Material), false).unwrap();
     m.job.derive();
     let before = view::estimate(&mut m.job);
     ed::remove(&mut m.job, &m.duct).unwrap();
-    assert_eq!(view::went_with_said(&before, &mut m.job).as_deref(), Some("1 cost line went with it; none of them had come to a figure, so the price is as it was."));
+    assert_eq!(view::went_with_said(&before, &mut m.job).as_deref(), Some("1 line item went with it; none of them had come to a figure, so the price is as it was."));
 }
 
 #[test]
@@ -296,7 +296,7 @@ fn a_roof_drawn_from_its_footprint_is_deleted_with_its_planes_and_says_what_was_
     // 4 planes, 4 eaves, 4 hips and a ridge, and the roof last.
     assert_eq!((gone.len(), gone.last()), (14, Some(&roof)), "{gone:?}");
     assert!(job.find(&plane).is_none());
-    assert_eq!(view::went_with_said(&before, &mut job).as_deref(), Some("1 cost line went with it: $71.55 is out of the job cost."));
+    assert_eq!(view::went_with_said(&before, &mut job).as_deref(), Some("1 line item went with it: $71.55 is out of the job cost."));
     assert!(vif(&mut job).questions.is_empty());
     assert!(file::load(&file::save(&mut job)).is_ok());
 }
@@ -357,14 +357,14 @@ fn lines_that_come_off_or_go_with_a_dropped_plane_are_said_to_the_cent() {
     let before = view::estimate(&mut job);
     solve::edit(&mut job, &roof, solve::Change::Rise { edge: 1, rise: value::Val { value: Some(Rise::Gable), unit: String::new(), status: Status::Assumed, source: "the plans".into() } }).unwrap();
     job.derive();
-    assert_eq!(view::went_with_said(&before, &mut job).as_deref(), Some("1 cost line went with it: $71.55 is out of the job cost."));
+    assert_eq!(view::went_with_said(&before, &mut job).as_deref(), Some("1 line item went with it: $71.55 is out of the job cost."));
     // A line taken off a thing that stays.
     let mut m = made();
     let before = view::estimate(&mut m.job);
     let e = m.job.find(&m.wall).unwrap();
     m.job.world.entity_mut(e).remove::<Cost>();
     m.job.derive();
-    assert_eq!(view::came_off_said(&before, &mut m.job).as_deref(), Some("1 cost line came off: $529.20 is out of the job cost."));
+    assert_eq!(view::came_off_said(&before, &mut m.job).as_deref(), Some("1 line item came off: $529.20 is out of the job cost."));
     // Overhead typed ten times too large is answered; an ordinary one is not.
     assert_eq!(view::markup_large_said("250").as_deref(), Some("That is more than what it is a percentage of. If 25 % was meant, enter 25 in place of 250."));
     assert_eq!(view::markup_large_said("12"), None);
@@ -392,7 +392,7 @@ fn a_dropped_plane_is_not_the_whole_of_what_a_roof_change_does_to_the_job_cost()
     assert_eq!(before.job_cost.value, Some(107.33));
     solve::edit(&mut job, &roof, solve::Change::Rise { edge: 2, rise: value::Val { value: Some(Rise::Gable), unit: String::new(), status: Status::Assumed, source: "the plans".into() } }).unwrap();
     job.derive();
-    assert_eq!(view::went_with_said(&before, &mut job).as_deref(), Some("1 cost line went with it: $35.78 is out of the job cost."));
+    assert_eq!(view::went_with_said(&before, &mut job).as_deref(), Some("1 line item went with it: $35.78 is out of the job cost."));
     assert_eq!(view::job_cost_was_and_is_said(&before, &mut job).as_deref(), Some("The planes that stay changed with it: the job cost was $107.33 and is $89.44."));
 }
 
@@ -488,7 +488,7 @@ fn an_allowance_that_stops_being_carried_is_said_and_an_item_not_set_down_is_not
     job.derive();
     let name = before[0].1.clone();
     let name = format!("{}{}", name[..1].to_uppercase(), &name[1..]);
-    assert_eq!(view::allowance_dropped_said(&before, &mut job), Some(format!("{name}'s allowance of $1,300.00 is no longer carried in the price: it is priced by its cost lines now.")));
+    assert_eq!(view::allowance_dropped_said(&before, &mut job), Some(format!("{name}'s allowance of $1,300.00 is no longer carried in the price: it is priced by its line items now.")));
     assert_eq!(view::estimate(&mut job).job_cost.value, Some(400.00));
     // The starter items are things that can be placed; none is set down, and none is
     // a question for the field (J27A-27).

@@ -104,8 +104,11 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   call 560 or 561: the bid request's headings, "starter" as a typed word, "priced
   as" in a sentence. Not yet judged by other eyes. The manual's 26 pictures were
   retaken on the pass's commits and show the words as they are.
-- **The look**: five of section G's sixteen lines fail; a reader would not open it on
-  its looks (calls 472, 473, 475, 490).
+- **The look**: the five lines of section G a reader failed on 2025-12-25 (8, 12, 14,
+  15, 16) hold on the same nineteen pictures today, by the measure and by the lead's
+  reading (call 563); no other eyes have read them since. That reader would not open
+  it on its looks: a bare house on an empty grid, an estimate like a plain form
+  (calls 472, 473, 475, 490).
 - **The sample**: `sixteen` is still the older house with every figure Known; the
   assembled one is behind a flag (call 505 has the move, after acceptance).
 - **Demolition** is counted in the takeoff's walls with no mark and no price (508D).
@@ -168,7 +171,8 @@ a person sees first (calls 548, 549), the first ruling of each open money fault 
    command line's spellings (560), the written lists' headings (561). All 74 window
    demonstrations and the commit's check pass on its commits and the manual's
    pictures are retaken (call 562). Owed for item 9: a judge's list of every word.
-2. Section G's five failing lines (item 11), the same way.
+2. Section G's five lines (item 11): read again and holding (call 563); a judge's
+   reading is owed at the release candidate. "Line item" in every sentence (call 563).
 3. What is left of 545N, 543M, 543V and 542E's gap; then the sample drawn as framed.
 4. Then the tag, and Patrick's ruling.
    What is held (533H, 533Z, 538Y, 500W piece C, 508S, 508D, 464W) stays a list.

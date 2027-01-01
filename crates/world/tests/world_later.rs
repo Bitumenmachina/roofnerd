@@ -569,7 +569,7 @@ fn a_room_line_parts_two_rooms_where_no_wall_stands() {
     assert_eq!(totals[0].walls.members, 7);
     assert_eq!(clashes_of(&mut job, None), clashes_before);
     let why = job.add_line(&made[0], "Partition", "1", None, false).unwrap_err();
-    assert!(why.contains("a room line cannot carry cost lines"), "{why}");
+    assert!(why.contains("a room line cannot carry line items"), "{why}");
     let why = job.set(&made[0], "allowance", Some("$2.00/SF"), Status::Known, "made-up").unwrap_err();
     assert!(why.contains("a room line cannot carry an allowance"), "{why}");
     let why = ed::mark(&mut job, &[made[0].clone()], WorkStatus::Existing, ed::ItsLines::Ask, known()).unwrap_err();

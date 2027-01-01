@@ -472,7 +472,7 @@ fn line_fault(recipe: &crate::components::Recipe, line: &crate::components::Cost
     let mut why = match why.split_once(&desc) {
         Some((_, rest)) => rest.trim_start_matches(':').trim().to_string(),
         // A line with no name is not named; else it is the assembly's own (what it goes on, its code), said by the caller.
-        None => why.split_once(" cost line: ")?.1.to_string(),
+        None => why.split_once(" line item: ")?.1.to_string(),
     };
     if let (Some(a), Some(b)) = (why.find(" (at the command line"), why.rfind(')')) {
         if b > a {

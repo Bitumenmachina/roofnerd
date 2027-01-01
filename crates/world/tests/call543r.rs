@@ -214,7 +214,7 @@ fn a_fault_is_on_its_own_row_and_said_once() {
     let mut rows = shop();
     rows[3][at("Line")] = "drywall".into();
     let b = bring(&mut empty(), &rows, false).unwrap();
-    assert!(row(&b, 4).contains("two cost lines") && row(&b, 2).contains("nothing wrong with this row"), "{:?}", b.not_used);
+    assert!(row(&b, 4).contains("two line items") && row(&b, 2).contains("nothing wrong with this row"), "{:?}", b.not_used);
     // A line with no name, in an assembly whose name has a colon in it.
     let mut rows = shop();
     rows[2][at("Line")].clear();

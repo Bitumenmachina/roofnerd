@@ -64,7 +64,7 @@ says "the shed's allowance is flagged" "allowance   ~\$2,770.73 at \$28.00 per S
 says "the total says how much of itself is assumed" "of which \$3,250.73 Assumed"
 
 echo
-echo "== 3. Detail the same entities: their cost lines priced =="
+echo "== 3. Detail the same entities: their line items priced =="
 # Made-up quotes: $31.50 a SF for the standing seam; $18.25 a SF for the headwall flashing.
 # South plane: 419.2627 SF x 31.50 = 13,206.77505 -> $13,206.78
 # Shed:         98.9545 SF x 31.50 =  3,117.06675 ->  $3,117.07 (Assumed)

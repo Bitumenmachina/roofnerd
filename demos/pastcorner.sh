@@ -56,7 +56,7 @@ for room in "1 10" "2 30"; do
   "$P" set "$J" "$R" unit_cost 2.00 --line Carpet "${K[@]}" >/dev/null
 done
 "$P" remove "$J" "$PART" > "$T/gone.txt"
-says p6 "$T/gone.txt" "Bed 2 has no size now: it is one space with Bed 1. Its 1 cost line, \$1,072.50, is out of the job cost."
+says p6 "$T/gone.txt" "Bed 2 has no size now: it is one space with Bed 1. Its 1 line item, \$1,072.50, is out of the job cost."
 "$P" estimate "$J" > "$T/est.txt"; says p6 "$T/est.txt" "\$2,172.50"
 "$P" show "$J" "$R" > "$T/room.txt"
 says p7 "$T/room.txt" "another room has its space"; never p7 "$T/room.txt" "no walls close round it"

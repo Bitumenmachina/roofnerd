@@ -160,7 +160,7 @@ fn a_partition_taken_out_says_what_its_rooms_lose() {
     job.derive();
     let mut before = view::estimate(&mut job);
     let out = ed::take_out(&mut job, &part, &mut before).unwrap();
-    assert_eq!(out.said, ["Bed 2 has no size now: it is one space with Bed 1. Its 1 cost line, $1,072.50, is out of the job cost."]);
+    assert_eq!(out.said, ["Bed 2 has no size now: it is one space with Bed 1. Its 1 line item, $1,072.50, is out of the job cost."]);
     let sizes = building::clear_sizes(&mut job);
     assert_eq!(sizes[&two], Err("another room has its space"));
     assert_eq!(sizes[&one].unwrap().said(), "39 ft 6 in × 27 ft 6 in");
@@ -170,6 +170,6 @@ fn a_partition_taken_out_says_what_its_rooms_lose() {
     let west = q.iter(&job.world).filter(|(_, k)| **k == Kind::Wall).map(|(n, _)| n.path.clone()).max().unwrap();
     let mut before = view::estimate(&mut job);
     let out = ed::take_out(&mut job, &west, &mut before).unwrap();
-    assert_eq!(out.said, ["Bed 1 has no size now: no walls close round it. Its 1 cost line, $2,172.50, is out of the job cost."]);
+    assert_eq!(out.said, ["Bed 1 has no size now: no walls close round it. Its 1 line item, $2,172.50, is out of the job cost."]);
     assert_eq!(building::clear_sizes(&mut job)[&one], Err("no walls close round it"));
 }

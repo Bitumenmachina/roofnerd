@@ -374,7 +374,7 @@ pub fn cost(path: &str, kind: Kind, c: &Cost) -> Result<(), String> {
     // Cost lines are on what is built and on the job. A condition's lines are its recipe;
     // a material's cost is its price; a type is not a thing that is bought.
     if matches!(kind, Kind::Condition | Kind::RoomLine | Kind::Material | Kind::Type | Kind::System | Kind::Storey | Kind::Drawing | Kind::Prior | Kind::Bid) && !c.lines.is_empty() {
-        return Err(format!("{path}: {kind:#} cannot carry cost lines; they go on what is built, or on the job for general conditions{}", if kind == Kind::Condition { " (an assembly's own lines are what it is)" } else { "" }));
+        return Err(format!("{path}: {kind:#} cannot carry line items; they go on what is built, or on the job for general conditions{}", if kind == Kind::Condition { " (an assembly's own lines are what it is)" } else { "" }));
     }
     c.code.check(&format!("{path} cost code"), "")?;
     if let Some(code) = &c.code.value {
@@ -384,19 +384,19 @@ pub fn cost(path: &str, kind: Kind, c: &Cost) -> Result<(), String> {
     }
     for (i, line) in c.lines.iter().enumerate() {
         if line.description.trim().is_empty() {
-            return Err(format!("{path} cost line: has no description"));
+            return Err(format!("{path} line item: has no description"));
         }
         if line.description != line.description.trim() {
-            return Err(format!("{path} cost line {:?}: its description starts or ends with a space; a line is known by its description, and a space nobody can see makes two lines out of one", line.description));
+            return Err(format!("{path} line item {:?}: its description starts or ends with a space; a line is known by its description, and a space nobody can see makes two lines out of one", line.description));
         }
         if let Some(c) = line.description.chars().find(|c| c.is_control() || matches!(*c, '\u{00AD}' | '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202F}' | '\u{2060}'..='\u{2064}' | '\u{FEFF}')) {
-            return Err(format!("{path} cost line {:?}: its description holds a character nobody can see (U+{:04X}); two lines could look the same and be different", line.description, c as u32));
+            return Err(format!("{path} line item {:?}: its description holds a character nobody can see (U+{:04X}); two lines could look the same and be different", line.description, c as u32));
         }
         let same = |a: &str, b: &str| a.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase() == b.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
         if let Some(other) = c.lines[..i].iter().find(|other| same(&other.description, &line.description)) {
-            return Err(format!("{path}: has two cost lines described as {:?} and {:?}; a line is known by its description, so each one on an element is different in more than capitals and spacing", other.description, line.description));
+            return Err(format!("{path}: has two line items described as {:?} and {:?}; a line is known by its description, so each one on an element is different in more than capitals and spacing", other.description, line.description));
         }
-        let what = format!("{path} cost line {:?}", line.description);
+        let what = format!("{path} line item {:?}", line.description);
 
         if let Some(so) = &line.stretch_out {
             so.check_length(&format!("{what} stretch-out"))?;

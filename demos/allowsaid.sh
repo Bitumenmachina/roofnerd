@@ -76,7 +76,7 @@ S="$("$P" mark "$J" "$W1" existing "${K[@]}" 2>&1)"; costs a2 '$540.00' "existin
 has a2 "$S" "wall 1's allowance of \$4,320.00 is in no total: wall 1 is existing to remain, and an allowance is for new work"
 "$P" mark "$J" "$W1" new "${K[@]}" >/dev/null 2>&1; line "$W1" Trim net_area >/dev/null; price_line "$W1" Trim 2 >/dev/null
 S="$("$P" mark "$J" "$W1" demolish --keep "${K[@]}" 2>&1)"; costs a2 '$540.00' "to demolish, its line kept"
-has a2 "$S" "its 1 cost line kept, in no total"; hasnt a2 "$S" "kept and priced"
+has a2 "$S" "its 1 line item kept, in no total"; hasnt a2 "$S" "kept and priced"
 # Carried by its line, the line is work done to it, and is priced: 180 x 2.00.
 "$P" set "$J" "$W1" carry lines >/dev/null 2>&1; costs a2 '$900.00' "carried by its line, 360.00 of work done to it"
 # The only priced thing of a job: nothing is in the price, and what is not is said.
@@ -195,7 +195,7 @@ PY
 "$P" import assemblies "$J" "$T/asm.csv" >/dev/null || check setup no "the two assemblies did not come in"
 "$P" apply "$J" "$W1" "$ONE" --source made-up >/dev/null 2>&1; "$P" set "$J" "$W1" carry lines >/dev/null 2>&1; costs a11 '~$900.00' "the felt wall by its lines, 360.00"
 S="$("$P" apply "$J" "$W1" "$TWO" --source made-up --change 2>&1)"; costs a11 '~$2,520.00' "the brick wall by its lines, 1,980.00"
-has a11 "$S" '1 cost line came off: $180.00 is out of the job cost'; has a11 "$S" '1 cost line came in: ~$1,800.00 is in the job cost'
+has a11 "$S" '1 line item came off: $180.00 is out of the job cost'; has a11 "$S" '1 line item came in: ~$1,800.00 is in the job cost'
 has a11 "$S" 'the job cost was $900.00 and is now $2,520.00'
 # The only priced thing, carried by lines, and its line taken off.
 begin a11o; W1="$(wall "0,0 20,0")"; allow "$W1" 24 >/dev/null; line "$W1" Trim net_area >/dev/null; price_line "$W1" Trim 2 >/dev/null; "$P" set "$J" "$W1" carry lines >/dev/null; "$P" remove-line "$J" "$W1" Trim >/dev/null

@@ -45,7 +45,7 @@ fn a_job_cost_that_came_back_to_what_it_was_is_said_so() {
     solve::edit(&mut job, &roof, solve::Change::Rise { edge: 2, rise: traced(Rise::Gable, "") }).unwrap();
     job.derive();
     let said = view::roof_changed_said(&before, &[], &mut job);
-    assert_eq!(said, ["1 cost line went with it: $35.78 is out of the job cost.", "The planes that stay took it back: the job cost is $214.66, as it was."]);
+    assert_eq!(said, ["1 line item went with it: $35.78 is out of the job cost.", "The planes that stay took it back: the job cost is $214.66, as it was."]);
 }
 
 /// Points 9 and 11: how many lines are left out is said once where it did not change.

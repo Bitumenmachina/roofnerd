@@ -34,6 +34,6 @@ fn a_line_the_thing_does_not_have_is_refused_and_nothing_changes() {
     let (mut job, wall) = wall_with_two_lines();
     let text = file::save(&mut job);
     let why = job.remove_line(&wall, "No such line").unwrap_err();
-    assert!(why.contains("has no cost line \"No such line\"; it has") && why.contains("\"Made-up line B\""), "{why}");
+    assert!(why.contains("has no line item \"No such line\"; it has") && why.contains("\"Made-up line B\""), "{why}");
     assert_eq!(file::save(&mut job), text);
 }

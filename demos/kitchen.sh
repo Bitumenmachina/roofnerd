@@ -139,7 +139,7 @@ says "$T/third.txt" "Kitchen's line \"Kitchen appliances\" (1 EA, 11 Equipment)"
 # said of "Countertops" only. The line had no price: 1 EA went, and nothing else of the room's.
 cp "$J" "$T/nocab.json"
 refused "$P" remove-line "$T/nocab.json" "$R" "Cabinetry"
-says "$T/out.txt" "has no cost line \"Cabinetry\"; it has"
+says "$T/out.txt" "has no line item \"Cabinetry\"; it has"
 cmp -s "$J" "$T/nocab.json" || { echo "FAIL: a refused remove-line changed the file"; exit 1; }
 "$P" remove-line "$T/nocab.json" "$R" "Cabinets" > "$T/took.txt"
 says "$T/took.txt" "took \"Cabinets\" off $R: 1 EA, with no price on it"

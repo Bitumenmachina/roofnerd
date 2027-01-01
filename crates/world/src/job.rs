@@ -364,7 +364,7 @@ impl Job {
         let kind = *self.world.get::<Kind>(e).ok_or_else(|| format!("{path} has no kind"))?;
         let on_element = matches!(field, "pitch" | "height" | "eave_height" | "condition" | "wbs" | "allowance" | "carry" | "material" | "overhead" | "profit" | "price" | "bearing" | "in_the_wall" | "hinge" | "swing" | "operation") || (field == "order" && kind == Kind::Material) || (field == "type" && kind.is_framing()) || (matches!(field, "joists_span" | "joists_bear_on") && kind == Kind::Floor);
         if line.is_some() && on_element {
-            return Err(format!("{field} belongs to the element, not to one of its cost lines; leave --line off"));
+            return Err(format!("{field} belongs to the element, not to one of its line items; leave --line off"));
         }
         if !on_element {
             if field == "unit_cost" {
@@ -612,7 +612,7 @@ impl Job {
                 self.world.entity_mut(e).insert(new);
             }
             "price" => {
-                let mut new = self.world.get::<Supply>(e).cloned().ok_or_else(|| format!("{path} is {kind:#}, not a material; a price is set on a material, and a cost line's is its unit_cost"))?;
+                let mut new = self.world.get::<Supply>(e).cloned().ok_or_else(|| format!("{path} is {kind:#}, not a material; a price is set on a material, and a line item's is its unit_cost"))?;
                 let per = new.price.unit.clone();
                 new.set_price(Val { value: value.map(|t| units::parse_price(t, &per)).transpose()?, unit: per, status, source: source.into() });
                 new.tidy();
@@ -745,10 +745,10 @@ impl Job {
         if !of_material {
             line.class = class;
             let on = lines::On { kind, measure: None, height: None };
-            let unit = lines::read(&on, &line).map_err(|why| format!("{path} cost line {description:?}: its quantity {quantity:?} {why}"))?.unit;
+            let unit = lines::read(&on, &line).map_err(|why| format!("{path} line item {description:?}: its quantity {quantity:?} {why}"))?.unit;
             line.unit_cost.unit = format!("$/{unit}");
         } else if class.is_some_and(|c| c != Class::Material) {
-            return Err(format!("{path} cost line {description:?}: is made of the element's material, so its cost type is Material"));
+            return Err(format!("{path} line item {description:?}: is made of the element's material, so its cost type is Material"));
         }
         let mut new = self.world.get::<Cost>(e).cloned().unwrap_or_else(|| Cost { code: Val::unknown("", "not coded"), lines: Vec::new() });
         new.lines.push(line);
@@ -775,10 +775,10 @@ impl Job {
     pub fn remove_line(&mut self, path: &str, description: &str) -> Result<CostLine, String> {
         let e = self.find(path).ok_or_else(|| format!("no element {path}"))?;
         let kind = *self.world.get::<Kind>(e).ok_or_else(|| format!("{path} has no kind"))?;
-        let mut cost = self.world.get::<Cost>(e).cloned().ok_or_else(|| format!("{path} has no cost lines to take one off"))?;
+        let mut cost = self.world.get::<Cost>(e).cloned().ok_or_else(|| format!("{path} has no line items to take one off"))?;
         let Some(at) = cost.lines.iter().position(|l| l.description == description) else {
             let has: Vec<String> = cost.lines.iter().map(|l| format!("{:?}", l.description)).collect();
-            return Err(if has.is_empty() { format!("{path} has no cost lines to take one off") } else { format!("{path} has no cost line {description:?}; it has {}", has.join(", ")) });
+            return Err(if has.is_empty() { format!("{path} has no line items to take one off") } else { format!("{path} has no line item {description:?}; it has {}", has.join(", ")) });
         };
         let line = cost.lines.remove(at);
         check::cost(path, kind, &cost)?;
@@ -869,7 +869,7 @@ impl Job {
     pub(crate) fn edit_line(&mut self, path: &str, line: Option<&str>, what: &str, edit: impl FnOnce(&mut CostLine)) -> Result<(), String> {
         let e = self.find(path).ok_or_else(|| format!("no element {path}"))?;
         let kind = *self.world.get::<Kind>(e).ok_or_else(|| format!("{path} has no kind"))?;
-        let mut new = self.world.get::<Cost>(e).cloned().ok_or_else(|| format!("{path} has no cost line to set a {what} on"))?;
+        let mut new = self.world.get::<Cost>(e).cloned().ok_or_else(|| format!("{path} has no line item to set a {what} on"))?;
         let at = Self::line_at(&new, path, line, what)?;
         edit(&mut new.lines[at]);
         check::cost(path, kind, &new)?;
@@ -964,10 +964,10 @@ impl Job {
     fn line_at(cost: &Cost, path: &str, line: Option<&str>, what: &str) -> Result<usize, String> {
         let have = || cost.lines.iter().map(|l| format!("{:?}", l.description)).collect::<Vec<_>>().join(", ");
         match line {
-            Some(description) => cost.lines.iter().position(|l| l.description == description).ok_or_else(|| format!("{path} has no cost line described as {description:?} (it has: {})", have())),
+            Some(description) => cost.lines.iter().position(|l| l.description == description).ok_or_else(|| format!("{path} has no line item described as {description:?} (it has: {})", have())),
             None if cost.lines.len() == 1 => Ok(0),
-            None if cost.lines.is_empty() => Err(format!("{path} has no cost line to set a {what} on")),
-            None => Err(format!("{path} has {} cost lines; say which one with --line (it has: {})", cost.lines.len(), have())),
+            None if cost.lines.is_empty() => Err(format!("{path} has no line item to set a {what} on")),
+            None => Err(format!("{path} has {} line items; say which one with --line (it has: {})", cost.lines.len(), have())),
         }
     }
 
@@ -994,9 +994,9 @@ impl Job {
         let outside = value.filter(|_| field == "quantity").and_then(crate::building::on_the_outside).filter(|_| crate::building::is_outside_typed(self, path));
         let Some(cost) = self.world.get::<Cost>(e) else {
             return Err(if matches!(field, "stretch_out" | "quantity" | "waste" | "order" | "unit_cost") {
-                format!("{path} has no cost line to set a {field} on")
+                format!("{path} has no line item to set a {field} on")
             } else {
-                format!("{field:?} is not a field that can be set on {path}; an element takes pitch, height, eave_height, assembly, wbs, allowance or carry (allowance or lines), a wall also takes bearing (bearing or not bearing) and in the wall (what runs in it), a door hinge (first, second or none) and swing (left, right or none), a door's type operation (how it opens), a roof drawn from its footprint takes edge:<n> (a pitch, or gable) and move:<n>, and a cost line takes stretch_out, quantity, waste, order, unit_cost, made_of or a value its formula names")
+                format!("{field:?} is not a field that can be set on {path}; an element takes pitch, height, eave_height, assembly, wbs, allowance or carry (allowance or lines), a wall also takes bearing (bearing or not bearing) and in the wall (what runs in it), a door hinge (first, second or none) and swing (left, right or none), a door's type operation (how it opens), a roof drawn from its footprint takes edge:<n> (a pitch, or gable) and move:<n>, and a line item takes stretch_out, quantity, waste, order, unit_cost, made_of or a value its formula names")
             });
         };
         let mut new = cost.clone();
@@ -1010,7 +1010,7 @@ impl Job {
         let found = wanted.as_deref().and_then(|name| self.material_named(name));
         let l = &mut new.lines[at];
         let outside = outside.filter(|_| !crate::building::by_center_line(l));
-        let what = format!("{path} cost line {:?}", l.description);
+        let what = format!("{path} line item {:?}", l.description);
         // A price or an "ordered at" typed on a line made of a material is the line's own (call 385): the line first takes
         // what the material had as its own, then what was typed, and no longer follows the material.
         if matches!(field, "unit_cost" | "order") && l.made_of.take().is_some() {
@@ -1274,7 +1274,7 @@ impl Job {
         }
         check::cost(path, kind, &new)?;
         let (line, held) = (new.lines[at].description.clone(), new.lines[at].quantity.clone());
-        *self.world.get_mut::<Cost>(e).ok_or_else(|| format!("{path} has no cost lines"))? = new;
+        *self.world.get_mut::<Cost>(e).ok_or_else(|| format!("{path} has no line items"))? = new;
         if field == "quantity" {
             self.typed_as(e, &line, value.map(str::trim).filter(|_| outside.is_some_and(|q| q.trim() == held)));
         }

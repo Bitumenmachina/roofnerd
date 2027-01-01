@@ -19,7 +19,7 @@ fn point_3_what_is_written_out_is_said_in_a_builders_words() {
     assert_eq!(written.made.get("connections"), Some(&332));
     assert!(written.made.keys().all(|k| !k.contains("connection point")), "{:?}", written.made.keys().collect::<Vec<_>>());
     let said = written.not_written_said();
-    assert!(said.iter().any(|l| l.starts_with("432 cost lines: the estimate is not part of a building model: it is written out as a workbook")), "{said:#?}");
+    assert!(said.iter().any(|l| l.starts_with("432 line items: the estimate is not part of a building model: it is written out as a workbook")), "{said:#?}");
     assert!(said.iter().any(|l| l.starts_with("31 wall, door, window or run types: each wall, door, window and run is written with its own size")), "{said:#?}");
     for line in &said {
         assert!(!line.contains(" x ") && !line.contains('`') && !line.contains("export estimate"), "{line}");

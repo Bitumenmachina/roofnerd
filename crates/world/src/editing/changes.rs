@@ -212,8 +212,8 @@ fn rooms_lost_said(job: &mut Job, sized: &[super::RoomFigures], before: &crate::
             let what = match (lines.len(), allowance.is_some()) {
                 (0, false) => return format!("{} has no size now: {why}.", room.name),
                 (0, true) => "Its allowance".to_string(),
-                (n, false) => format!("Its {}", crate::view::so_many(n, "cost line")),
-                (n, true) => format!("Its {} and its allowance", crate::view::so_many(n, "cost line")),
+                (n, false) => format!("Its {}", crate::view::so_many(n, "line item")),
+                (n, true) => format!("Its {} and its allowance", crate::view::so_many(n, "line item")),
             };
             let one = lines.len() + usize::from(allowance.is_some()) == 1;
             let out = crate::view::money(crate::lines::cents(lines.iter().sum::<f64>() + allowance.unwrap_or(0.0)));
@@ -421,7 +421,7 @@ pub fn mark(job: &mut Job, paths: &[String], status: WorkStatus, lines: ItsLines
                     let why = if status == WorkStatus::Existing { "what stands is not bought again" } else { "what comes down is not built" };
                     match lines {
                         ItsLines::Ask => {
-                            return Err(format!("{p} carries {}, and {why}. Say which: take its lines off, or keep them priced as work done to it (paint, a patch, taking it down)", crate::view::so_many(carried, "cost line")));
+                            return Err(format!("{p} carries {}, and {why}. Say which: take its lines off, or keep them priced as work done to it (paint, a patch, taking it down)", crate::view::so_many(carried, "line item")));
                         }
                         ItsLines::Clear => {
                             // What was entered on each, and what it came to, is said before they go (call 206 point 1).
@@ -436,20 +436,20 @@ pub fn mark(job: &mut Job, paths: &[String], status: WorkStatus, lines: ItsLines
                                 }
                             }
                             job.world.entity_mut(e).remove::<Cost>();
-                            line.push_str(&format!("; its {} taken off: {why}", crate::view::so_many(carried, "cost line")));
+                            line.push_str(&format!("; its {} taken off: {why}", crate::view::so_many(carried, "line item")));
                             if !named.is_empty() {
                                 line.push_str(&format!(". They had {}", named.join("; ")));
                             }
                         }
                         // Under an allowance that stands its lines are in no total, and nor is the allowance (call 480 point 2).
-                        ItsLines::Keep if job.world.get::<crate::components::Allowance>(e).is_some_and(|a| a.carry == crate::components::Carry::Allowance) => line.push_str(&format!("; its {} kept, in no total", crate::view::so_many(carried, "cost line"))),
-                        ItsLines::Keep => line.push_str(&format!("; its {} kept and priced, as work done to it", crate::view::so_many(carried, "cost line"))),
+                        ItsLines::Keep if job.world.get::<crate::components::Allowance>(e).is_some_and(|a| a.carry == crate::components::Carry::Allowance) => line.push_str(&format!("; its {} kept, in no total", crate::view::so_many(carried, "line item"))),
+                        ItsLines::Keep => line.push_str(&format!("; its {} kept and priced, as work done to it", crate::view::so_many(carried, "line item"))),
                     }
                 }
                 // New work with nothing priced on it, that was existing or coming down:
                 // whatever was taken off it then is not back (judged 2026-11-21).
                 if matches!(status, WorkStatus::New | WorkStatus::Temporary) && matches!(before, WorkStatus::Existing | WorkStatus::Demolish) && carried == 0 {
-                    line.push_str("; it carries no cost lines: give it its assembly or its lines again");
+                    line.push_str("; it carries no line items: give it its assembly or its lines again");
                 }
                 said.push(line);
                 if i == 0 && kind == Kind::Wall && status == WorkStatus::Demolish {

@@ -225,13 +225,13 @@ fn an_allowance_with_no_figure_is_not_counted_as_carried() {
     let mut job = one_with_no_area();
     let est = view::estimate(&mut job);
     assert_eq!(est.job_cost.value, Some(1852.5));
-    assert_eq!(est.allowances_over_said(), "1 thing priced by an allowance and no cost line");
+    assert_eq!(est.allowances_over_said(), "1 thing priced by an allowance and no line item");
     assert_eq!(est.job_cost_over_said(), "0 lines and 1 allowance");
     assert_eq!(est.job_cost.left_out, [("Den's allowance".to_string(), WHY.to_string())]);
     assert!(est.price.note.starts_with("1 allowance not in the price, named below"), "{}", est.price.note);
     let pricing = view::pricing(&mut job);
     assert_eq!(pricing.allowances_alone(), Some((1, Some(1852.5))));
-    assert!(pricing.allowances_alone_said().unwrap().starts_with("1 thing is priced by an allowance and no cost line ($1,852.50): it is carried"));
+    assert!(pricing.allowances_alone_said().unwrap().starts_with("1 thing is priced by an allowance and no line item ($1,852.50): it is carried"));
 }
 
 #[test]

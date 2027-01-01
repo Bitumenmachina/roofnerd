@@ -406,8 +406,8 @@ fn j12_10_11_13_17_18_sources_names_and_what_goes_where() {
         let all: Vec<(String, Kind)> = q.iter(&job.world).map(|(n, k)| (n.path.clone(), *k)).collect();
         (all.iter().find(|(_, k)| *k == Kind::System).unwrap().0.clone(), all.iter().find(|(_, k)| *k == Kind::Storey).unwrap().0.clone())
     };
-    assert!(job.add_line(&system, "X", "5", Some(Class::General), false).unwrap_err().contains("cannot carry cost lines"));
-    assert!(job.add_line(&storey, "X", "5", Some(Class::General), false).unwrap_err().contains("cannot carry cost lines"));
+    assert!(job.add_line(&system, "X", "5", Some(Class::General), false).unwrap_err().contains("cannot carry line items"));
+    assert!(job.add_line(&storey, "X", "5", Some(Class::General), false).unwrap_err().contains("cannot carry line items"));
     // A material is not ordered by the hour.
     let mut job = buildos_world::sample::priced();
     let material: String = {

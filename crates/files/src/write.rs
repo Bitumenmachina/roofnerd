@@ -240,7 +240,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                 // The model says each in a builder's words; here, at the command line, the command that writes the estimate out is
                 // added to its line (call 209 point 3). The window adds where it is: Estimate workbook, under Write out.
                 for ((what, ..), line) in written.not_written.iter().zip(written.not_written_said()) {
-                    if what == "cost line" {
+                    if what == "line item" {
                         say!(told, "    {line} ({WORD} export estimate <job> <out.xlsx>)");
                     } else {
                         say!(told, "    {line}");

@@ -112,7 +112,7 @@ len $(plan_px 10 0) "20 ft"
 esc; esc
 at 0 0
 # (The programs of before this piece name the button "Add cost line": the red proof reads d6 to d8 on their words, not on a click that missed.)
-if [ -n "$(where model 'Add cost line')$(away 'Add cost line')$(way_of 'Add cost line')" ]; then on "Add cost line"; else on "Add line item"; fi; sleep 3
+if [ -n "$(where model 'Add line item')$(away 'Add line item')$(way_of 'Add line item')" ]; then on "Add line item"; else on "Add line item"; fi; sleep 3
 xdotool type --delay 250 "Housewrap"; drawn_for 3 1
 on "Priced by face area"; sleep 3
 xdotool type --delay 250 "material"; drawn_for 3 1
@@ -420,10 +420,10 @@ e0 = est[0] if est else None
 w0 = lambda window: [w for win, w, _, _ in (e0["text"] if e0 else []) if win == window]
 line("d4", "the price reads $468,909.98 in both windows", price in w0("model") and price in w0("sheet"), f"model {price in w0('model')}, sheet {price in w0('sheet')}")
 # d5: none of the old words on either window's map, the Estimate tab open and then the Budget tab.
-oldd = re.compile(r"cost line|no figure|no lines|none entered|to price|left out|leaves out|rests on something|side by side", re.I)
+oldd = re.compile(r"line item|no figure|no lines|none entered|to price|left out|leaves out|rests on something|side by side", re.I)
 said5 = [w for m in est + bud for win, w, _, _ in m["text"]] + [n for m in est + bud for win, n, _, _ in m["named"]]
 hits = sorted({w for w in said5 if oldd.search(w) or w.lower() in ("the recap", "the sheet") or w.lower().startswith(("count of the recap", "count of the sheet"))})
-line("d5", "on neither map, Estimate then Budget: \"the recap\", \"the sheet\" as titles, \"cost line\", \"no figure\", \"no lines\", \"none entered\", \"to price\", \"left out\", \"leaves out\", \"rests on something\", \"side by side\"", bool(est) and bool(bud) and not hits, hits[:6] or f"none, in {len(est)} maps of the Estimate tab and {len(bud)} of the Budget tab")
+line("d5", "on neither map, Estimate then Budget: \"the recap\", \"the sheet\" as titles, \"line item\", \"no figure\", \"no lines\", \"none entered\", \"to price\", \"left out\", \"leaves out\", \"rests on something\", \"side by side\"", bool(est) and bool(bud) and not hits, hits[:6] or f"none, in {len(est)} maps of the Estimate tab and {len(bud)} of the Budget tab")
 # d6 to d8, job u.
 ue, ur, ul = raw("u", "undone"), raw("u", "recap"), raw("u", "line")
 uw = lambda m: [(w, x, y) for win, w, x, y in (m["text"] if m else []) if win == "sheet"]

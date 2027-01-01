@@ -115,9 +115,9 @@ says "$T/again.txt" "To take out of the job what the model has not:"
 echo "== Taken out by a word of its own, with the dollars =="
 "$P" import ifc "$J" "$T/rev-b.ifc" --take --take-out "${B[@]}" > "$T/out.txt"
 says "$T/out.txt" "taken out of the job, not being in the model:"
-says "$T/out.txt" "    bath door, first floor: 3 cost lines, \$945.00"
+says "$T/out.txt" "    bath door, first floor: 3 line items, \$945.00"
 says "$T/out.txt" "    door 1, first floor: nothing priced on it"
-says "$T/out.txt" "in all, 3 cost lines went with it: \$945.00 is out of the job cost."
+says "$T/out.txt" "in all, 3 line items went with it: \$945.00 is out of the job cost."
 "$P" show "$J" > "$T/show.txt"
 if grep -qE "^ +$BATH  bath door|  door 1  \[door\]" "$T/show.txt"; then echo "FAIL: a door is still there"; exit 1; fi
 "$P" import ifc "$J" "$T/rev-b.ifc" --take-out "${B[@]}" > "$T/alone.txt" 2>&1 && { echo "FAIL: --take-out was taken alone"; exit 1; }

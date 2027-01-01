@@ -131,7 +131,7 @@ held piece "$T/one.json" "$A" 54 Known; held line_of 540
 held gone "$T/one.json" "$A2"; held gone "$T/one.json" "$TA"; held cost "$T/one.json" "1,140.00"; back one
 
 say "2: A's tee and its 12 LF piece deleted together" two
-has two "Deleted 2 things"; has two "1 cost line went with it: \$120.00 is out of the job cost"; hasnt two "one run again"
+has two "Deleted 2 things"; has two "1 line item went with it: \$120.00 is out of the job cost"; hasnt two "one run again"
 held gone "$T/two.json" "$A"; held gone "$T/two.json" "$TA"
 held piece "$T/two.json" "$A2" 42 Known; held line_of 420; held cost "$T/two.json" "1,020.00"; back two
 

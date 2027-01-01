@@ -278,8 +278,8 @@ fn lines_by_description(job: &mut Job, names: &[&str]) -> Vec<(String, Val<Len>)
 fn set_figure(job: &mut Job, root: &str, description: &str, q: f64, source: &str) -> Result<(), String> {
     let e = job.find(root).ok_or("the job has no root")?;
     let kind = *job.world.get::<Kind>(e).ok_or("the job has no kind")?;
-    let mut cost = job.world.get::<Cost>(e).cloned().ok_or("the job has no cost lines")?;
-    let line = cost.lines.iter_mut().find(|l| l.description == description).ok_or_else(|| format!("no cost line {description:?}"))?;
+    let mut cost = job.world.get::<Cost>(e).cloned().ok_or("the job has no line items")?;
+    let line = cost.lines.iter_mut().find(|l| l.description == description).ok_or_else(|| format!("no line item {description:?}"))?;
     let m = line.inputs.get_mut("measured").ok_or_else(|| format!("{description:?} is not a mark's line"))?;
     m.value = Some(Len::One(q));
     m.status = Status::Assumed;

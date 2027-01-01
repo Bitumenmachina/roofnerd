@@ -29,3 +29,4 @@ app	^priced as( row| \{[a-z]+\})?$|^drawn as( \{[a-z]+\})?$|under drawn as|what 
 app	^all in$|^comes to$|^sizes$|let go|(tool|is|are|it|chest|message|step) (put )?away|put away\.|put the|one stands|stands here|on the bench
 # Call 559: a clash is said in the Clashes tab's words everywhere.
 app	in the same space|into each other|clear of everything
+app	cost lines?\b

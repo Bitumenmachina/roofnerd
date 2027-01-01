@@ -162,7 +162,7 @@ fn a_job_file_changed_by_hand_is_refused_in_plain_words() {
         load(&doc.to_string()).err().expect("the change is refused")
     };
     let cases: [(&dyn Fn(&mut serde_json::Value), &str); 6] = [
-        (&|l| l["division"] = 7.5.into(), "its cost lines: it holds 7.5 where a whole number belongs"),
+        (&|l| l["division"] = 7.5.into(), "its line items: it holds 7.5 where a whole number belongs"),
         (&|l| l["division"] = "7".into(), "it holds \"7\" where a whole number belongs"),
         (&|l| l["division"] = 300.into(), "it holds 300, which is not a figure that can stand there"),
         (&|l| l["class"] = "Roofer".into(), "it says \"Roofer\", which is not one of: Material, Labor, Fabrication, Supervision, Subcontract, General"),
@@ -199,7 +199,7 @@ fn an_allowance_on_a_thing_with_no_cost_line_is_carried_in_the_price_and_noted_a
     let pricing = view::pricing(&mut job);
     assert_eq!(pricing.allowances_alone(), Some((1, Some(6147.19))));
     let said = pricing.allowances_alone_said().unwrap();
-    assert_eq!(said, "1 thing is priced by an allowance and no cost line ($6,147.19): it is carried in the job cost and the price as an allowance, and noted as such, until lines carry it");
+    assert_eq!(said, "1 thing is priced by an allowance and no line item ($6,147.19): it is carried in the job cost and the price as an allowance, and noted as such, until lines carry it");
     // It is in the job cost, on a row of its own, in no cost type and no division; the
     // sixteen and what they leave out still come to the job cost.
     let est = view::estimate(&mut job);
@@ -378,5 +378,5 @@ fn what_went_with_a_thing_under_its_allowance_is_the_allowance() {
     assert_eq!(before.job_cost.value, Some(1300.00));
     ed::remove(&mut job, &floor).unwrap();
     job.derive();
-    assert_eq!(view::went_with_said(&before, &mut job).as_deref(), Some("2 cost lines went with it, and the allowance that stood for them: $1,300.00 is out of the job cost."));
+    assert_eq!(view::went_with_said(&before, &mut job).as_deref(), Some("2 line items went with it, and the allowance that stood for them: $1,300.00 is out of the job cost."));
 }

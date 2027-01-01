@@ -57,7 +57,7 @@ shot                                                    # 07 an assembly given t
 xdotool mousemove 2050 500; drawn_for 2 1; for i in \$(seq 1 16); do xdotool click 5; sleep 0.4; done; sleep 1
 xdotool mousemove 1400 500; drawn_for 2 1; for i in \$(seq 1 9); do xdotool click 5; sleep 0.4; done; sleep 1
 xdotool mousemove 946 474; drawn_for 2 1; xdotool key t; drawn_for 3 9
-shot                                                    # 08 the same roof on plan; the sheet scrolled to its cost lines
+shot                                                    # 08 the same roof on plan; the sheet scrolled to its line items
 xdotool key F2; drawn_for 3 3                                 # save
 close_window
 SESSION
@@ -105,7 +105,7 @@ if south != [-0.5, -0.5]: print("FAIL: the eave did not move out 6 in"); sys.exi
 p1 = b[plane1]["attributes"]
 cond = p1.get("pl::condition", {}).get("value")
 lines = [l["description"] for l in p1.get("pl::cost", {}).get("lines", [])]
-print(f"  {plane1}: condition {cond!r}, cost lines {lines}, pitch {p1['pl::pitch']['value']} in/12 {p1['pl::pitch']['status']}")
+print(f"  {plane1}: condition {cond!r}, line items {lines}, pitch {p1['pl::pitch']['value']} in/12 {p1['pl::pitch']['status']}")
 if cond != "Standing seam copper roof" or len(lines) != 2: print("FAIL: the condition and its lines are not on the plane"); sys.exit(1)
 # The plane kept its path through four solves, and its area is the solved one:
 # south edge at y = -0.5, 9:12 against 6:12 on the other edges.

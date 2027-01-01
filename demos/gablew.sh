@@ -111,7 +111,7 @@ says "what came off, in dollars" "\$970.20 is out of the job cost (2 of them had
 # 160 SF each, 178.8854 SF on the slope, 1.7889 SQ, x 1.15 = 2.0572, x 3 = 6.1716 bundles, $205.72 ($178.89). The west hip is as it was.
 # Shingles 205.72 + 205.72 + 82.28 = 493.72: a gable and a hip of one pitch cover the
 # same roof, so the job cost is the same, and so is what is bought: 6.1716 x 2 + 2.4684 = 14.8116 bundles, 15, as the hip's.
-says "what went with the plane" "5 cost lines went with it: \$82.28 is out of the job cost (4 of them had no price yet)." "$LOG"
+says "what went with the plane" "5 line items went with it: \$82.28 is out of the job cost (4 of them had no price yet)." "$LOG"
 says "and the whole of it" "The planes that stay took it back: the job cost is \$493.72, as it was." "$LOG"
 
 echo

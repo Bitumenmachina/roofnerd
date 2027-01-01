@@ -1419,11 +1419,11 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             out.notes.push(shown(&left));
         }
         if !kept.is_empty() {
-            out.notes.push(format!("{} named as an item on the list had a price and {}: {}. To take the list's, type it on the line", crate::view::so_many(kept.len(), "cost line"), if kept.len() == 1 { "keeps it" } else { "keep it" }, shown(&kept)));
+            out.notes.push(format!("{} named as an item on the list had a price and {}: {}. To take the list's, type it on the line", crate::view::so_many(kept.len(), "line item"), if kept.len() == 1 { "keeps it" } else { "keep it" }, shown(&kept)));
         }
         if !idle.is_empty() {
             out.notes.push(format!(
-                "{} of this list's items {} nothing on the job yet (no cost line is named as {}, and nothing is made of {}): {}",
+                "{} of this list's items {} nothing on the job yet (no line item is named as {}, and nothing is made of {}): {}",
                 idle.len(),
                 if idle.len() == 1 { "prices" } else { "price" },
                 if idle.len() == 1 { "it" } else { "one" },
@@ -1432,10 +1432,10 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             ));
         }
         if !took_none.is_empty() {
-            out.notes.push(format!("{} named as an item priced by size {} no one price for its sizes, and is not priced: {}", crate::view::so_many(took_none.len(), "cost line"), if took_none.len() == 1 { "has" } else { "have" }, shown(&took_none)));
+            out.notes.push(format!("{} named as an item priced by size {} no one price for its sizes, and is not priced: {}", crate::view::so_many(took_none.len(), "line item"), if took_none.len() == 1 { "has" } else { "have" }, shown(&took_none)));
         }
         if !other_unit.is_empty() {
-            out.notes.push(format!("{} named as an item on the list {} priced by another unit and {} not touched: {}", crate::view::so_many(other_unit.len(), "cost line"), if other_unit.len() == 1 { "is" } else { "are" }, if other_unit.len() == 1 { "was" } else { "were" }, shown(&other_unit)));
+            out.notes.push(format!("{} named as an item on the list {} priced by another unit and {} not touched: {}", crate::view::so_many(other_unit.len(), "line item"), if other_unit.len() == 1 { "is" } else { "are" }, if other_unit.len() == 1 { "was" } else { "were" }, shown(&other_unit)));
         }
         Ok(out)
     })

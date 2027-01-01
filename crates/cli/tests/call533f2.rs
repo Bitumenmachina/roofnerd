@@ -62,7 +62,7 @@ fn a_word_of_its_own_takes_them_out_and_says_the_dollars() {
     let had = doors(&dir);
     let said = import(&dir, &["--take", "--take-out"]);
     assert_eq!(doors(&dir), had - 2, "{said}");
-    assert!(said.contains("\n    bath door, first floor: 3 cost lines, $945.00"), "{said}");
+    assert!(said.contains("\n    bath door, first floor: 3 line items, $945.00"), "{said}");
     assert!(said.contains("\n    door 1, first floor: nothing priced on it"), "{said}");
     let (ok, said) = ask(&dir, &["import", "ifc", "j.json", "b.ifc", "--take-out", "--status", "Assumed", "--source", "x"]);
     assert!(!ok && said.contains("--take-out goes with --take"), "{said}");

@@ -130,7 +130,7 @@ fn point_1_every_field_of_a_cost_line_is_covered_and_a_field_added_later_fails_t
     file.sort();
     let mut listed: Vec<String> = FIELDS.iter().map(|f| f.0.to_string()).collect();
     listed.sort();
-    assert_eq!(file, listed, "a field of a cost line that `entered::FIELDS` does not say how it is named (or one it names that the line no longer has)");
+    assert_eq!(file, listed, "a field of a line item that `entered::FIELDS` does not say how it is named (or one it names that the line no longer has)");
     // Each field, changed alone from the assembly's line, is named.
     let base = CostLine::of("L", "1", Val::known(5.0, "$/EA", "p"));
     for (name, _) in FIELDS {
@@ -163,7 +163,7 @@ fn point_1_every_field_of_a_cost_line_is_covered_and_a_field_added_later_fails_t
                 l.crew = Some("Painter".into());
                 theirs.crew = Some("Tile setter".into());
             }
-            other => panic!("a field of a cost line, {other:?}, has no change in this test: add it here and to `entered_on`"),
+            other => panic!("a field of a line item, {other:?}, has no change in this test: add it here and to `entered_on`"),
         }
         let said = entered_on(&l, Some(&theirs), Some("2.00 EA"));
         assert!(!said.is_empty(), "{name} entered on a line is not named");

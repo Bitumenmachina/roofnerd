@@ -1518,8 +1518,8 @@ pub fn allowance_dropped_said(before: &[(String, String, Option<f64>)], job: &mu
             }
             let name = first_capital(name);
             match value {
-                Some(x) => format!("{name}'s allowance of {} is no longer carried in the price: it is priced by its cost lines now.", money(*x)),
-                None => format!("{name}'s allowance is no longer carried in the price: it is priced by its cost lines now."),
+                Some(x) => format!("{name}'s allowance of {} is no longer carried in the price: it is priced by its line items now.", money(*x)),
+                None => format!("{name}'s allowance is no longer carried in the price: it is priced by its line items now."),
             }
         })
         .collect();
@@ -1596,7 +1596,7 @@ pub fn came_in_said(before: &Estimate, job: &mut Job, path: &str) -> Option<Stri
         return None;
     }
     let priced: Vec<(f64, Status)> = came.iter().filter(|l| l.in_the_price()).filter_map(|l| l.amount.value.map(|x| (x, l.amount.status))).collect();
-    let what = format!("{} came in", so_many(came.len(), "cost line"));
+    let what = format!("{} came in", so_many(came.len(), "line item"));
     if priced.is_empty() {
         return Some(if came.iter().all(|l| l.under_allowance) { format!("{what}, in no total: its allowance stands.") } else { format!("{what}, and nothing of {} is in the job cost yet.", if came.len() == 1 { "it" } else { "them" }) });
     }
@@ -1659,9 +1659,9 @@ fn gone_said(before: &Estimate, job: &mut Job, came_off: bool) -> Option<String>
     // is the allowance, where its thing went with them (call 452, W1).
     let under = gone.len() - live - off;
     let went = if came_off {
-        format!("{} came off", so_many(gone.len(), "cost line"))
+        format!("{} came off", so_many(gone.len(), "line item"))
     } else {
-        format!("{} went with {}", so_many(gone.len(), "cost line"), if gone.iter().any(|l| l.path != gone[0].path) { "them" } else { "it" })
+        format!("{} went with {}", so_many(gone.len(), "line item"), if gone.iter().any(|l| l.path != gone[0].path) { "them" } else { "it" })
     };
     let mut said = if !priced.is_empty() || !allowance.is_empty() {
         let stood = match allowance.len() {
@@ -1806,7 +1806,7 @@ impl Pricing {
     pub fn allowances_alone_said(&self) -> Option<String> {
         let (n, sum) = self.allowances_alone()?;
         let money = sum.map(money).unwrap_or_else(|| "no figure".to_string());
-        Some(format!("{n} thing{} priced by an allowance and no cost line ({money}): {} carried in the job cost and the price as {}, and noted as such, until lines carry {}", if n == 1 { " is" } else { "s are" }, if n == 1 { "it is" } else { "they are" }, if n == 1 { "an allowance" } else { "allowances" }, if n == 1 { "it" } else { "them" }))
+        Some(format!("{n} thing{} priced by an allowance and no line item ({money}): {} carried in the job cost and the price as {}, and noted as such, until lines carry {}", if n == 1 { " is" } else { "s are" }, if n == 1 { "it is" } else { "they are" }, if n == 1 { "an allowance" } else { "allowances" }, if n == 1 { "it" } else { "them" }))
     }
 }
 
@@ -2498,7 +2498,7 @@ impl Estimate {
     /// of: one whose allowance has no figure is left out, by name (`left_out_said`).
     pub fn allowances_over_said(&self) -> String {
         let things = so_many(self.allowances.members, "thing");
-        if self.allowances_standing.is_empty() { format!("{things} priced by an allowance and no cost line") } else { format!("{things} carried at an allowance") }
+        if self.allowances_standing.is_empty() { format!("{things} priced by an allowance and no line item") } else { format!("{things} carried at an allowance") }
     }
 
     /// Each thing its lines carry, against its allowance, then all of them in one line: what every view of the recap lists.

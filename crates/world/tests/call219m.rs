@@ -276,7 +276,7 @@ fn step_6_a_copy_is_assumed_and_carries_what_its_original_carries() {
     assert_eq!(p.item, was.item, "it is one of the same item");
     let e = h.job.find(&copy.made[0]).unwrap();
     let lines = h.job.world.get::<Cost>(e).map(|c| c.lines.iter().map(|l| l.description.clone()).collect::<Vec<_>>()).unwrap_or_default();
-    assert_eq!(lines, vec!["Set lavatory".to_string()], "the same cost lines");
+    assert_eq!(lines, vec!["Set lavatory".to_string()], "the same line items");
     let sheet = view::estimate(&mut h.job);
     assert_eq!(sheet.lines.iter().filter(|l| l.description == "Set lavatory").count(), 2, "the estimate counts both");
     // Copied from a copy: still Assumed, still says where from.

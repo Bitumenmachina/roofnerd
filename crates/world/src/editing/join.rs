@@ -126,7 +126,7 @@ fn split_at(job: &mut Job, run: &str, at: P2, by: Option<Entered>) -> Result<Str
             // `4`, `2 * 2`, `-(-4)`.
             if formula::parse(&line.quantity).is_ok_and(|q| formula::names(&q).is_empty()) {
                 return Err(format!(
-                    "{run} has a cost line, {:?}, whose quantity is a typed number ({}): cut in two it would be counted on both pieces. Take the line off or make its quantity a formula first",
+                    "{run} has a line item, {:?}, whose quantity is a typed number ({}): cut in two it would be counted on both pieces. Take the line off or make its quantity a formula first",
                     line.description, line.quantity
                 ));
             }
@@ -230,7 +230,7 @@ fn joinable(job: &mut Job, kept: &str, made: &str) -> Result<Segment, String> {
     let (ca, cb) = (job.world.get::<Cost>(ea), job.world.get::<Cost>(eb));
     let typed = [ca, cb].into_iter().flatten().flat_map(|c| &c.lines).any(|l| formula::parse(&l.quantity).is_ok_and(|q| formula::names(&q).is_empty()));
     if typed || ca != cb || job.world.get::<Allowance>(ea) != job.world.get::<Allowance>(eb) {
-        return Err("they carry different cost lines".into());
+        return Err("they carry different line items".into());
     }
     if job.world.get::<MadeOf>(ea) != job.world.get::<MadeOf>(eb) || job.world.get::<Condition>(ea) != job.world.get::<Condition>(eb) || job.world.get::<WorkCode>(ea) != job.world.get::<WorkCode>(eb) || job.world.get::<Work>(ea) != job.world.get::<Work>(eb) {
         return Err("they are no longer priced or marked the same".into());
