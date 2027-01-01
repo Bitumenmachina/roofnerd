@@ -4,9 +4,10 @@ What is so now. One page, rewritten in place (`record/DECISIONS.md` call 238). H
 came to be so is the calls (`record/DECISIONS-index.md` finds one). What this file held
 until it was cut on 2026-12-28 is the last section of `record/STATUS-history.md`, whole.
 
-**As of 2026-12-30, the lead. Accepted: 057b7b0d (call 554). Not a release candidate
-and not tagged.** Every check the repository has was run on that one commit and
-passed; what stands between it and the tag is the words, the look and a cold walk
+**As of 2027-01-01, the lead. Accepted: 4271db78 (call 562: the pass of words, as
+built). Not a release candidate and not tagged.** Every check the repository has
+passed on the pass's commits (the table below says which on which); what stands
+between it and the tag is a judge's reading of the words, the look and a cold walk
 (items 9, 10, 11 below) and Patrick's hand estimate (13). The mark is a real-world demo
 to a homeowner, an architect, a builder, a supplier and a subcontractor (call 395).
 
@@ -129,7 +130,7 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 | Every crate's tests, in the working tree | the tree of 15e66b9c (the words, calls 555 to 561) | 287 programs, 3,101 passed, none failed |
 | Command-line demonstrations; gates, licences, port map | the tree of 15e66b9c | 160, none failed; pass |
 | Window demonstrations, all 74, one at a time | 30 on 15e66b9c, 44 on 6e1ec030 | 74 pass. Three failed first on 15e66b9c, on scripts reading older words and one message of the program's; 6e1ec030 is those mends (one message, three scripts) and all three pass on it. The machine restarted twice mid-run; no run was lost that was not run again. |
-| The commit's check (`tools/committed.sh`) | the words' commits | not run yet |
+| The commit's check (`tools/committed.sh`) | 4271db78 | pass: 287 test programs from the commit alone |
 | Command-line demonstrations; gates, licences, port map | the same tree | 160, none failed; pass |
 | Window demonstrations | 30696c0f (calls 555 to 557) | 5 of the 34 whose scripts moved were run and pass (saidw, pricedw, pricedcardw, quietw, vocab4w); screensw failed on the estimate window's new title in its script, mended, not re-run; the rest and all 74 are owed on the pass's last commit |
 
@@ -165,8 +166,8 @@ a person sees first (calls 548, 549), the first ruling of each open money fault 
    In as checkpoints: the model window (call 555), the estimate window (556), the
    tables' headings (557), the sample's Drywall (558), the clash words (559), the
    command line's spellings (560), the written lists' headings (561). All 74 window
-   demonstrations pass on its commits and the manual's pictures are retaken. Next:
-   the commit's check on the tip.
+   demonstrations and the commit's check pass on its commits and the manual's
+   pictures are retaken (call 562). Owed for item 9: a judge's list of every word.
 2. Section G's five failing lines (item 11), the same way.
 3. What is left of 545N, 543M, 543V and 542E's gap; then the sample drawn as framed.
 4. Then the tag, and Patrick's ruling.

@@ -593,3 +593,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 27655 | Call 559: words, piece 4a: a clash in one set of words (2026-12-31) |
 | 27685 | Call 560: words, piece 4b: the command line's replies (2026-12-31) |
 | 27715 | Call 561: words, piece 3c: the written VIF list and the field sheet (2026-12-31) |
+| 27749 | Call 562: the pass of words is accepted as built, on 4271db78 (2027-01-01) |

@@ -27745,3 +27745,24 @@ older words and failed on them, not on the program: `itemsw` (the
 3D reply), `navw` ("Zoomed to fit."), `tradesw` (the switch is
 Dimensions). One fault was the program's: a trade's button said
 "sizes on" of the switch named Dimensions; it says "Dimensions on".
+
+## Call 562: the pass of words is accepted as built, on 4271db78 (2027-01-01)
+
+The lead's pass of words (calls 555 to 561) is accepted as built.
+It is not item 9: that is a judge listing every word on every
+screen, and no judge has read these. What was run:
+
+- The commit's check on 4271db78: pass, 287 test programs from the
+  commit alone.
+- All 74 window demonstrations: 30 on 15e66b9c, 44 on 6e1ec030
+  (one message and three scripts after it). The machine restarted
+  twice during the run; each restart lost the one then running,
+  which was run again.
+- 160 command-line demonstrations (`five.sh` among them), the gates,
+  licences and port map: on the tree of 15e66b9c.
+- The manual's 26 pictures retaken from those runs, each read, and
+  the manual published again.
+
+Left on purpose, with reasons in calls 558, 560 and 561: Panelboard,
+the bid request's headings, "starter" as a typed word, "wrote" and
+"priced as" in a sentence.
