@@ -61,7 +61,7 @@ p type "$J" door entry --width "3 ft" --height "7 ft" "${A[@]}"
 p wall "$J" level-0002 type-0004 --points "0,0 20,0" --top level-0003 "${K[@]}"
 p door "$J" wall-0006 type-0005 --offset "5 ft" --sill "0 ft" "${K[@]}"
 p set "$J" wall-0006 allowance 10 "${K[@]}"
-is r1 "$(row "$J" type-0005)" 'with door 1 (~$1,590.00, 1 line)' "on the door's type:"
+is r1 "$(row "$J" type-0005)" '~$1,590.00, 1 line' "on the door's type:"   # "with door 1 (...)" before call 564: the door's hand carried its wall
 p measure "$J" type-0005 width "4 ft" --source JM
 is r1 "$(cost "$J")" '~$1,520.00' "measured 4 ft wide, the job cost is"
 J="$T/r.json"; p new "$J" "A roof (not a real job)"
@@ -101,7 +101,7 @@ p measure "$T/a2.json" door-0008 sill "1 in" --source JM
 is r2 "$(cost "$T/a2.json")" '~$1,612.50' "the upper level 10 ft, the center 4 ft over and the sill 1 in up, the job cost is"
 cp "$J" "$T/a3.json"; p measure "$T/a3.json" door-0008 type same --source JM
 # "no dollars" at once before call 485: its hand is a question of its own now, and the same two lines ride on that until it is said.
-is r2 "$(row "$T/a3.json" door-0008)" '~$1,018.50, 2 lines' "its type found as drawn and its hand not said, on door 1:"
+is r2 "$(row "$T/a3.json" door-0008)" '~$51.00, 1 line' "its type found as drawn and its hand not said, on door 1:"   # ~$1,018.50, 2 lines before call 564
 p set "$T/a3.json" door-0008 hinge first --status Known --source JM; p set "$T/a3.json" door-0008 swing left --status Known --source JM
 is r2 "$(row "$T/a3.json" door-0008)" 'no cost impact' "its type found as drawn and its hand said, on door 1:"
 

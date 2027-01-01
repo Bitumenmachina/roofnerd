@@ -55,12 +55,13 @@ fn a_line_at_an_assumed_price_still_rides_on_no_measurement() {
 }
 
 /// 90 items, $26,766.89 + $3,779.31 = $30,546.20 on 80 + 36 = 116 lines; and the six types' rows, each the sum of its things' lines.
+/// Call 564 took eight doors' casing off their hands' rows, 8 x $120.00: $29,586.20 on 108 lines.
 #[test]
 fn the_whole_house_list_is_its_old_total_and_the_lines_that_were_left_off() {
     let mut job = sample::house_priced();
     job.derive();
     let list = vif::vif(&mut job);
-    assert_eq!((list.questions.len(), list.riding, list.riding_lines), (90, Some(30_546.20), 116));
+    assert_eq!((list.questions.len(), list.riding, list.riding_lines), (90, Some(29_586.20), 108));
     let row = |name: &str| list.questions.iter().find(|q| q.name == name).map(|q| (q.dollars, q.lines)).expect(name);
     assert_eq!(row("Duct 6 in round, assumed"), (Some(1_501.20), 13));
     assert_eq!(row("Duct 12 in × 8 in, assumed"), (Some(1_043.10), 3));

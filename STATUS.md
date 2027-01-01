@@ -20,7 +20,7 @@ figure worked by hand in `demos/five.md`. **It passes: 80 checks, none failed.**
 | Party | What the demonstration proves |
 |---|---|
 | Architect | The BIM file goes out (IFC4, no fault by IfcOpenShell) and comes into an empty job with the same walls, doors, windows and rooms, every value Assumed. A plan set as a PDF. Five clashes, two Known. |
-| Builder | A thing found as drawn leaves the list to verify with exactly its dollars ($30,546.20, then $22,746.20, then $22,110.55). A clash turns from a question into a finding. The workbook's formulas come to the job cost. The database goes out and comes back and the job file is byte for byte the same. |
+| Builder | A thing found as drawn leaves the list to verify with exactly its dollars ($29,586.20, then $21,786.20, then $21,150.55). A clash turns from a question into a finding. The workbook's formulas come to the job cost. The database goes out and comes back and the job file is byte for byte the same. |
 | Supplier | The sheet to quote has 42 rows and none of our prices. The yard's two quotes land beside ours on their lines; the builder takes one and the job cost moves $14.00. |
 | Subcontractor | A plumber's copy carries no cost and no price. Her price comes back named and dated, is left for the builder, is taken, and moves the job cost $19.65. An electrician's one Total is $442.91 over ours; awarded, it is in the price. |
 | Homeowner | The price is every party's work added to the cent: $469,476.13. Its parts add up to it. No cost, overhead or profit is on the page or the PDF. |
@@ -38,7 +38,9 @@ the reply says how much higher or lower the roof then is at the walls.
 
 **The list to verify holds every dollar the estimate marks for its thing** (call 550,
 543V's first ruling): the sample's ducts and cable, $3,779.31 on 36 lines, were marked
-Assumed in the estimate and on no row. The list is 90 items, $30,546.20 on 116 lines.
+Assumed in the estimate and on no row. A door's hand in doubt carries what is ordered
+by it, the unit and its hardware, and no stud or casing (call 564, 543V's second). The
+list is 90 items, $29,586.20 on 108 lines.
 
 **Window figures mended, each with its picture read** (calls 548, 549): the model
 window says the price to the cent at every width (it read "$468,910" beside the
@@ -79,8 +81,8 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 - **The five-party road is proven at the command line, not in the window.** The window
   has no way for a party other than the estimator to open their own work first.
 - **Open money faults, known:** 543M's rulings 2 to 4 and its other pairs (a wall's
-  ends, an opening's place and size); three of 543V's rulings (a door's hand carries all five of its
-  lines; rows that do not say where; Unknown called Assumed at the recap); 542E's one gap (a window of
+  ends, an opening's place and size); two of 543V's rulings (rows that do not say where; Unknown called
+  Assumed at the recap); 542E's one gap (a window of
   another type where both are priced as one assembly asks no field question); an
   awarded bid's own line on the estimate does not say what is on rows of their own
   (542G); the window's side of 543L, 543R and 543I; the picture readers' list in

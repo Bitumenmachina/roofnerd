@@ -14,7 +14,7 @@ printed before the words were changed, written another way. (Part `w4`, the file
 | `Corners counted twice: 1.125 SF` | `0.5625 SF` at each of the eave's two corners | 0.75 x 0.75 = 0.5625; twice, 1.125 |
 | `Hard clashes: 5 (2 Known, 3 to verify)` | `5 (2 findings, 3 to verify in the field)` | 2 + 3 = 5 |
 | `Within tolerance (2 in or less, ...): 8 (6 Known, 2 to verify)` | `no more than 2.00 in ... 8 (6 findings, 2 ...)` | 6 + 2 = 8 |
-| `99 items, ~$26,765.63 cost impact on 102 line items, each counted once` | `99 questions. ~$26,765.63 rides on them (102 lines ...)` | the same three figures |
+| `99 items, ~$22,864.89 cost impact on 77 line items, each counted once` | `99 questions. ~$26,765.63 rides on them (102 lines ...)` | the same three figures until call 564 took what no hand moves off the doors' rows |
 | `2.088889 pails per 1,000 SF` | `0.002088889 pail/SF` | the point three places on: x 1,000 |
 | `1.48 rolls per 1,000 SF` | `0.00148 roll/SF` | x 1,000 |
 | `2.7 lb per 1,000 SF` | `0.0027 lb/SF` | x 1,000 |

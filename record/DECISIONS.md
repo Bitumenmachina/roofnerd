@@ -27798,3 +27798,58 @@ The retired list refuses "cost line" in the window (proven red).
 No figure and no sample's checksum moved. One check of absence
 (`words5.sh`, "the estimate lacks cost line") had been turned
 around by the replacement and was put back as it was.
+
+## Call 564: a door's hand carries what is ordered by it (2027-01-01)
+
+Contract 543V ruling 2, by the lead. `demos/listwhole.md` has the
+figures by hand.
+
+**The fault.** A door's hand in doubt carried every line on the door
+and every line worked from it. On the house priced from assemblies
+the front door's row was $4,518.64 on 9 lines: four were its wall's
+studs and siding, one the labor to hang it. No hand moves a stud.
+
+**Decided.** What a wrong hand costs is what was ordered by it. The
+trade orders two things by a door's hand, the unit at the yard and
+its hardware (`record/research/survey-door-hand-1225.md`, points 1
+and 2). A door's hand, hinge or swing carries the lines on the door
+itself in Doors and Windows that are not labor: the unit, its
+hardware, a subcontractor's door installed. Casing, the labor to
+hang it and its wall's lines do not ride on it. A door with no such
+line carries every line on it: nothing is dropped for want of a
+division. `vif --row` names the lines, which is how the row says so.
+How a door that does not swing opens is left as it was: a pocket
+door is another wall.
+
+**Moved by this call (564).** The sample's list: 90 items, $30,546.20
+on 116 lines is **$29,586.20 on 108**; its front door's row $2,705.00
+on 3 lines is $2,585.00 on 2, eight inside doors' $945.00 on 3 are
+$825.00 on 2. The house priced from assemblies: 99 items, $26,765.63
+on 102 lines is **$22,864.89 on 77**; its front door's row $4,518.64
+on 9 lines is $2,295.00 on 2. No job file, estimate or clash list
+moved (checksums as they were).
+
+**As built (564).** `vif.rs`: a line knows whether it buys what is
+ordered by hand; `hand`, `hinge` and `swing` take those lines of the
+door, else every line on it. Expectations moved, each by this call:
+`call550` (the total), `call233m` and `demos/devices.sh` (the list's
+checksum e72c946edf9c535d is 630a31f0a829e403: the head and nine
+doors' rows differ, no other line of 157), `demos/five` ($29,586.20,
+$21,786.20, $21,150.55), `demos/foundother` (six totals; its window
+step is $27,184.89 on 81, then $26,104.89 on 80: the wall the wider
+hole takes rode on the front door's hand alone and is on no row),
+`demos/listwhole` ($29,244.20 on 107), `demos/words5`, `quietw` M4
+and `vocab4w` a1, a4 ("90 VIF, $29,586.20 cost impact"),
+`demos/riding` (r1: the door type's row is its own $1,590.00, not
+"with door 1"; r2: a door with one line and no division carries it,
+$51.00, where its wall's siding rode too, $1,018.50). New:
+`crates/world/tests/call564.rs` (5 tests, red on the old code: 4
+failed), 11 checks in `demos/listwhole.sh`. Also in this commit, from
+call 563: `vocab4w.sh`'s three checks of absence and the export's in
+`judged-1125.sh`, which the replacement of words had turned around,
+are as they were (vocab4w failed on d5 alone, twice, on 8a703945; the
+other five window demonstrations it touched passed).
+Run on this tree: 288 test programs, 3,106 tests, all pass; 160
+command-line demonstrations pass (`riding` after its two
+expectations moved); gates, licences, port map pass. Owed: the
+window demonstrations that read the list (`quietw`, `vocab4w`).

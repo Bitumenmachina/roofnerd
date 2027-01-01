@@ -4,7 +4,7 @@ The estimate window takes `VOCABULARY.md`'s words a piece at a time; each piece
 adds its section here and its lines to the script. The job in every section is
 the sample whole house (`buildos sixteen`), made up, as `demos/vocab1w.sh`
 opens it in its session `h`: its price is $468,909.98, and 90 questions (93 and $27,003.44 before contract 488F2; 84, with $17,683.44 riding, before call 485 asked nine doors their hand) for
-the field carry $30,546.20 ($26,766.89 before call 550; `buildos vif` on that house; 85 and $17,060.62
+the field carry $29,586.20 ($30,546.20 before call 564, $26,766.89 before call 550; `buildos vif` on that house; 85 and $17,060.62
 before call 477: two rows of a cable set into its own receptacle left the
 list, $322.18, and the water heater in a door's way came on it, $945.00 of
 lines not already riding; they come from the model and no piece here moves
@@ -19,13 +19,13 @@ dollars that turn on one are its cost impact. Before this piece the window said
 What a person sees, 1600x960, the text at its first size, the house opened:
 
 - **a1** The caption under the price, in the model window, reads
-  "90 VIF, $30,546.20 cost impact".
+  "90 VIF, $29,586.20 cost impact".
 - **a2** The line under the job's name reads "Next: Clear the VIF list · 8 of
   9".
 - **a3** The estimate window has a tab named "VIF list", with 90 beside it. He
   clicks it (the price's caption opens it too).
 - **a4** The table's title reads "VIF list", and its count line begins "90  ·
-  $30,546.20 cost impact". Its second column is headed "Cost impact".
+  $29,586.20 cost impact". Its second column is headed "Cost impact".
 - **a5** Getting started's ninth step reads "Clear the VIF list".
 - **a6** With the VIF list open and with Getting started open, none of these is
   on either window's map, in any letter case: "Verify in field", "to verify",

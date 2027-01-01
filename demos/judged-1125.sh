@@ -361,7 +361,7 @@ says "$T/export.txt" "147 joints"
 says "$T/export.txt" "332 connections"
 says "$T/export.txt" "432 line items: the estimate is not part of a building model: it is written out as a workbook (buildos export estimate <job> <out.xlsx>)"
 says "$T/export.txt" "31 wall, door, window or run types: each wall, door, window and run is written with its own size"
-lacks "$T/export.txt" " x line item"
+lacks "$T/export.txt" " x cost line"; lacks "$T/export.txt" " x line item"
 lacks "$T/export.txt" "connection point"
 "$P" new "$T/in20.json" "Empty (not a real job)" >/dev/null
 "$P" import ifc "$T/in20.json" "$T/h16.ifc" "${K[@]}" > "$T/in.txt"

@@ -58,8 +58,9 @@ The 14 in × 8 in duct is one line, $342.00. Its type's width and
 depth found as drawn, its row leaves the list with that line; so
 does the duct's clash with a partition, which had no other dollars on
 it and is a finding now that everything it rests on is Known: 88
-items, $30,546.20 - $342.00 = **$30,204.20 on 115 lines**. The price
-does not move: no figure rested on the size.
+items, $29,586.20 - $342.00 = **$29,244.20 on 107 lines** (from the
+list as call 564 left it, below). The price does not move: no figure
+rested on the size.
 
 ## One mark for a line's money (call 553)
 
@@ -69,3 +70,47 @@ because the duct's type is Assumed. `show` now gives the extension,
 and what the duct's lines come to, the same `~`. Its true length,
 17 LF, is Known and keeps no mark. The whole job's page has 23
 ductwork extensions, each marked.
+
+## A door's hand (call 564)
+
+A door's hand in doubt carried every line on the door and every line
+worked from it. What a wrong hand costs is what was ordered by it:
+the unit at the yard and its hardware
+(`record/research/survey-door-hand-1225.md`). The row carries the
+door's own lines in Doors and Windows that are not labor.
+
+The made-up whole house has nine doors, no hand said:
+
+| Door | Unit | Hardware | Row | Was |
+|---|---|---|---|---|
+| front door | $2,400.00 | $185.00 | $2,585.00, 2 lines | $2,705.00, 3 |
+| eight inside doors, each | $640.00 | $185.00 | $825.00, 2 lines | $945.00, 3 |
+
+Nine lines of casing at $120.00 leave the hands' rows. One of them,
+the door a water heater stands in front of, is still on that clash's
+row. The other eight leave the list: $30,546.20 - 8 x $120.00 =
+**$29,586.20 on 116 - 8 = 108 lines**, 90 items.
+
+The house priced from assemblies, the same nine doors:
+
+| What leaves the list | Lines | Sum |
+|---|---|---|
+| the front door's wall: studs $390.45, siding $1,088.59, corner boards $39.90, hanging the siding $409.50 | 4 | $1,928.44 |
+| the front door: casing $88.00, exterior casing $39.20, hanging it $168.00 | 3 | $295.20 |
+| seven inside doors: casing $88.00 and hanging $84.00 each | 14 | $1,204.00 |
+| the partitions' studs: two at $178.45 (three doors each), two at $58.10 | 4 | $473.10 |
+| | 25 | $3,900.74 |
+
+The eighth inside door's casing and hanging stay: two clashes carry
+them. $26,765.63 - $3,900.74 = **$22,864.89 on 102 - 25 = 77 lines**,
+99 items. Its front door's row is $2,150.00 + $145.00 = $2,295.00 on
+2 lines (it was $4,518.64 on 9); an inside door's, $310.00 + $145.00
+= $455.00 on 2.
+
+The front door's hand said (hinges left from outside, swings in),
+its row leaves with its two lines: 98 items, $22,864.89 - $2,295.00 =
+**$20,569.89 on 75 lines**. The wall's stud count is as unsure as it
+was: it never rested on the hand.
+
+A door with no line in Doors and Windows carries every line on it:
+nothing is dropped for want of a division.

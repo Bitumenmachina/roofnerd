@@ -37,8 +37,8 @@ sheet() { "$P" export estimate "$1" est.csv >/dev/null; cat est.csv; }
 UNIT="Air handler"
 STILL="still priced as $UNIT, vertical: 1 line, \$4,300.00; price it as found"
 ASK="riced as $UNIT, vertical; found $UNIT, horizontal: price it"
-ALL='90 items, ~$30,546.20 cost impact on 116 line items'
-LESS='89 items, ~$26,246.20 cost impact on 115 line items'
+ALL='90 items, ~$29,586.20 cost impact on 108 line items'
+LESS='89 items, ~$25,286.20 cost impact on 107 line items'
 settled() { # the file, its price
   says "$LESS" "$("$P" vif "$1")"; never "$ASK" "$("$P" vif "$1")"; never "[equipment-0095]" "$("$P" vif "$1")"
   OUT="$("$P" estimate "$1")"; says "$2" "$OUT"; never "$ASK" "$OUT"; never "$ASK" "$(sheet "$1")"
@@ -134,11 +134,11 @@ says 'lavatory 1 [fixture-0153] (fixture), on first floor: ~$640.00, 1 line' "$(
 echo; echo "== 9. A window type measured 6 ft wide =="
 WIDE="riced as Window 5 ft × 5 ft; now Window 6 ft × 5 ft: price it"
 cp whole.json wide.json; "$P" measure wide.json type-0020 width "6'" --source tape >/dev/null
-OUT="$("$P" vif wide.json)"; says '103 items, ~$31,005.81 cost impact on 106 line items' "$OUT"
+OUT="$("$P" vif wide.json)"; says '103 items, ~$27,184.89 cost impact on 81 line items' "$OUT"
 [ "$(grep -cF "$WIDE" <<<"$OUT")" = 4 ] && echo "    four windows, each asked its price" || fail "not four windows asked"
 cp wide.json one.json; "$P" set one.json window-0021 unit_cost '$1,240' --line "Window unit" --status Known --source "a made-up quote at 6 ft" >/dev/null
-OUT="$("$P" vif one.json)"; says '102 items, ~$29,925.81 cost impact on 105 line items' "$OUT"; [ "$(grep -cF "$WIDE" <<<"$OUT")" = 3 ] || fail "not three windows left"
-"$P" measure wide.json type-0020 width "5'" --source "tape, again" >/dev/null; says '99 items, ~$26,765.63 cost impact on 102 line items' "$("$P" vif wide.json)"
+OUT="$("$P" vif one.json)"; says '102 items, ~$26,104.89 cost impact on 80 line items' "$OUT"; [ "$(grep -cF "$WIDE" <<<"$OUT")" = 3 ] || fail "not three windows left"
+"$P" measure wide.json type-0020 width "5'" --source "tape, again" >/dev/null; says '99 items, ~$22,864.89 cost impact on 77 line items' "$("$P" vif wide.json)"
 
 echo; echo "== 10. The samples as they were =="
 [ "$(sha256sum s.json | cut -c1-16)" = "$HOUSE" ] && echo "    sixteen $HOUSE" || fail "sixteen moved"

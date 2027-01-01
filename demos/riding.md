@@ -13,7 +13,8 @@ drawn from an empty one at the command line; every name and price is made up.
   20 x 9 = 180 SF, 180 x 24 = $4,320.00. It rides on the ground level and on the upper
   level, one line, counted once: the ground level's row gives it and the upper level's says "with ground" (call 490 point 5). Measured 10 ft: 20 x 10 x 24 = $4,800.00.
 * **The door type.** A wall 20 ft by 9 ft at an allowance of $10.00/SF with a door in it
-  whose type, 3 ft by 7 ft, is Assumed: (180 - 21) x 10 = $1,590.00 rides on the type.
+  whose type, 3 ft by 7 ft, is Assumed: (180 - 21) x 10 = $1,590.00 rides on the type. (The door's hand is not said and moves no wall: its own row
+  carries nothing, call 564. Before, the type's row read "with door 1".)
   Measured 4 ft wide: (180 - 28) x 10 = $1,520.00.
 * **The roof.** A hip roof on 30 ft by 20 ft at 6:12, traced, an allowance of $2.00/SF on
   each of its four planes. The slope factor is the root of 1.25, 1.118034. Two planes of
@@ -49,8 +50,9 @@ The ground level's elevation and height are measured as drawn. Then:
 * **entry**, the door's type: width and height each move both, $1,018.50.
 * On the field sheet each row has the dollars of its own value: the type's row
   $1,018.50, the center's and the sill's "no dollars".
-* The door's type found as drawn: door 1 is still on the list. Its hand is not said (call 485), so its $1,018.50 rides on that; with its
-  hinge and swing said, no dollars are on it.
+* The door's type found as drawn: door 1 is still on the list. Its hand is not said (call 485). The door has no line in Doors and
+  Windows, so every line on it rides on the hand: its casing, $51.00, 1 line. The siding round it does not (call 564: it was
+  $1,018.50, 2 lines). With its hinge and swing said, no dollars are on it.
 
 ## r3. The sheets say their rows share lines (finding 12)
 

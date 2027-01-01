@@ -62,7 +62,7 @@ run st1 set j.json "$X" height "9 ft" --status Sure --source tape; says st1 '"Su
 run st2 set j.json "$X" height "9 ft"; says st2 "--status: Known, Assumed or Unknown?"; lacks st2 "say whether"
 
 row "Section 5, rows 5, 6 and 7: VIF list; Hard and Overlap; Within tolerance, Penetrations, Embedded"
-says vif "VIF list (verify in field): 99 items, ~\$26,765.63 cost impact on 102 line items, each counted once."; lacks vif "rides on"; lacks vif "questions"
+says vif "VIF list (verify in field): 99 items, ~\$22,864.89 cost impact on 77 line items, each counted once."; lacks vif "rides on"; lacks vif "questions"
 says vif "first-floor trunk, west, piece 2 of 3 [duct-0100] and soil stack [pipe-0246] overlap 3 1/2 in, on first floor"; lacks vif "in the same space"
 says clashes "Hard clashes: 5 (2 Known, 3 to verify)"; lacks clashes "In the same space"
 says clashes "first-floor trunk, west, piece 2 of 3 [duct-0100] and soil stack [pipe-0246]: overlap 3 1/2 in"; lacks clashes "in each other"

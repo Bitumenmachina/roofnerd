@@ -192,6 +192,9 @@ struct Line {
     figure: Figure,
     /// It is worked from a count by layout: studs, joists, rafters.
     by_count: bool,
+    /// On a door, it buys what is ordered by the door's hand: a line in Doors and Windows that is not labor (the unit, its hardware,
+    /// a subcontractor's door installed). Call 564.
+    by_hand: bool,
 }
 
 /// Whether a figure named of a thing is a count the program lays out.
@@ -226,6 +229,8 @@ enum Moves {
     AllAndOpenings,
     /// Every line in question that is worked from the thing.
     Worked,
+    /// A door's hand: what is ordered by it (call 564).
+    ByHand,
     /// Nothing: no figure is worked from it.
     Nothing,
     /// The value is put off and the figures worked again.
@@ -240,7 +245,9 @@ fn how_it_moves(job: &mut Job, path: &str, label: &str, length: bool) -> Moves {
     match label {
         "work" => Moves::AllAndOpenings,
         l if l == crate::hidden::BEARING || l == crate::hidden::IN_THE_WALL => Moves::AllAndOpenings,
-        "type" | "what it is" | "size" | HAND | OPENS | "hinge" | "swing" => Moves::All,
+        "type" | "what it is" | "size" | OPENS => Moves::All,
+        // The yard's unit and its hardware are ordered by hand (`record/research/survey-door-hand-1225.md`); no stud moves with it.
+        HAND | "hinge" | "swing" => Moves::ByHand,
         "system" | "number" => Moves::Nothing,
         // The eave line goes out and in with it, and every plane is solved again (call 511).
         "overhang" => Moves::Measure,
@@ -395,7 +402,7 @@ pub fn vif(job: &mut Job) -> Vif {
         for drawing in rests.iter().filter_map(|p| traced_over.get(p)).cloned().collect::<Vec<_>>() {
             rests.insert(drawing);
         }
-        lines.push(Line { key: (sheet.path.clone(), sheet.description.clone()), on: sheet.path.clone(), amount, status: if amount.is_some() { crate::sure::sum_sure(sheet.sure()) } else { sheet.priced.status }, quantity: sheet.quantity.status, by_its_thing: sheet.thing != Status::Known && sheet.priced.status == Status::Known && sheet.unit_cost.as_ref().is_none_or(|u| u.status == Status::Known), rests, typed, nothing: crate::lines::waits_for_none(&sheet.amount), no_quantity: amount.is_none() && sheet.quantity.value.is_none() && (sheet.priced.value.is_some() || (corners.is_some() && sheet.unit_cost.as_ref().is_some_and(|c| c.value.is_some()))), why: sheet.amount.note.clone(), corners, figure: Figure::Line(sheet.description.clone()), by_count });
+        lines.push(Line { key: (sheet.path.clone(), sheet.description.clone()), on: sheet.path.clone(), amount, status: if amount.is_some() { crate::sure::sum_sure(sheet.sure()) } else { sheet.priced.status }, quantity: sheet.quantity.status, by_its_thing: sheet.thing != Status::Known && sheet.priced.status == Status::Known && sheet.unit_cost.as_ref().is_none_or(|u| u.status == Status::Known), rests, typed, nothing: crate::lines::waits_for_none(&sheet.amount), no_quantity: amount.is_none() && sheet.quantity.value.is_none() && (sheet.priced.value.is_some() || (corners.is_some() && sheet.unit_cost.as_ref().is_some_and(|c| c.value.is_some()))), why: sheet.amount.note.clone(), corners, figure: Figure::Line(sheet.description.clone()), by_count, by_hand: sheet.division == Some(crate::components::Division::DoorsAndWindows) && sheet.class != Some(crate::components::Class::Labor) });
     }
     // What is carried as an allowance (a thing priced by an allowance until its every
     // line is priced) rides as a line does: it is an area or a length times a rate, and where
@@ -415,7 +422,7 @@ pub fn vif(job: &mut Job) -> Vif {
         for drawing in rests.iter().filter_map(|p| traced_over.get(p)).cloned().collect::<Vec<_>>() {
             rests.insert(drawing);
         }
-        lines.push(Line { key: (path.clone(), "its allowance".to_string()), on: path.clone(), amount: d.value, status: if d.value.is_some() { crate::sure::sum_sure(d.status) } else { d.status }, quantity, by_its_thing: false, rests, typed: false, nothing: false, no_quantity: d.value.is_none(), why: d.note.clone(), corners: None, figure: Figure::Allowance(name), by_count: name.is_empty() && by_count(job, path, &names) });
+        lines.push(Line { key: (path.clone(), "its allowance".to_string()), on: path.clone(), amount: d.value, status: if d.value.is_some() { crate::sure::sum_sure(d.status) } else { d.status }, quantity, by_its_thing: false, rests, typed: false, nothing: false, no_quantity: d.value.is_none(), why: d.note.clone(), corners: None, figure: Figure::Allowance(name), by_count: name.is_empty() && by_count(job, path, &names), by_hand: false });
     }
     let cents = crate::lines::cents;
     // Of the lines with no figure yet, those that have a price and no quantity.
@@ -635,6 +642,11 @@ pub fn vif(job: &mut Job) -> Vif {
             } else {
                 match how_it_moves(job, &el.path, label, *length) {
                     Moves::All => all.clone(),
+                    // A door with no such line carries every line on it: nothing is dropped for want of a division.
+                    Moves::ByHand => {
+                        let ordered: BTreeSet<usize> = on_it.iter().copied().filter(|&l| lines[l].by_hand).collect();
+                        if ordered.is_empty() { on_it.clone() } else { ordered }
+                    }
                     Moves::AllAndOpenings => and_openings.clone(),
                     // A slab's dollars never ride on a wall's height (call 467).
                     Moves::Worked if el.kind == Kind::Wall && label == "height" => worked.iter().copied().filter(|&l| !by_walls.contains_key(&lines[l].on)).collect(),
