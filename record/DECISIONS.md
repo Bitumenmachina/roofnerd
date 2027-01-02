@@ -28074,3 +28074,40 @@ type); `bring` says it on each row taken. `cli` `measure` calls
 against the program before), point 7 of `demos/readingstands`. The
 window's reply after a typed reading is not changed by this.
 
+## Call 570: an award's line says what is on the bidder's own rows; the last pairs of 543M and 542E's gap are held by tests
+
+2027-01-02. By the lead. Three open money faults of STATUS, the
+first mended and the other two found already so and now held.
+
+**Decided.**
+
+1. **An awarded bid's line on the estimate says what of it is on
+   rows of the bidder's own** (542G, the point call 547 left). The
+   reply to `award` said it; the estimate, the page, the workbook
+   and the estimate window, which all print `Award::said`, did not.
+   The one sentence now reads "…: awarded, in the price: $6,015.20;
+   our estimate ~$8,173.94; $610.00 of it is on 2 rows of their own,
+   on no line of ours", then what it leaves out, as before. A bid on
+   our rows alone reads as it did.
+2. **543M's first ruling, its last pairs.** Tried on the program as
+   it is: a door's place that was read stands when its type's width
+   is read after; of two traced walls that meet, the first one's
+   read length stands when the second is read; on walls Known where
+   they stand a reading that cannot be true with them is refused in
+   one line that names them. Nothing to mend. Held now by
+   `call569.rs` (the door) and `crates/cli/tests/call570.rs` (the
+   walls).
+3. **542E's gap is not there.** A window made another type where
+   both types are priced as one assembly is said to be at the price
+   of what it replaced and is a row of `vif` with its unit's
+   dollars, until its unit is priced again. Held by
+   `crates/cli/tests/call570.rs`.
+
+**Moved by this call (570).** The award's sentence, where the bid
+has rows of its own: `demos/bidasked.sh` gains one check of the
+estimate's head. Nothing of either sample.
+
+**As built (570).** `view/awarded.rs`: `Award.own`, `own_said`,
+and `said` with it; `bids.rs`: `on_rows_of_their_own`, and `decide`
+says the award's own words. New tests: one in `call542g.rs`, two in
+`crates/cli/tests/call570.rs`, one in `call569.rs`.

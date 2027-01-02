@@ -17,7 +17,7 @@ no Ref: a trap primer at $250.00 and two hose bibbs at $180.00, $360.00. The she
 - **b2 awarded**: the job cost is 394,705.37 - 8,173.94 + 6,015.20 = $392,546.63 (down $2,158.74). Overhead 39,254.66, profit
   0.08 x 431,801.29 = 34,544.10, price 431,801.29 + 34,544.10 = $466,345.39 (down 2,564.59; 2,158.74 x 1.188 = 2,564.58, and
   each step is rounded to the cent). Division 15 is 27,031.74 - 8,173.94 + 6,015.20 = $24,873.00. The reply says $610.00 of the
-  bid is on 2 rows of their own, on no line of ours. Declined, the price is $468,909.98 again and the estimate is word for
+  bid is on 2 rows of their own, on no line of ours, and the estimate's own line for the award says so too (call 570). Declined, the price is $468,909.98 again and the estimate is word for
   word the one before.
 - **b3 a Total**: the first row at $204.20, so 5,301.00 + 204.20 = $5,505.20; one hose bibb row of their own at $250.00, its
   words in the Where column; a Total of $6,000.00. Their rows come to $5,755.20 and 6,000.00 - 5,755.20 = $244.80 is on no

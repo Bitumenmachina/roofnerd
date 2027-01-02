@@ -3,7 +3,8 @@
 
 use buildos_world::building::clash::clashes;
 use buildos_world::editing::{measure, Reading};
-use buildos_world::{fieldsheet, sample, Job, Node, SegmentType};
+use buildos_world::value::Status;
+use buildos_world::{fieldsheet, sample, view, Job, Node, Opening, OpeningType, SegmentType};
 
 const JM: &str = "JM, tape";
 const STANDS: &str = "clash still stands: first-floor trunk, west, piece 2 of 3 and soil stack, overlap 3 1/2 in";
@@ -66,4 +67,24 @@ fn a_reading_on_something_else_says_nothing_of_it() {
     let said = before.did_on(&mut job, &level);
     assert!(!said.iter().any(|l| l.starts_with("clash still stands")), "{said:?}");
     let _ = duct;
+}
+
+/// The last pair of contract 543M's first ruling: an opening's place, read, is not worked again when its size is read after.
+#[test]
+fn a_doors_place_that_was_read_stands_when_its_size_is_read_after() {
+    let mut job = house();
+    let mut q = job.world.query::<(&Node, &OpeningType)>();
+    let of = q.iter(&job.world).find(|(n, _)| n.name == "Door 2.5 ft × 6 ft 8 in").map(|(n, _)| n.path.clone()).expect("the sample's inside door");
+    let mut q = job.world.query::<(&Node, &Opening)>();
+    // The one drawn 9 ft 3 in along its wall, with room for 3 in more.
+    let door = q.iter(&job.world).find(|(_, o)| o.type_name.value.as_deref() == Some(of.as_str()) && o.offset.feet().is_some_and(|x| (x - 9.25).abs() < 1e-9)).map(|(n, _)| n.path.clone()).expect("the hall's door");
+    let place = |job: &mut Job| {
+        let row = view::elements(job).into_iter().find(|e| e.path == door).unwrap().rows.into_iter().find(|r| !r.derived && r.label == "center, along the wall").unwrap();
+        (row.text, row.status)
+    };
+    measure(&mut job, &door, "center, along the wall", Reading::Length("9 ft 6 in"), None, JM).unwrap();
+    let read = place(&mut job);
+    assert_eq!(read.1, Status::Known);
+    measure(&mut job, &of, "width", Reading::Length("2 ft 8 in"), None, JM).unwrap();
+    assert_eq!(place(&mut job), read, "the place is what the tape read, whatever the width is now");
 }

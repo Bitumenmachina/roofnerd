@@ -795,6 +795,11 @@ fn is_free(r: &BidRow) -> bool {
 }
 
 /// What a bid's rows come to (call 542): those of ours he priced, and his own, more and less, an alternate in none.
+/// What a bid asks on rows of the bidder's own, deducts and alternates apart, and how many rows they are (call 570).
+pub(crate) fn on_rows_of_their_own(b: &Bid) -> (f64, usize) {
+    Asks::of(b).more
+}
+
 struct Asks {
     ours: f64,
     priced: usize,
@@ -2253,7 +2258,6 @@ pub fn decide_carried(job: &mut Job, path: &str, what: BidStatus, status: Status
     let est = view::estimate(job);
     let laid = laid_out(job, &b.scope);
     out.extend(unlike(&against(&est, &laid, &b, SHOWN), "  "));
-    let own_rows = Asks::of(&b).more;
     let (is_carried, was_carried) = (b.carried, was.carried);
     let others: Vec<String> = all(job).into_iter().filter(|(p, o)| p != path && o.scope == b.scope && o.status == BidStatus::Awarded).map(|(p, o)| format!("{} ({p})", o.from)).collect();
     if what == BidStatus::Awarded && !others.is_empty() {
@@ -2268,9 +2272,7 @@ pub fn decide_carried(job: &mut Job, path: &str, what: BidStatus, status: Status
             out.push(format!("  {}", a.stands_said()));
         }
         // How much of what the award carries no line of ours answers (call 542).
-        if let (more, n @ 1..) = own_rows {
-            out.push(format!("  {} of it is on {} of their own, on no line of ours", money(more), so_many(n, "row")));
-        }
+        out.extend(a.own_said().map(|s| format!("  {s}")));
         out.extend(a.not_in_it_said().map(|s| format!("  {s}")));
     }
     if was_carried && !is_carried {

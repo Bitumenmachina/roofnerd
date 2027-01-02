@@ -261,3 +261,22 @@ fn a_bid_kept_before_with_rows_of_their_own_says_its_figure_is_without_them() {
     assert!(list.contains("read before rows of their own were in a bid's figure: bring their sheet in again"), "{list}");
     s.none("read before");
 }
+
+/// Call 570: the award's own line on the estimate, on every view that prints it, says what is on rows of their own.
+#[test]
+fn the_awards_line_on_the_estimate_says_what_is_on_rows_of_their_own() {
+    let mut s = brought(|r, at| {
+        r.insert(at + 5, own("", "Corner bead", "150"));
+        r.insert(at + 6, own("", "Dumpster", "60"));
+    });
+    decide(&mut s, BidStatus::Awarded);
+    let est = view::estimate(&mut s.job);
+    let line = est.awards[0].said();
+    assert!(line.contains("awarded, in the price: $1,542.30; our estimate ~$1,234.46; $210.00 of it is on 2 rows of their own, on no line of ours"), "{line}");
+    // A bid on our rows alone says nothing of it.
+    let mut plain = brought(|_, _| {});
+    decide(&mut plain, BidStatus::Awarded);
+    let line = view::estimate(&mut plain.job).awards[0].said();
+    assert!(!line.contains("of their own"), "{line}");
+}
+

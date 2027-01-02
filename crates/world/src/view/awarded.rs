@@ -134,6 +134,8 @@ pub struct Award {
     pub lines: usize,
     /// The lines of its scope it does not price: ours stands for each.
     pub not_in_it: Vec<String>,
+    /// What of its Total is on rows of the bidder's own, which no line of ours answers, and how many rows.
+    pub own: (f64, usize),
 }
 
 impl Award {
@@ -156,10 +158,17 @@ impl Award {
         let (his, ours) = (self.his_said(), self.ours_said());
         if self.carried { format!("awarded, in the price: {his}; our estimate {ours}") } else { format!("awarded, not in the price: {his} against our {ours}") }
     }
-    /// The same with whose it is and on what, and what it leaves out: the one sentence every view says of it.
+    /// "$210.00 of it is on 2 rows of their own, on no line of ours" (calls 542, 570). None where every row is one of ours.
+    pub fn own_said(&self) -> Option<String> {
+        let (more, n) = self.own;
+        (n > 0).then(|| format!("{} of it is on {} of their own, on no line of ours", money(more), so_many(n, "row")))
+    }
+    /// The same with whose it is and on what, what is on rows of their own and what it leaves out: the one sentence every view says
+    /// of it.
     pub fn said(&self) -> String {
+        let own = self.own_said().map(|s| format!("; {s}")).unwrap_or_default();
         let left = self.not_in_it_said().map(|s| format!("; {s}")).unwrap_or_default();
-        format!("{}, {}: {}{left}", self.from, self.scope.said(), self.stands_said())
+        format!("{}, {}: {}{own}{left}", self.from, self.scope.said(), self.stands_said())
     }
 }
 
@@ -192,6 +201,7 @@ fn award_of(job: &mut Job, est: &Estimate, path: String, b: &Bid) -> Award {
         ours_status: priced.iter().map(|l| crate::sure::sum_sure(l.sure())).max().unwrap_or(Status::Unknown),
         lines: its.len(),
         not_in_it: not_in_it.into_iter().map(|(name, n)| if n > 1 { format!("{name} ({n} lines)") } else { name }).collect(),
+        own: crate::bids::on_rows_of_their_own(b),
     }
 }
 
