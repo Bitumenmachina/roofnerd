@@ -268,6 +268,7 @@ fn a_sheet_in_the_old_words_is_still_taken() {
     for (reference, words) in &old {
         let row = table.iter_mut().find(|r| r.get(9) == Some(reference)).unwrap_or_else(|| panic!("no row {reference}"));
         (row[had], row[found]) = (words.to_string(), "same".to_string());
+        row[7] = "JM".to_string();  // a row that names no one is not taken (call 567)
     }
     let numbers: Vec<usize> = (1..=table.len()).collect();
     let brought = fieldsheet::bring(&mut c.job, &table, &numbers, "old.csv", false).unwrap();

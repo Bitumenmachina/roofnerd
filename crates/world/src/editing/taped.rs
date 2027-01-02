@@ -402,7 +402,14 @@ fn sides_of(typed: &str) -> Result<[(f64, String); 3], String> {
     let [w, d, h] = parts.as_slice() else {
         return Err(format!("{typed:?} is not a size: write all three, {SIZE_LIKE}, or measure its width, its depth or its height"));
     };
-    Ok([read_feet(w)?, read_feet(d)?, read_feet(h)?])
+    // "36 x 36 x 30 in" is all three in inches, as a plan and the field's sheet write a size (call 567): a figure with no unit takes
+    // the unit written once after the last. Where the last is feet and inches together, or has no unit, nothing is lent.
+    let bare = |t: &str| !t.trim().is_empty() && t.trim().chars().all(|c| c.is_ascii_digit() || matches!(c, '.' | '/' | ' '));
+    let last = h.trim();
+    let figure = last.trim_end_matches(|c: char| c.is_alphabetic() || matches!(c, '"' | '\'' | '.'));
+    let unit = last[figure.len()..].trim();
+    let lent = |t: &str| if !unit.is_empty() && bare(figure) && bare(t) { format!("{} {unit}", t.trim()) } else { t.to_string() };
+    Ok([read_feet(&lent(w))?, read_feet(&lent(d))?, read_feet(h)?])
 }
 
 /// A placed thing's size read by a tape: all three, or its width, its depth or its height.

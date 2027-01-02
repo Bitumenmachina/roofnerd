@@ -272,6 +272,7 @@ fn the_field_sheet_has_a_line_to_write_the_eave_height_on() {
     let mut table = sheet.table();
     let at = table.iter().position(|r| r.last() == Some(&eaves[0].reference)).unwrap();
     table[at][6] = "8 ft 6 in".to_string();
+    table[at][7] = "JM".to_string();  // a row that names no one is not taken (call 567)
     let numbers: Vec<usize> = (1..=table.len()).collect();
     let brought = fieldsheet::bring(&mut m.job, &table, &numbers, "filled.csv", false).unwrap();
     assert_eq!((brought.done.len(), brought.questions_left), (1, 0), "{brought:#?}");

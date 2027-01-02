@@ -197,6 +197,7 @@ fn filled(job: &mut Job, rows: &[(&str, &str, &str)]) -> (Vec<Vec<String>>, Vec<
         let reference = format!("{} {value}", path.rsplit('-').next().unwrap().trim_start_matches('0'));
         let row = table.iter_mut().find(|r| r[9] == reference).unwrap_or_else(|| panic!("no row {reference}"));
         row[6] = found.to_string();
+        row[7] = "JM".to_string();  // a row that names no one is not taken (call 567)
     }
     let n = table.len();
     (table, (1..=n).collect())

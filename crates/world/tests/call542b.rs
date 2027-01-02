@@ -240,6 +240,7 @@ fn a_fields_sheet_that_moves_the_wall_takes_the_partition_too() {
     for (path, found) in [(&west, "same"), (&south, "38 ft")] {
         let reference = format!("{} wall line", path.rsplit('-').next().unwrap().trim_start_matches('0'));
         table.iter_mut().find(|r| r[9] == reference).unwrap_or_else(|| panic!("no row {reference}"))[6] = found.to_string();
+        table.iter_mut().find(|r| r[9] == reference).unwrap()[7] = "JM".to_string();  // a row that names no one is not taken (call 567)
     }
     let numbers: Vec<usize> = (1..=table.len()).collect();
     // The rows are taken in the order of the sheet: a second pass has the west wall Known where it stands.

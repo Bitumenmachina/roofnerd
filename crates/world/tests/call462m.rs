@@ -250,6 +250,7 @@ fn a_clash_that_comes_known_is_said_and_a_wild_row_is_refused_by_the_sheet() {
         let mut hit = 0;
         for row in rows.iter_mut().filter(|row| row[9] == reference) {
             row[6] = found.to_string();
+            row[7] = "JM".to_string();  // a row that names no one is not taken (call 567)
             hit += 1;
         }
         assert_eq!(hit, 1, "no row {reference}");

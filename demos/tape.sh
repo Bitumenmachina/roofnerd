@@ -152,6 +152,7 @@ rows = list(csv.reader(open(sys.argv[1], newline="", encoding="utf-8")))
 pipes = [r for r in rows if len(r) > 9 and r[4] == "Unknown" and r[9].split()[0] in numbers and r[9].endswith(" type")]
 assert len(pipes) >= 2, len(pipes)
 pipes[0][6], pipes[1][6] = sys.argv[3], "looks like copper"
+pipes[0][7] = pipes[1][7] = "JM"  # a row that names no one is not taken (call 567)
 csv.writer(open(sys.argv[2], "w", newline="", encoding="utf-8")).writerows(rows)
 PY
 "$P" import field-sheet "$T/house2.json" "$T/back.csv" > "$T/out.txt" 2>&1 || true
@@ -174,7 +175,7 @@ python3 -I - "$T/wild.csv" "$((10#${G##*-})) level height" "90 ft" <<'PY'
 import csv, sys
 rows = list(csv.reader(open(sys.argv[1], newline="", encoding="utf-8")))
 for r in rows:
-    if len(r) > 9 and r[9] == sys.argv[2]: r[6] = sys.argv[3]
+    if len(r) > 9 and r[9] == sys.argv[2]: r[6], r[7] = sys.argv[3], "JM"
 csv.writer(open(sys.argv[1], "w", newline="", encoding="utf-8")).writerows(rows)
 PY
 "$P" import field-sheet "$T/wild.json" "$T/wild.csv" > "$T/out.txt" 2>&1 || true
@@ -187,7 +188,7 @@ import csv, sys
 rows = list(csv.reader(open(sys.argv[1], newline="", encoding="utf-8")))
 hit = [r for r in rows if len(r) > 9 and r[9] == sys.argv[2]]
 assert len(hit) == 1, [r[9] for r in rows if len(r) > 9]
-hit[0][6] = sys.argv[3]
+hit[0][6], hit[0][7] = sys.argv[3], "JM"
 csv.writer(open(sys.argv[1], "w", newline="", encoding="utf-8")).writerows(rows)
 PY
 "$P" import field-sheet "$T/wild2.json" "$T/wild.csv" > "$T/out.txt" 2>&1 || true

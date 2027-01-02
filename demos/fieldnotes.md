@@ -26,7 +26,7 @@ The three measured lines add $36.00 + $12.00 + $100.00 = $148.00 of cost, $179.0
 price: 1,243.88 + 179.08 = 1,422.96.
 
 The heat pump's four rows: position `same`, height `same`, what it is
-`Different unit, 4 ton`, size `24 x 30`.
+`Different unit, 4 ton`, size `not as drawn, 24 x 30`.
 
 ## What must be so
 
@@ -49,9 +49,12 @@ The heat pump's four rows: position `same`, height `same`, what it is
    value is Known and its note is off the list.
 9. A sheet of which no row reads brings nothing in, and the job is byte for byte what
    it was. So does a bare `9` where a length is asked: only a count reads without its
-   unit.
+   unit. So does a bare `24 x 30` where a size is asked: a size is three, and the
+   row says how to keep the words as a note (call 567).
 10. The sheet's own line says what to write when it is not as drawn, and a sheet that
     reads whole says no more than it did.
 
-"24 x 30" is kept as words: no row of the sheet asks two sizes. A width and a height
-are a row each, and the size of a placed thing is three.
+"not as drawn, 24 x 30" is kept as words: the man said it is not as drawn, and no row
+of the sheet asks two sizes. A bare "24 x 30" is a figure, so it is a reading, and it is
+not taken: a size is three, and the row says so and how to keep the words (call 567).
+"36 x 36 x 30 in" is three, each in inches.

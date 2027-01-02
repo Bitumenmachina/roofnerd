@@ -146,6 +146,8 @@ def filled(name, kind, column, reference, cell, value, verb):
     for r in table[head + 1:]:
         if len(r) > c and r[c] in reference:
             r[c], r[v], hit = reference[0], value, hit + 1
+            if "Measured by" in table[head]:  # a row that names no one is not taken (call 567)
+                r[table[head].index("Measured by")] = "JM"
     csv.writer(open(sent, "w", newline="")).writerows(table)
     code, out = run("import", verb, job, sent, *(["--from", "Dirt Co."] if verb == "bid" else []))
     return hit, code, job, out

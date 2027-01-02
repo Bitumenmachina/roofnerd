@@ -72,14 +72,16 @@ fn a_reading_is_read_or_refused_and_words_are_kept_as_a_note() {
     for (found, want) in [
         ("8'10\"1/2", "taken"), ("8 ft 11 in", "taken"), ("same", "taken"), ("as drawn", "taken"),
         ("9", "refused"), ("about nine feet", "refused"), ("9 ft or so", "refused"), ("9'?", "refused"), ("12 - 6", "refused"), ("-", "refused"),
-        ("24 x 30", "noted"), ("24x30", "noted"), ("24 in x 30 in", "noted"), ("Different unit, 4 ton", "noted"), ("not as drawn", "noted"),
+        // A figure is a reading: two sizes where one length is asked are refused, not kept as words (call 567; they were "noted").
+        ("24 x 30", "refused"), ("24x30", "refused"), ("24 in x 30 in", "refused"), ("Different unit, 4 ton", "noted"), ("not as drawn", "noted"),
+        ("not as drawn: 24 x 30", "noted"),
         ("not as drawn, 10 ft or so", "noted"), ("ask the plumber", "noted"),
     ] {
         assert_eq!(one(height, found), want, "{found}");
     }
     // A value that is not one length: a length is refused for it, words are kept.
     let line = |m: &(Job, String, String, String, String)| format!("{} line on the plan", m.4);
-    for (found, want) in [("same", "taken"), ("10 ft", "refused"), ("runs the other side of the beam", "noted"), ("24 x 30", "noted")] {
+    for (found, want) in [("same", "taken"), ("10 ft", "refused"), ("runs the other side of the beam", "noted"), ("24 x 30", "refused")] {
         assert_eq!(one(line, found), want, "{found}");
     }
 }
@@ -88,7 +90,7 @@ fn a_reading_is_read_or_refused_and_words_are_kept_as_a_note() {
 fn only_a_row_that_counts_reads_without_its_unit() {
     let shutters = |m: &(Job, String, String, String, String)| format!("{} \"Shutters\" measured", m.3);
     let siding = |m: &(Job, String, String, String, String)| format!("{} \"Patch siding\" measured", m.3);
-    for (found, want) in [("6", "taken"), ("6 EA", "taken"), ("2.5", "refused"), ("6 SQFT or so", "noted")] {
+    for (found, want) in [("6", "taken"), ("6 EA", "taken"), ("2.5", "refused"), ("6 SQFT or so", "refused"), ("not as drawn, 6 SQFT or so", "noted")] {
         assert_eq!(one(shutters, found), want, "{found}");
     }
     assert_eq!(one(siding, "72"), "refused");
@@ -188,6 +190,7 @@ fn every_row_of_the_made_up_whole_house_can_take_a_note() {
     let mut table = sheet.table();
     for r in table.iter_mut().skip(1).filter(|r| !r[9].is_empty()) {
         r[6] = "not as drawn".to_string();
+        r[7] = "JM".to_string();  // a row that names no one is not taken (call 567)
     }
     let brought = bring(&mut job, &table).unwrap();
     assert_eq!((brought.noted.len(), brought.not_taken.len()), (sheet.rows.len(), 0), "{:?}", brought.not_taken);

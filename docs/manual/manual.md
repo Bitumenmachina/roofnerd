@@ -127,8 +127,9 @@ Proven by `demos/draww.sh`, `demos/planw.sh` and `demos/firstw.sh`.
 A clash that depended on the value confirms or clears. The price in the estimate
 window changes at the same time.
 
-To take the list to the site on paper, write out the field sheet. Fill it in. Bring it
-back as a file (section 18).
+To take the list to the site on paper, write out the field sheet. Fill it in, with a
+name on each row filled: a row with no name is not taken. Bring it back as a file
+(section 18).
 
 [picture: field | A measured height typed for a level. The value becomes Known.]
 

@@ -27949,3 +27949,51 @@ this call: `call233m` and `demos/devices` (the list's checksum),
 `crates/world/tests/call566.rs` (7 tests), 10 checks in
 `demos/listwhole.sh` (9 red on the old program).
 
+## Call 567: a row that names no one is not taken; a figure that does not read is not a note
+
+2027-01-01. Contract 543M rulings 3 and 4, by the lead.
+`demos/fieldnotes.md` has the cases.
+
+**What was wrong.** A filled row of the field's sheet with nothing
+under Measured by was taken as measured, "(the row names no one)":
+a Known value with nobody behind it, where `measure` refuses without
+its source. And "16 lb" on a width, or "36 x 36 x 36" with no unit
+on a size, was kept as a note and counted "0 not taken": a man who
+wrote a figure was told nothing was wrong with it.
+
+**Decided.**
+
+1. A filled row with nobody under Measured by is not taken, and says
+   so: "the row names no one. Write who measured it under Measured
+   by". The rest of the sheet is taken. "same" is a man's word too.
+   This takes back the part of call 538A that took such a row.
+2. A cell with a figure in it is an attempt at a reading. Where it
+   does not read as the row's measure it is not taken, with why and
+   what to write. Only words with no figure are a note.
+3. Words that say the thing is not as drawn ("not as drawn: 2 units
+   here") are a note, figures in them or not, as before. That is how
+   a figure is kept as words on purpose, and a refused row says so.
+4. A size written with its unit once, "36 x 36 x 30 in", is all three
+   in that unit: it is how the sheet itself prints a size ("36 × 36
+   × 36 in") and how a duct's is already read ("16 x 8 in"). It was
+   refused, "36 has no unit". Nothing is lent where the last figure
+   is feet and inches together or has no unit. `measure` reads a
+   size the same way.
+
+**Moved by this call (567).** `call461f`: "24 x 30", "24x30" and
+"24 in x 30 in" on a length, "24 x 30" on a line, and "6 SQFT or so"
+on a count were "noted" and are "refused"; each is also tried with
+"not as drawn" before it and is noted. `demos/fieldnotes`: the heat
+pump's size is written "not as drawn, 24 x 30", and a bare "24 x 30"
+is refused. A row filled with no name is given one, nothing else
+moved, in `call234m`, `call461f` (one test), `call462m`, `call499r`,
+`call533c`, `call538a`, `call542b`, `demos/namesout` and `demos/tape`.
+
+**As built (567).** `fieldsheet::bring` refuses a filled row with
+nobody under Measured by (`NO_ONE`); `is_note` keeps words that say
+not as drawn, and otherwise only words with no figure and no length
+said in words ("about nine feet" is still a reading, as it was).
+`taped::sides_of` lends the unit written once after a size's last
+figure to the figures before it. New: `crates/world/tests/call567.rs`
+(8 tests; it does not compile against the program before).
+

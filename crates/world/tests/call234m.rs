@@ -252,13 +252,16 @@ fn a_reference_the_job_does_not_have_and_a_row_with_no_reference_are_named() {
     let mut gone = table[1].clone();
     gone[REFERENCE] = "wall-9999 height".to_string();
     gone[FOUND] = "9 ft".to_string();
+    gone[BY] = "JM".to_string();  // a row that names no one is not taken (call 567)
     table.push(gone);
     let mut none = table[1].clone();
     none[REFERENCE] = String::new();
     none[FOUND] = "9 ft".to_string();
+    none[BY] = "JM".to_string();
     table.push(none);
     let mut twice = table[1].clone();
     twice[FOUND] = "same".to_string();
+    twice[BY] = "JM".to_string();
     table.push(twice.clone());
     table.push(twice);
     let why = fieldsheet::bring(&mut m.job, &table, &numbers(&table), "s.csv", false).unwrap_err();

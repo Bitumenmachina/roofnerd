@@ -69,13 +69,13 @@ fill "$T/visit.csv" "$W \"Soffit repair\" measured" "about 40 SF"
 fill "$T/visit.csv" "$U position" "same"
 fill "$T/visit.csv" "$U height above its level" "same"
 fill "$T/visit.csv" "$U what it is" "Different unit, 4 ton"
-fill "$T/visit.csv" "$U size" "24 x 30"
+fill "$T/visit.csv" "$U size" "not as drawn, 24 x 30"
 "$P" import field-sheet "$J" "$T/visit.csv" > "$T/reply.txt"
 says "$T/reply.txt" "\"Shutters\" is 6 EA, measured"
 says "$T/reply.txt" "($((10#${W##*-})) \"Soffit repair\" measured) not taken: \"about 40 SF\""
 count_is "$T/reply.txt" "not taken: " 1
 says "$T/reply.txt" "noted \"Different unit, 4 ton\""
-says "$T/reply.txt" "noted \"24 x 30\""
+says "$T/reply.txt" "noted \"not as drawn, 24 x 30\""
 says "$T/reply.txt" "5 values were measured"
 says "$T/reply.txt" "2 questions are left to verify in the field, with \$600.00 still riding on them"
 tail -1 "$T/reply.txt" > "$T/last.txt"
@@ -90,7 +90,7 @@ says "$T/out.txt" "Soffit repair ~40.00 SF"
 says "$T/show.txt" "~ size 36 × 36 × 30 in"
 says "$T/show.txt" "~ what it is Heat pump"
 says "$J" 'walked it"'
-says "$J" 'scaled off a made-up plan [the field says \"24 x 30\" (JM, 2026-12-25, field sheet \"visit.csv\", row '
+says "$J" 'scaled off a made-up plan [the field says \"not as drawn, 24 x 30\" (JM, 2026-12-25, field sheet \"visit.csv\", row '
 says "$J" 'measured in the field by JM on 2026-12-25: field sheet \"visit.csv\", row '
 
 echo
@@ -98,7 +98,7 @@ echo "== 4. The list still asks, with the field's words beside it =="
 "$P" vif "$J" > "$T/vif.txt"
 says "$T/vif.txt" "~what it is, ~size"
 says "$T/vif.txt" "On what it is, the field says \"Different unit, 4 ton\" (JM, 2026-12-25"
-says "$T/vif.txt" "On its size, the field says \"24 x 30\" (JM, 2026-12-25"
+says "$T/vif.txt" "On its size, the field says \"not as drawn, 24 x 30\" (JM, 2026-12-25"
 "$P" export vif "$J" "$T/vif.csv" >/dev/null
 says "$T/vif.csv" "On its size, the field says"
 "$P" export field-sheet "$J" "$T/next.csv" >/dev/null
@@ -113,7 +113,7 @@ says "$T/reply.txt" "6 rows taken, 2 kept as notes, 0 not taken."
 "$P" estimate "$J" | tr -s ' ' > "$T/out.txt"
 # "PRICE $1,429.01" before contract 482E: every row is measured, and the heat pump its $400.00 line is on is still where a plan was scaled.
 says "$T/out.txt" "PRICE ~\$1,429.01"
-count_is "$J" '[the field says \"24 x 30\"' 1
+count_is "$J" '[the field says \"not as drawn, 24 x 30\"' 1
 "$P" measure "$J" "$U" size same --source "KT on site" >/dev/null
 "$P" vif "$J" > "$T/vif.txt"
 says "$T/vif.txt" "Different unit, 4 ton"
@@ -127,6 +127,14 @@ fill "$T/bad.csv" "$U height above its level" "9"
 if "$P" import field-sheet "$J" "$T/bad.csv" > "$T/reply.txt" 2>&1; then echo "FAIL: accepted"; cat "$T/reply.txt"; exit 1; fi
 says "$T/reply.txt" "has no unit"
 says "$T/reply.txt" "nothing was brought in"
+same_file "$J" "$T/start.json" "a refused sheet changed the job"
+# Call 567: a figure is a reading. Two sizes where three are asked are not kept as words, and a row with no name is not taken.
+cp "$T/blank.csv" "$T/bad.csv"
+fill "$T/bad.csv" "$U size" "24 x 30"
+if "$P" import field-sheet "$J" "$T/bad.csv" > "$T/reply.txt" 2>&1; then echo "FAIL: accepted"; cat "$T/reply.txt"; exit 1; fi
+says "$T/reply.txt" "not taken: \"24 x 30\""
+says "$T/reply.txt" "is not a size: write all three"
+says "$T/reply.txt" "To keep the words as a note, write not as drawn before them"
 same_file "$J" "$T/start.json" "a refused sheet changed the job"
 echo "    the job is byte for byte what it was"
 

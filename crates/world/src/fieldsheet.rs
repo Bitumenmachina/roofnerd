@@ -733,27 +733,21 @@ pub(crate) fn says_not_so(text: &str) -> bool {
     words_of(text).iter().any(|w| matches!(w.as_str(), "not" | "no" | "different" | "wrong" | "changed" | "moved" | "missing" | "gone"))
 }
 
-/// Whether what was written is the field saying how the thing is, and not a reading someone meant to give. A figure with a
-/// unit of measure ("about nine feet", "10 ft") is a reading, read or refused as one, unless the words say it is not as drawn;
-/// a figure alone is a reading with no unit. Every other word is a note, and so is a size ("24 x 30", "24 in x 30 in").
+/// Why a filled row with nobody under Measured by is not taken.
+pub const NO_ONE: &str = "the row names no one. Write who measured it under Measured by";
+
+/// Whether what was written is the field saying how the thing is, and not a reading someone meant to give. Words that say it is
+/// not as drawn are a note. Any other cell with a figure in it is a reading, read or refused as one; words with no figure are a note.
 fn is_note(text: &str) -> bool {
-    let words = words_of(text);
-    let figure = |w: &String| w.starts_with(|c: char| c.is_ascii_digit());
-    if !words.iter().any(|w| w.starts_with(char::is_alphabetic)) {
-        return false;
-    }
+    // Words that say the thing is not as drawn are a note, figures in them or not. Any other cell with a figure in it, or a length
+    // said in words ("about nine feet"), is an attempt at a reading (contract 543M ruling 3, call 567): "16 lb" on a width and
+    // "36 x 36 x 36" with no unit are not taken, and the row says what to write. Only words with neither are a note.
     if says_not_so(text) {
         return true;
     }
-    if words.iter().enumerate().any(|(i, w)| w == "x" && words[..i].iter().any(figure) && words.get(i + 1).is_some_and(figure)) {
-        return true;
-    }
-    let unit = words.iter().enumerate().any(|(i, w)| match w.as_str() {
-        "ft" | "foot" | "feet" | "inch" | "inches" => true,
-        "in" | "sf" | "lf" | "sq" | "square" | "squares" | "cy" | "cu" | "lin" | "ea" | "each" | "yd" | "mm" | "cm" | "m" => i > 0 && figure(&words[i - 1]),
-        w => (w.starts_with('\'') || w.starts_with('"')) && i > 0 && figure(&words[i - 1]),
-    });
-    !unit
+    let words = words_of(text);
+    let said_as_a_length = words.iter().any(|w| matches!(w.as_str(), "ft" | "foot" | "feet" | "inch" | "inches"));
+    words.iter().any(|w| w.starts_with(char::is_alphabetic)) && !text.chars().any(|c| c.is_ascii_digit()) && !said_as_a_length
 }
 
 /// `has` is what the job has for the value the row asks for. Words that say the thing is not as drawn are a note; other words
@@ -1015,6 +1009,12 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
     };
     for f in &filled {
         let who = &f.reference;
+        // A measurement is somebody's (contract 543M ruling 4, call 567): a row that names no one is not taken, as `measure` takes
+        // none without its source. The rest of the sheet is.
+        if f.by.trim().is_empty() {
+            refused.push(not_taken(f.number, who, &f.found, NO_ONE));
+            continue;
+        }
         let Some(has) = values.has(job, &f.target) else {
             let why = if job.find(f.target.path()).is_none() { format!("the job has no {}", f.target.path()) } else { format!("{} has no value like that to measure", f.target.path()) };
             refused.push(not_taken(f.number, who, &f.found, &why));
@@ -1080,7 +1080,7 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
                 continue;
             }
         }
-        let by = if f.by.is_empty() { "measured in the field (the row names no one)".to_string() } else { format!("measured in the field by {}", f.by) };
+        let by = format!("measured in the field by {}", f.by);
         let on = if f.on.is_empty() { String::new() } else { format!(" on {}", f.on) };
         plans.push(Plan { rank: values.rank(job, &f.target), number: f.number, reference: f.reference.clone(), target: f.target.clone(), reading, source: format!("{by}{on}: field sheet {name:?}, row {}", f.number), known: has.status == Status::Known, from });
     }
