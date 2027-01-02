@@ -418,6 +418,19 @@ pub struct SetDownKind {
     pub not_drawn: usize,
 }
 
+impl SetDownKind {
+    /// How many, in the words a builder counts them by: a countertop is not a furnishing and is counted apart (call 575):
+    /// "5 furnishings, 1 countertop".
+    pub fn counted(&self) -> String {
+        let tops = if self.kind == Kind::Furnishing { self.names.iter().filter(|n| super::forms::is_countertop(n)).count() } else { 0 };
+        match (self.count.saturating_sub(tops), tops) {
+            (_, 0) => self.kind.so_many(self.count),
+            (0, t) => crate::view::so_many(t, "countertop"),
+            (n, t) => format!("{}, {}", self.kind.so_many(n), crate::view::so_many(t, "countertop")),
+        }
+    }
+}
+
 impl SetDown {
     /// How many things are set down on the level.
     pub fn count(&self) -> usize {
@@ -437,7 +450,7 @@ impl SetDown {
         if self.kinds.is_empty() {
             return vec!["Nothing is placed on this level.".to_string()];
         }
-        let mut out: Vec<String> = self.kinds.iter().map(|k| format!("{}: {}", k.kind.so_many_sure(k.count, k.status), k.names.join(", "))).collect();
+        let mut out: Vec<String> = self.kinds.iter().map(|k| format!("{}{}: {}", k.status.flag().trim(), k.counted(), k.names.join(", "))).collect();
         let bare: Vec<&SetDownKind> = self.kinds.iter().filter(|k| k.not_priced > 0).collect();
         if !bare.is_empty() {
             let kinds: Vec<String> = bare.iter().map(|k| k.kind.so_many_sure(k.not_priced, k.not_priced_status)).collect();

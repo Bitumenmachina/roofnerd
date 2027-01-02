@@ -62,6 +62,9 @@ The window's VIF list says where each thing is, whole (call 572). "same" typed o
 duct's or a pipe's Size checks that run alone, and after a reading the window says what
 it did to the clashes (call 573). An allowance typed is said with its unit and what it
 comes to (call 574).
+The Takeoff view lists the roof (surface, squares, eaves, hips, ridges) and every
+system's straight pieces by size; a countertop is counted apart from the furnishings;
+an assembly put on a roof says how many line items went on in all (call 575).
 
 **Window figures mended, each with its picture read** (calls 548, 549): the model
 window says the price to the cent at every width (it read "$468,910" beside the
@@ -103,8 +106,8 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
   has no way for a party other than the estimator to open their own work first.
 - **Open money faults, known:** the window's side of 543L (but a far unit cost, call
   571), 543R and 543I is not read through; the picture readers' list in
-  `record/handoff/contracts/contract-545N.md` (points 1, 4, 5 and 7; 2, 3 and 6 are
-  answered) and `contract-545C.md`. A far price typed in the price list's panel or the
+  `record/handoff/contracts/contract-545N.md` (N20 to N23, N43 and N44 of point 4: counts
+  on a thing's panel and on Open items; the rest is answered, not judged) and `contract-545C.md`. A far price typed in the price list's panel or the
   bench is taken as before. (The window's VIF list says the place, and a run's size is
   checked with "same" in the window: calls 572, 573; not judged.)
 - **Both samples are told, truly, that walls stand into the floor above**: `check` and
@@ -164,15 +167,12 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 | Window demonstrations | b28d59d6 | 3 run, 3 pass: vocab4w, moneyw, pricew; the sample's Recap read in its picture |
 | Every crate's tests; command-line demonstrations; gates, licences, port map | 38e6bcb6 (call 566) | 290 programs, 3,117 passed, none failed; 160, none failed; pass |
 | Window demonstrations | 38e6bcb6 | 6 run, 6 pass: fieldw, outinw, saidw, clashw, moneyw, vocab4w |
-| Every crate's tests; command-line demonstrations; gates, licences, port map | a4a868b6 (call 567) | 291 programs, 3,125 passed, none failed; 160, none failed; pass |
-| Window demonstrations | a4a868b6 | 2 run, 2 pass: fieldw, outinw |
-| Every crate's tests; command-line demonstrations; gates, licences, port map | 3696f539 (call 568) | 292 programs, 3,130 passed, none failed; 161, none failed; pass |
-| Window demonstrations | 3696f539 | 3 run, 3 pass: fieldw, clashw, moneyw |
-| Every crate's tests; command-line demonstrations; gates, licences, port map | 35923c52 (call 569) | 293 programs, 3,134 passed, none failed; 161, none failed; pass |
 | Every crate's tests; command-line demonstrations; gates, licences, port map | 37077b08 (calls 570, 571) | 294 programs, 3,141 passed, none failed; 161, none failed; pass |
 | Window demonstrations | 37077b08 | 1 run, 1 pass: pricew |
-| Every crate's tests; command-line demonstrations; gates, licences, port map | the tree of the commit of calls 572 to 574 | 295 programs, 3,147 passed, none failed; 161, none failed; pass (the port map after one row was added for `run_size_same`) |
-| Window demonstrations | that tree | 3 run, 3 pass: runsamew (new), fieldw, allowancew2 |
+| Every crate's tests; command-line demonstrations; gates, licences, port map | f44ecc62 (calls 572 to 574) | 295 programs, 3,147 passed, none failed; 161, none failed; pass (the port map after one row was added for `run_size_same`) |
+| Window demonstrations | f44ecc62 | 3 run, 3 pass: runsamew (new), fieldw, allowancew2 |
+| Every crate's tests; command-line demonstrations; gates, licences, port map | the tree of the commit of call 575 | 296 programs, 3,149 passed, none failed; 161, none failed; pass |
+| Window demonstrations | that tree | 3 run, 3 pass: runsamew, roofw, cabinetsw |
 
 ## The release candidate: the thirteen
 
@@ -210,7 +210,7 @@ a person sees first (calls 548, 549), the first ruling of each open money fault 
    pictures are retaken (call 562). Owed for item 9: a judge's list of every word.
 2. Section G's five lines (item 11): read again and holding (call 563); a judge's
    reading is owed at the release candidate. "Line item" in every sentence (call 563).
-3. What is left of 545N (points 1, 4, 5, 7). 543V's five, 543M's five, 542G's award and 542E's gap are answered, by the lead; not judged. Then the sample drawn as framed.
+3. What is left of 545N (N20 to N23, N43, N44). 543V's five, 543M's five, 542G's award and 542E's gap are answered, by the lead; not judged. Then the sample drawn as framed.
 4. Then the tag, and Patrick's ruling.
    What is held (533H, 533Z, 538Y, 500W piece C, 508S, 508D, 464W) stays a list.
 

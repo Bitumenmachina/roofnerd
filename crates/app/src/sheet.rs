@@ -764,7 +764,10 @@ pub fn rebuild(mut commands: Commands, mut doc: ResMut<Doc>, snap: Res<Snapshot>
                     planes(body, fonts, &doc, &snap);
                     lines(body, fonts, &doc, &snap);
                 }
-                Tab::Building => building(body, fonts, &doc, &snap),
+                Tab::Building => {
+                    building(body, fonts, &doc, &snap);
+                    beyond_the_levels(body, fonts, &snap);
+                }
                 Tab::Of(discipline) => systems(body, fonts, &doc, &snap, discipline),
                 Tab::Money => money(body, fonts, &doc, &snap),
                 Tab::Estimate => estimate(body, fonts, &doc, &snap),
@@ -1171,6 +1174,37 @@ fn lines(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
     });
 }
 
+/// On the Takeoff, what a takeoff lists after the levels (call 575, contract 545N point 7): the roof's surface, squares and the
+/// length of its eaves, hips and ridges, and each system's straight pieces by size. Fittings and what is set on a system are on
+/// its own tab.
+fn beyond_the_levels(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot) {
+    if snap.totals.as_ref().is_some_and(|t| t.facets > 0) {
+        // Named: under a level's table "Surface" alone read as that level's.
+        p.spawn(Node { padding: UiRect::left(px(4.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, "Roof", 14.0, Weight::Semibold, theme::ink()));
+        roof_summary(p, fonts, snap);
+    }
+    let runs: Vec<_> = snap.systems.iter().map(|s| &s.takeoff).filter(|t| !t.lines.is_empty()).collect();
+    if runs.is_empty() {
+        return;
+    }
+    let pieces: usize = runs.iter().map(|t| t.runs.members).sum();
+    table(p, fonts, "Ducts, pipes and wire", view::so_many(pieces, "straight piece"), |t| {
+        header_row(t, fonts, &[("", MARK_W, false), ("System", 0.0, false), ("Run", 70.0, false), ("Size", 150.0, false), ("Pieces", 50.0, true), ("Length", 110.0, true)]);
+        for system in runs {
+            for line in &system.lines {
+                row(t, false, None, |r| {
+                    cell(r, MARK_W, false, |d| theme::sure_mark(d, line.size_status));
+                    cell(r, 0.0, false, |d| long(d, fonts, system.name.clone(), 12.5, Weight::Regular, theme::ink_soft()));
+                    cell(r, 70.0, false, |d| words(d, fonts, theme::kind_name(line.kind), 12.5, Weight::Medium, theme::ink()));
+                    cell(r, 150.0, false, |d| long(d, fonts, line.size.clone(), 12.5, Weight::Regular, theme::ink()));
+                    cell(r, 50.0, true, |d| words(d, fonts, line.length.members.to_string(), 12.5, Weight::Regular, theme::ink_soft()));
+                    cell(r, 110.0, true, |d| summed(d, fonts, &line.length, 12.5, Weight::Medium));
+                });
+            }
+        }
+    });
+}
+
 /// How wide the walls' length is drawn: the word for which length it is, and the figure.
 const LONG_W: f32 = 170.0;
 
@@ -1339,7 +1373,7 @@ fn set_down(t: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, level:
     }
     header_row(t, fonts, &[("", MARK_W, false), ("Placed on this level", 0.0, false)]);
     for k in &set.kinds {
-        let said = k.kind.so_many(k.count);
+        let said = k.counted();
         let names = k.names.join(", ");
         t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::FlexEnd, padding: UiRect::axes(px(16.0), px(6.0)), min_height: px(31.0), border: UiRect::bottom(px(1.0)), ..default() }, BorderColor::all(theme::rule()), theme::named(format!("Placed on {level_name}: {said}")))).with_children(|r| {
             cell(r, MARK_W, false, |c| theme::sure_mark(c, k.status));
@@ -3557,6 +3591,25 @@ mod tests {
         assert_eq!(said.iter().filter(|t| t.starts_with("with ")).cloned().collect::<Vec<_>>(), withs);
         let own: Vec<String> = list.iter().filter(|(w, d)| w.is_none() && d.is_some()).map(|(_, d)| view::money(d.unwrap())).collect();
         assert_eq!(said.iter().filter(|t| t.starts_with('$') && !t.contains(' ')).cloned().collect::<Vec<_>>(), own);
+    }
+
+    /// Call 575 (545N point 7): the Takeoff lists the roof and the straight pieces of every system, as the command line's takeoff does.
+    #[test]
+    fn the_takeoff_lists_the_roof_and_the_runs() {
+        let mut job = buildos_world::sample::house_priced();
+        job.derive();
+        let mut world = drawn(job, Tab::Building, Vec::new());
+        // The roof the window is on, as it is when a job is opened.
+        redrawn(&mut world, |doc| doc.roof = doc.job.order.iter().find(|e| doc.job.world.get::<Kind>(**e) == Some(&Kind::Roof)).and_then(|e| doc.job.world.get::<buildos_world::Node>(*e)).map(|n| n.path.clone()));
+        let runs = card(&mut world, "Ducts, pipes and wire");
+        let said = said_on(&mut world, runs);
+        for want in ["Supply air", "Return air", "Cold water", "20 in × 10 in"] {
+            assert!(said.iter().any(|t| t.contains(want)), "{want} is on the Takeoff: {said:?}");
+        }
+        let all: Vec<String> = { let mut q = world.query::<&Text>(); q.iter(&world).map(|t| t.0.clone()).collect() };
+        for want in ["SQUARES", "SURFACE", "14.09"] {
+            assert!(all.iter().any(|t| t.contains(want)), "the roof's {want} is on the Takeoff");
+        }
     }
 
     /// Call 572: the window's VIF list says where each thing is, whole, as the written list does (call 566).

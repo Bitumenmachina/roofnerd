@@ -80,8 +80,8 @@ echo "== What the program said as it went =="
 # Every message the window gave, in the words on the screen (crates/app/src/map.rs).
 LOG="$(cat "$T/map.txt.said")"
 # Whichever plane the click landed on, the other three are named.
-grep -qE 'is now "Asphalt shingle roof": 5 line items added\. So are plane [1-4], plane [1-4] and plane [1-4]: the same lines on each\.' <<<"$LOG" || { echo "FAIL: the assembly was not said to go on the other three planes"; echo "$LOG"; exit 1; }
-echo "    the assembly: on the plane clicked, 5 line items; so are the other three, the same lines on each"
+grep -qE 'is now "Asphalt shingle roof": 5 line items added\. So are plane [1-4], plane [1-4] and plane [1-4]: the same lines on each, 20 line items in all\.' <<<"$LOG" || { echo "FAIL: the assembly was not said to go on the other three planes"; echo "$LOG"; exit 1; }
+echo "    the assembly: on the plane clicked, 5 line items; so are the other three, the same lines on each, 20 in all"
 # The shingles are a material of the job's price list, so the price typed on plane 1's line is the material's and the
 # other three planes follow it; the window says the price list's road and names them (calls 392 and 393).
 # Contract 452B2: the row buys bundles, 3 to the square, and a price typed by the square is taken: \$105.00 / 3 = \$35.00/bundle.

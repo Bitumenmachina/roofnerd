@@ -42,13 +42,22 @@ said=\$(wc -l < "$T/map.txt.said"); typed "same" picture # 03 what is typed
 sleep 2; tail -n +\$((said + 1)) "$T/map.txt.said" > "$T/same.said"; park
 shot                                    # 04 what the window says of it
 focus; xdotool key F2; drawn_for 3 3
+sheet "Takeoff"; park
+n=0; while ! grep -qF "Count of Ducts, pipes and wire" "\$BUILDOS_MAP" && [ "\$n" -lt 60 ]; do xdotool mousemove 2000 600; drawn_for 1 0.5; xdotool click 5; drawn_for 2 1.5; n=\$((n + 1)); done
+awk -F'\t' '\$1=="sheet" && \$2 ~ /^Count of Ducts, pipes and wire/ {print \$2}' "\$BUILDOS_MAP" > "$T/runs-head.txt"
+xdotool click 5; drawn_for 2 1.5; xdotool click 5; drawn_for 2 1.5; park   # and two steps on, so its rows show
+shot                                    # 05 the Takeoff: the roof's surface, squares and edges, and every system's straight pieces by size (call 575)
 close_window
 SESSION
 chmod +x "$T/session.sh"
 timeout 1500 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session.sh" || true
 [ ! -s "$T/missing.txt" ] || { cat "$T/missing.txt"; fail "the session stopped"; }
 ! grep -A3 panicked "$T/app.log" || fail "the program stopped"
-for n in 01 02 03 04; do [ "$OUT/$n-model.png" -nt "$T/start.json" ] && [ "$OUT/$n-sheet.png" -nt "$T/start.json" ] || fail "no picture $n of both windows from this run"; done
+for n in 01 02 03 04 05; do [ "$OUT/$n-model.png" -nt "$T/start.json" ] && [ "$OUT/$n-sheet.png" -nt "$T/start.json" ] || fail "no picture $n of both windows from this run"; done
+
+echo
+echo "== The Takeoff's table of runs (call 575) =="
+if grep -qxF "Count of Ducts, pipes and wire: 104 straight pieces" "$T/runs-head.txt"; then echo "    $(cat "$T/runs-head.txt")"; else echo "    the head: $(cat "$T/runs-head.txt")"; fail "the Takeoff does not head its runs with 104 straight pieces"; fi
 
 echo
 echo "== What the window said =="

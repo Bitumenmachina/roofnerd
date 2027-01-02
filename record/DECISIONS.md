@@ -28220,3 +28220,39 @@ down it is "$1,200.00 each", as before. Worked by the model
 
 **As built (574).** `crates/app/src/tools.rs` `allowance_said`,
 said from `main.rs`; `crates/app/src/said_574.rs` (2 tests).
+
+## Call 575: the Takeoff lists the roof and the runs; a countertop is counted apart; an assembly on a roof says its total
+
+2027-01-02. By the lead. Contract 545N points 4 and 7 (N8, N14, N15,
+N27 of `record/research/window-sort-1228.md`).
+
+**Decided.**
+
+1. **The Takeoff view lists what a takeoff lists** (N14, N15). After
+   the levels it shows the roof's surface, squares, pitch and planes
+   and the length of its eaves, hips and ridges (the Roof view's own
+   cards), then one table, "Ducts, pipes and wire": every system's
+   straight pieces by size, with pieces and LF. The cards stand
+   under the word "Roof": under a level's table "Surface" alone read
+   as that level's. Fittings and what is set on a system stay on its
+   own tab. A roofer and an HVAC man
+   looked on Takeoff and found neither.
+2. **A countertop is counted apart from the furnishings** (N27): "5
+   furnishings, 1 countertop", in the window and in `takeoff`
+   (`SetDownKind::counted`; the one rule for which thing is a
+   countertop is `forms::is_countertop`). It read "6 furnishings"
+   with a 27.62 SF countertop among them. Changed: `takeoff`'s line
+   for a level with a countertop on it.
+3. **An assembly put on a roof says its total** (N8): "Plane 1 is
+   now "Asphalt shingle roof": 5 line items added. So are plane 2,
+   plane 3 and plane 4: the same lines on each, 20 line items in
+   all." The first figure read as the whole.
+
+**As built (575).** `crates/app/src/sheet.rs` `beyond_the_levels`,
+`set_down`; `building/takeoffs.rs` `counted`, `said`;
+`crates/app/src/main.rs`, the assembly's message. New:
+`crates/world/tests/call575.rs`, one test in `sheet.rs`. Moved by
+this call: `demos/roofw.sh`'s expectation of the message (", 20 line
+items in all"); `demos/runsamew.sh` takes a fifth picture, the
+Takeoff. Left of 545N: N20 to N23, N43, N44 (counts on a thing's
+panel and on Open items).

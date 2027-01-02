@@ -26,3 +26,9 @@ the window: the VIF list, the riser picked from its row, Size, "same".
 5. **The saved job is the command line's**: `vif`, `clashes` and `estimate`
    print the same for the job the window saved and for one given the two
    readings at the command line.
+6. **The Takeoff lists what a takeoff lists** (call 575). After the levels:
+   the roof's surface 1,408.72 SF, 14.09 SQ, 6:12, 4 planes, and its eaves
+   144 LF, hips 90 LF and ridge 12 LF; then every system's straight pieces by
+   size, 104 in all (20 supply air, 3 return air, 4 refrigerant, 22 cold
+   water, 17 hot water, 19 sanitary, 1 vent, 10 power, 8 lighting, as
+   `takeoff` prints them). Read in picture 05.

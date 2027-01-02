@@ -606,3 +606,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 28156 | Call 572: the window's VIF list says where each thing is, whole |
 | 28170 | Call 573: "same" on a run's size checks that run alone; the window says what a reading did to the clashes |
 | 28211 | Call 574: a message that sets an allowance says its unit and what it comes to |
+| 28224 | Call 575: the Takeoff lists the roof and the runs; a countertop is counted apart; an assembly on a roof says its total |

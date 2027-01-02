@@ -1562,8 +1562,8 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                     }
                     let roof = match (too.is_empty(), left.is_empty()) {
                         (true, true) => String::new(),
-                        (false, true) => format!(" So {} {}: the same lines on each.", if too.len() == 1 { "is" } else { "are" }, buildos_world::view::listed(&too)),
-                        (false, false) => format!(" So {} {}: the same lines on each. {} of the same roof had lines of its own and is as it was.", if too.len() == 1 { "is" } else { "are" }, buildos_world::view::listed(&too), buildos_world::view::listed(&left)),
+                        (false, true) => format!(" So {} {}: the same lines on each, {} in all.", if too.len() == 1 { "is" } else { "are" }, buildos_world::view::listed(&too), lines(added.len() * (too.len() + 1))),
+                        (false, false) => format!(" So {} {}: the same lines on each, {} in all. {} of the same roof had lines of its own and is as it was.", if too.len() == 1 { "is" } else { "are" }, buildos_world::view::listed(&too), lines(added.len() * (too.len() + 1)), buildos_world::view::listed(&left)),
                         (true, false) => format!(" {} of the same roof had lines of its own and is as it was.", buildos_world::view::listed(&left)),
                     };
                     let shared = shared_lines_said(&rewritten, &kept);
