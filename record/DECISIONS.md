@@ -28044,3 +28044,33 @@ whole name; `fieldsheet.rs` `clash_said` says a line once. New:
 before), `demos/readingstands.md` and `.sh` (6 points). The window
 has no way to read one run's size yet.
 
+## Call 569: a clash that still stands after a reading is said
+
+2027-01-02. Contract 543M ruling 5, by the lead.
+`demos/readingstands.md` has it as point 7.
+
+**What was wrong.** A duct read where it is still overlaps the soil
+stack 3 1/2 in. The reply said what the price did and what cleared,
+and nothing of the clash it is still in: a man told only what cleared
+takes the rest for cleared.
+
+**Decided.**
+
+1. After a reading, each clash to verify that the thing read is still
+   in is said, in the words of the lines beside it: "clash still
+   stands: first-floor trunk, west, piece 2 of 3 and soil stack,
+   overlap 3 1/2 in". By `measure`, and on the row of the field's
+   sheet that was read.
+2. A reading on a type says it of each thing of the type.
+3. Only hard clashes, as the new ones are said; not a run through a
+   wall, and not a finding, which was said when it became one.
+
+**As built (569).** `fieldsheet.rs`: `clash_said` takes what the
+reading was on and says each hard clash to verify it is still in;
+`Before::did_on` (the thing, and every thing of it where it is a
+type); `bring` says it on each row taken. `cli` `measure` calls
+`did_on`. `taped::of_type` is seen by the crate. New:
+`crates/world/tests/call569.rs` (4 tests; it does not compile
+against the program before), point 7 of `demos/readingstands`. The
+window's reply after a typed reading is not changed by this.
+

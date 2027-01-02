@@ -599,9 +599,19 @@ impl Before {
     }
     /// What the price did, then what clash was cleared or confirmed or is new.
     pub fn did(&self, job: &mut Job) -> Vec<String> {
+        self.did_with(job, &BTreeSet::new())
+    }
+
+    /// The same after a reading on `path`, and what that thing still clashes with (contract 543M ruling 5, call 569).
+    pub fn did_on(&self, job: &mut Job, path: &str) -> Vec<String> {
+        let about = read_on(job, path);
+        self.did_with(job, &about)
+    }
+
+    fn did_with(&self, job: &mut Job, about: &BTreeSet<String>) -> Vec<String> {
         let (price, cost) = price_of(job);
         let mut out = vec![money_said((self.price, price), (self.cost, cost))];
-        out.extend(clash_said(&self.clashes, &clash_state(job)));
+        out.extend(clash_said(&self.clashes, &clash_state(job), about));
         out
     }
 }
@@ -919,8 +929,16 @@ fn price_of(job: &mut Job) -> (Option<f64>, Option<f64>) {
     (est.price.value, est.job_cost.value)
 }
 
-/// What a measurement did to the clashes: which was cleared, which is now a finding, which is new.
-fn clash_said(before: &Option<Vec<clash::Clash>>, after: &Option<Vec<clash::Clash>>) -> Vec<String> {
+/// What a reading was read on: the thing, and where it is a type, every thing of it.
+fn read_on(job: &mut Job, path: &str) -> BTreeSet<String> {
+    let mut about: BTreeSet<String> = editing::taped::of_type(job, path).into_iter().map(|t| t.0).collect();
+    about.insert(path.to_string());
+    about
+}
+
+/// What a measurement did to the clashes: which was cleared, which is now a finding, which is new, and which of the thing read
+/// (`about`) still stands. A man who read a duct and is told only what cleared takes the rest for cleared too.
+fn clash_said(before: &Option<Vec<clash::Clash>>, after: &Option<Vec<clash::Clash>>, about: &BTreeSet<String>) -> Vec<String> {
     let (Some(before), Some(after)) = (before, after) else { return Vec::new() };
     let key = |c: &clash::Clash| (c.a.clone(), c.b.clone(), c.through, c.set_against);
     let now: BTreeMap<_, _> = after.iter().map(|c| (key(c), c)).collect();
@@ -935,6 +953,7 @@ fn clash_said(before: &Option<Vec<clash::Clash>>, after: &Option<Vec<clash::Clas
         match now.get(&key(c)) {
             None => out.push(format!("clash cleared: {} and {} no longer clash", c.a_name, c.b_name)),
             Some(n) if n.status == Status::Known => out.push(format!("clash confirmed, now a finding: {} and {}{}; everything it rests on is Known", n.a_name, n.b_name, by(n))),
+            Some(n) if n.how == clash::ClashKind::Hard && !n.through && (about.contains(&n.a) || about.contains(&n.b)) => out.push(format!("clash still stands: {} and {}{}", n.a_name, n.b_name, by(n))),
             Some(_) => {}
         }
     }
@@ -1138,7 +1157,7 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
         for p in &plans {
             let m = put_on(job, p).map_err(|why| format!("row {} ({}): {why}", p.number, p.reference))?;
             let (now_clashes, now_price) = (clash_state(job), price_of(job));
-            done.push(Done { number: p.number, reference: p.reference.clone(), said: m.said, also: m.also, price: (price.0, now_price.0), cost: (price.1, now_price.1), clashes: clash_said(&clashes, &now_clashes) });
+            done.push(Done { number: p.number, reference: p.reference.clone(), said: m.said, also: m.also, price: (price.0, now_price.0), cost: (price.1, now_price.1), clashes: clash_said(&clashes, &now_clashes, &read_on(job, p.target.path())) });
             clashes = now_clashes;
             price = now_price;
         }

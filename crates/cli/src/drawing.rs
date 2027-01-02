@@ -679,7 +679,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             })?;
             let mut out = done.said;
             // What the price and the clashes did, as the field's sheet says it when it is brought in.
-            for also in done.also.into_iter().chain(before.did(&mut job)) {
+            for also in done.also.into_iter().chain(before.did_on(&mut job, element)) {
                 out.push_str(&format!("\n  {also}"));
             }
             out

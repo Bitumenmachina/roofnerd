@@ -648,7 +648,7 @@ pub(super) fn type_was(job: &mut Job, path: &str) -> Option<TypeWas> {
 }
 
 /// The things of a type, by path, with what each is.
-pub(super) fn of_type(job: &mut Job, path: &str) -> Vec<(String, Kind)> {
+pub(crate) fn of_type(job: &mut Job, path: &str) -> Vec<(String, Kind)> {
     let is = |v: &Val<String>| v.value.as_deref() == Some(path);
     let mut q = job.world.query::<(&Node, &Kind, Option<&Wall>, Option<&Floor>, Option<&Opening>, Option<&Segment>, Option<&Stood>)>();
     let mut all: Vec<(String, Kind)> = q

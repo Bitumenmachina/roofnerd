@@ -600,3 +600,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 27899 | Call 566: every row of the field list says where |
 | 27952 | Call 567: a row that names no one is not taken; a figure that does not read is not a note |
 | 28000 | Call 568: a reading makes Known the thing it was read on |
+| 28047 | Call 569: a clash that still stands after a reading is said |

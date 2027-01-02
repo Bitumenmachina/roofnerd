@@ -38,3 +38,10 @@ what it was.
 6. On a fresh copy, `measure <the type> width "18 in"` is for all
    three and names them: "3 ducts are of this type and changed with
    it: return riser (2 pieces); first-floor return".
+7. A clash that still stands is said (call 569). The west trunk's
+   second piece is in the soil stack by 3 1/2 in, to verify. Its
+   height read "same" moves nothing, so the clash stands, and the
+   reply says "clash still stands: first-floor trunk, west, piece 2
+   of 3 and soil stack, overlap 3 1/2 in". A reading on the level
+   says nothing of it.
+

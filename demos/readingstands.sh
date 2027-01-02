@@ -83,4 +83,14 @@ echo "== 6. A reading on the type is for all three, and names them =="
 says "$T/reply.txt" "3 ducts are of this type and changed with it: return riser (2 pieces); first-floor return"
 
 echo
+echo "== 7. A clash that still stands after a reading is said =="
+TRUNK="$(path_of "$T/fresh.json" "first-floor trunk, west, piece 2 of 3")"
+"$P" clashes "$T/fresh.json" > "$T/clashes.txt"
+says "$T/clashes.txt" "first-floor trunk, west, piece 2 of 3 [$TRUNK] and soil stack"
+"$P" measure "$T/fresh.json" "$TRUNK" "height above its level" same --source "JM, laser" > "$T/reply.txt"
+says "$T/reply.txt" "clash still stands: first-floor trunk, west, piece 2 of 3 and soil stack, overlap 3 1/2 in"
+"$P" measure "$T/fresh.json" "$(path_of "$T/fresh.json" "first floor")" elevation same --source "JM, laser" > "$T/reply.txt"
+not_said "$T/reply.txt" "clash still stands"
+
+echo
 echo "reading stands: PASS"
