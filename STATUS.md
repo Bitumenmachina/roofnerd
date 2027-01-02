@@ -55,6 +55,9 @@ asked; a reading on the type, or its row of the sheet, is for all of them and na
 them. At the command line; the window has no way to read one run's size yet.
 A clash the thing read is still in is said after the reading (call 569, 543M's fifth):
 "clash still stands: … and soil stack, overlap 3 1/2 in". 543M's five are answered.
+An awarded bid's line on the estimate says what of it is on the bidder's own rows (call 570).
+In the window a unit cost typed twice the line's own or more, or half or less, is held
+until it is entered again (call 571): "Held: $2,400.00/SF is 100 times the job's $24.00/SF."
 
 **Window figures mended, each with its picture read** (calls 548, 549): the model
 window says the price to the cent at every width (it read "$468,910" beside the
@@ -94,12 +97,11 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 
 - **The five-party road is proven at the command line, not in the window.** The window
   has no way for a party other than the estimator to open their own work first.
-- **Open money faults, known:** 543M's other pairs (a wall's
-  ends, an opening's place and size); 542E's one gap (a window of
-  another type where both are priced as one assembly asks no field question); an
-  awarded bid's own line on the estimate does not say what is on rows of their own
-  (542G); the window's side of 543L, 543R and 543I; the picture readers' list in
-  `record/handoff/contracts/contract-545N.md` and `contract-545C.md`.
+- **Open money faults, known:** the window's side of 543L (but a far unit cost, call
+  571), 543R and 543I is not read through; the window's VIF list does not say the place
+  (call 566) and the window cannot read one run's size (call 568); the picture readers'
+  list in `record/handoff/contracts/contract-545N.md` and `contract-545C.md`. A far
+  price typed in the price list's panel or the bench is taken as before.
 - **Both samples are told, truly, that walls stand into the floor above**: `check` and
   `clashes` find 2 things on the house we show. It is drawn floor to floor, as a
   takeoff is; drawing it as it is framed moves its price and every figure worked from
@@ -161,7 +163,9 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 | Window demonstrations | a4a868b6 | 2 run, 2 pass: fieldw, outinw |
 | Every crate's tests; command-line demonstrations; gates, licences, port map | 3696f539 (call 568) | 292 programs, 3,130 passed, none failed; 161, none failed; pass |
 | Window demonstrations | 3696f539 | 3 run, 3 pass: fieldw, clashw, moneyw |
-| Every crate's tests; command-line demonstrations; gates, licences, port map | the tree of call 569's commit | 293 programs, 3,134 passed, none failed; 161, none failed; pass |
+| Every crate's tests; command-line demonstrations; gates, licences, port map | 35923c52 (call 569) | 293 programs, 3,134 passed, none failed; 161, none failed; pass |
+| Every crate's tests; command-line demonstrations; gates, licences, port map | the tree of call 571's commit (calls 570, 571) | 294 programs, 3,141 passed, none failed; 161, none failed; pass |
+| Window demonstrations | the tree of call 571's commit | 1 run, 1 pass: pricew |
 
 ## The release candidate: the thirteen
 
@@ -199,7 +203,7 @@ a person sees first (calls 548, 549), the first ruling of each open money fault 
    pictures are retaken (call 562). Owed for item 9: a judge's list of every word.
 2. Section G's five lines (item 11): read again and holding (call 563); a judge's
    reading is owed at the release candidate. "Line item" in every sentence (call 563).
-3. What is left of 545N, 543M and 542E's gap (543V's five are answered, by the lead; not judged); then the sample drawn as framed.
+3. What is left of 545N and the window's side of calls 566 and 568 (543V's five, 543M's five, 542G's award and 542E's gap are answered, by the lead; not judged); then the sample drawn as framed.
 4. Then the tag, and Patrick's ruling.
    What is held (533H, 533Z, 538Y, 500W piece C, 508S, 508D, 464W) stays a list.
 

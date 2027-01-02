@@ -304,13 +304,32 @@ fn summed(c: &mut ChildSpawnerCommands, fonts: &Fonts, sum: &view::Sum, size: f3
 fn column_for(least: f32, figures: impl IntoIterator<Item = String>) -> f32 {
     // The mark and the gap after it, and the box's padding and edge at both sides.
     const ROUND_IT: f32 = 10.0 + 7.0 + 2.0 * (7.0 + 1.0);
+    figures.into_iter().map(|f| (lettered(&f) + ROUND_IT).ceil()).fold(least, f32::max)
+}
+
+/// How wide a figure is at the sheet's lettering, to within a letter.
+fn lettered(figure: &str) -> f32 {
     let wide = |c: char| match c {
         '.' | ',' | ' ' | '/' | '\'' | 'i' | 'l' | 'j' | 't' | 'f' | 'r' | '(' | ')' => 0.4,
         'm' | 'w' | 'M' | 'W' => 0.95,
         c if c.is_ascii_uppercase() => 0.78,
         _ => 0.66,
     };
-    figures.into_iter().map(|f| (f.chars().map(wide).sum::<f32>() * 12.5 + ROUND_IT).ceil()).fold(least, f32::max)
+    figure.chars().map(wide).sum::<f32>() * 12.5
+}
+
+#[cfg(test)]
+pub(crate) fn money_column_for_test(est: &view::Estimate) -> f32 {
+    money_column(est)
+}
+
+/// How wide the three money columns of the line items are: 96, and wider where a line's amount with its mark needs it. (A line at
+/// $442,800.00, Assumed, crowded its mark to a sliver: call 571.)
+fn money_column(est: &view::Estimate) -> f32 {
+    // The mark, the gap after it, and the cell's own room.
+    const WITH_MARK: f32 = 10.0 + 7.0 + 8.0;
+    let marked = est.lines.iter().filter(|l| !l.off && !l.under_allowance && !l.under_bid && l.amount.status != Status::Known);
+    marked.filter_map(|l| l.amount.value).map(|x| (lettered(&view::money(x)) + WITH_MARK).ceil()).fold(96.0, f32::max)
 }
 
 /// A line's quantity, to the places it is priced at (`SheetLine::priced_places`): hours to two, as a time sheet has them.
@@ -2267,6 +2286,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
     // The two boxes on a line hold the longest figure of the whole sheet, so that every division's columns stand in line.
     let quantity_w = column_for(96.0, est.lines.iter().map(quantity_said));
     let unit_w = column_for(108.0, est.lines.iter().map(|l| unit_cost_said(l).0));
+    let money_w = money_column(est);
     table(p, fonts, "Line items", view::so_many(est.lines.len(), "line item"), |t| {
         // The lines, division by division; then those in no division. Each division
         // names the columns under its own heading, so there is no row of them up here.
@@ -2311,7 +2331,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
         // The name of each column, under every division: the top of the sheet is out
         // of sight once it is scrolled, and a figure with no column named over it
         // could be any of the three (J22B-13).
-        header_row(t, fonts, &[("", MARK_W, false), ("Item", 0.0, false), ("Quantity", quantity_w, true), ("Unit cost", unit_w, true), ("Material", 96.0, true), ("Labor", 96.0, true), ("Sub, general", 96.0, true)]);
+        header_row(t, fonts, &[("", MARK_W, false), ("Item", 0.0, false), ("Quantity", quantity_w, true), ("Unit cost", unit_w, true), ("Material", money_w, true), ("Labor", money_w, true), ("Sub, general", money_w, true)]);
         let mut last = String::new();
         for l in its.iter().copied() {
             let selected = doc.selected.as_deref() == Some(l.path.as_str());
@@ -2454,7 +2474,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 for col in [Column::Material, Column::Labor, Column::General] {
                     // A line with no class stands in no column: its amount is said under it.
                     let here = l.class.map(Class::column) == Some(col);
-                    cell(r, 96.0, true, |c| {
+                    cell(r, money_w, true, |c| {
                         if here {
                             theme::sure_mark(c, how);
                             words(c, fonts, said.clone(), 12.5, Weight::Regular, ink);
@@ -2506,7 +2526,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
             cell(r, 108.0, true, |_| {});
             for col in [Column::Material, Column::Labor, Column::General] {
                 let total = est.columns.iter().find(|x| x.0 == col).map(|x| &x.1);
-                cell(r, 96.0, true, |c| {
+                cell(r, money_w, true, |c| {
                     c.spawn(Node { flex_direction: FlexDirection::Column, align_items: AlignItems::FlexEnd, padding: UiRect::axes(px(0.0), px(5.0)), ..default() }).with_children(|c| {
                         words(c, fonts, match col { Column::Material => "MATERIAL", Column::Labor => "LABOR", Column::General => "SUB, GENERAL" }, 11.0, Weight::Semibold, theme::ink_faint());
                         match total.and_then(|t| t.value.map(|x| (x, t.status))) {

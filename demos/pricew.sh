@@ -77,6 +77,21 @@ xdotool type --delay 300 "40 SF/hr"; drawn_for 3 2
 xdotool key Return; drawn_for 3 4
 focus
 shot                                    # 08 the framing labor given its production rate: it has hours
+# Call 571: a unit cost far from the one it replaces is held. 2400 for 24 is 100 times: held, and Enter again takes it.
+sheet_at "Unit cost of Brick veneer on wall 1"; sleep 2
+xdotool type --delay 300 "2400"; drawn_for 3 2
+xdotool key Return; drawn_for 3 4
+shot                                    # 09 held: nothing is set and the field is still open
+xdotool key Return; drawn_for 3 4
+focus
+shot                                    # 10 entered again: taken
+# And back: 24 is 1/100 of 2,400, held the same way, and taken.
+sheet_at "Unit cost of Brick veneer on wall 1"; sleep 2
+xdotool type --delay 300 "24"; drawn_for 3 2
+xdotool key Return; drawn_for 3 4
+xdotool key Return; drawn_for 3 4
+focus
+shot                                    # 11 the brick at \$24.00 again
 xdotool key F2; drawn_for 3 3                 # save
 close_window
 SESSION
@@ -85,10 +100,10 @@ timeout 1200 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session.sh" || true
 if [ -s "$T/missing.txt" ]; then echo "FAIL: the session stopped: a button it was to click was not on screen"; cat "$T/missing.txt"; exit 1; fi
 if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app.log" | head; exit 1; fi
 ls "$OUT" | tr '\n' ' '; echo
-for n in 01 02 03 04 05 06 07 08; do
+for n in 01 02 03 04 05 06 07 08 09 10 11; do
   [ "$OUT/$n-model.png" -nt "$T/before.json" ] && [ "$OUT/$n-sheet.png" -nt "$T/before.json" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }
 done
-echo "  16 pictures saved to $OUT (model and sheet, after each of 8 steps)"
+echo "  22 pictures saved to $OUT (model and sheet, after each of 11 steps)"
 
 echo
 echo "== The roof planes' tags as it opened (call 279, demos/tagsw.md) =="
@@ -102,6 +117,14 @@ echo "    wanted rows on the map: ${HAVE:-0} of 2"
 BARE="$(cut -f2 "$T/tags-01.txt" | grep -cP '^Tag [0-9]+ ' || :)"
 echo "    rows named Tag, a bare number and a space: ${BARE:-0}"
 [ "${BARE:-0}" = 0 ] || { echo "FAIL: a tag on the map is a bare number before its area"; exit 1; }
+
+echo
+echo "== A unit cost far from the one it replaces was held, and taken when entered again (call 571) =="
+SAID="$(cat "$T/map.txt.said")"
+for want in "Held: \$2,400.00/SF is 100 times the job's \$24.00/SF. Enter again to take it." "unit cost of \"Brick veneer\" set to \$2,400.00." "Held: \$24.00/SF is 1/100 of the job's \$2,400.00/SF. Enter again to take it."; do
+  grep -qF -- "$want" <<<"$SAID" || { echo "FAIL: the window did not say: $want"; tail -8 <<<"$SAID"; exit 1; }
+  printf '    %s\n' "$want"
+done
 
 echo
 echo "== What the session left in the saved job =="

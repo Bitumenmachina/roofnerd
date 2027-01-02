@@ -730,6 +730,24 @@ fn priced_said(doc: &mut Doc, made: &[String]) -> String {
     ed::drawn_said(&mut doc.job, made).into_iter().map(|said| format!("\n  {said}")).collect()
 }
 
+/// A unit cost typed on a line, tried and taken back: why it is held, where it is far from the one it replaces (call 571: the
+/// command line's test and its words, contract 543L point 6). None where it is not far, where there is none to set it against,
+/// and where it is refused: a refusal is said where it is set.
+pub fn far_typed(job: &mut buildos_world::Job, on: &str, line: Option<&str>, typed: &str) -> Option<String> {
+    use buildos_world::{line_changed, view};
+    let was = line_changed::price_on(&view::estimate(job), on, line);
+    let mut held = None;
+    let _ = ed::all_or_nothing(job, |job| {
+        job.set_on_line_priced(on, "unit_cost", line, Some(typed), Status::Assumed, crate::model::PRICED)?;
+        job.derive();
+        let now = line_changed::price_on(&view::estimate(job), on, line);
+        // The open field names the line; the message is the figure and what it is far from, so that it fits its one line.
+        held = line_changed::far_said("", now.as_ref().map(|p| (p.0, p.1.as_str())), was.as_ref().map(|p| (p.0, p.1.as_str()))).map(|s| s.trim_start_matches(": ").to_string());
+        Err::<(), String>("tried".into())
+    });
+    held
+}
+
 pub fn cant(doc: &mut Doc, what: &str, why: impl std::fmt::Display) {
     // The model names the two things it found one over the other as "the new wall: lies along wall 1 ..."; the
     // colon is not a builder's (call 193, F).

@@ -28111,3 +28111,45 @@ estimate's head. Nothing of either sample.
 and `said` with it; `bids.rs`: `on_rows_of_their_own`, and `decide`
 says the award's own words. New tests: one in `call542g.rs`, two in
 `crates/cli/tests/call570.rs`, one in `call569.rs`.
+
+## Call 571: the window holds a unit cost far from the one it replaces
+
+2027-01-02. By the lead. The window's side of contract 543L point 6.
+
+**What was wrong.** At the command line a unit cost typed 1,000
+times the line's own is held and asked (call 543). In the estimate
+window the same figure typed on the line was taken with no word: a
+slip of a comma moved the price by millions, on the path a person
+uses.
+
+**Decided.**
+
+1. A unit cost typed on a line of the sheet that is twice the one it
+   replaces or more, or half of it or less, is not set. The window
+   says, in the blue of a question, "Held: $2,400.00/SF is 100 times
+   the job's $24.00/SF. Enter again to take it." The test and the
+   words are the command line's (`line_changed::far_said`), less the
+   line's name, which the open field shows: with it the message ran
+   past its one line and what to do went behind More. Nothing is
+   worked out in the window.
+2. The field stays open with what was typed. Enter again takes it;
+   Esc leaves the price as it was; anything else typed is tried
+   afresh.
+3. A line with no price has none to be set against and is priced as
+   before.
+4. The three money columns of the line items are as wide as the
+   widest amount with a mark needs, and 96 where none needs more. The
+   demonstration's own picture showed it: a line at $442,800.00,
+   Assumed, crowded its mark to a sliver.
+
+**As built (571).** `crates/app/src/tools.rs` `far_typed` tries the
+figure and takes it back; `main.rs` holds it once (`Doc.held_far`).
+`sheet.rs`: `money_column`, in place of 96 in the heading, the rows
+and the totals of the line items. New: `crates/app/src/far_571.rs`
+(3 tests). `demos/pricew.sh` gains
+three steps and three pictures: 2400 typed on the brick's line at
+$24.00 is held, Enter again takes it, and 24 typed back is held and
+taken the same way; the saved job is as it was before the steps.
+Not done: the price list's panel and the bench take a price as they
+did.
+

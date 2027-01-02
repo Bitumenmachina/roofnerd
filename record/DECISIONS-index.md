@@ -602,3 +602,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 28000 | Call 568: a reading makes Known the thing it was read on |
 | 28047 | Call 569: a clash that still stands after a reading is said |
 | 28077 | Call 570: an award's line says what is on the bidder's own rows; the last pairs of 543M and 542E's gap are held by tests |
+| 28115 | Call 571: the window holds a unit cost far from the one it replaces |

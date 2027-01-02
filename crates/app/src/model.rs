@@ -484,6 +484,9 @@ pub struct Doc {
     pub browse: Option<PathBuf>,
     /// When a unit cost is being typed: the cost line it is for, by its description.
     pub entry_line: Option<String>,
+    /// A unit cost held for being far from the one it replaces (call 571): the thing, its line and what was typed. The same
+    /// entered again is taken.
+    pub held_far: Option<(String, Option<String>, String)>,
     /// When a measurement is being typed: the element, the value's name as the panel
     /// shows it, and whether it is one length.
     pub measuring: Option<(String, String, bool)>,

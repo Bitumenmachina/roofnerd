@@ -285,6 +285,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
         browse: None,
         fresh: false,
         entry_line: None,
+        held_far: None,
         measuring: None,
         origin: [0.0; 3],
         framed: false,
@@ -937,8 +938,24 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                         _ => "stretch_out",
                     };
                     let line = if field != Entry::Allowance { doc.entry_line.take() } else { None };
+                    // A unit cost far from the one it replaces is held and asked once; the same entered again is taken (call 571).
+                    let asked = doc.selected.clone().filter(|_| field == Entry::UnitCost).map(|sel| (sel, line.clone(), text.trim().to_string()));
+                    let mut held = match asked {
+                        Some(asked) if doc.held_far.as_ref() != Some(&asked) => tools::far_typed(&mut doc.job, &asked.0, asked.1.as_deref(), &asked.2).map(|why| (asked, why)),
+                        _ => None,
+                    };
+                    doc.held_far = None;
                     match doc.selected.clone() {
                         None => tools::cant(doc, "set a price", "nothing is selected"),
+                        Some(_) if held.is_some() => {
+                            if let Some((asked, why)) = held.take() {
+                                doc.say(Tone::Ask, format!("Held: {why}. Enter again to take it."));
+                                doc.open(field, text.trim());
+                                doc.entry_line = asked.1.clone();
+                                doc.fresh = true;
+                                doc.held_far = Some(asked);
+                            }
+                        }
                         Some(sel) => {
                             // A line made of a material, priced here, becomes the line's own (call 385), and it is said.
                             let followed = if matches!(field, Entry::UnitCost | Entry::Rate) { doc.job.line_made_of(&sel, line.as_deref()) } else { None };
@@ -1607,6 +1624,9 @@ fn shared_lines_said(rewritten: &[buildos_world::Rewritten], left: &[buildos_wor
     }
     out
 }
+
+#[cfg(test)]
+mod far_571;
 
 #[cfg(test)]
 mod a_rate_typed_once {
