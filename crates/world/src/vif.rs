@@ -1317,7 +1317,8 @@ impl Question {
         if self.stands_for.is_empty() {
             return None;
         }
-        let mut levels: Vec<(&str, Vec<(&str, usize)>)> = Vec::new();
+        // A run in pieces is said once with how many; one piece alone is said by its whole name (call 568).
+        let mut levels: Vec<(&str, Vec<(&str, usize, &str)>)> = Vec::new();
         for (name, level) in &self.stands_for {
             let run = name.rfind(", piece ").map_or(name.as_str(), |at| &name[..at]);
             let at = match levels.iter().position(|l| l.0 == level.as_str()) {
@@ -1329,10 +1330,10 @@ impl Question {
             };
             match levels[at].1.iter_mut().find(|t| t.0 == run) {
                 Some(t) => t.1 += 1,
-                None => levels[at].1.push((run, 1)),
+                None => levels[at].1.push((run, 1, name.as_str())),
             }
         }
-        let said = |things: &[(&str, usize)]| things.iter().map(|(name, n)| if *n > 1 { format!("{name} ({n} pieces)") } else { name.to_string() }).collect::<Vec<_>>().join("; ");
+        let said = |things: &[(&str, usize, &str)]| things.iter().map(|(name, n, whole)| if *n > 1 { format!("{name} ({n} pieces)") } else { whole.to_string() }).collect::<Vec<_>>().join("; ");
         Some(levels.iter().map(|(level, things)| if level.is_empty() { said(things) } else { format!("{level}: {}", said(things)) }).collect::<Vec<_>>().join(". "))
     }
 

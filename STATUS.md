@@ -49,6 +49,10 @@ A filled row of the field's sheet that names no one is not taken, and a figure t
 does not read ("16 lb" on a width, a size with no unit) is refused with what to write,
 not kept as a note; "36 x 36 x 30 in" is read as the sheet prints it (call 567, 543M's
 third and fourth).
+A reading makes Known the thing it was read on (call 568, 543M's second): one duct
+taped takes a type of its own size, the others of its type stay Assumed and are still
+asked; a reading on the type, or its row of the sheet, is for all of them and names
+them. At the command line; the window has no way to read one run's size yet.
 
 **Window figures mended, each with its picture read** (calls 548, 549): the model
 window says the price to the cent at every width (it read "$468,910" beside the
@@ -88,7 +92,7 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 
 - **The five-party road is proven at the command line, not in the window.** The window
   has no way for a party other than the estimator to open their own work first.
-- **Open money faults, known:** 543M's ruling 2 and its other pairs (a wall's
+- **Open money faults, known:** 543M's ruling 5 (a clash that still stands after a reading is not said) and its other pairs (a wall's
   ends, an opening's place and size); 542E's one gap (a window of
   another type where both are priced as one assembly asks no field question); an
   awarded bid's own line on the estimate does not say what is on rows of their own
@@ -151,7 +155,9 @@ Orders, stock on hand, billing. An installer. Items 9 to 12 judged fresh.
 | Window demonstrations | b28d59d6 | 3 run, 3 pass: vocab4w, moneyw, pricew; the sample's Recap read in its picture |
 | Every crate's tests; command-line demonstrations; gates, licences, port map | 38e6bcb6 (call 566) | 290 programs, 3,117 passed, none failed; 160, none failed; pass |
 | Window demonstrations | 38e6bcb6 | 6 run, 6 pass: fieldw, outinw, saidw, clashw, moneyw, vocab4w |
-| Every crate's tests; command-line demonstrations; gates, licences, port map | the tree of call 567's commit | 291 programs, 3,125 passed, none failed; 160, none failed; pass |
+| Every crate's tests; command-line demonstrations; gates, licences, port map | a4a868b6 (call 567) | 291 programs, 3,125 passed, none failed; 160, none failed; pass |
+| Window demonstrations | a4a868b6 | 2 run, 2 pass: fieldw, outinw |
+| Every crate's tests; command-line demonstrations; gates, licences, port map | the tree of call 568's commit | 292 programs, 3,130 passed, none failed; 161, none failed; pass |
 
 ## The release candidate: the thirteen
 

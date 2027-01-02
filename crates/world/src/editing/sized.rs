@@ -190,6 +190,96 @@ pub struct RunSized {
     pub misfit: bool,
 }
 
+/// The fittings on a run that has another size now. An elbow between pieces of the new size is that size, and is said; a fitting
+/// that cannot be is said to keep the size it was made (contract 538F point 5).
+fn fittings_follow(job: &mut Job, path: &str, how: Entered) -> Result<(Vec<String>, Option<String>), String> {
+    let mut said = Vec::new();
+    let mut kept: Vec<String> = Vec::new();
+    if let Ok(net) = network::network(job, None, None, network::TOLERANCE_FT) {
+        for (fitting, ends) in fitted(job, &net) {
+            if !ends.iter().any(|r| r.0 == path) || fits(job, &fitting, &ends, path) {
+                continue;
+            }
+            let name = node_of(job, &fitting).map(|n| n.name).unwrap_or_default();
+            match elbow_resized(job, &fitting, &ends, how)? {
+                Some(size) => said.push(format!("{name} is on it, and is {size} now")),
+                None => kept.push(name),
+            }
+        }
+    }
+    kept.sort();
+    kept.dedup();
+    Ok((said, fittings_keep_said(&kept)))
+}
+
+/// A size of a run's own that a tape reads: a duct's width or its depth, or the diameter of a round one.
+pub(super) fn is_side(what: &str) -> bool {
+    matches!(what, "width" | "depth" | "diameter")
+}
+
+/// A run's own width, depth or diameter read by a tape (contract 543M ruling 2, call 568). The run read takes the size as its
+/// own: a type of that size, named as a drawn type is. Every other run of the type it had keeps it, as sure as it was. Where
+/// the run is the only one of its type, the type is what was read. None where the run has no type, or its type no such size.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn run_side(job: &mut Job, path: &str, kind: Kind, name: &str, what: &str, reading: super::measure::Do, source: &str, also: &mut Vec<String>) -> Result<Option<String>, String> {
+    let Some(e) = job.find(path) else { return Ok(None) };
+    let Some(mut run) = job.world.get::<Segment>(e).cloned() else { return Ok(None) };
+    let Some(old) = run.type_name.value.clone() else { return Ok(None) };
+    let Some(te) = job.find(&old) else { return Ok(None) };
+    let Some(had) = job.world.get::<SegmentType>(te).cloned() else { return Ok(None) };
+    let old_name = node_of(job, &old).map(|n| n.name).unwrap_or_else(|| old.clone());
+    if super::taped::of_type(job, &old).len() <= 1 {
+        let was = super::taped::type_was(job, &old);
+        let Some(done) = super::measure::put(job, te, &old, Kind::Type, &old_name, what, reading, None, source)? else { return Ok(None) };
+        also.extend(done.also);
+        if let Some(was) = &was {
+            super::taped::type_followed(job, &old, was, also)?;
+        }
+        return Ok(Some(done.said));
+    }
+    let mut own = had.clone();
+    let slot = match what {
+        "diameter" if own.round => Some(&mut own.width),
+        "width" if !own.round => Some(&mut own.width),
+        "depth" => own.depth.as_mut(),
+        _ => None,
+    };
+    let Some(slot) = slot else { return Ok(None) };
+    let said = super::measure::apply_length(slot, name, what, reading, source)?;
+    building::check_segment_type(&old, Kind::Type, &own)?;
+    // A type of this size, as sure and from the same reading, is the one it takes; else one of its own.
+    let mut q = job.world.query::<(&Node, &SegmentType)>();
+    let mut twins: Vec<(String, String)> = q.iter(&job.world).filter(|(n, t)| n.path != old && **t == own).map(|(n, _)| (n.path.clone(), n.name.clone())).collect();
+    twins.sort();
+    let (of, of_name, made) = match twins.into_iter().next() {
+        Some((p, n)) => (p, n, false),
+        None => {
+            let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
+            let wanted = super::put::free_type_name(job, &format!("{} {}", kind.stem(), own.said()));
+            let p = super::put::add_named(job, &root, Kind::Type, &wanted)?;
+            job.put(&p, own.clone())?;
+            (p, wanted, true)
+        }
+    };
+    run.type_name.value = Some(of);
+    building::check_segment(path, kind, &run)?;
+    job.put(path, run)?;
+    also.push(if made { format!("it is {of_name} now, a type of its own") } else { format!("it is {of_name} now") });
+    if let Some((others, many)) = super::taped::stands_for(job, &old) {
+        also.push(format!("{others} {} {old_name}, as {}: {}", if many { "stay" } else { "stays" }, if many { "they were" } else { "it was" }, super::taped::of_type_named(job, &old)));
+    }
+    let sides: [(&str, Option<&Val<crate::units::Len>>); 2] = if own.round { [("diameter", Some(&own.width)), ("depth", None)] } else { [("width", Some(&own.width)), ("depth", own.depth.as_ref())] };
+    for (side, v) in sides {
+        if side != what && v.is_some_and(|v| v.status != Status::Known) {
+            also.push(format!("its {side} is still to measure"));
+        }
+    }
+    let (followed, kept) = fittings_follow(job, path, Entered { status: own.status(), source })?;
+    also.extend(followed);
+    also.extend(kept);
+    Ok(Some(said))
+}
+
 /// Give a duct, a pipe or a conduit the size typed, as sure as `how` says and from whom. Its lines and its price follow; every
 /// other run of the size it had keeps it. What is said, a line each: the size it is and was, the fittings on it that no longer
 /// fit, and what the job cost did.
@@ -213,23 +303,8 @@ pub fn run_size(job: &mut Job, path: &str, typed: &str, how: Entered) -> Result<
         let (now, status, _) = run_size_now(job, path).ok_or_else(|| format!("{path} has no line"))?;
         let from = if was_source.is_empty() { String::new() } else { format!(": {was_source}") };
         let mut said = vec![format!("{name}: size is {now}, {status:?} (it was {was}, {was_status:?}{from})")];
-        // An elbow between pieces of the new size is that size; a fitting that cannot be is said (contract 538F point 5).
-        let mut kept: Vec<String> = Vec::new();
-        if let Ok(net) = network::network(job, None, None, network::TOLERANCE_FT) {
-            for (fitting, ends) in fitted(job, &net) {
-                if !ends.iter().any(|r| r.0 == path) || fits(job, &fitting, &ends, path) {
-                    continue;
-                }
-                let name = node_of(job, &fitting).map(|n| n.name).unwrap_or_default();
-                match elbow_resized(job, &fitting, &ends, how)? {
-                    Some(size) => said.push(format!("{name} is on it, and is {size} now")),
-                    None => kept.push(name),
-                }
-            }
-        }
-        kept.sort();
-        kept.dedup();
-        let kept = fittings_keep_said(&kept);
+        let (followed, kept) = fittings_follow(job, path, how)?;
+        said.extend(followed);
         let misfit = kept.is_some();
         said.extend(kept);
         Ok(RunSized { said, misfit })

@@ -27997,3 +27997,50 @@ said in words ("about nine feet" is still a reading, as it was).
 figure to the figures before it. New: `crates/world/tests/call567.rs`
 (8 tests; it does not compile against the program before).
 
+## Call 568: a reading makes Known the thing it was read on
+
+2027-01-02. Contract 543M ruling 2, by the lead.
+`demos/readingstands.md` has the figures by hand.
+
+**What was wrong.** A duct's width could be read only on its type,
+and the reading changed every duct of the type: three read measured
+where one was taped. `measure` on the duct itself was refused, "has
+no entered value called width".
+
+**Decided.**
+
+1. `measure <a duct> width`, `depth`, or `diameter` on a round run,
+   is read on that run. It takes a type of its own size, named as a
+   drawn type is ("duct 18 in × 10 in"): the side read is Known from
+   the reading, the other as sure as it was. The others of the type
+   it had keep it, Assumed, each still a question, and are named.
+2. A second run read the same, from the same source, takes the first
+   one's type. The last run of a type is the type: it is read in
+   place.
+3. A reading on the type, which is what a row of the field's sheet
+   that "stands for 3 ducts" is, is the man's word for all of them,
+   as it was. The reply names them.
+4. Where the size's name is taken by a type that is not as sure, the
+   new type's name has a number after it. Not a word of how sure.
+5. Where one piece of a run in pieces is of a type, the field list
+   says it by its whole name ("return riser, piece 2 of 2"), not
+   "return riser". Two clashes of one pair that clear together are
+   said once; the line was printed twice.
+
+**Moved by this call (568).** Nothing of the sample: its estimate,
+clashes and field list are letter for letter what they were
+(`06014cba61d0889b`, `027674fcfb939015`, `e40b541bec3db653`). The
+line "N ducts are of this type and changed with it" has their names
+after it.
+
+**As built (568).** `editing/sized.rs` `run_side` (the run's own
+type, found or made; the old type's others named; the fittings on it
+said as `size` says them, by `fittings_follow`, cut out of `run_size`
+unchanged); `editing/measure.rs` calls it for width, depth and
+diameter on a run and has `apply_length`; `editing/taped.rs`
+`of_type_named`; `vif.rs` `stands_for_said` says one piece by its
+whole name; `fieldsheet.rs` `clash_said` says a line once. New:
+`crates/world/tests/call568.rs` (5 tests, 4 red on the program
+before), `demos/readingstands.md` and `.sh` (6 points). The window
+has no way to read one run's size yet.
+

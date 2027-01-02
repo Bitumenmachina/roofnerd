@@ -105,6 +105,11 @@ fn status_said(s: Status) -> &'static str {
 }
 
 /// Put the reading on the value. Returns what to say of it.
+/// A length read on a value that is not yet in the job: written as `put` writes one, and said the same way.
+pub(super) fn apply_length(v: &mut Val<Len>, name: &str, what: &str, reading: Do, source: &str) -> Result<String, String> {
+    apply(Slot::Length(v), name, what, reading, source)
+}
+
 fn apply(slot: Slot, name: &str, what: &str, reading: Do, source: &str) -> Result<String, String> {
     match (slot, reading) {
         (Slot::Length(_), Do::Probe) => Ok("length".into()),
@@ -210,6 +215,8 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
                 Some(taped::wall_length(job, path, &name, typed, source, &mut also).map_err(|why| super::slide::by_name(&names, &why))?)
             }
             Do::Length(_) | Do::Same if what == taped::PLACE && kind.is_opening() => taped::opening_place(job, e, path, kind, &name, what, reading, source)?,
+            // A run's own width, depth or diameter: the run read, and no other of its type (contract 543M ruling 2, call 568).
+            Do::Length(_) | Do::Same if super::sized::is_side(what) && super::sized::takes_size(kind) => super::sized::run_side(job, path, kind, &name, what, reading, source, &mut also)?,
             _ => match taped::thing_size(job, e, path, kind, &name, what, reading, source, &mut also)? {
                 None => match reading {
                     Do::Length(typed) => taped::found_to_be(job, e, path, kind, &name, what, typed, source)?,

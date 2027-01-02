@@ -648,7 +648,7 @@ pub(super) fn type_was(job: &mut Job, path: &str) -> Option<TypeWas> {
 }
 
 /// The things of a type, by path, with what each is.
-fn of_type(job: &mut Job, path: &str) -> Vec<(String, Kind)> {
+pub(super) fn of_type(job: &mut Job, path: &str) -> Vec<(String, Kind)> {
     let is = |v: &Val<String>| v.value.as_deref() == Some(path);
     let mut q = job.world.query::<(&Node, &Kind, Option<&Wall>, Option<&Floor>, Option<&Opening>, Option<&Segment>, Option<&Stood>)>();
     let mut all: Vec<(String, Kind)> = q
@@ -679,6 +679,29 @@ pub(crate) fn stands_for(job: &mut Job, path: &str) -> Option<(String, bool)> {
     Some((and_said(&said), all.len() > 1))
 }
 
+/// The things of a type by name, a run in pieces said once: "return riser (2 pieces); first-floor return". The first eight.
+pub(super) fn of_type_named(job: &mut Job, path: &str) -> String {
+    let names = building::told_apart(job);
+    // A run in pieces: its name, how many of its pieces are of the type, and the first of them by its whole name.
+    let mut said: Vec<(String, usize, String)> = Vec::new();
+    for (p, _) in of_type(job, path) {
+        let name = names.get(&p).cloned().unwrap_or(p);
+        match name.split_once(", piece ") {
+            Some((stem, _)) => match said.iter_mut().find(|x| x.0 == stem) {
+                Some(x) => x.1 += 1,
+                None => said.push((stem.to_string(), 1, name.clone())),
+            },
+            None => said.push((name.clone(), 1, name)),
+        }
+    }
+    let more = said.len().saturating_sub(8);
+    let mut out: Vec<String> = said.into_iter().take(8).map(|(stem, k, whole)| if k > 1 { format!("{stem} ({k} pieces)") } else { whole }).collect();
+    if more > 0 {
+        out.push(format!("and {more} more"));
+    }
+    out.join("; ")
+}
+
 /// What is said of the fittings on a run that has another size now: they are as they were made. None where there is none.
 pub(crate) fn fittings_keep_said(names: &[String]) -> Option<String> {
     match names {
@@ -701,7 +724,9 @@ pub(super) fn type_followed(job: &mut Job, path: &str, was: &TypeWas, also: &mut
     };
     let changed = differs(0) || differs(1);
     if let Some((said, many)) = stands_for(job, path) {
-        also.push(format!("{said} {} of this type and {}", if many { "are" } else { "is" }, if changed { "changed with it" } else if many { "are as sure as it is" } else { "is as sure as it is" }));
+        // The reading is the man's word for every one of them, so each is named (contract 543M ruling 2, call 568).
+        let named = if many { format!(": {}", of_type_named(job, path)) } else { String::new() };
+        also.push(format!("{said} {} of this type and {}{named}", if many { "are" } else { "is" }, if changed { "changed with it" } else if many { "are as sure as it is" } else { "is as sure as it is" }));
     }
     if let Some(node) = node_of(job, path) {
         let sides: Vec<Side> = (0..2).map(|k| Side { was: was.sides[k].and_then(|s| s.0), now: now.sides[k].and_then(|s| s.0) }).collect();

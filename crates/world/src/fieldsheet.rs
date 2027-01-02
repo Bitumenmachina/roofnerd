@@ -942,6 +942,9 @@ fn clash_said(before: &Option<Vec<clash::Clash>>, after: &Option<Vec<clash::Clas
         let what = if c.status == Status::Known { "a new clash, a finding" } else { "a new clash to verify in the field" };
         out.push(format!("{what}: {} and {}{}", c.a_name, c.b_name, by(c)));
     }
+    // Two clashes of one pair (a run through a wall, and in it) that clear together are said once (call 568).
+    let mut seen = BTreeSet::new();
+    out.retain(|line| seen.insert(line.clone()));
     out
 }
 
