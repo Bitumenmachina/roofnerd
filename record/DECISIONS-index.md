@@ -603,3 +603,6 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 28047 | Call 569: a clash that still stands after a reading is said |
 | 28077 | Call 570: an award's line says what is on the bidder's own rows; the last pairs of 543M and 542E's gap are held by tests |
 | 28115 | Call 571: the window holds a unit cost far from the one it replaces |
+| 28156 | Call 572: the window's VIF list says where each thing is, whole |
+| 28170 | Call 573: "same" on a run's size checks that run alone; the window says what a reading did to the clashes |
+| 28211 | Call 574: a message that sets an allowance says its unit and what it comes to |

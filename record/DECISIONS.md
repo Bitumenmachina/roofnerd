@@ -28153,3 +28153,70 @@ taken the same way; the saved job is as it was before the steps.
 Not done: the price list's panel and the bench take a price as they
 did.
 
+## Call 572: the window's VIF list says where each thing is, whole
+
+2027-01-02. By the lead. The window's side of call 566.
+
+**Decided.** The VIF list's Location column says what the written
+list says (`Question::where_whole`): the level, the room and the
+place in it ("first floor, utility, 7' 0" E, 0' 2" N of the SW
+corner, 0' 8" up"); on a type's row, the things it stands for. The
+column is 220 wide, from 150, and the words go on to a next line in
+it. A click on the row still flies to the thing.
+
+**As built (572).** `crates/app/src/sheet.rs`, the VIF list's
+table; one test there.
+
+## Call 573: "same" on a run's size checks that run alone; the window says what a reading did to the clashes
+
+2027-01-02. By the lead. The window's side of calls 568 and 569.
+
+**What was wrong.** In the window a duct's size could be changed
+(typed, Assumed: contract 496T) and never checked: "same" was
+refused as no size. And after a reading the window said the value
+and nothing of the clashes, which the command line says.
+
+**Decided.**
+
+1. "same" typed on a run's Size checks each side of it on that run
+   alone (`editing::run_size_same`, by call 568's rule): the run is
+   Known at its size, in a type of its own where others share the
+   one it had, and the others stay as they were. Said once: "return
+   riser, piece 1 of 2: size is 20 in × 10 in, found as drawn". A
+   size typed is a change, Assumed, as before; this is the rule an
+   item's size has (call 197).
+2. After a reading in the window, what it did to the clashes and
+   what the thing read is still in are said under the value, in the
+   command line's lines (`Before::clashes_did_on`: call 569's, less
+   the price's line, which the window shows).
+
+3. Who says a run's size is who says its sides, unless which type
+   it is is the less sure. A size checked then reads "sized by rule
+   of thumb; ...; found as drawn (checked on site)" on its row; it
+   read "sample plan M-101", the type reference's word, and said
+   nothing of the check. Changed: where the two are equally sure
+   the sides' source is the one shown (`size_of`).
+4. The Size field's hint offers it: "Like 8 in round or 16 x 8 in,
+   or same"; "Like 3/4 in, or same".
+
+**As built (573).** `editing/sized.rs` `run_size_same`, `size_of`;
+`fieldsheet.rs` `clashes_did_on`; `crates/app/src/tools.rs`, the
+measuring of a value; `panels.rs`, two hints. New:
+`crates/world/tests/call573.rs` (3 tests); `demos/runsamew.md` and
+`.sh`, a window demonstration on the sample house (4 pictures,
+read: the list's places, the checked size's row). `demos/fieldw.sh`
+holds the window's message to the command line's clash lines for
+the same reading.
+
+## Call 574: a message that sets an allowance says its unit and what it comes to
+
+2027-01-02. By the lead. Contract 545N point 6.
+
+**Decided.** The window's reply to an allowance typed is the rate
+as it is kept, with its unit, and what it comes to with its mark:
+"Wall 1: allowance set to $28.00/SF, ~$5,166.00." For a thing set
+down it is "$1,200.00 each", as before. Worked by the model
+(`view::pricing`); the window only says it.
+
+**As built (574).** `crates/app/src/tools.rs` `allowance_said`,
+said from `main.rs`; `crates/app/src/said_574.rs` (2 tests).

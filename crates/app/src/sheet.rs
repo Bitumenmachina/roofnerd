@@ -1533,8 +1533,10 @@ fn verify(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
     };
     // What rides on a question and has no price yet is in no figure here, and is said.
     let impact = if list.riding_unpriced == 0 { impact } else { format!("{impact}  ·  {} more with no price yet", lines(list.riding_unpriced)) };
+    // The Location column: wide enough for "first floor, utility," on one line and the place on the next.
+    const WHERE_W: f32 = 220.0;
     table(p, fonts, "VIF list", format!("{}  ·  {impact}", list.questions.len()), |t| {
-        header_row(t, fonts, &[("", MARK_W, false), ("Cost impact", 118.0, true), ("Item", 0.0, false), ("Location", 150.0, false)]);
+        header_row(t, fonts, &[("", MARK_W, false), ("Cost impact", 118.0, true), ("Item", 0.0, false), ("Location", WHERE_W, false)]);
         for q in &list.questions {
             // A clash's row goes to the run or the thing in it, not to the wall.
             let go = q.clash.as_ref().map(|c| c.other.clone()).unwrap_or_else(|| q.path.clone());
@@ -1563,8 +1565,9 @@ fn verify(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
                     let what = if q.clash.is_some() { q.what() } else { format!("{} ({})", q.what(), theme::kind_name(q.kind).to_lowercase()) };
                     named(x, fonts, what, theme::ink(), crate::panels::places(&theme::trade(&q.to_do())), theme::ink_soft());
                 });
-                // Where: the level, and the room where it is in one.
-                cell(r, 150.0, false, |x| words(x, fonts, q.where_said(), 12.0, Weight::Regular, theme::ink_soft()));
+                // Where, whole, as the written list says it (calls 566, 572): the level, the room and the place in it; on a type's
+                // row the things it stands for. It goes on to a next line in its column.
+                cell(r, WHERE_W, false, |x| long(x, fonts, q.where_whole(), 12.0, Weight::Regular, theme::ink_soft()));
             });
             e.observe(move |press: On<PointerClick>, mut doc: ResMut<Doc>| {
                 if press.button == PointerButton::Primary && !doc.field_in_the_way() {
@@ -3554,6 +3557,20 @@ mod tests {
         assert_eq!(said.iter().filter(|t| t.starts_with("with ")).cloned().collect::<Vec<_>>(), withs);
         let own: Vec<String> = list.iter().filter(|(w, d)| w.is_none() && d.is_some()).map(|(_, d)| view::money(d.unwrap())).collect();
         assert_eq!(said.iter().filter(|t| t.starts_with('$') && !t.contains(' ')).cloned().collect::<Vec<_>>(), own);
+    }
+
+    /// Call 572: the window's VIF list says where each thing is, whole, as the written list does (call 566).
+    #[test]
+    fn the_vif_list_says_where_each_thing_is_whole() {
+        let mut job = buildos_world::sample::house_priced();
+        job.derive();
+        let mut world = drawn(job, Tab::Verify, Vec::new());
+        let wheres: Vec<String> = world.resource::<Snapshot>().verify.questions.iter().map(|q| q.where_whole()).collect();
+        let placed = wheres.iter().filter(|w| w.contains("of the SW corner")).count();
+        assert!(placed > 10, "the sample's things have places: {wheres:?}");
+        let table = card(&mut world, "VIF list");
+        let said = said_on(&mut world, table);
+        assert_eq!(said.iter().filter(|t| t.contains("of the SW corner")).count(), placed, "each is said on its row");
     }
 
     /// Point 10: the sheet goes on to a line that is out of view, with its headings over it, and stays where the line is seen.

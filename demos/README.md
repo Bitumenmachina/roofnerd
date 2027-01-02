@@ -231,6 +231,7 @@ demos/receptacles.sh       # the fewest receptacles a room's walls need, by NEC 
 demos/reno.sh              # a renovation: existing to remain, to demolish, new; the taking down priced (call 148)
 demos/renow.sh             # the same renovation marked in the window (call 149)
 demos/teeoffw.sh           # a tee taken off in the window (call 484; demos/teeoffw.md): the run it cut is one piece again and nothing is said to have left the job cost; a tee picked with a piece of its run takes only what was picked; pieces that cannot be one run stay two, and why; one Undo after each; a tee as wide as its run picked with a click, and a piece given another size on its panel
+demos/runsamew.sh          # a duct's size checked as drawn in the window (calls 572, 573; demos/runsamew.md): the VIF list says where; "same" on Size makes that run Known alone; the clashes it settles are said
 demos/roomline.sh          # an open plan: a room line parts two rooms with no wall (call 152)
 demos/roomlinew.sh         # a room line drawn in the window (call 153)
 demos/options.sh           # two or three alternates of one house side by side: rooms, walls, job cost and each one's price, or what the price needs (calls 154, 318)

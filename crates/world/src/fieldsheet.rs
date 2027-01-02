@@ -608,6 +608,13 @@ impl Before {
         self.did_with(job, &about)
     }
 
+    /// What a reading on `path` did to the clashes, and what the thing read still clashes with: the lines of `did_on` less the
+    /// price's, for a window that shows the price (call 573).
+    pub fn clashes_did_on(&self, job: &mut Job, path: &str) -> Vec<String> {
+        let about = read_on(job, path);
+        clash_said(&self.clashes, &clash_state(job), &about)
+    }
+
     fn did_with(&self, job: &mut Job, about: &BTreeSet<String>) -> Vec<String> {
         let (price, cost) = price_of(job);
         let mut out = vec![money_said((self.price, price), (self.cost, cost))];

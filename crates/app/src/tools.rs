@@ -730,6 +730,24 @@ fn priced_said(doc: &mut Doc, made: &[String]) -> String {
     ed::drawn_said(&mut doc.job, made).into_iter().map(|said| format!("\n  {said}")).collect()
 }
 
+/// A thing's allowance as it is kept (call 574, contract 545N point 6): its rate with its unit and what it comes to, "$28.00/SF,
+/// ~$5,166.00"; for a thing set down, "$1,200.00 each". None where it has none, or no unit to say.
+pub fn allowance_said(job: &mut buildos_world::Job, on: &str) -> Option<String> {
+    use buildos_world::view;
+    let its = view::pricing(job).elements.into_iter().find(|e| e.path == on)?;
+    let rate = its.rate.as_ref()?;
+    let x = rate.value?;
+    if its.kind.allowance_by().is_some_and(|by| by.0.is_none()) {
+        return Some(format!("{} each", view::money(x)));
+    }
+    let unit = rate.unit.trim_start_matches("$/");
+    if unit.is_empty() {
+        return None;
+    }
+    let comes = its.allowance.as_ref().and_then(|a| a.value.map(|v| format!(", {}", view::marked(v, a.status)))).unwrap_or_default();
+    Some(format!("${}/{unit}{comes}", view::rate(x)))
+}
+
 /// A unit cost typed on a line, tried and taken back: why it is held, where it is far from the one it replaces (call 571: the
 /// command line's test and its words, contract 543L point 6). None where it is not far, where there is none to set it against,
 /// and where it is refused: a refusal is said where it is set.
@@ -2513,6 +2531,26 @@ pub fn measured(doc: &mut Doc, text: &str) {
         doc.touch();
         return;
     }
+    // A run's size seen to be as drawn (call 573): "same" checks that run alone, as an item's size typed the same again is checked.
+    if what == "size" && reading.eq_ignore_ascii_case("same") && doc.job.kind(&path).is_some_and(|k| k.is_segment()) {
+        let source = if who.is_empty() { "checked on site".to_string() } else { format!("checked on site: {who}") };
+        let today: String = buildos_world::job::now().chars().take(10).collect();
+        let before = buildos_world::fieldsheet::Before::of(&mut doc.job);
+        match buildos_world::measured::on_day(&mut doc.job, &today, |job| ed::run_size_same(job, &path, &source)) {
+            Ok(done) => {
+                doc.edit("checked a run's size");
+                let mut said = done.said;
+                for also in done.also.iter().chain(&before.clashes_did_on(&mut doc.job, &path)) {
+                    said.push('\n');
+                    said.push_str(also);
+                }
+                doc.say(Tone::Warned, said);
+            }
+            Err(why) => cant(doc, "check that size", why),
+        }
+        doc.redraw();
+        return;
+    }
     // A run's size, typed on its panel (contract 496T): the model's own change, Assumed, as every size typed in the window is.
     if what == "size" && doc.job.kind(&path).is_some_and(|k| k.is_segment()) {
         match ed::run_size(&mut doc.job, &path, text.trim(), how(SOURCE)) {
@@ -2539,9 +2577,12 @@ pub fn measured(doc: &mut Doc, text: &str) {
     // The day it was taken is kept with it (call 462).
     let today: String = buildos_world::job::now().chars().take(10).collect();
     let reading_of = if same { ed::Reading::Same } else { ed::Reading::Length(&reading) };
+    // What the reading did to the clashes, and what the thing read is still in, is said here as at the command line (calls 569, 573).
+    let before = buildos_world::fieldsheet::Before::of(&mut doc.job);
     match buildos_world::measured::on_day(&mut doc.job, &today, |job| ed::measure(job, &path, &what, reading_of, to, &source)) {
-        Ok(done) => {
+        Ok(mut done) => {
             doc.edit("measured it");
+            done.also.extend(before.clashes_did_on(&mut doc.job, &path));
             // What else moved with it has to be seen: it is said in full over the model.
             let tone = if done.also.is_empty() { Tone::Done } else { Tone::Warned };
             let mut said = done.said;

@@ -2776,8 +2776,8 @@ fn entry_words(doc: &Doc, snap: &Snapshot, field: Entry) -> (String, String) {
         Entry::Profit => "A percentage of cost and overhead, like 8",
         Entry::Measure => match &doc.measuring {
             Some((_, what, true)) if what.starts_with("height above its level") && snap.selected.as_ref().is_some_and(|s| s.kind.is_segment()) => "Like bottom 7' 10 3/4\", or same",
-            Some((_, what, _)) if what == "size" && snap.selected.as_ref().is_some_and(|s| s.kind == Kind::Duct) => "Like 8 in round, or 16 x 8 in",
-            Some((_, what, _)) if what == "size" && snap.selected.as_ref().is_some_and(|s| s.kind.is_segment()) => "Like 3/4 in",
+            Some((_, what, _)) if what == "size" && snap.selected.as_ref().is_some_and(|s| s.kind == Kind::Duct) => "Like 8 in round or 16 x 8 in, or same",
+            Some((_, what, _)) if what == "size" && snap.selected.as_ref().is_some_and(|s| s.kind.is_segment()) => "Like 3/4 in, or same",
             Some((_, _, true)) => "As the tape or laser reads, or same",
             _ => "Type same if it is as drawn",
         },

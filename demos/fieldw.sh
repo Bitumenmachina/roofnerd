@@ -128,6 +128,15 @@ C="$T/twin.json"; cp "$T/before.json" "$C"
 "$P" measure "$C" "$GROUND" "level height" "8'10\"1/2" --source "measured on site" >/dev/null
 "$P" measure "$C" "$DUCT" type same --source "checked on site" >/dev/null
 "$P" measure "$C" "$DUCT" "line on the plan" same --source "checked on site: JM" >/dev/null
-"$P" measure "$C" "$DUCT" "height above its level" "7'10\"3/4" --to bottom --source "measured on site" >/dev/null
+"$P" measure "$C" "$DUCT" "height above its level" "7'10\"3/4" --to bottom --source "measured on site" > "$T/last.txt"
 cmp "$C" "$J" && echo "    the job saved by the window is byte for byte the job the command line makes"
+
+echo
+echo "== The window said what that reading did to the clashes, in the command line's words (call 573) =="
+grep -E "^  clash " "$T/last.txt" | sed 's/^  //' > "$T/clash-lines.txt"
+[ "$(wc -l < "$T/clash-lines.txt")" -ge 2 ] || { echo "FAIL: the command line said fewer than 2 lines of the clashes"; cat "$T/last.txt"; exit 1; }
+while IFS= read -r line; do
+  grep -qF -- "$line" "$T/map.txt.said" || { echo "FAIL: the window did not say: $line"; grep -F "clash" "$T/map.txt.said" | tail -6; exit 1; }
+  printf '    %s\n' "$line"
+done < "$T/clash-lines.txt"
 echo "  PASS: values were measured and checked in the window as a laser types them, the price and the clashes followed, and the saved job says the same"

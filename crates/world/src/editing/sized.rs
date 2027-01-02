@@ -46,7 +46,8 @@ fn size_said(kind: Kind, t: &SegmentType) -> String {
 fn size_of(kind: Kind, of: &Val<String>, t: Option<&SegmentType>) -> (String, Status, String) {
     let Some(t) = t else { return ("size unknown".to_string(), Status::Unknown, of.source.clone()) };
     let own = t.depth.as_ref().filter(|d| d.status > t.width.status).unwrap_or(&t.width);
-    let source = if of.status >= own.status { &of.source } else { &own.source };
+    // Who says the size is who says its sides (call 573: a size checked says so), unless which type it is is the less sure.
+    let source = if of.status > own.status { &of.source } else { &own.source };
     (size_said(kind, t), of.status.max(own.status), source.clone())
 }
 
@@ -278,6 +279,31 @@ pub(super) fn run_side(job: &mut Job, path: &str, kind: Kind, name: &str, what: 
     also.extend(followed);
     also.extend(kept);
     Ok(Some(said))
+}
+
+/// A run's size seen to be as drawn (call 573): each side of it checked on that run alone, as `measure` checks one side (call
+/// 568), said once. The run is Known at its size, in a type of its own where others share the one it had; they stay as they were.
+pub fn run_size_same(job: &mut Job, path: &str, source: &str) -> Result<Measured, String> {
+    all_or_nothing(job, |job| {
+        let kind = job.kind(path).ok_or_else(|| format!("no element {path}"))?;
+        let name = node_of(job, path).map(|n| n.name).unwrap_or_else(|| path.to_string());
+        if !takes_size(kind) {
+            return Err(format!("{name} is not a duct, a pipe or a conduit: a size is checked on one of those"));
+        }
+        let typed = job.find(path).and_then(|e| job.world.get::<Segment>(e)).and_then(|s| s.type_name.value.clone());
+        let round = typed.and_then(|t| job.find(&t)).and_then(|e| job.world.get::<SegmentType>(e)).is_none_or(|t| t.depth.is_none());
+        let sides: &[&str] = if round { &["diameter"] } else { &["width", "depth"] };
+        let mut also: Vec<String> = Vec::new();
+        for side in sides {
+            let done = super::measure(job, path, side, Reading::Same, None, source)?;
+            // One side's "still to measure" is answered by the next; a type's own count is not news of this run.
+            also.extend(done.also.into_iter().filter(|l| !l.ends_with("is still to measure") && !l.contains("of this type and")));
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        also.retain(|l| seen.insert(l.clone()));
+        let size = run_size_now(job, path).map(|s| s.0).unwrap_or_default();
+        Ok(Measured { said: format!("{name}: size is {size}, found as drawn"), also })
+    })
 }
 
 /// Give a duct, a pipe or a conduit the size typed, as sure as `how` says and from whom. Its lines and its price follow; every

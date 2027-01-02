@@ -992,6 +992,8 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                 // An allowance on a thing set down is for each of it (call 480 point 10).
                                 let each = field == Entry::Allowance && doc.job.kind(&sel).and_then(|k| k.allowance_by()).is_some_and(|by| by.0.is_none());
                                 let said = if each { format!("{said} each") } else { said };
+                                // An allowance is said as it is kept: its rate with its unit, and what it comes to (call 574).
+                                let said = if field == Entry::Allowance { tools::allowance_said(&mut doc.job, &sel).unwrap_or(said) } else { said };
                                 // A roof is priced once: the same line on the roof's other
                                 // planes, where it has no price (or no rate) yet, takes what
                                 // was typed here, and it is said. One that has its own is
@@ -1627,6 +1629,8 @@ fn shared_lines_said(rewritten: &[buildos_world::Rewritten], left: &[buildos_wor
 
 #[cfg(test)]
 mod far_571;
+#[cfg(test)]
+mod said_574;
 
 #[cfg(test)]
 mod a_rate_typed_once {
